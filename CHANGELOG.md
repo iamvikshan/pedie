@@ -1,3 +1,9 @@
+## [1.2.4](https://github.com/iamvikshan/pedie/compare/v1.2.3...v1.2.4) (2026-05-06)
+
+### Bug Fixes
+
+* **deps:** update dependency @supabase/supabase-js to ^2.105.3 ([#21](https://github.com/iamvikshan/pedie/issues/21)) ([ff0bd4a](https://github.com/iamvikshan/pedie/commit/ff0bd4a9dbc9a7f21628222251529f20511de672))
+
 ## [1.2.3](https://github.com/iamvikshan/pedie/compare/v1.2.2...v1.2.3) (2026-05-01)
 
 ### Bug Fixes
