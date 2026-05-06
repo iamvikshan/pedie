@@ -11,6 +11,7 @@
   "timezone": "Africa/Nairobi",
   "dependencyDashboard": true,
   "dependencyDashboardApproval": false,
+  "pinDigests": true,
   "rebaseWhen": "conflicted",
   "rangeStrategy": "bump",
   "separateMinorPatch": true,
@@ -45,8 +46,9 @@
       "minimumReleaseAge": "3 days"
     },
     {
-      "description": "Automerge GitHub Actions (safe, doesn't affect code)",
+      "description": "Automerge and group GitHub Actions",
       "matchManagers": ["github-actions"],
+      "groupName": "github actions",
       "automerge": true,
       "minimumReleaseAge": "3 days"
     },
