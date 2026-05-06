@@ -1,5 +1,5 @@
 # Skip Husky hooks in CI or when HUSKY is disabled
-if [ "$CI" = "true" ] || [ -n "$GITHUB_ACTIONS" ] || [ "$HUSKY" = "0" ]; then
+if [ "$CI" = "true" ] || [ -n "$GITHUB_ACTIONS" ] || [ -n "$GITLAB_CI" ] || [ "$HUSKY" = "0" ]; then
   echo "Husky hook skipped in CI or HUSKY=0"
   exit 0
 fi

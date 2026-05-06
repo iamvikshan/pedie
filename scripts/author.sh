@@ -7,24 +7,29 @@
 # 3. SSH signing keys for commit verification
 # 4. Updates ~/.bashrc to clear GITHUB_TOKEN and add verification function
 # 5. Ensures all commits and pushes are attributed to iamvikshan
+# 6. Configures GitLab as primary remote (origin) for Duo Agent Platform
+# 7. Adds GitHub as secondary remote (github) for mirror/sync
 #
 # Run this once to set up your development environment permanently.
 # Safe to run multiple times (idempotent).
 #
 # Usage:
-#   ./author.sh [--repo <repository-url>] [--force|--yes]
+#   ./author.sh [--repo <repository-url>] [--github-repo <url>] [--force|--yes]
 #
 # Options:
-#   --repo <url>       Override the target repository URL (default: https://github.com/iamvikshan/devcontainers)
-#   --force, --yes     Force changes without prompting (required in non-interactive mode for remote URL changes)
+#   --repo <url>         Override the primary (GitLab) repository URL
+#   --github-repo <url>  Override the GitHub mirror repository URL
+#   --force, --yes       Force changes without prompting (required in non-interactive mode for remote URL changes)
 #
 # Environment variables:
-#   TARGET_REPO    Set this to override the default target repository URL
+#   TARGET_REPO        Set this to override the default primary repository URL
+#   GITHUB_MIRROR_REPO Set this to override the default GitHub mirror URL
 #
 # Examples:
 #   ./author.sh
-#   ./author.sh --repo https://github.com/myorg/myrepo.git
-#   TARGET_REPO=https://github.com/myorg/myrepo.git ./author.sh
+#   ./author.sh --repo https://gitlab.com/myorg/myrepo.git
+#   ./author.sh --github-repo https://github.com/myorg/myrepo.git
+#   TARGET_REPO=https://gitlab.com/myorg/myrepo.git ./author.sh
 
 set -euo pipefail
 
@@ -53,9 +58,15 @@ BASHRC_FILE="$HOME/.bashrc"
 MARKER_START="# iamvikshan development setup"
 MARKER_END="# End iamvikshan development setup"
 
-# Default target repository (can be overridden by TARGET_REPO env var or --repo argument)
-DEFAULT_TARGET_REPO="https://github.com/iamvikshan/pedie"
+# Default target repository (GitLab - primary, required for Duo Agent Platform)
+# Can be overridden by TARGET_REPO env var or --repo argument
+DEFAULT_TARGET_REPO="https://gitlab.com/opensauced/pedie"
 TARGET_REPO="${TARGET_REPO:-$DEFAULT_TARGET_REPO}"
+
+# GitHub mirror repository (secondary remote for sync)
+# Can be overridden by GITHUB_MIRROR_REPO env var or --github-repo argument
+DEFAULT_GITHUB_MIRROR="https://github.com/iamvikshan/pedie"
+GITHUB_MIRROR_REPO="${GITHUB_MIRROR_REPO:-$DEFAULT_GITHUB_MIRROR}"
 
 # Flag to force remote URL changes without prompting (for non-interactive use)
 FORCE_REMOTE_UPDATE=false
@@ -78,22 +89,34 @@ while [[ $# -gt 0 ]]; do
       TARGET_REPO="${2-}"
       shift 2
       ;;
+    --github-repo)
+      if [[ $# -lt 2 || -z "${2-}" || "${2-}" == -* ]]; then
+        echo "Error: --github-repo requires a repository URL argument."
+        echo "Run '$SCRIPT_NAME --help' for usage information."
+        exit 1
+      fi
+      GITHUB_MIRROR_REPO="${2-}"
+      shift 2
+      ;;
     --force | --yes | -f | -y)
       FORCE_REMOTE_UPDATE=true
       shift
       ;;
     --help | -h)
-      echo "Usage: $SCRIPT_NAME [--repo <repository-url>] [--force|--yes]"
+      echo "Usage: $SCRIPT_NAME [--repo <repository-url>] [--github-repo <url>] [--force|--yes]"
       echo ""
       echo "Options:"
-      echo "  --repo <url>   Override the target repository URL"
-      echo "                 (default: $DEFAULT_TARGET_REPO)"
+      echo "  --repo <url>         Override the primary (GitLab) repository URL"
+      echo "                       (default: $DEFAULT_TARGET_REPO)"
+      echo "  --github-repo <url>  Override the GitHub mirror repository URL"
+      echo "                       (default: $DEFAULT_GITHUB_MIRROR)"
       echo "  --force, --yes, -f, -y"
-      echo "                 Force remote URL changes without prompting"
-      echo "                 (required in non-interactive mode if remote differs)"
+      echo "                       Force remote URL changes without prompting"
+      echo "                       (required in non-interactive mode if remote differs)"
       echo ""
       echo "Environment variables:"
-      echo "  TARGET_REPO    Set this to override the default target repository URL"
+      echo "  TARGET_REPO        Set this to override the default primary repository URL"
+      echo "  GITHUB_MIRROR_REPO Set this to override the default GitHub mirror URL"
       exit 0
       ;;
     *)
@@ -108,6 +131,13 @@ done
 if [[ ! "$TARGET_REPO" =~ ^(https://|git@) ]]; then
   echo "Error: TARGET_REPO must start with 'https://' or 'git@'"
   echo "   Provided: $TARGET_REPO"
+  exit 1
+fi
+
+# Validate GITHUB_MIRROR_REPO format
+if [[ ! "$GITHUB_MIRROR_REPO" =~ ^(https://|git@) ]]; then
+  echo "Error: GITHUB_MIRROR_REPO must start with 'https://' or 'git@'"
+  echo "   Provided: $GITHUB_MIRROR_REPO"
   exit 1
 fi
 
@@ -652,17 +682,19 @@ echo "Step 3.2: Configuring Git Remote and Credentials..."
 echo "Configuring git credential helper to use gh CLI..."
 gh auth setup-git
 
-# Ensure remote is set correctly
-echo "Ensuring git remote 'origin' is configured..."
+# Ensure remotes are set correctly:
+# - 'origin' -> GitLab (primary, required for GitLab Duo Agent Platform in VS Code)
+# - 'github' -> GitHub (secondary mirror for sync)
+echo "Ensuring git remotes are configured..."
 # Check if we are in a git repo
 if git rev-parse --is-inside-work-tree > /dev/null 2>&1; then
-  # Set remote to HTTPS URL (TARGET_REPO configured at script start)
-  # We use HTTPS because we just set up the credential helper
 
+  # --- Configure 'origin' remote (GitLab - primary) ---
+  echo ""
+  echo "Configuring 'origin' remote (GitLab - primary)..."
   if git remote | grep -q "^origin$"; then
     CURRENT_URL=$(git remote get-url origin)
     # Normalize URLs for comparison: strip trailing .git and trailing slash
-    # Both https://github.com/user/repo and https://github.com/user/repo.git are equivalent
     NORMALIZED_CURRENT="${CURRENT_URL%.git}"
     NORMALIZED_CURRENT="${NORMALIZED_CURRENT%/}"
     NORMALIZED_TARGET="${TARGET_REPO%.git}"
@@ -676,9 +708,7 @@ if git rev-parse --is-inside-work-tree > /dev/null 2>&1; then
 
       PROCEED_WITH_UPDATE=false
 
-      # Check if running in interactive mode (using canonical IS_INTERACTIVE flag)
       if [[ "$IS_INTERACTIVE" = "true" ]]; then
-        # Interactive mode: prompt user for confirmation
         confirm=""
         read -t "$READ_TIMEOUT" -p "Update remote URL to target? [y/N]: " confirm || true
         case "$confirm" in
@@ -690,7 +720,6 @@ if git rev-parse --is-inside-work-tree > /dev/null 2>&1; then
             ;;
         esac
       else
-        # Non-interactive mode: require --force or --yes flag
         if [[ "$FORCE_REMOTE_UPDATE" = "true" ]]; then
           PROCEED_WITH_UPDATE=true
         else
@@ -702,23 +731,59 @@ if git rev-parse --is-inside-work-tree > /dev/null 2>&1; then
           echo ""
           echo "   Or run interactively to be prompted for confirmation."
           echo ""
-          # Don't exit - just skip this step
         fi
       fi
 
       if [[ "$PROCEED_WITH_UPDATE" = "true" ]]; then
+        # If current origin points to GitHub, preserve it as 'github' remote before overwriting
+        if [[ "$CURRENT_URL" == *"github.com"* ]]; then
+          if ! git remote | grep -q "^github$"; then
+            echo "Preserving old origin as 'github' remote..."
+            git remote add github "$CURRENT_URL"
+            echo "✓ GitHub remote preserved as 'github'"
+          fi
+        fi
         echo "Updating 'origin' remote to $TARGET_REPO..."
         git remote set-url origin "$TARGET_REPO"
-        echo "✓ Remote 'origin' updated"
+        echo "✓ Remote 'origin' updated to GitLab"
       fi
     else
-      echo "Remote 'origin' is already set to $CURRENT_URL"
+      echo "✓ Remote 'origin' is already set to $CURRENT_URL"
     fi
   else
     echo "Adding 'origin' remote..."
     git remote add origin "$TARGET_REPO"
+    echo "✓ Remote 'origin' added (GitLab)"
   fi
-  echo "✓ Remote 'origin' configured"
+
+  # --- Configure 'github' remote (mirror) ---
+  echo ""
+  echo "Configuring 'github' remote (mirror)..."
+  if git remote | grep -q "^github$"; then
+    CURRENT_GH_URL=$(git remote get-url github)
+    NORMALIZED_GH_CURRENT="${CURRENT_GH_URL%.git}"
+    NORMALIZED_GH_CURRENT="${NORMALIZED_GH_CURRENT%/}"
+    NORMALIZED_GH_TARGET="${GITHUB_MIRROR_REPO%.git}"
+    NORMALIZED_GH_TARGET="${NORMALIZED_GH_TARGET%/}"
+    if [ "$NORMALIZED_GH_CURRENT" != "$NORMALIZED_GH_TARGET" ]; then
+      echo "Updating 'github' remote to $GITHUB_MIRROR_REPO..."
+      git remote set-url github "$GITHUB_MIRROR_REPO"
+      echo "✓ Remote 'github' updated"
+    else
+      echo "✓ Remote 'github' is already set to $CURRENT_GH_URL"
+    fi
+  else
+    echo "Adding 'github' remote..."
+    git remote add github "$GITHUB_MIRROR_REPO"
+    echo "✓ Remote 'github' added (mirror)"
+  fi
+
+  echo ""
+  echo "Remote configuration:"
+  echo "   origin (primary): $(git remote get-url origin 2>/dev/null || echo 'not set')"
+  echo "   github (mirror):  $(git remote get-url github 2>/dev/null || echo 'not set')"
+  echo ""
+  echo "✓ Remotes configured"
 else
   echo "⚠️  Not inside a git repository. Skipping remote configuration."
 fi
