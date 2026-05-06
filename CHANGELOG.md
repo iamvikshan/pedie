@@ -1,3 +1,11 @@
+## [1.2.5](https://github.com/iamvikshan/pedie/compare/v1.2.4...v1.2.5) (2026-05-06)
+
+### Bug Fixes
+
+* **deps:** update dependency @upstash/redis to ^1.38.0 ([#26](https://github.com/iamvikshan/pedie/issues/26)) ([8390834](https://github.com/iamvikshan/pedie/commit/8390834f5de603109bb95e74a0185a9da83ae843))
+* **deps:** update dependency zod to ^4.4.2 ([#22](https://github.com/iamvikshan/pedie/issues/22)) ([48b71f0](https://github.com/iamvikshan/pedie/commit/48b71f021e221a365dd65c7fbe547bdd4925f66e))
+* **deps:** update dependency zustand to ^5.0.13 ([#25](https://github.com/iamvikshan/pedie/issues/25)) ([0ea0fa8](https://github.com/iamvikshan/pedie/commit/0ea0fa84878e74b419b453eef7ce737ed56f1774))
+
 ## [1.2.4](https://github.com/iamvikshan/pedie/compare/v1.2.3...v1.2.4) (2026-05-06)
 
 ### Bug Fixes
