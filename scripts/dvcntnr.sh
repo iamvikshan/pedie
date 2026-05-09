@@ -9,6 +9,14 @@ echo "Starting environment setup..."
 echo "Updating system packages..."
 sudo apt update && sudo apt upgrade -y
 
+# 1.5 Upgrade bun to the latest version
+if command -v bun &> /dev/null; then
+  echo "Upgrading bun to the latest version..."
+  bun upgrade
+else
+  echo "bun is not installed. Skipping bun upgrade."
+fi
+
 # 2. Make author.sh executable if it exists
 if [ -f scripts/author.sh ]; then
   echo "Making scripts/author.sh executable..."
