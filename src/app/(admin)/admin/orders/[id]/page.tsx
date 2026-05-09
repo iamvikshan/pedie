@@ -1,9 +1,9 @@
 import { OrderStatusUpdater } from '@components/admin/orderStatusUpdater'
 import { TrackingForm } from '@components/admin/trackingForm'
 import { OrderStatusTimeline } from '@components/orders/statusTimeline'
-import { formatKes } from '@helpers'
+import { formatKes } from '@lib/pricing'
 import { getAdminOrderDetail } from '@data/admin'
-import { formatAdminDate } from '@utils/format'
+import { formatAdminDate } from '@lib/format'
 import { notFound } from 'next/navigation'
 
 export default async function AdminOrderDetailPage({

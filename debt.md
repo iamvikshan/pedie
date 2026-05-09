@@ -383,3 +383,7 @@ In @scripts/hooks/write-guard.sh around lines 50 - 57, The current here-doc cons
 - Verify each finding against the current code and only fix it if needed.
 
 In @src/app/(store)/products/[slug]/page.tsx at line 64, Verify whether a parent layout (e.g., the layout that renders {children} in your app) already provides a <main> landmark; if it does not, change the page's top-level element back from <section className='pedie-container py-8'> to a <main> with the same classes so the Products page (the JSX in page.tsx that renders the product content) exposes the primary content landmark for accessibility.
+
+- Verify each finding against the current code and only fix it if needed.
+
+In @src/data/categoryImages.ts (introduced by homepage-foundation plan, Phase 1) and @supabase/migrations/, the homepage's category circle thumbnails are still sourced from a hardcoded TS map. Move category imagery into the database: add an `image_url text` column on the `categories` table via a new SQL migration, regenerate `types/database.ts`, backfill the column with the values currently in `src/data/categoryImages.ts`, update `getTopLevelCategories()` and `popularCategories.tsx` to read `category.image_url` (with a single neutral fallback), then delete `src/data/categoryImages.ts`. Add an `image_url` field to the admin category form so editors can change images without a deploy. Tackle this together with the next inventory/admin pass.

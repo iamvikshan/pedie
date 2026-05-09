@@ -5,7 +5,7 @@ import {
 } from '@data/categories'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import { formatKes } from '@helpers'
+import { formatKes } from '@lib/pricing'
 import { Breadcrumbs } from '@components/ui/breadcrumbs'
 import { ImageGallery } from '@components/listing/imageGallery'
 import { ProductSpecs } from '@components/listing/productSpecs'

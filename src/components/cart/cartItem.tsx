@@ -2,7 +2,7 @@
 
 import type { ListingWithProduct } from '@app-types/product'
 import { ConditionBadge } from '@components/ui/conditionBadge'
-import { formatKes } from '@helpers'
+import { formatKes } from '@lib/pricing'
 import { useCartStore } from '@lib/cart/store'
 import Image from 'next/image'
 import { TbPhoto, TbTrash } from 'react-icons/tb'

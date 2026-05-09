@@ -1,5 +1,5 @@
 import { updateOrderStatus } from '@data/orders'
-import { getUser } from '@helpers/auth'
+import { getUser } from '@lib/auth'
 import { initiateSTKPush } from '@lib/payments/mpesa'
 import { createRateLimiter } from '@lib/security/rateLimit'
 import { NextResponse } from 'next/server'

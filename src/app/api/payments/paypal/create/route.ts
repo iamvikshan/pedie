@@ -1,5 +1,5 @@
 import { getOrderById } from '@data/orders'
-import { getUser } from '@helpers/auth'
+import { getUser } from '@lib/auth'
 import { createPayPalOrder, getApprovalUrl } from '@lib/payments/paypal'
 import { createRateLimiter } from '@lib/security/rateLimit'
 import { NextResponse } from 'next/server'

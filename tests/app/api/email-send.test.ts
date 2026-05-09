@@ -5,12 +5,12 @@ const routeSource = readFileSync('src/app/api/email/send/route.ts', 'utf8')
 
 describe('POST /api/email/send source analysis', () => {
   describe('imports', () => {
-    test('imports getUser and isAdmin from @helpers/auth', () => {
+    test('imports getUser and isAdmin from @lib/auth', () => {
       expect(routeSource).toMatch(
-        /import\s*\{[^}]*getUser[^}]*\}\s*from\s*['"]@helpers\/auth['"]/
+        /import\s*\{[^}]*getUser[^}]*\}\s*from\s*['"]@lib\/auth['"]/
       )
       expect(routeSource).toMatch(
-        /import\s*\{[^}]*isAdmin[^}]*\}\s*from\s*['"]@helpers\/auth['"]/
+        /import\s*\{[^}]*isAdmin[^}]*\}\s*from\s*['"]@lib\/auth['"]/
       )
     })
 

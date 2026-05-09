@@ -1,4 +1,4 @@
-import { requireAuth } from '@helpers/auth'
+import { requireAuth } from '@lib/auth'
 import Link from 'next/link'
 
 export default async function AccountLayout({

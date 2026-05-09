@@ -1,5 +1,5 @@
 import { Button } from '@components/ui/button'
-import { getProfile, requireAuth } from '@helpers/auth'
+import { getProfile, requireAuth } from '@lib/auth'
 import { getOrdersByUser } from '@data/orders'
 import Link from 'next/link'
 

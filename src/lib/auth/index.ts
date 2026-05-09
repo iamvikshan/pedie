@@ -2,6 +2,13 @@ import type { Profile } from '@app-types/user'
 import { createClient } from '@lib/supabase/server'
 import type { User } from '@supabase/supabase-js'
 
+/**
+ * Server-only authentication helpers.
+ *
+ * Import from '@lib/auth'. These read cookies via next/headers and must
+ * never be imported into a client component.
+ */
+
 /** Get the current authenticated user, or null */
 export async function getUser() {
   const supabase = await createClient()

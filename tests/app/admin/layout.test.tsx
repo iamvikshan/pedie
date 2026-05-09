@@ -29,7 +29,7 @@ mock.module('next/link', () => ({
 
 const mockRequireAuth = mock(() => Promise.resolve({ id: 'user-1' }) as any)
 
-mock.module('@helpers/auth', () => ({
+mock.module('@lib/auth', () => ({
   requireAuth: mockRequireAuth,
   getUser: mock(() => Promise.resolve(null)),
   getProfile: mock(() => Promise.resolve(null)),

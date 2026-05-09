@@ -1,7 +1,7 @@
 /**
  * Shared formatting utilities.
  *
- * Import from '@utils/format'.
+ * Import from '@lib/format'.
  */
 
 /**

@@ -37,7 +37,7 @@ mock.module('@lib/payments/paypal', () => ({
 }))
 
 const mockGetUser = mock(() => Promise.resolve({ id: 'user-123' } as any))
-mock.module('@helpers/auth', () => ({
+mock.module('@lib/auth', () => ({
   getUser: mockGetUser,
 }))
 

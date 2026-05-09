@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import type { ListingWithProduct } from '@app-types/product'
-import { calculateDeposit } from '@helpers'
+import { calculateDeposit } from '@lib/pricing'
 import { useCartStore } from '@lib/cart/store'
 
 function makeListing(

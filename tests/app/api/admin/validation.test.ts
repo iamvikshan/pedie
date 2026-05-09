@@ -6,7 +6,7 @@ mock.module('@lib/security/rateLimit', () => ({
   }),
 }))
 
-mock.module('@helpers/auth', () => ({
+mock.module('@lib/auth', () => ({
   getUser: mock(() => ({ id: 'admin-1', email: 'a@b.com' })),
   isAdmin: mock(() => true),
 }))
@@ -45,7 +45,7 @@ mock.module('@lib/supabase/admin', () => ({
   createAdminClient: () => ({ from: mockFrom }),
 }))
 
-mock.module('@utils/slug', () => ({
+mock.module('@lib/slug', () => ({
   productSlug: (_b: string, n: string) => n.toLowerCase().replace(/\s/g, '-'),
   slugify: (s: string) => s.toLowerCase().replace(/\s/g, '-'),
 }))

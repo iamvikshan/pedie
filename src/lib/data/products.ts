@@ -6,13 +6,7 @@ import type {
 } from '@app-types/product'
 import { getCategoryAndDescendantIds } from '@data/categories'
 import { createClient } from '@lib/supabase/server'
-import { selectRepresentative } from '@utils/products'
-
-export {
-  LISTING_TYPE_PRIORITY,
-  selectRepresentative,
-  findBetterDeal,
-} from '@utils/products'
+import { selectRepresentative } from '@lib/products'
 
 const PRODUCT_SELECT = '*, brand:brands(*)'
 const LISTING_WITH_PRODUCT_SELECT =

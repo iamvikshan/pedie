@@ -59,12 +59,21 @@ describe('existing products exports preserved', () => {
     expect(typeof mod.getListingsByCategory).toBe('function')
   })
 
-  test('family functions are exported (merged from families.ts)', async () => {
+  test('product family fetchers are exported', async () => {
     const mod = await import('@data/products')
-    expect(mod.LISTING_TYPE_PRIORITY).toBeDefined()
-    expect(mod.selectRepresentative).toBeDefined()
     expect(mod.getProductFamilyBySlug).toBeDefined()
     expect(mod.getProductFamilies).toBeDefined()
-    expect(mod.findBetterDeal).toBeDefined()
+  })
+
+  test('pure listing helpers live in @lib/products, not @data/products', async () => {
+    const dataMod = await import('@data/products')
+    expect(dataMod).not.toHaveProperty('LISTING_TYPE_PRIORITY')
+    expect(dataMod).not.toHaveProperty('selectRepresentative')
+    expect(dataMod).not.toHaveProperty('findBetterDeal')
+
+    const libMod = await import('@lib/products')
+    expect(libMod.LISTING_TYPE_PRIORITY).toBeDefined()
+    expect(libMod.selectRepresentative).toBeDefined()
+    expect(libMod.findBetterDeal).toBeDefined()
   })
 })

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { PayPalOrder } from '@lib/payments/paypal'
 import { getApprovalUrl } from '@lib/payments/paypal'
-import { kesToUsd } from '@utils/currency'
+import { kesToUsd } from '@lib/pricing'
 
 describe('PayPal Client', () => {
   describe('kesToUsd', () => {

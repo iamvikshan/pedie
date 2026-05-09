@@ -1,5 +1,5 @@
 import { SignUpForm } from '@components/auth/signupForm'
-import { getUser } from '@helpers/auth'
+import { getUser } from '@lib/auth'
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { productSlug, slugify } from '@utils/slug'
+import { productSlug, slugify } from '@lib/slug'
 
 describe('slugify', () => {
   test('converts to lowercase', () => {

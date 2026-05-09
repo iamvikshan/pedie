@@ -1,4 +1,4 @@
-import { getUser } from '@helpers/auth'
+import { getUser } from '@lib/auth'
 import type { CreateOrderInput } from '@data/orders'
 import { createOrder, getOrderById } from '@data/orders'
 import { sendOrderConfirmation } from '@lib/email/send'

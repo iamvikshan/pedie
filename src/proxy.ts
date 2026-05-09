@@ -1,10 +1,62 @@
 import { createServerClient } from '@supabase/ssr'
 import { type NextRequest, NextResponse } from 'next/server'
 
+/**
+ * Routes that require nonce-based CSP because they stream dynamic
+ * inline scripts (auth/checkout/admin flows, account pages, all API, homepage).
+ * Everything else gets the cacheable static CSP without a nonce.
+ */
+const DYNAMIC_PREFIXES = ['/', '/checkout', '/admin', '/account', '/auth', '/api']
+
+function isDynamicRoute(pathname: string): boolean {
+  return DYNAMIC_PREFIXES.some(
+    p => pathname === p || pathname.startsWith(`${p}/`)
+  )
+}
+
+function buildCsp(opts: { nonce: string | null; isDev: boolean }): string {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const scriptSelf = opts.nonce ? `'self' 'nonce-${opts.nonce}'` : `'self'`
+  const evalDirective = opts.isDev && opts.nonce ? " 'unsafe-eval'" : ''
+
+  return [
+    `default-src 'self'`,
+    `script-src ${scriptSelf}${evalDirective}`,
+    `style-src 'self' 'unsafe-inline'`,
+    `img-src 'self' data: ${supabaseUrl}`,
+    `font-src 'self'`,
+    `connect-src 'self' https://*.supabase.co`,
+    `frame-ancestors 'none'`,
+    `base-uri 'self'`,
+    `form-action 'self'`,
+  ].join('; ')
+}
+
+function applySecurityHeaders(response: NextResponse, csp: string): void {
+  response.headers.set('Content-Security-Policy', csp)
+  response.headers.set('X-Content-Type-Options', 'nosniff')
+  response.headers.set('X-Frame-Options', 'DENY')
+  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
+  response.headers.set(
+    'Permissions-Policy',
+    'camera=(), microphone=(), geolocation=()'
+  )
+  response.headers.set(
+    'Strict-Transport-Security',
+    'max-age=63072000; includeSubDomains; preload'
+  )
+}
+
 export async function proxy(request: NextRequest) {
-  let supabaseResponse = NextResponse.next({
-    request,
-  })
+  const isDynamic = isDynamicRoute(request.nextUrl.pathname)
+  const isDev = process.env.NODE_ENV === 'development'
+  const nonce = isDynamic ? crypto.randomUUID() : null
+
+  // Forward nonce to downstream pages via request headers when present
+  const requestHeaders = new Headers(request.headers)
+  if (nonce) requestHeaders.set('x-csp-nonce', nonce)
+
+  let response = NextResponse.next({ request: { headers: requestHeaders } })
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -18,11 +70,11 @@ export async function proxy(request: NextRequest) {
           cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value)
           )
-          supabaseResponse = NextResponse.next({
-            request,
+          response = NextResponse.next({
+            request: { headers: requestHeaders },
           })
           cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options)
+            response.cookies.set(name, value, options)
           )
         },
       },
@@ -32,48 +84,9 @@ export async function proxy(request: NextRequest) {
   // Refresh session - IMPORTANT: don't remove this
   await supabase.auth.getUser()
 
-  // Nonce-based CSP for all routes (Next.js streaming SSR requires inline script nonces)
-  const nonce = crypto.randomUUID()
+  applySecurityHeaders(response, buildCsp({ nonce, isDev }))
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const isDev = process.env.NODE_ENV === 'development'
-  const scriptSrc = `script-src 'self' 'nonce-${nonce}'${isDev ? " 'unsafe-eval'" : ''}`
-  const imgSrc = `img-src 'self' data: ${supabaseUrl}`
-  const baseCsp = `${imgSrc}; font-src 'self'; connect-src 'self' https://*.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; style-src 'self' 'unsafe-inline'`
-
-  // Forward nonce via request headers so downstream pages can read it
-  const requestHeaders = new Headers(request.headers)
-  requestHeaders.set('x-csp-nonce', nonce)
-  const updatedResponse = NextResponse.next({
-    request: { headers: requestHeaders },
-  })
-  // Preserve Supabase auth cookies on the new response
-  supabaseResponse.cookies.getAll().forEach(cookie => {
-    updatedResponse.cookies.set(cookie)
-  })
-  supabaseResponse = updatedResponse
-  // Re-apply security headers on the new response
-  supabaseResponse.headers.set('X-Content-Type-Options', 'nosniff')
-  supabaseResponse.headers.set('X-Frame-Options', 'DENY')
-  supabaseResponse.headers.set(
-    'Referrer-Policy',
-    'strict-origin-when-cross-origin'
-  )
-  supabaseResponse.headers.set(
-    'Permissions-Policy',
-    'camera=(), microphone=(), geolocation=()'
-  )
-  supabaseResponse.headers.set(
-    'Strict-Transport-Security',
-    'max-age=63072000; includeSubDomains; preload'
-  )
-
-  supabaseResponse.headers.set(
-    'Content-Security-Policy',
-    `${scriptSrc}; ${baseCsp}`
-  )
-
-  return supabaseResponse
+  return response
 }
 
 export const config = {

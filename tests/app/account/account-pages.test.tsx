@@ -36,7 +36,7 @@ const mockGetUser = mock(() => Promise.resolve(null as any))
 const mockGetProfile = mock(() => Promise.resolve(null as any))
 const mockRequireAuth = mock(() => Promise.resolve(null as any))
 
-mock.module('@helpers/auth', () => ({
+mock.module('@lib/auth', () => ({
   getUser: mockGetUser,
   getProfile: mockGetProfile,
   requireAuth: mockRequireAuth,

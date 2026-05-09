@@ -14,8 +14,8 @@ import { PreorderBadge } from '@components/listing/preorderBadge'
 import { AddToCart } from '@components/listing/addToCart'
 import { ShippingInfo } from '@components/listing/shippingInfo'
 import { ConditionBadge } from '@components/ui/conditionBadge'
-import { calculateDeposit } from '@helpers'
-import { findBetterDeal } from '@utils/products'
+import { calculateDeposit } from '@lib/pricing'
+import { findBetterDeal } from '@lib/products'
 
 interface ProductDetailClientProps {
   family: ProductFamily

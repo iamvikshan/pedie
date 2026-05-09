@@ -9,7 +9,7 @@ import {
   TbSparkles,
   TbTool,
 } from 'react-icons/tb'
-import { formatKes } from '@helpers'
+import { formatKes } from '@lib/pricing'
 import type { Listing, ConditionGrade } from '../../../types/product'
 
 type VariantDimension = 'storage' | 'color' | 'condition'

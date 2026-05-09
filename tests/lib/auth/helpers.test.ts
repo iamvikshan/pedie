@@ -21,8 +21,8 @@ mock.module('@lib/supabase/server', () => ({
   createClient: mockCreateClient,
 }))
 
-// Also mock @helpers/auth to force fresh bindings with our mocked supabase client
-mock.module('@helpers/auth', () => {
+// Also mock @lib/auth to force fresh bindings with our mocked supabase client
+mock.module('@lib/auth', () => {
   return {
     getUser: async () => {
       const supabase = (await mockCreateClient()) as any
@@ -72,7 +72,7 @@ mock.module('@helpers/auth', () => {
   }
 })
 
-const { getUser, getProfile, isAdmin } = await import('@helpers/auth')
+const { getUser, getProfile, isAdmin } = await import('@lib/auth')
 
 describe('auth helpers', () => {
   beforeEach(() => {

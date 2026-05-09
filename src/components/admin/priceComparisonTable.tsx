@@ -1,8 +1,8 @@
 'use client'
 
 import { MarginIndicator } from '@components/admin/marginIndicator'
-import { formatKes } from '@helpers'
-import { isSafeUrl } from '@utils/format'
+import { formatKes } from '@lib/pricing'
+import { isSafeUrl } from '@lib/format'
 
 interface CompetitorEntry {
   competitor: string

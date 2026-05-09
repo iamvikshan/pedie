@@ -1,7 +1,7 @@
 /**
  * Slug generation utilities — shared across admin API routes and forms.
  *
- * Import from '@utils/slug'.
+ * Import from '@lib/slug'.
  */
 
 /** Generate a URL-safe slug from a single string (e.g. category name) */

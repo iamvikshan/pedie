@@ -18,7 +18,7 @@ import {
 import { getListingBySku } from '@data/listings'
 import { getProductFamilyBySlug, getRelatedListings } from '@data/products'
 import { getProductReviews, getReviewStats } from '@data/reviews'
-import { calculateDeposit, formatKes } from '@helpers'
+import { calculateDeposit, formatKes } from '@lib/pricing'
 import {
   breadcrumbJsonLd,
   productJsonLd,
@@ -28,7 +28,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { SITE_URL } from '@/config'
-import { findBetterDeal } from '@utils/products'
+import { findBetterDeal } from '@lib/products'
 
 type PageProps = {
   params: Promise<{ sku: string }>

@@ -1,6 +1,6 @@
 import type { Database, Json } from '@app-types/database'
 import type { ShippingAddress } from '@app-types/order'
-import { calculateDeposit } from '@helpers/pricing'
+import { calculateDeposit } from '@lib/pricing'
 import { createAdminClient } from '@lib/supabase/admin'
 
 const SHIPPING_FEE_KES = 0

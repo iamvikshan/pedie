@@ -13,7 +13,7 @@ mock.module('@lib/security/rateLimit', () => ({
 // Mock auth helpers
 const mockGetUser = mock(() => Promise.resolve(null as any))
 
-mock.module('@helpers/auth', () => ({
+mock.module('@lib/auth', () => ({
   getUser: mockGetUser,
 }))
 

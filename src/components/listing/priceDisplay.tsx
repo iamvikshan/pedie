@@ -1,5 +1,5 @@
 import { Badge } from '@components/ui/badge'
-import { calculateDeposit, calculateDiscount, formatKes } from '@helpers'
+import { calculateDeposit, calculateDiscount, formatKes } from '@lib/pricing'
 
 interface PriceDisplayProps {
   priceKes: number

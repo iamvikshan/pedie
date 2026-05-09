@@ -1,4 +1,4 @@
-import { formatKes } from '@helpers'
+import { formatKes } from '@lib/pricing'
 
 interface PreorderBadgeProps {
   isPreorder: boolean

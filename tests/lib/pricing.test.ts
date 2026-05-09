@@ -4,7 +4,7 @@ import {
   calculateDiscount,
   formatKes,
   usdToKes,
-} from '@helpers/pricing'
+} from '@lib/pricing'
 import { DEPOSIT_THRESHOLD_KES, KES_USD_RATE } from '@/config'
 
 describe('usdToKes', () => {

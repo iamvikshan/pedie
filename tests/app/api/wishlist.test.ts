@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, mock, test } from 'bun:test'
 
 const mockGetUser = mock(() => Promise.resolve(null as any))
 
-mock.module('@helpers/auth', () => ({
+mock.module('@lib/auth', () => ({
   getUser: mockGetUser,
 }))
 

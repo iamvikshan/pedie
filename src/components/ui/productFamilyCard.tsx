@@ -1,5 +1,5 @@
 import type { ProductFamily } from '@app-types/product'
-import { calculateDiscount, formatKes } from '@helpers'
+import { calculateDiscount, formatKes } from '@lib/pricing'
 import Image from 'next/image'
 import Link from 'next/link'
 import { TbFlame, TbPhoto } from 'react-icons/tb'

@@ -1,6 +1,6 @@
 import { Badge } from '@components/ui/badge'
-import { formatKes } from '@helpers'
-import { formatAdminDate } from '@utils/format'
+import { formatKes } from '@lib/pricing'
+import { formatAdminDate } from '@lib/format'
 import Link from 'next/link'
 
 interface RecentOrdersProps {

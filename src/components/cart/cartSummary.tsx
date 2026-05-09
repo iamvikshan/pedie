@@ -1,6 +1,6 @@
 'use client'
 
-import { formatKes } from '@helpers'
+import { formatKes } from '@lib/pricing'
 import { useCartStore } from '@lib/cart/store'
 import Link from 'next/link'
 

@@ -1,4 +1,4 @@
-import { getUser } from '@helpers/auth'
+import { getUser } from '@lib/auth'
 import { isUserAdmin } from '@lib/auth/admin'
 import { deleteProduct, updateProduct, productUpdateSchema } from '@data/admin'
 import { createAdminClient } from '@lib/supabase/admin'

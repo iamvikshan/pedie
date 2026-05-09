@@ -1,4 +1,4 @@
-import { getUser } from '@helpers/auth'
+import { getUser } from '@lib/auth'
 import { isUserAdmin } from '@lib/auth/admin'
 import {
   createProduct,
@@ -7,7 +7,7 @@ import {
 } from '@data/admin'
 import { createAdminClient } from '@lib/supabase/admin'
 import { logAdminEvent } from '@lib/data/audit'
-import { productSlug } from '@utils/slug'
+import { productSlug } from '@lib/slug'
 import { NextResponse } from 'next/server'
 
 async function getBrandName(brandId: string) {

@@ -18,6 +18,7 @@ cache/
 # misc
 .DS_Store
 *.pem
+hooks/
 
 # debug
 npm-debug.log*

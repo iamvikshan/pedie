@@ -1,4 +1,4 @@
-import { formatKes } from '@helpers'
+import { formatKes } from '@lib/pricing'
 import type { AdminDashboardStats } from '@data/admin'
 import type { IconType } from 'react-icons'
 import {

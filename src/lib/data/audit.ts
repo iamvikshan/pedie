@@ -33,9 +33,6 @@ export function logAdminEvent(
         )
       })
   } catch (err) {
-    console.error(
-      'Audit log failed:',
-      err instanceof Error ? (err as Error).message : err
-    )
+    console.error('Audit log failed:', err instanceof Error ? err.message : err)
   }
 }

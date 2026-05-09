@@ -1,5 +1,5 @@
 import { ProfileForm } from '@components/account/profileForm'
-import { getProfile, requireAuth } from '@helpers/auth'
+import { getProfile, requireAuth } from '@lib/auth'
 
 /**
  * @todo Add theme/appearance settings section.

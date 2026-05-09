@@ -1,4 +1,4 @@
-import { getUser } from '@helpers/auth'
+import { getUser } from '@lib/auth'
 import {
   addToWishlist,
   getWishlistByUser,

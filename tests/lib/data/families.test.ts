@@ -4,7 +4,7 @@ import {
   LISTING_TYPE_PRIORITY,
   findBetterDeal,
   selectRepresentative,
-} from '@utils/products'
+} from '@lib/products'
 
 const makeListing = (overrides: Partial<Listing> = {}): Listing => ({
   id: 'uuid-1',

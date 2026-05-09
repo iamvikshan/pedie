@@ -1,5 +1,5 @@
 import { AdminSidebar } from '@components/admin/sidebar'
-import { requireAuth } from '@helpers/auth'
+import { requireAuth } from '@lib/auth'
 import { isUserAdmin } from '@lib/auth/admin'
 import { redirect } from 'next/navigation'
 

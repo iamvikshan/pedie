@@ -1,7 +1,7 @@
 'use client'
 
 import type { Listing } from '@app-types/product'
-import { formatKes } from '@helpers'
+import { formatKes } from '@lib/pricing'
 import Link from 'next/link'
 import { TbSparkles } from 'react-icons/tb'
 import { motion } from 'framer-motion'

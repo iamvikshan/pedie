@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { calculateDiscount, formatKes } from '@helpers'
+import { calculateDiscount, formatKes } from '@lib/pricing'
 import type { Listing, ProductFamily } from '@app-types/product'
 import { mockNextImage, mockNextLink, render, screen } from '../../utils'
 

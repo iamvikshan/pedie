@@ -1,6 +1,6 @@
 gitlab:
   enabled: true
-  owner: opensauced
+  owner: vixshan
 
 github:
   enabled: true

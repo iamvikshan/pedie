@@ -4,7 +4,7 @@ import type { Listing } from '@app-types/product'
  * Listing type priority — lower number = higher priority.
  * `standard` ALWAYS wins regardless of price.
  *
- * Import from '@utils/products'.
+ * Import from '@lib/products'.
  */
 export const LISTING_TYPE_PRIORITY: Record<string, number> = {
   standard: 1,
@@ -28,19 +28,16 @@ export function selectRepresentative(listings: Listing[]): Listing | null {
   )
   if (available.length === 0) return null
 
-  // Find the best (lowest number) priority among available listings
   let bestPriority = Infinity
   for (const l of available) {
     const p = LISTING_TYPE_PRIORITY[l.listing_type] ?? 99
     if (p < bestPriority) bestPriority = p
   }
 
-  // Filter to only listings in the winning tier
   const winningTier = available.filter(
     l => (LISTING_TYPE_PRIORITY[l.listing_type] ?? 99) === bestPriority
   )
 
-  // Within winning tier, pick lowest effective price
   const effectivePrice = (l: Listing) => l.sale_price_kes ?? l.price_kes
   return winningTier.reduce((best, current) =>
     effectivePrice(current) < effectivePrice(best) ? current : best
@@ -74,7 +71,6 @@ export function findBetterDeal(
 
   if (candidates.length === 0) return null
 
-  // Return the cheapest candidate
   return candidates.reduce((best, current) =>
     effectivePrice(current) < effectivePrice(best) ? current : best
   )

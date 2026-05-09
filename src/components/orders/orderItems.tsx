@@ -1,5 +1,5 @@
 import type { OrderItem } from '@app-types/order'
-import { formatKes } from '@helpers'
+import { formatKes } from '@lib/pricing'
 
 interface OrderItemsListProps {
   items: OrderItem[]

@@ -1,6 +1,6 @@
 'use client'
 
-import { formatKes } from '@helpers'
+import { formatKes } from '@lib/pricing'
 import type { ColumnDef } from '@tanstack/react-table'
 import Link from 'next/link'
 

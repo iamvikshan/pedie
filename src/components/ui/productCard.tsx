@@ -1,6 +1,6 @@
 import type { ListingWithProduct } from '@app-types/product'
 import { Badge } from '@components/ui/badge'
-import { calculateDiscount, formatKes } from '@helpers'
+import { calculateDiscount, formatKes } from '@lib/pricing'
 import Image from 'next/image'
 import Link from 'next/link'
 import {

@@ -60,7 +60,7 @@ MARKER_END="# End iamvikshan development setup"
 
 # Default target repository (GitLab - primary, required for Duo Agent Platform)
 # Can be overridden by TARGET_REPO env var or --repo argument
-DEFAULT_TARGET_REPO="https://gitlab.com/opensauced/pedie"
+DEFAULT_TARGET_REPO="https://gitlab.com/vixshan/pedie"
 TARGET_REPO="${TARGET_REPO:-$DEFAULT_TARGET_REPO}"
 
 # GitHub mirror repository (secondary remote for sync)

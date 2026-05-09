@@ -1,4 +1,4 @@
-import { getUser, isAdmin } from '@helpers/auth'
+import { getUser, isAdmin } from '@lib/auth'
 import { isEmailConfigured, sendEmail } from '@lib/email/gmail'
 import { createRateLimiter } from '@lib/security/rateLimit'
 import { NextResponse } from 'next/server'

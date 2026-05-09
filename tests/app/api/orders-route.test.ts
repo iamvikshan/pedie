@@ -11,7 +11,7 @@ mock.module('@lib/security/rateLimit', () => ({
 }))
 
 const mockGetUser = mock(() => Promise.resolve(null as any))
-mock.module('@helpers/auth', () => ({ getUser: mockGetUser }))
+mock.module('@lib/auth', () => ({ getUser: mockGetUser }))
 
 const mockCreateOrder = mock(() =>
   Promise.resolve({

@@ -2,14 +2,14 @@ import { beforeEach, describe, expect, mock, test } from 'bun:test'
 import { NextResponse } from 'next/server'
 
 // Mock auth modules
-mock.module('@helpers/auth', () => ({
+mock.module('@lib/auth', () => ({
   getUser: mock(() => null),
 }))
 mock.module('@lib/auth/admin', () => ({
   isUserAdmin: mock(() => false),
 }))
 
-import { getUser } from '@helpers/auth'
+import { getUser } from '@lib/auth'
 import { isUserAdmin } from '@lib/auth/admin'
 import { requireAdmin } from '@lib/auth/adminGuard'
 
