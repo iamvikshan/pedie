@@ -139,6 +139,49 @@ Today the countdown counts down to local midnight every day, regardless of any a
      - `bun test` global must stay green.
    - **Quality Gates:** bun run f -> bun check -> bun test -> bun run build
 
+  ---
+
+  ## Pre-Phase: Pricing UI consolidation (PREREQ for Phase 2)
+
+  Before Phase 2 begins we will consolidate the project's pricing UI to remove duplication and establish a single canonical PriceDisplay component that Phase 2 primitives can depend on. This step is required because `src/components/ui/priceDisplay.tsx` (a generic card-oriented implementation) is currently unused at runtime while `src/components/listing/priceDisplay.tsx` is the active listing/detail implementation; additionally `src/components/ui/productCard.tsx` contains inline pricing markup that duplicates card UI.
+
+  **Objective:** Make `src/components/listing/priceDisplay.tsx` the canonical component, extend it to support both `card` and `detail` variants, update card consumers to use it, then move it into `src/components/ui/priceDisplay.tsx` and remove the dead file. This ensures Phase 2 can rely on a single, tested UI primitive and avoids duplicated work.
+
+  **Rationale:** Centralizing price rendering reduces duplicated markup and logic, keeps pricing visuals consistent across listing pages and cards, and aligns with the `AGENTS.md` cards convention: "Pricing logic lives in @lib/pricing/getCardPricing(), never duplicated per card." Performing this as a prerequisite prevents Phase 2 from recreating a separate PriceDisplay and makes the BaseCard work simpler.
+
+  **Steps (high level):**
+
+  1. Extend `src/components/listing/priceDisplay.tsx` to support both variants and an optional `className`:
+    - Add `variant?: 'card' | 'detail'` and `className?: string` props.
+    - `variant='card'` renders the compact footer (effective price + discount pill + optional strikethrough) used on product cards.
+    - `variant='detail'` preserves the current listing/detail layout (rounded bordered panel, preorder deposit block).
+    - Keep it a server component and continue using `@lib/pricing` helpers (`formatKes`, `calculateDiscount`, `calculateDeposit`).
+
+  2. Replace duplicated inline pricing in callers:
+    - Update `src/components/ui/productCard.tsx` and `src/components/ui/productFamilyCard.tsx` to import and render `PriceDisplay` with `variant='card'`.
+    - Consumers may pass raw values (`priceKes`, `originalPriceKes`, `isPreorder`) or compute a `CardPricing` via `getCardPricing()` and pass a `pricing` prop (choose one consistent shape across callers).
+
+  3. Tests & validation:
+    - Add/adjust tests in `tests/components/listing/price-display.test.tsx` to include `variant='card'` scenarios.
+    - Update any `productCard` / `productFamilyCard` snapshots or assertions that relied on the old inline markup.
+    - Run formatting, typecheck, and the full test suite to ensure parity.
+
+  4. Move & cleanup (final step):
+    - Move the canonical file into `src/components/ui/priceDisplay.tsx` and delete the previous `src/components/ui/priceDisplay.tsx` dead file.
+    - Update all import sites to `@components/ui/priceDisplay` where appropriate.
+
+  **Acceptance criteria:**
+  - Tests pass (local CI green).
+  - `productCard` and `productFamilyCard` render the consolidated PriceDisplay (variant='card').
+  - No duplicate pricing markup remains in card components.
+  - The old, unused `src/components/ui/priceDisplay.tsx` is removed.
+
+  **Risks & mitigations:**
+  - Snapshot/test churn: update snapshots and keep visual diffs minimal; run visual smoke or happy-dom checks if available.
+  - Preorder/deposit regressions: keep `variant='detail'` parity and add explicit tests for preorder flows.
+
+  Note: This is a plan update only; implementation must wait for explicit approval.
+
 2. **[ ] Phase 2: Primitives -- BaseCard, getCardPricing, MotionFadeIn**
    - **Objective:** Single shared card primitive and a single pricing helper; remove duplication between `productCard.tsx` and `productFamilyCard.tsx`. Extract the fade-in animation pattern.
    - **Files / Functions:**

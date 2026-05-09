@@ -9,7 +9,7 @@ import type {
 } from '@app-types/product'
 import VariantSelector from '@components/listing/variantSelector'
 import BetterDealNudge from '@components/listing/betterDealNudge'
-import { PriceDisplay } from '@components/listing/priceDisplay'
+import { PriceDisplay } from '@components/ui/priceDisplay'
 import { PreorderBadge } from '@components/listing/preorderBadge'
 import { AddToCart } from '@components/listing/addToCart'
 import { ShippingInfo } from '@components/listing/shippingInfo'
@@ -54,6 +54,7 @@ export default function ProductDetailClient({
       <ConditionBadge condition={selectedListing.condition} />
       <BetterDealNudge betterDeal={betterDeal} savings={savings} />
       <PriceDisplay
+        variant='detail'
         priceKes={effectivePrice}
         originalPriceKes={
           selectedListing.sale_price_kes != null

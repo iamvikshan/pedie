@@ -4,7 +4,7 @@ import { CustomerReviews } from '@components/listing/customerReviews'
 import { ImageGallery } from '@components/listing/imageGallery'
 import { ListingInfo } from '@components/listing/listingInfo'
 import { PreorderBadge } from '@components/listing/preorderBadge'
-import { PriceDisplay } from '@components/listing/priceDisplay'
+import { PriceDisplay } from '@components/ui/priceDisplay'
 import { ProductDescription } from '@components/listing/productDescription'
 import { ProductSpecs } from '@components/listing/productSpecs'
 import { ShippingInfo } from '@components/listing/shippingInfo'
@@ -163,6 +163,7 @@ export default async function ListingPage({ params }: PageProps) {
             )}
 
             <PriceDisplay
+              variant='detail'
               priceKes={effectivePrice}
               originalPriceKes={
                 listing.sale_price_kes != null ? listing.price_kes : null

@@ -227,7 +227,7 @@ describe('Phase 4: Primitive Adoption', () => {
     expect(readComponent('catalog/activeFilters.tsx')).toContain(
       '@components/ui/badge'
     )
-    expect(readComponent('listing/priceDisplay.tsx')).toContain(
+    expect(readComponent('ui/priceDisplay.tsx')).toContain(
       '@components/ui/badge'
     )
   })
