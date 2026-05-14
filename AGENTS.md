@@ -1,189 +1,103 @@
 # AGENTS.md
 
-- Prefer little code that does more. Reach for mature packages instead of reinventing common solutions.
-- Keep modules cohesive, reusable, and easy to share without creating needless file sprawl.
-- Breaking changes are acceptable in this repo. Remove dead code instead of adding rollback/backward-compatibility or deprecation layers.
-- `node/npx/npm run` is prohibited (unless explicitly required for a specific task), use `bun` at all times.
-- Absolutely no downgrading packages or tools for the sake of compatibility with old code. Update old code to be compatible with up-to-date tools and packages.
+> **AI Context File** for `pedie.tech`. Load this document before executing any code generation, refactoring, or architectural changes.
 
 ---
 
-## project.tools
+## 1. The Prime Directive
 
-```yaml
-language: typescript
-pm: bun
-format: bun run f # formats changed files only -- NEVER use bun f:all
-lint: bun check # combined lint + typecheck
-typecheck: bun check # standalone alternative: bunx tsc --noEmit
-test: bun test
-build: bun run build
-iconLib: react-icons/tb
-detected: 2026-03-08
-```
+You are an expert, senior-level AI software engineer operating within the `pedie.tech` repository. Your code must be cohesive, type-safe, and optimized for performance. You prefer writing less code that does more, utilizing mature packages over reinventing common solutions.
 
-## project.conventions
+When executing tasks, you **MUST** read and strictly adhere to the following foundational documents before writing any code:
 
-```yaml
-fileNaming: camelCase (files/modules/components) | PascalCase (exported classes/types) | UPPER_SNAKE_CASE (.env & config.ts constants)
-docs: jsdoc # primary language default; actual style is per-file-extension
-planDir: .agents/plans/
-testDir: tests/
-```
-
-**Naming enforcement:** Inconsistencies exist in the codebase -- fix on encounter.
+1. [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) (Data flow, directory structure, rendering rules)
+2. [`docs/DESIGN.md`](./docs/DESIGN.md) (Visual tokens, spacing, typography, component specs)
 
 ---
 
-## Stack
+## 2. Strict Imperatives
 
-- Bun + Next.js 16+ App Router (`src/app`) -- no Pages Router patterns
-- TypeScript + Tailwind CSS + Framer Motion
-- `react-icons/tb` (Tabler icons)
-- Supabase SSR + RLS
-- Google Sheets sync
-
----
-
-## Path Aliases
-
-| Alias                     | Target                          | Notes                                                                                  |
-| ------------------------- | ------------------------------- | -------------------------------------------------------------------------------------- |
-| `@/*`                     | `src/*`                         |                                                                                        |
-| `@components/*`           | `src/components/*`              |                                                                                        |
-| `@data/*`                 | `src/lib/data/*`                | Server fetchers ONLY. No JSON or static maps.                                          |
-| `@app-types/*`            | `types/*`                       |                                                                                        |
-| `@lib/*`                  | `src/lib/*`                     | Single shared-code tree. Sub-barrels: `pricing`, `format`, `products`, `slug`, `auth`. |
-| `@helpers` / `@helpers/*` | `src/helpers` / `src/helpers/*` | DEPRECATED. Being removed by `homepage-foundation` plan, Phase 1.                      |
-| `@utils/*`                | `src/utils/*`                   | DEPRECATED. Being removed by `homepage-foundation` plan, Phase 1.                      |
-
-When adding new shared code, ALWAYS use `@lib/*`. Do not import from `@helpers` or `@utils` in new code.
+| Rule                                                       | Enforcement                                                                                                                                                           |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEVER use npm, npx, yarn, or pnpm`                        | This repository is strictly bound to `bun`. All CLI commands must use `bun` or `bunx`.                                                                                |
+| `NEVER downgrade packages`                                 | If legacy code breaks with updated dependencies, refactor the legacy code. Rolling back is prohibited.                                                                |
+| `NEVER comment out dead code or create deprecation layers` | Breaking changes are acceptable. Delete unused code immediately to prevent file sprawl.                                                                               |
+| `NEVER hallucinate database schema changes`                | All schema alterations must go through Supabase SQL migrations. Follow the workflow in `docs/ARCHITECTURE.md` and reflect changes in `docs/database-architecture.md`. |
+| `NEVER duplicate pricing logic`                            | Always import from `@lib/pricing/getCardPricing()`.                                                                                                                   |
+| `NEVER hallucinate business policies`                      | Trust badges, warranty months, and delivery costs must exactly match the text in `docs/business/business-plan.md`.                                                    |
 
 ---
 
-## Structure
+## 3. project.environment
 
-- Route code: `src/app` using App Router conventions including route groups `(store)`, `(auth)`, `(admin)`, `(account)`
-- Shared types: `types/` -- import via `@app-types/*` only, never scattered through `src/`
-- Shared code: `src/lib/` -- one tree, sub-barrels per concern (`pricing`, `format`, `products`, `slug`, `auth`).
-- Static editor-owned data: `src/data/` -- JSON, typed maps (hero slides, category images, etc.). Not `src/lib/data/`.
-- Server fetchers: `src/lib/data/` -- Supabase queries only.
-- Tests: `tests/`
-- Store temporary files in project's `.temp/` folder.
+```yaml
+language: typescript 6.*
+packageManager: bun
+formatting: 'bun run f' # Formats git-changed files only. NEVER run `bun f:all`.
+linting: 'bun check' # Combined lint + typecheck (`tsc --noEmit`)
+testing: 'bun test' # Uses `happy-dom` + `@testing-library/react`
+building: 'bun run build' # Validates production readiness
+iconLibrary: react-icons/tb # Tabler Icons exclusively
+```
 
 ---
 
-## Workflow Rules
+## 4. project.conventions
 
-- Use canonical commands from `project.tools` above. No substitutes.
-- Use `bun run build` for production validation when a task requires a build check.
-- Update `docs/DESIGN.md` and `docs/product-architecture.md` when architecture, UI patterns, or major data-flow assumptions change.
+```yaml
+namingEnforcement:
+  files: camelCase
+  components: PascalCase
+  classes: PascalCase
+  types: PascalCase
+  constants: camelCase
+
+documentation:
+  style: JSDoc
+  rule: 'Describe current behavior only. Do not annotate historical phase changes.'
+```
 
 ---
 
-## Database & Schema
+## 5. Agent Workflows
 
-- **Supabase is the source of truth.** All schema changes must go through Supabase MCP and include a tested SQL migration in `supabase/migrations/`. Never change schema through code or the Supabase UI without a migration.
-- **After schema changes:**
+### 5.1. Creating or Modifying UI Components
 
-1. Regenerate types: `bunx supabase gen types typescript --project-id "$SUPABASE_PROJECT_REF" --schema public > types/database.ts`
-2. Update `docs/database-architecture.md`
-3. Update `db-tables` sheet using script `scripts/syncDbTables.ts`, which must first be updated with any new tables, columns, or relationships.
+1. Ingest [`docs/DESIGN.md`](./docs/DESIGN.md) to establish visual boundaries (spacing, corner radius, glassmorphism utilities).
+2. Determine if the component requires state or browser APIs. If not, default to **React Server Components**.
+3. Import icons exclusively from `react-icons/tb`.
+4. If building a card, extend `<BaseCard>`.
+5. Write the component and place it in the appropriate `src/components/` subdirectory.
 
-- **After changes to database fields, seeding, or Sheets sync code:** Run `bun syncsheets` (`scripts/sheets.ts`) before marking the phase complete. Keep `scripts/seed.ts` and `scripts/sheets.ts` up-to-date with the current schema.
-- Preserve SSR and RLS assumptions when changing auth, data access, or database-facing code.
+### 5.2. Database & Schema Workflow
+
+Supabase is the absolute source of truth. If a task requires new data fields:
+
+1. Create a tested SQL migration in `supabase/migrations/`.
+2. Apply the migration using the Supabase MCP.
+3. Regenerate types: `bunx supabase gen types typescript --project-id "$SUPABASE_PROJECT_REF" --schema public > types/database.ts`
+4. Run `bun syncsheets` (via `scripts/sheets.ts`) to synchronize the Google Sheets backend.
+5. Update [`docs/database-architecture.md`](./docs/database-architecture.md) to reflect the changes.
+
+### 5.3. Implementing Animations
+
+1. Adhere to `prefers-reduced-motion` constraints.
+2. **DO NOT** mark an entire page or section as `"use client"` simply to animate it.
+3. Wrap specific animated elements in a thin client-side wrapper (e.g., `<MotionFadeIn>`).
+
+### 5.4. Data Fetching
+
+1. If multiple independent Supabase calls exist in a single function, you **MUST** wrap them in `Promise.all`. Sequential `await` statements are considered a bug unless data dependency requires it.
+2. Server fetchers belong in `src/lib/data/`. Do not put hardcoded JSON arrays in components; use `src/data/` for static typed maps.
 
 ---
 
-## Testing Conventions
+## 6. Context Loading Order
 
-| Category                 | Approach                                                                      |
-| ------------------------ | ----------------------------------------------------------------------------- |
-| DOM tests                | Testing Library with happy-dom. Shared mocks/utilities from `tests/utils.tsx` |
-| Source-analysis tests    | Config, CSS, imports, and page structure validation                           |
-| Logic / mock-heavy tests | `mock.module()` for business logic and API/data code                          |
+When initializing a new task, follow this resolution sequence:
 
----
-
-## project.imports
-
-```yaml
-sharedTree: src/lib/ # single tree for shared code
-forbidden:
-  - re-exporting the same symbol from multiple barrels
-  - splitting one concern (currency, formatting, auth) across two folders
-  - importing from @helpers/* or @utils/* in NEW code (deprecated trees)
-staticData: src/data/ # editor-owned JSON and typed constants
-serverFetchers: src/lib/data/ # Supabase queries only, no JSON
-```
-
-## project.components
-
-```yaml
-defaultRendering: server
-clientWhen:
-  - browser-only state (useState/useReducer)
-  - effects (useEffect)
-  - browser APIs (window, navigator, etc.)
-animationPattern: |
-  Wrap motion-only animations in <MotionFadeIn> (a thin client child).
-  Do NOT mark whole sections client just to fade them in.
-errorBoundaries: |
-  Only wrap data-fetching/streamed sections in <ErrorBoundary>.
-  Static sections (hero, trust strip, sustainability) do NOT need one.
-suspense: |
-  Only wrap actual async server components or Suspense-aware data sections.
-cards: |
-  All product/listing cards extend <BaseCard>.
-  Pricing logic lives in @lib/pricing/getCardPricing(), never duplicated per card.
-```
-
-## project.data
-
-```yaml
-contentInDb: |
-  Editor-owned content (category images, hero slides, testimonials)
-  belongs in the database OR in src/data/, never as a hardcoded TS map
-  inside a component file.
-parallelize: |
-  Multiple independent Supabase calls in a single function MUST run via
-  Promise.all. Sequential awaits are a bug unless step N depends on step N-1.
-```
-
-## project.copy
-
-```yaml
-honesty: |
-  Trust badges and homepage claims must match the live policy in
-  docs/business/business-plan.md (warranty months, return fees, delivery
-  costs). Do not promise what Section 7 contradicts.
-preorder: |
-  Any homepage that lists products MUST surface the preorder/import
-  option somewhere in the page flow (not buried in the footer).
-```
-
-## project.skeletons
-
-```yaml
-mustCompile: true # broken JSX in skeletons is a real bug
-visualParity: |
-  Skeletons must match their target component's layout: same grid,
-  same aspect ratios, same min-heights, same item count.
-pulseRule: |
-  Card-level skeletons apply animate-pulse on their root.
-  Section-level skeletons (in src/components/home/) do NOT apply
-  animate-pulse on their wrapper -- composed cards already pulse.
-accessibility: role='status' + aria-label='Loading' on root.
-```
-
-## project.docs
-
-```yaml
-describeCurrent: |
-  Documentation describes current behaviour, not its history.
-  Do not reference phase numbers (e.g., "Phase 6c"). When behaviour
-  changes, update the doc; do not annotate the change inline.
-cspSync: |
-  docs/product-architecture.md CSP section and src/proxy.ts must
-  stay in sync. Any PR touching either MUST verify the other.
-```
+1. Load `AGENTS.md` (this file)
+2. Load [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md)
+3. Load [`docs/DESIGN.md`](./docs/DESIGN.md)
+4. Load `tsconfig.json` & `package.json`
+5. Proceed with code generation or refactoring.
