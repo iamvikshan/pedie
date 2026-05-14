@@ -28,7 +28,7 @@ export function CheckboxFilterGroup({
               type='checkbox'
               checked={selected.includes(option.value)}
               onChange={() => onChange(option.value)}
-              className='rounded border-pedie-border text-pedie-green focus:ring-pedie-green'
+              className='rounded border-pedie-border text-pedie-accent focus:ring-pedie-accent'
             />
             <span>{option.label}</span>
             {option.count !== undefined && (

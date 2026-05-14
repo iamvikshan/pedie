@@ -47,7 +47,7 @@ export function ImageGallery({ images, productName }: ImageGalleryProps) {
               onClick={() => setSelectedIndex(index)}
               className={`relative h-16 w-16 flex-shrink-0 rounded-md border overflow-hidden ${
                 index === safeIndex
-                  ? 'border-pedie-green ring-2 ring-pedie-green'
+                  ? 'border-pedie-accent ring-2 ring-pedie-accent'
                   : 'border-pedie-border hover:border-pedie-text-muted'
               }`}
               aria-label={`View image ${index + 1}`}

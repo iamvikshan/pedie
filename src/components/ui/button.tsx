@@ -14,12 +14,13 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       'inline-flex items-center justify-center rounded-xl font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pedie-accent disabled:pointer-events-none disabled:opacity-50'
 
     const variants = {
-      primary: 'bg-pedie-green text-white hover:bg-pedie-green-dark',
+      primary: 'bg-pedie-accent text-white hover:bg-pedie-accent-dark',
       secondary:
         'border border-pedie-border bg-transparent hover:bg-pedie-card-hover text-pedie-text',
       outline:
-        'border border-pedie-green bg-transparent text-pedie-green hover:bg-pedie-green hover:text-white',
-      ghost: 'hover:bg-pedie-card-hover text-pedie-text hover:text-pedie-green',
+        'border border-pedie-accent bg-transparent text-pedie-accent hover:bg-pedie-accent hover:text-white',
+      ghost:
+        'hover:bg-pedie-card-hover text-pedie-text hover:text-pedie-accent',
     }
 
     const sizes = {

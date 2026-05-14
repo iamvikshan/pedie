@@ -22,7 +22,7 @@ export function CartSummary() {
 
         <div className='flex justify-between text-pedie-text'>
           <span>Shipping</span>
-          <span className='text-pedie-green'>Free</span>
+          <span className='text-pedie-accent'>Free</span>
         </div>
 
         {hasPreorderItems && (
@@ -51,7 +51,7 @@ export function CartSummary() {
       <div className='mt-6 space-y-3'>
         <Link
           href='/checkout'
-          className='flex w-full items-center justify-center rounded-md bg-pedie-green px-4 py-3 text-sm font-medium text-white hover:bg-pedie-green-dark transition-colors'
+          className='flex w-full items-center justify-center rounded-md bg-pedie-accent px-4 py-3 text-sm font-medium text-white hover:bg-pedie-accent-dark transition-colors'
         >
           Proceed to Checkout
         </Link>

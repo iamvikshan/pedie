@@ -15,7 +15,7 @@ export default function TradeInPage() {
         Trade in your old devices for credit towards refurbished tech. Get the
         best value for your used electronics and upgrade to something better.
       </p>
-      <span className='inline-flex items-center rounded-full bg-pedie-green/10 px-4 py-2 text-sm font-medium text-pedie-green'>
+      <span className='inline-flex items-center rounded-full bg-pedie-accent/10 px-4 py-2 text-sm font-medium text-pedie-accent'>
         Coming Soon
       </span>
     </section>

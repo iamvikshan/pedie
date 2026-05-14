@@ -15,7 +15,7 @@ export function TrustBanner() {
           </p>
           <Link
             href='/about'
-            className='inline-block bg-pedie-green text-white font-medium px-6 py-3 rounded-xl w-fit mt-2 hover:bg-pedie-green/90 transition-colors'
+            className='inline-block bg-pedie-accent text-white font-medium px-6 py-3 rounded-xl w-fit mt-2 hover:bg-pedie-accent/90 transition-colors'
           >
             Learn More
           </Link>
@@ -24,14 +24,14 @@ export function TrustBanner() {
         <div className='grid grid-cols-2 gap-4 md:gap-6 w-full md:w-auto'>
           <div className='flex flex-col items-center md:items-start gap-2 bg-pedie-card p-4 rounded-xl border border-pedie-border'>
             <TbPigMoney
-              className='w-8 h-8 text-pedie-green'
+              className='w-8 h-8 text-pedie-accent'
               aria-hidden='true'
             />
             <span className='font-medium text-pedie-text'>Save up to 60%</span>
           </div>
           <div className='flex flex-col items-center md:items-start gap-2 bg-pedie-card p-4 rounded-xl border border-pedie-border'>
             <TbShieldCheck
-              className='w-8 h-8 text-pedie-green'
+              className='w-8 h-8 text-pedie-accent'
               aria-hidden='true'
             />
             <span className='font-medium text-pedie-text'>
@@ -40,13 +40,13 @@ export function TrustBanner() {
           </div>
           <div className='flex flex-col items-center md:items-start gap-2 bg-pedie-card p-4 rounded-xl border border-pedie-border'>
             <TbTestPipe
-              className='w-8 h-8 text-pedie-green'
+              className='w-8 h-8 text-pedie-accent'
               aria-hidden='true'
             />
             <span className='font-medium text-pedie-text'>Quality Tested</span>
           </div>
           <div className='flex flex-col items-center md:items-start gap-2 bg-pedie-card p-4 rounded-xl border border-pedie-border'>
-            <TbTruck className='w-8 h-8 text-pedie-green' aria-hidden='true' />
+            <TbTruck className='w-8 h-8 text-pedie-accent' aria-hidden='true' />
             <span className='font-medium text-pedie-text'>Fast Delivery</span>
           </div>
         </div>

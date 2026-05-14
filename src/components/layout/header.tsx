@@ -52,7 +52,7 @@ export function Header({
           {/* Logo */}
           <Link
             href='/'
-            className='shrink-0 text-2xl font-bold tracking-tight text-pedie-green'
+            className='shrink-0 text-2xl font-bold tracking-tight text-pedie-accent'
           >
             pedie
           </Link>
@@ -74,7 +74,7 @@ export function Header({
             {/* Trade In */}
             <Link
               href='/trade-in'
-              className='hidden lg:flex flex-col items-center rounded-lg px-2 py-1 text-pedie-text hover:text-pedie-green transition-colors'
+              className='hidden lg:flex flex-col items-center rounded-lg px-2 py-1 text-pedie-text hover:text-pedie-accent transition-colors'
               aria-label='Trade In'
             >
               <TbArrowsExchange className='h-6 w-6' />
@@ -84,7 +84,7 @@ export function Header({
             {/* Repairs */}
             <Link
               href='/repairs'
-              className='hidden lg:flex flex-col items-center rounded-lg px-2 py-1 text-pedie-text hover:text-pedie-green transition-colors'
+              className='hidden lg:flex flex-col items-center rounded-lg px-2 py-1 text-pedie-text hover:text-pedie-accent transition-colors'
               aria-label='Repairs'
             >
               <TbTool className='h-6 w-6' />
@@ -94,12 +94,12 @@ export function Header({
             {/* Cart */}
             <Link
               href='/cart'
-              className='relative flex flex-col items-center rounded-lg px-2 py-1 text-pedie-text hover:text-pedie-green transition-colors'
+              className='relative flex flex-col items-center rounded-lg px-2 py-1 text-pedie-text hover:text-pedie-accent transition-colors'
               aria-label='Cart'
             >
               <TbShoppingCart className='h-6 w-6' />
               {itemCount > 0 && (
-                <span className='absolute -top-1 -right-1 flex min-w-[20px] h-5 px-1 items-center justify-center rounded-full bg-pedie-green text-xs font-bold text-white'>
+                <span className='absolute -top-1 -right-1 flex min-w-[20px] h-5 px-1 items-center justify-center rounded-full bg-pedie-accent text-xs font-bold text-white'>
                   {itemCount > 99 ? '99+' : itemCount}
                 </span>
               )}
@@ -125,7 +125,7 @@ export function Header({
             ) : (
               <Link
                 href='/auth/signin'
-                className='flex flex-col items-center rounded-lg px-2 py-1 text-pedie-text hover:text-pedie-green transition-colors'
+                className='flex flex-col items-center rounded-lg px-2 py-1 text-pedie-text hover:text-pedie-accent transition-colors'
                 aria-label='Sign In'
               >
                 <TbUser className='h-6 w-6' />
@@ -148,7 +148,7 @@ export function Header({
             {/* All Items — left */}
             <button
               onClick={() => setIsSidebarOpen(true)}
-              className='flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-pedie-text hover:text-pedie-green hover:bg-pedie-card transition-colors'
+              className='flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-pedie-text hover:text-pedie-accent hover:bg-pedie-card transition-colors'
               aria-label='All Items'
             >
               <TbMenu2 className='h-5 w-5' />

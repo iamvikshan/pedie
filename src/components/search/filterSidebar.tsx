@@ -95,7 +95,7 @@ export function FilterSidebar({ filters, query }: FilterSidebarProps) {
                   type='checkbox'
                   checked={currentFilters.condition?.includes(c) ?? false}
                   onChange={() => toggleFilter('condition', c)}
-                  className='rounded border-pedie-border text-pedie-green focus:ring-pedie-green'
+                  className='rounded border-pedie-border text-pedie-accent focus:ring-pedie-accent'
                 />
                 <span className='capitalize text-pedie-text'>{c}</span>
               </label>
@@ -118,7 +118,7 @@ export function FilterSidebar({ filters, query }: FilterSidebarProps) {
                   type='checkbox'
                   checked={currentFilters.brand?.includes(b) ?? false}
                   onChange={() => toggleFilter('brand', b)}
-                  className='rounded border-pedie-border text-pedie-green focus:ring-pedie-green'
+                  className='rounded border-pedie-border text-pedie-accent focus:ring-pedie-accent'
                 />
                 <span className='text-pedie-text'>{b}</span>
               </label>
@@ -143,7 +143,7 @@ export function FilterSidebar({ filters, query }: FilterSidebarProps) {
                   type='checkbox'
                   checked={currentFilters.storage?.includes(s) ?? false}
                   onChange={() => toggleFilter('storage', s)}
-                  className='rounded border-pedie-border text-pedie-green focus:ring-pedie-green'
+                  className='rounded border-pedie-border text-pedie-accent focus:ring-pedie-accent'
                 />
                 <span className='text-pedie-text'>{s}</span>
               </label>
@@ -226,7 +226,7 @@ export function FilterSidebar({ filters, query }: FilterSidebarProps) {
         <TbFilter className='h-4 w-4' />
         Filters
         {hasActiveFilters && (
-          <span className='flex h-5 w-5 items-center justify-center rounded-full bg-pedie-green text-xs text-white'>
+          <span className='flex h-5 w-5 items-center justify-center rounded-full bg-pedie-accent text-xs text-white'>
             {(currentFilters.condition?.length ?? 0) +
               (currentFilters.brand?.length ?? 0) +
               (currentFilters.storage?.length ?? 0) +

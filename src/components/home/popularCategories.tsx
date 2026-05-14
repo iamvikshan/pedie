@@ -30,7 +30,7 @@ export async function PopularCategories() {
         </h2>
         <Link
           href='/shop'
-          className='text-sm font-medium text-pedie-green hover:underline'
+          className='text-sm font-medium text-pedie-accent hover:underline'
         >
           See all →
         </Link>
@@ -42,7 +42,7 @@ export async function PopularCategories() {
             href={`/collections/${category.slug}`}
             className='group flex flex-col items-center gap-3'
           >
-            <div className='relative h-20 w-20 md:h-24 md:w-24 rounded-full overflow-hidden border-2 border-pedie-border group-hover:ring-2 group-hover:ring-pedie-green transition-all'>
+            <div className='relative h-20 w-20 md:h-24 md:w-24 rounded-full overflow-hidden border-2 border-pedie-border group-hover:ring-2 group-hover:ring-pedie-accent transition-all'>
               {CATEGORY_IMAGES[category.slug] ? (
                 <CategoryImage
                   src={CATEGORY_IMAGES[category.slug]}
@@ -56,7 +56,7 @@ export async function PopularCategories() {
                 </div>
               )}
             </div>
-            <span className='text-sm font-medium text-pedie-text text-center group-hover:text-pedie-green transition-colors line-clamp-1'>
+            <span className='text-sm font-medium text-pedie-text text-center group-hover:text-pedie-accent transition-colors line-clamp-1'>
               {category.name}
             </span>
           </Link>

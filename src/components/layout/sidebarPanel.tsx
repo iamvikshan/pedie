@@ -34,7 +34,7 @@ const QUICK_LINKS = [
     name: 'New Arrivals',
     href: '/collections/new-arrivals',
     icon: TbSparkles,
-    iconClass: 'text-pedie-green',
+    iconClass: 'text-pedie-accent',
   },
   {
     name: 'Best Sellers',
@@ -150,7 +150,7 @@ export function SidebarPanel({
             <div className='flex items-center justify-between'>
               <Link
                 href='/'
-                className='text-2xl font-bold tracking-tight text-pedie-green'
+                className='text-2xl font-bold tracking-tight text-pedie-accent'
                 onClick={onClose}
               >
                 pedie
@@ -170,7 +170,7 @@ export function SidebarPanel({
               <Link
                 href='/deals'
                 onClick={onClose}
-                className='flex items-center gap-3 rounded-lg bg-pedie-green/10 px-4 py-3 text-sm font-medium text-pedie-green transition-colors hover:bg-pedie-green/20'
+                className='flex items-center gap-3 rounded-lg bg-pedie-accent/10 px-4 py-3 text-sm font-medium text-pedie-accent transition-colors hover:bg-pedie-accent/20'
               >
                 <TbFlame className='h-5 w-5 text-pedie-warning' />
                 <div>
@@ -195,7 +195,7 @@ export function SidebarPanel({
                       key={link.href}
                       href={link.href}
                       onClick={onClose}
-                      className='flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-pedie-text transition-colors hover:bg-pedie-card hover:text-pedie-green'
+                      className='flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-pedie-text transition-colors hover:bg-pedie-card hover:text-pedie-accent'
                     >
                       <Icon className={`h-4 w-4 ${link.iconClass}`} />
                       {link.name}
@@ -216,7 +216,7 @@ export function SidebarPanel({
                     key={brand.slug}
                     href={`/collections/brands/${brand.slug}`}
                     onClick={onClose}
-                    className='group relative flex items-center justify-center rounded-2xl border border-pedie-border bg-pedie-card p-4 h-16 transition-all duration-200 hover:bg-pedie-card-hover hover:border-pedie-green/30 hover:scale-[1.02]'
+                    className='group relative flex items-center justify-center rounded-2xl border border-pedie-border bg-pedie-card p-4 h-16 transition-all duration-200 hover:bg-pedie-card-hover hover:border-pedie-accent/30 hover:scale-[1.02]'
                   >
                     {brand.logo_url ? (
                       <Image
@@ -301,7 +301,7 @@ export function SidebarPanel({
               <Link
                 href='/shop'
                 onClick={onClose}
-                className='mt-3 flex w-fit mx-auto items-center justify-center rounded-full border border-pedie-glass-border bg-pedie-green/10 backdrop-blur-sm px-4 py-2.5 text-sm font-medium text-pedie-green transition-colors hover:bg-pedie-green/20'
+                className='mt-3 flex w-fit mx-auto items-center justify-center rounded-full border border-pedie-glass-border bg-pedie-accent/10 backdrop-blur-sm px-4 py-2.5 text-sm font-medium text-pedie-accent transition-colors hover:bg-pedie-accent/20'
               >
                 All Products
               </Link>
@@ -317,7 +317,7 @@ export function SidebarPanel({
                     <Link
                       href='/account'
                       onClick={onClose}
-                      className='flex items-center gap-2 text-sm text-pedie-text hover:text-pedie-green transition-colors'
+                      className='flex items-center gap-2 text-sm text-pedie-text hover:text-pedie-accent transition-colors'
                     >
                       <TbUser className='h-5 w-5' />
                       {profile?.full_name ||
@@ -328,7 +328,7 @@ export function SidebarPanel({
                     <Link
                       href='/auth/signin'
                       onClick={onClose}
-                      className='flex items-center gap-2 text-sm text-pedie-text hover:text-pedie-green transition-colors'
+                      className='flex items-center gap-2 text-sm text-pedie-text hover:text-pedie-accent transition-colors'
                     >
                       <TbUser className='h-5 w-5' />
                       Sign In

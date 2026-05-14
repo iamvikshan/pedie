@@ -54,7 +54,7 @@ function AnimatedCounter({ target, suffix }: AnimatedCounterProps) {
   return (
     <motion.span
       ref={ref}
-      className='text-2xl md:text-3xl font-bold text-pedie-green'
+      className='text-2xl md:text-3xl font-bold text-pedie-accent'
     >
       {count}
       {suffix}
@@ -74,15 +74,15 @@ export function SustainabilitySection() {
     >
       {/* Gradient orbs */}
       <div
-        className='absolute top-0 left-1/4 w-96 h-96 rounded-full bg-pedie-green/10 blur-3xl'
+        className='absolute top-0 left-1/4 w-96 h-96 rounded-full bg-pedie-accent/10 blur-3xl'
         aria-hidden='true'
       />
       <div
-        className='absolute bottom-0 right-1/4 w-80 h-80 rounded-full bg-pedie-green/10 blur-3xl'
+        className='absolute bottom-0 right-1/4 w-80 h-80 rounded-full bg-pedie-accent/10 blur-3xl'
         aria-hidden='true'
       />
       <div
-        className='absolute top-1/2 left-3/4 w-64 h-64 rounded-full bg-pedie-green/10 blur-3xl'
+        className='absolute top-1/2 left-3/4 w-64 h-64 rounded-full bg-pedie-accent/10 blur-3xl'
         aria-hidden='true'
       />
 
@@ -107,7 +107,7 @@ export function SustainabilitySection() {
                   className='p-3 md:p-6 glass rounded-2xl border border-pedie-border flex flex-col items-center gap-2 md:gap-3'
                 >
                   {Icon && (
-                    <Icon className='w-6 h-6 md:w-8 md:h-8 text-pedie-green' />
+                    <Icon className='w-6 h-6 md:w-8 md:h-8 text-pedie-accent' />
                   )}
                   <AnimatedCounter target={stat.value} suffix={stat.suffix} />
                   <div className='text-xs md:text-sm text-pedie-text-muted text-center'>
@@ -120,7 +120,7 @@ export function SustainabilitySection() {
 
           <Link
             href='/collections/smartphones'
-            className='inline-flex items-center justify-center rounded-md bg-pedie-green px-8 py-3 text-base font-medium text-white transition-colors hover:bg-pedie-green/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pedie-green focus-visible:ring-offset-2 focus-visible:ring-offset-pedie-dark'
+            className='inline-flex items-center justify-center rounded-md bg-pedie-accent px-8 py-3 text-base font-medium text-white transition-colors hover:bg-pedie-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pedie-accent focus-visible:ring-offset-2 focus-visible:ring-offset-pedie-dark'
           >
             Start Shopping
           </Link>

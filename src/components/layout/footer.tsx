@@ -74,7 +74,7 @@ export function Footer() {
               href='/'
               className='flex items-center gap-1 text-2xl font-bold tracking-tight mb-4'
             >
-              <span className='text-2xl font-bold tracking-tight text-pedie-green'>
+              <span className='text-2xl font-bold tracking-tight text-pedie-accent'>
                 pedie
               </span>
             </Link>
@@ -92,7 +92,7 @@ export function Footer() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className='hover:text-pedie-green transition-colors'
+                    className='hover:text-pedie-accent transition-colors'
                   >
                     {link.label}
                   </Link>
@@ -124,7 +124,7 @@ export function Footer() {
                 href={social.href}
                 target='_blank'
                 rel='noopener noreferrer'
-                className='hover:text-pedie-green transition-colors'
+                className='hover:text-pedie-accent transition-colors'
                 aria-label={social.label}
               >
                 <social.icon className='h-5 w-5' />

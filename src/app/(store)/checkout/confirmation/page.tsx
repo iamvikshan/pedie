@@ -19,9 +19,9 @@ export default async function ConfirmationPage({
   return (
     <div className='mx-auto max-w-2xl px-4 py-16 text-center'>
       <div className='mb-6 flex justify-center'>
-        <div className='flex h-16 w-16 items-center justify-center rounded-full bg-pedie-green/20'>
+        <div className='flex h-16 w-16 items-center justify-center rounded-full bg-pedie-accent/20'>
           <svg
-            className='h-8 w-8 text-pedie-green'
+            className='h-8 w-8 text-pedie-accent'
             fill='none'
             stroke='currentColor'
             viewBox='0 0 24 24'
@@ -60,7 +60,7 @@ export default async function ConfirmationPage({
         {orderId && (
           <Link
             href={`/orders/${orderId}`}
-            className='inline-flex items-center justify-center rounded-lg bg-pedie-green px-6 py-2.5 text-sm font-medium text-white hover:bg-pedie-green/90 transition-colors'
+            className='inline-flex items-center justify-center rounded-lg bg-pedie-accent px-6 py-2.5 text-sm font-medium text-white hover:bg-pedie-accent/90 transition-colors'
           >
             Track Order
           </Link>

@@ -173,7 +173,7 @@ export default function CheckoutPage() {
             <span>Total</span>
             <span>{formatKes(total)}</span>
           </div>
-          <div className='flex justify-between text-pedie-green'>
+          <div className='flex justify-between text-pedie-accent'>
             <span>Deposit Due Now</span>
             <span>{formatKes(depositTotal)}</span>
           </div>

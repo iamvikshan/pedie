@@ -84,7 +84,7 @@ function ReviewCard({ review }: { review: Review }) {
         <p className='text-pedie-text-muted mb-2'>{review.body}</p>
       )}
       {review.verified_purchase && (
-        <span className='inline-flex items-center gap-1 text-xs text-pedie-green font-medium'>
+        <span className='inline-flex items-center gap-1 text-xs text-pedie-accent font-medium'>
           ✓ Verified Purchase
         </span>
       )}

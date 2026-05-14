@@ -203,7 +203,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
                           href={buildSearchUrl(search, p)}
                           className={`inline-flex h-10 w-10 items-center justify-center rounded-lg text-sm font-medium transition-colors ${
                             p === page
-                              ? 'bg-pedie-green text-white'
+                              ? 'bg-pedie-accent text-white'
                               : 'border border-pedie-border bg-pedie-card text-pedie-text hover:bg-pedie-border'
                           }`}
                         >

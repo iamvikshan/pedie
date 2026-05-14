@@ -141,7 +141,7 @@ export function TrackingForm({
         <button
           type='submit'
           disabled={loading}
-          className='rounded bg-pedie-green px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50'
+          className='rounded bg-pedie-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50'
         >
           {loading ? 'Saving…' : 'Save Tracking'}
         </button>

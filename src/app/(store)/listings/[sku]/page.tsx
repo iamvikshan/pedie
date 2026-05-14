@@ -155,7 +155,7 @@ export default async function ListingPage({ params }: PageProps) {
                 <BetterDealNudge betterDeal={betterDeal} savings={savings} />
                 <Link
                   href={`/products/${listing.product.slug}`}
-                  className='text-sm text-pedie-green hover:underline'
+                  className='text-sm text-pedie-accent hover:underline'
                 >
                   See all {familyVariantCount} variants &rarr;
                 </Link>

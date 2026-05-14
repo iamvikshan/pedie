@@ -25,7 +25,7 @@ export default async function OrdersListPage() {
           <p className='text-pedie-text-muted'>No orders yet.</p>
           <Link
             href='/collections'
-            className='mt-4 inline-block text-sm text-pedie-green hover:underline'
+            className='mt-4 inline-block text-sm text-pedie-accent hover:underline'
           >
             Start shopping
           </Link>

@@ -89,7 +89,7 @@ export function DataTableToolbar({
               key={action.label}
               type='button'
               onClick={action.onClick}
-              className='rounded bg-pedie-green px-3 py-1.5 text-sm text-white hover:opacity-90'
+              className='rounded bg-pedie-accent px-3 py-1.5 text-sm text-white hover:opacity-90'
             >
               {action.label}
             </button>

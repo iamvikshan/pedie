@@ -66,7 +66,7 @@ export function RecentOrders({ orders }: RecentOrdersProps) {
                     <td className='py-2'>
                       <Link
                         href={`/admin/orders/${id}`}
-                        className='text-pedie-green hover:underline'
+                        className='text-pedie-accent hover:underline'
                       >
                         {id.slice(0, 8)}…
                       </Link>

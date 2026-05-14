@@ -148,7 +148,7 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
       >
         <button
           type='submit'
-          className='flex h-10 w-10 shrink-0 items-center justify-center text-pedie-text-muted hover:text-pedie-green transition-colors lg:pointer-events-none'
+          className='flex h-10 w-10 shrink-0 items-center justify-center text-pedie-text-muted hover:text-pedie-accent transition-colors lg:pointer-events-none'
           onClick={e => {
             if (!isExpanded) {
               e.preventDefault()
@@ -196,7 +196,7 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
               aria-selected={i === activeIndex}
               className={`flex cursor-pointer items-center justify-between px-4 py-3 text-sm transition-colors ${
                 i === activeIndex
-                  ? 'bg-pedie-green/10 text-pedie-green'
+                  ? 'bg-pedie-accent/10 text-pedie-accent'
                   : 'text-pedie-text hover:bg-pedie-border/50'
               }`}
               onMouseDown={e => {

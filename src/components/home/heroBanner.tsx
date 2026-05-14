@@ -91,7 +91,7 @@ export function HeroBanner() {
   // Defensive guard for empty or malformed slide data
   if (!slide) {
     return (
-      <div className='relative flex h-[220px] md:h-[280px] w-full items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-pedie-green/20 to-pedie-bg'>
+      <div className='relative flex h-[220px] md:h-[280px] w-full items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-pedie-accent/20 to-pedie-bg'>
         <p className='text-pedie-text-muted'>No slides available</p>
       </div>
     )
@@ -130,7 +130,7 @@ export function HeroBanner() {
               }
             />
           ) : (
-            <div className='absolute inset-0 bg-gradient-to-br from-pedie-green/30 to-pedie-bg' />
+            <div className='absolute inset-0 bg-gradient-to-br from-pedie-accent/30 to-pedie-bg' />
           )}
 
           {/* Gradient overlay for text readability */}
@@ -161,7 +161,7 @@ export function HeroBanner() {
             >
               <Link
                 href={slide.link}
-                className='inline-flex items-center justify-center rounded-xl bg-pedie-green px-6 py-2.5 text-sm md:text-base font-medium text-white transition-colors hover:bg-pedie-green-dark'
+                className='inline-flex items-center justify-center rounded-xl bg-pedie-accent px-6 py-2.5 text-sm md:text-base font-medium text-white transition-colors hover:bg-pedie-accent-dark'
               >
                 {slide.cta}
               </Link>
@@ -204,7 +204,7 @@ export function HeroBanner() {
             }}
             className={`h-2 w-2 rounded-full transition-colors ${
               index === safeIndex
-                ? 'bg-pedie-green'
+                ? 'bg-pedie-accent'
                 : 'bg-pedie-text-muted/30 hover:bg-pedie-text-muted/50'
             }`}
             aria-label={`Go to slide ${index + 1}`}

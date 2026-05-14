@@ -141,7 +141,7 @@ export function UserMenu({ userName, avatarUrl, isAdmin }: UserMenuProps) {
             className='h-8 w-8 rounded-full object-cover'
           />
         ) : (
-          <div className='flex h-8 w-8 items-center justify-center rounded-full bg-pedie-green text-xs font-bold text-white'>
+          <div className='flex h-8 w-8 items-center justify-center rounded-full bg-pedie-accent text-xs font-bold text-white'>
             {initials}
           </div>
         )}
@@ -196,7 +196,7 @@ export function UserMenu({ userName, avatarUrl, isAdmin }: UserMenuProps) {
               <Link
                 href='/admin'
                 onClick={() => setIsOpen(false)}
-                className='flex items-center gap-3 px-4 py-2 text-sm text-pedie-green font-medium hover:bg-pedie-card transition-colors'
+                className='flex items-center gap-3 px-4 py-2 text-sm text-pedie-accent font-medium hover:bg-pedie-card transition-colors'
                 role='menuitem'
                 tabIndex={-1}
               >
@@ -208,13 +208,13 @@ export function UserMenu({ userName, avatarUrl, isAdmin }: UserMenuProps) {
 
           <div className='border-t border-pedie-border my-1' />
           {signOutError && (
-            <p className='px-4 py-1 text-xs text-pedie-discount'>
+            <p className='px-4 py-1 text-xs text-pedie-error'>
               Unable to sign out. Please try again.
             </p>
           )}
           <button
             onClick={handleSignOut}
-            className='flex w-full items-center gap-3 px-4 py-2 text-left text-sm text-pedie-discount hover:bg-pedie-card transition-colors'
+            className='flex w-full items-center gap-3 px-4 py-2 text-left text-sm text-pedie-error hover:bg-pedie-card transition-colors'
             role='menuitem'
             tabIndex={-1}
           >

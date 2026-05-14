@@ -43,7 +43,7 @@ export function BaseCard({
   footer,
 }: BaseCardProps) {
   const className =
-    'group flex flex-col glass rounded-lg shadow-sm overflow-hidden transition-colors duration-300 border border-pedie-border hover:border-pedie-green/30'
+    'group flex flex-col glass rounded-lg shadow-sm overflow-hidden transition-colors duration-300 border border-pedie-border hover:border-pedie-accent/30'
 
   const inner = (
     <>

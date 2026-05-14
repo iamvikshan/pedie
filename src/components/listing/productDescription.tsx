@@ -30,10 +30,13 @@ export function ProductDescription({
 
       {hasFeatures && (
         <ul className='space-y-2'>
-          {keyFeatures.map((feature, index) => (
-            <li key={index} className='flex items-start gap-2 text-pedie-text'>
+          {keyFeatures.map(feature => (
+            <li
+              key={feature}
+              className='flex items-start gap-2 text-pedie-text'
+            >
               <TbCheck
-                className='mt-0.5 h-5 w-5 flex-shrink-0 text-pedie-green'
+                className='mt-0.5 h-5 w-5 flex-shrink-0 text-pedie-accent'
                 aria-hidden='true'
               />
               <span>{feature}</span>

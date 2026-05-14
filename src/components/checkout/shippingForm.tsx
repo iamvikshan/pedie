@@ -196,7 +196,7 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
           rows={3}
           value={form.notes}
           onChange={e => updateField('notes', e.target.value)}
-          className='w-full rounded-lg border border-pedie-border bg-pedie-card px-3 py-2 text-sm text-pedie-text focus:border-pedie-green focus:outline-none focus:ring-1 focus:ring-pedie-green'
+          className='w-full rounded-lg border border-pedie-border bg-pedie-card px-3 py-2 text-sm text-pedie-text focus:border-pedie-accent focus:outline-none focus:ring-1 focus:ring-pedie-accent'
           placeholder='Any special delivery instructions...'
         />
       </div>

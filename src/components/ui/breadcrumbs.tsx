@@ -13,7 +13,7 @@ export function Breadcrumbs({ segments }: { segments: BreadcrumbSegment[] }) {
         <li>
           <Link
             href='/shop'
-            className='hover:text-pedie-green transition-colors'
+            className='hover:text-pedie-accent transition-colors'
           >
             Shop
           </Link>
@@ -30,7 +30,7 @@ export function Breadcrumbs({ segments }: { segments: BreadcrumbSegment[] }) {
               ) : (
                 <Link
                   href={segment.href}
-                  className='hover:text-pedie-green transition-colors'
+                  className='hover:text-pedie-accent transition-colors'
                 >
                   {segment.name}
                 </Link>

@@ -16,7 +16,7 @@ export default function RepairsPage() {
         and more. Our certified technicians will get your devices working like
         new.
       </p>
-      <span className='inline-flex items-center rounded-full bg-pedie-green/10 px-4 py-2 text-sm font-medium text-pedie-green'>
+      <span className='inline-flex items-center rounded-full bg-pedie-accent/10 px-4 py-2 text-sm font-medium text-pedie-accent'>
         Coming Soon
       </span>
     </section>

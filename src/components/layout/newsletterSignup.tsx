@@ -50,9 +50,9 @@ export function NewsletterSignup() {
   }
 
   return (
-    <div className='rounded-xl bg-gradient-to-r from-pedie-green/20 to-pedie-green/5 border border-pedie-green/20 p-5'>
+    <div className='rounded-xl bg-gradient-to-r from-pedie-accent/20 to-pedie-accent/5 border border-pedie-accent/20 p-5'>
       <div className='flex items-center gap-2 mb-3'>
-        <TbMail className='h-5 w-5 text-pedie-green' />
+        <TbMail className='h-5 w-5 text-pedie-accent' />
         <h4 className='font-semibold text-pedie-text'>Stay Updated</h4>
       </div>
       <p className='text-sm text-pedie-text-muted mb-4'>
@@ -68,7 +68,7 @@ export function NewsletterSignup() {
           value={email}
           onChange={e => setEmail(e.target.value)}
           placeholder='Enter your email'
-          className='flex-1 rounded-md border border-pedie-border bg-pedie-surface px-3 py-2 text-sm text-pedie-text placeholder:text-pedie-text-muted focus:border-pedie-green focus:outline-none focus:ring-1 focus:ring-pedie-green'
+          className='flex-1 rounded-md border border-pedie-border bg-pedie-surface px-3 py-2 text-sm text-pedie-text placeholder:text-pedie-text-muted focus:border-pedie-accent focus:outline-none focus:ring-1 focus:ring-pedie-accent'
           required
           disabled={status === 'loading' || status === 'success'}
         />

@@ -6,7 +6,7 @@ export function ShippingInfo() {
     <div className='rounded-lg bg-pedie-card p-4 border border-pedie-border'>
       <div className='flex items-start gap-3'>
         <TbTruck
-          className='mt-0.5 h-6 w-6 flex-shrink-0 text-pedie-green'
+          className='mt-0.5 h-6 w-6 flex-shrink-0 text-pedie-accent'
           aria-hidden='true'
         />
         <div>

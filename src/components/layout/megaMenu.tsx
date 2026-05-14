@@ -41,7 +41,7 @@ export function MegaMenu({
                 className='group flex flex-col p-4 rounded-xl hover:bg-pedie-surface transition-colors'
                 onClick={onClose}
               >
-                <span className='font-semibold text-pedie-text group-hover:text-pedie-green transition-colors'>
+                <span className='font-semibold text-pedie-text group-hover:text-pedie-accent transition-colors'>
                   {child.name}
                 </span>
                 {child.description && (

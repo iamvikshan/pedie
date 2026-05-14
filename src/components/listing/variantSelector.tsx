@@ -173,8 +173,8 @@ export default function VariantSelector({
                   aria-pressed={isSelected}
                   className={`px-4 py-2 rounded-full text-sm font-medium border glass transition-colors ${
                     isSelected
-                      ? 'border-pedie-green bg-pedie-green/10 text-pedie-green'
-                      : 'border-pedie-border text-pedie-text hover:border-pedie-green/50'
+                      ? 'border-pedie-accent bg-pedie-accent/10 text-pedie-accent'
+                      : 'border-pedie-border text-pedie-text hover:border-pedie-accent/50'
                   } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
                 >
                   {storage}
@@ -213,8 +213,8 @@ export default function VariantSelector({
                   <span
                     className={`w-8 h-8 rounded-full border-2 transition-all inline-block ${
                       isSelected
-                        ? 'ring-2 ring-pedie-green ring-offset-2 ring-offset-pedie-bg border-pedie-green'
-                        : 'border-pedie-border hover:border-pedie-green/50'
+                        ? 'ring-2 ring-pedie-accent ring-offset-2 ring-offset-pedie-bg border-pedie-accent'
+                        : 'border-pedie-border hover:border-pedie-accent/50'
                     } ${hex === '#ffffff' || hex === '#f5e6d3' ? 'border-pedie-border' : ''}`}
                     style={hex ? { backgroundColor: hex } : undefined}
                   >
@@ -226,7 +226,7 @@ export default function VariantSelector({
                   </span>
                   {/* Color name label */}
                   <span
-                    className={`text-xs ${isSelected ? 'text-pedie-green font-medium' : 'text-pedie-text-muted'}`}
+                    className={`text-xs ${isSelected ? 'text-pedie-accent font-medium' : 'text-pedie-text-muted'}`}
                   >
                     {color}
                   </span>
@@ -275,8 +275,8 @@ export default function VariantSelector({
                 aria-pressed={isSelected}
                 className={`flex items-center justify-between p-3 rounded-xl border glass transition-colors ${
                   isSelected
-                    ? 'border-pedie-green bg-pedie-green/10'
-                    : 'border-pedie-border hover:border-pedie-green/50'
+                    ? 'border-pedie-accent bg-pedie-accent/10'
+                    : 'border-pedie-border hover:border-pedie-accent/50'
                 } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
               >
                 <div className='flex items-center gap-2 text-sm font-medium'>

@@ -87,7 +87,7 @@ export default function WishlistPage() {
           </p>
           <Link
             href='/auth/signin'
-            className='mt-4 inline-block text-sm text-pedie-green hover:underline'
+            className='mt-4 inline-block text-sm text-pedie-accent hover:underline'
           >
             Sign In
           </Link>
@@ -126,7 +126,7 @@ export default function WishlistPage() {
           </p>
           <Link
             href='/collections'
-            className='mt-4 inline-block text-sm text-pedie-green hover:underline'
+            className='mt-4 inline-block text-sm text-pedie-accent hover:underline'
           >
             Browse Products
           </Link>

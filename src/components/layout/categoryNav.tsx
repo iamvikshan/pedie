@@ -29,8 +29,8 @@ export function CategoryNav({
             <Link
               key={cat.id}
               href={href}
-              className={`px-3 py-2 transition-colors hover:text-pedie-green ${
-                isActive ? 'text-pedie-green' : ''
+              className={`px-3 py-2 transition-colors hover:text-pedie-accent ${
+                isActive ? 'text-pedie-accent' : ''
               }`}
               onMouseEnter={() => setActiveCategory(cat.slug)}
             >

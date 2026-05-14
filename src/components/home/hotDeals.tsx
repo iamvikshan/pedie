@@ -66,7 +66,7 @@ export function HotDeals({ listings }: HotDealsProps) {
           <h2 className='text-xl font-bold text-pedie-text'>Hot Deals</h2>
           <Link
             href='/deals'
-            className='text-sm font-medium text-pedie-green hover:underline'
+            className='text-sm font-medium text-pedie-accent hover:underline'
           >
             See all →
           </Link>

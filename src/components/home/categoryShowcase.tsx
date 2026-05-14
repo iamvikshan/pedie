@@ -27,7 +27,7 @@ export async function CategoryShowcase({
           <h2 className='text-xl font-bold text-pedie-text'>{title}</h2>
           <Link
             href={`/collections/${category.slug}`}
-            className='inline-flex items-center gap-1 text-sm font-medium text-pedie-green hover:underline'
+            className='inline-flex items-center gap-1 text-sm font-medium text-pedie-accent hover:underline'
           >
             See all →
           </Link>

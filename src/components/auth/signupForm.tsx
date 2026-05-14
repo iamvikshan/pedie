@@ -82,7 +82,7 @@ export function SignUpForm({ redirectTo }: SignUpFormProps) {
     return (
       <Alert
         variant='success'
-        className='border border-pedie-green/30 p-6 text-center'
+        className='border border-pedie-accent/30 p-6 text-center'
       >
         <h2 className='text-lg font-semibold text-pedie-text'>
           Check your email

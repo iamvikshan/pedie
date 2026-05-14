@@ -40,7 +40,7 @@ export function TrustBadges() {
                 className='flex shrink-0 items-center gap-2 text-pedie-text'
               >
                 <Icon
-                  className='h-4 w-4 text-pedie-green md:h-5 md:w-5'
+                  className='h-4 w-4 text-pedie-accent md:h-5 md:w-5'
                   aria-hidden
                 />
                 <span className='whitespace-nowrap text-xs font-medium md:text-sm'>
@@ -64,7 +64,8 @@ export function TrustBadges() {
             {Array.from({ length: 5 }).map((_, i) => (
               <TbStar
                 key={i}
-                className='h-4 w-4 fill-pedie-green text-pedie-green'
+                className='h-4 w-4 fill-pedie-accent text-pedie-accent'
+                aria-hidden='true'
               />
             ))}
           </div>

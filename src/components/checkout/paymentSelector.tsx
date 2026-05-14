@@ -17,7 +17,7 @@ export function PaymentSelector({ selected, onSelect }: PaymentSelectorProps) {
         onClick={() => onSelect('mpesa')}
         className={`flex w-full items-center gap-4 rounded-lg border p-4 text-left transition-colors ${
           selected === 'mpesa'
-            ? 'border-pedie-green bg-pedie-green/10'
+            ? 'border-pedie-accent bg-pedie-accent/10'
             : 'border-pedie-border bg-pedie-card hover:border-pedie-text-muted'
         }`}
       >
@@ -32,7 +32,7 @@ export function PaymentSelector({ selected, onSelect }: PaymentSelectorProps) {
         </div>
         {selected === 'mpesa' && (
           <svg
-            className='ml-auto h-5 w-5 text-pedie-green'
+            className='ml-auto h-5 w-5 text-pedie-accent'
             fill='currentColor'
             viewBox='0 0 20 20'
             aria-hidden='true'
@@ -51,7 +51,7 @@ export function PaymentSelector({ selected, onSelect }: PaymentSelectorProps) {
         onClick={() => onSelect('paypal')}
         className={`flex w-full items-center gap-4 rounded-lg border p-4 text-left transition-colors ${
           selected === 'paypal'
-            ? 'border-pedie-green bg-pedie-green/10'
+            ? 'border-pedie-accent bg-pedie-accent/10'
             : 'border-pedie-border bg-pedie-card hover:border-pedie-text-muted'
         }`}
       >
@@ -66,7 +66,7 @@ export function PaymentSelector({ selected, onSelect }: PaymentSelectorProps) {
         </div>
         {selected === 'paypal' && (
           <svg
-            className='ml-auto h-5 w-5 text-pedie-green'
+            className='ml-auto h-5 w-5 text-pedie-accent'
             fill='currentColor'
             viewBox='0 0 20 20'
             aria-hidden='true'

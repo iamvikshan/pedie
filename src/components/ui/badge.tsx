@@ -27,8 +27,8 @@ export function Badge({
     error: 'bg-pedie-error-bg text-pedie-error',
     warning: 'bg-pedie-warning-bg text-pedie-warning',
     info: 'bg-pedie-info-bg text-pedie-info',
-    green: 'bg-pedie-green/10 text-pedie-green',
-    discount: 'bg-pedie-discount/10 text-pedie-discount',
+    green: 'bg-pedie-accent/10 text-pedie-accent',
+    discount: 'bg-pedie-red/10 text-pedie-red',
   }
 
   const sizes = {

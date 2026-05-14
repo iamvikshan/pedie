@@ -243,7 +243,7 @@ export function ProductForm({
         <button
           type='button'
           onClick={addFeature}
-          className='text-sm text-pedie-green hover:underline'
+          className='text-sm text-pedie-accent hover:underline'
         >
           + Add Feature
         </button>

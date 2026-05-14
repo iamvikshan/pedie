@@ -64,7 +64,7 @@ export function CustomerFavorites({ families }: CustomerFavoritesProps) {
           </h2>
           <Link
             href='/shop'
-            className='text-sm font-medium text-pedie-green hover:underline'
+            className='text-sm font-medium text-pedie-accent hover:underline'
           >
             View All →
           </Link>
@@ -89,7 +89,7 @@ export function CustomerFavorites({ families }: CustomerFavoritesProps) {
               {activeTab === tab.id && (
                 <motion.span
                   layoutId='activeTabCustomerFavorites'
-                  className='absolute inset-0 bg-pedie-green rounded-full'
+                  className='absolute inset-0 bg-pedie-accent rounded-full'
                   transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }}
                 />
               )}

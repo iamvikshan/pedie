@@ -1,15 +1,31 @@
 @import 'tailwindcss';
 
 @theme {
-  /* Green palette — built around #22c55e */
+  /* =========================================
+     1. PRIMITIVE TOKENS (The Paint Palette)
+     ========================================= */
   --color-pedie-green: #22c55e;
-  --color-pedie-green-light: #4ade80;
   --color-pedie-green-dark: #16a34a;
 
-  /* Static colors (don't change with theme) */
+  --color-pedie-blue: #3b82f6;
+  --color-pedie-blue-dark: #2563eb;
+
+  --color-pedie-amber: #f59e0b;
+  --color-pedie-amber-dark: #d97706;
+
+  /* Sale / destructive accents used by text-pedie-red and discount pills. */
+  --color-pedie-red: #ef4444;
+  --color-pedie-red-dark: #dc2626;
+
+  --color-pedie-purple: #a855f7;
+
   --color-pedie-dark: #0f1117;
 
-  /* Semantic colors — light mode defaults */
+  /* =========================================
+     2. SEMANTIC TOKENS (The Jobs)
+     ========================================= */
+
+  /* Surfaces & Text — Light Mode Defaults */
   --color-pedie-bg: #fafafa;
   --color-pedie-surface: #ffffff;
   --color-pedie-card: #ffffff;
@@ -17,29 +33,28 @@
   --color-pedie-border: #e5e7eb;
   --color-pedie-text: #111827;
   --color-pedie-text-muted: #6b7280;
-  --color-pedie-accent: #22c55e;
-
-  /* Badge colors */
-  --color-pedie-badge-excellent: #22c55e;
-  --color-pedie-badge-good: #3b82f6;
-  --color-pedie-badge-acceptable: #f59e0b;
-  --color-pedie-badge-premium: #a855f7;
-  --color-pedie-discount: #ef4444;
-
-  /* Status colors */
-  --color-pedie-success: #16a34a;
-  --color-pedie-success-bg: #f0fdf4;
-  --color-pedie-error: #dc2626;
-  --color-pedie-error-bg: #fef2f2;
-  --color-pedie-warning: #d97706;
-  --color-pedie-warning-bg: #fffbeb;
-  --color-pedie-info: #2563eb;
-  --color-pedie-info-bg: #eff6ff;
-
-  /* Surface variants */
   --color-pedie-sunken: #f3f4f6;
 
-  /* Glass tokens */
+  /* Brand Accent */
+  --color-pedie-accent: var(--color-pedie-green);
+
+  /* Status / Alert Colors */
+  --color-pedie-success: var(--color-pedie-green-dark);
+  --color-pedie-success-bg: #f0fdf4;
+  --color-pedie-error: var(--color-pedie-red-dark);
+  --color-pedie-error-bg: #fef2f2;
+  --color-pedie-warning: var(--color-pedie-amber-dark);
+  --color-pedie-warning-bg: #fffbeb;
+  --color-pedie-info: var(--color-pedie-blue-dark);
+  --color-pedie-info-bg: #eff6ff;
+
+  /* Condition Badges */
+  --color-pedie-badge-excellent: var(--color-pedie-green);
+  --color-pedie-badge-good: var(--color-pedie-blue);
+  --color-pedie-badge-acceptable: var(--color-pedie-amber);
+  --color-pedie-badge-premium: var(--color-pedie-purple);
+
+  /* Glass Tokens */
   --color-pedie-glass: rgba(255, 255, 255, 0.7);
   --color-pedie-glass-border: rgba(255, 255, 255, 0.2);
   --color-pedie-glass-hover: rgba(255, 255, 255, 0.85);
@@ -48,8 +63,11 @@
   --font-sans: var(--font-inter);
 }
 
-/* Dark mode overrides via next-themes class strategy */
+/* =========================================
+   3. DARK MODE OVERRIDES
+   ========================================= */
 .dark {
+  /* Surfaces & Text */
   --color-pedie-bg: #0f1117;
   --color-pedie-surface: #161922;
   --color-pedie-card: #1a1d27;
@@ -57,7 +75,9 @@
   --color-pedie-border: #2a2e3a;
   --color-pedie-text: #e8e8ed;
   --color-pedie-text-muted: #9ca3af;
+  --color-pedie-sunken: #1a1d27;
 
+  /* Status Colors — Brighter dark-mode variants */
   --color-pedie-success: #4ade80;
   --color-pedie-success-bg: rgba(22, 163, 74, 0.1);
   --color-pedie-error: #f87171;
@@ -66,12 +86,100 @@
   --color-pedie-warning-bg: rgba(217, 119, 6, 0.1);
   --color-pedie-info: #60a5fa;
   --color-pedie-info-bg: rgba(37, 99, 235, 0.1);
-  --color-pedie-sunken: #1a1d27;
 
+  /* Condition Badges — Brighter variants for dark mode */
+  --color-pedie-badge-excellent: #4ade80;
+  --color-pedie-badge-good: #60a5fa;
+  --color-pedie-badge-acceptable: #fbbf24;
+  --color-pedie-badge-premium: #c084fc;
+
+  /* Glass Tokens */
   --color-pedie-glass: rgba(15, 17, 23, 0.7);
   --color-pedie-glass-border: rgba(255, 255, 255, 0.08);
   --color-pedie-glass-hover: rgba(15, 17, 23, 0.85);
 }
+
+/* =========================================
+   4. TAILWIND v4 UTILITIES
+   ========================================= */
+
+@utility glass {
+  background: var(--color-pedie-glass);
+  backdrop-filter: blur(24px) saturate(150%);
+  border: 1px solid var(--color-pedie-glass-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+
+  .dark & {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+}
+@utility glass-search {
+  background: var(--color-pedie-glass);
+  backdrop-filter: blur(24px) saturate(150%);
+  border: 1px solid var(--color-pedie-glass-border);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.06);
+
+  .dark & {
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+  }
+}
+
+@utility glass-depth {
+  background: var(--color-pedie-glass);
+  backdrop-filter: blur(24px) saturate(150%);
+  border-bottom: 1px solid var(--color-pedie-glass-border);
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.05),
+    0 1px 3px rgba(0, 0, 0, 0.08);
+
+  .dark & {
+    box-shadow:
+      0 4px 12px rgba(0, 0, 0, 0.3),
+      0 1px 3px rgba(0, 0, 0, 0.2);
+  }
+}
+
+@utility glass-footer {
+  border-top: 1px solid var(--color-pedie-border);
+  box-shadow: 0 -4px 20px rgba(34, 197, 94, 0.08);
+
+  .dark & {
+    box-shadow: 0 -4px 20px rgba(34, 197, 94, 0.15);
+  }
+}
+
+@utility hide-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility hot-deals-timer {
+  color: var(--color-pedie-amber);
+}
+
+@utility pedie-container {
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
+
+  @media (min-width: 640px) {
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
+  @media (min-width: 1024px) {
+    max-width: 1024px;
+  }
+  @media (min-width: 1280px) {
+    max-width: 1280px;
+  }
+}
+
+/* =========================================
+   5. BASE STYLES
+   ========================================= */
 
 html {
   overflow-x: hidden;
@@ -85,63 +193,6 @@ body {
     color 0.2s ease;
 }
 
-/* Glass utility */
-.glass {
-  background: var(--color-pedie-glass);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid var(--color-pedie-glass-border);
-}
-
-/* Sunken search input */
-.glass-search {
-  background: var(--color-pedie-glass);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid var(--color-pedie-glass-border);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.06);
-}
-
-.dark .glass-search {
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
-}
-
-/* Depth glass for header */
-.glass-depth {
-  background: var(--color-pedie-glass);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border-bottom: 1px solid var(--color-pedie-glass-border);
-  box-shadow:
-    0 4px 12px rgba(0, 0, 0, 0.05),
-    0 1px 3px rgba(0, 0, 0, 0.08);
-}
-
-.dark .glass-depth {
-  box-shadow:
-    0 4px 12px rgba(0, 0, 0, 0.3),
-    0 1px 3px rgba(0, 0, 0, 0.2);
-}
-
-/* Hide scrollbar utility */
-.hide-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-.hide-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-
-/* Footer glow */
-.glass-footer {
-  border-top: 1px solid var(--color-pedie-border);
-  box-shadow: 0 -4px 20px rgba(34, 197, 94, 0.08);
-}
-
-.dark .glass-footer {
-  box-shadow: 0 -4px 20px rgba(34, 197, 94, 0.15);
-}
-
 /* Footer accordion: always expanded on desktop */
 @media (min-width: 768px) {
   .footer-accordion ul {
@@ -150,36 +201,6 @@ body {
   }
   .footer-accordion button {
     pointer-events: none;
-  }
-}
-
-/* Hot Deals gold accent */
-.hot-deals-timer {
-  color: #fbbf24;
-}
-
-/* Container utility — responsive like Reebelo:
-   mobile: 20px padding, sm+: 32px, lg+: max-width 1024px, xl+: 1280px */
-.pedie-container {
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: 1.25rem;
-  padding-right: 1.25rem;
-}
-@media (min-width: 640px) {
-  .pedie-container {
-    padding-left: 2rem;
-    padding-right: 2rem;
-  }
-}
-@media (min-width: 1024px) {
-  .pedie-container {
-    max-width: 1024px;
-  }
-}
-@media (min-width: 1280px) {
-  .pedie-container {
-    max-width: 1280px;
   }
 }
 

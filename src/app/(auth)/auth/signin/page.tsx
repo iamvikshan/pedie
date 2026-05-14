@@ -42,7 +42,7 @@ export default async function SignInPage({
         Don&apos;t have an account?{' '}
         <a
           href={`/auth/signup${next ? `?next=${encodeURIComponent(next)}` : ''}`}
-          className='text-pedie-green hover:underline'
+          className='text-pedie-accent hover:underline'
         >
           Create one
         </a>

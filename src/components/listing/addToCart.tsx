@@ -27,7 +27,7 @@ export function AddToCart({ listing }: AddToCartProps) {
         href={listing.source_url}
         target='_blank'
         rel='noopener noreferrer'
-        className='inline-flex items-center justify-center rounded-xl font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pedie-accent bg-pedie-green text-white hover:bg-pedie-green-dark h-11 px-8 text-lg w-full'
+        className='inline-flex items-center justify-center rounded-xl font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pedie-accent bg-pedie-accent text-white hover:bg-pedie-accent-dark h-11 px-8 text-lg w-full'
       >
         View on Partner Site &rarr;
       </a>

@@ -27,7 +27,7 @@ export function MobileNav({
       <button
         ref={hamburgerRef}
         onClick={() => setIsOpen(true)}
-        className='p-2 text-pedie-text hover:text-pedie-green transition-colors'
+        className='p-2 text-pedie-text hover:text-pedie-accent transition-colors'
         aria-label='Open menu'
       >
         <TbMenu2 className='h-6 w-6' />

@@ -55,10 +55,10 @@ function CardVariant({ pricing, className = '' }: CardVariantProps) {
   return (
     <div className={`flex flex-col ${className}`}>
       <div className='flex items-baseline gap-2 flex-wrap'>
-        <span className='text-base font-bold text-pedie-discount'>
+        <span className='text-base font-bold text-pedie-red'>
           {formatKes(pricing.effectivePrice)}
         </span>
-        <span className='glass text-pedie-discount text-xs font-bold px-2 py-0.5 rounded-full backdrop-blur-sm'>
+        <span className='glass text-pedie-red text-xs font-bold px-2 py-0.5 rounded-full backdrop-blur-sm'>
           -{pricing.discountPct}%
         </span>
       </div>
@@ -90,7 +90,7 @@ function DetailVariant({
       className={`rounded-lg bg-pedie-card p-4 border border-pedie-border ${className}`}
     >
       <div className='flex items-baseline gap-3'>
-        <span className='text-3xl font-bold text-pedie-green'>
+        <span className='text-3xl font-bold text-pedie-accent'>
           {formatKes(priceKes)}
         </span>
         {pricing.isSale && originalPriceKes != null && (
@@ -109,7 +109,7 @@ function DetailVariant({
         <div className='mt-3 rounded-md bg-pedie-sunken p-3 border border-pedie-border'>
           <p className='text-sm text-pedie-text'>
             <span className='font-medium'>Preorder Deposit:</span>{' '}
-            <span className='text-pedie-green font-semibold'>
+            <span className='text-pedie-accent font-semibold'>
               {formatKes(deposit)}
             </span>
           </p>

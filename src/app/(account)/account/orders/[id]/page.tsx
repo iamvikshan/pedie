@@ -30,7 +30,7 @@ export default async function AccountOrderDetailPage({
         <h1 className='text-2xl font-bold text-pedie-text'>Order Details</h1>
         <Link
           href='/account/orders'
-          className='text-sm text-pedie-green hover:underline'
+          className='text-sm text-pedie-accent hover:underline'
         >
           Back to Orders
         </Link>
@@ -98,7 +98,7 @@ export default async function AccountOrderDetailPage({
           </div>
           {order.deposit_amount_kes !== null &&
             order.deposit_amount_kes > 0 && (
-              <div className='flex justify-between text-pedie-green'>
+              <div className='flex justify-between text-pedie-accent'>
                 <span>Deposit Paid</span>
                 <span>{formatKes(order.deposit_amount_kes)}</span>
               </div>

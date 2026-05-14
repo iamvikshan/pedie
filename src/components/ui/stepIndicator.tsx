@@ -24,7 +24,7 @@ export function StepIndicator({
             <div
               className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium ${
                 index <= currentIndex
-                  ? 'bg-pedie-green text-white'
+                  ? 'bg-pedie-accent text-white'
                   : 'bg-pedie-border text-pedie-text-muted'
               }`}
             >
@@ -47,7 +47,7 @@ export function StepIndicator({
           {index < steps.length - 1 && (
             <div
               className={`mx-1 h-px flex-1 ${
-                index < currentIndex ? 'bg-pedie-green' : 'bg-pedie-border'
+                index < currentIndex ? 'bg-pedie-accent' : 'bg-pedie-border'
               }`}
             />
           )}

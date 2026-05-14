@@ -36,7 +36,7 @@ export function OrderItemsList({ items }: OrderItemsListProps) {
                 {formatKes(item.unit_price_kes)}
               </p>
               {item.deposit_kes !== null && item.deposit_kes > 0 && (
-                <p className='text-xs text-pedie-green'>
+                <p className='text-xs text-pedie-accent'>
                   Deposit: {formatKes(item.deposit_kes)}
                 </p>
               )}
