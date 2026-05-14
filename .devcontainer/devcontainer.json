@@ -1,6 +1,6 @@
 {
   "name": "Ubuntu + Bun + Docker",
-  "image": "vikshan/ubuntu-bun:latest",
+  "image": "vikshan/ubuntu-bun:latest@sha256:8e5f45b33705402564f130c95ce947fac8b21815a26cb7c77b5845d27142b692",
 
   // Add Docker-in-Docker feature
   "features": {
