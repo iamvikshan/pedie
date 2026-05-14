@@ -18,7 +18,7 @@ cache/
 # misc
 .DS_Store
 *.pem
-hooks/
+scripts/hooks/
 
 # debug
 npm-debug.log*
@@ -42,3 +42,4 @@ next-env.d.ts
 pedie-odoo-28fe583d4464.json
 .temp/
 skills-lock.json
+scripts/bootstrap.sh
