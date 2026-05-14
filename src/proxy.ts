@@ -6,7 +6,14 @@ import { type NextRequest, NextResponse } from 'next/server'
  * inline scripts (auth/checkout/admin flows, account pages, all API, homepage).
  * Everything else gets the cacheable static CSP without a nonce.
  */
-const DYNAMIC_PREFIXES = ['/', '/checkout', '/admin', '/account', '/auth', '/api']
+const DYNAMIC_PREFIXES = [
+  '/', // intentional, removing this cuts communication with db for some unknown reason
+  '/checkout',
+  '/admin',
+  '/account',
+  '/auth',
+  '/api',
+]
 
 function isDynamicRoute(pathname: string): boolean {
   return DYNAMIC_PREFIXES.some(
