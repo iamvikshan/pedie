@@ -120,7 +120,7 @@ Today the countdown counts down to local midnight every day, regardless of any a
 
 ### Phases
 
-1. **[ ] Phase 1: Foundations -- shared code, static data, CSP**
+1. **[ x ] Phase 1: Foundations -- shared code, static data, CSP**
    - **Objective:** One shared-code tree, one static-data location, `proxy.ts` matches the documented hybrid CSP, `audit.ts` cast removed.
    - **Files / Functions:**
      - **Create:** `src/lib/pricing/index.ts`, `src/lib/format/index.ts`, `src/lib/products/index.ts`, `src/lib/slug/index.ts`, `src/lib/auth/index.ts`. Each re-exports current contents of the matching file in `helpers/` or `utils/`.
@@ -182,7 +182,7 @@ Today the countdown counts down to local midnight every day, regardless of any a
 
   Note: This is a plan update only; implementation must wait for explicit approval.
 
-2. **[ ] Phase 2: Primitives -- BaseCard, getCardPricing, MotionFadeIn**
+2. **[ x ] Phase 2: Primitives -- BaseCard, getCardPricing, MotionFadeIn**
    - **Objective:** Single shared card primitive and a single pricing helper; remove duplication between `productCard.tsx` and `productFamilyCard.tsx`. Extract the fade-in animation pattern.
    - **Files / Functions:**
      - **Create `src/lib/pricing/cardPricing.ts`:** `getCardPricing(input: { price_kes, sale_price_kes }) -> { isSale, effectivePrice, originalPrice, discountPct }`. Both card components consume this.

@@ -16,4 +16,4 @@ Recovered the repository's `bun check` workflow after the ESLint and TypeScript 
 **Test Coverage:**
 - Total tests: 1302 | Passing: Yes
 
-_(Master plan and phase files archived to `.agents/plans/archive/`.)_
+_(Master plan and phase files archived to `.atlas/plans/archive/`.)_

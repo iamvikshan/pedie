@@ -1,3 +1,53 @@
+- 4 known failing tests
+
+```bash
+4 tests failed:
+✗ Badge > applies discount variant classes [5.41ms]
+✗ proxy CSP behaviour > static route gets CSP without a nonce [1.22ms]
+✗ Repairs Page > uses pedie design tokens [0.19ms]
+✗ Trade In Page > uses pedie design tokens [0.13ms]
+
+ 1276 pass
+ 4 fail
+ 2637 expect() calls
+Ran 1280 tests across 139 files. [5.24s]
+```
+Verify each finding against current code. Fix only still-valid issues, skip the rest with a brief reason, keep changes minimal, and validate.
+
+In @src/components/home/trustBadges.tsx around lines 43 - 44, The aria-hidden attribute is inconsistent in the TrustBadges component (see the element with className 'h-4 w-4 text-pedie-accent md:h-5 md:w-5' and the similar icon element around lines 67-68); standardize both to the same JSX form (either explicit string aria-hidden="true" or boolean aria-hidden) across those icon elements—pick one style and update the other occurrences in trustBadges.tsx (e.g., change the bare aria-hidden to aria-hidden="true" on the element with className 'h-4 w-4 text-pedie-accent md:h-5 md:w-5' and any matching icons).
+
+Verify each finding against current code. Fix only still-valid issues, skip the rest with a brief reason, keep changes minimal, and validate.
+
+In @tests/components/listing/better-deal-nudge.test.tsx at line 15, The test's partial mock for betterDeal (currently just betterDeal: { sku: 'abc' }) is fragile because the Listing type may have required fields; update the test to supply a fuller Listing-shaped fixture or use a test factory to build a complete Listing object with all required properties (e.g., id, sku, price, title, availability) and replace the inline partial with that fixture, or import an existing Listing test fixture, so the betterDeal mock used by the component and the Listing type are consistent and resilient to future component changes.
+
+Verify each finding against current code. Fix only still-valid issues, skip the rest with a brief reason, keep changes minimal, and validate.
+
+In @tests/components/listing/better-deal-nudge.test.tsx around lines 4 - 38, The test currently uses Bun.spawnSync and renderToString to perform SSR for BetterDealNudge; replace this with @testing-library/react's render (using the project test environment with happy-dom) to mount BetterDealNudge and inspect container.innerHTML instead of stdout; remove Bun.spawnSync and renderToString usage and the NODE_ENV override, import render from '@testing-library/react', render React.createElement(BetterDealNudge, { betterDeal: { sku: 'abc' }, savings: 1000 }) (or JSX) and assert container.innerHTML contains 'Save KES 1,000', 'href="/listings/abc"' and does not contain 'translateY(-10px)' so the test follows the standard testing approach.
+
+Verify each finding against current code. Fix only still-valid issues, skip the rest with a brief reason, keep changes minimal, and validate.
+
+In @src/components/listing/productDescription.tsx around lines 33 - 37, The list rendering uses key={feature} in the map over keyFeatures which can produce duplicate React keys; update the map callback in the product description rendering (the keyFeatures.map(...) block) to use a stable composite key (e.g., include the index or another unique identifier: `${feature}-${index}`) or derive a guaranteed-unique id from the data so each <li> produced by the keyFeatures map has a unique key to avoid reconciliation issues.
+
+Verify each finding against current code. Fix only still-valid issues, skip the rest with a brief reason, keep changes minimal, and validate.
+
+In @tests/app/listings/page.test.tsx around lines 222 - 223, The test currently uses a relative path in the Bun.file call (the src variable assignment) which breaks if tests are run from a different CWD; update the path resolution to be robust by building the file URL relative to import.meta.dir (use import.meta.dir with URL or path join to resolve 'src/app/(store)/listings/[sku]/page.tsx') and pass that resolved URL/path into Bun.file so Bun.file(...) reads the correct file regardless of working directory.
+
+Verify each finding against current code. Fix only still-valid issues, skip the rest with a brief reason, keep changes minimal, and validate.
+
+In @tests/components/catalog/filter-sidebar.test.tsx around lines 6 - 8, The test reads filterSidebar.tsx via a CWD-dependent relative path when setting filterSidebarSrc; change it to resolve the file path absolutely (e.g., using import.meta.url / import.meta.dir or constructing a URL from import.meta.url) so the test no longer depends on the current working directory and reliably loads src/components/catalog/filterSidebar.tsx across environments.
+
+Verify each finding against current code. Fix only still-valid issues, skip the rest with a brief reason, keep changes minimal, and validate.
+
+In @tests/components/listing/productDescription.test.ts around lines 1 - 12, Replace the brittle source-string assertions with a behavior test that renders the ProductDescription component using @testing-library/react (and bun's happy-dom), import ProductDescription from src/components/listing/productDescription.tsx, render it with a sample props object containing a keyFeatures array (e.g., ['Fast', 'Lightweight']), and assert the features appear in the document using getByText or queryByText; remove the expect(src).toContain/ not.toContain checks so the test verifies rendered behavior not implementation details.
+
+Verify each finding against current code. Fix only still-valid issues, skip the rest with a brief reason, keep changes minimal, and validate.
+
+In @src/components/listing/betterDealNudge.tsx around lines 27 - 29, The animation props in betterDealNudge (initial/animate/transition) are redundant when prefersReducedMotion is true; update the JSX so that when prefersReducedMotion is true you pass animate={false} (and avoid an initial/transition override) instead of animate={{ opacity: 1 }} with duration: 0, otherwise keep the current motion values for the animated case; locate the initial, animate, and transition props in the BetterDealNudge component and branch them on prefersReducedMotion to return animate={false} for reduced motion.
+
+Verify each finding against current code. Fix only still-valid issues, skip the rest with a brief reason, keep changes minimal, and validate.
+
+In @tests/components/ui.test.tsx around lines 199 - 204, The test name for the Badge unit test is misleading: it reads "applies accent variant classes" while rendering <Badge variant='green'>; update the test to make the behavior explicit by either renaming the test to something like "applies green variant classes (mapped to accent colors)" or change the rendered prop to variant='accent' to match the name; locate the test function in tests/components/ui.test.tsx that calls render(<Badge variant='green'>Sale</Badge>) and adjust the test title or the variant prop accordingly so the test name and the Badge usage are consistent.
+
 Fix the following issues. The issues can be from different files or can overlap on same lines in one file.
 
 - Verify each finding against the current code and only fix it if needed.
