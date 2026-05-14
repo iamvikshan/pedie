@@ -1,18 +1,12 @@
 import { describe, expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 
-// productFamilyCardSkeleton is now a re-export of productCardSkeleton.
-// Source-analysis tests validate the canonical implementation.
-const src = readFileSync(
-  resolve('src/components/skeletons/productCardSkeleton.tsx'),
-  'utf-8'
-)
+const src = await Bun.file(
+  'src/components/skeletons/productCardSkeleton.tsx'
+).text()
 
-const reExportSrc = readFileSync(
-  resolve('src/components/skeletons/productFamilyCardSkeleton.tsx'),
-  'utf-8'
-)
+const reExportSrc = await Bun.file(
+  'src/components/skeletons/productFamilyCardSkeleton.tsx'
+).text()
 
 describe('ProductFamilyCardSkeleton', () => {
   test('module exports ProductFamilyCardSkeleton function', async () => {

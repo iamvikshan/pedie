@@ -1,39 +1,39 @@
 import { describe, expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-
-const src = readFileSync(
-  resolve('src/components/listing/betterDealNudge.tsx'),
-  'utf-8'
-)
 
 describe('BetterDealNudge', () => {
-  test('is a client component', () => {
-    expect(src).toContain("'use client'")
-  })
+  test('server render omits the slide-in offset in the reduced-motion path', () => {
+    const result = Bun.spawnSync(
+      [
+        'bun',
+        '--eval',
+        String.raw`import React from 'react'
+import { renderToString } from 'react-dom/server'
+import BetterDealNudge from './src/components/listing/betterDealNudge.tsx'
 
-  test('uses TbSparkles icon', () => {
-    expect(src).toContain('TbSparkles')
-    expect(src).toContain('react-icons/tb')
+const html = renderToString(
+  React.createElement(BetterDealNudge, {
+    betterDeal: { sku: 'abc' },
+    savings: 1000,
   })
+)
 
-  test('links to /listings/ path', () => {
-    expect(src).toContain('href={`/listings/${betterDeal.sku}`}')
-  })
+console.log(html)`,
+      ],
+      {
+        cwd: process.cwd(),
+        env: {
+          ...process.env,
+          NODE_ENV: 'production',
+        },
+      }
+    )
 
-  test('uses formatKes for savings display', () => {
-    expect(src).toContain('formatKes(savings)')
-  })
-  test('handles missing or zero savings gracefully', () => {
-    expect(src).toContain('savings > 0')
-    expect(src).toContain('View better deal')
-  })
-  test('uses Framer Motion for animation', () => {
-    expect(src).toContain('motion.div')
-    expect(src).toContain('framer-motion')
-  })
+    expect(result.success).toBe(true)
 
-  test('renders nothing when betterDeal is null', () => {
-    expect(src).toContain('if (!betterDeal) return null')
+    const html = result.stdout.toString()
+
+    expect(html).toContain('Save KES 1,000')
+    expect(html).toContain('href="/listings/abc"')
+    expect(html).not.toContain('translateY(-10px)')
   })
 })

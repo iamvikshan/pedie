@@ -1,12 +1,11 @@
 import { describe, expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 
-const src = readFileSync(
-  resolve('src/app/(store)/collections/[slug]/page.tsx'),
-  'utf-8'
-)
-
+const filePath = 'src/app/(store)/collections/[slug]/page.tsx'
+const file = Bun.file(filePath)
+if (!(await file.exists())) {
+  throw new Error(`Test target file not found: ${filePath}`)
+}
+const src = await file.text()
 describe('Collections Page', () => {
   test('uses Breadcrumbs component', () => {
     expect(src).toContain('<Breadcrumbs')

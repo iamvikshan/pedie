@@ -1,6 +1,4 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import React from 'react'
 import type {
   Category,
@@ -214,15 +212,11 @@ const mockPrimaryCategory: Category = {
 const { default: ProductPage, generateMetadata } =
   await import('@/app/(store)/products/[slug]/page')
 
-const src = readFileSync(
-  resolve('src/app/(store)/products/[slug]/page.tsx'),
-  'utf-8'
-)
-
-const clientSrc = readFileSync(
-  resolve('src/components/listing/productDetailClient.tsx'),
-  'utf-8'
-)
+// Leverage top-level await and Bun's native file API
+const src = await Bun.file('src/app/(store)/products/[slug]/page.tsx').text()
+const clientSrc = await Bun.file(
+  'src/components/listing/productDetailClient.tsx'
+).text()
 
 describe('Product Detail Page', () => {
   beforeEach(() => {

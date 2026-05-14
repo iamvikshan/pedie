@@ -1,7 +1,5 @@
 import { describe, expect, mock, test } from 'bun:test'
 import React from 'react'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { mockNextLink, render, screen } from '../../utils'
 
 // Simulate mobile viewport for accordion tests
@@ -30,10 +28,7 @@ mock.module('@components/layout/newsletterSignup', () => ({
 mockNextLink()
 
 const { Footer, FOOTER_LINKS } = await import('@components/layout/footer')
-const footerSrc = readFileSync(
-  resolve('src/components/layout/footer.tsx'),
-  'utf-8'
-)
+const footerSrc = await Bun.file('src/components/layout/footer.tsx').text()
 
 describe('Footer', () => {
   test('renders pedie brand name', () => {

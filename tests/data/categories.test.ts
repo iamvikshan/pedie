@@ -1,12 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 
-const categoriesSrc = readFileSync(
-  resolve('src/lib/data/categories.ts'),
-  'utf-8'
-)
-const typesSrc = readFileSync(resolve('types/product.ts'), 'utf-8')
+const categoriesSrc = await Bun.file('src/lib/data/categories.ts').text()
+const typesSrc = await Bun.file('types/product.ts').text()
 
 // ---------------------------------------------------------------------------
 // Type definitions

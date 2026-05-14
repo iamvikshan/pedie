@@ -1,11 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 
-const src = readFileSync(
-  resolve('src/components/listing/referralCta.tsx'),
-  'utf-8'
-)
+// Leverage top-level await and Bun's native file API
+const src = await Bun.file('src/components/listing/referralCta.tsx').text()
 
 describe('ReferralCta', () => {
   test('imports TbBrandWhatsapp icon', () => {
@@ -59,7 +55,7 @@ describe('ReferralCta', () => {
     expect(src).toContain('WhatsApp')
   })
 
-  test('uses pedie-green background (WhatsApp brand color)', () => {
-    expect(src).toContain('bg-pedie-green')
+  test('uses pedie-accent background (WhatsApp brand color)', () => {
+    expect(src).toContain('bg-pedie-accent')
   })
 })

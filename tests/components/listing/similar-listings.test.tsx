@@ -1,8 +1,6 @@
 import { describe, expect, mock, test } from 'bun:test'
 import React from 'react'
 import { renderToString } from 'react-dom/server'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 
 // Mock ProductCard and its dependencies
 mock.module('next/link', () => ({
@@ -26,11 +24,9 @@ mock.module('next/image', () => ({
 
 import { SimilarListings } from '@components/listing/similarListings'
 
-const SOURCE = readFileSync(
-  resolve('src/components/listing/similarListings.tsx'),
-  'utf-8'
-)
-
+const SOURCE = await Bun.file(
+  `${import.meta.dir}/../../../src/components/listing/similarListings.tsx`
+).text()
 const mockListing = {
   id: 'uuid-1',
   sku: 'PD-SIM01',

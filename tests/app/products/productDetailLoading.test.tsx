@@ -1,12 +1,9 @@
 import { describe, expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 
-const src = readFileSync(
-  resolve('src/app/(store)/products/[slug]/loading.tsx'),
-  'utf-8'
-)
-
+// Leverage top-level await and Bun's native file API
+const src = await Bun.file(
+  `${import.meta.dir}/../../../src/app/(store)/products/[slug]/loading.tsx`
+).text()
 describe('Product Detail Loading Page', () => {
   test('module exports default function', async () => {
     const mod = await import('@/app/(store)/products/[slug]/loading')

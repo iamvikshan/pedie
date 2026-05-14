@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 
-const listingsSrc = readFileSync(resolve('src/lib/data/listings.ts'), 'utf-8')
+const listingsSrc = await Bun.file('src/lib/data/listings.ts').text()
 
 const mockCategoryData = { id: 'cat-123', slug: 'phones' }
 

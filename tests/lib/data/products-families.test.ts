@@ -1,8 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 
-const src = readFileSync(resolve('src/lib/data/products.ts'), 'utf-8')
+const src = await Bun.file('src/lib/data/products.ts').text()
 
 describe('getRelatedFamilies', () => {
   test('function is exported from products module', async () => {

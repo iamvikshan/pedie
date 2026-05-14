@@ -1,6 +1,4 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import React from 'react'
 import { renderToString } from 'react-dom/server'
 
@@ -221,11 +219,10 @@ describe('ListingPage', () => {
   })
 })
 
+// Top-level await cleanly replaces the Node readFileSync and resolve behavior
+const src = await Bun.file('src/app/(store)/listings/[sku]/page.tsx').text()
+
 describe('Phase 3 locked-variant mirror page checks', () => {
-  const src = readFileSync(
-    resolve('src/app/(store)/listings/[sku]/page.tsx'),
-    'utf-8'
-  )
   test('fetches getProductFamilyBySlug', () => {
     expect(src).toContain('getProductFamilyBySlug')
   })

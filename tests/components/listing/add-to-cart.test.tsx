@@ -1,7 +1,5 @@
 import { describe, expect, test, mock } from 'bun:test'
 import React from 'react'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import type { ListingWithProduct } from '@app-types/product'
 import { mockNextLink, render, screen } from '../../utils'
 
@@ -13,10 +11,7 @@ mock.module('@components/listing/referralCta', () => ({
 
 const { AddToCart } = await import('@components/listing/addToCart')
 
-const src = readFileSync(
-  resolve('src/components/listing/addToCart.tsx'),
-  'utf-8'
-)
+const src = await Bun.file('src/components/listing/addToCart.tsx').text()
 
 describe('AddToCart Component', () => {
   test('checks cart membership by internal listing id', () => {

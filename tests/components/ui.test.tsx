@@ -195,18 +195,19 @@ describe('Badge', () => {
     expect(el.className).toContain('text-pedie-info')
   })
 
-  test('applies green variant classes', () => {
+  // pedie-green = pedie-accent
+  test('applies accent variant classes', () => {
     render(<Badge variant='green'>Sale</Badge>)
     const el = screen.getByText('Sale')
-    expect(el.className).toContain('bg-pedie-green/10')
-    expect(el.className).toContain('text-pedie-green')
+    expect(el.className).toContain('bg-pedie-accent/10')
+    expect(el.className).toContain('text-pedie-accent')
   })
 
   test('applies discount variant classes', () => {
     render(<Badge variant='discount'>-10%</Badge>)
     const el = screen.getByText('-10%')
-    expect(el.className).toContain('bg-pedie-discount/10')
-    expect(el.className).toContain('text-pedie-discount')
+    expect(el.className).toContain('bg-pedie-error/10')
+    expect(el.className).toContain('text-pedie-error')
   })
 
   test('applies sm size classes', () => {
@@ -498,7 +499,7 @@ describe('StepIndicator', () => {
     )
     const circles = container.querySelectorAll('.rounded-full')
     // Step 0 is current (green), steps 1 and 2 are future (muted)
-    expect(circles[0]?.className).toContain('bg-pedie-green')
+    expect(circles[0]?.className).toContain('bg-pedie-accent')
     expect(circles[1]?.className).toContain('bg-pedie-border')
     expect(circles[2]?.className).toContain('bg-pedie-border')
   })

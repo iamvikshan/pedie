@@ -1,15 +1,14 @@
 import { describe, expect, test } from 'bun:test'
 import type { ListingWithProduct } from '@app-types/product'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { formatKes } from '@lib/pricing'
 import { mockNextImage, mockNextLink, render, screen } from '../../utils'
 
 mockNextLink()
 mockNextImage()
 
-const src = readFileSync(resolve('src/components/ui/productCard.tsx'), 'utf-8')
-
+const src = await Bun.file(
+  `${import.meta.dir}/../../../src/components/ui/productCard.tsx`
+).text()
 const baseListing: ListingWithProduct = {
   id: '1',
   sku: 'PD-12345',

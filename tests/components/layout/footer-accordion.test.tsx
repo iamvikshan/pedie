@@ -1,6 +1,4 @@
 import { describe, expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { render, screen } from '../../utils'
 
 // Simulate mobile viewport for accordion tests
@@ -16,10 +14,7 @@ window.matchMedia = (query: string) =>
     onchange: null,
   }) as MediaQueryList
 
-const src = readFileSync(
-  resolve('src/components/layout/footerAccordion.tsx'),
-  'utf-8'
-)
+const src = await Bun.file('src/components/layout/footerAccordion.tsx').text()
 
 describe('FooterAccordion', () => {
   test('module exports FooterAccordion function', async () => {

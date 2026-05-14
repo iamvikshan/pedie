@@ -54,7 +54,7 @@ describe('CategoryNav', () => {
 
   test('uses transition-colors hover without group/relative', () => {
     expect(src).toContain('transition-colors')
-    expect(src).toContain('hover:text-pedie-green')
+    expect(src).toContain('hover:text-pedie-accent')
     expect(src).not.toContain('group relative')
   })
 

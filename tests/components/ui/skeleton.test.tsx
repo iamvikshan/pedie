@@ -1,11 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 
-const src = readFileSync(
-  resolve('src/components/skeletons/skeleton.tsx'),
-  'utf-8'
-)
+const src = await Bun.file('src/components/skeletons/skeleton.tsx').text()
 
 describe('Skeleton Component', () => {
   test('module exports Skeleton function', async () => {

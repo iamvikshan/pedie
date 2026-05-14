@@ -1,15 +1,11 @@
 import { describe, expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import type { AvailableFilters, ListingFilters } from '@app-types/filters'
 import { FilterSidebar } from '@components/catalog/filterSidebar'
-import React from 'react'
 import { mockNextNavigation, render, screen } from '../../utils'
 
-const filterSidebarSrc = readFileSync(
-  resolve('src/components/catalog/filterSidebar.tsx'),
-  'utf-8'
-)
+const filterSidebarSrc = await Bun.file(
+  'src/components/catalog/filterSidebar.tsx'
+).text()
 
 mockNextNavigation({ pathname: '/collections/smartphones' })
 
@@ -80,7 +76,6 @@ describe('FilterSidebar', () => {
   })
 
   test('FilterSidebar with empty categorySlug navigates to /shop', () => {
-    // Source analysis: check that the component handles empty categorySlug → /shop
     expect(filterSidebarSrc).toContain(
       'categorySlug ? `/collections/${categorySlug}`'
     )

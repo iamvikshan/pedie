@@ -1,8 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 
-const src = readFileSync(resolve('src/app/(store)/shop/page.tsx'), 'utf-8')
+// Leverage top-level await and Bun's native file API
+const src = await Bun.file('src/app/(store)/shop/page.tsx').text()
 
 describe('Shop Page', () => {
   test('file exists and is a server component (no use client directive)', () => {

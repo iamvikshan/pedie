@@ -1,12 +1,9 @@
 import { describe, expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import React from 'react'
 import { PriceDisplay } from '@components/ui/priceDisplay'
 import { getCardPricing } from '@lib/pricing/cardPricing'
 import { render, screen } from '../../utils'
 
-const src = readFileSync(resolve('src/components/ui/priceDisplay.tsx'), 'utf-8')
+const src = await Bun.file('src/components/ui/priceDisplay.tsx').text()
 
 describe('PriceDisplay (detail variant)', () => {
   test('shows formatted price', () => {
