@@ -19,9 +19,9 @@ export default async function ConfirmationPage({
   return (
     <div className='mx-auto max-w-2xl px-4 py-16 text-center'>
       <div className='mb-6 flex justify-center'>
-        <div className='flex h-16 w-16 items-center justify-center rounded-full bg-pedie-accent/20'>
+        <div className='flex h-16 w-16 items-center justify-center rounded-full bg-primary/20'>
           <svg
-            className='h-8 w-8 text-pedie-accent'
+            className='h-8 w-8 text-primary'
             fill='none'
             stroke='currentColor'
             viewBox='0 0 24 24'
@@ -36,23 +36,21 @@ export default async function ConfirmationPage({
         </div>
       </div>
 
-      <h1 className='text-2xl font-bold text-pedie-text'>Order Confirmed!</h1>
-      <p className='mt-2 text-pedie-text-muted'>
+      <h1 className='text-2xl font-bold text-ink'>Order Confirmed!</h1>
+      <p className='mt-2 text-ink-muted'>
         Thank you for your order. We&apos;ll send you updates as it progresses.
       </p>
 
       {orderId && (
-        <p className='mt-4 text-sm text-pedie-text-muted'>
-          Order ID: <span className='font-mono text-pedie-text'>{orderId}</span>
+        <p className='mt-4 text-sm text-ink-muted'>
+          Order ID: <span className='font-mono text-ink'>{orderId}</span>
         </p>
       )}
 
       {(paypalId || receipt) && (
-        <p className='mt-2 text-sm text-pedie-text-muted'>
+        <p className='mt-2 text-sm text-ink-muted'>
           Payment Reference:{' '}
-          <span className='font-mono text-pedie-text'>
-            {paypalId || receipt}
-          </span>
+          <span className='font-mono text-ink'>{paypalId || receipt}</span>
         </p>
       )}
 
@@ -60,14 +58,14 @@ export default async function ConfirmationPage({
         {orderId && (
           <Link
             href={`/orders/${orderId}`}
-            className='inline-flex items-center justify-center rounded-lg bg-pedie-accent px-6 py-2.5 text-sm font-medium text-white hover:bg-pedie-accent/90 transition-colors'
+            className='inline-flex items-center justify-center rounded-lg bg-primary px-6 py-2.5 text-sm font-medium text-white hover:bg-primary/90 transition-colors'
           >
             Track Order
           </Link>
         )}
         <Link
           href='/collections'
-          className='inline-flex items-center justify-center rounded-lg border border-pedie-border px-6 py-2.5 text-sm font-medium text-pedie-text hover:bg-pedie-card transition-colors'
+          className='inline-flex items-center justify-center rounded-lg border border-border px-6 py-2.5 text-sm font-medium text-ink hover:bg-surface-variant transition-colors'
         >
           Continue Shopping
         </Link>

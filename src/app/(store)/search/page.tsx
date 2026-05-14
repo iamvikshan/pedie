@@ -58,7 +58,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
       <div className='w-full pedie-container py-16'>
         <div className='flex flex-col items-center justify-center text-center'>
           <svg
-            className='w-20 h-20 text-pedie-text-muted mb-6'
+            className='w-20 h-20 text-ink-muted mb-6'
             fill='none'
             stroke='currentColor'
             viewBox='0 0 24 24'
@@ -71,10 +71,10 @@ export default async function SearchPage({ searchParams }: PageProps) {
               d='M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z'
             />
           </svg>
-          <h1 className='text-2xl font-bold text-pedie-text mb-2'>
+          <h1 className='text-2xl font-bold text-ink mb-2'>
             Search for refurbished devices
           </h1>
-          <p className='text-pedie-text-muted max-w-md'>
+          <p className='text-ink-muted max-w-md'>
             Find the best deals on quality refurbished phones, tablets, and
             more.
           </p>
@@ -112,10 +112,10 @@ export default async function SearchPage({ searchParams }: PageProps) {
   return (
     <div className='w-full pedie-container py-8'>
       <div className='mb-8'>
-        <h1 className='text-2xl font-bold text-pedie-text mb-1'>
+        <h1 className='text-2xl font-bold text-ink mb-1'>
           Search results for &lsquo;{query}&rsquo;
         </h1>
-        <p className='text-pedie-text-muted'>
+        <p className='text-ink-muted'>
           {results.total} {results.total === 1 ? 'result' : 'results'} found
         </p>
       </div>
@@ -127,9 +127,9 @@ export default async function SearchPage({ searchParams }: PageProps) {
 
         <div className='flex-1 min-w-0'>
           {results.data.length === 0 ? (
-            <div className='flex flex-col items-center justify-center py-16 px-4 text-center bg-pedie-card rounded-xl border border-pedie-border'>
+            <div className='flex flex-col items-center justify-center py-16 px-4 text-center bg-surface-variant rounded-xl border border-border'>
               <svg
-                className='w-16 h-16 text-pedie-text-muted mb-4'
+                className='w-16 h-16 text-ink-muted mb-4'
                 fill='none'
                 stroke='currentColor'
                 viewBox='0 0 24 24'
@@ -142,10 +142,10 @@ export default async function SearchPage({ searchParams }: PageProps) {
                   d='M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z'
                 />
               </svg>
-              <h2 className='text-xl font-semibold text-pedie-text mb-2'>
+              <h2 className='text-xl font-semibold text-ink mb-2'>
                 No results found for &lsquo;{query}&rsquo;
               </h2>
-              <p className='text-pedie-text-muted max-w-md'>
+              <p className='text-ink-muted max-w-md'>
                 Try different keywords or browse our collections.
               </p>
             </div>
@@ -158,7 +158,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
                   {page > 1 && (
                     <Link
                       href={buildSearchUrl(search, page - 1)}
-                      className='inline-flex items-center justify-center rounded-lg border border-pedie-border bg-pedie-card px-3 py-2 text-sm font-medium text-pedie-text hover:bg-pedie-border transition-colors'
+                      className='inline-flex items-center justify-center rounded-lg border border-border bg-surface-variant px-3 py-2 text-sm font-medium text-ink hover:bg-border transition-colors'
                     >
                       Previous
                     </Link>
@@ -181,7 +181,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
                         <Link
                           key={1}
                           href={buildSearchUrl(search, 1)}
-                          className='inline-flex h-10 w-10 items-center justify-center rounded-lg text-sm font-medium transition-colors border border-pedie-border bg-pedie-card text-pedie-text hover:bg-pedie-border'
+                          className='inline-flex h-10 w-10 items-center justify-center rounded-lg text-sm font-medium transition-colors border border-border bg-surface-variant text-ink hover:bg-border'
                         >
                           1
                         </Link>
@@ -190,7 +190,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
                         pages.push(
                           <span
                             key='start-ellipsis'
-                            className='px-1 text-pedie-text-muted'
+                            className='px-1 text-ink-muted'
                           >
                             …
                           </span>
@@ -203,8 +203,8 @@ export default async function SearchPage({ searchParams }: PageProps) {
                           href={buildSearchUrl(search, p)}
                           className={`inline-flex h-10 w-10 items-center justify-center rounded-lg text-sm font-medium transition-colors ${
                             p === page
-                              ? 'bg-pedie-accent text-white'
-                              : 'border border-pedie-border bg-pedie-card text-pedie-text hover:bg-pedie-border'
+                              ? 'bg-primary text-white'
+                              : 'border border-border bg-surface-variant text-ink hover:bg-border'
                           }`}
                         >
                           {p}
@@ -216,7 +216,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
                         pages.push(
                           <span
                             key='end-ellipsis'
-                            className='px-1 text-pedie-text-muted'
+                            className='px-1 text-ink-muted'
                           >
                             …
                           </span>
@@ -225,7 +225,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
                         <Link
                           key={results.totalPages}
                           href={buildSearchUrl(search, results.totalPages)}
-                          className='inline-flex h-10 w-10 items-center justify-center rounded-lg text-sm font-medium transition-colors border border-pedie-border bg-pedie-card text-pedie-text hover:bg-pedie-border'
+                          className='inline-flex h-10 w-10 items-center justify-center rounded-lg text-sm font-medium transition-colors border border-border bg-surface-variant text-ink hover:bg-border'
                         >
                           {results.totalPages}
                         </Link>
@@ -237,7 +237,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
                   {page < results.totalPages && (
                     <Link
                       href={buildSearchUrl(search, page + 1)}
-                      className='inline-flex items-center justify-center rounded-lg border border-pedie-border bg-pedie-card px-3 py-2 text-sm font-medium text-pedie-text hover:bg-pedie-border transition-colors'
+                      className='inline-flex items-center justify-center rounded-lg border border-border bg-surface-variant px-3 py-2 text-sm font-medium text-ink hover:bg-border transition-colors'
                     >
                       Next
                     </Link>

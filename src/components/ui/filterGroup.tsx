@@ -17,22 +17,22 @@ export function CheckboxFilterGroup({
 }: CheckboxFilterGroupProps) {
   return (
     <div>
-      <h3 className='mb-2 text-sm font-semibold text-pedie-text'>{title}</h3>
+      <h3 className='mb-2 text-sm font-semibold text-ink'>{title}</h3>
       <div className='space-y-1.5'>
         {options.map(option => (
           <label
             key={option.value}
-            className='flex cursor-pointer items-center gap-2 text-sm text-pedie-text'
+            className='flex cursor-pointer items-center gap-2 text-sm text-ink'
           >
             <input
               type='checkbox'
               checked={selected.includes(option.value)}
               onChange={() => onChange(option.value)}
-              className='rounded border-pedie-border text-pedie-accent focus:ring-pedie-accent'
+              className='rounded border-border text-primary focus:ring-primary'
             />
             <span>{option.label}</span>
             {option.count !== undefined && (
-              <span className='text-pedie-text-muted'>({option.count})</span>
+              <span className='text-ink-muted'>({option.count})</span>
             )}
           </label>
         ))}
@@ -56,9 +56,7 @@ export function PriceRangeFilter({
 }: PriceRangeFilterProps) {
   return (
     <div>
-      <h3 className='mb-2 text-sm font-semibold text-pedie-text'>
-        Price Range
-      </h3>
+      <h3 className='mb-2 text-sm font-semibold text-ink'>Price Range</h3>
       <div className='flex items-center gap-2'>
         <Input
           type='number'
@@ -67,7 +65,7 @@ export function PriceRangeFilter({
           onChange={e => onMinChange(e.target.value)}
           size='sm'
         />
-        <span className='text-pedie-text-muted'>-</span>
+        <span className='text-ink-muted'>-</span>
         <Input
           type='number'
           placeholder='Max'

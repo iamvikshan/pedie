@@ -22,19 +22,19 @@ export default async function SignUpPage({
   return (
     <div className='mx-auto max-w-md px-4 py-16'>
       <div className='text-center mb-8'>
-        <h1 className='text-2xl font-bold text-pedie-text'>Create Account</h1>
-        <p className='mt-2 text-pedie-text-muted'>
+        <h1 className='text-2xl font-bold text-ink'>Create Account</h1>
+        <p className='mt-2 text-ink-muted'>
           Join Pedie Tech for quality refurbished electronics
         </p>
       </div>
 
       <SignUpForm redirectTo={next} />
 
-      <p className='mt-6 text-center text-sm text-pedie-text-muted'>
+      <p className='mt-6 text-center text-sm text-ink-muted'>
         Already have an account?{' '}
         <a
           href={`/auth/signin${next ? `?next=${encodeURIComponent(next)}` : ''}`}
-          className='text-pedie-accent hover:underline'
+          className='text-primary hover:underline'
         >
           Sign in
         </a>

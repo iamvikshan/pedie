@@ -24,7 +24,7 @@ export function ThemeToggle() {
     <button
       type='button'
       onClick={() => setTheme(isDark ? 'light' : 'dark')}
-      className='flex h-9 w-9 items-center justify-center rounded-xl text-pedie-text-muted hover:text-pedie-text hover:bg-pedie-card-hover transition-colors'
+      className='flex h-9 w-9 items-center justify-center rounded-xl text-ink-muted hover:text-ink hover:bg-surface-variant/80 transition-colors'
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
     >
       {isDark ? (

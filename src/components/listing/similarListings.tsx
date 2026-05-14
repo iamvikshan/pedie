@@ -10,9 +10,7 @@ export function SimilarListings({ listings }: SimilarListingsProps) {
 
   return (
     <section className='pb-12'>
-      <h2 className='text-2xl font-bold text-pedie-text mb-6'>
-        Similar Products
-      </h2>
+      <h2 className='text-2xl font-bold text-ink mb-6'>Similar Products</h2>
       <div className='grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4'>
         {listings.map(listing => (
           <ProductCard key={listing.id} listing={listing} />

@@ -10,7 +10,7 @@ export interface SelectProps extends Omit<
 export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
   ({ className = '', size = 'md', children, ...props }, ref) => {
     const baseStyles =
-      'w-full appearance-none border border-pedie-border bg-pedie-card text-pedie-text cursor-pointer focus:border-pedie-accent focus:outline-none focus:ring-1 focus:ring-pedie-accent disabled:opacity-50'
+      'w-full appearance-none border border-border bg-surface-variant text-ink cursor-pointer focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50'
 
     const sizes = {
       sm: 'rounded-md px-2 py-1 text-sm',

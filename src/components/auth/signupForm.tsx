@@ -82,15 +82,13 @@ export function SignUpForm({ redirectTo }: SignUpFormProps) {
     return (
       <Alert
         variant='success'
-        className='border border-pedie-accent/30 p-6 text-center'
+        className='border border-primary/30 p-6 text-center'
       >
-        <h2 className='text-lg font-semibold text-pedie-text'>
-          Check your email
-        </h2>
-        <p className='mt-2 text-sm text-pedie-text-muted'>
+        <h2 className='text-lg font-semibold text-ink'>Check your email</h2>
+        <p className='mt-2 text-sm text-ink-muted'>
           We&apos;ve sent a confirmation link to{' '}
-          <strong className='text-pedie-text'>{email}</strong>. Click the link
-          to activate your account.
+          <strong className='text-ink'>{email}</strong>. Click the link to
+          activate your account.
         </p>
       </Alert>
     )
@@ -103,16 +101,16 @@ export function SignUpForm({ redirectTo }: SignUpFormProps) {
         onClick={handleGoogleSignIn}
         disabled={loading}
         variant='secondary'
-        className='w-full gap-3 rounded-lg bg-white text-pedie-dark hover:bg-pedie-card-hover'
+        className='w-full gap-3 rounded-lg bg-white text-pedie-dark hover:bg-surface-variant/80'
       >
         <GoogleIcon />
         Continue with Google
       </Button>
 
       <div className='flex items-center gap-4'>
-        <div className='flex-1 border-t border-pedie-border' />
-        <span className='text-xs text-pedie-text-muted'>or</span>
-        <div className='flex-1 border-t border-pedie-border' />
+        <div className='flex-1 border-t border-border' />
+        <span className='text-xs text-ink-muted'>or</span>
+        <div className='flex-1 border-t border-border' />
       </div>
 
       {/* Email Sign Up */}
@@ -120,7 +118,7 @@ export function SignUpForm({ redirectTo }: SignUpFormProps) {
         <div>
           <label
             htmlFor='username'
-            className='block text-sm font-medium text-pedie-text mb-1'
+            className='block text-sm font-medium text-ink mb-1'
           >
             Username
           </label>
@@ -137,7 +135,7 @@ export function SignUpForm({ redirectTo }: SignUpFormProps) {
             size='lg'
           />
           {!usernameValid && (
-            <p className='mt-1 text-xs text-pedie-error'>
+            <p className='mt-1 text-xs text-error'>
               3-20 chars, lowercase letters, digits, and underscores between
               words
             </p>
@@ -146,7 +144,7 @@ export function SignUpForm({ redirectTo }: SignUpFormProps) {
         <div>
           <label
             htmlFor='email'
-            className='block text-sm font-medium text-pedie-text mb-1'
+            className='block text-sm font-medium text-ink mb-1'
           >
             Email
           </label>
@@ -163,7 +161,7 @@ export function SignUpForm({ redirectTo }: SignUpFormProps) {
         <div>
           <label
             htmlFor='password'
-            className='block text-sm font-medium text-pedie-text mb-1'
+            className='block text-sm font-medium text-ink mb-1'
           >
             Password
           </label>

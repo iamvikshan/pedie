@@ -55,7 +55,7 @@ describe('ReferralCta', () => {
     expect(src).toContain('WhatsApp')
   })
 
-  test('uses pedie-accent background (WhatsApp brand color)', () => {
-    expect(src).toContain('bg-pedie-accent')
+  test('uses primary background (WhatsApp brand color)', () => {
+    expect(src).toContain('bg-primary')
   })
 })

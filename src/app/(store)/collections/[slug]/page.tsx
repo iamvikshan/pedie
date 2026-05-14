@@ -175,7 +175,7 @@ export default async function CollectionPage({
           {/* Main Content */}
           <section className='w-full lg:w-3/4'>
             <div className='flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4'>
-              <h2 className='text-xl font-semibold text-pedie-text'>
+              <h2 className='text-xl font-semibold text-ink'>
                 {paginatedResult.total}{' '}
                 {paginatedResult.total === 1 ? 'Result' : 'Results'}
               </h2>

@@ -27,8 +27,8 @@ describe('NewsletterSignup (Footer)', () => {
 
   test('has distinct gradient background', () => {
     expect(src).toContain('bg-gradient-to-r')
-    expect(src).toContain('from-pedie-accent/20')
-    expect(src).toContain('to-pedie-accent/5')
+    expect(src).toContain('from-primary/20')
+    expect(src).toContain('to-primary/5')
   })
 
   test('uses TbMail icon', () => {

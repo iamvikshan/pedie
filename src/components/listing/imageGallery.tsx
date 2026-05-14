@@ -15,8 +15,8 @@ export function ImageGallery({ images, productName }: ImageGalleryProps) {
 
   if (galleryImages.length === 0) {
     return (
-      <div className='flex items-center justify-center rounded-lg border border-pedie-border bg-pedie-card aspect-square'>
-        <div className='text-center text-pedie-text-muted'>
+      <div className='flex items-center justify-center rounded-lg border border-border bg-surface-variant aspect-square'>
+        <div className='text-center text-ink-muted'>
           <TbPhoto className='mx-auto mb-2 h-16 w-16' aria-hidden='true' />
           <p>No images available</p>
         </div>
@@ -29,7 +29,7 @@ export function ImageGallery({ images, productName }: ImageGalleryProps) {
 
   return (
     <div>
-      <div className='relative aspect-square rounded-lg border border-pedie-border bg-pedie-card overflow-hidden'>
+      <div className='relative aspect-square rounded-lg border border-border bg-surface-variant overflow-hidden'>
         <Image
           src={galleryImages[safeIndex]}
           alt={productName}
@@ -47,8 +47,8 @@ export function ImageGallery({ images, productName }: ImageGalleryProps) {
               onClick={() => setSelectedIndex(index)}
               className={`relative h-16 w-16 flex-shrink-0 rounded-md border overflow-hidden ${
                 index === safeIndex
-                  ? 'border-pedie-accent ring-2 ring-pedie-accent'
-                  : 'border-pedie-border hover:border-pedie-text-muted'
+                  ? 'border-primary ring-2 ring-primary'
+                  : 'border-border hover:border-ink-muted'
               }`}
               aria-label={`View image ${index + 1}`}
               aria-pressed={index === safeIndex}

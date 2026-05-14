@@ -71,14 +71,14 @@ export function TrackingForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className='rounded-lg border border-pedie-border bg-pedie-card p-4'
+      className='rounded-lg border border-border bg-surface-variant p-4'
     >
-      <h3 className='mb-3 font-medium text-pedie-text'>Tracking Information</h3>
+      <h3 className='mb-3 font-medium text-ink'>Tracking Information</h3>
       <div className='space-y-3'>
         <div>
           <label
             htmlFor='carrier'
-            className='mb-1 block text-sm text-pedie-text-muted'
+            className='mb-1 block text-sm text-ink-muted'
           >
             Carrier
           </label>
@@ -88,13 +88,13 @@ export function TrackingForm({
             value={carrier}
             onChange={e => setCarrier(e.target.value)}
             placeholder='e.g. DHL, FedEx'
-            className='w-full rounded border border-pedie-border bg-pedie-bg px-3 py-2 text-sm text-pedie-text'
+            className='w-full rounded border border-border bg-background px-3 py-2 text-sm text-ink'
           />
         </div>
         <div>
           <label
             htmlFor='tracking-number'
-            className='mb-1 block text-sm text-pedie-text-muted'
+            className='mb-1 block text-sm text-ink-muted'
           >
             Tracking Number
           </label>
@@ -104,13 +104,13 @@ export function TrackingForm({
             value={trackingNumber}
             onChange={e => setTrackingNumber(e.target.value)}
             placeholder='Tracking number'
-            className='w-full rounded border border-pedie-border bg-pedie-bg px-3 py-2 text-sm text-pedie-text'
+            className='w-full rounded border border-border bg-background px-3 py-2 text-sm text-ink'
           />
         </div>
         <div>
           <label
             htmlFor='estimated-delivery'
-            className='mb-1 block text-sm text-pedie-text-muted'
+            className='mb-1 block text-sm text-ink-muted'
           >
             Estimated Delivery
           </label>
@@ -119,14 +119,11 @@ export function TrackingForm({
             type='date'
             value={estimatedDelivery}
             onChange={e => setEstimatedDelivery(e.target.value)}
-            className='w-full rounded border border-pedie-border bg-pedie-bg px-3 py-2 text-sm text-pedie-text'
+            className='w-full rounded border border-border bg-background px-3 py-2 text-sm text-ink'
           />
         </div>
         <div>
-          <label
-            htmlFor='notes'
-            className='mb-1 block text-sm text-pedie-text-muted'
-          >
+          <label htmlFor='notes' className='mb-1 block text-sm text-ink-muted'>
             Notes
           </label>
           <textarea
@@ -135,13 +132,13 @@ export function TrackingForm({
             onChange={e => setNotes(e.target.value)}
             placeholder='Internal notes'
             rows={3}
-            className='w-full rounded border border-pedie-border bg-pedie-bg px-3 py-2 text-sm text-pedie-text'
+            className='w-full rounded border border-border bg-background px-3 py-2 text-sm text-ink'
           />
         </div>
         <button
           type='submit'
           disabled={loading}
-          className='rounded bg-pedie-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50'
+          className='rounded bg-primary px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50'
         >
           {loading ? 'Saving…' : 'Save Tracking'}
         </button>

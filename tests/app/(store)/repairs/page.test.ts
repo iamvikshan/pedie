@@ -34,8 +34,8 @@ describe('Repairs Page', () => {
   })
 
   test('uses pedie design tokens', () => {
-    expect(src).toContain('text-pedie-text')
-    expect(src).toContain('text-pedie-text-muted')
-    expect(src).toContain('text-pedie-green')
+    expect(src).toContain('text-ink')
+    expect(src).toContain('text-ink-muted')
+    expect(src).toContain('text-primary')
   })
 })

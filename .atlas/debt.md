@@ -1,17 +1,16 @@
-- 4 known failing tests
+- known failing tests
 
 ```bash
-4 tests failed:
-✗ Badge > applies discount variant classes [5.41ms]
-✗ proxy CSP behaviour > static route gets CSP without a nonce [1.22ms]
-✗ Repairs Page > uses pedie design tokens [0.19ms]
-✗ Trade In Page > uses pedie design tokens [0.13ms]
+3 tests failed:
+✗ proxy CSP behaviour > static route gets CSP without a nonce [1.25ms]
 
- 1276 pass
- 4 fail
- 2637 expect() calls
-Ran 1280 tests across 139 files. [5.24s]
+ 1260 pass
+ 3 fail
+ 2 errors
+ 2608 expect() calls
+Ran 1263 tests across 139 files. [3.89s]
 ```
+
 Verify each finding against current code. Fix only still-valid issues, skip the rest with a brief reason, keep changes minimal, and validate.
 
 In @src/components/home/trustBadges.tsx around lines 43 - 44, The aria-hidden attribute is inconsistent in the TrustBadges component (see the element with className 'h-4 w-4 text-pedie-accent md:h-5 md:w-5' and the similar icon element around lines 67-68); standardize both to the same JSX form (either explicit string aria-hidden="true" or boolean aria-hidden) across those icon elements—pick one style and update the other occurrences in trustBadges.tsx (e.g., change the bare aria-hidden to aria-hidden="true" on the element with className 'h-4 w-4 text-pedie-accent md:h-5 md:w-5' and any matching icons).
@@ -184,7 +183,7 @@ In @src/components/auth/signinForm.tsx around lines 53 - 58, The catch block cur
 
 - Verify each finding against the current code and only fix it if needed.
 
-In @src/components/checkout/paypalPayment.tsx around lines 159 - 161, The UI in the PayPalPayment component (src/components/checkout/paypalPayment.tsx / PayPalPayment) does not display the deposit amount; update the component to fetch or accept the order amount (e.g., add an amount or order prop or read from the checkout context/order state used elsewhere) and render a display-only, formatted currency string next to the existing notice (the <p> with className 'text-sm text-pedie-text-muted'). Ensure the value is formatted using the app's locale/currency formatter (or a utility like formatCurrency) and does not affect payment logic — this is purely display-only so the PayPal call (e.g., createOrder or onApprove handlers) still uses the authoritative amount.
+In @src/components/checkout/paypalPayment.tsx around lines 159 - 161, The UI in the PayPalPayment component (src/components/checkout/paypalPayment.tsx / PayPalPayment) does not display the deposit amount; update the component to fetch or accept the order amount (e.g., add an amount or order prop or read from the checkout context/order state used elsewhere) and render a display-only, formatted currency string next to the existing notice (the <p> with className 'text-sm text-ink-muted'). Ensure the value is formatted using the app's locale/currency formatter (or a utility like formatCurrency) and does not affect payment logic — this is purely display-only so the PayPal call (e.g., createOrder or onApprove handlers) still uses the authoritative amount.
 
 - Verify each finding against the current code and only fix it if needed.
 

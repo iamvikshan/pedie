@@ -9,7 +9,13 @@ import { mock } from 'bun:test'
 import React from 'react'
 
 // Re-export RTL for convenience
-export { render, screen, within, waitFor } from '@testing-library/react'
+export {
+  render,
+  screen,
+  within,
+  waitFor,
+  fireEvent,
+} from '@testing-library/react'
 
 /** Mock next/navigation — call before describe() or in beforeAll() */
 export function mockNextNavigation(

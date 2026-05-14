@@ -76,14 +76,12 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className='space-y-4'>
-      <h2 className='text-lg font-semibold text-pedie-text'>
-        Shipping Information
-      </h2>
+      <h2 className='text-lg font-semibold text-ink'>Shipping Information</h2>
 
       <div>
         <label
           htmlFor='fullName'
-          className='block text-sm font-medium text-pedie-text-muted mb-1'
+          className='block text-sm font-medium text-ink-muted mb-1'
         >
           Full Name *
         </label>
@@ -94,14 +92,14 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
           onChange={e => updateField('fullName', e.target.value)}
         />
         {errors.fullName && (
-          <p className='mt-1 text-sm text-pedie-error'>{errors.fullName}</p>
+          <p className='mt-1 text-sm text-error'>{errors.fullName}</p>
         )}
       </div>
 
       <div>
         <label
           htmlFor='phone'
-          className='block text-sm font-medium text-pedie-text-muted mb-1'
+          className='block text-sm font-medium text-ink-muted mb-1'
         >
           Phone Number *
         </label>
@@ -113,14 +111,14 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
           onChange={e => updateField('phone', e.target.value)}
         />
         {errors.phone && (
-          <p className='mt-1 text-sm text-pedie-error'>{errors.phone}</p>
+          <p className='mt-1 text-sm text-error'>{errors.phone}</p>
         )}
       </div>
 
       <div>
         <label
           htmlFor='address'
-          className='block text-sm font-medium text-pedie-text-muted mb-1'
+          className='block text-sm font-medium text-ink-muted mb-1'
         >
           Street Address *
         </label>
@@ -131,7 +129,7 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
           onChange={e => updateField('address', e.target.value)}
         />
         {errors.address && (
-          <p className='mt-1 text-sm text-pedie-error'>{errors.address}</p>
+          <p className='mt-1 text-sm text-error'>{errors.address}</p>
         )}
       </div>
 
@@ -139,7 +137,7 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
         <div>
           <label
             htmlFor='city'
-            className='block text-sm font-medium text-pedie-text-muted mb-1'
+            className='block text-sm font-medium text-ink-muted mb-1'
           >
             City *
           </label>
@@ -150,13 +148,13 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
             onChange={e => updateField('city', e.target.value)}
           />
           {errors.city && (
-            <p className='mt-1 text-sm text-pedie-error'>{errors.city}</p>
+            <p className='mt-1 text-sm text-error'>{errors.city}</p>
           )}
         </div>
         <div>
           <label
             htmlFor='county'
-            className='block text-sm font-medium text-pedie-text-muted mb-1'
+            className='block text-sm font-medium text-ink-muted mb-1'
           >
             County
           </label>
@@ -172,7 +170,7 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
       <div>
         <label
           htmlFor='postalCode'
-          className='block text-sm font-medium text-pedie-text-muted mb-1'
+          className='block text-sm font-medium text-ink-muted mb-1'
         >
           Postal Code
         </label>
@@ -187,7 +185,7 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
       <div>
         <label
           htmlFor='notes'
-          className='block text-sm font-medium text-pedie-text-muted mb-1'
+          className='block text-sm font-medium text-ink-muted mb-1'
         >
           Delivery Notes
         </label>
@@ -196,7 +194,7 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
           rows={3}
           value={form.notes}
           onChange={e => updateField('notes', e.target.value)}
-          className='w-full rounded-lg border border-pedie-border bg-pedie-card px-3 py-2 text-sm text-pedie-text focus:border-pedie-accent focus:outline-none focus:ring-1 focus:ring-pedie-accent'
+          className='w-full rounded-lg border border-border bg-surface-variant px-3 py-2 text-sm text-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary'
           placeholder='Any special delivery instructions...'
         />
       </div>

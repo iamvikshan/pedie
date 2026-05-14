@@ -81,7 +81,7 @@ export function CategoryForm({
       <div>
         <label
           htmlFor='name'
-          className='mb-1 block text-sm font-medium text-pedie-text'
+          className='mb-1 block text-sm font-medium text-ink'
         >
           Name *
         </label>
@@ -99,7 +99,7 @@ export function CategoryForm({
       <div>
         <label
           htmlFor='slug'
-          className='mb-1 block text-sm font-medium text-pedie-text'
+          className='mb-1 block text-sm font-medium text-ink'
         >
           Slug *
         </label>
@@ -118,7 +118,7 @@ export function CategoryForm({
       <div>
         <label
           htmlFor='parent_id'
-          className='mb-1 block text-sm font-medium text-pedie-text'
+          className='mb-1 block text-sm font-medium text-ink'
         >
           Parent Category
         </label>
@@ -141,7 +141,7 @@ export function CategoryForm({
       <div>
         <label
           htmlFor='image_url'
-          className='mb-1 block text-sm font-medium text-pedie-text'
+          className='mb-1 block text-sm font-medium text-ink'
         >
           Image URL
         </label>
@@ -159,7 +159,7 @@ export function CategoryForm({
       <div>
         <label
           htmlFor='sort_order'
-          className='mb-1 block text-sm font-medium text-pedie-text'
+          className='mb-1 block text-sm font-medium text-ink'
         >
           Sort Order
         </label>

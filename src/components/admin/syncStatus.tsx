@@ -50,11 +50,11 @@ export function SyncStatus() {
   }
 
   return (
-    <div className='rounded-lg border border-pedie-border bg-pedie-card p-4'>
+    <div className='rounded-lg border border-border bg-surface-variant p-4'>
       <div className='flex items-center justify-between'>
         <div>
-          <h3 className='font-medium text-pedie-text'>Google Sheets Sync</h3>
-          <p className='text-sm text-pedie-text-muted'>
+          <h3 className='font-medium text-ink'>Google Sheets Sync</h3>
+          <p className='text-sm text-ink-muted'>
             Sync product inventory from Google Sheets
           </p>
         </div>
@@ -62,7 +62,7 @@ export function SyncStatus() {
           type='button'
           onClick={handleSync}
           disabled={loading}
-          className='rounded bg-pedie-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50'
+          className='rounded bg-primary px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50'
         >
           {loading ? 'Syncing…' : 'Sync Now'}
         </button>

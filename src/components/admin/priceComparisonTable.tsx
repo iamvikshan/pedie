@@ -26,11 +26,11 @@ export function PriceComparisonTable({
 }: PriceComparisonTableProps) {
   if (comparisons.length === 0) {
     return (
-      <div className='rounded-lg border border-pedie-border bg-pedie-card p-8 text-center'>
-        <p className='text-pedie-text-muted'>
+      <div className='rounded-lg border border-border bg-surface-variant p-8 text-center'>
+        <p className='text-ink-muted'>
           No price comparison data available yet.
         </p>
-        <p className='mt-2 text-sm text-pedie-text-muted'>
+        <p className='mt-2 text-sm text-ink-muted'>
           Price data will appear here once the crawlers have run.
         </p>
       </div>
@@ -42,45 +42,37 @@ export function PriceComparisonTable({
       {comparisons.map(product => (
         <div
           key={product.productId}
-          className='rounded-lg border border-pedie-border bg-pedie-card'
+          className='rounded-lg border border-border bg-surface-variant'
         >
-          <div className='border-b border-pedie-border px-4 py-3'>
-            <h3 className='font-medium text-pedie-text'>
-              {product.productName}
-            </h3>
+          <div className='border-b border-border px-4 py-3'>
+            <h3 className='font-medium text-ink'>{product.productName}</h3>
             {product.pediePriceKes !== null && (
-              <p className='text-sm text-pedie-text-muted'>
+              <p className='text-sm text-ink-muted'>
                 Pedie price: {formatKes(product.pediePriceKes)}
               </p>
             )}
           </div>
           <table className='w-full text-left text-sm'>
             <thead>
-              <tr className='border-b border-pedie-border bg-pedie-card'>
-                <th className='px-4 py-2 font-medium text-pedie-text-muted'>
+              <tr className='border-b border-border bg-surface-variant'>
+                <th className='px-4 py-2 font-medium text-ink-muted'>
                   Competitor
                 </th>
-                <th className='px-4 py-2 font-medium text-pedie-text-muted'>
-                  Price
-                </th>
-                <th className='px-4 py-2 font-medium text-pedie-text-muted'>
-                  Margin
-                </th>
-                <th className='px-4 py-2 font-medium text-pedie-text-muted'>
-                  Link
-                </th>
+                <th className='px-4 py-2 font-medium text-ink-muted'>Price</th>
+                <th className='px-4 py-2 font-medium text-ink-muted'>Margin</th>
+                <th className='px-4 py-2 font-medium text-ink-muted'>Link</th>
               </tr>
             </thead>
             <tbody>
               {product.competitors.map(comp => (
                 <tr
                   key={comp.competitor}
-                  className='border-b border-pedie-border last:border-0'
+                  className='border-b border-border last:border-0'
                 >
-                  <td className='px-4 py-2 capitalize text-pedie-text'>
+                  <td className='px-4 py-2 capitalize text-ink'>
                     {comp.competitor}
                   </td>
-                  <td className='px-4 py-2 text-pedie-text'>
+                  <td className='px-4 py-2 text-ink'>
                     {formatKes(comp.priceKes)}
                   </td>
                   <td className='px-4 py-2'>
@@ -90,7 +82,7 @@ export function PriceComparisonTable({
                         competitorPriceKes={comp.priceKes}
                       />
                     ) : (
-                      <span className='text-pedie-text-muted'>—</span>
+                      <span className='text-ink-muted'>—</span>
                     )}
                   </td>
                   <td className='px-4 py-2'>
@@ -99,12 +91,12 @@ export function PriceComparisonTable({
                         href={comp.url}
                         target='_blank'
                         rel='noopener noreferrer'
-                        className='text-pedie-accent hover:underline'
+                        className='text-primary hover:underline'
                       >
                         View ↗
                       </a>
                     ) : (
-                      <span className='text-pedie-text-muted'>—</span>
+                      <span className='text-ink-muted'>—</span>
                     )}
                   </td>
                 </tr>

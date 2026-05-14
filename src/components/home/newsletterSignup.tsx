@@ -39,11 +39,11 @@ export function NewsletterSignup() {
 
   return (
     <section className='py-16 w-full pedie-container'>
-      <div className='max-w-2xl mx-auto text-center bg-pedie-sunken p-8 md:p-12 rounded-2xl border border-pedie-border'>
-        <h2 className='text-2xl md:text-3xl font-bold text-pedie-text mb-4'>
+      <div className='max-w-2xl mx-auto text-center bg-surface-sunken p-8 md:p-12 rounded-2xl border border-border'>
+        <h2 className='text-2xl md:text-3xl font-bold text-ink mb-4'>
           Stay Updated
         </h2>
-        <p className='text-pedie-text-muted mb-8'>
+        <p className='text-ink-muted mb-8'>
           Subscribe to our newsletter to get the latest deals, new arrivals, and
           tech tips directly in your inbox.
         </p>

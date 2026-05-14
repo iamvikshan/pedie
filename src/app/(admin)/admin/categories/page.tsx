@@ -15,7 +15,7 @@ export default async function AdminCategoriesPage() {
 
   return (
     <div className='space-y-4'>
-      <h2 className='text-xl font-semibold text-pedie-text'>Categories</h2>
+      <h2 className='text-xl font-semibold text-ink'>Categories</h2>
       <CategoriesClient categories={categories} />
     </div>
   )

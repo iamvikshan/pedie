@@ -83,10 +83,7 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
       {message && <Alert variant={message.type}>{message.text}</Alert>}
 
       <div>
-        <label
-          htmlFor='fullName'
-          className='mb-1 block text-sm text-pedie-text-muted'
-        >
+        <label htmlFor='fullName' className='mb-1 block text-sm text-ink-muted'>
           Full Name
         </label>
         <Input
@@ -94,16 +91,13 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
           type='text'
           value={fullName}
           onChange={e => setFullName(e.target.value)}
-          className='bg-pedie-surface'
+          className='bg-surface'
           placeholder='Your full name'
         />
       </div>
 
       <div>
-        <label
-          htmlFor='phone'
-          className='mb-1 block text-sm text-pedie-text-muted'
-        >
+        <label htmlFor='phone' className='mb-1 block text-sm text-ink-muted'>
           Phone
         </label>
         <Input
@@ -111,19 +105,16 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
           type='tel'
           value={phone}
           onChange={e => setPhone(e.target.value)}
-          className='bg-pedie-surface'
+          className='bg-surface'
           placeholder='+254...'
         />
       </div>
 
-      <hr className='border-pedie-border' />
-      <h3 className='text-sm font-medium text-pedie-text'>Address</h3>
+      <hr className='border-border' />
+      <h3 className='text-sm font-medium text-ink'>Address</h3>
 
       <div>
-        <label
-          htmlFor='street'
-          className='mb-1 block text-sm text-pedie-text-muted'
-        >
+        <label htmlFor='street' className='mb-1 block text-sm text-ink-muted'>
           Street
         </label>
         <Input
@@ -131,17 +122,14 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
           type='text'
           value={street}
           onChange={e => setStreet(e.target.value)}
-          className='bg-pedie-surface'
+          className='bg-surface'
           placeholder='Street address'
         />
       </div>
 
       <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
         <div>
-          <label
-            htmlFor='city'
-            className='mb-1 block text-sm text-pedie-text-muted'
-          >
+          <label htmlFor='city' className='mb-1 block text-sm text-ink-muted'>
             City
           </label>
           <Input
@@ -149,15 +137,12 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
             type='text'
             value={city}
             onChange={e => setCity(e.target.value)}
-            className='bg-pedie-surface'
+            className='bg-surface'
             placeholder='City'
           />
         </div>
         <div>
-          <label
-            htmlFor='county'
-            className='mb-1 block text-sm text-pedie-text-muted'
-          >
+          <label htmlFor='county' className='mb-1 block text-sm text-ink-muted'>
             County
           </label>
           <Input
@@ -165,7 +150,7 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
             type='text'
             value={county}
             onChange={e => setCounty(e.target.value)}
-            className='bg-pedie-surface'
+            className='bg-surface'
             placeholder='County'
           />
         </div>
@@ -175,7 +160,7 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
         <div>
           <label
             htmlFor='postalCode'
-            className='mb-1 block text-sm text-pedie-text-muted'
+            className='mb-1 block text-sm text-ink-muted'
           >
             Postal Code
           </label>
@@ -184,14 +169,14 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
             type='text'
             value={postalCode}
             onChange={e => setPostalCode(e.target.value)}
-            className='bg-pedie-surface'
+            className='bg-surface'
             placeholder='Postal code (optional)'
           />
         </div>
         <div>
           <label
             htmlFor='country'
-            className='mb-1 block text-sm text-pedie-text-muted'
+            className='mb-1 block text-sm text-ink-muted'
           >
             Country
           </label>
@@ -200,7 +185,7 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
             type='text'
             value={country}
             onChange={e => setCountry(e.target.value)}
-            className='bg-pedie-surface'
+            className='bg-surface'
             placeholder='Country'
           />
         </div>

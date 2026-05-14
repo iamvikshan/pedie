@@ -64,5 +64,5 @@ Modified (60+ files across all phases):
 **Recommended Next Steps:**
 - Adopt CheckboxFilterGroup/PriceRangeFilter in catalog/filterSidebar and search/filterSidebar
 - Add Button primitive to remaining styled links (cartSummary checkout link, trustBanner CTA) if they convert from Link to button
-- Consider a dedicated color token for star ratings if pedie-warning feels semantically wrong for stars
+- Consider a dedicated color token for star ratings if warning feels semantically wrong for stars
 `

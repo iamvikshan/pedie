@@ -117,7 +117,7 @@ export function MpesaPayment({
       <div>
         <label
           htmlFor='mpesa-phone'
-          className='block text-sm font-medium text-pedie-text-muted mb-1'
+          className='block text-sm font-medium text-ink-muted mb-1'
         >
           M-Pesa Phone Number
         </label>

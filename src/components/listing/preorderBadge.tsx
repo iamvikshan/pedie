@@ -14,8 +14,8 @@ export function PreorderBadge({
   }
 
   return (
-    <div className='rounded-md bg-pedie-accent/10 border border-pedie-accent/30 px-4 py-3'>
-      <span className='text-sm font-medium text-pedie-accent'>
+    <div className='rounded-md bg-primary/10 border border-primary/30 px-4 py-3'>
+      <span className='text-sm font-medium text-primary'>
         Preorder — Deposit: {formatKes(depositAmount)}
       </span>
     </div>

@@ -69,14 +69,14 @@ export function OrderStatusUpdater({
   }
 
   return (
-    <div className='rounded-lg border border-pedie-border bg-pedie-card p-4'>
-      <h3 className='mb-3 font-medium text-pedie-text'>Update Status</h3>
+    <div className='rounded-lg border border-border bg-surface-variant p-4'>
+      <h3 className='mb-3 font-medium text-ink'>Update Status</h3>
       <div className='flex items-center gap-3'>
         <Select
           value={status}
           onChange={e => setStatus(e.target.value)}
           disabled={loading}
-          className='w-auto bg-pedie-bg'
+          className='w-auto bg-background'
           aria-label='Order status'
         >
           {ORDER_STATUSES.map(s => (

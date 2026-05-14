@@ -29,20 +29,18 @@ export function OrderStatusTimeline({ status }: OrderStatusTimelineProps) {
 
   if (isCancelled) {
     return (
-      <div className='mb-6 rounded-lg border border-pedie-error/30 bg-pedie-error-bg p-4'>
-        <p className='text-sm font-medium text-pedie-error'>Order Cancelled</p>
+      <div className='mb-6 rounded-lg border border-error/30 bg-error-bg p-4'>
+        <p className='text-sm font-medium text-error'>Order Cancelled</p>
       </div>
     )
   }
 
   return (
-    <div className='mb-6 rounded-lg border border-pedie-border bg-pedie-card p-4'>
-      <h3 className='mb-4 font-medium text-pedie-text'>
+    <div className='mb-6 rounded-lg border border-border bg-surface-variant p-4'>
+      <h3 className='mb-4 font-medium text-ink'>
         Order Status
         {isUnknown && (
-          <span className='ml-2 text-sm text-pedie-warning'>
-            (Unknown Status)
-          </span>
+          <span className='ml-2 text-sm text-warning'>(Unknown Status)</span>
         )}
       </h3>
       <StepIndicator steps={ORDER_STEPS} currentIndex={currentIndex} />

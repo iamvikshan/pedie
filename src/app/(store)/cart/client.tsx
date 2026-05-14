@@ -14,12 +14,10 @@ export function CartPageClient() {
   if (!hydrated) {
     return (
       <div className='mx-auto max-w-4xl px-4 py-8'>
-        <h1 className='text-2xl font-bold text-pedie-text mb-6'>
-          Shopping Cart
-        </h1>
+        <h1 className='text-2xl font-bold text-ink mb-6'>Shopping Cart</h1>
         <div className='animate-pulse space-y-4'>
           {[1, 2].map(i => (
-            <div key={i} className='h-24 rounded-lg bg-pedie-card' />
+            <div key={i} className='h-24 rounded-lg bg-surface-variant' />
           ))}
         </div>
       </div>
@@ -29,10 +27,8 @@ export function CartPageClient() {
   if (items.length === 0) {
     return (
       <div className='mx-auto max-w-4xl px-4 py-16 text-center'>
-        <h1 className='text-2xl font-bold text-pedie-text'>
-          Your Cart is Empty
-        </h1>
-        <p className='mt-2 text-pedie-text-muted'>
+        <h1 className='text-2xl font-bold text-ink'>Your Cart is Empty</h1>
+        <p className='mt-2 text-ink-muted'>
           Browse our collection and add items to your cart.
         </p>
         <Link href={DEFAULT_COLLECTION_HREF}>
@@ -46,7 +42,7 @@ export function CartPageClient() {
 
   return (
     <div className='mx-auto max-w-4xl px-4 py-8'>
-      <h1 className='text-2xl font-bold text-pedie-text mb-6'>
+      <h1 className='text-2xl font-bold text-ink mb-6'>
         Shopping Cart ({items.length} {items.length === 1 ? 'item' : 'items'})
       </h1>
 

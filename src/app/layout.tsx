@@ -54,7 +54,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${inter.variable} antialiased bg-pedie-bg text-pedie-text min-h-screen flex flex-col`}
+        className={`${inter.variable} antialiased bg-background text-ink min-h-screen flex flex-col`}
       >
         <ThemeProvider attribute='class' defaultTheme='system' enableSystem>
           <AuthProvider>

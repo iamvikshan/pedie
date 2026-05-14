@@ -46,7 +46,7 @@ function CardVariant({ pricing, className = '' }: CardVariantProps) {
   if (!pricing.isSale) {
     return (
       <div className={`flex flex-col ${className}`}>
-        <span className='text-base font-bold text-pedie-accent'>
+        <span className='text-base font-bold text-primary'>
           {formatKes(pricing.effectivePrice)}
         </span>
       </div>
@@ -55,14 +55,14 @@ function CardVariant({ pricing, className = '' }: CardVariantProps) {
   return (
     <div className={`flex flex-col ${className}`}>
       <div className='flex items-baseline gap-2 flex-wrap'>
-        <span className='text-base font-bold text-pedie-red'>
+        <span className='text-base font-bold text-error'>
           {formatKes(pricing.effectivePrice)}
         </span>
-        <span className='glass text-pedie-red text-xs font-bold px-2 py-0.5 rounded-full backdrop-blur-sm'>
+        <span className='glass text-error text-xs font-bold px-2 py-0.5 rounded-full backdrop-blur-sm'>
           -{pricing.discountPct}%
         </span>
       </div>
-      <span className='text-sm text-pedie-text-muted line-through'>
+      <span className='text-sm text-ink-muted line-through'>
         {formatKes(pricing.originalPrice)}
       </span>
     </div>
@@ -87,15 +87,15 @@ function DetailVariant({
 
   return (
     <div
-      className={`rounded-lg bg-pedie-card p-4 border border-pedie-border ${className}`}
+      className={`rounded-lg bg-surface-variant p-4 border border-border ${className}`}
     >
       <div className='flex items-baseline gap-3'>
-        <span className='text-3xl font-bold text-pedie-accent'>
+        <span className='text-3xl font-bold text-primary'>
           {formatKes(priceKes)}
         </span>
         {pricing.isSale && originalPriceKes != null && (
           <>
-            <span className='text-lg text-pedie-text-muted line-through'>
+            <span className='text-lg text-ink-muted line-through'>
               {formatKes(originalPriceKes)}
             </span>
             <Badge variant='discount' className='font-semibold'>
@@ -106,14 +106,14 @@ function DetailVariant({
       </div>
 
       {isPreorder && (
-        <div className='mt-3 rounded-md bg-pedie-sunken p-3 border border-pedie-border'>
-          <p className='text-sm text-pedie-text'>
+        <div className='mt-3 rounded-md bg-surface-sunken p-3 border border-border'>
+          <p className='text-sm text-ink'>
             <span className='font-medium'>Preorder Deposit:</span>{' '}
-            <span className='text-pedie-accent font-semibold'>
+            <span className='text-primary font-semibold'>
               {formatKes(deposit)}
             </span>
           </p>
-          <p className='text-xs text-pedie-text-muted mt-1'>
+          <p className='text-xs text-ink-muted mt-1'>
             Pay the remaining balance when your item arrives
           </p>
         </div>

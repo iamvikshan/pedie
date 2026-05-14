@@ -43,11 +43,11 @@ export function BaseCard({
   footer,
 }: BaseCardProps) {
   const className =
-    'group flex flex-col glass rounded-lg shadow-sm overflow-hidden transition-colors duration-300 border border-pedie-border hover:border-pedie-accent/30'
+    'group flex flex-col glass rounded-lg shadow-sm overflow-hidden transition-colors duration-300 border border-border hover:border-primary/30'
 
   const inner = (
     <>
-      <div className='relative aspect-[3/4] bg-pedie-surface w-full overflow-hidden'>
+      <div className='relative aspect-[3/4] bg-surface w-full overflow-hidden'>
         {image ? (
           <Image
             src={image}
@@ -57,7 +57,7 @@ export function BaseCard({
             sizes='(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'
           />
         ) : (
-          <div className='w-full h-full flex items-center justify-center text-pedie-text-muted'>
+          <div className='w-full h-full flex items-center justify-center text-ink-muted'>
             {fallbackIcon ?? (
               <TbPhoto className='w-12 h-12' aria-hidden='true' />
             )}
@@ -77,10 +77,10 @@ export function BaseCard({
       </div>
 
       <div className='p-4 flex flex-col flex-grow'>
-        <h3 className='text-sm font-semibold text-pedie-text mb-1 line-clamp-2'>
+        <h3 className='text-sm font-semibold text-ink mb-1 line-clamp-2'>
           {title}
         </h3>
-        <div className='mt-auto pt-3 border-t border-pedie-border min-h-[60px]'>
+        <div className='mt-auto pt-3 border-t border-border min-h-[60px]'>
           {footer}
         </div>
       </div>

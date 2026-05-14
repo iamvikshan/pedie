@@ -22,8 +22,8 @@ export default async function SignInPage({
   return (
     <div className='mx-auto max-w-md px-4 py-16'>
       <div className='text-center mb-8'>
-        <h1 className='text-2xl font-bold text-pedie-text'>Welcome Back</h1>
-        <p className='mt-2 text-pedie-text-muted'>
+        <h1 className='text-2xl font-bold text-ink'>Welcome Back</h1>
+        <p className='mt-2 text-ink-muted'>
           Sign in to your Pedie Tech account
         </p>
       </div>
@@ -38,11 +38,11 @@ export default async function SignInPage({
 
       <SignInForm redirectTo={next} />
 
-      <p className='mt-6 text-center text-sm text-pedie-text-muted'>
+      <p className='mt-6 text-center text-sm text-ink-muted'>
         Don&apos;t have an account?{' '}
         <a
           href={`/auth/signup${next ? `?next=${encodeURIComponent(next)}` : ''}`}
-          className='text-pedie-accent hover:underline'
+          className='text-primary hover:underline'
         >
           Create one
         </a>

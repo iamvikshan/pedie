@@ -33,7 +33,7 @@ export function FooterAccordion({ title, children }: FooterAccordionProps) {
     <div className='footer-accordion' data-open={expanded || undefined}>
       <button
         type='button'
-        className='mb-4 flex w-full cursor-pointer items-center justify-between text-lg font-semibold text-pedie-text md:cursor-default'
+        className='mb-4 flex w-full cursor-pointer items-center justify-between text-lg font-semibold text-ink md:cursor-default'
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={expanded}
       >
@@ -44,7 +44,7 @@ export function FooterAccordion({ title, children }: FooterAccordionProps) {
         />
       </button>
       <ul
-        className='flex max-h-0 flex-col gap-3 overflow-hidden text-sm text-pedie-text-muted transition-[max-height] duration-300 md:max-h-[500px]'
+        className='flex max-h-0 flex-col gap-3 overflow-hidden text-sm text-ink-muted transition-[max-height] duration-300 md:max-h-[500px]'
         style={expanded ? { maxHeight: '500px' } : undefined}
         aria-hidden={collapsed || undefined}
         inert={collapsed || undefined}

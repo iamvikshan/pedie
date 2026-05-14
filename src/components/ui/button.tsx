@@ -11,16 +11,15 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      'inline-flex items-center justify-center rounded-xl font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pedie-accent disabled:pointer-events-none disabled:opacity-50'
+      'inline-flex items-center justify-center rounded-xl font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:pointer-events-none disabled:opacity-50'
 
     const variants = {
-      primary: 'bg-pedie-accent text-white hover:bg-pedie-accent-dark',
+      primary: 'bg-primary text-white hover:bg-primary-dark',
       secondary:
-        'border border-pedie-border bg-transparent hover:bg-pedie-card-hover text-pedie-text',
+        'border border-border bg-transparent hover:bg-surface-variant/80 text-ink',
       outline:
-        'border border-pedie-accent bg-transparent text-pedie-accent hover:bg-pedie-accent hover:text-white',
-      ghost:
-        'hover:bg-pedie-card-hover text-pedie-text hover:text-pedie-accent',
+        'border border-primary bg-transparent text-primary hover:bg-primary hover:text-white',
+      ghost: 'hover:bg-surface-variant/80 text-ink hover:text-primary',
     }
 
     const sizes = {

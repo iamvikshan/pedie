@@ -22,13 +22,13 @@ export function Badge({
   const baseStyles = 'inline-flex items-center rounded-full font-medium'
 
   const variants = {
-    default: 'bg-pedie-surface text-pedie-text',
-    success: 'bg-pedie-success-bg text-pedie-success',
-    error: 'bg-pedie-error-bg text-pedie-error',
-    warning: 'bg-pedie-warning-bg text-pedie-warning',
-    info: 'bg-pedie-info-bg text-pedie-info',
-    green: 'bg-pedie-accent/10 text-pedie-accent',
-    discount: 'bg-pedie-red/10 text-pedie-red',
+    default: 'bg-surface text-ink',
+    success: 'bg-success-bg text-success',
+    error: 'bg-error-bg text-error',
+    warning: 'bg-warning-bg text-warning',
+    info: 'bg-info-bg text-info',
+    green: 'bg-primary/10 text-primary',
+    discount: 'bg-error/10 text-error',
   }
 
   const sizes = {

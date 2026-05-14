@@ -220,3 +220,52 @@ export async function getCategoryAndDescendantIds(
 
   return descendants
 }
+
+/**
+ * Highly optimized fetch exclusively for the MegaMenu.
+ * Fetches top-level categories and limits subcategories to 9 items
+ * to prevent massive JSON payloads and UI overflow.
+ */
+export async function getHeaderNavigationTree(): Promise<
+  CategoryWithChildren[]
+> {
+  const topCategories = await getTopLevelCategories()
+
+  // We only want to fetch children for the categories we actually display
+  const topCategoryIds = topCategories.map(c => c.id)
+
+  if (topCategoryIds.length === 0) return []
+
+  const supabase = await createClient()
+
+  // Fetch only the direct children of the top-level categories
+  const { data: children, error } = await supabase
+    .from('categories')
+    .select('*')
+    .in('parent_id', topCategoryIds)
+    .order('sort_order', { ascending: true })
+
+  if (error) {
+    console.error('Error fetching header subcategories:', error)
+    return topCategories.map(cat => ({ ...cat, children: [] }))
+  }
+
+  // Group the children by their parent_id, strictly enforcing a limit of 9
+  const childrenByParent = new Map<string, Category[]>()
+  for (const child of children as Category[]) {
+    if (!child.parent_id) continue
+
+    const siblings = childrenByParent.get(child.parent_id) || []
+    if (siblings.length < 9) {
+      // The magic truncation!
+      siblings.push(child)
+      childrenByParent.set(child.parent_id, siblings)
+    }
+  }
+
+  // Attach the limited children to the top-level categories
+  return topCategories.map(cat => ({
+    ...cat,
+    children: childrenByParent.get(cat.id) || [],
+  }))
+}

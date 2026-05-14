@@ -74,12 +74,12 @@ const CONDITION_ICONS: Record<ConditionGrade, React.ElementType> = {
 }
 
 const CONDITION_COLORS: Record<ConditionGrade, string> = {
-  new: 'text-pedie-badge-new',
-  premium: 'text-pedie-badge-premium',
-  excellent: 'text-pedie-badge-excellent',
-  good: 'text-pedie-badge-good',
-  acceptable: 'text-pedie-badge-acceptable',
-  for_parts: 'text-pedie-badge-for-parts',
+  new: 'text-badge-new',
+  premium: 'text-badge-premium',
+  excellent: 'text-badge-excellent',
+  good: 'text-badge-good',
+  acceptable: 'text-badge-acceptable',
+  for_parts: 'text-badge-for-parts',
 }
 
 /** Map known color names to hex for visual swatches */
@@ -154,9 +154,7 @@ export default function VariantSelector({
     <div className='space-y-6' role='group' aria-label='Variant options'>
       {storages.length > 1 && (
         <div>
-          <h3 className='text-sm font-medium text-pedie-text-muted mb-2'>
-            Storage
-          </h3>
+          <h3 className='text-sm font-medium text-ink-muted mb-2'>Storage</h3>
           <div
             className='flex flex-wrap gap-2'
             role='radiogroup'
@@ -173,8 +171,8 @@ export default function VariantSelector({
                   aria-pressed={isSelected}
                   className={`px-4 py-2 rounded-full text-sm font-medium border glass transition-colors ${
                     isSelected
-                      ? 'border-pedie-accent bg-pedie-accent/10 text-pedie-accent'
-                      : 'border-pedie-border text-pedie-text hover:border-pedie-accent/50'
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'border-border text-ink hover:border-primary/50'
                   } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
                 >
                   {storage}
@@ -187,9 +185,7 @@ export default function VariantSelector({
 
       {colors.length > 1 && (
         <div>
-          <h3 className='text-sm font-medium text-pedie-text-muted mb-2'>
-            Color
-          </h3>
+          <h3 className='text-sm font-medium text-ink-muted mb-2'>Color</h3>
           <div
             className='flex flex-wrap gap-3'
             role='radiogroup'
@@ -213,20 +209,20 @@ export default function VariantSelector({
                   <span
                     className={`w-8 h-8 rounded-full border-2 transition-all inline-block ${
                       isSelected
-                        ? 'ring-2 ring-pedie-accent ring-offset-2 ring-offset-pedie-bg border-pedie-accent'
-                        : 'border-pedie-border hover:border-pedie-accent/50'
-                    } ${hex === '#ffffff' || hex === '#f5e6d3' ? 'border-pedie-border' : ''}`}
+                        ? 'ring-2 ring-primary ring-offset-2 ring-offset-background border-primary'
+                        : 'border-border hover:border-primary/50'
+                    } ${hex === '#ffffff' || hex === '#f5e6d3' ? 'border-border' : ''}`}
                     style={hex ? { backgroundColor: hex } : undefined}
                   >
                     {!hex && (
-                      <span className='flex items-center justify-center w-full h-full text-[8px] font-bold text-pedie-text bg-pedie-card rounded-full'>
+                      <span className='flex items-center justify-center w-full h-full text-[8px] font-bold text-ink bg-surface-variant rounded-full'>
                         {color.slice(0, 2).toUpperCase()}
                       </span>
                     )}
                   </span>
                   {/* Color name label */}
                   <span
-                    className={`text-xs ${isSelected ? 'text-pedie-accent font-medium' : 'text-pedie-text-muted'}`}
+                    className={`text-xs ${isSelected ? 'text-primary font-medium' : 'text-ink-muted'}`}
                   >
                     {color}
                   </span>
@@ -238,9 +234,7 @@ export default function VariantSelector({
       )}
 
       <div>
-        <h3 className='text-sm font-medium text-pedie-text-muted mb-2'>
-          Condition
-        </h3>
+        <h3 className='text-sm font-medium text-ink-muted mb-2'>Condition</h3>
         <div
           className='flex flex-col gap-2'
           role='radiogroup'
@@ -249,7 +243,7 @@ export default function VariantSelector({
           {conditions.map(condition => {
             const isSelected = selectedListing.condition === condition
             const Icon = CONDITION_ICONS[condition] || TbCircleCheck
-            const colorClass = CONDITION_COLORS[condition] || 'text-pedie-text'
+            const colorClass = CONDITION_COLORS[condition] || 'text-ink'
 
             // Find lowest price for this condition with remaining current attributes
             let conditionPrice = 0
@@ -275,8 +269,8 @@ export default function VariantSelector({
                 aria-pressed={isSelected}
                 className={`flex items-center justify-between p-3 rounded-xl border glass transition-colors ${
                   isSelected
-                    ? 'border-pedie-accent bg-pedie-accent/10'
-                    : 'border-pedie-border hover:border-pedie-accent/50'
+                    ? 'border-primary bg-primary/10'
+                    : 'border-border hover:border-primary/50'
                 } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
               >
                 <div className='flex items-center gap-2 text-sm font-medium'>
@@ -287,7 +281,7 @@ export default function VariantSelector({
                   <span className='capitalize'>{condition}</span>
                 </div>
                 {conditionPrice > 0 && (
-                  <span className='text-sm font-semibold text-pedie-text'>
+                  <span className='text-sm font-semibold text-ink'>
                     {formatKes(conditionPrice)}
                   </span>
                 )}

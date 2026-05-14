@@ -61,7 +61,7 @@ describe('SignUpForm', () => {
     const { SignUpForm } = await import('@components/auth/signupForm')
     const html = renderToString(<SignUpForm />)
 
-    expect(html).toMatch(/text-pedie-text-muted">or<\/span>/)
+    expect(html).toMatch(/text-ink-muted">or<\/span>/)
   })
 
   test('renders placeholder text for inputs', async () => {

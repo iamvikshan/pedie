@@ -59,12 +59,10 @@ export function CustomerFavorites({ families }: CustomerFavoritesProps) {
     >
       <div className='flex flex-col mb-8 gap-4'>
         <div className='flex items-center justify-between'>
-          <h2 className='text-xl font-bold text-pedie-text'>
-            Customer Favorites
-          </h2>
+          <h2 className='text-xl font-bold text-ink'>Customer Favorites</h2>
           <Link
             href='/shop'
-            className='text-sm font-medium text-pedie-accent hover:underline'
+            className='text-sm font-medium text-primary hover:underline'
           >
             View All →
           </Link>
@@ -83,13 +81,13 @@ export function CustomerFavorites({ families }: CustomerFavoritesProps) {
               className={`relative whitespace-nowrap px-4 py-2 rounded-full text-xs font-medium transition-colors ${
                 activeTab === tab.id
                   ? 'text-white'
-                  : 'glass text-pedie-text-muted hover:text-pedie-text'
+                  : 'glass text-ink-muted hover:text-ink'
               }`}
             >
               {activeTab === tab.id && (
                 <motion.span
                   layoutId='activeTabCustomerFavorites'
-                  className='absolute inset-0 bg-pedie-accent rounded-full'
+                  className='absolute inset-0 bg-primary rounded-full'
                   transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }}
                 />
               )}
@@ -119,7 +117,7 @@ export function CustomerFavorites({ families }: CustomerFavoritesProps) {
           ))}
         </motion.div>
       ) : (
-        <p className='text-center text-pedie-text-muted py-8'>
+        <p className='text-center text-ink-muted py-8'>
           No items found in this category.
         </p>
       )}

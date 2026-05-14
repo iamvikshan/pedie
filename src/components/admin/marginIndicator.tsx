@@ -10,7 +10,7 @@ export function MarginIndicator({
   competitorPriceKes,
 }: MarginIndicatorProps) {
   if (competitorPriceKes <= 0) {
-    return <span className='text-pedie-text-muted'>--</span>
+    return <span className='text-ink-muted'>--</span>
   }
 
   const diff = competitorPriceKes - pediePriceKes

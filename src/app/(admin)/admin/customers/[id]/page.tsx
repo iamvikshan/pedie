@@ -18,36 +18,34 @@ export default async function AdminCustomerDetailPage({
 
   return (
     <div className='space-y-6'>
-      <h2 className='text-xl font-semibold text-pedie-text'>
+      <h2 className='text-xl font-semibold text-ink'>
         Customer: {(profile.full_name as string) ?? 'Unknown'}
       </h2>
 
       <div className='grid gap-6 md:grid-cols-2'>
         {/* Profile Info */}
-        <div className='rounded-lg border border-pedie-border bg-pedie-card p-4'>
-          <h3 className='mb-3 font-medium text-pedie-text'>Profile</h3>
+        <div className='rounded-lg border border-border bg-surface-variant p-4'>
+          <h3 className='mb-3 font-medium text-ink'>Profile</h3>
           <dl className='space-y-2 text-sm'>
             <div className='flex justify-between'>
               <dt className='text-pedie-muted'>Name</dt>
-              <dd className='text-pedie-text'>
+              <dd className='text-ink'>
                 {(profile.full_name as string) ?? '—'}
               </dd>
             </div>
             <div className='flex justify-between'>
               <dt className='text-pedie-muted'>Phone</dt>
-              <dd className='text-pedie-text'>
-                {(profile.phone as string) ?? '—'}
-              </dd>
+              <dd className='text-ink'>{(profile.phone as string) ?? '—'}</dd>
             </div>
             <div className='flex justify-between'>
               <dt className='text-pedie-muted'>Role</dt>
-              <dd className='capitalize text-pedie-text'>
+              <dd className='capitalize text-ink'>
                 {(profile.role as string) ?? 'customer'}
               </dd>
             </div>
             <div className='flex justify-between'>
               <dt className='text-pedie-muted'>Joined</dt>
-              <dd className='text-pedie-text'>
+              <dd className='text-ink'>
                 {profile.created_at
                   ? new Date(profile.created_at as string).toLocaleDateString()
                   : '—'}
@@ -64,14 +62,14 @@ export default async function AdminCustomerDetailPage({
       </div>
 
       {/* Recent Orders */}
-      <div className='rounded-lg border border-pedie-border bg-pedie-card p-4'>
-        <h3 className='mb-3 font-medium text-pedie-text'>Recent Orders</h3>
+      <div className='rounded-lg border border-border bg-surface-variant p-4'>
+        <h3 className='mb-3 font-medium text-ink'>Recent Orders</h3>
         {orders.length === 0 ? (
           <p className='text-sm text-pedie-muted'>No orders yet.</p>
         ) : (
           <table className='w-full text-left text-sm'>
             <thead>
-              <tr className='border-b border-pedie-border'>
+              <tr className='border-b border-border'>
                 <th className='px-2 py-2 font-medium text-pedie-muted'>
                   Order ID
                 </th>
@@ -88,7 +86,7 @@ export default async function AdminCustomerDetailPage({
               {orders.slice(0, 10).map(order => (
                 <tr
                   key={order.id as string}
-                  className='border-b border-pedie-border last:border-0'
+                  className='border-b border-border last:border-0'
                 >
                   <td className='px-2 py-2'>
                     <Link
@@ -98,13 +96,13 @@ export default async function AdminCustomerDetailPage({
                       {(order.id as string).slice(0, 8)}…
                     </Link>
                   </td>
-                  <td className='px-2 py-2 capitalize text-pedie-text'>
+                  <td className='px-2 py-2 capitalize text-ink'>
                     {(order.status as string) ?? 'pending'}
                   </td>
-                  <td className='px-2 py-2 text-right text-pedie-text'>
+                  <td className='px-2 py-2 text-right text-ink'>
                     {formatKes(order.total_kes as number)}
                   </td>
-                  <td className='px-2 py-2 text-pedie-text'>
+                  <td className='px-2 py-2 text-ink'>
                     {order.created_at
                       ? new Date(
                           order.created_at as string

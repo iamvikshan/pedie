@@ -15,21 +15,21 @@ export function ProductSpecs({ specs }: ProductSpecsProps) {
 
   return (
     <div>
-      <h2 className='text-xl font-bold text-pedie-text mb-4'>Specifications</h2>
-      <div className='rounded-lg border border-pedie-border overflow-hidden'>
+      <h2 className='text-xl font-bold text-ink mb-4'>Specifications</h2>
+      <div className='rounded-lg border border-border overflow-hidden'>
         <table className='w-full text-sm'>
           <tbody>
             {Object.entries(specs).map(([key, value], index) => (
               <tr
                 key={key}
                 className={
-                  index % 2 === 0 ? 'bg-pedie-card' : 'bg-pedie-sunken'
+                  index % 2 === 0 ? 'bg-surface-variant' : 'bg-surface-sunken'
                 }
               >
-                <td className='px-4 py-3 font-medium text-pedie-text-muted capitalize whitespace-nowrap'>
+                <td className='px-4 py-3 font-medium text-ink-muted capitalize whitespace-nowrap'>
                   {key.replace(/_/g, ' ')}
                 </td>
-                <td className='px-4 py-3 text-pedie-text'>
+                <td className='px-4 py-3 text-ink'>
                   {typeof value === 'object' && value !== null
                     ? JSON.stringify(value)
                     : String(value ?? '')}

@@ -57,7 +57,7 @@ describe('FilterSidebar', () => {
   })
 
   test('shows active filter count badge', () => {
-    expect(source).toContain('bg-pedie-accent')
+    expect(source).toContain('bg-primary')
     expect(source).toContain('rounded-full')
   })
 })

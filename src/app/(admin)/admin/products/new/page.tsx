@@ -16,10 +16,8 @@ export default async function NewProductPage() {
 
   return (
     <div className='space-y-4'>
-      <h2 className='text-xl font-semibold text-pedie-text'>
-        Create New Product
-      </h2>
-      <div className='max-w-2xl rounded-lg border border-pedie-border bg-pedie-card p-6'>
+      <h2 className='text-xl font-semibold text-ink'>Create New Product</h2>
+      <div className='max-w-2xl rounded-lg border border-border bg-surface-variant p-6'>
         <NewProductClient brands={brands} categories={categories} />
       </div>
     </div>

@@ -90,10 +90,8 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
       <Breadcrumbs segments={[]} />
 
       <div className='mb-8'>
-        <h1 className='text-3xl font-bold text-pedie-text'>
-          Shop All Products
-        </h1>
-        <p className='text-pedie-text-muted mt-2'>
+        <h1 className='text-3xl font-bold text-ink'>Shop All Products</h1>
+        <p className='text-ink-muted mt-2'>
           Browse our full collection of refurbished electronics
         </p>
       </div>
@@ -111,7 +109,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
         {/* Main Content */}
         <section className='w-full lg:w-3/4'>
           <div className='flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4'>
-            <h2 className='text-xl font-semibold text-pedie-text'>
+            <h2 className='text-xl font-semibold text-ink'>
               {paginatedResult.total}{' '}
               {paginatedResult.total === 1 ? 'Result' : 'Results'}
             </h2>

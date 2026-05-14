@@ -47,23 +47,39 @@ mock.module('@components/layout/categoryNav', () => ({
     ),
 }))
 
-// Mock MobileNav
-mock.module('@components/layout/mobileNav', () => ({
-  MobileNav: ({ categories }: { categories: unknown[] }) =>
+// UPDATED: Replaced MobileNav and SidebarPanel mocks with MobileMenuController
+mock.module('@components/layout/mobileMenuController', () => ({
+  MobileMenuTrigger: () =>
     React.createElement(
       'div',
-      { 'data-testid': 'mobile-nav', 'data-categories': categories?.length },
-      'MobileNav'
+      { 'data-testid': 'mobile-menu-trigger' },
+      'MobileMenuTrigger'
+    ),
+  MobileMenuRoot: () =>
+    React.createElement(
+      'div',
+      { 'data-testid': 'mobile-menu-root' },
+      'MobileMenuRoot'
     ),
 }))
 
-// Mock SidebarPanel
-mock.module('@components/layout/sidebarPanel', () => ({
-  SidebarPanel: () =>
+// Mock HeaderActions (Since it's a new Client Component island)
+mock.module('@components/layout/headerActions', () => ({
+  HeaderActions: () =>
     React.createElement(
       'div',
-      { 'data-testid': 'sidebar-panel' },
-      'SidebarPanel'
+      { 'data-testid': 'header-actions' },
+      'HeaderActions'
+    ),
+}))
+
+// Mock HeaderScrollWrapper (Since it's a new Client Component island)
+mock.module('@components/layout/headerScrollWrapper', () => ({
+  HeaderScrollWrapper: ({ children }: { children: React.ReactNode }) =>
+    React.createElement(
+      'div',
+      { 'data-testid': 'header-scroll-wrapper' },
+      children
     ),
 }))
 
@@ -76,73 +92,39 @@ const { Header } = await import('@components/layout/header')
 describe('Header', () => {
   test('renders pedie logo', () => {
     render(<Header />)
-
     expect(screen.getByText('pedie')).toBeInTheDocument()
-  })
-
-  test('renders cart link with accessible label', () => {
-    render(<Header />)
-
-    expect(screen.getByLabelText('Cart')).toBeInTheDocument()
-  })
-
-  test('renders sign-in link when not authenticated', () => {
-    render(<Header />)
-
-    expect(screen.getByLabelText('Sign In')).toBeInTheDocument()
-  })
-
-  test('renders Trade In link', () => {
-    render(<Header />)
-
-    expect(screen.getByLabelText('Trade In')).toBeInTheDocument()
-  })
-
-  test('renders Repairs link', () => {
-    render(<Header />)
-
-    expect(screen.getByLabelText('Repairs')).toBeInTheDocument()
   })
 
   test('renders Deals link in Row 2', () => {
     render(<Header />)
-
     expect(screen.getByText('Deals')).toBeInTheDocument()
-  })
-
-  test('renders All Items button in Row 2', () => {
-    render(<Header />)
-
-    expect(screen.getByLabelText('All Items')).toBeInTheDocument()
   })
 
   test('renders SearchBar component', () => {
     render(<Header />)
-
     expect(screen.getAllByTestId('search-bar').length).toBeGreaterThanOrEqual(1)
-  })
-
-  test('renders MobileNav component', () => {
-    render(<Header />)
-
-    expect(screen.getByTestId('mobile-nav')).toBeInTheDocument()
   })
 
   test('renders CategoryNav component', () => {
     render(<Header />)
-
     expect(screen.getByTestId('category-nav')).toBeInTheDocument()
   })
 
-  test('renders ThemeToggle', () => {
+  // UPDATED: Check for the new Mobile Menu Trigger
+  test('renders MobileMenuTrigger component', () => {
     render(<Header />)
-
-    expect(screen.getByLabelText('Switch to dark mode')).toBeInTheDocument()
+    expect(screen.getByTestId('mobile-menu-trigger')).toBeInTheDocument()
   })
 
-  test('renders SidebarPanel component', () => {
+  // UPDATED: Check for the new Mobile Menu Root (which lazy loads the drawer)
+  test('renders MobileMenuRoot component', () => {
     render(<Header />)
+    expect(screen.getByTestId('mobile-menu-root')).toBeInTheDocument()
+  })
 
-    expect(screen.getByTestId('sidebar-panel')).toBeInTheDocument()
+  // UPDATED: Check for the new Header Actions Island
+  test('renders HeaderActions component', () => {
+    render(<Header />)
+    expect(screen.getByTestId('header-actions')).toBeInTheDocument()
   })
 })

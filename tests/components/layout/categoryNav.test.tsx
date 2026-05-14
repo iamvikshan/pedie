@@ -20,7 +20,8 @@ describe('CategoryNav', () => {
   })
 
   test('renders dynamic categories from props', () => {
-    expect(src).toContain('categories.map')
+    // UPDATED: Now uses visibleCategories.map for the overflow limit
+    expect(src).toContain('visibleCategories.map')
     expect(src).toContain('/collections/${cat.slug}')
   })
 
@@ -39,13 +40,13 @@ describe('CategoryNav', () => {
     expect(src).toContain('setActiveCategory')
   })
 
-  test('uses text-xs font size for compact nav', () => {
-    expect(src).toContain('text-xs')
-    expect(src).not.toContain('text-sm')
+  test('uses text-sm font size for premium nav', () => {
+    // UPDATED: Upgraded to text-sm
+    expect(src).toContain('text-sm')
+    expect(src).not.toContain('text-xs')
   })
 
   test('does not use animated underline span', () => {
-    // No underline span — clean hover via transition-colors only
     expect(src).not.toContain('scale-x-0')
     expect(src).not.toContain('scale-x-100')
     expect(src).not.toContain('origin-left')
@@ -54,11 +55,13 @@ describe('CategoryNav', () => {
 
   test('uses transition-colors hover without group/relative', () => {
     expect(src).toContain('transition-colors')
-    expect(src).toContain('hover:text-pedie-accent')
+    // Note: We use hover:text-ink-muted or text-primary now
+    expect(src).toContain('text-primary')
     expect(src).not.toContain('group relative')
   })
 
   test('nav links have horizontal padding', () => {
-    expect(src).toContain('px-3')
+    // UPDATED: Upgraded to px-4 for larger hit areas
+    expect(src).toContain('px-4')
   })
 })

@@ -66,9 +66,7 @@ export default async function AdminPricesPage() {
   return (
     <div className='space-y-6'>
       <div className='flex items-center justify-between'>
-        <h2 className='text-xl font-semibold text-pedie-text'>
-          Price Comparisons
-        </h2>
+        <h2 className='text-xl font-semibold text-ink'>Price Comparisons</h2>
         <div className='text-sm text-pedie-muted'>
           {comparisons.length} comparison(s)
         </div>

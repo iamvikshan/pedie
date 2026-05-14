@@ -67,9 +67,9 @@ describe('Input', () => {
   test('applies base styles', () => {
     render(<Input data-testid='input' />)
     const el = screen.getByTestId('input')
-    expect(el.className).toContain('border-pedie-border')
-    expect(el.className).toContain('bg-pedie-card')
-    expect(el.className).toContain('text-pedie-text')
+    expect(el.className).toContain('border-border')
+    expect(el.className).toContain('bg-surface-variant')
+    expect(el.className).toContain('text-ink')
   })
 })
 
@@ -147,7 +147,7 @@ describe('Select', () => {
     )
     const el = screen.getByTestId('select')
     expect(el.className).toContain('appearance-none')
-    expect(el.className).toContain('bg-pedie-card')
+    expect(el.className).toContain('bg-surface-variant')
   })
 })
 
@@ -163,51 +163,51 @@ describe('Badge', () => {
   test('applies default variant classes', () => {
     render(<Badge>Tag</Badge>)
     const el = screen.getByText('Tag')
-    expect(el.className).toContain('bg-pedie-surface')
-    expect(el.className).toContain('text-pedie-text')
+    expect(el.className).toContain('bg-surface')
+    expect(el.className).toContain('text-ink')
   })
 
   test('applies success variant classes', () => {
     render(<Badge variant='success'>OK</Badge>)
     const el = screen.getByText('OK')
-    expect(el.className).toContain('bg-pedie-success-bg')
-    expect(el.className).toContain('text-pedie-success')
+    expect(el.className).toContain('bg-success-bg')
+    expect(el.className).toContain('text-success')
   })
 
   test('applies error variant classes', () => {
     render(<Badge variant='error'>Err</Badge>)
     const el = screen.getByText('Err')
-    expect(el.className).toContain('bg-pedie-error-bg')
-    expect(el.className).toContain('text-pedie-error')
+    expect(el.className).toContain('bg-error-bg')
+    expect(el.className).toContain('text-error')
   })
 
   test('applies warning variant classes', () => {
     render(<Badge variant='warning'>Warn</Badge>)
     const el = screen.getByText('Warn')
-    expect(el.className).toContain('bg-pedie-warning-bg')
-    expect(el.className).toContain('text-pedie-warning')
+    expect(el.className).toContain('bg-warning-bg')
+    expect(el.className).toContain('text-warning')
   })
 
   test('applies info variant classes', () => {
     render(<Badge variant='info'>Info</Badge>)
     const el = screen.getByText('Info')
-    expect(el.className).toContain('bg-pedie-info-bg')
-    expect(el.className).toContain('text-pedie-info')
+    expect(el.className).toContain('bg-info-bg')
+    expect(el.className).toContain('text-info')
   })
 
-  // pedie-green = pedie-accent
+  // primary = primary
   test('applies accent variant classes', () => {
     render(<Badge variant='green'>Sale</Badge>)
     const el = screen.getByText('Sale')
-    expect(el.className).toContain('bg-pedie-accent/10')
-    expect(el.className).toContain('text-pedie-accent')
+    expect(el.className).toContain('bg-primary/10')
+    expect(el.className).toContain('text-primary')
   })
 
   test('applies discount variant classes', () => {
     render(<Badge variant='discount'>-10%</Badge>)
     const el = screen.getByText('-10%')
-    expect(el.className).toContain('bg-pedie-error/10')
-    expect(el.className).toContain('text-pedie-error')
+    expect(el.className).toContain('bg-error/10')
+    expect(el.className).toContain('text-error')
   })
 
   test('applies sm size classes', () => {
@@ -270,29 +270,29 @@ describe('Alert', () => {
   test('applies success variant classes', () => {
     render(<Alert variant='success'>Done</Alert>)
     const el = screen.getByRole('alert')
-    expect(el.className).toContain('bg-pedie-success-bg')
-    expect(el.className).toContain('text-pedie-success')
+    expect(el.className).toContain('bg-success-bg')
+    expect(el.className).toContain('text-success')
   })
 
   test('applies error variant classes', () => {
     render(<Alert variant='error'>Fail</Alert>)
     const el = screen.getByRole('alert')
-    expect(el.className).toContain('bg-pedie-error-bg')
-    expect(el.className).toContain('text-pedie-error')
+    expect(el.className).toContain('bg-error-bg')
+    expect(el.className).toContain('text-error')
   })
 
   test('applies warning variant classes', () => {
     render(<Alert variant='warning'>Careful</Alert>)
     const el = screen.getByRole('alert')
-    expect(el.className).toContain('bg-pedie-warning-bg')
-    expect(el.className).toContain('text-pedie-warning')
+    expect(el.className).toContain('bg-warning-bg')
+    expect(el.className).toContain('text-warning')
   })
 
   test('applies info variant classes', () => {
     render(<Alert variant='info'>FYI</Alert>)
     const el = screen.getByRole('alert')
-    expect(el.className).toContain('bg-pedie-info-bg')
-    expect(el.className).toContain('text-pedie-info')
+    expect(el.className).toContain('bg-info-bg')
+    expect(el.className).toContain('text-info')
   })
 
   test('passes through className prop', () => {
@@ -499,9 +499,9 @@ describe('StepIndicator', () => {
     )
     const circles = container.querySelectorAll('.rounded-full')
     // Step 0 is current (green), steps 1 and 2 are future (muted)
-    expect(circles[0]?.className).toContain('bg-pedie-accent')
-    expect(circles[1]?.className).toContain('bg-pedie-border')
-    expect(circles[2]?.className).toContain('bg-pedie-border')
+    expect(circles[0]?.className).toContain('bg-primary')
+    expect(circles[1]?.className).toContain('bg-border')
+    expect(circles[2]?.className).toContain('bg-border')
   })
 
   test('current step shows number not check', () => {

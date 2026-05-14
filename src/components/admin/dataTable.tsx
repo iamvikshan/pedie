@@ -51,18 +51,18 @@ export function DataTable<TData, TValue>({
 
   return (
     <div>
-      <div className='rounded-lg border border-pedie-border'>
+      <div className='rounded-lg border border-border'>
         <table className='w-full text-left text-sm'>
           <thead>
             {table.getHeaderGroups().map(headerGroup => (
               <tr
                 key={headerGroup.id}
-                className='border-b border-pedie-border bg-pedie-card'
+                className='border-b border-border bg-surface-variant'
               >
                 {headerGroup.headers.map(header => (
                   <th
                     key={header.id}
-                    className='px-4 py-3 font-medium text-pedie-text-muted'
+                    className='px-4 py-3 font-medium text-ink-muted'
                     scope='col'
                     aria-sort={
                       header.column.getIsSorted() === 'asc'
@@ -106,7 +106,7 @@ export function DataTable<TData, TValue>({
               <tr>
                 <td
                   colSpan={columns.length}
-                  className='px-4 py-8 text-center text-pedie-text-muted'
+                  className='px-4 py-8 text-center text-ink-muted'
                 >
                   No results found.
                 </td>
@@ -115,10 +115,10 @@ export function DataTable<TData, TValue>({
               table.getRowModel().rows.map(row => (
                 <tr
                   key={row.id}
-                  className='border-b border-pedie-border last:border-0 hover:bg-pedie-card-hover'
+                  className='border-b border-border last:border-0 hover:bg-surface-variant/80'
                 >
                   {row.getVisibleCells().map(cell => (
-                    <td key={cell.id} className='px-4 py-3 text-pedie-text'>
+                    <td key={cell.id} className='px-4 py-3 text-ink'>
                       {flexRender(
                         cell.column.columnDef.cell,
                         cell.getContext()

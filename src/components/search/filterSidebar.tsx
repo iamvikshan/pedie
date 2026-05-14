@@ -82,9 +82,7 @@ export function FilterSidebar({ filters, query }: FilterSidebarProps) {
       {/* Condition */}
       {filters.conditions.length > 0 && (
         <div>
-          <h3 className='text-sm font-semibold text-pedie-text mb-3'>
-            Condition
-          </h3>
+          <h3 className='text-sm font-semibold text-ink mb-3'>Condition</h3>
           <div className='space-y-2'>
             {filters.conditions.map(c => (
               <label
@@ -95,9 +93,9 @@ export function FilterSidebar({ filters, query }: FilterSidebarProps) {
                   type='checkbox'
                   checked={currentFilters.condition?.includes(c) ?? false}
                   onChange={() => toggleFilter('condition', c)}
-                  className='rounded border-pedie-border text-pedie-accent focus:ring-pedie-accent'
+                  className='rounded border-border text-primary focus:ring-primary'
                 />
-                <span className='capitalize text-pedie-text'>{c}</span>
+                <span className='capitalize text-ink'>{c}</span>
               </label>
             ))}
           </div>
@@ -107,7 +105,7 @@ export function FilterSidebar({ filters, query }: FilterSidebarProps) {
       {/* Brand */}
       {filters.brands.length > 0 && (
         <div>
-          <h3 className='text-sm font-semibold text-pedie-text mb-3'>Brand</h3>
+          <h3 className='text-sm font-semibold text-ink mb-3'>Brand</h3>
           <div className='space-y-2'>
             {filters.brands.map(b => (
               <label
@@ -118,9 +116,9 @@ export function FilterSidebar({ filters, query }: FilterSidebarProps) {
                   type='checkbox'
                   checked={currentFilters.brand?.includes(b) ?? false}
                   onChange={() => toggleFilter('brand', b)}
-                  className='rounded border-pedie-border text-pedie-accent focus:ring-pedie-accent'
+                  className='rounded border-border text-primary focus:ring-primary'
                 />
-                <span className='text-pedie-text'>{b}</span>
+                <span className='text-ink'>{b}</span>
               </label>
             ))}
           </div>
@@ -130,9 +128,7 @@ export function FilterSidebar({ filters, query }: FilterSidebarProps) {
       {/* Storage */}
       {filters.storages.length > 0 && (
         <div>
-          <h3 className='text-sm font-semibold text-pedie-text mb-3'>
-            Storage
-          </h3>
+          <h3 className='text-sm font-semibold text-ink mb-3'>Storage</h3>
           <div className='space-y-2'>
             {filters.storages.map(s => (
               <label
@@ -143,9 +139,9 @@ export function FilterSidebar({ filters, query }: FilterSidebarProps) {
                   type='checkbox'
                   checked={currentFilters.storage?.includes(s) ?? false}
                   onChange={() => toggleFilter('storage', s)}
-                  className='rounded border-pedie-border text-pedie-accent focus:ring-pedie-accent'
+                  className='rounded border-border text-primary focus:ring-primary'
                 />
-                <span className='text-pedie-text'>{s}</span>
+                <span className='text-ink'>{s}</span>
               </label>
             ))}
           </div>
@@ -155,7 +151,7 @@ export function FilterSidebar({ filters, query }: FilterSidebarProps) {
       {/* Price Range */}
       {filters.priceRange.max > 0 && (
         <div>
-          <h3 className='text-sm font-semibold text-pedie-text mb-3'>
+          <h3 className='text-sm font-semibold text-ink mb-3'>
             Price Range (KES)
           </h3>
           <div className='flex items-center gap-2'>
@@ -174,10 +170,10 @@ export function FilterSidebar({ filters, query }: FilterSidebarProps) {
                   applyFilters({ ...currentFilters, priceMin: val })
                 }
               }}
-              className='w-full rounded-lg border border-pedie-border bg-pedie-card px-3 py-2 text-sm text-pedie-text'
+              className='w-full rounded-lg border border-border bg-surface-variant px-3 py-2 text-sm text-ink'
               min={0}
             />
-            <span className='text-pedie-text-muted'>—</span>
+            <span className='text-ink-muted'>—</span>
             <input
               type='number'
               placeholder='Max'
@@ -193,11 +189,11 @@ export function FilterSidebar({ filters, query }: FilterSidebarProps) {
                   applyFilters({ ...currentFilters, priceMax: val })
                 }
               }}
-              className='w-full rounded-lg border border-pedie-border bg-pedie-card px-3 py-2 text-sm text-pedie-text'
+              className='w-full rounded-lg border border-border bg-surface-variant px-3 py-2 text-sm text-ink'
               min={0}
             />
           </div>
-          <p className='mt-1 text-xs text-pedie-text-muted'>
+          <p className='mt-1 text-xs text-ink-muted'>
             Range: KES {filters.priceRange.min.toLocaleString()} —{' '}
             {filters.priceRange.max.toLocaleString()}
           </p>
@@ -208,7 +204,7 @@ export function FilterSidebar({ filters, query }: FilterSidebarProps) {
       {hasActiveFilters && (
         <button
           onClick={clearAll}
-          className='w-full rounded-lg border border-pedie-border px-4 py-2 text-sm font-medium text-pedie-text hover:bg-pedie-border/50 transition-colors'
+          className='w-full rounded-lg border border-border px-4 py-2 text-sm font-medium text-ink hover:bg-border/50 transition-colors'
         >
           Clear all filters
         </button>
@@ -221,12 +217,12 @@ export function FilterSidebar({ filters, query }: FilterSidebarProps) {
       {/* Mobile toggle button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className='flex items-center gap-2 rounded-lg border border-pedie-border bg-pedie-card px-4 py-2 text-sm font-medium text-pedie-text hover:bg-pedie-border/50 transition-colors lg:hidden'
+        className='flex items-center gap-2 rounded-lg border border-border bg-surface-variant px-4 py-2 text-sm font-medium text-ink hover:bg-border/50 transition-colors lg:hidden'
       >
         <TbFilter className='h-4 w-4' />
         Filters
         {hasActiveFilters && (
-          <span className='flex h-5 w-5 items-center justify-center rounded-full bg-pedie-accent text-xs text-white'>
+          <span className='flex h-5 w-5 items-center justify-center rounded-full bg-primary text-xs text-white'>
             {(currentFilters.condition?.length ?? 0) +
               (currentFilters.brand?.length ?? 0) +
               (currentFilters.storage?.length ?? 0) +
@@ -243,15 +239,15 @@ export function FilterSidebar({ filters, query }: FilterSidebarProps) {
             className='absolute inset-0 bg-black/50'
             onClick={() => setIsOpen(false)}
           />
-          <div className='absolute bottom-0 left-0 right-0 max-h-[80vh] overflow-y-auto rounded-t-2xl bg-pedie-bg p-6'>
+          <div className='absolute bottom-0 left-0 right-0 max-h-[80vh] overflow-y-auto rounded-t-2xl bg-background p-6'>
             <div className='flex items-center justify-between mb-6'>
-              <h2 className='text-lg font-semibold text-pedie-text'>Filters</h2>
+              <h2 className='text-lg font-semibold text-ink'>Filters</h2>
               <button
                 onClick={() => setIsOpen(false)}
-                className='rounded-full p-1 hover:bg-pedie-border transition-colors'
+                className='rounded-full p-1 hover:bg-border transition-colors'
                 aria-label='Close filters'
               >
-                <TbX className='h-5 w-5 text-pedie-text' />
+                <TbX className='h-5 w-5 text-ink' />
               </button>
             </div>
             {filterContent}
@@ -261,10 +257,8 @@ export function FilterSidebar({ filters, query }: FilterSidebarProps) {
 
       {/* Desktop sidebar */}
       <aside className='hidden lg:block w-64 shrink-0'>
-        <div className='sticky top-24 rounded-xl border border-pedie-border bg-pedie-card p-5'>
-          <h2 className='text-sm font-semibold text-pedie-text mb-4'>
-            Filters
-          </h2>
+        <div className='sticky top-24 rounded-xl border border-border bg-surface-variant p-5'>
+          <h2 className='text-sm font-semibold text-ink mb-4'>Filters</h2>
           {filterContent}
         </div>
       </aside>

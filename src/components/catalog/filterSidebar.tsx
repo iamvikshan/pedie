@@ -102,10 +102,10 @@ function FilterSidebarInner({
 
       {/* Sidebar content */}
       <div
-        className={`lg:block ${isOpen ? 'block' : 'hidden'} space-y-6 bg-pedie-card p-6 rounded-xl border border-pedie-border`}
+        className={`lg:block ${isOpen ? 'block' : 'hidden'} space-y-6 bg-surface-variant p-6 rounded-xl border border-border`}
       >
         <div className='flex items-center justify-between mb-4'>
-          <h2 className='text-xl font-bold text-pedie-text'>Filters</h2>
+          <h2 className='text-xl font-bold text-ink'>Filters</h2>
           {Object.keys(currentFilters).length > 0 && (
             <button
               onClick={() =>
@@ -113,7 +113,7 @@ function FilterSidebarInner({
                   categorySlug ? `/collections/${categorySlug}` : '/shop'
                 )
               }
-              className='text-sm text-pedie-accent hover:underline'
+              className='text-sm text-primary hover:underline'
             >
               Clear all
             </button>
@@ -122,8 +122,8 @@ function FilterSidebarInner({
 
         {/* Category Filter */}
         {availableFilters.categories.length > 0 && (
-          <div className='border-t border-pedie-border pt-4'>
-            <h3 className='font-semibold text-pedie-text mb-3'>Category</h3>
+          <div className='border-t border-border pt-4'>
+            <h3 className='font-semibold text-ink mb-3'>Category</h3>
             <div className='space-y-2'>
               {availableFilters.categories.map(cat => (
                 <label
@@ -134,10 +134,10 @@ function FilterSidebarInner({
                     type='checkbox'
                     checked={(currentFilters.category || []).includes(cat.slug)}
                     onChange={() => handleCategoryChange(cat.slug)}
-                    className='w-4 h-4 rounded border-pedie-border bg-pedie-sunken text-pedie-accent focus:ring-pedie-accent'
+                    className='w-4 h-4 rounded border-border bg-surface-sunken text-primary focus:ring-primary'
                   />
-                  <span className='text-pedie-text-muted'>{cat.name}</span>
-                  <span className='ml-auto text-xs text-pedie-text-muted'>
+                  <span className='text-ink-muted'>{cat.name}</span>
+                  <span className='ml-auto text-xs text-ink-muted'>
                     ({cat.count})
                   </span>
                 </label>
@@ -148,8 +148,8 @@ function FilterSidebarInner({
 
         {/* Condition Filter */}
         {availableFilters.conditions.length > 0 && (
-          <div className='border-t border-pedie-border pt-4'>
-            <h3 className='font-semibold text-pedie-text mb-3'>Condition</h3>
+          <div className='border-t border-border pt-4'>
+            <h3 className='font-semibold text-ink mb-3'>Condition</h3>
             <div className='space-y-2'>
               {availableFilters.conditions.map(condition => (
                 <label
@@ -164,11 +164,9 @@ function FilterSidebarInner({
                     onChange={() =>
                       handleCheckboxChange('condition', condition)
                     }
-                    className='w-4 h-4 rounded border-pedie-border bg-pedie-sunken text-pedie-accent focus:ring-pedie-accent'
+                    className='w-4 h-4 rounded border-border bg-surface-sunken text-primary focus:ring-primary'
                   />
-                  <span className='text-pedie-text-muted capitalize'>
-                    {condition}
-                  </span>
+                  <span className='text-ink-muted capitalize'>{condition}</span>
                 </label>
               ))}
             </div>
@@ -177,8 +175,8 @@ function FilterSidebarInner({
 
         {/* Brand Filter */}
         {availableFilters.brands.length > 0 && (
-          <div className='border-t border-pedie-border pt-4'>
-            <h3 className='font-semibold text-pedie-text mb-3'>Brand</h3>
+          <div className='border-t border-border pt-4'>
+            <h3 className='font-semibold text-ink mb-3'>Brand</h3>
             <div className='space-y-2'>
               {availableFilters.brands.map(brand => (
                 <label
@@ -189,9 +187,9 @@ function FilterSidebarInner({
                     type='checkbox'
                     checked={(currentFilters.brand || []).includes(brand)}
                     onChange={() => handleCheckboxChange('brand', brand)}
-                    className='w-4 h-4 rounded border-pedie-border bg-pedie-sunken text-pedie-accent focus:ring-pedie-accent'
+                    className='w-4 h-4 rounded border-border bg-surface-sunken text-primary focus:ring-primary'
                   />
-                  <span className='text-pedie-text-muted'>{brand}</span>
+                  <span className='text-ink-muted'>{brand}</span>
                 </label>
               ))}
             </div>
@@ -200,8 +198,8 @@ function FilterSidebarInner({
 
         {/* Storage Filter */}
         {availableFilters.storages.length > 0 && (
-          <div className='border-t border-pedie-border pt-4'>
-            <h3 className='font-semibold text-pedie-text mb-3'>Storage</h3>
+          <div className='border-t border-border pt-4'>
+            <h3 className='font-semibold text-ink mb-3'>Storage</h3>
             <div className='space-y-2'>
               {availableFilters.storages.map(storage => (
                 <label
@@ -212,9 +210,9 @@ function FilterSidebarInner({
                     type='checkbox'
                     checked={(currentFilters.storage || []).includes(storage)}
                     onChange={() => handleCheckboxChange('storage', storage)}
-                    className='w-4 h-4 rounded border-pedie-border bg-pedie-sunken text-pedie-accent focus:ring-pedie-accent'
+                    className='w-4 h-4 rounded border-border bg-surface-sunken text-primary focus:ring-primary'
                   />
-                  <span className='text-pedie-text-muted'>{storage}</span>
+                  <span className='text-ink-muted'>{storage}</span>
                 </label>
               ))}
             </div>
@@ -223,8 +221,8 @@ function FilterSidebarInner({
 
         {/* Color Filter */}
         {availableFilters.colors.length > 0 && (
-          <div className='border-t border-pedie-border pt-4'>
-            <h3 className='font-semibold text-pedie-text mb-3'>Color</h3>
+          <div className='border-t border-border pt-4'>
+            <h3 className='font-semibold text-ink mb-3'>Color</h3>
             <div className='space-y-2'>
               {availableFilters.colors.map(color => (
                 <label
@@ -235,9 +233,9 @@ function FilterSidebarInner({
                     type='checkbox'
                     checked={(currentFilters.color || []).includes(color)}
                     onChange={() => handleCheckboxChange('color', color)}
-                    className='w-4 h-4 rounded border-pedie-border bg-pedie-sunken text-pedie-accent focus:ring-pedie-accent'
+                    className='w-4 h-4 rounded border-border bg-surface-sunken text-primary focus:ring-primary'
                   />
-                  <span className='text-pedie-text-muted'>{color}</span>
+                  <span className='text-ink-muted'>{color}</span>
                 </label>
               ))}
             </div>
@@ -245,10 +243,8 @@ function FilterSidebarInner({
         )}
 
         {/* Price Filter */}
-        <div className='border-t border-pedie-border pt-4'>
-          <h3 className='font-semibold text-pedie-text mb-3'>
-            Price Range (KES)
-          </h3>
+        <div className='border-t border-border pt-4'>
+          <h3 className='font-semibold text-ink mb-3'>Price Range (KES)</h3>
           <form
             onSubmit={handlePriceChange}
             className='flex items-center gap-2'
@@ -260,7 +256,7 @@ function FilterSidebarInner({
               min='0'
               defaultValue={currentFilters.priceMin}
             />
-            <span className='text-pedie-text-muted'>-</span>
+            <span className='text-ink-muted'>-</span>
             <Input
               type='number'
               name='priceMax'

@@ -27,27 +27,25 @@ export default async function AccountOrderDetailPage({
   return (
     <div className='space-y-6'>
       <div className='flex items-center justify-between'>
-        <h1 className='text-2xl font-bold text-pedie-text'>Order Details</h1>
+        <h1 className='text-2xl font-bold text-ink'>Order Details</h1>
         <Link
           href='/account/orders'
-          className='text-sm text-pedie-accent hover:underline'
+          className='text-sm text-primary hover:underline'
         >
           Back to Orders
         </Link>
       </div>
 
       {/* Order ID & Date */}
-      <div className='rounded-lg border border-pedie-border bg-pedie-card p-4'>
+      <div className='rounded-lg border border-border bg-surface-variant p-4'>
         <div className='flex flex-wrap gap-4 text-sm'>
           <div>
-            <span className='text-pedie-text-muted'>Order ID</span>
-            <p className='font-mono text-pedie-text'>
-              {order.id.slice(0, 8)}...
-            </p>
+            <span className='text-ink-muted'>Order ID</span>
+            <p className='font-mono text-ink'>{order.id.slice(0, 8)}...</p>
           </div>
           <div>
-            <span className='text-pedie-text-muted'>Date</span>
-            <p className='text-pedie-text'>
+            <span className='text-ink-muted'>Date</span>
+            <p className='text-ink'>
               {order.created_at
                 ? new Date(order.created_at).toLocaleDateString('en-KE', {
                     year: 'numeric',
@@ -58,15 +56,15 @@ export default async function AccountOrderDetailPage({
             </p>
           </div>
           <div>
-            <span className='text-pedie-text-muted'>Payment</span>
-            <p className='text-pedie-text capitalize'>
+            <span className='text-ink-muted'>Payment</span>
+            <p className='text-ink capitalize'>
               {order.payment_method || 'N/A'}
             </p>
           </div>
           {order.payment_ref && (
             <div>
-              <span className='text-pedie-text-muted'>Reference</span>
-              <p className='font-mono text-pedie-text'>{order.payment_ref}</p>
+              <span className='text-ink-muted'>Reference</span>
+              <p className='font-mono text-ink'>{order.payment_ref}</p>
             </div>
           )}
         </div>
@@ -79,26 +77,26 @@ export default async function AccountOrderDetailPage({
       <OrderItemsList items={order.items} />
 
       {/* Price Summary */}
-      <div className='rounded-lg border border-pedie-border bg-pedie-card p-4'>
-        <h3 className='mb-3 font-medium text-pedie-text'>Payment Summary</h3>
+      <div className='rounded-lg border border-border bg-surface-variant p-4'>
+        <h3 className='mb-3 font-medium text-ink'>Payment Summary</h3>
         <div className='space-y-1 text-sm'>
-          <div className='flex justify-between text-pedie-text'>
+          <div className='flex justify-between text-ink'>
             <span>Subtotal</span>
             <span>{formatKes(order.subtotal_kes)}</span>
           </div>
           {order.shipping_fee_kes !== null && order.shipping_fee_kes > 0 && (
-            <div className='flex justify-between text-pedie-text'>
+            <div className='flex justify-between text-ink'>
               <span>Shipping</span>
               <span>{formatKes(order.shipping_fee_kes)}</span>
             </div>
           )}
-          <div className='flex justify-between font-semibold text-pedie-text border-t border-pedie-border pt-1 mt-1'>
+          <div className='flex justify-between font-semibold text-ink border-t border-border pt-1 mt-1'>
             <span>Total</span>
             <span>{formatKes(order.total_kes)}</span>
           </div>
           {order.deposit_amount_kes !== null &&
             order.deposit_amount_kes > 0 && (
-              <div className='flex justify-between text-pedie-accent'>
+              <div className='flex justify-between text-primary'>
                 <span>Deposit Paid</span>
                 <span>{formatKes(order.deposit_amount_kes)}</span>
               </div>
@@ -114,9 +112,9 @@ export default async function AccountOrderDetailPage({
 
       {/* Shipping Address */}
       {shipping && (shipping.full_name || shipping.city) && (
-        <div className='rounded-lg border border-pedie-border bg-pedie-card p-4'>
-          <h3 className='mb-2 font-medium text-pedie-text'>Shipping Address</h3>
-          <p className='text-sm text-pedie-text-muted'>
+        <div className='rounded-lg border border-border bg-surface-variant p-4'>
+          <h3 className='mb-2 font-medium text-ink'>Shipping Address</h3>
+          <p className='text-sm text-ink-muted'>
             {shipping.full_name && (
               <>
                 {shipping.full_name}

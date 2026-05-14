@@ -70,7 +70,7 @@ Currently `src/lib/data/hero.json` sits inside the server-fetcher folder. `DESIG
 
 #### D3 - Category images: hardcoded map vs. database column?
 
-Currently `CATEGORY_IMAGES` is a hardcoded `Record<string, string>` in `popularCategories.tsx`. Slugs not in the map fall back to silent generic images (`gaming` -> `accessories.jpg`).
+Currently `categoryImages` is a hardcoded `Record<string, string>` in `popularCategories.tsx`. Slugs not in the map fall back to silent generic images (`gaming` -> `accessories.jpg`).
 
 - **Option A: add `image_url` column to `categories` table** and migrate the existing values from the map.
   - **Why:** admins can change images without a deploy; matches the pattern that brand has `logo_url`.
@@ -125,7 +125,7 @@ Today the countdown counts down to local midnight every day, regardless of any a
    - **Files / Functions:**
      - **Create:** `src/lib/pricing/index.ts`, `src/lib/format/index.ts`, `src/lib/products/index.ts`, `src/lib/slug/index.ts`, `src/lib/auth/index.ts`. Each re-exports current contents of the matching file in `helpers/` or `utils/`.
      - **Move (verbatim):** `src/helpers/pricing.ts` -> `src/lib/pricing/index.ts`. `src/utils/currency.ts` content folded in. `src/utils/format.ts` -> `src/lib/format/index.ts`. `src/utils/products.ts` -> `src/lib/products/index.ts`. `src/utils/slug.ts` -> `src/lib/slug/index.ts`. `src/helpers/auth.ts` -> `src/lib/auth/index.ts`. `src/helpers/listing.ts` (stub-only file containing one comment) -> delete.
-     - **Move:** `src/lib/data/hero.json` -> `src/data/hero.json`. `CATEGORY_IMAGES` lifted out of `popularCategories.tsx` -> `src/data/categoryImages.ts` (typed `Record<string, string>` with neutral placeholder fallback).
+     - **Move:** `src/lib/data/hero.json` -> `src/data/hero.json`. `categoryImages` lifted out of `popularCategories.tsx` -> `src/data/categoryImages.ts` (typed `Record<string, string>` with neutral placeholder fallback).
      - **Delete:** `src/helpers/`, `src/utils/` directories (after move + import updates).
      - **`src/lib/data/products.ts`:** drop the `export { LISTING_TYPE_PRIORITY, selectRepresentative, findBetterDeal } from '@utils/products'` re-export -- callers should import from `@lib/products` directly.
      - **`src/lib/data/audit.ts`:** remove redundant `(err as Error)` cast at lines 35-40.
@@ -239,7 +239,7 @@ Today the countdown counts down to local midnight every day, regardless of any a
        - Drop the `export { heroSlides as SLIDES }` re-export from a client component.
      - **`src/components/home/hotDeals.tsx`:**
        - **D6 dependent.** If the user picks A: drive countdown from `MIN(active promotion ends_at)` passed in as a prop from `hotDealsServer.tsx`. Hide the panel entirely if no active promotion expires within 48h. If user picks B/C, leave countdown alone but fix the colour bug below regardless.
-       - **Colour bug:** the left panel uses `text-white` on `bg-pedie-sunken` which is near-white in light mode. Switch to `text-pedie-text` and dark/gradient surface.
+       - **Colour bug:** the left panel uses `text-white` on `bg-pedie-sunken` which is near-white in light mode. Switch to `text-ink` and dark/gradient surface.
        - Drop the duplicate "See all" header link OR drop the giant "Shop all Deals" button. Pick the button (more affordant).
        - Wrap the promotional surrounding section in `<ErrorBoundary>` at `page.tsx` level (already done); section itself does not need its own.
    - **Tests:**

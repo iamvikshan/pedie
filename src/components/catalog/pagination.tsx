@@ -90,13 +90,13 @@ export function Pagination({
         {getPageNumbers().map((page, index) => (
           <div key={index}>
             {page === '...' ? (
-              <span className='px-3 py-2 text-pedie-text-muted'>...</span>
+              <span className='px-3 py-2 text-ink-muted'>...</span>
             ) : (
               <Button
                 variant={currentPage === page ? 'primary' : 'ghost'}
                 size='sm'
                 onClick={() => handlePageChange(page as number)}
-                className={`w-9 h-9 p-0 ${currentPage === page ? 'bg-pedie-accent hover:bg-pedie-accent/90' : ''}`}
+                className={`w-9 h-9 p-0 ${currentPage === page ? 'bg-primary hover:bg-primary/90' : ''}`}
               >
                 {page}
               </Button>

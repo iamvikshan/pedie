@@ -78,16 +78,16 @@ export function SignInForm({ redirectTo }: SignInFormProps) {
       <Button
         onClick={handleGoogleSignIn}
         variant='secondary'
-        className='w-full gap-3 rounded-lg bg-white text-pedie-dark hover:bg-pedie-card-hover'
+        className='w-full gap-3 rounded-lg bg-white text-pedie-dark hover:bg-surface-variant/80'
       >
         <GoogleIcon />
         Continue with Google
       </Button>
 
       <div className='flex items-center gap-4'>
-        <div className='flex-1 border-t border-pedie-border' />
-        <span className='text-xs text-pedie-text-muted'>or</span>
-        <div className='flex-1 border-t border-pedie-border' />
+        <div className='flex-1 border-t border-border' />
+        <span className='text-xs text-ink-muted'>or</span>
+        <div className='flex-1 border-t border-border' />
       </div>
 
       {/* Email Sign In */}
@@ -95,7 +95,7 @@ export function SignInForm({ redirectTo }: SignInFormProps) {
         <div>
           <label
             htmlFor='identifier'
-            className='block text-sm font-medium text-pedie-text mb-1'
+            className='block text-sm font-medium text-ink mb-1'
           >
             Username or email
           </label>
@@ -112,7 +112,7 @@ export function SignInForm({ redirectTo }: SignInFormProps) {
         <div>
           <label
             htmlFor='password'
-            className='block text-sm font-medium text-pedie-text mb-1'
+            className='block text-sm font-medium text-ink mb-1'
           >
             Password
           </label>

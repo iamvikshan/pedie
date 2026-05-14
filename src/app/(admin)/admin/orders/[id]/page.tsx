@@ -27,7 +27,7 @@ export default async function AdminOrderDetailPage({
   return (
     <div className='space-y-6'>
       <div className='flex items-center justify-between'>
-        <h2 className='text-xl font-semibold text-pedie-text'>
+        <h2 className='text-xl font-semibold text-ink'>
           Order {String(order.id ?? '').slice(0, 8)}…
         </h2>
       </div>
@@ -36,70 +36,66 @@ export default async function AdminOrderDetailPage({
 
       <div className='grid gap-6 md:grid-cols-2'>
         {/* Order Info */}
-        <div className='rounded-lg border border-pedie-border bg-pedie-card p-4'>
-          <h3 className='mb-3 font-medium text-pedie-text'>
-            Order Information
-          </h3>
+        <div className='rounded-lg border border-border bg-surface-variant p-4'>
+          <h3 className='mb-3 font-medium text-ink'>Order Information</h3>
           <dl className='space-y-2 text-sm'>
             <div className='flex justify-between'>
               <dt className='text-pedie-muted'>Order ID</dt>
-              <dd className='font-mono text-pedie-text'>
-                {order.id as string}
-              </dd>
+              <dd className='font-mono text-ink'>{order.id as string}</dd>
             </div>
             <div className='flex justify-between'>
               <dt className='text-pedie-muted'>Status</dt>
-              <dd className='capitalize text-pedie-text'>
+              <dd className='capitalize text-ink'>
                 {(order.status as string) ?? 'pending'}
               </dd>
             </div>
             <div className='flex justify-between'>
               <dt className='text-pedie-muted'>Payment Method</dt>
-              <dd className='uppercase text-pedie-text'>
+              <dd className='uppercase text-ink'>
                 {(order.payment_method as string) ?? '—'}
               </dd>
             </div>
             <div className='flex justify-between'>
               <dt className='text-pedie-muted'>Subtotal</dt>
-              <dd className='text-pedie-text'>
+              <dd className='text-ink'>
                 {formatKes(order.subtotal_kes as number)}
               </dd>
             </div>
             <div className='flex justify-between'>
               <dt className='text-pedie-muted'>Shipping Fee</dt>
-              <dd className='text-pedie-text'>
+              <dd className='text-ink'>
                 {formatKes((order.shipping_fee_kes as number) ?? 0)}
               </dd>
             </div>
             <div className='flex justify-between'>
               <dt className='text-pedie-muted'>Total</dt>
-              <dd className='font-semibold text-pedie-text'>
+              <dd className='font-semibold text-ink'>
                 {formatKes(order.total_kes as number)}
               </dd>
             </div>
             <div className='flex justify-between'>
               <dt className='text-pedie-muted'>Deposit</dt>
-              <dd className='text-pedie-text'>
+              <dd className='text-ink'>
                 {formatKes((order.deposit_amount_kes as number) ?? 0)}
               </dd>
             </div>
             <div className='flex justify-between'>
               <dt className='text-pedie-muted'>Balance Due</dt>
-              <dd className='text-pedie-text'>
+              <dd className='text-ink'>
                 {formatKes((order.balance_due_kes as number) ?? 0)}
               </dd>
             </div>
             {order.payment_ref ? (
               <div className='flex justify-between'>
                 <dt className='text-pedie-muted'>Payment Ref</dt>
-                <dd className='font-mono text-pedie-text'>
+                <dd className='font-mono text-ink'>
                   {String(order.payment_ref)}
                 </dd>
               </div>
             ) : null}
             <div className='flex justify-between'>
               <dt className='text-pedie-muted'>Created</dt>
-              <dd className='text-pedie-text'>
+              <dd className='text-ink'>
                 {order.created_at
                   ? formatAdminDate(order.created_at as string, {
                       includeTime: true,
@@ -111,25 +107,25 @@ export default async function AdminOrderDetailPage({
         </div>
 
         {/* Customer Info */}
-        <div className='rounded-lg border border-pedie-border bg-pedie-card p-4'>
-          <h3 className='mb-3 font-medium text-pedie-text'>Customer</h3>
+        <div className='rounded-lg border border-border bg-surface-variant p-4'>
+          <h3 className='mb-3 font-medium text-ink'>Customer</h3>
           {customer ? (
             <dl className='space-y-2 text-sm'>
               <div className='flex justify-between'>
                 <dt className='text-pedie-muted'>Name</dt>
-                <dd className='text-pedie-text'>
+                <dd className='text-ink'>
                   {(customer.full_name as string) ?? '—'}
                 </dd>
               </div>
               <div className='flex justify-between'>
                 <dt className='text-pedie-muted'>Phone</dt>
-                <dd className='text-pedie-text'>
+                <dd className='text-ink'>
                   {(customer.phone as string) ?? '—'}
                 </dd>
               </div>
               <div className='flex justify-between'>
                 <dt className='text-pedie-muted'>Customer ID</dt>
-                <dd className='font-mono text-pedie-text'>
+                <dd className='font-mono text-ink'>
                   {String(customer.id ?? '').slice(0, 8)}…
                 </dd>
               </div>
@@ -140,7 +136,7 @@ export default async function AdminOrderDetailPage({
 
           {shippingAddress && (
             <>
-              <h4 className='mt-4 mb-2 text-sm font-medium text-pedie-text'>
+              <h4 className='mt-4 mb-2 text-sm font-medium text-ink'>
                 Shipping Address
               </h4>
               <p className='text-sm text-pedie-muted'>
@@ -170,11 +166,11 @@ export default async function AdminOrderDetailPage({
       </div>
 
       {/* Order Items */}
-      <div className='rounded-lg border border-pedie-border bg-pedie-card p-4'>
-        <h3 className='mb-3 font-medium text-pedie-text'>Items</h3>
+      <div className='rounded-lg border border-border bg-surface-variant p-4'>
+        <h3 className='mb-3 font-medium text-ink'>Items</h3>
         <table className='w-full text-left text-sm'>
           <thead>
-            <tr className='border-b border-pedie-border'>
+            <tr className='border-b border-border'>
               <th className='px-2 py-2 font-medium text-pedie-muted'>
                 Listing
               </th>
@@ -199,21 +195,21 @@ export default async function AdminOrderDetailPage({
               return (
                 <tr
                   key={item.id as string}
-                  className='border-b border-pedie-border last:border-0'
+                  className='border-b border-border last:border-0'
                 >
-                  <td className='px-2 py-2 font-mono text-xs text-pedie-text'>
+                  <td className='px-2 py-2 font-mono text-xs text-ink'>
                     {(listing?.sku as string) ?? (item.listing_id as string)}
                   </td>
-                  <td className='px-2 py-2 text-pedie-text'>
+                  <td className='px-2 py-2 text-ink'>
                     {product
                       ? `${product.brand?.name ?? ''} ${product.name}`.trim() ||
                         '—'
                       : '—'}
                   </td>
-                  <td className='px-2 py-2 text-right text-pedie-text'>
+                  <td className='px-2 py-2 text-right text-ink'>
                     {formatKes(item.unit_price_kes as number)}
                   </td>
-                  <td className='px-2 py-2 text-right text-pedie-text'>
+                  <td className='px-2 py-2 text-right text-ink'>
                     {formatKes((item.deposit_kes as number) ?? 0)}
                   </td>
                 </tr>

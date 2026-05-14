@@ -32,10 +32,7 @@ export function SortDropdown({ currentSort, categorySlug }: SortDropdownProps) {
 
   return (
     <div className='flex items-center gap-2'>
-      <label
-        htmlFor='sort'
-        className='text-sm font-medium text-pedie-text-muted'
-      >
+      <label htmlFor='sort' className='text-sm font-medium text-ink-muted'>
         Sort by:
       </label>
       <Select id='sort' value={currentSort} onChange={handleSortChange}>

@@ -7,14 +7,10 @@ export default async function AdminSyncPage() {
 
   return (
     <div className='space-y-6'>
-      <h2 className='text-xl font-semibold text-pedie-text'>
-        Google Sheets Sync
-      </h2>
+      <h2 className='text-xl font-semibold text-ink'>Google Sheets Sync</h2>
       <SyncStatus />
       <div>
-        <h3 className='mb-3 text-lg font-medium text-pedie-text'>
-          Sync History
-        </h3>
+        <h3 className='mb-3 text-lg font-medium text-ink'>Sync History</h3>
         <SyncLog
           logs={
             history as Array<{

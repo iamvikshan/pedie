@@ -28,7 +28,7 @@ export default async function AdminReviewsPage({
   return (
     <div className='space-y-4'>
       <div className='flex items-center justify-between'>
-        <h2 className='text-xl font-semibold text-pedie-text'>Reviews</h2>
+        <h2 className='text-xl font-semibold text-ink'>Reviews</h2>
       </div>
       <DataTableShell
         columns={reviewColumns as ColumnDef<Record<string, unknown>, unknown>[]}

@@ -38,7 +38,7 @@ export function ProductCard({ listing }: ProductCardProps) {
           variant='default'
           size='lg'
           title='Sold by an external partner'
-          className='glass gap-1 bg-pedie-surface/80 backdrop-blur-sm font-bold'
+          className='glass gap-1 bg-surface/80 backdrop-blur-sm font-bold'
         >
           <TbExternalLink className='w-3.5 h-3.5' aria-hidden='true' />
           Partner
@@ -49,7 +49,7 @@ export function ProductCard({ listing }: ProductCardProps) {
           variant='green'
           size='lg'
           title='Ask about this product on WhatsApp'
-          className='glass gap-1 bg-pedie-accent/20 backdrop-blur-sm font-bold'
+          className='glass gap-1 bg-primary/20 backdrop-blur-sm font-bold'
         >
           <TbBrandWhatsapp className='w-3.5 h-3.5' aria-hidden='true' />
           Referral
@@ -59,7 +59,7 @@ export function ProductCard({ listing }: ProductCardProps) {
         <Badge
           variant='discount'
           size='lg'
-          className='glass gap-1 bg-pedie-error/20 backdrop-blur-sm font-bold'
+          className='glass gap-1 bg-error/20 backdrop-blur-sm font-bold'
         >
           <TbFlame className='w-3.5 h-3.5' aria-hidden='true' />
           Flash Sale

@@ -127,7 +127,7 @@ export function UserMenu({ userName, avatarUrl, isAdmin }: UserMenuProps) {
       <button
         ref={triggerRef}
         onClick={() => setIsOpen(!isOpen)}
-        className='flex items-center gap-2 p-1.5 rounded-full hover:bg-pedie-card transition-colors'
+        className='flex items-center gap-2 p-1.5 rounded-full hover:bg-surface-variant transition-colors'
         aria-label='User menu'
         aria-haspopup='menu'
         aria-expanded={isOpen}
@@ -141,7 +141,7 @@ export function UserMenu({ userName, avatarUrl, isAdmin }: UserMenuProps) {
             className='h-8 w-8 rounded-full object-cover'
           />
         ) : (
-          <div className='flex h-8 w-8 items-center justify-center rounded-full bg-pedie-accent text-xs font-bold text-white'>
+          <div className='flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-white'>
             {initials}
           </div>
         )}
@@ -153,8 +153,8 @@ export function UserMenu({ userName, avatarUrl, isAdmin }: UserMenuProps) {
           role='menu'
           onKeyDown={handleMenuKeyDown}
         >
-          <div className='px-4 py-2 border-b border-pedie-border'>
-            <p className='text-sm font-medium text-pedie-text truncate'>
+          <div className='px-4 py-2 border-b border-border'>
+            <p className='text-sm font-medium text-ink truncate'>
               {userName || 'User'}
             </p>
           </div>
@@ -162,41 +162,41 @@ export function UserMenu({ userName, avatarUrl, isAdmin }: UserMenuProps) {
           <Link
             href='/account'
             onClick={() => setIsOpen(false)}
-            className='flex items-center gap-3 px-4 py-2 text-sm text-pedie-text hover:bg-pedie-card transition-colors'
+            className='flex items-center gap-3 px-4 py-2 text-sm text-ink hover:bg-surface-variant transition-colors'
             role='menuitem'
             tabIndex={-1}
           >
-            <TbUser className='h-4 w-4 text-pedie-text-muted' />
+            <TbUser className='h-4 w-4 text-ink-muted' />
             My Account
           </Link>
           <Link
             href='/account/orders'
             onClick={() => setIsOpen(false)}
-            className='flex items-center gap-3 px-4 py-2 text-sm text-pedie-text hover:bg-pedie-card transition-colors'
+            className='flex items-center gap-3 px-4 py-2 text-sm text-ink hover:bg-surface-variant transition-colors'
             role='menuitem'
             tabIndex={-1}
           >
-            <TbPackage className='h-4 w-4 text-pedie-text-muted' />
+            <TbPackage className='h-4 w-4 text-ink-muted' />
             My Orders
           </Link>
           <Link
             href='/account/wishlist'
             onClick={() => setIsOpen(false)}
-            className='flex items-center gap-3 px-4 py-2 text-sm text-pedie-text hover:bg-pedie-card transition-colors'
+            className='flex items-center gap-3 px-4 py-2 text-sm text-ink hover:bg-surface-variant transition-colors'
             role='menuitem'
             tabIndex={-1}
           >
-            <TbHeart className='h-4 w-4 text-pedie-text-muted' />
+            <TbHeart className='h-4 w-4 text-ink-muted' />
             Wishlist
           </Link>
 
           {isAdmin && (
             <>
-              <div className='border-t border-pedie-border my-1' />
+              <div className='border-t border-border my-1' />
               <Link
                 href='/admin'
                 onClick={() => setIsOpen(false)}
-                className='flex items-center gap-3 px-4 py-2 text-sm text-pedie-accent font-medium hover:bg-pedie-card transition-colors'
+                className='flex items-center gap-3 px-4 py-2 text-sm text-primary font-medium hover:bg-surface-variant transition-colors'
                 role='menuitem'
                 tabIndex={-1}
               >
@@ -206,15 +206,15 @@ export function UserMenu({ userName, avatarUrl, isAdmin }: UserMenuProps) {
             </>
           )}
 
-          <div className='border-t border-pedie-border my-1' />
+          <div className='border-t border-border my-1' />
           {signOutError && (
-            <p className='px-4 py-1 text-xs text-pedie-error'>
+            <p className='px-4 py-1 text-xs text-error'>
               Unable to sign out. Please try again.
             </p>
           )}
           <button
             onClick={handleSignOut}
-            className='flex w-full items-center gap-3 px-4 py-2 text-left text-sm text-pedie-error hover:bg-pedie-card transition-colors'
+            className='flex w-full items-center gap-3 px-4 py-2 text-left text-sm text-error hover:bg-surface-variant transition-colors'
             role='menuitem'
             tabIndex={-1}
           >

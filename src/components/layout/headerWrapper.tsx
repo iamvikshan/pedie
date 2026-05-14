@@ -1,18 +1,22 @@
-import { getTopLevelCategories, getCategoryTree } from '@lib/data/categories'
-import { getBrands } from '@lib/data/brands'
+// src/components/layout/headerWrapper.tsx
+import {
+  getTopLevelCategories,
+  getHeaderNavigationTree,
+} from '@lib/data/categories'
+import { getTopHeaderBrands } from '@lib/data/brands'
 import { Header } from './header'
 
 export async function HeaderWrapper() {
-  const [topCategories, categoryTree, brands] = await Promise.all([
+  const [topCategories, headerTree, brands] = await Promise.all([
     getTopLevelCategories(),
-    getCategoryTree(),
-    getBrands(),
+    getHeaderNavigationTree(),
+    getTopHeaderBrands(),
   ])
 
   return (
     <Header
       categories={topCategories}
-      categoryTree={categoryTree}
+      categoryTree={headerTree} // Passes the lightweight, pre-sliced tree!
       brands={brands}
     />
   )

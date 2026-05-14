@@ -117,7 +117,7 @@ export function ProductForm({
       <div>
         <label
           htmlFor='brand_id'
-          className='mb-1 block text-sm font-medium text-pedie-text'
+          className='mb-1 block text-sm font-medium text-ink'
         >
           Brand *
         </label>
@@ -141,7 +141,7 @@ export function ProductForm({
       <div>
         <label
           htmlFor='name'
-          className='mb-1 block text-sm font-medium text-pedie-text'
+          className='mb-1 block text-sm font-medium text-ink'
         >
           Name *
         </label>
@@ -159,7 +159,7 @@ export function ProductForm({
       <div>
         <label
           htmlFor='slug'
-          className='mb-1 block text-sm font-medium text-pedie-text'
+          className='mb-1 block text-sm font-medium text-ink'
         >
           Slug *
         </label>
@@ -178,7 +178,7 @@ export function ProductForm({
       <div>
         <label
           htmlFor='category_id'
-          className='mb-1 block text-sm font-medium text-pedie-text'
+          className='mb-1 block text-sm font-medium text-ink'
         >
           Category
         </label>
@@ -201,7 +201,7 @@ export function ProductForm({
       <div>
         <label
           htmlFor='description'
-          className='mb-1 block text-sm font-medium text-pedie-text'
+          className='mb-1 block text-sm font-medium text-ink'
         >
           Description
         </label>
@@ -211,13 +211,13 @@ export function ProductForm({
           value={formData.description}
           onChange={handleChange}
           rows={4}
-          className='w-full rounded-lg border border-pedie-border bg-pedie-card px-3 py-2 text-sm text-pedie-text'
+          className='w-full rounded-lg border border-border bg-surface-variant px-3 py-2 text-sm text-ink'
         />
       </div>
 
       {/* Key Features */}
       <div>
-        <label className='mb-1 block text-sm font-medium text-pedie-text'>
+        <label className='mb-1 block text-sm font-medium text-ink'>
           Key Features
         </label>
         {keyFeatures.map((feature, index) => (
@@ -243,7 +243,7 @@ export function ProductForm({
         <button
           type='button'
           onClick={addFeature}
-          className='text-sm text-pedie-accent hover:underline'
+          className='text-sm text-primary hover:underline'
         >
           + Add Feature
         </button>

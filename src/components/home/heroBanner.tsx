@@ -91,8 +91,8 @@ export function HeroBanner() {
   // Defensive guard for empty or malformed slide data
   if (!slide) {
     return (
-      <div className='relative flex h-[220px] md:h-[280px] w-full items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-pedie-accent/20 to-pedie-bg'>
-        <p className='text-pedie-text-muted'>No slides available</p>
+      <div className='relative flex h-[220px] md:h-[280px] w-full items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-primary/20 to-background'>
+        <p className='text-ink-muted'>No slides available</p>
       </div>
     )
   }
@@ -130,11 +130,11 @@ export function HeroBanner() {
               }
             />
           ) : (
-            <div className='absolute inset-0 bg-gradient-to-br from-pedie-accent/30 to-pedie-bg' />
+            <div className='absolute inset-0 bg-gradient-to-br from-primary/30 to-background' />
           )}
 
           {/* Gradient overlay for text readability */}
-          <div className='absolute inset-0 bg-gradient-to-r from-pedie-bg/80 to-transparent z-[1]' />
+          <div className='absolute inset-0 bg-gradient-to-r from-background/80 to-transparent z-[1]' />
 
           {/* Content */}
           <div className='relative z-10 flex h-full flex-col justify-center px-6 md:px-12 max-w-2xl'>
@@ -142,7 +142,7 @@ export function HeroBanner() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.1, duration: 0.4 }}
-              className='text-xl md:text-3xl lg:text-4xl font-bold text-pedie-text leading-tight mb-2 md:mb-3'
+              className='text-xl md:text-3xl lg:text-4xl font-bold text-ink leading-tight mb-2 md:mb-3'
             >
               {slide.title}
             </motion.h2>
@@ -150,7 +150,7 @@ export function HeroBanner() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2, duration: 0.4 }}
-              className='text-sm md:text-base text-pedie-text-muted mb-3 md:mb-4'
+              className='text-sm md:text-base text-ink-muted mb-3 md:mb-4'
             >
               {slide.subtitle}
             </motion.p>
@@ -161,7 +161,7 @@ export function HeroBanner() {
             >
               <Link
                 href={slide.link}
-                className='inline-flex items-center justify-center rounded-xl bg-pedie-accent px-6 py-2.5 text-sm md:text-base font-medium text-white transition-colors hover:bg-pedie-accent-dark'
+                className='inline-flex items-center justify-center rounded-xl bg-primary px-6 py-2.5 text-sm md:text-base font-medium text-white transition-colors hover:bg-primary-dark'
               >
                 {slide.cta}
               </Link>
@@ -174,7 +174,7 @@ export function HeroBanner() {
       <button
         type='button'
         onClick={() => handleChevronClick('prev')}
-        className={`absolute left-3 top-1/2 -translate-y-1/2 z-20 hidden md:flex w-10 h-10 items-center justify-center rounded-full bg-pedie-bg/50 hover:bg-pedie-bg/70 backdrop-blur-sm text-pedie-text transition-all duration-300 ${showChevrons ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+        className={`absolute left-3 top-1/2 -translate-y-1/2 z-20 hidden md:flex w-10 h-10 items-center justify-center rounded-full bg-background/50 hover:bg-background/70 backdrop-blur-sm text-ink transition-all duration-300 ${showChevrons ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
         aria-label='Previous slide'
         tabIndex={showChevrons ? 0 : -1}
         aria-hidden={!showChevrons}
@@ -184,7 +184,7 @@ export function HeroBanner() {
       <button
         type='button'
         onClick={() => handleChevronClick('next')}
-        className={`absolute right-3 top-1/2 -translate-y-1/2 z-20 hidden md:flex w-10 h-10 items-center justify-center rounded-full bg-pedie-bg/50 hover:bg-pedie-bg/70 backdrop-blur-sm text-pedie-text transition-all duration-300 ${showChevrons ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+        className={`absolute right-3 top-1/2 -translate-y-1/2 z-20 hidden md:flex w-10 h-10 items-center justify-center rounded-full bg-background/50 hover:bg-background/70 backdrop-blur-sm text-ink transition-all duration-300 ${showChevrons ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
         aria-label='Next slide'
         tabIndex={showChevrons ? 0 : -1}
         aria-hidden={!showChevrons}
@@ -204,8 +204,8 @@ export function HeroBanner() {
             }}
             className={`h-2 w-2 rounded-full transition-colors ${
               index === safeIndex
-                ? 'bg-pedie-accent'
-                : 'bg-pedie-text-muted/30 hover:bg-pedie-text-muted/50'
+                ? 'bg-primary'
+                : 'bg-ink-muted/30 hover:bg-ink-muted/50'
             }`}
             aria-label={`Go to slide ${index + 1}`}
           />
@@ -213,7 +213,7 @@ export function HeroBanner() {
         <button
           type='button'
           onClick={() => setIsManuallyPaused(p => !p)}
-          className='ml-2 flex h-6 w-6 items-center justify-center rounded-full bg-pedie-bg/30 text-pedie-text hover:bg-pedie-bg/50 transition-colors backdrop-blur-sm'
+          className='ml-2 flex h-6 w-6 items-center justify-center rounded-full bg-background/30 text-ink hover:bg-background/50 transition-colors backdrop-blur-sm'
           aria-label={isManuallyPaused ? 'Resume slideshow' : 'Pause slideshow'}
         >
           {isManuallyPaused ? (

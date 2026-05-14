@@ -163,7 +163,7 @@ export function ListingForm({
       <div>
         <label
           htmlFor='product_id'
-          className='mb-1 block text-sm font-medium text-pedie-text'
+          className='mb-1 block text-sm font-medium text-ink'
         >
           Product *
         </label>
@@ -188,7 +188,7 @@ export function ListingForm({
         <div>
           <label
             htmlFor='storage'
-            className='mb-1 block text-sm font-medium text-pedie-text'
+            className='mb-1 block text-sm font-medium text-ink'
           >
             Storage
           </label>
@@ -204,7 +204,7 @@ export function ListingForm({
         <div>
           <label
             htmlFor='color'
-            className='mb-1 block text-sm font-medium text-pedie-text'
+            className='mb-1 block text-sm font-medium text-ink'
           >
             Color
           </label>
@@ -223,7 +223,7 @@ export function ListingForm({
         <div>
           <label
             htmlFor='source'
-            className='mb-1 block text-sm font-medium text-pedie-text'
+            className='mb-1 block text-sm font-medium text-ink'
           >
             Source
           </label>
@@ -238,7 +238,7 @@ export function ListingForm({
         <div>
           <label
             htmlFor='source_id'
-            className='mb-1 block text-sm font-medium text-pedie-text'
+            className='mb-1 block text-sm font-medium text-ink'
           >
             Source ID
           </label>
@@ -253,7 +253,7 @@ export function ListingForm({
         <div>
           <label
             htmlFor='source_url'
-            className='mb-1 block text-sm font-medium text-pedie-text'
+            className='mb-1 block text-sm font-medium text-ink'
           >
             Source URL
           </label>
@@ -271,7 +271,7 @@ export function ListingForm({
       <div>
         <label
           htmlFor='condition'
-          className='mb-1 block text-sm font-medium text-pedie-text'
+          className='mb-1 block text-sm font-medium text-ink'
         >
           Condition *
         </label>
@@ -295,7 +295,7 @@ export function ListingForm({
       <div>
         <label
           htmlFor='battery_health'
-          className='mb-1 block text-sm font-medium text-pedie-text'
+          className='mb-1 block text-sm font-medium text-ink'
         >
           Battery Health (%)
         </label>
@@ -314,7 +314,7 @@ export function ListingForm({
       <div>
         <label
           htmlFor='price_kes'
-          className='mb-1 block text-sm font-medium text-pedie-text'
+          className='mb-1 block text-sm font-medium text-ink'
         >
           Price (KES) *
         </label>
@@ -334,7 +334,7 @@ export function ListingForm({
         <div>
           <label
             htmlFor='sale_price_kes'
-            className='mb-1 block text-sm font-medium text-pedie-text'
+            className='mb-1 block text-sm font-medium text-ink'
           >
             Sale Price (KES)
           </label>
@@ -349,7 +349,7 @@ export function ListingForm({
         <div>
           <label
             htmlFor='cost_kes'
-            className='mb-1 block text-sm font-medium text-pedie-text'
+            className='mb-1 block text-sm font-medium text-ink'
           >
             Cost (KES)
           </label>
@@ -366,7 +366,7 @@ export function ListingForm({
       <div>
         <label
           htmlFor='warranty_months'
-          className='mb-1 block text-sm font-medium text-pedie-text'
+          className='mb-1 block text-sm font-medium text-ink'
         >
           Warranty (months)
         </label>
@@ -384,7 +384,7 @@ export function ListingForm({
       <div>
         <label
           htmlFor='status'
-          className='mb-1 block text-sm font-medium text-pedie-text'
+          className='mb-1 block text-sm font-medium text-ink'
         >
           Status
         </label>
@@ -405,7 +405,7 @@ export function ListingForm({
 
       {/* Checkboxes */}
       <div className='flex gap-6'>
-        <label className='flex items-center gap-2 text-sm text-pedie-text'>
+        <label className='flex items-center gap-2 text-sm text-ink'>
           <input
             type='checkbox'
             name='is_featured'
@@ -420,7 +420,7 @@ export function ListingForm({
       <div>
         <label
           htmlFor='includes'
-          className='mb-1 block text-sm font-medium text-pedie-text'
+          className='mb-1 block text-sm font-medium text-ink'
         >
           Includes
         </label>
@@ -430,7 +430,7 @@ export function ListingForm({
           value={formData.includes}
           onChange={handleChange}
           rows={3}
-          className='w-full rounded-lg border border-pedie-border bg-pedie-card px-3 py-2 text-sm text-pedie-text'
+          className='w-full rounded-lg border border-border bg-surface-variant px-3 py-2 text-sm text-ink'
           placeholder='One item per line'
         />
       </div>
@@ -439,7 +439,7 @@ export function ListingForm({
       <div>
         <label
           htmlFor='notes'
-          className='mb-1 block text-sm font-medium text-pedie-text'
+          className='mb-1 block text-sm font-medium text-ink'
         >
           Notes
         </label>
@@ -449,7 +449,7 @@ export function ListingForm({
           value={formData.notes}
           onChange={handleChange}
           rows={3}
-          className='w-full rounded-lg border border-pedie-border bg-pedie-card px-3 py-2 text-sm text-pedie-text'
+          className='w-full rounded-lg border border-border bg-surface-variant px-3 py-2 text-sm text-ink'
           placeholder='One note per line'
         />
       </div>
@@ -457,7 +457,7 @@ export function ListingForm({
       <div>
         <label
           htmlFor='admin_notes'
-          className='mb-1 block text-sm font-medium text-pedie-text'
+          className='mb-1 block text-sm font-medium text-ink'
         >
           Admin Notes
         </label>
@@ -467,14 +467,14 @@ export function ListingForm({
           value={formData.admin_notes}
           onChange={handleChange}
           rows={3}
-          className='w-full rounded-lg border border-pedie-border bg-pedie-card px-3 py-2 text-sm text-pedie-text'
+          className='w-full rounded-lg border border-border bg-surface-variant px-3 py-2 text-sm text-ink'
         />
       </div>
 
       <div>
         <label
           htmlFor='attributes'
-          className='mb-1 block text-sm font-medium text-pedie-text'
+          className='mb-1 block text-sm font-medium text-ink'
         >
           Attributes (JSON)
         </label>
@@ -484,7 +484,7 @@ export function ListingForm({
           value={formData.attributes}
           onChange={handleChange}
           rows={6}
-          className='w-full rounded-lg border border-pedie-border bg-pedie-card px-3 py-2 font-mono text-sm text-pedie-text'
+          className='w-full rounded-lg border border-border bg-surface-variant px-3 py-2 font-mono text-sm text-ink'
         />
       </div>
 

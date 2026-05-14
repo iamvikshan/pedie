@@ -11,7 +11,7 @@ export function CollectionBanner({
   listingCount,
 }: CollectionBannerProps) {
   return (
-    <div className='relative w-full bg-pedie-sunken overflow-hidden rounded-xl mb-8 border border-pedie-border'>
+    <div className='relative w-full bg-surface-sunken overflow-hidden rounded-xl mb-8 border border-border'>
       <div className='absolute inset-0 bg-gradient-to-r from-pedie-dark via-pedie-dark/80 to-transparent z-10' />
 
       {category.image_url && (
@@ -31,11 +31,11 @@ export function CollectionBanner({
           {category.name}
         </h1>
         {category.description && (
-          <p className='text-pedie-text-muted max-w-2xl mb-4 text-lg'>
+          <p className='text-ink-muted max-w-2xl mb-4 text-lg'>
             {category.description}
           </p>
         )}
-        <p className='text-pedie-accent font-medium'>
+        <p className='text-primary font-medium'>
           {listingCount} {listingCount === 1 ? 'product' : 'products'} available
         </p>
       </div>

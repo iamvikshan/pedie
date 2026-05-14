@@ -155,8 +155,8 @@ export function PaypalPayment({
 
   return (
     <div className='space-y-4'>
-      <div className='rounded-lg border border-pedie-border bg-pedie-card p-4'>
-        <p className='text-sm text-pedie-text-muted'>
+      <div className='rounded-lg border border-border bg-surface-variant p-4'>
+        <p className='text-sm text-ink-muted'>
           You will be redirected to PayPal to complete your deposit payment.
         </p>
       </div>
@@ -165,8 +165,8 @@ export function PaypalPayment({
         <div
           className={`rounded-lg p-3 text-sm ${
             status === 'failed'
-              ? 'bg-pedie-error-bg text-pedie-error'
-              : 'bg-pedie-info-bg text-pedie-info'
+              ? 'bg-error-bg text-error'
+              : 'bg-info-bg text-info'
           }`}
         >
           {(status === 'creating' || status === 'redirecting') && (

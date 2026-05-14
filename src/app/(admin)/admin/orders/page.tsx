@@ -19,7 +19,7 @@ export default async function AdminOrdersPage({
   return (
     <div className='space-y-4'>
       <div className='flex items-center justify-between'>
-        <h2 className='text-xl font-semibold text-pedie-text'>Orders</h2>
+        <h2 className='text-xl font-semibold text-ink'>Orders</h2>
       </div>
       <DataTableShell
         columns={orderColumns as ColumnDef<Record<string, unknown>, unknown>[]}

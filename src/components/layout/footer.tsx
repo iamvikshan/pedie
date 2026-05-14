@@ -65,7 +65,7 @@ const SOCIAL_LINKS = [
 
 export function Footer() {
   return (
-    <footer className='glass-footer bg-pedie-surface pt-16 pb-8 overflow-x-hidden'>
+    <footer className='glass-footer bg-surface pt-16 pb-8 overflow-x-hidden'>
       <div className='w-full pedie-container'>
         {/* Brand + Newsletter */}
         <div className='grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-6'>
@@ -74,11 +74,11 @@ export function Footer() {
               href='/'
               className='flex items-center gap-1 text-2xl font-bold tracking-tight mb-4'
             >
-              <span className='text-2xl font-bold tracking-tight text-pedie-accent'>
+              <span className='text-2xl font-bold tracking-tight text-primary'>
                 pedie
               </span>
             </Link>
-            <p className='text-pedie-text-muted mb-6 max-w-sm'>
+            <p className='text-ink-muted mb-6 max-w-sm'>
               Quality refurbished electronics for Kenya. Every device tested,
               graded, and backed by a 3-month warranty.
             </p>
@@ -92,7 +92,7 @@ export function Footer() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className='hover:text-pedie-accent transition-colors'
+                    className='hover:text-primary transition-colors'
                   >
                     {link.label}
                   </Link>
@@ -103,28 +103,28 @@ export function Footer() {
         </div>
 
         {/* Socials + Payment Badges */}
-        <div className='mt-16 flex flex-col items-center justify-between gap-6 border-t border-pedie-border pt-8 md:flex-row'>
-          <p className='text-sm text-pedie-text-muted'>
+        <div className='mt-16 flex flex-col items-center justify-between gap-6 border-t border-border pt-8 md:flex-row'>
+          <p className='text-sm text-ink-muted'>
             © {new Date().getFullYear()} Pedie. All rights reserved.
           </p>
 
           <div className='flex items-center gap-4'>
-            <span className='rounded bg-pedie-glass px-2 py-1 text-xs font-bold text-pedie-text border border-pedie-glass-border backdrop-blur-sm'>
+            <span className='rounded bg-glass px-2 py-1 text-xs font-bold text-ink border border-glass-borde backdrop-blur-sm'>
               M-PESA
             </span>
-            <span className='rounded bg-pedie-glass px-2 py-1 text-xs font-bold text-pedie-text border border-pedie-glass-border backdrop-blur-sm'>
+            <span className='rounded bg-glass px-2 py-1 text-xs font-bold text-ink border border-glass-borde backdrop-blur-sm'>
               PayPal
             </span>
           </div>
 
-          <div className='flex items-center gap-4 text-pedie-text-muted'>
+          <div className='flex items-center gap-4 text-ink-muted'>
             {SOCIAL_LINKS.map(social => (
               <a
                 key={social.label}
                 href={social.href}
                 target='_blank'
                 rel='noopener noreferrer'
-                className='hover:text-pedie-accent transition-colors'
+                className='hover:text-primary transition-colors'
                 aria-label={social.label}
               >
                 <social.icon className='h-5 w-5' />

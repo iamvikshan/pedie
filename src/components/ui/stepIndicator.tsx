@@ -24,8 +24,8 @@ export function StepIndicator({
             <div
               className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium ${
                 index <= currentIndex
-                  ? 'bg-pedie-accent text-white'
-                  : 'bg-pedie-border text-pedie-text-muted'
+                  ? 'bg-primary text-white'
+                  : 'bg-border text-ink-muted'
               }`}
             >
               {index < currentIndex ? (
@@ -37,8 +37,8 @@ export function StepIndicator({
             <span
               className={`mt-1 text-xs ${
                 index <= currentIndex
-                  ? 'text-pedie-text font-medium'
-                  : 'text-pedie-text-muted'
+                  ? 'text-ink font-medium'
+                  : 'text-ink-muted'
               }`}
             >
               {step.label}
@@ -47,7 +47,7 @@ export function StepIndicator({
           {index < steps.length - 1 && (
             <div
               className={`mx-1 h-px flex-1 ${
-                index < currentIndex ? 'bg-pedie-accent' : 'bg-pedie-border'
+                index < currentIndex ? 'bg-primary' : 'bg-border'
               }`}
             />
           )}

@@ -28,12 +28,12 @@ const iconMap = {
 } as const
 
 const styleMap: Record<ConditionGrade, string> = {
-  new: 'text-pedie-badge-new',
-  premium: 'text-pedie-badge-premium',
-  excellent: 'text-pedie-badge-excellent',
-  good: 'text-pedie-badge-good',
-  acceptable: 'text-pedie-badge-acceptable',
-  for_parts: 'text-pedie-badge-for-parts',
+  new: 'text-badge-new',
+  premium: 'text-badge-premium',
+  excellent: 'text-badge-excellent',
+  good: 'text-badge-good',
+  acceptable: 'text-badge-acceptable',
+  for_parts: 'text-badge-for-parts',
 }
 
 export const CONDITION_BADGE_VARIANTS = ['default', 'circle'] as const
@@ -67,7 +67,7 @@ export function ConditionBadge({
       ? 'For Parts'
       : condition.charAt(0).toUpperCase() + condition.slice(1)
 
-  const colorClass = styleMap[condition] ?? 'text-pedie-text-muted'
+  const colorClass = styleMap[condition] ?? 'text-ink-muted'
 
   // `circle` variant implies a glass wrapper. Explicit `wrapper` overrides
   // when you want (e.g.) a glass wrapper around the default inline icon.

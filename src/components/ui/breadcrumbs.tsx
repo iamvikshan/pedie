@@ -9,12 +9,9 @@ export type BreadcrumbSegment = {
 export function Breadcrumbs({ segments }: { segments: BreadcrumbSegment[] }) {
   return (
     <nav aria-label='Breadcrumb' className='my-4'>
-      <ol className='flex items-center space-x-2 text-sm text-pedie-text-muted'>
+      <ol className='flex items-center space-x-2 text-sm text-ink-muted'>
         <li>
-          <Link
-            href='/shop'
-            className='hover:text-pedie-accent transition-colors'
-          >
+          <Link href='/shop' className='hover:text-primary transition-colors'>
             Shop
           </Link>
         </li>
@@ -24,13 +21,11 @@ export function Breadcrumbs({ segments }: { segments: BreadcrumbSegment[] }) {
             <li key={segment.name} className='flex items-center'>
               <TbChevronRight className='h-4 w-4 mx-1' />
               {isLast || !segment.href ? (
-                <span className='text-pedie-text font-medium'>
-                  {segment.name}
-                </span>
+                <span className='text-ink font-medium'>{segment.name}</span>
               ) : (
                 <Link
                   href={segment.href}
-                  className='hover:text-pedie-accent transition-colors'
+                  className='hover:text-primary transition-colors'
                 >
                   {segment.name}
                 </Link>

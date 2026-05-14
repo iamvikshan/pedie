@@ -41,8 +41,8 @@ export default async function EditProductPage({
 
   return (
     <div className='space-y-4'>
-      <h2 className='text-xl font-semibold text-pedie-text'>Edit Product</h2>
-      <div className='max-w-2xl rounded-lg border border-pedie-border bg-pedie-card p-6'>
+      <h2 className='text-xl font-semibold text-ink'>Edit Product</h2>
+      <div className='max-w-2xl rounded-lg border border-border bg-surface-variant p-6'>
         <EditProductClient
           product={{
             ...(product as unknown as Record<string, unknown>),

@@ -4,60 +4,60 @@
   /* =========================================
      1. PRIMITIVE TOKENS (The Paint Palette)
      ========================================= */
-  --color-pedie-green: #22c55e;
-  --color-pedie-green-dark: #16a34a;
+  --color-green-base: #22c55e;
+  --color-green-dark: #16a34a;
 
-  --color-pedie-blue: #3b82f6;
-  --color-pedie-blue-dark: #2563eb;
+  --color-blue-base: #3b82f6;
+  --color-blue-dark: #2563eb;
 
-  --color-pedie-amber: #f59e0b;
-  --color-pedie-amber-dark: #d97706;
+  --color-amber-base: #f59e0b;
+  --color-amber-dark: #d97706;
 
-  /* Sale / destructive accents used by text-pedie-red and discount pills. */
-  --color-pedie-red: #ef4444;
-  --color-pedie-red-dark: #dc2626;
+  --color-red-base: #ef4444;
+  --color-red-dark: #dc2626;
 
-  --color-pedie-purple: #a855f7;
+  --color-purple-base: #a855f7;
 
-  --color-pedie-dark: #0f1117;
+  --color-dark-base: #0f1117;
 
   /* =========================================
      2. SEMANTIC TOKENS (The Jobs)
      ========================================= */
 
   /* Surfaces & Text — Light Mode Defaults */
-  --color-pedie-bg: #fafafa;
-  --color-pedie-surface: #ffffff;
-  --color-pedie-card: #ffffff;
-  --color-pedie-card-hover: #f5f5f5;
-  --color-pedie-border: #e5e7eb;
-  --color-pedie-text: #111827;
-  --color-pedie-text-muted: #6b7280;
-  --color-pedie-sunken: #f3f4f6;
+  --color-background: #fafafa;
+  --color-surface: #ffffff;
+  --color-surface-variant: #ffffff;
+  --color-surface-sunken: #f3f4f6;
+
+  --color-border: #e5e7eb;
+
+  --color-ink: #111827;
+  --color-ink-muted: #6b7280;
 
   /* Brand Accent */
-  --color-pedie-accent: var(--color-pedie-green);
+  --color-primary: var(--color-green-base);
 
   /* Status / Alert Colors */
-  --color-pedie-success: var(--color-pedie-green-dark);
-  --color-pedie-success-bg: #f0fdf4;
-  --color-pedie-error: var(--color-pedie-red-dark);
-  --color-pedie-error-bg: #fef2f2;
-  --color-pedie-warning: var(--color-pedie-amber-dark);
-  --color-pedie-warning-bg: #fffbeb;
-  --color-pedie-info: var(--color-pedie-blue-dark);
-  --color-pedie-info-bg: #eff6ff;
+  --color-success: var(--color-green-dark);
+  --color-success-bg: #f0fdf4;
+  --color-error: var(--color-red-dark);
+  --color-error-bg: #fef2f2;
+  --color-warning: var(--color-amber-dark);
+  --color-warning-bg: #fffbeb;
+  --color-info: var(--color-blue-dark);
+  --color-info-bg: #eff6ff;
 
   /* Condition Badges */
-  --color-pedie-badge-excellent: var(--color-pedie-green);
-  --color-pedie-badge-good: var(--color-pedie-blue);
-  --color-pedie-badge-acceptable: var(--color-pedie-amber);
-  --color-pedie-badge-premium: var(--color-pedie-purple);
+  --color-badge-excellent: var(--color-green-base);
+  --color-badge-good: var(--color-blue-base);
+  --color-badge-acceptable: var(--color-amber-base);
+  --color-badge-premium: var(--color-purple-base);
 
   /* Glass Tokens */
-  --color-pedie-glass: rgba(255, 255, 255, 0.7);
-  --color-pedie-glass-border: rgba(255, 255, 255, 0.2);
-  --color-pedie-glass-hover: rgba(255, 255, 255, 0.85);
+  --color-glass: rgba(255, 255, 255, 0.7);
+  --color-glass-border: rgba(255, 255, 255, 0.2);
+  --color-glass-hover: rgba(255, 255, 255, 0.85);
 
   /* Typography */
   --font-sans: var(--font-inter);
@@ -68,35 +68,36 @@
    ========================================= */
 .dark {
   /* Surfaces & Text */
-  --color-pedie-bg: #0f1117;
-  --color-pedie-surface: #161922;
-  --color-pedie-card: #1a1d27;
-  --color-pedie-card-hover: #242836;
-  --color-pedie-border: #2a2e3a;
-  --color-pedie-text: #e8e8ed;
-  --color-pedie-text-muted: #9ca3af;
-  --color-pedie-sunken: #1a1d27;
+  --color-background: #0f1117;
+  --color-surface: #161922;
+  --color-surface-variant: #1a1d27;
+  --color-surface-sunken: #1a1d27;
+
+  --color-border: #2a2e3a;
+
+  --color-ink: #e8e8ed;
+  --color-ink-muted: #9ca3af;
 
   /* Status Colors — Brighter dark-mode variants */
-  --color-pedie-success: #4ade80;
-  --color-pedie-success-bg: rgba(22, 163, 74, 0.1);
-  --color-pedie-error: #f87171;
-  --color-pedie-error-bg: rgba(220, 38, 38, 0.1);
-  --color-pedie-warning: #fbbf24;
-  --color-pedie-warning-bg: rgba(217, 119, 6, 0.1);
-  --color-pedie-info: #60a5fa;
-  --color-pedie-info-bg: rgba(37, 99, 235, 0.1);
+  --color-success: #4ade80;
+  --color-success-bg: rgba(22, 163, 74, 0.1);
+  --color-error: #f87171;
+  --color-error-bg: rgba(220, 38, 38, 0.1);
+  --color-warning: #fbbf24;
+  --color-warning-bg: rgba(217, 119, 6, 0.1);
+  --color-info: #60a5fa;
+  --color-info-bg: rgba(37, 99, 235, 0.1);
 
   /* Condition Badges — Brighter variants for dark mode */
-  --color-pedie-badge-excellent: #4ade80;
-  --color-pedie-badge-good: #60a5fa;
-  --color-pedie-badge-acceptable: #fbbf24;
-  --color-pedie-badge-premium: #c084fc;
+  --color-badge-excellent: #4ade80;
+  --color-badge-good: #60a5fa;
+  --color-badge-acceptable: #fbbf24;
+  --color-badge-premium: #c084fc;
 
   /* Glass Tokens */
-  --color-pedie-glass: rgba(15, 17, 23, 0.7);
-  --color-pedie-glass-border: rgba(255, 255, 255, 0.08);
-  --color-pedie-glass-hover: rgba(15, 17, 23, 0.85);
+  --color-glass: rgba(15, 17, 23, 0.7);
+  --color-glass-border: rgba(255, 255, 255, 0.08);
+  --color-glass-hover: rgba(15, 17, 23, 0.85);
 }
 
 /* =========================================
@@ -104,19 +105,20 @@
    ========================================= */
 
 @utility glass {
-  background: var(--color-pedie-glass);
+  background: var(--color-glass);
   backdrop-filter: blur(24px) saturate(150%);
-  border: 1px solid var(--color-pedie-glass-border);
+  border: 1px solid var(--color-glass-border);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
 
   .dark & {
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   }
 }
+
 @utility glass-search {
-  background: var(--color-pedie-glass);
+  background: var(--color-glass);
   backdrop-filter: blur(24px) saturate(150%);
-  border: 1px solid var(--color-pedie-glass-border);
+  border: 1px solid var(--color-glass-border);
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.06);
 
   .dark & {
@@ -125,9 +127,9 @@
 }
 
 @utility glass-depth {
-  background: var(--color-pedie-glass);
+  background: var(--color-glass);
   backdrop-filter: blur(24px) saturate(150%);
-  border-bottom: 1px solid var(--color-pedie-glass-border);
+  border-bottom: 1px solid var(--color-glass-border);
   box-shadow:
     0 4px 12px rgba(0, 0, 0, 0.05),
     0 1px 3px rgba(0, 0, 0, 0.08);
@@ -140,7 +142,7 @@
 }
 
 @utility glass-footer {
-  border-top: 1px solid var(--color-pedie-border);
+  border-top: 1px solid var(--color-border);
   box-shadow: 0 -4px 20px rgba(34, 197, 94, 0.08);
 
   .dark & {
@@ -156,7 +158,7 @@
 }
 
 @utility hot-deals-timer {
-  color: var(--color-pedie-amber);
+  color: var(--color-warning);
 }
 
 @utility pedie-container {
@@ -186,8 +188,8 @@ html {
 }
 
 body {
-  background-color: var(--color-pedie-bg);
-  color: var(--color-pedie-text);
+  background-color: var(--color-background);
+  color: var(--color-ink);
   transition:
     background-color 0.2s ease,
     color 0.2s ease;

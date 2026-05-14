@@ -62,14 +62,14 @@ export function CustomerRoleSwitcher({
   }
 
   return (
-    <div className='rounded-lg border border-pedie-border bg-pedie-card p-4'>
-      <h3 className='mb-3 font-medium text-pedie-text'>Role Management</h3>
+    <div className='rounded-lg border border-border bg-surface-variant p-4'>
+      <h3 className='mb-3 font-medium text-ink'>Role Management</h3>
       <div className='flex items-center gap-3'>
         <select
           value={role}
           onChange={e => setRole(e.target.value)}
           disabled={loading}
-          className='rounded border border-pedie-border bg-pedie-bg px-3 py-2 text-sm text-pedie-text'
+          className='rounded border border-border bg-background px-3 py-2 text-sm text-ink'
           aria-label='User role'
         >
           <option value='customer'>Customer</option>
@@ -79,7 +79,7 @@ export function CustomerRoleSwitcher({
           type='button'
           onClick={handleSubmit}
           disabled={loading || role === currentRole}
-          className='rounded bg-pedie-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50'
+          className='rounded bg-primary px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50'
         >
           {loading ? 'Updating…' : 'Update Role'}
         </button>

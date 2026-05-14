@@ -77,7 +77,7 @@ export function CategoriesClient({ categories }: CategoriesClientProps) {
         </div>
       )}
       {showForm && (
-        <div className='max-w-xl rounded-lg border border-pedie-border bg-pedie-card p-6'>
+        <div className='max-w-xl rounded-lg border border-border bg-surface-variant p-6'>
           <CategoryForm categories={categories} onSubmit={handleSubmit} />
         </div>
       )}

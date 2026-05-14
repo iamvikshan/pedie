@@ -26,7 +26,7 @@ describe('ConditionBadge Component', () => {
     render(<ConditionBadge condition='excellent' />)
     const badge = screen.getByTitle('Excellent')
     expect(badge).toBeInTheDocument()
-    expect(badge.className).toContain('text-pedie-badge-excellent')
+    expect(badge.className).toContain('text-badge-excellent')
 
     // Check sr-only label
     const srLabel = screen.getByText('Excellent')

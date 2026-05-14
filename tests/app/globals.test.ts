@@ -5,30 +5,29 @@ import { resolve } from 'path'
 const cssSource = readFileSync(resolve('src/app/globals.css'), 'utf-8')
 
 describe('globals.css', () => {
-  // --- 1. Color System Architecture ---
-  test('defines primitive color palette', () => {
-    expect(cssSource).toContain('--color-pedie-green: #22c55e')
-    expect(cssSource).toContain('--color-pedie-blue: #3b82f6')
-    expect(cssSource).toContain('--color-pedie-purple: #a855f7')
+  // --- 1. Primitive Token Checks ---
+  test('defines primitive paint palette without brand prefixes', () => {
+    expect(cssSource).toContain('--color-green-base: #22c55e')
+    expect(cssSource).toContain('--color-blue-dark: #2563eb')
+    expect(cssSource).toContain('--color-purple-base: #a855f7')
   })
 
+  // --- 2. Semantic Token Checks ---
   test('uses semantic aliases instead of hardcoded hexes for roles', () => {
+    expect(cssSource).toContain('--color-primary: var(--color-green-base)')
+    expect(cssSource).toContain('--color-error: var(--color-red-dark)')
     expect(cssSource).toContain(
-      '--color-pedie-accent: var(--color-pedie-green)'
-    )
-    expect(cssSource).toContain(
-      '--color-pedie-error: var(--color-pedie-red-dark)'
-    )
-    expect(cssSource).toContain(
-      '--color-pedie-badge-premium: var(--color-pedie-purple)'
+      '--color-badge-premium: var(--color-purple-base)'
     )
   })
 
-  test('ensures deprecated tokens are removed', () => {
-    expect(cssSource).not.toContain('pedie-discount') // Replaced by pedie-error
+  test('ensures deprecated brand tokens are removed', () => {
+    expect(cssSource).not.toContain('pedie-discount')
+    expect(cssSource).not.toContain('pedie-accent')
+    expect(cssSource).not.toContain('--color-pedie-blue')
   })
 
-  // --- 2. Tailwind v4 Utilities & Glassmorphism ---
+  // --- 3. Tailwind v4 Utilities & Glassmorphism ---
   test('custom classes use Tailwind v4 @utility syntax', () => {
     expect(cssSource).toContain('@utility glass {')
     expect(cssSource).toContain('@utility glass-search {')
@@ -51,12 +50,14 @@ describe('globals.css', () => {
   })
 
   test('defines light and dark glass border tokens', () => {
-    expect(cssSource).toContain('--color-pedie-glass-border:')
-    expect(cssSource).toContain('--color-pedie-glass-hover:')
+    // Note: pedie- prefix was removed here too!
+    expect(cssSource).toContain('--color-glass-border:')
+    expect(cssSource).toContain('--color-glass-hover:')
   })
 
-  // --- 3. Layout & Containers ---
+  // --- 4. Layout & Containers ---
   test('pedie-container uses @utility syntax with responsive max-widths', () => {
+    // We intentionally kept the pedie-container name as it is a layout specific class
     expect(cssSource).toContain('@utility pedie-container {')
     expect(cssSource).toContain('max-width: 1024px')
     expect(cssSource).toContain('max-width: 1280px')
@@ -70,7 +71,7 @@ describe('globals.css', () => {
     expect(cssSource).toContain('padding-left: 2rem')
   })
 
-  // --- 4. Global Base Styles ---
+  // --- 5. Global Base Styles ---
   test('html element has overflow-x hidden to prevent horizontal scroll', () => {
     expect(cssSource).toMatch(/html\s*\{[^}]*overflow-x:\s*hidden/)
   })

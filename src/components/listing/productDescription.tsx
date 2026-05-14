@@ -18,25 +18,18 @@ export function ProductDescription({
 
   return (
     <div>
-      <h2 className='text-xl font-bold text-pedie-text mb-4'>
-        About This Product
-      </h2>
+      <h2 className='text-xl font-bold text-ink mb-4'>About This Product</h2>
 
       {hasDescription && (
-        <p className='text-pedie-text-muted leading-relaxed mb-4'>
-          {description}
-        </p>
+        <p className='text-ink-muted leading-relaxed mb-4'>{description}</p>
       )}
 
       {hasFeatures && (
         <ul className='space-y-2'>
           {keyFeatures.map(feature => (
-            <li
-              key={feature}
-              className='flex items-start gap-2 text-pedie-text'
-            >
+            <li key={feature} className='flex items-start gap-2 text-ink'>
               <TbCheck
-                className='mt-0.5 h-5 w-5 flex-shrink-0 text-pedie-accent'
+                className='mt-0.5 h-5 w-5 flex-shrink-0 text-primary'
                 aria-hidden='true'
               />
               <span>{feature}</span>

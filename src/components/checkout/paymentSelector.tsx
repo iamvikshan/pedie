@@ -10,29 +10,29 @@ interface PaymentSelectorProps {
 export function PaymentSelector({ selected, onSelect }: PaymentSelectorProps) {
   return (
     <div className='space-y-3'>
-      <h2 className='text-lg font-semibold text-pedie-text'>Payment Method</h2>
+      <h2 className='text-lg font-semibold text-ink'>Payment Method</h2>
 
       <button
         type='button'
         onClick={() => onSelect('mpesa')}
         className={`flex w-full items-center gap-4 rounded-lg border p-4 text-left transition-colors ${
           selected === 'mpesa'
-            ? 'border-pedie-accent bg-pedie-accent/10'
-            : 'border-pedie-border bg-pedie-card hover:border-pedie-text-muted'
+            ? 'border-primary bg-primary/10'
+            : 'border-border bg-surface-variant hover:border-ink-muted'
         }`}
       >
-        <div className='flex h-10 w-10 items-center justify-center rounded-full bg-pedie-success text-white text-sm font-bold'>
+        <div className='flex h-10 w-10 items-center justify-center rounded-full bg-success text-white text-sm font-bold'>
           M
         </div>
         <div>
-          <p className='font-medium text-pedie-text'>M-Pesa</p>
-          <p className='text-sm text-pedie-text-muted'>
+          <p className='font-medium text-ink'>M-Pesa</p>
+          <p className='text-sm text-ink-muted'>
             Pay via STK Push to your phone
           </p>
         </div>
         {selected === 'mpesa' && (
           <svg
-            className='ml-auto h-5 w-5 text-pedie-accent'
+            className='ml-auto h-5 w-5 text-primary'
             fill='currentColor'
             viewBox='0 0 20 20'
             aria-hidden='true'
@@ -51,22 +51,20 @@ export function PaymentSelector({ selected, onSelect }: PaymentSelectorProps) {
         onClick={() => onSelect('paypal')}
         className={`flex w-full items-center gap-4 rounded-lg border p-4 text-left transition-colors ${
           selected === 'paypal'
-            ? 'border-pedie-accent bg-pedie-accent/10'
-            : 'border-pedie-border bg-pedie-card hover:border-pedie-text-muted'
+            ? 'border-primary bg-primary/10'
+            : 'border-border bg-surface-variant hover:border-ink-muted'
         }`}
       >
-        <div className='flex h-10 w-10 items-center justify-center rounded-full bg-pedie-info text-white text-sm font-bold'>
+        <div className='flex h-10 w-10 items-center justify-center rounded-full bg-info text-white text-sm font-bold'>
           P
         </div>
         <div>
-          <p className='font-medium text-pedie-text'>PayPal</p>
-          <p className='text-sm text-pedie-text-muted'>
-            Pay with your PayPal account
-          </p>
+          <p className='font-medium text-ink'>PayPal</p>
+          <p className='text-sm text-ink-muted'>Pay with your PayPal account</p>
         </div>
         {selected === 'paypal' && (
           <svg
-            className='ml-auto h-5 w-5 text-pedie-accent'
+            className='ml-auto h-5 w-5 text-primary'
             fill='currentColor'
             viewBox='0 0 20 20'
             aria-hidden='true'

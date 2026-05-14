@@ -2,7 +2,7 @@ import { getTopLevelCategories } from '@data/categories'
 import Image from 'next/image'
 import Link from 'next/link'
 
-export const CATEGORY_IMAGES: Record<string, string> = {
+export const categoryImages: Record<string, string> = {
   smartphones: '/images/categories/smartphones.jpg',
   laptops: '/images/categories/laptops.jpg',
   tablets: '/images/categories/tablets.jpg',
@@ -25,12 +25,10 @@ export async function PopularCategories() {
   return (
     <section className='py-16 w-full pedie-container'>
       <div className='flex items-center justify-between mb-8'>
-        <h2 className='text-xl font-bold text-pedie-text'>
-          Popular Categories
-        </h2>
+        <h2 className='text-xl font-bold text-ink'>Popular Categories</h2>
         <Link
           href='/shop'
-          className='text-sm font-medium text-pedie-accent hover:underline'
+          className='text-sm font-medium text-primary hover:underline'
         >
           See all →
         </Link>
@@ -42,21 +40,21 @@ export async function PopularCategories() {
             href={`/collections/${category.slug}`}
             className='group flex flex-col items-center gap-3'
           >
-            <div className='relative h-20 w-20 md:h-24 md:w-24 rounded-full overflow-hidden border-2 border-pedie-border group-hover:ring-2 group-hover:ring-pedie-accent transition-all'>
-              {CATEGORY_IMAGES[category.slug] ? (
+            <div className='relative h-20 w-20 md:h-24 md:w-24 rounded-full overflow-hidden border-2 border-border group-hover:ring-2 group-hover:ring-primary transition-all'>
+              {categoryImages[category.slug] ? (
                 <CategoryImage
-                  src={CATEGORY_IMAGES[category.slug]}
+                  src={categoryImages[category.slug]}
                   name={category.name}
                 />
               ) : (
-                <div className='flex h-full w-full items-center justify-center bg-pedie-card'>
-                  <span className='text-xs font-medium text-pedie-text-muted text-center px-1'>
+                <div className='flex h-full w-full items-center justify-center bg-surface-variant'>
+                  <span className='text-xs font-medium text-ink-muted text-center px-1'>
                     {category.name}
                   </span>
                 </div>
               )}
             </div>
-            <span className='text-sm font-medium text-pedie-text text-center group-hover:text-pedie-accent transition-colors line-clamp-1'>
+            <span className='text-sm font-medium text-ink text-center group-hover:text-primary transition-colors line-clamp-1'>
               {category.name}
             </span>
           </Link>

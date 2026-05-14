@@ -17,8 +17,8 @@ interface RevenueChartProps {
 
 export function RevenueChart({ data }: RevenueChartProps) {
   return (
-    <div className='rounded-lg border border-pedie-border bg-pedie-card p-4'>
-      <h2 className='mb-4 text-lg font-semibold text-pedie-text'>
+    <div className='rounded-lg border border-border bg-surface-variant p-4'>
+      <h2 className='mb-4 text-lg font-semibold text-ink'>
         Revenue (Last 30 Days)
       </h2>
       <div className='h-72 w-full'>

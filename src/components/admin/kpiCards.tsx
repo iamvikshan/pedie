@@ -57,16 +57,13 @@ export function KpiCards({ stats }: KpiCardsProps) {
       {kpiConfig.map(kpi => (
         <div
           key={kpi.key}
-          className='rounded-lg border border-pedie-border bg-pedie-card p-4'
+          className='rounded-lg border border-border bg-surface-variant p-4'
         >
           <div className='flex items-center gap-2'>
-            <kpi.icon
-              className='size-6 text-pedie-text-muted'
-              aria-hidden='true'
-            />
-            <span className='text-sm text-pedie-text-muted'>{kpi.label}</span>
+            <kpi.icon className='size-6 text-ink-muted' aria-hidden='true' />
+            <span className='text-sm text-ink-muted'>{kpi.label}</span>
           </div>
-          <p className='mt-2 text-2xl font-bold text-pedie-text'>
+          <p className='mt-2 text-2xl font-bold text-ink'>
             {kpi.format(stats[kpi.key] ?? 0)}
           </p>
         </div>

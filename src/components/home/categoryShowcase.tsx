@@ -24,10 +24,10 @@ export async function CategoryShowcase({
     <CategoryShowcaseWrapper>
       <div className='w-full pedie-container'>
         <div className='flex items-center justify-between mb-8'>
-          <h2 className='text-xl font-bold text-pedie-text'>{title}</h2>
+          <h2 className='text-xl font-bold text-ink'>{title}</h2>
           <Link
             href={`/collections/${category.slug}`}
-            className='inline-flex items-center gap-1 text-sm font-medium text-pedie-accent hover:underline'
+            className='inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline'
           >
             See all →
           </Link>

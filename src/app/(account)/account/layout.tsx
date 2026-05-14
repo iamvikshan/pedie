@@ -24,7 +24,7 @@ export default async function AccountLayout({
             <Link
               key={link.href}
               href={link.href}
-              className='whitespace-nowrap rounded-lg border border-pedie-border bg-pedie-card px-4 py-2 text-sm text-pedie-text hover:bg-pedie-card-hover transition-colors'
+              className='whitespace-nowrap rounded-lg border border-border bg-surface-variant px-4 py-2 text-sm text-ink hover:bg-surface-variant/80 transition-colors'
             >
               {link.label}
             </Link>
@@ -38,7 +38,7 @@ export default async function AccountLayout({
               <Link
                 key={link.href}
                 href={link.href}
-                className='block rounded-lg px-4 py-2.5 text-sm text-pedie-text hover:bg-pedie-card transition-colors'
+                className='block rounded-lg px-4 py-2.5 text-sm text-ink hover:bg-surface-variant transition-colors'
               >
                 {link.label}
               </Link>

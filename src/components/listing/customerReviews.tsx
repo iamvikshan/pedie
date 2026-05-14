@@ -9,7 +9,7 @@ interface CustomerReviewsProps {
 function StarIcon({ filled }: { filled: boolean }) {
   return (
     <svg
-      className={`h-5 w-5 ${filled ? 'text-pedie-warning' : 'text-pedie-text-muted'}`}
+      className={`h-5 w-5 ${filled ? 'text-warning' : 'text-ink-muted'}`}
       fill={filled ? 'currentColor' : 'none'}
       stroke='currentColor'
       viewBox='0 0 24 24'
@@ -46,16 +46,16 @@ function ReviewHistogram({ stats }: { stats: ReviewStats }) {
 
         return (
           <div key={star} className='flex items-center gap-2'>
-            <span className='w-8 text-sm text-pedie-text-muted text-right'>
+            <span className='w-8 text-sm text-ink-muted text-right'>
               {star} ★
             </span>
-            <div className='flex-1 h-3 rounded-full bg-pedie-sunken overflow-hidden'>
+            <div className='flex-1 h-3 rounded-full bg-surface-sunken overflow-hidden'>
               <div
-                className='h-full rounded-full bg-pedie-warning'
+                className='h-full rounded-full bg-warning'
                 style={{ width: `${width}%` }}
               />
             </div>
-            <span className='w-8 text-sm text-pedie-text-muted'>{count}</span>
+            <span className='w-8 text-sm text-ink-muted'>{count}</span>
           </div>
         )
       })}
@@ -72,19 +72,17 @@ function ReviewCard({ review }: { review: Review }) {
   })
 
   return (
-    <div className='border-b border-pedie-border py-6 last:border-b-0'>
+    <div className='border-b border-border py-6 last:border-b-0'>
       <div className='flex items-center justify-between mb-2'>
         <StarRating rating={review.rating} />
-        <span className='text-sm text-pedie-text-muted'>{date}</span>
+        <span className='text-sm text-ink-muted'>{date}</span>
       </div>
       {review.title && (
-        <h4 className='font-bold text-pedie-text mb-1'>{review.title}</h4>
+        <h4 className='font-bold text-ink mb-1'>{review.title}</h4>
       )}
-      {review.body && (
-        <p className='text-pedie-text-muted mb-2'>{review.body}</p>
-      )}
+      {review.body && <p className='text-ink-muted mb-2'>{review.body}</p>}
       {review.verified_purchase && (
-        <span className='inline-flex items-center gap-1 text-xs text-pedie-accent font-medium'>
+        <span className='inline-flex items-center gap-1 text-xs text-primary font-medium'>
           ✓ Verified Purchase
         </span>
       )}
@@ -100,10 +98,8 @@ export function CustomerReviews({
   if (totalReviews === 0 || stats.totalReviews === 0) {
     return (
       <section className='pb-12'>
-        <h2 className='text-2xl font-bold text-pedie-text mb-6'>
-          Customer Reviews
-        </h2>
-        <p className='text-pedie-text-muted'>
+        <h2 className='text-2xl font-bold text-ink mb-6'>Customer Reviews</h2>
+        <p className='text-ink-muted'>
           No reviews yet. Be the first to leave a review!
         </p>
       </section>
@@ -112,18 +108,16 @@ export function CustomerReviews({
 
   return (
     <section className='pb-12'>
-      <h2 className='text-2xl font-bold text-pedie-text mb-6'>
-        Customer Reviews
-      </h2>
+      <h2 className='text-2xl font-bold text-ink mb-6'>Customer Reviews</h2>
 
       <div className='grid grid-cols-1 gap-8 lg:grid-cols-3 mb-8'>
         {/* Average rating */}
         <div className='flex flex-col items-center justify-center'>
-          <span className='text-5xl font-bold text-pedie-text'>
+          <span className='text-5xl font-bold text-ink'>
             {stats.averageRating.toFixed(1)}
           </span>
           <StarRating rating={Math.round(stats.averageRating)} />
-          <span className='text-sm text-pedie-text-muted mt-1'>
+          <span className='text-sm text-ink-muted mt-1'>
             {totalReviews} {totalReviews === 1 ? 'review' : 'reviews'}
           </span>
         </div>

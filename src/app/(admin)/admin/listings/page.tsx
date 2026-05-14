@@ -28,7 +28,7 @@ export default async function AdminListingsPage({
   return (
     <div className='space-y-4'>
       <div className='flex items-center justify-between'>
-        <h2 className='text-xl font-semibold text-pedie-text'>Listings</h2>
+        <h2 className='text-xl font-semibold text-ink'>Listings</h2>
         <Link
           href='/admin/listings/new'
           className='rounded bg-pedie-primary px-4 py-2 text-sm font-medium text-white hover:opacity-90'

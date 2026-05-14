@@ -28,9 +28,7 @@ export const customerColumns: ColumnDef<CustomerRow, unknown>[] = [
     cell: ({ row }) => {
       const username = row.getValue('username') as string | null
       return username ? (
-        <span className='font-mono text-sm text-pedie-text-muted'>
-          @{username}
-        </span>
+        <span className='font-mono text-sm text-ink-muted'>@{username}</span>
       ) : (
         '\u2014'
       )

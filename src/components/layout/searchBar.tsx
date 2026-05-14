@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { TbSearch } from 'react-icons/tb'
+import { TbSearch, TbLoader2 } from 'react-icons/tb'
 import { useDebouncedCallback } from 'use-debounce'
 
 interface SearchBarProps {
@@ -23,6 +23,8 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [showDropdown, setShowDropdown] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
+  const [isLoading, setIsLoading] = useState(false) // Added loading state
+
   const router = useRouter()
   const inputRef = useRef<HTMLInputElement>(null)
   const dropdownRef = useRef<HTMLUListElement>(null)
@@ -32,8 +34,10 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
     if (q.length < 2) {
       setSuggestions([])
       setShowDropdown(false)
+      setIsLoading(false)
       return
     }
+
     try {
       const res = await fetch(
         `/api/search/suggestions?q=${encodeURIComponent(q)}`
@@ -50,6 +54,8 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
     } catch {
       setSuggestions([])
       setShowDropdown(false)
+    } finally {
+      setIsLoading(false)
     }
   }, 300)
 
@@ -59,6 +65,7 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
       if (trimmed) {
         setShowDropdown(false)
         setSuggestions([])
+        inputRef.current?.blur() // Dismiss keyboard on mobile
         router.push(`/search?q=${encodeURIComponent(trimmed)}`)
       }
     },
@@ -73,6 +80,13 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value
     setQuery(value)
+
+    if (value.length >= 2) {
+      setIsLoading(true)
+    } else {
+      setIsLoading(false)
+    }
+
     fetchSuggestions(value)
   }
 
@@ -104,7 +118,6 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
     }
   }
 
-  // Scroll active item into view
   useEffect(() => {
     if (activeIndex >= 0 && dropdownRef.current) {
       const item = dropdownRef.current.children[activeIndex] as HTMLElement
@@ -126,19 +139,18 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
     if (relatedTarget?.closest('form') === e.currentTarget.closest('form')) {
       return
     }
-    // Also keep open if clicking a dropdown item
     if (relatedTarget?.closest('[data-suggestions]')) {
       return
     }
     if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current)
     blurTimeoutRef.current = setTimeout(() => {
-      if (!query) setIsExpanded(false)
+      if (!query && !defaultExpanded) setIsExpanded(false)
       setShowDropdown(false)
     }, 200)
   }
 
   return (
-    <div className='relative flex items-center'>
+    <div className='relative flex w-full items-center'>
       <form
         onSubmit={handleSubmit}
         onClick={handleFormClick}
@@ -148,7 +160,7 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
       >
         <button
           type='submit'
-          className='flex h-10 w-10 shrink-0 items-center justify-center text-pedie-text-muted hover:text-pedie-accent transition-colors lg:pointer-events-none'
+          className='flex h-10 w-10 shrink-0 items-center justify-center text-ink-muted hover:text-primary transition-colors lg:pointer-events-none'
           onClick={e => {
             if (!isExpanded) {
               e.preventDefault()
@@ -158,8 +170,13 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
           }}
           aria-label='Search'
         >
-          <TbSearch className='h-[18px] w-[18px]' />
+          {isLoading ? (
+            <TbLoader2 className='h-[18px] w-[18px] animate-spin text-primary' />
+          ) : (
+            <TbSearch className='h-[18px] w-[18px]' />
+          )}
         </button>
+
         <input
           ref={inputRef}
           type='search'
@@ -173,33 +190,34 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
           onBlur={handleBlur}
-          className={`h-10 w-full bg-transparent px-2 text-sm text-pedie-text placeholder:text-pedie-text-muted focus:outline-none ${
+          className={`h-10 w-full bg-transparent pr-2 text-sm text-ink placeholder:text-ink-muted focus:outline-none ${
             isExpanded ? 'opacity-100' : 'sr-only lg:not-sr-only lg:opacity-100'
           }`}
           tabIndex={0}
         />
       </form>
 
-      {/* Autocomplete dropdown */}
+      {/* Autocomplete dropdown - Upgraded to glass and padded inner items */}
       {showDropdown && suggestions.length > 0 && (
         <ul
           ref={dropdownRef}
           id='search-suggestions'
           data-suggestions
           role='listbox'
-          className='absolute top-full left-0 right-0 z-50 mt-1 max-h-80 overflow-y-auto rounded-xl border border-pedie-border bg-pedie-card shadow-lg'
+          className='absolute top-full left-0 right-0 z-50 mt-2 max-h-80 overflow-y-auto rounded-2xl glass shadow-xl p-1.5 hide-scrollbar'
         >
           {suggestions.map((s, i) => (
             <li
               key={`${s.slug}-${i}`}
               role='option'
               aria-selected={i === activeIndex}
-              className={`flex cursor-pointer items-center justify-between px-4 py-3 text-sm transition-colors ${
+              className={`flex cursor-pointer items-center justify-between rounded-lg px-3 py-2.5 text-sm transition-colors ${
                 i === activeIndex
-                  ? 'bg-pedie-accent/10 text-pedie-accent'
-                  : 'text-pedie-text hover:bg-pedie-border/50'
+                  ? 'bg-primary text-surface' // Solid highlight like Apple Spotlight
+                  : 'text-ink hover:bg-surface-sunken'
               }`}
               onMouseDown={e => {
+                // Prevent input blur before click registers
                 e.preventDefault()
                 navigateToSearch(
                   [s.brandName, s.name].filter(Boolean).join(' ')
@@ -207,11 +225,15 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
               }}
               onMouseEnter={() => setActiveIndex(i)}
             >
-              <span className='font-medium'>
+              <span
+                className={`font-medium ${i === activeIndex ? 'text-surface' : ''}`}
+              >
                 {[s.brandName, s.name].filter(Boolean).join(' ')}
               </span>
               {s.category && (
-                <span className='text-xs text-pedie-text-muted capitalize'>
+                <span
+                  className={`text-xs capitalize ${i === activeIndex ? 'text-surface/80' : 'text-ink-muted'}`}
+                >
                   {s.category}
                 </span>
               )}

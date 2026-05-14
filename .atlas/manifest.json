@@ -1,0 +1,43 @@
+{
+  "generatedBy": "atlas",
+  "repository": {
+    "name": "pedie",
+    "owner": "iamvikshan",
+    "root": "/workspaces/pedie",
+    "primaryBranch": "main"
+  },
+  "stack": {
+    "runtime": "bun >= 1.3.0",
+    "framework": "Next.js 16.2.6",
+    "language": "TypeScript 6.0.3",
+    "ui": "Tailwind CSS 4.3.0",
+    "state": "Zustand",
+    "backend": "Supabase"
+  },
+  "tooling": {
+    "format": "bun run f",
+    "lint": "bun check",
+    "test": "bun test",
+    "build": "bun run build",
+    "bootstrap": "bun run bs"
+  },
+  "conventions": [
+    "Use Bun exclusively for package management and scripts",
+    "Keep server-first behavior unless a browser API is required",
+    "Use alias-only imports from tsconfig paths",
+    "Keep schema changes in Supabase migrations",
+    "Preserve strict Bash behavior in scripts/bootstrap.sh"
+  ],
+  "importantPaths": [
+    "docs/ARCHITECTURE.md",
+    "docs/DESIGN.md",
+    "package.json",
+    "tsconfig.json",
+    "scripts/bootstrap.sh",
+    "scripts/hooks/session-start.sh"
+  ],
+  "notes": [
+    "scripts/bootstrap.sh manages SSH signing keys, GitHub/GitLab remotes, and hook installation",
+    "The session-start hook requires this file to exist before normal work begins"
+  ]
+}

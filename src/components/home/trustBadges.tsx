@@ -21,7 +21,7 @@ const BADGE_ICONS = [TbShieldCheck, TbTruck, TbCircleCheck, TbRefresh]
 
 export function TrustBadges() {
   return (
-    <section className='border-b border-pedie-border bg-pedie-surface'>
+    <section className='border-b border-border bg-surface'>
       <div className='w-full pedie-container flex items-center justify-between gap-4 py-3'>
         {/* Left: trust badges strip */}
         <motion.div
@@ -37,10 +37,10 @@ export function TrustBadges() {
             return (
               <div
                 key={title}
-                className='flex shrink-0 items-center gap-2 text-pedie-text'
+                className='flex shrink-0 items-center gap-2 text-ink'
               >
                 <Icon
-                  className='h-4 w-4 text-pedie-accent md:h-5 md:w-5'
+                  className='h-4 w-4 text-primary md:h-5 md:w-5'
                   aria-hidden
                 />
                 <span className='whitespace-nowrap text-xs font-medium md:text-sm'>
@@ -64,12 +64,12 @@ export function TrustBadges() {
             {Array.from({ length: 5 }).map((_, i) => (
               <TbStar
                 key={i}
-                className='h-4 w-4 fill-pedie-accent text-pedie-accent'
+                className='h-4 w-4 fill-primary text-primary'
                 aria-hidden='true'
               />
             ))}
           </div>
-          <span className='whitespace-nowrap text-xs font-medium text-pedie-text-muted'>
+          <span className='whitespace-nowrap text-xs font-medium text-ink-muted'>
             Excellent on Trustpilot
           </span>
         </motion.div>

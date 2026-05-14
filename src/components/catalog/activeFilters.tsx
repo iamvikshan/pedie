@@ -57,13 +57,13 @@ export function ActiveFilters({
       key={`${key}-${value}`}
       variant='default'
       size='lg'
-      className='gap-1 border border-pedie-border bg-pedie-card text-sm font-normal'
+      className='gap-1 border border-border bg-surface-variant text-sm font-normal'
     >
       <span>{label}</span>
       <button
         type='button'
         onClick={() => removeFilter(key, value)}
-        className='ml-1 text-pedie-text-muted hover:text-pedie-accent'
+        className='ml-1 text-ink-muted hover:text-primary'
         aria-label={ariaLabel}
       >
         <TbX className='h-3 w-3' aria-hidden='true' />
@@ -73,9 +73,7 @@ export function ActiveFilters({
 
   return (
     <div className='flex flex-wrap items-center gap-2 mb-6'>
-      <span className='text-sm text-pedie-text-muted mr-2'>
-        Active Filters:
-      </span>
+      <span className='text-sm text-ink-muted mr-2'>Active Filters:</span>
 
       {currentFilters.condition?.map(condition =>
         renderFilterBadge(
@@ -126,7 +124,7 @@ export function ActiveFilters({
         <Badge
           variant='default'
           size='lg'
-          className='gap-1 border border-pedie-border bg-pedie-card text-sm font-normal'
+          className='gap-1 border border-border bg-surface-variant text-sm font-normal'
         >
           <span>
             {currentFilters.priceMin ? `KES ${currentFilters.priceMin}` : '0'} -{' '}
@@ -145,7 +143,7 @@ export function ActiveFilters({
               router.push(`${basePath}?${params.toString()}`)
             }}
             aria-label='Remove price range filter'
-            className='text-pedie-text-muted hover:text-pedie-accent ml-1'
+            className='text-ink-muted hover:text-primary ml-1'
           >
             <TbX className='h-3 w-3' aria-hidden='true' />
           </button>
@@ -154,7 +152,7 @@ export function ActiveFilters({
 
       <button
         onClick={clearAll}
-        className='text-sm text-pedie-accent hover:underline ml-2'
+        className='text-sm text-primary hover:underline ml-2'
       >
         Clear all
       </button>

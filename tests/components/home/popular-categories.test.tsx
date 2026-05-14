@@ -35,7 +35,7 @@ mock.module('@lib/data/categories', () => ({
   getTopLevelCategories: mock(() => Promise.resolve(mockCategories)),
 }))
 
-const { PopularCategories, CATEGORY_IMAGES } =
+const { PopularCategories, categoryImages } =
   await import('@components/home/popularCategories')
 
 describe('PopularCategories', () => {
@@ -44,13 +44,13 @@ describe('PopularCategories', () => {
     expect(typeof PopularCategories).toBe('function')
   })
 
-  test('exports CATEGORY_IMAGES mapping', () => {
-    expect(CATEGORY_IMAGES).toBeDefined()
-    expect(typeof CATEGORY_IMAGES).toBe('object')
+  test('exports categoryImages mapping', () => {
+    expect(categoryImages).toBeDefined()
+    expect(typeof categoryImages).toBe('object')
   })
 
-  test('CATEGORY_IMAGES values are image paths', () => {
-    const values = Object.values(CATEGORY_IMAGES)
+  test('categoryImages values are image paths', () => {
+    const values = Object.values(categoryImages)
     expect(values.length).toBeGreaterThan(0)
     for (const path of values) {
       expect(typeof path).toBe('string')

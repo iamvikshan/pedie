@@ -18,8 +18,8 @@ describe('SearchBar', () => {
     expect(searchBarSource).toContain('glass-search')
   })
 
-  test('does NOT use the old bg-pedie-glass class', () => {
-    expect(searchBarSource).not.toContain('bg-pedie-glass')
+  test('does NOT use the old bg-glass class', () => {
+    expect(searchBarSource).not.toContain('bg-glass')
   })
 
   test('has accessible search label', () => {

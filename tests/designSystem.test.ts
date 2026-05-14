@@ -31,18 +31,18 @@ const themeBlock = css.slice(0, darkBlockStart)
 const darkBlock = css.slice(darkBlockStart)
 
 const requiredTokens = [
-  '--color-pedie-success',
-  '--color-pedie-success-bg',
-  '--color-pedie-error',
-  '--color-pedie-error-bg',
-  '--color-pedie-warning',
-  '--color-pedie-warning-bg',
-  '--color-pedie-info',
-  '--color-pedie-info-bg',
-  '--color-pedie-sunken',
+  '--color-success',
+  '--color-success-bg',
+  '--color-error',
+  '--color-error-bg',
+  '--color-warning',
+  '--color-warning-bg',
+  '--color-info',
+  '--color-info-bg',
+  '--color-surface-sunken',
 ]
 
-const primitiveTokens = ['--color-pedie-red', '--color-pedie-red-dark']
+const primitiveTokens = ['--color-error', '--color-red-dark']
 
 describe('Design System Tokens', () => {
   test.each(requiredTokens)(
@@ -78,7 +78,7 @@ describe('Design System Tokens', () => {
     expect(violations).toEqual([])
   })
 
-  test('no component uses bare pedie-muted token (should be pedie-text-muted)', async () => {
+  test('no component uses bare pedie-muted token (should be ink-muted)', async () => {
     const barePattern = /pedie-(?!text-)muted/g
     const violations: string[] = []
     for (const file of componentFiles()) {

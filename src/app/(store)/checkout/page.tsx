@@ -106,7 +106,7 @@ export default function CheckoutPage() {
   if (loading) {
     return (
       <div className='mx-auto max-w-2xl px-4 py-16 text-center'>
-        <p className='text-pedie-text-muted'>Loading...</p>
+        <p className='text-ink-muted'>Loading...</p>
       </div>
     )
   }
@@ -115,7 +115,7 @@ export default function CheckoutPage() {
   if (!user) {
     return (
       <div className='mx-auto max-w-2xl px-4 py-16 text-center'>
-        <p className='text-pedie-text-muted'>Redirecting to sign in...</p>
+        <p className='text-ink-muted'>Redirecting to sign in...</p>
       </div>
     )
   }
@@ -123,10 +123,8 @@ export default function CheckoutPage() {
   if (items.length === 0 && !orderId) {
     return (
       <div className='mx-auto max-w-2xl px-4 py-16 text-center'>
-        <h1 className='text-2xl font-bold text-pedie-text'>
-          Your cart is empty
-        </h1>
-        <p className='mt-2 text-pedie-text-muted'>
+        <h1 className='text-2xl font-bold text-ink'>Your cart is empty</h1>
+        <p className='mt-2 text-ink-muted'>
           Add some items before checking out.
         </p>
         <Button
@@ -142,7 +140,7 @@ export default function CheckoutPage() {
 
   return (
     <div className='mx-auto max-w-3xl px-4 py-8'>
-      <h1 className='mb-6 text-2xl font-bold text-pedie-text'>Checkout</h1>
+      <h1 className='mb-6 text-2xl font-bold text-ink'>Checkout</h1>
 
       <CheckoutSteps currentStep={step} />
 
@@ -156,24 +154,24 @@ export default function CheckoutPage() {
       )}
 
       {/* Order Summary Sidebar */}
-      <div className='mb-8 rounded-lg border border-pedie-border bg-pedie-card p-4'>
-        <h3 className='text-sm font-medium text-pedie-text-muted mb-2'>
+      <div className='mb-8 rounded-lg border border-border bg-surface-variant p-4'>
+        <h3 className='text-sm font-medium text-ink-muted mb-2'>
           Order Summary ({items.length} {items.length === 1 ? 'item' : 'items'})
         </h3>
         <div className='space-y-1 text-sm'>
-          <div className='flex justify-between text-pedie-text'>
+          <div className='flex justify-between text-ink'>
             <span>Subtotal</span>
             <span>{formatKes(subtotal)}</span>
           </div>
-          <div className='flex justify-between text-pedie-text'>
+          <div className='flex justify-between text-ink'>
             <span>Shipping</span>
             <span>{SHIPPING_FEE === 0 ? 'Free' : formatKes(SHIPPING_FEE)}</span>
           </div>
-          <div className='flex justify-between font-semibold text-pedie-text border-t border-pedie-border pt-1 mt-1'>
+          <div className='flex justify-between font-semibold text-ink border-t border-border pt-1 mt-1'>
             <span>Total</span>
             <span>{formatKes(total)}</span>
           </div>
-          <div className='flex justify-between text-pedie-accent'>
+          <div className='flex justify-between text-primary'>
             <span>Deposit Due Now</span>
             <span>{formatKes(depositTotal)}</span>
           </div>
@@ -227,10 +225,10 @@ export default function CheckoutPage() {
       {/* Step 3: Payment */}
       {step === 3 && orderId && (
         <div className='space-y-6'>
-          <div className='rounded-lg border border-pedie-border bg-pedie-card p-4'>
-            <p className='text-sm text-pedie-text-muted'>
+          <div className='rounded-lg border border-border bg-surface-variant p-4'>
+            <p className='text-sm text-ink-muted'>
               Order{' '}
-              <span className='font-mono text-pedie-text'>
+              <span className='font-mono text-ink'>
                 {orderId.slice(0, 8)}...
               </span>{' '}
               created. Complete your deposit payment below.

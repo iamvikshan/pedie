@@ -2,15 +2,9 @@
 
 import { useEffect, useState } from 'react'
 
-/** Minimum scroll delta (px) before direction changes */
 export const SCROLL_THRESHOLD = 10
-
 export type ScrollDirection = 'up' | 'down'
 
-/**
- * Tracks vertical scroll direction with a threshold to avoid jitter.
- * SSR-safe — the listener is only attached inside useEffect.
- */
 export function useScrollDirection(): ScrollDirection {
   const [direction, setDirection] = useState<ScrollDirection>('up')
 
@@ -19,6 +13,15 @@ export function useScrollDirection(): ScrollDirection {
 
     const onScroll = () => {
       const currentY = window.scrollY
+
+      // SAFETY NET: If we are at the very top of the page, ALWAYS lock the header to visible.
+      // This prevents iOS/macOS rubber-banding from hiding the header at the top.
+      if (currentY <= 50) {
+        setDirection('up')
+        lastY = currentY
+        return
+      }
+
       const delta = currentY - lastY
 
       if (Math.abs(delta) >= SCROLL_THRESHOLD) {

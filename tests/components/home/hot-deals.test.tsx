@@ -144,7 +144,7 @@ describe('HotDeals', () => {
   })
 
   test('timer card uses semantic sunken background', () => {
-    expect(SOURCE).toContain('bg-pedie-sunken')
+    expect(SOURCE).toContain('bg-surface-sunken')
   })
 
   test('uses amber/gold accent', () => {

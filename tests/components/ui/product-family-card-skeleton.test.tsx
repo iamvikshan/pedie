@@ -37,7 +37,7 @@ describe('ProductFamilyCardSkeleton', () => {
 
   test('canonical skeleton uses glass styling with border', () => {
     expect(src).toContain('glass')
-    expect(src).toContain('border-pedie-border')
+    expect(src).toContain('border-border')
   })
 
   test('canonical skeleton has pricing area with border-t', () => {
@@ -45,7 +45,7 @@ describe('ProductFamilyCardSkeleton', () => {
   })
 
   test('does not include specs placeholder row', () => {
-    expect(src).not.toContain('h-4 w-1/2 rounded bg-pedie-card mb-3')
+    expect(src).not.toContain('h-4 w-1/2 rounded bg-surface-variant mb-3')
   })
 
   test('canonical skeleton uses rounded-lg not rounded-2xl', () => {

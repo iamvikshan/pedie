@@ -60,7 +60,7 @@ export function DataTableToolbar({
         placeholder={searchPlaceholder}
         value={localSearch}
         onChange={e => setLocalSearch(e.target.value)}
-        className='rounded border border-pedie-border bg-pedie-card px-3 py-2 text-sm text-pedie-text placeholder:text-pedie-text-muted'
+        className='rounded border border-border bg-surface-variant px-3 py-2 text-sm text-ink placeholder:text-ink-muted'
         aria-label='Search'
       />
       {filters?.map(filter => (
@@ -68,7 +68,7 @@ export function DataTableToolbar({
           key={filter.key}
           value={filterValues?.[filter.key] ?? ''}
           onChange={e => onFilterChange?.(filter.key, e.target.value)}
-          className='rounded border border-pedie-border bg-pedie-card px-2 py-2 text-sm text-pedie-text'
+          className='rounded border border-border bg-surface-variant px-2 py-2 text-sm text-ink'
           aria-label={filter.label}
         >
           <option value=''>{filter.label}</option>
@@ -81,7 +81,7 @@ export function DataTableToolbar({
       ))}
       {selectedCount > 0 && bulkActions && (
         <div className='ml-auto flex items-center gap-2'>
-          <span className='text-sm text-pedie-text-muted'>
+          <span className='text-sm text-ink-muted'>
             {selectedCount} selected
           </span>
           {bulkActions.map(action => (
@@ -89,7 +89,7 @@ export function DataTableToolbar({
               key={action.label}
               type='button'
               onClick={action.onClick}
-              className='rounded bg-pedie-accent px-3 py-1.5 text-sm text-white hover:opacity-90'
+              className='rounded bg-primary px-3 py-1.5 text-sm text-white hover:opacity-90'
             >
               {action.label}
             </button>

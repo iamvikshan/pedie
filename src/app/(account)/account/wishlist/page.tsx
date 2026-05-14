@@ -69,9 +69,9 @@ export default function WishlistPage() {
   if (loading) {
     return (
       <div className='space-y-6'>
-        <h1 className='text-2xl font-bold text-pedie-text'>Wishlist</h1>
-        <div className='rounded-lg border border-pedie-border bg-pedie-card p-8 text-center'>
-          <p className='text-pedie-text-muted'>Loading your wishlist...</p>
+        <h1 className='text-2xl font-bold text-ink'>Wishlist</h1>
+        <div className='rounded-lg border border-border bg-surface-variant p-8 text-center'>
+          <p className='text-ink-muted'>Loading your wishlist...</p>
         </div>
       </div>
     )
@@ -80,14 +80,14 @@ export default function WishlistPage() {
   if (!user) {
     return (
       <div className='space-y-6'>
-        <h1 className='text-2xl font-bold text-pedie-text'>Wishlist</h1>
-        <div className='rounded-lg border border-pedie-border bg-pedie-card p-8 text-center'>
-          <p className='text-lg text-pedie-text-muted'>
+        <h1 className='text-2xl font-bold text-ink'>Wishlist</h1>
+        <div className='rounded-lg border border-border bg-surface-variant p-8 text-center'>
+          <p className='text-lg text-ink-muted'>
             Sign in to view your wishlist
           </p>
           <Link
             href='/auth/signin'
-            className='mt-4 inline-block text-sm text-pedie-accent hover:underline'
+            className='mt-4 inline-block text-sm text-primary hover:underline'
           >
             Sign In
           </Link>
@@ -98,14 +98,14 @@ export default function WishlistPage() {
 
   return (
     <div className='space-y-6'>
-      <h1 className='text-2xl font-bold text-pedie-text'>
+      <h1 className='text-2xl font-bold text-ink'>
         Wishlist{items.length > 0 && ` (${items.length})`}
       </h1>
 
       {items.length === 0 ? (
-        <div className='rounded-lg border border-pedie-border bg-pedie-card p-8 text-center'>
+        <div className='rounded-lg border border-border bg-surface-variant p-8 text-center'>
           <svg
-            className='mx-auto h-12 w-12 text-pedie-text-muted'
+            className='mx-auto h-12 w-12 text-ink-muted'
             fill='none'
             stroke='currentColor'
             viewBox='0 0 24 24'
@@ -118,15 +118,13 @@ export default function WishlistPage() {
               d='M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z'
             />
           </svg>
-          <p className='mt-4 text-lg text-pedie-text-muted'>
-            Your wishlist is empty
-          </p>
-          <p className='mt-2 text-sm text-pedie-text-muted'>
+          <p className='mt-4 text-lg text-ink-muted'>Your wishlist is empty</p>
+          <p className='mt-2 text-sm text-ink-muted'>
             Browse products and tap the heart icon to save your favorites.
           </p>
           <Link
             href='/collections'
-            className='mt-4 inline-block text-sm text-pedie-accent hover:underline'
+            className='mt-4 inline-block text-sm text-primary hover:underline'
           >
             Browse Products
           </Link>
@@ -141,10 +139,10 @@ export default function WishlistPage() {
             return (
               <div
                 key={item.id}
-                className='flex gap-4 rounded-lg border border-pedie-border bg-pedie-card p-4'
+                className='flex gap-4 rounded-lg border border-border bg-surface-variant p-4'
               >
                 {/* Product Image */}
-                <div className='relative h-24 w-24 flex-shrink-0 overflow-hidden rounded-lg bg-pedie-sunken'>
+                <div className='relative h-24 w-24 flex-shrink-0 overflow-hidden rounded-lg bg-surface-sunken'>
                   {imageUrl ? (
                     <Image
                       src={imageUrl}
@@ -154,7 +152,7 @@ export default function WishlistPage() {
                       sizes='96px'
                     />
                   ) : (
-                    <div className='flex h-full w-full items-center justify-center text-pedie-text-muted'>
+                    <div className='flex h-full w-full items-center justify-center text-ink-muted'>
                       <TbPhoto className='h-8 w-8' aria-hidden='true' />
                     </div>
                   )}
@@ -163,15 +161,13 @@ export default function WishlistPage() {
                 {/* Product Info */}
                 <div className='flex flex-1 flex-col justify-between'>
                   <div>
-                    <h3 className='font-semibold text-pedie-text'>
-                      {productName}
-                    </h3>
+                    <h3 className='font-semibold text-ink'>{productName}</h3>
                   </div>
 
                   <button
                     type='button'
                     onClick={() => handleRemove(item.product_id)}
-                    className='mt-2 self-start text-xs text-pedie-error hover:opacity-80 transition-colors'
+                    className='mt-2 self-start text-xs text-error hover:opacity-80 transition-colors'
                   >
                     Remove
                   </button>

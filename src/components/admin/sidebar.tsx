@@ -46,7 +46,7 @@ export function AdminSidebar() {
       {/* Mobile hamburger button */}
       <button
         type='button'
-        className='mb-4 rounded-lg border border-pedie-border bg-pedie-card p-2 md:hidden'
+        className='mb-4 rounded-lg border border-border bg-surface-variant p-2 md:hidden'
         onClick={() => setMobileOpen(!mobileOpen)}
         aria-label='Toggle admin menu'
         aria-expanded={mobileOpen}
@@ -63,7 +63,7 @@ export function AdminSidebar() {
       {mobileOpen && (
         <nav
           id='admin-sidebar'
-          className='mb-4 rounded-lg border border-pedie-border bg-pedie-card p-2 md:hidden'
+          className='mb-4 rounded-lg border border-border bg-surface-variant p-2 md:hidden'
         >
           {navItems.map(item => (
             <Link
@@ -73,8 +73,8 @@ export function AdminSidebar() {
               aria-current={isActive(item.href) ? 'page' : undefined}
               className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors ${
                 isActive(item.href)
-                  ? 'bg-pedie-accent text-white'
-                  : 'text-pedie-text hover:bg-pedie-card-hover'
+                  ? 'bg-primary text-white'
+                  : 'text-ink hover:bg-surface-variant/80'
               }`}
             >
               <item.icon className='size-5 shrink-0' aria-hidden='true' />
@@ -94,8 +94,8 @@ export function AdminSidebar() {
               aria-current={isActive(item.href) ? 'page' : undefined}
               className={`flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm transition-colors ${
                 isActive(item.href)
-                  ? 'bg-pedie-accent text-white'
-                  : 'text-pedie-text hover:bg-pedie-card-hover'
+                  ? 'bg-primary text-white'
+                  : 'text-ink hover:bg-surface-variant/80'
               }`}
             >
               <item.icon className='size-5 shrink-0' aria-hidden='true' />

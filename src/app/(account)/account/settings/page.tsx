@@ -13,9 +13,9 @@ export default async function SettingsPage() {
 
   return (
     <div className='space-y-6'>
-      <h1 className='text-2xl font-bold text-pedie-text'>Profile Settings</h1>
+      <h1 className='text-2xl font-bold text-ink'>Profile Settings</h1>
 
-      <div className='rounded-lg border border-pedie-border bg-pedie-card p-6'>
+      <div className='rounded-lg border border-border bg-surface-variant p-6'>
         <ProfileForm
           initialData={{
             fullName: profile?.full_name || '',

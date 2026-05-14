@@ -10,7 +10,7 @@ export interface InputProps extends Omit<
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className = '', size = 'md', ...props }, ref) => {
     const baseStyles =
-      'w-full border border-pedie-border bg-pedie-card text-pedie-text placeholder:text-pedie-text-muted focus:border-pedie-accent focus:outline-none focus:ring-1 focus:ring-pedie-accent disabled:opacity-50'
+      'w-full border border-border bg-surface-variant text-ink placeholder:text-ink-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50'
 
     const sizes = {
       sm: 'rounded-md px-3 py-1.5 text-sm',
