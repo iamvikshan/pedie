@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom' // <-- Imported createPortal
+import { createPortal } from 'react-dom'
 import {
   TbChevronDown,
   TbFlame,
@@ -80,11 +80,12 @@ export function MobileDrawer({
 
           {/* Scrollable Body */}
           <div className='flex-1 overflow-y-auto px-6 py-8 hide-scrollbar'>
-            {/* Massive Deals CTA */}
+            {/* SERVICES & OFFERS BLOCK */}
+            {/* Massive Deals CTA - Margin tightened to connect to quick links */}
             <Link
               href='/deals'
               onClick={onClose}
-              className='mb-10 flex items-center justify-between rounded-2xl bg-warning/10 p-5 text-warning transition-colors active:bg-warning/20'
+              className='mb-4 flex items-center justify-between rounded-2xl bg-warning/10 p-5 text-warning transition-colors active:bg-warning/20'
             >
               <div className='flex items-center gap-3'>
                 <TbFlame className='h-7 w-7' />
@@ -95,9 +96,26 @@ export function MobileDrawer({
               </span>
             </Link>
 
+            {/* Quick Links */}
+            <div className='mb-10 grid grid-cols-2 gap-4'>
+              <Link
+                href='/trade-in'
+                onClick={onClose}
+                className='flex items-center justify-center gap-2 rounded-xl bg-surface-variant py-3.5 text-sm font-bold text-ink transition-colors hover:bg-border'
+              >
+                <TbArrowsExchange className='h-5 w-5 text-info' /> Trade In
+              </Link>
+              <Link
+                href='/repairs'
+                onClick={onClose}
+                className='flex items-center justify-center gap-2 rounded-xl bg-surface-variant py-3.5 text-sm font-bold text-ink transition-colors hover:bg-border'
+              >
+                <TbTool className='h-5 w-5 text-warning' /> Repairs
+              </Link>
+            </div>
+
             {/* Framer Motion Accordion */}
             <nav className='mb-12 flex flex-col gap-6'>
-              {' '}
               {categoryTree.map(cat => {
                 const isExpanded = expandedCategory === cat.id
                 const hasChildren = cat.children && cat.children.length > 0
@@ -178,29 +196,20 @@ export function MobileDrawer({
                   </div>
                 )
               })}
+
+              {/* Escape Hatch */}
               <Link
                 href='/shop'
                 onClick={onClose}
-                className='mt-2 flex items-center justify-center rounded-2xl border-2 border-border py-4 text-lg font-bold text-ink transition-colors hover:bg-surface-variant active:scale-95'
+                className='group mt-4 flex w-full items-center justify-between rounded-2xl bg-primary p-1.5 pl-6 shadow-lg shadow-primary/20 transition-all active:scale-95'
               >
-                Shop Shop All &rarr;
+                <span className='text-lg font-bold tracking-wide text-surface'>
+                  Explore All Categories
+                </span>
+                <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-surface/20 text-surface backdrop-blur-md transition-colors group-hover:bg-surface/30'>
+                  <TbArrowRight className='h-6 w-6 transition-transform group-hover:translate-x-1' />
+                </div>
               </Link>
-              <div className='mt-6 grid grid-cols-2 gap-4 pt-8 border-t border-border'>
-                <Link
-                  href='/trade-in'
-                  onClick={onClose}
-                  className='flex items-center justify-center gap-2 rounded-xl bg-surface-variant py-3.5 text-sm font-bold text-ink transition-colors hover:bg-border'
-                >
-                  <TbArrowsExchange className='h-5 w-5 text-info' /> Trade In
-                </Link>
-                <Link
-                  href='/repairs'
-                  onClick={onClose}
-                  className='flex items-center justify-center gap-2 rounded-xl bg-surface-variant py-3.5 text-sm font-bold text-ink transition-colors hover:bg-border'
-                >
-                  <TbTool className='h-5 w-5 text-warning' /> Repairs
-                </Link>
-              </div>
             </nav>
 
             {/* Brands Carousel */}
