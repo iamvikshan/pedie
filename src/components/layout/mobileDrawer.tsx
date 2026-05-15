@@ -14,7 +14,9 @@ import {
   TbArrowsExchange,
   TbUser,
   TbX,
+  TbArrowRight,
 } from 'react-icons/tb'
+import { Logo } from '@components/ui/logo'
 import type { CategoryWithChildren } from '@app-types/product'
 import type { Brand } from '@lib/data/brands'
 
@@ -62,13 +64,11 @@ export function MobileDrawer({
         >
           {/* Top Header */}
           <div className='flex items-center justify-between border-b border-border p-5'>
-            <Link
-              href='/'
-              className='text-2xl font-bold tracking-tight text-primary'
-              onClick={onClose}
-            >
-              pedie
-            </Link>
+            <Logo
+              variant='full'
+              textClassName='text-2xl'
+              iconClassName='h-7 w-7'
+            />
             <button
               onClick={onClose}
               className='flex h-10 w-10 items-center justify-center rounded-full bg-surface-variant text-ink transition-colors hover:bg-border'

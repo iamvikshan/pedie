@@ -5,6 +5,7 @@ import { MobileMenuTrigger, MobileMenuRoot } from './mobileMenuController'
 import { SearchBar } from './searchBar'
 import { HeaderScrollWrapper } from './headerScrollWrapper'
 import { HeaderActions } from './headerActions'
+import { Logo } from '@components/ui/logo'
 
 import { Category, CategoryWithChildren } from '@app-types/product'
 import type { Brand } from '@lib/data/brands'
@@ -25,12 +26,7 @@ export function Header({
         <MobileMenuTrigger />
 
         {/* Logo (Server) */}
-        <Link
-          href='/'
-          className='shrink-0 text-2xl font-bold tracking-tight text-primary transition-transform hover:scale-[1.02] active:scale-95'
-        >
-          pedie
-        </Link>
+        <Logo variant='full' />
 
         {/* Search — desktop expanded */}
         <div className='hidden flex-1 justify-center lg:flex'>
