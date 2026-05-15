@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useState } from 'react'
+import { useState, useRef } from 'react' // <-- Add useRef
 import { TbLayoutGrid } from 'react-icons/tb'
 import { Category, CategoryWithChildren } from '@app-types/product'
 import { MegaMenu } from './megaMenu'
@@ -17,17 +17,29 @@ export function CategoryNav({
   const pathname = usePathname()
   const [activeCategory, setActiveCategory] = useState<string | null>(null)
 
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null)
+
   const DISPLAY_LIMIT = 7
   const visibleCategories = categories.slice(0, DISPLAY_LIMIT)
   const hasOverflow = categories.length > DISPLAY_LIMIT
 
+  const handleMouseEnter = (slug: string) => {
+    if (timeoutRef.current) clearTimeout(timeoutRef.current)
+    setActiveCategory(slug)
+  }
+
+  const handleMouseLeave = () => {
+    // Give the user 150ms to cross the physical gap before closing
+    timeoutRef.current = setTimeout(() => {
+      setActiveCategory(null)
+    }, 150)
+  }
+
   return (
-    // Replaced flex-1 with a full flex row to separate the scroller from the button
     <div
       className='flex w-full items-center justify-between gap-4'
-      onMouseLeave={() => setActiveCategory(null)}
+      onMouseLeave={handleMouseLeave} // <-- Attached debounce here
     >
-      {/* 1. The Scrollable Category List */}
       <nav className='flex items-center gap-2 overflow-x-auto py-1 xl:gap-6 hide-scrollbar'>
         {visibleCategories.map(cat => {
           const href = `/collections/${cat.slug}`
@@ -43,7 +55,7 @@ export function CategoryNav({
                   ? 'text-primary'
                   : 'text-ink hover:text-ink-muted'
               }`}
-              onMouseEnter={() => setActiveCategory(cat.slug)}
+              onMouseEnter={() => handleMouseEnter(cat.slug)}
             >
               {cat.name}
 
@@ -55,24 +67,29 @@ export function CategoryNav({
         })}
       </nav>
 
-      {/* 2. The Docked "Shop All" Button (Never gets cut off!) */}
       {hasOverflow && (
         <Link
           href='/shop'
           className='flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border px-4 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-surface-variant hover:text-primary'
-          onMouseEnter={() => setActiveCategory(null)}
+          onMouseEnter={() => handleMouseEnter('')} // Closes menu safely if hovering the button
         >
           <TbLayoutGrid className='h-[18px] w-[18px]' />
-          Shop All
+          All Categories
         </Link>
       )}
 
-      {/* Mega Menu Island */}
-      <MegaMenu
-        categories={categoryTree}
-        activeCategory={activeCategory}
-        onClose={() => setActiveCategory(null)}
-      />
+      {/* Wrap MegaMenu in a div that clears the timeout so hovering the popout keeps it alive! */}
+      <div
+        onMouseEnter={() => {
+          if (timeoutRef.current) clearTimeout(timeoutRef.current)
+        }}
+      >
+        <MegaMenu
+          categories={categoryTree}
+          activeCategory={activeCategory}
+          onClose={() => setActiveCategory(null)}
+        />
+      </div>
     </div>
   )
 }
