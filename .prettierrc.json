@@ -14,7 +14,14 @@
   "tabWidth": 2,
   "trailingComma": "es5",
   "useTabs": false,
+  "plugins": ["@prettier/plugin-xml"],
   "overrides": [
+    {
+      "files": ["*.svg", "*.xml"],
+      "options": {
+        "parser": "xml"
+      }
+    },
     {
       "files": ["*.md"],
       "options": {
