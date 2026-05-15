@@ -122,7 +122,7 @@ describe('Phase 3: Dead Code Elimination', () => {
   })
 })
 
-describe('Phase 4: Primitive Adoption', () => {
+describe('Primitive Adoption', () => {
   const emojiPattern =
     /[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{FE00}-\u{FE0F}\u{1FA00}-\u{1FA6F}\u{1FA70}-\u{1FAFF}\u{200D}\u{20E3}\u{E0020}-\u{E007F}]/u
 

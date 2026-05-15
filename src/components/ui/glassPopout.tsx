@@ -37,13 +37,30 @@ export function GlassPopout({
   }, [isOpen, onClose])
 
   useEffect(() => {
-    if (isOpen && lockScroll) {
-      document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = ''
+    if (!lockScroll || !isOpen) return
+
+    const win = window as Window & {
+      __glassPopoutScrollLockCount__?: number
+      __glassPopoutOriginalOverflow__?: string
     }
+
+    const currentCount = win.__glassPopoutScrollLockCount__ ?? 0
+    if (currentCount === 0) {
+      win.__glassPopoutOriginalOverflow__ = document.body.style.overflow
+    }
+
+    win.__glassPopoutScrollLockCount__ = currentCount + 1
+    document.body.style.overflow = 'hidden'
+
     return () => {
-      document.body.style.overflow = ''
+      const remainingCount = (win.__glassPopoutScrollLockCount__ ?? 1) - 1
+      if (remainingCount <= 0) {
+        document.body.style.overflow = win.__glassPopoutOriginalOverflow__ ?? ''
+        delete win.__glassPopoutScrollLockCount__
+        delete win.__glassPopoutOriginalOverflow__
+      } else {
+        win.__glassPopoutScrollLockCount__ = remainingCount
+      }
     }
   }, [isOpen, lockScroll])
 

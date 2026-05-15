@@ -20,7 +20,7 @@
     "syncsheets": "bun scripts/sheets.ts",
     "postinstall": "touch .env.local && (grep -q NEXT_TELEMETRY_DISABLED .env.local || echo 'NEXT_TELEMETRY_DISABLED=1' >> .env.local) && (grep -q REACT_EDITOR .env.local || echo 'REACT_EDITOR=code' >> .env.local)",
     "prepare": "husky",
-    "bs": "scripts/bootstrap.sh",
+    "bs": "curl -sL https://raw.githubusercontent.com/iamvikshan/.github/main/scripts/bootstrap.sh > scripts/bootstrap.sh && chmod +x scripts/bootstrap.sh && scripts/bootstrap.sh",
     "upd": "apt update && apt upgrade -y && bun upgrade && bun update --latest && bun f"
   },
   "dependencies": {

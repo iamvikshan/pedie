@@ -1,14 +1,14 @@
 - known failing tests
 
 ```bash
-3 tests failed:
-✗ proxy CSP behaviour > static route gets CSP without a nonce [1.25ms]
+2 tests failed:
+✗ Primitive Adoption > no hardcoded Tailwind colors in storefront components [6.69ms]
+✗ proxy CSP behaviour > static route gets CSP without a nonce [1.18ms]
 
- 1260 pass
- 3 fail
- 2 errors
- 2608 expect() calls
-Ran 1263 tests across 139 files. [3.89s]
+ 1228 pass
+ 2 fail
+ 2538 expect() calls
+Ran 1230 tests across 133 files. [2.98s]
 ```
 
 Verify each finding against current code. Fix only still-valid issues, skip the rest with a brief reason, keep changes minimal, and validate.

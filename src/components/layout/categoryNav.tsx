@@ -37,7 +37,7 @@ export function CategoryNav({
 
   return (
     <div
-      className='flex w-full items-center justify-between gap-4'
+      className='relative flex w-full items-center justify-between gap-4'
       onMouseLeave={handleMouseLeave} // <-- Attached debounce here
     >
       <nav className='flex items-center gap-2 overflow-x-auto py-1 xl:gap-6 hide-scrollbar'>
