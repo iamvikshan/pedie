@@ -1,0 +1,88 @@
+'use client'
+
+import { AnimatePresence, motion } from 'framer-motion'
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+
+interface GlassPopoutProps {
+  isOpen: boolean
+  onClose: () => void
+  children: React.ReactNode
+  withOverlay?: boolean
+  lockScroll?: boolean
+  className?: string
+}
+
+export function GlassPopout({
+  isOpen,
+  onClose,
+  children,
+  withOverlay = false,
+  lockScroll = false,
+  className = '',
+}: GlassPopoutProps) {
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMounted(true)
+  }, [])
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isOpen) onClose()
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [isOpen, onClose])
+
+  useEffect(() => {
+    if (isOpen && lockScroll) {
+      document.body.style.overflow = 'hidden'
+    } else {
+      document.body.style.overflow = ''
+    }
+    return () => {
+      document.body.style.overflow = ''
+    }
+  }, [isOpen, lockScroll])
+
+  return (
+    <>
+      {mounted &&
+        withOverlay &&
+        createPortal(
+          <AnimatePresence>
+            {isOpen && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.3, ease: 'easeInOut' }}
+                onClick={onClose}
+                className='fixed inset-0 z-[40] bg-background/60 backdrop-blur-md cursor-pointer'
+                aria-hidden='true'
+              />
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
+
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -10, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.98 }}
+            transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+            className={`absolute z-[50] overflow-hidden rounded-2xl border border-border/50 bg-surface/80 shadow-2xl ring-1 ring-white/5 backdrop-blur-2xl ${className}`}
+            // 4. Important: Add pointer-events-auto so the popout itself catches the mouse!
+            style={{ pointerEvents: 'auto' }}
+          >
+            {children}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  )
+}
