@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { TbSearch, TbLoader2 } from 'react-icons/tb'
 import { useDebouncedCallback } from 'use-debounce'
+import { GlassPopout } from '@components/ui/glassPopout'
 
 interface SearchBarProps {
   defaultExpanded?: boolean
@@ -23,7 +24,7 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [showDropdown, setShowDropdown] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
-  const [isLoading, setIsLoading] = useState(false) // Added loading state
+  const [isLoading, setIsLoading] = useState(false)
 
   const router = useRouter()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -65,7 +66,7 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
       if (trimmed) {
         setShowDropdown(false)
         setSuggestions([])
-        inputRef.current?.blur() // Dismiss keyboard on mobile
+        inputRef.current?.blur()
         router.push(`/search?q=${encodeURIComponent(trimmed)}`)
       }
     },
@@ -150,13 +151,17 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
   }
 
   return (
-    <div className='relative flex w-full items-center'>
+    // 2. The Z-Index Trick: Boost this container above the global overlay when active
+    <div
+      className={`relative flex w-full items-center transition-all ${showDropdown ? 'z-50' : ''}`}
+    >
       <form
         onSubmit={handleSubmit}
         onClick={handleFormClick}
+        // 3. Ensuring the search bar itself looks grounded and premium
         className={`flex cursor-text items-center overflow-hidden rounded-full glass-search transition-all duration-300 ${
           isExpanded ? 'w-full' : 'w-10 lg:w-full lg:max-w-lg'
-        }`}
+        } ${showDropdown ? 'ring-2 ring-primary/50 shadow-lg' : ''}`}
       >
         <button
           type='submit'
@@ -197,27 +202,33 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
         />
       </form>
 
-      {/* Autocomplete dropdown - Upgraded to glass and padded inner items */}
-      {showDropdown && suggestions.length > 0 && (
+      {/* 4. The Spotlight Takeover */}
+      <GlassPopout
+        isOpen={showDropdown && suggestions.length > 0}
+        onClose={() => setShowDropdown(false)}
+        withOverlay={true}
+        // Positioning it right under the bar with a top-origin for the spring animation
+        className='top-full left-0 right-0 mt-3 w-full origin-top'
+      >
         <ul
           ref={dropdownRef}
           id='search-suggestions'
           data-suggestions
           role='listbox'
-          className='absolute top-full left-0 right-0 z-50 mt-2 max-h-80 overflow-y-auto rounded-2xl glass shadow-xl p-1.5 hide-scrollbar'
+          // All the heavy glass CSS is gone! Just structural layout classes remain.
+          className='max-h-80 w-full overflow-y-auto p-2 hide-scrollbar'
         >
           {suggestions.map((s, i) => (
             <li
               key={`${s.slug}-${i}`}
               role='option'
               aria-selected={i === activeIndex}
-              className={`flex cursor-pointer items-center justify-between rounded-lg px-3 py-2.5 text-sm transition-colors ${
+              className={`flex cursor-pointer items-center justify-between rounded-xl px-4 py-3 text-sm transition-colors ${
                 i === activeIndex
-                  ? 'bg-primary text-surface' // Solid highlight like Apple Spotlight
-                  : 'text-ink hover:bg-surface-sunken'
+                  ? 'bg-primary text-surface shadow-sm'
+                  : 'text-ink hover:bg-surface-variant'
               }`}
               onMouseDown={e => {
-                // Prevent input blur before click registers
                 e.preventDefault()
                 navigateToSearch(
                   [s.brandName, s.name].filter(Boolean).join(' ')
@@ -226,13 +237,13 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
               onMouseEnter={() => setActiveIndex(i)}
             >
               <span
-                className={`font-medium ${i === activeIndex ? 'text-surface' : ''}`}
+                className={`font-semibold ${i === activeIndex ? 'text-surface' : ''}`}
               >
                 {[s.brandName, s.name].filter(Boolean).join(' ')}
               </span>
               {s.category && (
                 <span
-                  className={`text-xs capitalize ${i === activeIndex ? 'text-surface/80' : 'text-ink-muted'}`}
+                  className={`text-xs capitalize tracking-wide ${i === activeIndex ? 'text-surface/90 font-medium' : 'text-ink-muted font-bold'}`}
                 >
                   {s.category}
                 </span>
@@ -240,7 +251,7 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
             </li>
           ))}
         </ul>
-      )}
+      </GlassPopout>
     </div>
   )
 }
