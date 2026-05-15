@@ -5,10 +5,11 @@ import {
   TbBrandTiktok,
   TbBrandX,
   TbBrandYoutube,
+  TbChevronDown,
 } from 'react-icons/tb'
 import { URLS } from '@/config'
-import { FooterAccordion } from './footerAccordion'
 import { NewsletterSignup } from './newsletterSignup'
+import { Logo } from '@components/ui/logo'
 
 export const FOOTER_LINKS = [
   {
@@ -53,11 +54,7 @@ export const FOOTER_LINKS = [
 
 const SOCIAL_LINKS = [
   { icon: TbBrandTiktok, href: URLS.social.tiktok, label: 'TikTok' },
-  {
-    icon: TbBrandInstagram,
-    href: URLS.social.instagram,
-    label: 'Instagram',
-  },
+  { icon: TbBrandInstagram, href: URLS.social.instagram, label: 'Instagram' },
   { icon: TbBrandX, href: URLS.social.x, label: 'X (Twitter)' },
   { icon: TbBrandYoutube, href: URLS.social.youtube, label: 'YouTube' },
   { icon: TbBrandGithub, href: URLS.social.github, label: 'GitHub' },
@@ -65,66 +62,94 @@ const SOCIAL_LINKS = [
 
 export function Footer() {
   return (
-    <footer className='glass-footer bg-surface pt-16 pb-8 overflow-x-hidden'>
+    <footer className='glass-footer overflow-x-hidden bg-surface pt-16 pb-8 border-t border-border'>
       <div className='w-full pedie-container'>
-        {/* Brand + Newsletter */}
-        <div className='grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-6'>
+        {/* Top Section: Brand + Navigation Grid */}
+        <div className='grid grid-cols-1 gap-x-8 gap-y-10 md:grid-cols-2 lg:grid-cols-6'>
+          {/* Brand & Newsletter (Spans 2 columns on desktop) */}
           <div className='lg:col-span-2'>
-            <Link
-              href='/'
-              className='flex items-center gap-1 text-2xl font-bold tracking-tight mb-4'
-            >
-              <span className='text-2xl font-bold tracking-tight text-primary'>
-                pedie
-              </span>
-            </Link>
-            <p className='text-ink-muted mb-6 max-w-sm'>
+            <Logo
+              variant='full'
+              textClassName='text-3xl'
+              iconClassName='h-10 w-10'
+            />
+            <p className='mb-5 max-w-sm text-sm leading-relaxed text-ink-muted'>
               Quality refurbished electronics for Kenya. Every device tested,
               graded, and backed by a 3-month warranty.
             </p>
             <NewsletterSignup />
           </div>
 
-          {/* Links Grid */}
+          {/* Links Grid: Rendered dynamically based on screen size */}
           {FOOTER_LINKS.map(group => (
-            <FooterAccordion key={group.title} title={group.title}>
-              {group.links.map(link => (
-                <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    className='hover:text-primary transition-colors'
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </FooterAccordion>
+            <div key={group.title} className='lg:col-span-1'>
+              {/* DESKTOP VIEW: Clean, static grid */}
+              <div className='hidden md:block'>
+                <h4 className='mb-5 text-xs font-bold uppercase tracking-widest text-ink'>
+                  {group.title}
+                </h4>
+                <ul className='flex flex-col gap-4 text-sm text-ink-muted'>
+                  {group.links.map(link => (
+                    <li key={link.href}>
+                      <Link
+                        href={link.href}
+                        className='transition-colors hover:text-primary'
+                      >
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* MOBILE VIEW: CSS-only HTML5 details accordion */}
+              <details className='group border-b border-border py-4 md:hidden'>
+                <summary className='flex cursor-pointer items-center justify-between text-xs font-bold uppercase tracking-widest text-ink list-none [&::-webkit-details-marker]:hidden'>
+                  {group.title}
+                  <TbChevronDown className='h-5 w-5 text-ink-muted transition-transform duration-300 group-open:rotate-180' />
+                </summary>
+                <ul className='mt-5 flex flex-col gap-4 pl-2 text-sm text-ink-muted'>
+                  {group.links.map(link => (
+                    <li key={link.href}>
+                      <Link
+                        href={link.href}
+                        className='block py-1 transition-colors hover:text-primary active:text-primary'
+                      >
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </div>
           ))}
         </div>
 
-        {/* Socials + Payment Badges */}
+        {/* Bottom Section: Socials, Copyright, & Trust Badges */}
         <div className='mt-16 flex flex-col items-center justify-between gap-6 border-t border-border pt-8 md:flex-row'>
           <p className='text-sm text-ink-muted'>
             © {new Date().getFullYear()} Pedie. All rights reserved.
           </p>
 
-          <div className='flex items-center gap-4'>
-            <span className='rounded bg-glass px-2 py-1 text-xs font-bold text-ink border border-glass-borde backdrop-blur-sm'>
+          {/* High-Trust Payment Pills */}
+          <div className='flex items-center gap-3'>
+            <span className='flex h-8 items-center justify-center rounded-md border border-[#52B44B]/20 bg-[#52B44B]/10 px-3 text-xs font-bold tracking-wide text-[#52B44B]'>
               M-PESA
             </span>
-            <span className='rounded bg-glass px-2 py-1 text-xs font-bold text-ink border border-glass-borde backdrop-blur-sm'>
+            <span className='flex h-8 items-center justify-center rounded-md border border-[#00457C]/20 bg-[#00457C]/10 px-3 text-xs font-bold tracking-wide text-[#00457C]'>
               PayPal
             </span>
           </div>
 
-          <div className='flex items-center gap-4 text-ink-muted'>
+          {/* Social Links */}
+          <div className='flex items-center gap-5 text-ink-muted'>
             {SOCIAL_LINKS.map(social => (
               <a
                 key={social.label}
                 href={social.href}
                 target='_blank'
                 rel='noopener noreferrer'
-                className='hover:text-primary transition-colors'
+                className='transition-colors hover:text-primary active:scale-95'
                 aria-label={social.label}
               >
                 <social.icon className='h-5 w-5' />
