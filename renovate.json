@@ -11,13 +11,18 @@
   "timezone": "Africa/Nairobi",
   "dependencyDashboard": true,
   "dependencyDashboardApproval": false,
-  "pinDigests": true,
+  "pinDigests": false,
   "rebaseWhen": "conflicted",
   "rangeStrategy": "bump",
   "separateMinorPatch": true,
   "separateMajorMinor": true,
   "minimumReleaseAge": "3 days",
   "packageRules": [
+    {
+      "description": "Skip typescript-eslint",
+      "matchPackageNames": ["typescript-eslint"],
+      "enabled": false
+    },
     {
       "description": "Automerge patch updates and digests (safe bug fixes)",
       "matchUpdateTypes": ["patch", "digest"],
