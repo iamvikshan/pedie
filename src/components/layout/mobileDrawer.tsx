@@ -2,7 +2,7 @@
 
 import { useAuth } from '@components/auth/authProvider'
 import { ThemeToggle } from '@components/ui/themeToggle'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion } from 'motion/react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'

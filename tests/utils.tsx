@@ -83,9 +83,9 @@ export function mockNextImage() {
   }))
 }
 
-/** Mock framer-motion — renders children directly without animation */
+/** Mock motion/react — renders children directly without animation */
 export function mockFramerMotion() {
-  mock.module('framer-motion', () => ({
+  mock.module('motion/react', () => ({
     motion: new Proxy(
       {},
       {

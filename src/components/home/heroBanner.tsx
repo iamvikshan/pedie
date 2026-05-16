@@ -1,28 +1,33 @@
 'use client'
 
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion } from 'motion/react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import {
+  TbArrowRight,
   TbChevronLeft,
   TbChevronRight,
-  TbPlayerPause,
-  TbPlayerPlay,
+  TbPlayerPauseFilled,
+  TbPlayerPlayFilled,
 } from 'react-icons/tb'
 import heroSlides from '@/data/hero.json'
 
-export { heroSlides as SLIDES }
-
 export const slideVariants = {
   enter: (direction: number) => ({
-    x: direction > 0 ? 300 : -300,
+    x: direction > 0 ? '10%' : '-10%',
     opacity: 0,
+    scale: 1.02,
   }),
-  center: { x: 0, opacity: 1 },
+  center: {
+    x: 0,
+    opacity: 1,
+    scale: 1,
+  },
   exit: (direction: number) => ({
-    x: direction > 0 ? -300 : 300,
+    x: direction > 0 ? '-10%' : '10%',
     opacity: 0,
+    scale: 0.98,
   }),
 }
 
@@ -32,36 +37,23 @@ export function HeroBanner() {
   const [isManuallyPaused, setIsManuallyPaused] = useState(false)
   const [isInteractionPaused, setIsInteractionPaused] = useState(false)
   const [imgError, setImgError] = useState<Record<number, boolean>>({})
-  const [lastInteraction, setLastInteraction] = useState(0)
-  const [showChevrons, setShowChevrons] = useState(false)
 
   const isPaused = isManuallyPaused || isInteractionPaused
   const hasSlides = heroSlides && heroSlides.length > 0
   const safeIndex = hasSlides ? currentSlide % heroSlides.length : 0
   const slide = hasSlides ? heroSlides[safeIndex] : null
 
+  // Auto-advance
   useEffect(() => {
     if (isPaused || !hasSlides) return
     const timer = setInterval(() => {
       setDirection(1)
       setCurrentSlide(prev => (prev + 1) % heroSlides.length)
-    }, 5000)
+    }, 6000) // Increased to 6s for a more premium, unhurried pace
     return () => clearInterval(timer)
   }, [isPaused, hasSlides])
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setShowChevrons(Date.now() - lastInteraction < 3000)
-    }, 300)
-    return () => clearInterval(interval)
-  }, [lastInteraction])
-
-  const handleMouseMove = useCallback(() => {
-    setLastInteraction(Date.now())
-  }, [])
-
   const handleChevronClick = useCallback((dir: 'prev' | 'next') => {
-    setLastInteraction(Date.now())
     setDirection(dir === 'next' ? 1 : -1)
     setCurrentSlide(prev =>
       dir === 'prev'
@@ -70,43 +62,15 @@ export function HeroBanner() {
     )
   }, [])
 
-  const handleFocus = useCallback((e: React.FocusEvent<HTMLDivElement>) => {
-    if (
-      !e.relatedTarget ||
-      !e.currentTarget.contains(e.relatedTarget as Node)
-    ) {
-      setIsInteractionPaused(true)
-    }
-  }, [])
-
-  const handleBlur = useCallback((e: React.FocusEvent<HTMLDivElement>) => {
-    if (
-      !e.relatedTarget ||
-      !e.currentTarget.contains(e.relatedTarget as Node)
-    ) {
-      setIsInteractionPaused(false)
-    }
-  }, [])
-
-  // Defensive guard for empty or malformed slide data
-  if (!slide) {
-    return (
-      <div className='relative flex h-[220px] md:h-[280px] w-full items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-primary/20 to-background'>
-        <p className='text-ink-muted'>No slides available</p>
-      </div>
-    )
-  }
+  if (!slide) return null // Or a sleek skeleton loader
 
   return (
     <div
-      className='relative h-[220px] md:h-[280px] w-full overflow-hidden rounded-2xl'
+      className='relative w-full h-[340px] md:h-[420px] overflow-hidden rounded-3xl bg-surface-variant group'
       onMouseEnter={() => setIsInteractionPaused(true)}
       onMouseLeave={() => setIsInteractionPaused(false)}
-      onMouseMove={handleMouseMove}
-      onFocus={handleFocus}
-      onBlur={handleBlur}
     >
-      <AnimatePresence mode='wait' custom={direction}>
+      <AnimatePresence mode='popLayout' custom={direction} initial={false}>
         <motion.div
           key={safeIndex}
           custom={direction}
@@ -114,10 +78,10 @@ export function HeroBanner() {
           initial='enter'
           animate='center'
           exit='exit'
-          transition={{ duration: 0.4, ease: 'easeInOut' }}
+          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }} // Apple-style custom spring curve
           className='absolute inset-0'
         >
-          {/* Background image or gradient fallback */}
+          {/* Background Image */}
           {!imgError[safeIndex] ? (
             <Image
               src={slide.image}
@@ -130,97 +94,108 @@ export function HeroBanner() {
               }
             />
           ) : (
-            <div className='absolute inset-0 bg-gradient-to-br from-primary/30 to-background' />
+            <div className='absolute inset-0 bg-gradient-to-br from-primary/10 to-surface-variant' />
           )}
 
-          {/* Gradient overlay for text readability */}
-          <div className='absolute inset-0 bg-gradient-to-r from-background/80 to-transparent z-[1]' />
+          {/* Subtle gradient to ensure the right side of the image pops while the left stays readable */}
+          <div className='absolute inset-0 bg-gradient-to-r from-background/90 via-background/40 to-transparent' />
 
-          {/* Content */}
-          <div className='relative z-10 flex h-full flex-col justify-center px-6 md:px-12 max-w-2xl'>
-            <motion.h2
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1, duration: 0.4 }}
-              className='text-xl md:text-3xl lg:text-4xl font-bold text-ink leading-tight mb-2 md:mb-3'
-            >
-              {slide.title}
-            </motion.h2>
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2, duration: 0.4 }}
-              className='text-sm md:text-base text-ink-muted mb-3 md:mb-4'
-            >
-              {slide.subtitle}
-            </motion.p>
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3, duration: 0.4 }}
-            >
-              <Link
-                href={slide.link}
-                className='inline-flex items-center justify-center rounded-xl bg-primary px-6 py-2.5 text-sm md:text-base font-medium text-white transition-colors hover:bg-primary-dark'
+          {/* The Pedie 2.0 Glass Content Card */}
+          <div className='absolute inset-y-0 left-0 flex items-center px-6 md:px-12'>
+            <div className='w-full max-w-md md:max-w-xl rounded-3xl border border-border/50 bg-surface/80 p-6 md:p-8 shadow-2xl backdrop-blur-xl'>
+              <motion.div
+                initial={{ opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.2, duration: 0.4 }}
+                className='mb-2 inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-primary'
               >
-                {slide.cta}
-              </Link>
-            </motion.div>
+                <span className='h-1.5 w-1.5 rounded-full bg-primary animate-pulse' />
+                Featured
+              </motion.div>
+
+              <motion.h2
+                initial={{ opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.3, duration: 0.4 }}
+                className='mb-3 text-3xl font-extrabold tracking-tight text-ink md:text-5xl lg:text-5xl leading-[1.1]'
+              >
+                {slide.title}
+              </motion.h2>
+
+              <motion.p
+                initial={{ opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.4, duration: 0.4 }}
+                className='mb-6 text-sm text-ink-muted md:text-base'
+              >
+                {slide.subtitle}
+              </motion.p>
+
+              <motion.div
+                initial={{ opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.5, duration: 0.4 }}
+              >
+                <Link
+                  href={slide.link}
+                  className='group/btn inline-flex h-11 items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-bold text-surface shadow-md transition-all hover:bg-ink/90 active:scale-95'
+                >
+                  {slide.cta}
+                  <TbArrowRight className='h-4 w-4 transition-transform group-hover/btn:translate-x-1' />
+                </Link>
+              </motion.div>
+            </div>
           </div>
         </motion.div>
       </AnimatePresence>
 
-      {/* Chevron navigation — desktop only, auto-hide */}
-      <button
-        type='button'
-        onClick={() => handleChevronClick('prev')}
-        className={`absolute left-3 top-1/2 -translate-y-1/2 z-20 hidden md:flex w-10 h-10 items-center justify-center rounded-full bg-background/50 hover:bg-background/70 backdrop-blur-sm text-ink transition-all duration-300 ${showChevrons ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
-        aria-label='Previous slide'
-        tabIndex={showChevrons ? 0 : -1}
-        aria-hidden={!showChevrons}
-      >
-        <TbChevronLeft className='h-5 w-5' />
-      </button>
-      <button
-        type='button'
-        onClick={() => handleChevronClick('next')}
-        className={`absolute right-3 top-1/2 -translate-y-1/2 z-20 hidden md:flex w-10 h-10 items-center justify-center rounded-full bg-background/50 hover:bg-background/70 backdrop-blur-sm text-ink transition-all duration-300 ${showChevrons ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
-        aria-label='Next slide'
-        tabIndex={showChevrons ? 0 : -1}
-        aria-hidden={!showChevrons}
-      >
-        <TbChevronRight className='h-5 w-5' />
-      </button>
-
-      {/* Progress dots & pause/play */}
-      <div className='absolute bottom-4 left-0 right-0 z-20 flex items-center justify-center gap-2'>
-        {heroSlides.map((_, index) => (
-          <button
-            key={index}
-            type='button'
-            onClick={() => {
-              setDirection(index > safeIndex ? 1 : -1)
-              setCurrentSlide(index)
-            }}
-            className={`h-2 w-2 rounded-full transition-colors ${
-              index === safeIndex
-                ? 'bg-primary'
-                : 'bg-ink-muted/30 hover:bg-ink-muted/50'
-            }`}
-            aria-label={`Go to slide ${index + 1}`}
-          />
-        ))}
+      {/* The "Dynamic Island" Unified Navigation Pill */}
+      <div className='absolute bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-4 rounded-full border border-white/10 bg-black/30 px-4 py-2.5 shadow-xl backdrop-blur-md transition-opacity duration-300 md:opacity-0 md:group-hover:opacity-100'>
         <button
-          type='button'
+          onClick={() => handleChevronClick('prev')}
+          className='flex h-8 w-8 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/20 hover:text-white'
+          aria-label='Previous slide'
+        >
+          <TbChevronLeft className='h-5 w-5' />
+        </button>
+
+        {/* Slide Indicators */}
+        <div className='flex items-center gap-2'>
+          {heroSlides.map((_, index) => (
+            <button
+              key={index}
+              onClick={() => {
+                setDirection(index > safeIndex ? 1 : -1)
+                setCurrentSlide(index)
+              }}
+              className={`h-1.5 rounded-full transition-all duration-300 ${
+                index === safeIndex
+                  ? 'w-6 bg-white'
+                  : 'w-1.5 bg-white/40 hover:bg-white/60'
+              }`}
+              aria-label={`Go to slide ${index + 1}`}
+            />
+          ))}
+        </div>
+
+        <button
           onClick={() => setIsManuallyPaused(p => !p)}
-          className='ml-2 flex h-6 w-6 items-center justify-center rounded-full bg-background/30 text-ink hover:bg-background/50 transition-colors backdrop-blur-sm'
-          aria-label={isManuallyPaused ? 'Resume slideshow' : 'Pause slideshow'}
+          className='flex h-8 w-8 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/20 hover:text-white'
+          aria-label={isManuallyPaused ? 'Resume' : 'Pause'}
         >
           {isManuallyPaused ? (
-            <TbPlayerPlay className='h-3 w-3' />
+            <TbPlayerPlayFilled className='h-3 w-3' />
           ) : (
-            <TbPlayerPause className='h-3 w-3' />
+            <TbPlayerPauseFilled className='h-3 w-3' />
           )}
+        </button>
+
+        <button
+          onClick={() => handleChevronClick('next')}
+          className='flex h-8 w-8 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/20 hover:text-white'
+          aria-label='Next slide'
+        >
+          <TbChevronRight className='h-5 w-5' />
         </button>
       </div>
     </div>

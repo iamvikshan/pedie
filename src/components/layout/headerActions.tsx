@@ -42,7 +42,7 @@ export function HeaderActions() {
         </span>
       </Link>
 
-      {/* Cart */}
+      {/* Cart (Visible on Mobile & Desktop) */}
       <Link
         href='/cart'
         className='relative flex flex-col items-center rounded-xl px-3 py-1.5 text-ink hover:text-primary hover:bg-surface-variant transition-colors'
@@ -60,11 +60,11 @@ export function HeaderActions() {
         <span className='sr-only'>Cart: {itemCount} items</span>
       </Link>
 
-      {/* User section */}
+      {/* User section - STRICTLY DESKTOP ONLY */}
       {loading ? (
         <div className='hidden lg:block h-8 w-8 rounded-full bg-surface-variant animate-pulse ml-2' />
       ) : user ? (
-        <div className='ml-2'>
+        <div className='hidden lg:block ml-2'>
           <UserMenu
             userName={
               profile?.full_name || user.user_metadata?.full_name || null
@@ -78,7 +78,7 @@ export function HeaderActions() {
       ) : (
         <Link
           href='/auth/signin'
-          className='flex flex-col items-center rounded-xl px-3 py-1.5 text-ink hover:text-primary hover:bg-surface-variant transition-colors ml-1'
+          className='hidden lg:flex flex-col items-center rounded-xl px-3 py-1.5 text-ink hover:text-primary hover:bg-surface-variant transition-colors ml-1'
           aria-label='Sign In'
         >
           <TbUser className='h-5 w-5' />

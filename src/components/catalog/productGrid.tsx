@@ -2,7 +2,7 @@
 
 import type { ListingWithProduct } from '@app-types/product'
 import { EmptyState } from '@components/ui/emptyState'
-import { ProductCard } from '@components/ui/productCard'
+import { ProductCard } from '@/components/catalog/productCard'
 import { TbSearch } from 'react-icons/tb'
 
 interface ProductGridProps {

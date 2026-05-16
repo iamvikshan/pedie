@@ -5,30 +5,24 @@ import { TbPhoto } from 'react-icons/tb'
 
 interface BaseCardProps {
   href: string
-  /** When provided, the card renders as `<a>` with target/rel for external links */
   target?: string
   rel?: string
   ariaLabel: string
-  /** Image URL; falls back to fallbackIcon (or a TbPhoto) when absent */
   image?: string
-  /** Alt text for the image; required when image is provided */
   imageAlt?: string
-  /** Optional override for the empty-state icon */
   fallbackIcon?: ReactNode
   title: string
-  /** Badge slots overlaid on the image */
   badges?: {
     topLeft?: ReactNode
     topRight?: ReactNode
   }
-  /** Footer content (typically <PriceDisplay />) */
   footer: ReactNode
 }
 
 /**
  * Shared visual shell for product/listing cards. Server component.
  *
- * Pricing logic must NOT live here -- pass a footer (e.g. <PriceDisplay />).
+ * Pedie 2.0: Features physical tap scaling, 1:1 hardware aspect ratios, and deep hover shadows.
  */
 export function BaseCard({
   href,
@@ -42,45 +36,55 @@ export function BaseCard({
   badges,
   footer,
 }: BaseCardProps) {
+  // 1. The Physics
   const className =
-    'group flex flex-col glass rounded-lg shadow-sm overflow-hidden transition-colors duration-300 border border-border hover:border-primary/30'
+    'group flex flex-col h-full w-full rounded-3xl bg-surface border border-border/50 shadow-sm transition-all duration-300 ease-out hover:-translate-y-1 hover:border-primary/30 hover:shadow-2xl hover:shadow-primary/5 active:scale-[0.98] overflow-hidden'
 
   const inner = (
     <>
-      <div className='relative aspect-[3/4] bg-surface w-full overflow-hidden'>
+      {/* 2. The Stage */}
+      {/* Upgraded to aspect-square. Added a subtle frosted background so transparent device PNGs pop. */}
+      <div className='relative w-full aspect-square bg-surface-variant/30 overflow-hidden'>
         {image ? (
           <Image
             src={image}
             alt={imageAlt ?? title}
             fill
-            className='object-contain transition-transform duration-300 group-hover:scale-105'
+            // Added p-6 to give the hardware breathing room away from the edges
+            // Increased scale to 110 on hover for a dramatic zoom effect
+            className='object-contain p-6 transition-transform duration-500 ease-out group-hover:scale-110'
             sizes='(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'
           />
         ) : (
-          <div className='w-full h-full flex items-center justify-center text-ink-muted'>
+          <div className='flex h-full w-full items-center justify-center text-ink-muted/30'>
             {fallbackIcon ?? (
-              <TbPhoto className='w-12 h-12' aria-hidden='true' />
+              <TbPhoto className='h-12 w-12' aria-hidden='true' />
             )}
           </div>
         )}
 
+        {/* Adjusted badge positioning to account for the new rounded-3xl corners */}
         {badges?.topLeft && (
-          <div className='absolute top-2 left-2 flex flex-col gap-2'>
+          <div className='absolute left-3 top-3 z-10 flex flex-col gap-2'>
             {badges.topLeft}
           </div>
         )}
         {badges?.topRight && (
-          <div className='absolute top-2 right-2 flex flex-col gap-1.5 items-end'>
+          <div className='absolute right-3 top-3 z-10 flex flex-col items-end gap-1.5'>
             {badges.topRight}
           </div>
         )}
       </div>
 
-      <div className='p-4 flex flex-col flex-grow'>
-        <h3 className='text-sm font-semibold text-ink mb-1 line-clamp-2'>
+      {/* 3. The Typography */}
+      <div className='flex flex-grow flex-col p-5'>
+        {/* Made the title heavier and added a subtle color transition on hover */}
+        <h3 className='mb-2 line-clamp-2 text-base font-bold leading-snug text-ink transition-colors group-hover:text-primary'>
           {title}
         </h3>
-        <div className='mt-auto pt-3 border-t border-border min-h-[60px]'>
+
+        {/* Removed the hard border-t to make the price flow naturally from the title */}
+        <div className='mt-auto flex min-h-[60px] flex-col justify-end pt-2'>
           {footer}
         </div>
       </div>

@@ -2,7 +2,7 @@
 
 import type { ProductFamily } from '@app-types/product'
 import { EmptyState } from '@components/ui/emptyState'
-import { ProductFamilyCard } from '@components/ui/productFamilyCard'
+import { ProductFamilyCard } from '@/components/catalog/productFamilyCard'
 import { TbSearch } from 'react-icons/tb'
 
 interface ProductFamilyGridProps {

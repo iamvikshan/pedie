@@ -85,7 +85,7 @@ describe('ProductCard source', () => {
   })
 
   test('no longer exports PRODUCT_CARD_ICONS', async () => {
-    const mod = await import('@components/ui/productCard')
+    const mod = await import('@/components/catalog/productCard')
     expect((mod as Record<string, unknown>).PRODUCT_CARD_ICONS).toBeUndefined()
   })
 
@@ -119,13 +119,13 @@ describe('ProductCard source', () => {
 
 describe('ProductCard DOM rendering', () => {
   test('renders the product name', async () => {
-    const { ProductCard } = await import('@components/ui/productCard')
+    const { ProductCard } = await import('@/components/catalog/productCard')
     render(<ProductCard listing={baseListing} />)
     expect(screen.getByText('iPhone 14 Pro')).toBeInTheDocument()
   })
 
   test('renders formatted price', async () => {
-    const { ProductCard } = await import('@components/ui/productCard')
+    const { ProductCard } = await import('@/components/catalog/productCard')
     render(<ProductCard listing={baseListing} />)
     expect(
       screen.getByText(formatKes(baseListing.price_kes))
@@ -133,20 +133,20 @@ describe('ProductCard DOM rendering', () => {
   })
 
   test('does not render the SKU', async () => {
-    const { ProductCard } = await import('@components/ui/productCard')
+    const { ProductCard } = await import('@/components/catalog/productCard')
     render(<ProductCard listing={baseListing} />)
     expect(screen.queryByText(baseListing.sku)).not.toBeInTheDocument()
   })
 
   test('links to /listings/:sku for standard listings', async () => {
-    const { ProductCard } = await import('@components/ui/productCard')
+    const { ProductCard } = await import('@/components/catalog/productCard')
     render(<ProductCard listing={baseListing} />)
     const link = screen.getByRole('link', { name: /View iPhone 14 Pro/i })
     expect(link).toHaveAttribute('href', '/listings/PD-12345')
   })
 
   test('ignores sale_price_kes when it is not lower than price_kes', async () => {
-    const { ProductCard } = await import('@components/ui/productCard')
+    const { ProductCard } = await import('@/components/catalog/productCard')
     render(<ProductCard listing={{ ...baseListing, sale_price_kes: 130000 }} />)
     expect(
       screen.getByText(formatKes(baseListing.price_kes))
@@ -156,7 +156,7 @@ describe('ProductCard DOM rendering', () => {
   })
 
   test('sale listing shows discount pill and strikethrough original', async () => {
-    const { ProductCard } = await import('@components/ui/productCard')
+    const { ProductCard } = await import('@/components/catalog/productCard')
     render(<ProductCard listing={{ ...baseListing, sale_price_kes: 90000 }} />)
     expect(screen.getByText(formatKes(90000))).toBeInTheDocument()
     expect(screen.getByText(formatKes(120000))).toBeInTheDocument()
@@ -165,7 +165,7 @@ describe('ProductCard DOM rendering', () => {
   })
 
   test('affiliate listing renders external link to source_url', async () => {
-    const { ProductCard } = await import('@components/ui/productCard')
+    const { ProductCard } = await import('@/components/catalog/productCard')
     render(
       <ProductCard
         listing={{
@@ -183,7 +183,7 @@ describe('ProductCard DOM rendering', () => {
   })
 
   test('referral listing shows WhatsApp referral badge', async () => {
-    const { ProductCard } = await import('@components/ui/productCard')
+    const { ProductCard } = await import('@/components/catalog/productCard')
     render(
       <ProductCard listing={{ ...baseListing, listing_type: 'referral' }} />
     )
@@ -191,7 +191,7 @@ describe('ProductCard DOM rendering', () => {
   })
 
   test('returns null when product is missing', async () => {
-    const { ProductCard } = await import('@components/ui/productCard')
+    const { ProductCard } = await import('@/components/catalog/productCard')
     const listingNoProduct = {
       ...baseListing,
       product: undefined,

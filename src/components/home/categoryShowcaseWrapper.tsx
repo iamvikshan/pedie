@@ -1,7 +1,7 @@
 'use client'
 
 import { fadeInUp } from '@lib/motion'
-import { motion } from 'framer-motion'
+import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { TbArrowRight } from 'react-icons/tb'
 

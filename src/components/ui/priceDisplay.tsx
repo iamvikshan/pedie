@@ -1,40 +1,22 @@
 import type { CardPricing } from '@lib/pricing/cardPricing'
 import { calculateDeposit, formatKes, getCardPricing } from '@lib/pricing'
-import { Badge } from '@components/ui/badge'
 
 interface CardVariantProps {
   variant?: 'card'
-  /** Pre-computed pricing from getCardPricing(). */
   pricing: CardPricing
   className?: string
 }
 
 interface DetailVariantProps {
   variant: 'detail'
-  /** Effective (possibly sale) price in KES. */
   priceKes: number
-  /**
-   * Original list price. Pass `null` (or the same value as `priceKes`) to hide
-   * the strikethrough and discount pill.
-   */
   originalPriceKes: number | null
-  /** When true, shows the preorder deposit panel. */
   isPreorder: boolean
   className?: string
 }
 
 type PriceDisplayProps = CardVariantProps | DetailVariantProps
 
-/**
- * Canonical price surface for product cards and the product detail page.
- *
- * - `variant='card'` (default): compact footer used inside <BaseCard>, takes
- *   a pre-computed {@link CardPricing}.
- * - `variant='detail'`: bordered panel for the product detail page, with an
- *   optional preorder deposit block. Accepts raw KES values.
- *
- * Server component.
- */
 export function PriceDisplay(props: PriceDisplayProps) {
   if (props.variant === 'detail') {
     return <DetailVariant {...props} />
@@ -43,26 +25,33 @@ export function PriceDisplay(props: PriceDisplayProps) {
 }
 
 function CardVariant({ pricing, className = '' }: CardVariantProps) {
+  // NORMAL PRICE STATE
   if (!pricing.isSale) {
     return (
       <div className={`flex flex-col ${className}`}>
-        <span className='text-base font-bold text-primary'>
+        {/* We use text-ink (dark slate) instead of primary green to make it look premium and grounded */}
+        <span className='text-lg font-extrabold tracking-tight text-ink'>
           {formatKes(pricing.effectivePrice)}
         </span>
       </div>
     )
   }
+
+  // SALE STATE
   return (
-    <div className={`flex flex-col ${className}`}>
-      <div className='flex items-baseline gap-2 flex-wrap'>
-        <span className='text-base font-bold text-error'>
+    <div className={`flex flex-col gap-0.5 ${className}`}>
+      <div className='flex items-center gap-2'>
+        {/* The sale price is massive and uses the warning/error color (usually red/orange) */}
+        <span className='text-lg font-extrabold tracking-tight text-error'>
           {formatKes(pricing.effectivePrice)}
         </span>
-        <span className='glass text-error text-xs font-bold px-2 py-0.5 rounded-full backdrop-blur-sm'>
+        {/* We moved away from the blurred glass pill to a sharp, highly visible solid pill */}
+        <span className='flex h-5 items-center rounded bg-error/10 px-1.5 text-[10px] font-bold text-error'>
           -{pricing.discountPct}%
         </span>
       </div>
-      <span className='text-sm text-ink-muted line-through'>
+      {/* Original price is muted and cleanly crossed out */}
+      <span className='text-xs font-medium text-ink-muted line-through decoration-ink-muted/50'>
         {formatKes(pricing.originalPrice)}
       </span>
     </div>
@@ -75,7 +64,6 @@ function DetailVariant({
   isPreorder,
   className = '',
 }: DetailVariantProps) {
-  // Feed the same math helper so sale detection stays identical to card.
   const pricing = getCardPricing({
     price_kes: originalPriceKes ?? priceKes,
     sale_price_kes:
@@ -86,36 +74,48 @@ function DetailVariant({
   const deposit = calculateDeposit(priceKes)
 
   return (
+    // Replaced standard border with a heavily frosted, premium container
     <div
-      className={`rounded-lg bg-surface-variant p-4 border border-border ${className}`}
+      className={`rounded-2xl border border-border/50 bg-surface/50 p-5 shadow-sm backdrop-blur-sm ${className}`}
     >
-      <div className='flex items-baseline gap-3'>
-        <span className='text-3xl font-bold text-primary'>
-          {formatKes(priceKes)}
+      <div className='flex flex-col gap-1'>
+        <span className='text-xs font-bold uppercase tracking-widest text-ink-muted'>
+          {pricing.isSale ? 'Limited Time Offer' : 'Current Price'}
         </span>
-        {pricing.isSale && originalPriceKes != null && (
-          <>
-            <span className='text-lg text-ink-muted line-through'>
-              {formatKes(originalPriceKes)}
-            </span>
-            <Badge variant='discount' className='font-semibold'>
-              -{pricing.discountPct}%
-            </Badge>
-          </>
-        )}
+
+        <div className='flex items-end gap-3'>
+          <span
+            className={`text-4xl font-extrabold tracking-tight ${pricing.isSale ? 'text-error' : 'text-ink'}`}
+          >
+            {formatKes(priceKes)}
+          </span>
+          {pricing.isSale && originalPriceKes != null && (
+            <div className='flex flex-col pb-1'>
+              <span className='text-sm font-medium text-ink-muted line-through decoration-ink-muted/50'>
+                {formatKes(originalPriceKes)}
+              </span>
+              <span className='text-sm font-bold text-error'>
+                Save {pricing.discountPct}%
+              </span>
+            </div>
+          )}
+        </div>
       </div>
 
       {isPreorder && (
-        <div className='mt-3 rounded-md bg-surface-sunken p-3 border border-border'>
-          <p className='text-sm text-ink'>
-            <span className='font-medium'>Preorder Deposit:</span>{' '}
-            <span className='text-primary font-semibold'>
-              {formatKes(deposit)}
-            </span>
-          </p>
-          <p className='text-xs text-ink-muted mt-1'>
-            Pay the remaining balance when your item arrives
-          </p>
+        // The Preorder box now matches the overall Pedie 2.0 aesthetic
+        <div className='mt-5 flex items-start gap-4 rounded-xl border border-primary/20 bg-primary/5 p-4'>
+          <div className='flex flex-col gap-1'>
+            <p className='text-sm text-ink'>
+              <span className='font-bold'>Preorder Deposit:</span>{' '}
+              <span className='text-lg font-extrabold text-primary tracking-tight'>
+                {formatKes(deposit)}
+              </span>
+            </p>
+            <p className='text-xs font-medium text-ink-muted'>
+              Pay the remaining balance upon delivery
+            </p>
+          </div>
         </div>
       )}
     </div>

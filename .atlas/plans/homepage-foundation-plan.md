@@ -22,7 +22,7 @@ pm: bun | format: bun run f | lint: bun check | typecheck: bun check | test: bun
 - **D2:** Option A -- static JSON moves to `src/data/`.
 - **D3:** Option B for this plan (TS map at `src/data/categoryImages.ts` with neutral fallback). **Followup logged in `debt.md`** for inventory/admin work to migrate this to a `categories.image_url` column.
 - **D4:** Option A -- fix the `audit.ts` cast in Phase 1, strike the entry from `debt.md` in Phase 4.
-- **D5:** Option A -- introduce `<MotionFadeIn>`. `framer-motion` ^12.38.0 is already a dep, no install needed.
+- **D5:** Option A -- introduce `<MotionFadeIn>`. `motion/react` ^12.38.0 is already a dep, no install needed.
 - **D6:** Option A -- drive Hot Deals countdown from `MIN(active promotions.ends_at)`. Hide timer when no promotion expires within 48h.
 - **D7 (sub):** Option A -- drop parent fade in `customerFavorites`, keep stagger on children.
 - **D8 (sub):** Option A -- cap `customerFavorites` tabs to categories with >=3 families, otherwise show only "All".

@@ -16,7 +16,7 @@ export async function HeaderWrapper() {
   return (
     <Header
       categories={topCategories}
-      categoryTree={headerTree} // Passes the lightweight, pre-sliced tree!
+      categoryTree={headerTree}
       brands={brands}
     />
   )

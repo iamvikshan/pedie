@@ -86,7 +86,7 @@ describe('ProductFamilyCard source', () => {
   })
 
   test('no longer exports PRODUCT_FAMILY_CARD_ICONS', async () => {
-    const mod = await import('@components/ui/productFamilyCard')
+    const mod = await import('@/components/catalog/productFamilyCard')
     expect(
       (mod as Record<string, unknown>).PRODUCT_FAMILY_CARD_ICONS
     ).toBeUndefined()
@@ -104,14 +104,14 @@ describe('ProductFamilyCard source', () => {
 describe('ProductFamilyCard DOM rendering', () => {
   test('renders product name', async () => {
     const { ProductFamilyCard } =
-      await import('@components/ui/productFamilyCard')
+      await import('@/components/catalog/productFamilyCard')
     render(<ProductFamilyCard family={baseFamily} />)
     expect(screen.getByText('iPhone 14 Pro')).toBeInTheDocument()
   })
 
   test('links to /products/:slug', async () => {
     const { ProductFamilyCard } =
-      await import('@components/ui/productFamilyCard')
+      await import('@/components/catalog/productFamilyCard')
     render(<ProductFamilyCard family={baseFamily} />)
     const link = screen.getByRole('link', { name: /View iPhone 14 Pro/i })
     expect(link).toHaveAttribute('href', '/products/apple-iphone-14-pro')
@@ -119,7 +119,7 @@ describe('ProductFamilyCard DOM rendering', () => {
 
   test('renders formatted price', async () => {
     const { ProductFamilyCard } =
-      await import('@components/ui/productFamilyCard')
+      await import('@/components/catalog/productFamilyCard')
     render(<ProductFamilyCard family={baseFamily} />)
     expect(
       screen.getByText(formatKes(baseListing.price_kes))
@@ -128,7 +128,7 @@ describe('ProductFamilyCard DOM rendering', () => {
 
   test('ignores sale_price_kes when it is not lower than price_kes', async () => {
     const { ProductFamilyCard } =
-      await import('@components/ui/productFamilyCard')
+      await import('@/components/catalog/productFamilyCard')
     render(
       <ProductFamilyCard
         family={{
@@ -146,7 +146,7 @@ describe('ProductFamilyCard DOM rendering', () => {
 
   test('sale representative shows Flash Sale badge, discount pill, and strikethrough', async () => {
     const { ProductFamilyCard } =
-      await import('@components/ui/productFamilyCard')
+      await import('@/components/catalog/productFamilyCard')
     render(
       <ProductFamilyCard
         family={{

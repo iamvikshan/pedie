@@ -1,7 +1,7 @@
 'use client'
 
 import { fadeInUp } from '@lib/motion'
-import { motion, useInView } from 'framer-motion'
+import { motion, useInView } from 'motion/react'
 import Link from 'next/link'
 import type { ComponentType } from 'react'
 import { useEffect, useRef, useState } from 'react'

@@ -4,7 +4,7 @@ import type { Listing } from '@app-types/product'
 import { formatKes } from '@lib/pricing'
 import Link from 'next/link'
 import { TbSparkles } from 'react-icons/tb'
-import { motion, useReducedMotion } from 'framer-motion'
+import { motion, useReducedMotion } from 'motion/react'
 
 interface BetterDealNudgeProps {
   betterDeal: Listing | null

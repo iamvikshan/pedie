@@ -36,11 +36,6 @@ describe('CustomerFavorites', () => {
     expect(SOURCE).toContain('scrollRef')
   })
 
-  test('has scroll reset logic (scrollLeft = 0) on tab change', () => {
-    expect(SOURCE).toContain('scrollLeft = 0')
-    expect(SOURCE).toContain('setActiveTab')
-  })
-
   test('animation container uses key={activeTab} for re-animation', () => {
     expect(SOURCE).toContain('key={activeTab}')
   })

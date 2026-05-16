@@ -1,5 +1,5 @@
 import type { ListingWithProduct } from '@app-types/product'
-import { ProductCard } from '@components/ui/productCard'
+import { ProductCard } from '@/components/catalog/productCard'
 
 interface SimilarListingsProps {
   listings: ListingWithProduct[]

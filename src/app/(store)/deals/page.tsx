@@ -1,4 +1,4 @@
-import { ProductCard } from '@components/ui/productCard'
+import { ProductCard } from '@/components/catalog/productCard'
 import { getPromotionListings } from '@data/listings'
 import type { Metadata } from 'next'
 
