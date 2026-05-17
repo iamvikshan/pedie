@@ -1,3 +1,20 @@
+## [1.1.0](https://github.com/iamvikshan/pedie/compare/v1.0.0...v1.1.0) (2026-05-17)
+
+### Features
+
+* **cart:** Implements global cart drawer and store controls ([871c383](https://github.com/iamvikshan/pedie/commit/871c3838d90cc134e1e850bab1b46aeb77cfdca7))
+* **home:** Adds Pedie Promise, grading explainer, and social proof ([4dba743](https://github.com/iamvikshan/pedie/commit/4dba743d938ebe3df1b7aa9af0c74bde703bd5d9))
+* **home:** Refines sustainability section visuals and copy ([a5f8df7](https://github.com/iamvikshan/pedie/commit/a5f8df746946a518b4c9c40250e2e0ee7f09fac0))
+* **layout:** Adds heading font and injects global CartDrawer ([92860df](https://github.com/iamvikshan/pedie/commit/92860df8f68d488b4056ad363a7e4f517dd04448))
+* **newsletter:** Centralizes newsletter hook and footer signup ([04aa87d](https://github.com/iamvikshan/pedie/commit/04aa87d93772fced793347959ce27901c79feb2e))
+* **quality:** Adds quality charter landing page ([dd827cc](https://github.com/iamvikshan/pedie/commit/dd827ccdb3414a3d262889077863510ab63633a3))
+* **ui:** Adds polymorphic Button with status states ([24e4f78](https://github.com/iamvikshan/pedie/commit/24e4f783779b15a6be643d6cf988ea9b983c4c84))
+* **ui:** Replaces raw links with polymorphic Button in CTAs ([fd3589d](https://github.com/iamvikshan/pedie/commit/fd3589d7b803f9a19afcb209e6b956397c96942f))
+
+### Bug Fixes
+
+* update quality page metadata and improve cart drawer accessibility ([647aa3e](https://github.com/iamvikshan/pedie/commit/647aa3ec811631d8208a7c3726ad1e3d90cf293b))
+
 ## 1.0.0 (2026-05-16)
 
 ### Features
