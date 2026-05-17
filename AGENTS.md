@@ -10,8 +10,8 @@ You are an expert, senior-level AI software engineer operating within the `pedie
 
 When executing tasks, you **MUST** read and strictly adhere to the following foundational documents before writing any code:
 
-1. [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) (Data flow, directory structure, rendering rules)
-2. [`docs/DESIGN.md`](./docs/DESIGN.md) (Visual tokens, spacing, typography, component specs)
+1. [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) (Data flow, UI patterns, rendering rules)
+2. [`docs/DESIGN.md`](./docs/DESIGN.md) (Visual tokens, shape language, typography, UI primitives)
 
 ---
 
@@ -51,6 +51,7 @@ namingEnforcement:
   classes: PascalCase
   types: PascalCase
   constants: camelCase
+  .env variables: UPPER_SNAKE_CASE
 
 documentation:
   style: JSDoc
@@ -63,10 +64,10 @@ documentation:
 
 ### 5.1. Creating or Modifying UI Components
 
-1. Ingest [`docs/DESIGN.md`](./docs/DESIGN.md) to establish visual boundaries (spacing, corner radius, glassmorphism utilities).
+1. Ingest [`docs/DESIGN.md`](./docs/DESIGN.md) to establish visual boundaries (spacing, the `rounded-3xl` shape language, and glassmorphism utilities).
 2. Determine if the component requires state or browser APIs. If not, default to **React Server Components**.
 3. Import icons exclusively from `react-icons/tb`.
-4. If building a card, extend `<BaseCard>`.
+4. Utilize existing Pedie UI Primitives (e.g., the polymorphic `<Button>` for all interactions).
 5. Write the component and place it in the appropriate `src/components/` subdirectory.
 
 ### 5.2. Database & Schema Workflow
@@ -79,11 +80,11 @@ Supabase is the absolute source of truth. If a task requires new data fields:
 4. Run `bun syncsheets` (via `scripts/sheets.ts`) to synchronize the Google Sheets backend.
 5. Update [`docs/database-architecture.md`](./docs/database-architecture.md) to reflect the changes.
 
-### 5.3. Implementing Animations
+### 5.3. Implementing Interactive UI & Animations
 
-1. Adhere to `prefers-reduced-motion` constraints.
-2. **DO NOT** mark an entire page or section as `"use client"` simply to animate it.
-3. Wrap specific animated elements in a thin client-side wrapper (e.g., `<MotionFadeIn>`).
+1. **Client-Server Wrapper Pattern:** Never mark a data-fetching component as `"use client"` just to add tabs or filters. Fetch data in a Server Component and pass the rendered elements as `children` to a Client Component wrapper.
+2. **Global Overlays:** Ephemeral flows (like the Cart) do not get dedicated `/routes`. They are built as sliding Drawers/Sheets injected at the `layout.tsx` level and triggered via global Zustand state.
+3. **Animations:** Wrap specific animated elements in a thin client-side wrapper (e.g., `<MotionFadeIn>`). Adhere to `prefers-reduced-motion` constraints.
 
 ### 5.4. Data Fetching
 
