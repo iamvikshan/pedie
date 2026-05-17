@@ -1,4 +1,3 @@
-// src/components/layout/headerWrapper.tsx
 import {
   getTopLevelCategories,
   getHeaderNavigationTree,

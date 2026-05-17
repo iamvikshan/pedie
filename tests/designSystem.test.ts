@@ -14,10 +14,6 @@ function componentFiles(): string[] {
   return getFiles(COMPONENTS_DIR, '**/*.{ts,tsx,js,jsx}')
 }
 
-async function readComponent(relativePath: string): Promise<string> {
-  return await Bun.file(`${COMPONENTS_DIR}/${relativePath}`).text()
-}
-
 const css = await Bun.file(GLOBALS_CSS).text()
 
 // Split CSS into @theme (light) and .dark sections for structural validation
