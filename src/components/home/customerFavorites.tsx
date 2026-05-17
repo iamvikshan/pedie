@@ -54,7 +54,7 @@ export function CustomerFavorites({ families }: CustomerFavoritesProps) {
 
   return (
     <motion.section
-      className='w-full pedie-container py-16'
+      className='w-full pedie-container'
       variants={fadeInUp}
       initial='hidden'
       whileInView='visible'

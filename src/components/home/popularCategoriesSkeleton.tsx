@@ -1,6 +1,6 @@
 export function PopularCategoriesSkeleton() {
   return (
-    <section className='py-16 w-full pedie-container'>
+    <section className='w-full pedie-container'>
       <div className='flex items-center justify-between mb-8 animate-pulse'>
         <div className='h-7 w-48 rounded bg-surface-variant' />
         <div className='h-5 w-20 rounded bg-surface-variant' />

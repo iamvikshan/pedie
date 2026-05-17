@@ -70,7 +70,7 @@ export function HotDeals({ listings }: HotDealsProps) {
   if (listings.length === 0) return null
 
   return (
-    <section className='w-full pedie-container py-12 md:py-16'>
+    <section className='w-full pedie-container'>
       {/* 1. THE HEADER ROW */}
       <div className='mb-8 flex flex-col gap-5 md:flex-row md:items-end md:justify-between'>
         {/* Left Side: Title + Timer Pill */}

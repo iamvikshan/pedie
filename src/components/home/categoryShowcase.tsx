@@ -14,7 +14,6 @@ export async function CategoryShowcase({
   categorySlug,
   title,
 }: CategoryShowcaseProps) {
-  // Data Fetching remains purely server-side
   const [category, families] = await Promise.all([
     getCategoryBySlug(categorySlug),
     getProductFamiliesByCategory(categorySlug, 8),
@@ -24,7 +23,7 @@ export async function CategoryShowcase({
 
   return (
     <CategoryShowcaseWrapper>
-      <div className='w-full pedie-container py-12 md:py-16'>
+      <div className='w-full pedie-container'>
         {/* 1. THE HEADER ROW (Pedie 2.0 Standard) */}
         <div className='mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between'>
           <h2 className='text-3xl font-extrabold tracking-tight text-ink md:text-4xl'>
@@ -47,7 +46,6 @@ export async function CategoryShowcase({
           {families.map(family => (
             <div
               key={family.product.id}
-              // CRITICAL FIX: The wrapper must be flex and have the set widths so BaseCard stretches!
               className='flex w-[220px] shrink-0 snap-start md:w-[260px]'
             >
               <ProductFamilyCard family={family} />

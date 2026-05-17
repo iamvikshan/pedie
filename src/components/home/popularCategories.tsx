@@ -24,7 +24,7 @@ export async function PopularCategories() {
   }
 
   return (
-    <section className='w-full pedie-container py-12 md:py-16'>
+    <section className='w-full pedie-container'>
       {/* 1. THE HEADER ROW (Pedie 2.0 Standard) */}
       <div className='mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between'>
         <h2 className='text-3xl font-extrabold tracking-tight text-ink md:text-4xl'>

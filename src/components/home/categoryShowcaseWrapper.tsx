@@ -14,7 +14,6 @@ export function CategoryShowcaseWrapper({
 }: CategoryShowcaseWrapperProps) {
   return (
     <motion.section
-      className='py-16'
       variants={fadeInUp}
       initial='hidden'
       whileInView='visible'
