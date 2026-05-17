@@ -2,10 +2,10 @@
 
 import { fadeInUp } from '@lib/motion'
 import { motion, useInView } from 'motion/react'
-import Link from 'next/link'
 import type { ComponentType } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { TbLeaf, TbRecycle, TbShieldCheck } from 'react-icons/tb'
+import { Button } from '@components/ui/button'
 
 export const SUSTAINABILITY_STATS = [
   { label: 'Devices Saved', value: 1000, suffix: '+', icon: 'TbRecycle' },
@@ -118,12 +118,10 @@ export function SustainabilitySection() {
             })}
           </div>
 
-          <Link
-            href='/collections/smartphones'
-            className='inline-flex items-center justify-center rounded-md bg-primary px-8 py-3 text-base font-medium text-white transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-pedie-dark'
-          >
-            Start Shopping
-          </Link>
+          {/* Upgraded to our new Polymorphic Button */}
+          <Button href='/collections/smartphones' variant='primary' size='lg'>
+            Start Shopping Responsibly
+          </Button>
         </div>
       </div>
     </motion.section>

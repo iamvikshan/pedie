@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from 'motion/react'
 import Image from 'next/image'
-import Link from 'next/link'
+import { Button } from '@components/ui/button'
 import { useCallback, useEffect, useState } from 'react'
 import {
   TbArrowRight,
@@ -136,13 +136,10 @@ export function HeroBanner() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.5, duration: 0.4 }}
               >
-                <Link
-                  href={slide.link}
-                  className='group/btn inline-flex h-11 items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-bold text-surface shadow-md transition-all hover:bg-ink/90 active:scale-95'
-                >
+                <Button href={slide.link} variant='premium' className='gap-2'>
                   {slide.cta}
-                  <TbArrowRight className='h-4 w-4 transition-transform group-hover/btn:translate-x-1' />
-                </Link>
+                  <TbArrowRight className='h-4 w-4 transition-transform group-hover:translate-x-1' />
+                </Button>
               </motion.div>
             </div>
           </div>
