@@ -14,15 +14,24 @@ export function CartDrawer() {
   const hydrated = useHasHydrated()
 
   useEffect(() => {
+    const previousOverflow = document.body.style.overflow
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isOpen) {
+        closeCart()
+      }
+    }
+
     if (isOpen) {
       document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = 'unset'
+      window.addEventListener('keydown', handleKeyDown)
     }
+
     return () => {
-      document.body.style.overflow = 'unset'
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', handleKeyDown)
     }
-  }, [isOpen])
+  }, [isOpen, closeCart])
 
   if (!hydrated) return null
 
@@ -75,7 +84,6 @@ export function CartDrawer() {
                     Your cart is empty
                   </h3>
                   <p className='mb-8 text-sm text-ink-muted max-w-[250px]'>
-                    {/* Fixed unescaped quote below */}
                     Looks like you haven&apos;t added any stuff to your cart
                     yet.
                   </p>

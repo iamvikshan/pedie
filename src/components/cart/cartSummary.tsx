@@ -36,9 +36,10 @@ export function CartSummary() {
         </div>
       )}
 
-      {/* The Master Total */}
       <div className='mt-2 flex items-end justify-between border-t border-border/50 pt-4'>
-        <span className='text-base font-bold text-ink'>Total</span>
+        <span className='text-base font-bold text-ink'>
+          {hasPreorderItems ? 'Amount Due' : 'Total'}
+        </span>
         <span className='text-2xl font-extrabold tracking-tight text-ink'>
           {hasPreorderItems ? formatKes(depositTotal) : formatKes(total)}
         </span>

@@ -1,7 +1,8 @@
 import { Button } from '@components/ui/button'
+import type { Metadata } from 'next'
 import { TbTool, TbArrowLeft } from 'react-icons/tb'
 
-export const metadata = {
+export const metadata: Metadata = {
   title: 'Our Quality Charter | Pedie',
   description:
     'Learn about Pedie’s rigorous 50-point inspection and cosmetic grading standards.',
@@ -19,7 +20,6 @@ export default function QualityPage() {
       </h1>
 
       <p className='mx-auto mb-10 max-w-lg text-lg text-ink-muted'>
-        {/* Replaced raw quotes with &quot; for ESLint compliance */}
         We are crafting an interactive 3D experience so you can see exactly what
         &quot;Premium&quot;, &quot;Excellent&quot;, and &quot;Good&quot; mean
         before you buy. Check back soon.

@@ -61,9 +61,7 @@
 
   /* Typography - Pedie 2.0 Dual Font Architecture */
   --font-sans: var(--font-inter);
-  --font-heading: var(
-    --font-heading
-  ); /* Maps to Plus Jakarta Sans from layout.tsx */
+  --font-heading: var(--font-plus-jakarta);
 
   /* Radii - Pedie 2.0 Shape Language */
   --radius-3xl: 24px;

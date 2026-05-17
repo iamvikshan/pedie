@@ -1,6 +1,12 @@
 'use client'
 
-import { useState, ReactNode, Children, isValidElement } from 'react'
+import {
+  useState,
+  ReactNode,
+  Children,
+  isValidElement,
+  ReactElement,
+} from 'react'
 
 interface Category {
   id: string
@@ -14,7 +20,10 @@ interface Props {
 }
 
 export function TechEssentialsTabs({ categories, children }: Props) {
-  const [activeTab, setActiveTab] = useState(categories[0]?.slug)
+  const [selectedTab, setSelectedTab] = useState<string | null>(null)
+  const activeTab = categories.some(c => c.slug === selectedTab)
+    ? selectedTab
+    : (categories[0]?.slug ?? '')
 
   return (
     <section className='w-full py-12 md:py-16'>
@@ -32,7 +41,7 @@ export function TechEssentialsTabs({ categories, children }: Props) {
           {categories.map(cat => (
             <button
               key={cat.id}
-              onClick={() => setActiveTab(cat.slug)}
+              onClick={() => setSelectedTab(cat.slug)}
               className={`whitespace-nowrap px-6 py-2.5 rounded-full text-sm font-bold transition-all active:scale-95 ${
                 activeTab === cat.slug
                   ? 'bg-ink text-surface shadow-md'
@@ -48,11 +57,11 @@ export function TechEssentialsTabs({ categories, children }: Props) {
       <div className='w-full'>
         {Children.map(children, child => {
           if (isValidElement(child)) {
-            // FIX: Cast props so TS knows we can read data-category safely
-            const props = child.props as Record<string, string | undefined>
+            const element = child as ReactElement<Record<string, unknown>>
+            const dataCategory = element.props['data-category']
 
-            if (props['data-category']) {
-              const isVisible = props['data-category'] === activeTab
+            if (typeof dataCategory === 'string') {
+              const isVisible = activeTab !== '' && dataCategory === activeTab
               return (
                 <div
                   className={

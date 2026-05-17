@@ -24,7 +24,7 @@ const inter = Inter({
 
 // 2. The Heading Font (Pedie 2.0 Upgrade: Geometric, heavy, premium)
 const plusJakarta = Plus_Jakarta_Sans({
-  variable: '--font-heading',
+  variable: '--font-plus-jakarta',
   subsets: ['latin'],
 })
 

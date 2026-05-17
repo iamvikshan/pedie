@@ -14,8 +14,8 @@ import {
 
 export function HeaderActions() {
   const { user, loading, profile } = useAuth()
-  const { getItemCount, openCart } = useCartStore()
-  const itemCount = getItemCount()
+  const itemCount = useCartStore(s => s.getItemCount())
+  const openCart = useCartStore(s => s.openCart)
 
   return (
     <div className='ml-auto flex items-center gap-1'>

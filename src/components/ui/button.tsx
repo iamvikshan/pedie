@@ -1,10 +1,11 @@
 'use client'
 
 import * as React from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { TbCheck, TbLoader2, TbX } from 'react-icons/tb'
 import Link from 'next/link'
-export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+
+type BaseButtonProps = {
   variant?:
     | 'premium'
     | 'primary'
@@ -17,10 +18,29 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   loadingText?: string
   successText?: string
   errorText?: string
-  href?: string
+  className?: string
+  children?: React.ReactNode
+  disabled?: boolean
+  onClick?: React.MouseEventHandler<HTMLElement>
 }
 
-export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+// 2. Discriminated Union
+type ButtonAsButton = BaseButtonProps &
+  Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, keyof BaseButtonProps> & {
+    href?: never
+  }
+
+type ButtonAsLink = BaseButtonProps &
+  Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, keyof BaseButtonProps> & {
+    href: string
+  }
+
+export type ButtonProps = ButtonAsButton | ButtonAsLink
+
+export const Button = React.forwardRef<
+  HTMLButtonElement | HTMLAnchorElement,
+  ButtonProps
+>(
   (
     {
       className = '',
@@ -30,13 +50,30 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       loadingText,
       successText = 'Done',
       errorText = 'Error',
-      disabled,
       href,
       children,
+      disabled,
+      onClick,
       ...props
     },
     ref
   ) => {
+    const shouldReduceMotion = useReducedMotion()
+
+    const animationProps = shouldReduceMotion
+      ? {
+          initial: { opacity: 0 },
+          animate: { opacity: 1 },
+          exit: { opacity: 0 },
+          transition: { duration: 0 },
+        }
+      : {
+          initial: { opacity: 0, y: 10 },
+          animate: { opacity: 1, y: 0 },
+          exit: { opacity: 0, y: -10 },
+          transition: { duration: 0.2 },
+        }
+
     const baseStyles =
       'group inline-flex items-center justify-center font-bold transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:pointer-events-none disabled:opacity-50 disabled:scale-100 overflow-hidden'
 
@@ -50,8 +87,6 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         'border-2 border-primary bg-transparent text-primary hover:bg-primary hover:text-white',
       ghost:
         'bg-transparent text-ink hover:bg-surface-variant hover:text-primary',
-
-      // For use on dark (bg-ink) or vibrant (bg-primary) backgrounds
       inverse:
         'bg-surface text-ink shadow-lg hover:bg-surface-variant hover:text-primary',
     }
@@ -67,10 +102,15 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const errorOverride = isErrorState
       ? '!bg-error !text-white !border-error'
       : ''
-    const combinedClassName = `${baseStyles} ${variants[variant]} ${sizes[size]} ${errorOverride} ${className}`
-    const isDisabled = disabled || status === 'loading' || status === 'success'
 
-    // We extract the inner content so we can reuse it for both <button> and <Link>
+    const isExplicitlyDisabled = disabled ?? false
+    const isDisabled =
+      isExplicitlyDisabled || status === 'loading' || status === 'success'
+
+    const combinedClassName = `${baseStyles} ${variants[variant]} ${sizes[size]} ${errorOverride} ${
+      isDisabled && href ? 'pointer-events-none opacity-50 scale-100' : ''
+    } ${className}`
+
     const innerContent = !status ? (
       children
     ) : (
@@ -78,10 +118,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {status === 'loading' && (
           <motion.div
             key='loading'
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.2 }}
+            {...animationProps}
             className='flex items-center gap-2'
           >
             <TbLoader2 className='h-5 w-5 animate-spin' />
@@ -91,10 +128,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {status === 'success' && (
           <motion.div
             key='success'
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.2 }}
+            {...animationProps}
             className='flex items-center gap-1.5'
           >
             <TbCheck className='h-5 w-5' />
@@ -104,10 +138,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {status === 'error' && (
           <motion.div
             key='error'
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.2 }}
+            {...animationProps}
             className='flex items-center gap-1.5'
           >
             <TbX className='h-5 w-5' />
@@ -117,10 +148,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {status === 'idle' && (
           <motion.div
             key='idle'
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.2 }}
+            {...animationProps}
             className='flex items-center gap-1.5'
           >
             {children}
@@ -129,22 +157,38 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       </AnimatePresence>
     )
 
-    // If an href is provided, render a Next.js Link instead of a button
-    if (href) {
+    // Properly typed handler for both elements
+    const handleClick = (e: React.MouseEvent<HTMLElement>) => {
+      if (isDisabled) {
+        e.preventDefault()
+        return
+      }
+      onClick?.(e)
+    }
+
+    if (href !== undefined) {
       return (
-        <Link href={href} className={combinedClassName}>
+        <Link
+          href={href}
+          className={combinedClassName}
+          onClick={handleClick}
+          aria-disabled={isDisabled}
+          tabIndex={isDisabled ? -1 : undefined}
+          ref={ref as React.Ref<HTMLAnchorElement>}
+          {...(props as React.AnchorHTMLAttributes<HTMLAnchorElement>)}
+        >
           {innerContent}
         </Link>
       )
     }
 
-    // Otherwise, render standard button
     return (
       <button
         className={combinedClassName}
         disabled={isDisabled}
-        ref={ref}
-        {...props}
+        onClick={handleClick}
+        ref={ref as React.Ref<HTMLButtonElement>}
+        {...(props as React.ButtonHTMLAttributes<HTMLButtonElement>)}
       >
         {innerContent}
       </button>
