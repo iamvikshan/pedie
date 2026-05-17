@@ -7,14 +7,14 @@
 
 ## 1. Core Stack
 
-| Layer               | Technology                  | Purpose                                                                        |
-| :------------------ | :-------------------------- | :----------------------------------------------------------------------------- |
-| **Framework**       | Next.js 16.1.6 (App Router) | Server-first rendering, routing, and streaming.                                |
-| **Runtime / PM**    | Bun ≥ 1.3                   | Execution, package management, and native test runner.                         |
-| **Language**        | TypeScript 5.9              | Strict end-to-end type safety.                                                 |
-| **Database / Auth** | Supabase                    | PostgreSQL source of truth, RLS security, and SSR auth.                        |
-| **Styling**         | Tailwind CSS 4.2            | Utility-first styling via `@theme` variables (See [`DESIGN.md`](./DESIGN.md)). |
-| **State**           | Zustand                     | Client-side cart and ephemeral UI state management.                            |
+| Layer               | Technology                    | Purpose                                                                        |
+| :------------------ | :---------------------------- | :----------------------------------------------------------------------------- |
+| **Framework**       | Next.js ≥ 16.2.6 (App Router) | Server-first rendering, routing, and streaming.                                |
+| **Runtime / PM**    | Bun ≥ 1.3.14                  | Execution, package management, and native test runner.                         |
+| **Language**        | TypeScript ≥ 6.0.3            | Strict end-to-end type safety.                                                 |
+| **Database / Auth** | Supabase                      | PostgreSQL source of truth, RLS security, and SSR auth.                        |
+| **Styling**         | Tailwind CSS ≥ 4.3            | Utility-first styling via `@theme` variables (See [`DESIGN.md`](./DESIGN.md)). |
+| **State**           | Zustand ≥ 5.0.13              | Client-side cart and ephemeral UI state management.                            |
 
 ---
 
@@ -42,19 +42,17 @@ Strict separation of concerns is enforced via absolute path imports.
 
 ---
 
-## 3. Rendering Strategy & Components
+## 3. Rendering Strategy & UI Patterns
 
-Pedie defaults to **Server Components** for maximum performance and SEO.
+Pedie defaults to **Server Components** for maximum performance and SEO. We use specific architectural patterns to bridge interactive UI with server data.
 
-- **Client Components (`"use client"`):** Only use when absolutely necessary for:
-  - Browser-only state (`useState`, `useReducer`, Zustand).
-  - Lifecycle effects (`useEffect`).
-  - Browser APIs (`window`, `navigator`) or heavy interactivity.
-- **Animations:** Do not mark an entire section as a Client Component just to animate it. Wrap motion-only animations in a thin client child, e.g., `<MotionFadeIn>`.
+- **Client Components (`"use client"`):** Only use for browser-only state (`useState`, Zustand), lifecycle effects (`useEffect`), or heavy interactivity.
+- **Client-Server Wrapper Pattern:** Never mark a data-fetching component as a Client Component just to add tabs or accordions. Instead, fetch data in a Server Component and pass the rendered elements as `children` to a Client Component wrapper (e.g., `TechEssentialsTabs` wrapping `CategoryShowcase`).
+- **Global Overlay Architecture:** Ephemeral purchasing flows (like the Cart) do not get dedicated `/routes`. They are built as sliding Drawers or Sheets injected at the `layout.tsx` level and triggered via global Zustand state.
+- **Animations:** Wrap motion-only animations in thin client children (e.g., `<MotionFadeIn>`). Do not make the parent a client component.
 - **Suspense & Error Boundaries:**
   - Wrap actual async data-fetching sections in `<Suspense>`.
-  - Use `<ErrorBoundary>` strictly around dynamic data sections. Static sections (Hero, Trust Strip) do not need error boundaries.
-- **Cards:** All product and listing cards must extend `<BaseCard>`.
+  - Use `<ErrorBoundary>` strictly around dynamic data sections. Static sections do not need error boundaries.
 
 ---
 
@@ -66,7 +64,7 @@ Pedie defaults to **Server Components** for maximum performance and SEO.
 
 - **Parallelization:** Multiple independent Supabase calls in a single function MUST run via `Promise.all`. Sequential `await`s are considered a bug unless a step strictly depends on the previous step's output.
 - **Pricing Logic:** Pricing computation lives exclusively in `@lib/pricing/getCardPricing()`. Never duplicate pricing logic inside individual components.
-- **Database Architecture** The architecture is as documented in [`docs/database-architecture.md`](./database-architecture.md). Always refer to it before making assumptions about schema or relationships.
+- **Database Architecture:** The architecture is documented in [`docs/database-architecture.md`](./database-architecture.md). Always refer to it before making assumptions about schema or relationships.
 - **Product Architecture:** The product data model is complex and must be strictly followed. Always refer to [`docs/product-architecture.md`](./product-architecture.md) for the canonical structure of product, variant, and inventory data.
 
 ### Migrations & Schema Changes
@@ -108,8 +106,10 @@ bun run build  # Validates production build.
 ## 6. Conventions
 
 - **File Naming:**
-  - Files, modules, components: `camelCase` (e.g., `productCard.tsx`).
-  - Exported classes/types: `PascalCase`.
-  - Constants / `.env`: `UPPER_SNAKE_CASE`.
-- **Documentation:** Use JSDoc for describing current behavior. Do not document historical phase changes (e.g., "Added in Phase 6c").
+- Files, modules, components: `camelCase` (e.g., `productCard.tsx`).
+- Exported classes/types: `PascalCase`.
+- Constants: `camelCase`.
+- `.env` variables: `UPPER_SNAKE_CASE`.
+
+- **Documentation:** Use JSDoc for describing current behavior. Do not document historical phase changes.
 - **Deprecations:** Breaking changes are acceptable. Remove dead code immediately rather than adding backward-compatibility layers.
