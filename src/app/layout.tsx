@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Inter } from 'next/font/google'
+import { Inter, Plus_Jakarta_Sans } from 'next/font/google'
 import './globals.css'
 import { AuthProvider } from '@components/auth/authProvider'
 import { CartHydration } from '@components/cart/cartHydration'
@@ -11,8 +11,20 @@ import { SpeedInsights } from '@vercel/speed-insights/next'
 import { ThemeProvider } from 'next-themes'
 import { SITE_URL } from '@/config'
 
+// Optional: If you use Sonner for premium toast notifications
+// import { Toaster } from 'sonner'
+
+import { CartDrawer } from '@components/cart/cartDrawer'
+
+// 1. The Body Font (Highly readable, neutral)
 const inter = Inter({
   variable: '--font-inter',
+  subsets: ['latin'],
+})
+
+// 2. The Heading Font (Pedie 2.0 Upgrade: Geometric, heavy, premium)
+const plusJakarta = Plus_Jakarta_Sans({
+  variable: '--font-heading',
   subsets: ['latin'],
 })
 
@@ -54,7 +66,8 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${inter.variable} antialiased bg-background text-ink min-h-screen flex flex-col`}
+        // Applied both font variables here
+        className={`${inter.variable} ${plusJakarta.variable} antialiased bg-background text-ink min-h-screen flex flex-col`}
       >
         <ThemeProvider attribute='class' defaultTheme='system' enableSystem>
           <AuthProvider>
@@ -63,6 +76,9 @@ export default function RootLayout({
               <HeaderWrapper />
               <main className='flex-1 overflow-x-hidden'>{children}</main>
               <Footer />
+              {/* Pedie 2.0 Global Injections */}
+              <CartDrawer />{' '}
+              {/* <Toaster position="bottom-right" theme="system" /> */}
             </WishlistProvider>
           </AuthProvider>
         </ThemeProvider>
