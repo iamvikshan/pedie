@@ -18,61 +18,71 @@ export function CartItem({ listing }: CartItemProps) {
   const imageUrl = listing.images?.[0] || product.images?.[0]
 
   return (
-    <div className='flex items-center gap-4 rounded-lg border border-border bg-surface-variant p-4'>
-      {/* Image */}
-      <div className='relative h-[60px] w-[60px] flex-shrink-0 overflow-hidden rounded-md bg-surface-sunken'>
+    <div className='group relative flex items-center gap-4 rounded-3xl border border-border/50 bg-surface p-3 transition-all hover:border-border hover:shadow-sm'>
+      {/* Pedie 2.0 Image Squircle */}
+      <div className='relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-2xl bg-surface-variant/50 p-2'>
         {imageUrl ? (
           <Image
             src={imageUrl}
             alt={productName}
             fill
-            className='object-cover'
-            sizes='60px'
+            className='object-contain p-1 mix-blend-multiply dark:mix-blend-normal transition-transform duration-500 group-hover:scale-110'
+            sizes='72px'
           />
         ) : (
-          <div className='flex h-full w-full items-center justify-center text-ink-muted'>
+          <div className='flex h-full w-full items-center justify-center text-ink-muted/50'>
             <TbPhoto className='h-6 w-6' aria-hidden='true' />
           </div>
         )}
       </div>
 
-      {/* Details */}
-      <div className='flex flex-1 flex-col gap-1'>
-        <h3 className='text-sm font-semibold text-ink'>{productName}</h3>
-        <div className='flex flex-wrap items-center gap-2 text-xs text-ink-muted'>
-          <span className='rounded bg-surface-sunken px-1.5 py-0.5 font-mono'>
-            {listing.sku}
-          </span>
-          <ConditionBadge condition={listing.condition} />
-          {listing.storage && <span>{listing.storage}</span>}
-          {listing.color && <span>{listing.color}</span>}
-        </div>
-        {listing.listing_type === 'preorder' && (
-          <span className='text-xs font-medium text-warning'>Preorder</span>
-        )}
-      </div>
+      {/* Details Stack */}
+      <div className='flex flex-1 flex-col justify-center gap-1.5'>
+        <h3 className='line-clamp-1 text-sm font-bold text-ink transition-colors group-hover:text-primary'>
+          {productName}
+        </h3>
 
-      {/* Price */}
-      <div className='flex flex-col items-end'>
-        <span className='text-sm font-bold text-primary'>
-          {formatKes(listing.sale_price_kes ?? listing.price_kes)}
-        </span>
-        {listing.sale_price_kes != null &&
-          listing.sale_price_kes < listing.price_kes && (
-            <span className='text-xs text-ink-muted line-through'>
-              {formatKes(listing.price_kes)}
+        {/* Pills / Badges */}
+        <div className='flex flex-wrap items-center gap-1.5'>
+          <ConditionBadge condition={listing.condition} variant='circle' />
+
+          {(listing.storage || listing.color) && (
+            <span className='flex h-6 items-center rounded-full border border-border/50 bg-surface-variant px-2.5 text-[10px] font-medium text-ink-muted'>
+              {[listing.storage, listing.color].filter(Boolean).join(' • ')}
             </span>
           )}
+
+          {listing.listing_type === 'preorder' && (
+            <span className='flex h-6 items-center rounded-full bg-warning/10 px-2.5 text-[10px] font-bold text-warning-dark'>
+              Preorder
+            </span>
+          )}
+        </div>
       </div>
 
-      {/* Remove */}
-      <button
-        onClick={() => removeListing(listing.id)}
-        className='flex-shrink-0 rounded p-1 text-ink-muted hover:bg-surface-variant/80 hover:text-error transition-colors'
-        aria-label={`Remove ${productName} from cart`}
-      >
-        <TbTrash className='h-5 w-5' aria-hidden='true' />
-      </button>
+      {/* Price & Action Stack */}
+      <div className='flex flex-col items-end gap-2 pr-1'>
+        <div className='flex flex-col items-end leading-none'>
+          <span className='text-sm font-extrabold text-ink'>
+            {formatKes(listing.sale_price_kes ?? listing.price_kes)}
+          </span>
+          {listing.sale_price_kes != null &&
+            listing.sale_price_kes < listing.price_kes && (
+              <span className='mt-1 text-[10px] font-medium text-ink-muted line-through'>
+                {formatKes(listing.price_kes)}
+              </span>
+            )}
+        </div>
+
+        {/* Integrated Delete Button (replaces the massive trash can) */}
+        <button
+          onClick={() => removeListing(listing.id)}
+          className='flex h-6 w-6 items-center justify-center rounded-full bg-surface-variant text-ink-muted transition-all active:scale-95 hover:bg-error/10 hover:text-error'
+          aria-label={`Remove ${productName} from cart`}
+        >
+          <TbTrash className='h-3.5 w-3.5' aria-hidden='true' />
+        </button>
+      </div>
     </div>
   )
 }

@@ -6,6 +6,9 @@ import { persist } from 'zustand/middleware'
 
 interface CartStore {
   items: ListingWithProduct[]
+  isOpen: boolean
+  openCart: () => void
+  closeCart: () => void
   addListing: (listing: ListingWithProduct) => void
   removeListing: (listingId: string) => void
   clearCart: () => void
@@ -19,9 +22,12 @@ export const useCartStore = create<CartStore>()(
   persist(
     (set, get) => ({
       items: [],
+      isOpen: false,
+
+      openCart: () => set({ isOpen: true }),
+      closeCart: () => set({ isOpen: false }),
 
       addListing: listing => {
-        // Reject non-purchasable listings
         if (listing.status === 'sold' || listing.status === 'reserved') return
         if (
           listing.listing_type === 'referral' ||
@@ -31,7 +37,8 @@ export const useCartStore = create<CartStore>()(
 
         const { items } = get()
         if (items.some(item => item.id === listing.id)) return
-        set({ items: [...items, listing] })
+
+        set({ items: [...items, listing], isOpen: true })
       },
 
       removeListing: listingId => {
@@ -64,16 +71,15 @@ export const useCartStore = create<CartStore>()(
     {
       name: 'pedie-cart',
       skipHydration: true,
+      partialize: state => ({ items: state.items }),
     }
   )
 )
 
-// Hydration helper for client components.
-// Pure read-only subscription — CartHydration component handles rehydrate().
 export function useHasHydrated() {
   return useSyncExternalStore(
     callback => useCartStore.persist.onFinishHydration(callback),
     () => useCartStore.persist.hasHydrated(),
-    () => false // server snapshot: always false
+    () => false
   )
 }

@@ -13,8 +13,9 @@ import {
 } from 'react-icons/tb'
 
 export function HeaderActions() {
-  const itemCount = useCartStore(s => s.getItemCount())
   const { user, loading, profile } = useAuth()
+  const { getItemCount, openCart } = useCartStore()
+  const itemCount = getItemCount()
 
   return (
     <div className='ml-auto flex items-center gap-1'>
@@ -42,11 +43,11 @@ export function HeaderActions() {
         </span>
       </Link>
 
-      {/* Cart (Visible on Mobile & Desktop) */}
-      <Link
-        href='/cart'
+      {/* Cart Button (Triggers Drawer) */}
+      <button
+        onClick={openCart}
         className='relative flex flex-col items-center rounded-xl px-3 py-1.5 text-ink hover:text-primary hover:bg-surface-variant transition-colors'
-        aria-label='Cart'
+        aria-label='Open Cart'
       >
         <TbShoppingCart className='h-5 w-5' />
         {itemCount > 0 && (
@@ -57,8 +58,7 @@ export function HeaderActions() {
         <span className='hidden lg:inline text-[10px] font-medium leading-tight mt-0.5'>
           Cart
         </span>
-        <span className='sr-only'>Cart: {itemCount} items</span>
-      </Link>
+      </button>
 
       {/* User section - STRICTLY DESKTOP ONLY */}
       {loading ? (
