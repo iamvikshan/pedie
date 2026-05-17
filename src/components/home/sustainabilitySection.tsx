@@ -54,7 +54,7 @@ function AnimatedCounter({ target, suffix }: AnimatedCounterProps) {
   return (
     <motion.span
       ref={ref}
-      className='text-2xl md:text-3xl font-bold text-primary'
+      className='text-3xl md:text-4xl font-extrabold tracking-tight text-primary'
     >
       {count}
       {suffix}
@@ -65,52 +65,54 @@ function AnimatedCounter({ target, suffix }: AnimatedCounterProps) {
 export function SustainabilitySection() {
   return (
     <motion.section
-      className='py-20 bg-surface-variant border-y border-border relative overflow-hidden'
+      className='relative overflow-hidden bg-surface-variant/30 border-y border-border/50 py-16 md:py-24'
       variants={fadeInUp}
       initial='hidden'
       whileInView='visible'
       viewport={{ once: true }}
       transition={{ duration: 0.5 }}
     >
-      {/* Gradient orbs */}
+      {/* Premium Gradient Orbs */}
       <div
-        className='absolute top-0 left-1/4 w-96 h-96 rounded-full bg-primary/10 blur-3xl'
+        className='absolute -left-32 -top-32 h-96 w-96 rounded-full bg-primary/10 blur-[100px]'
         aria-hidden='true'
       />
       <div
-        className='absolute bottom-0 right-1/4 w-80 h-80 rounded-full bg-primary/10 blur-3xl'
-        aria-hidden='true'
-      />
-      <div
-        className='absolute top-1/2 left-3/4 w-64 h-64 rounded-full bg-primary/10 blur-3xl'
+        className='absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-primary/10 blur-[100px]'
         aria-hidden='true'
       />
 
       <div className='w-full pedie-container relative z-10'>
-        <div className='max-w-3xl mx-auto text-center'>
-          <h2 className='text-3xl md:text-4xl font-bold text-ink mb-6'>
-            Join the Circular Economy
+        <div className='max-w-3xl mx-auto text-center flex flex-col items-center'>
+          <div className='mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary'>
+            <TbLeaf className='h-8 w-8' />
+          </div>
+
+          <h2 className='text-3xl md:text-5xl font-extrabold tracking-tight text-ink mb-6'>
+            Join the <span className='text-primary'>Circular Economy.</span>
           </h2>
-          <p className='text-lg text-ink-muted mb-10'>
+
+          <p className='text-lg md:text-xl text-ink-muted mb-12 leading-relaxed'>
             By choosing refurbished electronics, you&apos;re not just saving
-            money—you&apos;re actively reducing e-waste and extending the
-            lifecycle of perfectly good devices. Every purchase makes a
-            difference.
+            money—you&apos;re actively reducing e-waste in Kenya and extending
+            the lifecycle of perfectly good devices.
           </p>
 
-          <div className='grid grid-cols-3 gap-3 md:gap-6 mb-10'>
+          <div className='grid w-full grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6 mb-12'>
             {SUSTAINABILITY_STATS.map(stat => {
               const Icon = ICON_MAP[stat.icon]
               return (
                 <div
                   key={stat.label}
-                  className='p-3 md:p-6 glass rounded-2xl border border-border flex flex-col items-center gap-2 md:gap-3'
+                  className='p-6 md:p-8 rounded-3xl border border-border/50 bg-surface/50 backdrop-blur-md shadow-sm flex flex-col items-center gap-3 transition-transform hover:-translate-y-1'
                 >
                   {Icon && (
-                    <Icon className='w-6 h-6 md:w-8 md:h-8 text-primary' />
+                    <div className='flex h-12 w-12 items-center justify-center rounded-full bg-surface-variant text-ink'>
+                      <Icon className='w-6 h-6' />
+                    </div>
                   )}
                   <AnimatedCounter target={stat.value} suffix={stat.suffix} />
-                  <div className='text-xs md:text-sm text-ink-muted text-center'>
+                  <div className='text-sm font-bold text-ink-muted uppercase tracking-wider'>
                     {stat.label}
                   </div>
                 </div>
