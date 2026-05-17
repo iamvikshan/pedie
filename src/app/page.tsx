@@ -10,10 +10,11 @@ import { CustomerFavoritesSkeleton } from '@components/home/customerFavoritesSke
 import { CategoryShowcaseDynamic } from '@components/home/categoryShowcaseDynamic'
 import { SustainabilitySection } from '@components/home/sustainabilitySection'
 import { ErrorBoundary } from '@components/ui/errorBoundary'
+import { PediePromise } from '@components/home/pediePromise'
 
 export default function Home() {
   return (
-    <div className='flex flex-col gap-16 pb-20 md:gap-24'>
+    <div className='flex flex-col gap-8 md:gap-12 pb-12'>
       {/* 1. The Hook & Trust */}
       <section className='flex flex-col gap-3'>
         {' '}
@@ -45,6 +46,11 @@ export default function Home() {
         <Suspense fallback={<CustomerFavoritesSkeleton />}>
           <CustomerFavoritesServer />
         </Suspense>
+      </ErrorBoundary>
+
+      {/* The Pattern Interrupt: The Pedie Promise Bento Box */}
+      <ErrorBoundary>
+        <PediePromise />
       </ErrorBoundary>
 
       {/* 5. Deep Dive Exploration */}

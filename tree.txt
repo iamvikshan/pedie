@@ -1,0 +1,24 @@
+src/components/home
+|-- categoryShowcase.tsx
+|-- categoryShowcaseDynamic.tsx
+|-- categoryShowcaseSkeleton.tsx
+|-- categoryShowcaseWrapper.tsx
+|-- customerFavorites.tsx
+|-- customerFavoritesServer.tsx
+|-- customerFavoritesSkeleton.tsx
+|-- gradingExplainer.tsx
+|-- heroBanner.tsx
+|-- hotDeals.tsx
+|-- hotDealsServer.tsx
+|-- hotDealsSkeleton.tsx
+|-- newsletterSignup.tsx
+|-- pediePromise.tsx
+|-- popularCategories.tsx
+|-- popularCategoriesSkeleton.tsx
+|-- socialProof.tsx
+|-- socialProofSkeleton.tsx
+|-- sustainabilitySection.tsx
+|-- techEssentialsTabs.tsx
+`-- trustBadges.tsx
+
+1 directory, 21 files
