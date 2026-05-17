@@ -14,18 +14,18 @@ export function CartDrawer() {
   const hydrated = useHasHydrated()
 
   useEffect(() => {
+    if (!isOpen) return
+
     const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
+      if (e.key === 'Escape') {
         closeCart()
       }
     }
 
-    if (isOpen) {
-      document.body.style.overflow = 'hidden'
-      window.addEventListener('keydown', handleKeyDown)
-    }
+    window.addEventListener('keydown', handleKeyDown)
 
     return () => {
       document.body.style.overflow = previousOverflow
@@ -116,12 +116,14 @@ export function CartDrawer() {
                   >
                     Proceed to Checkout
                   </Button>
-                  <button
+
+                  <Button
+                    variant='ghost'
                     onClick={closeCart}
-                    className='text-sm font-bold text-ink-muted hover:text-ink transition-colors'
+                    className='w-full text-sm text-ink-muted hover:text-ink'
                   >
                     Continue Shopping
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}

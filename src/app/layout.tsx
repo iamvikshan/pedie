@@ -77,7 +77,7 @@ export default function RootLayout({
               <main className='flex-1 overflow-x-hidden'>{children}</main>
               <Footer />
               {/* Pedie 2.0 Global Injections */}
-              <CartDrawer />{' '}
+              <CartDrawer />
               {/* <Toaster position="bottom-right" theme="system" /> */}
             </WishlistProvider>
           </AuthProvider>

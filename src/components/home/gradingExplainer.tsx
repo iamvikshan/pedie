@@ -10,7 +10,7 @@ import {
 } from 'react-icons/tb'
 import { Button } from '@components/ui/button'
 
-const GRADING_TIERS = [
+const gradingTiers = [
   {
     id: 'premium',
     title: 'Premium',
@@ -73,7 +73,7 @@ export function GradingExplainer() {
 
         {/* The Tier Grid */}
         <div className='grid grid-cols-1 gap-6 md:grid-cols-3'>
-          {GRADING_TIERS.map((tier, index) => {
+          {gradingTiers.map((tier, index) => {
             const Icon = tier.icon
             return (
               <motion.div
@@ -145,7 +145,7 @@ export function GradingExplainer() {
           <Button
             href='/quality'
             variant='ghost'
-            className='text-ink-muted transition-colors hover:text-ink'
+            className='group text-ink-muted transition-colors hover:text-ink'
           >
             Read our full Quality Charter & Grading Guide
             <TbArrowRight className='h-4 w-4 transition-transform group-hover:translate-x-1' />

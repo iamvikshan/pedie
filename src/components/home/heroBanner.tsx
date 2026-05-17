@@ -136,9 +136,13 @@ export function HeroBanner() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.5, duration: 0.4 }}
               >
-                <Button href={slide.link} variant='premium' className='gap-2'>
+                <Button
+                  href={slide.link}
+                  variant='premium'
+                  className='gap-2 group/button'
+                >
                   {slide.cta}
-                  <TbArrowRight className='h-4 w-4 transition-transform group-hover:translate-x-1' />
+                  <TbArrowRight className='h-4 w-4 transition-transform group-hover/button:translate-x-1' />
                 </Button>
               </motion.div>
             </div>

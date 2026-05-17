@@ -185,10 +185,10 @@ export const Button = React.forwardRef<
     return (
       <button
         className={combinedClassName}
-        disabled={isDisabled}
         onClick={handleClick}
         ref={ref as React.Ref<HTMLButtonElement>}
         {...(props as React.ButtonHTMLAttributes<HTMLButtonElement>)}
+        disabled={isDisabled}
       >
         {innerContent}
       </button>

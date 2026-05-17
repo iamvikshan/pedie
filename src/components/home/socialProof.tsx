@@ -3,7 +3,7 @@ import { featuredReviews } from '@/data/reviews'
 
 type Review = (typeof featuredReviews)[number]
 
-export async function SocialProof() {
+export function SocialProof() {
   const reviews = featuredReviews
 
   return (

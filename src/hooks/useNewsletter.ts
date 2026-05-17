@@ -38,7 +38,8 @@ export function useNewsletter() {
       setStatus('success')
       setEmail('')
       scheduleReset()
-    } catch {
+    } catch (err) {
+      console.error('[useNewsletter] subscription failed:', err)
       setStatus('error')
       scheduleReset()
     }

@@ -24,8 +24,7 @@ rounded:
   xl: '12px'
   2xl: '16px'
   3xl: '24px'
-  4xl: '40px' # Added for massive layout blocks
-  full: '9999px'
+  4xl: '40px' # For massive layout blocks (Newsletter, Hero)  full: '9999px'
 spacing:
   component-gap: '16px'
   component-gap-lg: '24px'
@@ -52,8 +51,7 @@ Pedie 2.0 uses tightened vertical spacing to create an unbroken e-commerce pull,
 Pedie avoids sharp corners to mimic the hardware it sells. Radii are pushed higher than standard web layouts to feel like a native mobile app.
 
 - **Massive Layout Blocks (Newsletter, Hero):** `rounded-[2.5rem]` (40px)
-- **Standard Cards & Bento Boxes:** `rounded-3xl` (24px)
-- **Inner Elements (Images inside cards, Form inputs):** `rounded-2xl` (16px)
+- **Massive Layout Blocks (Newsletter, Hero):** `rounded-4xl` (40px)- **Inner Elements (Images inside cards, Form inputs):** `rounded-2xl` (16px)
 - **Pill Elements (Badges, CTA Buttons):** `rounded-full`
 
 **Nesting Rule:** An inner element must always have a smaller border-radius than its parent container to prevent awkward clipping.
