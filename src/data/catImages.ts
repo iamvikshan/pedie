@@ -1,4 +1,4 @@
-export const CATEGORY_IMAGES = {
+export const CATEGORY_IMAGES: Record<string, string> = {
   smartphones: '/images/categories/smartphones.jpg',
   laptops: '/images/categories/laptops.jpg',
   tablets: '/images/categories/tablets.jpg',
@@ -6,4 +6,4 @@ export const CATEGORY_IMAGES = {
   wearables: '/images/categories/wearables.jpg',
   audio: '/images/categories/audio.jpg',
   gaming: '/images/categories/gaming.jpg',
-} as const
+}

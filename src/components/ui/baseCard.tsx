@@ -50,6 +50,8 @@ export function BaseCard({
             src={image}
             alt={imageAlt ?? title}
             fill
+            // FIXED: Bypassing rasterization for mathematical vector graphics!
+            unoptimized={image.toLowerCase().endsWith('.svg')}
             // Added p-6 to give the hardware breathing room away from the edges
             // Increased scale to 110 on hover for a dramatic zoom effect
             className='object-contain p-6 transition-transform duration-500 ease-out group-hover:scale-110'

@@ -1,14 +1,18 @@
 - known failing tests
 
 ```bash
-2 tests failed:
-✗ Primitive Adoption > no hardcoded Tailwind colors in storefront components [6.69ms]
-✗ proxy CSP behaviour > static route gets CSP without a nonce [1.18ms]
+8 tests failed:
+✗ proxy CSP behaviour > static route gets CSP without a nonce [1.29ms]
+✗ isUserAdmin > returns false when user has customer role [0.21ms]
+✗ isUserAdmin > returns false when user does not exist [0.17ms]
+✗ isUserAdmin > returns false when profile has no role field [0.21ms]
+✗ POST /api/admin/categories > auto-generates slug from name if not provided [0.50ms]
 
- 1228 pass
- 2 fail
- 2538 expect() calls
-Ran 1230 tests across 133 files. [2.98s]
+ 1052 pass
+ 8 fail
+ 3 errors
+ 2142 expect() calls
+Ran 1060 tests across 118 files. [2.77s]
 ```
 
 Verify each finding against current code. Fix only still-valid issues, skip the rest with a brief reason, keep changes minimal, and validate.

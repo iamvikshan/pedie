@@ -12,7 +12,7 @@ export async function CategoryShowcaseDynamic() {
   if (!allCategories || allCategories.length === 0) return null
 
   // 1. The Heavy Hitters (Smartphones, Laptops, Tablets)
-  const primaryCategories = allCategories.slice(0, 3)
+  const PRIMARY_CATS = allCategories.slice(0, 3)
 
   // 2. The Grouped Accessories (Audio, Wearables, Cameras, etc.)
   const secondaryCategories = allCategories.slice(3)
@@ -20,7 +20,7 @@ export async function CategoryShowcaseDynamic() {
   return (
     <>
       {/* MAP 1: The Primary Deep Dives with Pattern Interrupts */}
-      {primaryCategories.map((cat, index) => (
+      {PRIMARY_CATS.map((cat, index) => (
         <Fragment key={cat.id}>
           <Suspense fallback={<ProductCarouselSkeleton />}>
             <CategoryShowcase categorySlug={cat.slug} title={cat.name} />

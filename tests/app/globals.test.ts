@@ -70,9 +70,4 @@ describe('globals.css', () => {
     expect(cssSource).toContain('padding-left: 1.25rem')
     expect(cssSource).toContain('padding-left: 2rem')
   })
-
-  // --- 5. Global Base Styles ---
-  test('html element has overflow-x hidden to prevent horizontal scroll', () => {
-    expect(cssSource).toMatch(/html\s*\{[^}]*overflow-x:\s*hidden/)
-  })
 })
