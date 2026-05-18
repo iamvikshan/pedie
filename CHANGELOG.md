@@ -1,3 +1,23 @@
+## [1.2.0](https://github.com/iamvikshan/pedie/compare/v1.1.0...v1.2.0) (2026-05-18)
+
+### Features
+
+* Adds global toast system and beta warning ([467b67e](https://github.com/iamvikshan/pedie/commit/467b67e09f69780f8123df912a06694568141088))
+* Adds ProductPageLayout and wires product pages ([7c90745](https://github.com/iamvikshan/pedie/commit/7c90745a17e9302ef02474b51b71fe4a19e6e76c))
+* Implements product detail client, gallery and deep dive ([17c13af](https://github.com/iamvikshan/pedie/commit/17c13affa2de91535afb98189e08893e97a95c20))
+* Introduces product skeleton and removes generic skeleton ([6d2d7ad](https://github.com/iamvikshan/pedie/commit/6d2d7adba090b5bca512919a51d38e4261dfad84))
+* Overhauls variant selector UX and condition nudge ([f1a77ab](https://github.com/iamvikshan/pedie/commit/f1a77ab5777670ac09e181333f13d0aa3c20d191))
+* Redesigns customer reviews for clarity and usability ([210e555](https://github.com/iamvikshan/pedie/commit/210e555b260fee4ccfd51e5ee6de20a7f4eecea5))
+* Reworks checkout CTA and WhatsApp referral flow ([bc9f4ff](https://github.com/iamvikshan/pedie/commit/bc9f4ffb7608cee94a940b2f99231cb437c767fc))
+
+### Bug Fixes
+
+* Tightens CSP, dynamic route handling and nonce header ([f063bdb](https://github.com/iamvikshan/pedie/commit/f063bdb244753d1c13fd1a0d017019d553362baa))
+
+### Performance Improvements
+
+* Caches data fetchers using React cache ([6f3d171](https://github.com/iamvikshan/pedie/commit/6f3d171de84bc384ee9f35fb55d5939af7e6e27d))
+
 ## [1.1.0](https://github.com/iamvikshan/pedie/compare/v1.0.0...v1.1.0) (2026-05-17)
 
 ### Features
