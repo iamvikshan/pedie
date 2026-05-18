@@ -10,10 +10,8 @@ import { organizationJsonLd, safeJsonLd } from '@lib/seo/structuredData'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import { ThemeProvider } from 'next-themes'
 import { SITE_URL } from '@/config'
-
-// Optional: If you use Sonner for premium toast notifications
-// import { Toaster } from 'sonner'
-
+import { Toaster } from '@components/ui/toaster'
+import { BetaWarning } from '@components/layout/betaWarning'
 import { CartDrawer } from '@components/cart/cartDrawer'
 
 // 1. The Body Font (Highly readable, neutral)
@@ -76,6 +74,8 @@ export default function RootLayout({
               <main className='flex-1'>{children}</main>
               <Footer />
               <CartDrawer />
+              <Toaster />
+              <BetaWarning />
             </WishlistProvider>
           </AuthProvider>
         </ThemeProvider>
