@@ -1,3 +1,5 @@
+[![wakatime](https://wakatime.com/badge/github/iamvikshan/pedie.svg)](https://wakatime.com/badge/github/iamvikshan/pedie)
+
 refer to
 
 1. [Design System](./docs/DESIGN.md) for the visual language and component design principles.
