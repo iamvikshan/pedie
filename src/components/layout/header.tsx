@@ -1,31 +1,24 @@
 import Link from 'next/link'
+import { Suspense } from 'react'
 import { TbFlame } from 'react-icons/tb'
-import { CategoryNav } from './categoryNav'
-import { MobileMenuTrigger, MobileMenuRoot } from './mobileMenuController'
+import { MobileMenuTrigger } from './mobileMenuController'
 import { SearchBar } from './searchBar'
-import { HeaderScrollWrapper } from './headerScrollWrapper'
+import { HeaderScrollWrapper } from './headerScroll'
 import { HeaderActions } from './headerActions'
 import { Logo } from '@components/ui/logo'
 
-import { Category, CategoryWithChildren } from '@app-types/product'
-import type { Brand } from '@lib/data/brands'
+// Pedie 2.0 Streaming Architecture Imports
+import { CategoryNavServer } from './categoryNavServer'
+import { CategoryNavSkeleton } from '../skeletons/categoryNavSkeleton'
+import { MobileMenuServer } from './mobileMenuServer'
 
-export function Header({
-  categories = [],
-  categoryTree = [],
-  brands = [],
-}: {
-  categories?: Category[]
-  categoryTree?: CategoryWithChildren[]
-  brands?: Brand[]
-}) {
+export function Header() {
   return (
     <HeaderScrollWrapper>
-      {/* Row 1: Logo + Search + Icons */}
+      {/* Row 1: Logo + Search + Icons (Renders Instantly) */}
       <div className='w-full pedie-container flex h-16 items-center gap-4'>
         <MobileMenuTrigger />
 
-        {/* Logo (Server) */}
         <Logo variant='full' />
 
         {/* Search — desktop expanded */}
@@ -43,10 +36,11 @@ export function Header({
         {/* Right Actions Island */}
         <HeaderActions />
       </div>
+
       {/* Row 2: Deals + Category Nav (desktop only) */}
       <nav className='hidden lg:block'>
         <div className='w-full pedie-container flex h-12 items-center gap-4 xl:gap-6'>
-          {/* Deals (Server) */}
+          {/* Deals */}
           <Link
             href='/deals'
             className='flex shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-bold text-warning transition-colors hover:bg-warning/10'
@@ -55,14 +49,21 @@ export function Header({
             Deals
           </Link>
 
-          {/* Category Nav (Client) */}
+          {/* Category Nav — Streaming Boundary */}
           {/* The flex-1 overflow-hidden wrapper ensures the nav doesn't blow out the container */}
           <div className='flex-1 overflow-hidden'>
-            <CategoryNav categories={categories} categoryTree={categoryTree} />
+            <Suspense fallback={<CategoryNavSkeleton />}>
+              <CategoryNavServer />
+            </Suspense>
           </div>
         </div>
       </nav>
-      <MobileMenuRoot categoryTree={categoryTree} brands={brands} />{' '}
+
+      {/* Mobile Drawer Data Provider — Hidden Streaming Boundary */}
+      {/* Fallback is null so it stays completely invisible until the user clicks the hamburger icon */}
+      <Suspense fallback={null}>
+        <MobileMenuServer />
+      </Suspense>
     </HeaderScrollWrapper>
   )
 }

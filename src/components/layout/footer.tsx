@@ -61,7 +61,7 @@ const SOCIAL_LINKS = [
 
 export function Footer() {
   return (
-    <footer className='glass-footer overflow-x-hidden bg-surface pt-12 pb-8 border-t border-border'>
+    <footer className='glass-footer bg-surface pt-12 pb-8 border-t border-border'>
       <div className='w-full pedie-container flex flex-col gap-10'>
         <FooterNewsletter />
 

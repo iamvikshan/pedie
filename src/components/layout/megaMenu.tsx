@@ -5,17 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { TbArrowRight } from 'react-icons/tb'
 import { GlassPopout } from '@components/ui/glassPopout'
-
-const CATEGORY_IMAGES: Record<string, string> = {
-  smartphones: '/images/categories/smartphones.jpg',
-  laptops: '/images/categories/laptops.jpg',
-  tablets: '/images/categories/tablets.jpg',
-  accessories: '/images/categories/accessories.jpg',
-  wearables: '/images/categories/wearables.jpg',
-  audio: '/images/categories/audio.jpg',
-  gaming: '/images/categories/gaming.jpg',
-}
-
+import { CATEGORY_IMAGES } from '@/data/catImages'
 interface MegaMenuProps {
   categories: CategoryWithChildren[]
   activeCategory: string | null

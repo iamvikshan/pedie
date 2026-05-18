@@ -11,7 +11,7 @@ export function HeaderScrollWrapper({
 
   return (
     <header
-      className={`sticky top-0 z-50 w-full glass-depth transition-transform duration-300 ${
+      className={`sticky top-0 z-50 w-full glass-depth motion-safe:transition-transform motion-safe:duration-300 ${
         scrollDirection === 'down' ? '-translate-y-full' : 'translate-y-0'
       }`}
     >

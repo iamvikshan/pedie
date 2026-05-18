@@ -183,14 +183,9 @@
     max-width: 1280px;
   }
 }
-
 /* =========================================
    5. BASE STYLES
    ========================================= */
-
-html {
-  overflow-x: hidden;
-}
 
 body {
   background-color: var(--color-background);

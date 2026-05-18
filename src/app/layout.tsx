@@ -4,7 +4,7 @@ import './globals.css'
 import { AuthProvider } from '@components/auth/authProvider'
 import { CartHydration } from '@components/cart/cartHydration'
 import { Footer } from '@components/layout/footer'
-import { HeaderWrapper } from '@components/layout/headerWrapper'
+import { Header } from '@components/layout/header'
 import { WishlistProvider } from '@components/wishlist/wishlistProvider'
 import { organizationJsonLd, safeJsonLd } from '@lib/seo/structuredData'
 import { SpeedInsights } from '@vercel/speed-insights/next'
@@ -66,19 +66,16 @@ export default function RootLayout({
         />
       </head>
       <body
-        // Applied both font variables here
-        className={`${inter.variable} ${plusJakarta.variable} antialiased bg-background text-ink min-h-screen flex flex-col`}
+        className={`${inter.variable} ${plusJakarta.variable} antialiased bg-background text-ink min-h-screen flex flex-col overflow-x-hidden`}
       >
         <ThemeProvider attribute='class' defaultTheme='system' enableSystem>
           <AuthProvider>
             <WishlistProvider>
               <CartHydration />
-              <HeaderWrapper />
-              <main className='flex-1 overflow-x-hidden'>{children}</main>
+              <Header />
+              <main className='flex-1'>{children}</main>
               <Footer />
-              {/* Pedie 2.0 Global Injections */}
               <CartDrawer />
-              {/* <Toaster position="bottom-right" theme="system" /> */}
             </WishlistProvider>
           </AuthProvider>
         </ThemeProvider>
