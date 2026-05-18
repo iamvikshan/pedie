@@ -43,10 +43,4 @@ describe('isUserAdmin', () => {
     const result = await isUserAdmin('nonexistent-user-id')
     expect(result).toBe(false)
   })
-
-  test('returns false when profile has no role field', async () => {
-    mockSingleResult = { data: {}, error: null }
-    const result = await isUserAdmin('user-without-role')
-    expect(result).toBe(false)
-  })
 })

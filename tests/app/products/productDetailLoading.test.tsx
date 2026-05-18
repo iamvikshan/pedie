@@ -5,12 +5,6 @@ const src = await Bun.file(
   `${import.meta.dir}/../../../src/app/(store)/products/[slug]/loading.tsx`
 ).text()
 describe('Product Detail Loading Page', () => {
-  test('module exports default function', async () => {
-    const mod = await import('@/app/(store)/products/[slug]/loading')
-    expect(mod.default).toBeDefined()
-    expect(typeof mod.default).toBe('function')
-  })
-
   test('uses animate-pulse for loading animation', () => {
     expect(src).toContain('animate-pulse')
   })

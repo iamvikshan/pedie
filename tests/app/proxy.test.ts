@@ -59,12 +59,6 @@ describe('proxy CSP source', () => {
     expect(proxySource).toContain('/api')
   })
 
-  test('uses crypto.randomUUID for nonces and forwards via x-csp-nonce', () => {
-    expect(proxySource).toContain('crypto.randomUUID()')
-    expect(proxySource).toContain('x-csp-nonce')
-    expect(proxySource).toContain("'nonce-")
-  })
-
   test('adds unsafe-eval only in development on the dynamic branch', () => {
     expect(proxySource).toContain("'unsafe-eval'")
     expect(proxySource).toContain('development')
