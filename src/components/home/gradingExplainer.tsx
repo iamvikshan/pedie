@@ -58,9 +58,9 @@ const gradingTiers = [
 export function GradingExplainer() {
   return (
     <section className='w-full pedie-container py-12 md:py-16'>
-      <div className='flex flex-col rounded-[2.5rem] border border-border/50 bg-surface-variant/30 p-6 shadow-sm md:p-12'>
+      <div className='flex flex-col rounded-[2.5rem] border border-border/50 bg-surface-variant/30 p-6 shadow-sm md:p-12 overflow-hidden'>
         {/* Header */}
-        <div className='mb-12 flex flex-col items-center text-center'>
+        <div className='mb-8 md:mb-12 flex flex-col items-center text-center'>
           <h2 className='mb-4 text-3xl font-extrabold tracking-tight text-ink md:text-4xl'>
             No surprises. <span className='text-primary'>Just great tech.</span>
           </h2>
@@ -71,8 +71,8 @@ export function GradingExplainer() {
           </p>
         </div>
 
-        {/* The Tier Grid */}
-        <div className='grid grid-cols-1 gap-6 md:grid-cols-3'>
+        {/* the -mx-6 px-6 trick so mobile scrolls to the edge but aligns properly */}
+        <div className='-mx-6 flex gap-4 overflow-x-auto px-6 pb-6 pt-2 hide-scrollbar snap-x snap-mandatory md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0 md:pb-0'>
           {gradingTiers.map((tier, index) => {
             const Icon = tier.icon
             return (
@@ -82,12 +82,14 @@ export function GradingExplainer() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.5, delay: index * 0.1 }}
-                className='flex flex-col rounded-3xl border border-border bg-surface p-8 shadow-sm transition-shadow hover:shadow-md'
+                // Mobile: 300px fixed width, snap to start
+                // Desktop: Fluid width automatically handled by CSS grid
+                className='flex w-[300px] shrink-0 snap-start flex-col rounded-3xl border border-border bg-surface p-6 shadow-sm transition-shadow hover:shadow-md md:w-auto md:p-8'
               >
                 {/* Header & Icon */}
                 <div className='mb-6 flex items-center gap-3'>
                   <div
-                    className={`flex h-12 w-12 items-center justify-center rounded-full bg-surface-variant ${tier.color}`}
+                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface-variant ${tier.color}`}
                   >
                     <Icon className='h-6 w-6' />
                   </div>
@@ -127,7 +129,7 @@ export function GradingExplainer() {
                   ))}
                 </ul>
 
-                {/* Action - Using our new Polymorphic Button! */}
+                {/* Action */}
                 <div className='mt-auto pt-4'>
                   <Button
                     href={`/search?condition=${tier.id}`}
@@ -141,13 +143,15 @@ export function GradingExplainer() {
             )
           })}
         </div>
-        <div className='mt-10 flex justify-center'>
+
+        {/* Footer Link */}
+        <div className='mt-8 flex justify-center md:mt-10'>
           <Button
             href='/quality'
             variant='ghost'
             className='group text-ink-muted transition-colors hover:text-ink'
           >
-            Read our full Quality Charter & Grading Guide
+            Read our full Quality Charter
             <TbArrowRight className='h-4 w-4 transition-transform group-hover:translate-x-1' />
           </Button>
         </div>
