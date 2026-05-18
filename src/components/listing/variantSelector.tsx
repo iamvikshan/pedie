@@ -8,8 +8,10 @@ import {
   TbCircleCheck,
   TbSparkles,
   TbTool,
+  TbBulb,
 } from 'react-icons/tb'
 import { formatKes } from '@lib/pricing'
+import { motion, AnimatePresence } from 'motion/react'
 import type { Listing, ConditionGrade } from '../../../types/product'
 
 type VariantDimension = 'storage' | 'color' | 'condition'
@@ -19,6 +21,8 @@ interface VariantSelectorProps {
   selectedListing: Listing
   onSelect?: (listing: Listing) => void
   disabled?: boolean
+  betterDeal?: Listing | null
+  savings?: number
 }
 
 export function findBestMatch(
@@ -37,7 +41,6 @@ export function findBestMatch(
   )
   if (matchingValue.length === 0) return current
 
-  // Score match
   let bestScore = -1
   let bestMatches: Listing[] = []
 
@@ -82,7 +85,19 @@ const CONDITION_COLORS: Record<ConditionGrade, string> = {
   for_parts: 'text-badge-for-parts',
 }
 
-/** Map known color names to hex for visual swatches */
+// NEW: Clear, reassuring descriptions for each condition
+const CONDITION_DESCRIPTIONS: Record<ConditionGrade, string> = {
+  new: 'Flawless. Brand new, unused device in original packaging.',
+  premium:
+    'Almost no signs of use. Body may have very light micro-scratches. Screen is flawless. 100% functional.',
+  excellent:
+    'Light signs of wear. Body may have faint scratches. Screen has no scratches. 100% functional.',
+  good: 'Signs of wear. Body may have visible scratches and dents. Screen may have light scratches. 100% functional.',
+  acceptable:
+    'Heavy signs of wear. Visible scratches and dents. Screen may have noticeable scratches but is fully functional.',
+  for_parts: 'For parts or repair only. Does not function normally.',
+}
+
 const COLOR_MAP: Record<string, string> = {
   black: '#000000',
   white: '#ffffff',
@@ -122,6 +137,8 @@ export default function VariantSelector({
   selectedListing,
   onSelect,
   disabled = false,
+  betterDeal,
+  savings,
 }: VariantSelectorProps) {
   const availableListings = listings.filter(
     l => l.status !== 'sold' && l.status !== 'reserved'
@@ -151,46 +168,14 @@ export default function VariantSelector({
   }
 
   return (
-    <div className='space-y-6' role='group' aria-label='Variant options'>
-      {storages.length > 1 && (
-        <div>
-          <h3 className='text-sm font-medium text-ink-muted mb-2'>Storage</h3>
-          <div
-            className='flex flex-wrap gap-2'
-            role='radiogroup'
-            aria-label='Storage'
-          >
-            {storages.map(storage => {
-              const isSelected = selectedListing.storage === storage
-              return (
-                <button
-                  key={storage}
-                  onClick={() => handleSelect('storage', storage)}
-                  disabled={disabled}
-                  aria-disabled={disabled}
-                  aria-pressed={isSelected}
-                  className={`px-4 py-2 rounded-full text-sm font-medium border glass transition-colors ${
-                    isSelected
-                      ? 'border-primary bg-primary/10 text-primary'
-                      : 'border-border text-ink hover:border-primary/50'
-                  } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
-                >
-                  {storage}
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      )}
-
+    <div className='space-y-8' role='group' aria-label='Variant options'>
+      {/* 1. Colors */}
       {colors.length > 1 && (
         <div>
-          <h3 className='text-sm font-medium text-ink-muted mb-2'>Color</h3>
-          <div
-            className='flex flex-wrap gap-3'
-            role='radiogroup'
-            aria-label='Color'
-          >
+          <h3 className='mb-3 text-sm font-bold uppercase tracking-widest text-ink-muted'>
+            Color
+          </h3>
+          <div className='flex flex-wrap gap-4' role='radiogroup'>
             {colors.map(color => {
               const isSelected = selectedListing.color === color
               const hex = getColorHex(color)
@@ -199,30 +184,24 @@ export default function VariantSelector({
                   key={color}
                   onClick={() => handleSelect('color', color)}
                   disabled={disabled}
-                  aria-disabled={disabled}
-                  aria-pressed={isSelected}
-                  aria-label={color}
-                  title={color}
-                  className={`group relative flex flex-col items-center gap-1 transition-all ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  className={`group relative flex flex-col items-center gap-1.5 transition-all active:scale-95 ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
                 >
-                  {/* Color swatch circle */}
                   <span
-                    className={`w-8 h-8 rounded-full border-2 transition-all inline-block ${
+                    className={`inline-block h-10 w-10 rounded-full border shadow-sm transition-all duration-300 ${
                       isSelected
-                        ? 'ring-2 ring-primary ring-offset-2 ring-offset-background border-primary'
-                        : 'border-border hover:border-primary/50'
+                        ? 'border-primary ring-2 ring-primary ring-offset-2 ring-offset-background scale-110'
+                        : 'border-border/50 hover:border-ink hover:scale-105 hover:shadow-md'
                     } ${hex === '#ffffff' || hex === '#f5e6d3' ? 'border-border' : ''}`}
                     style={hex ? { backgroundColor: hex } : undefined}
                   >
                     {!hex && (
-                      <span className='flex items-center justify-center w-full h-full text-[8px] font-bold text-ink bg-surface-variant rounded-full'>
+                      <span className='flex h-full w-full items-center justify-center rounded-full bg-surface-variant text-[10px] font-bold text-ink'>
                         {color.slice(0, 2).toUpperCase()}
                       </span>
                     )}
                   </span>
-                  {/* Color name label */}
                   <span
-                    className={`text-xs ${isSelected ? 'text-primary font-medium' : 'text-ink-muted'}`}
+                    className={`text-[11px] transition-colors ${isSelected ? 'font-bold text-primary' : 'font-medium text-ink-muted group-hover:text-ink'}`}
                   >
                     {color}
                   </span>
@@ -233,19 +212,45 @@ export default function VariantSelector({
         </div>
       )}
 
+      {/* 2. Storage */}
+      {storages.length > 1 && (
+        <div>
+          <h3 className='mb-3 text-sm font-bold uppercase tracking-widest text-ink-muted'>
+            Storage
+          </h3>
+          <div className='flex flex-wrap gap-2.5' role='radiogroup'>
+            {storages.map(storage => {
+              const isSelected = selectedListing.storage === storage
+              return (
+                <button
+                  key={storage}
+                  onClick={() => handleSelect('storage', storage)}
+                  disabled={disabled}
+                  className={`px-5 py-2.5 rounded-full text-sm transition-all duration-200 active:scale-95 ${
+                    isSelected
+                      ? 'border-2 border-primary bg-primary/5 text-primary font-bold shadow-sm'
+                      : 'border-2 border-border/50 bg-surface-variant/30 text-ink font-semibold hover:border-ink/50 hover:bg-surface'
+                  } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                >
+                  {storage}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* 3. Condition (With Built-In Trust Explainer & Deal Nudge) */}
       <div>
-        <h3 className='text-sm font-medium text-ink-muted mb-2'>Condition</h3>
-        <div
-          className='flex flex-col gap-2'
-          role='radiogroup'
-          aria-label='Condition'
-        >
+        <h3 className='mb-3 text-sm font-bold uppercase tracking-widest text-ink-muted'>
+          Condition
+        </h3>
+        <div className='flex flex-col gap-3' role='radiogroup'>
           {conditions.map(condition => {
             const isSelected = selectedListing.condition === condition
             const Icon = CONDITION_ICONS[condition] || TbCircleCheck
             const colorClass = CONDITION_COLORS[condition] || 'text-ink'
 
-            // Find lowest price for this condition with remaining current attributes
             let conditionPrice = 0
             const conditionMatches = availableListings.filter(
               l => l.condition === condition
@@ -261,34 +266,78 @@ export default function VariantSelector({
             }
 
             return (
-              <button
-                key={condition}
-                onClick={() => handleSelect('condition', condition)}
-                disabled={disabled}
-                aria-disabled={disabled}
-                aria-pressed={isSelected}
-                className={`flex items-center justify-between p-3 rounded-xl border glass transition-colors ${
-                  isSelected
-                    ? 'border-primary bg-primary/10'
-                    : 'border-border hover:border-primary/50'
-                } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
-              >
-                <div className='flex items-center gap-2 text-sm font-medium'>
-                  <Icon
-                    className={`w-5 h-5 ${colorClass}`}
-                    aria-hidden='true'
-                  />
-                  <span className='capitalize'>{condition}</span>
-                </div>
-                {conditionPrice > 0 && (
-                  <span className='text-sm font-semibold text-ink'>
-                    {formatKes(conditionPrice)}
-                  </span>
-                )}
-              </button>
+              <div key={condition} className='flex flex-col'>
+                <button
+                  onClick={() => handleSelect('condition', condition)}
+                  disabled={disabled}
+                  className={`flex w-full items-center justify-between p-4 rounded-2xl transition-all duration-300 ease-out active:scale-[0.98] relative z-10 ${
+                    isSelected
+                      ? 'border border-primary bg-primary/5 ring-1 ring-primary shadow-md'
+                      : 'border border-border/50 bg-surface-variant/30 hover:border-primary/50 hover:bg-surface hover:shadow-sm'
+                  } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                >
+                  <div className='flex items-center gap-3 text-base font-bold'>
+                    <div
+                      className={`flex h-10 w-10 items-center justify-center rounded-full bg-surface shadow-sm ${colorClass}`}
+                    >
+                      <Icon className='h-5 w-5' aria-hidden='true' />
+                    </div>
+                    <span className='capitalize text-ink'>{condition}</span>
+                  </div>
+                  {conditionPrice > 0 && (
+                    <span
+                      className={`text-base tracking-tight ${isSelected ? 'font-extrabold text-primary' : 'font-bold text-ink-muted'}`}
+                    >
+                      {formatKes(conditionPrice)}
+                    </span>
+                  )}
+                </button>
+
+                {/* Progressive Disclosure: Only explain the condition if it's currently selected */}
+                <AnimatePresence>
+                  {isSelected && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0, y: -10 }}
+                      animate={{ opacity: 1, height: 'auto', y: 0 }}
+                      exit={{ opacity: 0, height: 0, y: -10 }}
+                      className='overflow-hidden px-4 pt-3 pb-2'
+                    >
+                      <p className='text-sm text-ink-muted leading-relaxed'>
+                        {CONDITION_DESCRIPTIONS[condition]}
+                      </p>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
             )
           })}
         </div>
+
+        {/* INLINE DEAL NUDGE */}
+        {betterDeal && savings && savings > 0 && !disabled && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className='mt-4 flex items-start gap-3 rounded-2xl bg-success/10 border border-success/20 p-4'
+          >
+            <TbBulb className='mt-0.5 h-5 w-5 text-success shrink-0' />
+            <div className='flex flex-col'>
+              <span className='text-sm font-bold text-ink'>Pedie Tip</span>
+              <span className='text-sm text-ink-muted'>
+                You can save{' '}
+                <strong className='text-success'>{formatKes(savings)}</strong>{' '}
+                by switching to{' '}
+                <button
+                  onClick={() => onSelect?.(betterDeal)}
+                  className='font-bold text-ink hover:underline capitalize'
+                >
+                  {betterDeal.condition}
+                </button>{' '}
+                condition.
+              </span>
+            </div>
+          </motion.div>
+        )}
       </div>
     </div>
   )
