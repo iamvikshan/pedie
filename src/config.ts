@@ -31,14 +31,14 @@ export const SITE_DESCRIPTION =
 export const SITE_URL = 'https://pedie.tech'
 export const SUPPORT_EMAIL = 'pedietech@gmail.com'
 export const URGENCY_TEXT = 'Selling fast — limited stock!'
-export const WHATSAPP_NUMBER = '+254715012665'
+export const WHATSAPP_NUMBER = '+254799020421'
 
 export const URLS = {
   social: {
-    x: 'https://x.com/iamvikshan',
-    youtube: 'https://youtube.com/@vikshan',
-    instagram: 'https://instagram.com/iamvikshan',
-    github: 'https://github.com/iamvikshan',
-    tiktok: 'https://tiktok.com/@iamvikshan',
+    x: 'https://x.com/thepedie',
+    youtube: 'https://youtube.com/@thepedie',
+    instagram: 'https://instagram.com/thepedie',
+    whatsapp: 'https://whatsapp.com/channel/0029Vb7XcLqId7nJV5ztVs2C',
+    tiktok: 'https://tiktok.com/@thepedie',
   },
 } as const

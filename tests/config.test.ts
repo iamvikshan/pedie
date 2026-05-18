@@ -8,11 +8,10 @@ describe('Config', () => {
 
   test('URLS contains social media links', () => {
     expect(URLS.social).toBeDefined()
-    expect(URLS.social.x).toContain('iamvikshan')
-    expect(URLS.social.youtube).toContain('vikshan')
-    expect(URLS.social.instagram).toContain('iamvikshan')
-    expect(URLS.social.github).toContain('iamvikshan')
-    expect(URLS.social.tiktok).toContain('iamvikshan')
+    expect(URLS.social.x).toContain('thepedie')
+    expect(URLS.social.youtube).toContain('thepedie')
+    expect(URLS.social.instagram).toContain('thepedie')
+    expect(URLS.social.tiktok).toContain('thepedie')
   })
 
   test('SHEETS_TAB has all required keys', () => {

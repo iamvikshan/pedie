@@ -1,8 +1,8 @@
 import Link from 'next/link'
 import {
-  TbBrandGithub,
   TbBrandInstagram,
   TbBrandTiktok,
+  TbBrandWhatsapp,
   TbBrandX,
   TbBrandYoutube,
   TbChevronDown,
@@ -56,7 +56,7 @@ const SOCIAL_LINKS = [
   { icon: TbBrandInstagram, href: URLS.social.instagram, label: 'Instagram' },
   { icon: TbBrandX, href: URLS.social.x, label: 'X (Twitter)' },
   { icon: TbBrandYoutube, href: URLS.social.youtube, label: 'YouTube' },
-  { icon: TbBrandGithub, href: URLS.social.github, label: 'GitHub' },
+  { icon: TbBrandWhatsapp, href: URLS.social.whatsapp, label: 'WhatsApp' },
 ]
 
 export function Footer() {
