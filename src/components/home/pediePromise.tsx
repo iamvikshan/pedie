@@ -19,7 +19,7 @@ export function PediePromise() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.5 }}
-          className='group relative col-span-1 flex flex-col justify-between overflow-hidden rounded-3xl bg-ink p-8 shadow-2xl lg:col-span-2 lg:p-12'
+          className='group relative col-span-1 flex flex-col justify-between overflow-hidden rounded-3xl bg-ink p-8 shadow-2xl md:rounded-[40px] lg:col-span-2 lg:p-12'
         >
           {/* Subtle Background Glow */}
           <div className='absolute -right-32 -top-32 h-96 w-96 rounded-full bg-primary/10 blur-[100px] transition-opacity duration-500 group-hover:bg-primary/20' />
@@ -37,73 +37,71 @@ export function PediePromise() {
           </div>
 
           <div className='relative z-10'>
-            <Button href='/about' variant='inverse' className='gap-2'>
+            <Button
+              href='/quality'
+              variant='inverse'
+              className='w-full sm:w-auto gap-2'
+            >
               Learn About Our Process
               <TbArrowRight className='h-4 w-4 transition-transform group-hover:translate-x-1' />
             </Button>
           </div>
         </motion.div>
 
-        {/* RIGHT SIDE: The Guarantees (Stacked Grid) */}
-        <div className='col-span-1 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 lg:gap-6'>
-          {/* Tile 1: Savings */}
+        {/* RIGHT SIDE: The Guarantees */}
+        {/* 'hidden md:grid' to remove list fatigue on mobile phones */}
+        <div className='hidden md:grid col-span-1 grid-cols-1 gap-3 sm:grid-cols-1 lg:gap-4'>
           <motion.div
             initial={{ opacity: 0, x: 20 }}
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5, delay: 0.1 }}
-            className='flex flex-col items-start gap-4 rounded-3xl border border-border/50 bg-surface-variant/30 p-6 backdrop-blur-sm transition-colors hover:bg-surface-variant/80'
+            className='flex flex-row items-center gap-4 rounded-3xl border border-border/50 bg-surface-variant/30 p-4 backdrop-blur-sm transition-colors hover:border-primary/30 hover:bg-surface-variant/80 md:p-6 lg:h-full'
           >
-            <div className='flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary'>
+            <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary'>
               <TbPigMoney className='h-6 w-6' />
             </div>
-            <div>
-              <h3 className='mb-1 text-base font-bold text-ink'>
-                Save up to 40%
-              </h3>
-              <p className='text-sm text-ink-muted'>
+            <div className='flex flex-col'>
+              <h3 className='text-base font-bold text-ink'>Save up to 40%</h3>
+              <p className='text-sm text-ink-muted line-clamp-2'>
                 Flagship performance at a fraction of the retail price.
               </p>
             </div>
           </motion.div>
 
-          {/* Tile 2: Warranty */}
           <motion.div
             initial={{ opacity: 0, x: 20 }}
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5, delay: 0.2 }}
-            className='flex flex-col items-start gap-4 rounded-3xl border border-border/50 bg-surface-variant/30 p-6 backdrop-blur-sm transition-colors hover:bg-surface-variant/80'
+            className='flex flex-row items-center gap-4 rounded-3xl border border-border/50 bg-surface-variant/30 p-4 backdrop-blur-sm transition-colors hover:border-primary/30 hover:bg-surface-variant/80 md:p-6 lg:h-full'
           >
-            <div className='flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary'>
+            <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary'>
               <TbShieldCheck className='h-6 w-6' />
             </div>
-            <div>
-              <h3 className='mb-1 text-base font-bold text-ink'>
-                3-Month Warranty
-              </h3>
-              <p className='text-sm text-ink-muted'>
+            <div className='flex flex-col'>
+              <h3 className='text-base font-bold text-ink'>3-Month Warranty</h3>
+              <p className='text-sm text-ink-muted line-clamp-2'>
                 Comprehensive coverage on all hardware and battery defects.
               </p>
             </div>
           </motion.div>
 
-          {/* Hidden on desktop to keep the grid perfectly aligned with the left block, visible on mobile/tablet */}
           <motion.div
             initial={{ opacity: 0, x: 20 }}
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5, delay: 0.3 }}
-            className='flex flex-col items-start gap-4 rounded-3xl border border-border/50 bg-surface-variant/30 p-6 backdrop-blur-sm transition-colors hover:bg-surface-variant/80 lg:hidden'
+            className='flex flex-row items-center gap-4 rounded-3xl border border-border/50 bg-surface-variant/30 p-4 backdrop-blur-sm transition-colors hover:border-primary/30 hover:bg-surface-variant/80 md:p-6 lg:h-full'
           >
-            <div className='flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary'>
+            <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary'>
               <TbTestPipe className='h-6 w-6' />
             </div>
-            <div>
-              <h3 className='mb-1 text-base font-bold text-ink'>
+            <div className='flex flex-col'>
+              <h3 className='text-base font-bold text-ink'>
                 50-Point Inspection
               </h3>
-              <p className='text-sm text-ink-muted'>
+              <p className='text-sm text-ink-muted line-clamp-2'>
                 Rigorously tested by certified technicians before shipping.
               </p>
             </div>
