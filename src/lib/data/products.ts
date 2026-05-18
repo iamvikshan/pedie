@@ -7,6 +7,7 @@ import type {
 import { getCategoryAndDescendantIds } from '@data/categories'
 import { createClient } from '@lib/supabase/server'
 import { selectRepresentative } from '@lib/products'
+import { cache } from 'react'
 
 const PRODUCT_SELECT = '*, brand:brands(*)'
 const LISTING_WITH_PRODUCT_SELECT =
@@ -16,39 +17,42 @@ const LISTING_WITH_PRODUCT_SELECT =
  * Get a product family by product slug.
  * Returns the product with all its available listings and the representative.
  */
-export async function getProductFamilyBySlug(
-  slug: string
-): Promise<ProductFamily | null> {
-  const supabase = await createClient()
 
-  const { data: product, error: productError } = await supabase
-    .from('products')
-    .select(PRODUCT_SELECT)
-    .eq('slug', slug)
-    .single()
+export const getProductFamilyBySlug = cache(
+  async function getProductFamilyBySlug(
+    slug: string
+  ): Promise<ProductFamily | null> {
+    const supabase = await createClient()
 
-  if (productError || !product) return null
+    const { data: product, error: productError } = await supabase
+      .from('products')
+      .select(PRODUCT_SELECT)
+      .eq('slug', slug)
+      .single()
 
-  const { data: listings, error: listingsError } = await supabase
-    .from('listings')
-    .select('*')
-    .eq('product_id', product.id)
-    .eq('status', 'active')
-    .order('price_kes', { ascending: true })
+    if (productError || !product) return null
 
-  if (listingsError) return null
+    const { data: listings, error: listingsError } = await supabase
+      .from('listings')
+      .select('*')
+      .eq('product_id', product.id)
+      .eq('status', 'active')
+      .order('price_kes', { ascending: true })
 
-  const allListings = (listings ?? []) as unknown as Listing[]
-  const representative = selectRepresentative(allListings)
-  if (!representative) return null
+    if (listingsError) return null
 
-  return {
-    product: product as unknown as ProductWithBrand,
-    listings: allListings,
-    representative,
-    variantCount: allListings.length,
+    const allListings = (listings ?? []) as unknown as Listing[]
+    const representative = selectRepresentative(allListings)
+    if (!representative) return null
+
+    return {
+      product: product as unknown as ProductWithBrand,
+      listings: allListings,
+      representative,
+      variantCount: allListings.length,
+    }
   }
-}
+)
 
 /**
  * Get all product families (for homepage, collection pages).

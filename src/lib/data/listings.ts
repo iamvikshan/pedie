@@ -8,6 +8,7 @@ import type {
 import type { ConditionGrade, ListingWithProduct } from '@app-types/product'
 import { getCategoryAndDescendantIds } from '@data/categories'
 import { createClient } from '@lib/supabase/server'
+import { cache } from 'react'
 
 const LISTING_SELECT = '*, product:products!inner(*, brand:brands(*))'
 
@@ -229,7 +230,7 @@ export async function getListingById(
   return data as unknown as ListingWithProduct
 }
 
-export async function getListingBySku(
+export const getListingBySku = cache(async function getListingBySku(
   sku: string
 ): Promise<ListingWithProduct | null> {
   const supabase = await createClient()
@@ -246,7 +247,7 @@ export async function getListingBySku(
   }
 
   return data as unknown as ListingWithProduct
-}
+})
 
 export async function getSimilarListings(
   productId: string,
