@@ -9,13 +9,15 @@ export function SimilarListings({ listings }: SimilarListingsProps) {
   if (!listings || listings.length === 0) return null
 
   return (
-    <section className='pb-12'>
-      <h2 className='text-2xl font-bold text-ink mb-6'>Similar Products</h2>
-      <div className='grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4'>
+    <div className='flex flex-col gap-6 md:gap-8'>
+      <h2 className='text-2xl font-extrabold tracking-tight text-ink md:text-3xl'>
+        Similar Products
+      </h2>
+      <div className='grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4'>
         {listings.map(listing => (
           <ProductCard key={listing.id} listing={listing} />
         ))}
       </div>
-    </section>
+    </div>
   )
 }
