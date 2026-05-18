@@ -50,8 +50,7 @@ namingEnforcement:
   components: PascalCase
   classes: PascalCase
   types: PascalCase
-  constants: camelCase
-  .env variables: UPPER_SNAKE_CASE
+  constants: UPPER_SNAKE_CASE
 
 documentation:
   style: JSDoc

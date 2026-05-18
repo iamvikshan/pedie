@@ -108,8 +108,7 @@ bun run build  # Validates production build.
 - **File Naming:**
 - Files, modules, components: `camelCase` (e.g., `productCard.tsx`).
 - Exported classes/types: `PascalCase`.
-- Constants: `camelCase`.
-- `.env` variables: `UPPER_SNAKE_CASE`.
+- Constants: `UPPER_SNAKE_CASE`.
 
 - **Documentation:** Use JSDoc for describing current behavior. Do not document historical phase changes.
 - **Deprecations:** Breaking changes are acceptable. Remove dead code immediately rather than adding backward-compatibility layers.
