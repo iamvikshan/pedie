@@ -1,0 +1,40 @@
+src/components/home
+|-- categoryShowcase.tsx
+|-- categoryShowcaseDynamic.tsx
+|-- categoryShowcaseWrapper.tsx
+|-- customerFavorites.tsx
+|-- customerFavoritesServer.tsx
+|-- gradingExplainer.tsx
+|-- heroBanner.tsx
+|-- hotDeals.tsx
+|-- hotDealsServer.tsx
+|-- pediePromise.tsx
+|-- popularCategories.tsx
+|-- socialProof.tsx
+|-- sustainabilitySection.tsx
+|-- techEssentialsTabs.tsx
+`-- trustBadges.tsx
+src/components/skeletons
+|-- categoryNavSkeleton.tsx
+|-- heroBannerSkeleton.tsx
+|-- popularCategoriesSkeleton.tsx
+|-- productCardSkeleton.tsx
+|-- productCarouselSkeleton.tsx
+|-- productFamilyCardSkeleton.tsx
+|-- skeleton.tsx
+`-- socialProofSkeleton.tsx
+src/components/layout
+|-- categoryNav.tsx
+|-- categoryNavServer.tsx
+|-- footer.tsx
+|-- footerNewsletter.tsx
+|-- header.tsx
+|-- headerActions.tsx
+|-- headerScroll.tsx
+|-- megaMenu.tsx
+|-- mobileDrawer.tsx
+|-- mobileMenuController.tsx
+|-- mobileMenuServer.tsx
+`-- searchBar.tsx
+
+3 directories, 35 files

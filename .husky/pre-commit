@@ -4,6 +4,6 @@
 # 2. Run project-specific checks
 echo "Running pre-commit checks..."
 bun check 
-tree src supabase tests types > tree.txt
+tree src supabase tests types > docs/tree.txt
 bun f && git add .
 echo "Pre-commit checks passed successfully."
