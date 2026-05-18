@@ -5,9 +5,9 @@ interface SkeletonProps {
 export function Skeleton({ className = '' }: SkeletonProps) {
   return (
     <div
-      className={`animate-pulse rounded-lg bg-surface ${className}`}
+      className={`animate-pulse bg-surface-variant ${className}`}
       role='status'
-      aria-label='Loading'
+      aria-label='Loading...'
     />
   )
 }

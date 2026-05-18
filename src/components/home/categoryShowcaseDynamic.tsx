@@ -1,12 +1,11 @@
 import { Fragment, Suspense } from 'react'
 import { CategoryShowcase } from '@components/home/categoryShowcase'
-import { CategoryShowcaseSkeleton } from '@components/home/categoryShowcaseSkeleton'
+import { ProductCarouselSkeleton } from '@components/skeletons/productCarouselSkeleton'
 import { GradingExplainer } from '@components/home/gradingExplainer'
 import { SocialProof } from '@components/home/socialProof'
-import { SocialProofSkeleton } from '@components/home/socialProofSkeleton'
+import { SocialProofSkeleton } from '@components/skeletons/socialProofSkeleton'
 import { TechEssentialsTabs } from '@components/home/techEssentialsTabs'
 import { getTopLevelCategories } from '@data/categories'
-
 export async function CategoryShowcaseDynamic() {
   const allCategories = await getTopLevelCategories()
 
@@ -23,7 +22,7 @@ export async function CategoryShowcaseDynamic() {
       {/* MAP 1: The Primary Deep Dives with Pattern Interrupts */}
       {primaryCategories.map((cat, index) => (
         <Fragment key={cat.id}>
-          <Suspense fallback={<CategoryShowcaseSkeleton />}>
+          <Suspense fallback={<ProductCarouselSkeleton />}>
             <CategoryShowcase categorySlug={cat.slug} title={cat.name} />
           </Suspense>
 
@@ -45,7 +44,7 @@ export async function CategoryShowcaseDynamic() {
           {secondaryCategories.map(cat => (
             // The data-category prop tells the Tabs which child is which
             <div key={cat.id} data-category={cat.slug}>
-              <Suspense fallback={<CategoryShowcaseSkeleton />}>
+              <Suspense fallback={<ProductCarouselSkeleton />}>
                 <CategoryShowcase categorySlug={cat.slug} title={cat.name} />
               </Suspense>
             </div>
