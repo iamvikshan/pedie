@@ -1,41 +1,31 @@
-import { Skeleton } from '@components/skeletons/skeleton'
+import { Logo } from '@components/ui/logo'
 
-export default function HomeLoading() {
+export default function GlobalLoading() {
   return (
-    <div className='flex flex-col gap-8'>
-      {/* Hero skeleton */}
-      <Skeleton className='h-[400px] w-full rounded-none' />
-
-      {/* Trust badges skeleton */}
-      <div className='flex justify-center gap-8 px-4'>
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className='h-12 w-32 rounded-xl' />
-        ))}
-      </div>
-
-      {/* Categories skeleton */}
-      <div className='pedie-container w-full'>
-        <Skeleton className='h-8 w-48 mb-6' />
-        <div className='grid grid-cols-2 md:grid-cols-4 gap-4'>
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className='h-40 rounded-lg' />
-          ))}
+    <div className='flex min-h-[70vh] w-full flex-col items-center justify-center gap-8'>
+      <div className='flex flex-col items-center gap-6'>
+        {/* The Brand Logo - pulsing gently */}
+        <div className='animate-pulse'>
+          <Logo
+            variant='full'
+            iconClassName='h-16 w-16'
+            textClassName='text-4xl'
+            className='pointer-events-none' // Prevents clicking the logo while the page is loading
+          />
         </div>
-      </div>
 
-      {/* Product section skeleton */}
-      <div className='pedie-container w-full'>
-        <Skeleton className='h-8 w-64 mb-6' />
-        <div className='grid grid-cols-2 md:grid-cols-4 gap-4'>
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className='flex flex-col gap-3'>
-              <Skeleton className='aspect-[3/4] rounded-lg' />
-              <Skeleton className='h-5 w-3/4' />
-              <Skeleton className='h-4 w-1/2' />
-              <Skeleton className='h-6 w-1/3' />
-            </div>
-          ))}
+        {/* Sleek Minimalist Loading Bar */}
+        <div className='relative h-1.5 w-32 overflow-hidden rounded-full bg-surface-variant/60 shadow-inner'>
+          {/* Base pulsing glow */}
+          <div className='absolute left-0 top-0 h-full w-full animate-pulse rounded-full bg-primary/20' />
+          {/* Active progress indicator */}
+          <div className='absolute left-0 top-0 h-full w-1/2 rounded-full bg-primary animate-pulse' />
         </div>
+
+        {/* Subtle loading text to reassure the user */}
+        <span className='text-xs font-bold uppercase tracking-widest text-ink-muted animate-pulse'>
+          Loading...
+        </span>
       </div>
     </div>
   )

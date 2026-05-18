@@ -223,7 +223,6 @@ All skeletons live in `src/components/skeletons/`:
 
 | Component                   | File                            | Mirrors             |
 | --------------------------- | ------------------------------- | ------------------- |
-| `Skeleton`                  | `skeleton.tsx`                  | Generic pulse block |
 | `ProductFamilyCardSkeleton` | `productFamilyCardSkeleton.tsx` | `ProductFamilyCard` |
 | `ProductCardSkeleton`       | `productCardSkeleton.tsx`       | `ProductCard`       |
 
