@@ -24,11 +24,11 @@ export function ReferralCta({ listing }: ReferralCtaProps) {
       href={url}
       target='_blank'
       rel='noopener noreferrer'
-      className='inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary bg-primary text-white hover:bg-primary-dark h-11 px-8 text-lg w-full'
+      className='inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-8 h-12 text-base font-bold text-white transition-all duration-200 hover:bg-[#20bd5a] active:scale-[0.98] shadow-md shadow-[#25D366]/20'
       aria-label={`Ask about ${brand} ${name} on WhatsApp`}
     >
-      <TbBrandWhatsapp className='w-5 h-5' aria-hidden='true' />
-      WhatsApp
+      <TbBrandWhatsapp className='h-6 w-6' aria-hidden='true' />
+      <span>Ask on WhatsApp</span>
     </a>
   )
 }
