@@ -6,7 +6,6 @@ import { useCartStore, useHasHydrated } from '@lib/cart/store'
 import { CartItem } from '@components/cart/cartItem'
 import { CartSummary } from '@components/cart/cartSummary'
 import { Button } from '@components/ui/button'
-import { DEFAULT_COLLECTION_HREF } from '@/config'
 import { useEffect } from 'react'
 
 export function CartDrawer() {
@@ -87,11 +86,7 @@ export function CartDrawer() {
                     Looks like you haven&apos;t added any stuff to your cart
                     yet.
                   </p>
-                  <Button
-                    href={DEFAULT_COLLECTION_HREF}
-                    onClick={closeCart}
-                    className='w-full'
-                  >
+                  <Button href='/shop' onClick={closeCart} className='w-full'>
                     Start Shopping
                   </Button>
                 </div>

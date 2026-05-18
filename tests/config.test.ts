@@ -32,9 +32,4 @@ describe('Config', () => {
     const config = await import('@/config')
     expect('LISTING_ID_PREFIX' in config).toBe(false)
   })
-
-  test('DEFAULT_COLLECTION_HREF is exported', async () => {
-    const { DEFAULT_COLLECTION_HREF } = await import('@/config')
-    expect(DEFAULT_COLLECTION_HREF).toBe('/collections')
-  })
 })
