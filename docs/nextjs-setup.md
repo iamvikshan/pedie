@@ -814,7 +814,7 @@ Use `POST /api/sync/export` (with `x-api-key` header) to push all listings from 
 
 ```bash
 # Type check only (no lint)
-bunx tsc --noEmit
+bunx tsgo --noEmit
 
 # Run a specific test file
 bun test tests/seo/sitemap.test.ts

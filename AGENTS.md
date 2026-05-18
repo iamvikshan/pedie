@@ -31,10 +31,10 @@ When executing tasks, you **MUST** read and strictly adhere to the following fou
 ## 3. project.environment
 
 ```yaml
-language: typescript 6.*
+language: typescript 7.*
 packageManager: bun
 formatting: 'bun run f' # Formats git-changed files only. NEVER run `bun f:all`.
-linting: 'bun check' # Combined lint + typecheck (`tsc --noEmit`)
+linting: 'bun check' # Combined lint + typecheck (`tsgo --noEmit`)
 testing: 'bun test' # Uses `happy-dom` + `@testing-library/react`
 building: 'bun run build' # Validates production readiness
 iconLibrary: react-icons/tb # Tabler Icons exclusively

@@ -67,10 +67,6 @@ In @docs/product-architecture.md around lines 411 - 420, The middleware in src/p
 
 - Verify each finding against the current code and only fix it if needed.
 
-In @package.json at line 40, The package.json currently lists the "typescript" dependency in dependencies (the entry `"typescript": "^6.0.2"`); move that entry into devDependencies (remove it from dependencies and add it under devDependencies) because TypeScript is normally a build-time tool, and verify the version string "^6.0.2" is correct and stable (confirm the 6.x release exists and update to a stable published version if not) before committing the change.
-
-- Verify each finding against the current code and only fix it if needed.
-
 In @src/app/api/admin/categories/[id]/route.ts at line 46, The call to logAdminEvent in the route handler is not awaited, so audit logging can fail silently or run after the response; update the handler to await logAdminEvent(user.id, 'update', 'category', id) and ensure this awaited call executes inside the existing try/catch (or add one) so any errors are caught and handled before sending the HTTP response; keep the function name logAdminEvent and the surrounding route handler logic intact while awaiting the promise.
 
 - Verify each finding against the current code and only fix it if needed.

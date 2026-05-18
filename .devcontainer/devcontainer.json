@@ -29,7 +29,11 @@
         "coderabbit.coderabbit-vscode",
         "shenyq.gs-lang",
         "GitLab.gitlab-workflow",
-        "eamodio.gitlens"
+        "eamodio.gitlens",
+        "dsznajder.es7-react-js-snippets",
+        "TypeScriptTeam.native-preview",
+        "aaron-bond.better-comments",
+        "usernamehw.errorlens"
       ]
     }
   },

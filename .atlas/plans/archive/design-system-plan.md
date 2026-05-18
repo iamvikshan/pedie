@@ -9,7 +9,7 @@ TL;DR: Audit-driven centralization of the Pedie design system -- fix broken toke
 - Phase 4 is the largest phase -- mechanically replacing inline patterns with shared primitives across all components.
 - Phase 5 is the polish pass for motion consistency and accessibility compliance.
 
-**Resolved Tooling:** pm: "bun" | format: "bun run f" | lint: "bun lint" | typecheck: "bunx tsc --noEmit" | test: "bun test" | fileNaming: "camelCase (files/modules/components) | PascalCase (component exports)" | iconLib: "react-icons/tb"
+**Resolved Tooling:** pm: "bun" | format: "bun run f" | lint: "bun lint" | typecheck: "bunx tsgo --noEmit" | test: "bun test" | fileNaming: "camelCase (files/modules/components) | PascalCase (component exports)" | iconLib: "react-icons/tb"
 
 **Decisions:**
 - Admin and storefront share a fully unified design system (tokens, primitives, aesthetics).

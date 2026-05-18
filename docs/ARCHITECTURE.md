@@ -87,7 +87,7 @@ We rely on Bun's native toolkit. `node/npx/npm` commands are strictly prohibited
 
 ```bash
 bun run f      # Formats git-changed files only. NEVER run bun f:all.
-bun check      # Runs ESLint + tsc --noEmit.
+bun check      # Runs ESLint + tsgo --noEmit.
 bun test       # Executes the test suite.
 bun run build  # Validates production build.
 

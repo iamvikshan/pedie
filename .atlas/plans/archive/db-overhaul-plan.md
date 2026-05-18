@@ -10,7 +10,7 @@ Overhaul the Pedie database schema from a phone-centric PoC to an industry-stand
 - Phase 5 (frontend) depends on phases 1-3 being complete
 - Phase 6 (types + tests + docs) is the final validation pass
 
-**Resolved Tooling:** pm: "bun" | format: "bun run f" | lint: "bun check" | typecheck: "bunx tsc --noEmit" | test: "bun test" | fileNaming: "camelCase (files) | PascalCase (exports)" | iconLib: "react-icons/tb"
+**Resolved Tooling:** pm: "bun" | format: "bun run f" | lint: "bun check" | typecheck: "bunx tsgo --noEmit" | test: "bun test" | fileNaming: "camelCase (files) | PascalCase (exports)" | iconLib: "react-icons/tb"
 
 **Reference:** [docs/database-architecture.md](../docs/database-architecture.md)
 

@@ -8,7 +8,7 @@ Harden the Pedie e-commerce application against OWASP Top 10 vulnerabilities ide
 - Phase 3 (rate limiting + validation) addresses brute-force, enumeration, and input injection risks
 - Phase 4 (headers + observability + cleanup) is defense-in-depth and operational hygiene
 
-**Resolved Tooling:** pm: "bun" | format: "bun run f" | lint: "bun check" | typecheck: "bunx tsc --noEmit" | test: "bun test" | fileNaming: "camelCase"
+**Resolved Tooling:** pm: "bun" | format: "bun run f" | lint: "bun check" | typecheck: "bunx tsgo --noEmit" | test: "bun test" | fileNaming: "camelCase"
 
 **New Dependencies:** `zod` (input validation) | `@upstash/ratelimit` + `@upstash/redis` (rate limiting) | `sanitize-html` (HTML sanitization -- replaces custom escapeHtml)
 
