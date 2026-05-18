@@ -5,7 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { TbArrowRight } from 'react-icons/tb'
 import { GlassPopout } from '@components/ui/glassPopout'
-import { CATEGORY_IMAGES } from '@/data/catImages'
+import { CATEGORY_IMAGES } from '@/lib/data/catImages'
 interface MegaMenuProps {
   categories: CategoryWithChildren[]
   activeCategory: string | null

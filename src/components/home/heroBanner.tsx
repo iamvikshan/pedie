@@ -11,7 +11,7 @@ import {
   TbPlayerPauseFilled,
   TbPlayerPlayFilled,
 } from 'react-icons/tb'
-import heroSlides from '@/data/hero.json'
+import heroSlides from '@/lib/data/hero.json'
 
 // Exported constant so it respects UPPER_SNAKE_CASE if needed elsewhere,
 // though typical Framer variants are usually camelCase. We'll leave as is.

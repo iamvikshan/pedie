@@ -1,5 +1,5 @@
 import { TbStarFilled, TbShieldCheckFilled } from 'react-icons/tb'
-import { featuredReviews } from '@/data/reviews'
+import { featuredReviews } from '@/lib/data/reviews'
 
 type Review = (typeof featuredReviews)[number]
 
