@@ -1,6 +1,6 @@
 'use client'
 
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, type PanInfo } from 'motion/react'
 import Image from 'next/image'
 import { Button } from '@components/ui/button'
 import { useCallback, useEffect, useState } from 'react'
@@ -13,6 +13,8 @@ import {
 } from 'react-icons/tb'
 import heroSlides from '@/data/hero.json'
 
+// Exported constant so it respects UPPER_SNAKE_CASE if needed elsewhere,
+// though typical Framer variants are usually camelCase. We'll leave as is.
 export const slideVariants = {
   enter: (direction: number) => ({
     x: direction > 0 ? '10%' : '-10%',
@@ -30,6 +32,9 @@ export const slideVariants = {
     scale: 0.98,
   }),
 }
+
+// How far the user needs to drag (in pixels) to trigger a slide change
+const SWIPE_THRESHOLD = 50
 
 export function HeroBanner() {
   const [currentSlide, setCurrentSlide] = useState(0)
@@ -49,7 +54,7 @@ export function HeroBanner() {
     const timer = setInterval(() => {
       setDirection(1)
       setCurrentSlide(prev => (prev + 1) % heroSlides.length)
-    }, 6000) // Increased to 6s for a more premium, unhurried pace
+    }, 6000)
     return () => clearInterval(timer)
   }, [isPaused, hasSlides])
 
@@ -62,13 +67,34 @@ export function HeroBanner() {
     )
   }, [])
 
-  if (!slide) return null // Or a sleek skeleton loader
+  // Framer Motion Drag Handler
+  const handleDragEnd = (
+    e: MouseEvent | TouchEvent | PointerEvent,
+    info: PanInfo
+  ) => {
+    // Determine intent via offset distance or swipe velocity
+    const isSwipeLeft =
+      info.offset.x < -SWIPE_THRESHOLD || info.velocity.x < -500
+    const isSwipeRight =
+      info.offset.x > SWIPE_THRESHOLD || info.velocity.x > 500
+
+    if (isSwipeLeft) {
+      handleChevronClick('next')
+    } else if (isSwipeRight) {
+      handleChevronClick('prev')
+    }
+  }
+
+  if (!slide) return null
 
   return (
     <div
       className='relative w-full h-[340px] md:h-[420px] overflow-hidden rounded-3xl bg-surface-variant group'
       onMouseEnter={() => setIsInteractionPaused(true)}
       onMouseLeave={() => setIsInteractionPaused(false)}
+      // Pausing interactions when users physically touch the banner
+      onTouchStart={() => setIsInteractionPaused(true)}
+      onTouchEnd={() => setIsInteractionPaused(false)}
     >
       <AnimatePresence mode='popLayout' custom={direction} initial={false}>
         <motion.div
@@ -78,8 +104,13 @@ export function HeroBanner() {
           initial='enter'
           animate='center'
           exit='exit'
-          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }} // Apple-style custom spring curve
-          className='absolute inset-0'
+          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          // Swipe Physics Injections
+          drag='x'
+          dragConstraints={{ left: 0, right: 0 }} // Snaps back if threshold not met
+          dragElastic={0.2} // Slight resistance to feel physical
+          onDragEnd={handleDragEnd}
+          className='absolute inset-0 cursor-grab active:cursor-grabbing'
         >
           {/* Background Image */}
           {!imgError[safeIndex] ? (
@@ -87,7 +118,7 @@ export function HeroBanner() {
               src={slide.image}
               alt={slide.title}
               fill
-              className='object-cover'
+              className='object-cover pointer-events-none' // Disable ghost dragging
               priority={safeIndex === 0}
               onError={() =>
                 setImgError(prev => ({ ...prev, [safeIndex]: true }))
@@ -98,11 +129,11 @@ export function HeroBanner() {
           )}
 
           {/* Subtle gradient to ensure the right side of the image pops while the left stays readable */}
-          <div className='absolute inset-0 bg-gradient-to-r from-background/90 via-background/40 to-transparent' />
+          <div className='absolute inset-0 bg-gradient-to-r from-background/90 via-background/40 to-transparent pointer-events-none' />
 
           {/* The Pedie 2.0 Glass Content Card */}
-          <div className='absolute inset-y-0 left-0 flex items-center px-6 md:px-12'>
-            <div className='w-full max-w-md md:max-w-xl rounded-3xl border border-border/50 bg-surface/80 p-6 md:p-8 shadow-2xl backdrop-blur-xl'>
+          <div className='absolute inset-y-0 left-0 flex items-center px-6 md:px-12 pointer-events-none'>
+            <div className='w-full max-w-md md:max-w-xl rounded-3xl border border-border/50 bg-surface/80 p-6 md:p-8 shadow-2xl backdrop-blur-xl pointer-events-auto'>
               <motion.div
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -126,7 +157,7 @@ export function HeroBanner() {
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.4, duration: 0.4 }}
-                className='mb-6 text-sm text-ink-muted md:text-base'
+                className='mb-6 text-sm text-ink-muted md:text-base line-clamp-2'
               >
                 {slide.subtitle}
               </motion.p>
@@ -150,18 +181,18 @@ export function HeroBanner() {
         </motion.div>
       </AnimatePresence>
 
-      {/* The "Dynamic Island" Unified Navigation Pill */}
-      <div className='absolute bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-4 rounded-full border border-white/10 bg-black/30 px-4 py-2.5 shadow-xl backdrop-blur-md transition-opacity duration-300 md:opacity-0 md:group-hover:opacity-100'>
+      {/* The "Dynamic Island" Unified Navigation Pill - Mobile Optimized */}
+      <div className='absolute bottom-4 md:bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 md:gap-4 rounded-full border border-white/10 bg-black/30 px-3 py-1.5 md:px-4 md:py-2.5 shadow-xl backdrop-blur-md transition-opacity duration-300 md:opacity-0 md:group-hover:opacity-100'>
         <button
           onClick={() => handleChevronClick('prev')}
-          className='flex h-8 w-8 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/20 hover:text-white'
+          className='flex h-6 w-6 md:h-8 md:w-8 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/20 hover:text-white'
           aria-label='Previous slide'
         >
-          <TbChevronLeft className='h-5 w-5' />
+          <TbChevronLeft className='h-4 w-4 md:h-5 md:w-5' />
         </button>
 
         {/* Slide Indicators */}
-        <div className='flex items-center gap-2'>
+        <div className='flex items-center gap-1.5 md:gap-2'>
           {heroSlides.map((_, index) => (
             <button
               key={index}
@@ -171,8 +202,8 @@ export function HeroBanner() {
               }}
               className={`h-1.5 rounded-full transition-all duration-300 ${
                 index === safeIndex
-                  ? 'w-6 bg-white'
-                  : 'w-1.5 bg-white/40 hover:bg-white/60'
+                  ? 'w-4 md:w-6 bg-white'
+                  : 'w-1.5 md:w-1.5 bg-white/40 hover:bg-white/60'
               }`}
               aria-label={`Go to slide ${index + 1}`}
             />
@@ -181,22 +212,22 @@ export function HeroBanner() {
 
         <button
           onClick={() => setIsManuallyPaused(p => !p)}
-          className='flex h-8 w-8 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/20 hover:text-white'
+          className='flex h-6 w-6 md:h-8 md:w-8 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/20 hover:text-white'
           aria-label={isManuallyPaused ? 'Resume' : 'Pause'}
         >
           {isManuallyPaused ? (
-            <TbPlayerPlayFilled className='h-3 w-3' />
+            <TbPlayerPlayFilled className='h-2.5 w-2.5 md:h-3 md:w-3' />
           ) : (
-            <TbPlayerPauseFilled className='h-3 w-3' />
+            <TbPlayerPauseFilled className='h-2.5 w-2.5 md:h-3 md:w-3' />
           )}
         </button>
 
         <button
           onClick={() => handleChevronClick('next')}
-          className='flex h-8 w-8 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/20 hover:text-white'
+          className='flex h-6 w-6 md:h-8 md:w-8 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/20 hover:text-white'
           aria-label='Next slide'
         >
-          <TbChevronRight className='h-5 w-5' />
+          <TbChevronRight className='h-4 w-4 md:h-5 md:w-5' />
         </button>
       </div>
     </div>
