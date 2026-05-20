@@ -29,14 +29,9 @@
   },
   "include": [
     "next-env.d.ts",
-    "types/testing.d.ts",
-    "**/*.ts",
-    "**/*.tsx",
     ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts",
-    "**/*.mts",
-    "types/**/*.d.ts",
-    "types/**/*.ts"
-  ],
-  "exclude": ["node_modules"]
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "types/**/*.d.ts"
+  ]
 }

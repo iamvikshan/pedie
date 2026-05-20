@@ -245,6 +245,7 @@ src
 |   |   |-- techEssentialsTabs.tsx
 |   |   `-- trustBadges.tsx
 |   |-- layout
+|   |   |-- betaWarning.tsx
 |   |   |-- categoryNav.tsx
 |   |   |-- categoryNavServer.tsx
 |   |   |-- footer.tsx
@@ -259,16 +260,12 @@ src
 |   |   `-- searchBar.tsx
 |   |-- listing
 |   |   |-- addToCart.tsx
-|   |   |-- betterDealNudge.tsx
 |   |   |-- customerReviews.tsx
 |   |   |-- imageGallery.tsx
-|   |   |-- listingInfo.tsx
-|   |   |-- preorderBadge.tsx
-|   |   |-- productDescription.tsx
+|   |   |-- productDeepDive.tsx
 |   |   |-- productDetailClient.tsx
-|   |   |-- productSpecs.tsx
+|   |   |-- productPageLayout.tsx
 |   |   |-- referralCta.tsx
-|   |   |-- shippingInfo.tsx
 |   |   |-- similarListings.tsx
 |   |   `-- variantSelector.tsx
 |   |-- orders
@@ -283,7 +280,7 @@ src
 |   |   |-- productCardSkeleton.tsx
 |   |   |-- productCarouselSkeleton.tsx
 |   |   |-- productFamilyCardSkeleton.tsx
-|   |   |-- skeleton.tsx
+|   |   |-- productPageSkeleton.tsx
 |   |   `-- socialProofSkeleton.tsx
 |   |-- ui
 |   |   |-- alert.tsx
@@ -304,14 +301,11 @@ src
 |   |   |-- select.tsx
 |   |   |-- spinner.tsx
 |   |   |-- stepIndicator.tsx
-|   |   `-- themeToggle.tsx
+|   |   |-- themeToggle.tsx
+|   |   `-- toaster.tsx
 |   `-- wishlist
 |       `-- wishlistProvider.tsx
 |-- config.ts
-|-- data
-|   |-- catImages.ts
-|   |-- hero.json
-|   `-- reviews.ts
 |-- hooks
 |   |-- useNewsletter.ts
 |   `-- useScrollDirection.ts
@@ -329,7 +323,9 @@ src
 |   |   |-- admin.ts
 |   |   |-- audit.ts
 |   |   |-- brands.ts
+|   |   |-- catImages.ts
 |   |   |-- categories.ts
+|   |   |-- hero.json
 |   |   |-- listings.ts
 |   |   |-- orders.ts
 |   |   |-- products.ts
@@ -361,6 +357,8 @@ src
 |   |   `-- sync.ts
 |   |-- slug
 |   |   `-- index.ts
+|   |-- store
+|   |   `-- toastStore.ts
 |   |-- supabase
 |   |   |-- admin.ts
 |   |   |-- client.ts
@@ -372,7 +370,8 @@ supabase
 `-- migrations
     |-- 20250800000000_schema.sql
     |-- 20250801000000_security_hardening.sql
-    `-- 20250802000000_admin_log.sql
+    |-- 20250802000000_admin_log.sql
+    `-- new.sql
 tests
 |-- api
 |   |-- auth
@@ -429,7 +428,6 @@ tests
 |   |-- homepage.test.tsx
 |   |-- listings
 |   |   `-- page.test.tsx
-|   |-- loading.test.tsx
 |   |-- privacy
 |   |   `-- page.test.tsx
 |   |-- products
@@ -461,13 +459,6 @@ tests
 |   |   |-- mobileDrawer.tsx
 |   |   |-- mobileMenuController.tsx
 |   |   `-- searchBar.test.tsx
-|   |-- listing
-|   |   |-- add-to-cart.test.tsx
-|   |   |-- better-deal-nudge.test.tsx
-|   |   |-- customer-reviews.test.tsx
-|   |   |-- productDescription.test.ts
-|   |   |-- referral-cta.test.tsx
-|   |   `-- variant-selector.test.tsx
 |   |-- search
 |   |   `-- filter-sidebar.test.tsx
 |   |-- ui
@@ -547,4 +538,4 @@ types
 |-- testing.d.ts
 `-- user.ts
 
-166 directories, 382 files
+165 directories, 374 files

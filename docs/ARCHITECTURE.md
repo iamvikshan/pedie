@@ -64,8 +64,7 @@ Pedie defaults to **Server Components** for maximum performance and SEO. We use 
 
 - **Parallelization:** Multiple independent Supabase calls in a single function MUST run via `Promise.all`. Sequential `await`s are considered a bug unless a step strictly depends on the previous step's output.
 - **Pricing Logic:** Pricing computation lives exclusively in `@lib/pricing/getCardPricing()`. Never duplicate pricing logic inside individual components.
-- **Database Architecture:** The architecture is documented in [`docs/database-architecture.md`](./database-architecture.md). Always refer to it before making assumptions about schema or relationships.
-- **Product Architecture:** The product data model is complex and must be strictly followed. Always refer to [`docs/product-architecture.md`](./product-architecture.md) for the canonical structure of product, variant, and inventory data.
+- **Database Architecture:** The architecture is documented in [`docs/DATABASE.md`](./DATABASE.md). Always refer to it before making assumptions about schema or relationships.
 
 ### Migrations & Schema Changes
 

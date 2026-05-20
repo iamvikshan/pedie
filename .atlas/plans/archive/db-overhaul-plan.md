@@ -12,7 +12,7 @@ Overhaul the Pedie database schema from a phone-centric PoC to an industry-stand
 
 **Resolved Tooling:** pm: "bun" | format: "bun run f" | lint: "bun check" | typecheck: "bunx tsgo --noEmit" | test: "bun test" | fileNaming: "camelCase (files) | PascalCase (exports)" | iconLib: "react-icons/tb"
 
-**Reference:** [docs/database-architecture.md](../docs/database-architecture.md)
+**Reference:** [docs/DATABASE.md](../docs/DATABASE.md)
 
 ---
 
@@ -208,7 +208,7 @@ Overhaul the Pedie database schema from a phone-centric PoC to an industry-stand
    - **Quality Gates:** `bun run f` -> `bun check` (ZERO errors required) -> `bun test`
 
 8. **[x] Phase 6: Documentation & Build Validation**
-   - **Summary:** Updated product-architecture.md with full schema changes (brand_id FK, product.name, junction categories, SKU system, inline pricing with isSale logic, promotions, ProductFamily type). Updated DESIGN.md with inline pricing section and [sku] routes. database-architecture.md verified accurate (no changes needed). Build skipped due to pre-existing missing Supabase env vars in dev container.
+   - **Summary:** Updated product-architecture.md with full schema changes (brand_id FK, product.name, junction categories, SKU system, inline pricing with isSale logic, promotions, ProductFamily type). Updated DESIGN.md with inline pricing section and [sku] routes. DATABASE.md verified accurate (no changes needed). Build skipped due to pre-existing missing Supabase env vars in dev container.
    - **Changes from plan:** Build validation skipped (pre-existing env limitation, not introduced by overhaul). Fixed pricing model description to distinguish SQL/cart COALESCE from UI isSale guard. Fixed ProductFamily type to match actual types/product.ts (ProductWithBrand, Listing[], Listing).
    - **[Phase 6 Details](.atlas/plans/db-overhaul-phase-6-complete.md)**
 

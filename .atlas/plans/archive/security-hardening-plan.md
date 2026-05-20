@@ -26,7 +26,7 @@ Harden the Pedie e-commerce application against OWASP Top 10 vulnerabilities ide
      - `src/proxy.ts` -- Remove deprecated `X-XSS-Protection` header (browsers no longer support it; false sense of security)
      - `src/config.ts` -- Remove dead `LISTING_ID_PREFIX` constant (confirmed unused). Retain `DEFAULT_COLLECTION_HREF` (confirmed in active use by `src/app/(store)/cart/client.tsx`).
      - `src/app/api/newsletter/route.ts` -- No code change needed for `subscribed` field (already passes `subscribed: true`). Verify route compiles after type regen. Fix verbose error in non-production (line 49: replace conditional `error.message` with opaque error).
-   - **Post-migration steps:** Regenerate `types/database.ts` via `bunx supabase gen types typescript --project-id "$SUPABASE_PROJECT_REF" --schema public > types/database.ts`. Update `docs/database-architecture.md` with trigger and new column. Run `bun syncsheets`.
+   - **Post-migration steps:** Regenerate `types/database.ts` via `bunx supabase gen types typescript --project-id "$SUPABASE_PROJECT_REF" --schema public > types/database.ts`. Update `docs/DATABASE.md` with trigger and new column. Run `bun syncsheets`.
    - **Tests to Write/modify:**
      - `tests/lib/security/rls-role-protection.test.ts`:
        - "should reject role change when user is not admin"
@@ -115,8 +115,8 @@ Harden the Pedie e-commerce application against OWASP Top 10 vulnerabilities ide
      - `src/app/api/admin/categories/route.ts` -- Add admin log for POST
      - `src/app/api/admin/categories/[id]/route.ts` -- Add admin log for PUT, DELETE
      - `docs/product-architecture.md` -- Document admin_log table, CSP nonce approach, M-Pesa accepted risk
-     - `docs/database-architecture.md` -- Update sync_log -> admin_log rename and new columns
-   - **Post-migration steps:** Regenerate `types/database.ts`. Update `docs/database-architecture.md`. Run `bun syncsheets`.
+     - `docs/DATABASE.md` -- Update sync_log -> admin_log rename and new columns
+   - **Post-migration steps:** Regenerate `types/database.ts`. Update `docs/DATABASE.md`. Run `bun syncsheets`.
    - **Tests to Write/modify:**
      - `tests/lib/data/audit.test.ts`:
        - "should insert admin log entry with all fields"

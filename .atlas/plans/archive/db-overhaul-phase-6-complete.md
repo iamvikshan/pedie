@@ -1,13 +1,13 @@
 ## Phase 6 Complete: Documentation & Build Validation
 
-Updated all architecture documentation to reflect the full database overhaul (phases 1-5C). Verified database-architecture.md was already accurate. Build validation skipped due to pre-existing missing Supabase environment variables in the dev container.
+Updated all architecture documentation to reflect the full database overhaul (phases 1-5C). Verified DATABASE.md was already accurate. Build validation skipped due to pre-existing missing Supabase environment variables in the dev container.
 
 **Details:**
 
 - Rewrote product-architecture.md with complete schema documentation: brand_id FK, product.name field, junction-table categories (product_categories with is_primary), SKU system with trigger format, inline isSale pricing model (distinguishing SQL COALESCE from UI isSale guard), promotions table, listing statuses, and corrected ProductFamily type (ProductWithBrand, Listing[], Listing)
 - Added inline pricing section to DESIGN.md with isSale code pattern and pricing state table
 - Updated DESIGN.md route table to reference /listings/[sku] instead of [listingId]
-- database-architecture.md verified accurate against schema -- no changes needed
+- DATABASE.md verified accurate against schema -- no changes needed
 - Atlas fixed two inaccuracies caught by Sentry: pricing model description (was `??`, corrected to dual-layer COALESCE/isSale) and ProductFamily interface types (was Product/ListingWithProduct, corrected to ProductWithBrand/Listing)
 
 **Deviations from plan:**

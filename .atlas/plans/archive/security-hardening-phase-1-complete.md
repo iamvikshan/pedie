@@ -13,7 +13,7 @@ Hardened the database layer with role immutability enforcement, removed deprecat
 - Fixed 3 ESLint warnings: React Compiler `'use no memo'` directive for TanStack Table, removed unused `fetchListingsIndex`, suppressed false-positive `HEADER_MAP` unused import
 - Applied migration to live Supabase instance via MCP
 - Updated `types/database.ts` with `subscribed` field
-- Updated `docs/database-architecture.md` and `docs/nextjs-setup.md`
+- Updated `docs/DATABASE.md` and `docs/nextjs-setup.md`
 
 **Files modified:**
 
@@ -24,7 +24,7 @@ Hardened the database layer with role immutability enforcement, removed deprecat
 - [templates.ts](/src/lib/email/templates.ts) -- sanitize-html adoption
 - [dataTable.tsx](/src/components/admin/dataTable.tsx) -- React Compiler directive
 - [database.ts](/types/database.ts) -- added subscribed field
-- [database-architecture.md](/docs/database-architecture.md) -- trigger + column docs
+- [DATABASE.md](/docs/DATABASE.md) -- trigger + column docs
 - [nextjs-setup.md](/docs/nextjs-setup.md) -- removed X-XSS-Protection reference
 - [package.json](/package.json) -- added sanitize-html + @types/sanitize-html
 - [sync.test.ts](/tests/lib/sheets/sync.test.ts) -- removed unused var, suppressed false positive

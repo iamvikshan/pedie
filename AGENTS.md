@@ -17,14 +17,14 @@ When executing tasks, you **MUST** read and strictly adhere to the following fou
 
 ## 2. Strict Imperatives
 
-| Rule                                                       | Enforcement                                                                                                                                                           |
-| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NEVER use npm, npx, yarn, or pnpm`                        | This repository is strictly bound to `bun`. All CLI commands must use `bun` or `bunx`.                                                                                |
-| `NEVER downgrade packages`                                 | If legacy code breaks with updated dependencies, refactor the legacy code. Rolling back is prohibited.                                                                |
-| `NEVER comment out dead code or create deprecation layers` | Breaking changes are acceptable. Delete unused code immediately to prevent file sprawl.                                                                               |
-| `NEVER hallucinate database schema changes`                | All schema alterations must go through Supabase SQL migrations. Follow the workflow in `docs/ARCHITECTURE.md` and reflect changes in `docs/database-architecture.md`. |
-| `NEVER duplicate pricing logic`                            | Always import from `@lib/pricing/getCardPricing()`.                                                                                                                   |
-| `NEVER hallucinate business policies`                      | Trust badges, warranty months, and delivery costs must exactly match the text in `docs/business/business-plan.md`.                                                    |
+| Rule                                                       | Enforcement                                                                                                                                              |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEVER use npm, npx, yarn, or pnpm`                        | This repository is strictly bound to `bun`. All CLI commands must use `bun` or `bunx`.                                                                   |
+| `NEVER downgrade packages`                                 | If legacy code breaks with updated dependencies, refactor the legacy code. Rolling back is prohibited.                                                   |
+| `NEVER comment out dead code or create deprecation layers` | Breaking changes are acceptable. Delete unused code immediately to prevent file sprawl.                                                                  |
+| `NEVER hallucinate database schema changes`                | All schema alterations must go through Supabase SQL migrations. Follow the workflow in `docs/ARCHITECTURE.md` and reflect changes in `docs/DATABASE.md`. |
+| `NEVER duplicate pricing logic`                            | Always import from `@lib/pricing/getCardPricing()`.                                                                                                      |
+| `NEVER hallucinate business policies`                      | Trust badges, warranty months, and delivery costs must exactly match the text in `docs/business/business-plan.md`.                                       |
 
 ---
 
@@ -77,7 +77,7 @@ Supabase is the absolute source of truth. If a task requires new data fields:
 2. Apply the migration using the Supabase MCP.
 3. Regenerate types: `bunx supabase gen types typescript --project-id "$SUPABASE_PROJECT_REF" --schema public > types/database.ts`
 4. Run `bun syncsheets` (via `scripts/sheets.ts`) to synchronize the Google Sheets backend.
-5. Update [`docs/database-architecture.md`](./docs/database-architecture.md) to reflect the changes.
+5. Update [`docs/DATABASE.md`](./docs/DATABASE.md) to reflect the changes.
 
 ### 5.3. Implementing Interactive UI & Animations
 

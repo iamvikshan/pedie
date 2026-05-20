@@ -34,7 +34,7 @@ HSTS and hybrid Content Security Policy added to middleware. sync_log table rena
 - [src/app/api/admin/orders/[id]/route.ts](src/app/api/admin/orders/%5Bid%5D/route.ts) -- logAdminEvent on update with details
 - [vercel.json](vercel.json) -- HSTS header added
 - [types/database.ts](types/database.ts) -- admin_log schema (renamed)
-- [docs/database-architecture.md](docs/database-architecture.md) -- sync_log -> admin_log
+- [docs/DATABASE.md](docs/DATABASE.md) -- sync_log -> admin_log
 - [docs/product-architecture.md](docs/product-architecture.md) -- Audit logging, CSP, M-Pesa docs
 - [tests/app/proxy.test.ts](tests/app/proxy.test.ts) -- 4 new source-analysis tests
 - [tests/lib/data/audit.test.ts](tests/lib/data/audit.test.ts) -- NEW: 3 audit tests

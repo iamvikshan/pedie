@@ -3,6 +3,7 @@
 
 # 2. Run project-specific checks
 echo "Running pre-commit checks..."
+rm -rf tree.txt
 bun check 
 tree src supabase tests types > docs/tree.txt
 bun f && git add .
