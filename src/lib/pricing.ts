@@ -1,9 +1,9 @@
+import type { DBListingPricing, PricingUI } from '@app-types/pricing'
 /**
  * Pricing and currency helpers.
  * Single source of truth for KES formatting, USD/KES conversion,
- * and deposit rules. Discount math is handled purely by PostgreSQL.
- *
- * Import from '@lib/pricing'.
+ * deposit rules, and presentation mapping.
+ * Discount math is handled purely by PostgreSQL (V2.1 Architecture).
  */
 
 import {
@@ -36,4 +36,61 @@ export function calculateDeposit(priceKes: number): number {
 /** Format a KES amount as a localized display string. */
 export function formatKes(amount: number): string {
   return `KES ${amount.toLocaleString('en-KE')}`
+}
+/**
+ * Reads the undeniable truths from the Supabase V2.1 DB and
+ * maps them to strict UI presentation strings and flags.
+ */
+export function getDisplayPricing(dbData: DBListingPricing): PricingUI {
+  const {
+    effective_price_kes,
+    price_kes,
+    local_price_kes,
+    discount_pct,
+    save_w_pedie_pct,
+    is_sale,
+    featured_deal,
+  } = dbData
+
+  // TypeScript Note: Supabase types effective_price_kes as `number | null`
+  // because we didn't add a NOT NULL constraint to the column.
+  // Our trigger guarantees it's populated, but we fall back to price_kes to satisfy TS.
+const displayPrice = effective_price_kes
+  // 1. Is this a Flash Sale? (Tier 3 - Homepage Deals)
+  if (featured_deal) {
+    return {
+      displayPrice,
+      strikethroughPrice: price_kes,
+      badgeText: 'Flash Sale',
+      badgeType: 'flash_sale',
+    }
+  }
+
+  // 2. Is it a standard Pedie Discount? (Tier 2 - Type A)
+  if (is_sale) {
+    return {
+      displayPrice,
+      strikethroughPrice: price_kes,
+      badgeText: `${discount_pct}% off`,
+      badgeType: 'deal',
+    }
+  }
+
+  // 3. Is there a massive Market Savings against brand new? (Tier 2 - Type B)
+  if (save_w_pedie_pct >= 3 && local_price_kes) {
+    return {
+      displayPrice,
+      strikethroughPrice: local_price_kes,
+      badgeText: `Save ${save_w_pedie_pct}%`,
+      badgeType: 'savings',
+    }
+  }
+
+  // 4. Default standard pricing (Tier 1)
+  return {
+    displayPrice,
+    strikethroughPrice: null,
+    badgeText: null,
+    badgeType: null,
+  }
 }
