@@ -79,15 +79,7 @@ export function ListingCard({ listing }: ListingCardProps) {
       imageAlt={productName}
       title={productName}
       badges={{ topLeft, topRight }}
-      footer={
-        <PriceDisplay
-          variant='card'
-          effectivePriceKes={listing.effective_price_kes}
-          originalPriceKes={listing.price_kes}
-          discountPct={listing.discount_pct}
-          isSale={listing.is_sale}
-        />
-      }
+      footer={<PriceDisplay variant='card' pricing={listing} />}
     />
   )
 }

@@ -41,15 +41,7 @@ export function ProductCard({ family }: ProductCardProps) {
       imageAlt={product.name}
       title={product.name}
       badges={{ topLeft, topRight }}
-      footer={
-        <PriceDisplay
-          variant='card'
-          effectivePriceKes={representative.effective_price_kes}
-          originalPriceKes={representative.price_kes}
-          discountPct={representative.discount_pct}
-          isSale={representative.is_sale}
-        />
-      }
+      footer={<PriceDisplay variant='card' pricing={representative} />}
     />
   )
 }
