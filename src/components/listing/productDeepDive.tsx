@@ -1,5 +1,5 @@
 import { TbCheck, TbDeviceMobile, TbPlug, TbBox, TbPin } from 'react-icons/tb'
-import type { Json } from '@app-types/product'
+import type { Json } from '@app-types/database'
 
 interface ProductDeepDiveProps {
   description: string | null

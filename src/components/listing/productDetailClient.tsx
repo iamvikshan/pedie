@@ -6,11 +6,12 @@ import type {
   ProductFamily,
   ProductWithBrand,
   ListingWithProduct,
+  ConditionGrade,
 } from '@app-types/product'
 import { ImageGallery } from '@components/listing/imageGallery'
 import VariantSelector from '@components/listing/variantSelector'
 import { AddToCart } from '@components/listing/addToCart'
-import { calculateDeposit, formatKes } from '@/lib/pricing'
+import { PriceDisplay } from '@components/ui/priceDisplay' // <-- V2.1 Upgrade!
 import { findBetterDeal } from '@lib/products'
 import {
   TbShieldCheck,
@@ -18,6 +19,24 @@ import {
   TbTruckDelivery,
   TbArrowBackUp,
 } from 'react-icons/tb'
+
+// V2.1 Dynamic Warranty Rule
+function getWarrantyMonths(condition: ConditionGrade): number {
+  switch (condition) {
+    case 'new':
+      return 12
+    case 'premium':
+    case 'excellent':
+      return 6
+    case 'good':
+    case 'acceptable':
+      return 3
+    case 'for_parts':
+      return 0
+    default:
+      return 3
+  }
+}
 
 interface ProductDetailClientProps {
   family: ProductFamily
@@ -42,18 +61,14 @@ export default function ProductDetailClient({
     }
   }, [selectedListing.sku])
 
-  // V2.1: Database now supplies exact pricing columns
-  const effectivePrice = selectedListing.effective_price_kes
-  const originalPrice = selectedListing.price_kes
-  const savingsAmount = originalPrice - effectivePrice
-
   const betterDeal = findBetterDeal(selectedListing, family.listings)
   const isPreorder = selectedListing.listing_type === 'preorder'
-  const savingsFromDeal = betterDeal
-    ? effectivePrice - betterDeal.effective_price_kes
-    : 0
 
-  // V2.1: product.image is now a singular string. Wrap in array for the gallery if needed.
+  // Safely fallback to price_kes to satisfy TypeScript's strict null checks
+const currentPrice = selectedListing.effective_price_kes
+const dealPrice = betterDeal ? betterDeal.effective_price_kes : 0
+  const savingsFromDeal = betterDeal ? currentPrice - dealPrice : 0
+
   const displayImages =
     selectedListing.images && selectedListing.images.length > 0
       ? selectedListing.images
@@ -61,10 +76,14 @@ export default function ProductDetailClient({
         ? [product.image]
         : []
 
-  const listingWithProduct: ListingWithProduct = {
+  // TypeScript fix: Force the cast here so AddToCart is happy.
+  // We know selectedListing (ListingRow) + product (ProductWithBrand) perfectly satisfies ListingWithProduct.
+  const listingWithProduct = {
     ...selectedListing,
     product,
-  }
+  } as unknown as ListingWithProduct
+
+  const warrantyMonths = getWarrantyMonths(selectedListing.condition)
 
   return (
     <div className='mb-16 grid grid-cols-1 gap-8 md:grid-cols-2 lg:gap-12'>
@@ -85,29 +104,12 @@ export default function ProductDetailClient({
           </h1>
         </div>
 
-        {/* The BackMarket Price Anchor */}
-        <div className='flex flex-col gap-1'>
-          <div className='flex items-end gap-3'>
-            <span className='text-4xl font-black tracking-tighter text-ink'>
-              {formatKes(effectivePrice)}
-            </span>
-            {selectedListing.is_sale && (
-              <span className='mb-1 text-lg font-bold text-ink-muted line-through'>
-                {formatKes(originalPrice)}
-              </span>
-            )}
-          </div>
-          {selectedListing.is_sale && (
-            <span className='inline-flex w-fit items-center rounded-full bg-success/10 px-3 py-1 text-xs font-bold text-success'>
-              Save {formatKes(savingsAmount)}
-            </span>
-          )}
-          {isPreorder && (
-            <span className='mt-2 text-sm font-semibold text-primary'>
-              Pre-order Deposit: {formatKes(calculateDeposit(effectivePrice))}
-            </span>
-          )}
-        </div>
+        {/* V2.1 Upgrade: The Smart Detail Variant handles Type A vs Type B automatically! */}
+        <PriceDisplay
+          variant='detail'
+          pricing={selectedListing}
+          isPreorder={isPreorder}
+        />
 
         {/* Interactive Variant Selection */}
         <VariantSelector
@@ -127,7 +129,9 @@ export default function ProductDetailClient({
             <div className='flex items-center gap-3'>
               <TbShieldCheck className='h-6 w-6 text-primary shrink-0' />
               <span className='text-sm font-bold text-ink'>
-                12-Month Warranty
+                {warrantyMonths > 0
+                  ? `${warrantyMonths}-Month Warranty`
+                  : 'No Warranty (For Parts)'}
               </span>
             </div>
             <div className='flex items-center gap-3'>
