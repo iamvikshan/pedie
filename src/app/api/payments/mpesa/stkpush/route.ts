@@ -2,6 +2,7 @@ import { updateOrderStatus } from '@data/orders'
 import { getUser } from '@lib/auth'
 import { initiateSTKPush } from '@lib/payments/mpesa'
 import { createRateLimiter } from '@lib/security/rateLimit'
+import { createAdminClient } from '@lib/supabase/admin'
 import { NextResponse } from 'next/server'
 
 const rateLimiter = createRateLimiter('mpesa-stkpush', {
@@ -32,7 +33,6 @@ export async function POST(request: Request) {
 
     const result = await initiateSTKPush({ phone, amount, orderId })
 
-    // Validate that Safaricom returned a CheckoutRequestID before persisting
     if (!result.CheckoutRequestID) {
       console.error('STK Push response missing CheckoutRequestID', {
         orderId,
@@ -44,13 +44,20 @@ export async function POST(request: Request) {
       )
     }
 
-    // Store CheckoutRequestID as payment_ref on the order so the callback
-    // can look up the order later. Wrap in try/catch so STK push success
-    // is not lost if persistence fails.
     try {
-      await updateOrderStatus(orderId, 'pending', result.CheckoutRequestID)
+      await updateOrderStatus(orderId, 'pending')
+
+      const supabase = createAdminClient()
+
+      // V2.1 FIX: Added amount_kes and payment_method
+      await supabase.from('transactions').insert({
+        order_id: orderId,
+        checkout_request_id: result.CheckoutRequestID,
+        status: 'pending',
+        amount_kes: amount,
+        payment_method: 'mpesa',
+      })
     } catch (persistError) {
-      // Sanitize error to avoid leaking DB/internal details in logs
       const errorName =
         persistError instanceof Error ? persistError.name : 'UnknownError'
       console.error('Order state persistence failed', {
@@ -58,7 +65,6 @@ export async function POST(request: Request) {
         checkoutRequestId: result.CheckoutRequestID,
         errorType: errorName,
       })
-      // Return success with a warning so the client knows the push was sent
       return NextResponse.json({
         ...result,
         _warning: 'Payment initiated but order state persistence failed',
@@ -67,7 +73,6 @@ export async function POST(request: Request) {
 
     return NextResponse.json(result)
   } catch (error) {
-    // Sanitize: log error type only, not raw message (may contain sensitive API details)
     const errorName = error instanceof Error ? error.name : 'UnknownError'
     console.error('STK Push failed', { errorType: errorName })
     return NextResponse.json({ error: 'STK Push failed' }, { status: 500 })

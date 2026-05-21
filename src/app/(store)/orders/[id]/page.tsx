@@ -1,8 +1,8 @@
 import { OrderItemsList } from '@components/orders/orderItems'
 import { OrderStatusTimeline } from '@components/orders/statusTimeline'
-import { formatKes } from '@lib/pricing'
+import { formatKes } from '@/lib/pricing'
 import { requireAuth } from '@lib/auth'
-import { getOrderById } from '@data/orders'
+import { getOrderById, getTransactionForOrder } from '@data/orders'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
@@ -13,7 +13,12 @@ export default async function OrderPage({
 }) {
   const user = await requireAuth()
   const { id } = await params
-  const order = await getOrderById(id)
+
+  // V2.1: Parallel fetch Order and its associated Transaction
+  const [order, transaction] = await Promise.all([
+    getOrderById(id),
+    getTransactionForOrder(id),
+  ])
 
   if (!order) {
     return notFound()
@@ -65,12 +70,17 @@ export default async function OrderPage({
               {order.payment_method || 'N/A'}
             </p>
           </div>
-          {order.payment_ref && (
-            <div>
-              <span className='text-ink-muted'>Reference</span>
-              <p className='font-mono text-ink'>{order.payment_ref}</p>
-            </div>
-          )}
+          {/* V2.1: Pull reference from the transaction ledger, preferring receipt_number */}
+          {transaction &&
+            (transaction.receipt_number || transaction.checkout_request_id) && (
+              <div>
+                <span className='text-ink-muted'>Reference</span>
+                <p className='font-mono text-ink'>
+                  {transaction.receipt_number ||
+                    transaction.checkout_request_id}
+                </p>
+              </div>
+            )}
         </div>
       </div>
 

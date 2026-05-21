@@ -2,7 +2,7 @@ import { getOrderById, updateOrderStatus } from '@data/orders'
 import { sendPaymentConfirmation } from '@lib/email/send'
 import { capturePayPalPayment } from '@lib/payments/paypal'
 import { createAdminClient } from '@lib/supabase/admin'
-import { kesToUsd } from '@lib/pricing'
+import { kesToUsd } from '@/lib/pricing'
 import { NextResponse } from 'next/server'
 
 const AMOUNT_TOLERANCE_USD = 0.5
@@ -54,13 +54,27 @@ export async function POST(request: Request) {
         )
       }
 
-      await updateOrderStatus(orderId, 'confirmed', captureId)
+      await updateOrderStatus(orderId, 'confirmed')
 
-      // Fire-and-forget email notification
+      const supabase = createAdminClient()
+
+      // V2.1 FIX: Added amount_kes and payment_method
+      await supabase.from('transactions').upsert(
+        {
+          order_id: orderId,
+          checkout_request_id: paypalOrderId,
+          receipt_number: captureId,
+          status: 'completed',
+          amount_kes: order.deposit_amount_kes ?? 0,
+          payment_method: 'paypal',
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'checkout_request_id' }
+      )
+
       void (async () => {
         try {
           if (order.user_id) {
-            const supabase = createAdminClient()
             const { data: userData } = await supabase.auth.admin.getUserById(
               order.user_id
             )
@@ -97,7 +111,6 @@ export async function POST(request: Request) {
   }
 }
 
-/** Handle PayPal redirect after user approval (return_url) */
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
   const token = searchParams.get('token')
@@ -156,13 +169,27 @@ export async function GET(request: Request) {
           )
         }
 
-        await updateOrderStatus(orderId, 'confirmed', captureId)
+        await updateOrderStatus(orderId, 'confirmed')
 
-        // Fire-and-forget email notification
+        const supabase = createAdminClient()
+
+        // V2.1 FIX: Added amount_kes and payment_method
+        await supabase.from('transactions').upsert(
+          {
+            order_id: orderId,
+            checkout_request_id: token,
+            receipt_number: captureId,
+            status: 'completed',
+            amount_kes: order.deposit_amount_kes ?? 0,
+            payment_method: 'paypal',
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'checkout_request_id' }
+        )
+
         void (async () => {
           try {
             if (order.user_id) {
-              const supabase = createAdminClient()
               const { data: userData } = await supabase.auth.admin.getUserById(
                 order.user_id
               )

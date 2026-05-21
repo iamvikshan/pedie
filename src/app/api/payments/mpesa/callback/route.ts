@@ -5,30 +5,11 @@ import { parseCallback } from '@lib/payments/mpesa'
 import { createAdminClient } from '@lib/supabase/admin'
 import { NextResponse } from 'next/server'
 
-/** Terminal states that should not be overwritten */
 const TERMINAL_STATES = new Set(['confirmed', 'delivered', 'cancelled'])
 
-/**
- * Safaricom's documented IP ranges for M-Pesa STK Push callbacks.
- *
- * Source: Safaricom Daraja API documentation & developer portal
- * (https://developer.safaricom.co.ke) — "API Security" section.
- *
- * These /24 blocks cover Safaricom's M-Pesa callback infrastructure:
- *   - 196.201.212.0/24
- *   - 196.201.213.0/24
- *   - 196.201.214.0/24
- *
- * Maintenance: Verify these ranges annually or when onboarding a new
- * Daraja environment by contacting Safaricom Developer Support
- * (apisupport@safaricom.co.ke) or checking the Daraja portal.
- * Monitor production logs for rejected IPs that may indicate new ranges.
- */
 const SAFARICOM_IP_RANGES = ['196.201.214.', '196.201.212.', '196.201.213.']
 
 export async function POST(request: Request) {
-  // IP allowlist: only allow Safaricom IPs in production
-  // Prefer non-spoofable platform headers, fall back to rightmost x-forwarded-for
   const clientIp =
     request.headers.get('x-real-ip')?.trim() ||
     request.headers.get('x-vercel-forwarded-for')?.trim() ||
@@ -49,7 +30,6 @@ export async function POST(request: Request) {
     }
   }
 
-  // Validate callback secret via header (not query param, to avoid logging)
   const expectedSecret = process.env.MPESA_CALLBACK_SECRET
   if (expectedSecret) {
     const providedSecret = request.headers.get('x-callback-secret')
@@ -62,6 +42,7 @@ export async function POST(request: Request) {
   try {
     const body = (await request.json()) as STKCallback
     const result = parseCallback(body)
+    const supabase = createAdminClient()
 
     const order = await getOrderByPaymentRef(result.checkoutRequestId)
     if (!order) {
@@ -72,22 +53,27 @@ export async function POST(request: Request) {
       return NextResponse.json({ ResultCode: 0, ResultDesc: 'Accepted' })
     }
 
-    // Idempotency: skip if order is already in a terminal state
     if (TERMINAL_STATES.has(order.status ?? '')) {
       return NextResponse.json({ ResultCode: 0, ResultDesc: 'Accepted' })
     }
 
     if (result.success) {
-      await updateOrderStatus(
-        order.id,
-        'confirmed',
-        result.mpesaReceiptNumber ?? 'N/A'
-      )
+      // V2.1: 1. Update the order status (without the receipt number)
+      await updateOrderStatus(order.id, 'confirmed')
+
+      // V2.1: 2. Update the transactions ledger with the receipt number
+      await supabase
+        .from('transactions')
+        .update({
+          receipt_number: result.mpesaReceiptNumber,
+          status: 'completed',
+          updated_at: new Date().toISOString(),
+        })
+        .eq('checkout_request_id', result.checkoutRequestId)
 
       // Fire-and-forget email notification
       void (async () => {
         try {
-          const supabase = createAdminClient()
           const { data: userData } = await supabase.auth.admin.getUserById(
             order.user_id
           )
@@ -108,14 +94,20 @@ export async function POST(request: Request) {
         }
       })()
     } else {
-      // Only transition to cancelled if not already confirmed
       if (order.status !== 'confirmed') {
         await updateOrderStatus(order.id, 'cancelled')
+        // V2.1: Mark transaction as failed
+        await supabase
+          .from('transactions')
+          .update({
+            status: 'failed',
+            updated_at: new Date().toISOString(),
+          })
+          .eq('checkout_request_id', result.checkoutRequestId)
       }
       console.warn('M-Pesa payment failed:', result.resultDesc)
     }
 
-    // Always return 200 to Safaricom
     return NextResponse.json({ ResultCode: 0, ResultDesc: 'Accepted' })
   } catch (error) {
     console.error('Callback error:', error)
