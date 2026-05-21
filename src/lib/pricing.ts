@@ -1,7 +1,7 @@
 /**
  * Pricing and currency helpers.
  * Single source of truth for KES formatting, USD/KES conversion,
- * deposit rules, and discount math.
+ * and deposit rules. Discount math is handled purely by PostgreSQL.
  *
  * Import from '@lib/pricing'.
  */
@@ -37,13 +37,3 @@ export function calculateDeposit(priceKes: number): number {
 export function formatKes(amount: number): string {
   return `KES ${amount.toLocaleString('en-KE')}`
 }
-
-/** Compute a discount percentage clamped to [0, 100]. */
-export function calculateDiscount(original: number, current: number): number {
-  if (original <= 0) return 0
-  const discount = Math.round(((original - current) / original) * 100)
-  return Math.max(0, Math.min(100, discount))
-}
-
-export { getCardPricing } from './cardPricing'
-export type { CardPricing, CardPricingInput } from './cardPricing'
