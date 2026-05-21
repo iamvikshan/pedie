@@ -8,7 +8,7 @@ import { ActiveFilters } from '@components/catalog/activeFilters'
 import { CollectionBanner } from '@components/catalog/collectionBanner'
 import { FilterSidebar } from '@components/catalog/filterSidebar'
 import { Pagination } from '@components/catalog/pagination'
-import { ProductGrid } from '@components/catalog/productGrid'
+import { ListingGrid } from '@components/catalog/listingGrid' // V2.1: Use ListingGrid
 import { SortDropdown } from '@components/catalog/sortDropdown'
 import { Breadcrumbs } from '@components/ui/breadcrumbs'
 import { getCategoryBySlug, getCategoryBreadcrumb } from '@data/categories'
@@ -49,7 +49,7 @@ export async function generateMetadata({
       description:
         category.description ||
         `Browse our collection of ${category.name.toLowerCase()} at Pedie.`,
-      images: category.image_url ? [category.image_url] : undefined,
+      images: category.image ? [category.image] : undefined,
     },
   }
 }
@@ -163,7 +163,6 @@ export default async function CollectionPage({
         />
 
         <div className='flex flex-col lg:flex-row gap-8'>
-          {/* Sidebar */}
           <aside className='w-full lg:w-1/4 flex-shrink-0'>
             <FilterSidebar
               availableFilters={availableFilters}
@@ -172,7 +171,6 @@ export default async function CollectionPage({
             />
           </aside>
 
-          {/* Main Content */}
           <section className='w-full lg:w-3/4'>
             <div className='flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4'>
               <h2 className='text-xl font-semibold text-ink'>
@@ -184,7 +182,8 @@ export default async function CollectionPage({
 
             <ActiveFilters currentFilters={filters} categorySlug={slug} />
 
-            <ProductGrid listings={paginatedResult.data} />
+            {/* V2.1 Update: Render the physical inventory grid */}
+            <ListingGrid listings={paginatedResult.data} />
 
             <Pagination
               currentPage={paginatedResult.page}

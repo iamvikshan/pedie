@@ -1,4 +1,4 @@
-import { ProductGrid } from '@components/catalog/productGrid'
+import { ListingGrid } from '@components/catalog/listingGrid' // V2.1: Use ListingGrid
 import { FilterSidebar } from '@components/search/filterSidebar'
 import { getAvailableFilters, searchListings } from '@data/search'
 import type { ConditionGrade } from '@app-types/product'
@@ -26,7 +26,6 @@ function toArray(val: string | string[] | undefined): string[] {
   return Array.isArray(val) ? val : [val]
 }
 
-/** Build a search URL that preserves all active filter params */
 function buildSearchUrl(
   search: { [key: string]: string | string[] | undefined },
   targetPage?: number
@@ -151,7 +150,8 @@ export default async function SearchPage({ searchParams }: PageProps) {
             </div>
           ) : (
             <>
-              <ProductGrid listings={results.data} />
+              {/* V2.1 Update: Render ListingGrid for specific inventory */}
+              <ListingGrid listings={results.data} />
 
               {results.totalPages > 1 && (
                 <div className='flex items-center justify-center gap-2 mt-12'>

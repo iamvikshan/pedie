@@ -3,7 +3,7 @@ import { getPrimaryCategoryForProduct } from '@data/categories'
 import { getProductReviews, getReviewStats } from '@data/reviews'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import { formatKes } from '@lib/pricing'
+import { formatKes } from '@/lib/pricing'
 import { ProductPageLayout } from '@components/listing/productPageLayout'
 
 interface PageProps {
@@ -28,7 +28,7 @@ export async function generateMetadata({
     openGraph: {
       title: `${product.brand.name} ${product.name}`,
       description: `From ${formatKes(effectivePrice)} — ${variantCount} options`,
-      images: product.images?.[0] ? [product.images[0]] : undefined,
+      images: product.image?.[0] ? [product.image[0]] : undefined,
     },
   }
 }

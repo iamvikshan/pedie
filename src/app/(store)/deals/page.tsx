@@ -1,4 +1,4 @@
-import { ProductCard } from '@/components/catalog/productCard'
+import { ListingCard } from '@/components/catalog/listingCard'
 import { getPromotionListings } from '@data/listings'
 import type { Metadata } from 'next'
 
@@ -22,7 +22,7 @@ export default async function DealsPage() {
       {listings.length > 0 ? (
         <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6'>
           {listings.map(listing => (
-            <ProductCard key={listing.id} listing={listing} />
+            <ListingCard key={listing.id} listing={listing} />
           ))}
         </div>
       ) : (

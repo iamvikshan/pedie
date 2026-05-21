@@ -7,7 +7,7 @@ import type { ConditionGrade } from '@app-types/product'
 import { ActiveFilters } from '@components/catalog/activeFilters'
 import { FilterSidebar } from '@components/catalog/filterSidebar'
 import { Pagination } from '@components/catalog/pagination'
-import { ProductGrid } from '@components/catalog/productGrid'
+import { ListingGrid } from '@components/catalog/listingGrid'
 import { SortDropdown } from '@components/catalog/sortDropdown'
 import { Breadcrumbs } from '@components/ui/breadcrumbs'
 import { getAvailableFilters, getFilteredListings } from '@data/listings'
@@ -79,7 +79,6 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
     perPage: 12,
   }
 
-  // Fetch data — null categorySlug means all products
   const [availableFilters, paginatedResult] = await Promise.all([
     getAvailableFilters(null),
     getFilteredListings(null, filters, sort, pagination),
@@ -97,7 +96,6 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
       </div>
 
       <div className='flex flex-col lg:flex-row gap-8'>
-        {/* Sidebar */}
         <aside className='w-full lg:w-1/4 flex-shrink-0'>
           <FilterSidebar
             availableFilters={availableFilters}
@@ -106,7 +104,6 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
           />
         </aside>
 
-        {/* Main Content */}
         <section className='w-full lg:w-3/4'>
           <div className='flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4'>
             <h2 className='text-xl font-semibold text-ink'>
@@ -118,7 +115,8 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
 
           <ActiveFilters currentFilters={filters} categorySlug='' />
 
-          <ProductGrid listings={paginatedResult.data} />
+          {/* V2.1: Render ListingGrid for physical inventory */}
+          <ListingGrid listings={paginatedResult.data} />
 
           <Pagination
             currentPage={paginatedResult.page}

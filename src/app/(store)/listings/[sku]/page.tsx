@@ -4,7 +4,7 @@ import { getPrimaryCategoryForProduct } from '@data/categories'
 import { getProductReviews, getReviewStats } from '@data/reviews'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import { formatKes } from '@lib/pricing'
+import { formatKes } from '@/lib/pricing'
 import { ProductPageLayout } from '@components/listing/productPageLayout'
 
 interface PageProps {
@@ -21,7 +21,7 @@ export async function generateMetadata({
 
   const allImages = [
     ...(listing.images || []),
-    ...(listing.product.images || []),
+    ...(listing.product.image ? [listing.product.image] : []),
   ].filter(Boolean)
   const effectivePrice = listing.sale_price_kes ?? listing.price_kes
 
