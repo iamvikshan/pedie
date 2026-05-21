@@ -20,7 +20,8 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json()
-    const { items, shippingAddress, paymentMethod, paymentRef, notes } = body
+    // V2.1: We removed paymentRef from the initial order creation payload
+    const { items, shippingAddress, paymentMethod, notes } = body
 
     if (
       !Array.isArray(items) ||
@@ -41,7 +42,8 @@ export async function POST(request: Request) {
       (i: unknown) =>
         typeof i === 'object' &&
         i !== null &&
-        typeof (i as Record<string, unknown>).listing_id === 'string' &&
+        // V2.1: Validate listing_sku instead of listing_id
+        typeof (i as Record<string, unknown>).listing_sku === 'string' &&
         Number.isInteger((i as Record<string, unknown>).quantity) &&
         ((i as Record<string, unknown>).quantity as number) > 0
     )
@@ -49,7 +51,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            'Each item must have a listing_id (string) and quantity (positive integer)',
+            'Each item must have a listing_sku (string) and quantity (positive integer)',
         },
         { status: 400 }
       )
@@ -57,13 +59,13 @@ export async function POST(request: Request) {
 
     const input: CreateOrderInput = {
       userId: user.id,
-      items: items.map((i: { listing_id: string; quantity: number }) => ({
-        listing_id: i.listing_id,
+      // V2.1: Map listing_sku
+      items: items.map((i: { listing_sku: string; quantity: number }) => ({
+        listing_sku: i.listing_sku,
         quantity: i.quantity,
       })),
       shippingAddress,
       paymentMethod,
-      paymentRef,
       notes,
     }
 

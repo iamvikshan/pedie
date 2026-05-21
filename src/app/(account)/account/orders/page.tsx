@@ -1,4 +1,4 @@
-import { formatKes } from '@lib/pricing'
+import { formatKes } from '@/lib/pricing'
 import { requireAuth } from '@lib/auth'
 import { getOrdersByUser } from '@data/orders'
 import Link from 'next/link'

@@ -1,12 +1,5 @@
 import { createClient } from '@lib/supabase/server'
-
-export interface Brand {
-  id: string
-  name: string
-  slug: string
-  logo_url: string | null
-  sort_order: number
-}
+import type { Brand } from '@app-types/product' // V2.1: Use the central type
 
 export async function getBrands(): Promise<Brand[]> {
   const supabase = await createClient()
@@ -20,7 +13,8 @@ export async function getBrands(): Promise<Brand[]> {
     return []
   }
 
-  return (data ?? []) as Brand[]
+  // Cast through unknown to satisfy the strict UI expected type vs DB generated type
+  return (data ?? []) as unknown as Brand[]
 }
 
 /**
@@ -40,5 +34,5 @@ export async function getTopHeaderBrands(limit = 6): Promise<Brand[]> {
     return []
   }
 
-  return (data ?? []) as Brand[]
+  return (data ?? []) as unknown as Brand[]
 }

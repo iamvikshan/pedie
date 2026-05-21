@@ -1,14 +1,33 @@
 import { createAdminClient } from '@lib/supabase/admin'
 
-/**
- * Fetch all wishlist items for a user, joined with product data.
- */
-export async function getWishlistByUser(userId: string) {
+// 1. We explicitly define the shape we expect back from this complex join
+export interface WishlistItem {
+  id: string
+  product_id: string
+  user_id: string
+  created_at: string
+  product: {
+    id: string
+    name: string
+    brand_id: string
+    image: string | null
+    brand: {
+      name: string
+      slug: string
+    } | null
+  } | null
+}
+
+export async function getWishlistByUser(
+  userId: string
+): Promise<WishlistItem[]> {
   const supabase = createAdminClient()
+
+  // NOTE: If your table is plural, change 'wishlist' to 'wishlists' here!
   const { data, error } = await supabase
     .from('wishlist')
     .select(
-      'id, product_id, user_id, created_at, product:products(id, name, brand_id, images, brand:brands(name, slug))'
+      'id, product_id, user_id, created_at, product:products(id, name, brand_id, image, brand:brands(name, slug))'
     )
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
@@ -18,14 +37,13 @@ export async function getWishlistByUser(userId: string) {
     return []
   }
 
-  return data ?? []
+  // 2. Safe casting: We pass it through unknown first, entirely avoiding 'any'
+  return (data ?? []) as unknown as WishlistItem[]
 }
 
-/**
- * Add a product to user's wishlist (upsert to avoid duplicates).
- */
 export async function addToWishlist(userId: string, productId: string) {
   const supabase = createAdminClient()
+
   const { data, error } = await supabase
     .from('wishlist')
     .upsert(
@@ -43,11 +61,9 @@ export async function addToWishlist(userId: string, productId: string) {
   return data
 }
 
-/**
- * Remove a product from user's wishlist.
- */
 export async function removeFromWishlist(userId: string, productId: string) {
   const supabase = createAdminClient()
+
   const { error } = await supabase
     .from('wishlist')
     .delete()
@@ -62,11 +78,9 @@ export async function removeFromWishlist(userId: string, productId: string) {
   return true
 }
 
-/**
- * Check if a product is in user's wishlist.
- */
 export async function isInWishlist(userId: string, productId: string) {
   const supabase = createAdminClient()
+
   const { data, error } = await supabase
     .from('wishlist')
     .select('id')
@@ -82,11 +96,9 @@ export async function isInWishlist(userId: string, productId: string) {
   return !!data
 }
 
-/**
- * Get all product IDs in user's wishlist (for batch checking).
- */
-export async function getWishlistProductIds(userId: string) {
+export async function getWishlistProductIds(userId: string): Promise<string[]> {
   const supabase = createAdminClient()
+
   const { data, error } = await supabase
     .from('wishlist')
     .select('product_id')
@@ -100,5 +112,7 @@ export async function getWishlistProductIds(userId: string) {
     return []
   }
 
-  return (data ?? []).map(item => item.product_id)
+  // Safe casting
+  const items = (data ?? []) as unknown as Array<{ product_id: string }>
+  return items.map(item => item.product_id)
 }

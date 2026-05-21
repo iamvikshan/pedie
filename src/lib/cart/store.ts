@@ -1,5 +1,5 @@
 import type { ListingWithProduct } from '@app-types/product'
-import { calculateDeposit } from '@lib/pricing'
+import { calculateDeposit } from '@/lib/pricing'
 import { useSyncExternalStore } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'

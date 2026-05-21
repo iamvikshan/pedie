@@ -34,6 +34,7 @@ export async function getFilteredListings(
 
   let productIds: string[] | null = null
 
+  // 1. Resolve Category to Product IDs
   if (categorySlug) {
     const { data: categoryData, error: categoryError } = await supabase
       .from('categories')
@@ -51,7 +52,6 @@ export async function getFilteredListings(
 
     const descendantIds = await getCategoryAndDescendantIds(categoryData.id)
 
-    // Get product IDs via junction table
     const { data: junctionData } = await supabase
       .from('product_categories')
       .select('product_id')
@@ -60,7 +60,7 @@ export async function getFilteredListings(
     productIds = (junctionData ?? []).map(j => j.product_id)
   }
 
-  // Handle category sub-filter
+  // 2. Handle category sub-filter
   if (filters.category && filters.category.length > 0) {
     const { data: catData } = await supabase
       .from('categories')
@@ -90,7 +90,7 @@ export async function getFilteredListings(
     }
   }
 
-  // Resolve brand filter to product IDs (nested relation filters don't work on count queries)
+  // 3. Resolve brand filter to Product IDs
   if (filters.brand && filters.brand.length > 0) {
     const { data: brandData } = await supabase
       .from('brands')
@@ -117,7 +117,7 @@ export async function getFilteredListings(
     if (productIds.length === 0) return emptyPaginatedResult(pagination)
   }
 
-  // Build data query
+  // 4. Build Data Query
   let query = supabase
     .from('listings')
     .select(LISTING_SELECT)
@@ -136,13 +136,14 @@ export async function getFilteredListings(
     query = query.in('storage', filters.storage)
   }
   if (filters.color && filters.color.length > 0) {
-    query = query.in('color', filters.color)
+    query = query.in('color_family', filters.color) // V2.1: Prefer color_family for filtering
   }
+  // V2.1: Filter against effective_price_kes
   if (filters.priceMin !== undefined) {
-    query = query.gte('price_kes', filters.priceMin)
+    query = query.gte('effective_price_kes', filters.priceMin)
   }
   if (filters.priceMax !== undefined) {
-    query = query.lte('price_kes', filters.priceMax)
+    query = query.lte('effective_price_kes', filters.priceMax)
   }
 
   // Apply sort
@@ -151,10 +152,10 @@ export async function getFilteredListings(
       query = query.order('created_at', { ascending: false })
       break
     case 'price-asc':
-      query = query.order('price_kes', { ascending: true })
+      query = query.order('effective_price_kes', { ascending: true })
       break
     case 'price-desc':
-      query = query.order('price_kes', { ascending: false })
+      query = query.order('effective_price_kes', { ascending: false })
       break
   }
 
@@ -163,26 +164,15 @@ export async function getFilteredListings(
   const to = from + pagination.perPage - 1
   query = query.range(from, to)
 
-  const { data, error } = await query
-
-  if (error) {
-    console.error('Error fetching filtered listings:', error)
-    return emptyPaginatedResult(pagination)
-  }
-
-  // Count query
+  // 5. Build Count Query
   let countQuery = supabase
     .from('listings')
-    .select('id', {
-      count: 'exact',
-      head: true,
-    } as never)
+    .select('id', { count: 'exact', head: true } as never)
     .eq('status', 'active')
 
   if (productIds) {
     countQuery = countQuery.in('product_id', productIds)
   }
-
   if (filters.condition && filters.condition.length > 0) {
     countQuery = countQuery.in('condition', filters.condition)
   }
@@ -190,20 +180,27 @@ export async function getFilteredListings(
     countQuery = countQuery.in('storage', filters.storage)
   }
   if (filters.color && filters.color.length > 0) {
-    countQuery = countQuery.in('color', filters.color)
+    countQuery = countQuery.in('color_family', filters.color)
   }
   if (filters.priceMin !== undefined) {
-    countQuery = countQuery.gte('price_kes', filters.priceMin)
+    countQuery = countQuery.gte('effective_price_kes', filters.priceMin)
   }
   if (filters.priceMax !== undefined) {
-    countQuery = countQuery.lte('price_kes', filters.priceMax)
+    countQuery = countQuery.lte('effective_price_kes', filters.priceMax)
   }
 
-  const { count } = (await countQuery) as unknown as { count: number | null }
-  const total = count ?? 0
+  // 6. Execute Queries in Parallel
+  const [dataRes, countRes] = await Promise.all([query, countQuery])
+
+  if (dataRes.error) {
+    console.error('Error fetching filtered listings:', dataRes.error)
+    return emptyPaginatedResult(pagination)
+  }
+
+  const total = countRes.count ?? 0
 
   return {
-    data: (data as unknown as ListingWithProduct[]) ?? [],
+    data: (dataRes.data as unknown as ListingWithProduct[]) ?? [],
     total,
     page: pagination.page,
     perPage: pagination.perPage,
@@ -286,7 +283,6 @@ export async function getAvailableFilters(
   }
 
   const supabase = await createClient()
-
   let productIds: string[] | null = null
 
   if (categorySlug) {
@@ -314,34 +310,40 @@ export async function getAvailableFilters(
     productIds = (junctionData ?? []).map(j => j.product_id)
   }
 
-  // Fetch listings to extract filter values
   let listingsQuery = supabase
     .from('listings')
     .select(
-      'storage, color, condition, price_kes, product:products!inner(brand:brands(name, slug))'
+      'storage, color_family, condition, effective_price_kes, product:products!inner(brand:brands(name, slug))'
     )
     .eq('status', 'active')
+
+  let categoryCountQuery = supabase
+    .from('product_categories')
+    .select('category_id, category:categories(name, slug)')
 
   if (productIds) {
     if (productIds.length === 0) return emptyFilters
     listingsQuery = listingsQuery.in('product_id', productIds)
+    categoryCountQuery = categoryCountQuery.in('product_id', productIds)
   }
 
-  const { data: listings, error: listingsError } = await listingsQuery
+  // Execute in parallel
+  const [listingsRes, catCountRes] = await Promise.all([
+    listingsQuery,
+    categoryCountQuery,
+  ])
 
-  if (listingsError || !listings) {
-    console.error('Error fetching filter data:', listingsError)
+  if (listingsRes.error || !listingsRes.data) {
+    console.error('Error fetching filter data:', listingsRes.error)
     return emptyFilters
   }
 
-  const listingData = listings as unknown as Array<{
+  const listingData = listingsRes.data as unknown as Array<{
     storage: string | null
-    color: string | null
+    color_family: string | null
     condition: ConditionGrade
-    price_kes: number
-    product: {
-      brand: { name: string; slug: string } | null
-    } | null
+    effective_price_kes: number
+    product: { brand: { name: string; slug: string } | null } | null
   }>
 
   const conditions = [
@@ -351,7 +353,7 @@ export async function getAvailableFilters(
     ...new Set(listingData.map(l => l.storage).filter(Boolean)),
   ] as string[]
   const colors = [
-    ...new Set(listingData.map(l => l.color).filter(Boolean)),
+    ...new Set(listingData.map(l => l.color_family).filter(Boolean)),
   ] as string[]
   const brands = [
     ...new Set(
@@ -361,26 +363,17 @@ export async function getAvailableFilters(
     ),
   ]
 
-  const prices = listingData.map(l => l.price_kes).filter(p => p != null)
+  const prices = listingData
+    .map(l => l.effective_price_kes)
+    .filter(p => p != null)
   const min = prices.length > 0 ? Math.min(...prices) : 0
   const max = prices.length > 0 ? Math.max(...prices) : 0
-
-  // Build category counts from junction table
-  let categoryCountQuery = supabase
-    .from('product_categories')
-    .select('category_id, category:categories(name, slug)')
-
-  if (productIds) {
-    categoryCountQuery = categoryCountQuery.in('product_id', productIds)
-  }
-
-  const { data: catCountData } = await categoryCountQuery
 
   const categoryCounts = new Map<
     string,
     { name: string; slug: string; count: number }
   >()
-  for (const row of (catCountData ?? []) as unknown as Array<{
+  for (const row of (catCountRes.data ?? []) as unknown as Array<{
     category_id: string
     category: { name: string; slug: string } | null
   }>) {
@@ -414,184 +407,83 @@ export async function getAvailableFilters(
 }
 
 /* ------------------------------------------------------------------ */
-/*  Promotion listings                                                */
+/* Promotion / Deal Listings (V2.1 Database Architecture)            */
 /* ------------------------------------------------------------------ */
 
-function computeDiscount(listing: ListingWithProduct): number {
-  if (
-    listing.sale_price_kes == null ||
-    !Number.isFinite(listing.price_kes) ||
-    !Number.isFinite(listing.sale_price_kes) ||
-    listing.price_kes <= 0 ||
-    listing.sale_price_kes < 0 ||
-    listing.sale_price_kes >= listing.price_kes
-  )
-    return 0
-  const pct =
-    ((listing.price_kes - listing.sale_price_kes) / listing.price_kes) * 100
-  return Math.min(100, Math.max(0, pct))
-}
+/**
+ * Get all active listings currently marked as on sale by the database trigger,
+ * sorted heavily by the best discount percentage.
+ */
+export async function getPromotionListings(
+  limit?: number
+): Promise<ListingWithProduct[]> {
+  const supabase = await createClient()
 
-export function applyPromotionDiscount(
-  listing: ListingWithProduct,
-  promotion: { discount_pct: number | null; discount_amount_kes: number | null }
-): ListingWithProduct {
-  let effectivePrice: number | null = null
+  let query = supabase
+    .from('listings')
+    .select(LISTING_SELECT)
+    .eq('status', 'active')
+    .eq('is_sale', true)
+    .order('discount_pct', { ascending: false })
 
-  if (
-    promotion.discount_pct != null &&
-    promotion.discount_pct > 0 &&
-    promotion.discount_pct <= 100
-  ) {
-    effectivePrice = Math.round(
-      listing.price_kes * (1 - promotion.discount_pct / 100)
-    )
-  } else if (
-    promotion.discount_amount_kes != null &&
-    promotion.discount_amount_kes > 0
-  ) {
-    effectivePrice = Math.max(
-      0,
-      listing.price_kes - promotion.discount_amount_kes
-    )
+  if (limit) {
+    query = query.limit(limit)
   }
 
-  if (effectivePrice == null) return listing
+  const { data, error } = await query
 
-  // Only apply if promotion gives a better price than existing sale_price_kes
-  if (
-    listing.sale_price_kes != null &&
-    listing.sale_price_kes <= effectivePrice
-  ) {
-    return listing
+  if (error) {
+    console.error('Error fetching promotion listings:', error)
+    return []
   }
 
-  return { ...listing, sale_price_kes: effectivePrice }
+  return (data as unknown as ListingWithProduct[]) ?? []
 }
 
+/**
+ * Hot Deals are specifically flagged via the featured_deal column
+ * (either manually overridden by admins, or auto-triggered by a high discount_pct).
+ */
+export async function getHotPromotionListings(
+  limit: number = 20
+): Promise<ListingWithProduct[]> {
+  const supabase = await createClient()
+
+  const { data, error } = await supabase
+    .from('listings')
+    .select(LISTING_SELECT)
+    .eq('status', 'active')
+    .eq('featured_deal', true)
+    .order('discount_pct', { ascending: false })
+    .limit(limit)
+
+  if (error) {
+    console.error('Error fetching hot listings:', error)
+    return []
+  }
+
+  return (data as unknown as ListingWithProduct[]) ?? []
+}
+
+/**
+ * Fetch time-bound, named campaigns (e.g. "Black Friday").
+ * Note: standard daily deals rely purely on getPromotionListings() above.
+ */
 export async function getActivePromotions() {
   const supabase = await createClient()
   const now = new Date().toISOString()
 
   const { data, error } = await supabase
     .from('promotions')
-    .select('*, listing:listings(*), product:products(*)')
+    .select('*')
     .eq('is_active', true)
     .lte('starts_at', now)
     .gt('ends_at', now)
 
   if (error) {
-    console.error('Error fetching active promotions:', error)
+    console.error('Error fetching active time-bound promotions:', error)
     return []
   }
 
   return data ?? []
-}
-
-/**
- * Fetch active listings with a valid sale_price_kes, sorted by discount percentage.
- * Also merges listings targeted by active promotions from the promotions table.
- */
-async function fetchPromotionListings(): Promise<ListingWithProduct[]> {
-  const supabase = await createClient()
-
-  // 1. Listings with direct sale_price_kes
-  const { data: saleListings, error: saleError } = await supabase
-    .from('listings')
-    .select(LISTING_SELECT)
-    .eq('status', 'active')
-    .not('sale_price_kes', 'is', null)
-
-  if (saleError) {
-    console.error('Error fetching promotion listings:', saleError)
-  }
-
-  const listingsMap = new Map<string, ListingWithProduct>()
-  for (const l of (saleListings ?? []) as unknown as ListingWithProduct[]) {
-    listingsMap.set(l.id, l)
-  }
-
-  // 2. Get active promotions
-  const now = new Date().toISOString()
-  const { data: promotions, error: promoError } = await supabase
-    .from('promotions')
-    .select('listing_id, product_id, discount_pct, discount_amount_kes')
-    .eq('is_active', true)
-    .lte('starts_at', now)
-    .gt('ends_at', now)
-
-  if (promoError) {
-    console.error('Error fetching promotions:', promoError)
-  }
-
-  if (promotions && promotions.length > 0) {
-    // Promotion-targeted listings
-    const promoListingIds = promotions
-      .filter(p => p.listing_id != null)
-      .map(p => p.listing_id!)
-
-    if (promoListingIds.length > 0) {
-      const { data: promoListings } = await supabase
-        .from('listings')
-        .select(LISTING_SELECT)
-        .in('id', promoListingIds)
-        .eq('status', 'active')
-
-      for (const l of (promoListings ??
-        []) as unknown as ListingWithProduct[]) {
-        const promo = promotions.find(p => p.listing_id === l.id)
-        if (promo) {
-          const updated = applyPromotionDiscount(l, promo)
-          listingsMap.set(updated.id, updated)
-        }
-      }
-    }
-
-    // Promotion-targeted products (apply to all active listings of that product)
-    const promoProductIds = promotions
-      .filter(p => p.product_id != null)
-      .map(p => p.product_id!)
-
-    if (promoProductIds.length > 0) {
-      const { data: productListings } = await supabase
-        .from('listings')
-        .select(LISTING_SELECT)
-        .in('product_id', promoProductIds)
-        .eq('status', 'active')
-
-      for (const l of (productListings ??
-        []) as unknown as ListingWithProduct[]) {
-        const promo = promotions.find(p => p.product_id === l.product_id)
-        if (promo) {
-          const base = listingsMap.get(l.id) ?? l
-          const updated = applyPromotionDiscount(base, promo)
-          listingsMap.set(updated.id, updated)
-        }
-      }
-    }
-  }
-
-  return [...listingsMap.values()]
-    .map(l => ({ listing: l, discount: computeDiscount(l) }))
-    .filter(({ discount }) => discount > 0)
-    .sort((a, b) => b.discount - a.discount)
-    .map(({ listing }) => listing)
-}
-
-/**
- * Get up to 20 hot promotion listings sorted by discount percentage.
- */
-export async function getHotPromotionListings(): Promise<ListingWithProduct[]> {
-  const listings = await fetchPromotionListings()
-  return listings.slice(0, 20)
-}
-
-/**
- * Get all promotion listings. If limit provided, cap at that.
- */
-export async function getPromotionListings(
-  limit?: number
-): Promise<ListingWithProduct[]> {
-  const listings = await fetchPromotionListings()
-  return limit !== undefined ? listings.slice(0, limit) : listings
 }

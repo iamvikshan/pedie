@@ -321,7 +321,7 @@ export async function getProductFamiliesByCategory(
 }
 
 /* ------------------------------------------------------------------ */
-/*  Individual listing queries (hot deals, /deals, latest)            */
+/* Individual listing queries (hot deals, /deals, latest)            */
 /* ------------------------------------------------------------------ */
 
 export async function getFeaturedListings(
@@ -331,7 +331,8 @@ export async function getFeaturedListings(
   const { data, error } = await supabase
     .from('listings')
     .select(LISTING_WITH_PRODUCT_SELECT)
-    .eq('is_featured', true)
+    // V2.1 FIX: Use featured_deal or featured_override instead of is_featured
+    .or('featured_deal.eq.true,featured_override.eq.true')
     .eq('status', 'active')
     .order('created_at', { ascending: false })
     .limit(limit)

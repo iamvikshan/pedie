@@ -13,14 +13,11 @@ export function logAdminEvent(
     const supabase = createAdminClient()
     Promise.resolve(
       supabase.from('admin_log').insert({
-        actor_id: actorId,
+        triggered_by: actorId,
         action,
         entity_type: entityType,
         entity_id: entityId ?? null,
-        details: (details as Json) ?? null,
-        triggered_by: 'admin',
-        status: 'completed',
-        rows_synced: 0,
+        details: (details as unknown as Json) ?? null,
       })
     )
       .then(({ error }) => {

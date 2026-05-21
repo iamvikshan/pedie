@@ -3,7 +3,7 @@
  * Server-side only — uses client secret
  */
 
-import { kesToUsd } from '@lib/pricing'
+import { kesToUsd } from '@/lib/pricing'
 
 // Re-export for callers that need the conversion
 export { kesToUsd }

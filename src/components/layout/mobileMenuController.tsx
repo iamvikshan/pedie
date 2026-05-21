@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic'
 import { TbMenu2 } from 'react-icons/tb'
 import { create } from 'zustand'
 import type { CategoryWithChildren } from '@app-types/product'
-import type { Brand } from '@lib/data/brands'
+import type { Brand } from '@app-types/product' // V2.1: Use the central type
 
 // 1. The Zustand State Manager
 interface MobileMenuState {

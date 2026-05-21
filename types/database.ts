@@ -16,90 +16,73 @@ export type Database = {
     Tables: {
       admin_log: {
         Row: {
-          action: string | null
-          actor_id: string | null
-          completed_at: string | null
+          action: string
+          created_at: string | null
           details: Json | null
           entity_id: string | null
-          entity_type: string | null
+          entity_type: string
           errors: Json | null
           id: string
-          rows_synced: number | null
-          started_at: string
           status: string
           triggered_by: string
         }
         Insert: {
-          action?: string | null
-          actor_id?: string | null
-          completed_at?: string | null
+          action: string
+          created_at?: string | null
           details?: Json | null
           entity_id?: string | null
-          entity_type?: string | null
+          entity_type: string
           errors?: Json | null
           id?: string
-          rows_synced?: number | null
-          started_at?: string
           status?: string
           triggered_by?: string
         }
         Update: {
-          action?: string | null
-          actor_id?: string | null
-          completed_at?: string | null
+          action?: string
+          created_at?: string | null
           details?: Json | null
           entity_id?: string | null
-          entity_type?: string | null
+          entity_type?: string
           errors?: Json | null
           id?: string
-          rows_synced?: number | null
-          started_at?: string
           status?: string
           triggered_by?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: 'admin_log_actor_id_fkey'
-            columns: ['actor_id']
-            isOneToOne: false
-            referencedRelation: 'profiles'
-            referencedColumns: ['id']
-          },
-        ]
+        Relationships: []
       }
       brands: {
         Row: {
           created_at: string
           id: string
           is_active: boolean
-          logo_url: string | null
+          logo: string | null
           name: string
           slug: string
           sort_order: number
           updated_at: string
-          website_url: string | null
+          website: string | null
         }
         Insert: {
           created_at?: string
           id?: string
           is_active?: boolean
-          logo_url?: string | null
+          logo?: string | null
           name: string
           slug: string
           sort_order?: number
           updated_at?: string
-          website_url?: string | null
+          website?: string | null
         }
         Update: {
           created_at?: string
           id?: string
           is_active?: boolean
-          logo_url?: string | null
+          logo?: string | null
           name?: string
           slug?: string
           sort_order?: number
           updated_at?: string
-          website_url?: string | null
+          website?: string | null
         }
         Relationships: []
       }
@@ -107,9 +90,8 @@ export type Database = {
         Row: {
           created_at: string | null
           description: string | null
-          icon: string | null
           id: string
-          image_url: string | null
+          image: string | null
           is_active: boolean
           name: string
           parent_id: string | null
@@ -120,9 +102,8 @@ export type Database = {
         Insert: {
           created_at?: string | null
           description?: string | null
-          icon?: string | null
           id?: string
-          image_url?: string | null
+          image?: string | null
           is_active?: boolean
           name: string
           parent_id?: string | null
@@ -133,9 +114,8 @@ export type Database = {
         Update: {
           created_at?: string | null
           description?: string | null
-          icon?: string | null
           id?: string
-          image_url?: string | null
+          image?: string | null
           is_active?: boolean
           name?: string
           parent_id?: string | null
@@ -153,90 +133,171 @@ export type Database = {
           },
         ]
       }
+      delivery_zones: {
+        Row: {
+          estimated_days: string | null
+          fee_kes: number
+          id: string
+          is_active: boolean
+          name: string
+        }
+        Insert: {
+          estimated_days?: string | null
+          fee_kes: number
+          id?: string
+          is_active?: boolean
+          name: string
+        }
+        Update: {
+          estimated_days?: string | null
+          fee_kes?: number
+          id?: string
+          is_active?: boolean
+          name?: string
+        }
+        Relationships: []
+      }
+      import_metadata: {
+        Row: {
+          created_at: string | null
+          id: string
+          listing_sku: string | null
+          product_id: string | null
+          raw_data: Json | null
+          source: string
+          source_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          listing_sku?: string | null
+          product_id?: string | null
+          raw_data?: Json | null
+          source: string
+          source_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          listing_sku?: string | null
+          product_id?: string | null
+          raw_data?: Json | null
+          source?: string
+          source_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'import_metadata_listing_sku_fkey'
+            columns: ['listing_sku']
+            isOneToOne: false
+            referencedRelation: 'listings'
+            referencedColumns: ['sku']
+          },
+          {
+            foreignKeyName: 'import_metadata_product_id_fkey'
+            columns: ['product_id']
+            isOneToOne: false
+            referencedRelation: 'products'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       listings: {
         Row: {
           admin_notes: string | null
-          attributes: Json | null
           battery_health: number | null
           color: string | null
+          color_family: string | null
           condition: Database['public']['Enums']['condition_grade']
           cost_kes: number | null
           created_at: string | null
+          discount_pct: number
+          effective_price_kes: number | null
+          featured_deal: boolean
+          featured_override: boolean | null
           id: string
           images: string[] | null
           includes: string[] | null
-          is_featured: boolean
+          is_sale: boolean
           listing_type: Database['public']['Enums']['listing_type']
+          local_price_kes: number | null
           notes: string[] | null
           price_kes: number
           product_id: string
           quantity: number
           ram: string | null
           sale_price_kes: number | null
+          save_w_pedie_pct: number
           sku: string
           source: string | null
-          source_id: string | null
           source_url: string | null
           status: Database['public']['Enums']['listing_status']
           storage: string | null
           updated_at: string | null
-          warranty_months: number | null
         }
         Insert: {
           admin_notes?: string | null
-          attributes?: Json | null
           battery_health?: number | null
           color?: string | null
+          color_family?: string | null
           condition?: Database['public']['Enums']['condition_grade']
           cost_kes?: number | null
           created_at?: string | null
+          discount_pct?: number
+          effective_price_kes?: number | null
+          featured_deal?: boolean
+          featured_override?: boolean | null
           id?: string
           images?: string[] | null
           includes?: string[] | null
-          is_featured?: boolean
+          is_sale?: boolean
           listing_type?: Database['public']['Enums']['listing_type']
+          local_price_kes?: number | null
           notes?: string[] | null
           price_kes: number
           product_id: string
           quantity?: number
           ram?: string | null
           sale_price_kes?: number | null
-          sku?: string
+          save_w_pedie_pct?: number
+          sku: string
           source?: string | null
-          source_id?: string | null
           source_url?: string | null
           status?: Database['public']['Enums']['listing_status']
           storage?: string | null
           updated_at?: string | null
-          warranty_months?: number | null
         }
         Update: {
           admin_notes?: string | null
-          attributes?: Json | null
           battery_health?: number | null
           color?: string | null
+          color_family?: string | null
           condition?: Database['public']['Enums']['condition_grade']
           cost_kes?: number | null
           created_at?: string | null
+          discount_pct?: number
+          effective_price_kes?: number | null
+          featured_deal?: boolean
+          featured_override?: boolean | null
           id?: string
           images?: string[] | null
           includes?: string[] | null
-          is_featured?: boolean
+          is_sale?: boolean
           listing_type?: Database['public']['Enums']['listing_type']
+          local_price_kes?: number | null
           notes?: string[] | null
           price_kes?: number
           product_id?: string
           quantity?: number
           ram?: string | null
           sale_price_kes?: number | null
+          save_w_pedie_pct?: number
           sku?: string
           source?: string | null
-          source_id?: string | null
           source_url?: string | null
           status?: Database['public']['Enums']['listing_status']
           storage?: string | null
           updated_at?: string | null
-          warranty_months?: number | null
         }
         Relationships: [
           {
@@ -250,31 +311,34 @@ export type Database = {
       }
       newsletter_subscribers: {
         Row: {
+          created_at: string
           email: string
           id: string
-          subscribed: boolean
-          subscribed_at: string | null
+          status: string
+          updated_at: string
         }
         Insert: {
+          created_at?: string
           email: string
           id?: string
-          subscribed?: boolean
-          subscribed_at?: string | null
+          status?: string
+          updated_at?: string
         }
         Update: {
+          created_at?: string
           email?: string
           id?: string
-          subscribed?: boolean
-          subscribed_at?: string | null
+          status?: string
+          updated_at?: string
         }
         Relationships: []
       }
       order_items: {
         Row: {
           created_at: string | null
-          deposit_kes: number | null
+          deposit_kes: number
           id: string
-          listing_id: string | null
+          listing_sku: string | null
           order_id: string
           product_name: string
           quantity: number
@@ -283,9 +347,9 @@ export type Database = {
         }
         Insert: {
           created_at?: string | null
-          deposit_kes?: number | null
+          deposit_kes?: number
           id?: string
-          listing_id?: string | null
+          listing_sku?: string | null
           order_id: string
           product_name: string
           quantity?: number
@@ -294,9 +358,9 @@ export type Database = {
         }
         Update: {
           created_at?: string | null
-          deposit_kes?: number | null
+          deposit_kes?: number
           id?: string
-          listing_id?: string | null
+          listing_sku?: string | null
           order_id?: string
           product_name?: string
           quantity?: number
@@ -305,11 +369,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'order_items_listing_id_fkey'
-            columns: ['listing_id']
+            foreignKeyName: 'order_items_listing_sku_fkey'
+            columns: ['listing_sku']
             isOneToOne: false
             referencedRelation: 'listings'
-            referencedColumns: ['id']
+            referencedColumns: ['sku']
           },
           {
             foreignKeyName: 'order_items_order_id_fkey'
@@ -328,9 +392,9 @@ export type Database = {
           id: string
           notes: string | null
           payment_method: Database['public']['Enums']['payment_method'] | null
-          payment_ref: string | null
-          shipping_address: Json | null
+          shipping_address: Json
           shipping_fee_kes: number | null
+          shipping_zone_id: string | null
           status: Database['public']['Enums']['order_status']
           subtotal_kes: number
           total_kes: number
@@ -345,9 +409,9 @@ export type Database = {
           id?: string
           notes?: string | null
           payment_method?: Database['public']['Enums']['payment_method'] | null
-          payment_ref?: string | null
-          shipping_address?: Json | null
+          shipping_address: Json
           shipping_fee_kes?: number | null
+          shipping_zone_id?: string | null
           status?: Database['public']['Enums']['order_status']
           subtotal_kes: number
           total_kes: number
@@ -362,9 +426,9 @@ export type Database = {
           id?: string
           notes?: string | null
           payment_method?: Database['public']['Enums']['payment_method'] | null
-          payment_ref?: string | null
-          shipping_address?: Json | null
+          shipping_address?: Json
           shipping_fee_kes?: number | null
+          shipping_zone_id?: string | null
           status?: Database['public']['Enums']['order_status']
           subtotal_kes?: number
           total_kes?: number
@@ -374,45 +438,17 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: 'orders_shipping_zone_id_fkey'
+            columns: ['shipping_zone_id']
+            isOneToOne: false
+            referencedRelation: 'delivery_zones'
+            referencedColumns: ['id']
+          },
+          {
             foreignKeyName: 'orders_user_id_fkey'
             columns: ['user_id']
             isOneToOne: false
             referencedRelation: 'profiles'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      price_comparisons: {
-        Row: {
-          competitor: string
-          competitor_price_kes: number
-          crawled_at: string | null
-          id: string
-          product_id: string
-          url: string | null
-        }
-        Insert: {
-          competitor: string
-          competitor_price_kes: number
-          crawled_at?: string | null
-          id?: string
-          product_id: string
-          url?: string | null
-        }
-        Update: {
-          competitor?: string
-          competitor_price_kes?: number
-          crawled_at?: string | null
-          id?: string
-          product_id?: string
-          url?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'price_comparisons_product_id_fkey'
-            columns: ['product_id']
-            isOneToOne: false
-            referencedRelation: 'products'
             referencedColumns: ['id']
           },
         ]
@@ -452,43 +488,49 @@ export type Database = {
       }
       products: {
         Row: {
+          average_rating: number | null
           brand_id: string
           created_at: string | null
           description: string | null
           fts: unknown
           id: string
-          images: string[] | null
+          image: string | null
           is_active: boolean
           key_features: string[] | null
           name: string
+          review_count: number | null
           slug: string
           specs: Json | null
           updated_at: string | null
         }
         Insert: {
+          average_rating?: number | null
           brand_id: string
           created_at?: string | null
           description?: string | null
           fts?: unknown
           id?: string
-          images?: string[] | null
+          image?: string | null
           is_active?: boolean
           key_features?: string[] | null
           name: string
+          review_count?: number | null
           slug: string
           specs?: Json | null
           updated_at?: string | null
         }
         Update: {
+          average_rating?: number | null
           brand_id?: string
           created_at?: string | null
           description?: string | null
           fts?: unknown
           id?: string
-          images?: string[] | null
+          image?: string | null
           is_active?: boolean
           key_features?: string[] | null
           name?: string
+          review_count?: number | null
           slug?: string
           specs?: Json | null
           updated_at?: string | null
@@ -547,64 +589,39 @@ export type Database = {
       }
       promotions: {
         Row: {
-          created_at: string | null
           discount_amount_kes: number | null
-          discount_pct: number | null
           ends_at: string
           id: string
           is_active: boolean
-          listing_id: string | null
+          listing_sku: string | null
           name: string
-          product_id: string | null
-          sort_order: number
           starts_at: string
-          type: Database['public']['Enums']['promotion_type']
-          updated_at: string | null
         }
         Insert: {
-          created_at?: string | null
           discount_amount_kes?: number | null
-          discount_pct?: number | null
           ends_at: string
           id?: string
           is_active?: boolean
-          listing_id?: string | null
+          listing_sku?: string | null
           name: string
-          product_id?: string | null
-          sort_order?: number
           starts_at: string
-          type: Database['public']['Enums']['promotion_type']
-          updated_at?: string | null
         }
         Update: {
-          created_at?: string | null
           discount_amount_kes?: number | null
-          discount_pct?: number | null
           ends_at?: string
           id?: string
           is_active?: boolean
-          listing_id?: string | null
+          listing_sku?: string | null
           name?: string
-          product_id?: string | null
-          sort_order?: number
           starts_at?: string
-          type?: Database['public']['Enums']['promotion_type']
-          updated_at?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: 'promotions_listing_id_fkey'
-            columns: ['listing_id']
+            foreignKeyName: 'promotions_listing_sku_fkey'
+            columns: ['listing_sku']
             isOneToOne: false
             referencedRelation: 'listings'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'promotions_product_id_fkey'
-            columns: ['product_id']
-            isOneToOne: false
-            referencedRelation: 'products'
-            referencedColumns: ['id']
+            referencedColumns: ['sku']
           },
         ]
       }
@@ -659,87 +676,71 @@ export type Database = {
           },
         ]
       }
-      sku_sequences: {
+      transactions: {
         Row: {
-          prefix: string
-          seq: number
-        }
-        Insert: {
-          prefix: string
-          seq?: number
-        }
-        Update: {
-          prefix?: string
-          seq?: number
-        }
-        Relationships: []
-      }
-      sync_metadata: {
-        Row: {
+          amount_kes: number
+          checkout_request_id: string | null
           created_at: string | null
+          gateway_response: Json | null
           id: string
-          last_synced_at: string | null
-          listing_id: string | null
-          product_id: string | null
-          raw_data: Json | null
-          sheet_row_id: string | null
-          source: string
-          source_id: string | null
+          merchant_request_id: string | null
+          order_id: string
+          payment_method: Database['public']['Enums']['payment_method']
+          receipt_number: string | null
+          status: Database['public']['Enums']['transaction_status']
+          updated_at: string | null
         }
         Insert: {
+          amount_kes: number
+          checkout_request_id?: string | null
           created_at?: string | null
+          gateway_response?: Json | null
           id?: string
-          last_synced_at?: string | null
-          listing_id?: string | null
-          product_id?: string | null
-          raw_data?: Json | null
-          sheet_row_id?: string | null
-          source: string
-          source_id?: string | null
+          merchant_request_id?: string | null
+          order_id: string
+          payment_method: Database['public']['Enums']['payment_method']
+          receipt_number?: string | null
+          status?: Database['public']['Enums']['transaction_status']
+          updated_at?: string | null
         }
         Update: {
+          amount_kes?: number
+          checkout_request_id?: string | null
           created_at?: string | null
+          gateway_response?: Json | null
           id?: string
-          last_synced_at?: string | null
-          listing_id?: string | null
-          product_id?: string | null
-          raw_data?: Json | null
-          sheet_row_id?: string | null
-          source?: string
-          source_id?: string | null
+          merchant_request_id?: string | null
+          order_id?: string
+          payment_method?: Database['public']['Enums']['payment_method']
+          receipt_number?: string | null
+          status?: Database['public']['Enums']['transaction_status']
+          updated_at?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: 'sync_metadata_listing_id_fkey'
-            columns: ['listing_id']
+            foreignKeyName: 'transactions_order_id_fkey'
+            columns: ['order_id']
             isOneToOne: false
-            referencedRelation: 'listings'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'sync_metadata_product_id_fkey'
-            columns: ['product_id']
-            isOneToOne: false
-            referencedRelation: 'products'
+            referencedRelation: 'orders'
             referencedColumns: ['id']
           },
         ]
       }
       wishlist: {
         Row: {
-          created_at: string | null
+          created_at: string
           id: string
           product_id: string
           user_id: string
         }
         Insert: {
-          created_at?: string | null
+          created_at?: string
           id?: string
           product_id: string
           user_id: string
         }
         Update: {
-          created_at?: string | null
+          created_at?: string
           id?: string
           product_id?: string
           user_id?: string
@@ -752,13 +753,6 @@ export type Database = {
             referencedRelation: 'products'
             referencedColumns: ['id']
           },
-          {
-            foreignKeyName: 'wishlist_user_id_fkey'
-            columns: ['user_id']
-            isOneToOne: false
-            referencedRelation: 'profiles'
-            referencedColumns: ['id']
-          },
         ]
       }
     }
@@ -767,15 +761,7 @@ export type Database = {
     }
     Functions: {
       crawled_utc_date: { Args: { ts: string }; Returns: string }
-      generate_sku: {
-        Args: {
-          p_brand_slug: string
-          p_condition: Database['public']['Enums']['condition_grade']
-          p_model_slug: string
-          p_source: string
-        }
-        Returns: string
-      }
+      generate_short_sku: { Args: never; Returns: string }
       get_category_descendants: { Args: { root_id: string }; Returns: string[] }
       is_admin: { Args: never; Returns: boolean }
       resolve_username: { Args: { input_username: string }; Returns: string }
@@ -811,6 +797,7 @@ export type Database = {
         | 'clearance'
         | 'featured'
         | 'seasonal'
+      transaction_status: 'pending' | 'completed' | 'failed'
       user_role: 'customer' | 'admin'
     }
     CompositeTypes: {
@@ -973,6 +960,7 @@ export const Constants = {
         'featured',
         'seasonal',
       ],
+      transaction_status: ['pending', 'completed', 'failed'],
       user_role: ['customer', 'admin'],
     },
   },

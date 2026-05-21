@@ -10,7 +10,7 @@ import {
   TbTool,
   TbBulb,
 } from 'react-icons/tb'
-import { formatKes } from '@lib/pricing'
+import { formatKes } from '@/lib/pricing'
 import { motion, AnimatePresence } from 'motion/react'
 import type { Listing, ConditionGrade } from '../../../types/product'
 

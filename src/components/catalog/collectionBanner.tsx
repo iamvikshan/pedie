@@ -14,10 +14,10 @@ export function CollectionBanner({
     <div className='relative w-full bg-surface-sunken overflow-hidden rounded-xl mb-8 border border-border'>
       <div className='absolute inset-0 bg-gradient-to-r from-pedie-dark via-pedie-dark/80 to-transparent z-10' />
 
-      {category.image_url && (
+      {category.image && (
         <div className='absolute inset-0 z-0 opacity-40'>
           <Image
-            src={category.image_url}
+            src={category.image}
             alt={category.name}
             fill
             className='object-cover object-center'

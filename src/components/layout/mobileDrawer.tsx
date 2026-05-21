@@ -18,8 +18,7 @@ import {
 } from 'react-icons/tb'
 import { Logo } from '@components/ui/logo'
 import type { CategoryWithChildren } from '@app-types/product'
-import type { Brand } from '@lib/data/brands'
-
+import type { Brand } from '@app-types/product' // V2.1: Use the central type
 interface MobileDrawerProps {
   isOpen: boolean
   onClose: () => void
@@ -226,9 +225,9 @@ export function MobileDrawer({
                       onClick={onClose}
                       className='flex h-16 w-24 shrink-0 items-center justify-center rounded-2xl bg-surface-variant p-3'
                     >
-                      {brand.logo_url ? (
+                      {brand.logo ? (
                         <Image
-                          src={brand.logo_url}
+                          src={brand.logo}
                           alt={brand.name}
                           width={60}
                           height={24}

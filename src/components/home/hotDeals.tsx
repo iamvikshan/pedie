@@ -1,7 +1,7 @@
 'use client'
 
 import type { ListingWithProduct } from '@app-types/product'
-import { ProductCard } from '@/components/catalog/productCard'
+import { ListingCard } from '@/components/catalog/listingCard'
 import { staggerContainer, staggerItem } from '@lib/motion'
 import { motion } from 'motion/react'
 import Link from 'next/link'
@@ -71,16 +71,13 @@ export function HotDeals({ listings }: HotDealsProps) {
 
   return (
     <section className='w-full pedie-container'>
-      {/* 1. THE HEADER ROW */}
       <div className='mb-8 flex flex-col gap-5 md:flex-row md:items-end md:justify-between'>
-        {/* Left Side: Title + Timer Pill */}
         <div className='flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6'>
           <h2 className='flex items-center gap-2 text-3xl font-extrabold tracking-tight text-ink md:text-4xl'>
             <TbFlame className='h-8 w-8 text-error' aria-hidden='true' />
             Hot Deals
           </h2>
 
-          {/* Pedie 2.0 Timer Pill */}
           <div className='flex items-center gap-2 rounded-full border border-error/20 bg-error/5 px-4 py-1.5 shadow-inner'>
             <span className='text-xs font-bold uppercase tracking-widest text-error/80'>
               Ends In
@@ -95,7 +92,6 @@ export function HotDeals({ listings }: HotDealsProps) {
           </div>
         </div>
 
-        {/* Right Side: View All Action */}
         <Link
           href='/deals'
           className='group hidden md:inline-flex items-center justify-center gap-2 rounded-full bg-transparent px-5 py-2 text-sm font-bold text-ink transition-all duration-200 hover:bg-surface-variant hover:text-primary active:scale-95'
@@ -105,7 +101,6 @@ export function HotDeals({ listings }: HotDealsProps) {
         </Link>
       </div>
 
-      {/* 2. THE GRID (Unified pedie 2.0 dimensions) */}
       <motion.div
         ref={scrollRef}
         className='flex gap-5 overflow-x-auto pb-8 pt-2 hide-scrollbar snap-x'
@@ -120,16 +115,15 @@ export function HotDeals({ listings }: HotDealsProps) {
         {listings.map(listing => (
           <motion.div
             key={listing.id}
-            // Same width constraints and flex wrapper as the other grids
             className='flex w-[220px] shrink-0 snap-start md:w-[260px]'
             variants={staggerItem}
           >
-            <ProductCard listing={listing} />
+            {/* V2.1: Render a specific Listing, not a generic Product concept */}
+            <ListingCard listing={listing} />
           </motion.div>
         ))}
       </motion.div>
 
-      {/* 3. MOBILE ACTION */}
       <Link
         href='/deals'
         className='group mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-full border-2 border-border bg-surface text-sm font-bold text-ink transition-all active:scale-95 md:hidden'

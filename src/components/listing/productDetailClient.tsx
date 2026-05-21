@@ -10,7 +10,7 @@ import type {
 import { ImageGallery } from '@components/listing/imageGallery'
 import VariantSelector from '@components/listing/variantSelector'
 import { AddToCart } from '@components/listing/addToCart'
-import { calculateDeposit, formatKes } from '@lib/pricing'
+import { calculateDeposit, formatKes } from '@/lib/pricing'
 import { findBetterDeal } from '@lib/products'
 import {
   TbShieldCheck,
@@ -41,22 +41,25 @@ export default function ProductDetailClient({
       console.error('Failed to update URL:', error)
     }
   }, [selectedListing.sku])
-  const effectivePrice =
-    selectedListing.sale_price_kes ?? selectedListing.price_kes
-  const originalPrice =
-    selectedListing.sale_price_kes != null ? selectedListing.price_kes : null
-  const savingsAmount = originalPrice ? originalPrice - effectivePrice : 0
+
+  // V2.1: Database now supplies exact pricing columns
+  const effectivePrice = selectedListing.effective_price_kes
+  const originalPrice = selectedListing.price_kes
+  const savingsAmount = originalPrice - effectivePrice
 
   const betterDeal = findBetterDeal(selectedListing, family.listings)
   const isPreorder = selectedListing.listing_type === 'preorder'
   const savingsFromDeal = betterDeal
-    ? effectivePrice - (betterDeal.sale_price_kes ?? betterDeal.price_kes)
+    ? effectivePrice - betterDeal.effective_price_kes
     : 0
 
+  // V2.1: product.image is now a singular string. Wrap in array for the gallery if needed.
   const displayImages =
     selectedListing.images && selectedListing.images.length > 0
       ? selectedListing.images
-      : product.images || []
+      : product.image
+        ? [product.image]
+        : []
 
   const listingWithProduct: ListingWithProduct = {
     ...selectedListing,
@@ -88,13 +91,13 @@ export default function ProductDetailClient({
             <span className='text-4xl font-black tracking-tighter text-ink'>
               {formatKes(effectivePrice)}
             </span>
-            {originalPrice && (
+            {selectedListing.is_sale && (
               <span className='mb-1 text-lg font-bold text-ink-muted line-through'>
-                {formatKes(originalPrice)} new
+                {formatKes(originalPrice)}
               </span>
             )}
           </div>
-          {originalPrice && (
+          {selectedListing.is_sale && (
             <span className='inline-flex w-fit items-center rounded-full bg-success/10 px-3 py-1 text-xs font-bold text-success'>
               Save {formatKes(savingsAmount)}
             </span>

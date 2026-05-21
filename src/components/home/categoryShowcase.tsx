@@ -1,4 +1,4 @@
-import { ProductFamilyCard } from '@/components/catalog/productFamilyCard'
+import { ProductCard } from '@/components/catalog/productCard'
 import { getCategoryBySlug } from '@data/categories'
 import { getProductFamiliesByCategory } from '@data/products'
 import Link from 'next/link'
@@ -24,13 +24,11 @@ export async function CategoryShowcase({
   return (
     <CategoryShowcaseWrapper>
       <div className='w-full pedie-container'>
-        {/* 1. THE HEADER ROW (Pedie 2.0 Standard) */}
         <div className='mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between'>
           <h2 className='text-3xl font-extrabold tracking-tight text-ink md:text-4xl'>
             {title}
           </h2>
 
-          {/* Desktop 'View All' Ghost Button */}
           <Link
             href={`/collections/${category.slug}`}
             className='group hidden md:inline-flex items-center justify-center gap-2 rounded-full bg-transparent px-5 py-2 text-sm font-bold text-ink transition-all duration-200 hover:bg-surface-variant hover:text-primary active:scale-95'
@@ -40,21 +38,18 @@ export async function CategoryShowcase({
           </Link>
         </div>
 
-        {/* 2. THE SCROLLING GRID (Pedie 2.0 Standard) */}
-        {/* Same layout as Customer Favorites: flex gap-5 snap-x */}
         <div className='flex gap-5 overflow-x-auto pb-8 pt-2 hide-scrollbar snap-x'>
           {families.map(family => (
             <div
               key={family.product.id}
               className='flex w-[220px] shrink-0 snap-start md:w-[260px]'
             >
-              <ProductFamilyCard family={family} />
+              {/* V2.1: Render the umbrella ProductCard */}
+              <ProductCard family={family} />
             </div>
           ))}
         </div>
 
-        {/* 3. MOBILE ACTION (Pedie 2.0 Standard) */}
-        {/* Reusing the heavy border style for massive thumb targets */}
         <Link
           href={`/collections/${category.slug}`}
           className='group mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-full border-2 border-border bg-surface text-sm font-bold text-ink transition-all active:scale-95 md:hidden'

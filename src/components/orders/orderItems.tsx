@@ -1,5 +1,5 @@
 import type { OrderItem } from '@app-types/order'
-import { formatKes } from '@lib/pricing'
+import { formatKes } from '@/lib/pricing'
 
 interface OrderItemsListProps {
   items: OrderItem[]
@@ -26,13 +26,14 @@ export function OrderItemsList({ items }: OrderItemsListProps) {
             <div>
               <p className='text-sm text-ink'>{item.product_name}</p>
               <p className='text-xs font-mono text-ink-muted'>
-                {item.listing_id?.slice(0, 12)}...
+                {item.listing_sku?.slice(0, 12)}...
               </p>
             </div>
             <div className='text-right'>
               <p className='text-sm font-medium text-ink'>
                 {formatKes(item.unit_price_kes)}
               </p>
+              {/* Restored the UI block since it's back in the DB! */}
               {item.deposit_kes !== null && item.deposit_kes > 0 && (
                 <p className='text-xs text-primary'>
                   Deposit: {formatKes(item.deposit_kes)}

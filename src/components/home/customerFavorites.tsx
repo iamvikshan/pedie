@@ -1,7 +1,7 @@
 'use client'
 
 import type { ProductFamily } from '@app-types/product'
-import { ProductFamilyCard } from '@/components/catalog/productFamilyCard'
+import { ProductCard } from '@/components/catalog/productCard'
 import { fadeInUp, staggerContainer, staggerItem } from '@lib/motion'
 import { motion } from 'motion/react'
 import Link from 'next/link'
@@ -128,7 +128,7 @@ export function CustomerFavorites({ families }: CustomerFavoritesProps) {
               className='flex w-[220px] shrink-0 snap-start md:w-[260px]'
               variants={staggerItem}
             >
-              <ProductFamilyCard family={family} />
+              <ProductCard family={family} />
             </motion.div>
           ))}
         </motion.div>

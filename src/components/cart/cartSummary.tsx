@@ -1,6 +1,6 @@
 'use client'
 
-import { formatKes } from '@lib/pricing'
+import { formatKes } from '@/lib/pricing'
 import { useCartStore } from '@lib/cart/store'
 
 export function CartSummary() {

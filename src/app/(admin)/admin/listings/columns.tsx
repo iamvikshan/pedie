@@ -1,6 +1,6 @@
 'use client'
 
-import { formatKes } from '@lib/pricing'
+import { formatKes } from '@/lib/pricing'
 import type { ColumnDef } from '@tanstack/react-table'
 
 interface ListingRow {

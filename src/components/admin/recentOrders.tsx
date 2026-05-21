@@ -1,5 +1,5 @@
 import { Badge } from '@components/ui/badge'
-import { formatKes } from '@lib/pricing'
+import { formatKes } from '@/lib/pricing'
 import { formatAdminDate } from '@lib/format'
 import Link from 'next/link'
 

@@ -20,7 +20,7 @@ export function productJsonLd(listing: ListingWithProduct) {
     description:
       listing.product.description ||
       `${listing.product.brand.name} ${listing.product.name} - ${listing.condition} condition`,
-    image: listing.images?.[0] || listing.product.images?.[0] || undefined,
+    image: listing.images?.[0] || listing.product.image?.[0] || undefined,
     sku: listing.sku,
     brand: {
       '@type': 'Brand' as const,

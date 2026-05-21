@@ -2,7 +2,7 @@
 
 import type { ListingWithProduct } from '@app-types/product'
 import { ConditionBadge } from '@components/ui/conditionBadge'
-import { formatKes } from '@lib/pricing'
+import { formatKes } from '@/lib/pricing'
 import { useCartStore } from '@lib/cart/store'
 import Image from 'next/image'
 import { TbPhoto, TbTrash } from 'react-icons/tb'
@@ -15,7 +15,7 @@ export function CartItem({ listing }: CartItemProps) {
   const removeListing = useCartStore(s => s.removeListing)
   const { product } = listing
   const productName = `${product.brand.name} ${product.name}`
-  const imageUrl = listing.images?.[0] || product.images?.[0]
+  const imageUrl = listing.images?.[0] || product.image?.[0]
 
   return (
     <div className='group relative flex items-center gap-4 rounded-3xl border border-border/50 bg-surface p-3 transition-all hover:border-border hover:shadow-sm'>

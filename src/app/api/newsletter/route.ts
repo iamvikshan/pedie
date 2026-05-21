@@ -42,15 +42,11 @@ export async function POST(request: Request) {
 
     const supabase = createAdminClient()
 
-    // INSERT new subscriber or no-op if the email already exists.
-    // ignoreDuplicates skips the row on conflict, so previously
-    // unsubscribed users are NOT re-subscribed.
-    const { error } = await supabase
-      .from('newsletter_subscribers')
-      .upsert(
-        { email: normalizedEmail, subscribed: true },
-        { onConflict: 'email', ignoreDuplicates: true }
-      )
+    const { error } = await supabase.from('newsletter_subscribers').upsert(
+      // V2.1 FIX: Use 'status: subscribed' instead of boolean 'subscribed: true'
+      { email: normalizedEmail, status: 'subscribed' },
+      { onConflict: 'email', ignoreDuplicates: true }
+    )
 
     if (error) {
       return NextResponse.json(

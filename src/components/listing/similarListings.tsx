@@ -1,5 +1,5 @@
 import type { ListingWithProduct } from '@app-types/product'
-import { ProductCard } from '@/components/catalog/productCard'
+import { ListingCard } from '@/components/catalog/listingCard'
 
 interface SimilarListingsProps {
   listings: ListingWithProduct[]
@@ -15,7 +15,7 @@ export function SimilarListings({ listings }: SimilarListingsProps) {
       </h2>
       <div className='grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4'>
         {listings.map(listing => (
-          <ProductCard key={listing.id} listing={listing} />
+          <ListingCard key={listing.id} listing={listing} />
         ))}
       </div>
     </div>

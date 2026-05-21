@@ -19,12 +19,10 @@ export type Brand = {
   id: string
   name: string
   slug: string
-  logo_url: string | null
-  website_url: string | null
+  logo: string | null
+  website: string | null
   is_active: boolean
   sort_order: number
-  created_at: string
-  updated_at: string
 }
 
 export type Category = {
@@ -32,27 +30,24 @@ export type Category = {
   name: string
   slug: string
   description: string | null
-  image_url: string | null
-  icon: string | null
+  image: string | null
   is_active: boolean
   parent_id: string | null
   sort_order: number
-  created_at: string | null
-  updated_at: string | null
 }
 
 export type Product = {
   id: string
+  brand_id: string
   name: string
   slug: string
-  brand_id: string
   description: string | null
-  specs: Json | null
   key_features: string[] | null
-  images: string[] | null
+  image: string | null
+  specs: Json | null
+  average_rating: number
+  review_count: number
   is_active: boolean
-  created_at: string | null
-  updated_at: string | null
   fts: unknown
 }
 
@@ -60,45 +55,40 @@ export type Listing = {
   id: string
   sku: string
   product_id: string
-  storage: string | null
-  color: string | null
   condition: ConditionGrade
+  color: string | null
+  color_family: string | null
+  storage: string | null
+  ram: string | null
   battery_health: number | null
+  cost_kes: number | null
+  local_price_kes: number | null
   price_kes: number
   sale_price_kes: number | null
-  cost_kes: number | null
-  source: string | null
-  source_id: string | null
-  source_url: string | null
+  effective_price_kes: number
+  discount_pct: number
+  save_w_pedie_pct: number
+  is_sale: boolean
+  featured_deal: boolean
+  featured_override: boolean | null
   images: string[] | null
-  is_featured: boolean
-  listing_type: ListingType
-  ram: string | null
-  warranty_months: number | null
-  attributes: Json | null
-  includes: string[] | null
-  admin_notes: string | null
   quantity: number
+  listing_type: ListingType
   status: ListingStatus
   notes: string[] | null
-  created_at: string | null
-  updated_at: string | null
+  includes: string[] | null
+  source: string | null
+  source_url: string | null
 }
 
 export type Promotion = {
   id: string
   name: string
-  type: string
-  product_id: string | null
-  listing_id: string | null
-  discount_pct: number | null
+  listing_sku: string | null
   discount_amount_kes: number | null
   starts_at: string
   ends_at: string
   is_active: boolean
-  sort_order: number
-  created_at: string | null
-  updated_at: string | null
 }
 
 export type CategoryWithChildren = Category & {
