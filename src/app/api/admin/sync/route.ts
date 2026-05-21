@@ -88,8 +88,6 @@ export async function POST(request: Request) {
                   ),
                 ]
               : undefined,
-          started_at: startedAt,
-          completed_at: new Date().toISOString(),
         })
       } catch (logError) {
         console.error('Failed to log sync result:', logError)
@@ -112,8 +110,6 @@ export async function POST(request: Request) {
           status: 'error',
           rows_synced: 0,
           errors: [errorMessage] as string[],
-          started_at: startedAt,
-          completed_at: new Date().toISOString(),
         })
       } catch (logError) {
         console.error('Failed to log sync error:', logError)

@@ -1,4 +1,4 @@
-import type { ExportOptions } from '@lib/sheets/sync'
+import type { ExportOptions } from '@app-types/sheets'
 import { syncToSheets } from '@lib/sheets/sync'
 import { NextResponse } from 'next/server'
 

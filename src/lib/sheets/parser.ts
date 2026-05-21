@@ -1,22 +1,4 @@
-export interface SheetRow {
-  brand: string
-  model: string
-  category: string
-  condition_grade: string
-  price_kes?: string
-  sale_price_kes?: string
-  warranty_months?: string
-  ram?: string
-  notes?: string
-  source?: string
-  source_id?: string
-  source_url?: string
-  status?: string
-  images?: string
-  listing_type?: string
-  includes?: string
-  admin_notes?: string
-}
+import { SheetRow } from '@app-types/sheets'
 
 export const HEADER_MAP: Record<string, string> = {
   sku: 'sku',
@@ -87,6 +69,7 @@ export function parseSheetRow(
   if (!data.brand || !data.model || !data.category) return null
 
   return {
+    sku: data.sku || undefined,
     brand: data.brand,
     model: data.model,
     category: data.category,
