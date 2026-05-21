@@ -1,3 +1,11 @@
+## [1.4.0](https://github.com/iamvikshan/pedie/compare/v1.3.0...v1.4.0) (2026-05-21)
+
+### Features
+
+* **detail:** Add dynamic warranty rules and smart pricing display ([d03bcec](https://github.com/iamvikshan/pedie/commit/d03bcecf5d478d9c225e5ecc9c6953d62832ed59))
+* **pricing:** Add display pricing mapper for V2.1 DB architecture ([8975f42](https://github.com/iamvikshan/pedie/commit/8975f4296fc8bb4ef7948784784d8132b7e2e948))
+* **types:** Add pricing types and align cart/sheets schemas with V2.1 ([67b95b0](https://github.com/iamvikshan/pedie/commit/67b95b081cd790d5f419de578baa6e34b13a6726))
+
 ## [1.3.0](https://github.com/iamvikshan/pedie/compare/v1.2.0...v1.3.0) (2026-05-21)
 
 ### Features
