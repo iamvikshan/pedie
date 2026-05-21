@@ -1,3 +1,14 @@
+## [1.3.0](https://github.com/iamvikshan/pedie/compare/v1.2.0...v1.3.0) (2026-05-21)
+
+### Features
+
+* Adds transactions ledger and refactors payment flows ([3526df9](https://github.com/iamvikshan/pedie/commit/3526df95bf9f9e80bae6cc9cc8a2769519f60c4c))
+* Introduces ListingCard and ListingGrid for physical inventory ([113cfcb](https://github.com/iamvikshan/pedie/commit/113cfcb42996d1d5e64d1dff5ec57f0da9cc847d))
+
+### Bug Fixes
+
+* Aligns database types and column renames across codebase ([c2cdee0](https://github.com/iamvikshan/pedie/commit/c2cdee0327215652cb578998e345da33a5d628c7))
+
 ## [1.2.0](https://github.com/iamvikshan/pedie/compare/v1.1.0...v1.2.0) (2026-05-18)
 
 ### Features
