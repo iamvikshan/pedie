@@ -127,7 +127,7 @@ Overhaul the Pedie database schema from a phone-centric PoC to an industry-stand
      - `tests/lib/data/orders.test.ts` (1 error) -- add missing `product_name` to mock `CreateOrderInput` items
      - `tests/components/ui/product-card.test.tsx` -- remove inline test case calling `getPricingTier` directly (1 test); remove `getPricingTier` from import line
      - `tests/components/ui/product-family-card.test.tsx` -- remove inline test cases calling `getPricingTier` directly (3 tests: 'sale tier', 'regular tier', 'premium tier'); remove `getPricingTier` from import line
-   - **Quality Gates:** `bun run f` -> `bun check` (expected residual errors: `productCard.tsx` and `productFamilyCard.tsx` will have broken `getPricingTier` import until 5C; listing component errors until 5B) -> `bun test`
+   - **Quality Gates:** `bun run f` -> `bun check` (expected residual errors: `productCard.tsx` and `productCard.tsx` will have broken `getPricingTier` import until 5C; listing component errors until 5B) -> `bun test`
 
 6. **[x] Phase 5B: Listing Components & Detail Pages**
    - **Objective:** Update all listing display components and the listing detail page for the new schema. Rename route from `[listingId]` to `[sku]`.
@@ -169,7 +169,7 @@ Overhaul the Pedie database schema from a phone-centric PoC to an industry-stand
        - `src/components/layout/searchBar.tsx` -- fix category references if any
      - **UI components (resolves 5A residual):**
        - `src/components/ui/productCard.tsx` -- inline `isSale = (listing.sale_price_kes != null && listing.sale_price_kes < listing.price_kes)`; remove `getPricingTier`/`PricingTier` import; promotion badges, `sale_price_kes` display logic
-       - `src/components/ui/productFamilyCard.tsx` -- inline `isSale` logic; remove `getPricingTier`/`PricingTier` import; updated pricing fields
+       - `src/components/ui/productCard.tsx` -- inline `isSale` logic; remove `getPricingTier`/`PricingTier` import; updated pricing fields
      - **Storefront pages:**
        - `src/app/(store)/shop/page.tsx` -- remove `carrier` from filters
        - `src/app/(store)/collections/[slug]/page.tsx` -- remove `carrier` from filters

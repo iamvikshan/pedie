@@ -21,7 +21,7 @@ Updated all remaining storefront, admin, and account components for the new data
 **Files modified:**
 
 - [src/components/ui/productCard.tsx](/workspaces/pedie/src/components/ui/productCard.tsx) -- inline isSale, effectivePrice, sku/brand.name
-- [src/components/ui/productFamilyCard.tsx](/workspaces/pedie/src/components/ui/productFamilyCard.tsx) -- same
+- [src/components/ui/productCard.tsx](/workspaces/pedie/src/components/ui/productCard.tsx) -- same
 - [src/components/catalog/filterSidebar.tsx](/workspaces/pedie/src/components/catalog/filterSidebar.tsx) -- removed carrier
 - [src/components/catalog/activeFilters.tsx](/workspaces/pedie/src/components/catalog/activeFilters.tsx) -- removed carrier
 - [src/components/catalog/productGrid.tsx](/workspaces/pedie/src/components/catalog/productGrid.tsx) -- listing.id key

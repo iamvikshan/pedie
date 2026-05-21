@@ -1,541 +1,549 @@
 src
-|-- app
-|   |-- (account)
-|   |   `-- account
-|   |       |-- layout.tsx
-|   |       |-- orders
-|   |       |   |-- [id]
-|   |       |   |   `-- page.tsx
-|   |       |   `-- page.tsx
-|   |       |-- page.tsx
-|   |       |-- settings
-|   |       |   `-- page.tsx
-|   |       `-- wishlist
-|   |           `-- page.tsx
-|   |-- (admin)
-|   |   `-- admin
-|   |       |-- categories
-|   |       |   |-- client.tsx
-|   |       |   |-- columns.tsx
-|   |       |   `-- page.tsx
-|   |       |-- customers
-|   |       |   |-- [id]
-|   |       |   |   `-- page.tsx
-|   |       |   |-- columns.tsx
-|   |       |   `-- page.tsx
-|   |       |-- layout.tsx
-|   |       |-- listings
-|   |       |   |-- [id]
-|   |       |   |   |-- client.tsx
-|   |       |   |   `-- page.tsx
-|   |       |   |-- columns.tsx
-|   |       |   |-- new
-|   |       |   |   |-- client.tsx
-|   |       |   |   `-- page.tsx
-|   |       |   `-- page.tsx
-|   |       |-- newsletter
-|   |       |   |-- columns.tsx
-|   |       |   `-- page.tsx
-|   |       |-- orders
-|   |       |   |-- [id]
-|   |       |   |   `-- page.tsx
-|   |       |   |-- columns.tsx
-|   |       |   `-- page.tsx
-|   |       |-- page.tsx
-|   |       |-- prices
-|   |       |   `-- page.tsx
-|   |       |-- products
-|   |       |   |-- [id]
-|   |       |   |   |-- client.tsx
-|   |       |   |   `-- page.tsx
-|   |       |   |-- columns.tsx
-|   |       |   |-- new
-|   |       |   |   |-- client.tsx
-|   |       |   |   `-- page.tsx
-|   |       |   `-- page.tsx
-|   |       |-- reviews
-|   |       |   |-- columns.tsx
-|   |       |   `-- page.tsx
-|   |       `-- sync
-|   |           `-- page.tsx
-|   |-- (auth)
-|   |   `-- auth
-|   |       |-- callback
-|   |       |   `-- route.ts
-|   |       |-- signin
-|   |       |   `-- page.tsx
-|   |       `-- signup
-|   |           `-- page.tsx
-|   |-- (store)
-|   |   |-- checkout
-|   |   |   |-- confirmation
-|   |   |   |   `-- page.tsx
-|   |   |   `-- page.tsx
-|   |   |-- collections
-|   |   |   `-- [slug]
-|   |   |       |-- loading.tsx
-|   |   |       `-- page.tsx
-|   |   |-- deals
-|   |   |   `-- page.tsx
-|   |   |-- listings
-|   |   |   `-- [sku]
-|   |   |       |-- loading.tsx
-|   |   |       `-- page.tsx
-|   |   |-- orders
-|   |   |   `-- [id]
-|   |   |       `-- page.tsx
-|   |   |-- privacy
-|   |   |   `-- page.tsx
-|   |   |-- products
-|   |   |   `-- [slug]
-|   |   |       |-- loading.tsx
-|   |   |       `-- page.tsx
-|   |   |-- quality
-|   |   |   `-- page.tsx
-|   |   |-- repairs
-|   |   |   `-- page.tsx
-|   |   |-- search
-|   |   |   |-- loading.tsx
-|   |   |   `-- page.tsx
-|   |   |-- shop
-|   |   |   `-- page.tsx
-|   |   `-- trade-in
-|   |       `-- page.tsx
-|   |-- api
-|   |   |-- admin
-|   |   |   |-- categories
-|   |   |   |   |-- [id]
-|   |   |   |   |   `-- route.ts
-|   |   |   |   `-- route.ts
-|   |   |   |-- customers
-|   |   |   |   |-- [id]
-|   |   |   |   |   `-- route.ts
-|   |   |   |   `-- route.ts
-|   |   |   |-- listings
-|   |   |   |   |-- [id]
-|   |   |   |   |   `-- route.ts
-|   |   |   |   `-- route.ts
-|   |   |   |-- newsletter
-|   |   |   |   `-- route.ts
-|   |   |   |-- orders
-|   |   |   |   |-- [id]
-|   |   |   |   |   `-- route.ts
-|   |   |   |   `-- route.ts
-|   |   |   |-- products
-|   |   |   |   |-- [id]
-|   |   |   |   |   `-- route.ts
-|   |   |   |   `-- route.ts
-|   |   |   |-- reviews
-|   |   |   |   `-- route.ts
-|   |   |   |-- sync
-|   |   |   |   `-- route.ts
-|   |   |   `-- upload
-|   |   |       `-- route.ts
-|   |   |-- auth
-|   |   |   |-- resolve-username
-|   |   |   |   `-- route.ts
-|   |   |   `-- signin
-|   |   |       `-- route.ts
-|   |   |-- email
-|   |   |   `-- send
-|   |   |       `-- route.ts
-|   |   |-- newsletter
-|   |   |   `-- route.ts
-|   |   |-- orders
-|   |   |   |-- [id]
-|   |   |   |   `-- route.ts
-|   |   |   `-- route.ts
-|   |   |-- payments
-|   |   |   |-- mpesa
-|   |   |   |   |-- callback
-|   |   |   |   |   `-- route.ts
-|   |   |   |   |-- status
-|   |   |   |   |   `-- route.ts
-|   |   |   |   `-- stkpush
-|   |   |   |       `-- route.ts
-|   |   |   `-- paypal
-|   |   |       |-- capture
-|   |   |       |   `-- route.ts
-|   |   |       |-- create
-|   |   |       |   `-- route.ts
-|   |   |       `-- status
-|   |   |           `-- route.ts
-|   |   |-- revalidate
-|   |   |   `-- route.ts
-|   |   |-- search
-|   |   |   `-- suggestions
-|   |   |       `-- route.ts
-|   |   |-- sync
-|   |   |   |-- export
-|   |   |   |   `-- route.ts
-|   |   |   `-- route.ts
-|   |   `-- wishlist
-|   |       `-- route.ts
-|   |-- favicon.ico
-|   |-- globals.css
-|   |-- layout.tsx
-|   |-- loading.tsx
-|   |-- page.tsx
-|   |-- robots.ts
-|   `-- sitemap.ts
-|-- components
-|   |-- account
-|   |   `-- profileForm.tsx
-|   |-- admin
-|   |   |-- categoryForm.tsx
-|   |   |-- customerRoleSwitcher.tsx
-|   |   |-- dataTable.tsx
-|   |   |-- dataTableColumnHeader.tsx
-|   |   |-- dataTablePagination.tsx
-|   |   |-- dataTableShell.tsx
-|   |   |-- dataTableToolbar.tsx
-|   |   |-- kpiCards.tsx
-|   |   |-- listingForm.tsx
-|   |   |-- marginIndicator.tsx
-|   |   |-- newsletterExportButton.tsx
-|   |   |-- orderStatusUpdater.tsx
-|   |   |-- priceComparisonTable.tsx
-|   |   |-- productForm.tsx
-|   |   |-- recentOrders.tsx
-|   |   |-- revenueChart.tsx
-|   |   |-- sidebar.tsx
-|   |   |-- syncLog.tsx
-|   |   |-- syncStatus.tsx
-|   |   `-- trackingForm.tsx
-|   |-- auth
-|   |   |-- authProvider.tsx
-|   |   |-- signinForm.tsx
-|   |   |-- signupForm.tsx
-|   |   `-- userMenu.tsx
-|   |-- cart
-|   |   |-- cartDrawer.tsx
-|   |   |-- cartHydration.tsx
-|   |   |-- cartItem.tsx
-|   |   `-- cartSummary.tsx
-|   |-- catalog
-|   |   |-- activeFilters.tsx
-|   |   |-- collectionBanner.tsx
-|   |   |-- filterSidebar.tsx
-|   |   |-- pagination.tsx
-|   |   |-- productCard.tsx
-|   |   |-- productFamilyCard.tsx
-|   |   |-- productFamilyGrid.tsx
-|   |   |-- productGrid.tsx
-|   |   `-- sortDropdown.tsx
-|   |-- checkout
-|   |   |-- checkoutSteps.tsx
-|   |   |-- mpesaPayment.tsx
-|   |   |-- paymentSelector.tsx
-|   |   |-- paypalPayment.tsx
-|   |   `-- shippingForm.tsx
-|   |-- home
-|   |   |-- categoryShowcase.tsx
-|   |   |-- categoryShowcaseDynamic.tsx
-|   |   |-- categoryShowcaseWrapper.tsx
-|   |   |-- customerFavorites.tsx
-|   |   |-- customerFavoritesServer.tsx
-|   |   |-- gradingExplainer.tsx
-|   |   |-- heroBanner.tsx
-|   |   |-- hotDeals.tsx
-|   |   |-- hotDealsServer.tsx
-|   |   |-- pediePromise.tsx
-|   |   |-- popularCategories.tsx
-|   |   |-- socialProof.tsx
-|   |   |-- sustainabilitySection.tsx
-|   |   |-- techEssentialsTabs.tsx
-|   |   `-- trustBadges.tsx
-|   |-- layout
-|   |   |-- betaWarning.tsx
-|   |   |-- categoryNav.tsx
-|   |   |-- categoryNavServer.tsx
-|   |   |-- footer.tsx
-|   |   |-- footerNewsletter.tsx
-|   |   |-- header.tsx
-|   |   |-- headerActions.tsx
-|   |   |-- headerScroll.tsx
-|   |   |-- megaMenu.tsx
-|   |   |-- mobileDrawer.tsx
-|   |   |-- mobileMenuController.tsx
-|   |   |-- mobileMenuServer.tsx
-|   |   `-- searchBar.tsx
-|   |-- listing
-|   |   |-- addToCart.tsx
-|   |   |-- customerReviews.tsx
-|   |   |-- imageGallery.tsx
-|   |   |-- productDeepDive.tsx
-|   |   |-- productDetailClient.tsx
-|   |   |-- productPageLayout.tsx
-|   |   |-- referralCta.tsx
-|   |   |-- similarListings.tsx
-|   |   `-- variantSelector.tsx
-|   |-- orders
-|   |   |-- orderItems.tsx
-|   |   `-- statusTimeline.tsx
-|   |-- search
-|   |   `-- filterSidebar.tsx
-|   |-- skeletons
-|   |   |-- categoryNavSkeleton.tsx
-|   |   |-- heroBannerSkeleton.tsx
-|   |   |-- popularCategoriesSkeleton.tsx
-|   |   |-- productCardSkeleton.tsx
-|   |   |-- productCarouselSkeleton.tsx
-|   |   |-- productFamilyCardSkeleton.tsx
-|   |   |-- productPageSkeleton.tsx
-|   |   `-- socialProofSkeleton.tsx
-|   |-- ui
-|   |   |-- alert.tsx
-|   |   |-- badge.tsx
-|   |   |-- baseCard.tsx
-|   |   |-- breadcrumbs.tsx
-|   |   |-- button.tsx
-|   |   |-- conditionBadge.tsx
-|   |   |-- emptyState.tsx
-|   |   |-- errorBoundary.tsx
-|   |   |-- filterGroup.tsx
-|   |   |-- glassPopout.tsx
-|   |   |-- googleIcon.tsx
-|   |   |-- input.tsx
-|   |   |-- logo.tsx
-|   |   |-- motionFadeIn.tsx
-|   |   |-- priceDisplay.tsx
-|   |   |-- select.tsx
-|   |   |-- spinner.tsx
-|   |   |-- stepIndicator.tsx
-|   |   |-- themeToggle.tsx
-|   |   `-- toaster.tsx
-|   `-- wishlist
-|       `-- wishlistProvider.tsx
-|-- config.ts
-|-- hooks
-|   |-- useNewsletter.ts
-|   `-- useScrollDirection.ts
-|-- lib
-|   |-- api
-|   |   `-- handler.ts
-|   |-- auth
-|   |   |-- admin.ts
-|   |   |-- adminGuard.ts
-|   |   |-- index.ts
-|   |   `-- username.ts
-|   |-- cart
-|   |   `-- store.ts
-|   |-- data
-|   |   |-- admin.ts
-|   |   |-- audit.ts
-|   |   |-- brands.ts
-|   |   |-- catImages.ts
-|   |   |-- categories.ts
-|   |   |-- hero.json
-|   |   |-- listings.ts
-|   |   |-- orders.ts
-|   |   |-- products.ts
-|   |   |-- reviews.ts
-|   |   |-- search.ts
-|   |   `-- wishlist.ts
-|   |-- email
-|   |   |-- gmail.ts
-|   |   |-- send.ts
-|   |   `-- templates.ts
-|   |-- format
-|   |   `-- index.ts
-|   |-- motion.ts
-|   |-- payments
-|   |   |-- mpesa.ts
-|   |   `-- paypal.ts
-|   |-- pricing
-|   |   |-- cardPricing.ts
-|   |   `-- index.ts
-|   |-- products
-|   |   `-- index.ts
-|   |-- security
-|   |   |-- magicBytes.ts
-|   |   `-- rateLimit.ts
-|   |-- seo
-|   |   `-- structuredData.ts
-|   |-- sheets
-|   |   |-- parser.ts
-|   |   `-- sync.ts
-|   |-- slug
-|   |   `-- index.ts
-|   |-- store
-|   |   `-- toastStore.ts
-|   |-- supabase
-|   |   |-- admin.ts
-|   |   |-- client.ts
-|   |   `-- server.ts
-|   `-- wishlist
-|       `-- useWishlist.ts
-`-- proxy.ts
+├── app
+│   ├── (account)
+│   │   └── account
+│   │       ├── layout.tsx
+│   │       ├── orders
+│   │       │   ├── [id]
+│   │       │   │   └── page.tsx
+│   │       │   └── page.tsx
+│   │       ├── page.tsx
+│   │       ├── settings
+│   │       │   └── page.tsx
+│   │       └── wishlist
+│   │           └── page.tsx
+│   ├── (admin)
+│   │   └── admin
+│   │       ├── categories
+│   │       │   ├── client.tsx
+│   │       │   ├── columns.tsx
+│   │       │   └── page.tsx
+│   │       ├── customers
+│   │       │   ├── [id]
+│   │       │   │   └── page.tsx
+│   │       │   ├── columns.tsx
+│   │       │   └── page.tsx
+│   │       ├── layout.tsx
+│   │       ├── listings
+│   │       │   ├── [id]
+│   │       │   │   ├── client.tsx
+│   │       │   │   └── page.tsx
+│   │       │   ├── columns.tsx
+│   │       │   ├── new
+│   │       │   │   ├── client.tsx
+│   │       │   │   └── page.tsx
+│   │       │   └── page.tsx
+│   │       ├── newsletter
+│   │       │   ├── columns.tsx
+│   │       │   └── page.tsx
+│   │       ├── orders
+│   │       │   ├── [id]
+│   │       │   │   └── page.tsx
+│   │       │   ├── columns.tsx
+│   │       │   └── page.tsx
+│   │       ├── page.tsx
+│   │       ├── products
+│   │       │   ├── [id]
+│   │       │   │   ├── client.tsx
+│   │       │   │   └── page.tsx
+│   │       │   ├── columns.tsx
+│   │       │   ├── new
+│   │       │   │   ├── client.tsx
+│   │       │   │   └── page.tsx
+│   │       │   └── page.tsx
+│   │       ├── reviews
+│   │       │   ├── columns.tsx
+│   │       │   └── page.tsx
+│   │       └── sync
+│   │           └── page.tsx
+│   ├── (auth)
+│   │   └── auth
+│   │       ├── callback
+│   │       │   └── route.ts
+│   │       ├── signin
+│   │       │   └── page.tsx
+│   │       └── signup
+│   │           └── page.tsx
+│   ├── (store)
+│   │   ├── checkout
+│   │   │   ├── confirmation
+│   │   │   │   └── page.tsx
+│   │   │   └── page.tsx
+│   │   ├── collections
+│   │   │   └── [slug]
+│   │   │       ├── loading.tsx
+│   │   │       └── page.tsx
+│   │   ├── deals
+│   │   │   └── page.tsx
+│   │   ├── listings
+│   │   │   └── [sku]
+│   │   │       ├── loading.tsx
+│   │   │       └── page.tsx
+│   │   ├── orders
+│   │   │   └── [id]
+│   │   │       └── page.tsx
+│   │   ├── privacy
+│   │   │   └── page.tsx
+│   │   ├── products
+│   │   │   └── [slug]
+│   │   │       ├── loading.tsx
+│   │   │       └── page.tsx
+│   │   ├── quality
+│   │   │   └── page.tsx
+│   │   ├── repairs
+│   │   │   └── page.tsx
+│   │   ├── search
+│   │   │   ├── loading.tsx
+│   │   │   └── page.tsx
+│   │   ├── shop
+│   │   │   └── page.tsx
+│   │   └── trade-in
+│   │       └── page.tsx
+│   ├── api
+│   │   ├── admin
+│   │   │   ├── categories
+│   │   │   │   ├── [id]
+│   │   │   │   │   └── route.ts
+│   │   │   │   └── route.ts
+│   │   │   ├── customers
+│   │   │   │   ├── [id]
+│   │   │   │   │   └── route.ts
+│   │   │   │   └── route.ts
+│   │   │   ├── listings
+│   │   │   │   ├── [id]
+│   │   │   │   │   └── route.ts
+│   │   │   │   └── route.ts
+│   │   │   ├── newsletter
+│   │   │   │   └── route.ts
+│   │   │   ├── orders
+│   │   │   │   ├── [id]
+│   │   │   │   │   └── route.ts
+│   │   │   │   └── route.ts
+│   │   │   ├── products
+│   │   │   │   ├── [id]
+│   │   │   │   │   └── route.ts
+│   │   │   │   └── route.ts
+│   │   │   ├── reviews
+│   │   │   │   └── route.ts
+│   │   │   ├── sync
+│   │   │   │   └── route.ts
+│   │   │   └── upload
+│   │   │       └── route.ts
+│   │   ├── auth
+│   │   │   ├── resolve-username
+│   │   │   │   └── route.ts
+│   │   │   └── signin
+│   │   │       └── route.ts
+│   │   ├── email
+│   │   │   └── send
+│   │   │       └── route.ts
+│   │   ├── newsletter
+│   │   │   └── route.ts
+│   │   ├── orders
+│   │   │   ├── [id]
+│   │   │   │   └── route.ts
+│   │   │   └── route.ts
+│   │   ├── payments
+│   │   │   ├── mpesa
+│   │   │   │   ├── callback
+│   │   │   │   │   └── route.ts
+│   │   │   │   ├── status
+│   │   │   │   │   └── route.ts
+│   │   │   │   └── stkpush
+│   │   │   │       └── route.ts
+│   │   │   └── paypal
+│   │   │       ├── capture
+│   │   │       │   └── route.ts
+│   │   │       ├── create
+│   │   │       │   └── route.ts
+│   │   │       └── status
+│   │   │           └── route.ts
+│   │   ├── revalidate
+│   │   │   └── route.ts
+│   │   ├── search
+│   │   │   └── suggestions
+│   │   │       └── route.ts
+│   │   ├── sync
+│   │   │   ├── export
+│   │   │   │   └── route.ts
+│   │   │   └── route.ts
+│   │   └── wishlist
+│   │       └── route.ts
+│   ├── favicon.ico
+│   ├── globals.css
+│   ├── layout.tsx
+│   ├── loading.tsx
+│   ├── page.tsx
+│   ├── robots.ts
+│   └── sitemap.ts
+├── components
+│   ├── account
+│   │   └── profileForm.tsx
+│   ├── admin
+│   │   ├── categoryForm.tsx
+│   │   ├── customerRoleSwitcher.tsx
+│   │   ├── dataTable.tsx
+│   │   ├── dataTableColumnHeader.tsx
+│   │   ├── dataTablePagination.tsx
+│   │   ├── dataTableShell.tsx
+│   │   ├── dataTableToolbar.tsx
+│   │   ├── kpiCards.tsx
+│   │   ├── listingForm.tsx
+│   │   ├── marginIndicator.tsx
+│   │   ├── newsletterExportButton.tsx
+│   │   ├── orderStatusUpdater.tsx
+│   │   ├── priceComparisonTable.tsx
+│   │   ├── productForm.tsx
+│   │   ├── recentOrders.tsx
+│   │   ├── revenueChart.tsx
+│   │   ├── sidebar.tsx
+│   │   ├── syncLog.tsx
+│   │   ├── syncStatus.tsx
+│   │   └── trackingForm.tsx
+│   ├── auth
+│   │   ├── authProvider.tsx
+│   │   ├── signinForm.tsx
+│   │   ├── signupForm.tsx
+│   │   └── userMenu.tsx
+│   ├── cart
+│   │   ├── cartDrawer.tsx
+│   │   ├── cartHydration.tsx
+│   │   ├── cartItem.tsx
+│   │   └── cartSummary.tsx
+│   ├── catalog
+│   │   ├── activeFilters.tsx
+│   │   ├── collectionBanner.tsx
+│   │   ├── filterSidebar.tsx
+│   │   ├── listingCard.tsx
+│   │   ├── listingGrid.tsx
+│   │   ├── pagination.tsx
+│   │   ├── productCard.tsx
+│   │   ├── productGrid.tsx
+│   │   └── sortDropdown.tsx
+│   ├── checkout
+│   │   ├── checkoutSteps.tsx
+│   │   ├── mpesaPayment.tsx
+│   │   ├── paymentSelector.tsx
+│   │   ├── paypalPayment.tsx
+│   │   └── shippingForm.tsx
+│   ├── home
+│   │   ├── categoryShowcase.tsx
+│   │   ├── categoryShowcaseDynamic.tsx
+│   │   ├── categoryShowcaseWrapper.tsx
+│   │   ├── customerFavorites.tsx
+│   │   ├── customerFavoritesServer.tsx
+│   │   ├── gradingExplainer.tsx
+│   │   ├── heroBanner.tsx
+│   │   ├── hotDeals.tsx
+│   │   ├── hotDealsServer.tsx
+│   │   ├── pediePromise.tsx
+│   │   ├── popularCategories.tsx
+│   │   ├── socialProof.tsx
+│   │   ├── sustainabilitySection.tsx
+│   │   ├── techEssentialsTabs.tsx
+│   │   └── trustBadges.tsx
+│   ├── layout
+│   │   ├── betaWarning.tsx
+│   │   ├── categoryNav.tsx
+│   │   ├── categoryNavServer.tsx
+│   │   ├── footer.tsx
+│   │   ├── footerNewsletter.tsx
+│   │   ├── header.tsx
+│   │   ├── headerActions.tsx
+│   │   ├── headerScroll.tsx
+│   │   ├── megaMenu.tsx
+│   │   ├── mobileDrawer.tsx
+│   │   ├── mobileMenuController.tsx
+│   │   ├── mobileMenuServer.tsx
+│   │   └── searchBar.tsx
+│   ├── listing
+│   │   ├── addToCart.tsx
+│   │   ├── customerReviews.tsx
+│   │   ├── imageGallery.tsx
+│   │   ├── productDeepDive.tsx
+│   │   ├── productDetailClient.tsx
+│   │   ├── productPageLayout.tsx
+│   │   ├── referralCta.tsx
+│   │   ├── similarListings.tsx
+│   │   └── variantSelector.tsx
+│   ├── orders
+│   │   ├── orderItems.tsx
+│   │   └── statusTimeline.tsx
+│   ├── search
+│   │   └── filterSidebar.tsx
+│   ├── skeletons
+│   │   ├── categoryNavSkeleton.tsx
+│   │   ├── heroBannerSkeleton.tsx
+│   │   ├── popularCategoriesSkeleton.tsx
+│   │   ├── productCardSkeleton.tsx
+│   │   ├── productCarouselSkeleton.tsx
+│   │   ├── productFamilyCardSkeleton.tsx
+│   │   ├── productPageSkeleton.tsx
+│   │   └── socialProofSkeleton.tsx
+│   ├── ui
+│   │   ├── alert.tsx
+│   │   ├── badge.tsx
+│   │   ├── baseCard.tsx
+│   │   ├── breadcrumbs.tsx
+│   │   ├── button.tsx
+│   │   ├── conditionBadge.tsx
+│   │   ├── emptyState.tsx
+│   │   ├── errorBoundary.tsx
+│   │   ├── filterGroup.tsx
+│   │   ├── glassPopout.tsx
+│   │   ├── googleIcon.tsx
+│   │   ├── input.tsx
+│   │   ├── logo.tsx
+│   │   ├── motionFadeIn.tsx
+│   │   ├── priceDisplay.tsx
+│   │   ├── select.tsx
+│   │   ├── spinner.tsx
+│   │   ├── stepIndicator.tsx
+│   │   ├── themeToggle.tsx
+│   │   └── toaster.tsx
+│   └── wishlist
+│       └── wishlistProvider.tsx
+├── config.ts
+├── hooks
+│   ├── useNewsletter.ts
+│   └── useScrollDirection.ts
+├── lib
+│   ├── api
+│   │   └── handler.ts
+│   ├── auth
+│   │   ├── admin.ts
+│   │   ├── adminGuard.ts
+│   │   ├── index.ts
+│   │   └── username.ts
+│   ├── cart
+│   │   └── store.ts
+│   ├── data
+│   │   ├── admin
+│   │   │   ├── customers.ts
+│   │   │   ├── dashboard.ts
+│   │   │   ├── index.ts
+│   │   │   ├── inventory.ts
+│   │   │   ├── orders.ts
+│   │   │   └── system.ts
+│   │   ├── audit.ts
+│   │   ├── brands.ts
+│   │   ├── catImages.ts
+│   │   ├── categories.ts
+│   │   ├── hero.json
+│   │   ├── listings.ts
+│   │   ├── orders.ts
+│   │   ├── products.ts
+│   │   ├── reviews.ts
+│   │   ├── search.ts
+│   │   └── wishlist.ts
+│   ├── email
+│   │   ├── gmail.ts
+│   │   ├── send.ts
+│   │   └── templates.ts
+│   ├── format
+│   │   └── index.ts
+│   ├── motion.ts
+│   ├── payments
+│   │   ├── mpesa.ts
+│   │   └── paypal.ts
+│   ├── pricing.ts
+│   ├── products
+│   │   └── index.ts
+│   ├── security
+│   │   ├── magicBytes.ts
+│   │   └── rateLimit.ts
+│   ├── seo
+│   │   └── structuredData.ts
+│   ├── sheets
+│   │   ├── brands.ts
+│   │   ├── categories.ts
+│   │   ├── client.ts
+│   │   ├── index.ts
+│   │   ├── parser.ts
+│   │   ├── products.ts
+│   │   ├── promotions.ts
+│   │   └── sync.ts
+│   ├── slug
+│   │   └── index.ts
+│   ├── store
+│   │   └── toastStore.ts
+│   ├── supabase
+│   │   ├── admin.ts
+│   │   ├── client.ts
+│   │   └── server.ts
+│   └── wishlist
+│       └── useWishlist.ts
+└── proxy.ts
 supabase
-`-- migrations
-    |-- 20250800000000_schema.sql
-    |-- 20250801000000_security_hardening.sql
-    |-- 20250802000000_admin_log.sql
-    `-- new.sql
+└── migrations
+    ├── 20250800000000_schema.sql
+    ├── 20250801000000_security_hardening.sql
+    ├── 20250802000000_admin_log.sql
+    └── new.sql
 tests
-|-- api
-|   |-- auth
-|   |   `-- resolve-username.test.ts
-|   |-- newsletter.test.ts
-|   |-- revalidate.test.ts
-|   |-- search-suggestions.test.ts
-|   `-- sync.test.ts
-|-- app
-|   |-- (store)
-|   |   |-- deals
-|   |   |   `-- page.test.tsx
-|   |   |-- repairs
-|   |   |   `-- page.test.ts
-|   |   `-- trade-in
-|   |       `-- page.test.ts
-|   |-- account
-|   |   `-- account-pages.test.tsx
-|   |-- admin
-|   |   |-- categories.test.tsx
-|   |   |-- customers.test.tsx
-|   |   |-- dashboard.test.tsx
-|   |   |-- layout.test.tsx
-|   |   |-- listings.test.tsx
-|   |   |-- newsletter.test.tsx
-|   |   |-- orders.test.tsx
-|   |   |-- prices.test.tsx
-|   |   |-- products.test.tsx
-|   |   |-- reviews.test.tsx
-|   |   `-- sync.test.tsx
-|   |-- api
-|   |   |-- admin
-|   |   |   |-- categories.test.ts
-|   |   |   |-- customers.test.ts
-|   |   |   |-- listings.test.ts
-|   |   |   |-- orders.test.ts
-|   |   |   |-- products.test.ts
-|   |   |   |-- reviews.test.ts
-|   |   |   |-- sync.test.ts
-|   |   |   |-- upload.test.ts
-|   |   |   `-- validation.test.ts
-|   |   |-- auth
-|   |   |   `-- signin.test.ts
-|   |   |-- email-send.test.ts
-|   |   |-- orders-auth.test.ts
-|   |   |-- orders-id-auth.test.ts
-|   |   |-- orders-route.test.ts
-|   |   |-- paypal-capture.test.ts
-|   |   |-- paypal-create.test.ts
-|   |   `-- wishlist.test.ts
-|   |-- checkout
-|   |   `-- checkout-auth.test.tsx
-|   |-- globals.test.ts
-|   |-- homepage.test.tsx
-|   |-- listings
-|   |   `-- page.test.tsx
-|   |-- privacy
-|   |   `-- page.test.tsx
-|   |-- products
-|   |   |-- page.test.tsx
-|   |   `-- productDetailLoading.test.tsx
-|   |-- proxy.test.ts
-|   |-- search
-|   |   `-- page.test.tsx
-|   `-- store
-|       |-- collections-page.test.ts
-|       `-- shop-page.test.ts
-|-- components
-|   |-- admin
-|   |   `-- data-table-shell.test.tsx
-|   |-- auth
-|   |   |-- signin-form.test.tsx
-|   |   `-- signup-form.test.tsx
-|   |-- catalog
-|   |   |-- filter-sidebar.test.tsx
-|   |   |-- pagination.test.tsx
-|   |   `-- product-grid.test.tsx
-|   |-- checkout
-|   |   `-- shipping-form.test.tsx
-|   |-- home
-|   |   `-- category-showcase.test.tsx
-|   |-- layout
-|   |   |-- categoryNav.test.tsx
-|   |   |-- megaMenu.test.tsx
-|   |   |-- mobileDrawer.tsx
-|   |   |-- mobileMenuController.tsx
-|   |   `-- searchBar.test.tsx
-|   |-- search
-|   |   `-- filter-sidebar.test.tsx
-|   |-- ui
-|   |   |-- base-card.test.tsx
-|   |   |-- conditionBadge.test.tsx
-|   |   |-- errorBoundary.test.tsx
-|   |   |-- product-card.test.tsx
-|   |   |-- product-family-card.test.tsx
-|   |   `-- theme-toggle.test.tsx
-|   `-- ui.test.tsx
-|-- config.test.ts
-|-- data
-|   |-- brands.test.ts
-|   |-- categories.test.ts
-|   `-- hero-json.test.ts
-|-- designSystem.test.ts
-|-- hooks
-|   `-- useScrollDirection.test.ts
-|-- lib
-|   |-- api
-|   |   `-- handler.test.ts
-|   |-- auth
-|   |   |-- admin-guard.test.ts
-|   |   |-- admin.test.ts
-|   |   |-- helpers.test.ts
-|   |   `-- username.test.ts
-|   |-- cardPricing.test.ts
-|   |-- cart
-|   |   `-- store.test.ts
-|   |-- data
-|   |   |-- admin.test.ts
-|   |   |-- audit.test.ts
-|   |   |-- categories.test.ts
-|   |   |-- deals.test.ts
-|   |   |-- families.test.ts
-|   |   |-- listings.test.ts
-|   |   |-- orders.test.ts
-|   |   |-- products-families.test.ts
-|   |   |-- products.test.ts
-|   |   |-- reviews.test.ts
-|   |   |-- search.test.ts
-|   |   `-- wishlist.test.ts
-|   |-- email
-|   |   |-- gmail.test.ts
-|   |   |-- send.test.ts
-|   |   `-- templates.test.ts
-|   |-- motion.test.ts
-|   |-- payments
-|   |   |-- mpesa.test.ts
-|   |   `-- paypal.test.ts
-|   |-- pricing.test.ts
-|   |-- security
-|   |   |-- magic-bytes.test.ts
-|   |   |-- rate-limit.test.ts
-|   |   `-- rls-role-protection.test.ts
-|   |-- sheets
-|   |   |-- parser.test.ts
-|   |   `-- sync.test.ts
-|   |-- slug.test.ts
-|   |-- supabase
-|   |   |-- client.test.ts
-|   |   `-- rls-migration.test.ts
-|   `-- wishlist
-|       `-- use-wishlist.test.ts
-|-- seo
-|   |-- metadata.test.ts
-|   |-- sitemap.test.ts
-|   `-- structured-data.test.ts
-|-- setup.ts
-`-- utils.tsx
+├── api
+│   ├── auth
+│   │   └── resolve-username.test.ts
+│   ├── newsletter.test.ts
+│   ├── revalidate.test.ts
+│   ├── search-suggestions.test.ts
+│   └── sync.test.ts
+├── app
+│   ├── (store)
+│   │   ├── deals
+│   │   │   └── page.test.tsx
+│   │   ├── repairs
+│   │   │   └── page.test.ts
+│   │   └── trade-in
+│   │       └── page.test.ts
+│   ├── account
+│   │   └── account-pages.test.tsx
+│   ├── admin
+│   │   ├── categories.test.tsx
+│   │   ├── customers.test.tsx
+│   │   ├── dashboard.test.tsx
+│   │   ├── layout.test.tsx
+│   │   ├── listings.test.tsx
+│   │   ├── newsletter.test.tsx
+│   │   ├── orders.test.tsx
+│   │   ├── prices.test.tsx
+│   │   ├── products.test.tsx
+│   │   ├── reviews.test.tsx
+│   │   └── sync.test.tsx
+│   ├── api
+│   │   ├── admin
+│   │   │   ├── categories.test.ts
+│   │   │   ├── customers.test.ts
+│   │   │   ├── listings.test.ts
+│   │   │   ├── orders.test.ts
+│   │   │   ├── products.test.ts
+│   │   │   ├── reviews.test.ts
+│   │   │   ├── sync.test.ts
+│   │   │   ├── upload.test.ts
+│   │   │   └── validation.test.ts
+│   │   ├── auth
+│   │   │   └── signin.test.ts
+│   │   ├── email-send.test.ts
+│   │   ├── orders-auth.test.ts
+│   │   ├── orders-id-auth.test.ts
+│   │   ├── orders-route.test.ts
+│   │   ├── paypal-capture.test.ts
+│   │   ├── paypal-create.test.ts
+│   │   └── wishlist.test.ts
+│   ├── checkout
+│   │   └── checkout-auth.test.tsx
+│   ├── globals.test.ts
+│   ├── homepage.test.tsx
+│   ├── listings
+│   │   └── page.test.tsx
+│   ├── privacy
+│   │   └── page.test.tsx
+│   ├── products
+│   │   ├── page.test.tsx
+│   │   └── productDetailLoading.test.tsx
+│   ├── proxy.test.ts
+│   ├── search
+│   │   └── page.test.tsx
+│   └── store
+│       ├── collections-page.test.ts
+│       └── shop-page.test.ts
+├── components
+│   ├── admin
+│   │   └── data-table-shell.test.tsx
+│   ├── auth
+│   │   ├── signin-form.test.tsx
+│   │   └── signup-form.test.tsx
+│   ├── catalog
+│   │   ├── filter-sidebar.test.tsx
+│   │   ├── pagination.test.tsx
+│   │   └── product-grid.test.tsx
+│   ├── checkout
+│   │   └── shipping-form.test.tsx
+│   ├── home
+│   │   └── category-showcase.test.tsx
+│   ├── layout
+│   │   ├── categoryNav.test.tsx
+│   │   ├── megaMenu.test.tsx
+│   │   ├── mobileDrawer.tsx
+│   │   ├── mobileMenuController.tsx
+│   │   └── searchBar.test.tsx
+│   ├── search
+│   │   └── filter-sidebar.test.tsx
+│   ├── ui
+│   │   ├── base-card.test.tsx
+│   │   ├── conditionBadge.test.tsx
+│   │   ├── errorBoundary.test.tsx
+│   │   ├── product-card.test.tsx
+│   │   ├── product-family-card.test.tsx
+│   │   └── theme-toggle.test.tsx
+│   └── ui.test.tsx
+├── config.test.ts
+├── data
+│   ├── brands.test.ts
+│   ├── categories.test.ts
+│   └── hero-json.test.ts
+├── designSystem.test.ts
+├── hooks
+│   └── useScrollDirection.test.ts
+├── lib
+│   ├── api
+│   │   └── handler.test.ts
+│   ├── auth
+│   │   ├── admin-guard.test.ts
+│   │   ├── admin.test.ts
+│   │   ├── helpers.test.ts
+│   │   └── username.test.ts
+│   ├── cart
+│   │   └── store.test.ts
+│   ├── data
+│   │   ├── admin.test.ts
+│   │   ├── audit.test.ts
+│   │   ├── categories.test.ts
+│   │   ├── deals.test.ts
+│   │   ├── families.test.ts
+│   │   ├── listings.test.ts
+│   │   ├── orders.test.ts
+│   │   ├── products-families.test.ts
+│   │   ├── products.test.ts
+│   │   ├── reviews.test.ts
+│   │   ├── search.test.ts
+│   │   └── wishlist.test.ts
+│   ├── email
+│   │   ├── gmail.test.ts
+│   │   ├── send.test.ts
+│   │   └── templates.test.ts
+│   ├── motion.test.ts
+│   ├── payments
+│   │   ├── mpesa.test.ts
+│   │   └── paypal.test.ts
+│   ├── pricing.test.ts
+│   ├── security
+│   │   ├── magic-bytes.test.ts
+│   │   ├── rate-limit.test.ts
+│   │   └── rls-role-protection.test.ts
+│   ├── sheets
+│   │   ├── parser.test.ts
+│   │   └── sync.test.ts
+│   ├── slug.test.ts
+│   ├── supabase
+│   │   ├── client.test.ts
+│   │   └── rls-migration.test.ts
+│   └── wishlist
+│       └── use-wishlist.test.ts
+├── seo
+│   ├── metadata.test.ts
+│   ├── sitemap.test.ts
+│   └── structured-data.test.ts
+├── setup.ts
+└── utils.tsx
 types
-|-- cart.ts
-|-- database.ts
-|-- filters.ts
-|-- order.ts
-|-- product.ts
-|-- testing.d.ts
-`-- user.ts
+├── cart.ts
+├── database.ts
+├── filters.ts
+├── order.ts
+├── product.ts
+├── sheets.ts
+├── testing.d.ts
+└── user.ts
 
-165 directories, 374 files
+164 directories, 383 files

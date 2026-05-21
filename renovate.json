@@ -27,14 +27,14 @@
       "description": "Automerge patch updates and digests (safe bug fixes)",
       "matchUpdateTypes": ["patch", "digest"],
       "automerge": true,
-      "minimumReleaseAge": "1 day"
+      "minimumReleaseAge": "3 days"
     },
     {
       "description": "Automerge minor updates for devDependencies (safe for lint/types)",
       "matchDepTypes": ["devDependencies"],
       "matchUpdateTypes": ["minor"],
       "automerge": true,
-      "minimumReleaseAge": "1 day"
+      "minimumReleaseAge": "3 days"
     },
     {
       "description": "Require approval for major updates",

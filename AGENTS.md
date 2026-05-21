@@ -23,7 +23,7 @@ When executing tasks, you **MUST** read and strictly adhere to the following fou
 | `NEVER downgrade packages`                                 | If legacy code breaks with updated dependencies, refactor the legacy code. Rolling back is prohibited.                                                   |
 | `NEVER comment out dead code or create deprecation layers` | Breaking changes are acceptable. Delete unused code immediately to prevent file sprawl.                                                                  |
 | `NEVER hallucinate database schema changes`                | All schema alterations must go through Supabase SQL migrations. Follow the workflow in `docs/ARCHITECTURE.md` and reflect changes in `docs/DATABASE.md`. |
-| `NEVER duplicate pricing logic`                            | Always import from `@lib/pricing/getCardPricing()`.                                                                                                      |
+| `NEVER calculate pricing on the client`                    | All deal/discount/pricing math is computed strictly via PostgreSQL triggers (Fat DB architecture). UI components read `effective_price_kes` directly.    |
 | `NEVER hallucinate business policies`                      | Trust badges, warranty months, and delivery costs must exactly match the text in `docs/business/business-plan.md`.                                       |
 
 ---
@@ -51,6 +51,7 @@ namingEnforcement:
   classes: PascalCase
   types: PascalCase
   constants: UPPER_SNAKE_CASE
+  databaseModels: snake_case # Zero-Cost Abstraction: Raw DB rows retain snake_case in UI to avoid mapping overhead.
 
 documentation:
   style: JSDoc
@@ -63,7 +64,7 @@ documentation:
 
 ### 5.1. Creating or Modifying UI Components
 
-1. Ingest [`docs/DESIGN.md`](./docs/DESIGN.md) to establish visual boundaries (spacing, the `rounded-3xl` shape language, and glassmorphism utilities).
+1. Ingest [`docs/DESIGN.md`](https://www.google.com/search?q=./docs/DESIGN.md) to establish visual boundaries (spacing, the `rounded-3xl` shape language, and glassmorphism utilities).
 2. Determine if the component requires state or browser APIs. If not, default to **React Server Components**.
 3. Import icons exclusively from `react-icons/tb`.
 4. Utilize existing Pedie UI Primitives (e.g., the polymorphic `<Button>` for all interactions).
@@ -75,9 +76,9 @@ Supabase is the absolute source of truth. If a task requires new data fields:
 
 1. Create a tested SQL migration in `supabase/migrations/`.
 2. Apply the migration using the Supabase MCP.
-3. Regenerate types: `bunx supabase gen types typescript --project-id "$SUPABASE_PROJECT_REF" --schema public > types/database.ts`
+3. Regenerate types: `bunx supabase gen types typescript --project-id "opygpszamajcdujoslob" --schema public > types/database.ts`
 4. Run `bun syncsheets` (via `scripts/sheets.ts`) to synchronize the Google Sheets backend.
-5. Update [`docs/DATABASE.md`](./docs/DATABASE.md) to reflect the changes.
+5. Update [`docs/DATABASE.md`](https://www.google.com/search?q=./docs/DATABASE.md) to reflect the changes.
 
 ### 5.3. Implementing Interactive UI & Animations
 
@@ -97,7 +98,7 @@ Supabase is the absolute source of truth. If a task requires new data fields:
 When initializing a new task, follow this resolution sequence:
 
 1. Load `AGENTS.md` (this file)
-2. Load [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md)
-3. Load [`docs/DESIGN.md`](./docs/DESIGN.md)
+2. Load [`docs/ARCHITECTURE.md`](https://www.google.com/search?q=./docs/ARCHITECTURE.md)
+3. Load [`docs/DESIGN.md`](https://www.google.com/search?q=./docs/DESIGN.md)
 4. Load `tsconfig.json` & `package.json`
 5. Proceed with code generation or refactoring.

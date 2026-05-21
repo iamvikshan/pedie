@@ -66,9 +66,7 @@ export function MegaMenu({
               <div className='relative h-40 w-full overflow-hidden bg-surface-sunken'>
                 <Image
                   src={
-                    activeData.image_url ||
-                    CATEGORY_IMAGES[activeData.slug] ||
-                    ''
+                    activeData.image || CATEGORY_IMAGES[activeData.slug] || ''
                   }
                   alt={activeData.name}
                   fill

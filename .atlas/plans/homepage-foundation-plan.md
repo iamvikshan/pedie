@@ -158,12 +158,12 @@ Today the countdown counts down to local midnight every day, regardless of any a
     - Keep it a server component and continue using `@lib/pricing` helpers (`formatKes`, `calculateDiscount`, `calculateDeposit`).
 
   2. Replace duplicated inline pricing in callers:
-    - Update `src/components/ui/productCard.tsx` and `src/components/ui/productFamilyCard.tsx` to import and render `PriceDisplay` with `variant='card'`.
+    - Update `src/components/ui/productCard.tsx` and `src/components/ui/productCard.tsx` to import and render `PriceDisplay` with `variant='card'`.
     - Consumers may pass raw values (`priceKes`, `originalPriceKes`, `isPreorder`) or compute a `CardPricing` via `getCardPricing()` and pass a `pricing` prop (choose one consistent shape across callers).
 
   3. Tests & validation:
     - Add/adjust tests in `tests/components/listing/price-display.test.tsx` to include `variant='card'` scenarios.
-    - Update any `productCard` / `productFamilyCard` snapshots or assertions that relied on the old inline markup.
+    - Update any `productCard` / `productCard` snapshots or assertions that relied on the old inline markup.
     - Run formatting, typecheck, and the full test suite to ensure parity.
 
   4. Move & cleanup (final step):
@@ -172,7 +172,7 @@ Today the countdown counts down to local midnight every day, regardless of any a
 
   **Acceptance criteria:**
   - Tests pass (local CI green).
-  - `productCard` and `productFamilyCard` render the consolidated PriceDisplay (variant='card').
+  - `productCard` and `productCard` render the consolidated PriceDisplay (variant='card').
   - No duplicate pricing markup remains in card components.
   - The old, unused `src/components/ui/priceDisplay.tsx` is removed.
 
@@ -183,20 +183,20 @@ Today the countdown counts down to local midnight every day, regardless of any a
   Note: This is a plan update only; implementation must wait for explicit approval.
 
 2. **[ x ] Phase 2: Primitives -- BaseCard, getCardPricing, MotionFadeIn**
-   - **Objective:** Single shared card primitive and a single pricing helper; remove duplication between `productCard.tsx` and `productFamilyCard.tsx`. Extract the fade-in animation pattern.
+   - **Objective:** Single shared card primitive and a single pricing helper; remove duplication between `productCard.tsx` and `productCard.tsx`. Extract the fade-in animation pattern.
    - **Files / Functions:**
      - **Create `src/lib/pricing/cardPricing.ts`:** `getCardPricing(input: { price_kes, sale_price_kes }) -> { isSale, effectivePrice, originalPrice, discountPct }`. Both card components consume this.
      - **Create `src/components/ui/baseCard.tsx`:** server component. Props: `{ href, target?, rel?, image?: string, fallbackIcon?: ReactNode, title, badges: { topLeft?: ReactNode; topRight?: ReactNode }, footer: ReactNode, ariaLabel }`. Renders the shared shell (image + aspect ratio + title + footer slot + glass styling + `min-h-[60px]` price slot).
      - **Create `src/components/ui/priceDisplay.tsx`:** server component. Props: `{ pricing: ReturnType<typeof getCardPricing>; variant: 'card' | 'detail' }`. Owns the discount pill + strikethrough + accent rendering.
      - **Rewrite `src/components/ui/productCard.tsx`** as a thin wrapper over `<BaseCard>` that builds the badges (Partner / Referral / Flash Sale / ConditionBadge / SKU) and a `<PriceDisplay>` footer. Remove the SKU badge from the card -- only show it on listing detail. Drop the dead `PRODUCT_CARD_ICONS` export.
-     - **Rewrite `src/components/ui/productFamilyCard.tsx`** as a thin wrapper over `<BaseCard>` (Flash Sale + ConditionBadge badges, `<PriceDisplay>` footer). Drop the dead `PRODUCT_FAMILY_CARD_ICONS` export.
+     - **Rewrite `src/components/ui/productCard.tsx`** as a thin wrapper over `<BaseCard>` (Flash Sale + ConditionBadge badges, `<PriceDisplay>` footer). Drop the dead `PRODUCT_FAMILY_CARD_ICONS` export.
      - **`src/components/ui/conditionBadge.tsx`:** add a `wrapper?: 'glass' | 'none'` prop so the inline `<span className='glass ...'>` wrappers in both cards move into the badge component itself.
      - **Create `src/components/ui/motionFadeIn.tsx`:** small client component that wraps `children` in `motion.div` with `fadeInUp` + `whileInView`. Accepts `as?: 'div' | 'section'`, `delay?`, `duration?` props.
    - **Tests:**
      - `tests/lib/cardPricing.test.ts`: covers `isSale=true` (sale lower), `isSale=false` (sale equal/higher/null), discount percentage rounding, integer/zero-price guards.
      - `tests/components/baseCard.test.tsx`: renders `Link` by default; renders `<a target=_blank rel=noopener>` when target provided; falls back to icon when no image.
      - `tests/components/productCard.test.tsx`: existing tests updated; no SKU on card; sale state shows discount pill via `PriceDisplay`.
-     - `tests/components/productFamilyCard.test.tsx`: same updates.
+     - `tests/components/productCard.test.tsx`: same updates.
    - **Quality Gates:** bun run f -> bun check -> bun test -> bun run build
 
 3. **[ ] Phase 3: Homepage cleanup -- page.tsx, skeletons, trust copy, parallelization**

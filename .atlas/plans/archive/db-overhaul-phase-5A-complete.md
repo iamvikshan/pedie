@@ -14,7 +14,7 @@ Fixed the cart system, pricing helpers, checkout, order API, and order display f
 **Deviations from plan:**
 
 - `addListing allows onsale listing` test removed -- `'onsale'` is not a valid enum value in the new schema. Covered by `'active'` status test.
-- 20 test failures remain in consumer components (`productCard.tsx`, `productFamilyCard.tsx` and their downstream) that still import the removed `getPricingTier` -- these are resolved in Phase 5C.
+- 20 test failures remain in consumer components (`productCard.tsx`, `productCard.tsx` and their downstream) that still import the removed `getPricingTier` -- these are resolved in Phase 5C.
 
 **Known exception:** Server-side price validation in `src/app/api/orders/route.ts` is a pre-existing security issue (not introduced by Phase 5A). Documented with `// TODO(security)` comment. Should be addressed in a dedicated security task.
 

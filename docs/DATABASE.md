@@ -3,16 +3,16 @@
 The ultimate blueprint for [pedie.tech](https://pedie.tech) -- a refurbished electronics e-commerce store targeting Kenya.
 
 **Database:** Supabase (PostgreSQL) with RLS + SSR client
-**Administration:** Custom Bun/Next.js Admin Dashboard + generalized data import pipeline
+**Administration:** Custom Bun/Next.js Admin Dashboard (Domain-Driven API) + generalized Google Sheets data import pipeline
 **Auth:** Supabase Auth (email+password, Google OAuth, username lookup)
-**Payments:** Decoupled M-Pesa Daraja integration via a dedicated transactions ledger
+**Payments:** Decoupled M-Pesa Daraja & PayPal integrations via a dedicated `transactions` ledger
 
 ---
 
 ## 1. Glossary
 
 | Term              | What It Is                                                                                           | Example                                                   |
-| :---------------- | :--------------------------------------------------------------------------------------------------- | :-------------------------------------------------------- |
+| ----------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | **Product**       | The CONCEPT of an item. A name, brand, description, and single hero image. Not directly purchasable. | "iPhone 15 Pro"                                           |
 | **Listing**       | A SPECIFIC buyable unit. Has its own Nano-SKU, price, condition, color, and photo gallery.           | "This iPhone 15 Pro, 128GB, Black, Excellent, KES 85,000" |
 | **Nano-SKU**      | URL-safe 8-character auto-generated unique identifier for a listing.                                 | `sku-7x9p2m4a`                                            |
@@ -96,7 +96,7 @@ Represents the conceptual model, storing aggregated ratings and the hero image.
 | `slug`           | text     | NOT NULL, UNIQUE                | URL-safe ("samsung-galaxy-s24-ultra") |
 | `description`    | text     | nullable                        | Marketing description                 |
 | `key_features`   | text[]   | default '{}'                    | Bullet-point features                 |
-| `image`          | text     | nullable                        | Single hero image for UI grids        |
+| `image`          | text     | nullable                        | Single hero string URL for UI grids   |
 | `specs`          | jsonb    | default '{}'                    | Technical specifications              |
 | `average_rating` | numeric  | default 0, CHECK 0-5            | Auto-aggregated by trigger            |
 | `review_count`   | integer  | default 0                       | Auto-aggregated by trigger            |
@@ -123,10 +123,9 @@ A specific buyable unit. Contains individual variant pricing, condition, and gal
 | `cost_kes`            | numeric         | nullable                        | What Pedie paid for it (internal)                      |
 | `local_price_kes`     | numeric         | nullable                        | Brand-new retail price locally                         |
 | `price_kes`           | numeric         | NOT NULL                        | Pedie's standard refurbished price                     |
-| `sale_price_kes`      | numeric         | nullable                        | Promotional price (if discounted)                      |
-| `effective_price_kes` | numeric         | NOT NULL                        | COMPUTED: `sale_price_kes` if valid, else `price_kes`  |
-| `discount_pct`        | integer         | NOT NULL, default 0             | COMPUTED: Type A discount % against `price_kes`        |
-| `save_w_pedie_pct`    | integer         | NOT NULL, default 0             | COMPUTED: Type B market savings against `local_price`  |
+| `effective_price_kes` | numeric         | NOT NULL                        | COMPUTED price sent to checkout                        |
+| `discount_pct`        | integer         | NOT NULL, default 0             | Discount % against `price_kes`                         |
+| `save_w_pedie_pct`    | integer         | NOT NULL, default 0             | COMPUTED: Market savings against `local_price`         |
 | `is_sale`             | boolean         | NOT NULL, default false         | COMPUTED: true if `discount_pct > 0`                   |
 | `featured_deal`       | boolean         | NOT NULL, default false         | COMPUTED: true if `discount_pct >= 5` OR overriden     |
 | `featured_override`   | boolean         | nullable                        | Admin manual switch to force/revoke "Flash Sale" badge |
@@ -145,7 +144,7 @@ A specific buyable unit. Contains individual variant pricing, condition, and gal
 
 ### `promotions` (Time-Bound Campaigns)
 
-Strictly for managing time-bound campaigns that apply automated overrides over a date range (e.g. "Black Friday"). Non-expiring daily deals rely entirely on the computed `discount_pct` and `featured_deal` flags directly on the `listings` table.
+Strictly for managing time-bound campaigns that apply automated overrides over a date range. Non-expiring daily deals rely entirely on `discount_pct` on the `listings` table.
 
 | Column                | Type        | Constraints                     | Description                        |
 | --------------------- | ----------- | ------------------------------- | ---------------------------------- |
@@ -161,29 +160,59 @@ Strictly for managing time-bound campaigns that apply automated overrides over a
 
 Extends `auth.users` with app-specific data. Usernames are rigidly validated (`^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$`). Phones are validated to E.164 (`^\+[1-9]\d{1,14}$`).
 
+### `wishlist`
+
+Tracks user likes to calculate product popularity and handle user saves.
+
+- **Constraints:** `UNIQUE(user_id, product_id)` to prevent duplicate likes.
+
+### `newsletter_subscribers`
+
+Tracks email marketing opt-ins without losing historical data on unsubscription.
+
+- **Columns:** `email` (UNIQUE), `status` (Enum: 'subscribed', 'unsubscribed').
+
 ### `delivery_zones`
 
 Standardized logistics pricing to replace generic jsonb shipping addresses calculation. Includes `fee_kes` and `estimated_days`.
 
 ### `orders` & `order_items`
 
-- `orders`: Tracks `subtotal_kes`, `shipping_fee_kes`, `total_kes`, and `shipping_zone_id`.
-- `order_items`: Maps `order_id` to `listing_sku` (FK -> listings.sku) and takes a snapshot of `product_name`, `variant_summary`, and `unit_price_kes` at checkout.
+- `orders`: Tracks `subtotal_kes`, `shipping_fee_kes`, `total_kes`, and `shipping_zone_id`. Does **not** store payment gateway references.
+- `order_items`: Maps `order_id` to `listing_sku` and takes an immutable snapshot of `product_name`, `variant_summary`, and `unit_price_kes` at checkout.
 
-### `transactions` (M-Pesa Ledger)
+### `transactions` (Decoupled Payment Ledger)
 
-Decoupled payment ledger. Tracks `checkout_request_id` and `receipt_number`. Exists to handle asynchronous lifecycles and retries (failed STK Pushes) without cluttering the `orders` table.
+Handles asynchronous lifecycles and retries (e.g., failed STK Pushes or delayed PayPal captures) without cluttering the `orders` table.
+
+| Column                | Type               | Constraints                 | Description                         |
+| --------------------- | ------------------ | --------------------------- | ----------------------------------- |
+| `id`                  | uuid               | PK                          |                                     |
+| `order_id`            | uuid               | NOT NULL, FK -> orders.id   |                                     |
+| `checkout_request_id` | text               | NOT NULL, UNIQUE            | Primary lookup from gateway webhook |
+| `receipt_number`      | text               | nullable                    | Gateway confirmed transaction ID    |
+| `amount_kes`          | numeric            | NOT NULL                    | Strict enforcement of paid amount   |
+| `payment_method`      | payment_method     | NOT NULL                    | 'mpesa' or 'paypal'                 |
+| `status`              | transaction_status | NOT NULL, default 'pending' | 'pending', 'completed', 'failed'    |
 
 ---
 
-## 5. System Operations
+## 5. System Operations & Architecture
 
-- **`import_metadata`**: Tracks data ingestion provenance. Maps `source`, `source_id`, and `raw_data` to a `listing_sku`.
-- **`admin_log`**: Audit trail for administrative operations and system jobs (status updates, deletions, bulk imports).
+- **Domain-Driven Admin (`src/lib/data/admin/`)**: The monolithic admin API was split into strictly typed domains:
+- `dashboard.ts`: Analytics and revenue.
+- `orders.ts`: Order lifecycles and fulfillment.
+- `inventory.ts`: Core catalog (Products, Listings, Categories) CRUD.
+- `customers.ts`: CRM, Profiles, and Reviews.
+- `system.ts`: Newsletter logs and sync execution.
+
+- **`admin_log`**: The universal audit trail for administrative operations and system jobs.
+- _Sync Ledger:_ Replaces `sync_metadata`. Google Sheets sync runs log their results (`rows_synced`, `errors`) natively into the `admin_log.details` JSONB column.
+
 - **Database Functions**:
 - `generate_short_sku()`: Triggers on listing insert to create `sku-xxxxxxxx`.
 - `update_product_review_stats()`: Triggers on review insert/delete to keep product star ratings synced.
-- `compute_listing_pricing()`: Triggers on listing insert/update to automatically calculate `effective_price_kes`, `discount_pct`, `save_w_pedie_pct`, `is_sale`, and `featured_deal` based on pricing inputs and admin overrides.
+- `compute_listing_pricing()`: Triggers on listing insert/update to automatically calculate `effective_price_kes`, `discount_pct`, `save_w_pedie_pct`, `is_sale`, and `featured_deal`.
 
 ---
 
@@ -192,11 +221,11 @@ Decoupled payment ledger. Tracks `checkout_request_id` and `receipt_number`. Exi
 ### Component Nomenclature
 
 - **`ProductCard`**: Renders the conceptual product family (e.g., in "Category Showcase"). Groups variants, displaying the lowest available listing price and the aggregated star ratings directly from the `products` table. Links to `/products/[slug]`.
-- **`ListingCard`**: Renders a specific physical inventory item (e.g., in "Hot Deals" or search results), showing the specific variant condition, gallery, and computed price math against `local_price_kes`. Links to `/listings/[sku]`.
+- **`ListingCard`**: Renders a specific physical inventory item (e.g., in "Hot Deals"), showing the specific variant condition, gallery, and computed price math. Links to `/listings/[sku]`.
 
 ### Pricing Display Logic
 
-Pricing math is handled purely by the PostgreSQL database via triggers to ensure the `listings` table acts as the single source of truth for sorting and filtering. The frontend React components simply read these computed fields to determine presentation.
+Pricing math is handled purely by the PostgreSQL database via triggers to ensure the `listings` table acts as the single source of truth. The frontend React components simply read these computed fields.
 
 | Database Field        | What it represents        | Visual Representation                                                   |
 | --------------------- | ------------------------- | ----------------------------------------------------------------------- |
@@ -207,7 +236,7 @@ Pricing math is handled purely by the PostgreSQL database via triggers to ensure
 
 ### Condition & Warranty Mapping
 
-Warranty is not stored in the DB. It is computed dynamically via a TS utility `getWarrantyMonths(condition)`:
+Warranty is not stored in the DB to prevent stale data. It is computed dynamically via a TS utility `getWarrantyMonths(condition)`:
 
 - New = 12mo
 - Premium/Excellent = 6mo
