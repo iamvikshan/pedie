@@ -1,0 +1,106 @@
+import { createAdminClient } from '@lib/supabase/admin'
+import type { Json } from '@app-types/database'
+import { AdminPaginatedResult } from './orders'
+
+export async function getNewsletterSubscribers(
+  filters: { page?: number; limit?: number } = {}
+): Promise<AdminPaginatedResult<Record<string, unknown>>> {
+  const supabase = createAdminClient()
+  const page = filters.page ?? 1
+  const limit = filters.limit ?? 10
+  const from = (page - 1) * limit
+  const to = from + limit - 1
+
+  const { data, count, error } = await supabase
+    .from('newsletter_subscribers')
+    .select('*', { count: 'exact' })
+    .order('created_at', { ascending: false })
+    .range(from, to)
+
+  if (error) {
+    console.error('Error fetching newsletter subscribers:', error)
+    return { data: [], total: 0, page, totalPages: 0 }
+  }
+
+  const total = count ?? 0
+  return {
+    data: (data as Record<string, unknown>[]) ?? [],
+    total,
+    page,
+    totalPages: Math.ceil(total / limit),
+  }
+}
+
+export async function exportNewsletterCSV(): Promise<string> {
+  const supabase = createAdminClient()
+
+  const { data, error } = await supabase
+    .from('newsletter_subscribers')
+    .select('email, created_at')
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    console.error('Error exporting newsletter:', error)
+    return 'email,created_at'
+  }
+
+  const escapeCsvField = (val: unknown): string => {
+    const str = String(val ?? '')
+    if (/[,"\n\r]/.test(str)) {
+      return `"${str.replace(/"/g, '""')}"`
+    }
+    return str
+  }
+  const rows = (data ?? []).map(
+    (s: Record<string, unknown>) =>
+      `${escapeCsvField(s.email)},${escapeCsvField(s.created_at)}`
+  )
+  return ['email,created_at', ...rows].join('\n')
+}
+
+export async function getSyncHistory(
+  limit: number = 20
+): Promise<Record<string, unknown>[]> {
+  const supabase = createAdminClient()
+
+  const { data, error } = await supabase
+    .from('admin_log')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(limit)
+
+  if (error) {
+    console.error('Error fetching sync history:', error)
+    return []
+  }
+
+  return (data as Record<string, unknown>[]) ?? []
+}
+
+export async function logSyncResult(input: {
+  triggered_by: string
+  status: string
+  rows_synced: number
+  errors?: Json
+}): Promise<Record<string, unknown>> {
+  const supabase = createAdminClient()
+
+  const { data, error } = await supabase
+    .from('admin_log')
+    .insert({
+      triggered_by: input.triggered_by,
+      status: input.status,
+      action: 'sync',
+      entity_type: 'sheets',
+      details: { rows_synced: input.rows_synced },
+      errors: input.errors ?? ([] as unknown as Json),
+    })
+    .select()
+    .single()
+
+  if (error || !data) {
+    throw new Error(`Failed to log sync result: ${error?.message}`)
+  }
+
+  return data as Record<string, unknown>
+}
