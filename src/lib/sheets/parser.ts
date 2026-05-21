@@ -1,30 +1,36 @@
 import { SheetRow } from '@app-types/sheets'
-
 export const HEADER_MAP: Record<string, string> = {
   sku: 'sku',
   brand: 'brand',
   model: 'model',
   category: 'category',
   'condition grade': 'condition_grade',
+  storage: 'storage',
+  color: 'color',
+  'color family': 'color_family',
+  ram: 'ram',
+  'battery health': 'battery_health',
+  'cost (kes)': 'cost_kes',
+  'local price (kes)': 'local_price_kes',
   'price (kes)': 'price_kes',
   'sale price (kes)': 'sale_price_kes',
-  ram: 'ram',
-  'warranty (months)': 'warranty_months',
   notes: 'notes',
+  includes: 'includes',
+  images: 'images',
   source: 'source',
-  'source id': 'source_id',
   'source url': 'source_url',
   status: 'status',
-  images: 'images',
   'listing type': 'listing_type',
-  includes: 'includes',
   'admin notes': 'admin_notes',
+
   // Backward compat: also accept snake_case headers
   condition_grade: 'condition_grade',
+  color_family: 'color_family',
+  battery_health: 'battery_health',
+  cost_kes: 'cost_kes',
+  local_price_kes: 'local_price_kes',
   price_kes: 'price_kes',
   sale_price_kes: 'sale_price_kes',
-  warranty_months: 'warranty_months',
-  source_id: 'source_id',
   source_url: 'source_url',
   listing_type: 'listing_type',
   admin_notes: 'admin_notes',
@@ -66,6 +72,7 @@ export function parseSheetRow(
     data[key] = row[index]?.trim() || ''
   })
 
+  // We strictly require the conceptual product identifiers
   if (!data.brand || !data.model || !data.category) return null
 
   return {
@@ -73,23 +80,39 @@ export function parseSheetRow(
     brand: data.brand,
     model: data.model,
     category: data.category,
+
+    // Specs & Condition
     condition_grade: data.condition_grade || 'good',
+    storage: data.storage || undefined,
+    color: data.color || undefined,
+    color_family: data.color_family || undefined,
+    ram: data.ram || undefined,
+    battery_health: data.battery_health
+      ? cleanNumericString(data.battery_health) || undefined
+      : undefined,
+
+    // V2.1 Pricing Math Inputs
+    cost_kes: data.cost_kes
+      ? cleanNumericString(data.cost_kes) || undefined
+      : undefined,
+    local_price_kes: data.local_price_kes
+      ? cleanNumericString(data.local_price_kes) || undefined
+      : undefined,
     price_kes: data.price_kes
       ? cleanNumericString(data.price_kes) || undefined
       : undefined,
     sale_price_kes: data.sale_price_kes
       ? cleanNumericString(data.sale_price_kes) || undefined
       : undefined,
-    warranty_months: data.warranty_months || undefined,
-    ram: data.ram || undefined,
+
+    // Metadata & Arrays
     notes: data.notes || undefined,
+    includes: data.includes || undefined,
+    images: data.images || undefined,
     source: data.source || undefined,
-    source_id: data.source_id || undefined,
     source_url: data.source_url || undefined,
     status: data.status || undefined,
-    images: data.images || undefined,
     listing_type: data.listing_type || undefined,
-    includes: data.includes || undefined,
     admin_notes: data.admin_notes || undefined,
   }
 }

@@ -14,24 +14,29 @@ import type {
 } from '@app-types/sheets'
 import { SHEETS_TAB } from '@/config'
 
+// V2.1 Architecture Headers: Perfectly aligned with the Database schema
 const listingHeaders = [
   'SKU',
   'Brand',
   'Model',
   'Category',
   'Condition Grade',
+  'Storage',
+  'Color',
+  'Color Family',
+  'RAM',
+  'Battery Health',
+  'Cost (KES)',
+  'Local Price (KES)',
   'Price (KES)',
   'Sale Price (KES)',
-  'RAM',
-  'Warranty (Months)',
   'Notes',
+  'Includes',
+  'Images',
   'Source',
-  'Source ID',
   'Source URL',
   'Status',
-  'Images',
   'Listing Type',
-  'Includes',
   'Admin Notes',
 ]
 
@@ -100,7 +105,13 @@ export async function syncFromSheets(
         report.details.push(`Row ${i + 1}: Skipped (missing required fields)`)
         continue
       }
-
+      if (!parsed.brand || !parsed.model || !parsed.category) {
+        report.details.push(
+          `Row ${i + 1}: Skipped (missing brand, model, or category)`
+        )
+        report.errors++
+        continue
+      }
       if (!parsed.sku) {
         report.details.push(`Row ${i + 1}: Skipped (missing SKU)`)
         report.errors++
@@ -126,28 +137,50 @@ export async function syncFromSheets(
       const salePriceKes = parsed.sale_price_kes
         ? parseInt(parsed.sale_price_kes, 10)
         : null
-      let discountPct: number | null = null
+      const effectivePriceKes =
+        salePriceKes && salePriceKes < priceKes ? salePriceKes : priceKes
+      let discountPct = 0 // V2.1 Fix: Must be a number, not undefined
+
       if (salePriceKes && salePriceKes < priceKes) {
         discountPct = Math.round(((priceKes - salePriceKes) / priceKes) * 100)
       }
 
+      // V2.1 Payload: Feeding the exact columns needed for Type A and Type B Math
       const listingData = {
         sku: parsed.sku!,
         product_id: productId,
         condition:
           parsed.condition_grade as Database['public']['Enums']['condition_grade'],
+        storage: parsed.storage || null,
+        color: parsed.color || null,
+        color_family: parsed.color_family || null,
+        ram: parsed.ram || null,
+        battery_health: parsed.battery_health
+          ? parseInt(parsed.battery_health, 10)
+          : null,
+        cost_kes: parsed.cost_kes ? parseInt(parsed.cost_kes, 10) : null,
+        local_price_kes: parsed.local_price_kes
+          ? parseInt(parsed.local_price_kes, 10)
+          : null,
         price_kes: priceKes,
         sale_price_kes: salePriceKes,
-        discount_pct: discountPct ?? undefined,
+        effective_price_kes: effectivePriceKes,
+        discount_pct: discountPct,
         images: parsed.images
           ? parsed.images
               .split(',')
               .map(url => url.trim())
               .filter(Boolean)
-          : undefined,
-        notes: parsed.notes ? [parsed.notes] : undefined,
-        source: parsed.source || undefined,
-        source_url: parsed.source_url || undefined,
+          : null,
+        notes: parsed.notes ? [parsed.notes] : null,
+        includes: parsed.includes
+          ? parsed.includes
+              .split(',')
+              .map(s => s.trim())
+              .filter(Boolean)
+          : null,
+        source: parsed.source || null,
+        source_url: parsed.source_url || null,
         listing_type:
           (parsed.listing_type as
             | 'standard'
@@ -157,14 +190,7 @@ export async function syncFromSheets(
         status:
           (parsed.status as Database['public']['Enums']['listing_status']) ||
           'active',
-        ram: parsed.ram || undefined,
-        includes: parsed.includes
-          ? parsed.includes
-              .split(',')
-              .map(s => s.trim())
-              .filter(Boolean)
-          : undefined,
-        admin_notes: parsed.admin_notes || undefined,
+        admin_notes: parsed.admin_notes || null,
       }
 
       let existingListingId: string | null = null
@@ -173,7 +199,6 @@ export async function syncFromSheets(
           .from('listings')
           .select('id')
           .eq('sku', parsed.sku)
-          .limit(1)
           .maybeSingle()
         if (existing) existingListingId = existing.id
       }
@@ -215,10 +240,10 @@ export async function syncFromSheets(
     }
   }
 
+  // Archive missing SKUs
   const { data: allListings } = await supabase
     .from('listings')
     .select('id, sku')
-
   if (allListings) {
     for (const listing of allListings) {
       if (!syncedSkus.has(listing.sku)) {
@@ -322,29 +347,30 @@ export async function syncToSheets(
         name: string
         brand: { name: string } | null
       } | null
-      const effectivePrice =
-        (
-          listing as unknown as { effective_price_kes?: number }
-        ).effective_price_kes?.toString() || ''
 
+      // V2.1 Fix: Map exactly to the 22 indices in listingHeaders
       sheetRows.push([
         listing.sku || '',
         product?.brand?.name || '',
         product?.name || '',
         productCategoryMap.get(listing.product_id) || '',
-        (listing.condition as string) || '',
-        listing.price_kes?.toString() || '',
-        effectivePrice,
+        listing.condition || '',
+        listing.storage || '',
+        listing.color || '',
+        listing.color_family || '',
         listing.ram || '',
-        '', // warranty_months
+        listing.battery_health?.toString() || '',
+        listing.cost_kes?.toString() || '',
+        listing.local_price_kes?.toString() || '',
+        listing.price_kes?.toString() || '',
+        listing.sale_price_kes?.toString() || '',
         Array.isArray(listing.notes) ? listing.notes.join(', ') : '',
-        // V2.1 RESTORED: Map source and source_url back to the sheet
-        (listing.source as string) || '',
-        (listing.source_url as string) || '',
-        (listing.status as string) || '',
+        Array.isArray(listing.includes) ? listing.includes.join(', ') : '',
         Array.isArray(listing.images) ? listing.images.join(',') : '',
-        (listing.listing_type as string) || 'standard',
-        Array.isArray(listing.includes) ? listing.includes.join(',') : '',
+        listing.source || '',
+        listing.source_url || '',
+        listing.status || '',
+        listing.listing_type || 'standard',
         listing.admin_notes || '',
       ])
       report.rows++
