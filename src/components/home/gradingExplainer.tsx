@@ -15,8 +15,8 @@ const gradingTiers = [
     id: 'premium',
     title: 'Premium',
     icon: TbCrown,
-    color: 'text-purple-500',
-    bgColor: 'bg-purple-500',
+    color: 'text-badge-premium',
+    bgColor: 'bg-badge-premium',
     barWidth: 'w-full',
     description: 'Flawless. Looks and feels like it just left the factory.',
     bullets: [
@@ -29,8 +29,8 @@ const gradingTiers = [
     id: 'excellent',
     title: 'Excellent',
     icon: TbDiamond,
-    color: 'text-primary',
-    bgColor: 'bg-primary',
+    color: 'text-badge-excellent',
+    bgColor: 'bg-badge-excellent',
     barWidth: 'w-[90%]',
     description: 'Fantastic condition. Minimal signs of previous love.',
     bullets: [
@@ -43,8 +43,8 @@ const gradingTiers = [
     id: 'good',
     title: 'Good',
     icon: TbThumbUp,
-    color: 'text-blue-500',
-    bgColor: 'bg-blue-500',
+    color: 'text-badge-good',
+    bgColor: 'bg-badge-good',
     barWidth: 'w-[75%]',
     description: 'The best value. Perfectly functional with visible character.',
     bullets: [

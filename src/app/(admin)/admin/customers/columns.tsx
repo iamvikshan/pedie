@@ -52,12 +52,12 @@ export const customerColumns: ColumnDef<CustomerRow, unknown>[] = [
     cell: ({ row }) => {
       const role = (row.getValue('role') as string) ?? 'customer'
       const colors: Record<string, string> = {
-        admin: 'bg-purple-100 text-purple-800',
-        customer: 'bg-blue-100 text-blue-800',
+        admin: 'bg-badge-premium/10 text-badge-premium',
+        customer: 'bg-info-bg text-info',
       }
       return (
         <span
-          className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium capitalize ${colors[role] ?? 'bg-gray-100 text-gray-800'}`}
+          className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium capitalize ${colors[role] ?? 'bg-surface-sunken text-ink-muted'}`}
         >
           {role}
         </span>
@@ -83,7 +83,7 @@ export const customerColumns: ColumnDef<CustomerRow, unknown>[] = [
     cell: ({ row }) => (
       <Link
         href={`/admin/customers/${row.original.id}`}
-        className='text-sm text-pedie-primary hover:underline'
+        className='text-sm text-primary hover:underline'
       >
         View
       </Link>

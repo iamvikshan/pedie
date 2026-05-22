@@ -116,7 +116,7 @@ export default async function OrderPage({
               </div>
             )}
           {order.balance_due_kes !== null && order.balance_due_kes > 0 && (
-            <div className='flex justify-between text-yellow-400'>
+            <div className='flex justify-between text-warning'>
               <span>Balance Due</span>
               <span>{formatKes(order.balance_due_kes)}</span>
             </div>

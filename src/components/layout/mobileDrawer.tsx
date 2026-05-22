@@ -70,7 +70,7 @@ export function MobileDrawer({
             />
             <button
               onClick={onClose}
-              className='flex h-10 w-10 items-center justify-center rounded-full bg-surface-variant text-ink transition-colors hover:bg-border'
+              className='flex h-11 w-11 items-center justify-center rounded-full bg-surface-variant text-ink transition-colors hover:bg-border'
               aria-label='Close Menu'
             >
               <TbX className='h-6 w-6' />

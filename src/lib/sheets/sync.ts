@@ -59,21 +59,11 @@ export async function syncFromSheets(
   const sheetsClient = getGoogleSheetsClient()
   const supabase = createAdminClient()
 
-  const brandsImport = await syncBrandsFromSheet(
-    sheetsClient,
-    spreadsheetId,
-    supabase
-  )
-  const categoriesImport = await syncCategoriesFromSheet(
-    sheetsClient,
-    spreadsheetId,
-    supabase
-  )
-  const promotionsImport = await syncPromotionsFromSheet(
-    sheetsClient,
-    spreadsheetId,
-    supabase
-  )
+  const [brandsImport, categoriesImport, promotionsImport] = await Promise.all([
+    syncBrandsFromSheet(sheetsClient, spreadsheetId, supabase),
+    syncCategoriesFromSheet(sheetsClient, spreadsheetId, supabase),
+    syncPromotionsFromSheet(sheetsClient, spreadsheetId, supabase),
+  ])
 
   report.details.push(
     `Brands: ${brandsImport.created} created, ${brandsImport.updated} updated`

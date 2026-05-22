@@ -24,7 +24,7 @@ export function CartItem({ listing }: CartItemProps) {
         {imageUrl ? (
           <Image
             src={imageUrl}
-            alt={productName}
+            alt={`Refurbished ${productName} in cart`}
             fill
             className='object-contain p-1 mix-blend-multiply dark:mix-blend-normal transition-transform duration-500 group-hover:scale-110'
             sizes='72px'
@@ -63,12 +63,12 @@ export function CartItem({ listing }: CartItemProps) {
       {/* Price & Action Stack */}
       <div className='flex flex-col items-end gap-2 pr-1'>
         <div className='flex flex-col items-end leading-none'>
-          <span className='text-sm font-extrabold text-ink'>
+          <span className='text-sm font-extrabold text-ink font-mono'>
             {formatKes(listing.sale_price_kes ?? listing.price_kes)}
           </span>
           {listing.sale_price_kes != null &&
             listing.sale_price_kes < listing.price_kes && (
-              <span className='mt-1 text-[10px] font-medium text-ink-muted line-through'>
+              <span className='mt-1 text-[10px] font-medium text-ink-muted line-through font-mono'>
                 {formatKes(listing.price_kes)}
               </span>
             )}
@@ -77,10 +77,12 @@ export function CartItem({ listing }: CartItemProps) {
         {/* Integrated Delete Button (replaces the massive trash can) */}
         <button
           onClick={() => removeListing(listing.id)}
-          className='flex h-6 w-6 items-center justify-center rounded-full bg-surface-variant text-ink-muted transition-all active:scale-95 hover:bg-error/10 hover:text-error'
+          className='flex h-11 w-11 items-center justify-center text-ink-muted transition-all active:scale-95 hover:text-error'
           aria-label={`Remove ${productName} from cart`}
         >
-          <TbTrash className='h-3.5 w-3.5' aria-hidden='true' />
+          <div className='flex h-6 w-6 items-center justify-center rounded-full bg-surface-variant hover:bg-error/10 transition-colors duration-200'>
+            <TbTrash className='h-3.5 w-3.5' aria-hidden='true' />
+          </div>
         </button>
       </div>
     </div>

@@ -1,4 +1,5 @@
 import { SignInForm } from '@components/auth/signinForm'
+import { Alert } from '@components/ui/alert'
 import { getUser } from '@lib/auth'
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
@@ -29,11 +30,11 @@ export default async function SignInPage({
       </div>
 
       {error && (
-        <div className='mb-6 rounded-lg bg-red-500/10 p-4 text-sm text-red-400'>
+        <Alert variant='error' className='mb-6'>
           {error === 'auth_callback_failed'
             ? 'Authentication failed. Please try again.'
             : 'An error occurred. Please try again.'}
-        </div>
+        </Alert>
       )}
 
       <SignInForm redirectTo={next} />

@@ -54,7 +54,7 @@ export const productColumns: ColumnDef<ProductRow, unknown>[] = [
     accessorKey: 'slug',
     header: 'Slug',
     cell: ({ row }) => (
-      <span className='font-mono text-xs text-pedie-muted'>
+      <span className='font-mono text-xs text-ink-muted'>
         {row.getValue('slug')}
       </span>
     ),
@@ -76,13 +76,13 @@ export const productColumns: ColumnDef<ProductRow, unknown>[] = [
         <div className='flex gap-2'>
           <a
             href={`/admin/products/${product.id}`}
-            className='text-sm text-pedie-primary hover:underline'
+            className='text-sm text-primary hover:underline'
           >
             Edit
           </a>
           <button
             type='button'
-            className='text-sm text-red-600 hover:underline'
+            className='text-sm text-error hover:underline'
             onClick={async () => {
               if (confirm('Delete this product?')) {
                 try {

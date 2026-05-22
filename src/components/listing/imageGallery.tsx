@@ -56,7 +56,7 @@ export function ImageGallery({ images, productName }: ImageGalleryProps) {
           >
             <Image
               src={currentImage}
-              alt={productName}
+              alt={`View angle 1 of refurbished ${productName}`}
               fill
               unoptimized={isSvg}
               className='object-contain p-10'
@@ -87,7 +87,7 @@ export function ImageGallery({ images, productName }: ImageGalleryProps) {
               >
                 <Image
                   src={image}
-                  alt={`${productName} thumbnail ${index + 1}`}
+                  alt={`View angle ${index + 1} of refurbished ${productName}`}
                   fill
                   unoptimized={image.toLowerCase().endsWith('.svg')}
                   className='object-contain p-3'

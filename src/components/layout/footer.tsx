@@ -117,10 +117,10 @@ export function Footer() {
           </p>
 
           <div className='flex items-center gap-3'>
-            <span className='flex h-8 items-center justify-center rounded-md border border-[#52B44B]/20 bg-[#52B44B]/10 px-3 text-xs font-bold tracking-wide text-[#52B44B]'>
+            <span className='flex h-8 items-center justify-center rounded-md border border-brand-mpesa/20 bg-brand-mpesa/10 px-3 text-xs font-bold tracking-wide text-brand-mpesa'>
               M-PESA
             </span>
-            <span className='flex h-8 items-center justify-center rounded-md border border-[#00457C]/20 bg-[#00457C]/10 px-3 text-xs font-bold tracking-wide text-[#00457C]'>
+            <span className='flex h-8 items-center justify-center rounded-md border border-brand-paypal/20 bg-brand-paypal/10 px-3 text-xs font-bold tracking-wide text-brand-paypal'>
               PayPal
             </span>
           </div>

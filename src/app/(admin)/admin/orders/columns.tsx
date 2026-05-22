@@ -16,12 +16,12 @@ interface OrderRow {
 }
 
 const statusColors: Record<string, string> = {
-  pending: 'bg-yellow-100 text-yellow-800',
-  confirmed: 'bg-blue-100 text-blue-800',
-  processing: 'bg-indigo-100 text-indigo-800',
-  shipped: 'bg-purple-100 text-purple-800',
-  delivered: 'bg-green-100 text-green-800',
-  cancelled: 'bg-red-100 text-red-800',
+  pending: 'bg-warning-bg text-warning',
+  confirmed: 'bg-info-bg text-info',
+  processing: 'bg-badge-premium/10 text-badge-premium',
+  shipped: 'bg-info-bg text-info',
+  delivered: 'bg-success-bg text-success',
+  cancelled: 'bg-error-bg text-error',
 }
 
 export const orderColumns: ColumnDef<OrderRow, unknown>[] = [
@@ -90,7 +90,7 @@ export const orderColumns: ColumnDef<OrderRow, unknown>[] = [
     cell: ({ row }) => (
       <Link
         href={`/admin/orders/${row.original.id}`}
-        className='text-sm text-pedie-primary hover:underline'
+        className='text-sm text-primary hover:underline'
       >
         View
       </Link>

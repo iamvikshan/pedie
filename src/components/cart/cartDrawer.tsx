@@ -66,7 +66,7 @@ export function CartDrawer() {
               </h2>
               <button
                 onClick={closeCart}
-                className='rounded-full p-2 text-ink-muted transition-colors hover:bg-surface-variant hover:text-ink active:scale-95'
+                className='flex h-11 w-11 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-variant hover:text-ink active:scale-95'
                 aria-label='Close cart'
               >
                 <TbX className='h-5 w-5' />

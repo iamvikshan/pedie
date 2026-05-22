@@ -101,7 +101,7 @@ export function SignUpForm({ redirectTo }: SignUpFormProps) {
         onClick={handleGoogleSignIn}
         disabled={loading}
         variant='secondary'
-        className='w-full gap-3 rounded-lg bg-white text-pedie-dark hover:bg-surface-variant/80'
+        className='w-full gap-3 rounded-lg bg-white text-ink hover:bg-surface-variant/80'
       >
         <GoogleIcon />
         Continue with Google

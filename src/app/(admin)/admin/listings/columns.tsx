@@ -59,12 +59,12 @@ export const listingColumns: ColumnDef<ListingRow, unknown>[] = [
     cell: ({ row }) => {
       const condition = row.getValue('condition') as string
       const colors: Record<string, string> = {
-        new: 'bg-emerald-100 text-emerald-800',
-        premium: 'bg-green-100 text-green-800',
-        excellent: 'bg-blue-100 text-blue-800',
-        good: 'bg-yellow-100 text-yellow-800',
-        acceptable: 'bg-gray-100 text-gray-800',
-        for_parts: 'bg-red-100 text-red-800',
+        new: 'bg-badge-new/10 text-badge-new',
+        premium: 'bg-badge-premium/10 text-badge-premium',
+        excellent: 'bg-badge-excellent/10 text-badge-excellent',
+        good: 'bg-badge-good/10 text-badge-good',
+        acceptable: 'bg-badge-acceptable/10 text-badge-acceptable',
+        for_parts: 'bg-badge-for-parts/10 text-badge-for-parts',
       }
       return (
         <span
@@ -86,9 +86,9 @@ export const listingColumns: ColumnDef<ListingRow, unknown>[] = [
     cell: ({ row }) => {
       const status = row.getValue('status') as string
       const colors: Record<string, string> = {
-        active: 'bg-green-100 text-green-800',
-        reserved: 'bg-yellow-100 text-yellow-800',
-        sold: 'bg-red-100 text-red-800',
+        active: 'bg-success-bg text-success',
+        reserved: 'bg-warning-bg text-warning',
+        sold: 'bg-error-bg text-error',
       }
       return (
         <span
@@ -120,13 +120,13 @@ export const listingColumns: ColumnDef<ListingRow, unknown>[] = [
         <div className='flex gap-2'>
           <a
             href={`/admin/listings/${listing.id}`}
-            className='text-sm text-pedie-primary hover:underline'
+            className='text-sm text-primary hover:underline'
           >
             Edit
           </a>
           <button
             type='button'
-            className='text-sm text-red-600 hover:underline'
+            className='text-sm text-error hover:underline'
             onClick={async () => {
               if (confirm('Delete this listing?')) {
                 const response = await fetch(

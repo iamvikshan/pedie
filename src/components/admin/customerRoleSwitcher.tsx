@@ -1,5 +1,7 @@
 'use client'
 
+import { Button } from '@components/ui/button'
+import { Select } from '@components/ui/select'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
@@ -65,28 +67,28 @@ export function CustomerRoleSwitcher({
     <div className='rounded-lg border border-border bg-surface-variant p-4'>
       <h3 className='mb-3 font-medium text-ink'>Role Management</h3>
       <div className='flex items-center gap-3'>
-        <select
+        <Select
           value={role}
           onChange={e => setRole(e.target.value)}
           disabled={loading}
-          className='rounded border border-border bg-background px-3 py-2 text-sm text-ink'
+          className='w-auto'
           aria-label='User role'
         >
           <option value='customer'>Customer</option>
           <option value='admin'>Admin</option>
-        </select>
-        <button
+        </Select>
+        <Button
           type='button'
           onClick={handleSubmit}
           disabled={loading || role === currentRole}
-          className='rounded bg-primary px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50'
+          variant='primary'
         >
           {loading ? 'Updating…' : 'Update Role'}
-        </button>
+        </Button>
       </div>
       {message && (
         <p
-          className={`mt-2 text-sm ${message.type === 'success' ? 'text-green-600' : 'text-red-600'}`}
+          className={`mt-2 text-sm ${message.type === 'success' ? 'text-success' : 'text-error'}`}
         >
           {message.text}
         </p>

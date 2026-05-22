@@ -233,7 +233,7 @@ export function ProductForm({
               <button
                 type='button'
                 onClick={() => removeFeature(index)}
-                className='text-sm text-red-600 hover:underline'
+                className='text-sm text-error hover:underline'
               >
                 Remove
               </button>

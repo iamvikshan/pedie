@@ -4,12 +4,12 @@ import { getOrdersByUser } from '@data/orders'
 import Link from 'next/link'
 
 const STATUS_COLORS: Record<string, string> = {
-  pending: 'bg-yellow-500/20 text-yellow-400',
-  confirmed: 'bg-blue-500/20 text-blue-400',
-  processing: 'bg-purple-500/20 text-purple-400',
-  shipped: 'bg-cyan-500/20 text-cyan-400',
-  delivered: 'bg-green-500/20 text-green-400',
-  cancelled: 'bg-red-500/20 text-red-400',
+  pending: 'bg-warning-bg text-warning',
+  confirmed: 'bg-info-bg text-info',
+  processing: 'bg-badge-premium/10 text-badge-premium',
+  shipped: 'bg-info-bg text-info',
+  delivered: 'bg-success-bg text-success',
+  cancelled: 'bg-error-bg text-error',
 }
 
 export default async function OrdersListPage() {
@@ -46,7 +46,7 @@ export default async function OrdersListPage() {
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                       STATUS_COLORS[order.status || 'pending'] ||
-                      'bg-gray-500/20 text-gray-400'
+                      'bg-ink-muted/10 text-ink-muted'
                     }`}
                   >
                     {order.status || 'pending'}

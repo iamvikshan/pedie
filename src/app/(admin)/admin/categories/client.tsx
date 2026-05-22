@@ -2,6 +2,8 @@
 
 import { CategoryForm } from '@components/admin/categoryForm'
 import { DataTable } from '@components/admin/dataTable'
+import { Alert } from '@components/ui/alert'
+import { Button } from '@components/ui/button'
 import type { ColumnDef } from '@tanstack/react-table'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
@@ -62,19 +64,19 @@ export function CategoriesClient({ categories }: CategoriesClientProps) {
   return (
     <>
       <div className='flex justify-end'>
-        <button
+        <Button
           type='button'
           onClick={() => setShowForm(!showForm)}
           disabled={isLoading}
-          className='rounded bg-pedie-primary px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50'
+          variant='primary'
         >
           {showForm ? 'Cancel' : '+ New Category'}
-        </button>
+        </Button>
       </div>
       {error && (
-        <div className='rounded border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700'>
+        <Alert variant='error' className='my-4'>
           {error}
-        </div>
+        </Alert>
       )}
       {showForm && (
         <div className='max-w-xl rounded-lg border border-border bg-surface-variant p-6'>

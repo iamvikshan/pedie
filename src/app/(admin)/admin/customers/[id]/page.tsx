@@ -28,23 +28,23 @@ export default async function AdminCustomerDetailPage({
           <h3 className='mb-3 font-medium text-ink'>Profile</h3>
           <dl className='space-y-2 text-sm'>
             <div className='flex justify-between'>
-              <dt className='text-pedie-muted'>Name</dt>
+              <dt className='text-ink-muted'>Name</dt>
               <dd className='text-ink'>
                 {(profile.full_name as string) ?? '—'}
               </dd>
             </div>
             <div className='flex justify-between'>
-              <dt className='text-pedie-muted'>Phone</dt>
+              <dt className='text-ink-muted'>Phone</dt>
               <dd className='text-ink'>{(profile.phone as string) ?? '—'}</dd>
             </div>
             <div className='flex justify-between'>
-              <dt className='text-pedie-muted'>Role</dt>
+              <dt className='text-ink-muted'>Role</dt>
               <dd className='capitalize text-ink'>
                 {(profile.role as string) ?? 'customer'}
               </dd>
             </div>
             <div className='flex justify-between'>
-              <dt className='text-pedie-muted'>Joined</dt>
+              <dt className='text-ink-muted'>Joined</dt>
               <dd className='text-ink'>
                 {profile.created_at
                   ? new Date(profile.created_at as string).toLocaleDateString()
@@ -65,21 +65,19 @@ export default async function AdminCustomerDetailPage({
       <div className='rounded-lg border border-border bg-surface-variant p-4'>
         <h3 className='mb-3 font-medium text-ink'>Recent Orders</h3>
         {orders.length === 0 ? (
-          <p className='text-sm text-pedie-muted'>No orders yet.</p>
+          <p className='text-sm text-ink-muted'>No orders yet.</p>
         ) : (
           <table className='w-full text-left text-sm'>
             <thead>
               <tr className='border-b border-border'>
-                <th className='px-2 py-2 font-medium text-pedie-muted'>
+                <th className='px-2 py-2 font-medium text-ink-muted'>
                   Order ID
                 </th>
-                <th className='px-2 py-2 font-medium text-pedie-muted'>
-                  Status
-                </th>
-                <th className='px-2 py-2 text-right font-medium text-pedie-muted'>
+                <th className='px-2 py-2 font-medium text-ink-muted'>Status</th>
+                <th className='px-2 py-2 text-right font-medium text-ink-muted'>
                   Total
                 </th>
-                <th className='px-2 py-2 font-medium text-pedie-muted'>Date</th>
+                <th className='px-2 py-2 font-medium text-ink-muted'>Date</th>
               </tr>
             </thead>
             <tbody>
@@ -91,7 +89,7 @@ export default async function AdminCustomerDetailPage({
                   <td className='px-2 py-2'>
                     <Link
                       href={`/admin/orders/${order.id as string}`}
-                      className='font-mono text-xs text-pedie-primary hover:underline'
+                      className='font-mono text-xs text-primary hover:underline'
                     >
                       {(order.id as string).slice(0, 8)}…
                     </Link>

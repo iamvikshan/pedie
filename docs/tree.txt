@@ -169,8 +169,8 @@ src
 |   |   |   `-- route.ts
 |   |   `-- wishlist
 |   |       `-- route.ts
-|   |-- favicon.ico
 |   |-- globals.css
+|   |-- icon.tsx
 |   |-- layout.tsx
 |   |-- loading.tsx
 |   |-- page.tsx
@@ -215,9 +215,9 @@ src
 |   |   |-- collectionBanner.tsx
 |   |   |-- filterSidebar.tsx
 |   |   |-- listingCard.tsx
+|   |   |-- listingFamilyCard.tsx
 |   |   |-- listingGrid.tsx
 |   |   |-- pagination.tsx
-|   |   |-- productCard.tsx
 |   |   |-- productGrid.tsx
 |   |   `-- sortDropdown.tsx
 |   |-- checkout
@@ -374,168 +374,6 @@ src
 |   `-- wishlist
 |       `-- useWishlist.ts
 `-- proxy.ts
-supabase
-`-- migrations
-    |-- 20250800000000_schema.sql
-    |-- 20250801000000_security_hardening.sql
-    |-- 20250802000000_admin_log.sql
-    `-- new.sql
-tests
-|-- api
-|   |-- auth
-|   |   `-- resolve-username.test.ts
-|   |-- newsletter.test.ts
-|   |-- revalidate.test.ts
-|   |-- search-suggestions.test.ts
-|   `-- sync.test.ts
-|-- app
-|   |-- (store)
-|   |   |-- deals
-|   |   |   `-- page.test.tsx
-|   |   |-- repairs
-|   |   |   `-- page.test.ts
-|   |   `-- trade-in
-|   |       `-- page.test.ts
-|   |-- account
-|   |   `-- account-pages.test.tsx
-|   |-- admin
-|   |   |-- categories.test.tsx
-|   |   |-- customers.test.tsx
-|   |   |-- dashboard.test.tsx
-|   |   |-- layout.test.tsx
-|   |   |-- listings.test.tsx
-|   |   |-- newsletter.test.tsx
-|   |   |-- orders.test.tsx
-|   |   |-- prices.test.tsx
-|   |   |-- products.test.tsx
-|   |   |-- reviews.test.tsx
-|   |   `-- sync.test.tsx
-|   |-- api
-|   |   |-- admin
-|   |   |   |-- categories.test.ts
-|   |   |   |-- customers.test.ts
-|   |   |   |-- listings.test.ts
-|   |   |   |-- orders.test.ts
-|   |   |   |-- products.test.ts
-|   |   |   |-- reviews.test.ts
-|   |   |   |-- sync.test.ts
-|   |   |   |-- upload.test.ts
-|   |   |   `-- validation.test.ts
-|   |   |-- auth
-|   |   |   `-- signin.test.ts
-|   |   |-- email-send.test.ts
-|   |   |-- orders-auth.test.ts
-|   |   |-- orders-id-auth.test.ts
-|   |   |-- orders-route.test.ts
-|   |   |-- paypal-capture.test.ts
-|   |   |-- paypal-create.test.ts
-|   |   `-- wishlist.test.ts
-|   |-- checkout
-|   |   `-- checkout-auth.test.tsx
-|   |-- globals.test.ts
-|   |-- homepage.test.tsx
-|   |-- listings
-|   |   `-- page.test.tsx
-|   |-- privacy
-|   |   `-- page.test.tsx
-|   |-- products
-|   |   |-- page.test.tsx
-|   |   `-- productDetailLoading.test.tsx
-|   |-- proxy.test.ts
-|   |-- search
-|   |   `-- page.test.tsx
-|   `-- store
-|       |-- collections-page.test.ts
-|       `-- shop-page.test.ts
-|-- components
-|   |-- admin
-|   |   `-- data-table-shell.test.tsx
-|   |-- auth
-|   |   |-- signin-form.test.tsx
-|   |   `-- signup-form.test.tsx
-|   |-- catalog
-|   |   |-- filter-sidebar.test.tsx
-|   |   |-- pagination.test.tsx
-|   |   `-- product-grid.test.tsx
-|   |-- checkout
-|   |   `-- shipping-form.test.tsx
-|   |-- home
-|   |   `-- category-showcase.test.tsx
-|   |-- layout
-|   |   |-- categoryNav.test.tsx
-|   |   |-- megaMenu.test.tsx
-|   |   |-- mobileDrawer.tsx
-|   |   |-- mobileMenuController.tsx
-|   |   `-- searchBar.test.tsx
-|   |-- search
-|   |   `-- filter-sidebar.test.tsx
-|   |-- ui
-|   |   |-- base-card.test.tsx
-|   |   |-- conditionBadge.test.tsx
-|   |   |-- errorBoundary.test.tsx
-|   |   |-- product-card.test.tsx
-|   |   |-- product-family-card.test.tsx
-|   |   `-- theme-toggle.test.tsx
-|   `-- ui.test.tsx
-|-- config.test.ts
-|-- data
-|   |-- brands.test.ts
-|   |-- categories.test.ts
-|   `-- hero-json.test.ts
-|-- designSystem.test.ts
-|-- hooks
-|   `-- useScrollDirection.test.ts
-|-- lib
-|   |-- api
-|   |   `-- handler.test.ts
-|   |-- auth
-|   |   |-- admin-guard.test.ts
-|   |   |-- admin.test.ts
-|   |   |-- helpers.test.ts
-|   |   `-- username.test.ts
-|   |-- cart
-|   |   `-- store.test.ts
-|   |-- data
-|   |   |-- admin.test.ts
-|   |   |-- audit.test.ts
-|   |   |-- categories.test.ts
-|   |   |-- deals.test.ts
-|   |   |-- families.test.ts
-|   |   |-- listings.test.ts
-|   |   |-- orders.test.ts
-|   |   |-- products-families.test.ts
-|   |   |-- products.test.ts
-|   |   |-- reviews.test.ts
-|   |   |-- search.test.ts
-|   |   `-- wishlist.test.ts
-|   |-- email
-|   |   |-- gmail.test.ts
-|   |   |-- send.test.ts
-|   |   `-- templates.test.ts
-|   |-- motion.test.ts
-|   |-- payments
-|   |   |-- mpesa.test.ts
-|   |   `-- paypal.test.ts
-|   |-- pricing.test.ts
-|   |-- security
-|   |   |-- magic-bytes.test.ts
-|   |   |-- rate-limit.test.ts
-|   |   `-- rls-role-protection.test.ts
-|   |-- sheets
-|   |   |-- parser.test.ts
-|   |   `-- sync.test.ts
-|   |-- slug.test.ts
-|   |-- supabase
-|   |   |-- client.test.ts
-|   |   `-- rls-migration.test.ts
-|   `-- wishlist
-|       `-- use-wishlist.test.ts
-|-- seo
-|   |-- metadata.test.ts
-|   |-- sitemap.test.ts
-|   `-- structured-data.test.ts
-|-- setup.ts
-`-- utils.tsx
 types
 |-- cart.ts
 |-- database.ts
@@ -547,4 +385,4 @@ types
 |-- testing.d.ts
 `-- user.ts
 
-164 directories, 384 files
+120 directories, 266 files

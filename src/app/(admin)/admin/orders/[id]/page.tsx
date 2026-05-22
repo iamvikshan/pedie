@@ -40,61 +40,61 @@ export default async function AdminOrderDetailPage({
           <h3 className='mb-3 font-medium text-ink'>Order Information</h3>
           <dl className='space-y-2 text-sm'>
             <div className='flex justify-between'>
-              <dt className='text-pedie-muted'>Order ID</dt>
+              <dt className='text-ink-muted'>Order ID</dt>
               <dd className='font-mono text-ink'>{order.id as string}</dd>
             </div>
             <div className='flex justify-between'>
-              <dt className='text-pedie-muted'>Status</dt>
+              <dt className='text-ink-muted'>Status</dt>
               <dd className='capitalize text-ink'>
                 {(order.status as string) ?? 'pending'}
               </dd>
             </div>
             <div className='flex justify-between'>
-              <dt className='text-pedie-muted'>Payment Method</dt>
+              <dt className='text-ink-muted'>Payment Method</dt>
               <dd className='uppercase text-ink'>
                 {(order.payment_method as string) ?? '—'}
               </dd>
             </div>
             <div className='flex justify-between'>
-              <dt className='text-pedie-muted'>Subtotal</dt>
+              <dt className='text-ink-muted'>Subtotal</dt>
               <dd className='text-ink'>
                 {formatKes(order.subtotal_kes as number)}
               </dd>
             </div>
             <div className='flex justify-between'>
-              <dt className='text-pedie-muted'>Shipping Fee</dt>
+              <dt className='text-ink-muted'>Shipping Fee</dt>
               <dd className='text-ink'>
                 {formatKes((order.shipping_fee_kes as number) ?? 0)}
               </dd>
             </div>
             <div className='flex justify-between'>
-              <dt className='text-pedie-muted'>Total</dt>
+              <dt className='text-ink-muted'>Total</dt>
               <dd className='font-semibold text-ink'>
                 {formatKes(order.total_kes as number)}
               </dd>
             </div>
             <div className='flex justify-between'>
-              <dt className='text-pedie-muted'>Deposit</dt>
+              <dt className='text-ink-muted'>Deposit</dt>
               <dd className='text-ink'>
                 {formatKes((order.deposit_amount_kes as number) ?? 0)}
               </dd>
             </div>
             <div className='flex justify-between'>
-              <dt className='text-pedie-muted'>Balance Due</dt>
+              <dt className='text-ink-muted'>Balance Due</dt>
               <dd className='text-ink'>
                 {formatKes((order.balance_due_kes as number) ?? 0)}
               </dd>
             </div>
             {order.payment_ref ? (
               <div className='flex justify-between'>
-                <dt className='text-pedie-muted'>Payment Ref</dt>
+                <dt className='text-ink-muted'>Payment Ref</dt>
                 <dd className='font-mono text-ink'>
                   {String(order.payment_ref)}
                 </dd>
               </div>
             ) : null}
             <div className='flex justify-between'>
-              <dt className='text-pedie-muted'>Created</dt>
+              <dt className='text-ink-muted'>Created</dt>
               <dd className='text-ink'>
                 {order.created_at
                   ? formatAdminDate(order.created_at as string, {
@@ -112,26 +112,26 @@ export default async function AdminOrderDetailPage({
           {customer ? (
             <dl className='space-y-2 text-sm'>
               <div className='flex justify-between'>
-                <dt className='text-pedie-muted'>Name</dt>
+                <dt className='text-ink-muted'>Name</dt>
                 <dd className='text-ink'>
                   {(customer.full_name as string) ?? '—'}
                 </dd>
               </div>
               <div className='flex justify-between'>
-                <dt className='text-pedie-muted'>Phone</dt>
+                <dt className='text-ink-muted'>Phone</dt>
                 <dd className='text-ink'>
                   {(customer.phone as string) ?? '—'}
                 </dd>
               </div>
               <div className='flex justify-between'>
-                <dt className='text-pedie-muted'>Customer ID</dt>
+                <dt className='text-ink-muted'>Customer ID</dt>
                 <dd className='font-mono text-ink'>
                   {String(customer.id ?? '').slice(0, 8)}…
                 </dd>
               </div>
             </dl>
           ) : (
-            <p className='text-sm text-pedie-muted'>Customer not found</p>
+            <p className='text-sm text-ink-muted'>Customer not found</p>
           )}
 
           {shippingAddress && (
@@ -139,7 +139,7 @@ export default async function AdminOrderDetailPage({
               <h4 className='mt-4 mb-2 text-sm font-medium text-ink'>
                 Shipping Address
               </h4>
-              <p className='text-sm text-pedie-muted'>
+              <p className='text-sm text-ink-muted'>
                 {shippingAddress.full_name && (
                   <>
                     {shippingAddress.full_name}
@@ -171,16 +171,12 @@ export default async function AdminOrderDetailPage({
         <table className='w-full text-left text-sm'>
           <thead>
             <tr className='border-b border-border'>
-              <th className='px-2 py-2 font-medium text-pedie-muted'>
-                Listing
-              </th>
-              <th className='px-2 py-2 font-medium text-pedie-muted'>
-                Product
-              </th>
-              <th className='px-2 py-2 text-right font-medium text-pedie-muted'>
+              <th className='px-2 py-2 font-medium text-ink-muted'>Listing</th>
+              <th className='px-2 py-2 font-medium text-ink-muted'>Product</th>
+              <th className='px-2 py-2 text-right font-medium text-ink-muted'>
                 Price
               </th>
-              <th className='px-2 py-2 text-right font-medium text-pedie-muted'>
+              <th className='px-2 py-2 text-right font-medium text-ink-muted'>
                 Deposit
               </th>
             </tr>

@@ -184,7 +184,7 @@ export default function VariantSelector({
                   key={color}
                   onClick={() => handleSelect('color', color)}
                   disabled={disabled}
-                  className={`group relative flex flex-col items-center gap-1.5 transition-all active:scale-95 ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  className={`group relative flex min-h-11 min-w-11 flex-col items-center gap-1.5 transition-all active:scale-95 ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
                 >
                   <span
                     className={`inline-block h-10 w-10 rounded-full border shadow-sm transition-all duration-300 ${
@@ -226,7 +226,7 @@ export default function VariantSelector({
                   key={storage}
                   onClick={() => handleSelect('storage', storage)}
                   disabled={disabled}
-                  className={`px-5 py-2.5 rounded-full text-sm transition-all duration-200 active:scale-95 ${
+                  className={`flex h-11 items-center justify-center px-5 rounded-full text-sm transition-all duration-200 active:scale-95 ${
                     isSelected
                       ? 'border-2 border-primary bg-primary/5 text-primary font-bold shadow-sm'
                       : 'border-2 border-border/50 bg-surface-variant/30 text-ink font-semibold hover:border-ink/50 hover:bg-surface'
@@ -286,7 +286,7 @@ export default function VariantSelector({
                   </div>
                   {conditionPrice > 0 && (
                     <span
-                      className={`text-base tracking-tight ${isSelected ? 'font-extrabold text-primary' : 'font-bold text-ink-muted'}`}
+                      className={`text-base tracking-tight font-mono ${isSelected ? 'font-extrabold text-primary' : 'font-bold text-ink-muted'}`}
                     >
                       {formatKes(conditionPrice)}
                     </span>
@@ -325,7 +325,9 @@ export default function VariantSelector({
               <span className='text-sm font-bold text-ink'>Pedie Tip</span>
               <span className='text-sm text-ink-muted'>
                 You can save{' '}
-                <strong className='text-success'>{formatKes(savings)}</strong>{' '}
+                <strong className='text-success font-mono'>
+                  {formatKes(savings)}
+                </strong>{' '}
                 by switching to{' '}
                 <button
                   onClick={() => onSelect?.(betterDeal)}

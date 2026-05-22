@@ -12,7 +12,7 @@ export function CollectionBanner({
 }: CollectionBannerProps) {
   return (
     <div className='relative w-full bg-surface-sunken overflow-hidden rounded-xl mb-8 border border-border'>
-      <div className='absolute inset-0 bg-gradient-to-r from-pedie-dark via-pedie-dark/80 to-transparent z-10' />
+      <div className='absolute inset-0 bg-gradient-to-r from-dark-base via-dark-base/80 to-transparent z-10' />
 
       {category.image && (
         <div className='absolute inset-0 z-0 opacity-40'>

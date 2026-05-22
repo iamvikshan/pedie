@@ -10,7 +10,7 @@ interface CustomerReviewsProps {
 
 function StarRating({ rating }: { rating: number }) {
   return (
-    <div className='flex items-center gap-0.5 text-amber-500'>
+    <div className='flex items-center gap-0.5 text-warning'>
       {[1, 2, 3, 4, 5].map(star => {
         const isFilled = star <= Math.round(rating)
         return isFilled ? (
@@ -43,7 +43,7 @@ function ReviewHistogram({ stats }: { stats: ReviewStats }) {
             </span>
             <div className='flex-1 h-3 rounded-full bg-surface-variant/50 overflow-hidden border border-border/10'>
               <div
-                className='h-full rounded-full bg-amber-500 transition-all duration-500'
+                className='h-full rounded-full bg-warning transition-all duration-500'
                 style={{ width: `${percentage}%` }}
               />
             </div>

@@ -56,7 +56,7 @@ export function PediePromise() {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5, delay: 0.1 }}
-            className='flex flex-row items-center gap-4 rounded-3xl border border-border/50 bg-surface-variant/30 p-4 backdrop-blur-sm transition-colors hover:border-primary/30 hover:bg-surface-variant/80 md:p-6 lg:h-full'
+            className='flex flex-row items-center gap-4 rounded-3xl glass p-4 transition-colors hover:border-primary/30 md:p-6 lg:h-full'
           >
             <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary'>
               <TbPigMoney className='h-6 w-6' />
@@ -74,7 +74,7 @@ export function PediePromise() {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5, delay: 0.2 }}
-            className='flex flex-row items-center gap-4 rounded-3xl border border-border/50 bg-surface-variant/30 p-4 backdrop-blur-sm transition-colors hover:border-primary/30 hover:bg-surface-variant/80 md:p-6 lg:h-full'
+            className='flex flex-row items-center gap-4 rounded-3xl glass p-4 transition-colors hover:border-primary/30 md:p-6 lg:h-full'
           >
             <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary'>
               <TbShieldCheck className='h-6 w-6' />
@@ -92,7 +92,7 @@ export function PediePromise() {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5, delay: 0.3 }}
-            className='flex flex-row items-center gap-4 rounded-3xl border border-border/50 bg-surface-variant/30 p-4 backdrop-blur-sm transition-colors hover:border-primary/30 hover:bg-surface-variant/80 md:p-6 lg:h-full'
+            className='flex flex-row items-center gap-4 rounded-3xl glass p-4 transition-colors hover:border-primary/30 md:p-6 lg:h-full'
           >
             <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary'>
               <TbTestPipe className='h-6 w-6' />

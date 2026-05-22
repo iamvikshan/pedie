@@ -133,7 +133,7 @@ export function HeroBanner() {
 
           {/* The Pedie 2.0 Glass Content Card */}
           <div className='absolute inset-y-0 left-0 flex items-center px-6 md:px-12 pointer-events-none'>
-            <div className='w-full max-w-md md:max-w-xl rounded-3xl border border-border/50 bg-surface/80 p-6 md:p-8 shadow-2xl backdrop-blur-xl pointer-events-auto'>
+            <div className='w-full max-w-md md:max-w-xl rounded-3xl glass p-6 md:p-8 pointer-events-auto'>
               <motion.div
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -182,13 +182,13 @@ export function HeroBanner() {
       </AnimatePresence>
 
       {/* The "Dynamic Island" Unified Navigation Pill - Mobile Optimized */}
-      <div className='absolute bottom-4 md:bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 md:gap-4 rounded-full border border-white/10 bg-black/30 px-3 py-1.5 md:px-4 md:py-2.5 shadow-xl backdrop-blur-md transition-opacity duration-300 md:opacity-0 md:group-hover:opacity-100'>
+      <div className='absolute bottom-4 md:bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 md:gap-2 rounded-full glass-inverse px-2 py-1.5 md:px-3 md:py-2 shadow-xl transition-opacity duration-300 md:opacity-0 md:group-hover:opacity-100'>
         <button
           onClick={() => handleChevronClick('prev')}
-          className='flex h-6 w-6 md:h-8 md:w-8 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/20 hover:text-white'
+          className='group relative flex h-8 w-8 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/20 hover:text-white before:absolute before:left-1/2 before:top-1/2 before:h-11 before:w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""]'
           aria-label='Previous slide'
         >
-          <TbChevronLeft className='h-4 w-4 md:h-5 md:w-5' />
+          <TbChevronLeft className='h-5 w-5' />
         </button>
 
         {/* Slide Indicators */}
@@ -212,22 +212,22 @@ export function HeroBanner() {
 
         <button
           onClick={() => setIsManuallyPaused(p => !p)}
-          className='flex h-6 w-6 md:h-8 md:w-8 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/20 hover:text-white'
+          className='group relative flex h-8 w-8 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/20 hover:text-white before:absolute before:left-1/2 before:top-1/2 before:h-11 before:w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""]'
           aria-label={isManuallyPaused ? 'Resume' : 'Pause'}
         >
           {isManuallyPaused ? (
-            <TbPlayerPlayFilled className='h-2.5 w-2.5 md:h-3 md:w-3' />
+            <TbPlayerPlayFilled className='h-4 w-4' />
           ) : (
-            <TbPlayerPauseFilled className='h-2.5 w-2.5 md:h-3 md:w-3' />
+            <TbPlayerPauseFilled className='h-4 w-4' />
           )}
         </button>
 
         <button
           onClick={() => handleChevronClick('next')}
-          className='flex h-6 w-6 md:h-8 md:w-8 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/20 hover:text-white'
+          className='group relative flex h-8 w-8 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/20 hover:text-white before:absolute before:left-1/2 before:top-1/2 before:h-11 before:w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""]'
           aria-label='Next slide'
         >
-          <TbChevronRight className='h-4 w-4 md:h-5 md:w-5' />
+          <TbChevronRight className='h-5 w-5' />
         </button>
       </div>
     </div>

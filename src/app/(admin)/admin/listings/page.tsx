@@ -1,7 +1,7 @@
 import { DataTableShell } from '@components/admin/dataTableShell'
 import { getAdminListings } from '@data/admin'
 import type { ColumnDef } from '@tanstack/react-table'
-import Link from 'next/link'
+import { Button } from '@components/ui/button'
 import { listingColumns } from './columns'
 
 export default async function AdminListingsPage({
@@ -29,12 +29,9 @@ export default async function AdminListingsPage({
     <div className='space-y-4'>
       <div className='flex items-center justify-between'>
         <h2 className='text-xl font-semibold text-ink'>Listings</h2>
-        <Link
-          href='/admin/listings/new'
-          className='rounded bg-pedie-primary px-4 py-2 text-sm font-medium text-white hover:opacity-90'
-        >
+        <Button href='/admin/listings/new' variant='primary'>
           + New Listing
-        </Link>
+        </Button>
       </div>
       <DataTableShell
         columns={

@@ -8,6 +8,7 @@ import { PaymentSelector } from '@components/checkout/paymentSelector'
 import { PaypalPayment } from '@components/checkout/paypalPayment'
 import type { ShippingData } from '@components/checkout/shippingForm'
 import { ShippingForm } from '@components/checkout/shippingForm'
+import { Alert } from '@components/ui/alert'
 import { Button } from '@components/ui/button'
 import { formatKes } from '@/lib/pricing'
 import { useCartStore } from '@lib/cart/store'
@@ -145,12 +146,18 @@ export default function CheckoutPage() {
       <CheckoutSteps currentStep={step} />
 
       {error && (
-        <div className='mb-6 rounded-lg bg-red-500/10 p-4 text-sm text-red-400'>
-          {error}
-          <button onClick={() => setError(null)} className='ml-2 underline'>
+        <Alert
+          variant='error'
+          className='mb-6 flex justify-between items-center'
+        >
+          <span>{error}</span>
+          <button
+            onClick={() => setError(null)}
+            className='underline font-medium hover:opacity-80 transition-opacity'
+          >
             Dismiss
           </button>
-        </div>
+        </Alert>
       )}
 
       {/* Order Summary Sidebar */}

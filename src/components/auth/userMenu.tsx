@@ -135,7 +135,7 @@ export function UserMenu({ userName, avatarUrl, isAdmin }: UserMenuProps) {
         {avatarUrl ? (
           <Image
             src={avatarUrl}
-            alt=''
+            alt='Your profile picture'
             width={32}
             height={32}
             className='h-8 w-8 rounded-full object-cover'

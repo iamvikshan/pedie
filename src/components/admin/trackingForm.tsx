@@ -1,5 +1,7 @@
 'use client'
 
+import { Button } from '@components/ui/button'
+import { Input } from '@components/ui/input'
 import { useState } from 'react'
 
 interface TrackingFormProps {
@@ -82,13 +84,12 @@ export function TrackingForm({
           >
             Carrier
           </label>
-          <input
+          <Input
             id='carrier'
             type='text'
             value={carrier}
             onChange={e => setCarrier(e.target.value)}
             placeholder='e.g. DHL, FedEx'
-            className='w-full rounded border border-border bg-background px-3 py-2 text-sm text-ink'
           />
         </div>
         <div>
@@ -98,13 +99,12 @@ export function TrackingForm({
           >
             Tracking Number
           </label>
-          <input
+          <Input
             id='tracking-number'
             type='text'
             value={trackingNumber}
             onChange={e => setTrackingNumber(e.target.value)}
             placeholder='Tracking number'
-            className='w-full rounded border border-border bg-background px-3 py-2 text-sm text-ink'
           />
         </div>
         <div>
@@ -114,12 +114,11 @@ export function TrackingForm({
           >
             Estimated Delivery
           </label>
-          <input
+          <Input
             id='estimated-delivery'
             type='date'
             value={estimatedDelivery}
             onChange={e => setEstimatedDelivery(e.target.value)}
-            className='w-full rounded border border-border bg-background px-3 py-2 text-sm text-ink'
           />
         </div>
         <div>
@@ -135,17 +134,11 @@ export function TrackingForm({
             className='w-full rounded border border-border bg-background px-3 py-2 text-sm text-ink'
           />
         </div>
-        <button
-          type='submit'
-          disabled={loading}
-          className='rounded bg-primary px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50'
-        >
+        <Button type='submit' disabled={loading} variant='primary'>
           {loading ? 'Saving…' : 'Save Tracking'}
-        </button>
+        </Button>
         {message && (
-          <p
-            className={`text-sm ${isError ? 'text-red-600' : 'text-green-600'}`}
-          >
+          <p className={`text-sm ${isError ? 'text-error' : 'text-success'}`}>
             {message}
           </p>
         )}

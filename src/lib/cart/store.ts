@@ -52,17 +52,13 @@ export const useCartStore = create<CartStore>()(
       hasListing: listingId => get().items.some(item => item.id === listingId),
 
       getTotal: () =>
-        get().items.reduce(
-          (sum, item) => sum + (item.sale_price_kes ?? item.price_kes),
-          0
-        ),
+        get().items.reduce((sum, item) => sum + item.effective_price_kes, 0),
 
       getDepositTotal: () =>
         get()
           .items.filter(item => item.listing_type === 'preorder')
           .reduce(
-            (sum, item) =>
-              sum + calculateDeposit(item.sale_price_kes ?? item.price_kes),
+            (sum, item) => sum + calculateDeposit(item.effective_price_kes),
             0
           ),
 

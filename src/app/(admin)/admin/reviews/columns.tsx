@@ -39,7 +39,7 @@ export const reviewColumns: ColumnDef<ReviewRow, unknown>[] = [
     cell: ({ row }) => {
       const rating = row.getValue('rating') as number
       return (
-        <span className='text-yellow-500' title={`${rating}/5`}>
+        <span className='text-warning' title={`${rating}/5`}>
           {renderStars(rating)}
         </span>
       )
@@ -70,7 +70,7 @@ export const reviewColumns: ColumnDef<ReviewRow, unknown>[] = [
       return (
         <button
           type='button'
-          className='text-sm text-red-600 hover:underline'
+          className='text-sm text-error hover:underline'
           onClick={async () => {
             if (confirm('Delete this review?')) {
               try {
