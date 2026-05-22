@@ -66,7 +66,11 @@ export default function RootLayout({
       <body
         className={`${inter.variable} ${plusJakarta.variable} antialiased bg-background text-ink min-h-screen flex flex-col overflow-x-hidden`}
       >
-        <ThemeProvider attribute='class' defaultTheme='system' enableSystem>
+        <ThemeProvider
+          attribute='class'
+          defaultTheme='light'
+          enableSystem={false}
+        >
           <AuthProvider>
             <WishlistProvider>
               <CartHydration />

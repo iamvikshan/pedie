@@ -92,7 +92,7 @@ export function GlassPopout({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.98 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className={`absolute z-[50] overflow-hidden rounded-2xl border border-border/50 bg-surface/80 shadow-2xl ring-1 ring-white/5 backdrop-blur-2xl ${className}`}
+            className={`absolute z-[50] overflow-hidden rounded-2xl glass-depth ${className}`}
             // 4. Important: Add pointer-events-auto so the popout itself catches the mouse!
             style={{ pointerEvents: 'auto' }}
           >

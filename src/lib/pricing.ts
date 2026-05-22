@@ -52,10 +52,7 @@ export function getDisplayPricing(dbData: DBListingPricing): PricingUI {
     featured_deal,
   } = dbData
 
-  // TypeScript Note: Supabase types effective_price_kes as `number | null`
-  // because we didn't add a NOT NULL constraint to the column.
-  // Our trigger guarantees it's populated, but we fall back to price_kes to satisfy TS.
-const displayPrice = effective_price_kes
+  const displayPrice = effective_price_kes
   // 1. Is this a Flash Sale? (Tier 3 - Homepage Deals)
   if (featured_deal) {
     return {
@@ -71,7 +68,7 @@ const displayPrice = effective_price_kes
     return {
       displayPrice,
       strikethroughPrice: price_kes,
-      badgeText: `${discount_pct}% off`,
+      badgeText: `-${discount_pct}%`,
       badgeType: 'deal',
     }
   }
@@ -81,7 +78,7 @@ const displayPrice = effective_price_kes
     return {
       displayPrice,
       strikethroughPrice: local_price_kes,
-      badgeText: `Save ${save_w_pedie_pct}%`,
+      badgeText: `-${save_w_pedie_pct}%`,
       badgeType: 'savings',
     }
   }

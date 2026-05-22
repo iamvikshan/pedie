@@ -42,34 +42,36 @@ export function BaseCard({
 
   const inner = (
     <>
-      <div className='relative w-full aspect-square bg-surface-variant/30 overflow-hidden'>
-        {image ? (
-          <Image
-            src={image}
-            alt={imageAlt ?? title}
-            fill
-            unoptimized={image.toLowerCase().endsWith('.svg')}
-            className='object-contain p-6 transition-transform duration-500 ease-out group-hover:scale-110'
-            sizes='(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'
-          />
-        ) : (
-          <div className='flex h-full w-full items-center justify-center text-ink-muted/30'>
-            {fallbackIcon ?? (
-              <TbPhoto className='h-12 w-12' aria-hidden='true' />
-            )}
-          </div>
-        )}
+      <div className='p-3 pb-0'>
+        <div className='relative w-full aspect-square bg-white rounded-2xl border border-border/10 overflow-hidden shadow-sm'>
+          {image ? (
+            <Image
+              src={image}
+              alt={imageAlt ?? title}
+              fill
+              unoptimized={image.toLowerCase().endsWith('.svg')}
+              className='object-contain p-4 transition-transform duration-500 ease-out group-hover:scale-110'
+              sizes='(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'
+            />
+          ) : (
+            <div className='flex h-full w-full items-center justify-center text-ink-muted/30 bg-surface-variant/30'>
+              {fallbackIcon ?? (
+                <TbPhoto className='h-12 w-12' aria-hidden='true' />
+              )}
+            </div>
+          )}
 
-        {badges?.topLeft && (
-          <div className='absolute left-3 top-3 z-10 flex flex-col gap-2'>
-            {badges.topLeft}
-          </div>
-        )}
-        {badges?.topRight && (
-          <div className='absolute right-3 top-3 z-10 flex flex-col items-end gap-1.5'>
-            {badges.topRight}
-          </div>
-        )}
+          {badges?.topLeft && (
+            <div className='absolute left-3 top-3 z-10 flex flex-col gap-2'>
+              {badges.topLeft}
+            </div>
+          )}
+          {badges?.topRight && (
+            <div className='absolute right-3 top-3 z-10 flex flex-col items-end gap-1.5'>
+              {badges.topRight}
+            </div>
+          )}
+        </div>
       </div>
 
       <div className='flex flex-grow flex-col p-5'>

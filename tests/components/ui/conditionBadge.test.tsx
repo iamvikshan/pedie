@@ -37,7 +37,7 @@ describe('ConditionBadge Component', () => {
   test('circle variant uses glassmorphed background', () => {
     render(<ConditionBadge condition='good' variant='circle' />)
     const badge = screen.getByTitle('Good')
-    expect(badge.className).toContain('backdrop-blur')
+    expect(badge.className).toContain('glass')
     expect(badge.className).toContain('rounded-full')
     expect(badge.className).toContain('p-1.5')
   })

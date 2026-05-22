@@ -1,9 +1,10 @@
+import { calculateDeposit, formatKes, getDisplayPricing } from '@/lib/pricing'
 import {
-  calculateDeposit,
-  formatKes,
-  getDisplayPricing,
-} from '@/lib/pricing'
-import { CardVariantProps, DetailVariantProps, PriceDisplayProps } from '@app-types/pricing';
+  CardVariantProps,
+  DetailVariantProps,
+  PriceDisplayProps,
+} from '@app-types/pricing'
+import { TbFlame } from 'react-icons/tb'
 
 // --- Style & Label Helpers ---
 
@@ -12,13 +13,13 @@ function getSemanticStyles(badgeType: string | null) {
     case 'flash_sale':
     case 'deal':
       // Type A: Urgent Pedie Discount (Red)
-      return { text: 'text-error', bg: 'bg-error/10' }
+      return { text: 'text-error', bg: 'bg-error-bg' }
     case 'savings':
       // Type B: Market Comparison (Green / Success)
-      // Using standard Tailwind emerald classes as a safe default for "Success"
+      // Using theme colors from the design system
       return {
-        text: 'text-emerald-600 dark:text-emerald-400',
-        bg: 'bg-emerald-500/10',
+        text: 'text-success',
+        bg: 'bg-success-bg',
       }
     default:
       // Standard Pricing
@@ -29,7 +30,7 @@ function getSemanticStyles(badgeType: string | null) {
 function getDetailLabel(badgeType: string | null) {
   switch (badgeType) {
     case 'flash_sale':
-      return '⚡ Flash Sale'
+      return 'Flash Sale'
     case 'deal':
       return 'Limited Time Offer'
     case 'savings':
@@ -53,11 +54,12 @@ export function PriceDisplay(props: PriceDisplayProps) {
 function CardVariant({ pricing, className = '' }: CardVariantProps) {
   const ui = getDisplayPricing(pricing)
   const styles = getSemanticStyles(ui.badgeType)
+  const showBadge = ui.badgeText && ui.badgeType !== 'flash_sale'
 
   if (!ui.badgeText) {
     return (
       <div className={`flex flex-col ${className}`}>
-        <span className='text-lg font-extrabold tracking-tight text-ink'>
+        <span className='text-lg font-extrabold tracking-tight text-ink font-mono'>
           {formatKes(ui.displayPrice)}
         </span>
       </div>
@@ -68,17 +70,19 @@ function CardVariant({ pricing, className = '' }: CardVariantProps) {
     <div className={`flex flex-col gap-0.5 ${className}`}>
       <div className='flex items-center gap-2'>
         <span
-          className={`text-lg font-extrabold tracking-tight ${styles.text}`}
+          className={`text-lg font-extrabold tracking-tight font-mono ${styles.text}`}
         >
           {formatKes(ui.displayPrice)}
         </span>
-        <span
-          className={`flex h-5 items-center rounded px-1.5 text-[10px] font-bold ${styles.text} ${styles.bg}`}
-        >
-          {ui.badgeText}
-        </span>
+        {showBadge && (
+          <span
+            className={`flex h-5 items-center rounded px-1.5 text-[10px] font-bold ${styles.text} ${styles.bg}`}
+          >
+            {ui.badgeText}
+          </span>
+        )}
       </div>
-      <span className='text-xs font-medium text-ink-muted line-through decoration-ink-muted/50'>
+      <span className='text-xs font-medium text-ink-muted line-through decoration-ink-muted/50 font-mono'>
         {ui.strikethroughPrice ? formatKes(ui.strikethroughPrice) : ''}
       </span>
     </div>
@@ -96,28 +100,34 @@ function DetailVariant({
   const label = getDetailLabel(ui.badgeType)
 
   return (
-    <div
-      className={`rounded-2xl border border-border/50 bg-surface/50 p-5 shadow-sm backdrop-blur-sm ${className}`}
-    >
+    <div className={`rounded-2xl glass p-5 ${className}`}>
       <div className='flex flex-col gap-1'>
-        <span className='text-xs font-bold uppercase tracking-widest text-ink-muted'>
+        <span className='text-xs font-bold uppercase tracking-widest text-ink-muted flex items-center gap-1.5'>
+          {ui.badgeType === 'flash_sale' && (
+            <TbFlame
+              className='h-4 w-4 text-error shrink-0'
+              aria-hidden='true'
+            />
+          )}
           {label}
         </span>
 
         <div className='flex items-end gap-3'>
           <span
-            className={`text-4xl font-extrabold tracking-tight ${styles.text}`}
+            className={`text-4xl font-extrabold tracking-tight font-mono ${styles.text}`}
           >
             {formatKes(ui.displayPrice)}
           </span>
 
           {ui.badgeText && (
             <div className='flex flex-col pb-1'>
-              <span className='text-sm font-medium text-ink-muted line-through decoration-ink-muted/50'>
+              <span className='text-sm font-medium text-ink-muted line-through decoration-ink-muted/50 font-mono'>
                 {ui.strikethroughPrice ? formatKes(ui.strikethroughPrice) : ''}
               </span>
               <span className={`text-sm font-bold ${styles.text}`}>
-                {ui.badgeText}
+                {ui.badgeType === 'savings'
+                  ? `Save ${pricing.save_w_pedie_pct}% with Pedie`
+                  : ui.badgeText}
               </span>
             </div>
           )}
@@ -129,7 +139,7 @@ function DetailVariant({
           <div className='flex flex-col gap-1'>
             <p className='text-sm text-ink'>
               <span className='font-bold'>Preorder Deposit:</span>{' '}
-              <span className='text-lg font-extrabold tracking-tight text-primary'>
+              <span className='text-lg font-extrabold tracking-tight text-primary font-mono'>
                 {formatKes(deposit)}
               </span>
             </p>

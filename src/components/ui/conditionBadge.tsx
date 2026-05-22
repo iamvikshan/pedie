@@ -78,7 +78,7 @@ export function ConditionBadge({
     return (
       <span
         title={label}
-        className={`glass backdrop-blur-sm rounded-full ${padding} inline-flex items-center ${colorClass} ${className}`}
+        className={`glass rounded-full ${padding} inline-flex items-center ${colorClass} ${className}`}
       >
         <Icon className='w-5 h-5' aria-hidden='true' />
         <span className='sr-only'>{label}</span>
