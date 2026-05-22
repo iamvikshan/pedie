@@ -1,3 +1,10 @@
+## [1.5.0](https://github.com/iamvikshan/pedie/compare/v1.4.0...v1.5.0) (2026-05-22)
+
+### Features
+
+* clean up catalog badges, style price discounts, and default to light theme ([e1fdfd2](https://github.com/iamvikshan/pedie/commit/e1fdfd253f99e2e540774f3797c6f8b4d65bbd53))
+* implement dynamic brand favicon and extract logo icon component ([f6347f6](https://github.com/iamvikshan/pedie/commit/f6347f6b159ecb77346561782d01d30308991a31))
+
 ## [1.4.0](https://github.com/iamvikshan/pedie/compare/v1.3.0...v1.4.0) (2026-05-21)
 
 ### Features
