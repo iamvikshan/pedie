@@ -1,4 +1,4 @@
-import { ProductCard } from '@/components/catalog/productCard'
+import { ListingFamilyCard } from '@/components/catalog/listingFamilyCard'
 import { getCategoryBySlug } from '@data/categories'
 import { getProductFamiliesByCategory } from '@data/products'
 import Link from 'next/link'
@@ -44,8 +44,8 @@ export async function CategoryShowcase({
               key={family.product.id}
               className='flex w-[220px] shrink-0 snap-start md:w-[260px]'
             >
-              {/* V2.1: Render the umbrella ProductCard */}
-              <ProductCard family={family} />
+              {/* V2.1: Render the umbrella ListingFamilyCard */}
+              <ListingFamilyCard family={family} />
             </div>
           ))}
         </div>

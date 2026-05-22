@@ -55,18 +55,21 @@ export default function ProductDetailClient({
 
   useEffect(() => {
     try {
-      window.history.replaceState(null, '', `/listings/${selectedListing.sku}`)
+      window.history.replaceState(
+        null,
+        '',
+        `/products/${product.slug}?sku=${selectedListing.sku}`
+      )
     } catch (error) {
       console.error('Failed to update URL:', error)
     }
-  }, [selectedListing.sku])
+  }, [product.slug, selectedListing.sku])
 
   const betterDeal = findBetterDeal(selectedListing, family.listings)
   const isPreorder = selectedListing.listing_type === 'preorder'
 
-  // Safely fallback to price_kes to satisfy TypeScript's strict null checks
-const currentPrice = selectedListing.effective_price_kes
-const dealPrice = betterDeal ? betterDeal.effective_price_kes : 0
+  const currentPrice = selectedListing.effective_price_kes
+  const dealPrice = betterDeal ? betterDeal.effective_price_kes : 0
   const savingsFromDeal = betterDeal ? currentPrice - dealPrice : 0
 
   const displayImages =

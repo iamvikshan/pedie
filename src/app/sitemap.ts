@@ -35,14 +35,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Available listings
   const { data: listings } = await supabase
     .from('listings')
-    .select('sku, updated_at')
+    .select('sku, updated_at, product:products(slug)')
     .eq('status', 'active')
-  const listingPages: MetadataRoute.Sitemap = (listings ?? []).map(l => ({
-    url: `${SITE_URL}/listings/${l.sku}`,
-    lastModified: l.updated_at ? new Date(l.updated_at) : new Date(),
-    changeFrequency: 'daily' as const,
-    priority: 0.7,
-  }))
+  const typedListings = (listings ?? []) as unknown as Array<{
+    sku: string
+    updated_at: string | null
+    product: { slug: string } | null
+  }>
+  const listingPages: MetadataRoute.Sitemap = typedListings
+    .filter(l => l.product?.slug)
+    .map(l => ({
+      url: `${SITE_URL}/products/${l.product!.slug}?sku=${l.sku}`,
+      lastModified: l.updated_at ? new Date(l.updated_at) : new Date(),
+      changeFrequency: 'daily' as const,
+      priority: 0.7,
+    }))
 
   return [...staticPages, ...categoryPages, ...listingPages]
 }

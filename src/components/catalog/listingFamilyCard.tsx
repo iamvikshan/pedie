@@ -1,46 +1,40 @@
 import type { ProductFamily } from '@app-types/product'
 import { Badge } from '@components/ui/badge'
 import { BaseCard } from '@components/ui/baseCard'
-import { ConditionBadge } from '@components/ui/conditionBadge'
 import { PriceDisplay } from '@components/ui/priceDisplay'
 import { TbFlame } from 'react-icons/tb'
 
-interface ProductCardProps {
+interface ListingFamilyCardProps {
   family: ProductFamily
 }
 
-export function ProductCard({ family }: ProductCardProps) {
+export function ListingFamilyCard({ family }: ListingFamilyCardProps) {
   const { product, representative } = family
   if (!product || !representative) return null
 
-  // Strict separation: products use their singular hero image
+  // Products use their singular hero image
   const imageUrl = product.image || representative.images?.[0]
 
-  const topLeft = representative.featured_deal ? (
+  // Only the urgent Flash Sale marketing badge is worth attention on the catalog overlay
+  const topRight = representative.featured_deal ? (
     <Badge
       variant='discount'
       size='lg'
-      className='glass gap-1 bg-error/20 font-bold backdrop-blur-sm'
+      className='glass gap-1 bg-error/20 font-bold'
     >
       <TbFlame className='h-3.5 w-3.5' aria-hidden='true' />
       Flash Sale
     </Badge>
-  ) : (
-    <ConditionBadge condition={representative.condition} wrapper='glass' />
-  )
-
-  const topRight = representative.featured_deal ? (
-    <ConditionBadge condition={representative.condition} variant='circle' />
   ) : null
 
   return (
     <BaseCard
-      href={`/products/${product.slug}`}
+      href={`/products/${product.slug}?sku=${representative.sku}`}
       ariaLabel={`View ${product.name}`}
       image={imageUrl}
-      imageAlt={product.name}
+      imageAlt={`Refurbished ${product.name} product shot`}
       title={product.name}
-      badges={{ topLeft, topRight }}
+      badges={{ topRight }}
       footer={<PriceDisplay variant='card' pricing={representative} />}
     />
   )

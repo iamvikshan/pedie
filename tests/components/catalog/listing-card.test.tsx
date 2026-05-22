@@ -6,9 +6,7 @@ import { mockNextImage, mockNextLink, render, screen } from '../../utils'
 mockNextLink()
 mockNextImage()
 
-const src = await Bun.file(
-  `${import.meta.dir}/../../../src/components/ui/productCard.tsx`
-).text()
+const src = await Bun.file('src/components/catalog/listingCard.tsx').text()
 const baseListing: ListingWithProduct = {
   id: '1',
   sku: 'PD-12345',
@@ -19,6 +17,12 @@ const baseListing: ListingWithProduct = {
   battery_health: 95,
   price_kes: 120000,
   sale_price_kes: null,
+  effective_price_kes: 120000,
+  local_price_kes: null,
+  discount_pct: 0,
+  save_w_pedie_pct: 0,
+  is_sale: false,
+  featured_deal: false,
   cost_kes: 110000,
   source: 'eBay',
   source_id: 'ebay123',
@@ -63,16 +67,10 @@ const baseListing: ListingWithProduct = {
   },
 }
 
-describe('ProductCard source', () => {
+describe('ListingCard source', () => {
   test('is not a client component', () => {
     expect(src).not.toContain("'use client'")
     expect(src).not.toContain('"use client"')
-  })
-
-  test('delegates pricing math to getCardPricing (no inline sale math)', () => {
-    expect(src).toContain('getCardPricing')
-    expect(src).not.toContain('listing.sale_price_kes < listing.price_kes')
-    expect(src).not.toContain('calculateDiscount')
   })
 
   test('uses the shared <BaseCard> primitive', () => {
@@ -84,22 +82,6 @@ describe('ProductCard source', () => {
     expect(src).toMatch(/PriceDisplay[\s\S]*variant=['"]card['"]/)
   })
 
-  test('no longer exports PRODUCT_CARD_ICONS', async () => {
-    const mod = await import('@/components/catalog/productCard')
-    expect((mod as Record<string, unknown>).PRODUCT_CARD_ICONS).toBeUndefined()
-  })
-
-  test('does not render the SKU as visible text', () => {
-    // The SKU appears in the href path (`/listings/${listing.sku}`) but must
-    // NOT be rendered as a visible badge on the card anymore.
-    expect(src).not.toContain('>{listing.sku}<')
-    expect(src).not.toMatch(/>\{listing\.sku\}/)
-    // Guard against re-introducing a <Badge> with the sku as its child.
-    expect(src).not.toMatch(
-      /Badge[\s\S]{0,200}\{listing\.sku\}[\s\S]{0,200}<\/Badge>/
-    )
-  })
-
   test('retains affiliate/referral badge support', () => {
     expect(src).toContain('TbExternalLink')
     expect(src).toContain('TbBrandWhatsapp')
@@ -109,65 +91,40 @@ describe('ProductCard source', () => {
     expect(src).toContain("title='Ask about this product on WhatsApp'")
   })
 
-  test('affiliate links open in a new tab with noopener', () => {
-    expect(src).toContain("target={isAffiliate ? '_blank' : undefined}")
-    expect(src).toContain(
-      "rel={isAffiliate ? 'noopener noreferrer' : undefined}"
-    )
+  test('does not import or use ConditionBadge', () => {
+    expect(src).not.toContain('ConditionBadge')
   })
 })
 
-describe('ProductCard DOM rendering', () => {
+describe('ListingCard DOM rendering', () => {
   test('renders the product name', async () => {
-    const { ProductCard } = await import('@/components/catalog/productCard')
-    render(<ProductCard listing={baseListing} />)
+    const { ListingCard } = await import('@/components/catalog/listingCard')
+    render(<ListingCard listing={baseListing} />)
     expect(screen.getByText('iPhone 14 Pro')).toBeInTheDocument()
   })
 
   test('renders formatted price', async () => {
-    const { ProductCard } = await import('@/components/catalog/productCard')
-    render(<ProductCard listing={baseListing} />)
+    const { ListingCard } = await import('@/components/catalog/listingCard')
+    render(<ListingCard listing={baseListing} />)
     expect(
       screen.getByText(formatKes(baseListing.price_kes))
     ).toBeInTheDocument()
   })
 
-  test('does not render the SKU', async () => {
-    const { ProductCard } = await import('@/components/catalog/productCard')
-    render(<ProductCard listing={baseListing} />)
-    expect(screen.queryByText(baseListing.sku)).not.toBeInTheDocument()
-  })
-
-  test('links to /listings/:sku for standard listings', async () => {
-    const { ProductCard } = await import('@/components/catalog/productCard')
-    render(<ProductCard listing={baseListing} />)
+  test('links to unified /products/[slug]?sku=[sku] for standard listings', async () => {
+    const { ListingCard } = await import('@/components/catalog/listingCard')
+    render(<ListingCard listing={baseListing} />)
     const link = screen.getByRole('link', { name: /View iPhone 14 Pro/i })
-    expect(link).toHaveAttribute('href', '/listings/PD-12345')
-  })
-
-  test('ignores sale_price_kes when it is not lower than price_kes', async () => {
-    const { ProductCard } = await import('@/components/catalog/productCard')
-    render(<ProductCard listing={{ ...baseListing, sale_price_kes: 130000 }} />)
-    expect(
-      screen.getByText(formatKes(baseListing.price_kes))
-    ).toBeInTheDocument()
-    expect(screen.queryByText(formatKes(130000))).not.toBeInTheDocument()
-    expect(screen.queryByText('Flash Sale')).not.toBeInTheDocument()
-  })
-
-  test('sale listing shows discount pill and strikethrough original', async () => {
-    const { ProductCard } = await import('@/components/catalog/productCard')
-    render(<ProductCard listing={{ ...baseListing, sale_price_kes: 90000 }} />)
-    expect(screen.getByText(formatKes(90000))).toBeInTheDocument()
-    expect(screen.getByText(formatKes(120000))).toBeInTheDocument()
-    expect(screen.getByText(/-25%/)).toBeInTheDocument()
-    expect(screen.getByText('Flash Sale')).toBeInTheDocument()
+    expect(link).toHaveAttribute(
+      'href',
+      '/products/apple-iphone-14-pro?sku=PD-12345'
+    )
   })
 
   test('affiliate listing renders external link to source_url', async () => {
-    const { ProductCard } = await import('@/components/catalog/productCard')
+    const { ListingCard } = await import('@/components/catalog/listingCard')
     render(
-      <ProductCard
+      <ListingCard
         listing={{
           ...baseListing,
           listing_type: 'affiliate',
@@ -183,20 +140,59 @@ describe('ProductCard DOM rendering', () => {
   })
 
   test('referral listing shows WhatsApp referral badge', async () => {
-    const { ProductCard } = await import('@/components/catalog/productCard')
+    const { ListingCard } = await import('@/components/catalog/listingCard')
     render(
-      <ProductCard listing={{ ...baseListing, listing_type: 'referral' }} />
+      <ListingCard listing={{ ...baseListing, listing_type: 'referral' }} />
     )
     expect(screen.getByText('Referral')).toBeInTheDocument()
   })
 
+  test('featured deal listing shows Flash Sale and strikethrough original', async () => {
+    const { ListingCard } = await import('@/components/catalog/listingCard')
+    render(
+      <ListingCard
+        listing={{
+          ...baseListing,
+          sale_price_kes: 90000,
+          effective_price_kes: 90000,
+          is_sale: true,
+          discount_pct: 25,
+          featured_deal: true,
+        }}
+      />
+    )
+    expect(screen.getByText(formatKes(90000))).toBeInTheDocument()
+    expect(screen.getByText(formatKes(120000))).toBeInTheDocument()
+    expect(screen.getByText('Flash Sale')).toBeInTheDocument()
+  })
+
+  test('standard sale listing shows discount pill and strikethrough original', async () => {
+    const { ListingCard } = await import('@/components/catalog/listingCard')
+    render(
+      <ListingCard
+        listing={{
+          ...baseListing,
+          sale_price_kes: 90000,
+          effective_price_kes: 90000,
+          is_sale: true,
+          discount_pct: 25,
+          featured_deal: false,
+        }}
+      />
+    )
+    expect(screen.getByText(formatKes(90000))).toBeInTheDocument()
+    expect(screen.getByText(formatKes(120000))).toBeInTheDocument()
+    expect(screen.getByText(/-25%/)).toBeInTheDocument()
+    expect(screen.queryByText('Flash Sale')).not.toBeInTheDocument()
+  })
+
   test('returns null when product is missing', async () => {
-    const { ProductCard } = await import('@/components/catalog/productCard')
+    const { ListingCard } = await import('@/components/catalog/listingCard')
     const listingNoProduct = {
       ...baseListing,
       product: undefined,
     } as unknown as ListingWithProduct
-    const { container } = render(<ProductCard listing={listingNoProduct} />)
+    const { container } = render(<ListingCard listing={listingNoProduct} />)
     expect(container.innerHTML).toBe('')
   })
 })

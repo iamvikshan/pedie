@@ -1,6 +1,6 @@
 import type { ProductFamily } from '@app-types/product'
 import { EmptyState } from '@components/ui/emptyState'
-import { ProductCard } from '@/components/catalog/productCard'
+import { ListingFamilyCard } from '@/components/catalog/listingFamilyCard'
 import { TbSearch } from 'react-icons/tb'
 
 interface ProductGridProps {
@@ -21,7 +21,7 @@ export function ProductGrid({ families }: ProductGridProps) {
   return (
     <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'>
       {families.map(family => (
-        <ProductCard key={family.product.id} family={family} />
+        <ListingFamilyCard key={family.product.id} family={family} />
       ))}
     </div>
   )

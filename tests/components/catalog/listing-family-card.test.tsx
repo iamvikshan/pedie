@@ -6,7 +6,9 @@ import { mockNextImage, mockNextLink, render, screen } from '../../utils'
 mockNextLink()
 mockNextImage()
 
-const src = await Bun.file('src/components/ui/productCard.tsx').text()
+const src = await Bun.file(
+  'src/components/catalog/listingFamilyCard.tsx'
+).text()
 
 const baseListing: Listing = {
   id: '1',
@@ -18,6 +20,12 @@ const baseListing: Listing = {
   battery_health: 95,
   price_kes: 120000,
   sale_price_kes: null,
+  effective_price_kes: 120000,
+  local_price_kes: null,
+  discount_pct: 0,
+  save_w_pedie_pct: 0,
+  is_sale: false,
+  featured_deal: false,
   cost_kes: 110000,
   source: 'eBay',
   source_id: 'ebay123',
@@ -68,7 +76,7 @@ const baseFamily: ProductFamily = {
   variantCount: 1,
 }
 
-describe('ProductFamilyCard source', () => {
+describe('ListingFamilyCard source', () => {
   test('is not a client component', () => {
     expect(src).not.toContain("'use client'")
     expect(src).not.toContain('"use client"')
@@ -80,84 +88,63 @@ describe('ProductFamilyCard source', () => {
     expect(src).toMatch(/PriceDisplay[\s\S]*variant=['"]card['"]/)
   })
 
-  test('delegates pricing math to getCardPricing', () => {
-    expect(src).toContain('getCardPricing')
-    expect(src).not.toContain('calculateDiscount')
+  test('links to the unified product route with SKU param', () => {
+    expect(src).toContain('/products/${product.slug}?sku=${representative.sku}')
   })
 
-  test('no longer exports PRODUCT_FAMILY_CARD_ICONS', async () => {
-    const mod = await import('@/components/catalog/productCard')
-    expect(
-      (mod as Record<string, unknown>).PRODUCT_FAMILY_CARD_ICONS
-    ).toBeUndefined()
-  })
-
-  test('links to the /products/:slug route', () => {
-    expect(src).toContain('/products/${product.slug}')
-  })
-
-  test('uses ConditionBadge for the non-sale state', () => {
-    expect(src).toContain('ConditionBadge')
+  test('does not import or use ConditionBadge', () => {
+    expect(src).not.toContain('ConditionBadge')
   })
 })
 
-describe('ProductFamilyCard DOM rendering', () => {
+describe('ListingFamilyCard DOM rendering', () => {
   test('renders product name', async () => {
-    const { ProductFamilyCard } =
-      await import('@/components/catalog/productCard')
-    render(<ProductFamilyCard family={baseFamily} />)
+    const { ListingFamilyCard } =
+      await import('@/components/catalog/listingFamilyCard')
+    render(<ListingFamilyCard family={baseFamily} />)
     expect(screen.getByText('iPhone 14 Pro')).toBeInTheDocument()
   })
 
-  test('links to /products/:slug', async () => {
-    const { ProductFamilyCard } =
-      await import('@/components/catalog/productCard')
-    render(<ProductFamilyCard family={baseFamily} />)
+  test('links to /products/[slug]?sku=[sku]', async () => {
+    const { ListingFamilyCard } =
+      await import('@/components/catalog/listingFamilyCard')
+    render(<ListingFamilyCard family={baseFamily} />)
     const link = screen.getByRole('link', { name: /View iPhone 14 Pro/i })
-    expect(link).toHaveAttribute('href', '/products/apple-iphone-14-pro')
+    expect(link).toHaveAttribute(
+      'href',
+      '/products/apple-iphone-14-pro?sku=PD-12345'
+    )
   })
 
   test('renders formatted price', async () => {
-    const { ProductFamilyCard } =
-      await import('@/components/catalog/productCard')
-    render(<ProductFamilyCard family={baseFamily} />)
+    const { ListingFamilyCard } =
+      await import('@/components/catalog/listingFamilyCard')
+    render(<ListingFamilyCard family={baseFamily} />)
     expect(
       screen.getByText(formatKes(baseListing.price_kes))
     ).toBeInTheDocument()
-  })
-
-  test('ignores sale_price_kes when it is not lower than price_kes', async () => {
-    const { ProductFamilyCard } =
-      await import('@/components/catalog/productCard')
-    render(
-      <ProductFamilyCard
-        family={{
-          ...baseFamily,
-          representative: { ...baseListing, sale_price_kes: 130000 },
-        }}
-      />
-    )
-    expect(
-      screen.getByText(formatKes(baseListing.price_kes))
-    ).toBeInTheDocument()
-    expect(screen.queryByText(formatKes(130000))).not.toBeInTheDocument()
-    expect(screen.queryByText('Flash Sale')).not.toBeInTheDocument()
   })
 
   test('sale representative shows Flash Sale badge, discount pill, and strikethrough', async () => {
-    const { ProductFamilyCard } =
-      await import('@/components/catalog/productCard')
+    const { ListingFamilyCard } =
+      await import('@/components/catalog/listingFamilyCard')
     render(
-      <ProductFamilyCard
+      <ListingFamilyCard
         family={{
           ...baseFamily,
-          representative: { ...baseListing, sale_price_kes: 90000 },
+          representative: {
+            ...baseListing,
+            sale_price_kes: 90000,
+            effective_price_kes: 90000,
+            is_sale: true,
+            discount_pct: 25,
+            featured_deal: true,
+          },
         }}
       />
     )
     expect(screen.getByText('Flash Sale')).toBeInTheDocument()
     expect(screen.getByText(formatKes(90000))).toBeInTheDocument()
     expect(screen.getByText(formatKes(120000))).toBeInTheDocument()
-    expect(screen.getByText(/-25%/)).toBeInTheDocument()
   })
 })

@@ -8,40 +8,48 @@ import { ProductPageLayout } from '@components/listing/productPageLayout'
 
 interface PageProps {
   params: Promise<{ slug: string }>
+  searchParams: Promise<{ sku?: string }>
 }
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: PageProps): Promise<Metadata> {
-  const { slug } = await params
+  const [{ slug }, { sku }] = await Promise.all([params, searchParams])
   const productFamilyResult = await getProductFamilyBySlug(slug)
 
   if (!productFamilyResult) return { title: 'Product Not Found | Pedie' }
 
-  const { product, representative, variantCount } = productFamilyResult
+  const { product, listings, representative } = productFamilyResult
+  const currentListing = sku
+    ? listings.find(l => l.sku === sku) || representative
+    : representative
   const effectivePrice =
-    representative.sale_price_kes ?? representative.price_kes
+    currentListing.sale_price_kes ?? currentListing.price_kes
 
   return {
     title: `${product.brand.name} ${product.name} | Pedie`,
-    description: `Buy ${product.brand.name} ${product.name} from ${formatKes(effectivePrice)} — ${variantCount} variants available`,
+    description: `Buy ${product.brand.name} ${product.name} from ${formatKes(effectivePrice)} — ${listings.length} variants available`,
     openGraph: {
       title: `${product.brand.name} ${product.name}`,
-      description: `From ${formatKes(effectivePrice)} — ${variantCount} options`,
+      description: `From ${formatKes(effectivePrice)} — ${listings.length} options`,
       images: product.image?.[0] ? [product.image[0]] : undefined,
     },
   }
 }
 
-export default async function ProductPage({ params }: PageProps) {
-  const { slug } = await params
+export default async function ProductPage({ params, searchParams }: PageProps) {
+  const [{ slug }, { sku }] = await Promise.all([params, searchParams])
   const productFamilyResult = await getProductFamilyBySlug(slug)
 
   if (!productFamilyResult) {
     return notFound()
   }
 
-  const { product } = productFamilyResult
+  const { product, listings, representative } = productFamilyResult
+  const initialListing = sku
+    ? listings.find(l => l.sku === sku) || representative
+    : representative
 
   // Parallel fetch for maximum speed
   const [relatedListings, primaryCategory, reviews, reviewStats] =
@@ -56,7 +64,7 @@ export default async function ProductPage({ params }: PageProps) {
     <ProductPageLayout
       product={product}
       family={productFamilyResult}
-      initialListing={productFamilyResult.representative}
+      initialListing={initialListing}
       primaryCategory={primaryCategory}
       relatedListings={relatedListings}
       reviews={reviews.data}

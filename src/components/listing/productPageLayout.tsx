@@ -82,7 +82,7 @@ export function ProductPageLayout({
               },
               {
                 name: productName,
-                url: `${SITE_URL}/listings/${initialListing.sku}`,
+                url: `${SITE_URL}/products/${product.slug}?sku=${initialListing.sku}`,
               },
             ])
           ),
