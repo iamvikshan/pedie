@@ -12,8 +12,7 @@ const eslintConfig = defineConfig([
     'build/**',
     'next-env.d.ts',
     'scripts/**',
-    '.impeccable/**',
-    '.github/**',
+    '.agents/**',
   ]),
 ])
 

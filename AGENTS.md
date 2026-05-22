@@ -25,6 +25,10 @@ When executing tasks, you **MUST** read and strictly adhere to the following fou
 | `NEVER hallucinate database schema changes`                | All schema alterations must go through Supabase SQL migrations. Follow the workflow in `docs/ARCHITECTURE.md` and reflect changes in `docs/DATABASE.md`. |
 | `NEVER calculate pricing on the client`                    | All deal/discount/pricing math is computed strictly via PostgreSQL triggers (Fat DB architecture). UI components read `effective_price_kes` directly.    |
 | `NEVER hallucinate business policies`                      | Trust badges, warranty months, and delivery costs must exactly match the text in `docs/business/business-plan.md`.                                       |
+| `NEVER use emojis`                                         | Emojis are strictly prohibited in replies, plan files, commit messages, code, comments, or any outputs.                                                  |
+| `NEVER make blind edits`                                   | Always read the relevant file contents (via `view_file` or search tools) before proposing edits. Proposing edits to unread files is prohibited.          |
+| `ALWAYS follow the Boy Scout Rule`                         | When modifying a file, fix any pre-existing lint, type, or styling errors inside that file. Regressions are considered bugs.                             |
+| `ALWAYS avoid comment slop`                                | Do not include obvious or redundant comments (e.g. `// Initialize database` above `db.init()`). Describe only non-obvious design decisions.              |
 
 ---
 
