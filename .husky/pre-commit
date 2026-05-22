@@ -6,7 +6,7 @@ echo "Running pre-commit checks..."
 rm -rf tree.txt
 bun check 
 if command -v tree &>/dev/null; then
-  tree src supabase tests types > docs/tree.txt
+  tree src types > docs/tree.txt
 else
   echo "Warning: 'tree' command not found. Skipping docs/tree.txt generation."
 fi

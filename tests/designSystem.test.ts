@@ -3,15 +3,15 @@ import { describe, expect, test } from 'bun:test'
 
 const ROOT = resolve(import.meta.dir, '..')
 const GLOBALS_CSS = `${ROOT}/src/app/globals.css`
-const COMPONENTS_DIR = `${ROOT}/src/components`
+const SRC_DIR = `${ROOT}/src`
 
 function getFiles(dir: string, pattern = '**/*'): string[] {
   const glob = new Bun.Glob(pattern)
   return Array.from(glob.scanSync({ cwd: dir, absolute: true }))
 }
 
-function componentFiles(): string[] {
-  return getFiles(COMPONENTS_DIR, '**/*.{ts,tsx,js,jsx}')
+function srcFiles(): string[] {
+  return getFiles(SRC_DIR, '**/*.{ts,tsx,js,jsx}')
 }
 
 const css = await Bun.file(GLOBALS_CSS).text()
@@ -63,9 +63,9 @@ describe('Design System Tokens', () => {
   )
 
   // 4. Update tests to be async so we can await Bun.file().text()
-  test('no component uses the banned pedie-primary token', async () => {
+  test('no file in src/ uses the banned pedie-primary token', async () => {
     const violations: string[] = []
-    for (const file of componentFiles()) {
+    for (const file of srcFiles()) {
       const content = await Bun.file(file).text()
       if (content.includes('pedie-primary')) {
         violations.push(file.replace(`${ROOT}/`, ''))
@@ -74,10 +74,10 @@ describe('Design System Tokens', () => {
     expect(violations).toEqual([])
   })
 
-  test('no component uses bare pedie-muted token (should be ink-muted)', async () => {
+  test('no file in src/ uses bare pedie-muted token (should be ink-muted)', async () => {
     const barePattern = /pedie-(?!text-)muted/g
     const violations: string[] = []
-    for (const file of componentFiles()) {
+    for (const file of srcFiles()) {
       const content = await Bun.file(file).text()
       if (barePattern.test(content)) {
         violations.push(file.replace(`${ROOT}/`, ''))
@@ -104,10 +104,10 @@ describe('Phase 3: Dead Code Elimination', () => {
     expect(violations).toEqual([])
   })
 
-  test('no component file contains inline Google SVG (except googleIcon.tsx)', async () => {
+  test('no file in src/ contains inline Google SVG (except googleIcon.tsx)', async () => {
     const googleSvgSnippet = ['M22', '.56 12', '.25'].join('')
     const violations: string[] = []
-    for (const file of componentFiles()) {
+    for (const file of srcFiles()) {
       if (file.endsWith('googleIcon.tsx')) continue
       const content = await Bun.file(file).text()
       if (content.includes(googleSvgSnippet)) {

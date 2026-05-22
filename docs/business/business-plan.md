@@ -144,7 +144,7 @@ Pedie solves this through:
 1. **🔍 Trusted Sourcing** — Only certified refurbished from Swappa, Reebelo, Back Market
 2. **✈️ Direct Import** — Via Aquantuo with transparent 7-10 day timelines
 3. **💰 Fair Pricing** — up to ~17% (approximately 11–17%) below premium retailers like Badili
-4. **🛡️ 3-Month Warranty** — Covers manufacturing defects
+4. **Tiered Warranty** — Covers manufacturing defects based on product condition (up to 12 months)
 5. **📱 Personal QA** — Founder personally inspects every unit
 6. **💬 Transparent Communication** — Honest about timelines, conditions, policies
 
@@ -212,13 +212,13 @@ pie title Target Customer Segments
 
 ### 2.3 Competitive Landscape
 
-| Competitor            | Position          | Pricing (iPhone 12 PM) | Warranty     | Weakness         |
-| --------------------- | ----------------- | ---------------------- | ------------ | ---------------- |
-| **Badili Kenya**      | Premium           | KES 65,000             | 12 months    | High prices      |
-| **Phone Place Kenya** | Mid-tier          | KES 58,500             | Unclear      | Poor after-sales |
-| **Veracity World**    | Premium           | KES 60,000+            | Variable     | Limited stock    |
-| **JiJi/Jumia**        | Grey market       | KES 40,000-50,000      | None         | Counterfeit risk |
-| **Pedie**             | **Trust + Value** | **KES 58,000**         | **3 months** | New brand        |
+| Competitor            | Position          | Pricing (iPhone 12 PM) | Warranty                 | Weakness         |
+| --------------------- | ----------------- | ---------------------- | ------------------------ | ---------------- |
+| **Badili Kenya**      | Premium           | KES 65,000             | 12 months                | High prices      |
+| **Phone Place Kenya** | Mid-tier          | KES 58,500             | Unclear                  | Poor after-sales |
+| **Veracity World**    | Premium           | KES 60,000+            | Variable                 | Limited stock    |
+| **JiJi/Jumia**        | Grey market       | KES 40,000-50,000      | None                     | Counterfeit risk |
+| **Pedie**             | **Trust + Value** | **KES 58,000**         | **Tiered (3-12 months)** | New brand        |
 
 ### 2.4 Competitive Advantages
 
@@ -243,7 +243,7 @@ quadrantChart
 - ✅ Trust + transparency at fair prices (comparable to mid-tier, up to ~17% (approximately 11-17%) below premium retailers like Badili)
 - ✅ Personal quality inspection by founder
 - ✅ Transparent 7-10 day timeline
-- ✅ Clear 3-month warranty (better than grey market/unclear competitors)
+- Clear tiered warranty (up to 12 months, better than grey market/unclear competitors)
 - ✅ Founder-led customer service
 
 ### 2.5 SWOT Analysis
@@ -259,12 +259,12 @@ quadrantChart
     quadrant-4 Threats
 ```
 
-| Strengths                           | Weaknesses                                      |
-| ----------------------------------- | ----------------------------------------------- |
-| ✅ Trusted US suppliers             | ⚠️ New brand, no track record                   |
-| ✅ Capital-efficient preorder model | ⚠️ Limited warranty vs. Badili (3 vs 12 months) |
-| ✅ Personal QA by founder           | ⚠️ Solo operation (scalability)                 |
-| ✅ Transparent pricing & timelines  | ⚠️ Dependent on USD/KES exchange rate           |
+| Strengths                          | Weaknesses                                                                   |
+| ---------------------------------- | ---------------------------------------------------------------------------- |
+| ✅ Trusted US suppliers            | ⚠️ New brand, no track record                                                |
+| Capital-efficient preorder model   | Limited warranty on lower-grade devices vs. Badili (3-6 months vs 12 months) |
+| ✅ Personal QA by founder          | ⚠️ Solo operation (scalability)                                              |
+| ✅ Transparent pricing & timelines | ⚠️ Dependent on USD/KES exchange rate                                        |
 
 | Opportunities                                 | Threats                         |
 | --------------------------------------------- | ------------------------------- |
@@ -430,7 +430,7 @@ Every device undergoes founder-led inspection:
 | Region             | Cost            | Carriers      |
 | ------------------ | --------------- | ------------- |
 | Nairobi (Pickup)   | Free            | —             |
-| Nairobi (Delivery) | KES 500-800     | Pesa Box, G&G |
+| Nairobi (Delivery) | Free            | Pesa Box, G&G |
 | Central Kenya      | KES 1,000-1,500 | G&G Logistics |
 | Coastal (Mombasa)  | KES 1,500-2,000 | Jambopay      |
 | Western Kenya      | KES 1,500-2,000 | G&G, Pesa Box |
@@ -554,13 +554,13 @@ mindmap
 
 **Key Messages:**
 
-| Audience Pain Point      | Pedie Message                                                                 |
-| ------------------------ | ----------------------------------------------------------------------------- |
-| "Is it fake?"            | "Certified refurbished from Swappa, Reebelo, Back Market — never grey market" |
-| "Too expensive"          | "10% cheaper than Badili, same quality"                                       |
-| "What if it breaks?"     | "3-month warranty covers defects, no hassle"                                  |
-| "How long will it take?" | "7-10 days, transparent tracking"                                             |
-| "Can I trust you?"       | "Personal inspection by founder, real customer testimonials"                  |
+| Audience Pain Point      | Pedie Message                                                                    |
+| ------------------------ | -------------------------------------------------------------------------------- |
+| "Is it fake?"            | "Certified refurbished from Swappa, Reebelo, Back Market — never grey market"    |
+| "Too expensive"          | "10% cheaper than Badili, same quality"                                          |
+| "What if it breaks?"     | "Tiered warranty (up to 12 months based on condition) covers defects, no hassle" |
+| "How long will it take?" | "7-10 days, transparent tracking"                                                |
+| "Can I trust you?"       | "Personal inspection by founder, real customer testimonials"                     |
 
 ---
 
@@ -752,9 +752,16 @@ To better manage working capital on higher-value orders, deposits are tiered by 
 
 ### 7.2 Warranty Policy
 
-**3-Month Limited Warranty**
+**Tiered Limited Warranty**
 
-| Covered ✅                           | NOT Covered ❌                          |
+The warranty duration is determined dynamically by the condition of the product at purchase:
+
+- **New**: 12-Month Limited Warranty
+- **Premium / Excellent**: 6-Month Limited Warranty
+- **Good / Acceptable**: 3-Month Limited Warranty
+- **For Parts**: No Warranty (0 months)
+
+| Covered                              | NOT Covered                             |
 | ------------------------------------ | --------------------------------------- |
 | Manufacturing defects                | Physical damage (drops, water)          |
 | Battery issues (if <70% at purchase) | Cosmetic wear (scratches, dents)        |
@@ -831,13 +838,13 @@ flowchart LR
 
 ### 7.3 Return & Refund Policy
 
-| Scenario                 | Timeline        | Policy                             |
-| ------------------------ | --------------- | ---------------------------------- |
-| **Buyer's Remorse**      | Within 7 days   | Refund minus 2.5% restocking fee   |
-| **Damaged on Arrival**   | Immediate       | Full refund, no questions          |
-| **Defective (Warranty)** | Within 3 months | Full replacement or refund         |
-| **Customer Damage**      | Any time        | No refund, repair discount offered |
-| **After 7 Days**         | 7+ days         | No returns (warranty claims only)  |
+| Scenario                 | Timeline        | Policy                                                |
+| ------------------------ | --------------- | ----------------------------------------------------- |
+| **Buyer's Remorse**      | Within 7 days   | Free returns & full refund                            |
+| **Damaged on Arrival**   | Immediate       | Full refund, no questions                             |
+| **Defective (Warranty)** | Within warranty | Full replacement or refund                            |
+| **Customer Damage**      | Any time        | No refund, repair discount offered                    |
+| **After 7 Days**         | 7+ days         | Returns allowed (charges & 2.5% restocking fee apply) |
 
 ### 7.4 Dispute Resolution
 

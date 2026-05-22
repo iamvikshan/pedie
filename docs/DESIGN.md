@@ -1,22 +1,24 @@
 ---
 name: Pedie 2.0
 colors:
-  primary: '#22c55e'
-  background: '#fafafa'
+  primary: '#10b981'
+  background: '#f5f5f7'
   surface: '#ffffff'
-  surface-variant: '#ffffff'
-  surface-sunken: '#f3f4f6'
-  border: '#e5e7eb'
-  ink: '#111827'
-  ink-muted: '#6b7280'
-  error: '#dc2626'
-  success: '#16a34a'
-  warning: '#d97706'
-  info: '#2563eb'
-  badge-premium: '#a855f7'
-  badge-excellent: '{colors.primary}'
-  badge-good: '#3b82f6'
-  badge-acceptable: '{colors.warning}'
+  surface-variant: '#e8e8ed'
+  surface-sunken: '#f5f5f7'
+  border: '#e2e8f0'
+  ink: '#1d1d1f'
+  ink-muted: '#86868b'
+  error: '#ef4444'
+  success: '#10b981'
+  warning: '#f59e0b'
+  info: '#3b82f6'
+  badge-new: '#0d9488'
+  badge-premium: '#7c3aed'
+  badge-excellent: '#10b981'
+  badge-good: '#0284c7'
+  badge-acceptable: '#d97706'
+  badge-for-parts: '#64748b'
 typography:
   heading: 'Plus Jakarta Sans'
   body-md: 'Inter'
@@ -34,6 +36,9 @@ spacing:
 
 # Pedie 2.0 Design System
 
+> [!WARNING]
+> All legacy `pedie-` prefixed color classes (e.g., `pedie-primary`, `pedie-muted`, `pedie-dark`) are deprecated, forbidden, and must not be used. Use semantic tokens (e.g., `primary`, `ink-muted`, `surface`, `ink`) to support proper light and dark mode resolution.
+
 Design language and visual execution reference for [pedie.tech](https://pedie.tech) — a premium refurbished electronics e-commerce store.
 
 **Core Aesthetic:** High-end retail. Clean, hardware-focused, high-contrast, leveraging the "High-End Retail Inversion" (dark slate anchors) and "Vibrancy" (liquid glass) to feel native and premium.
@@ -50,8 +55,8 @@ Pedie 2.0 uses tightened vertical spacing to create an unbroken e-commerce pull,
 
 Pedie avoids sharp corners to mimic the hardware it sells. Radii are pushed higher than standard web layouts to feel like a native mobile app.
 
-- **Massive Layout Blocks (Newsletter, Hero):** `rounded-[2.5rem]` (40px)
-- **Massive Layout Blocks (Newsletter, Hero):** `rounded-4xl` (40px)- **Inner Elements (Images inside cards, Form inputs):** `rounded-2xl` (16px)
+- **Massive Layout Blocks (Newsletter, Hero):** `rounded-4xl` (40px)
+- **Inner Elements (Images inside cards, Form inputs):** `rounded-2xl` (16px)
 - **Pill Elements (Badges, CTA Buttons):** `rounded-full`
 
 **Nesting Rule:** An inner element must always have a smaller border-radius than its parent container to prevent awkward clipping.
