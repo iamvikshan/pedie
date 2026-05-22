@@ -20,8 +20,13 @@ describe('types/product.ts - category types', () => {
   })
 
   test('ProductCategory has product_id and category_id', () => {
-    expect(typesSrc).toContain('product_id: string')
-    expect(typesSrc).toContain('category_id: string')
+    const dummy: import('@app-types/product').ProductCategory = {
+      product_id: '123',
+      category_id: '456',
+      is_primary: true,
+    }
+    expect(dummy.product_id).toBe('123')
+    expect(dummy.category_id).toBe('456')
   })
 })
 

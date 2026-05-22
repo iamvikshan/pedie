@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.1"
+    PostgrestVersion: '14.1'
   }
   public: {
     Tables: {
@@ -125,11 +125,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "categories_parent_id_fkey"
-            columns: ["parent_id"]
+            foreignKeyName: 'categories_parent_id_fkey'
+            columns: ['parent_id']
             isOneToOne: false
-            referencedRelation: "categories"
-            referencedColumns: ["id"]
+            referencedRelation: 'categories'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -187,18 +187,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "import_metadata_listing_sku_fkey"
-            columns: ["listing_sku"]
+            foreignKeyName: 'import_metadata_listing_sku_fkey'
+            columns: ['listing_sku']
             isOneToOne: false
-            referencedRelation: "listings"
-            referencedColumns: ["sku"]
+            referencedRelation: 'listings'
+            referencedColumns: ['sku']
           },
           {
-            foreignKeyName: "import_metadata_product_id_fkey"
-            columns: ["product_id"]
+            foreignKeyName: 'import_metadata_product_id_fkey'
+            columns: ['product_id']
             isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
+            referencedRelation: 'products'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -208,7 +208,7 @@ export type Database = {
           battery_health: number | null
           color: string | null
           color_family: string | null
-          condition: Database["public"]["Enums"]["condition_grade"]
+          condition: Database['public']['Enums']['condition_grade']
           cost_kes: number | null
           created_at: string | null
           discount_pct: number
@@ -219,7 +219,7 @@ export type Database = {
           images: string[] | null
           includes: string[] | null
           is_sale: boolean
-          listing_type: Database["public"]["Enums"]["listing_type"]
+          listing_type: Database['public']['Enums']['listing_type']
           local_price_kes: number | null
           notes: string[] | null
           price_kes: number
@@ -231,7 +231,7 @@ export type Database = {
           sku: string
           source: string | null
           source_url: string | null
-          status: Database["public"]["Enums"]["listing_status"]
+          status: Database['public']['Enums']['listing_status']
           storage: string | null
           updated_at: string | null
         }
@@ -240,7 +240,7 @@ export type Database = {
           battery_health?: number | null
           color?: string | null
           color_family?: string | null
-          condition?: Database["public"]["Enums"]["condition_grade"]
+          condition?: Database['public']['Enums']['condition_grade']
           cost_kes?: number | null
           created_at?: string | null
           discount_pct?: number
@@ -251,7 +251,7 @@ export type Database = {
           images?: string[] | null
           includes?: string[] | null
           is_sale?: boolean
-          listing_type?: Database["public"]["Enums"]["listing_type"]
+          listing_type?: Database['public']['Enums']['listing_type']
           local_price_kes?: number | null
           notes?: string[] | null
           price_kes: number
@@ -263,7 +263,7 @@ export type Database = {
           sku: string
           source?: string | null
           source_url?: string | null
-          status?: Database["public"]["Enums"]["listing_status"]
+          status?: Database['public']['Enums']['listing_status']
           storage?: string | null
           updated_at?: string | null
         }
@@ -272,7 +272,7 @@ export type Database = {
           battery_health?: number | null
           color?: string | null
           color_family?: string | null
-          condition?: Database["public"]["Enums"]["condition_grade"]
+          condition?: Database['public']['Enums']['condition_grade']
           cost_kes?: number | null
           created_at?: string | null
           discount_pct?: number
@@ -283,7 +283,7 @@ export type Database = {
           images?: string[] | null
           includes?: string[] | null
           is_sale?: boolean
-          listing_type?: Database["public"]["Enums"]["listing_type"]
+          listing_type?: Database['public']['Enums']['listing_type']
           local_price_kes?: number | null
           notes?: string[] | null
           price_kes?: number
@@ -295,17 +295,17 @@ export type Database = {
           sku?: string
           source?: string | null
           source_url?: string | null
-          status?: Database["public"]["Enums"]["listing_status"]
+          status?: Database['public']['Enums']['listing_status']
           storage?: string | null
           updated_at?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "listings_product_id_fkey"
-            columns: ["product_id"]
+            foreignKeyName: 'listings_product_id_fkey'
+            columns: ['product_id']
             isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
+            referencedRelation: 'products'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -369,18 +369,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "order_items_listing_sku_fkey"
-            columns: ["listing_sku"]
+            foreignKeyName: 'order_items_listing_sku_fkey'
+            columns: ['listing_sku']
             isOneToOne: false
-            referencedRelation: "listings"
-            referencedColumns: ["sku"]
+            referencedRelation: 'listings'
+            referencedColumns: ['sku']
           },
           {
-            foreignKeyName: "order_items_order_id_fkey"
-            columns: ["order_id"]
+            foreignKeyName: 'order_items_order_id_fkey'
+            columns: ['order_id']
             isOneToOne: false
-            referencedRelation: "orders"
-            referencedColumns: ["id"]
+            referencedRelation: 'orders'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -391,11 +391,11 @@ export type Database = {
           deposit_amount_kes: number | null
           id: string
           notes: string | null
-          payment_method: Database["public"]["Enums"]["payment_method"] | null
+          payment_method: Database['public']['Enums']['payment_method'] | null
           shipping_address: Json
           shipping_fee_kes: number | null
           shipping_zone_id: string | null
-          status: Database["public"]["Enums"]["order_status"]
+          status: Database['public']['Enums']['order_status']
           subtotal_kes: number
           total_kes: number
           tracking_info: Json | null
@@ -408,11 +408,11 @@ export type Database = {
           deposit_amount_kes?: number | null
           id?: string
           notes?: string | null
-          payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          payment_method?: Database['public']['Enums']['payment_method'] | null
           shipping_address: Json
           shipping_fee_kes?: number | null
           shipping_zone_id?: string | null
-          status?: Database["public"]["Enums"]["order_status"]
+          status?: Database['public']['Enums']['order_status']
           subtotal_kes: number
           total_kes: number
           tracking_info?: Json | null
@@ -425,11 +425,11 @@ export type Database = {
           deposit_amount_kes?: number | null
           id?: string
           notes?: string | null
-          payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          payment_method?: Database['public']['Enums']['payment_method'] | null
           shipping_address?: Json
           shipping_fee_kes?: number | null
           shipping_zone_id?: string | null
-          status?: Database["public"]["Enums"]["order_status"]
+          status?: Database['public']['Enums']['order_status']
           subtotal_kes?: number
           total_kes?: number
           tracking_info?: Json | null
@@ -438,18 +438,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "orders_shipping_zone_id_fkey"
-            columns: ["shipping_zone_id"]
+            foreignKeyName: 'orders_shipping_zone_id_fkey'
+            columns: ['shipping_zone_id']
             isOneToOne: false
-            referencedRelation: "delivery_zones"
-            referencedColumns: ["id"]
+            referencedRelation: 'delivery_zones'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "orders_user_id_fkey"
-            columns: ["user_id"]
+            foreignKeyName: 'orders_user_id_fkey'
+            columns: ['user_id']
             isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -471,18 +471,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "product_categories_category_id_fkey"
-            columns: ["category_id"]
+            foreignKeyName: 'product_categories_category_id_fkey'
+            columns: ['category_id']
             isOneToOne: false
-            referencedRelation: "categories"
-            referencedColumns: ["id"]
+            referencedRelation: 'categories'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "product_categories_product_id_fkey"
-            columns: ["product_id"]
+            foreignKeyName: 'product_categories_product_id_fkey'
+            columns: ['product_id']
             isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
+            referencedRelation: 'products'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -537,11 +537,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "products_brand_id_fkey"
-            columns: ["brand_id"]
+            foreignKeyName: 'products_brand_id_fkey'
+            columns: ['brand_id']
             isOneToOne: false
-            referencedRelation: "brands"
-            referencedColumns: ["id"]
+            referencedRelation: 'brands'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -555,7 +555,7 @@ export type Database = {
           is_active: boolean
           last_login_at: string | null
           phone: string | null
-          role: Database["public"]["Enums"]["user_role"]
+          role: Database['public']['Enums']['user_role']
           updated_at: string | null
           username: string | null
         }
@@ -568,7 +568,7 @@ export type Database = {
           is_active?: boolean
           last_login_at?: string | null
           phone?: string | null
-          role?: Database["public"]["Enums"]["user_role"]
+          role?: Database['public']['Enums']['user_role']
           updated_at?: string | null
           username?: string | null
         }
@@ -581,7 +581,7 @@ export type Database = {
           is_active?: boolean
           last_login_at?: string | null
           phone?: string | null
-          role?: Database["public"]["Enums"]["user_role"]
+          role?: Database['public']['Enums']['user_role']
           updated_at?: string | null
           username?: string | null
         }
@@ -617,11 +617,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "promotions_listing_sku_fkey"
-            columns: ["listing_sku"]
+            foreignKeyName: 'promotions_listing_sku_fkey'
+            columns: ['listing_sku']
             isOneToOne: false
-            referencedRelation: "listings"
-            referencedColumns: ["sku"]
+            referencedRelation: 'listings'
+            referencedColumns: ['sku']
           },
         ]
       }
@@ -661,18 +661,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "reviews_product_id_fkey"
-            columns: ["product_id"]
+            foreignKeyName: 'reviews_product_id_fkey'
+            columns: ['product_id']
             isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
+            referencedRelation: 'products'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "reviews_user_id_fkey"
-            columns: ["user_id"]
+            foreignKeyName: 'reviews_user_id_fkey'
+            columns: ['user_id']
             isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -685,9 +685,9 @@ export type Database = {
           id: string
           merchant_request_id: string | null
           order_id: string
-          payment_method: Database["public"]["Enums"]["payment_method"]
+          payment_method: Database['public']['Enums']['payment_method']
           receipt_number: string | null
-          status: Database["public"]["Enums"]["transaction_status"]
+          status: Database['public']['Enums']['transaction_status']
           updated_at: string | null
         }
         Insert: {
@@ -698,9 +698,9 @@ export type Database = {
           id?: string
           merchant_request_id?: string | null
           order_id: string
-          payment_method: Database["public"]["Enums"]["payment_method"]
+          payment_method: Database['public']['Enums']['payment_method']
           receipt_number?: string | null
-          status?: Database["public"]["Enums"]["transaction_status"]
+          status?: Database['public']['Enums']['transaction_status']
           updated_at?: string | null
         }
         Update: {
@@ -711,18 +711,18 @@ export type Database = {
           id?: string
           merchant_request_id?: string | null
           order_id?: string
-          payment_method?: Database["public"]["Enums"]["payment_method"]
+          payment_method?: Database['public']['Enums']['payment_method']
           receipt_number?: string | null
-          status?: Database["public"]["Enums"]["transaction_status"]
+          status?: Database['public']['Enums']['transaction_status']
           updated_at?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "transactions_order_id_fkey"
-            columns: ["order_id"]
+            foreignKeyName: 'transactions_order_id_fkey'
+            columns: ['order_id']
             isOneToOne: false
-            referencedRelation: "orders"
-            referencedColumns: ["id"]
+            referencedRelation: 'orders'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -747,11 +747,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "wishlist_product_id_fkey"
-            columns: ["product_id"]
+            foreignKeyName: 'wishlist_product_id_fkey'
+            columns: ['product_id']
             isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
+            referencedRelation: 'products'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -765,40 +765,49 @@ export type Database = {
       get_category_descendants: { Args: { root_id: string }; Returns: string[] }
       is_admin: { Args: never; Returns: boolean }
       resolve_username: { Args: { input_username: string }; Returns: string }
+      update_brand_active_status: { Args: { b_id: string }; Returns: undefined }
+      update_category_active_status: {
+        Args: { cat_id: string }
+        Returns: undefined
+      }
+      update_product_active_status: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       condition_grade:
-        | "new"
-        | "premium"
-        | "excellent"
-        | "good"
-        | "acceptable"
-        | "for_parts"
+        | 'new'
+        | 'premium'
+        | 'excellent'
+        | 'good'
+        | 'acceptable'
+        | 'for_parts'
       listing_status:
-        | "draft"
-        | "active"
-        | "reserved"
-        | "sold"
-        | "returned"
-        | "archived"
-      listing_type: "standard" | "preorder" | "affiliate" | "referral"
+        | 'draft'
+        | 'active'
+        | 'reserved'
+        | 'sold'
+        | 'returned'
+        | 'archived'
+      listing_type: 'standard' | 'preorder' | 'affiliate' | 'referral'
       order_status:
-        | "pending"
-        | "confirmed"
-        | "processing"
-        | "shipped"
-        | "delivered"
-        | "cancelled"
-        | "refunded"
-      payment_method: "mpesa" | "paypal"
+        | 'pending'
+        | 'confirmed'
+        | 'processing'
+        | 'shipped'
+        | 'delivered'
+        | 'cancelled'
+        | 'refunded'
+      payment_method: 'mpesa' | 'paypal'
       promotion_type:
-        | "flash_sale"
-        | "deal"
-        | "clearance"
-        | "featured"
-        | "seasonal"
-      transaction_status: "pending" | "completed" | "failed"
-      user_role: "customer" | "admin"
+        | 'flash_sale'
+        | 'deal'
+        | 'clearance'
+        | 'featured'
+        | 'seasonal'
+      transaction_status: 'pending' | 'completed' | 'failed'
+      user_role: 'customer' | 'admin'
     }
     CompositeTypes: {
       [_ in never]: never
@@ -806,33 +815,33 @@ export type Database = {
   }
 }
 
-type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, 'public'>]
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
-    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
     | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])
     : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])[TableName] extends {
       Row: infer R
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema['Tables'] &
+        DefaultSchema['Views'])
+    ? (DefaultSchema['Tables'] &
+        DefaultSchema['Views'])[DefaultSchemaTableNameOrOptions] extends {
         Row: infer R
       }
       ? R
@@ -841,23 +850,23 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
+    | keyof DefaultSchema['Tables']
     | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
     : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
       Insert: infer I
     }
     ? I
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
         Insert: infer I
       }
       ? I
@@ -866,23 +875,23 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
+    | keyof DefaultSchema['Tables']
     | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
     : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
       Update: infer U
     }
     ? U
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
         Update: infer U
       }
       ? U
@@ -891,77 +900,77 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
+    | keyof DefaultSchema['Enums']
     | { schema: keyof DatabaseWithoutInternals },
   EnumName extends DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums']
     : never = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
-  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
-    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums'][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums']
+    ? DefaultSchema['Enums'][DefaultSchemaEnumNameOrOptions]
     : never
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    | keyof DefaultSchema["CompositeTypes"]
+    | keyof DefaultSchema['CompositeTypes']
     | { schema: keyof DatabaseWithoutInternals },
   CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes']
     : never = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
-  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
-    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes'][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema['CompositeTypes']
+    ? DefaultSchema['CompositeTypes'][PublicCompositeTypeNameOrOptions]
     : never
 
 export const Constants = {
   public: {
     Enums: {
       condition_grade: [
-        "new",
-        "premium",
-        "excellent",
-        "good",
-        "acceptable",
-        "for_parts",
+        'new',
+        'premium',
+        'excellent',
+        'good',
+        'acceptable',
+        'for_parts',
       ],
       listing_status: [
-        "draft",
-        "active",
-        "reserved",
-        "sold",
-        "returned",
-        "archived",
+        'draft',
+        'active',
+        'reserved',
+        'sold',
+        'returned',
+        'archived',
       ],
-      listing_type: ["standard", "preorder", "affiliate", "referral"],
+      listing_type: ['standard', 'preorder', 'affiliate', 'referral'],
       order_status: [
-        "pending",
-        "confirmed",
-        "processing",
-        "shipped",
-        "delivered",
-        "cancelled",
-        "refunded",
+        'pending',
+        'confirmed',
+        'processing',
+        'shipped',
+        'delivered',
+        'cancelled',
+        'refunded',
       ],
-      payment_method: ["mpesa", "paypal"],
+      payment_method: ['mpesa', 'paypal'],
       promotion_type: [
-        "flash_sale",
-        "deal",
-        "clearance",
-        "featured",
-        "seasonal",
+        'flash_sale',
+        'deal',
+        'clearance',
+        'featured',
+        'seasonal',
       ],
-      transaction_status: ["pending", "completed", "failed"],
-      user_role: ["customer", "admin"],
+      transaction_status: ['pending', 'completed', 'failed'],
+      user_role: ['customer', 'admin'],
     },
   },
 } as const

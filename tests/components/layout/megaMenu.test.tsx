@@ -2,9 +2,10 @@ import { describe, expect, test } from 'bun:test'
 import type { CategoryWithChildren } from '@app-types/product'
 import { MegaMenu } from '@components/layout/megaMenu'
 import React from 'react'
-import { mockNextLink, render, screen } from '../../utils'
+import { mockNextImage, mockNextLink, render, screen } from '../../utils'
 
 mockNextLink()
+mockNextImage()
 
 const mockCategories: CategoryWithChildren[] = [
   {
@@ -12,7 +13,7 @@ const mockCategories: CategoryWithChildren[] = [
     name: 'Smartphones',
     slug: 'smartphones',
     description: null,
-    image_url: null,
+    image: null,
     icon: null,
     is_active: true,
     parent_id: null,
@@ -25,7 +26,7 @@ const mockCategories: CategoryWithChildren[] = [
         name: 'iPhones',
         slug: 'iphones',
         description: 'Apple smartphones',
-        image_url: null,
+        image: null,
         icon: null,
         is_active: true,
         parent_id: 'cat-1',
@@ -38,7 +39,7 @@ const mockCategories: CategoryWithChildren[] = [
         name: 'Samsung Galaxy',
         slug: 'samsung-galaxy',
         description: null,
-        image_url: null,
+        image: null,
         icon: null,
         is_active: true,
         parent_id: 'cat-1',
@@ -53,7 +54,7 @@ const mockCategories: CategoryWithChildren[] = [
     name: 'Laptops',
     slug: 'laptops',
     description: null,
-    image_url: null,
+    image: null,
     icon: null,
     is_active: true,
     parent_id: null,

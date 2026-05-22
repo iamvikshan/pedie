@@ -42,7 +42,7 @@ const mockListing: ListingWithProduct = {
     description: 'A great phone',
     specs: null,
     key_features: ['A15 Bionic', 'ProMotion'],
-    images: ['https://example.com/product1.jpg'],
+    image: 'https://example.com/product1.jpg',
     is_active: true,
     created_at: '2025-01-01T00:00:00Z',
     updated_at: '2025-01-01T00:00:00Z',
@@ -66,7 +66,7 @@ describe('structured data edge cases', () => {
     const listing = {
       ...mockListing,
       images: [] as string[],
-      product: { ...mockListing.product, images: [] as string[] },
+      product: { ...mockListing.product, image: null },
     }
     const result = productJsonLd(listing)
     expect(result.image).toBeUndefined()
@@ -98,8 +98,7 @@ describe('structured data edge cases', () => {
       name: 'Empty Category',
       slug: 'empty',
       description: null,
-      image_url: null,
-      icon: null,
+      image: null,
       is_active: true,
       parent_id: null,
       sort_order: 1,
@@ -127,7 +126,9 @@ describe('structured data edge cases', () => {
 
   test('productJsonLd offers url includes listing sku', () => {
     const result = productJsonLd(mockListing)
-    expect(result.offers.url).toBe('https://pedie.tech/listings/PD-ABC12')
+    expect(result.offers.url).toBe(
+      'https://pedie.tech/products/apple-iphone-13-pro?sku=PD-ABC12'
+    )
   })
 
   test('collectionJsonLd serializes to valid JSON', () => {
@@ -136,8 +137,7 @@ describe('structured data edge cases', () => {
       name: 'Smartphones',
       slug: 'smartphones',
       description: 'All smartphones',
-      image_url: null,
-      icon: null,
+      image: null,
       is_active: true,
       parent_id: null,
       sort_order: 1,

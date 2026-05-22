@@ -3,19 +3,6 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { TbArrowRight } from 'react-icons/tb'
 
-export const categoryImages: Record<string, string> = {
-  smartphones: '/images/categories/smartphones.jpg', // Consider using transparent PNGs for Pedie 2.0!
-  laptops: '/images/categories/laptops.jpg',
-  tablets: '/images/categories/tablets.jpg',
-  audio: '/images/categories/audio.jpg',
-  wearables: '/images/categories/wearables.jpg',
-  accessories: '/images/categories/accessories.jpg',
-  phones: '/images/categories/smartphones.jpg',
-  smartwatches: '/images/categories/wearables.jpg',
-  gaming: '/images/categories/accessories.jpg',
-  cameras: '/images/categories/accessories.jpg',
-}
-
 export async function PopularCategories() {
   const categories = await getTopLevelCategories()
 
@@ -47,25 +34,21 @@ export async function PopularCategories() {
           <Link
             key={category.id}
             href={`/collections/${category.slug}`}
-            // We use fixed widths to ensure the row scrolls perfectly
-            className='group flex w-[100px] shrink-0 snap-start flex-col items-center gap-3 md:w-[130px]'
+            className='group flex w-20 shrink-0 snap-start flex-col items-center gap-2 md:w-24'
           >
             {/* The Tile (Pedie 2.0 Physics & Shape) */}
-            <div className='relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-3xl border border-border/50 bg-surface-variant/30 shadow-sm transition-all duration-300 group-hover:-translate-y-1 group-hover:border-primary/30 group-hover:bg-surface group-hover:shadow-xl group-hover:shadow-primary/5 group-active:scale-[0.96]'>
-              {categoryImages[category.slug] ? (
-                <CategoryImage
-                  src={categoryImages[category.slug]}
-                  name={category.name}
-                />
+            <div className='glass relative flex h-16 w-16 md:h-20 md:w-20 items-center justify-center overflow-hidden rounded-2xl shadow-sm transition-all duration-300 group-hover:-translate-y-1 group-hover:border-primary/30 group-hover:bg-surface group-hover:shadow-xl group-hover:shadow-primary/5 group-active:scale-[0.96]'>
+              {category.image ? (
+                <CategoryImage src={category.image} name={category.name} />
               ) : (
-                <span className='px-2 text-center text-xs font-bold text-ink-muted opacity-50'>
+                <span className='px-1 text-center text-[10px] font-bold text-ink-muted opacity-50'>
                   {category.name}
                 </span>
               )}
             </div>
 
             {/* Category Name */}
-            <span className='line-clamp-1 text-center text-sm font-bold text-ink transition-colors group-hover:text-primary'>
+            <span className='line-clamp-1 text-center text-xs font-bold text-ink transition-colors group-hover:text-primary md:text-sm'>
               {category.name}
             </span>
           </Link>
@@ -90,10 +73,8 @@ function CategoryImage({ src, name }: { src: string; name: string }) {
       src={src}
       alt={name}
       fill
-      // Changed from object-cover to object-contain with padding.
-      // This allows devices to float in the center of the tile!
-      className='object-contain p-4 transition-transform duration-500 ease-out group-hover:scale-110'
-      sizes='(max-width: 768px) 100px, 130px'
+      className='rounded-2xl object-contain p-2.5 transition-transform duration-500 ease-out group-hover:scale-110'
+      sizes='(max-width: 768px) 64px, 80px'
     />
   )
 }

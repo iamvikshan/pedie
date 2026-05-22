@@ -6,6 +6,7 @@ export async function getBrands(): Promise<Brand[]> {
   const { data, error } = await supabase
     .from('brands')
     .select('*')
+    .eq('is_active', true)
     .order('sort_order', { ascending: true })
 
   if (error) {
@@ -13,8 +14,7 @@ export async function getBrands(): Promise<Brand[]> {
     return []
   }
 
-  // Cast through unknown to satisfy the strict UI expected type vs DB generated type
-  return (data ?? []) as unknown as Brand[]
+  return data ?? []
 }
 
 /**
@@ -26,6 +26,7 @@ export async function getTopHeaderBrands(limit = 6): Promise<Brand[]> {
   const { data, error } = await supabase
     .from('brands')
     .select('*')
+    .eq('is_active', true)
     .order('sort_order', { ascending: true })
     .limit(limit)
 
@@ -34,5 +35,5 @@ export async function getTopHeaderBrands(limit = 6): Promise<Brand[]> {
     return []
   }
 
-  return (data ?? []) as unknown as Brand[]
+  return data ?? []
 }

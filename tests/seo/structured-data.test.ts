@@ -57,7 +57,7 @@ const mockListing: ListingWithProduct = {
     description: 'A great phone',
     specs: null,
     key_features: ['A15 Bionic', 'ProMotion'],
-    images: ['https://example.com/product1.jpg'],
+    image: 'https://example.com/product1.jpg',
     is_active: true,
     created_at: '2025-01-01T00:00:00Z',
     updated_at: '2025-01-01T00:00:00Z',
@@ -143,7 +143,7 @@ describe('productJsonLd', () => {
     const noImgListing = {
       ...mockListing,
       images: null,
-      product: { ...mockListing.product, images: null },
+      product: { ...mockListing.product, image: null },
     }
     const result = productJsonLd(noImgListing)
     expect(result.image).toBeUndefined()

@@ -98,8 +98,16 @@ describe('sitemap', () => {
     mockEq.mockImplementation(() =>
       Promise.resolve({
         data: [
-          { sku: 'PD-ABC12', updated_at: '2025-06-01T00:00:00Z' },
-          { sku: 'PD-DEF34', updated_at: '2025-06-01T00:00:00Z' },
+          {
+            sku: 'PD-ABC12',
+            updated_at: '2025-06-01T00:00:00Z',
+            product: { slug: 'apple-iphone-13' },
+          },
+          {
+            sku: 'PD-DEF34',
+            updated_at: '2025-06-01T00:00:00Z',
+            product: { slug: 'samsung-galaxy-s22' },
+          },
         ],
         error: null,
       })
@@ -120,8 +128,12 @@ describe('sitemap', () => {
 
     const result = await sitemap()
     const urls = result.map(entry => entry.url)
-    expect(urls).toContain('https://pedie.tech/listings/PD-ABC12')
-    expect(urls).toContain('https://pedie.tech/listings/PD-DEF34')
+    expect(urls).toContain(
+      'https://pedie.tech/products/apple-iphone-13?sku=PD-ABC12'
+    )
+    expect(urls).toContain(
+      'https://pedie.tech/products/samsung-galaxy-s22?sku=PD-DEF34'
+    )
   })
 
   test('handles empty data gracefully', async () => {

@@ -327,7 +327,6 @@ src
 |   |   |   `-- system.ts
 |   |   |-- audit.ts
 |   |   |-- brands.ts
-|   |   |-- catImages.ts
 |   |   |-- categories.ts
 |   |   |-- hero.json
 |   |   |-- listings.ts
@@ -385,4 +384,4 @@ types
 |-- testing.d.ts
 `-- user.ts
 
-120 directories, 266 files
+120 directories, 265 files

@@ -6,6 +6,7 @@ export async function getCategories(): Promise<Category[]> {
   const { data, error } = await supabase
     .from('categories')
     .select('*')
+    .eq('is_active', true)
     .order('sort_order', { ascending: true })
 
   if (error) {
@@ -24,6 +25,7 @@ export async function getCategoryBySlug(
     .from('categories')
     .select('*')
     .eq('slug', slug)
+    .eq('is_active', true)
     .single()
 
   if (error) {
@@ -56,6 +58,7 @@ export async function getTopLevelCategories(): Promise<Category[]> {
     .from('categories')
     .select('*')
     .eq('parent_id', electronics.id)
+    .eq('is_active', true)
     .order('sort_order', { ascending: true })
 
   if (error) {
@@ -112,14 +115,15 @@ export async function getCategoryWithChildren(
     return null
   }
 
-  const { data: children, error: childError } = await supabase
+  const { data: children, error } = await supabase
     .from('categories')
     .select('*')
     .eq('parent_id', category.id)
+    .eq('is_active', true)
     .order('sort_order', { ascending: true })
 
-  if (childError) {
-    console.error(`Error fetching children of ${slug}:`, childError)
+  if (error) {
+    console.error(`Error fetching children of ${slug}:`, error)
     return { ...(category as Category), children: [] }
   }
 
@@ -238,11 +242,12 @@ export async function getHeaderNavigationTree(): Promise<
 
   const supabase = await createClient()
 
-  // Fetch only the direct children of the top-level categories
+  // Fetch only the direct active children of the top-level categories
   const { data: children, error } = await supabase
     .from('categories')
     .select('*')
     .in('parent_id', topCategoryIds)
+    .eq('is_active', true)
     .order('sort_order', { ascending: true })
 
   if (error) {

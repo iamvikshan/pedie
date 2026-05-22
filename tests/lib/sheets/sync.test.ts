@@ -6,10 +6,13 @@ import {
   parseSheetRow,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   HEADER_MAP,
-} from '@lib/sheets/parser'
-import { SHEETS_TAB } from '@/config'
+} from '../../../src/lib/sheets/parser'
+import { SHEETS_TAB } from '../../../src/config'
 
 const src = readFileSync(resolve('src/lib/sheets/sync.ts'), 'utf-8')
+const productsSrc = readFileSync(resolve('src/lib/sheets/products.ts'), 'utf-8')
+const parserSrc = readFileSync(resolve('src/lib/sheets/parser.ts'), 'utf-8')
+const sheetsTypesSrc = readFileSync(resolve('types/sheets.ts'), 'utf-8')
 
 describe('cleanNumericString', () => {
   test('strips currency prefix and commas', () => {
@@ -466,13 +469,13 @@ describe('listing_type column support', () => {
 
 describe('sync source analysis', () => {
   test('uses brand_id FK instead of brand string column', () => {
-    expect(src).toContain('brand_id')
-    expect(src).not.toContain(".eq('brand', brand)")
+    expect(productsSrc).toContain('brand_id')
+    expect(productsSrc).not.toContain(".eq('brand', brand)")
   })
 
   test('uses source_id instead of source_listing_id', () => {
-    expect(src).toContain('source_id')
-    expect(src).not.toContain('source_listing_id')
+    expect(parserSrc).toContain('source_id')
+    expect(parserSrc).not.toContain('source_listing_id')
   })
 
   test('uses active status instead of available', () => {
@@ -517,7 +520,7 @@ describe('sync source analysis', () => {
   })
 
   test('ExportReport supports tabs', () => {
-    expect(src).toContain('tabs?')
+    expect(sheetsTypesSrc).toContain('tabs?')
   })
 })
 

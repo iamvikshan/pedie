@@ -1,28 +1,40 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, expect, mock, test } from 'bun:test'
-import { getCategories, getCategoryBySlug } from '@data/categories'
+import {
+  getCategories,
+  getCategoryBySlug,
+} from '../../../src/lib/data/categories'
 
 // Mock the server client
+const createMockQueryBuilder = (data: any, error: any = null) => {
+  const builder: any = {
+    select: () => builder,
+    eq: () => builder,
+    neq: () => builder,
+    in: () => builder,
+    not: () => builder,
+    order: () => builder,
+    limit: () => builder,
+    single: () =>
+      Promise.resolve({ data: Array.isArray(data) ? data[0] : data, error }),
+    maybeSingle: () =>
+      Promise.resolve({ data: Array.isArray(data) ? data[0] : data, error }),
+    then: (resolveFn: any) => Promise.resolve({ data, error }).then(resolveFn),
+  }
+  return builder
+}
+
 mock.module('@lib/supabase/server', () => ({
   createClient: mock(() =>
     Promise.resolve({
-      from: mock(() => ({
-        select: mock(() => ({
-          order: mock(() =>
-            Promise.resolve({
-              data: [{ id: '1', name: 'Phones', slug: 'phones' }],
-              error: null,
-            })
-          ),
-          eq: mock(() => ({
-            single: mock(() =>
-              Promise.resolve({
-                data: { id: '1', name: 'Phones', slug: 'phones' },
-                error: null,
-              })
-            ),
-          })),
-        })),
-      })),
+      from: mock(table => {
+        if (table === 'categories') {
+          return createMockQueryBuilder([
+            { id: '1', name: 'Phones', slug: 'phones' },
+          ])
+        }
+        return createMockQueryBuilder([])
+      }),
     })
   ),
 }))

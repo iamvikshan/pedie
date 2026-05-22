@@ -36,7 +36,7 @@ const mockCategoryTree: CategoryWithChildren[] = [
     name: 'Laptops',
     slug: 'laptops',
     description: 'Portable computers',
-    image_url: null,
+    image: null,
     icon: null,
     is_active: true,
     parent_id: null,
@@ -49,7 +49,7 @@ const mockCategoryTree: CategoryWithChildren[] = [
         name: 'MacBooks',
         slug: 'macbooks',
         description: null,
-        image_url: null,
+        image: null,
         icon: null,
         is_active: true,
         parent_id: 'cat-1',
@@ -66,7 +66,7 @@ const mockBrands = [
     id: 'b-1',
     name: 'Apple',
     slug: 'apple',
-    logo_url: '/brands/apple.png',
+    logo: '/brands/apple.png',
     sort_order: 1,
   },
 ]
@@ -81,7 +81,7 @@ const defaultProps = {
 describe('MobileDrawer', () => {
   test('renders top header and close button', () => {
     render(<MobileDrawer {...defaultProps} />)
-    expect(screen.getByText('pedie')).toBeInTheDocument()
+    expect(screen.getByText('Pedie')).toBeInTheDocument()
     expect(screen.getByLabelText('Close Menu')).toBeInTheDocument()
   })
 
@@ -97,7 +97,7 @@ describe('MobileDrawer', () => {
 
   test('renders newly added Shop All Categories escape hatch', () => {
     render(<MobileDrawer {...defaultProps} />)
-    expect(screen.getByText('Shop All Categories →')).toBeInTheDocument()
+    expect(screen.getByText('Explore All Categories')).toBeInTheDocument()
   })
 
   test('renders quick links (Trade In & Repairs)', () => {

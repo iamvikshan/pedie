@@ -1,10 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  calculateDeposit,
-  calculateDiscount,
-  formatKes,
-  usdToKes,
-} from '@lib/pricing'
+import { calculateDeposit, formatKes, usdToKes } from '@lib/pricing'
 import { DEPOSIT_THRESHOLD_KES, KES_USD_RATE } from '@/config'
 
 describe('usdToKes', () => {
@@ -48,27 +43,5 @@ describe('formatKes', () => {
 
   test('formats zero', () => {
     expect(formatKes(0)).toBe('KES 0')
-  })
-})
-
-describe('calculateDiscount', () => {
-  test('calculates percentage correctly', () => {
-    expect(calculateDiscount(100, 80)).toBe(20)
-  })
-
-  test('returns 0 when original is 0', () => {
-    expect(calculateDiscount(0, 50)).toBe(0)
-  })
-
-  test('returns 0 when original is negative', () => {
-    expect(calculateDiscount(-10, 50)).toBe(0)
-  })
-
-  test('handles same price (no discount)', () => {
-    expect(calculateDiscount(100, 100)).toBe(0)
-  })
-
-  test('rounds to nearest integer', () => {
-    expect(calculateDiscount(300, 200)).toBe(33)
   })
 })

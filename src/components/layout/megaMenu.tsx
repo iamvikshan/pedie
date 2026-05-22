@@ -5,7 +5,6 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { TbArrowRight } from 'react-icons/tb'
 import { GlassPopout } from '@components/ui/glassPopout'
-import { CATEGORY_IMAGES } from '@/lib/data/catImages'
 interface MegaMenuProps {
   categories: CategoryWithChildren[]
   activeCategory: string | null
@@ -65,9 +64,7 @@ export function MegaMenu({
               {/* Image Area */}
               <div className='relative h-40 w-full overflow-hidden bg-surface-sunken'>
                 <Image
-                  src={
-                    activeData.image || CATEGORY_IMAGES[activeData.slug] || ''
-                  }
+                  src={activeData.image || ''}
                   alt={activeData.name}
                   fill
                   className='object-cover transition-transform duration-500 group-hover:scale-105'

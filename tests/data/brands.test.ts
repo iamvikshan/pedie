@@ -8,11 +8,8 @@ describe('brands data module', () => {
     expect(src).toContain('export async function getBrands')
   })
 
-  test('exports Brand interface with required fields', () => {
-    expect(src).toContain('export interface Brand')
-    expect(src).toContain('name: string')
-    expect(src).toContain('slug: string')
-    expect(src).toContain('logo_url: string | null')
+  test('imports Brand from @app-types/product', () => {
+    expect(src).toContain("import type { Brand } from '@app-types/product'")
   })
 
   test('fetches from brands table via supabase', () => {
