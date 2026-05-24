@@ -1,3 +1,9 @@
+## [1.6.0](https://github.com/iamvikshan/pedie/compare/v1.5.0...v1.6.0) (2026-05-24)
+
+### Features
+
+* update cart and order types, add new UI components and filters ([440b8eb](https://github.com/iamvikshan/pedie/commit/440b8ebae7e4c575ecd9b101c38a9baf7b949640))
+
 ## [1.5.0](https://github.com/iamvikshan/pedie/compare/v1.4.0...v1.5.0) (2026-05-22)
 
 ### Features
