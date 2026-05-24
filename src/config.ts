@@ -28,7 +28,47 @@ export const SHEETS_TAB = {
 export const SITE_NAME = 'Pedie'
 export const SITE_DESCRIPTION =
   'Quality refurbished electronics in Kenya — phones, laptops & tablets with warranty.'
-export const SITE_URL = 'https://pedie.tech'
+/**
+ * Determines the site URL based on the current environment.
+ * - Development: http://localhost:3000
+ * - Vercel Preview: Vercel's generated subdomain (HTTPS)
+ * - Production: https://pedie.tech (HTTPS)
+ */
+export function getSiteUrl(): string {
+  if (typeof window !== 'undefined') {
+    const { hostname, origin } = window.location
+    if (hostname === 'localhost' || hostname === '127.0.0.1') {
+      return origin
+    }
+    if (
+      hostname.endsWith('.vercel.app') &&
+      !hostname.startsWith('pedie-store-')
+    ) {
+      return origin
+    }
+    return 'https://pedie.tech'
+  }
+
+  const nextVercelEnv = process.env['NEXT_PUBLIC_VERCEL_ENV']
+  const vercelEnv = process.env['VERCEL_ENV']
+  const nodeEnv = process.env['NODE_ENV']
+
+  const env = nextVercelEnv || vercelEnv || nodeEnv
+  const vercelUrl =
+    process.env['NEXT_PUBLIC_VERCEL_URL'] || process.env['VERCEL_URL']
+
+  if (env === 'development' || nodeEnv === 'development' || env === 'test') {
+    return 'http://localhost:3000'
+  }
+
+  if (env === 'preview' && vercelUrl) {
+    return `https://${vercelUrl}`
+  }
+
+  return 'https://pedie.tech'
+}
+
+export const SITE_URL = getSiteUrl()
 export const SUPPORT_EMAIL = 'pedietech@gmail.com'
 export const URGENCY_TEXT = 'Selling fast — limited stock!'
 export const WHATSAPP_NUMBER = '+254799020421'

@@ -1,3 +1,4 @@
+import type { Address } from './user'
 import type { Database } from './database'
 
 type Tables = Database['public']['Tables']
@@ -13,13 +14,8 @@ export interface OrderWithItems extends Order {
   items: OrderItem[]
 }
 
-export interface ShippingAddress {
+export interface ShippingAddress extends Address {
   full_name: string
   phone: string
-  street: string
-  city: string
-  county: string
-  postal_code?: string
-  country: string
   notes?: string
 }

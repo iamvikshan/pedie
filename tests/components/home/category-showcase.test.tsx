@@ -9,9 +9,8 @@ describe('CategoryShowcase', () => {
     expect(typeof mod.CategoryShowcase).toBe('function')
   })
 
-  test('uses ProductFamilyCard instead of ProductCard', () => {
-    expect(SOURCE).toContain('ProductFamilyCard')
-    expect(SOURCE).not.toContain('ProductCard')
+  test('uses CatalogCarousel', () => {
+    expect(SOURCE).toContain('CatalogCarousel')
   })
 
   test('uses getProductFamiliesByCategory', () => {

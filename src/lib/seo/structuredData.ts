@@ -1,4 +1,4 @@
-import type { Category, ListingWithProduct } from '@app-types/product'
+import type { Category, Listing } from '@app-types/product'
 import { SITE_NAME, SITE_URL, URLS } from '@/config'
 
 /**
@@ -12,7 +12,7 @@ export function safeJsonLd(data: Record<string, unknown>): string {
     .replace(/&/g, '\\u0026')
 }
 
-export function productJsonLd(listing: ListingWithProduct) {
+export function productJsonLd(listing: Listing) {
   return {
     '@context': 'https://schema.org' as const,
     '@type': 'Product' as const,

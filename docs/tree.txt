@@ -75,10 +75,6 @@ src
 |   |   |       `-- page.tsx
 |   |   |-- deals
 |   |   |   `-- page.tsx
-|   |   |-- listings
-|   |   |   `-- [sku]
-|   |   |       |-- loading.tsx
-|   |   |       `-- page.tsx
 |   |   |-- orders
 |   |   |   `-- [id]
 |   |   |       `-- page.tsx
@@ -212,13 +208,13 @@ src
 |   |   `-- cartSummary.tsx
 |   |-- catalog
 |   |   |-- activeFilters.tsx
+|   |   |-- catalogCard.tsx
+|   |   |-- catalogCarousel.tsx
+|   |   |-- catalogGrid.tsx
+|   |   |-- categoryScroller.tsx
 |   |   |-- collectionBanner.tsx
 |   |   |-- filterSidebar.tsx
-|   |   |-- listingCard.tsx
-|   |   |-- listingFamilyCard.tsx
-|   |   |-- listingGrid.tsx
 |   |   |-- pagination.tsx
-|   |   |-- productGrid.tsx
 |   |   `-- sortDropdown.tsx
 |   |-- checkout
 |   |   |-- checkoutSteps.tsx
@@ -258,8 +254,12 @@ src
 |   |   `-- searchBar.tsx
 |   |-- listing
 |   |   |-- addToCart.tsx
+|   |   |-- checkoutModule.tsx
+|   |   |-- conditionNotes.tsx
 |   |   |-- customerReviews.tsx
 |   |   |-- imageGallery.tsx
+|   |   |-- includesList.tsx
+|   |   |-- listingGrid.tsx
 |   |   |-- productDeepDive.tsx
 |   |   |-- productDetailClient.tsx
 |   |   |-- productPageLayout.tsx
@@ -293,9 +293,12 @@ src
 |   |   |-- glassPopout.tsx
 |   |   |-- googleIcon.tsx
 |   |   |-- input.tsx
+|   |   |-- layoutGrid.tsx
+|   |   |-- layoutScroller.tsx
 |   |   |-- logo.tsx
 |   |   |-- motionFadeIn.tsx
 |   |   |-- priceDisplay.tsx
+|   |   |-- section.tsx
 |   |   |-- select.tsx
 |   |   |-- spinner.tsx
 |   |   |-- stepIndicator.tsx
@@ -376,12 +379,20 @@ src
 types
 |-- cart.ts
 |-- database.ts
-|-- filters.ts
 |-- order.ts
 |-- pricing.ts
 |-- product.ts
 |-- sheets.ts
 |-- testing.d.ts
+|-- ui
+|   |-- admin.ts
+|   |-- auth.ts
+|   |-- checkout.ts
+|   |-- components.ts
+|   |-- email.ts
+|   |-- filters.ts
+|   |-- navigation.ts
+|   `-- store.ts
 `-- user.ts
 
-120 directories, 265 files
+119 directories, 277 files

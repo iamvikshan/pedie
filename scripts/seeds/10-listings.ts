@@ -120,7 +120,7 @@ async function run() {
   const listingsToInsert = []
 
   // 3. Map Data
-  for (const row of rows as any[]) {
+  for (const row of rows as Record<string, string>[]) {
     const slug = row['Product Slug']
     const productId = productMap[slug]
 

@@ -1,23 +1,17 @@
 'use client'
 
-import type { AvailableFilters, ListingFilters } from '@app-types/filters'
 import { Button } from '@components/ui/button'
 import { Input } from '@components/ui/input'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useState } from 'react'
 import { TbChevronRight, TbFilter, TbX } from 'react-icons/tb'
-
-interface FilterSidebarProps {
-  availableFilters: AvailableFilters
-  currentFilters: ListingFilters
-  categorySlug: string
-}
+import type { CatalogFilterSidebarProps } from '@app-types/ui/components'
 
 function FilterSidebarInner({
   availableFilters,
   currentFilters,
   categorySlug,
-}: FilterSidebarProps) {
+}: CatalogFilterSidebarProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [isOpen, setIsOpen] = useState(false)
@@ -280,7 +274,7 @@ function FilterSidebarInner({
   )
 }
 
-export function FilterSidebar(props: FilterSidebarProps) {
+export function FilterSidebar(props: CatalogFilterSidebarProps) {
   return (
     <Suspense>
       <FilterSidebarInner {...props} />

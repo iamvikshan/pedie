@@ -6,22 +6,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { TbPhoto } from 'react-icons/tb'
 import { useEffect, useState, useTransition } from 'react'
-
-interface WishlistItem {
-  id: string
-  product_id: string
-  created_at: string | null
-  product: {
-    id: string
-    name: string
-    brand_id: string
-    images: string[] | null
-    brand: {
-      name: string
-      slug: string
-    }
-  }
-}
+import type { WishlistItem } from '@app-types/ui/components'
 
 async function fetchWishlistItems(): Promise<WishlistItem[]> {
   try {
@@ -131,50 +116,55 @@ export default function WishlistPage() {
         </div>
       ) : (
         <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'>
-          {items.map(item => {
-            const imageUrl = item.product.images?.[0]
-            const productName =
-              `${item.product.brand?.name ?? ''} ${item.product.name}`.trim()
+          {items
+            .filter(item => item.product !== null)
+            .map(item => {
+              const product = item.product
+              if (!product) return null
 
-            return (
-              <div
-                key={item.id}
-                className='flex gap-4 rounded-lg border border-border bg-surface-variant p-4'
-              >
-                {/* Product Image */}
-                <div className='relative h-24 w-24 flex-shrink-0 overflow-hidden rounded-lg bg-surface-sunken'>
-                  {imageUrl ? (
-                    <Image
-                      src={imageUrl}
-                      alt={productName}
-                      fill
-                      className='object-cover'
-                      sizes='96px'
-                    />
-                  ) : (
-                    <div className='flex h-full w-full items-center justify-center text-ink-muted'>
-                      <TbPhoto className='h-8 w-8' aria-hidden='true' />
-                    </div>
-                  )}
-                </div>
+              const imageUrl = product.images?.[0]
+              const productName =
+                `${product.brand?.name ?? ''} ${product.name}`.trim()
 
-                {/* Product Info */}
-                <div className='flex flex-1 flex-col justify-between'>
-                  <div>
-                    <h3 className='font-semibold text-ink'>{productName}</h3>
+              return (
+                <div
+                  key={item.id}
+                  className='flex gap-4 rounded-lg border border-border bg-surface-variant p-4'
+                >
+                  {/* Product Image */}
+                  <div className='relative h-24 w-24 flex-shrink-0 overflow-hidden rounded-lg bg-surface-sunken'>
+                    {imageUrl ? (
+                      <Image
+                        src={imageUrl}
+                        alt={productName}
+                        fill
+                        className='object-cover'
+                        sizes='96px'
+                      />
+                    ) : (
+                      <div className='flex h-full w-full items-center justify-center text-ink-muted'>
+                        <TbPhoto className='h-8 w-8' aria-hidden='true' />
+                      </div>
+                    )}
                   </div>
 
-                  <button
-                    type='button'
-                    onClick={() => handleRemove(item.product_id)}
-                    className='mt-2 self-start text-xs text-error hover:opacity-80 transition-colors'
-                  >
-                    Remove
-                  </button>
+                  {/* Product Info */}
+                  <div className='flex flex-1 flex-col justify-between'>
+                    <div>
+                      <h3 className='font-semibold text-ink'>{productName}</h3>
+                    </div>
+
+                    <button
+                      type='button'
+                      onClick={() => handleRemove(item.product_id)}
+                      className='mt-2 self-start text-xs text-error hover:opacity-80 transition-colors'
+                    >
+                      Remove
+                    </button>
+                  </div>
                 </div>
-              </div>
-            )
-          })}
+              )
+            })}
         </div>
       )}
     </div>

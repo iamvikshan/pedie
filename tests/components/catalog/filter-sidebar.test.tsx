@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { AvailableFilters, ListingFilters } from '@app-types/filters'
+import type { AvailableFilters, ListingFilters } from '@app-types/ui/filters'
 import { FilterSidebar } from '@components/catalog/filterSidebar'
 import { mockNextNavigation, render, screen } from '../../utils'
 

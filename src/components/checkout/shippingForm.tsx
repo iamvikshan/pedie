@@ -4,20 +4,7 @@ import { Button } from '@components/ui/button'
 import { Input } from '@components/ui/input'
 import { useState } from 'react'
 
-export interface ShippingData {
-  fullName: string
-  phone: string
-  address: string
-  city: string
-  county: string
-  postalCode: string
-  notes: string
-}
-
-interface ShippingFormProps {
-  onSubmit: (data: ShippingData) => void
-  initialData?: Partial<ShippingData>
-}
+import type { ShippingData, ShippingFormProps } from '@app-types/ui/checkout'
 
 /** Validate Kenyan phone: +254XXXXXXXXX, 07XXXXXXXX, or 01XXXXXXXX */
 export function validateKenyanPhone(phone: string): boolean {
@@ -63,7 +50,7 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
         city: form.city.trim(),
         county: form.county.trim(),
         postalCode: form.postalCode.trim(),
-        notes: form.notes.trim(),
+        notes: form.notes?.trim() ?? '',
       }
       onSubmit(trimmed)
     }

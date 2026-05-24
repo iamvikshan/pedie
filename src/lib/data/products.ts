@@ -1,6 +1,5 @@
 import type {
   Listing,
-  ListingWithProduct,
   ProductFamily,
   ProductWithBrand,
 } from '@app-types/product'
@@ -18,41 +17,39 @@ const LISTING_WITH_PRODUCT_SELECT =
  * Returns the product with all its available listings and the representative.
  */
 
-export const getProductFamilyBySlug = cache(
-  async function getProductFamilyBySlug(
-    slug: string
-  ): Promise<ProductFamily | null> {
-    const supabase = await createClient()
+export const getFamilyBySlug = cache(async function getFamilyBySlug(
+  slug: string
+): Promise<ProductFamily | null> {
+  const supabase = await createClient()
 
-    const { data: product, error: productError } = await supabase
-      .from('products')
-      .select(PRODUCT_SELECT)
-      .eq('slug', slug)
-      .single()
+  const { data: product, error: productError } = await supabase
+    .from('products')
+    .select(PRODUCT_SELECT)
+    .eq('slug', slug)
+    .single()
 
-    if (productError || !product) return null
+  if (productError || !product) return null
 
-    const { data: listings, error: listingsError } = await supabase
-      .from('listings')
-      .select('*')
-      .eq('product_id', product.id)
-      .eq('status', 'active')
-      .order('price_kes', { ascending: true })
+  const { data: listings, error: listingsError } = await supabase
+    .from('listings')
+    .select('*')
+    .eq('product_id', product.id)
+    .eq('status', 'active')
+    .order('price_kes', { ascending: true })
 
-    if (listingsError) return null
+  if (listingsError) return null
 
-    const allListings = (listings ?? []) as unknown as Listing[]
-    const representative = selectRepresentative(allListings)
-    if (!representative) return null
+  const allListings = (listings ?? []) as unknown as Listing[]
+  const representative = selectRepresentative(allListings)
+  if (!representative) return null
 
-    return {
-      product: product as unknown as ProductWithBrand,
-      listings: allListings,
-      representative,
-      variantCount: allListings.length,
-    }
+  return {
+    product: product as unknown as ProductWithBrand,
+    listings: allListings,
+    representative,
+    variantCount: allListings.length,
   }
-)
+})
 
 /**
  * Get all product families (for homepage, collection pages).
@@ -196,7 +193,7 @@ export async function getRelatedFamilies(
 export async function getRelatedListings(
   productId: string,
   limit: number = 4
-): Promise<ListingWithProduct[]> {
+): Promise<Listing[]> {
   const supabase = await createClient()
 
   // Get categories for the given product
@@ -242,7 +239,7 @@ export async function getRelatedListings(
     return []
   }
 
-  return data as unknown as ListingWithProduct[]
+  return data as unknown as Listing[]
 }
 
 /**
@@ -326,7 +323,7 @@ export async function getProductFamiliesByCategory(
 
 export async function getFeaturedListings(
   limit: number = 10
-): Promise<ListingWithProduct[]> {
+): Promise<Listing[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('listings')
@@ -342,12 +339,12 @@ export async function getFeaturedListings(
     return []
   }
 
-  return data as unknown as ListingWithProduct[]
+  return data as unknown as Listing[]
 }
 
 export async function getLatestListings(
   limit: number = 10
-): Promise<ListingWithProduct[]> {
+): Promise<Listing[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('listings')
@@ -361,13 +358,13 @@ export async function getLatestListings(
     return []
   }
 
-  return data as unknown as ListingWithProduct[]
+  return data as unknown as Listing[]
 }
 
 export async function getListingsByCategory(
   categorySlug: string,
   limit: number = 10
-): Promise<ListingWithProduct[]> {
+): Promise<Listing[]> {
   const supabase = await createClient()
 
   const { data: categoryData, error: categoryError } = await supabase
@@ -412,5 +409,5 @@ export async function getListingsByCategory(
     return []
   }
 
-  return data as unknown as ListingWithProduct[]
+  return data as unknown as Listing[]
 }

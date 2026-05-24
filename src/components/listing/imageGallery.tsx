@@ -12,13 +12,11 @@ interface ImageGalleryProps {
 
 export function ImageGallery({ images, productName }: ImageGalleryProps) {
   const galleryImages = images ?? []
-
-  // Track the actual image URL instead of a numerical index
   const [activeImage, setActiveImage] = useState<string | null>(null)
 
   if (galleryImages.length === 0) {
     return (
-      <div className='flex aspect-square items-center justify-center rounded-[40px] border border-border/50 bg-surface-variant/30 shadow-sm'>
+      <div className='flex aspect-square items-center justify-center rounded-4xl border border-border bg-surface-variant/30 shadow-sm'>
         <div className='text-center text-ink-muted'>
           <TbPhoto
             className='mx-auto mb-2 h-16 w-16 opacity-30'
@@ -29,68 +27,38 @@ export function ImageGallery({ images, productName }: ImageGalleryProps) {
     )
   }
 
-  // DERIVED STATE:
-  // If the user's clicked image exists in the current variant's gallery, show it.
-  // If the variant changed (e.g., switched from Black to Blue), the old image
-  // won't be in the new array, so it automatically snaps back to the 1st image.
   const currentImage =
     activeImage && galleryImages.includes(activeImage)
       ? activeImage
       : galleryImages[0]
-
   const safeIndex = galleryImages.indexOf(currentImage)
   const isSvg = currentImage?.toLowerCase().endsWith('.svg')
 
   return (
-    <div className='flex flex-col gap-4'>
-      {/* Main Stage (Pedie 2.0 Squircle) */}
-      <div className='relative aspect-square overflow-hidden rounded-[40px] border border-border/50 bg-surface-variant/30 shadow-sm'>
-        <AnimatePresence mode='wait'>
-          <motion.div
-            key={currentImage}
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 1.05 }}
-            transition={{ duration: 0.3, ease: 'easeOut' }}
-            className='absolute inset-0'
-          >
-            <Image
-              src={currentImage}
-              alt={`View angle 1 of refurbished ${productName}`}
-              fill
-              unoptimized={isSvg}
-              className='object-contain p-10'
-              sizes='(max-width: 768px) 100vw, 50vw'
-              priority
-            />
-          </motion.div>
-        </AnimatePresence>
-      </div>
-
-      {/* Interactive Thumbnails */}
+    <div className='flex flex-col-reverse md:flex-row gap-3 md:gap-4 h-full'>
+      {/* Thumbnails */}
       {galleryImages.length > 1 && (
-        <div className='flex gap-3 overflow-x-auto py-2 hide-scrollbar'>
+        <div className='flex md:flex-col justify-center md:justify-start gap-2 md:gap-3 overflow-x-auto md:overflow-y-auto hide-scrollbar md:w-20 shrink-0 py-1 md:py-0'>
           {galleryImages.map((image, index) => {
             const isSelected = index === safeIndex
             return (
               <button
                 key={index}
-                // We update the state with the raw image string now
                 onClick={() => setActiveImage(image)}
-                className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border transition-all duration-200 active:scale-95 ${
+                className={`relative h-12 w-12 md:h-20 md:w-20 shrink-0 overflow-hidden rounded-2xl transition-all duration-300 active:scale-95 bg-white ${
                   isSelected
-                    ? 'border-primary bg-surface ring-2 ring-primary ring-offset-2 ring-offset-background'
-                    : 'border-border/50 bg-surface-variant/30 hover:border-primary/50 hover:bg-surface-variant/50'
+                    ? 'opacity-100 border-2 border-primary shadow-sm'
+                    : 'opacity-60 border border-border/50 hover:opacity-100 hover:shadow-md'
                 }`}
                 aria-label={`View image ${index + 1}`}
                 aria-pressed={isSelected}
               >
                 <Image
                   src={image}
-                  alt={`View angle ${index + 1} of refurbished ${productName}`}
+                  alt={`Angle ${index + 1} of ${productName}`}
                   fill
                   unoptimized={image.toLowerCase().endsWith('.svg')}
-                  className='object-contain p-3'
+                  className='object-contain p-2'
                   sizes='80px'
                 />
               </button>
@@ -98,6 +66,31 @@ export function ImageGallery({ images, productName }: ImageGalleryProps) {
           })}
         </div>
       )}
+
+      {/* Main Stage */}
+      <div className='relative flex-1 aspect-square md:aspect-auto md:h-[600px] overflow-hidden rounded-3xl md:rounded-4xl border border-border/50 bg-white shadow-sm dark:shadow-white/5'>
+        <AnimatePresence mode='wait'>
+          <motion.div
+            key={currentImage}
+            initial={{ opacity: 0, scale: 0.98 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 1.02 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+            className='absolute inset-0'
+          >
+            <Image
+              src={currentImage}
+              alt={productName}
+              fill
+              unoptimized={isSvg}
+              // We keep the padding so the product itself doesn't touch the rounded corners
+              className='object-contain p-6 md:p-8 lg:p-12'
+              sizes='(max-width: 768px) 100vw, 50vw'
+              priority
+            />
+          </motion.div>
+        </AnimatePresence>
+      </div>
     </div>
   )
 }

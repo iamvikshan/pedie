@@ -59,7 +59,7 @@ describe('existing products exports preserved', () => {
 
   test('product family fetchers are exported', async () => {
     const mod = await import('@data/products')
-    expect(mod.getProductFamilyBySlug).toBeDefined()
+    expect(mod.getFamilyBySlug).toBeDefined()
     expect(mod.getProductFamilies).toBeDefined()
   })
 

@@ -2,17 +2,7 @@
 
 import type { ColumnDef } from '@tanstack/react-table'
 import Link from 'next/link'
-
-interface CustomerRow {
-  id: string
-  full_name: string | null
-  username: string | null
-  email?: string | null
-  role: string | null
-  phone: string | null
-  created_at: string | null
-  [key: string]: unknown
-}
+import type { CustomerRow } from '@app-types/ui/admin'
 
 export const customerColumns: ColumnDef<CustomerRow, unknown>[] = [
   {

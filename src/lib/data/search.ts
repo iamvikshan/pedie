@@ -3,8 +3,8 @@ import type {
   ListingFilters,
   PaginatedResult,
   PaginationParams,
-} from '@app-types/filters'
-import type { ConditionGrade, ListingWithProduct } from '@app-types/product'
+} from '@app-types/ui/filters'
+import type { ConditionGrade, Listing } from '@app-types/product'
 import { createClient } from '@lib/supabase/server'
 
 const DEFAULT_PAGINATION: PaginationParams = { page: 1, perPage: 20 }
@@ -22,7 +22,7 @@ export async function searchListings(
   query: string,
   filters?: ListingFilters,
   pagination?: PaginationParams
-): Promise<PaginatedResult<ListingWithProduct>> {
+): Promise<PaginatedResult<Listing>> {
   const pag = pagination ?? DEFAULT_PAGINATION
 
   const supabase = await createClient()
@@ -146,7 +146,7 @@ export async function searchListings(
   // Count query
   let countQuery = supabase
     .from('listings')
-    .select('id', { count: 'exact', head: true } as never)
+    .select('id', { count: 'exact' as const, head: true })
     .eq('status', 'active')
     .in('product_id', productIds)
 
@@ -184,7 +184,7 @@ export async function searchListings(
   }
 
   return {
-    data: (data as unknown as ListingWithProduct[]) ?? [],
+    data: (data as unknown as Listing[]) ?? [],
     total,
     page: pag.page,
     perPage: safePerPage,

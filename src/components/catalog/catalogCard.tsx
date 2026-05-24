@@ -1,27 +1,36 @@
-import type { ListingWithProduct } from '@app-types/product'
+import type { Listing, ProductFamily } from '@app-types/product'
 import { Badge } from '@components/ui/badge'
 import { BaseCard } from '@components/ui/baseCard'
 import { PriceDisplay } from '@components/ui/priceDisplay'
+import { getDisplayPricing } from '@lib/pricing'
 import { TbBrandWhatsapp, TbExternalLink, TbFlame } from 'react-icons/tb'
 
-interface ListingCardProps {
-  listing: ListingWithProduct
+export interface CatalogCardProps {
+  item: Listing | ProductFamily
 }
 
-export function ListingCard({ listing }: ListingCardProps) {
-  if (!listing.product) return null
+export function CatalogCard({ item }: CatalogCardProps) {
+  const isFamily = 'representative' in item
+  const listing = isFamily ? item.representative : item
+  const product = isFamily ? item.product : item.product
 
-  const { product } = listing
+  if (!product || !listing) return null
+
+  const ui = getDisplayPricing(listing)
+
   const productName = product.name
 
-  // Strict separation: listings use their own gallery array first, fallback to product hero
+  // Prioritize specific SKU/listing image first, fallback to generic product image
   const imageUrl = listing.images?.[0] || product.image
-  const isAffiliate = listing.listing_type === 'affiliate' && listing.source_url
-  const isReferral = listing.listing_type === 'referral'
+
+  // Affiliate/Referral indicators (only for direct listings, families do not render outer partner links)
+  const isAffiliate =
+    !isFamily && listing.listing_type === 'affiliate' && listing.source_url
+  const isReferral = !isFamily && listing.listing_type === 'referral'
 
   const href = isAffiliate
     ? listing.source_url!
-    : `/products/${listing.product.slug}?sku=${listing.sku}`
+    : `/products/${product.slug}?sku=${listing.sku}`
 
   const topLeft = (
     <>
@@ -50,16 +59,17 @@ export function ListingCard({ listing }: ListingCardProps) {
     </>
   )
 
-  const topRight = listing.featured_deal ? (
-    <Badge
-      variant='discount'
-      size='lg'
-      className='glass gap-1 bg-error/20 font-bold'
-    >
-      <TbFlame className='h-3.5 w-3.5' aria-hidden='true' />
-      Flash Sale
-    </Badge>
-  ) : null
+  const topRight =
+    ui.badgeType === 'flash_sale' ? (
+      <Badge
+        variant='discount'
+        size='lg'
+        className='glass gap-1 bg-error/20 font-bold'
+      >
+        <TbFlame className='h-3.5 w-3.5' aria-hidden='true' />
+        Flash Sale
+      </Badge>
+    ) : null
 
   return (
     <BaseCard
@@ -68,7 +78,9 @@ export function ListingCard({ listing }: ListingCardProps) {
       rel={isAffiliate ? 'noopener noreferrer' : undefined}
       ariaLabel={`View ${productName}`}
       image={imageUrl}
-      imageAlt={productName}
+      imageAlt={
+        isFamily ? `Refurbished ${productName} product shot` : productName
+      }
       title={productName}
       badges={{ topLeft, topRight }}
       footer={<PriceDisplay variant='card' pricing={listing} />}

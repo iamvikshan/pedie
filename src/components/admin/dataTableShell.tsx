@@ -2,20 +2,9 @@
 
 import { DataTable } from '@components/admin/dataTable'
 import { DataTableToolbar } from '@components/admin/dataTableToolbar'
-import type { ColumnDef } from '@tanstack/react-table'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useCallback } from 'react'
-
-interface DataTableShellProps<TData> {
-  columns: ColumnDef<TData, unknown>[]
-  data: TData[]
-  totalPages: number
-  currentPage: number
-  perPage?: number
-  searchKey?: string
-  searchPlaceholder?: string
-  searchValue?: string
-}
+import type { DataTableShellProps } from '@app-types/ui/components'
 
 export function DataTableShell<TData>({
   columns,

@@ -1,18 +1,9 @@
 'use client'
 
 import React from 'react'
-import {
-  TbCrown,
-  TbDiamond,
-  TbThumbUp,
-  TbCircleCheck,
-  TbSparkles,
-  TbTool,
-  TbBulb,
-} from 'react-icons/tb'
 import { formatKes } from '@/lib/pricing'
-import { motion, AnimatePresence } from 'motion/react'
-import type { Listing, ConditionGrade } from '../../../types/product'
+import type { Listing, ConditionGrade } from '@app-types/product'
+import { TbCheck } from 'react-icons/tb'
 
 type VariantDimension = 'storage' | 'color' | 'condition'
 
@@ -62,74 +53,8 @@ export function findBestMatch(
   if (bestMatches.length === 1) return bestMatches[0]
 
   return bestMatches.sort(
-    (a, b) =>
-      (a.sale_price_kes ?? a.price_kes) - (b.sale_price_kes ?? b.price_kes)
+    (a, b) => a.effective_price_kes - b.effective_price_kes
   )[0]
-}
-
-const CONDITION_ICONS: Record<ConditionGrade, React.ElementType> = {
-  new: TbSparkles,
-  premium: TbCrown,
-  excellent: TbDiamond,
-  good: TbThumbUp,
-  acceptable: TbCircleCheck,
-  for_parts: TbTool,
-}
-
-const CONDITION_COLORS: Record<ConditionGrade, string> = {
-  new: 'text-badge-new',
-  premium: 'text-badge-premium',
-  excellent: 'text-badge-excellent',
-  good: 'text-badge-good',
-  acceptable: 'text-badge-acceptable',
-  for_parts: 'text-badge-for-parts',
-}
-
-// NEW: Clear, reassuring descriptions for each condition
-const CONDITION_DESCRIPTIONS: Record<ConditionGrade, string> = {
-  new: 'Flawless. Brand new, unused device in original packaging.',
-  premium:
-    'Almost no signs of use. Body may have very light micro-scratches. Screen is flawless. 100% functional.',
-  excellent:
-    'Light signs of wear. Body may have faint scratches. Screen has no scratches. 100% functional.',
-  good: 'Signs of wear. Body may have visible scratches and dents. Screen may have light scratches. 100% functional.',
-  acceptable:
-    'Heavy signs of wear. Visible scratches and dents. Screen may have noticeable scratches but is fully functional.',
-  for_parts: 'For parts or repair only. Does not function normally.',
-}
-
-const COLOR_MAP: Record<string, string> = {
-  black: '#000000',
-  white: '#ffffff',
-  blue: '#3b82f6',
-  red: '#ef4444',
-  green: '#22c55e',
-  gold: '#f59e0b',
-  silver: '#c0c0c0',
-  gray: '#6b7280',
-  grey: '#6b7280',
-  pink: '#ec4899',
-  purple: '#a855f7',
-  'space black': '#1a1a2e',
-  'space gray': '#4a4a5a',
-  'space grey': '#4a4a5a',
-  'desert titanium': '#b5a38a',
-  'natural titanium': '#c4b8a8',
-  'blue titanium': '#4a6fa5',
-  'black titanium': '#2d2d2d',
-  'titanium black': '#2d2d2d',
-  'titanium gray': '#7a7a7a',
-  'titanium grey': '#7a7a7a',
-  midnight: '#1c1c3a',
-  starlight: '#f5e6d3',
-  obsidian: '#1a1a1a',
-  hazel: '#8b7355',
-  coral: '#ff7f7f',
-  'product red': '#ef4444',
-}
-
-function getColorHex(colorName: string): string | null {
-  return COLOR_MAP[colorName.toLowerCase()] ?? null
 }
 
 export default function VariantSelector({
@@ -137,8 +62,6 @@ export default function VariantSelector({
   selectedListing,
   onSelect,
   disabled = false,
-  betterDeal,
-  savings,
 }: VariantSelectorProps) {
   const availableListings = listings.filter(
     l => l.status !== 'sold' && l.status !== 'reserved'
@@ -168,56 +91,18 @@ export default function VariantSelector({
   }
 
   return (
-    <div className='space-y-8' role='group' aria-label='Variant options'>
-      {/* 1. Colors */}
-      {colors.length > 1 && (
-        <div>
-          <h3 className='mb-3 text-sm font-bold uppercase tracking-widest text-ink-muted'>
-            Color
-          </h3>
-          <div className='flex flex-wrap gap-4' role='radiogroup'>
-            {colors.map(color => {
-              const isSelected = selectedListing.color === color
-              const hex = getColorHex(color)
-              return (
-                <button
-                  key={color}
-                  onClick={() => handleSelect('color', color)}
-                  disabled={disabled}
-                  className={`group relative flex min-h-11 min-w-11 flex-col items-center gap-1.5 transition-all active:scale-95 ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
-                >
-                  <span
-                    className={`inline-block h-10 w-10 rounded-full border shadow-sm transition-all duration-300 ${
-                      isSelected
-                        ? 'border-primary ring-2 ring-primary ring-offset-2 ring-offset-background scale-110'
-                        : 'border-border/50 hover:border-ink hover:scale-105 hover:shadow-md'
-                    } ${hex === '#ffffff' || hex === '#f5e6d3' ? 'border-border' : ''}`}
-                    style={hex ? { backgroundColor: hex } : undefined}
-                  >
-                    {!hex && (
-                      <span className='flex h-full w-full items-center justify-center rounded-full bg-surface-variant text-[10px] font-bold text-ink'>
-                        {color.slice(0, 2).toUpperCase()}
-                      </span>
-                    )}
-                  </span>
-                  <span
-                    className={`text-[11px] transition-colors ${isSelected ? 'font-bold text-primary' : 'font-medium text-ink-muted group-hover:text-ink'}`}
-                  >
-                    {color}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* 2. Storage */}
+    <div className='flex flex-col gap-8' role='group'>
+      {/* 1. Storage - Auto Wrapping */}
       {storages.length > 1 && (
         <div>
-          <h3 className='mb-3 text-sm font-bold uppercase tracking-widest text-ink-muted'>
-            Storage
-          </h3>
+          <div className='flex items-center gap-2 mb-3'>
+            <h3 className='text-sm font-bold uppercase tracking-widest text-ink'>
+              Storage
+            </h3>
+            <span className='text-sm font-medium text-ink-muted'>
+              {selectedListing.storage}
+            </span>
+          </div>
           <div className='flex flex-wrap gap-2.5' role='radiogroup'>
             {storages.map(storage => {
               const isSelected = selectedListing.storage === storage
@@ -226,10 +111,10 @@ export default function VariantSelector({
                   key={storage}
                   onClick={() => handleSelect('storage', storage)}
                   disabled={disabled}
-                  className={`flex h-11 items-center justify-center px-5 rounded-full text-sm transition-all duration-200 active:scale-95 ${
+                  className={`flex h-11 items-center justify-center px-5 rounded-2xl text-sm transition-all duration-200 active:scale-95 ${
                     isSelected
                       ? 'border-2 border-primary bg-primary/5 text-primary font-bold shadow-sm'
-                      : 'border-2 border-border/50 bg-surface-variant/30 text-ink font-semibold hover:border-ink/50 hover:bg-surface'
+                      : 'border-2 border-border bg-surface-variant/30 text-ink font-semibold hover:border-ink/30 hover:bg-surface'
                   } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
                 >
                   {storage}
@@ -240,106 +125,107 @@ export default function VariantSelector({
         </div>
       )}
 
-      {/* 3. Condition (With Built-In Trust Explainer & Deal Nudge) */}
+      {/* 2. Colors - Database Driven Swatches */}
+      {colors.length > 1 && (
+        <div>
+          <div className='flex items-center gap-2 mb-3'>
+            <h3 className='text-sm font-bold uppercase tracking-widest text-ink'>
+              Color
+            </h3>
+            <span className='text-sm font-medium text-ink-muted'>
+              {selectedListing.color}
+            </span>
+          </div>
+          <div className='flex flex-wrap gap-3' role='radiogroup'>
+            {colors.map(color => {
+              const isSelected = selectedListing.color === color
+
+              // Find the hex directly from the listing data
+              const matchingListing = availableListings.find(
+                l => l.color === color
+              )
+              const hex = matchingListing?.color_hex || null
+
+              const isLightColor =
+                hex?.toLowerCase() === '#ffffff' ||
+                hex?.toLowerCase() === '#f5e6d3'
+
+              return (
+                <button
+                  key={color}
+                  onClick={() => handleSelect('color', color)}
+                  disabled={disabled}
+                  className={`relative flex h-8 w-8 items-center justify-center rounded-full transition-all active:scale-95 ${
+                    disabled ? 'opacity-50 cursor-not-allowed' : ''
+                  } ${isSelected ? 'ring-1 ring-ink ring-offset-2 scale-110' : 'hover:scale-105'}`}
+                  aria-pressed={isSelected}
+                >
+                  <span
+                    className={`flex h-full w-full items-center justify-center rounded-full border shadow-sm ${isLightColor ? 'border-border' : 'border-black/10'}`}
+                    style={hex ? { backgroundColor: hex } : undefined}
+                  >
+                    {isSelected && (
+                      <TbCheck
+                        className={`h-4 w-4 ${isLightColor ? 'text-ink' : 'text-white'}`}
+                        strokeWidth={3}
+                      />
+                    )}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* 3. Condition - Snug Flex-Wrap Tags */}
       <div>
-        <h3 className='mb-3 text-sm font-bold uppercase tracking-widest text-ink-muted'>
-          Condition
-        </h3>
-        <div className='flex flex-col gap-3' role='radiogroup'>
+        <div className='flex items-center gap-2 mb-3'>
+          <h3 className='text-sm font-bold uppercase tracking-widest text-ink'>
+            Condition
+          </h3>
+          <span className='text-sm font-medium text-ink-muted capitalize'>
+            {selectedListing.condition}
+          </span>
+        </div>
+        <div className='flex flex-wrap gap-2.5' role='radiogroup'>
           {conditions.map(condition => {
             const isSelected = selectedListing.condition === condition
-            const Icon = CONDITION_ICONS[condition] || TbCircleCheck
-            const colorClass = CONDITION_COLORS[condition] || 'text-ink'
-
-            let conditionPrice = 0
-            const conditionMatches = availableListings.filter(
-              l => l.condition === condition
+            const bestMatch = findBestMatch(
+              availableListings,
+              selectedListing,
+              'condition',
+              condition
             )
-            if (conditionMatches.length > 0) {
-              const bestMatch = findBestMatch(
-                availableListings,
-                selectedListing,
-                'condition',
-                condition
-              )
-              conditionPrice = bestMatch.sale_price_kes ?? bestMatch.price_kes
-            }
+            const conditionPrice = bestMatch.effective_price_kes
 
             return (
-              <div key={condition} className='flex flex-col'>
-                <button
-                  onClick={() => handleSelect('condition', condition)}
-                  disabled={disabled}
-                  className={`flex w-full items-center justify-between p-4 rounded-2xl transition-all duration-300 ease-out active:scale-[0.98] relative z-10 ${
-                    isSelected
-                      ? 'border border-primary bg-primary/5 ring-1 ring-primary shadow-md'
-                      : 'border border-border/50 bg-surface-variant/30 hover:border-primary/50 hover:bg-surface hover:shadow-sm'
-                  } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+              <button
+                key={condition}
+                onClick={() => handleSelect('condition', condition)}
+                disabled={disabled}
+                className={`flex flex-col items-start justify-center px-3 py-2 rounded-2xl transition-all duration-200 ease-out active:scale-95 ${
+                  isSelected
+                    ? 'border-2 border-primary bg-primary/5 shadow-sm'
+                    : 'border-2 border-border bg-surface-variant/30 hover:border-ink/30 hover:bg-surface'
+                } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+              >
+                <span
+                  className={`text-sm capitalize ${isSelected ? 'font-bold text-primary' : 'font-semibold text-ink'}`}
                 >
-                  <div className='flex items-center gap-3 text-base font-bold'>
-                    <div
-                      className={`flex h-10 w-10 items-center justify-center rounded-full bg-surface shadow-sm ${colorClass}`}
-                    >
-                      <Icon className='h-5 w-5' aria-hidden='true' />
-                    </div>
-                    <span className='capitalize text-ink'>{condition}</span>
-                  </div>
-                  {conditionPrice > 0 && (
-                    <span
-                      className={`text-base tracking-tight font-mono ${isSelected ? 'font-extrabold text-primary' : 'font-bold text-ink-muted'}`}
-                    >
-                      {formatKes(conditionPrice)}
-                    </span>
-                  )}
-                </button>
-
-                {/* Progressive Disclosure: Only explain the condition if it's currently selected */}
-                <AnimatePresence>
-                  {isSelected && (
-                    <motion.div
-                      initial={{ opacity: 0, height: 0, y: -10 }}
-                      animate={{ opacity: 1, height: 'auto', y: 0 }}
-                      exit={{ opacity: 0, height: 0, y: -10 }}
-                      className='overflow-hidden px-4 pt-3 pb-2'
-                    >
-                      <p className='text-sm text-ink-muted leading-relaxed'>
-                        {CONDITION_DESCRIPTIONS[condition]}
-                      </p>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
+                  {condition}
+                </span>
+                {conditionPrice > 0 && (
+                  <span
+                    className={`text-[11px] font-mono tracking-tight leading-none mt-0.5 ${isSelected ? 'text-primary' : 'text-ink-muted'}`}
+                  >
+                    {formatKes(conditionPrice)}
+                  </span>
+                )}
+              </button>
             )
           })}
         </div>
-
-        {/* INLINE DEAL NUDGE */}
-        {betterDeal && savings && savings > 0 && !disabled && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className='mt-4 flex items-start gap-3 rounded-2xl bg-success/10 border border-success/20 p-4'
-          >
-            <TbBulb className='mt-0.5 h-5 w-5 text-success shrink-0' />
-            <div className='flex flex-col'>
-              <span className='text-sm font-bold text-ink'>Pedie Tip</span>
-              <span className='text-sm text-ink-muted'>
-                You can save{' '}
-                <strong className='text-success font-mono'>
-                  {formatKes(savings)}
-                </strong>{' '}
-                by switching to{' '}
-                <button
-                  onClick={() => onSelect?.(betterDeal)}
-                  className='font-bold text-ink hover:underline capitalize'
-                >
-                  {betterDeal.condition}
-                </button>{' '}
-                condition.
-              </span>
-            </div>
-          </motion.div>
-        )}
       </div>
     </div>
   )

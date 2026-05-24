@@ -45,9 +45,8 @@ export default async function EditProductPage({
       <div className='max-w-2xl rounded-lg border border-border bg-surface-variant p-6'>
         <EditProductClient
           product={{
-            ...(product as unknown as Record<string, unknown>),
-            category_id:
-              (primaryCategory?.category_id as string | undefined) ?? null,
+            ...product,
+            category_id: primaryCategory?.category_id ?? null,
           }}
           brands={brands}
           categories={categories}

@@ -24,8 +24,11 @@ export function GlassPopout({
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMounted(true)
+    let rafId: number | null = null
+    rafId = window.requestAnimationFrame(() => setMounted(true))
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId)
+    }
   }, [])
 
   useEffect(() => {

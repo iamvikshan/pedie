@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { Category, ListingWithProduct } from '@app-types/product'
+import type { Category, Listing } from '@app-types/product'
 import {
   breadcrumbJsonLd,
   collectionJsonLd,
@@ -7,7 +7,7 @@ import {
   productJsonLd,
 } from '@lib/seo/structuredData'
 
-const mockListing: ListingWithProduct = {
+const mockListing: Listing = {
   id: '1',
   sku: 'PD-ABC12',
   product_id: 'p1',

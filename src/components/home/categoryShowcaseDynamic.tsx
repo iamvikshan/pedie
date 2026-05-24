@@ -1,11 +1,13 @@
 import { Fragment, Suspense } from 'react'
 import { CategoryShowcase } from '@components/home/categoryShowcase'
+import { CategoryScroller } from '@components/catalog/categoryScroller' // <-- NEW IMPORT
 import { ProductCarouselSkeleton } from '@components/skeletons/productCarouselSkeleton'
 import { GradingExplainer } from '@components/home/gradingExplainer'
 import { SocialProof } from '@components/home/socialProof'
 import { SocialProofSkeleton } from '@components/skeletons/socialProofSkeleton'
 import { TechEssentialsTabs } from '@components/home/techEssentialsTabs'
 import { getTopLevelCategories } from '@data/categories'
+
 export async function CategoryShowcaseDynamic() {
   const allCategories = await getTopLevelCategories()
 
@@ -23,6 +25,7 @@ export async function CategoryShowcaseDynamic() {
       {PRIMARY_CATS.map((cat, index) => (
         <Fragment key={cat.id}>
           <Suspense fallback={<ProductCarouselSkeleton />}>
+            {/* Primary categories get the FULL Section layout */}
             <CategoryShowcase categorySlug={cat.slug} title={cat.name} />
           </Suspense>
 
@@ -42,10 +45,10 @@ export async function CategoryShowcaseDynamic() {
       {secondaryCategories.length > 0 && (
         <TechEssentialsTabs categories={secondaryCategories}>
           {secondaryCategories.map(cat => (
-            // The data-category prop tells the Tabs which child is which
             <div key={cat.id} data-category={cat.slug}>
               <Suspense fallback={<ProductCarouselSkeleton />}>
-                <CategoryShowcase categorySlug={cat.slug} title={cat.name} />
+                {/* Secondary categories use the HEADLESS scroller */}
+                <CategoryScroller categorySlug={cat.slug} />
               </Suspense>
             </div>
           ))}

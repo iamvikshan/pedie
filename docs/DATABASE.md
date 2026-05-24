@@ -55,6 +55,15 @@ CREATE TYPE user_role AS ENUM ('customer', 'admin');
 
 ## 3. Core Catalog Tables
 
+### `color_dictionary`
+
+Self-learning Product Information Management (PIM) lookup table. Maps marketing color names to UI styling hex codes.
+
+| Column     | Type | Constraints | Description                              |
+| ---------- | ---- | ----------- | ---------------------------------------- |
+| `name_key` | text | PK          | Lowercase marketing name ("space black") |
+| `hex_code` | text | NOT NULL    | UI display color ("#403e3d")             |
+
 ### `brands`
 
 Normalized brand registry. All products FK here.
@@ -137,6 +146,7 @@ A specific buyable unit. Contains individual variant pricing, condition, and gal
 | `includes`            | text[]          | default '{}'                    | What comes with it ("Charger")                         |
 | `source`              | text            | nullable                        | Where acquired (SWP, REB, PED, etc.)                   |
 | `source_url`          | text            | nullable                        | Original listing URL                                   |
+| `color_hex`           | text            | nullable                        | COMPUTED via trigger. The UI styling hex code.         |
 
 ---
 
@@ -213,6 +223,11 @@ Handles asynchronous lifecycles and retries (e.g., failed STK Pushes or delayed 
 - `generate_short_sku()`: Triggers on listing insert to create `sku-xxxxxxxx`.
 - `update_product_review_stats()`: Triggers on review insert/delete to keep product star ratings synced.
 - `compute_listing_pricing()`: Triggers on listing insert/update to automatically calculate `effective_price_kes`, `discount_pct`, `save_w_pedie_pct`, `is_sale`, and `featured_deal`.
+
+* `resolve_listing_color_fn()`: Triggers on listing insert/update. Automatically parses Google Sheet input for colors.
+  - **Cruising Mode:** `Space Black` -> Looks up `name_key` in `color_dictionary` and computes `color_hex`.
+  - **Teaching Mode:** `Space Black : #403e3d` -> Learns the new color into the dictionary, then computes `color_hex`.
+  - **Override Mode:** `Blue :: #cedce9` -> Bypasses the dictionary to apply a product-specific one-off hex to `color_hex`.
 
 ---
 

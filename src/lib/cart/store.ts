@@ -1,22 +1,8 @@
-import type { ListingWithProduct } from '@app-types/product'
+import type { CartStore } from '@app-types/ui/store'
 import { calculateDeposit } from '@/lib/pricing'
 import { useSyncExternalStore } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-
-interface CartStore {
-  items: ListingWithProduct[]
-  isOpen: boolean
-  openCart: () => void
-  closeCart: () => void
-  addListing: (listing: ListingWithProduct) => void
-  removeListing: (listingId: string) => void
-  clearCart: () => void
-  hasListing: (listingId: string) => boolean
-  getTotal: () => number
-  getDepositTotal: () => number
-  getItemCount: () => number
-}
 
 export const useCartStore = create<CartStore>()(
   persist(

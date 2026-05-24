@@ -3,9 +3,7 @@
 import { ListingForm } from '@components/admin/listingForm'
 import { useRouter } from 'next/navigation'
 
-interface NewListingClientProps {
-  products: Array<{ id: string; name: string; brand_id: string }>
-}
+import type { NewListingClientProps } from '@app-types/ui/admin'
 
 export function NewListingClient({ products }: NewListingClientProps) {
   const router = useRouter()

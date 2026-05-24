@@ -35,10 +35,7 @@ export default async function EditListingPage({
     <div className='space-y-4'>
       <h2 className='text-xl font-semibold text-ink'>Edit Listing</h2>
       <div className='max-w-2xl rounded-lg border border-border bg-surface-variant p-6'>
-        <EditListingClient
-          listing={listing as unknown as Record<string, unknown>}
-          products={products}
-        />
+        <EditListingClient listing={listing} products={products} />
       </div>
     </div>
   )

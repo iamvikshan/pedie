@@ -1,13 +1,7 @@
 'use client'
 
 import type { ColumnDef } from '@tanstack/react-table'
-
-interface SubscriberRow {
-  id: string
-  email: string
-  subscribed_at: string | null
-  [key: string]: unknown
-}
+import type { SubscriberRow } from '@app-types/ui/admin'
 
 export const newsletterColumns: ColumnDef<SubscriberRow, unknown>[] = [
   {

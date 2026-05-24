@@ -2,18 +2,7 @@
 
 import { formatKes } from '@/lib/pricing'
 import type { ColumnDef } from '@tanstack/react-table'
-
-interface ListingRow {
-  id: string
-  sku: string
-  product_id: string
-  product: { name: string; brand: { name: string; slug: string } | null } | null
-  condition: string
-  price_kes: number
-  status: string
-  created_at: string | null
-  [key: string]: unknown
-}
+import type { ListingRow } from '@app-types/ui/admin'
 
 export const listingColumns: ColumnDef<ListingRow, unknown>[] = [
   {

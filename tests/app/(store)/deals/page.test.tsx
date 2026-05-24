@@ -10,8 +10,8 @@ describe('Deals Page', () => {
     expect(SOURCE).toContain('@data/listings')
   })
 
-  test('imports ListingCard', () => {
-    expect(SOURCE).toContain('ListingCard')
+  test('imports CatalogCard', () => {
+    expect(SOURCE).toContain('CatalogCard')
   })
 
   test('has Deals as page title', () => {

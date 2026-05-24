@@ -3,10 +3,7 @@
 import { ListingForm } from '@components/admin/listingForm'
 import { useRouter } from 'next/navigation'
 
-interface EditListingClientProps {
-  listing: Record<string, unknown>
-  products: Array<{ id: string; name: string; brand_id: string }>
-}
+import type { EditListingClientProps } from '@app-types/ui/admin'
 
 export function EditListingClient({
   listing,
@@ -39,7 +36,7 @@ export function EditListingClient({
 
   return (
     <ListingForm
-      initialData={listing as never}
+      initialData={listing}
       products={products}
       onSubmit={handleSubmit}
     />

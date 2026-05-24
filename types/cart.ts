@@ -1,8 +1,8 @@
-import type { ListingWithProduct } from './product'
+import type { Listing } from './product'
 
 export interface CartItem {
   // Upgraded: Now contains listing.product.name and listing.product.image
-  listing: ListingWithProduct
+  listing: Listing
   quantity: number
 }
 

@@ -2,7 +2,6 @@
 
 import { DataTablePagination } from '@components/admin/dataTablePagination'
 import {
-  type ColumnDef,
   flexRender,
   getCoreRowModel,
   getSortedRowModel,
@@ -10,16 +9,7 @@ import {
   useReactTable,
 } from '@tanstack/react-table'
 import { useState } from 'react'
-
-interface DataTableProps<TData, TValue> {
-  columns: ColumnDef<TData, TValue>[]
-  data: TData[]
-  totalPages?: number
-  currentPage?: number
-  onPageChange?: (page: number) => void
-  onPerPageChange?: (perPage: number) => void
-  perPage?: number
-}
+import type { DataTableProps } from '@app-types/ui/components'
 
 export function DataTable<TData, TValue>({
   columns,

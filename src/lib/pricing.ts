@@ -1,11 +1,4 @@
 import type { DBListingPricing, PricingUI } from '@app-types/pricing'
-/**
- * Pricing and currency helpers.
- * Single source of truth for KES formatting, USD/KES conversion,
- * deposit rules, and presentation mapping.
- * Discount math is handled purely by PostgreSQL (V2.1 Architecture).
- */
-
 import {
   DEPOSIT_RATE_HIGH,
   DEPOSIT_RATE_LOW,
@@ -54,7 +47,7 @@ export function getDisplayPricing(dbData: DBListingPricing): PricingUI {
 
   const displayPrice = effective_price_kes
   // 1. Is this a Flash Sale? (Tier 3 - Homepage Deals)
-  if (featured_deal) {
+  if (featured_deal && is_sale) {
     return {
       displayPrice,
       strikethroughPrice: price_kes,

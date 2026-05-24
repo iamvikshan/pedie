@@ -1,22 +1,18 @@
-import { getProductFamilyBySlug, getRelatedListings } from '@data/products'
+import { getFamilyBySlug, getRelatedListings } from '@data/products'
 import { getPrimaryCategoryForProduct } from '@data/categories'
 import { getProductReviews, getReviewStats } from '@data/reviews'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { formatKes } from '@/lib/pricing'
 import { ProductPageLayout } from '@components/listing/productPageLayout'
-
-interface PageProps {
-  params: Promise<{ slug: string }>
-  searchParams: Promise<{ sku?: string }>
-}
+import type { ProductPageProps } from '@app-types/ui/navigation'
 
 export async function generateMetadata({
   params,
   searchParams,
-}: PageProps): Promise<Metadata> {
+}: ProductPageProps): Promise<Metadata> {
   const [{ slug }, { sku }] = await Promise.all([params, searchParams])
-  const productFamilyResult = await getProductFamilyBySlug(slug)
+  const productFamilyResult = await getFamilyBySlug(slug)
 
   if (!productFamilyResult) return { title: 'Product Not Found | Pedie' }
 
@@ -38,9 +34,12 @@ export async function generateMetadata({
   }
 }
 
-export default async function ProductPage({ params, searchParams }: PageProps) {
+export default async function ProductPage({
+  params,
+  searchParams,
+}: ProductPageProps) {
   const [{ slug }, { sku }] = await Promise.all([params, searchParams])
-  const productFamilyResult = await getProductFamilyBySlug(slug)
+  const productFamilyResult = await getFamilyBySlug(slug)
 
   if (!productFamilyResult) {
     return notFound()

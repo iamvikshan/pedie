@@ -1,26 +1,17 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import type {
-  Listing,
-  ProductFamily,
-  ProductWithBrand,
-  ListingWithProduct,
-  ConditionGrade,
-} from '@app-types/product'
+import { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
+import { TbShieldCheck, TbBattery4 } from 'react-icons/tb'
+
+import type { Listing, ConditionGrade } from '@app-types/product'
+import type { ProductDetailClientProps } from '@app-types/ui/components'
+
 import { ImageGallery } from '@components/listing/imageGallery'
 import VariantSelector from '@components/listing/variantSelector'
-import { AddToCart } from '@components/listing/addToCart'
-import { PriceDisplay } from '@components/ui/priceDisplay' // <-- V2.1 Upgrade!
-import { findBetterDeal } from '@lib/products'
-import {
-  TbShieldCheck,
-  TbBattery4,
-  TbTruckDelivery,
-  TbArrowBackUp,
-} from 'react-icons/tb'
+import { CheckoutModule } from './checkoutModule'
+import { Notes } from '@components/listing/conditionNotes' // <-- Re-added
 
-// V2.1 Dynamic Warranty Rule
 function getWarrantyMonths(condition: ConditionGrade): number {
   switch (condition) {
     case 'new':
@@ -38,12 +29,6 @@ function getWarrantyMonths(condition: ConditionGrade): number {
   }
 }
 
-interface ProductDetailClientProps {
-  family: ProductFamily
-  product: ProductWithBrand
-  initialListing?: Listing
-}
-
 export default function ProductDetailClient({
   family,
   product,
@@ -52,7 +37,18 @@ export default function ProductDetailClient({
   const [selectedListing, setSelectedListing] = useState<Listing>(
     initialListing ?? family.representative
   )
+  const [showStickyBar, setShowStickyBar] = useState(false)
+  const [isMounted, setIsMounted] = useState(false)
 
+  const buyBoxRef = useRef<HTMLDivElement>(null)
+
+  // Hydration safety for React Portals
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setIsMounted(true)
+  }, [])
+
+  // URL Sync
   useEffect(() => {
     try {
       window.history.replaceState(
@@ -65,99 +61,130 @@ export default function ProductDetailClient({
     }
   }, [product.slug, selectedListing.sku])
 
-  const betterDeal = findBetterDeal(selectedListing, family.listings)
-  const isPreorder = selectedListing.listing_type === 'preorder'
+  // Scroll Observer (Only governs Desktop visibility)
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        const isPast = !entry.isIntersecting && entry.boundingClientRect.top < 0
+        setShowStickyBar(isPast)
+      },
+      { threshold: 0, rootMargin: '-100px 0px 0px 0px' }
+    )
 
-  const currentPrice = selectedListing.effective_price_kes
-  const dealPrice = betterDeal ? betterDeal.effective_price_kes : 0
-  const savingsFromDeal = betterDeal ? currentPrice - dealPrice : 0
+    if (buyBoxRef.current) observer.observe(buyBoxRef.current)
+    return () => observer.disconnect()
+  }, [])
 
-  const displayImages =
-    selectedListing.images && selectedListing.images.length > 0
-      ? selectedListing.images
-      : product.image
-        ? [product.image]
-        : []
+  // Suppress Global Header when Desktop Sticky Bar is active
+  useEffect(() => {
+    const event = new CustomEvent('pedie-sticky-bar', { detail: showStickyBar })
+    window.dispatchEvent(event)
 
-  // TypeScript fix: Force the cast here so AddToCart is happy.
-  // We know selectedListing (ListingRow) + product (ProductWithBrand) perfectly satisfies ListingWithProduct.
+    return () => {
+      window.dispatchEvent(
+        new CustomEvent('pedie-sticky-bar', { detail: false })
+      )
+    }
+  }, [showStickyBar])
+
   const listingWithProduct = {
     ...selectedListing,
     product,
-  } as unknown as ListingWithProduct
+  } as unknown as Listing
 
   const warrantyMonths = getWarrantyMonths(selectedListing.condition)
+  const displayImages = selectedListing.images?.length
+    ? selectedListing.images
+    : product.image
+      ? [product.image]
+      : []
 
   return (
-    <div className='mb-16 grid grid-cols-1 gap-8 md:grid-cols-2 lg:gap-12'>
-      {/* LEFT COLUMN: Sticky Image Gallery */}
-      <div className='h-fit md:sticky md:top-24'>
-        <ImageGallery
-          images={displayImages}
-          productName={`${product.brand.name} ${product.name} - ${selectedListing.color}`}
-        />
+    <>
+      {/* THE PORTAL: Handles both Mobile Dock AND Desktop Sticky Bar */}
+      {isMounted &&
+        createPortal(
+          <div
+            className={`fixed left-0 w-full z-50 glass-depth transition-transform duration-300
+            /* Mobile: Always visible, docked at bottom */
+            bottom-0 translate-y-0
+            /* Desktop: Docked at top, visibility controlled by showStickyBar */
+            md:bottom-auto md:top-0 ${showStickyBar ? 'md:translate-y-0' : 'md:-translate-y-full'}
+          `}
+          >
+            <CheckoutModule
+              layout='bar'
+              listing={listingWithProduct}
+              warrantyMonths={warrantyMonths}
+              isPreorder={selectedListing.listing_type === 'preorder'}
+            />
+          </div>,
+          document.body
+        )}
+
+      {/* MOBILE ONLY: Above-the-fold Title block */}
+      <div className='md:hidden flex flex-col gap-1 mb-4'>
+        <h1 className='text-3xl font-extrabold tracking-tight text-ink'>
+          {product.brand.name} {product.name}
+        </h1>
+        <span className='text-sm font-semibold text-ink-muted capitalize'>
+          {selectedListing.storage} • {selectedListing.color} •{' '}
+          {selectedListing.condition}
+        </span>
       </div>
 
-      {/* RIGHT COLUMN: Info & Actions */}
-      <div className='flex flex-col gap-8'>
-        {/* Title Block */}
-        <div className='flex flex-col items-start gap-4'>
-          <h1 className='text-3xl font-extrabold tracking-tight text-ink md:text-4xl lg:text-5xl'>
-            {product.brand.name} {product.name}
-          </h1>
-        </div>
+      {/* ZONE 1: The Main Grid */}
+      {/* Added pb-28 to allow mobile users to scroll past the persistent bottom dock */}
+      <div className='grid md:grid-cols-12 gap-6 md:gap-12 pb-28 md:pb-0'>
+        {/* LEFT COLUMN: Image Stage */}
+        <div className='md:col-span-7 h-fit md:sticky md:top-24'>
+          <ImageGallery
+            images={displayImages}
+            productName={`${product.brand.name} ${product.name}`}
+          />
 
-        {/* V2.1 Upgrade: The Smart Detail Variant handles Type A vs Type B automatically! */}
-        <PriceDisplay
-          variant='detail'
-          pricing={selectedListing}
-          isPreorder={isPreorder}
-        />
-
-        {/* Interactive Variant Selection */}
-        <VariantSelector
-          listings={family.listings}
-          selectedListing={selectedListing}
-          onSelect={setSelectedListing}
-          betterDeal={betterDeal}
-          savings={savingsFromDeal}
-        />
-
-        {/* Checkout Actions Block */}
-        <div className='flex flex-col gap-6 border-t border-border/50 pt-6'>
-          <AddToCart listing={listingWithProduct} />
-
-          {/* THE TRUST STACK */}
-          <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 rounded-2xl bg-surface-variant/30 p-5 border border-border/50'>
-            <div className='flex items-center gap-3'>
-              <TbShieldCheck className='h-6 w-6 text-primary shrink-0' />
-              <span className='text-sm font-bold text-ink'>
-                {warrantyMonths > 0
-                  ? `${warrantyMonths}-Month Warranty`
-                  : 'No Warranty (For Parts)'}
+          {/* Micro-Trust Badges */}
+          <div className='mt-4 md:mt-6 flex flex-wrap gap-4 items-center justify-center md:justify-start md:ml-[92px] opacity-70'>
+            <div className='flex items-center gap-1.5'>
+              <TbBattery4 className='h-4 w-4 md:h-5 md:w-5 text-ink' />
+              <span className='text-[10px] md:text-xs font-bold text-ink uppercase tracking-wider'>
+                {/* THE FIX: Dynamic Battery Database Value Re-added */}
+                {selectedListing.battery_health
+                  ? `Min ${selectedListing.battery_health}% Battery`
+                  : 'Min 80% Battery'}
               </span>
             </div>
-            <div className='flex items-center gap-3'>
-              <TbBattery4 className='h-6 w-6 text-primary shrink-0' />
-              <span className='text-sm font-bold text-ink'>
-                Min. 80% Battery Health
-              </span>
-            </div>
-            <div className='flex items-center gap-3'>
-              <TbTruckDelivery className='h-6 w-6 text-primary shrink-0' />
-              <span className='text-sm font-bold text-ink'>
-                Free Express Delivery
-              </span>
-            </div>
-            <div className='flex items-center gap-3'>
-              <TbArrowBackUp className='h-6 w-6 text-primary shrink-0' />
-              <span className='text-sm font-bold text-ink'>
-                7-Day Free Returns
+            <div className='flex items-center gap-1.5'>
+              <TbShieldCheck className='h-4 w-4 md:h-5 md:w-5 text-ink' />
+              <span className='text-[10px] md:text-xs font-bold text-ink uppercase tracking-wider'>
+                Fully Inspected
               </span>
             </div>
           </div>
         </div>
+
+        {/* RIGHT COLUMN: The Buy Box & Configurator */}
+        <div className='md:col-span-5 flex flex-col gap-6 md:gap-8'>
+          {/* THE DESKTOP BUY BOX (Hidden on mobile entirely!) */}
+          <div className='hidden md:block' ref={buyBoxRef}>
+            <CheckoutModule
+              layout='card'
+              listing={listingWithProduct}
+              warrantyMonths={warrantyMonths}
+              isPreorder={selectedListing.listing_type === 'preorder'}
+            />
+          </div>
+
+          <VariantSelector
+            listings={family.listings}
+            selectedListing={selectedListing}
+            onSelect={setSelectedListing}
+          />
+
+          {/* THE FIX: Condition Warning box Re-added */}
+          <Notes notes={selectedListing.notes} />
+        </div>
       </div>
-    </div>
+    </>
   )
 }

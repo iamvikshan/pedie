@@ -4,16 +4,7 @@ import { formatKes } from '@/lib/pricing'
 import type { ColumnDef } from '@tanstack/react-table'
 import Link from 'next/link'
 
-interface OrderRow {
-  id: string
-  user_id: string
-  profile: { full_name: string | null } | null
-  status: string | null
-  payment_method: string | null
-  total_kes: number
-  created_at: string | null
-  [key: string]: unknown
-}
+import type { OrderRow } from '@app-types/ui/admin'
 
 const statusColors: Record<string, string> = {
   pending: 'bg-warning-bg text-warning',

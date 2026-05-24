@@ -1,22 +1,5 @@
 import { createAdminClient } from '@lib/supabase/admin'
-
-// 1. We explicitly define the shape we expect back from this complex join
-export interface WishlistItem {
-  id: string
-  product_id: string
-  user_id: string
-  created_at: string
-  product: {
-    id: string
-    name: string
-    brand_id: string
-    image: string | null
-    brand: {
-      name: string
-      slug: string
-    } | null
-  } | null
-}
+import type { WishlistItem } from '@app-types/ui/components'
 
 export async function getWishlistByUser(
   userId: string

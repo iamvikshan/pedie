@@ -105,9 +105,9 @@ bun run build  # Validates production build.
 ## 6. Conventions
 
 - **File Naming:**
-- Files, modules, components: `camelCase` (e.g., `productCard.tsx`).
-- Exported classes/types: `PascalCase`.
-- Constants: `UPPER_SNAKE_CASE`.
-
+  - Files, modules, components: `camelCase` (e.g., `productCard.tsx`).
+  - Exported classes/types: `PascalCase`.
+  - Constants: `UPPER_SNAKE_CASE`.
+- **Styling Architecture (Tailwind v4):** All custom tokens (colors, fonts, radii) and utility classes (e.g., `.glass`, `.pedie-container`) are defined exclusively in `src/app/globals.css` using `@theme` and `@utility` directives. There is no `tailwind.config.ts`.
 - **Documentation:** Use JSDoc for describing current behavior. Do not document historical phase changes.
 - **Deprecations:** Breaking changes are acceptable. Remove dead code immediately rather than adding backward-compatibility layers.

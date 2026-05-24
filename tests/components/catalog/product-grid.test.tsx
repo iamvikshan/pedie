@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { ListingWithProduct } from '@app-types/product'
+import type { Listing } from '@app-types/product'
 import { ProductGrid } from '@components/catalog/productGrid'
 import React from 'react'
 import { mockNextLink, mockNextImage, render, screen } from '../../utils'
@@ -7,7 +7,7 @@ import { mockNextLink, mockNextImage, render, screen } from '../../utils'
 mockNextLink()
 mockNextImage()
 
-const mockListings: ListingWithProduct[] = [
+const mockListings: Listing[] = [
   {
     id: '1',
     sku: 'LST-001',

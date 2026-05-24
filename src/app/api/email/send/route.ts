@@ -2,7 +2,6 @@ import { getUser, isAdmin } from '@lib/auth'
 import { isEmailConfigured, sendEmail } from '@lib/email/gmail'
 import { createRateLimiter } from '@lib/security/rateLimit'
 import { NextResponse } from 'next/server'
-import sanitize from 'sanitize-html'
 
 const rateLimiter = createRateLimiter('email-send', {
   requests: 10,
@@ -55,15 +54,7 @@ export async function POST(request: Request) {
       )
     }
 
-    const sanitizedTo = sanitize(to as string, {
-      allowedTags: [],
-      allowedAttributes: {},
-    })
-    const sanitizedSubject = sanitize(subject as string, {
-      allowedTags: [],
-      allowedAttributes: {},
-    })
-    await sendEmail(sanitizedTo, sanitizedSubject, html as string)
+    await sendEmail(to.trim(), subject.trim(), html as string)
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error('Admin email send error:', error)

@@ -1,16 +1,7 @@
 'use client'
 
 import type { ColumnDef } from '@tanstack/react-table'
-
-interface ProductRow {
-  id: string
-  name: string
-  brand: { name: string } | null
-  slug: string
-  category: { name: string } | null
-  created_at: string | null
-  [key: string]: unknown
-}
+import type { ProductRow } from '@app-types/ui/admin'
 
 export const productColumns: ColumnDef<ProductRow, unknown>[] = [
   {

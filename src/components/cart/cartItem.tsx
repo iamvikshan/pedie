@@ -1,21 +1,18 @@
 'use client'
 
-import type { ListingWithProduct } from '@app-types/product'
+import type { CartItemProps } from '@app-types/ui/components'
 import { ConditionBadge } from '@components/ui/conditionBadge'
-import { formatKes } from '@/lib/pricing'
+import { formatKes, getDisplayPricing } from '@/lib/pricing'
 import { useCartStore } from '@lib/cart/store'
 import Image from 'next/image'
 import { TbPhoto, TbTrash } from 'react-icons/tb'
-
-interface CartItemProps {
-  listing: ListingWithProduct
-}
 
 export function CartItem({ listing }: CartItemProps) {
   const removeListing = useCartStore(s => s.removeListing)
   const { product } = listing
   const productName = `${product.brand.name} ${product.name}`
   const imageUrl = listing.images?.[0] || product.image?.[0]
+  const ui = getDisplayPricing(listing)
 
   return (
     <div className='group relative flex items-center gap-4 rounded-3xl border border-border/50 bg-surface p-3 transition-all hover:border-border hover:shadow-sm'>
@@ -64,14 +61,13 @@ export function CartItem({ listing }: CartItemProps) {
       <div className='flex flex-col items-end gap-2 pr-1'>
         <div className='flex flex-col items-end leading-none'>
           <span className='text-sm font-extrabold text-ink font-mono'>
-            {formatKes(listing.sale_price_kes ?? listing.price_kes)}
+            {formatKes(ui.displayPrice)}
           </span>
-          {listing.sale_price_kes != null &&
-            listing.sale_price_kes < listing.price_kes && (
-              <span className='mt-1 text-[10px] font-medium text-ink-muted line-through font-mono'>
-                {formatKes(listing.price_kes)}
-              </span>
-            )}
+          {ui.strikethroughPrice && (
+            <span className='mt-1 text-[10px] font-medium text-ink-muted line-through font-mono'>
+              {formatKes(ui.strikethroughPrice)}
+            </span>
+          )}
         </div>
 
         {/* Integrated Delete Button (replaces the massive trash can) */}

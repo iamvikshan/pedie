@@ -1,10 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { applyPromotionDiscount } from '@data/listings'
-import type { ListingWithProduct } from '@app-types/product'
+import type { Listing } from '@app-types/product'
 
-function makeListing(
-  overrides: Partial<ListingWithProduct> = {}
-): ListingWithProduct {
+function makeListing(overrides: Partial<Listing> = {}): Listing {
   return {
     id: 'test-id',
     sku: 'PD-TEST-001',
@@ -58,7 +56,7 @@ function makeListing(
       },
     },
     ...overrides,
-  } as ListingWithProduct
+  } as Listing
 }
 
 describe('applyPromotionDiscount (behavioral)', () => {

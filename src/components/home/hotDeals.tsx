@@ -1,16 +1,13 @@
 'use client'
 
-import type { ListingWithProduct } from '@app-types/product'
-import { ListingCard } from '@/components/catalog/listingCard'
-import { staggerContainer, staggerItem } from '@lib/motion'
+import type { HotDealsProps } from '@app-types/ui/components'
+import { CatalogCarousel } from '@/components/catalog/catalogCarousel'
+import { staggerContainer } from '@lib/motion'
 import { motion } from 'motion/react'
-import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { TbArrowRight, TbFlame } from 'react-icons/tb'
+import { TbFlame } from 'react-icons/tb'
 
-interface HotDealsProps {
-  listings: ListingWithProduct[]
-}
+import { Section } from '@components/ui/section'
 
 export function HotDeals({ listings }: HotDealsProps) {
   const [timeLeft, setTimeLeft] = useState({
@@ -69,68 +66,48 @@ export function HotDeals({ listings }: HotDealsProps) {
 
   if (listings.length === 0) return null
 
-  return (
-    <section className='w-full pedie-container'>
-      <div className='mb-8 flex flex-col gap-5 md:flex-row md:items-end md:justify-between'>
-        <div className='flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6'>
-          <h2 className='flex items-center gap-2 text-3xl font-extrabold tracking-tight text-ink md:text-4xl'>
-            <TbFlame className='h-8 w-8 text-error' aria-hidden='true' />
-            Hot Deals
-          </h2>
+  // 1. Extract the Custom Title UI
+  const TitleUI = (
+    <span className='flex items-center gap-2'>
+      <TbFlame className='h-8 w-8 text-error' aria-hidden='true' />
+      Hot Deals
+    </span>
+  )
 
-          <div className='flex items-center gap-2 rounded-full border border-error/20 bg-error/5 px-4 py-1.5 shadow-inner'>
-            <span className='text-xs font-bold uppercase tracking-widest text-error/80'>
-              Ends In
-            </span>
-            <div className='flex items-center gap-1 font-mono text-base font-bold text-error'>
-              <span className='w-6 text-center'>{timeLeft.hours}</span>
-              <span className='animate-pulse opacity-50'>:</span>
-              <span className='w-6 text-center'>{timeLeft.minutes}</span>
-              <span className='animate-pulse opacity-50'>:</span>
-              <span className='w-6 text-center'>{timeLeft.seconds}</span>
-            </div>
-          </div>
-        </div>
-
-        <Link
-          href='/deals'
-          className='group hidden md:inline-flex items-center justify-center gap-2 rounded-full bg-transparent px-5 py-2 text-sm font-bold text-ink transition-all duration-200 hover:bg-surface-variant hover:text-primary active:scale-95'
-        >
-          View All Deals
-          <TbArrowRight className='h-4 w-4 transition-transform group-hover:translate-x-1' />
-        </Link>
+  // 2. Extract the Custom Timer UI
+  const TimerUI = (
+    <div className='flex items-center gap-2 rounded-full border border-error/20 bg-error/5 px-4 py-1.5 shadow-inner'>
+      <span className='text-xs font-bold uppercase tracking-widest text-error/80'>
+        Ends In
+      </span>
+      <div className='flex items-center gap-1 font-mono text-base font-bold text-error'>
+        <span className='w-6 text-center'>{timeLeft.hours}</span>
+        <span className='animate-pulse opacity-50'>:</span>
+        <span className='w-6 text-center'>{timeLeft.minutes}</span>
+        <span className='animate-pulse opacity-50'>:</span>
+        <span className='w-6 text-center'>{timeLeft.seconds}</span>
       </div>
+    </div>
+  )
 
-      <motion.div
-        ref={scrollRef}
-        className='flex gap-5 overflow-x-auto pb-8 pt-2 hide-scrollbar snap-x'
-        initial='hidden'
-        animate='visible'
-        variants={staggerContainer}
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
-        onFocusCapture={handleMouseEnter}
-        onBlurCapture={handleMouseLeave}
+  return (
+    // framer-motion staggers will pass straight through the LayoutScroller to the children!
+    <motion.div initial='hidden' animate='visible' variants={staggerContainer}>
+      <Section
+        title={TitleUI}
+        actionLink='/deals'
+        actionLabel='View All Deals'
+        headerContent={TimerUI}
       >
-        {listings.map(listing => (
-          <motion.div
-            key={listing.id}
-            className='flex w-[220px] shrink-0 snap-start md:w-[260px]'
-            variants={staggerItem}
-          >
-            {/* V2.1: Render a specific Listing, not a generic Product concept */}
-            <ListingCard listing={listing} />
-          </motion.div>
-        ))}
-      </motion.div>
-
-      <Link
-        href='/deals'
-        className='group mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-full border-2 border-border bg-surface text-sm font-bold text-ink transition-all active:scale-95 md:hidden'
-      >
-        Explore All Deals
-        <TbArrowRight className='h-4 w-4 transition-transform group-hover:translate-x-1' />
-      </Link>
-    </section>
+        <CatalogCarousel
+          ref={scrollRef}
+          items={listings}
+          onMouseEnter={handleMouseEnter}
+          onMouseLeave={handleMouseLeave}
+          onFocusCapture={handleMouseEnter}
+          onBlurCapture={handleMouseLeave}
+        />
+      </Section>
+    </motion.div>
   )
 }

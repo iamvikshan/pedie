@@ -8,7 +8,6 @@ interface BaseCardProps {
   target?: string
   rel?: string
   ariaLabel: string
-  // FIX: Explicitly accept null from database results
   image?: string | null
   imageAlt?: string
   fallbackIcon?: ReactNode

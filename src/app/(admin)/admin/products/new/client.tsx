@@ -3,10 +3,7 @@
 import { ProductForm } from '@components/admin/productForm'
 import { useRouter } from 'next/navigation'
 
-interface NewProductClientProps {
-  brands: Array<{ id: string; name: string; slug: string }>
-  categories: Array<{ id: string; name: string; slug: string }>
-}
+import type { NewProductClientProps } from '@app-types/ui/admin'
 
 export function NewProductClient({
   brands,

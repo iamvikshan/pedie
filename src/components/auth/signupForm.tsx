@@ -5,6 +5,7 @@ import { Button } from '@components/ui/button'
 import { GoogleIcon } from '@components/ui/googleIcon'
 import { Input } from '@components/ui/input'
 import { createClient } from '@lib/supabase/client'
+import { getSiteUrl } from '@/config'
 import { useState } from 'react'
 
 interface SignUpFormProps {
@@ -40,7 +41,7 @@ export function SignUpForm({ redirectTo }: SignUpFormProps) {
         data: {
           username: username.toLowerCase().trim(),
         },
-        emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirectTo || '/')}`,
+        emailRedirectTo: `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(redirectTo || '/')}`,
       },
     })
 
@@ -68,7 +69,7 @@ export function SignUpForm({ redirectTo }: SignUpFormProps) {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirectTo || '/')}`,
+        redirectTo: `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(redirectTo || '/')}`,
       },
     })
 

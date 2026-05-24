@@ -35,13 +35,6 @@ export type ProductWithBrand = Product & {
   category?: Category | null
 }
 
-/** * A listing joined with its product and brand info.
- * Matches the Supabase query: '*, product:products!inner(*, brand:brands(*))'
- */
-export interface ListingWithProduct extends Listing {
-  product: ProductWithBrand
-}
-
 /** * A product with all its available listings grouped as a "family".
  * Used on the Product Detail Page and Category Showcase Grids.
  */

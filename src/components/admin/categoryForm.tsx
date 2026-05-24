@@ -5,27 +5,7 @@ import { Input } from '@components/ui/input'
 import { Select } from '@components/ui/select'
 import { slugify } from '@lib/slug'
 import { useState } from 'react'
-
-interface Category {
-  id: string
-  name: string
-  slug: string
-}
-
-interface CategoryData {
-  id?: string
-  name?: string
-  slug?: string
-  parent_id?: string | null
-  image_url?: string | null
-  sort_order?: number | null
-}
-
-interface CategoryFormProps {
-  initialData?: CategoryData
-  categories: Category[]
-  onSubmit: (data: Record<string, unknown>) => Promise<void>
-}
+import type { CategoryFormProps } from '@app-types/ui/components'
 
 export function CategoryForm({
   initialData,

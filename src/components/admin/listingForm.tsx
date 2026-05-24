@@ -6,40 +6,7 @@ import { Input } from '@components/ui/input'
 import { Select } from '@components/ui/select'
 import { useState } from 'react'
 
-interface Product {
-  id: string
-  name: string
-  brand_id: string
-}
-
-interface ListingData {
-  id?: string
-  product_id?: string
-  storage?: string | null
-  color?: string | null
-  condition?: string
-  battery_health?: number | null
-  price_kes?: number
-  sale_price_kes?: number | null
-  cost_kes?: number | null
-  status?: string
-  is_featured?: boolean
-  source?: string | null
-  source_id?: string | null
-  source_url?: string | null
-  warranty_months?: number | null
-  attributes?: Record<string, unknown> | null
-  includes?: string[] | string | null
-  notes?: string[] | string | null
-  admin_notes?: string | null
-  images?: string[] | null
-}
-
-interface ListingFormProps {
-  initialData?: ListingData
-  products: Product[]
-  onSubmit: (data: Record<string, unknown>) => Promise<void>
-}
+import type { ListingFormProps } from '@app-types/ui/components'
 
 const CONDITIONS = [
   'acceptable',

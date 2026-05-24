@@ -2,7 +2,8 @@
 
 import { AnimatePresence, motion } from 'motion/react'
 import { TbCheck, TbInfoCircle, TbAlertTriangle, TbX } from 'react-icons/tb'
-import { useToastStore, type ToastType } from '@lib/store/toastStore'
+import { useToastStore } from '@lib/store/toastStore'
+import type { ToastType } from '@app-types/ui/store'
 import { springTransition } from '@lib/motion'
 
 const iconMap: Record<ToastType, React.ReactNode> = {

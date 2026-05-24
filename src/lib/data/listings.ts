@@ -4,8 +4,8 @@ import type {
   PaginatedResult,
   PaginationParams,
   SortOption,
-} from '@app-types/filters'
-import type { ConditionGrade, ListingWithProduct } from '@app-types/product'
+} from '@app-types/ui/filters'
+import type { ConditionGrade, Listing } from '@app-types/product'
 import { getCategoryAndDescendantIds } from '@data/categories'
 import { createClient } from '@lib/supabase/server'
 import { cache } from 'react'
@@ -29,7 +29,7 @@ export async function getFilteredListings(
   filters: ListingFilters,
   sort: SortOption,
   pagination: PaginationParams
-): Promise<PaginatedResult<ListingWithProduct>> {
+): Promise<PaginatedResult<Listing>> {
   const supabase = await createClient()
 
   let productIds: string[] | null = null
@@ -167,7 +167,7 @@ export async function getFilteredListings(
   // 5. Build Count Query
   let countQuery = supabase
     .from('listings')
-    .select('id', { count: 'exact', head: true } as never)
+    .select('id', { count: 'exact' as const, head: true })
     .eq('status', 'active')
 
   if (productIds) {
@@ -200,7 +200,7 @@ export async function getFilteredListings(
   const total = countRes.count ?? 0
 
   return {
-    data: (dataRes.data as unknown as ListingWithProduct[]) ?? [],
+    data: (dataRes.data as unknown as Listing[]) ?? [],
     total,
     page: pagination.page,
     perPage: pagination.perPage,
@@ -210,7 +210,7 @@ export async function getFilteredListings(
 
 export async function getListingById(
   listingId: string
-): Promise<ListingWithProduct | null> {
+): Promise<Listing | null> {
   const supabase = await createClient()
 
   const { data, error } = await supabase
@@ -224,12 +224,12 @@ export async function getListingById(
     return null
   }
 
-  return data as unknown as ListingWithProduct
+  return data as unknown as Listing
 }
 
 export const getListingBySku = cache(async function getListingBySku(
   sku: string
-): Promise<ListingWithProduct | null> {
+): Promise<Listing | null> {
   const supabase = await createClient()
 
   const { data, error } = await supabase
@@ -243,14 +243,14 @@ export const getListingBySku = cache(async function getListingBySku(
     return null
   }
 
-  return data as unknown as ListingWithProduct
+  return data as unknown as Listing
 })
 
 export async function getSimilarListings(
   productId: string,
   excludeListingId: string,
   limit: number = 4
-): Promise<ListingWithProduct[]> {
+): Promise<Listing[]> {
   const supabase = await createClient()
 
   const { data, error } = await supabase
@@ -267,7 +267,7 @@ export async function getSimilarListings(
     return []
   }
 
-  return (data as unknown as ListingWithProduct[]) ?? []
+  return (data as unknown as Listing[]) ?? []
 }
 
 export async function getAvailableFilters(
@@ -414,9 +414,7 @@ export async function getAvailableFilters(
  * Get all active listings currently marked as on sale by the database trigger,
  * sorted heavily by the best discount percentage.
  */
-export async function getPromotionListings(
-  limit?: number
-): Promise<ListingWithProduct[]> {
+export async function getPromotionListings(limit?: number): Promise<Listing[]> {
   const supabase = await createClient()
 
   let query = supabase
@@ -437,7 +435,7 @@ export async function getPromotionListings(
     return []
   }
 
-  return (data as unknown as ListingWithProduct[]) ?? []
+  return (data as unknown as Listing[]) ?? []
 }
 
 /**
@@ -446,7 +444,7 @@ export async function getPromotionListings(
  */
 export async function getHotPromotionListings(
   limit: number = 20
-): Promise<ListingWithProduct[]> {
+): Promise<Listing[]> {
   const supabase = await createClient()
 
   const { data, error } = await supabase
@@ -462,7 +460,7 @@ export async function getHotPromotionListings(
     return []
   }
 
-  return (data as unknown as ListingWithProduct[]) ?? []
+  return (data as unknown as Listing[]) ?? []
 }
 
 /**

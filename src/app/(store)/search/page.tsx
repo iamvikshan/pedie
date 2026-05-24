@@ -1,18 +1,15 @@
-import { ListingGrid } from '@components/catalog/listingGrid' // V2.1: Use ListingGrid
+import { ListingGrid } from '@/components/listing/listingGrid' // V2.1: Use ListingGrid
 import { FilterSidebar } from '@components/search/filterSidebar'
 import { getAvailableFilters, searchListings } from '@data/search'
 import type { ConditionGrade } from '@app-types/product'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Suspense } from 'react'
-
-type PageProps = {
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
-}
+import type { SearchPageProps } from '@app-types/ui/navigation'
 
 export async function generateMetadata({
   searchParams,
-}: PageProps): Promise<Metadata> {
+}: SearchPageProps): Promise<Metadata> {
   const search = await searchParams
   const query = (Array.isArray(search.q) ? search.q[0] : search.q) || ''
 
@@ -45,7 +42,7 @@ function buildSearchUrl(
   return `/search?${params.toString()}`
 }
 
-export default async function SearchPage({ searchParams }: PageProps) {
+export default async function SearchPage({ searchParams }: SearchPageProps) {
   const search = await searchParams
   const query = (Array.isArray(search.q) ? search.q[0] : search.q) || ''
   const pageStr = Array.isArray(search.page) ? search.page[0] : search.page

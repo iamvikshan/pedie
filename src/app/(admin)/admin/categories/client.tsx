@@ -9,18 +9,7 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { categoryColumns } from './columns'
 
-interface Category {
-  id: string
-  name: string
-  slug: string
-  sort_order: number
-  parent_id: string | null
-  image_url: string | null
-}
-
-interface CategoriesClientProps {
-  categories: Category[]
-}
+import type { CategoriesClientProps } from '@app-types/ui/admin'
 
 export function CategoriesClient({ categories }: CategoriesClientProps) {
   const router = useRouter()

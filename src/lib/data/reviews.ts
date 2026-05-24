@@ -25,30 +25,15 @@ export const featuredReviews = [
   },
 ] as const
 
-import type { PaginatedResult, PaginationParams } from '@app-types/filters'
+import type { Database } from '@app-types/database'
+import type { PaginatedResult, PaginationParams } from '@app-types/ui/filters'
+import type { ReviewStats } from '@app-types/ui/components'
 import { createClient } from '@lib/supabase/server'
-
-export type Review = {
-  id: string
-  product_id: string
-  user_id: string
-  rating: number
-  title: string | null
-  body: string | null
-  verified_purchase: boolean
-  created_at: string
-}
-
-export type ReviewStats = {
-  averageRating: number
-  totalReviews: number
-  histogram: Record<1 | 2 | 3 | 4 | 5, number>
-}
 
 export async function getProductReviews(
   productId: string,
   pagination: PaginationParams
-): Promise<PaginatedResult<Review>> {
+): Promise<PaginatedResult<Database['public']['Tables']['reviews']['Row']>> {
   const supabase = await createClient()
 
   const from = (pagination.page - 1) * pagination.perPage
@@ -77,13 +62,15 @@ export async function getProductReviews(
   // Count query
   const { count } = (await supabase
     .from('reviews')
-    .select('*', { count: 'exact', head: true } as never)
+    .select('*', { count: 'exact' as const, head: true })
     .eq('product_id', productId)) as unknown as { count: number | null }
 
   const total = count ?? 0
 
   return {
-    data: (data as unknown as Review[]) ?? [],
+    data:
+      (data as unknown as Database['public']['Tables']['reviews']['Row'][]) ??
+      [],
     total,
     page: pagination.page,
     perPage: pagination.perPage,

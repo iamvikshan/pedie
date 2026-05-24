@@ -1,6 +1,9 @@
 import React from 'react'
 import { TbStarFilled, TbStar, TbCircleCheck } from 'react-icons/tb'
-import type { Review, ReviewStats } from '@data/reviews'
+import type { Database } from '@app-types/database'
+import type { ReviewStats } from '@app-types/ui/components'
+
+type Review = Database['public']['Tables']['reviews']['Row']
 
 interface CustomerReviewsProps {
   reviews: Review[]
@@ -58,12 +61,14 @@ function ReviewHistogram({ stats }: { stats: ReviewStats }) {
 }
 
 function ReviewCard({ review }: { review: Review }) {
-  const date = new Date(review.created_at).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    timeZone: 'UTC',
-  })
+  const date = review.created_at
+    ? new Date(review.created_at).toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        timeZone: 'UTC',
+      })
+    : ''
 
   return (
     <div className='border-b border-border/40 py-6 last:border-b-0 flex flex-col gap-3'>
@@ -84,7 +89,7 @@ function ReviewCard({ review }: { review: Review }) {
       </div>
 
       {review.verified_purchase && (
-        <span className='inline-flex items-center gap-1.5 text-xs text-primary font-bold bg-primary/5 px-2.5 py-1 rounded-md w-fit border border-primary/10'>
+        <span className='inline-flex items-center gap-1.5 text-xs text-primary font-bold bg-primary/5 px-2.5 py-1 rounded-full w-fit border border-primary/10'>
           <TbCircleCheck className='h-4 w-4 shrink-0' />
           Verified Purchase
         </span>

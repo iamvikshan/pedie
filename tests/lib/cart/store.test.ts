@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
-import type { ListingWithProduct } from '@app-types/product'
+import type { Listing } from '@app-types/product'
 import { calculateDeposit } from '@lib/pricing'
 import { useCartStore } from '@lib/cart/store'
 
-function makeListing(
-  overrides: Partial<ListingWithProduct> = {}
-): ListingWithProduct {
+function makeListing(overrides: Partial<Listing> = {}): Listing {
+  const price = overrides.price_kes ?? 50000
+  const salePrice =
+    overrides.sale_price_kes !== undefined ? overrides.sale_price_kes : null
+  const effectivePrice = overrides.effective_price_kes ?? salePrice ?? price
+
   return {
     id: '1',
     sku: 'PD-00001',
@@ -14,8 +17,14 @@ function makeListing(
     color: 'Black',
     condition: 'excellent',
     battery_health: 95,
-    price_kes: 50000,
-    sale_price_kes: null,
+    price_kes: price,
+    sale_price_kes: salePrice,
+    effective_price_kes: effectivePrice,
+    local_price_kes: null,
+    discount_pct: 0,
+    save_w_pedie_pct: 0,
+    is_sale: false,
+    featured_deal: false,
     cost_kes: 40000,
     source: 'eBay',
     source_id: 'EBAY-001',

@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import { calculateDeposit, formatKes, usdToKes } from '@lib/pricing'
+import {
+  calculateDeposit,
+  formatKes,
+  getDisplayPricing,
+  usdToKes,
+} from '@lib/pricing'
 import { DEPOSIT_THRESHOLD_KES, KES_USD_RATE } from '@/config'
 
 describe('usdToKes', () => {
@@ -43,5 +48,79 @@ describe('formatKes', () => {
 
   test('formats zero', () => {
     expect(formatKes(0)).toBe('KES 0')
+  })
+})
+
+describe('getDisplayPricing', () => {
+  test('returns standard pricing when there is no sale or market savings', () => {
+    const result = getDisplayPricing({
+      effective_price_kes: 80000,
+      price_kes: 80000,
+      local_price_kes: 82000,
+      discount_pct: 0,
+      save_w_pedie_pct: 2,
+      is_sale: false,
+      featured_deal: false,
+    })
+    expect(result).toEqual({
+      displayPrice: 80000,
+      strikethroughPrice: null,
+      badgeText: null,
+      badgeType: null,
+    })
+  })
+
+  test('returns Flash Sale when featured_deal is true and is_sale is true', () => {
+    const result = getDisplayPricing({
+      effective_price_kes: 75000,
+      price_kes: 80000,
+      local_price_kes: null,
+      discount_pct: 6,
+      save_w_pedie_pct: 0,
+      is_sale: true,
+      featured_deal: true,
+    })
+    expect(result).toEqual({
+      displayPrice: 75000,
+      strikethroughPrice: 80000,
+      badgeText: 'Flash Sale',
+      badgeType: 'flash_sale',
+    })
+  })
+
+  test('returns savings and skips Flash Sale if featured_deal is true but is_sale is false', () => {
+    const result = getDisplayPricing({
+      effective_price_kes: 80000,
+      price_kes: 80000,
+      local_price_kes: 100000,
+      discount_pct: 0,
+      save_w_pedie_pct: 20,
+      is_sale: false,
+      featured_deal: true,
+    })
+    expect(result).toEqual({
+      displayPrice: 80000,
+      strikethroughPrice: 100000,
+      badgeText: '-20%',
+      badgeType: 'savings',
+    })
+  })
+
+  test('returns standard discount when is_sale is true but featured_deal is false', () => {
+    const result = getDisplayPricing({
+      effective_price_kes: 75000,
+      price_kes: 80000,
+      local_price_kes: null,
+      discount_pct: 6,
+      save_w_pedie_pct: 0,
+      is_sale: true,
+      featured_deal: false,
+    })
+    expect(result).toEqual({
+      displayPrice: 75000,
+      strikethroughPrice: 80000,
+      badgeText: '-6%',
+      badgeType: 'deal',
+    })
   })
 })

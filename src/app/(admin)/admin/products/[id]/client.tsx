@@ -3,11 +3,7 @@
 import { ProductForm } from '@components/admin/productForm'
 import { useRouter } from 'next/navigation'
 
-interface EditProductClientProps {
-  product: Record<string, unknown>
-  brands: Array<{ id: string; name: string; slug: string }>
-  categories: Array<{ id: string; name: string; slug: string }>
-}
+import type { EditProductClientProps } from '@app-types/ui/admin'
 
 export function EditProductClient({
   product,
@@ -40,7 +36,7 @@ export function EditProductClient({
 
   return (
     <ProductForm
-      initialData={product as never}
+      initialData={product}
       brands={brands}
       categories={categories}
       onSubmit={handleSubmit}

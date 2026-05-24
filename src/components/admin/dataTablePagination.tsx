@@ -1,12 +1,6 @@
 'use client'
 
-interface DataTablePaginationProps {
-  currentPage: number
-  totalPages: number
-  perPage: number
-  onPageChange: (page: number) => void
-  onPerPageChange: (perPage: number) => void
-}
+import type { DataTablePaginationProps } from '@app-types/ui/components'
 
 const perPageOptions = [10, 20, 50]
 

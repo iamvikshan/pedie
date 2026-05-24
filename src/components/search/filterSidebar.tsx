@@ -1,17 +1,13 @@
 'use client'
 
-import type { AvailableFilters, ListingFilters } from '@app-types/filters'
 import type { ConditionGrade } from '@app-types/product'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useState } from 'react'
 import { TbFilter, TbX } from 'react-icons/tb'
+import type { SearchFilterSidebarProps } from '@app-types/ui/components'
+import type { ListingFilters } from '@app-types/ui/filters'
 
-interface FilterSidebarProps {
-  filters: AvailableFilters
-  query: string
-}
-
-export function FilterSidebar({ filters, query }: FilterSidebarProps) {
+export function FilterSidebar({ filters, query }: SearchFilterSidebarProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [isOpen, setIsOpen] = useState(false)

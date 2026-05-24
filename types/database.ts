@@ -133,6 +133,21 @@ export type Database = {
           },
         ]
       }
+      color_dictionary: {
+        Row: {
+          hex_code: string
+          name_key: string
+        }
+        Insert: {
+          hex_code: string
+          name_key: string
+        }
+        Update: {
+          hex_code?: string
+          name_key?: string
+        }
+        Relationships: []
+      }
       delivery_zones: {
         Row: {
           estimated_days: string | null
@@ -208,6 +223,7 @@ export type Database = {
           battery_health: number | null
           color: string | null
           color_family: string | null
+          color_hex: string | null
           condition: Database['public']['Enums']['condition_grade']
           cost_kes: number | null
           created_at: string | null
@@ -240,6 +256,7 @@ export type Database = {
           battery_health?: number | null
           color?: string | null
           color_family?: string | null
+          color_hex?: string | null
           condition?: Database['public']['Enums']['condition_grade']
           cost_kes?: number | null
           created_at?: string | null
@@ -272,6 +289,7 @@ export type Database = {
           battery_health?: number | null
           color?: string | null
           color_family?: string | null
+          color_hex?: string | null
           condition?: Database['public']['Enums']['condition_grade']
           cost_kes?: number | null
           created_at?: string | null
@@ -496,7 +514,6 @@ export type Database = {
           id: string
           image: string | null
           is_active: boolean
-          key_features: string[] | null
           name: string
           review_count: number | null
           slug: string
@@ -512,7 +529,6 @@ export type Database = {
           id?: string
           image?: string | null
           is_active?: boolean
-          key_features?: string[] | null
           name: string
           review_count?: number | null
           slug: string
@@ -528,7 +544,6 @@ export type Database = {
           id?: string
           image?: string | null
           is_active?: boolean
-          key_features?: string[] | null
           name?: string
           review_count?: number | null
           slug?: string

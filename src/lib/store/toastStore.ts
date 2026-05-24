@@ -1,20 +1,5 @@
 import { create } from 'zustand'
-
-export type ToastType = 'success' | 'error' | 'info' | 'warning'
-
-export interface Toast {
-  id: string
-  title: string
-  description?: string
-  type?: ToastType
-  duration?: number
-}
-
-interface ToastState {
-  toasts: Toast[]
-  addToast: (toast: Omit<Toast, 'id'>) => void
-  dismissToast: (id: string) => void
-}
+import type { ToastState } from '@app-types/ui/store'
 
 // Module-level map to track toast timeout handles to prevent memory leaks
 // and ghost updates when toasts are manually dismissed.

@@ -7,36 +7,7 @@ import { Select } from '@components/ui/select'
 import { productSlug } from '@lib/slug'
 import { useState } from 'react'
 
-interface Brand {
-  id: string
-  name: string
-  slug: string
-}
-
-interface Category {
-  id: string
-  name: string
-  slug: string
-}
-
-interface ProductData {
-  id?: string
-  brand_id?: string
-  name?: string
-  slug?: string
-  category_id?: string | null
-  description?: string | null
-  specs?: Record<string, unknown> | null
-  key_features?: string[] | null
-  images?: string[] | null
-}
-
-interface ProductFormProps {
-  initialData?: ProductData
-  brands: Brand[]
-  categories: Category[]
-  onSubmit: (data: Record<string, unknown>) => Promise<void>
-}
+import type { ProductFormProps } from '@app-types/ui/components'
 
 export function ProductForm({
   initialData,

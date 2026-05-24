@@ -1,7 +1,7 @@
 ---
 name: Pedie 2.0
 colors:
-  primary: '#10b981'
+  primary: '#22c55e'
   background: '#f5f5f7'
   surface: '#ffffff'
   surface-variant: '#e8e8ed'
@@ -10,12 +10,12 @@ colors:
   ink: '#1d1d1f'
   ink-muted: '#86868b'
   error: '#ef4444'
-  success: '#10b981'
+  success: '#16a34a'
   warning: '#f59e0b'
   info: '#3b82f6'
   badge-new: '#0d9488'
   badge-premium: '#7c3aed'
-  badge-excellent: '#10b981'
+  badge-excellent: '#22c55e'
   badge-good: '#0284c7'
   badge-acceptable: '#d97706'
   badge-for-parts: '#64748b'

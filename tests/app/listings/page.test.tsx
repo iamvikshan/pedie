@@ -38,7 +38,7 @@ mock.module('next/link', () => ({
 
 // Mock @data/products
 mock.module('@data/products', () => ({
-  getProductFamilyBySlug: mock(() => Promise.resolve(null)),
+  getFamilyBySlug: mock(() => Promise.resolve(null)),
   getRelatedListings: mock(() => Promise.resolve([])),
   getRelatedFamilies: mock(() => Promise.resolve([])),
   LISTING_TYPE_PRIORITY: {},
@@ -223,8 +223,8 @@ describe('ListingPage', () => {
 const src = await Bun.file('src/app/(store)/listings/[sku]/page.tsx').text()
 
 describe('Phase 3 locked-variant mirror page checks', () => {
-  test('fetches getProductFamilyBySlug', () => {
-    expect(src).toContain('getProductFamilyBySlug')
+  test('fetches getFamilyBySlug', () => {
+    expect(src).toContain('getFamilyBySlug')
   })
   test('renders VariantSelector with disabled prop', () => {
     expect(src).toContain('disabled')

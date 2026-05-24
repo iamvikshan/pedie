@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { Category, ListingWithProduct } from '@app-types/product'
+import type { Category, Listing } from '@app-types/product'
 import {
   breadcrumbJsonLd,
   collectionJsonLd,
@@ -22,7 +22,7 @@ const mockCategory: Category = {
   updated_at: '2025-01-01T00:00:00Z',
 }
 
-const mockListing: ListingWithProduct = {
+const mockListing: Listing = {
   id: '1',
   sku: 'PD-ABC12',
   product_id: 'p1',

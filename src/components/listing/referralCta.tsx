@@ -1,34 +1,45 @@
 'use client'
 
-import type { ListingWithProduct } from '@app-types/product'
-import { WHATSAPP_NUMBER } from '@/config'
+import type { ReferralCtaProps } from '@app-types/ui/components'
+import { WHATSAPP_NUMBER, SITE_URL } from '@/config'
 import { TbBrandWhatsapp } from 'react-icons/tb'
-
-interface ReferralCtaProps {
-  listing: ListingWithProduct
-}
+import { Button } from '@components/ui/button'
 
 export function ReferralCta({ listing }: ReferralCtaProps) {
   const { product } = listing
-  const brand = product?.brand?.name || ''
   const name = product?.name || ''
-  const message = encodeURIComponent(
-    `Hi, I'm interested in ${brand} ${name} (${listing.sku})`.trim()
-  )
+  const storage = listing.storage || ''
+  const color = listing.color || ''
+  const condition = listing.condition ? listing.condition.replace('_', ' ') : ''
+  const sku = listing.sku || ''
+
+  const origin =
+    typeof window !== 'undefined' ? window.location.origin : SITE_URL
+  const listingUrl = `${origin}/products/${product.slug}?sku=${sku}`
+
+  const greetingMessage = `Hi Pedie! I would like to inquire about the ${name} (${storage} • ${color} • ${condition}).
+
+SKU: ${sku}
+Product Link: ${listingUrl}`
+
+  const message = encodeURIComponent(greetingMessage.trim())
+
   // Strip the + from the number for wa.me URL
   const phoneNumber = (WHATSAPP_NUMBER || '').replace('+', '')
   const url = phoneNumber ? `https://wa.me/${phoneNumber}?text=${message}` : '#'
 
   return (
-    <a
+    <Button
       href={url}
       target='_blank'
       rel='noopener noreferrer'
-      className='inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-8 h-12 text-base font-bold text-white transition-all duration-200 hover:bg-[#20bd5a] active:scale-[0.98] shadow-md shadow-[#25D366]/20'
-      aria-label={`Ask about ${brand} ${name} on WhatsApp`}
+      variant='primary'
+      size='lg'
+      className='w-full !bg-brand-whatsapp hover:!bg-brand-whatsapp-dark text-white shadow-md shadow-brand-whatsapp/20 transition-all duration-200'
+      aria-label={`Ask about ${name} on WhatsApp`}
     >
       <TbBrandWhatsapp className='h-6 w-6' aria-hidden='true' />
       <span>Ask on WhatsApp</span>
-    </a>
+    </Button>
   )
 }

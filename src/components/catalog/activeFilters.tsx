@@ -1,14 +1,9 @@
 'use client'
 
-import type { ListingFilters } from '@app-types/filters'
+import type { ActiveFiltersProps } from '@app-types/ui/components'
 import { Badge } from '@components/ui/badge'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { TbX } from 'react-icons/tb'
-
-interface ActiveFiltersProps {
-  currentFilters: ListingFilters
-  categorySlug: string
-}
 
 export function ActiveFilters({
   currentFilters,

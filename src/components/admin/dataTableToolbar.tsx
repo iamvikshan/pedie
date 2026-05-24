@@ -3,31 +3,7 @@
 import { useState, useEffect } from 'react'
 import { TbSearch, TbFilter } from 'react-icons/tb'
 import { useDebouncedCallback } from 'use-debounce'
-
-interface FilterOption {
-  label: string
-  value: string
-}
-
-interface FilterConfig {
-  key: string
-  label: string
-  options: FilterOption[]
-}
-
-interface DataTableToolbarProps {
-  searchValue: string
-  searchPlaceholder?: string
-  onSearchChange: (value: string) => void
-  filters?: FilterConfig[]
-  filterValues?: Record<string, string>
-  onFilterChange?: (key: string, value: string) => void
-  selectedCount?: number
-  bulkActions?: Array<{
-    label: string
-    onClick: () => void
-  }>
-}
+import type { DataTableToolbarProps } from '@app-types/ui/components'
 
 export function DataTableToolbar({
   searchValue,

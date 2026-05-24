@@ -1,12 +1,6 @@
 'use client'
 
-interface DataTableColumnHeaderProps {
-  title: string
-  sortKey?: string
-  currentSort?: string
-  currentDirection?: 'asc' | 'desc'
-  onSort?: (key: string) => void
-}
+import type { DataTableColumnHeaderProps } from '@app-types/ui/components'
 
 export function DataTableColumnHeader({
   title,

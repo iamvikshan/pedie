@@ -1,4 +1,4 @@
-import { Database } from "./database";
+import type { ListingRow } from './product'
 
 export interface PricingUI {
   displayPrice: number
@@ -6,8 +6,6 @@ export interface PricingUI {
   badgeText: string | null
   badgeType: 'flash_sale' | 'deal' | 'savings' | null
 }
-
-export type ListingRow = Database['public']['Tables']['listings']['Row']
 
 // Dynamically pick the pricing columns.
 // If the DB schema changes, this interface instantly updates!
@@ -37,4 +35,3 @@ export interface DetailVariantProps extends BasePriceProps {
 }
 
 export type PriceDisplayProps = CardVariantProps | DetailVariantProps
-

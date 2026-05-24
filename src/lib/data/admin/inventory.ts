@@ -12,6 +12,7 @@ type ListingInsert = Database['public']['Tables']['listings']['Insert']
 type ListingUpdate = Database['public']['Tables']['listings']['Update']
 type CategoryInsert = Database['public']['Tables']['categories']['Insert']
 type CategoryUpdate = Database['public']['Tables']['categories']['Update']
+type CategoryRow = Database['public']['Tables']['categories']['Row']
 
 const conditionGrades = [
   'new',
@@ -251,7 +252,7 @@ export async function deleteProduct(id: string): Promise<boolean> {
 
 // ── Categories CRUD ────────────────────────────────────────────────────────
 
-export async function getAdminCategories(): Promise<Record<string, unknown>[]> {
+export async function getAdminCategories(): Promise<CategoryRow[]> {
   const supabase = createAdminClient()
   const { data, error } = await supabase
     .from('categories')
@@ -261,7 +262,7 @@ export async function getAdminCategories(): Promise<Record<string, unknown>[]> {
     console.error('Error fetching categories:', error)
     return []
   }
-  return (data as Record<string, unknown>[]) ?? []
+  return data ?? []
 }
 
 export async function createCategory(

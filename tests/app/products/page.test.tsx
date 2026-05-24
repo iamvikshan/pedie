@@ -3,7 +3,6 @@ import React from 'react'
 import type {
   Category,
   Listing,
-  ListingWithProduct,
   ProductFamily,
   ProductWithBrand,
 } from '@app-types/product'
@@ -16,9 +15,7 @@ const mockNotFound = mock(() => {
 const mockGetProductFamilyBySlug = mock(() =>
   Promise.resolve(null as ProductFamily | null)
 )
-const mockGetRelatedListings = mock(() =>
-  Promise.resolve([] as ListingWithProduct[])
-)
+const mockGetRelatedListings = mock(() => Promise.resolve([] as Listing[]))
 const mockGetCategoryBreadcrumb = mock(() =>
   Promise.resolve([] as Array<{ name: string; slug: string }>)
 )
@@ -31,7 +28,7 @@ mock.module('next/navigation', () => ({
 }))
 
 mock.module('@data/products', () => ({
-  getProductFamilyBySlug: mockGetProductFamilyBySlug,
+  getFamilyBySlug: mockGetProductFamilyBySlug,
   getRelatedListings: mockGetRelatedListings,
 }))
 
@@ -83,7 +80,7 @@ mock.module('@components/listing/productDescription', () => ({
 }))
 
 mock.module('@components/listing/similarListings', () => ({
-  SimilarListings: ({ listings }: { listings: ListingWithProduct[] }) =>
+  SimilarListings: ({ listings }: { listings: Listing[] }) =>
     React.createElement(
       'div',
       { 'data-testid': 'similar-listings' },
@@ -178,7 +175,7 @@ const mockProductFamily: ProductFamily = {
   variantCount: 2,
 }
 
-const mockRelatedListings: ListingWithProduct[] = [
+const mockRelatedListings: Listing[] = [
   {
     ...mockRepresentative,
     id: 'listing-3',
@@ -293,8 +290,8 @@ describe('Product Detail Page', () => {
 })
 
 describe('Product Detail Page structure', () => {
-  test('imports getProductFamilyBySlug', () => {
-    expect(src).toContain('getProductFamilyBySlug')
+  test('imports getFamilyBySlug', () => {
+    expect(src).toContain('getFamilyBySlug')
   })
 
   test('builds breadcrumb context from the product-category junction', () => {

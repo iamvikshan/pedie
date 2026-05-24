@@ -2,25 +2,22 @@ import type {
   ListingFilters,
   PaginationParams,
   SortOption,
-} from '@app-types/filters'
+} from '@app-types/ui/filters'
 import type { ConditionGrade } from '@app-types/product'
 import { ActiveFilters } from '@components/catalog/activeFilters'
 import { FilterSidebar } from '@components/catalog/filterSidebar'
 import { Pagination } from '@components/catalog/pagination'
-import { ListingGrid } from '@components/catalog/listingGrid'
+import { ListingGrid } from '@/components/listing/listingGrid'
 import { SortDropdown } from '@components/catalog/sortDropdown'
 import { Breadcrumbs } from '@components/ui/breadcrumbs'
 import { getAvailableFilters, getFilteredListings } from '@data/listings'
 import type { Metadata } from 'next'
+import type { ShopPageProps } from '@app-types/ui/navigation'
 
 export const metadata: Metadata = {
   title: 'Shop All Products | Pedie',
   description:
     'Browse all refurbished electronics at Pedie — phones, laptops, tablets and more with warranty.',
-}
-
-interface ShopPageProps {
-  searchParams: Promise<{ [key: string]: string | undefined }>
 }
 
 export default async function ShopPage({ searchParams }: ShopPageProps) {

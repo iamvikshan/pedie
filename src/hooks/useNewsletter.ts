@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 
-export type NewsletterStatus = 'idle' | 'loading' | 'success' | 'error'
+import type { NewsletterStatus } from '@app-types/ui/components'
 
 export function useNewsletter() {
   const [email, setEmail] = useState('')

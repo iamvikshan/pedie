@@ -10,27 +10,8 @@ import {
 } from '@lib/seo/structuredData'
 import { SITE_URL } from '@/config'
 
-// FIXED 1: Imported ListingWithProduct
-import type {
-  Listing,
-  ProductFamily,
-  ProductWithBrand,
-  ListingWithProduct,
-} from '@app-types/product'
-
-// FIXED 2: Replace 'any' with actual types (Adjust these import paths if needed!)
-import type { Category } from '@app-types/product'
-import type { Review, ReviewStats } from '@/lib/data/reviews'
-
-interface ProductPageLayoutProps {
-  product: ProductWithBrand
-  family: ProductFamily
-  initialListing: Listing
-  primaryCategory: Category | null
-  relatedListings: ListingWithProduct[]
-  reviews: Review[]
-  reviewStats: ReviewStats
-}
+import type { Listing } from '@app-types/product'
+import type { ProductPageLayoutProps } from '@app-types/ui/components'
 
 export function ProductPageLayout({
   product,
@@ -43,7 +24,7 @@ export function ProductPageLayout({
 }: ProductPageLayoutProps) {
   const productName = `${product.brand.name} ${product.name}`
 
-  const initialListingWithProduct: ListingWithProduct = {
+  const initialListingWithProduct: Listing = {
     ...initialListing,
     product,
   }
@@ -103,16 +84,15 @@ export function ProductPageLayout({
         />
 
         {/* 4. The Below-the-Fold Details */}
-        <div className='mt-12 mb-16'>
+        <div className='mt-10 md:mt-16 mb-10 md:mb-16'>
           <ProductDeepDive
             description={product.description}
-            keyFeatures={product.key_features}
             specs={product.specs}
           />
         </div>
 
         {/* 5. Cross-Sells & Social Proof */}
-        <div className='space-y-12 mt-12'>
+        <div className='space-y-10 md:space-y-16 mt-10 md:mt-16'>
           <SimilarListings listings={relatedListings} />
           <CustomerReviews
             reviews={reviews}

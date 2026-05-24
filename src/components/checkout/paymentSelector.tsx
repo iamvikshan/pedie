@@ -1,11 +1,6 @@
 'use client'
 
-export type PaymentMethod = 'mpesa' | 'paypal'
-
-interface PaymentSelectorProps {
-  selected: PaymentMethod
-  onSelect: (method: PaymentMethod) => void
-}
+import type { PaymentSelectorProps } from '@app-types/ui/checkout'
 
 export function PaymentSelector({ selected, onSelect }: PaymentSelectorProps) {
   return (

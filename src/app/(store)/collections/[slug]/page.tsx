@@ -2,13 +2,13 @@ import type {
   ListingFilters,
   PaginationParams,
   SortOption,
-} from '@app-types/filters'
+} from '@app-types/ui/filters'
 import type { ConditionGrade } from '@app-types/product'
 import { ActiveFilters } from '@components/catalog/activeFilters'
 import { CollectionBanner } from '@components/catalog/collectionBanner'
 import { FilterSidebar } from '@components/catalog/filterSidebar'
 import { Pagination } from '@components/catalog/pagination'
-import { ListingGrid } from '@components/catalog/listingGrid' // V2.1: Use ListingGrid
+import { ListingGrid } from '@/components/listing/listingGrid' // V2.1: Use ListingGrid
 import { SortDropdown } from '@components/catalog/sortDropdown'
 import { Breadcrumbs } from '@components/ui/breadcrumbs'
 import { getCategoryBySlug, getCategoryBreadcrumb } from '@data/categories'
@@ -21,11 +21,7 @@ import {
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { SITE_URL } from '@/config'
-
-interface CollectionPageProps {
-  params: Promise<{ slug: string }>
-  searchParams: Promise<{ [key: string]: string | undefined }>
-}
+import type { CollectionPageProps } from '@app-types/ui/navigation'
 
 export async function generateMetadata({
   params,

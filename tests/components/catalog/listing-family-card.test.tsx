@@ -6,9 +6,7 @@ import { mockNextImage, mockNextLink, render, screen } from '../../utils'
 mockNextLink()
 mockNextImage()
 
-const src = await Bun.file(
-  'src/components/catalog/listingFamilyCard.tsx'
-).text()
+const src = await Bun.file('src/components/catalog/catalogCard.tsx').text()
 
 const baseListing: Listing = {
   id: '1',
@@ -89,7 +87,7 @@ describe('ListingFamilyCard source', () => {
   })
 
   test('links to the unified product route with SKU param', () => {
-    expect(src).toContain('/products/${product.slug}?sku=${representative.sku}')
+    expect(src).toContain('/products/${product.slug}?sku=${listing.sku}')
   })
 
   test('does not import or use ConditionBadge', () => {
@@ -97,18 +95,16 @@ describe('ListingFamilyCard source', () => {
   })
 })
 
-describe('ListingFamilyCard DOM rendering', () => {
+describe('CatalogCard DOM rendering (Family)', () => {
   test('renders product name', async () => {
-    const { ListingFamilyCard } =
-      await import('@/components/catalog/listingFamilyCard')
-    render(<ListingFamilyCard family={baseFamily} />)
+    const { CatalogCard } = await import('@/components/catalog/catalogCard')
+    render(<CatalogCard item={baseFamily} />)
     expect(screen.getByText('iPhone 14 Pro')).toBeInTheDocument()
   })
 
   test('links to /products/[slug]?sku=[sku]', async () => {
-    const { ListingFamilyCard } =
-      await import('@/components/catalog/listingFamilyCard')
-    render(<ListingFamilyCard family={baseFamily} />)
+    const { CatalogCard } = await import('@/components/catalog/catalogCard')
+    render(<CatalogCard item={baseFamily} />)
     const link = screen.getByRole('link', { name: /View iPhone 14 Pro/i })
     expect(link).toHaveAttribute(
       'href',
@@ -117,20 +113,18 @@ describe('ListingFamilyCard DOM rendering', () => {
   })
 
   test('renders formatted price', async () => {
-    const { ListingFamilyCard } =
-      await import('@/components/catalog/listingFamilyCard')
-    render(<ListingFamilyCard family={baseFamily} />)
+    const { CatalogCard } = await import('@/components/catalog/catalogCard')
+    render(<CatalogCard item={baseFamily} />)
     expect(
       screen.getByText(formatKes(baseListing.price_kes))
     ).toBeInTheDocument()
   })
 
   test('sale representative shows Flash Sale badge, discount pill, and strikethrough', async () => {
-    const { ListingFamilyCard } =
-      await import('@/components/catalog/listingFamilyCard')
+    const { CatalogCard } = await import('@/components/catalog/catalogCard')
     render(
-      <ListingFamilyCard
-        family={{
+      <CatalogCard
+        item={{
           ...baseFamily,
           representative: {
             ...baseListing,

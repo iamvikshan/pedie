@@ -23,9 +23,9 @@ describe('POST /api/email/send source analysis', () => {
       )
     })
 
-    test('imports sanitize from sanitize-html', () => {
+    test('imports DOMPurify from isomorphic-dompurify', () => {
       expect(routeSource).toMatch(
-        /import\s+sanitize\s+from\s*['"]sanitize-html['"]/
+        /import\s+DOMPurify\s+from\s*['"]isomorphic-dompurify['"]/
       )
     })
 
@@ -63,13 +63,13 @@ describe('POST /api/email/send source analysis', () => {
   })
 
   describe('sanitization', () => {
-    test('sanitizes to via sanitize() before passing to sendEmail', () => {
-      expect(routeSource).toMatch(/sanitize\(to\b/)
+    test('sanitizes to via DOMPurify.sanitize() before passing to sendEmail', () => {
+      expect(routeSource).toMatch(/DOMPurify\.sanitize\(to\b/)
       expect(routeSource).toContain('sanitizedTo')
     })
 
-    test('sanitizes subject via sanitize() before passing to sendEmail', () => {
-      expect(routeSource).toMatch(/sanitize\(subject\b/)
+    test('sanitizes subject via DOMPurify.sanitize() before passing to sendEmail', () => {
+      expect(routeSource).toMatch(/DOMPurify\.sanitize\(subject\b/)
       expect(routeSource).toContain('sanitizedSubject')
     })
 

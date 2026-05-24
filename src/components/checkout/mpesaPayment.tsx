@@ -7,15 +7,10 @@ import { Spinner } from '@components/ui/spinner'
 import { formatPhoneForDaraja } from '@lib/payments/mpesa'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-interface MpesaPaymentProps {
-  amount: number
-  orderId: string
-  phone?: string
-  onSuccess: (receipt: string) => void
-  onError: (message: string) => void
-}
-
-type PaymentStatus = 'idle' | 'sending' | 'polling' | 'success' | 'failed'
+import type {
+  MpesaPaymentProps,
+  MpesaPaymentStatus,
+} from '@app-types/ui/checkout'
 
 export function MpesaPayment({
   amount,
@@ -25,7 +20,7 @@ export function MpesaPayment({
   onError,
 }: MpesaPaymentProps) {
   const [phone, setPhone] = useState(initialPhone || '')
-  const [status, setStatus] = useState<PaymentStatus>('idle')
+  const [status, setStatus] = useState<MpesaPaymentStatus>('idle')
   const [message, setMessage] = useState('')
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const checkoutIdRef = useRef<string>('')

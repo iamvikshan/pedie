@@ -3,20 +3,17 @@
 import { Button } from '@components/ui/button'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-interface PaypalPaymentProps {
-  orderId: string
-  onSuccess: (paypalOrderId: string) => void
-  onError: (message: string) => void
-}
-
-type PaymentStatus = 'idle' | 'creating' | 'redirecting' | 'failed'
+import type {
+  PaypalPaymentProps,
+  PaypalPaymentStatus,
+} from '@app-types/ui/checkout'
 
 export function PaypalPayment({
   orderId,
   onSuccess,
   onError,
 }: PaypalPaymentProps) {
-  const [status, setStatus] = useState<PaymentStatus>('idle')
+  const [status, setStatus] = useState<PaypalPaymentStatus>('idle')
   const [message, setMessage] = useState('')
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const isMountedRef = useRef(true)

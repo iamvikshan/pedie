@@ -1,16 +1,7 @@
 'use client'
 
 import type { ColumnDef } from '@tanstack/react-table'
-
-interface ReviewRow {
-  id: string
-  product: { brand: { name: string } | null; name: string } | null
-  profile: { full_name: string | null } | null
-  rating: number
-  title: string | null
-  created_at: string | null
-  [key: string]: unknown
-}
+import type { ReviewRow } from '@app-types/ui/admin'
 
 function renderStars(rating: number): string {
   const clamped = Math.max(0, Math.min(5, Math.round(rating)))
