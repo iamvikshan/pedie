@@ -131,3 +131,13 @@ export function updateFilterParams(
 
   return params
 }
+
+/**
+ * Checks if a hex color is considered "light" to determine text/icon contrast.
+ */
+export function isLightHex(hex?: string): boolean {
+  if (!hex) return false
+  return ['#ffffff', '#f5e6d3', '#f3e5ab', '#f4c430', '#d1d1d1'].includes(
+    hex.toLowerCase()
+  )
+}

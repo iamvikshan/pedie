@@ -89,10 +89,13 @@ export default async function CollectionPage({
 
       <div className='w-full pedie-container'>
         <Breadcrumbs
-          segments={breadcrumbTrail.map(seg => ({
-            name: seg.name,
-            href: `/shop/${seg.slug}`,
-          }))}
+          segments={[
+            { name: 'Shop', href: '/shop' },
+            ...breadcrumbTrail.map(seg => ({
+              name: seg.name,
+              href: `/shop/${seg.slug}`,
+            })),
+          ]}
         />
 
         {/* Pass the specific category to the universal hero */}

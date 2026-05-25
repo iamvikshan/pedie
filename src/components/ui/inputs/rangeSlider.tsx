@@ -91,8 +91,6 @@ export function RangeSlider({
       onValueCommit([sliderMin, sliderMax])
     }
   }
-  // ... (keep all your state and handlers exactly the same)
-
   // --- RENDER LOGIC ---
   const range = max - min || 1 // prevent divide by zero
   const minPercent = ((sliderMin - min) / range) * 100

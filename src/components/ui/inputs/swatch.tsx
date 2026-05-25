@@ -1,5 +1,6 @@
 import { forwardRef, type InputHTMLAttributes } from 'react'
 import { TbCheck } from 'react-icons/tb'
+import { isLightHex } from '@lib/format/filters' // Update path if needed
 
 // Omit 'type' to strictly enforce this as a radio button
 interface SwatchProps extends Omit<
@@ -11,19 +12,14 @@ interface SwatchProps extends Omit<
 
 export const Swatch = forwardRef<HTMLInputElement, SwatchProps>(
   ({ hex, className = '', ...props }, ref) => {
-    const isLightColor = [
-      '#ffffff',
-      '#f5e6d3',
-      '#f3e5ab',
-      '#f4c430',
-      '#d1d1d1',
-    ].includes(hex.toLowerCase())
+    // 1. Replaced the hardcoded array with the utility
+    const isLightColor = isLightHex(hex)
+
     return (
       <label
         className={`relative flex cursor-pointer items-center justify-center ${className}`}
       >
         <input type='radio' className='peer sr-only' ref={ref} {...props} />
-        {/* Notice the [&_svg] modifiers here: they target the child icon! */}
         <div className='relative flex h-8 w-8 items-center justify-center rounded-full transition-all hover:scale-105 peer-checked:scale-110 peer-checked:ring-2 peer-checked:ring-ink peer-checked:ring-offset-2 peer-focus-visible:ring-2 peer-focus-visible:ring-primary/20 peer-disabled:cursor-not-allowed peer-disabled:opacity-50 peer-checked:[&_svg]:opacity-100 peer-checked:[&_svg]:scale-100'>
           <span
             className={`flex h-full w-full items-center justify-center rounded-full border shadow-sm ${

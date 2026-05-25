@@ -1,6 +1,7 @@
 'use client'
 
 import { TbCheck, TbLoader2 } from 'react-icons/tb'
+import { isLightHex } from '@lib/format/filters' // Update path if needed
 
 interface FilterCheckboxProps {
   label: string
@@ -19,13 +20,8 @@ export function FilterCheckbox({
   count,
   tintHex,
 }: FilterCheckboxProps) {
-  // Logic for the color-tinted variations
   const isColorVariant = !!tintHex
-  const isLightColor = isColorVariant
-    ? ['#ffffff', '#f5e6d3', '#f3e5ab', '#f4c430', '#d1d1d1'].includes(
-        tintHex.toLowerCase()
-      )
-    : false
+  const isLightColor = isColorVariant ? isLightHex(tintHex) : false
 
   // Standard vs Tinted Styles
   const boxStyle = isColorVariant
