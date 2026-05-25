@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
 import { readFileSync } from 'fs'
 import { resolve } from 'path'
+import type { SortOption } from '@app-types/ui/filters'
 
 const searchSource = readFileSync(resolve('src/lib/data/search.ts'), 'utf-8')
 
@@ -72,7 +73,10 @@ function chainable(resolveValue: {
     in: mock(() => chain),
     gte: mock(() => chain),
     lte: mock(() => chain),
-    order: mock(() => chain),
+    order: mock((...args: unknown[]) => {
+      lastOrderArgs = args
+      return chain
+    }),
     limit: mock(() => chain),
     range: mock(() => chain),
     single: mock(() => Promise.resolve(resolveValue)),
@@ -83,6 +87,7 @@ function chainable(resolveValue: {
 }
 
 let fromHandler: (table: string) => unknown
+let lastOrderArgs: unknown[] | null = null
 
 mock.module('@lib/supabase/server', () => ({
   createClient: mock(() =>
@@ -97,6 +102,7 @@ import { searchListings } from '@data/search'
 describe('Search Data Functions', () => {
   describe('searchListings', () => {
     beforeEach(() => {
+      lastOrderArgs = null
       fromHandler = (table: string) => {
         if (table === 'products') {
           return chainable({
@@ -114,11 +120,10 @@ describe('Search Data Functions', () => {
     })
 
     test('returns paginated search results', async () => {
-      const result = await searchListings(
-        'iPhone',
-        {},
-        { page: 1, perPage: 10 }
-      )
+      const result = await searchListings('iPhone', {}, 'newest', {
+        page: 1,
+        perPage: 10,
+      })
       expect(result.data).toBeArray()
       expect(result.page).toBe(1)
       expect(result.perPage).toBe(10)
@@ -132,11 +137,10 @@ describe('Search Data Functions', () => {
         return chainable({ data: [], error: null, count: 0 })
       }
 
-      const result = await searchListings(
-        'nonexistent',
-        {},
-        { page: 1, perPage: 10 }
-      )
+      const result = await searchListings('nonexistent', {}, 'newest', {
+        page: 1,
+        perPage: 10,
+      })
       expect(result.data).toEqual([])
       expect(result.total).toBe(0)
     })
@@ -149,11 +153,10 @@ describe('Search Data Functions', () => {
         return chainable({ data: [], error: null })
       }
 
-      const result = await searchListings(
-        'broken',
-        {},
-        { page: 1, perPage: 10 }
-      )
+      const result = await searchListings('broken', {}, 'newest', {
+        page: 1,
+        perPage: 10,
+      })
       expect(result.data).toEqual([])
       expect(result.total).toBe(0)
     })
@@ -166,9 +169,19 @@ describe('Search Data Functions', () => {
           priceMin: 30000,
           priceMax: 60000,
         },
+        'newest',
         { page: 1, perPage: 10 }
       )
       expect(result.data).toBeArray()
+    })
+
+    test('applies price-asc ordering when requested', async () => {
+      await searchListings('iPhone', {}, 'price-asc' satisfies SortOption, {
+        page: 1,
+        perPage: 10,
+      })
+
+      expect(lastOrderArgs).toEqual(['price_kes', { ascending: true }])
     })
 
     test('uses default pagination when not provided', async () => {
@@ -189,11 +202,10 @@ describe('Search Data Functions', () => {
         })
       }
 
-      const result = await searchListings(
-        'iPhone',
-        {},
-        { page: 1, perPage: 10 }
-      )
+      const result = await searchListings('iPhone', {}, 'newest', {
+        page: 1,
+        perPage: 10,
+      })
       expect(result.data).toEqual([])
       expect(result.total).toBe(0)
     })

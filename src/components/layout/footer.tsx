@@ -24,10 +24,10 @@ export const FOOTER_LINKS = [
   {
     title: 'Shop',
     links: [
-      { label: 'Smartphones', href: '/collections/smartphones' },
-      { label: 'Laptops', href: '/collections/laptops' },
-      { label: 'Tablets', href: '/collections/tablets' },
-      { label: 'Accessories', href: '/collections/accessories' },
+      { label: 'Smartphones', href: '/shop/smartphones' },
+      { label: 'Laptops', href: '/shop/laptops' },
+      { label: 'Tablets', href: '/shop/tablets' },
+      { label: 'Accessories', href: '/shop/accessories' },
       { label: 'Deals', href: '/deals' },
     ],
   },

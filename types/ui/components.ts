@@ -15,7 +15,6 @@ export interface ProductDeepDiveProps {
   specs: Json | null
 }
 
-// Basic Component Props
 export interface BaseCardProps {
   children: ReactNode
   className?: string
@@ -56,7 +55,6 @@ export interface StepIndicatorProps {
   currentStep: string
 }
 
-// Form Elements Props
 export interface InputProps extends Omit<
   HTMLAttributes<HTMLInputElement>,
   'size'
@@ -83,7 +81,6 @@ export interface SelectProps extends Omit<
   children: ReactNode
 }
 
-// Alert & Badge
 export interface AlertProps extends HTMLAttributes<HTMLDivElement> {
   variant?: 'default' | 'destructive' | 'success' | 'warning'
 }
@@ -103,7 +100,6 @@ export interface ConditionBadgeProps {
   className?: string
 }
 
-// Empty State & Error Boundary
 export interface EmptyStateProps extends HTMLAttributes<HTMLDivElement> {
   title: string
   description: string
@@ -120,7 +116,6 @@ export interface ErrorBoundaryState {
   hasError: boolean
 }
 
-// Filters Primitives
 export interface CheckboxFilterGroupProps {
   title: string
   options: { label: string; value: string; count?: number }[]
@@ -135,10 +130,10 @@ export interface PriceRangeFilterProps {
   onChange: (value: { min?: number; max?: number }) => void
 }
 
-// Catalog / E-commerce Cards and Grid Props
 export interface ActiveFiltersProps {
   currentFilters: ListingFilters
-  categorySlug: string
+  availableFilters: AvailableFilters
+  categorySlug: string | null
 }
 
 export interface CollectionBannerProps {
@@ -148,7 +143,7 @@ export interface CollectionBannerProps {
 export interface CatalogFilterSidebarProps {
   availableFilters: AvailableFilters
   currentFilters: ListingFilters
-  categorySlug: string
+  categorySlug: string | null
 }
 
 export interface SearchFilterSidebarProps {
@@ -181,12 +176,12 @@ export interface ProductGridProps {
 
 export interface SortDropdownProps {
   currentSort: SortOption
-  categorySlug: string
+  categorySlug: string | null
 }
 
-// PDP / Listing Detail Pages Props
 export interface AddToCartProps {
   listing: Listing
+  siteUrl: string
 }
 
 export interface CartItemProps {
@@ -198,6 +193,7 @@ export interface CheckoutModuleProps {
   listing: Listing
   warrantyMonths: number
   isPreorder?: boolean
+  siteUrl: string
 }
 
 export interface NotesProps {
@@ -222,6 +218,7 @@ export interface ProductDetailClientProps {
   family: ProductFamily
   product: ProductWithBrand
   initialListing?: Listing
+  siteUrl: string
 }
 
 export interface ProductPageLayoutProps {
@@ -236,6 +233,7 @@ export interface ProductPageLayoutProps {
 
 export interface ReferralCtaProps {
   listing: Listing
+  siteUrl: string
 }
 
 export interface SimilarListingsProps {
@@ -250,7 +248,6 @@ export interface VariantSelectorProps {
   onListingSelect: (listing: Listing) => void
 }
 
-// Home Component Props
 export interface CategoryShowcaseProps {
   categories: Category[]
 }
@@ -277,7 +274,6 @@ export interface TechEssentialsTabsProps {
   children: ReactNode
 }
 
-// Orders Components
 export interface OrderItemsListProps {
   items: Database['public']['Tables']['order_items']['Row'][]
 }
@@ -287,7 +283,6 @@ export interface OrderStatusTimelineProps {
   updatedAt: string | null
 }
 
-// Form Component Props (Admin / Profile)
 export interface ProfileFormProps {
   initialData?: Database['public']['Tables']['profiles']['Row']
   onSubmit: (data: Record<string, unknown>) => Promise<void>
@@ -316,7 +311,6 @@ export interface TrackingFormProps {
   onUpdated?: () => void
 }
 
-// Data forms interfaces
 export interface CategoryDataForm {
   id?: string
   name?: string
@@ -388,7 +382,6 @@ export interface RevenueChartProps {
   data: { date: string; revenue: number }[]
 }
 
-// Data Tables Shell / Layouts
 export interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[]
   data: TData[]

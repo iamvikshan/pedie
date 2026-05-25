@@ -2,7 +2,7 @@
 
 import { Alert } from '@components/ui/alert'
 import { Button } from '@components/ui/button'
-import { Select } from '@components/ui/select'
+import { Select } from '@/components/ui/inputs/select'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 

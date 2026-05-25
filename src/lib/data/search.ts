@@ -3,6 +3,7 @@ import type {
   ListingFilters,
   PaginatedResult,
   PaginationParams,
+  SortOption,
 } from '@app-types/ui/filters'
 import type { ConditionGrade, Listing } from '@app-types/product'
 import { createClient } from '@lib/supabase/server'
@@ -20,10 +21,11 @@ const LISTING_WITH_PRODUCT_SELECT = '*, product:products(*, brand:brands(*))'
 
 export async function searchListings(
   query: string,
-  filters?: ListingFilters,
-  pagination?: PaginationParams
+  filters: ListingFilters = {},
+  sort: SortOption = 'newest',
+  pagination: PaginationParams = DEFAULT_PAGINATION
 ): Promise<PaginatedResult<Listing>> {
-  const pag = pagination ?? DEFAULT_PAGINATION
+  const pag = pagination
 
   const supabase = await createClient()
 
@@ -122,8 +124,18 @@ export async function searchListings(
     listingQuery = listingQuery.lte('price_kes', filters.priceMax)
   }
 
-  // Apply sort (default: newest)
-  listingQuery = listingQuery.order('created_at', { ascending: false })
+  // Apply sort
+  switch (sort) {
+    case 'price-asc':
+      listingQuery = listingQuery.order('price_kes', { ascending: true })
+      break
+    case 'price-desc':
+      listingQuery = listingQuery.order('price_kes', { ascending: false })
+      break
+    default:
+      listingQuery = listingQuery.order('created_at', { ascending: false })
+      break
+  }
 
   // Apply pagination
   const from = (pag.page - 1) * pag.perPage
@@ -252,7 +264,7 @@ export async function getAvailableFilters(
   const { data: listings } = await supabase
     .from('listings')
     .select(
-      'condition, storage, color, price_kes, product:products(brand:brands(name, slug))'
+      'condition, storage, color, price_kes, product:products(brand:brands(name, slug, logo))'
     )
     .eq('status', 'active')
     .in('product_id', ids)
@@ -262,7 +274,10 @@ export async function getAvailableFilters(
   const conditions = new Set<string>()
   const storages = new Set<string>()
   const colors = new Set<string>()
-  const brands = new Set<string>()
+  const brandMap = new Map<
+    string,
+    { name: string; slug: string; logo: string | null }
+  >()
   let min = Infinity,
     max = 0
 
@@ -271,12 +286,20 @@ export async function getAvailableFilters(
     storage: string | null
     color: string | null
     price_kes: number | null
-    product: { brand: { name: string; slug: string } | null } | null
+    product: {
+      brand: { name: string; slug: string; logo: string | null } | null
+    } | null
   }>) {
     if (l.condition) conditions.add(l.condition)
     if (l.storage) storages.add(l.storage)
     if (l.color) colors.add(l.color)
-    if (l.product?.brand?.slug) brands.add(l.product.brand.slug)
+    if (l.product?.brand?.slug) {
+      brandMap.set(l.product.brand.slug, {
+        name: l.product.brand.name,
+        slug: l.product.brand.slug,
+        logo: l.product.brand.logo || null,
+      })
+    }
     if (typeof l.price_kes === 'number') {
       min = Math.min(min, l.price_kes)
       max = Math.max(max, l.price_kes)
@@ -287,7 +310,7 @@ export async function getAvailableFilters(
     conditions: [...conditions] as ConditionGrade[],
     storages: [...storages],
     colors: [...colors],
-    brands: [...brands],
+    brands: Array.from(brandMap.values()),
     priceRange: { min: min === Infinity ? 0 : min, max },
     categories: [],
   }

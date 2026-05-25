@@ -90,8 +90,8 @@ describe('sitemap', () => {
 
     const result = await sitemap()
     const urls = result.map(entry => entry.url)
-    expect(urls).toContain('https://pedie.tech/collections/smartphones')
-    expect(urls).toContain('https://pedie.tech/collections/laptops')
+    expect(urls).toContain('https://pedie.tech/shop/smartphones')
+    expect(urls).toContain('https://pedie.tech/shop/laptops')
   })
 
   test('maps listings correctly', async () => {
@@ -200,7 +200,7 @@ describe('sitemap', () => {
 
     const result = await sitemap()
     const catPage = result.find(
-      e => e.url === 'https://pedie.tech/collections/smartphones'
+      e => e.url === 'https://pedie.tech/shop/smartphones'
     )
     expect(catPage?.priority).toBe(0.9)
   })

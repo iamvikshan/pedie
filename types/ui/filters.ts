@@ -36,7 +36,12 @@ export interface AvailableFilters {
   conditions: ConditionGrade[]
   storages: string[]
   colors: string[]
-  brands: string[]
+  brands: { name: string; slug: string; logo: string | null }[]
+  categories: {
+    name: string
+    slug: string
+    image: string | null
+    count: number
+  }[]
   priceRange: { min: number; max: number }
-  categories: { name: string; slug: string; count: number }[]
 }

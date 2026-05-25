@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-const filePath = 'src/app/(store)/collections/[slug]/page.tsx'
+const filePath = 'src/app/(store)/shop/[slug]/page.tsx'
 const file = Bun.file(filePath)
 if (!(await file.exists())) {
   throw new Error(`Test target file not found: ${filePath}`)

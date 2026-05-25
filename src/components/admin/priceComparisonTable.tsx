@@ -2,7 +2,7 @@
 
 import { MarginIndicator } from '@components/admin/marginIndicator'
 import { formatKes } from '@/lib/pricing'
-import { isSafeUrl } from '@lib/format'
+import { isSafeUrl } from '@/lib/format/date'
 
 interface CompetitorEntry {
   competitor: string

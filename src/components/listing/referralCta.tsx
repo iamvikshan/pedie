@@ -1,11 +1,11 @@
 'use client'
 
 import type { ReferralCtaProps } from '@app-types/ui/components'
-import { WHATSAPP_NUMBER, SITE_URL } from '@/config'
+import { WHATSAPP_NUMBER } from '@/config'
 import { TbBrandWhatsapp } from 'react-icons/tb'
 import { Button } from '@components/ui/button'
 
-export function ReferralCta({ listing }: ReferralCtaProps) {
+export function ReferralCta({ listing, siteUrl }: ReferralCtaProps) {
   const { product } = listing
   const name = product?.name || ''
   const storage = listing.storage || ''
@@ -13,9 +13,7 @@ export function ReferralCta({ listing }: ReferralCtaProps) {
   const condition = listing.condition ? listing.condition.replace('_', ' ') : ''
   const sku = listing.sku || ''
 
-  const origin =
-    typeof window !== 'undefined' ? window.location.origin : SITE_URL
-  const listingUrl = `${origin}/products/${product.slug}?sku=${sku}`
+  const listingUrl = `${siteUrl}/products/${product.slug}?sku=${sku}`
 
   const greetingMessage = `Hi Pedie! I would like to inquire about the ${name} (${storage} • ${color} • ${condition}).
 

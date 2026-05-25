@@ -22,7 +22,7 @@ describe('CategoryNav', () => {
   test('renders dynamic categories from props', () => {
     // UPDATED: Now uses visibleCategories.map for the overflow limit
     expect(src).toContain('visibleCategories.map')
-    expect(src).toContain('/collections/${cat.slug}')
+    expect(src).toContain('/shop/${cat.slug}')
   })
 
   test('does not export a hardcoded CATEGORIES constant', async () => {

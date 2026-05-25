@@ -8,9 +8,9 @@ import { createClient } from '@lib/supabase/server'
 import { selectRepresentative } from '@lib/products'
 import { cache } from 'react'
 
-const PRODUCT_SELECT = '*, brand:brands(*)'
+const PRODUCT_SELECT = '*, brand:brands!inner(*)'
 const LISTING_WITH_PRODUCT_SELECT =
-  '*, product:products!inner(*, brand:brands(*))'
+  '*, product:products!inner(*, brand:brands!inner(*))'
 
 /**
  * Get a product family by product slug.
@@ -26,6 +26,8 @@ export const getFamilyBySlug = cache(async function getFamilyBySlug(
     .from('products')
     .select(PRODUCT_SELECT)
     .eq('slug', slug)
+    .eq('is_active', true)
+    .eq('brand.is_active', true)
     .single()
 
   if (productError || !product) return null
@@ -66,6 +68,8 @@ export async function getProductFamilies(
     supabase
       .from('products')
       .select(PRODUCT_SELECT)
+      .eq('is_active', true)
+      .eq('brand.is_active', true)
       .order('name', { ascending: true }),
     supabase
       .from('listings')

@@ -3,7 +3,7 @@ import { TrackingForm } from '@components/admin/trackingForm'
 import { OrderStatusTimeline } from '@components/orders/statusTimeline'
 import { formatKes } from '@/lib/pricing'
 import { getAdminOrderDetail } from '@data/admin'
-import { formatAdminDate } from '@lib/format'
+import { formatDate } from '@/lib/format/date'
 import { notFound } from 'next/navigation'
 
 export default async function AdminOrderDetailPage({
@@ -97,7 +97,7 @@ export default async function AdminOrderDetailPage({
               <dt className='text-ink-muted'>Created</dt>
               <dd className='text-ink'>
                 {order.created_at
-                  ? formatAdminDate(order.created_at as string, {
+                  ? formatDate(order.created_at as string, {
                       includeTime: true,
                     })
                   : '—'}

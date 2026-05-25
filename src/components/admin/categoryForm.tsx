@@ -1,8 +1,8 @@
 'use client'
 
 import { Button } from '@components/ui/button'
-import { Input } from '@components/ui/input'
-import { Select } from '@components/ui/select'
+import { Input } from '@/components/ui/inputs/input'
+import { Select } from '@/components/ui/inputs/select'
 import { slugify } from '@lib/slug'
 import { useState } from 'react'
 import type { CategoryFormProps } from '@app-types/ui/components'

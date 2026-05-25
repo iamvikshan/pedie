@@ -2,8 +2,8 @@
 
 import { Alert } from '@components/ui/alert'
 import { Button } from '@components/ui/button'
-import { Input } from '@components/ui/input'
-import { Select } from '@components/ui/select'
+import { Input } from '@/components/ui/inputs/input'
+import { Select } from '@/components/ui/inputs/select'
 import { productSlug } from '@lib/slug'
 import { useState } from 'react'
 

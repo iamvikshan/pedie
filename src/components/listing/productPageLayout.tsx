@@ -34,7 +34,7 @@ export function ProductPageLayout({
   if (primaryCategory?.slug) {
     breadcrumbSegments.push({
       name: primaryCategory.name,
-      href: `/collections/${primaryCategory.slug}`,
+      href: `/shop/${primaryCategory.slug}`,
     })
   }
   breadcrumbSegments.push({ name: productName })
@@ -58,7 +58,7 @@ export function ProductPageLayout({
               {
                 name: primaryCategory?.name || 'Products',
                 url: primaryCategory?.slug
-                  ? `${SITE_URL}/collections/${primaryCategory.slug}`
+                  ? `${SITE_URL}/shop/${primaryCategory.slug}`
                   : `${SITE_URL}/collections`,
               },
               {
@@ -70,7 +70,7 @@ export function ProductPageLayout({
         }}
       />
 
-      <section className='pedie-container py-8 md:py-12'>
+      <section className='pedie-container w-full'>
         {/* 2. Breadcrumbs */}
         <div className='mb-8'>
           <Breadcrumbs segments={breadcrumbSegments} />
@@ -81,6 +81,7 @@ export function ProductPageLayout({
           family={family}
           product={product}
           initialListing={initialListing}
+          siteUrl={SITE_URL}
         />
 
         {/* 4. The Below-the-Fold Details */}

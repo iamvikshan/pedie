@@ -2,8 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useState, useRef } from 'react' // <-- Add useRef
-import { TbLayoutGrid } from 'react-icons/tb'
+import { useState, useRef } from 'react'
 import { Category, CategoryWithChildren } from '@app-types/product'
 import { MegaMenu } from './megaMenu'
 
@@ -21,7 +20,6 @@ export function CategoryNav({
 
   const DISPLAY_LIMIT = 7
   const visibleCategories = categories.slice(0, DISPLAY_LIMIT)
-  const hasOverflow = categories.length > DISPLAY_LIMIT
 
   const handleMouseEnter = (slug: string) => {
     if (timeoutRef.current) clearTimeout(timeoutRef.current)
@@ -37,12 +35,12 @@ export function CategoryNav({
 
   return (
     <div
-      className='relative flex w-full items-center justify-between gap-4'
-      onMouseLeave={handleMouseLeave} // <-- Attached debounce here
+      className='relative flex w-full items-center justify-start gap-4'
+      onMouseLeave={handleMouseLeave}
     >
       <nav className='flex items-center gap-2 overflow-x-auto py-1 xl:gap-6 hide-scrollbar'>
         {visibleCategories.map(cat => {
-          const href = `/collections/${cat.slug}`
+          const href = `/shop/${cat.slug}`
           const isActive = pathname === href
           const isHovered = activeCategory === cat.slug
 
@@ -66,17 +64,6 @@ export function CategoryNav({
           )
         })}
       </nav>
-
-      {hasOverflow && (
-        <Link
-          href='/shop'
-          className='flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border px-4 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-surface-variant hover:text-primary'
-          onMouseEnter={() => handleMouseEnter('')} // Closes menu safely if hovering the button
-        >
-          <TbLayoutGrid className='h-[18px] w-[18px]' />
-          All Categories
-        </Link>
-      )}
 
       {/* Wrap MegaMenu in a div that clears the timeout so hovering the popout keeps it alive! */}
       <div

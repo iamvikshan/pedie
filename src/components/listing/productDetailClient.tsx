@@ -33,6 +33,7 @@ export default function ProductDetailClient({
   family,
   product,
   initialListing,
+  siteUrl,
 }: ProductDetailClientProps) {
   const [selectedListing, setSelectedListing] = useState<Listing>(
     initialListing ?? family.representative
@@ -117,6 +118,7 @@ export default function ProductDetailClient({
               listing={listingWithProduct}
               warrantyMonths={warrantyMonths}
               isPreorder={selectedListing.listing_type === 'preorder'}
+              siteUrl={siteUrl}
             />
           </div>,
           document.body
@@ -172,6 +174,7 @@ export default function ProductDetailClient({
               listing={listingWithProduct}
               warrantyMonths={warrantyMonths}
               isPreorder={selectedListing.listing_type === 'preorder'}
+              siteUrl={siteUrl}
             />
           </div>
 

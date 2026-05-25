@@ -7,7 +7,7 @@ const filterSidebarSrc = await Bun.file(
   'src/components/catalog/filterSidebar.tsx'
 ).text()
 
-mockNextNavigation({ pathname: '/collections/smartphones' })
+mockNextNavigation({ pathname: '/shop/smartphones' })
 
 const mockAvailableFilters: AvailableFilters = {
   conditions: ['excellent', 'good'],
@@ -34,7 +34,7 @@ describe('FilterSidebar', () => {
     expect(screen.getByText('good')).toBeInTheDocument()
   })
 
-  test('renders brand/storage/color options from available filters', () => {
+  test('renders brand/storage/color accordion headers from available filters', () => {
     const currentFilters: ListingFilters = {}
     render(
       <FilterSidebar
@@ -44,17 +44,14 @@ describe('FilterSidebar', () => {
       />
     )
 
+    // Brand section starts expanded — labels visible
     expect(screen.getByText('Brand')).toBeInTheDocument()
     expect(screen.getByText('Apple')).toBeInTheDocument()
     expect(screen.getByText('Samsung')).toBeInTheDocument()
 
+    // Storage and Color accordion headers are visible even when their content is collapsed
     expect(screen.getByText('Storage')).toBeInTheDocument()
-    expect(screen.getByText('128GB')).toBeInTheDocument()
-    expect(screen.getByText('256GB')).toBeInTheDocument()
-
     expect(screen.getByText('Color')).toBeInTheDocument()
-    expect(screen.getByText('Black')).toBeInTheDocument()
-    expect(screen.getByText('White')).toBeInTheDocument()
   })
 
   test('shows correct checked state from current filters', () => {
@@ -76,13 +73,11 @@ describe('FilterSidebar', () => {
   })
 
   test('FilterSidebar with empty categorySlug navigates to /shop', () => {
-    expect(filterSidebarSrc).toContain(
-      'categorySlug ? `/collections/${categorySlug}`'
-    )
+    expect(filterSidebarSrc).toContain('categorySlug ? `/shop/${categorySlug}`')
     expect(filterSidebarSrc).toContain("'/shop'")
   })
 
-  test('renders category filter when categories are available', () => {
+  test('renders category filter accordion header when categories are available', () => {
     const filtersWithCategories: AvailableFilters = {
       ...mockAvailableFilters,
       categories: [
@@ -97,9 +92,8 @@ describe('FilterSidebar', () => {
         categorySlug=''
       />
     )
+    // Category accordion header is always rendered; children are only visible when expanded
     expect(screen.getByText('Category')).toBeInTheDocument()
-    expect(screen.getByText('Smartphones')).toBeInTheDocument()
-    expect(screen.getByText('Laptops')).toBeInTheDocument()
   })
 
   test('source has category filter section', () => {

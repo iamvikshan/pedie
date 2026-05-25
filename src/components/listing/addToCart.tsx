@@ -5,7 +5,7 @@ import { ReferralCta } from '@components/listing/referralCta'
 import { Button } from '@components/ui/button'
 import { TbArrowRight } from 'react-icons/tb'
 
-export function AddToCart({ listing }: AddToCartProps) {
+export function AddToCart({ listing, siteUrl }: AddToCartProps) {
   // 1. Stock Exception Guards (Keep this so they can't buy sold-out items)
   if (listing.status === 'sold' || listing.status === 'reserved') {
     return (
@@ -47,5 +47,5 @@ export function AddToCart({ listing }: AddToCartProps) {
 
   // 3. TEMPORARY OVERRIDE: Force all standard, preorder, and referral
   // checkouts straight to WhatsApp!
-  return <ReferralCta listing={listing} />
+  return <ReferralCta listing={listing} siteUrl={siteUrl} />
 }

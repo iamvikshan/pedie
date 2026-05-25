@@ -26,7 +26,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .from('categories')
     .select('slug, updated_at')
   const categoryPages: MetadataRoute.Sitemap = (categories ?? []).map(c => ({
-    url: `${SITE_URL}/collections/${c.slug}`,
+    url: `${SITE_URL}/shop/${c.slug}`,
     lastModified: c.updated_at ? new Date(c.updated_at) : new Date(),
     changeFrequency: 'weekly' as const,
     priority: 0.9,

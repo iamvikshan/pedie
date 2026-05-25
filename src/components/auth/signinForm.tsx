@@ -3,7 +3,7 @@
 import { Alert } from '@components/ui/alert'
 import { Button } from '@components/ui/button'
 import { GoogleIcon } from '@components/ui/googleIcon'
-import { Input } from '@components/ui/input'
+import { Input } from '@/components/ui/inputs/input'
 import { createClient } from '@lib/supabase/client'
 import { getSiteUrl } from '@/config'
 import { useRouter } from 'next/navigation'

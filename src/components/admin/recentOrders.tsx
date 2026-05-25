@@ -1,6 +1,6 @@
 import { Badge } from '@components/ui/badge'
 import { formatKes } from '@/lib/pricing'
-import { formatAdminDate } from '@lib/format'
+import { formatDate } from '@/lib/format/date'
 import Link from 'next/link'
 
 interface RecentOrdersProps {
@@ -45,7 +45,7 @@ export function RecentOrders({ orders }: RecentOrdersProps) {
                 const customerName = (profile?.full_name as string) ?? 'Unknown'
                 const total = (order.total_kes as number) ?? 0
                 const date = order.created_at
-                  ? formatAdminDate(order.created_at as string)
+                  ? formatDate(order.created_at as string)
                   : '—'
 
                 return (

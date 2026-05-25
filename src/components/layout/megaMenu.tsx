@@ -38,7 +38,7 @@ export function MegaMenu({
             {activeData.children!.slice(0, 9).map(child => (
               <Link
                 key={child.id}
-                href={`/collections/${child.slug}`}
+                href={`/shop/${child.slug}`}
                 className='group flex flex-col rounded-2xl p-4 transition-colors duration-200 hover:bg-ink/5'
                 onClick={onClose}
               >
@@ -57,7 +57,7 @@ export function MegaMenu({
           {/* RIGHT SIDE: Prime candidate for future <CategoryPromoCard> extraction */}
           <div className='col-span-1'>
             <Link
-              href={`/collections/${activeData.slug}`}
+              href={`/shop/${activeData.slug}`}
               onClick={onClose}
               className='group relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-border bg-surface-variant transition-colors hover:border-primary/50 hover:shadow-md'
             >

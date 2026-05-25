@@ -22,7 +22,7 @@ export async function CategoryShowcase({
   return (
     <Section
       title={title}
-      actionLink={`/collections/${category.slug}`}
+      actionLink={`/shop/${category.slug}`}
       actionLabel='Explore'
     >
       <CatalogCarousel items={families} />

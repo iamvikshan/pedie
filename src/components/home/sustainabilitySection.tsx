@@ -137,7 +137,7 @@ export function SustainabilitySection() {
 
           {/* Call to Action */}
           <Button
-            href='/collections/smartphones'
+            href='/shop/smartphones'
             variant='premium'
             size='lg'
             className='w-full sm:w-auto'

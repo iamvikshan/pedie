@@ -12,6 +12,7 @@ export function CheckoutModule({
   listing,
   warrantyMonths,
   isPreorder = false,
+  siteUrl,
 }: CheckoutModuleProps) {
   const { product } = listing
   const stickyPricing = getDisplayPricing(listing)
@@ -45,7 +46,7 @@ export function CheckoutModule({
         </div>
 
         <div className='flex flex-col gap-4 pt-2'>
-          <AddToCart listing={listing} />
+          <AddToCart listing={listing} siteUrl={siteUrl} />
 
           {/* THE NEW DYNAMIC INCLUDES LIST */}
           <IncludesList
@@ -110,7 +111,7 @@ export function CheckoutModule({
           )}
         </div>
         <div className='flex items-center gap-3 shrink-0'>
-          <AddToCart listing={listing} />
+          <AddToCart listing={listing} siteUrl={siteUrl} />
         </div>
       </div>
     </div>

@@ -2,11 +2,12 @@
 
 import { Button } from '@components/ui/button'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { TbChevronLeft, TbChevronRight } from 'react-icons/tb'
 
 interface PaginationProps {
   currentPage: number
   totalPages: number
-  categorySlug: string
+  categorySlug: string | null
 }
 
 export function Pagination({
@@ -27,7 +28,7 @@ export function Pagination({
       params.set('page', page.toString())
     }
     const paramsStr = params.toString()
-    const basePath = categorySlug ? `/collections/${categorySlug}` : '/shop'
+    const basePath = categorySlug ? `/shop/${categorySlug}` : '/shop'
     router.push(paramsStr ? `${basePath}?${paramsStr}` : basePath)
   }
 
@@ -67,42 +68,35 @@ export function Pagination({
         size='sm'
         disabled={currentPage === 1}
         onClick={() => handlePageChange(currentPage - 1)}
-        className='px-3'
+        className='flex items-center gap-1 px-3'
       >
-        <svg
-          className='w-4 h-4 mr-1'
-          fill='none'
-          stroke='currentColor'
-          viewBox='0 0 24 24'
-          aria-hidden='true'
-        >
-          <path
-            strokeLinecap='round'
-            strokeLinejoin='round'
-            strokeWidth={2}
-            d='M15 19l-7-7 7-7'
-          />
-        </svg>
-        Prev
+        <TbChevronLeft className='h-4 w-4' />
+        <span>Prev</span>
       </Button>
 
       <div className='flex items-center gap-1'>
-        {getPageNumbers().map((page, index) => (
-          <div key={index}>
-            {page === '...' ? (
-              <span className='px-3 py-2 text-ink-muted'>...</span>
-            ) : (
-              <Button
-                variant={currentPage === page ? 'primary' : 'ghost'}
-                size='sm'
-                onClick={() => handlePageChange(page as number)}
-                className={`w-9 h-9 p-0 ${currentPage === page ? 'bg-primary hover:bg-primary/90' : ''}`}
-              >
-                {page}
-              </Button>
-            )}
-          </div>
-        ))}
+        {getPageNumbers().map((page, index) => {
+          const key =
+            page === '...'
+              ? `ellipsis-${index}-${currentPage}-${totalPages}`
+              : `page-${page}`
+
+          return page === '...' ? (
+            <span key={key} className='px-3 py-2 text-ink-muted'>
+              ...
+            </span>
+          ) : (
+            <Button
+              key={key}
+              variant={currentPage === page ? 'primary' : 'ghost'}
+              size='sm'
+              onClick={() => handlePageChange(page as number)}
+              className='w-9 h-9 p-0 rounded-full'
+            >
+              {page}
+            </Button>
+          )
+        })}
       </div>
 
       <Button
@@ -110,23 +104,10 @@ export function Pagination({
         size='sm'
         disabled={currentPage === totalPages}
         onClick={() => handlePageChange(currentPage + 1)}
-        className='px-3'
+        className='flex items-center gap-1 px-3'
       >
-        Next
-        <svg
-          className='w-4 h-4 ml-1'
-          fill='none'
-          stroke='currentColor'
-          viewBox='0 0 24 24'
-          aria-hidden='true'
-        >
-          <path
-            strokeLinecap='round'
-            strokeLinejoin='round'
-            strokeWidth={2}
-            d='M9 5l7 7-7 7'
-          />
-        </svg>
+        <span>Next</span>
+        <TbChevronRight className='h-4 w-4' />
       </Button>
     </div>
   )

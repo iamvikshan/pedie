@@ -3,7 +3,7 @@
 import React from 'react'
 import { formatKes } from '@/lib/pricing'
 import type { Listing, ConditionGrade } from '@app-types/product'
-import { TbCheck } from 'react-icons/tb'
+import { Swatch } from '@/components/ui/inputs/swatch'
 
 type VariantDimension = 'storage' | 'color' | 'condition'
 
@@ -91,104 +91,98 @@ export default function VariantSelector({
   }
 
   return (
-    <div className='flex flex-col gap-8' role='group'>
+    <div className='flex flex-col gap-8'>
       {/* 1. Storage - Auto Wrapping */}
       {storages.length > 1 && (
-        <div>
-          <div className='flex items-center gap-2 mb-3'>
-            <h3 className='text-sm font-bold uppercase tracking-widest text-ink'>
+        <fieldset>
+          <legend className='flex items-center gap-2 mb-3'>
+            <span className='text-sm font-bold uppercase tracking-widest text-ink'>
               Storage
-            </h3>
+            </span>
             <span className='text-sm font-medium text-ink-muted'>
               {selectedListing.storage}
             </span>
-          </div>
-          <div className='flex flex-wrap gap-2.5' role='radiogroup'>
+          </legend>
+          <div className='flex flex-wrap gap-2.5'>
             {storages.map(storage => {
               const isSelected = selectedListing.storage === storage
               return (
-                <button
+                <label
                   key={storage}
-                  onClick={() => handleSelect('storage', storage)}
-                  disabled={disabled}
-                  className={`flex h-11 items-center justify-center px-5 rounded-2xl text-sm transition-all duration-200 active:scale-95 ${
-                    isSelected
-                      ? 'border-2 border-primary bg-primary/5 text-primary font-bold shadow-sm'
-                      : 'border-2 border-border bg-surface-variant/30 text-ink font-semibold hover:border-ink/30 hover:bg-surface'
-                  } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  className={`cursor-pointer ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
                 >
-                  {storage}
-                </button>
+                  <input
+                    type='radio'
+                    name='storage'
+                    value={storage}
+                    checked={isSelected}
+                    onChange={() => handleSelect('storage', storage)}
+                    disabled={disabled}
+                    className='sr-only'
+                  />
+                  <div
+                    className={`flex h-11 items-center justify-center px-5 rounded-2xl text-sm transition-all duration-200 active:scale-95 ${
+                      isSelected
+                        ? 'border-2 border-primary bg-primary/5 text-primary font-bold shadow-sm'
+                        : 'border-2 border-border bg-surface-variant/30 text-ink font-semibold hover:border-ink/30 hover:bg-surface'
+                    }`}
+                  >
+                    {storage}
+                  </div>
+                </label>
               )
             })}
           </div>
-        </div>
+        </fieldset>
       )}
 
-      {/* 2. Colors - Database Driven Swatches */}
+      {/* 2. Colors - Now powered by the Swatch primitive! */}
       {colors.length > 1 && (
-        <div>
-          <div className='flex items-center gap-2 mb-3'>
-            <h3 className='text-sm font-bold uppercase tracking-widest text-ink'>
+        <fieldset>
+          <legend className='flex items-center gap-2 mb-3'>
+            <span className='text-sm font-bold uppercase tracking-widest text-ink'>
               Color
-            </h3>
+            </span>
             <span className='text-sm font-medium text-ink-muted'>
               {selectedListing.color}
             </span>
-          </div>
-          <div className='flex flex-wrap gap-3' role='radiogroup'>
+          </legend>
+          <div className='flex flex-wrap gap-3'>
             {colors.map(color => {
               const isSelected = selectedListing.color === color
-
-              // Find the hex directly from the listing data
               const matchingListing = availableListings.find(
                 l => l.color === color
               )
-              const hex = matchingListing?.color_hex || null
-
-              const isLightColor =
-                hex?.toLowerCase() === '#ffffff' ||
-                hex?.toLowerCase() === '#f5e6d3'
+              const hex = matchingListing?.color_hex || '#cccccc' // Fallback gray
 
               return (
-                <button
+                <Swatch
                   key={color}
-                  onClick={() => handleSelect('color', color)}
+                  name='color'
+                  value={color}
+                  hex={hex}
+                  checked={isSelected}
+                  onChange={() => handleSelect('color', color)}
                   disabled={disabled}
-                  className={`relative flex h-8 w-8 items-center justify-center rounded-full transition-all active:scale-95 ${
-                    disabled ? 'opacity-50 cursor-not-allowed' : ''
-                  } ${isSelected ? 'ring-1 ring-ink ring-offset-2 scale-110' : 'hover:scale-105'}`}
-                  aria-pressed={isSelected}
-                >
-                  <span
-                    className={`flex h-full w-full items-center justify-center rounded-full border shadow-sm ${isLightColor ? 'border-border' : 'border-black/10'}`}
-                    style={hex ? { backgroundColor: hex } : undefined}
-                  >
-                    {isSelected && (
-                      <TbCheck
-                        className={`h-4 w-4 ${isLightColor ? 'text-ink' : 'text-white'}`}
-                        strokeWidth={3}
-                      />
-                    )}
-                  </span>
-                </button>
+                  aria-label={`Select color ${color}`}
+                />
               )
             })}
           </div>
-        </div>
+        </fieldset>
       )}
 
       {/* 3. Condition - Snug Flex-Wrap Tags */}
-      <div>
-        <div className='flex items-center gap-2 mb-3'>
-          <h3 className='text-sm font-bold uppercase tracking-widest text-ink'>
+      <fieldset>
+        <legend className='flex items-center gap-2 mb-3'>
+          <span className='text-sm font-bold uppercase tracking-widest text-ink'>
             Condition
-          </h3>
+          </span>
           <span className='text-sm font-medium text-ink-muted capitalize'>
             {selectedListing.condition}
           </span>
-        </div>
-        <div className='flex flex-wrap gap-2.5' role='radiogroup'>
+        </legend>
+        <div className='flex flex-wrap gap-2.5'>
           {conditions.map(condition => {
             const isSelected = selectedListing.condition === condition
             const bestMatch = findBestMatch(
@@ -200,33 +194,44 @@ export default function VariantSelector({
             const conditionPrice = bestMatch.effective_price_kes
 
             return (
-              <button
+              <label
                 key={condition}
-                onClick={() => handleSelect('condition', condition)}
-                disabled={disabled}
-                className={`flex flex-col items-start justify-center px-3 py-2 rounded-2xl transition-all duration-200 ease-out active:scale-95 ${
-                  isSelected
-                    ? 'border-2 border-primary bg-primary/5 shadow-sm'
-                    : 'border-2 border-border bg-surface-variant/30 hover:border-ink/30 hover:bg-surface'
-                } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                className={`cursor-pointer ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
               >
-                <span
-                  className={`text-sm capitalize ${isSelected ? 'font-bold text-primary' : 'font-semibold text-ink'}`}
+                <input
+                  type='radio'
+                  name='condition'
+                  value={condition}
+                  checked={isSelected}
+                  onChange={() => handleSelect('condition', condition)}
+                  disabled={disabled}
+                  className='sr-only'
+                />
+                <div
+                  className={`flex flex-col items-start justify-center px-3 py-2 rounded-2xl transition-all duration-200 ease-out active:scale-95 ${
+                    isSelected
+                      ? 'border-2 border-primary bg-primary/5 shadow-sm'
+                      : 'border-2 border-border bg-surface-variant/30 hover:border-ink/30 hover:bg-surface'
+                  }`}
                 >
-                  {condition}
-                </span>
-                {conditionPrice > 0 && (
                   <span
-                    className={`text-[11px] font-mono tracking-tight leading-none mt-0.5 ${isSelected ? 'text-primary' : 'text-ink-muted'}`}
+                    className={`text-sm capitalize ${isSelected ? 'font-bold text-primary' : 'font-semibold text-ink'}`}
                   >
-                    {formatKes(conditionPrice)}
+                    {condition}
                   </span>
-                )}
-              </button>
+                  {conditionPrice > 0 && (
+                    <span
+                      className={`text-[11px] font-mono tracking-tight leading-none mt-0.5 ${isSelected ? 'text-primary' : 'text-ink-muted'}`}
+                    >
+                      {formatKes(conditionPrice)}
+                    </span>
+                  )}
+                </div>
+              </label>
             )
           })}
         </div>
-      </div>
+      </fieldset>
     </div>
   )
 }

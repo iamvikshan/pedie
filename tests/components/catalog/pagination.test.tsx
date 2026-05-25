@@ -3,7 +3,7 @@ import { Pagination } from '@components/catalog/pagination'
 import React from 'react'
 import { mockNextNavigation, render, screen } from '../../utils'
 
-mockNextNavigation({ pathname: '/collections/smartphones' })
+mockNextNavigation({ pathname: '/shop/smartphones' })
 
 describe('Pagination', () => {
   test('renders page numbers', () => {

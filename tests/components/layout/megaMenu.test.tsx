@@ -101,10 +101,7 @@ describe('MegaMenu', () => {
 
     const iphoneLink = screen.getByText('iPhones')
     expect(iphoneLink).toBeInTheDocument()
-    expect(iphoneLink.closest('a')).toHaveAttribute(
-      'href',
-      '/collections/iphones'
-    )
+    expect(iphoneLink.closest('a')).toHaveAttribute('href', '/shop/iphones')
 
     expect(screen.getByText('Samsung Galaxy')).toBeInTheDocument()
   })

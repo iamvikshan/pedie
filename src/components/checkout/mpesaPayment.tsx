@@ -2,7 +2,7 @@
 
 import { Alert } from '@components/ui/alert'
 import { Button } from '@components/ui/button'
-import { Input } from '@components/ui/input'
+import { Input } from '@/components/ui/inputs/input'
 import { Spinner } from '@components/ui/spinner'
 import { formatPhoneForDaraja } from '@lib/payments/mpesa'
 import { useCallback, useEffect, useRef, useState } from 'react'

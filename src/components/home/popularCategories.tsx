@@ -33,7 +33,7 @@ export async function PopularCategories() {
         {categories.map(category => (
           <Link
             key={category.id}
-            href={`/collections/${category.slug}`}
+            href={`/shop/${category.slug}`}
             className='group flex w-20 shrink-0 snap-start flex-col items-center gap-2 md:w-24'
           >
             {/* The Tile (Pedie 2.0 Physics & Shape) */}

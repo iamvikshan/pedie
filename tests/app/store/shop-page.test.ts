@@ -27,9 +27,9 @@ describe('Shop Page', () => {
     expect(src).toContain('<FilterSidebar')
   })
 
-  test('renders ListingGrid component', () => {
-    expect(src).toContain('ListingGrid')
-    expect(src).toContain('<ListingGrid')
+  test('renders CatalogPageLayout component', () => {
+    expect(src).toContain('CatalogPageLayout')
+    expect(src).toContain('<CatalogPageLayout')
   })
 
   test('exports metadata with title containing Shop', () => {

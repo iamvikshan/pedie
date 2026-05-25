@@ -1,18 +1,14 @@
-import type {
-  ListingFilters,
-  PaginationParams,
-  SortOption,
-} from '@app-types/ui/filters'
-import type { ConditionGrade } from '@app-types/product'
 import { ActiveFilters } from '@components/catalog/activeFilters'
 import { FilterSidebar } from '@components/catalog/filterSidebar'
 import { Pagination } from '@components/catalog/pagination'
-import { ListingGrid } from '@/components/listing/listingGrid'
 import { SortDropdown } from '@components/catalog/sortDropdown'
 import { Breadcrumbs } from '@components/ui/breadcrumbs'
 import { getAvailableFilters, getFilteredListings } from '@data/listings'
 import type { Metadata } from 'next'
 import type { ShopPageProps } from '@app-types/ui/navigation'
+import { CatalogPageLayout } from '@components/catalog/catalogPageLayout'
+import { ShopHero } from '@components/catalog/shopHero'
+import { parseCatalogParams } from '@lib/format/filters'
 
 export const metadata: Metadata = {
   title: 'Shop All Products | Pedie',
@@ -23,104 +19,53 @@ export const metadata: Metadata = {
 export default async function ShopPage({ searchParams }: ShopPageProps) {
   const resolvedSearchParams = await searchParams
 
-  // Parse search params
-  const filters: ListingFilters = {}
+  // 1. PARSE: 40 lines reduced to 1.
+  const { filters, sort, pagination } = parseCatalogParams(resolvedSearchParams)
 
-  if (resolvedSearchParams.condition) {
-    const allowedGrades: ConditionGrade[] = [
-      'acceptable',
-      'good',
-      'excellent',
-      'premium',
-    ]
-    const validGrades = resolvedSearchParams.condition
-      .split(',')
-      .filter((g): g is ConditionGrade =>
-        allowedGrades.includes(g as ConditionGrade)
-      )
-    if (validGrades.length > 0) {
-      filters.condition = validGrades
-    }
-  }
-  if (resolvedSearchParams.brand) {
-    filters.brand = resolvedSearchParams.brand.split(',')
-  }
-  if (resolvedSearchParams.storage) {
-    filters.storage = resolvedSearchParams.storage.split(',')
-  }
-  if (resolvedSearchParams.color) {
-    filters.color = resolvedSearchParams.color.split(',')
-  }
-  if (resolvedSearchParams.category) {
-    filters.category = resolvedSearchParams.category.split(',')
-  }
-  if (resolvedSearchParams.priceMin) {
-    const parsed = parseInt(resolvedSearchParams.priceMin, 10)
-    if (Number.isFinite(parsed)) filters.priceMin = parsed
-  }
-  if (resolvedSearchParams.priceMax) {
-    const parsed = parseInt(resolvedSearchParams.priceMax, 10)
-    if (Number.isFinite(parsed)) filters.priceMax = parsed
-  }
-
-  const allowedSorts: SortOption[] = ['newest', 'price-asc', 'price-desc']
-  const sort: SortOption = allowedSorts.includes(
-    resolvedSearchParams.sort as SortOption
-  )
-    ? (resolvedSearchParams.sort as SortOption)
-    : 'newest'
-
-  const parsedPage = parseInt(resolvedSearchParams.page || '', 10)
-  const pagination: PaginationParams = {
-    page: Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1,
-    perPage: 12,
-  }
-
+  // 2. FETCH
   const [availableFilters, paginatedResult] = await Promise.all([
     getAvailableFilters(null),
     getFilteredListings(null, filters, sort, pagination),
   ])
 
+  // 3. RENDER
   return (
-    <div className='w-full pedie-container py-8'>
+    <div className='w-full pedie-container'>
       <Breadcrumbs segments={[]} />
 
-      <div className='mb-8'>
-        <h1 className='text-3xl font-bold text-ink'>Shop All Products</h1>
-        <p className='text-ink-muted mt-2'>
-          Browse our full collection of refurbished electronics
-        </p>
-      </div>
+      {/* Hero updated to new Pedie 2.1 standard (auto-detects fallback state) */}
+      <ShopHero category={null} />
 
-      <div className='flex flex-col lg:flex-row gap-8'>
-        <aside className='w-full lg:w-1/4 flex-shrink-0'>
-          <FilterSidebar
-            availableFilters={availableFilters}
-            currentFilters={filters}
-            categorySlug=''
-          />
-        </aside>
-
-        <section className='w-full lg:w-3/4'>
-          <div className='flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4'>
-            <h2 className='text-xl font-semibold text-ink'>
-              {paginatedResult.total}{' '}
-              {paginatedResult.total === 1 ? 'Result' : 'Results'}
-            </h2>
-            <SortDropdown currentSort={sort} categorySlug='' />
-          </div>
-
-          <ActiveFilters currentFilters={filters} categorySlug='' />
-
-          {/* V2.1: Render ListingGrid for physical inventory */}
-          <ListingGrid listings={paginatedResult.data} />
-
-          <Pagination
-            currentPage={paginatedResult.page}
-            totalPages={paginatedResult.totalPages}
-            categorySlug=''
-          />
-        </section>
+      <div className='mt-10'>
+        <CatalogPageLayout
+          categorySlug={null}
+          currentFilters={filters}
+          currentSort={sort}
+          initialListings={paginatedResult.data}
+          resultsCount={paginatedResult.total}
+          sidebar={
+            <FilterSidebar
+              availableFilters={availableFilters}
+              currentFilters={filters}
+              categorySlug={null}
+            />
+          }
+          activeFilters={
+            <ActiveFilters
+              availableFilters={availableFilters}
+              currentFilters={filters}
+              categorySlug={null}
+            />
+          }
+          sortDropdown={<SortDropdown currentSort={sort} categorySlug={null} />}
+          pagination={
+            <Pagination
+              currentPage={paginatedResult.page}
+              totalPages={paginatedResult.totalPages}
+              categorySlug={null}
+            />
+          }
+        />
       </div>
     </div>
   )

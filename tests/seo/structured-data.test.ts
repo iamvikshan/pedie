@@ -205,7 +205,7 @@ describe('breadcrumbJsonLd', () => {
       { name: 'Home', url: 'https://pedie.tech' },
       {
         name: 'Smartphones',
-        url: 'https://pedie.tech/collections/smartphones',
+        url: 'https://pedie.tech/shop/smartphones',
       },
       { name: 'iPhone 13 Pro', url: 'https://pedie.tech/listings/PD-ABC12' },
     ]
@@ -221,13 +221,13 @@ describe('breadcrumbJsonLd', () => {
       { name: 'Home', url: 'https://pedie.tech' },
       {
         name: 'Smartphones',
-        url: 'https://pedie.tech/collections/smartphones',
+        url: 'https://pedie.tech/shop/smartphones',
       },
     ]
     const result = breadcrumbJsonLd(items)
     expect(result.itemListElement[0].item).toBe('https://pedie.tech')
     expect(result.itemListElement[1].item).toBe(
-      'https://pedie.tech/collections/smartphones'
+      'https://pedie.tech/shop/smartphones'
     )
   })
 
@@ -236,7 +236,7 @@ describe('breadcrumbJsonLd', () => {
       { name: 'Home', url: 'https://pedie.tech' },
       {
         name: 'Smartphones',
-        url: 'https://pedie.tech/collections/smartphones',
+        url: 'https://pedie.tech/shop/smartphones',
       },
     ]
     const result = breadcrumbJsonLd(items)
@@ -279,7 +279,7 @@ describe('collectionJsonLd', () => {
 
   test('returns correct url', () => {
     const result = collectionJsonLd(mockCategory, 10)
-    expect(result.url).toBe('https://pedie.tech/collections/smartphones')
+    expect(result.url).toBe('https://pedie.tech/shop/smartphones')
   })
 
   test('includes isPartOf with WebSite', () => {

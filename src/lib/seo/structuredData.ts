@@ -83,7 +83,7 @@ export function collectionJsonLd(category: Category, listingCount: number) {
     name: category.name,
     description:
       category.description || `Browse ${category.name} at ${SITE_NAME}`,
-    url: `${SITE_URL}/collections/${category.slug}`,
+    url: `${SITE_URL}/shop/${category.slug}`,
     numberOfItems: listingCount,
     isPartOf: {
       '@type': 'WebSite' as const,

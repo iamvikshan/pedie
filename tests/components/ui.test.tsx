@@ -26,14 +26,14 @@ describe('Input', () => {
   test('applies default md size classes', () => {
     render(<Input data-testid='input' />)
     const el = screen.getByTestId('input')
-    expect(el.className).toContain('rounded-lg')
+    expect(el.className).toContain('rounded-2xl')
     expect(el.className).toContain('py-2')
   })
 
   test('applies sm size classes', () => {
     render(<Input size='sm' data-testid='input' />)
     const el = screen.getByTestId('input')
-    expect(el.className).toContain('rounded-md')
+    expect(el.className).toContain('rounded-2xl')
     expect(el.className).toContain('py-1.5')
   })
 
@@ -93,7 +93,7 @@ describe('Select', () => {
       </Select>
     )
     const el = screen.getByTestId('select')
-    expect(el.className).toContain('rounded-lg')
+    expect(el.className).toContain('rounded-2xl')
     expect(el.className).toContain('py-2')
   })
 
@@ -104,7 +104,7 @@ describe('Select', () => {
       </Select>
     )
     const el = screen.getByTestId('select')
-    expect(el.className).toContain('rounded-md')
+    expect(el.className).toContain('rounded-2xl')
     expect(el.className).toContain('py-1')
   })
 
