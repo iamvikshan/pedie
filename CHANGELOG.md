@@ -1,3 +1,9 @@
+## [1.6.1](https://github.com/iamvikshan/pedie/compare/v1.6.0...v1.6.1) (2026-05-25)
+
+### Bug Fixes
+
+* prevent duplicate catalog keys during infinite loading ([8d232a8](https://github.com/iamvikshan/pedie/commit/8d232a896f397cb4fae3d5aa55693d654e5612ac))
+
 ## [1.6.0](https://github.com/iamvikshan/pedie/compare/v1.5.0...v1.6.0) (2026-05-24)
 
 ### Features
