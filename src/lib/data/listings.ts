@@ -10,7 +10,7 @@ import { getCategoryAndDescendantIds } from '@data/categories'
 import { createClient } from '@lib/supabase/server'
 import { cache } from 'react'
 
-const LISTING_SELECT = '*, product:products!inner(*, brand:brands(*))'
+const LISTING_SELECT = '*, product:products!inner(*, brand:brands!inner(*))'
 
 function emptyPaginatedResult<T>(
   pagination: PaginationParams
@@ -122,6 +122,8 @@ export async function getFilteredListings(
     .from('listings')
     .select(LISTING_SELECT)
     .eq('status', 'active')
+    .eq('product.is_active', true)
+    .eq('product.brand.is_active', true)
 
   if (productIds) {
     if (productIds.length === 0) return emptyPaginatedResult(pagination)
@@ -159,6 +161,8 @@ export async function getFilteredListings(
       break
   }
 
+  query = query.order('id', { ascending: false })
+
   // Apply pagination
   const from = (pagination.page - 1) * pagination.perPage
   const to = from + pagination.perPage - 1
@@ -167,8 +171,13 @@ export async function getFilteredListings(
   // 5. Build Count Query
   let countQuery = supabase
     .from('listings')
-    .select('id', { count: 'exact' as const, head: true })
+    .select(
+      'id, product:products!inner(brand:brands!inner(is_active), is_active)',
+      { count: 'exact' as const, head: true }
+    )
     .eq('status', 'active')
+    .eq('product.is_active', true)
+    .eq('product.brand.is_active', true)
 
   if (productIds) {
     countQuery = countQuery.in('product_id', productIds)
@@ -259,6 +268,8 @@ export async function getSimilarListings(
     .eq('product_id', productId)
     .neq('id', excludeListingId)
     .eq('status', 'active')
+    .eq('product.is_active', true)
+    .eq('product.brand.is_active', true)
     .order('created_at', { ascending: false })
     .limit(limit)
 
@@ -310,16 +321,25 @@ export async function getAvailableFilters(
     productIds = (junctionData ?? []).map(j => j.product_id)
   }
 
+  // V2.1: We added 'logo' to the brand inner join
   let listingsQuery = supabase
     .from('listings')
     .select(
-      'storage, color_family, condition, effective_price_kes, product:products!inner(brand:brands(name, slug))'
+      'storage, color_family, condition, effective_price_kes, product:products!inner(brand:brands!inner(name, slug, logo, is_active), is_active)'
     )
     .eq('status', 'active')
+    .eq('product.is_active', true)
+    .eq('product.brand.is_active', true)
 
+  // V2.1: We added 'image' to the category inner join
   let categoryCountQuery = supabase
     .from('product_categories')
-    .select('category_id, category:categories(name, slug)')
+    .select(
+      'category_id, category:categories!inner(name, slug, image, is_active), product:products!inner(is_active, brand:brands!inner(is_active))'
+    )
+    .eq('category.is_active', true)
+    .eq('product.is_active', true)
+    .eq('product.brand.is_active', true)
 
   if (productIds) {
     if (productIds.length === 0) return emptyFilters
@@ -327,23 +347,21 @@ export async function getAvailableFilters(
     categoryCountQuery = categoryCountQuery.in('product_id', productIds)
   }
 
-  // Execute in parallel
   const [listingsRes, catCountRes] = await Promise.all([
     listingsQuery,
     categoryCountQuery,
   ])
 
-  if (listingsRes.error || !listingsRes.data) {
-    console.error('Error fetching filter data:', listingsRes.error)
-    return emptyFilters
-  }
+  if (listingsRes.error || !listingsRes.data) return emptyFilters
 
   const listingData = listingsRes.data as unknown as Array<{
     storage: string | null
     color_family: string | null
     condition: ConditionGrade
     effective_price_kes: number
-    product: { brand: { name: string; slug: string } | null } | null
+    product: {
+      brand: { name: string; slug: string; logo: string | null } | null
+    } | null
   }>
 
   const conditions = [
@@ -355,13 +373,22 @@ export async function getAvailableFilters(
   const colors = [
     ...new Set(listingData.map(l => l.color_family).filter(Boolean)),
   ] as string[]
-  const brands = [
-    ...new Set(
-      listingData
-        .map(l => l.product?.brand?.slug)
-        .filter((b): b is string => b != null && b !== '')
-    ),
-  ]
+
+  // V2.1: Map deduplicated Rich Brand Objects instead of just strings
+  const brandMap = new Map<
+    string,
+    { name: string; slug: string; logo: string | null }
+  >()
+  for (const l of listingData) {
+    if (l.product?.brand?.slug && !brandMap.has(l.product.brand.slug)) {
+      brandMap.set(l.product.brand.slug, {
+        name: l.product.brand.name,
+        slug: l.product.brand.slug,
+        logo: l.product.brand.logo || null,
+      })
+    }
+  }
+  const brands = Array.from(brandMap.values())
 
   const prices = listingData
     .map(l => l.effective_price_kes)
@@ -369,13 +396,14 @@ export async function getAvailableFilters(
   const min = prices.length > 0 ? Math.min(...prices) : 0
   const max = prices.length > 0 ? Math.max(...prices) : 0
 
+  // V2.1: Map category counts with their actual images
   const categoryCounts = new Map<
     string,
-    { name: string; slug: string; count: number }
+    { name: string; slug: string; image: string | null; count: number }
   >()
   for (const row of (catCountRes.data ?? []) as unknown as Array<{
     category_id: string
-    category: { name: string; slug: string } | null
+    category: { name: string; slug: string; image: string | null } | null
   }>) {
     const cat = row.category
     if (cat?.slug) {
@@ -386,12 +414,12 @@ export async function getAvailableFilters(
         categoryCounts.set(cat.slug, {
           name: cat.name,
           slug: cat.slug,
+          image: cat.image || null,
           count: 1,
         })
       }
     }
   }
-
   const categories = [...categoryCounts.values()].sort(
     (a, b) => b.count - a.count
   )
@@ -421,6 +449,8 @@ export async function getPromotionListings(limit?: number): Promise<Listing[]> {
     .from('listings')
     .select(LISTING_SELECT)
     .eq('status', 'active')
+    .eq('product.is_active', true)
+    .eq('product.brand.is_active', true)
     .eq('is_sale', true)
     .order('discount_pct', { ascending: false })
 
@@ -451,6 +481,8 @@ export async function getHotPromotionListings(
     .from('listings')
     .select(LISTING_SELECT)
     .eq('status', 'active')
+    .eq('product.is_active', true)
+    .eq('product.brand.is_active', true)
     .eq('featured_deal', true)
     .order('discount_pct', { ascending: false })
     .limit(limit)

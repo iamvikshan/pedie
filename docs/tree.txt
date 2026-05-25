@@ -69,10 +69,6 @@ src
 |   |   |   |-- confirmation
 |   |   |   |   `-- page.tsx
 |   |   |   `-- page.tsx
-|   |   |-- collections
-|   |   |   `-- [slug]
-|   |   |       |-- loading.tsx
-|   |   |       `-- page.tsx
 |   |   |-- deals
 |   |   |   `-- page.tsx
 |   |   |-- orders
@@ -92,6 +88,10 @@ src
 |   |   |   |-- loading.tsx
 |   |   |   `-- page.tsx
 |   |   |-- shop
+|   |   |   |-- [slug]
+|   |   |   |   |-- loading.tsx
+|   |   |   |   `-- page.tsx
+|   |   |   |-- loading.tsx
 |   |   |   `-- page.tsx
 |   |   `-- trade-in
 |   |       `-- page.tsx
@@ -211,10 +211,13 @@ src
 |   |   |-- catalogCard.tsx
 |   |   |-- catalogCarousel.tsx
 |   |   |-- catalogGrid.tsx
+|   |   |-- catalogPageLayout.tsx
 |   |   |-- categoryScroller.tsx
-|   |   |-- collectionBanner.tsx
+|   |   |-- filterSection.tsx
 |   |   |-- filterSidebar.tsx
 |   |   |-- pagination.tsx
+|   |   |-- promiseCard.tsx
+|   |   |-- shopHero.tsx
 |   |   `-- sortDropdown.tsx
 |   |-- checkout
 |   |   |-- checkoutSteps.tsx
@@ -270,7 +273,6 @@ src
 |   |   |-- orderItems.tsx
 |   |   `-- statusTimeline.tsx
 |   |-- search
-|   |   `-- filterSidebar.tsx
 |   |-- skeletons
 |   |   |-- categoryNavSkeleton.tsx
 |   |   |-- heroBannerSkeleton.tsx
@@ -279,6 +281,8 @@ src
 |   |   |-- productCarouselSkeleton.tsx
 |   |   |-- productFamilyCardSkeleton.tsx
 |   |   |-- productPageSkeleton.tsx
+|   |   |-- shopGridSkeleton.tsx
+|   |   |-- shopPageSkeleton.tsx
 |   |   `-- socialProofSkeleton.tsx
 |   |-- ui
 |   |   |-- alert.tsx
@@ -290,16 +294,23 @@ src
 |   |   |-- emptyState.tsx
 |   |   |-- errorBoundary.tsx
 |   |   |-- filterGroup.tsx
+|   |   |-- glassDrawer.tsx
 |   |   |-- glassPopout.tsx
 |   |   |-- googleIcon.tsx
-|   |   |-- input.tsx
+|   |   |-- inputs
+|   |   |   |-- checkbox.tsx
+|   |   |   |-- filterCheckbox.tsx
+|   |   |   |-- input.tsx
+|   |   |   |-- radio.tsx
+|   |   |   |-- rangeSlider.tsx
+|   |   |   |-- select.tsx
+|   |   |   `-- swatch.tsx
 |   |   |-- layoutGrid.tsx
 |   |   |-- layoutScroller.tsx
 |   |   |-- logo.tsx
 |   |   |-- motionFadeIn.tsx
 |   |   |-- priceDisplay.tsx
 |   |   |-- section.tsx
-|   |   |-- select.tsx
 |   |   |-- spinner.tsx
 |   |   |-- stepIndicator.tsx
 |   |   |-- themeToggle.tsx
@@ -311,6 +322,8 @@ src
 |   |-- useNewsletter.ts
 |   `-- useScrollDirection.ts
 |-- lib
+|   |-- actions
+|   |   `-- listings.ts
 |   |-- api
 |   |   `-- handler.ts
 |   |-- auth
@@ -335,6 +348,7 @@ src
 |   |   |-- listings.ts
 |   |   |-- orders.ts
 |   |   |-- products.ts
+|   |   |-- promises.ts
 |   |   |-- reviews.ts
 |   |   |-- search.ts
 |   |   `-- wishlist.ts
@@ -343,7 +357,8 @@ src
 |   |   |-- send.ts
 |   |   `-- templates.ts
 |   |-- format
-|   |   `-- index.ts
+|   |   |-- date.ts
+|   |   `-- filters.ts
 |   |-- motion.ts
 |   |-- payments
 |   |   |-- mpesa.ts
@@ -368,6 +383,7 @@ src
 |   |-- slug
 |   |   `-- index.ts
 |   |-- store
+|   |   |-- filterStore.ts
 |   |   `-- toastStore.ts
 |   |-- supabase
 |   |   |-- admin.ts
@@ -395,4 +411,4 @@ types
 |   `-- store.ts
 `-- user.ts
 
-119 directories, 277 files
+120 directories, 292 files
