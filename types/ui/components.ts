@@ -136,42 +136,16 @@ export interface ActiveFiltersProps {
   categorySlug: string | null
 }
 
-export interface CollectionBannerProps {
-  category: Category
-}
-
 export interface CatalogFilterSidebarProps {
   availableFilters: AvailableFilters
   currentFilters: ListingFilters
   categorySlug: string | null
 }
 
-export interface SearchFilterSidebarProps {
-  filters: AvailableFilters
-  query: string
-}
-
-export interface ListingCardProps {
-  listing: Listing
-}
-
-export interface ListingFamilyCardProps {
-  family: ProductFamily
-}
-
-export interface ListingGridProps {
-  listings: Listing[]
-  columns?: 3 | 4
-}
-
 export interface PaginationProps {
   currentPage: number
   totalPages: number
   onPageChange: (page: number) => void
-}
-
-export interface ProductGridProps {
-  families: ProductFamily[]
 }
 
 export interface SortDropdownProps {
@@ -363,8 +337,7 @@ export interface ProductDataForm {
   category_id?: string | null
   description?: string | null
   specs?: Json | null
-  key_features?: string[] | null
-  images?: string[] | null
+  image?: string | null
 }
 
 export interface ProductFormProps {
@@ -390,14 +363,6 @@ export interface DataTableProps<TData, TValue> {
   onPageChange?: (page: number) => void
   onPerPageChange?: (perPage: number) => void
   perPage?: number
-}
-
-export interface DataTableColumnHeaderProps {
-  title: string
-  sortKey?: string
-  currentSort?: string
-  currentDirection?: 'asc' | 'desc'
-  onSort?: (key: string) => void
 }
 
 export interface DataTablePaginationProps {

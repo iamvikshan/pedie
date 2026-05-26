@@ -7,15 +7,12 @@ export type Brand = Database['public']['Tables']['brands']['Row']
 export type Category = Database['public']['Tables']['categories']['Row']
 export type Product = Database['public']['Tables']['products']['Row']
 export type Promotion = Database['public']['Tables']['promotions']['Row']
-export type ProductCategory =
-  Database['public']['Tables']['product_categories']['Row']
 
 // ============================================================================
 // 2. ENUMS
 // ============================================================================
 export type ConditionGrade = Database['public']['Enums']['condition_grade']
 export type ListingStatus = Database['public']['Enums']['listing_status']
-export type ListingType = Database['public']['Enums']['listing_type']
 
 // ============================================================================
 // 3. AGGREGATE & JOINED TYPES (Used by UI Components)

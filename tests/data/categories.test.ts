@@ -14,20 +14,6 @@ describe('types/product.ts - category types', () => {
   test('CategoryWithChildren includes children array', () => {
     expect(typesSrc).toContain('children: Category[]')
   })
-
-  test('ProductCategory junction type is exported', () => {
-    expect(typesSrc).toContain('export type ProductCategory')
-  })
-
-  test('ProductCategory has product_id and category_id', () => {
-    const dummy: import('@app-types/product').ProductCategory = {
-      product_id: '123',
-      category_id: '456',
-      is_primary: true,
-    }
-    expect(dummy.product_id).toBe('123')
-    expect(dummy.category_id).toBe('456')
-  })
 })
 
 // ---------------------------------------------------------------------------

@@ -1647,9 +1647,8 @@ async function seed() {
       name: p.name,
       slug: p.slug,
       description: p.description,
-      key_features: p.key_features,
       specs: p.specs,
-      images: p.images ?? [],
+      image: p.images && p.images.length > 0 ? p.images[0] : null,
     }
   })
 

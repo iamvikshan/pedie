@@ -778,6 +778,22 @@ export type Database = {
       crawled_utc_date: { Args: { ts: string }; Returns: string }
       generate_short_sku: { Args: never; Returns: string }
       get_category_descendants: { Args: { root_id: string }; Returns: string[] }
+      get_filtered_listings_json: {
+        Args: {
+          p_category_slug?: string
+          p_filter_brands?: string[]
+          p_filter_categories?: string[]
+          p_filter_colors?: string[]
+          p_filter_conditions?: string[]
+          p_filter_storages?: string[]
+          p_limit?: number
+          p_offset?: number
+          p_price_max?: number
+          p_price_min?: number
+          p_sort?: string
+        }
+        Returns: Json
+      }
       is_admin: { Args: never; Returns: boolean }
       resolve_username: { Args: { input_username: string }; Returns: string }
       update_brand_active_status: { Args: { b_id: string }; Returns: undefined }

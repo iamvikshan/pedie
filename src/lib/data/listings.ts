@@ -32,184 +32,43 @@ export async function getFilteredListings(
 ): Promise<PaginatedResult<Listing>> {
   const supabase = await createClient()
 
-  let productIds: string[] | null = null
-
-  // 1. Resolve Category to Product IDs
-  if (categorySlug) {
-    const { data: categoryData, error: categoryError } = await supabase
-      .from('categories')
-      .select('id')
-      .eq('slug', categorySlug)
-      .single()
-
-    if (categoryError || !categoryData) {
-      console.error(
-        `Error fetching category by slug ${categorySlug}:`,
-        categoryError
-      )
-      return emptyPaginatedResult(pagination)
-    }
-
-    const descendantIds = await getCategoryAndDescendantIds(categoryData.id)
-
-    const { data: junctionData } = await supabase
-      .from('product_categories')
-      .select('product_id')
-      .in('category_id', descendantIds)
-
-    productIds = (junctionData ?? []).map(j => j.product_id)
-  }
-
-  // 2. Handle category sub-filter
-  if (filters.category && filters.category.length > 0) {
-    const { data: catData } = await supabase
-      .from('categories')
-      .select('id')
-      .in('slug', filters.category)
-
-    if (catData && catData.length > 0) {
-      const allSubIds = await Promise.all(
-        catData.map(c => getCategoryAndDescendantIds(c.id))
-      )
-      const subCatIds = new Set(allSubIds.flat())
-
-      const { data: subJunction } = await supabase
-        .from('product_categories')
-        .select('product_id')
-        .in('category_id', [...subCatIds])
-
-      const subProductIds = new Set((subJunction ?? []).map(j => j.product_id))
-
-      if (productIds) {
-        productIds = productIds.filter(id => subProductIds.has(id))
-      } else {
-        productIds = [...subProductIds]
-      }
-    } else {
-      productIds = []
-    }
-  }
-
-  // 3. Resolve brand filter to Product IDs
-  if (filters.brand && filters.brand.length > 0) {
-    const { data: brandData } = await supabase
-      .from('brands')
-      .select('id')
-      .in('slug', filters.brand)
-
-    const brandIds = (brandData ?? []).map(b => b.id)
-
-    if (brandIds.length === 0) return emptyPaginatedResult(pagination)
-
-    const { data: brandProducts } = await supabase
-      .from('products')
-      .select('id')
-      .in('brand_id', brandIds)
-
-    const brandProductIds = new Set((brandProducts ?? []).map(p => p.id))
-
-    if (productIds) {
-      productIds = productIds.filter(id => brandProductIds.has(id))
-    } else {
-      productIds = [...brandProductIds]
-    }
-
-    if (productIds.length === 0) return emptyPaginatedResult(pagination)
-  }
-
-  // 4. Build Data Query
-  let query = supabase
-    .from('listings')
-    .select(LISTING_SELECT)
-    .eq('status', 'active')
-    .eq('product.is_active', true)
-    .eq('product.brand.is_active', true)
-
-  if (productIds) {
-    if (productIds.length === 0) return emptyPaginatedResult(pagination)
-    query = query.in('product_id', productIds)
-  }
-
-  // Apply filters
-  if (filters.condition && filters.condition.length > 0) {
-    query = query.in('condition', filters.condition)
-  }
-  if (filters.storage && filters.storage.length > 0) {
-    query = query.in('storage', filters.storage)
-  }
-  if (filters.color && filters.color.length > 0) {
-    query = query.in('color_family', filters.color) // V2.1: Prefer color_family for filtering
-  }
-  // V2.1: Filter against effective_price_kes
-  if (filters.priceMin !== undefined) {
-    query = query.gte('effective_price_kes', filters.priceMin)
-  }
-  if (filters.priceMax !== undefined) {
-    query = query.lte('effective_price_kes', filters.priceMax)
-  }
-
-  // Apply sort
-  switch (sort) {
-    case 'newest':
-      query = query.order('created_at', { ascending: false })
-      break
-    case 'price-asc':
-      query = query.order('effective_price_kes', { ascending: true })
-      break
-    case 'price-desc':
-      query = query.order('effective_price_kes', { ascending: false })
-      break
-  }
-
-  query = query.order('id', { ascending: false })
-
-  // Apply pagination
   const from = (pagination.page - 1) * pagination.perPage
-  const to = from + pagination.perPage - 1
-  query = query.range(from, to)
 
-  // 5. Build Count Query
-  let countQuery = supabase
-    .from('listings')
-    .select(
-      'id, product:products!inner(brand:brands!inner(is_active), is_active)',
-      { count: 'exact' as const, head: true }
-    )
-    .eq('status', 'active')
-    .eq('product.is_active', true)
-    .eq('product.brand.is_active', true)
+  const { data, error } = await supabase.rpc('get_filtered_listings_json', {
+    p_category_slug: categorySlug || undefined,
+    p_filter_categories:
+      filters.category && filters.category.length > 0
+        ? filters.category
+        : undefined,
+    p_filter_brands:
+      filters.brand && filters.brand.length > 0 ? filters.brand : undefined,
+    p_filter_conditions:
+      filters.condition && filters.condition.length > 0
+        ? (filters.condition as string[])
+        : undefined,
+    p_filter_storages:
+      filters.storage && filters.storage.length > 0
+        ? filters.storage
+        : undefined,
+    p_filter_colors:
+      filters.color && filters.color.length > 0 ? filters.color : undefined,
+    p_price_min: filters.priceMin !== undefined ? filters.priceMin : undefined,
+    p_price_max: filters.priceMax !== undefined ? filters.priceMax : undefined,
+    p_sort: sort || 'default',
+    p_limit: pagination.perPage,
+    p_offset: from,
+  })
 
-  if (productIds) {
-    countQuery = countQuery.in('product_id', productIds)
-  }
-  if (filters.condition && filters.condition.length > 0) {
-    countQuery = countQuery.in('condition', filters.condition)
-  }
-  if (filters.storage && filters.storage.length > 0) {
-    countQuery = countQuery.in('storage', filters.storage)
-  }
-  if (filters.color && filters.color.length > 0) {
-    countQuery = countQuery.in('color_family', filters.color)
-  }
-  if (filters.priceMin !== undefined) {
-    countQuery = countQuery.gte('effective_price_kes', filters.priceMin)
-  }
-  if (filters.priceMax !== undefined) {
-    countQuery = countQuery.lte('effective_price_kes', filters.priceMax)
-  }
-
-  // 6. Execute Queries in Parallel
-  const [dataRes, countRes] = await Promise.all([query, countQuery])
-
-  if (dataRes.error) {
-    console.error('Error fetching filtered listings:', dataRes.error)
+  if (error) {
+    console.error('Error invoking get_filtered_listings_json RPC:', error)
     return emptyPaginatedResult(pagination)
   }
 
-  const total = countRes.count ?? 0
+  const result = data as unknown as { listings: Listing[]; total: number }
+  const total = Number(result?.total) || 0
 
   return {
-    data: (dataRes.data as unknown as Listing[]) ?? [],
+    data: result?.listings || [],
     total,
     page: pagination.page,
     perPage: pagination.perPage,

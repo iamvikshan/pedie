@@ -3,9 +3,6 @@ import type { ConditionGrade } from '@app-types/product'
 // 'best-selling' intentionally omitted — requires sales data aggregation (deferred to Phase 6: Admin Dashboard)
 export type SortOption = 'newest' | 'price-asc' | 'price-desc'
 
-// V2.1: Optional type if you ever want a dropdown for specific deal types
-export type DealFilterOption = 'all' | 'flash_sale' | 'any_deal'
-
 export interface ListingFilters {
   condition?: ConditionGrade[]
   storage?: string[]
