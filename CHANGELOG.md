@@ -1,3 +1,9 @@
+## [1.7.0](https://github.com/iamvikshan/pedie/compare/v1.6.1...v1.7.0) (2026-05-26)
+
+### Features
+
+* add filtered listings rpc and sync catalog data ([3e31e24](https://github.com/iamvikshan/pedie/commit/3e31e24f84b1c7b5125dc548de45499a7c7f62a9))
+
 ## [1.6.1](https://github.com/iamvikshan/pedie/compare/v1.6.0...v1.6.1) (2026-05-25)
 
 ### Bug Fixes
