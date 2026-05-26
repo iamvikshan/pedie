@@ -1,3 +1,12 @@
+## [1.7.1](https://github.com/iamvikshan/pedie/compare/v1.7.0...v1.7.1) (2026-05-26)
+
+### Bug Fixes
+
+* adds branded social preview images ([ce9e240](https://github.com/iamvikshan/pedie/commit/ce9e240c9398b58c3bd781dec1cd9ef338252eb1))
+* avoids promise card hydration mismatches ([0f7b1a9](https://github.com/iamvikshan/pedie/commit/0f7b1a9dd68c810b18b88cc9a26771f30317e916))
+* improves heading hierarchy ([4e0cde8](https://github.com/iamvikshan/pedie/commit/4e0cde80dd98069157f3bb3d20969d3783db8bed))
+* tightens catalog spacing on mobile ([91ea2e4](https://github.com/iamvikshan/pedie/commit/91ea2e4d8b232ee09cd523872d0c98ab9e22e328))
+
 ## [1.7.0](https://github.com/iamvikshan/pedie/compare/v1.6.1...v1.7.0) (2026-05-26)
 
 ### Features
