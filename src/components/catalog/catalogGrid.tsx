@@ -54,47 +54,73 @@ export function CatalogGrid({
     )
   }
 
+  /**
+   * Seed a simple deterministic hash from item IDs so the shuffle
+   * is stable across renders (no hydration mismatch) but varies
+   * when the underlying dataset changes.
+   */
+  function seedFromItems(list: (Listing | ProductFamily)[]): number {
+    let h = 0
+    for (const item of list) {
+      const id = 'representative' in item ? item.product.id : item.id
+      for (let i = 0; i < id.length; i++) {
+        h = (h * 31 + id.charCodeAt(i)) | 0
+      }
+    }
+    return Math.abs(h)
+  }
+
+  /** Deterministic pseudo-random number generator (mulberry32). */
+  function mulberry32(seed: number) {
+    let s = seed | 0
+    return () => {
+      s = (s + 0x6d2b79f5) | 0
+      let t = Math.imul(s ^ (s >>> 15), 1 | s)
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+    }
+  }
+
   const renderedItems: RenderedEntry[] = []
-  const chunkSize = 12
 
   const hasPromises = Array.isArray(promises) && promises.length > 0
 
   if (showPromises && hasPromises) {
-    const totalChunks = Math.ceil(items.length / chunkSize)
-    for (let chunkIdx = 0; chunkIdx < totalChunks; chunkIdx++) {
-      const start = chunkIdx * chunkSize
-      const end = Math.min(start + chunkSize, items.length)
-      const chunk = items.slice(start, end)
+    const seed = seedFromItems(items)
+    const rand = mulberry32(seed)
 
-      const promiseData = promises[chunkIdx % promises.length]
-      const injectOffset = ((chunkIdx * 3) % 8) + 3
+    const shuffled = [...promises]
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1))
+      ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
+    }
 
-      let injected = false
-      for (let i = 0; i < chunk.length; i++) {
-        if (i === injectOffset) {
-          renderedItems.push({
-            type: 'promise',
-            key: `promise-${chunkIdx}-${promiseData.id}`,
-            data: promiseData,
-          })
-          injected = true
-        }
-        const item = chunk[i]
-        const key = 'representative' in item ? item.product.id : item.id
-        renderedItems.push({
-          type: 'item',
-          key: `item-${key}`,
-          data: item,
-        })
-      }
+    let promiseIdx = 0
+    let nextInjectAt = Math.floor(rand() * 3) * 2 + 6
+    let flatIdx = 0
+    let itemIdx = 0
 
-      if (!injected && chunk.length > 0) {
+    while (itemIdx < items.length) {
+      const shouldInject =
+        promiseIdx < shuffled.length && flatIdx >= nextInjectAt
+
+      if (shouldInject && flatIdx % 2 === 0) {
         renderedItems.push({
           type: 'promise',
-          key: `promise-${chunkIdx}-${promiseData.id}`,
-          data: promiseData,
+          key: `promise-${promiseIdx}-${shuffled[promiseIdx].id}`,
+          data: shuffled[promiseIdx],
         })
+        promiseIdx++
+        flatIdx++
+        nextInjectAt = flatIdx + (Math.floor(rand() * 3) + 3) * 2
+        continue
       }
+
+      const item = items[itemIdx]
+      const key = 'representative' in item ? item.product.id : item.id
+      renderedItems.push({ type: 'item', key: `item-${key}`, data: item })
+      itemIdx++
+      flatIdx++
     }
   } else {
     for (const item of items) {
