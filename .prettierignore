@@ -6,3 +6,5 @@ out/
 *.lock
 CHANGELOG.md
 plans/
+*.svg
+*.xml
