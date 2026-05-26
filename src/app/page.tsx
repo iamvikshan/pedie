@@ -14,6 +14,9 @@ import { HeroBannerSkeleton } from '@components/skeletons/heroBannerSkeleton'
 export default function Home() {
   return (
     <div className='flex flex-col gap-8 md:gap-12'>
+      <h1 className='sr-only'>
+        Pedie | Quality Refurbished Electronics in Kenya
+      </h1>
       {/* 1. The Hook & Trust */}
       <section className='flex flex-col gap-3'>
         <ErrorBoundary>
