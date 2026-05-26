@@ -8,16 +8,6 @@ import {
   TbTool,
 } from 'react-icons/tb'
 
-/** Icon-only condition badge with tooltip. */
-export const CONDITION_ICONS = {
-  new: 'TbSparkles',
-  premium: 'TbCrown',
-  excellent: 'TbDiamond',
-  good: 'TbThumbUp',
-  acceptable: 'TbCircleCheck',
-  for_parts: 'TbTool',
-} as const
-
 const iconMap = {
   new: TbSparkles,
   premium: TbCrown,
@@ -35,8 +25,6 @@ const styleMap: Record<ConditionGrade, string> = {
   acceptable: 'text-badge-acceptable',
   for_parts: 'text-badge-for-parts',
 }
-
-export const CONDITION_BADGE_VARIANTS = ['default', 'circle'] as const
 
 interface ConditionBadgeProps {
   condition: ConditionGrade

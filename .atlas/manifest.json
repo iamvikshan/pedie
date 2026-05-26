@@ -1,0 +1,48 @@
+{
+  "projectName": "pedie-store",
+  "version": "1.6.0",
+  "language": "typescript",
+  "packageManager": "bun",
+  "framework": "next",
+  "database": "supabase",
+  "styling": "tailwindcss",
+  "testing": {
+    "runner": "bun",
+    "command": "bun test"
+  },
+  "linting": {
+    "command": "eslint . && tsgo --noEmit"
+  },
+  "scripts": {
+    "dev": "bun clean && NEXT_TELEMETRY_DISABLED=1 REACT_EDITOR=code-insiders next dev --turbopack",
+    "build": "bun clean && NEXT_TELEMETRY_DISABLED=1 next build",
+    "test": "bun test",
+    "check": "eslint . && tsgo --noEmit"
+  },
+  "typescript": {
+    "strict": true,
+    "jsx": "react-jsx",
+    "moduleResolution": "bundler",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@app-types/*": ["./types/*"],
+      "@lib/*": ["./src/lib/*"],
+      "@components/*": ["./src/components/*"],
+      "@data/*": ["./src/lib/data/*"]
+    }
+  },
+  "directories": {
+    "src": "./src",
+    "components": "./src/components",
+    "lib": "./src/lib",
+    "types": "./types",
+    "tests": "./tests",
+    "migrations": "./supabase/migrations"
+  },
+  "conventions": {
+    "fileNaming": "camelCase",
+    "componentNaming": "PascalCase",
+    "databaseNaming": "snake_case",
+    "constants": "UPPER_SNAKE_CASE"
+  }
+}

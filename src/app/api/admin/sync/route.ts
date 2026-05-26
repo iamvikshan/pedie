@@ -1,19 +1,11 @@
-import { getUser } from '@lib/auth'
-import { isUserAdmin } from '@lib/auth/admin'
+import { requireAdmin } from '@lib/auth/adminGuard'
 import { getSyncHistory, logSyncResult } from '@data/admin'
 import { NextResponse } from 'next/server'
 
 export async function GET() {
   try {
-    const user = await getUser()
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    const admin = await isUserAdmin(user.id)
-    if (!admin) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
+    const guard = await requireAdmin()
+    if (guard instanceof NextResponse) return guard
 
     const history = await getSyncHistory()
     return NextResponse.json(history)
@@ -28,15 +20,9 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const user = await getUser()
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    const admin = await isUserAdmin(user.id)
-    if (!admin) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
+    const guard = await requireAdmin()
+    if (guard instanceof NextResponse) return guard
+    const user = guard
 
     let direction: 'pull' | 'push' | 'both' = 'pull'
     try {

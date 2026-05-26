@@ -1,5 +1,6 @@
 import type { PromiseData } from '@/lib/data/promises'
 import { Button } from '@components/ui/button'
+import { CardShell } from '@components/ui/baseCard'
 import {
   TbShieldCheck,
   TbTruck,
@@ -23,7 +24,7 @@ export function PromiseCard({ promise }: PromiseCardProps) {
 
   const IconComponent = icons[promise.icon] || TbShieldCheck
   return (
-    <div className='group flex flex-col h-full w-full rounded-3xl bg-surface border border-border/50 shadow-sm transition-all duration-300 ease-out hover:-translate-y-1 hover:border-primary/30 hover:shadow-2xl hover:shadow-primary/5 active:scale-[0.98] overflow-hidden p-6 justify-between min-h-[340px] relative bg-gradient-to-br from-primary/3 to-transparent'>
+    <CardShell className='p-6 justify-between min-h-[340px] relative bg-gradient-to-br from-primary/3 to-transparent'>
       {/* Saturation glow highlight */}
       <div className='absolute -right-10 -top-10 h-32 w-32 rounded-full bg-primary/10 blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500' />
 
@@ -57,6 +58,6 @@ export function PromiseCard({ promise }: PromiseCardProps) {
           </Button>
         </div>
       )}
-    </div>
+    </CardShell>
   )
 }

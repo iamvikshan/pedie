@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { Listing } from '@app-types/product'
-import { ProductGrid } from '@components/catalog/productGrid'
+import { CatalogGrid } from '@components/catalog/catalogGrid'
 import React from 'react'
 import { mockNextLink, mockNextImage, render, screen } from '../../utils'
 
@@ -63,20 +63,20 @@ const mockListings: Listing[] = [
   },
 ]
 
-describe('ProductGrid', () => {
-  test('renders ProductCard for each listing', () => {
-    render(<ProductGrid listings={mockListings} />)
+describe('CatalogGrid', () => {
+  test('renders CatalogCard for each item', () => {
+    render(<CatalogGrid items={mockListings} />)
 
     expect(screen.getByText('iPhone 12')).toBeInTheDocument()
     expect(screen.getByText(/50,000/)).toBeInTheDocument()
   })
 
-  test('shows empty state when no listings', () => {
-    render(<ProductGrid listings={[]} />)
+  test('shows empty state when no items', () => {
+    render(<CatalogGrid items={[]} />)
 
-    expect(screen.getByText('No products found')).toBeInTheDocument()
+    expect(screen.getByText('No items found')).toBeInTheDocument()
     expect(
-      screen.getByText(/couldn't find any products matching/)
+      screen.getByText(/couldn't find any items matching/)
     ).toBeInTheDocument()
   })
 })

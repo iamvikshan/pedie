@@ -4,6 +4,7 @@ import { Alert } from '@components/ui/alert'
 import { Button } from '@components/ui/button'
 import { Input } from '@/components/ui/inputs/input'
 import { Select } from '@/components/ui/inputs/select'
+import { Checkbox } from '@/components/ui/inputs/checkbox'
 import { useState } from 'react'
 
 import type { ListingFormProps } from '@app-types/ui/components'
@@ -372,15 +373,14 @@ export function ListingForm({
 
       {/* Checkboxes */}
       <div className='flex gap-6'>
-        <label className='flex items-center gap-2 text-sm text-ink'>
-          <input
-            type='checkbox'
+        <div className='flex items-center gap-2 text-sm text-ink'>
+          <Checkbox
             name='is_featured'
             checked={formData.is_featured}
             onChange={handleChange}
           />
-          Featured
-        </label>
+          <span>Featured</span>
+        </div>
       </div>
 
       {/* Includes */}

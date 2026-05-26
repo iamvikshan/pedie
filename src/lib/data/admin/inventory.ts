@@ -39,7 +39,6 @@ export const productCreateSchema = z.object({
   slug: z.string().min(1),
   description: z.string().nullish(),
   image: z.string().nullish(), // V2.1 fix (was images array)
-  key_features: z.array(z.string()).nullish(),
   specs: z.record(z.string(), z.unknown()).nullish(),
 })
 

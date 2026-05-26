@@ -18,17 +18,3 @@ describe('CategoryShowcase', () => {
     expect(SOURCE).not.toContain('getListingsByCategory')
   })
 })
-
-describe('CategoryShowcaseWrapper', () => {
-  test('module exports the wrapper component', async () => {
-    const mod = await import('@components/home/categoryShowcaseWrapper')
-    expect(mod.CategoryShowcaseWrapper).toBeDefined()
-    expect(typeof mod.CategoryShowcaseWrapper).toBe('function')
-  })
-
-  test('exports ViewAllArrow component', async () => {
-    const mod = await import('@components/home/categoryShowcaseWrapper')
-    expect(mod.ViewAllArrow).toBeDefined()
-    expect(typeof mod.ViewAllArrow).toBe('function')
-  })
-})

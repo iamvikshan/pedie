@@ -1,5 +1,4 @@
-import { getUser } from '@lib/auth'
-import { isUserAdmin } from '@lib/auth/admin'
+import { requireAdmin } from '@lib/auth/adminGuard'
 import { getAdminCustomerDetail, updateUserRole } from '@data/admin'
 import { NextResponse } from 'next/server'
 
@@ -8,15 +7,8 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const user = await getUser()
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    const admin = await isUserAdmin(user.id)
-    if (!admin) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
+    const guard = await requireAdmin()
+    if (guard instanceof NextResponse) return guard
 
     const { id } = await params
     const detail = await getAdminCustomerDetail(id)
@@ -39,15 +31,9 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const user = await getUser()
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    const admin = await isUserAdmin(user.id)
-    if (!admin) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
+    const guard = await requireAdmin()
+    if (guard instanceof NextResponse) return guard
+    const user = guard
 
     const { id } = await params
     const body = await request.json()

@@ -179,7 +179,6 @@ src
 |   |   |-- categoryForm.tsx
 |   |   |-- customerRoleSwitcher.tsx
 |   |   |-- dataTable.tsx
-|   |   |-- dataTableColumnHeader.tsx
 |   |   |-- dataTablePagination.tsx
 |   |   |-- dataTableShell.tsx
 |   |   |-- dataTableToolbar.tsx
@@ -188,7 +187,6 @@ src
 |   |   |-- marginIndicator.tsx
 |   |   |-- newsletterExportButton.tsx
 |   |   |-- orderStatusUpdater.tsx
-|   |   |-- priceComparisonTable.tsx
 |   |   |-- productForm.tsx
 |   |   |-- recentOrders.tsx
 |   |   |-- revenueChart.tsx
@@ -228,7 +226,6 @@ src
 |   |-- home
 |   |   |-- categoryShowcase.tsx
 |   |   |-- categoryShowcaseDynamic.tsx
-|   |   |-- categoryShowcaseWrapper.tsx
 |   |   |-- customerFavorites.tsx
 |   |   |-- customerFavoritesServer.tsx
 |   |   |-- gradingExplainer.tsx
@@ -262,7 +259,6 @@ src
 |   |   |-- customerReviews.tsx
 |   |   |-- imageGallery.tsx
 |   |   |-- includesList.tsx
-|   |   |-- listingGrid.tsx
 |   |   |-- productDeepDive.tsx
 |   |   |-- productDetailClient.tsx
 |   |   |-- productPageLayout.tsx
@@ -279,7 +275,6 @@ src
 |   |   |-- popularCategoriesSkeleton.tsx
 |   |   |-- productCardSkeleton.tsx
 |   |   |-- productCarouselSkeleton.tsx
-|   |   |-- productFamilyCardSkeleton.tsx
 |   |   |-- productPageSkeleton.tsx
 |   |   |-- shopGridSkeleton.tsx
 |   |   |-- shopPageSkeleton.tsx
@@ -293,7 +288,6 @@ src
 |   |   |-- conditionBadge.tsx
 |   |   |-- emptyState.tsx
 |   |   |-- errorBoundary.tsx
-|   |   |-- filterGroup.tsx
 |   |   |-- glassDrawer.tsx
 |   |   |-- glassPopout.tsx
 |   |   |-- googleIcon.tsx
@@ -305,10 +299,8 @@ src
 |   |   |   |-- rangeSlider.tsx
 |   |   |   |-- select.tsx
 |   |   |   `-- swatch.tsx
-|   |   |-- layoutGrid.tsx
 |   |   |-- layoutScroller.tsx
 |   |   |-- logo.tsx
-|   |   |-- motionFadeIn.tsx
 |   |   |-- priceDisplay.tsx
 |   |   |-- section.tsx
 |   |   |-- spinner.tsx
@@ -390,7 +382,6 @@ src
 |   |   |-- client.ts
 |   |   `-- server.ts
 |   `-- wishlist
-|       `-- useWishlist.ts
 `-- proxy.ts
 types
 |-- cart.ts
@@ -411,4 +402,4 @@ types
 |   `-- store.ts
 `-- user.ts
 
-120 directories, 292 files
+120 directories, 283 files

@@ -4,6 +4,7 @@ import React from 'react'
 import { formatKes } from '@/lib/pricing'
 import type { Listing, ConditionGrade } from '@app-types/product'
 import { Swatch } from '@/components/ui/inputs/swatch'
+import { Radio } from '@/components/ui/inputs/radio'
 
 type VariantDimension = 'storage' | 'color' | 'condition'
 
@@ -107,19 +108,15 @@ export default function VariantSelector({
             {storages.map(storage => {
               const isSelected = selectedListing.storage === storage
               return (
-                <label
+                <Radio
                   key={storage}
-                  className={`cursor-pointer ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  name='storage'
+                  value={storage}
+                  checked={isSelected}
+                  onChange={() => handleSelect('storage', storage)}
+                  disabled={disabled}
+                  containerClassName={`cursor-pointer ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
                 >
-                  <input
-                    type='radio'
-                    name='storage'
-                    value={storage}
-                    checked={isSelected}
-                    onChange={() => handleSelect('storage', storage)}
-                    disabled={disabled}
-                    className='sr-only'
-                  />
                   <div
                     className={`flex h-11 items-center justify-center px-5 rounded-2xl text-sm transition-all duration-200 active:scale-95 ${
                       isSelected
@@ -129,7 +126,7 @@ export default function VariantSelector({
                   >
                     {storage}
                   </div>
-                </label>
+                </Radio>
               )
             })}
           </div>
@@ -194,19 +191,15 @@ export default function VariantSelector({
             const conditionPrice = bestMatch.effective_price_kes
 
             return (
-              <label
+              <Radio
                 key={condition}
-                className={`cursor-pointer ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                name='condition'
+                value={condition}
+                checked={isSelected}
+                onChange={() => handleSelect('condition', condition)}
+                disabled={disabled}
+                containerClassName={`cursor-pointer ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
               >
-                <input
-                  type='radio'
-                  name='condition'
-                  value={condition}
-                  checked={isSelected}
-                  onChange={() => handleSelect('condition', condition)}
-                  disabled={disabled}
-                  className='sr-only'
-                />
                 <div
                   className={`flex flex-col items-start justify-center px-3 py-2 rounded-2xl transition-all duration-200 ease-out active:scale-95 ${
                     isSelected
@@ -227,7 +220,7 @@ export default function VariantSelector({
                     </span>
                   )}
                 </div>
-              </label>
+              </Radio>
             )
           })}
         </div>

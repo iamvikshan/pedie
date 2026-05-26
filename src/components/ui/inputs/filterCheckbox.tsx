@@ -1,6 +1,4 @@
-'use client'
-
-import { TbCheck, TbLoader2 } from 'react-icons/tb'
+import { Checkbox } from './checkbox'
 import { isLightHex } from '@lib/format/filters' // Update path if needed
 
 interface FilterCheckboxProps {
@@ -37,48 +35,26 @@ export function FilterCheckbox({
     : 'text-white'
 
   return (
-    <label className='group flex cursor-pointer items-center gap-2.5'>
-      <input
-        type='checkbox'
-        className='peer sr-only'
+    <div className='group flex items-center gap-2.5'>
+      <Checkbox
         checked={checked}
         onChange={onChange}
         disabled={isLoading}
-      />
-
-      {/* The Interactive Box */}
-      <div
-        className={`relative flex h-5 w-5 shrink-0 items-center justify-center rounded-[4px] border-2 transition-all duration-200 peer-focus-visible:ring-2 peer-focus-visible:ring-primary/20 shadow-sm ${
+        isLoading={isLoading}
+        boxStyle={boxStyle}
+        boxClassName={`shrink-0 transition-all duration-200 shadow-sm ${
           !isColorVariant
             ? checked || isLoading
-              ? 'border-primary bg-primary'
-              : 'border-border bg-surface group-hover:border-primary/50'
-            : 'border-border bg-surface'
+              ? 'border-primary bg-primary text-white'
+              : 'border-border bg-surface group-hover:border-primary/50 text-white'
+            : `border-border bg-surface ${checkColor}`
         }`}
-        style={boxStyle}
-      >
-        {/* State 1: Loading Spinner */}
-        <TbLoader2
-          className={`absolute h-3.5 w-3.5 animate-spin transition-all duration-200 ${
-            isLoading ? 'opacity-100 scale-100' : 'opacity-0 scale-50'
-          } ${!isColorVariant ? 'text-white' : checkColor}`}
-          strokeWidth={3}
-        />
-
-        {/* State 2: Solid Checkmark */}
-        <TbCheck
-          className={`absolute h-3.5 w-3.5 transition-all duration-200 ${
-            checked && !isLoading
-              ? 'opacity-100 scale-100'
-              : 'opacity-0 scale-50'
-          } ${!isColorVariant ? 'text-white' : checkColor}`}
-          strokeWidth={3}
-        />
-      </div>
+      />
 
       {/* The Label Text */}
       <span
-        className={`text-xs transition-colors ${
+        onClick={!isLoading ? onChange : undefined}
+        className={`text-xs cursor-pointer select-none transition-colors ${
           checked
             ? 'text-ink font-semibold'
             : 'text-ink-muted group-hover:text-ink'
@@ -93,6 +69,6 @@ export function FilterCheckbox({
           ({count})
         </span>
       )}
-    </label>
+    </div>
   )
 }

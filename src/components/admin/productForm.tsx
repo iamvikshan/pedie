@@ -23,9 +23,18 @@ export function ProductForm({
     slug: initialData?.slug ?? '',
     category_id: initialData?.category_id ?? '',
     description: initialData?.description ?? '',
+    image: initialData?.image ?? '',
   })
-  const [keyFeatures, setKeyFeatures] = useState<string[]>(
-    initialData?.key_features ?? ['']
+  const [specs, setSpecs] = useState<Array<{ key: string; value: string }>>(
+    () => {
+      if (initialData?.specs && typeof initialData.specs === 'object') {
+        return Object.entries(initialData.specs).map(([k, v]) => ({
+          key: k,
+          value: String(v ?? ''),
+        }))
+      }
+      return [{ key: '', value: '' }]
+    }
   )
 
   const handleChange = (
@@ -49,27 +58,37 @@ export function ProductForm({
     })
   }
 
-  const handleFeatureChange = (index: number, value: string) => {
-    setKeyFeatures(prev => {
+  const handleSpecChange = (
+    index: number,
+    field: 'key' | 'value',
+    value: string
+  ) => {
+    setSpecs(prev => {
       const updated = [...prev]
-      updated[index] = value
+      updated[index] = { ...updated[index], [field]: value }
       return updated
     })
   }
 
-  const addFeature = () => setKeyFeatures(prev => [...prev, ''])
-  const removeFeature = (index: number) =>
-    setKeyFeatures(prev => prev.filter((_, i) => i !== index))
+  const addSpec = () => setSpecs(prev => [...prev, { key: '', value: '' }])
+  const removeSpec = (index: number) =>
+    setSpecs(prev => prev.filter((_, i) => i !== index))
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
     setError(null)
     try {
+      const specsObj: Record<string, string> = {}
+      specs.forEach(item => {
+        if (item.key.trim() && item.value.trim()) {
+          specsObj[item.key.trim()] = item.value.trim()
+        }
+      })
       const data: Record<string, unknown> = {
         ...formData,
         category_id: formData.category_id || null,
-        key_features: keyFeatures.filter(f => f.trim() !== ''),
+        specs: specsObj,
       }
       await onSubmit(data)
     } catch (err) {
@@ -186,25 +205,50 @@ export function ProductForm({
         />
       </div>
 
-      {/* Key Features */}
+      {/* Hero Image URL */}
       <div>
-        <label className='mb-1 block text-sm font-medium text-ink'>
-          Key Features
+        <label
+          htmlFor='image'
+          className='mb-1 block text-sm font-medium text-ink'
+        >
+          Hero Image URL
         </label>
-        {keyFeatures.map((feature, index) => (
-          <div key={index} className='mb-2 flex gap-2'>
+        <Input
+          id='image'
+          name='image'
+          type='text'
+          value={formData.image}
+          onChange={handleChange}
+          placeholder='e.g. https://example.com/image.jpg'
+        />
+      </div>
+
+      {/* Specifications */}
+      <div className='space-y-4'>
+        <label className='block text-sm font-medium text-ink'>
+          Technical Specifications
+        </label>
+        {specs.map((spec, index) => (
+          <div key={index} className='flex gap-2 items-center'>
             <Input
               type='text'
-              value={feature}
-              onChange={e => handleFeatureChange(index, e.target.value)}
-              placeholder='e.g. A16 Bionic chip'
-              className='flex-1'
+              value={spec.key}
+              onChange={e => handleSpecChange(index, 'key', e.target.value)}
+              placeholder='Spec (e.g. chip, os)'
+              className='w-1/2'
             />
-            {keyFeatures.length > 1 && (
+            <Input
+              type='text'
+              value={spec.value}
+              onChange={e => handleSpecChange(index, 'value', e.target.value)}
+              placeholder='Value (e.g. A17 Pro, iOS)'
+              className='w-1/2'
+            />
+            {specs.length > 1 && (
               <button
                 type='button'
-                onClick={() => removeFeature(index)}
-                className='text-sm text-error hover:underline'
+                onClick={() => removeSpec(index)}
+                className='text-sm text-error hover:underline shrink-0'
               >
                 Remove
               </button>
@@ -213,10 +257,10 @@ export function ProductForm({
         ))}
         <button
           type='button'
-          onClick={addFeature}
-          className='text-sm text-primary hover:underline'
+          onClick={addSpec}
+          className='text-sm text-primary hover:underline block'
         >
-          + Add Feature
+          + Add Specification
         </button>
       </div>
 

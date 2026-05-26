@@ -1,5 +1,4 @@
-import { getUser } from '@lib/auth'
-import { isUserAdmin } from '@lib/auth/admin'
+import { requireAdmin } from '@lib/auth/adminGuard'
 import {
   createProduct,
   getAdminProducts,
@@ -48,15 +47,8 @@ async function syncPrimaryCategory(
 
 export async function GET(request: Request) {
   try {
-    const user = await getUser()
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    const admin = await isUserAdmin(user.id)
-    if (!admin) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
+    const guard = await requireAdmin()
+    if (guard instanceof NextResponse) return guard
 
     const { searchParams } = new URL(request.url)
     const rawPage = searchParams.get('page')
@@ -87,15 +79,9 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const user = await getUser()
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    const admin = await isUserAdmin(user.id)
-    if (!admin) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
+    const guard = await requireAdmin()
+    if (guard instanceof NextResponse) return guard
+    const user = guard
 
     const body = await request.json().catch(() => null)
 
@@ -131,8 +117,7 @@ export async function POST(request: Request) {
       name,
       slug,
       description: body.description,
-      images: body.images,
-      key_features: body.key_features,
+      image: body.image,
       specs: body.specs,
     }
 

@@ -24,6 +24,73 @@ interface BaseCardProps {
  *
  * Pedie 2.0: Features physical tap scaling, 1:1 hardware aspect ratios, and deep hover shadows.
  */
+interface CardShellProps {
+  children: ReactNode
+  href?: string
+  target?: string
+  rel?: string
+  ariaLabel?: string
+  className?: string
+}
+
+export function CardShell({
+  children,
+  href,
+  target,
+  rel,
+  ariaLabel,
+  className = '',
+}: CardShellProps) {
+  const baseClassName =
+    'group flex flex-col h-full w-full rounded-3xl bg-surface border border-border/50 shadow-sm transition-all duration-300 ease-out hover:-translate-y-1 hover:border-primary/30 hover:shadow-2xl hover:shadow-primary/5 active:scale-[0.98] overflow-hidden'
+
+  const combinedClassName = `${baseClassName} ${className}`.trim()
+
+  if (!href) {
+    return <div className={combinedClassName}>{children}</div>
+  }
+
+  if (target) {
+    let computedRel = rel
+    if (target === '_blank') {
+      const uniqueTokens = new Set<string>()
+      if (rel) {
+        rel.split(/\s+/).forEach(t => {
+          if (t) uniqueTokens.add(t.toLowerCase())
+        })
+      }
+      uniqueTokens.add('noopener')
+      uniqueTokens.add('noreferrer')
+      computedRel = Array.from(uniqueTokens).join(' ')
+    } else {
+      computedRel = rel ?? 'noopener noreferrer'
+    }
+
+    return (
+      <a
+        href={href}
+        target={target}
+        rel={computedRel}
+        aria-label={ariaLabel}
+        className={combinedClassName}
+      >
+        {children}
+      </a>
+    )
+  }
+
+  return (
+    <Link href={href} aria-label={ariaLabel} className={combinedClassName}>
+      {children}
+    </Link>
+  )
+}
+
+/**
+ * Shared visual shell for product/listing cards. Server component.
+ *
+ * Pedie 2.0: Features physical tap scaling, 1:1 hardware aspect ratios, and deep hover shadows.
+ */
 export function BaseCard({
   href,
   target,
@@ -36,11 +103,8 @@ export function BaseCard({
   badges,
   footer,
 }: BaseCardProps) {
-  const className =
-    'group flex flex-col h-full w-full rounded-3xl bg-surface border border-border/50 shadow-sm transition-all duration-300 ease-out hover:-translate-y-1 hover:border-primary/30 hover:shadow-2xl hover:shadow-primary/5 active:scale-[0.98] overflow-hidden'
-
-  const inner = (
-    <>
+  return (
+    <CardShell href={href} target={target} rel={rel} ariaLabel={ariaLabel}>
       <div className='p-3 pb-0'>
         <div className='relative w-full aspect-square bg-white rounded-2xl border border-border/10 overflow-hidden shadow-sm'>
           {image ? (
@@ -82,26 +146,6 @@ export function BaseCard({
           {footer}
         </div>
       </div>
-    </>
-  )
-
-  if (target) {
-    return (
-      <a
-        href={href}
-        target={target}
-        rel={rel ?? 'noopener noreferrer'}
-        aria-label={ariaLabel}
-        className={className}
-      >
-        {inner}
-      </a>
-    )
-  }
-
-  return (
-    <Link href={href} aria-label={ariaLabel} className={className}>
-      {inner}
-    </Link>
+    </CardShell>
   )
 }

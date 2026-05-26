@@ -2,23 +2,28 @@
 
 import type { ColumnDef } from '@tanstack/react-table'
 import type { ProductRow } from '@app-types/ui/admin'
+import { Checkbox } from '@/components/ui/inputs/checkbox'
 
 export const productColumns: ColumnDef<ProductRow, unknown>[] = [
   {
     id: 'select',
     header: ({ table }) => (
-      <input
-        type='checkbox'
+      <Checkbox
         checked={table.getIsAllPageRowsSelected()}
-        onChange={e => table.toggleAllPageRowsSelected(e.target.checked)}
+        onChange={e =>
+          table.toggleAllPageRowsSelected(
+            (e.target as HTMLInputElement).checked
+          )
+        }
         aria-label='Select all'
       />
     ),
     cell: ({ row }) => (
-      <input
-        type='checkbox'
+      <Checkbox
         checked={row.getIsSelected()}
-        onChange={e => row.toggleSelected(e.target.checked)}
+        onChange={e =>
+          row.toggleSelected((e.target as HTMLInputElement).checked)
+        }
         aria-label='Select row'
       />
     ),
