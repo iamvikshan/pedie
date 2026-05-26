@@ -23,13 +23,15 @@ export async function generateMetadata({
   const effectivePrice =
     currentListing.sale_price_kes ?? currentListing.price_kes
 
+  const ogImageUrl = currentListing.images?.[0] || product.image
+
   return {
     title: `${product.brand.name} ${product.name} | Pedie`,
     description: `Buy ${product.brand.name} ${product.name} from ${formatKes(effectivePrice)} — ${listings.length} variants available`,
     openGraph: {
       title: `${product.brand.name} ${product.name}`,
       description: `From ${formatKes(effectivePrice)} — ${listings.length} options`,
-      images: product.image?.[0] ? [product.image[0]] : undefined,
+      images: ogImageUrl ? [ogImageUrl] : undefined,
     },
   }
 }
