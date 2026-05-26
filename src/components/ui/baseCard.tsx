@@ -105,7 +105,7 @@ export function BaseCard({
 }: BaseCardProps) {
   return (
     <CardShell href={href} target={target} rel={rel} ariaLabel={ariaLabel}>
-      <div className='p-3 pb-0'>
+      <div className='p-2 pb-0 sm:p-3 sm:pb-0'>
         <div className='relative w-full aspect-square bg-white rounded-2xl border border-border/10 overflow-hidden shadow-sm'>
           {image ? (
             <Image
@@ -113,8 +113,8 @@ export function BaseCard({
               alt={imageAlt ?? title}
               fill
               unoptimized={image.toLowerCase().endsWith('.svg')}
-              className='object-contain p-4 transition-transform duration-500 ease-out group-hover:scale-110'
-              sizes='(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'
+              className='object-contain p-2 sm:p-4 transition-transform duration-500 ease-out group-hover:scale-110'
+              sizes='(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw'
             />
           ) : (
             <div className='flex h-full w-full items-center justify-center text-ink-muted/30 bg-surface-variant/30'>
@@ -137,8 +137,8 @@ export function BaseCard({
         </div>
       </div>
 
-      <div className='flex flex-grow flex-col p-5'>
-        <h3 className='mb-2 line-clamp-2 text-base font-bold leading-snug text-ink transition-colors group-hover:text-primary'>
+      <div className='flex flex-grow flex-col p-3 sm:p-5'>
+        <h3 className='mb-1 sm:mb-2 line-clamp-2 text-sm sm:text-base font-bold leading-snug text-ink transition-colors group-hover:text-primary'>
           {title}
         </h3>
 

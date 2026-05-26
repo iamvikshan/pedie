@@ -134,10 +134,14 @@ export function CatalogGrid({
   }
 
   return (
-    <div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6'>
+    <div className='grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6'>
       {renderedItems.map(entry => {
         if (entry.type === 'promise') {
-          return <PromiseCard key={entry.key} promise={entry.data} />
+          return (
+            <div key={entry.key} className='col-span-2 md:col-span-1'>
+              <PromiseCard promise={entry.data} />
+            </div>
+          )
         }
         return <CatalogCard key={entry.key} item={entry.data} />
       })}
