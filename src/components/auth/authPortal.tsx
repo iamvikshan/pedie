@@ -144,6 +144,7 @@ export function AuthPortal({
                 alt='Premium phone curves'
                 fill
                 priority
+                sizes='50vw'
                 className='object-cover object-center'
               />
             </motion.div>
@@ -161,6 +162,7 @@ export function AuthPortal({
                 alt='Premium flagship tech'
                 fill
                 priority
+                sizes='50vw'
                 className='object-cover object-center'
               />
             </motion.div>

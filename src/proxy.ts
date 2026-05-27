@@ -29,16 +29,18 @@ function buildCsp(opts: { nonce: string | null; isDev: boolean }): string {
   //  MUST explicitly allow Vercel's script domains to execute code.
   const vercelScripts =
     'https://va.vercel-scripts.com https://*.vercel-scripts.com'
+  const turnstileOrigins = 'https://challenges.cloudflare.com'
 
   return [
     `default-src 'self'`,
     // Inject Vercel domains into script-src
-    `script-src ${baseScriptSrc}${evalDirective} ${vercelScripts}`,
+    `script-src ${baseScriptSrc}${evalDirective} ${vercelScripts} ${turnstileOrigins}`,
     `style-src 'self' 'unsafe-inline'`,
     `img-src 'self' data: blob: ${supabaseUrl} https://*.googleusercontent.com https://lh3.googleusercontent.com`,
     `font-src 'self'`,
     // connect-src still needs vitals for telemetry data transmission
-    `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://vitals.vercel-insights.com`,
+    `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://vitals.vercel-insights.com ${turnstileOrigins}`,
+    `frame-src ${turnstileOrigins}`,
     `frame-ancestors 'none'`,
     `base-uri 'self'`,
     `form-action 'self'`,

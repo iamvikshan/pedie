@@ -1,11 +1,17 @@
-import { describe, expect, mock, test } from 'bun:test'
+import { beforeEach, describe, expect, mock, test } from 'bun:test'
 import { readFileSync } from 'fs'
 
 // Mock @supabase/ssr so proxy() can run without network.
+let mockUser: {
+  id: string
+  app_metadata?: { role?: string }
+  user_metadata?: { role?: string }
+} | null = null
+
 mock.module('@supabase/ssr', () => ({
   createServerClient: () => ({
     auth: {
-      getUser: async () => ({ data: { user: null }, error: null }),
+      getUser: async () => ({ data: { user: mockUser }, error: null }),
     },
   }),
 }))
@@ -43,6 +49,7 @@ describe('proxy CSP source', () => {
     expect(proxySource).toContain('Content-Security-Policy')
     expect(proxySource).toContain("frame-ancestors 'none'")
     expect(proxySource).toContain('script-src')
+    expect(proxySource).toContain('challenges.cloudflare.com')
     expect(proxySource).toContain('Strict-Transport-Security')
     expect(proxySource).toContain('max-age=63072000')
   })
@@ -72,6 +79,7 @@ describe('proxy CSP source', () => {
 function makeRequest(pathname: string) {
   const url = new URL(`http://localhost${pathname}`)
   return {
+    url: url.toString(),
     nextUrl: url,
     cookies: {
       getAll: () => [],
@@ -82,6 +90,10 @@ function makeRequest(pathname: string) {
 }
 
 describe('proxy CSP behaviour', () => {
+  beforeEach(() => {
+    mockUser = null
+  })
+
   test('static route gets CSP without a nonce', async () => {
     const res = await proxy(makeRequest('/'))
     const csp = res.headers.get('Content-Security-Policy') ?? ''
@@ -91,6 +103,11 @@ describe('proxy CSP behaviour', () => {
   })
 
   test('dynamic /admin route gets nonce-based CSP', async () => {
+    mockUser = {
+      id: 'admin-user',
+      app_metadata: { role: 'admin' },
+    }
+
     const res = await proxy(makeRequest('/admin/dashboard'))
     const csp = res.headers.get('Content-Security-Policy') ?? ''
     expect(csp).toContain("default-src 'self'")
@@ -101,5 +118,11 @@ describe('proxy CSP behaviour', () => {
     const res = await proxy(makeRequest('/api/orders'))
     const csp = res.headers.get('Content-Security-Policy') ?? ''
     expect(csp).toMatch(/'nonce-[^']+'/)
+  })
+
+  test('dynamic /auth route allows turnstile origins', async () => {
+    const res = await proxy(makeRequest('/auth/signin'))
+    const csp = res.headers.get('Content-Security-Policy') ?? ''
+    expect(csp).toContain('https://challenges.cloudflare.com')
   })
 })
