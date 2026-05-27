@@ -5,6 +5,7 @@ import { requireAuth } from '@lib/auth'
 import { getOrderById, getTransactionForOrder } from '@data/orders'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import type { ShippingAddress } from '@app-types/order'
 
 export default async function AccountOrderDetailPage({
   params,
@@ -23,11 +24,15 @@ export default async function AccountOrderDetailPage({
   if (!order) notFound()
   if (order.user_id !== user!.id) notFound()
 
-  const shipping = order.shipping_address as {
-    full_name?: string
-    city?: string
-    county?: string
-  } | null
+  const createdAt = (() => {
+    if (!order.created_at) return null
+
+    const date = new Date(order.created_at)
+
+    return Number.isNaN(date.getTime()) ? null : date
+  })()
+
+  const shipping = order.shipping_address as Partial<ShippingAddress> | null
 
   return (
     <div className='space-y-6'>
@@ -43,60 +48,68 @@ export default async function AccountOrderDetailPage({
 
       {/* Order ID & Date */}
       <div className='rounded-lg border border-border bg-surface-variant p-4'>
-        <div className='flex flex-wrap gap-4 text-sm'>
+        <div className='grid gap-4 sm:grid-cols-2 text-sm'>
           <div>
-            <span className='text-ink-muted'>Order ID</span>
-            <p className='font-mono text-ink'>{order.id.slice(0, 8)}...</p>
+            <span className='text-ink-muted'>Order ID: </span>
+            <span className='font-mono font-semibold text-ink'>{order.id}</span>
           </div>
-          <div>
-            <span className='text-ink-muted'>Date</span>
-            <p className='text-ink'>
-              {order.created_at
-                ? new Date(order.created_at).toLocaleDateString('en-KE', {
+          <div className='sm:text-right'>
+            <span className='text-ink-muted'>Date: </span>
+            <span className='font-semibold text-ink'>
+              {createdAt
+                ? createdAt.toLocaleDateString('en-KE', {
                     year: 'numeric',
                     month: 'long',
                     day: 'numeric',
                   })
-                : 'N/A'}
-            </p>
+                : ''}
+            </span>
           </div>
-          <div>
-            <span className='text-ink-muted'>Payment</span>
-            <p className='text-ink capitalize'>
-              {order.payment_method || 'N/A'}
-            </p>
-          </div>
-          {/* V2.1: Pull reference from the transaction ledger, preferring receipt_number */}
-          {transaction &&
-            (transaction.receipt_number || transaction.checkout_request_id) && (
-              <div>
-                <span className='text-ink-muted'>Reference</span>
-                <p className='font-mono text-ink'>
-                  {transaction.receipt_number ||
-                    transaction.checkout_request_id}
-                </p>
-              </div>
-            )}
         </div>
       </div>
 
-      {/* Status Timeline */}
-      <OrderStatusTimeline status={order.status || 'pending'} />
-
-      {/* Items */}
-      <OrderItemsList items={order.items} />
-
-      {/* Price Summary */}
+      {/* Timeline Status */}
       <div className='rounded-lg border border-border bg-surface-variant p-4'>
-        <h3 className='mb-3 font-medium text-ink'>Payment Summary</h3>
-        <div className='space-y-1 text-sm'>
-          <div className='flex justify-between text-ink'>
+        <h3 className='mb-4 font-medium text-ink'>Order Progress</h3>
+        <OrderStatusTimeline status={order.status} />
+      </div>
+
+      {/* Main Order Split */}
+      <div className='grid gap-6 md:grid-cols-3'>
+        {/* Left: Items (2/3 width) */}
+        <div className='md:col-span-2 space-y-4'>
+          <div className='rounded-lg border border-border bg-surface-variant p-4'>
+            <h3 className='mb-4 font-medium text-ink'>Items</h3>
+            <OrderItemsList items={order.items || []} />
+          </div>
+        </div>
+
+        {/* Right: Payment Ledger Summary (1/3 width) */}
+        <div className='rounded-lg border border-border bg-surface-variant p-4 space-y-3 h-fit'>
+          <h3 className='font-medium text-ink border-b border-border pb-2'>
+            Payment Ledger
+          </h3>
+          <div className='flex justify-between text-sm text-ink-muted'>
+            <span>Payment Method</span>
+            <span className='font-semibold uppercase text-ink'>
+              {order.payment_method}
+            </span>
+          </div>
+          {transaction && (
+            <div className='flex justify-between text-sm text-ink-muted'>
+              <span>Reference Code</span>
+              <span className='font-mono font-semibold text-ink'>
+                {transaction.receipt_number || 'Pending'}
+              </span>
+            </div>
+          )}
+          <div className='flex justify-between text-sm text-ink-muted pt-2 border-t border-border/50'>
             <span>Subtotal</span>
             <span>{formatKes(order.subtotal_kes)}</span>
           </div>
           {order.shipping_fee_kes !== null && order.shipping_fee_kes > 0 && (
-            <div className='flex justify-between text-ink'>
-              <span>Shipping</span>
+            <div className='flex justify-between text-sm text-ink-muted'>
+              <span>Shipping Fee</span>
               <span>{formatKes(order.shipping_fee_kes)}</span>
             </div>
           )}
@@ -121,7 +134,7 @@ export default async function AccountOrderDetailPage({
       </div>
 
       {/* Shipping Address */}
-      {shipping && (shipping.full_name || shipping.city) && (
+      {shipping && (shipping.full_name || shipping.city || shipping.county) && (
         <div className='rounded-lg border border-border bg-surface-variant p-4'>
           <h3 className='mb-2 font-medium text-ink'>Shipping Address</h3>
           <p className='text-sm text-ink-muted'>
@@ -131,8 +144,12 @@ export default async function AccountOrderDetailPage({
                 <br />
               </>
             )}
-            {shipping.city}
-            {shipping.county ? `, ${shipping.county}` : ''}
+            {shipping.city && <span>{shipping.city}</span>}
+            {shipping.county && (
+              <span>
+                {shipping.city ? `, ${shipping.county}` : shipping.county}
+              </span>
+            )}
           </p>
         </div>
       )}

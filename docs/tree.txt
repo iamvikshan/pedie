@@ -1,79 +1,79 @@
 src
 |-- app
-|   |-- (account)
-|   |   `-- account
-|   |       |-- layout.tsx
-|   |       |-- orders
-|   |       |   |-- [id]
-|   |       |   |   `-- page.tsx
-|   |       |   `-- page.tsx
-|   |       |-- page.tsx
-|   |       |-- settings
-|   |       |   `-- page.tsx
-|   |       `-- wishlist
-|   |           `-- page.tsx
-|   |-- (admin)
-|   |   `-- admin
-|   |       |-- categories
-|   |       |   |-- client.tsx
-|   |       |   |-- columns.tsx
-|   |       |   `-- page.tsx
-|   |       |-- customers
-|   |       |   |-- [id]
-|   |       |   |   `-- page.tsx
-|   |       |   |-- columns.tsx
-|   |       |   `-- page.tsx
-|   |       |-- layout.tsx
-|   |       |-- listings
-|   |       |   |-- [id]
-|   |       |   |   |-- client.tsx
-|   |       |   |   `-- page.tsx
-|   |       |   |-- columns.tsx
-|   |       |   |-- new
-|   |       |   |   |-- client.tsx
-|   |       |   |   `-- page.tsx
-|   |       |   `-- page.tsx
-|   |       |-- newsletter
-|   |       |   |-- columns.tsx
-|   |       |   `-- page.tsx
-|   |       |-- orders
-|   |       |   |-- [id]
-|   |       |   |   `-- page.tsx
-|   |       |   |-- columns.tsx
-|   |       |   `-- page.tsx
-|   |       |-- page.tsx
-|   |       |-- products
-|   |       |   |-- [id]
-|   |       |   |   |-- client.tsx
-|   |       |   |   `-- page.tsx
-|   |       |   |-- columns.tsx
-|   |       |   |-- new
-|   |       |   |   |-- client.tsx
-|   |       |   |   `-- page.tsx
-|   |       |   `-- page.tsx
-|   |       |-- reviews
-|   |       |   |-- columns.tsx
-|   |       |   `-- page.tsx
-|   |       `-- sync
-|   |           `-- page.tsx
 |   |-- (auth)
 |   |   `-- auth
 |   |       |-- callback
 |   |       |   `-- route.ts
-|   |       |-- signin
-|   |       |   `-- page.tsx
-|   |       `-- signup
-|   |           `-- page.tsx
+|   |       `-- page.tsx
 |   |-- (store)
+|   |   |-- (account)
+|   |   |   `-- account
+|   |   |       |-- layout.tsx
+|   |   |       |-- orders
+|   |   |       |   |-- [id]
+|   |   |       |   |   `-- page.tsx
+|   |   |       |   `-- page.tsx
+|   |   |       |-- page.tsx
+|   |   |       |-- settings
+|   |   |       |   `-- page.tsx
+|   |   |       `-- wishlist
+|   |   |           `-- page.tsx
+|   |   |-- (admin)
+|   |   |   `-- admin
+|   |   |       |-- categories
+|   |   |       |   |-- client.tsx
+|   |   |       |   |-- columns.tsx
+|   |   |       |   `-- page.tsx
+|   |   |       |-- customers
+|   |   |       |   |-- [id]
+|   |   |       |   |   `-- page.tsx
+|   |   |       |   |-- columns.tsx
+|   |   |       |   `-- page.tsx
+|   |   |       |-- layout.tsx
+|   |   |       |-- listings
+|   |   |       |   |-- [id]
+|   |   |       |   |   |-- client.tsx
+|   |   |       |   |   `-- page.tsx
+|   |   |       |   |-- columns.tsx
+|   |   |       |   |-- new
+|   |   |       |   |   |-- client.tsx
+|   |   |       |   |   `-- page.tsx
+|   |   |       |   `-- page.tsx
+|   |   |       |-- newsletter
+|   |   |       |   |-- columns.tsx
+|   |   |       |   `-- page.tsx
+|   |   |       |-- orders
+|   |   |       |   |-- [id]
+|   |   |       |   |   `-- page.tsx
+|   |   |       |   |-- columns.tsx
+|   |   |       |   `-- page.tsx
+|   |   |       |-- page.tsx
+|   |   |       |-- products
+|   |   |       |   |-- [id]
+|   |   |       |   |   |-- client.tsx
+|   |   |       |   |   `-- page.tsx
+|   |   |       |   |-- columns.tsx
+|   |   |       |   |-- new
+|   |   |       |   |   |-- client.tsx
+|   |   |       |   |   `-- page.tsx
+|   |   |       |   `-- page.tsx
+|   |   |       |-- reviews
+|   |   |       |   |-- columns.tsx
+|   |   |       |   `-- page.tsx
+|   |   |       `-- sync
+|   |   |           `-- page.tsx
 |   |   |-- checkout
 |   |   |   |-- confirmation
 |   |   |   |   `-- page.tsx
 |   |   |   `-- page.tsx
 |   |   |-- deals
 |   |   |   `-- page.tsx
+|   |   |-- layout.tsx
+|   |   |-- loading.tsx
 |   |   |-- orders
 |   |   |   `-- [id]
 |   |   |       `-- page.tsx
+|   |   |-- page.tsx
 |   |   |-- privacy
 |   |   |   `-- page.tsx
 |   |   |-- products
@@ -126,10 +126,6 @@ src
 |   |   |   `-- upload
 |   |   |       `-- route.ts
 |   |   |-- auth
-|   |   |   |-- resolve-username
-|   |   |   |   `-- route.ts
-|   |   |   `-- signin
-|   |   |       `-- route.ts
 |   |   |-- email
 |   |   |   `-- send
 |   |   |       `-- route.ts
@@ -168,12 +164,13 @@ src
 |   |-- globals.css
 |   |-- icon.tsx
 |   |-- layout.tsx
-|   |-- loading.tsx
-|   |-- page.tsx
+|   |-- opengraph-image.tsx
 |   |-- robots.ts
-|   `-- sitemap.ts
+|   |-- sitemap.ts
+|   `-- twitter-image.tsx
 |-- components
 |   |-- account
+|   |   |-- accountNav.tsx
 |   |   `-- profileForm.tsx
 |   |-- admin
 |   |   |-- categoryForm.tsx
@@ -195,6 +192,7 @@ src
 |   |   |-- syncStatus.tsx
 |   |   `-- trackingForm.tsx
 |   |-- auth
+|   |   |-- authPortal.tsx
 |   |   |-- authProvider.tsx
 |   |   |-- signinForm.tsx
 |   |   |-- signupForm.tsx
@@ -268,7 +266,6 @@ src
 |   |-- orders
 |   |   |-- orderItems.tsx
 |   |   `-- statusTimeline.tsx
-|   |-- search
 |   |-- skeletons
 |   |   |-- categoryNavSkeleton.tsx
 |   |   |-- heroBannerSkeleton.tsx
@@ -322,7 +319,7 @@ src
 |   |   |-- admin.ts
 |   |   |-- adminGuard.ts
 |   |   |-- index.ts
-|   |   `-- username.ts
+|   |   `-- roles.ts
 |   |-- cart
 |   |   `-- store.ts
 |   |-- data
@@ -377,11 +374,10 @@ src
 |   |-- store
 |   |   |-- filterStore.ts
 |   |   `-- toastStore.ts
-|   |-- supabase
-|   |   |-- admin.ts
-|   |   |-- client.ts
-|   |   `-- server.ts
-|   `-- wishlist
+|   `-- supabase
+|       |-- admin.ts
+|       |-- client.ts
+|       `-- server.ts
 `-- proxy.ts
 types
 |-- cart.ts
@@ -402,4 +398,4 @@ types
 |   `-- store.ts
 `-- user.ts
 
-120 directories, 283 files
+114 directories, 285 files
