@@ -1,3 +1,9 @@
+## [1.7.2](https://github.com/iamvikshan/pedie/compare/v1.7.1...v1.7.2) (2026-05-27)
+
+### Bug Fixes
+
+* guard invalid order date rendering ([3acedf6](https://github.com/iamvikshan/pedie/commit/3acedf63f85b90723718e35ec16aa040cc626e94))
+
 ## [1.7.1](https://github.com/iamvikshan/pedie/compare/v1.7.0...v1.7.1) (2026-05-26)
 
 ### Bug Fixes
