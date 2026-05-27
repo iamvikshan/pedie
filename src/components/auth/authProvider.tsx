@@ -35,23 +35,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<AuthContextValue['profile']>(null)
   const [loading, setLoading] = useState(true)
 
-  const fetchProfile = useCallback(async (userId: string) => {
-    try {
-      const supabase = createClient()
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('full_name, avatar_url, role')
-        .eq('id', userId)
-        .single()
-      if (error) {
-        console.error('Failed to fetch profile:', error.message)
-        return
+  const fetchProfile = useCallback(
+    async (supabaseClient: ReturnType<typeof createClient>, userId: string) => {
+      try {
+        const { data, error } = await supabaseClient
+          .from('profiles')
+          .select('full_name, avatar_url, role')
+          .eq('id', userId)
+          .single()
+        if (error) {
+          console.error('Failed to fetch profile:', error.message)
+          return
+        }
+        setProfile(data)
+      } catch (err) {
+        console.error('Profile fetch error:', err)
       }
-      setProfile(data)
-    } catch (err) {
-      console.error('Profile fetch error:', err)
-    }
-  }, [])
+    },
+    []
+  )
 
   useEffect(() => {
     const supabase = createClient()
@@ -64,17 +66,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           // console.error('Failed to get user:', error.message)
           setUser(null)
           setProfile(null)
+          setLoading(false)
           return
         }
         setUser(user)
-        if (user) await fetchProfile(user.id)
+        if (user) {
+          await fetchProfile(supabase, user.id)
+        }
+        setLoading(false)
       })
       .catch(err => {
         console.error('Auth getUser error:', err)
         setUser(null)
         setProfile(null)
-      })
-      .finally(() => {
         setLoading(false)
       })
 
@@ -85,7 +89,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const newUser = session?.user ?? null
       setUser(newUser)
       if (newUser) {
-        await fetchProfile(newUser.id)
+        await fetchProfile(supabase, newUser.id)
       } else {
         setProfile(null)
       }

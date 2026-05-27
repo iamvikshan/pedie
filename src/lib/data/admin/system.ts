@@ -3,7 +3,7 @@ import type { Json } from '@app-types/database'
 import { AdminPaginatedResult } from './orders'
 
 export async function getNewsletterSubscribers(
-  filters: { page?: number; limit?: number } = {}
+  filters: { page?: number; limit?: number; search?: string } = {}
 ): Promise<AdminPaginatedResult<Record<string, unknown>>> {
   const supabase = createAdminClient()
   const page = filters.page ?? 1
@@ -11,11 +11,19 @@ export async function getNewsletterSubscribers(
   const from = (page - 1) * limit
   const to = from + limit - 1
 
-  const { data, count, error } = await supabase
+  let query = supabase
     .from('newsletter_subscribers')
     .select('*', { count: 'exact' })
     .order('created_at', { ascending: false })
-    .range(from, to)
+
+  if (filters.search) {
+    const sanitized = filters.search.replace(/[^a-zA-Z0-9\s@._-]/g, '')
+    query = query.ilike('email', `%${sanitized}%`)
+  }
+
+  query = query.range(from, to)
+
+  const { data, count, error } = await query
 
   if (error) {
     console.error('Error fetching newsletter subscribers:', error)

@@ -15,6 +15,7 @@ export interface AdminReviewFilters {
   rating?: number
   page?: number
   limit?: number
+  search?: string
 }
 
 export async function getAdminCustomers(
@@ -129,6 +130,11 @@ export async function getAdminReviews(
 
   if (filters.rating) {
     query = query.eq('rating', filters.rating)
+  }
+
+  if (filters.search) {
+    const sanitized = filters.search.replace(/[^a-zA-Z0-9\s@._-]/g, '')
+    query = query.or(`title.ilike.%${sanitized}%,body.ilike.%${sanitized}%`)
   }
 
   query = query.range(from, to)

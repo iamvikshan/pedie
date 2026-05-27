@@ -6,7 +6,6 @@ import { useState } from 'react'
 import type { IconType } from 'react-icons'
 import {
   TbCategory,
-  TbCoins,
   TbLayoutDashboard,
   TbMail,
   TbMenu2,
@@ -19,6 +18,8 @@ import {
   TbX,
 } from 'react-icons/tb'
 
+import type { UserRole } from '@lib/auth/roles'
+
 const navItems: { href: string; label: string; icon: IconType }[] = [
   { href: '/admin', label: 'Dashboard', icon: TbLayoutDashboard },
   { href: '/admin/products', label: 'Products', icon: TbPackage },
@@ -29,10 +30,13 @@ const navItems: { href: string; label: string; icon: IconType }[] = [
   { href: '/admin/reviews', label: 'Reviews', icon: TbStar },
   { href: '/admin/newsletter', label: 'Newsletter', icon: TbMail },
   { href: '/admin/sync', label: 'Sync', icon: TbRefresh },
-  { href: '/admin/prices', label: 'Prices', icon: TbCoins },
 ]
 
-export function AdminSidebar() {
+interface AdminSidebarProps {
+  role: UserRole
+}
+
+export function AdminSidebar({ role }: AdminSidebarProps) {
   const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = useState(false)
 
@@ -40,6 +44,27 @@ export function AdminSidebar() {
     if (href === '/admin') return pathname === '/admin'
     return pathname.startsWith(href)
   }
+
+  const allowedItems = navItems.filter(item => {
+    if (role === 'admin') return true
+    if (role === 'support') {
+      return [
+        '/admin',
+        '/admin/orders',
+        '/admin/customers',
+        '/admin/reviews',
+      ].includes(item.href)
+    }
+    if (role === 'editor') {
+      return [
+        '/admin',
+        '/admin/products',
+        '/admin/listings',
+        '/admin/categories',
+      ].includes(item.href)
+    }
+    return false
+  })
 
   return (
     <>
@@ -65,7 +90,7 @@ export function AdminSidebar() {
           id='admin-sidebar'
           className='mb-4 rounded-lg border border-border bg-surface-variant p-2 md:hidden'
         >
-          {navItems.map(item => (
+          {allowedItems.map(item => (
             <Link
               key={item.href}
               href={item.href}
@@ -87,7 +112,7 @@ export function AdminSidebar() {
       {/* Desktop sidebar */}
       <aside className='hidden md:block md:w-56 md:shrink-0'>
         <nav className='space-y-1'>
-          {navItems.map(item => (
+          {allowedItems.map(item => (
             <Link
               key={item.href}
               href={item.href}

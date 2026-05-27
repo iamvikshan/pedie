@@ -39,9 +39,11 @@ export async function PUT(
     const body = await request.json()
     const { role } = body
 
-    if (!role || !['admin', 'customer'].includes(role)) {
+    if (!role || !['admin', 'customer', 'editor', 'support'].includes(role)) {
       return NextResponse.json(
-        { error: 'Valid role is required (admin or customer)' },
+        {
+          error: 'Valid role is required (admin, customer, editor, or support)',
+        },
         { status: 400 }
       )
     }

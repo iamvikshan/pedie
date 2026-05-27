@@ -18,8 +18,8 @@ mock.module('@lib/supabase/admin', () => ({
   }),
 }))
 
-// Must import AFTER mock.module
-const { isUserAdmin } = await import('@lib/auth/admin')
+// Import directly from relative path to bypass @lib/auth/admin mock pollution
+const { isUserAdmin } = await import('../../../src/lib/auth/admin')
 
 describe('isUserAdmin', () => {
   beforeEach(() => {

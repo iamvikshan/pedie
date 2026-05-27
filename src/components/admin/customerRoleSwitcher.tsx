@@ -75,6 +75,8 @@ export function CustomerRoleSwitcher({
           aria-label='User role'
         >
           <option value='customer'>Customer</option>
+          <option value='support'>Support</option>
+          <option value='editor'>Editor</option>
           <option value='admin'>Admin</option>
         </Select>
         <Button

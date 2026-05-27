@@ -80,6 +80,7 @@ export interface AdminCustomerFilters {
 export interface AdminReviewFilters {
   rating?: number
   verifiedOnly?: boolean
+  search?: string
 }
 
 export interface AdminListingFilters {

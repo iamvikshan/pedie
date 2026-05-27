@@ -35,7 +35,7 @@ function buildCsp(opts: { nonce: string | null; isDev: boolean }): string {
     // Inject Vercel domains into script-src
     `script-src ${baseScriptSrc}${evalDirective} ${vercelScripts}`,
     `style-src 'self' 'unsafe-inline'`,
-    `img-src 'self' data: blob: ${supabaseUrl}`,
+    `img-src 'self' data: blob: ${supabaseUrl} https://*.googleusercontent.com https://lh3.googleusercontent.com`,
     `font-src 'self'`,
     // connect-src still needs vitals for telemetry data transmission
     `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://vitals.vercel-insights.com`,
@@ -84,6 +84,14 @@ export async function proxy(request: NextRequest) {
           cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value)
           )
+
+          // Rebuild Cookie header string from request cookies so downstream routes receive them
+          const cookieString = request.cookies
+            .getAll()
+            .map(c => `${c.name}=${c.value}`)
+            .join('; ')
+          requestHeaders.set('cookie', cookieString)
+
           response = NextResponse.next({
             request: { headers: requestHeaders },
           })
@@ -96,7 +104,58 @@ export async function proxy(request: NextRequest) {
   )
 
   // Refresh session - IMPORTANT: don't remove this
-  await supabase.auth.getUser()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  // Centralized high-performance /admin dynamic route guarding
+  if (request.nextUrl.pathname.startsWith('/admin')) {
+    if (!user) {
+      return NextResponse.redirect(new URL('/auth', request.url))
+    }
+
+    let role =
+      (user.app_metadata?.role as string | undefined) ||
+      (user.user_metadata?.role as string | undefined)
+
+    if (!role) {
+      const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', user.id)
+        .single()
+
+      if (profileError) {
+        console.error(
+          'Edge Middleware: Error fetching profiles role:',
+          profileError.message
+        )
+      }
+      role = (profile?.role as string | undefined) || 'customer'
+    }
+
+    if (role === 'customer') {
+      return NextResponse.redirect(new URL('/account', request.url))
+    }
+
+    if (
+      role === 'support' &&
+      !request.nextUrl.pathname.startsWith('/admin/orders') &&
+      !request.nextUrl.pathname.startsWith('/admin/customers') &&
+      !request.nextUrl.pathname.startsWith('/admin/reviews')
+    ) {
+      return NextResponse.redirect(new URL('/admin/orders', request.url))
+    }
+
+    if (
+      role === 'editor' &&
+      !request.nextUrl.pathname.startsWith('/admin/products') &&
+      !request.nextUrl.pathname.startsWith('/admin/listings') &&
+      !request.nextUrl.pathname.startsWith('/admin/categories')
+    ) {
+      return NextResponse.redirect(new URL('/admin/products', request.url))
+    }
+  }
 
   applySecurityHeaders(response, buildCsp({ nonce, isDev }))
 

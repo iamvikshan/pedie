@@ -6,7 +6,7 @@
  * to bypass Cloudflare and invoke syncToSheets() in-process.
  */
 
-import type { ExportOptions } from '@lib/sheets/sync'
+import type { ExportOptions } from '@app-types/sheets'
 import { syncToSheets } from '@lib/sheets/sync'
 
 const mode =

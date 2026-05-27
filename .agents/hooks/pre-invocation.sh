@@ -18,8 +18,8 @@ if [[ ! -f "$SESSION_FLAG" ]]; then
   touch "$SESSION_FLAG"
 
   # Manifest Check
-  if [[ ! -f "${CWD}/.atlas/manifest.json" ]]; then
-    CONTEXT_PARTS+=("SYSTEM DIRECTIVE: Workspace uninitialized. .atlas/manifest.json is MISSING. You MUST delegate to killua and oracle to scan the repo and generate this manifest BEFORE proceeding with the user's request.")
+  if [[ ! -f "${CWD}/.agents/atlas.json" ]]; then
+    CONTEXT_PARTS+=("SYSTEM DIRECTIVE: Workspace uninitialized. .agents/atlas.json is MISSING. You MUST delegate to killua and oracle to scan the repo and generate this manifest BEFORE proceeding with the user's request.")
   fi
 
   # Repo memories

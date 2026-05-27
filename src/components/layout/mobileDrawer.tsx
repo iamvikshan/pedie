@@ -59,7 +59,7 @@ export function MobileDrawer({
             </Link>
           ) : (
             <Link
-              href='/auth/signin'
+              href='/auth'
               onClick={onClose}
               className='flex items-center gap-3 text-lg font-bold text-ink'
             >

@@ -47,7 +47,7 @@ export async function GET(request: Request) {
               insertError.message
             )
             return NextResponse.redirect(
-              `${origin}/auth/signin?error=profile_creation_failed`
+              `${origin}/auth?error=profile_creation_failed`
             )
           }
 
@@ -72,8 +72,6 @@ export async function GET(request: Request) {
     }
   }
 
-  // Auth error — redirect to signin with error
-  return NextResponse.redirect(
-    `${origin}/auth/signin?error=auth_callback_failed`
-  )
+  // Auth error — redirect to unified auth with error
+  return NextResponse.redirect(`${origin}/auth?error=auth_callback_failed`)
 }

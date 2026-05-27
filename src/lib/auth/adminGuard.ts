@@ -1,17 +1,10 @@
 import { getUser } from '@lib/auth'
 import { NextResponse } from 'next/server'
-import { isUserAdmin } from './admin'
+import { getUserRole } from './admin'
+import { isStaffRole } from './roles'
 
 /**
- * Admin auth guard for API route handlers.
- *
- * Returns the authenticated admin user, or a NextResponse error.
- * Usage:
- * ```ts
- * const guard = await requireAdmin()
- * if (guard instanceof NextResponse) return guard
- * const user = guard  // authenticated admin User
- * ```
+ * Super Admin auth guard for API route handlers (Write/Delete staff settings).
  */
 export async function requireAdmin() {
   const user = await getUser()
@@ -19,10 +12,41 @@ export async function requireAdmin() {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const admin = await isUserAdmin(user.id)
-  if (!admin) {
+  const role = await getUserRole(user.id)
+  if (role === null) {
+    return NextResponse.json(
+      { error: 'Internal Server Error' },
+      { status: 500 }
+    )
+  }
+
+  if (role !== 'admin') {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 
   return user
+}
+
+/**
+ * General Staff auth guard for API route handlers (Overview dashboards, logs).
+ */
+export async function requireStaff() {
+  const user = await getUser()
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
+  const role = await getUserRole(user.id)
+  if (role === null) {
+    return NextResponse.json(
+      { error: 'Internal Server Error' },
+      { status: 500 }
+    )
+  }
+
+  if (!isStaffRole(role)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
+
+  return { user, role }
 }

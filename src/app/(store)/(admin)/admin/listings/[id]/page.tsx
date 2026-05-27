@@ -1,0 +1,34 @@
+import { getProductsForListing } from '@data/admin'
+import { createAdminClient } from '@lib/supabase/admin'
+import { notFound } from 'next/navigation'
+import { EditListingClient } from './client'
+
+export default async function EditListingPage({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}) {
+  const { id } = await params
+
+  const supabase = createAdminClient()
+  const { data: listing } = await supabase
+    .from('listings')
+    .select('*')
+    .eq('id', id)
+    .single()
+
+  if (!listing) {
+    notFound()
+  }
+
+  const products = await getProductsForListing()
+
+  return (
+    <div className='space-y-4'>
+      <h2 className='text-xl font-semibold text-ink'>Edit Listing</h2>
+      <div className='max-w-2xl rounded-lg border border-border bg-surface-variant p-6'>
+        <EditListingClient listing={listing} products={products} />
+      </div>
+    </div>
+  )
+}

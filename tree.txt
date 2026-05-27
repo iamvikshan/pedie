@@ -1,0 +1,171 @@
+src/app
+|-- (auth)
+|   `-- auth
+|       |-- callback
+|       |   `-- route.ts
+|       `-- page.tsx
+|-- (store)
+|   |-- (account)
+|   |   `-- account
+|   |       |-- layout.tsx
+|   |       |-- orders
+|   |       |   |-- [id]
+|   |       |   |   `-- page.tsx
+|   |       |   `-- page.tsx
+|   |       |-- page.tsx
+|   |       |-- settings
+|   |       |   `-- page.tsx
+|   |       `-- wishlist
+|   |           `-- page.tsx
+|   |-- (admin)
+|   |   `-- admin
+|   |       |-- categories
+|   |       |   |-- client.tsx
+|   |       |   |-- columns.tsx
+|   |       |   `-- page.tsx
+|   |       |-- customers
+|   |       |   |-- [id]
+|   |       |   |   `-- page.tsx
+|   |       |   |-- columns.tsx
+|   |       |   `-- page.tsx
+|   |       |-- layout.tsx
+|   |       |-- listings
+|   |       |   |-- [id]
+|   |       |   |   |-- client.tsx
+|   |       |   |   `-- page.tsx
+|   |       |   |-- columns.tsx
+|   |       |   |-- new
+|   |       |   |   |-- client.tsx
+|   |       |   |   `-- page.tsx
+|   |       |   `-- page.tsx
+|   |       |-- newsletter
+|   |       |   |-- columns.tsx
+|   |       |   `-- page.tsx
+|   |       |-- orders
+|   |       |   |-- [id]
+|   |       |   |   `-- page.tsx
+|   |       |   |-- columns.tsx
+|   |       |   `-- page.tsx
+|   |       |-- page.tsx
+|   |       |-- products
+|   |       |   |-- [id]
+|   |       |   |   |-- client.tsx
+|   |       |   |   `-- page.tsx
+|   |       |   |-- columns.tsx
+|   |       |   |-- new
+|   |       |   |   |-- client.tsx
+|   |       |   |   `-- page.tsx
+|   |       |   `-- page.tsx
+|   |       |-- reviews
+|   |       |   |-- columns.tsx
+|   |       |   `-- page.tsx
+|   |       `-- sync
+|   |           `-- page.tsx
+|   |-- checkout
+|   |   |-- confirmation
+|   |   |   `-- page.tsx
+|   |   `-- page.tsx
+|   |-- deals
+|   |   `-- page.tsx
+|   |-- layout.tsx
+|   |-- loading.tsx
+|   |-- orders
+|   |   `-- [id]
+|   |       `-- page.tsx
+|   |-- page.tsx
+|   |-- privacy
+|   |   `-- page.tsx
+|   |-- products
+|   |   `-- [slug]
+|   |       |-- loading.tsx
+|   |       `-- page.tsx
+|   |-- quality
+|   |   `-- page.tsx
+|   |-- repairs
+|   |   `-- page.tsx
+|   |-- search
+|   |   |-- loading.tsx
+|   |   `-- page.tsx
+|   |-- shop
+|   |   |-- [slug]
+|   |   |   |-- loading.tsx
+|   |   |   `-- page.tsx
+|   |   |-- loading.tsx
+|   |   `-- page.tsx
+|   `-- trade-in
+|       `-- page.tsx
+|-- api
+|   |-- admin
+|   |   |-- categories
+|   |   |   |-- [id]
+|   |   |   |   `-- route.ts
+|   |   |   `-- route.ts
+|   |   |-- customers
+|   |   |   |-- [id]
+|   |   |   |   `-- route.ts
+|   |   |   `-- route.ts
+|   |   |-- listings
+|   |   |   |-- [id]
+|   |   |   |   `-- route.ts
+|   |   |   `-- route.ts
+|   |   |-- newsletter
+|   |   |   `-- route.ts
+|   |   |-- orders
+|   |   |   |-- [id]
+|   |   |   |   `-- route.ts
+|   |   |   `-- route.ts
+|   |   |-- products
+|   |   |   |-- [id]
+|   |   |   |   `-- route.ts
+|   |   |   `-- route.ts
+|   |   |-- reviews
+|   |   |   `-- route.ts
+|   |   |-- sync
+|   |   |   `-- route.ts
+|   |   `-- upload
+|   |       `-- route.ts
+|   |-- auth
+|   |-- email
+|   |   `-- send
+|   |       `-- route.ts
+|   |-- newsletter
+|   |   `-- route.ts
+|   |-- orders
+|   |   |-- [id]
+|   |   |   `-- route.ts
+|   |   `-- route.ts
+|   |-- payments
+|   |   |-- mpesa
+|   |   |   |-- callback
+|   |   |   |   `-- route.ts
+|   |   |   |-- status
+|   |   |   |   `-- route.ts
+|   |   |   `-- stkpush
+|   |   |       `-- route.ts
+|   |   `-- paypal
+|   |       |-- capture
+|   |       |   `-- route.ts
+|   |       |-- create
+|   |       |   `-- route.ts
+|   |       `-- status
+|   |           `-- route.ts
+|   |-- revalidate
+|   |   `-- route.ts
+|   |-- search
+|   |   `-- suggestions
+|   |       `-- route.ts
+|   |-- sync
+|   |   |-- export
+|   |   |   `-- route.ts
+|   |   `-- route.ts
+|   `-- wishlist
+|       `-- route.ts
+|-- globals.css
+|-- icon.tsx
+|-- layout.tsx
+|-- opengraph-image.tsx
+|-- robots.ts
+|-- sitemap.ts
+`-- twitter-image.tsx
+
+78 directories, 91 files

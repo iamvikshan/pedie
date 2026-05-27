@@ -15,6 +15,8 @@ export function DataTableShell<TData>({
   searchKey = 'search',
   searchPlaceholder = 'Search...',
   searchValue = '',
+  filters,
+  filterValues,
 }: DataTableShellProps<TData>) {
   const router = useRouter()
   const pathname = usePathname()
@@ -65,12 +67,26 @@ export function DataTableShell<TData>({
     [router, pathname, createQueryString, searchKey]
   )
 
+  const handleFilterChange = useCallback(
+    (key: string, value: string) => {
+      const qs = createQueryString({
+        [key]: value || null,
+        page: '1',
+      })
+      router.replace(`${pathname}?${qs}`)
+    },
+    [router, pathname, createQueryString]
+  )
+
   return (
     <div>
       <DataTableToolbar
         searchValue={searchValue}
         searchPlaceholder={searchPlaceholder}
         onSearchChange={handleSearchChange}
+        filters={filters}
+        filterValues={filterValues}
+        onFilterChange={handleFilterChange}
       />
       <DataTable
         columns={columns}

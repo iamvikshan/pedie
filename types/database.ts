@@ -795,7 +795,6 @@ export type Database = {
         Returns: Json
       }
       is_admin: { Args: never; Returns: boolean }
-      resolve_username: { Args: { input_username: string }; Returns: string }
       update_brand_active_status: { Args: { b_id: string }; Returns: undefined }
       update_category_active_status: {
         Args: { cat_id: string }
@@ -838,7 +837,7 @@ export type Database = {
         | 'featured'
         | 'seasonal'
       transaction_status: 'pending' | 'completed' | 'failed'
-      user_role: 'customer' | 'admin'
+      user_role: 'customer' | 'admin' | 'editor' | 'support'
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1001,7 +1000,7 @@ export const Constants = {
         'seasonal',
       ],
       transaction_status: ['pending', 'completed', 'failed'],
-      user_role: ['customer', 'admin'],
+      user_role: ['customer', 'admin', 'editor', 'support'],
     },
   },
 } as const

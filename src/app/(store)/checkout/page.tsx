@@ -31,10 +31,9 @@ export default function CheckoutPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // Redirect unauthenticated users to sign in
   useEffect(() => {
     if (!loading && !user) {
-      router.push('/auth/signin?next=/checkout')
+      router.push('/auth?next=/checkout')
     }
   }, [user, loading, router])
 

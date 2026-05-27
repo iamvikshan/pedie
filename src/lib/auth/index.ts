@@ -51,7 +51,7 @@ export async function requireAuth(): Promise<User> {
   const user = await getUser()
   if (!user) {
     const { redirect } = await import('next/navigation')
-    redirect('/auth/signin')
+    redirect('/auth')
   }
   return user!
 }

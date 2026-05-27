@@ -7,26 +7,21 @@ import { Input } from '@/components/ui/inputs/input'
 import { createClient } from '@lib/supabase/client'
 import { getSiteUrl } from '@/config'
 import { useState } from 'react'
+import { Turnstile } from '@marsidev/react-turnstile'
 
 interface SignUpFormProps {
   redirectTo?: string
 }
 
-const USERNAME_REGEX = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/
-
 export function SignUpForm({ redirectTo }: SignUpFormProps) {
-  const [username, setUsername] = useState('')
+  const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
-
-  const usernameValid =
-    username.length === 0 ||
-    (username.length >= 3 &&
-      username.length <= 20 &&
-      USERNAME_REGEX.test(username))
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -39,9 +34,10 @@ export function SignUpForm({ redirectTo }: SignUpFormProps) {
       password,
       options: {
         data: {
-          username: username.toLowerCase().trim(),
+          full_name: fullName.trim(),
         },
         emailRedirectTo: `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(redirectTo || '/')}`,
+        captchaToken: captchaToken || undefined,
       },
     })
 
@@ -102,7 +98,8 @@ export function SignUpForm({ redirectTo }: SignUpFormProps) {
         onClick={handleGoogleSignIn}
         disabled={loading}
         variant='secondary'
-        className='w-full gap-3 rounded-lg bg-white text-ink hover:bg-surface-variant/80'
+        size='lg'
+        className='w-full gap-3'
       >
         <GoogleIcon />
         Continue with Google
@@ -118,29 +115,20 @@ export function SignUpForm({ redirectTo }: SignUpFormProps) {
       <form onSubmit={handleSignUp} className='space-y-4'>
         <div>
           <label
-            htmlFor='username'
+            htmlFor='fullName'
             className='block text-sm font-medium text-ink mb-1'
           >
-            Username
+            Full Name
           </label>
           <Input
-            id='username'
+            id='fullName'
             type='text'
-            value={username}
-            onChange={e => setUsername(e.target.value.toLowerCase())}
+            value={fullName}
+            onChange={e => setFullName(e.target.value)}
             required
-            placeholder='e.g. john_doe'
-            minLength={3}
-            maxLength={20}
-            pattern='^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$'
+            placeholder='e.g. John Doe'
             size='lg'
           />
-          {!usernameValid && (
-            <p className='mt-1 text-xs text-error'>
-              3-20 chars, lowercase letters, digits, and underscores between
-              words
-            </p>
-          )}
         </div>
         <div>
           <label
@@ -176,6 +164,18 @@ export function SignUpForm({ redirectTo }: SignUpFormProps) {
             placeholder='Min. 6 characters'
             size='lg'
           />
+        </div>
+
+        {/* Cloudflare Turnstile */}
+        <div className='flex justify-center my-4 overflow-hidden rounded-2xl'>
+          {turnstileSiteKey ? (
+            <Turnstile
+              siteKey={turnstileSiteKey}
+              onSuccess={token => setCaptchaToken(token)}
+              onExpire={() => setCaptchaToken(null)}
+              onError={() => setCaptchaToken(null)}
+            />
+          ) : null}
         </div>
 
         {error && <Alert variant='error'>{error}</Alert>}

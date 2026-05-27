@@ -382,6 +382,8 @@ export interface DataTableShellProps<TData> {
   searchKey?: string
   searchPlaceholder?: string
   searchValue?: string
+  filters?: FilterConfig[]
+  filterValues?: Record<string, string>
 }
 
 export interface FilterOption {

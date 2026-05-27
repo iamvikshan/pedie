@@ -8,6 +8,7 @@ import { createClient } from '@lib/supabase/client'
 import { getSiteUrl } from '@/config'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { Turnstile } from '@marsidev/react-turnstile'
 
 interface SignInFormProps {
   redirectTo?: string
@@ -19,6 +20,8 @@ export function SignInForm({ redirectTo }: SignInFormProps) {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
 
   const handleEmailSignIn = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -26,27 +29,17 @@ export function SignInForm({ redirectTo }: SignInFormProps) {
     setError(null)
 
     try {
-      const res = await fetch('/api/auth/signin', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier: identifier.trim(), password }),
-      })
-
-      if (!res.ok) {
-        setError('Invalid username or password')
-        setLoading(false)
-        return
-      }
-
-      const { access_token, refresh_token } = await res.json()
       const supabase = createClient()
-      const { error } = await supabase.auth.setSession({
-        access_token,
-        refresh_token,
+      const { error } = await supabase.auth.signInWithPassword({
+        email: identifier.trim(),
+        password,
+        options: {
+          captchaToken: captchaToken || undefined,
+        },
       })
 
       if (error) {
-        setError('Invalid username or password')
+        setError(error.message)
         setLoading(false)
         return
       }
@@ -54,7 +47,7 @@ export function SignInForm({ redirectTo }: SignInFormProps) {
       router.push(redirectTo || '/')
       router.refresh()
     } catch {
-      setError('Invalid username or password')
+      setError('Invalid email or password')
       setLoading(false)
     }
   }
@@ -79,7 +72,8 @@ export function SignInForm({ redirectTo }: SignInFormProps) {
       <Button
         onClick={handleGoogleSignIn}
         variant='secondary'
-        className='w-full gap-3 rounded-lg bg-white text-ink hover:bg-surface-variant/80'
+        size='lg'
+        className='w-full gap-3'
       >
         <GoogleIcon />
         Continue with Google
@@ -98,15 +92,15 @@ export function SignInForm({ redirectTo }: SignInFormProps) {
             htmlFor='identifier'
             className='block text-sm font-medium text-ink mb-1'
           >
-            Username or email
+            Email
           </label>
           <Input
             id='identifier'
-            type='text'
+            type='email'
             value={identifier}
             onChange={e => setIdentifier(e.target.value)}
             required
-            placeholder='you@example.com or username'
+            placeholder='you@example.com'
             size='lg'
           />
         </div>
@@ -128,6 +122,18 @@ export function SignInForm({ redirectTo }: SignInFormProps) {
             size='lg'
           />
         </div>
+
+        {/* Cloudflare Turnstile */}
+        {turnstileSiteKey && (
+          <div className='flex justify-center my-4 overflow-hidden rounded-2xl'>
+            <Turnstile
+              siteKey={turnstileSiteKey}
+              onSuccess={token => setCaptchaToken(token)}
+              onExpire={() => setCaptchaToken(null)}
+              onError={() => setCaptchaToken(null)}
+            />
+          </div>
+        )}
 
         {error && <Alert variant='error'>{error}</Alert>}
 

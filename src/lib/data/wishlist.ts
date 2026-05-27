@@ -1,10 +1,10 @@
-import { createAdminClient } from '@lib/supabase/admin'
+import { createClient } from '@lib/supabase/server'
 import type { WishlistItem } from '@app-types/ui/components'
 
 export async function getWishlistByUser(
   userId: string
 ): Promise<WishlistItem[]> {
-  const supabase = createAdminClient()
+  const supabase = await createClient()
 
   // NOTE: If your table is plural, change 'wishlist' to 'wishlists' here!
   const { data, error } = await supabase
@@ -25,7 +25,7 @@ export async function getWishlistByUser(
 }
 
 export async function addToWishlist(userId: string, productId: string) {
-  const supabase = createAdminClient()
+  const supabase = await createClient()
 
   const { data, error } = await supabase
     .from('wishlist')
@@ -45,7 +45,7 @@ export async function addToWishlist(userId: string, productId: string) {
 }
 
 export async function removeFromWishlist(userId: string, productId: string) {
-  const supabase = createAdminClient()
+  const supabase = await createClient()
 
   const { error } = await supabase
     .from('wishlist')
@@ -62,7 +62,7 @@ export async function removeFromWishlist(userId: string, productId: string) {
 }
 
 export async function isInWishlist(userId: string, productId: string) {
-  const supabase = createAdminClient()
+  const supabase = await createClient()
 
   const { data, error } = await supabase
     .from('wishlist')
@@ -80,7 +80,7 @@ export async function isInWishlist(userId: string, productId: string) {
 }
 
 export async function getWishlistProductIds(userId: string): Promise<string[]> {
-  const supabase = createAdminClient()
+  const supabase = await createClient()
 
   const { data, error } = await supabase
     .from('wishlist')

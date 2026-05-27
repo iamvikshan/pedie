@@ -300,3 +300,23 @@ export async function deleteCategory(id: string): Promise<boolean> {
   if (error) throw new Error(`Failed to delete category: ${error.message}`)
   return true
 }
+
+export interface ProductForListing {
+  id: string
+  name: string
+  brand_id: string
+}
+
+export async function getProductsForListing(
+  limit = 1000
+): Promise<ProductForListing[]> {
+  const result = await getAdminProducts({ limit })
+  if (!result || !Array.isArray(result.data)) {
+    return []
+  }
+  return result.data.map(p => ({
+    id: String(p.id || ''),
+    name: String(p.name || ''),
+    brand_id: String(p.brand_id || ''),
+  }))
+}

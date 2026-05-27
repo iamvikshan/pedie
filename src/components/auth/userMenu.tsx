@@ -12,22 +12,30 @@ import {
   TbPackage,
   TbUser,
 } from 'react-icons/tb'
+import { isStaffRole, type UserRole } from '@lib/auth/roles'
+import { GlassPopout } from '@components/ui/glassPopout'
 
 interface UserMenuProps {
   userName: string | null
   avatarUrl: string | null
-  isAdmin: boolean
+  role: UserRole | null | undefined
 }
 
-export function UserMenu({ userName, avatarUrl, isAdmin }: UserMenuProps) {
+export function UserMenu({ userName, avatarUrl, role }: UserMenuProps) {
   const [isOpen, setIsOpen] = useState(false)
+  const [imgError, setImgError] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const router = useRouter()
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+      const target = e.target as Node
+      // If the target element was unmounted or detached during React rendering,
+      // ignore the click to prevent premature menu closure on fast interactions.
+      if (target && !target.isConnected) return
+
+      if (menuRef.current && !menuRef.current.contains(target)) {
         setIsOpen(false)
       }
     }
@@ -122,41 +130,92 @@ export function UserMenu({ userName, avatarUrl, isAdmin }: UserMenuProps) {
     )
   })()
 
+  const getRoleRingClass = () => {
+    switch (role) {
+      case 'admin':
+        return 'border-2 border-badge-premium/70 shadow-sm shadow-purple-500/20'
+      case 'editor':
+        return 'border-2 border-badge-good/70 shadow-sm shadow-blue-500/20'
+      case 'support':
+        return 'border-2 border-primary/70 shadow-sm shadow-green-500/20'
+      default:
+        return 'border border-border/50'
+    }
+  }
+
+  const getRoleBadge = () => {
+    switch (role) {
+      case 'admin':
+        return (
+          <span className='ml-2 inline-flex items-center rounded-full bg-badge-premium/10 px-2 py-0.5 text-xs font-semibold text-badge-premium'>
+            Admin
+          </span>
+        )
+      case 'editor':
+        return (
+          <span className='ml-2 inline-flex items-center rounded-full bg-badge-good/10 px-2 py-0.5 text-xs font-semibold text-badge-good'>
+            Editor
+          </span>
+        )
+      case 'support':
+        return (
+          <span className='ml-2 inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary'>
+            Support
+          </span>
+        )
+      default:
+        return null
+    }
+  }
+
   return (
     <div className='relative' ref={menuRef}>
       <button
         ref={triggerRef}
         onClick={() => setIsOpen(!isOpen)}
-        className='flex items-center gap-2 p-1.5 rounded-full hover:bg-surface-variant transition-colors'
+        className='flex items-center justify-center p-0.5 rounded-full hover:bg-surface-variant transition-all duration-150 active:scale-95'
         aria-label='User menu'
         aria-haspopup='menu'
         aria-expanded={isOpen}
       >
-        {avatarUrl ? (
-          <Image
-            src={avatarUrl}
-            alt='Your profile picture'
-            width={32}
-            height={32}
-            className='h-8 w-8 rounded-full object-cover'
-          />
-        ) : (
-          <div className='flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-white'>
-            {initials}
-          </div>
-        )}
+        <div
+          className={`relative flex h-8 w-8 items-center justify-center rounded-full overflow-hidden ${getRoleRingClass()}`}
+        >
+          {!imgError &&
+          avatarUrl &&
+          typeof avatarUrl === 'string' &&
+          avatarUrl.startsWith('http') ? (
+            <Image
+              src={avatarUrl}
+              alt='Your profile picture'
+              width={32}
+              height={32}
+              className='h-full w-full object-cover'
+              onError={() => setImgError(true)}
+            />
+          ) : (
+            <div className='flex h-full w-full items-center justify-center bg-primary/10 text-primary'>
+              {initials !== '?' ? (
+                <span className='text-xs font-bold'>{initials}</span>
+              ) : (
+                <TbUser className='h-4 w-4' />
+              )}
+            </div>
+          )}
+        </div>
       </button>
 
-      {isOpen && (
-        <div
-          className='absolute right-0 z-50 mt-2 w-56 rounded-lg glass py-1 shadow-lg'
-          role='menu'
-          onKeyDown={handleMenuKeyDown}
-        >
-          <div className='px-4 py-2 border-b border-border'>
-            <p className='text-sm font-medium text-ink truncate'>
+      <GlassPopout
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+        className='right-0 mt-2 w-56 py-1'
+      >
+        <div onKeyDown={handleMenuKeyDown}>
+          <div className='px-4 py-2 border-b border-border flex items-center justify-between'>
+            <p className='text-sm font-medium text-ink truncate max-w-[120px]'>
               {userName || 'User'}
             </p>
+            {getRoleBadge()}
           </div>
 
           <Link
@@ -190,7 +249,7 @@ export function UserMenu({ userName, avatarUrl, isAdmin }: UserMenuProps) {
             Wishlist
           </Link>
 
-          {isAdmin && (
+          {isStaffRole(role) && (
             <>
               <div className='border-t border-border my-1' />
               <Link
@@ -222,7 +281,7 @@ export function UserMenu({ userName, avatarUrl, isAdmin }: UserMenuProps) {
             Sign Out
           </button>
         </div>
-      )}
+      </GlassPopout>
     </div>
   )
 }

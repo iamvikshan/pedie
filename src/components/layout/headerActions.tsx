@@ -4,6 +4,8 @@ import { useAuth } from '@components/auth/authProvider'
 import { UserMenu } from '@components/auth/userMenu'
 import { ThemeToggle } from '@components/ui/themeToggle'
 import { useCartStore } from '@lib/cart/store'
+import { ErrorBoundary } from '@components/ui/errorBoundary'
+import type { UserRole } from '@lib/auth/roles'
 import Link from 'next/link'
 import {
   TbArrowsExchange,
@@ -65,19 +67,27 @@ export function HeaderActions() {
         <div className='hidden lg:block h-8 w-8 rounded-full bg-surface-variant animate-pulse ml-2' />
       ) : user ? (
         <div className='hidden lg:block ml-2'>
-          <UserMenu
-            userName={
-              profile?.full_name || user.user_metadata?.full_name || null
+          <ErrorBoundary
+            fallback={
+              <div className='flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-white border border-border/50 shadow-sm'>
+                ?
+              </div>
             }
-            avatarUrl={
-              profile?.avatar_url || user.user_metadata?.avatar_url || null
-            }
-            isAdmin={profile?.role === 'admin'}
-          />
+          >
+            <UserMenu
+              userName={
+                profile?.full_name || user.user_metadata?.full_name || null
+              }
+              avatarUrl={
+                profile?.avatar_url || user.user_metadata?.avatar_url || null
+              }
+              role={profile?.role as UserRole | undefined}
+            />
+          </ErrorBoundary>
         </div>
       ) : (
         <Link
-          href='/auth/signin'
+          href='/auth'
           className='hidden lg:flex flex-col items-center rounded-xl px-3 py-1.5 text-ink hover:text-primary hover:bg-surface-variant transition-colors ml-1'
           aria-label='Sign In'
         >

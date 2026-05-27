@@ -34,7 +34,8 @@
     "src/**/*.tsx",
     "types/**/*.d.ts",
     ".next/dev/types/**/*.ts",
-    "types/sheets.ts"
+    "types/sheets.ts",
+    "scripts/sheets.ts"
   ],
   "exclude": ["node_modules"]
 }

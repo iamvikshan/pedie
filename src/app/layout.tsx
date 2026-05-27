@@ -3,16 +3,11 @@ import { Inter, Plus_Jakarta_Sans } from 'next/font/google'
 import './globals.css'
 import { AuthProvider } from '@components/auth/authProvider'
 import { CartHydration } from '@components/cart/cartHydration'
-import { Footer } from '@components/layout/footer'
-import { Header } from '@components/layout/header'
 import { WishlistProvider } from '@components/wishlist/wishlistProvider'
 import { organizationJsonLd, safeJsonLd } from '@lib/seo/structuredData'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import { ThemeProvider } from 'next-themes'
 import { SITE_URL } from '@/config'
-import { Toaster } from '@components/ui/toaster'
-import { BetaWarning } from '@components/layout/betaWarning'
-import { CartDrawer } from '@components/cart/cartDrawer'
 
 // 1. The Body Font (Highly readable, neutral)
 const inter = Inter({
@@ -74,12 +69,7 @@ export default function RootLayout({
           <AuthProvider>
             <WishlistProvider>
               <CartHydration />
-              <Header />
-              <main className='flex-1'>{children}</main>
-              <Footer />
-              <CartDrawer />
-              <Toaster />
-              <BetaWarning />
+              {children}
             </WishlistProvider>
           </AuthProvider>
         </ThemeProvider>

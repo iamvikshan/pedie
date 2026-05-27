@@ -1,7 +1,8 @@
 import { createAdminClient } from '@lib/supabase/admin'
+import type { UserRole } from '@lib/auth/roles'
 
-/** Check if a user ID has admin role (server-side, uses service role) */
-export async function isUserAdmin(userId: string): Promise<boolean> {
+/** Fetch a user's role directly from their profile (server-side, uses service role) */
+export async function getUserRole(userId: string): Promise<UserRole | null> {
   const supabase = createAdminClient()
   const { data, error } = await supabase
     .from('profiles')
@@ -11,11 +12,17 @@ export async function isUserAdmin(userId: string): Promise<boolean> {
 
   if (error) {
     console.error(
-      `Failed to check admin status for user ${userId}:`,
+      `Failed to fetch profile role for user ${userId}:`,
       error.message
     )
-    return false
+    return null
   }
 
-  return data?.role === 'admin'
+  return data?.role ?? null
+}
+
+/** Check if a user ID has admin role (server-side, uses service role) */
+export async function isUserAdmin(userId: string): Promise<boolean> {
+  const role = await getUserRole(userId)
+  return role === 'admin'
 }

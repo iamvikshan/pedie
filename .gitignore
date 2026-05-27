@@ -45,3 +45,4 @@ skills-lock.json
 scripts/bootstrap.sh
 .antigravitycli/
 .understand-anything/
+.agents/skills/understand*

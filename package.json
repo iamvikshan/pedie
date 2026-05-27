@@ -23,6 +23,7 @@
     "upd": "apt update && apt upgrade -y && bun upgrade && bun update --latest && bun i && bun f:all"
   },
   "dependencies": {
+    "@marsidev/react-turnstile": "^1.5.2",
     "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "^2.106.2",
     "@tanstack/react-table": "^8.21.3",
@@ -59,7 +60,7 @@
     "@types/node": "^25.9.1",
     "@types/react": "^19.2.15",
     "@types/react-dom": "^19.2.3",
-    "@typescript/native-preview": "^7.0.0-dev.20260526.1",
+    "@typescript/native-preview": "^7.0.0-dev.20260527.1",
     "conventional-changelog-conventionalcommits": "^9.3.1",
     "eslint": "10.4.0",
     "eslint-config-next": "16.2.6",
