@@ -15,7 +15,8 @@ export interface CategoryRow {
 export interface CustomerRow {
   id: string
   email: string | null
-  full_name: string | null
+  first_name: string | null
+  last_name: string | null
   role: Database['public']['Enums']['user_role']
   created_at: string | null
   [key: string]: unknown
@@ -43,7 +44,7 @@ export interface SubscriberRow {
 export interface OrderRow {
   id: string
   user_id: string
-  profile: { full_name: string | null } | null
+  profile: { first_name: string | null; last_name: string | null } | null
   status: string | null
   payment_method: string | null
   total_kes: number
@@ -64,7 +65,7 @@ export interface ProductRow {
 export interface ReviewRow {
   id: string
   product: { brand: { name: string } | null; name: string } | null
-  profile: { full_name: string | null } | null
+  profile: { first_name: string | null; last_name: string | null } | null
   rating: number
   title: string | null
   created_at: string | null

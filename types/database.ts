@@ -565,40 +565,40 @@ export type Database = {
           address: Json | null
           avatar_url: string | null
           created_at: string | null
-          full_name: string | null
+          first_name: string | null
           id: string
           is_active: boolean
           last_login_at: string | null
+          last_name: string | null
           phone: string | null
           role: Database['public']['Enums']['user_role']
           updated_at: string | null
-          username: string | null
         }
         Insert: {
           address?: Json | null
           avatar_url?: string | null
           created_at?: string | null
-          full_name?: string | null
+          first_name?: string | null
           id: string
           is_active?: boolean
           last_login_at?: string | null
+          last_name?: string | null
           phone?: string | null
           role?: Database['public']['Enums']['user_role']
           updated_at?: string | null
-          username?: string | null
         }
         Update: {
           address?: Json | null
           avatar_url?: string | null
           created_at?: string | null
-          full_name?: string | null
+          first_name?: string | null
           id?: string
           is_active?: boolean
           last_login_at?: string | null
+          last_name?: string | null
           phone?: string | null
           role?: Database['public']['Enums']['user_role']
           updated_at?: string | null
-          username?: string | null
         }
         Relationships: []
       }
