@@ -120,7 +120,7 @@ async function sendStatusEmail(
     const userId = order.user_id as string
     const { data: profile } = await supabase
       .from('profiles')
-      .select('full_name')
+      .select('first_name, last_name')
       .eq('id', userId)
       .single()
 
@@ -132,7 +132,10 @@ async function sendStatusEmail(
     const email = authUser?.email
     if (!email) return
 
-    const userName = (profile?.full_name as string) ?? 'Customer'
+    const userName = profile
+      ? [profile.first_name, profile.last_name].filter(Boolean).join(' ') ||
+        'Customer'
+      : 'Customer'
     const trackingInfo = order.tracking_info as Record<string, string> | null
 
     if (status === 'shipped') {

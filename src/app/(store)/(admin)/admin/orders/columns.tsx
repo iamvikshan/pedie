@@ -33,7 +33,10 @@ export const orderColumns: ColumnDef<OrderRow, unknown>[] = [
     header: 'Customer',
     cell: ({ row }) => {
       const profile = row.original.profile
-      return profile?.full_name ?? '—'
+      if (!profile) return '—'
+      return (
+        [profile.first_name, profile.last_name].filter(Boolean).join(' ') || '—'
+      )
     },
   },
   {

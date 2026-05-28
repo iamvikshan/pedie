@@ -16,12 +16,12 @@ export default async function AuthPage({
 }) {
   const user = await getUser()
   if (user) {
-    redirect('/')
+    redirect('/account')
   }
 
   const { next, tab } = await searchParams
-
+  const redirectTo = next || '/account'
   const initialTab = tab === 'signup' ? 'signup' : 'signin'
 
-  return <AuthPortal initialTab={initialTab} redirectTo={next} />
+  return <AuthPortal initialTab={initialTab} redirectTo={redirectTo} />
 }

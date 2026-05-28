@@ -80,7 +80,11 @@ export async function POST(request: Request) {
             )
             if (userData?.user?.email) {
               await sendPaymentConfirmation(userData.user.email, {
-                userName: userData.user.user_metadata?.full_name || 'Customer',
+                userName:
+                  userData.user.user_metadata?.first_name &&
+                  userData.user.user_metadata?.last_name
+                    ? `${userData.user.user_metadata.first_name} ${userData.user.user_metadata.last_name}`
+                    : userData.user.user_metadata?.full_name || 'Customer',
                 orderId,
                 amount: capturedUsd,
                 paymentMethod: 'paypal',
@@ -196,7 +200,10 @@ export async function GET(request: Request) {
               if (userData?.user?.email) {
                 await sendPaymentConfirmation(userData.user.email, {
                   userName:
-                    userData.user.user_metadata?.full_name || 'Customer',
+                    userData.user.user_metadata?.first_name &&
+                    userData.user.user_metadata?.last_name
+                      ? `${userData.user.user_metadata.first_name} ${userData.user.user_metadata.last_name}`
+                      : userData.user.user_metadata?.full_name || 'Customer',
                   orderId,
                   amount: parseFloat(capturedAmount?.value ?? '0'),
                   paymentMethod: 'paypal',

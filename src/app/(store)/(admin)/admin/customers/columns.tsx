@@ -6,22 +6,13 @@ import type { CustomerRow } from '@app-types/ui/admin'
 
 export const customerColumns: ColumnDef<CustomerRow, unknown>[] = [
   {
-    accessorKey: 'full_name',
+    id: 'name',
     header: 'Name',
     cell: ({ row }) => {
-      return (row.getValue('full_name') as string) ?? '—'
-    },
-  },
-  {
-    accessorKey: 'username',
-    header: 'Username',
-    cell: ({ row }) => {
-      const username = row.getValue('username') as string | null
-      return username ? (
-        <span className='font-mono text-sm text-ink-muted'>@{username}</span>
-      ) : (
-        '\u2014'
-      )
+      const first = row.original.first_name || ''
+      const last = row.original.last_name || ''
+      const combined = `${first} ${last}`.trim()
+      return combined || '—'
     },
   },
   {

@@ -1,5 +1,6 @@
 import type { Database } from '@app-types/database'
 import { createAdminClient } from '@lib/supabase/admin'
+import type { OrderRow } from '@app-types/ui/admin'
 
 export interface AdminPaginatedResult<T> {
   data: T[]
@@ -20,7 +21,7 @@ export interface AdminOrderFilters {
 
 export async function getAdminOrders(
   filters: AdminOrderFilters = {}
-): Promise<AdminPaginatedResult<Record<string, unknown>>> {
+): Promise<AdminPaginatedResult<OrderRow>> {
   const supabase = createAdminClient()
   const page = filters.page ?? 1
   const limit = filters.limit ?? 10
@@ -29,7 +30,7 @@ export async function getAdminOrders(
 
   let query = supabase
     .from('orders')
-    .select('*, profile:profiles(full_name)', { count: 'exact' })
+    .select('*, profile:profiles(first_name, last_name)', { count: 'exact' })
     .order('created_at', { ascending: false })
 
   if (filters.status) {
@@ -53,7 +54,7 @@ export async function getAdminOrders(
 
   const total = count ?? 0
   return {
-    data: (data as Record<string, unknown>[]) ?? [],
+    data: (data as OrderRow[]) ?? [],
     total,
     page,
     totalPages: Math.ceil(total / limit),
@@ -70,7 +71,7 @@ export async function updateOrder(
     .from('orders')
     .update({ ...data, updated_at: new Date().toISOString() } as OrderUpdate)
     .eq('id', id)
-    .select('*, profile:profiles(full_name, phone)')
+    .select('*, profile:profiles(first_name, last_name, phone)')
     .single()
 
   if (error || !order) {

@@ -137,7 +137,14 @@ export default async function AdminOrderDetailPage({
               <div className='flex justify-between'>
                 <dt className='text-ink-muted'>Name</dt>
                 <dd className='text-ink'>
-                  {(customer.full_name as string) ?? '—'}
+                  {customer
+                    ? [
+                        customer.first_name as string,
+                        customer.last_name as string,
+                      ]
+                        .filter(Boolean)
+                        .join(' ') || '—'
+                    : '—'}
                 </dd>
               </div>
               <div className='flex justify-between'>

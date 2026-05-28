@@ -38,7 +38,7 @@ export async function getAdminCustomers(
   if (filters.search) {
     const sanitized = filters.search.replace(/[^a-zA-Z0-9\s@._-]/g, '')
     query = query.or(
-      `full_name.ilike.%${sanitized}%,username.ilike.%${sanitized}%,phone.ilike.%${sanitized}%`
+      `first_name.ilike.%${sanitized}%,last_name.ilike.%${sanitized}%,phone.ilike.%${sanitized}%`
     )
   }
 
@@ -123,7 +123,7 @@ export async function getAdminReviews(
   let query = supabase
     .from('reviews')
     .select(
-      '*, product:products(name, brand:brands(name)), profile:profiles(full_name)',
+      '*, product:products(name, brand:brands(name)), profile:profiles(first_name, last_name)',
       { count: 'exact' }
     )
     .order('created_at', { ascending: false })

@@ -5,58 +5,57 @@ import { NextResponse } from 'next/server'
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
-  const rawNext = searchParams.get('next') ?? '/'
+  const rawNext = searchParams.get('next') ?? '/account'
   // Validate redirect to prevent open-redirect attacks
   const next =
     rawNext && rawNext.startsWith('/') && !rawNext.startsWith('//')
       ? rawNext
-      : '/'
+      : '/account'
 
   if (code) {
     const supabase = await createClient()
     const { error } = await supabase.auth.exchangeCodeForSession(code)
     if (!error) {
-      // Ensure profile exists (upsert on first social login)
       const {
         data: { user },
       } = await supabase.auth.getUser()
+
       if (user) {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('id')
-          .eq('id', user.id)
-          .single()
+        // Polling loop to wait for the profile to be created by the DB trigger
+        let profile = null
+        for (let i = 0; i < 5; i++) {
+          const { data } = await supabase
+            .from('profiles')
+            .select('id')
+            .eq('id', user.id)
+            .maybeSingle()
+
+          if (data) {
+            profile = data
+            break
+          }
+
+          // Wait 100ms before retrying
+          await new Promise(resolve => setTimeout(resolve, 100))
+        }
 
         if (!profile) {
-          const { error: insertError } = await supabase
-            .from('profiles')
-            .insert({
-              id: user.id,
-              full_name:
-                user.user_metadata?.full_name ||
-                user.user_metadata?.name ||
-                null,
-              avatar_url: user.user_metadata?.avatar_url || null,
-              phone: user.user_metadata?.phone || null,
-              role: 'customer',
-            })
+          console.error(`Profile not created by trigger for user ${user.id}`)
+          return NextResponse.redirect(
+            `${origin}/auth?error=profile_creation_failed`
+          )
+        }
 
-          if (insertError) {
-            console.error(
-              `Failed to create profile for user ${user.id}:`,
-              insertError.message
-            )
-            return NextResponse.redirect(
-              `${origin}/auth?error=profile_creation_failed`
-            )
-          }
-
-          // Fire-and-forget welcome email
+        // Fire-and-forget welcome email if user is new (registered in the last 10 seconds)
+        const isNewUser =
+          user.created_at &&
+          Date.now() - new Date(user.created_at).getTime() < 10000
+        if (isNewUser && user.email) {
           const userName =
-            user.user_metadata?.full_name || user.user_metadata?.name || 'there'
-          if (user.email) {
-            sendWelcomeEmail(user.email, userName).catch(console.error)
-          }
+            user.user_metadata?.first_name ||
+            user.user_metadata?.given_name ||
+            'there'
+          sendWelcomeEmail(user.email, userName).catch(console.error)
         }
       }
 

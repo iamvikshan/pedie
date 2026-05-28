@@ -6,6 +6,7 @@ import {
   getAdminOrders,
   getRevenueData,
 } from '@data/admin'
+import type { OrderRow } from '@app-types/ui/admin'
 
 export default async function AdminDashboardPage() {
   const [statsResult, revenueResult, ordersResult] = await Promise.allSettled([
@@ -27,13 +28,17 @@ export default async function AdminDashboardPage() {
   const revenueData =
     revenueResult.status === 'fulfilled' ? revenueResult.value : []
   const recentOrders =
-    ordersResult.status === 'fulfilled' ? ordersResult.value : { data: [] }
+    ordersResult.status === 'fulfilled'
+      ? ordersResult.value
+      : { data: [] as OrderRow[], total: 0, page: 1, totalPages: 0 }
+
+  const ordersList = recentOrders.data as OrderRow[]
 
   return (
     <div className='space-y-6'>
       <KpiCards stats={stats} />
       <RevenueChart data={revenueData} />
-      <RecentOrders orders={recentOrders.data} />
+      <RecentOrders orders={ordersList} />
     </div>
   )
 }

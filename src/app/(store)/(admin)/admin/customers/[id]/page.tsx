@@ -16,10 +16,14 @@ export default async function AdminCustomerDetailPage({
     notFound()
   }
 
+  const customerName =
+    [profile.first_name, profile.last_name].filter(Boolean).join(' ') ||
+    'Unknown'
+
   return (
     <div className='space-y-6'>
       <h2 className='text-xl font-semibold text-ink'>
-        Customer: {(profile.full_name as string) ?? 'Unknown'}
+        Customer: {customerName}
       </h2>
 
       <div className='grid gap-6 md:grid-cols-2'>
@@ -29,9 +33,7 @@ export default async function AdminCustomerDetailPage({
           <dl className='space-y-2 text-sm'>
             <div className='flex justify-between'>
               <dt className='text-ink-muted'>Name</dt>
-              <dd className='text-ink'>
-                {(profile.full_name as string) ?? '—'}
-              </dd>
+              <dd className='text-ink'>{customerName}</dd>
             </div>
             <div className='flex justify-between'>
               <dt className='text-ink-muted'>Phone</dt>

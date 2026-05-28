@@ -75,9 +75,11 @@ export async function POST(request: Request) {
       const fullOrder = await getOrderById(order.id)
       sendOrderConfirmation(user.email, {
         userName:
-          user.user_metadata?.full_name ||
-          user.user_metadata?.name ||
-          'Customer',
+          user.user_metadata?.first_name && user.user_metadata?.last_name
+            ? `${user.user_metadata.first_name} ${user.user_metadata.last_name}`
+            : user.user_metadata?.full_name ||
+              user.user_metadata?.name ||
+              'Customer',
         orderId: order.id,
         items: (fullOrder?.items ?? []).map(
           (item: { product_name: string; unit_price_kes: number }) => ({

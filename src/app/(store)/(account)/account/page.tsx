@@ -20,7 +20,7 @@ export default async function AccountDashboard() {
       {/* Welcome */}
       <div className='rounded-lg border border-border bg-surface-variant p-6'>
         <h1 className='text-2xl font-bold text-ink'>
-          Welcome back, {profile?.full_name || 'there'}!
+          Welcome back, {profile?.first_name || 'there'}!
         </h1>
         <p className='mt-1 text-sm text-ink-muted'>
           Member since {memberSince}

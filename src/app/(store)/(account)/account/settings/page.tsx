@@ -18,7 +18,8 @@ export default async function SettingsPage() {
       <div className='rounded-lg border border-border bg-surface-variant p-6'>
         <ProfileForm
           initialData={{
-            fullName: profile?.full_name || '',
+            firstName: profile?.first_name || '',
+            lastName: profile?.last_name || '',
             phone: profile?.phone || '',
             address: (profile?.address as {
               street?: string

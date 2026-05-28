@@ -22,7 +22,13 @@ export const reviewColumns: ColumnDef<ReviewRow, unknown>[] = [
   {
     id: 'user',
     header: 'User',
-    cell: ({ row }) => row.original.profile?.full_name ?? '—',
+    cell: ({ row }) => {
+      const profile = row.original.profile
+      if (!profile) return '—'
+      return (
+        [profile.first_name, profile.last_name].filter(Boolean).join(' ') || '—'
+      )
+    },
   },
   {
     accessorKey: 'rating',
