@@ -1,3 +1,9 @@
+## [1.7.3](https://github.com/iamvikshan/pedie/compare/v1.7.2...v1.7.3) (2026-05-28)
+
+### Bug Fixes
+
+* **db:** implement profile name split to align with OAuth standards ([c690ac3](https://github.com/iamvikshan/pedie/commit/c690ac32792a53e5dfded75f17ef296967e54f6e))
+
 ## [1.7.2](https://github.com/iamvikshan/pedie/compare/v1.7.1...v1.7.2) (2026-05-27)
 
 ### Bug Fixes
