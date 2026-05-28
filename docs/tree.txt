@@ -288,6 +288,7 @@ src
 |   |   |-- glassDrawer.tsx
 |   |   |-- glassPopout.tsx
 |   |   |-- googleIcon.tsx
+|   |   |-- identicon.tsx
 |   |   |-- inputs
 |   |   |   |-- checkbox.tsx
 |   |   |   |-- filterCheckbox.tsx
@@ -377,7 +378,8 @@ src
 |   `-- supabase
 |       |-- admin.ts
 |       |-- client.ts
-|       `-- server.ts
+|       |-- server.ts
+|       `-- utils.ts
 `-- proxy.ts
 types
 |-- cart.ts
@@ -398,4 +400,4 @@ types
 |   `-- store.ts
 `-- user.ts
 
-114 directories, 285 files
+114 directories, 287 files
