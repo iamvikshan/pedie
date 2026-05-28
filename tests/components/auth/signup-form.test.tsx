@@ -31,14 +31,16 @@ describe('SignUpForm', () => {
     expect(typeof mod.SignUpForm).toBe('function')
   })
 
-  test('renders username, email, and password fields', async () => {
+  test('renders first name, last name, email, and password fields', async () => {
     const { SignUpForm } = await import('@components/auth/signupForm')
     const html = renderToString(<SignUpForm />)
 
-    expect(html).toContain('Username')
+    expect(html).toContain('First Name')
+    expect(html).toContain('Last Name')
     expect(html).toContain('Email')
     expect(html).toContain('Password')
-    expect(html).toContain('username')
+    expect(html).toContain('firstName')
+    expect(html).toContain('lastName')
     expect(html).toContain('email')
     expect(html).toContain('password')
   })
@@ -69,7 +71,8 @@ describe('SignUpForm', () => {
     const html = renderToString(<SignUpForm />)
 
     expect(html).toContain('you@example.com')
-    expect(html).toContain('e.g. john_doe')
+    expect(html).toContain('John')
+    expect(html).toContain('Doe')
     expect(html).toContain('Min. 6 characters')
   })
 

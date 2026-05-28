@@ -187,10 +187,10 @@ export function AuthPortal({
                 <span className='inline-block px-3 py-1 text-xs font-bold text-white bg-primary rounded-full uppercase tracking-wider mb-3'>
                   The Pedie Promise
                 </span>
-                <h2 className='text-2xl font-bold text-white tracking-tight font-heading'>
+                <h2 className='text-2xl font-bold text-ink tracking-tight font-heading'>
                   premium tech. zero compromise.
                 </h2>
-                <p className='mt-2 text-sm text-gray-300 leading-relaxed'>
+                <p className='mt-2 text-sm text-ink-muted leading-relaxed'>
                   All our flagship devices undergo an exhaustive 50-point
                   hardware inspection. Certified functionality, backed by
                   standard warranty.
@@ -208,10 +208,10 @@ export function AuthPortal({
                 <span className='inline-block px-3 py-1 text-xs font-bold text-white bg-badge-premium rounded-full uppercase tracking-wider mb-3'>
                   Certified Quality
                 </span>
-                <h2 className='text-2xl font-bold text-white tracking-tight font-heading'>
+                <h2 className='text-2xl font-bold text-ink tracking-tight font-heading'>
                   expertly restored. certified quality.
                 </h2>
-                <p className='mt-2 text-sm text-gray-300 leading-relaxed'>
+                <p className='mt-2 text-sm text-ink-muted leading-relaxed'>
                   Sustainable premium retail. Save carbon footprint and budget
                   without compromising on pristine, factory-inspected
                   performance.

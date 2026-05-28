@@ -2,9 +2,10 @@ import { Badge } from '@components/ui/badge'
 import { formatKes } from '@/lib/pricing'
 import { formatDate } from '@/lib/format/date'
 import Link from 'next/link'
+import type { OrderRow } from '@app-types/ui/admin'
 
 interface RecentOrdersProps {
-  orders: Record<string, unknown>[]
+  orders: OrderRow[]
 }
 
 const statusVariants: Record<
@@ -39,13 +40,17 @@ export function RecentOrders({ orders }: RecentOrdersProps) {
             </thead>
             <tbody>
               {orders.map(order => {
-                const id = order.id ? String(order.id) : 'unknown'
-                const status = (order.status as string) ?? 'pending'
-                const profile = order.profile as Record<string, unknown> | null
-                const customerName = (profile?.full_name as string) ?? 'Unknown'
-                const total = (order.total_kes as number) ?? 0
+                const id = order.id || 'unknown'
+                const status = order.status || 'pending'
+                const profile = order.profile
+                const customerName = profile
+                  ? [profile.first_name, profile.last_name]
+                      .filter(Boolean)
+                      .join(' ') || 'Unknown'
+                  : 'Unknown'
+                const total = order.total_kes || 0
                 const date = order.created_at
-                  ? formatDate(order.created_at as string)
+                  ? formatDate(order.created_at)
                   : '—'
 
                 return (

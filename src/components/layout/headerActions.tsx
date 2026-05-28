@@ -75,11 +75,18 @@ export function HeaderActions() {
             }
           >
             <UserMenu
+              userId={user.id}
               userName={
-                profile?.full_name || user.user_metadata?.full_name || null
+                profile?.full_name ||
+                user.user_metadata?.full_name ||
+                user.user_metadata?.name ||
+                null
               }
               avatarUrl={
-                profile?.avatar_url || user.user_metadata?.avatar_url || null
+                profile?.avatar_url ||
+                user.user_metadata?.avatar_url ||
+                user.user_metadata?.picture ||
+                null
               }
               role={profile?.role as UserRole | undefined}
             />

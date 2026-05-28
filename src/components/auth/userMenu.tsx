@@ -14,14 +14,16 @@ import {
 } from 'react-icons/tb'
 import { isStaffRole, type UserRole } from '@lib/auth/roles'
 import { GlassPopout } from '@components/ui/glassPopout'
+import { Identicon } from '@components/ui/identicon'
 
 interface UserMenuProps {
+  userId: string | null | undefined
   userName: string | null
   avatarUrl: string | null
   role: UserRole | null | undefined
 }
 
-export function UserMenu({ userName, avatarUrl, role }: UserMenuProps) {
+export function UserMenu({ userId, userName, avatarUrl, role }: UserMenuProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [imgError, setImgError] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -116,20 +118,6 @@ export function UserMenu({ userName, avatarUrl, role }: UserMenuProps) {
     }
   }
 
-  const initials = (() => {
-    const trimmed = userName?.trim()
-    if (!trimmed) return '?'
-    return (
-      trimmed
-        .split(/\s+/)
-        .filter(Boolean)
-        .map(n => n[0])
-        .join('')
-        .toUpperCase()
-        .slice(0, 2) || '?'
-    )
-  })()
-
   const getRoleRingClass = () => {
     switch (role) {
       case 'admin':
@@ -194,13 +182,11 @@ export function UserMenu({ userName, avatarUrl, role }: UserMenuProps) {
               onError={() => setImgError(true)}
             />
           ) : (
-            <div className='flex h-full w-full items-center justify-center bg-primary/10 text-primary'>
-              {initials !== '?' ? (
-                <span className='text-xs font-bold'>{initials}</span>
-              ) : (
-                <TbUser className='h-4 w-4' />
-              )}
-            </div>
+            <Identicon
+              seed={userId || userName || 'pedie'}
+              size={32}
+              className='h-full w-full object-cover'
+            />
           )}
         </div>
       </button>

@@ -4,11 +4,13 @@ import { Alert } from '@components/ui/alert'
 import { Button } from '@components/ui/button'
 import { Input } from '@/components/ui/inputs/input'
 import { createClient } from '@lib/supabase/client'
+import type { Json } from '@app-types/database'
 import { useState } from 'react'
 
 interface ProfileFormProps {
   initialData: {
-    fullName: string
+    firstName: string
+    lastName: string
     phone: string
     address: {
       street?: string
@@ -22,7 +24,8 @@ interface ProfileFormProps {
 
 export function ProfileForm({ initialData }: ProfileFormProps) {
   const address = initialData.address || {}
-  const [fullName, setFullName] = useState(initialData.fullName)
+  const [firstName, setFirstName] = useState(initialData.firstName)
+  const [lastName, setLastName] = useState(initialData.lastName)
   const [phone, setPhone] = useState(initialData.phone)
   const [street, setStreet] = useState(address.street || '')
   const [city, setCity] = useState(address.city || '')
@@ -51,18 +54,21 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
         return
       }
 
+      const addressVal: Json = {
+        street,
+        city,
+        county,
+        postal_code: postalCode || null,
+        country,
+      }
+
       const { error } = await supabase
         .from('profiles')
         .update({
-          full_name: fullName,
+          first_name: firstName,
+          last_name: lastName,
           phone,
-          address: {
-            street,
-            city,
-            county,
-            postal_code: postalCode || undefined,
-            country,
-          },
+          address: addressVal,
         })
         .eq('id', user.id)
 
@@ -82,18 +88,39 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
     <form onSubmit={handleSubmit} className='space-y-4'>
       {message && <Alert variant={message.type}>{message.text}</Alert>}
 
-      <div>
-        <label htmlFor='fullName' className='mb-1 block text-sm text-ink-muted'>
-          Full Name
-        </label>
-        <Input
-          id='fullName'
-          type='text'
-          value={fullName}
-          onChange={e => setFullName(e.target.value)}
-          className='bg-surface'
-          placeholder='Your full name'
-        />
+      <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+        <div>
+          <label
+            htmlFor='firstName'
+            className='mb-1 block text-sm text-ink-muted'
+          >
+            First Name
+          </label>
+          <Input
+            id='firstName'
+            type='text'
+            value={firstName}
+            onChange={e => setFirstName(e.target.value)}
+            className='bg-surface'
+            placeholder='First name'
+          />
+        </div>
+        <div>
+          <label
+            htmlFor='lastName'
+            className='mb-1 block text-sm text-ink-muted'
+          >
+            Last Name
+          </label>
+          <Input
+            id='lastName'
+            type='text'
+            value={lastName}
+            onChange={e => setLastName(e.target.value)}
+            className='bg-surface'
+            placeholder='Last name'
+          />
+        </div>
       </div>
 
       <div>
