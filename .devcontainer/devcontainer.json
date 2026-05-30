@@ -6,6 +6,10 @@
   "features": {
     "ghcr.io/devcontainers/features/sshd:1": {
       "version": "latest"
+    },
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {
+      "version": "latest",
+      "moby": false
     }
   },
 
@@ -33,7 +37,9 @@
         "dsznajder.es7-react-js-snippets",
         "TypeScriptTeam.native-preview",
         "aaron-bond.better-comments",
-        "usernamehw.errorlens"
+        "usernamehw.errorlens",
+        "tamasfe.even-better-toml",
+        "Supabase.vscode-supabase-extension"
       ]
     }
   },
