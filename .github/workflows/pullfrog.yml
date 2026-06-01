@@ -36,7 +36,7 @@ jobs:
       - name: Run agent
         uses: pullfrog/pullfrog@v0
         with:
-          prompt: ${{ inputs.prompt }}
+          prompt: ${{ inputs.prompt || 'Review and improve the code changes' }}
         env:
           # add at least one provider API key
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
