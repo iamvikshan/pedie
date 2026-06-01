@@ -1,0 +1,163 @@
+'use client'
+
+import { useAuth } from '@components/auth/authProvider'
+import { useWishlistContext } from '@components/wishlist/wishlistProvider'
+import Image from 'next/image'
+import Link from 'next/link'
+import { Button } from '@components/ui/button'
+import { TbPhoto, TbHeart } from 'react-icons/tb'
+import { useEffect, useState, useTransition } from 'react'
+import type { WishlistItem } from '@app-types/ui/components'
+
+async function fetchWishlistItems(): Promise<WishlistItem[]> {
+  try {
+    const res = await fetch('/api/wishlist')
+    if (!res.ok) {
+      console.error(`Wishlist fetch failed: ${res.status} ${res.statusText}`)
+      return []
+    }
+    const data = await res.json()
+    return data.items ?? []
+  } catch {
+    return []
+  }
+}
+
+export default function WishlistPage() {
+  const { user, loading: authLoading } = useAuth()
+  const { removeFromWishlist } = useWishlistContext()
+  const [items, setItems] = useState<WishlistItem[]>([])
+  const [isPending, startTransition] = useTransition()
+  const [hasFetched, setHasFetched] = useState(false)
+
+  useEffect(() => {
+    if (authLoading || !user) return
+
+    startTransition(async () => {
+      const wishlistItems = await fetchWishlistItems()
+      setItems(wishlistItems)
+      setHasFetched(true)
+    })
+  }, [user, authLoading])
+
+  const handleRemove = async (productId: string) => {
+    const prev = items
+    setItems(prev => prev.filter(item => item.product_id !== productId))
+    try {
+      await removeFromWishlist(productId)
+    } catch {
+      setItems(prev)
+    }
+  }
+
+  const loading = authLoading || !hasFetched || isPending
+
+  if (loading) {
+    return (
+      <div className='space-y-6'>
+        <h1 className='text-2xl font-bold text-ink'>Wishlist</h1>
+        <div className='rounded-lg border border-border bg-surface-variant p-8 text-center'>
+          <p className='text-ink-muted'>Loading your wishlist...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (!user) {
+    return (
+      <div className='space-y-6'>
+        <h1 className='text-2xl font-bold text-ink'>Wishlist</h1>
+        <div className='rounded-lg border border-border bg-surface-variant p-8 text-center'>
+          <p className='text-lg text-ink-muted'>
+            Sign in to view your wishlist
+          </p>
+          <Link
+            href='/auth'
+            className='mt-4 inline-block text-sm text-primary hover:underline'
+          >
+            Sign In
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className='space-y-6'>
+      <h1 className='text-2xl font-bold text-ink'>
+        Wishlist{items.length > 0 && ` (${items.length})`}
+      </h1>
+
+      {items.length === 0 ? (
+        <div className='rounded-lg border border-border bg-surface-variant p-8 text-center'>
+          <TbHeart
+            className='mx-auto h-12 w-12 text-ink-muted'
+            aria-hidden='true'
+          />
+          <p className='mt-4 text-lg text-ink-muted'>Your wishlist is empty</p>
+          <p className='mt-2 text-sm text-ink-muted'>
+            Browse products and tap the heart icon to save your favorites.
+          </p>
+          <Link
+            href='/collections'
+            className='mt-4 inline-block text-sm text-primary hover:underline'
+          >
+            Browse Products
+          </Link>
+        </div>
+      ) : (
+        <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'>
+          {items
+            .filter(item => item.product !== null)
+            .map(item => {
+              const product = item.product
+              if (!product) return null
+
+              const imageUrl = product.images?.[0]
+              const productName =
+                `${product.brand?.name ?? ''} ${product.name}`.trim()
+
+              return (
+                <div
+                  key={item.id}
+                  className='flex gap-4 rounded-lg border border-border bg-surface-variant p-4'
+                >
+                  {/* Product Image */}
+                  <div className='relative h-24 w-24 flex-shrink-0 overflow-hidden rounded-lg bg-surface-sunken'>
+                    {imageUrl ? (
+                      <Image
+                        src={imageUrl}
+                        alt={productName}
+                        fill
+                        className='object-cover'
+                        sizes='96px'
+                      />
+                    ) : (
+                      <div className='flex h-full w-full items-center justify-center text-ink-muted'>
+                        <TbPhoto className='h-8 w-8' aria-hidden='true' />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Product Info */}
+                  <div className='flex flex-1 flex-col justify-between'>
+                    <div>
+                      <h3 className='font-semibold text-ink'>{productName}</h3>
+                    </div>
+
+                    <Button
+                      type='button'
+                      onClick={() => handleRemove(item.product_id)}
+                      className='mt-2 self-start text-xs text-error hover:opacity-80 transition-colors'
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                </div>
+              )
+            })}
+        </div>
+      )}
+    </div>
+  )
+}
