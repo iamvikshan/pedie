@@ -55,11 +55,7 @@ export function MobileDrawer({
               <div className='flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary'>
                 <TbUser className='h-6 w-6' />
               </div>
-              {profile?.full_name ||
-                (user.user_metadata?.first_name && user.user_metadata?.last_name
-                  ? `${user.user_metadata.first_name} ${user.user_metadata.last_name}`
-                  : user.user_metadata?.full_name) ||
-                'Account'}
+              {profile?.first_name || 'Stranger'}
             </Link>
           ) : (
             <Link

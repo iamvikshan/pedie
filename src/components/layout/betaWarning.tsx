@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { useToastStore } from '@lib/store/toastStore'
+import { useToastStore } from '@/store/toastStore'
 
 export function BetaWarning() {
   const addToast = useToastStore(s => s.addToast)

@@ -1,4 +1,4 @@
-import { createServerClient } from '@supabase/ssr'
+import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { type NextRequest, NextResponse } from 'next/server'
 import { sanitizeSessionCookie } from './lib/supabase/utils'
 
@@ -26,7 +26,7 @@ function buildCsp(opts: { nonce: string | null; isDev: boolean }): string {
     `default-src 'self'`,
     `script-src ${baseScriptSrc}${evalDirective} ${vercelScripts} ${turnstileOrigins}`,
     `style-src 'self' 'unsafe-inline'`,
-    `img-src 'self' data: blob: ${supabaseUrl} https://*.googleusercontent.com https://lh3.googleusercontent.com`,
+    `img-src 'self' data: blob: ${supabaseUrl}`,
     `font-src 'self'`,
     `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://vitals.vercel-insights.com ${turnstileOrigins}`,
     `frame-src ${turnstileOrigins}`,
@@ -70,9 +70,95 @@ export async function proxy(request: NextRequest) {
           return request.cookies.getAll()
         },
         setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) =>
-            request.cookies.set(name, sanitizeSessionCookie(value))
+          const authCookies = cookiesToSet.filter(c =>
+            c.name.includes('-auth-token')
           )
+          const otherCookies = cookiesToSet.filter(
+            c => !c.name.includes('-auth-token')
+          )
+
+          const cookieUpdates: {
+            name: string
+            value: string
+            options: CookieOptions
+            remove?: boolean
+          }[] = []
+
+          // 1. Evaluate and Stitch Auth Cookies
+          const validAuthCookies = authCookies.filter(c => c.value !== '')
+
+          if (validAuthCookies.length > 1) {
+            validAuthCookies.sort((a, b) => {
+              const aMatch = a.name.match(/\.(\d+)$/)
+              const bMatch = b.name.match(/\.(\d+)$/)
+              const aIdx = aMatch ? parseInt(aMatch[1], 10) : 0
+              const bIdx = bMatch ? parseInt(bMatch[1], 10) : 0
+              return aIdx - bIdx
+            })
+            const fullValue = validAuthCookies.map(c => c.value).join('')
+            const cleanValue = sanitizeSessionCookie(fullValue)
+            const baseName = validAuthCookies[0].name.replace(/\.\d+$/, '')
+
+            cookieUpdates.push({
+              name: baseName,
+              value: cleanValue,
+              options: validAuthCookies[0].options,
+            })
+            validAuthCookies.forEach(c => {
+              if (c.name !== baseName) {
+                cookieUpdates.push({
+                  name: c.name,
+                  value: '',
+                  options: { ...c.options, maxAge: 0 },
+                  remove: true,
+                })
+              }
+            })
+          } else if (validAuthCookies.length === 1) {
+            const cleanValue = sanitizeSessionCookie(validAuthCookies[0].value)
+            const baseName = validAuthCookies[0].name.replace(/\.\d+$/, '')
+
+            cookieUpdates.push({
+              name: baseName,
+              value: cleanValue,
+              options: validAuthCookies[0].options,
+            })
+
+            if (validAuthCookies[0].name !== baseName) {
+              cookieUpdates.push({
+                name: validAuthCookies[0].name,
+                value: '',
+                options: { ...validAuthCookies[0].options, maxAge: 0 },
+                remove: true,
+              })
+            }
+          } else {
+            authCookies.forEach(c => {
+              cookieUpdates.push({
+                name: c.name,
+                value: '',
+                options: { ...c.options, maxAge: 0 },
+                remove: true,
+              })
+            })
+          }
+
+          otherCookies.forEach(c =>
+            cookieUpdates.push({
+              name: c.name,
+              value: c.value,
+              options: c.options,
+            })
+          )
+
+          // 2. Apply to Request (so downstream server components have the right context)
+          cookieUpdates.forEach(({ name, value, remove }) => {
+            if (remove) {
+              request.cookies.delete(name)
+            } else {
+              request.cookies.set(name, value)
+            }
+          })
 
           const cookieString = request.cookies
             .getAll()
@@ -80,12 +166,15 @@ export async function proxy(request: NextRequest) {
             .join('; ')
           requestHeaders.set('cookie', cookieString)
 
+          // 3. Re-instantiate the response with updated headers
           response = NextResponse.next({
             request: { headers: requestHeaders },
           })
-          cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, sanitizeSessionCookie(value), options)
-          )
+
+          // 4. Apply to Response (so the browser receives the correct headers)
+          cookieUpdates.forEach(({ name, value, options }) => {
+            response.cookies.set({ name, value, ...options })
+          })
         },
       },
     }

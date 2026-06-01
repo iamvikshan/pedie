@@ -8,7 +8,7 @@ import { updateFilterParams, COLOR_FAMILY_HEX_MAP } from '@lib/format/filters'
 import { RangeSlider } from '@/components/ui/inputs/rangeSlider'
 import { FilterSection } from '@components/catalog/filterSection'
 import { FilterCheckbox } from '@/components/ui/inputs/filterCheckbox'
-import { useFilterStore } from '@lib/store/filterStore'
+import { useFilterStore } from '@/store/filterStore'
 
 function FilterSidebarInner({
   availableFilters,

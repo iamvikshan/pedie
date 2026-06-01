@@ -9,7 +9,7 @@ import { fetchMoreListingsAction } from '@lib/actions/listings'
 
 import type { Listing } from '@app-types/product'
 import type { ListingFilters, SortOption } from '@app-types/ui/filters'
-import { useFilterStore } from '@/lib/store/filterStore'
+import { useFilterStore } from '@/store/filterStore'
 
 function dedupeListings(listings: Listing[]) {
   const seen = new Set<string>()

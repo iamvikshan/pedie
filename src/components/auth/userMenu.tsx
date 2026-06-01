@@ -1,7 +1,6 @@
 'use client'
 
 import { createClient } from '@lib/supabase/client'
-import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
@@ -19,13 +18,11 @@ import { Identicon } from '@components/ui/identicon'
 interface UserMenuProps {
   userId: string | null | undefined
   userName: string | null
-  avatarUrl: string | null
   role: UserRole | null | undefined
 }
 
-export function UserMenu({ userId, userName, avatarUrl, role }: UserMenuProps) {
+export function UserMenu({ userId, userName, role }: UserMenuProps) {
   const [isOpen, setIsOpen] = useState(false)
-  const [imgError, setImgError] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const router = useRouter()
@@ -169,25 +166,11 @@ export function UserMenu({ userId, userName, avatarUrl, role }: UserMenuProps) {
         <div
           className={`relative flex h-8 w-8 items-center justify-center rounded-full overflow-hidden ${getRoleRingClass()}`}
         >
-          {!imgError &&
-          avatarUrl &&
-          typeof avatarUrl === 'string' &&
-          avatarUrl.startsWith('http') ? (
-            <Image
-              src={avatarUrl}
-              alt='Your profile picture'
-              width={32}
-              height={32}
-              className='h-full w-full object-cover'
-              onError={() => setImgError(true)}
-            />
-          ) : (
-            <Identicon
-              seed={userId || userName || 'pedie'}
-              size={32}
-              className='h-full w-full object-cover'
-            />
-          )}
+          <Identicon
+            seed={userId || userName || 'pedie'}
+            size={32}
+            className='h-full w-full object-cover'
+          />
         </div>
       </button>
 

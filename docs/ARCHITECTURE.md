@@ -7,14 +7,14 @@
 
 ## 1. Core Stack
 
-| Layer               | Technology                    | Purpose                                                                        |
-| :------------------ | :---------------------------- | :----------------------------------------------------------------------------- |
-| **Framework**       | Next.js ≥ 16.2.6 (App Router) | Server-first rendering, routing, and streaming.                                |
-| **Runtime / PM**    | Bun ≥ 1.3.14                  | Execution, package management, and native test runner.                         |
-| **Language**        | TypeScript ≥ 6.0.3            | Strict end-to-end type safety.                                                 |
-| **Database / Auth** | Supabase                      | PostgreSQL source of truth, RLS security, and SSR auth.                        |
-| **Styling**         | Tailwind CSS ≥ 4.3            | Utility-first styling via `@theme` variables (See [`DESIGN.md`](./DESIGN.md)). |
-| **State**           | Zustand ≥ 5.0.13              | Client-side cart and ephemeral UI state management.                            |
+| Layer               | Technology                    | Purpose                                                                           |
+| :------------------ | :---------------------------- | :-------------------------------------------------------------------------------- | --- | ----------- | ------------------ | ------------------------------------------------------------------------------ |
+| **Framework**       | Next.js ≥ 16.2.6 (App Router) | Server-first rendering, routing, and streaming.                                   |
+| **Runtime / PM**    | Bun ≥ 1.3.14                  | Execution, package management, and native test runner.                            |
+| **Language**        | TypeScript ≥ 7.\*             | Strict end-to-end type safety.                                                    |
+| **Database / Auth** | Supabase                      | PostgreSQL source of truth, RLS security, and SSR auth.                           |
+| **Scraping / LLM**  | Firecrawl (v2 REST API)       | Automated inventory discovery, Cloudflare bypass, and structured JSON extraction. |     | **Styling** | Tailwind CSS ≥ 4.3 | Utility-first styling via `@theme` variables (See [`DESIGN.md`](./DESIGN.md)). |
+| **State**           | Zustand ≥ 5.0.13              | Client-side cart and ephemeral UI state management.                               |
 
 ---
 
@@ -66,6 +66,12 @@ Pedie defaults to **Server Components** for maximum performance and SEO. We use 
 - **Pricing Logic:** Pricing computation lives exclusively in `@lib/pricing/getCardPricing()`. Never duplicate pricing logic inside individual components.
 - **Database Architecture:** The architecture is documented in [`docs/DATABASE.md`](./DATABASE.md). Always refer to it before making assumptions about schema or relationships.
 
+### Inventory Ingestion & Triage
+
+- **Legacy Sync Deprecation:** The initial Google Sheets synchronization (`bun syncsheets`) is deprecated. All catalog and inventory management is being migrated to native Admin UI controls.
+- **Automated Sourcing:** Web scraping and product hunting are executed on-demand via Next.js Server Actions using the `@mendable/firecrawl-js` SDK. No external background workers (like Celery or GitHub Actions) are used to maintain infrastructure simplicity.
+- **Automated Sourcing:** Web scraping and product hunting are executed on-demand via Next.js Server Actions using direct HTTP `fetch` calls to the Firecrawl v2 REST API. No external background workers (like Celery or GitHub Actions) are used to maintain infrastructure simplicity.
+
 ### Migrations & Schema Changes
 
 Never change the schema via the Supabase UI or code without a migration.
@@ -74,7 +80,7 @@ Never change the schema via the Supabase UI or code without a migration.
 2. Apply the migration using Supabase MCP.
 3. Regenerate TypeScript types:
    `bunx supabase gen types typescript --project-id "$SUPABASE_PROJECT_REF" --schema public > types/database.ts`
-4. Run `bun syncsheets` (`scripts/sheets.ts`) to synchronize the Google Sheets backend.
+4. _(Legacy)_ Run `bun syncsheets` (`scripts/sheets.ts`) to synchronize the Google Sheets backend until fully deprecated.
 
 ---
 
@@ -89,6 +95,7 @@ bun run f      # Formats git-changed files only. NEVER run bun f:all.
 bun check      # Runs ESLint + tsgo --noEmit.
 bun test       # Executes the test suite.
 bun run build  # Validates production build.
+
 
 ```
 
@@ -105,9 +112,10 @@ bun run build  # Validates production build.
 ## 6. Conventions
 
 - **File Naming:**
-  - Files, modules, components: `camelCase` (e.g., `productCard.tsx`).
-  - Exported classes/types: `PascalCase`.
-  - Constants: `UPPER_SNAKE_CASE`.
+- Files, modules, components: `camelCase` (e.g., `productCard.tsx`).
+- Exported classes/types: `PascalCase`.
+- Constants: `UPPER_SNAKE_CASE`.
+
 - **Styling Architecture (Tailwind v4):** All custom tokens (colors, fonts, radii) and utility classes (e.g., `.glass`, `.pedie-container`) are defined exclusively in `src/app/globals.css` using `@theme` and `@utility` directives. There is no `tailwind.config.ts`.
 - **Documentation:** Use JSDoc for describing current behavior. Do not document historical phase changes.
 - **Deprecations:** Breaking changes are acceptable. Remove dead code immediately rather than adding backward-compatibility layers.
