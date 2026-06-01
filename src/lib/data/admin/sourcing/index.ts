@@ -1,0 +1,45 @@
+export * from './swappa'
+export * from './backmarket'
+export * from './reebelo'
+export * from './jiji'
+export * from './mpb'
+
+export interface SourcingProductConfig {
+  brandSlug: string
+  productSlug: string
+  category: 'phone' | 'audio' | 'computer' | 'general'
+  condition?: string
+}
+
+import { resolveSwappaTarget, ResolvedSourcingTarget } from './swappa'
+import { resolveBackmarketTarget } from './backmarket'
+import { resolveReebeloTarget } from './reebelo'
+import { resolveJijiTarget } from './jiji'
+import { resolveMpbTarget } from './mpb'
+
+export type SourcingProvider =
+  | 'swappa'
+  | 'reebelo'
+  | 'backmarket'
+  | 'jiji'
+  | 'mpb'
+
+export function getSourcingTarget(
+  provider: SourcingProvider,
+  config: SourcingProductConfig
+): ResolvedSourcingTarget {
+  switch (provider) {
+    case 'swappa':
+      return resolveSwappaTarget(config)
+    case 'backmarket':
+      return resolveBackmarketTarget(config)
+    case 'reebelo':
+      return resolveReebeloTarget(config)
+    case 'jiji':
+      return resolveJijiTarget(config)
+    case 'mpb':
+      return resolveMpbTarget(config)
+    default:
+      throw new Error(`Unsupported sourcing provider: ${provider}`)
+  }
+}
