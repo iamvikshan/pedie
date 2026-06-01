@@ -363,6 +363,8 @@ export interface DataTableProps<TData, TValue> {
   onPageChange?: (page: number) => void
   onPerPageChange?: (perPage: number) => void
   perPage?: number
+  emptyMessage?: string
+  emptyHint?: string
 }
 
 export interface DataTablePaginationProps {
@@ -384,6 +386,8 @@ export interface DataTableShellProps<TData> {
   searchValue?: string
   filters?: FilterConfig[]
   filterValues?: Record<string, string>
+  emptyMessage?: string
+  emptyHint?: string
 }
 
 export interface FilterOption {

@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from 'motion/react'
 import { TbCheck, TbInfoCircle, TbAlertTriangle, TbX } from 'react-icons/tb'
-import { useToastStore } from '@lib/store/toastStore'
+import { useToastStore } from '@/store/toastStore'
 import type { ToastType } from '@app-types/ui/store'
 import { springTransition } from '@lib/motion'
 
