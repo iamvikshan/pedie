@@ -16,14 +16,6 @@ const nextConfig: NextConfig = {
         hostname: supabaseHostname,
         pathname: '/storage/v1/object/public/**',
       },
-      {
-        protocol: 'https',
-        hostname: '*.googleusercontent.com',
-      },
-      {
-        protocol: 'https',
-        hostname: 'lh3.googleusercontent.com',
-      },
     ],
   },
   allowedDevOrigins: ['local-origin.dev', '*.local-origin.dev', '127.0.0.1'],

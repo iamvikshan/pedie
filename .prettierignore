@@ -8,4 +8,4 @@ CHANGELOG.md
 plans/
 *.svg
 *.xml
-.agents/skills/
+.agents/

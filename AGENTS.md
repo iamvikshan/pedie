@@ -28,9 +28,10 @@ When executing tasks, you **MUST** read and strictly adhere to the following fou
 | `NEVER use emojis`                                         | Emojis are strictly prohibited in replies, plan files, commit messages, code, comments, or any outputs.                                                           |
 | `NEVER use legacy <pedie>- prefixed colors`                | Legacy prefixed color classes (e.g., `pedie-primary`, `pedie-muted`, `pedie-dark`) are forbidden. Use semantic tokens (`primary`, `ink-muted`, `surface`, `ink`). |
 | `NEVER make blind edits`                                   | Always read the relevant file contents (via `view_file` or search tools) before proposing edits. Proposing edits to unread files is prohibited.                   |
+| `NEVER use external background workers`                    | All data ingestion and scraping must execute synchronously within Next.js Server Actions. Do not provision GitHub Actions, Celery, or Redis queues.               |
 | `ALWAYS follow the Boy Scout Rule`                         | When modifying a file, fix any pre-existing lint, type, or styling errors inside that file. Regressions are considered bugs.                                      |
 | `ALWAYS avoid comment slop`                                | Do not include obvious or redundant comments (e.g. `// Initialize database` above `db.init()`). Describe only non-obvious design decisions.                       |
-| `ALWAYS avoid using built-in web tools`                    | when web search is required, use `context7/*`, `exa/*` and `tavily/*` MCP servers, unless none are available/reliable.                                            |
+| `ALWAYS avoid using built-in web tools`                    | When web search is required, use `context7/*`, `exa/*` and `tavily/*` MCP servers, unless none are available/reliable.                                            |
 
 ---
 
@@ -70,7 +71,7 @@ documentation:
 
 ### 5.1. Creating or Modifying UI Components
 
-1. Ingest [`docs/DESIGN.md`](https://www.google.com/search?q=./docs/DESIGN.md) to establish visual boundaries (spacing, the `rounded-3xl` shape language, and glassmorphism utilities).
+1. Ingest [`docs/DESIGN.md`](./docs/DESIGN.md) to establish visual boundaries (spacing, the `rounded-3xl` shape language, and glassmorphism utilities).
 2. Determine if the component requires state or browser APIs. If not, default to **React Server Components**.
 3. Import icons exclusively from `react-icons/tb`.
 4. Utilize existing Pedie UI Primitives (e.g., the polymorphic `<Button>` for all interactions).
@@ -83,8 +84,7 @@ Supabase is the absolute source of truth. If a task requires new data fields:
 1. Create a tested SQL migration in `supabase/migrations/`.
 2. Apply the migration using the Supabase MCP.
 3. Regenerate types: `bunx supabase gen types typescript --project-id "opygpszamajcdujoslob" --schema public > types/database.ts`
-4. Run `bun syncsheets` (via `scripts/sheets.ts`) to synchronize the Google Sheets backend.
-5. Update [`docs/DATABASE.md`](https://www.google.com/search?q=./docs/DATABASE.md) to reflect the changes.
+4. Update [`docs/DATABASE.md`](./docs/DATABASE.md) to reflect the changes.
 
 ### 5.3. Implementing Interactive UI & Animations
 
@@ -97,6 +97,13 @@ Supabase is the absolute source of truth. If a task requires new data fields:
 1. If multiple independent Supabase calls exist in a single function, you **MUST** wrap them in `Promise.all`. Sequential `await` statements are considered a bug unless data dependency requires it.
 2. Server fetchers belong in `src/lib/data/`. Do not put hardcoded JSON arrays in components; use `src/data/` for static typed maps.
 
+### 5.5. Automated Sourcing & Scraping
+
+1. Scraping routines must use standard HTTP `fetch` or `curl` calls to the Firecrawl API directly inside Next.js Server Actions. Do not use the `@mendable/firecrawl-js` SDK.
+2. Always pass a strict JSON schema in the request payload and validate the response with a strict `zod` schema to guarantee type safety from the LLM.
+3. Never use `maxAge` caching parameters; inventory queries must bypass Cloudflare live.
+4. All scraped listings must be inserted into the `listings` table with `status: 'draft'` to route them to the Admin Triage UI.
+
 ---
 
 ## 6. Context Loading Order
@@ -104,7 +111,7 @@ Supabase is the absolute source of truth. If a task requires new data fields:
 When initializing a new task, follow this resolution sequence:
 
 1. Load `AGENTS.md` (this file)
-2. Load [`docs/ARCHITECTURE.md`](https://www.google.com/search?q=./docs/ARCHITECTURE.md)
-3. Load [`docs/DESIGN.md`](https://www.google.com/search?q=./docs/DESIGN.md)
+2. Load [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md)
+3. Load [`docs/DESIGN.md`](./docs/DESIGN.md)
 4. Load `tsconfig.json` & `package.json`
 5. Proceed with code generation or refactoring.
