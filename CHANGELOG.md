@@ -1,3 +1,14 @@
+## [1.8.0](https://github.com/iamvikshan/pedie/compare/v1.7.3...v1.8.0) (2026-06-01)
+
+### Features
+
+* **actions:** secure sourcing actions with admin action guard layers ([a3718cb](https://github.com/iamvikshan/pedie/commit/a3718cbac27c6f5b3aab5ac994aba18bbb410053))
+* **assets:** add Galaxy S24 Ultra product variation images ([0bb3417](https://github.com/iamvikshan/pedie/commit/0bb34175fb40cd138d8de9237b4b7eb698345859))
+* **db:** incorporate Supabase configurations and remote migrations ([9ec4021](https://github.com/iamvikshan/pedie/commit/9ec4021e9f5bd1881001d316f5a2571b2ac89180))
+* **sourcing:** implement condition mapping adapters for external suppliers ([1f4a749](https://github.com/iamvikshan/pedie/commit/1f4a749fa4768b2e92125fd2556d8e01d59a18f2))
+* **store:** relocate state stores to root and introduce sourcing store ([7d4dfef](https://github.com/iamvikshan/pedie/commit/7d4dfefc6c2be34cc5f93b809285b71614634638))
+* **ui-primitives:** implement custom AnimatedTabSlider and form Dropdown ([5612658](https://github.com/iamvikshan/pedie/commit/5612658bbb3cc21ca4c72f6703710da215a479a9))
+
 ## [1.7.3](https://github.com/iamvikshan/pedie/compare/v1.7.2...v1.7.3) (2026-05-28)
 
 ### Bug Fixes
