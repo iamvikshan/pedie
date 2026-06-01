@@ -19,6 +19,8 @@ export function DataTable<TData, TValue>({
   onPageChange,
   onPerPageChange,
   perPage = 10,
+  emptyMessage = 'No results found',
+  emptyHint = 'Adjust your filters or try different criteria.',
 }: DataTableProps<TData, TValue>) {
   'use no memo'
   const [sorting, setSorting] = useState<SortingState>([])
@@ -40,94 +42,107 @@ export function DataTable<TData, TValue>({
   })
 
   return (
-    <div>
-      <div className='rounded-lg border border-border'>
-        <table className='w-full text-left text-sm'>
-          <thead>
-            {table.getHeaderGroups().map(headerGroup => (
-              <tr
-                key={headerGroup.id}
-                className='border-b border-border bg-surface-variant'
-              >
-                {headerGroup.headers.map(header => (
-                  <th
-                    key={header.id}
-                    className='px-4 py-3 font-medium text-ink-muted'
-                    scope='col'
-                    aria-sort={
-                      header.column.getIsSorted() === 'asc'
-                        ? 'ascending'
-                        : header.column.getIsSorted() === 'desc'
-                          ? 'descending'
-                          : undefined
-                    }
-                    style={{
-                      cursor: header.column.getCanSort()
-                        ? 'pointer'
-                        : 'default',
-                    }}
-                  >
-                    {header.isPlaceholder ? null : header.column.getCanSort() ? (
-                      <button
-                        type='button'
-                        className='inline-flex items-center gap-1 font-medium'
-                        onClick={header.column.getToggleSortingHandler()}
-                      >
-                        {flexRender(
+    <div className='flex flex-col gap-4'>
+      <div className='overflow-hidden rounded-2xl border border-border bg-surface shadow-sm'>
+        <div className='custom-scrollbar w-full overflow-x-auto'>
+          <table className='w-full text-left text-sm'>
+            <thead>
+              {table.getHeaderGroups().map(headerGroup => (
+                <tr
+                  key={headerGroup.id}
+                  className='border-b border-border/40 bg-surface-variant/30'
+                >
+                  {headerGroup.headers.map(header => (
+                    <th
+                      key={header.id}
+                      className='px-5 py-3 text-xs font-semibold uppercase tracking-wider text-ink-muted'
+                      scope='col'
+                      aria-sort={
+                        header.column.getIsSorted() === 'asc'
+                          ? 'ascending'
+                          : header.column.getIsSorted() === 'desc'
+                            ? 'descending'
+                            : undefined
+                      }
+                      style={{
+                        cursor: header.column.getCanSort()
+                          ? 'pointer'
+                          : 'default',
+                      }}
+                    >
+                      {header.isPlaceholder ? null : header.column.getCanSort() ? (
+                        <button
+                          type='button'
+                          className='inline-flex items-center gap-1.5 transition-colors hover:text-ink'
+                          onClick={header.column.getToggleSortingHandler()}
+                        >
+                          {flexRender(
+                            header.column.columnDef.header,
+                            header.getContext()
+                          )}
+                          {header.column.getIsSorted() === 'asc' && (
+                            <span className='text-primary'>↑</span>
+                          )}
+                          {header.column.getIsSorted() === 'desc' && (
+                            <span className='text-primary'>↓</span>
+                          )}
+                        </button>
+                      ) : (
+                        flexRender(
                           header.column.columnDef.header,
                           header.getContext()
-                        )}
-                        {header.column.getIsSorted() === 'asc' && ' ↑'}
-                        {header.column.getIsSorted() === 'desc' && ' ↓'}
-                      </button>
-                    ) : (
-                      flexRender(
-                        header.column.columnDef.header,
-                        header.getContext()
-                      )
-                    )}
-                  </th>
-                ))}
-              </tr>
-            ))}
-          </thead>
-          <tbody>
-            {table.getRowModel().rows.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={columns.length}
-                  className='px-4 py-8 text-center text-ink-muted'
-                >
-                  No results found.
-                </td>
-              </tr>
-            ) : (
-              table.getRowModel().rows.map(row => (
-                <tr
-                  key={row.id}
-                  className='border-b border-border last:border-0 hover:bg-surface-variant/80'
-                >
-                  {row.getVisibleCells().map(cell => (
-                    <td key={cell.id} className='px-4 py-3 text-ink'>
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext()
+                        )
                       )}
-                    </td>
+                    </th>
                   ))}
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ))}
+            </thead>
+            <tbody className='divide-y divide-border/40'>
+              {table.getRowModel().rows.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={columns.length}
+                    className='px-5 py-12 text-center text-ink-muted'
+                  >
+                    <div className='flex flex-col items-center justify-center gap-2'>
+                      <span className='text-lg font-medium text-ink'>
+                        {emptyMessage}
+                      </span>
+                      <span className='text-xs'>{emptyHint}</span>
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                table.getRowModel().rows.map(row => (
+                  <tr
+                    key={row.id}
+                    className='transition-colors hover:bg-surface-variant/30'
+                  >
+                    {row.getVisibleCells().map(cell => (
+                      <td key={cell.id} className='px-5 py-3.5 text-ink'>
+                        {flexRender(
+                          cell.column.columnDef.cell,
+                          cell.getContext()
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
-      <DataTablePagination
-        currentPage={currentPage}
-        totalPages={totalPages}
-        perPage={perPage}
-        onPageChange={onPageChange ?? (() => {})}
-        onPerPageChange={onPerPageChange ?? (() => {})}
-      />
+      <div className='px-1'>
+        <DataTablePagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          perPage={perPage}
+          onPageChange={onPageChange ?? (() => {})}
+          onPerPageChange={onPerPageChange ?? (() => {})}
+        />
+      </div>
     </div>
   )
 }

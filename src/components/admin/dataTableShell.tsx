@@ -17,6 +17,8 @@ export function DataTableShell<TData>({
   searchValue = '',
   filters,
   filterValues,
+  emptyMessage,
+  emptyHint,
 }: DataTableShellProps<TData>) {
   const router = useRouter()
   const pathname = usePathname()
@@ -79,15 +81,17 @@ export function DataTableShell<TData>({
   )
 
   return (
-    <div>
-      <DataTableToolbar
-        searchValue={searchValue}
-        searchPlaceholder={searchPlaceholder}
-        onSearchChange={handleSearchChange}
-        filters={filters}
-        filterValues={filterValues}
-        onFilterChange={handleFilterChange}
-      />
+    <div className='flex flex-col gap-2'>
+      <div className='px-2'>
+        <DataTableToolbar
+          searchValue={searchValue}
+          searchPlaceholder={searchPlaceholder}
+          onSearchChange={handleSearchChange}
+          filters={filters}
+          filterValues={filterValues}
+          onFilterChange={handleFilterChange}
+        />
+      </div>
       <DataTable
         columns={columns}
         data={data}
@@ -96,6 +100,8 @@ export function DataTableShell<TData>({
         perPage={perPage}
         onPageChange={handlePageChange}
         onPerPageChange={handlePerPageChange}
+        emptyMessage={emptyMessage}
+        emptyHint={emptyHint}
       />
     </div>
   )
