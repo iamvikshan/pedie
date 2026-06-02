@@ -2,6 +2,7 @@
 
 import Image from 'next/image'
 import type { Category } from '@app-types/product'
+import { getCdnUrl } from '@/lib/utils/asset'
 
 interface ShopHeroProps {
   category?: Category | null
@@ -26,7 +27,7 @@ export function ShopHero({ category, searchQuery }: ShopHeroProps) {
     description =
       category.description ||
       `Browse our collection of ${category.name.toLowerCase()} at Pedie.`
-    imageUrl = category.image || null
+    imageUrl = category.image ? getCdnUrl(category.image) : null
   }
 
   return (

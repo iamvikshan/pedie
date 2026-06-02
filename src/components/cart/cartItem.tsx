@@ -6,12 +6,14 @@ import { formatKes, getDisplayPricing } from '@/lib/pricing'
 import { useCartStore } from '@lib/cart/store'
 import Image from 'next/image'
 import { TbPhoto, TbTrash } from 'react-icons/tb'
+import { resolveItemImages } from '@/lib/utils/asset'
 
 export function CartItem({ listing }: CartItemProps) {
   const removeListing = useCartStore(s => s.removeListing)
   const { product } = listing
   const productName = `${product.brand.name} ${product.name}`
-  const imageUrl = listing.images?.[0] || product.image?.[0]
+  const resolvedUrls = resolveItemImages(listing, product)
+  const imageUrl = resolvedUrls[0]
   const ui = getDisplayPricing(listing)
 
   return (

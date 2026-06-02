@@ -23,6 +23,7 @@ import {
   TbUpload,
 } from 'react-icons/tb'
 import type { ConditionGrade } from '@app-types/product'
+import { deriveFamily } from '@/lib/utils/asset'
 
 interface ProductOption {
   id: string
@@ -39,12 +40,7 @@ const conditionOptionsMap: Record<string, { label: string; value: string }[]> =
       { label: 'Good', value: 'good' },
       { label: 'Fair', value: 'fair' },
     ],
-    backmarket: [
-      { label: 'Premium', value: 'premium' },
-      { label: 'Excellent', value: 'excellent' },
-      { label: 'Good', value: 'good' },
-      { label: 'Fair', value: 'fair' },
-    ],
+    backmarket: [{ label: 'Default Variant (Auto)', value: 'default' }],
     reebelo: [
       { label: 'Premium', value: 'premium' },
       { label: 'Excellent', value: 'excellent' },
@@ -84,7 +80,7 @@ export function SourcingDashboard({
   const handleSourceChange = (src: string) => {
     setSelectedSource(src)
     if (src === 'swappa') setSelectedCondition('fair')
-    else if (src === 'backmarket') setSelectedCondition('fair')
+    else if (src === 'backmarket') setSelectedCondition('default')
     else if (src === 'reebelo') setSelectedCondition('very_good')
     else if (src === 'jiji') setSelectedCondition('used')
     else if (src === 'mpb') setSelectedCondition('well_used')
@@ -136,9 +132,8 @@ export function SourcingDashboard({
     const safeColor = color
       ? color.toLowerCase().replace(/\s+/g, '-')
       : 'default'
-    const bucketBase =
-      'https://opygpszamajcdujoslob.supabase.co/storage/v1/object/public/products-imgs'
 
+    const family = deriveFamily(product.product_slug)
     const payload = {
       product_id: product.id,
       product_slug: product.product_slug,
@@ -152,9 +147,9 @@ export function SourcingDashboard({
       cost_kes,
       price_kes,
       images: [
-        `${bucketBase}/${product.product_slug}/${product.product_slug}-${safeColor}.jpg`,
-        `${bucketBase}/${product.product_slug}/${product.product_slug}-${safeColor}-front.jpg`,
-        `${bucketBase}/${product.product_slug}/${product.product_slug}-${safeColor}-back.jpg`,
+        `products/${family}/${product.product_slug}-${safeColor}-0.webp`,
+        `products/${family}/${product.product_slug}-${safeColor}-1.webp`,
+        `products/${family}/${product.product_slug}-${safeColor}-2.webp`,
       ],
       source: 'MANUAL',
       source_url: null,

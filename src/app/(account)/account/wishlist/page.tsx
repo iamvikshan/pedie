@@ -8,6 +8,7 @@ import { Button } from '@components/ui/button'
 import { TbPhoto, TbHeart } from 'react-icons/tb'
 import { useEffect, useState, useTransition } from 'react'
 import type { WishlistItem } from '@app-types/ui/components'
+import { resolveItemImages } from '@/lib/utils/asset'
 
 async function fetchWishlistItems(): Promise<WishlistItem[]> {
   try {
@@ -113,7 +114,7 @@ export default function WishlistPage() {
               const product = item.product
               if (!product) return null
 
-              const imageUrl = product.images?.[0]
+              const imageUrl = resolveItemImages(null, product)[0]
               const productName =
                 `${product.brand?.name ?? ''} ${product.name}`.trim()
 

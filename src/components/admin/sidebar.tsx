@@ -16,6 +16,7 @@ import {
   TbTags,
   TbUsers,
   TbX,
+  TbCloudUpload,
 } from 'react-icons/tb'
 
 import type { UserRole } from '@lib/auth/roles'
@@ -30,6 +31,7 @@ const navItems: { href: string; label: string; icon: IconType }[] = [
   { href: '/admin/reviews', label: 'Reviews', icon: TbStar },
   { href: '/admin/newsletter', label: 'Newsletter', icon: TbMail },
   { href: '/admin/sync', label: 'Sync', icon: TbRefresh },
+  { href: '/admin/media', label: 'Media Manager', icon: TbCloudUpload },
 ]
 
 interface AdminSidebarProps {
@@ -61,6 +63,7 @@ export function AdminSidebar({ role }: AdminSidebarProps) {
         '/admin/products',
         '/admin/listings',
         '/admin/categories',
+        '/admin/media',
       ].includes(item.href)
     }
     return false

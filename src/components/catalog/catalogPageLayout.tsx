@@ -173,7 +173,7 @@ export function CatalogPageLayout({
 
         {!isInfinite && pagination && (
           <div className='mt-10 flex flex-col items-center gap-4 md:mt-16'>
-            {pagination}
+            <div className='w-full flex justify-center'>{pagination}</div>
             <button
               type='button'
               onClick={() => {

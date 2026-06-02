@@ -1,5 +1,6 @@
 import type { Category, Listing } from '@app-types/product'
 import { SITE_NAME, SITE_URL, URLS } from '@/config'
+import { resolveItemImages } from '@/lib/utils/asset'
 
 /**
  * Safely serialize a JSON-LD object for embedding in a <script> tag.
@@ -20,7 +21,7 @@ export function productJsonLd(listing: Listing) {
     description:
       listing.product.description ||
       `${listing.product.brand.name} ${listing.product.name} - ${listing.condition} condition`,
-    image: listing.images?.[0] || listing.product.image || undefined,
+    image: resolveItemImages(listing, listing.product)[0] || undefined,
     sku: listing.sku,
     brand: {
       '@type': 'Brand' as const,

@@ -3,13 +3,15 @@ import { Badge } from '@components/ui/badge'
 import { BaseCard } from '@components/ui/baseCard'
 import { PriceDisplay } from '@components/ui/priceDisplay'
 import { getDisplayPricing } from '@lib/pricing'
+import { resolveItemImages } from '@/lib/utils/asset'
 import { TbBrandWhatsapp, TbExternalLink, TbFlame } from 'react-icons/tb'
 
 export interface CatalogCardProps {
   item: Listing | ProductFamily
+  priority?: boolean
 }
 
-export function CatalogCard({ item }: CatalogCardProps) {
+export function CatalogCard({ item, priority }: CatalogCardProps) {
   const isFamily = 'representative' in item
   const listing = isFamily ? item.representative : item
   const product = isFamily ? item.product : item.product
@@ -21,7 +23,7 @@ export function CatalogCard({ item }: CatalogCardProps) {
   const productName = product.name
 
   // Prioritize specific SKU/listing image first, fallback to generic product image
-  const imageUrl = listing.images?.[0] || product.image
+  const imageUrl = resolveItemImages(listing, product)[0]
 
   // Affiliate/Referral indicators (only for direct listings, families do not render outer partner links)
   const isAffiliate =
@@ -84,6 +86,7 @@ export function CatalogCard({ item }: CatalogCardProps) {
       title={productName}
       badges={{ topLeft, topRight }}
       footer={<PriceDisplay variant='card' pricing={listing} />}
+      priority={priority}
     />
   )
 }

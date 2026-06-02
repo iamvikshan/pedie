@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { useToastStore } from '@/store/toastStore'
 import { formatKes } from '@/lib/pricing'
+import { resolveItemImages } from '@/lib/utils/asset'
 import type { ColumnDef } from '@tanstack/react-table'
 import type { Tables } from '@app-types/database'
 import type { DBListingPricing } from '@app-types/pricing'
@@ -359,13 +360,14 @@ export const activeColumns: ColumnDef<DatabaseListingRow, unknown>[] = [
     cell: ({ row }) => {
       const p = row.original.product
       const sku = row.original.sku
+      const imageUrl = resolveItemImages(row.original, p)[0]
       return (
         <div className='flex items-center gap-3'>
           <div className='h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-variant/50'>
-            {row.original.images?.[0] ? (
+            {imageUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={row.original.images[0]}
+                src={imageUrl}
                 alt={sku ?? 'Listing image'}
                 className='h-full w-full object-cover'
               />

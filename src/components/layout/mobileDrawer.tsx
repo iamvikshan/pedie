@@ -17,6 +17,7 @@ import {
 import { Logo } from '@components/ui/logo'
 import { GlassDrawer } from '@components/ui/glassDrawer'
 import type { CategoryWithChildren, Brand } from '@app-types/product'
+import { getCdnUrl } from '@/lib/utils/asset'
 
 interface MobileDrawerProps {
   isOpen: boolean
@@ -228,7 +229,7 @@ export function MobileDrawer({
               >
                 {brand.logo ? (
                   <Image
-                    src={brand.logo}
+                    src={getCdnUrl(brand.logo)}
                     alt={brand.name}
                     width={60}
                     height={24}

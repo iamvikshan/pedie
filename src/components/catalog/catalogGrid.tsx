@@ -135,7 +135,7 @@ export function CatalogGrid({
 
   return (
     <div className='grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6'>
-      {renderedItems.map(entry => {
+      {renderedItems.map((entry, index) => {
         if (entry.type === 'promise') {
           return (
             <div key={entry.key} className='col-span-2 md:col-span-1'>
@@ -143,7 +143,9 @@ export function CatalogGrid({
             </div>
           )
         }
-        return <CatalogCard key={entry.key} item={entry.data} />
+        return (
+          <CatalogCard key={entry.key} item={entry.data} priority={index < 4} />
+        )
       })}
     </div>
   )

@@ -2,6 +2,7 @@ import { getTopLevelCategories } from '@data/categories'
 import Image from 'next/image'
 import Link from 'next/link'
 import { TbArrowRight } from 'react-icons/tb'
+import { getCdnUrl } from '@/lib/utils/asset'
 
 export async function PopularCategories() {
   const categories = await getTopLevelCategories()
@@ -70,7 +71,7 @@ export async function PopularCategories() {
 function CategoryImage({ src, name }: { src: string; name: string }) {
   return (
     <Image
-      src={src}
+      src={getCdnUrl(src)}
       alt={name}
       fill
       className='rounded-2xl object-contain p-2.5 transition-transform duration-500 ease-out group-hover:scale-110'
