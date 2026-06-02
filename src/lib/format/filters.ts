@@ -23,6 +23,7 @@ export const COLOR_FAMILY_HEX_MAP: Record<string, string> = {
   white: '#ffffff',
   silver: '#d1d1d1',
   gray: '#5c5c5c',
+  grey: '#5c5c5c',
   gold: '#f3e5ab',
   rose_gold: '#b76e79',
   blue: '#204169',
