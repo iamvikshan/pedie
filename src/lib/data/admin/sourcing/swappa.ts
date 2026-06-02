@@ -11,7 +11,7 @@ export function resolveSwappaTarget(
 ): ResolvedSourcingTarget {
   const baseUrl = `https://swappa.com/listings/${encodeURIComponent(config.brandSlug)}-${encodeURIComponent(config.productSlug)}`
 
-  if (config.category === 'phone') {
+  if (config.category === 'smartphones') {
     return {
       url: `${baseUrl}?carrier=unlocked&condition=${config.condition || 'fair'}&sort=price_low`,
       schemaPrompt:

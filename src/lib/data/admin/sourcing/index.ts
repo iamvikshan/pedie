@@ -7,7 +7,19 @@ export * from './mpb'
 export interface SourcingProductConfig {
   brandSlug: string
   productSlug: string
-  category: 'phone' | 'audio' | 'computer' | 'general'
+  category:
+    | 'smartphones'
+    | 'audio'
+    | 'laptops'
+    | 'tablets'
+    | 'cameras'
+    | 'smart-watches'
+    | 'monitors'
+    | 'computer-hardware'
+    | 'computer-accessories'
+    | 'video-games-consoles'
+    | 'video-games-software'
+    | 'gaming-accessories'
   condition?: string
 }
 

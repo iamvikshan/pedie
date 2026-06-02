@@ -775,6 +775,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      append_listing_image: {
+        Args: { p_sku: string; p_url: string }
+        Returns: undefined
+      }
       crawled_utc_date: { Args: { ts: string }; Returns: string }
       generate_short_sku: { Args: never; Returns: string }
       get_category_descendants: { Args: { root_id: string }; Returns: string[] }
@@ -795,6 +799,16 @@ export type Database = {
         Returns: Json
       }
       is_admin: { Args: never; Returns: boolean }
+      search_catalog: {
+        Args: { search_term: string }
+        Returns: {
+          entity_id: string
+          entity_type: string
+          image_path: string
+          subtitle: string
+          title: string
+        }[]
+      }
       update_brand_active_status: { Args: { b_id: string }; Returns: undefined }
       update_category_active_status: {
         Args: { cat_id: string }

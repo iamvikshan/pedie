@@ -59,3 +59,12 @@ export function sanitizeSessionCookie(value: string): string {
     return value
   }
 }
+
+/**
+ * Sanitizes input queries for safe use inside PostgREST filters.
+ * Strips characters that have syntactic meaning in PostgREST and escapes standard SQL wildcards.
+ */
+export function sanitizeForPostgrest(query: string): string {
+  const stripped = query.replace(/[(),.:]/g, '')
+  return stripped.replace(/%/g, '\\%').replace(/_/g, '\\_')
+}

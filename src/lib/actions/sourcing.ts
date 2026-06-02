@@ -57,21 +57,108 @@ export async function extractListingsAction(formData: FormData) {
   const source = formData.get('source') as SourcingProvider
   const productSlug = formData.get('product_slug') as string
   const brandSlug = formData.get('brand_slug') as string
-
-  const category =
-    (formData.get('category') as SourcingProductConfig['category']) || 'phone'
   const condition = formData.get('condition') as string | undefined
 
   if (!productId || !source || !productSlug || !brandSlug) {
     throw new Error('Missing required fields for sourcing extraction')
   }
 
+  // 1. Dynamic Category Resolution
+  const supabase = await createClient()
+  const { data: catData, error: catError } = await supabase
+    .from('product_categories')
+    .select('category:categories(slug)')
+    .eq('product_id', productId)
+    .eq('is_primary', true)
+    .single()
+
+  let resolvedSlug: string | null = null
+  if (!catError && catData) {
+    const rawCategory = catData.category
+    if (rawCategory) {
+      if (Array.isArray(rawCategory)) {
+        const first = rawCategory[0]
+        if (first && typeof first === 'object' && 'slug' in first) {
+          resolvedSlug = (first as { slug: string }).slug
+        }
+      } else if (typeof rawCategory === 'object' && 'slug' in rawCategory) {
+        resolvedSlug = (rawCategory as { slug: string }).slug
+      }
+    }
+  }
+
+  const resolvedCategory = (resolvedSlug ||
+    'smartphones') as SourcingProductConfig['category']
+
   const target = getSourcingTarget(source, {
     brandSlug,
     productSlug,
-    category,
+    category: resolvedCategory,
     condition,
   })
+
+  // 2. Polymorphic Extraction Schema
+  const schema = {
+    type: 'object',
+    properties: {
+      listings: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            title: { type: 'string' },
+            raw_condition: { type: 'string' },
+            price_usd: {
+              type: 'number',
+              description:
+                'Numeric price in USD. Extract exactly for international sites (Swappa, BackMarket, Reebelo, MPB). For Kenyan sites (Jiji), explicitly set to 0. NO currency math.',
+            },
+            price_kes: {
+              type: 'number',
+              description:
+                'Numeric price in KES. Extract exactly for Kenyan marketplaces (Jiji). For international sites, explicitly set to 0. NO currency math.',
+            },
+            source_url: { type: 'string' },
+            attributes: {
+              type: 'object',
+              properties: {
+                storage: {
+                  type: 'string',
+                  description:
+                    'The storage capacity of the device (e.g., 128GB, 256GB).',
+                },
+                color: {
+                  type: 'string',
+                  description:
+                    'The color name of the device (e.g., Space Gray, Titanium, Silver).',
+                },
+                carrier: {
+                  type: 'string',
+                  description:
+                    'The network carrier status (e.g., Unlocked, AT&T).',
+                },
+                battery_health: {
+                  type: 'integer',
+                  description: 'The battery health percentage if available.',
+                },
+              },
+              description:
+                'Optional category-specific key-value attribute details. Extract available specifications. For phones: battery_health, storage, carrier, color. For cameras: shutter_count, lens_mount, color. For laptops: ram, processor, color.',
+              additionalProperties: { type: 'string' },
+            },
+          },
+          required: [
+            'title',
+            'raw_condition',
+            'price_usd',
+            'price_kes',
+            'source_url',
+          ],
+        },
+      },
+    },
+    required: ['listings'],
+  }
 
   const firecrawlResponse = await fetch('https://api.firecrawl.dev/v2/scrape', {
     method: 'POST',
@@ -85,31 +172,8 @@ export async function extractListingsAction(formData: FormData) {
       formats: [
         {
           type: 'json',
-          schema: {
-            type: 'object',
-            properties: {
-              listings: {
-                type: 'array',
-                items: {
-                  type: 'object',
-                  properties: {
-                    title: { type: 'string' },
-                    raw_condition: { type: 'string' },
-                    price_usd: { type: 'number' },
-                    price_kes: { type: 'number' },
-                    storage: { type: 'string' },
-                    color: { type: 'string' },
-                    carrier: { type: 'string' },
-                    battery_health: { type: 'number' },
-                    source_url: { type: 'string' },
-                  },
-                  required: ['title', 'source_url'],
-                },
-              },
-            },
-            required: ['listings'],
-          },
-          prompt: `Extract individual raw product listings found within the layout container elements. Prices must be raw numbers. Battery health must be an integer (0 if hidden/unknown). ${target.schemaPrompt}`,
+          schema,
+          prompt: `Extract individual raw product listings found within the layout container elements. Prices must be raw numbers. Under the attributes object, explicitly capture color, storage, carrier, and battery health if available. Battery health must be an integer (0 if hidden/unknown). ${target.schemaPrompt}`,
         },
       ],
     }),
@@ -139,11 +203,45 @@ export async function extractListingsAction(formData: FormData) {
     source_url: z.string().nullable().optional().default(''),
   })
 
-  const bucketBase =
-    'https://opygpszamajcdujoslob.supabase.co/storage/v1/object/public/products-imgs'
-
   const payload = extractedJson.listings.flatMap((item: unknown) => {
-    const result = ScrapedListingSchema.safeParse(item)
+    const flattenedItem = {
+      ...(typeof item === 'object' && item !== null ? item : {}),
+    } as Record<string, unknown>
+    if (
+      item &&
+      typeof item === 'object' &&
+      'attributes' in item &&
+      item.attributes &&
+      typeof item.attributes === 'object'
+    ) {
+      const attrs = item.attributes as Record<string, unknown>
+      if (attrs.storage !== undefined && attrs.storage !== null) {
+        flattenedItem.storage = String(attrs.storage)
+      }
+      if (attrs.color !== undefined && attrs.color !== null) {
+        flattenedItem.color = String(attrs.color)
+      }
+      if (attrs.carrier !== undefined && attrs.carrier !== null) {
+        flattenedItem.carrier = String(attrs.carrier)
+      }
+      if (attrs.battery_health !== undefined && attrs.battery_health !== null) {
+        const rawHealth = attrs.battery_health
+        let parsed: number | undefined
+        if (typeof rawHealth === 'number') {
+          parsed = rawHealth
+        } else {
+          const p = parseInt(String(rawHealth), 10)
+          parsed = isNaN(p) ? undefined : p
+        }
+        if (parsed !== undefined && parsed >= 0 && parsed <= 100) {
+          flattenedItem.battery_health = parsed
+        } else {
+          flattenedItem.battery_health = undefined
+        }
+      }
+    }
+
+    const result = ScrapedListingSchema.safeParse(flattenedItem)
     if (!result.success) {
       console.error('Skipping invalid scraped listing item:', result.error)
       return []
@@ -170,9 +268,9 @@ export async function extractListingsAction(formData: FormData) {
       : 'default'
 
     const images = [
-      `${bucketBase}/${productSlug}/${productSlug}-${safeColor}.jpg`,
-      `${bucketBase}/${productSlug}/${productSlug}-${safeColor}-front.jpg`,
-      `${bucketBase}/${productSlug}/${productSlug}-${safeColor}-back.jpg`,
+      `products/${productSlug}/${productSlug}-${safeColor}.webp`,
+      `products/${productSlug}/${productSlug}-${safeColor}-front.webp`,
+      `products/${productSlug}/${productSlug}-${safeColor}-back.webp`,
     ]
 
     let condition: ConditionGrade = 'good'

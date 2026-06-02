@@ -5,22 +5,29 @@ import type { ResolvedSourcingTarget } from './swappa'
 export function resolveMpbTarget(
   config: SourcingProductConfig
 ): ResolvedSourcingTarget {
+  // 1. Condition Facet Mapping (Star Ratings)
   const mpbConditionMap: Record<string, string> = {
-    like_new: 'Like+new',
-    excellent: 'Excellent',
-    good: 'Good',
-    well_used: 'Well+used',
-    heavily_used: 'Heavily+used',
-    spares_and_repairs: 'Well+used',
+    like_new: '5',
+    excellent: '4',
+    good: '3',
+    well_used: '2',
+    heavily_used: '1',
+    spares_and_repairs: '1',
   }
-  const cond = mpbConditionMap[config.condition || 'good'] || 'Good'
+  const rating = mpbConditionMap[config.condition || 'good'] || '3'
+
+  // 2. URL Product Slug Construction
+  const productPath = `${config.brandSlug}-${config.productSlug}`
+
+  // Construct structured PIM facet URL targeting the specific product rating
+  const targetUrl = `https://www.mpb.com/en-us/product/${productPath}?sort[productPrice]=ASC&filterQuery[productConditionStarRating]=${rating}`
 
   const basePrompt =
     "This marketplace sells camera gear. Set the carrier field strictly to 'N/A'."
   const schemaPrompt = `Crucial Filtering Rule: You MUST ONLY extract listings where the condition matches or is the semantic equivalent of: '${config.condition || 'good'}'. ${basePrompt}`
 
   return {
-    url: `https://www.mpb.com/en-us/search?q=${config.brandSlug}-${config.productSlug}&sort[price]=ASC&modelCondition=${cond}`,
+    url: targetUrl,
     schemaPrompt,
   }
 }
