@@ -6,6 +6,61 @@ import { getR2Client } from '@/lib/utils/r2'
 import { requireAdminAction } from '@/lib/auth/adminActionGuard'
 import { sanitizeForPostgrest } from '@/lib/supabase/utils'
 
+/**
+ * Detects the MIME type of a file buffer by inspecting its magic numbers (signatures).
+ * Supports JPEG, PNG, GIF, and WebP.
+ */
+function detectMimeType(buffer: Buffer): string | null {
+  if (buffer.length < 12) return null
+
+  // JPEG: FF D8 FF
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return 'image/jpeg'
+  }
+
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47 &&
+    buffer[4] === 0x0d &&
+    buffer[5] === 0x0a &&
+    buffer[6] === 0x1a &&
+    buffer[7] === 0x0a
+  ) {
+    return 'image/png'
+  }
+
+  // GIF: GIF87a / GIF89a
+  if (
+    buffer[0] === 0x47 &&
+    buffer[1] === 0x49 &&
+    buffer[2] === 0x46 &&
+    buffer[3] === 0x38 &&
+    (buffer[4] === 0x37 || buffer[4] === 0x39) &&
+    buffer[5] === 0x61
+  ) {
+    return 'image/gif'
+  }
+
+  // WebP: RIFF (4 bytes) + WEBP (4 bytes)
+  if (
+    buffer[0] === 0x52 &&
+    buffer[1] === 0x49 &&
+    buffer[2] === 0x46 &&
+    buffer[3] === 0x46 &&
+    buffer[8] === 0x57 &&
+    buffer[9] === 0x45 &&
+    buffer[10] === 0x42 &&
+    buffer[11] === 0x50
+  ) {
+    return 'image/webp'
+  }
+
+  return null
+}
+
 export async function uploadMediaAction(formData: FormData) {
   // 1. Secure action
   await requireAdminAction()
@@ -19,14 +74,6 @@ export async function uploadMediaAction(formData: FormData) {
     throw new Error('Missing file, entity type, or identifier for media upload')
   }
 
-  // Validate file type
-  const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
-  if (!allowedTypes.includes(file.type)) {
-    throw new Error(
-      `Invalid file type: ${file.type}. Allowed types: ${allowedTypes.join(', ')}`
-    )
-  }
-
   // Validate file size (10MB max)
   const maxSize = 10 * 1024 * 1024
   if (file.size > maxSize) {
@@ -38,6 +85,21 @@ export async function uploadMediaAction(formData: FormData) {
   // 3. Process image to Buffer
   const arrayBuffer = await file.arrayBuffer()
   const buffer = Buffer.from(arrayBuffer)
+
+  // Detect MIME type from buffer signatures
+  const detectedMime = detectMimeType(buffer)
+  if (!detectedMime) {
+    throw new Error(
+      'Invalid file type: Could not detect a valid image signature'
+    )
+  }
+
+  const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+  if (!allowedTypes.includes(detectedMime)) {
+    throw new Error(
+      `Invalid file type: Detected ${detectedMime}. Allowed types: ${allowedTypes.join(', ')}`
+    )
+  }
 
   // 4. Optimize with Sharp (transcode to WebP at 80% quality)
   const sharp = (await import('sharp')).default

@@ -66,5 +66,6 @@ export function sanitizeSessionCookie(value: string): string {
  */
 export function sanitizeForPostgrest(query: string): string {
   const stripped = query.replace(/[(),.:]/g, '')
-  return stripped.replace(/%/g, '\\%').replace(/_/g, '\\_')
+  const escapedBackslashes = stripped.replace(/\\/g, '\\\\')
+  return escapedBackslashes.replace(/%/g, '\\%').replace(/_/g, '\\_')
 }
