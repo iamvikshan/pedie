@@ -33,6 +33,9 @@ src
 |   |       |   |   |-- client.tsx
 |   |       |   |   `-- page.tsx
 |   |       |   `-- page.tsx
+|   |       |-- media
+|   |       |   |-- client.tsx
+|   |       |   `-- page.tsx
 |   |       |-- newsletter
 |   |       |   |-- columns.tsx
 |   |       |   `-- page.tsx
@@ -183,6 +186,8 @@ src
 |   |   |-- listingForm.tsx
 |   |   |-- listingsViewController.tsx
 |   |   |-- marginIndicator.tsx
+|   |   |-- media
+|   |   |   `-- smartUploader.tsx
 |   |   |-- newsletterExportButton.tsx
 |   |   |-- orderStatusUpdater.tsx
 |   |   |-- productForm.tsx
@@ -317,6 +322,7 @@ src
 |-- lib
 |   |-- actions
 |   |   |-- listings.ts
+|   |   |-- media.ts
 |   |   `-- sourcing.ts
 |   |-- api
 |   |   `-- handler.ts
@@ -384,11 +390,14 @@ src
 |   |   `-- sync.ts
 |   |-- slug
 |   |   `-- index.ts
-|   `-- supabase
-|       |-- admin.ts
-|       |-- client.ts
-|       |-- server.ts
-|       `-- utils.ts
+|   |-- supabase
+|   |   |-- admin.ts
+|   |   |-- client.ts
+|   |   |-- server.ts
+|   |   `-- utils.ts
+|   `-- utils
+|       |-- asset.ts
+|       `-- r2.ts
 |-- proxy.ts
 `-- store
     |-- filterStore.ts
@@ -412,5 +421,13 @@ types
 |   |-- navigation.ts
 |   `-- store.ts
 `-- user.ts
+supabase
+|-- config.toml
+`-- migrations
+    |-- 20260531061005_remote_schema.sql
+    |-- 20260601000000_remove_google_avatar.sql
+    |-- 20260602000000_seed_taxonomy_update.sql
+    |-- 20260602215200_unified_search_rpc.sql
+    `-- 20260603012000_append_listing_image_rpc.sql
 
-115 directories, 299 files
+120 directories, 311 files

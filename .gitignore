@@ -46,3 +46,6 @@ scripts/bootstrap.sh
 .antigravitycli/
 .understand-anything/
 .agents/skills/understand*
+*AUDIT.md
+*REPORT.md
+review.txt
