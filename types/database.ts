@@ -780,8 +780,33 @@ export type Database = {
         Returns: undefined
       }
       crawled_utc_date: { Args: { ts: string }; Returns: string }
+      decouple_entity_image: {
+        Args: {
+          p_entity_type: string
+          p_identifier: string
+          p_image_path: string
+        }
+        Returns: undefined
+      }
+      escape_search_term: { Args: { term: string }; Returns: string }
       generate_short_sku: { Args: never; Returns: string }
+      get_active_media_paths: {
+        Args: never
+        Returns: {
+          image_path: string
+        }[]
+      }
       get_category_descendants: { Args: { root_id: string }; Returns: string[] }
+      get_deduplicated_media_assets: {
+        Args: { p_limit?: number; p_offset?: number; p_search_term?: string }
+        Returns: {
+          consumer_count: number
+          consumers: string[]
+          entity_type: string
+          image_path: string
+          total_count: number
+        }[]
+      }
       get_filtered_listings_json: {
         Args: {
           p_category_slug?: string
@@ -798,15 +823,28 @@ export type Database = {
         }
         Returns: Json
       }
+      global_decouple_asset: {
+        Args: { p_image_path: string }
+        Returns: undefined
+      }
+      global_rename_asset: {
+        Args: { p_new_path: string; p_old_path: string }
+        Returns: undefined
+      }
       is_admin: { Args: never; Returns: boolean }
+      rename_listing_image: {
+        Args: { p_new_url: string; p_old_url: string; p_sku: string }
+        Returns: undefined
+      }
       search_catalog: {
-        Args: { search_term: string }
+        Args: { p_limit?: number; p_offset?: number; search_term: string }
         Returns: {
           entity_id: string
           entity_type: string
           image_path: string
           subtitle: string
           title: string
+          total_count: number
         }[]
       }
       update_brand_active_status: { Args: { b_id: string }; Returns: undefined }
