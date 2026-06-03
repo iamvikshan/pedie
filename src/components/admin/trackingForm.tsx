@@ -3,6 +3,7 @@
 import { Button } from '@components/ui/button'
 import { Input } from '@/components/ui/inputs/input'
 import { useState } from 'react'
+import { Textarea } from '@/components/ui/inputs/textarea'
 
 interface TrackingFormProps {
   orderId: string
@@ -125,13 +126,13 @@ export function TrackingForm({
           <label htmlFor='notes' className='mb-1 block text-sm text-ink-muted'>
             Notes
           </label>
-          <textarea
+          <Textarea
             id='notes'
             value={notes}
             onChange={e => setNotes(e.target.value)}
             placeholder='Internal notes'
             rows={3}
-            className='w-full rounded border border-border bg-background px-3 py-2 text-sm text-ink'
+            size='md'
           />
         </div>
         <Button type='submit' disabled={loading} variant='primary'>

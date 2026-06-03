@@ -21,10 +21,12 @@ export function DataTable<TData, TValue>({
   perPage = 10,
   emptyMessage = 'No results found',
   emptyHint = 'Adjust your filters or try different criteria.',
+  rowSelection,
+  onRowSelectionChange,
 }: DataTableProps<TData, TValue>) {
   'use no memo'
   const [sorting, setSorting] = useState<SortingState>([])
-  const [rowSelection, setRowSelection] = useState({})
+  const [localRowSelection, setLocalRowSelection] = useState({})
 
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
@@ -32,10 +34,10 @@ export function DataTable<TData, TValue>({
     columns,
     state: {
       sorting,
-      rowSelection,
+      rowSelection: rowSelection ?? localRowSelection,
     },
     onSortingChange: setSorting,
-    onRowSelectionChange: setRowSelection,
+    onRowSelectionChange: onRowSelectionChange ?? setLocalRowSelection,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     enableRowSelection: true,

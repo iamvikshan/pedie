@@ -3,6 +3,7 @@
 import { Button } from '@components/ui/button'
 import { Input } from '@/components/ui/inputs/input'
 import { useState } from 'react'
+import { Textarea } from '@/components/ui/inputs/textarea'
 
 import type { ShippingData, ShippingFormProps } from '@app-types/ui/checkout'
 
@@ -176,13 +177,13 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
         >
           Delivery Notes
         </label>
-        <textarea
+        <Textarea
           id='notes'
           rows={3}
           value={form.notes}
           onChange={e => updateField('notes', e.target.value)}
-          className='w-full rounded-lg border border-border bg-surface-variant px-3 py-2 text-sm text-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary'
           placeholder='Any special delivery instructions...'
+          size='md'
         />
       </div>
 

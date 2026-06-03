@@ -31,7 +31,7 @@ const navItems: { href: string; label: string; icon: IconType }[] = [
   { href: '/admin/reviews', label: 'Reviews', icon: TbStar },
   { href: '/admin/newsletter', label: 'Newsletter', icon: TbMail },
   { href: '/admin/sync', label: 'Sync', icon: TbRefresh },
-  { href: '/admin/media', label: 'Media Manager', icon: TbCloudUpload },
+  { href: '/admin/media', label: 'Media', icon: TbCloudUpload },
 ]
 
 interface AdminSidebarProps {

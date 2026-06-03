@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/inputs/input'
 import { Select } from '@/components/ui/inputs/select'
 import { Checkbox } from '@/components/ui/inputs/checkbox'
 import { useState } from 'react'
+import { Textarea } from '@/components/ui/inputs/textarea'
 
 import type { ListingFormProps } from '@app-types/ui/components'
 
@@ -391,14 +392,14 @@ export function ListingForm({
         >
           Includes
         </label>
-        <textarea
+        <Textarea
           id='includes'
           name='includes'
           value={formData.includes}
           onChange={handleChange}
           rows={3}
-          className='w-full rounded-lg border border-border bg-surface-variant px-3 py-2 text-sm text-ink'
           placeholder='One item per line'
+          size='md'
         />
       </div>
 
@@ -410,14 +411,14 @@ export function ListingForm({
         >
           Notes
         </label>
-        <textarea
+        <Textarea
           id='notes'
           name='notes'
           value={formData.notes}
           onChange={handleChange}
           rows={3}
-          className='w-full rounded-lg border border-border bg-surface-variant px-3 py-2 text-sm text-ink'
           placeholder='One note per line'
+          size='md'
         />
       </div>
 
@@ -428,13 +429,13 @@ export function ListingForm({
         >
           Admin Notes
         </label>
-        <textarea
+        <Textarea
           id='admin_notes'
           name='admin_notes'
           value={formData.admin_notes}
           onChange={handleChange}
           rows={3}
-          className='w-full rounded-lg border border-border bg-surface-variant px-3 py-2 text-sm text-ink'
+          size='md'
         />
       </div>
 
@@ -445,13 +446,14 @@ export function ListingForm({
         >
           Attributes (JSON)
         </label>
-        <textarea
+        <Textarea
           id='attributes'
           name='attributes'
           value={formData.attributes}
           onChange={handleChange}
           rows={6}
-          className='w-full rounded-lg border border-border bg-surface-variant px-3 py-2 font-mono text-sm text-ink'
+          size='md'
+          variant='code'
         />
       </div>
 

@@ -4,6 +4,8 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { Button } from '@components/ui/button'
 import { productColumns } from './columns'
 
+import { PimTrigger } from '@components/admin/pim/pimTrigger'
+
 export default async function AdminProductsPage({
   searchParams,
 }: {
@@ -25,9 +27,12 @@ export default async function AdminProductsPage({
     <div className='space-y-4'>
       <div className='flex items-center justify-between'>
         <h2 className='text-xl font-semibold text-ink'>Products</h2>
-        <Button href='/admin/products/new' variant='primary'>
-          + New Product
-        </Button>
+        <div className='flex items-center gap-3'>
+          <PimTrigger />
+          <Button href='/admin/products/new' variant='primary'>
+            + New Product
+          </Button>
+        </div>
       </div>
       <DataTableShell
         columns={

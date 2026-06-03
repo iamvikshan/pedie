@@ -4,6 +4,7 @@ import { Alert } from '@components/ui/alert'
 import { Button } from '@components/ui/button'
 import { Input } from '@/components/ui/inputs/input'
 import { Select } from '@/components/ui/inputs/select'
+import { Textarea } from '@/components/ui/inputs/textarea'
 import { productSlug } from '@lib/slug'
 import { useState } from 'react'
 
@@ -195,13 +196,13 @@ export function ProductForm({
         >
           Description
         </label>
-        <textarea
+        <Textarea
           id='description'
           name='description'
           value={formData.description}
           onChange={handleChange}
           rows={4}
-          className='w-full rounded-lg border border-border bg-surface-variant px-3 py-2 text-sm text-ink'
+          size='md'
         />
       </div>
 

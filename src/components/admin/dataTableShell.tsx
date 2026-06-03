@@ -19,6 +19,8 @@ export function DataTableShell<TData>({
   filterValues,
   emptyMessage,
   emptyHint,
+  rowSelection,
+  onRowSelectionChange,
 }: DataTableShellProps<TData>) {
   const router = useRouter()
   const pathname = usePathname()
@@ -102,6 +104,8 @@ export function DataTableShell<TData>({
         onPerPageChange={handlePerPageChange}
         emptyMessage={emptyMessage}
         emptyHint={emptyHint}
+        rowSelection={rowSelection}
+        onRowSelectionChange={onRowSelectionChange}
       />
     </div>
   )

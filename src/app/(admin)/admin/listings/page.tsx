@@ -6,6 +6,8 @@ import { activeColumns, triageColumns } from './columns'
 import { Button } from '@components/ui/button'
 import { TbPlus } from 'react-icons/tb'
 
+import { PimTrigger } from '@components/admin/pim/pimTrigger'
+
 export default async function AdminListingsPage({
   searchParams,
 }: {
@@ -43,10 +45,13 @@ export default async function AdminListingsPage({
           <ListingsViewController currentView={view} />
         </div>
 
-        <Button href='/admin/listings/new' variant='premium' className='gap-2'>
-          <TbPlus className='h-4 w-4' />
-          New Listings
-        </Button>
+        <div className='flex items-center gap-3'>
+          <PimTrigger />
+          <Button href='/admin/listings/new' variant='premium' className='gap-2'>
+            <TbPlus className='h-4 w-4' />
+            New Listings
+          </Button>
+        </div>
       </div>
 
       <div className='glass rounded-3xl p-2'>
