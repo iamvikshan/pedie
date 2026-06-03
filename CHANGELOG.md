@@ -1,3 +1,22 @@
+## [1.9.0](https://github.com/iamvikshan/pedie/compare/v1.8.0...v1.9.0) (2026-06-03)
+
+### Features
+
+* **admin:** harmonize listings, products, tracking forms and pagination ([902ebe0](https://github.com/iamvikshan/pedie/commit/902ebe0832483288caf92327c335dcae0cee0687))
+* **db:** populate color family taxonomy and trigger hex resolutions ([b98ee11](https://github.com/iamvikshan/pedie/commit/b98ee11b08722675b30a8cadcf79bcfa60af7383))
+* **media:** implement R2 media DAM and reconciliation dashboard ([fc49b01](https://github.com/iamvikshan/pedie/commit/fc49b016e4fd49deda0c47a2916efbdc007b099f))
+* **pim:** implement universal importer and PIM ETL pipelines ([40faea8](https://github.com/iamvikshan/pedie/commit/40faea82a061bdf89cb86d06244366c60399f87c))
+* **ui:** add glassModal, unified textarea, and badge UI primitives ([06b8e6b](https://github.com/iamvikshan/pedie/commit/06b8e6b2a12b60ff7f60be379b78e0b7ecd17234))
+
+### Bug Fixes
+
+* **db:** harden search, pagination, and media architecture RPCs ([4756628](https://github.com/iamvikshan/pedie/commit/4756628665a9ec3a94ce4bc268ba07942ff27110))
+* **ui:** resolve upstream CDN 404s and align all image consumers ([ad2cf61](https://github.com/iamvikshan/pedie/commit/ad2cf6189d175215c5d11a7189503417b72357ca))
+
+### Performance Improvements
+
+* **api:** implement atomic rpc updates, query sanitization, and client locks ([c6c655f](https://github.com/iamvikshan/pedie/commit/c6c655f3e92d9ffeba0d6806e40d3aa036de9a2f))
+
 ## [1.8.0](https://github.com/iamvikshan/pedie/compare/v1.7.3...v1.8.0) (2026-06-01)
 
 ### Features
