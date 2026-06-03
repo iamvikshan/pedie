@@ -35,6 +35,10 @@ src
 |   |       |   `-- page.tsx
 |   |       |-- media
 |   |       |   |-- client.tsx
+|   |       |   |-- columns.tsx
+|   |       |   |-- maintenanceColumns.tsx
+|   |       |   |-- new
+|   |       |   |   `-- page.tsx
 |   |       |   `-- page.tsx
 |   |       |-- newsletter
 |   |       |   |-- columns.tsx
@@ -176,6 +180,7 @@ src
 |   |   |-- accountNav.tsx
 |   |   `-- profileForm.tsx
 |   |-- admin
+|   |   |-- adminPagination.tsx
 |   |   |-- categoryForm.tsx
 |   |   |-- customerRoleSwitcher.tsx
 |   |   |-- dataTable.tsx
@@ -187,9 +192,16 @@ src
 |   |   |-- listingsViewController.tsx
 |   |   |-- marginIndicator.tsx
 |   |   |-- media
+|   |   |   |-- assetCard.tsx
+|   |   |   |-- mediaViewController.tsx
+|   |   |   |-- reconciliationDashboard.tsx
+|   |   |   |-- renameButton.tsx
 |   |   |   `-- smartUploader.tsx
 |   |   |-- newsletterExportButton.tsx
 |   |   |-- orderStatusUpdater.tsx
+|   |   |-- pim
+|   |   |   |-- pimTrigger.tsx
+|   |   |   `-- universalImporter.tsx
 |   |   |-- productForm.tsx
 |   |   |-- recentOrders.tsx
 |   |   |-- revenueChart.tsx
@@ -293,6 +305,7 @@ src
 |   |   |-- emptyState.tsx
 |   |   |-- errorBoundary.tsx
 |   |   |-- glassDrawer.tsx
+|   |   |-- glassModal.tsx
 |   |   |-- glassPopout.tsx
 |   |   |-- googleIcon.tsx
 |   |   |-- identicon.tsx
@@ -304,7 +317,8 @@ src
 |   |   |   |-- radio.tsx
 |   |   |   |-- rangeSlider.tsx
 |   |   |   |-- select.tsx
-|   |   |   `-- swatch.tsx
+|   |   |   |-- swatch.tsx
+|   |   |   `-- textarea.tsx
 |   |   |-- layoutScroller.tsx
 |   |   |-- logo.tsx
 |   |   |-- priceDisplay.tsx
@@ -323,6 +337,11 @@ src
 |   |-- actions
 |   |   |-- listings.ts
 |   |   |-- media.ts
+|   |   |-- pim
+|   |   |   |-- index.ts
+|   |   |   |-- mediaProcessor.ts
+|   |   |   `-- schemas.ts
+|   |   |-- reconciliation.ts
 |   |   `-- sourcing.ts
 |   |-- api
 |   |   `-- handler.ts
@@ -397,7 +416,7 @@ src
 |   |   `-- utils.ts
 |   `-- utils
 |       |-- asset.ts
-|       `-- r2.ts
+|       `-- r2-edge.ts
 |-- proxy.ts
 `-- store
     |-- filterStore.ts
@@ -428,6 +447,14 @@ supabase
     |-- 20260601000000_remove_google_avatar.sql
     |-- 20260602000000_seed_taxonomy_update.sql
     |-- 20260602215200_unified_search_rpc.sql
-    `-- 20260603012000_append_listing_image_rpc.sql
+    |-- 20260603012000_append_listing_image_rpc.sql
+    |-- 20260603081810_update_search_rpc_pagination.sql
+    |-- 20260603083509_harden_search_rpc_null_filtering.sql
+    |-- 20260603112556_rename_listing_image_rpc.sql
+    |-- 20260603114354_get_active_media_paths_rpc.sql
+    |-- 20260603122321_decouple_entity_image_rpc.sql
+    |-- 20260603125144_global_media_architecture.sql
+    |-- 20260603141310_revoke_authenticated_media_rpcs.sql
+    `-- 20260603173000_harden_media_search_null_coalesce.sql
 
-120 directories, 311 files
+123 directories, 335 files

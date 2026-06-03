@@ -1,8 +1,9 @@
-# Pedie Master Architecture Reference (V2.1)
+# Pedie Database Reference
 
-The ultimate blueprint for [pedie.tech](https://pedie.tech) -- a refurbished electronics e-commerce store targeting Kenya.
+> **Last synced from live Supabase:** 2026-06-03T12:14:00+03:00 (EAT) / 2026-06-03T09:14:00Z (UTC)
 
-**Database:** Supabase (PostgreSQL) with RLS + SSR client
+The complete schema reference for [pedie.tech](https://pedie.tech) -- a refurbished electronics e-commerce store targeting Kenya.
+
 **Administration:** Custom Bun/Next.js Admin Dashboard (Domain-Driven API) + generalized Google Sheets data import pipeline
 **Auth:** Supabase Auth (email+password, Google OAuth, username lookup)
 **Payments:** Decoupled M-Pesa Daraja & PayPal integrations via a dedicated `transactions` ledger
@@ -11,7 +12,7 @@ The ultimate blueprint for [pedie.tech](https://pedie.tech) -- a refurbished ele
 
 ## 1. Glossary
 
-| Term              | What It Is                                                                                    | Example                                                   |
+| Term              | Definition                                                                                    | Example                                                   |
 | ----------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | **Product**       | The CONCEPT of an item. A name, brand, description, specs (JSONB), and single hero image.     | "iPhone 15 Pro"                                           |
 | **Listing**       | A SPECIFIC buyable unit. Has its own Nano-SKU, price, condition, color, and photo gallery.    | "This iPhone 15 Pro, 128GB, Black, Excellent, KES 85,000" |
@@ -20,290 +21,710 @@ The ultimate blueprint for [pedie.tech](https://pedie.tech) -- a refurbished ele
 
 ---
 
-## 2. Enums
+## 2. Entity Relationship Diagram
 
-```sql
--- Item condition grading
-CREATE TYPE condition_grade AS ENUM (
-  'new', 'premium', 'excellent', 'good', 'acceptable', 'for_parts'
-);
-
--- Listing availability state
-CREATE TYPE listing_status AS ENUM (
-  'draft', 'active', 'reserved', 'sold', 'returned', 'archived'
-);
-
--- How this listing is sold / sourced
-CREATE TYPE listing_type AS ENUM (
-  'standard', 'preorder', 'affiliate', 'referral'
-);
-
--- Order & Transaction lifecycles
-CREATE TYPE order_status AS ENUM (
-  'pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled', 'refunded'
-);
-CREATE TYPE transaction_status AS ENUM (
-  'pending', 'completed', 'failed'
-);
-
-CREATE TYPE payment_method AS ENUM ('mpesa', 'paypal');
-CREATE TYPE user_role AS ENUM ('customer', 'admin');
+```mermaid
+erDiagram
+    brands ||--o{ products : "has many"
+    products ||--o{ listings : "has many"
+    products ||--o{ product_categories : "categorized by"
+    categories ||--o{ product_categories : "contains"
+    categories ||--o{ categories : "parent/child"
+    products ||--o{ reviews : "reviewed on"
+    profiles ||--o{ reviews : "authored by"
+    profiles ||--o{ orders : "placed by"
+    profiles ||--o{ wishlist : "saved by"
+    products ||--o{ wishlist : "wishlisted"
+    orders ||--o{ order_items : "contains"
+    orders ||--o{ transactions : "paid via"
+    listings ||--o{ order_items : "fulfilled by"
+    delivery_zones ||--o{ orders : "ships to"
+    listings ||--o{ promotions : "promoted by"
+    listings ||--o{ import_metadata : "sourced from"
+    products ||--o{ import_metadata : "imported for"
+    color_dictionary ||--|| listings : "resolves color_hex"
 ```
 
 ---
 
-## 3. Core Catalog Tables
+## 3. Enums
 
-### `color_dictionary`
+```sql
+CREATE TYPE condition_grade AS ENUM (
+  'new', 'premium', 'excellent', 'good', 'acceptable', 'for_parts'
+);
 
-Self-learning Product Information Management (PIM) lookup table. Maps marketing color names to UI styling hex codes.
+CREATE TYPE listing_status AS ENUM (
+  'draft', 'active', 'reserved', 'sold', 'returned', 'archived'
+);
 
-| Column     | Type | Constraints | Description                              |
-| ---------- | ---- | ----------- | ---------------------------------------- |
-| `name_key` | text | PK          | Lowercase marketing name ("space black") |
-| `hex_code` | text | NOT NULL    | UI display color ("#403e3d")             |
+CREATE TYPE listing_type AS ENUM (
+  'standard', 'preorder', 'affiliate', 'referral'
+);
 
-### `brands`
+CREATE TYPE order_status AS ENUM (
+  'pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled', 'refunded'
+);
 
-Normalized brand registry. All products FK here.
+CREATE TYPE transaction_status AS ENUM ('pending', 'completed', 'failed');
 
-| Column       | Type        | Constraints                     | Description                       |
-| ------------ | ----------- | ------------------------------- | --------------------------------- |
-| `id`         | uuid        | PK, default `gen_random_uuid()` | Unique identifier                 |
-| `name`       | text        | NOT NULL                        | Display name ("Apple", "Samsung") |
-| `slug`       | text        | NOT NULL, UNIQUE                | URL-safe ("apple", "samsung")     |
-| `logo`       | text        | nullable                        | Brand logo image URL              |
-| `website`    | text        | nullable                        | Official brand website            |
-| `is_active`  | boolean     | NOT NULL, default true          | Admin kill switch                 |
-| `sort_order` | integer     | NOT NULL, default 0             | Display ordering                  |
-| `created_at` | timestamptz | NOT NULL                        | Creation timestamp                |
-| `updated_at` | timestamptz | NOT NULL                        | Update timestamp                  |
+CREATE TYPE payment_method AS ENUM ('mpesa', 'paypal');
 
-### `categories`
+CREATE TYPE promotion_type AS ENUM (
+  'flash_sale', 'deal', 'clearance', 'featured', 'seasonal'
+);
 
-Single-parent tree. Each category has exactly one parent (or null for root).
-
-| Column        | Type        | Constraints                     | Description                    |
-| ------------- | ----------- | ------------------------------- | ------------------------------ |
-| `id`          | uuid        | PK, default `gen_random_uuid()` | Unique identifier              |
-| `name`        | text        | NOT NULL                        | Display name ("Smartphones")   |
-| `slug`        | text        | NOT NULL, UNIQUE                | URL-safe ("smartphones")       |
-| `description` | text        | nullable                        | Category description           |
-| `image`       | text        | nullable                        | Category image URL             |
-| `parent_id`   | uuid        | nullable, FK -> categories.id   | null = root category           |
-| `is_active`   | boolean     | NOT NULL, default true          | Show in navigation             |
-| `sort_order`  | integer     | NOT NULL, default 0             | Display ordering within parent |
-| `created_at`  | timestamptz | nullable                        | Creation timestamp             |
-| `updated_at`  | timestamptz | nullable                        | Update timestamp               |
-
-### `products` (Concepts)
-
-Represents the conceptual model, storing aggregated ratings, metadata specifications, and the hero image.
-
-| Column           | Type        | Constraints                     | Description                           |
-| ---------------- | ----------- | ------------------------------- | ------------------------------------- |
-| `id`             | uuid        | PK, default `gen_random_uuid()` | Unique identifier                     |
-| `brand_id`       | uuid        | NOT NULL, FK -> brands.id       | Normalized brand reference            |
-| `name`           | text        | NOT NULL                        | Model name ("Galaxy S24 Ultra")       |
-| `slug`           | text        | NOT NULL, UNIQUE                | URL-safe ("samsung-galaxy-s24-ultra") |
-| `description`    | text        | nullable                        | Marketing description                 |
-| `specs`          | jsonb       | default '{}'                    | Technical specifications and features |
-| `is_active`      | boolean     | NOT NULL, default true          | Admin kill switch                     |
-| `fts`            | tsvector    | nullable                        | Full-text search vector               |
-| `created_at`     | timestamptz | nullable                        | Creation timestamp                    |
-| `updated_at`     | timestamptz | nullable                        | Update timestamp                      |
-| `image`          | text        | nullable                        | Single hero string URL for UI grids   |
-| `average_rating` | numeric     | default 0                       | Auto-aggregated by trigger            |
-| `review_count`   | integer     | default 0                       | Auto-aggregated by trigger            |
-
-_Junction:_ `product_categories` maps `product_id` to `category_id` with an `is_primary` boolean flag.
-
-### `listings` (Physical Inventory)
-
-A specific buyable unit. Contains individual variant pricing, condition, and gallery. Features computed columns for pricing math to enable DB-level sorting and filtering.
-
-| Column                | Type            | Constraints                     | Description                                            |
-| --------------------- | --------------- | ------------------------------- | ------------------------------------------------------ |
-| `id`                  | uuid            | PK, default `gen_random_uuid()` | Internal ID                                            |
-| `sku`                 | text            | NOT NULL, UNIQUE                | Auto-generated Nano-SKU (`sku-xxxxxxxx`)               |
-| `product_id`          | uuid            | NOT NULL, FK -> products.id     | Parent product                                         |
-| `condition`           | condition_grade | NOT NULL, default 'good'        | Item condition                                         |
-| `color`               | text            | nullable                        | Manufacturer color ("Phantom Black")                   |
-| `color_family`        | text            | nullable                        | Filter-friendly UI color ("Black")                     |
-| `storage`             | text            | nullable                        | Storage capacity ("128GB", "1TB")                      |
-| `ram`                 | text            | nullable                        | RAM ("8GB", "16GB")                                    |
-| `battery_health`      | integer         | nullable, CHECK 0-100           | Battery percentage                                     |
-| `cost_kes`            | numeric         | nullable                        | What Pedie paid for it (internal)                      |
-| `local_price_kes`     | numeric         | nullable                        | Brand-new retail price locally                         |
-| `price_kes`           | numeric         | NOT NULL                        | Pedie's standard refurbished price                     |
-| `sale_price_kes`      | numeric         | nullable                        | Promotional sale price override                        |
-| `images`              | text[]          | nullable                        | Listing-specific photo gallery                         |
-| `quantity`            | integer         | NOT NULL, default 1             | Stock count (usually 1 for refurbished)                |
-| `listing_type`        | listing_type    | NOT NULL, default 'standard'    | How this item is sold                                  |
-| `status`              | listing_status  | NOT NULL, default 'draft'       | Availability state                                     |
-| `admin_notes`         | text            | nullable                        | Internal administrative notes                          |
-| `notes`               | text[]          | default '{}'                    | User-facing notes ("Minor scratch")                    |
-| `includes`            | text[]          | default '{}'                    | What comes with it ("Charger")                         |
-| `source`              | text            | nullable                        | Sourcing platform (SWP, REB, etc.)                     |
-| `source_url`          | text            | nullable                        | Original listing URL                                   |
-| `created_at`          | timestamptz     | nullable                        | Creation timestamp                                     |
-| `updated_at`          | timestamptz     | nullable                        | Update timestamp                                       |
-| `effective_price_kes` | numeric         | NOT NULL                        | COMPUTED price sent to checkout                        |
-| `discount_pct`        | integer         | NOT NULL, default 0             | Discount % against `price_kes`                         |
-| `save_w_pedie_pct`    | integer         | NOT NULL, default 0             | COMPUTED: Market savings against `local_price`         |
-| `is_sale`             | boolean         | NOT NULL, default false         | COMPUTED: true if `discount_pct > 0`                   |
-| `featured_deal`       | boolean         | NOT NULL, default false         | COMPUTED: true if `discount_pct >= 5` OR overriden     |
-| `featured_override`   | boolean         | nullable                        | Admin manual switch to force/revoke "Flash Sale" badge |
-| `color_hex`           | text            | nullable                        | COMPUTED via trigger. The UI styling hex code.         |
+CREATE TYPE user_role AS ENUM ('customer', 'admin', 'editor', 'support');
+```
 
 ---
 
-## 4. Sales & User Tables
+## 4. Tables
 
-### `promotions` (Time-Bound Campaigns)
+### 4.1 Catalog Domain
 
-Strictly for managing time-bound campaigns that apply automated overrides over a date range. Non-expiring daily deals rely entirely on `discount_pct` on the `listings` table.
+#### `color_dictionary`
 
-| Column                | Type        | Constraints                     | Description                        |
-| --------------------- | ----------- | ------------------------------- | ---------------------------------- |
-| `id`                  | uuid        | PK, default `gen_random_uuid()` | Unique identifier                  |
-| `name`                | text        | NOT NULL                        | Display name ("Black Friday 2026") |
-| `listing_sku`         | text        | nullable                        | Target specific listing via SKU    |
-| `discount_amount_kes` | numeric     | nullable, CHECK >= 0            | Fixed amount discount              |
-| `starts_at`           | timestamptz | NOT NULL                        | Promotion start                    |
-| `ends_at`             | timestamptz | NOT NULL                        | Promotion end                      |
-| `is_active`           | boolean     | NOT NULL, default true          | Manual kill switch                 |
+Self-learning PIM lookup table. Maps marketing color names to UI styling hex codes. Populated automatically via the `resolve_listing_color_fn` trigger's "Teaching Mode".
 
-### `profiles`
+| Column     | Type | Nullable | Default | Constraints | Description                              |
+| ---------- | ---- | -------- | ------- | ----------- | ---------------------------------------- |
+| `name_key` | text | NO       |         | **PK**      | Lowercase marketing name ("space black") |
+| `hex_code` | text | NO       |         | NOT NULL    | UI display color ("#403e3d")             |
 
-Extends `auth.users` with app-specific data. Usernames are rigidly validated (`^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$`).
-
-| Column          | Type        | Constraints | Description                |
-| --------------- | ----------- | ----------- | -------------------------- |
-| `id`            | uuid        | PK          | Maps to `auth.users.id`    |
-| `username`      | text        | nullable    | Unique URL handle          |
-| `full_name`     | text        | nullable    | Customer name              |
-| `avatar_url`    | text        | nullable    | Customer photo             |
-| `phone`         | text        | nullable    | Contact number             |
-| `address`       | jsonb       | nullable    | Default shipping addresses |
-| `role`          | user_role   | NOT NULL    | 'customer' or 'admin'      |
-| `is_active`     | boolean     | NOT NULL    | Status switch              |
-| `last_login_at` | timestamptz | nullable    | Login tracker              |
-| `created_at`    | timestamptz | nullable    | Registration timestamp     |
-| `updated_at`    | timestamptz | nullable    | Profile update timestamp   |
-
-### `wishlist`
-
-Tracks user likes to calculate product popularity and handle user saves.
-
-- **Constraints:** `UNIQUE(user_id, product_id)` to prevent duplicate saves.
-
-### `newsletter_subscribers`
-
-Tracks email marketing opt-ins.
-
-- **Columns:** `email` (UNIQUE), `status` (text: 'subscribed', 'unsubscribed').
-
-### `delivery_zones`
-
-Standardized logistics pricing. Includes `fee_kes` and `estimated_days`.
-
-### `orders` & `order_items`
-
-- `orders`: Tracks `subtotal_kes`, `shipping_fee_kes`, `total_kes`, and `shipping_zone_id`.
-- `order_items`: Maps `order_id` to `listing_sku` and takes an immutable snapshot of `product_name`, `variant_summary`, `unit_price_kes`, and `deposit_kes` at checkout.
-
-### `transactions` (Decoupled Payment Ledger)
-
-Handles asynchronous payment gateway webhook lifecycles (e.g., M-Pesa STK push callbacks or PayPal captures) without locking the `orders` table.
-
-| Column                | Type               | Constraints                 | Description                         |
-| --------------------- | ------------------ | --------------------------- | ----------------------------------- |
-| `id`                  | uuid               | PK                          | Unique transaction identifier       |
-| `order_id`            | uuid               | NOT NULL, FK -> orders.id   | Target order                        |
-| `payment_method`      | payment_method     | NOT NULL                    | 'mpesa' or 'paypal'                 |
-| `amount_kes`          | numeric            | NOT NULL                    | Paid amount                         |
-| `status`              | transaction_status | NOT NULL, default 'pending' | 'pending', 'completed', 'failed'    |
-| `checkout_request_id` | text               | nullable                    | MPesa STK Push CheckoutRequestID    |
-| `merchant_request_id` | text               | nullable                    | MPesa STK Push MerchantRequestID    |
-| `receipt_number`      | text               | nullable                    | Gateway transaction confirmation ID |
-| `gateway_response`    | jsonb              | nullable                    | Raw gateway JSON payload log        |
-| `created_at`          | timestamptz        | nullable                    | Transaction timestamp               |
-| `updated_at`          | timestamptz        | nullable                    | Status update timestamp             |
-
-### `reviews`
-
-Reviews and product star aggregations.
-
-| Column              | Type        | Constraints | Description                 |
-| ------------------- | ----------- | ----------- | --------------------------- |
-| `id`                | uuid        | PK          | Unique identifier           |
-| `product_id`        | uuid        | NOT NULL    | Target product              |
-| `user_id`           | uuid        | NOT NULL    | Review author               |
-| `rating`            | integer     | NOT NULL    | Star rating (1 to 5)        |
-| `title`             | text        | nullable    | Review summary              |
-| `body`              | text        | nullable    | Detailed feedback           |
-| `verified_purchase` | boolean     | nullable    | Did they order it on Pedie? |
-| `created_at`        | timestamptz | nullable    | Review timestamp            |
-| `updated_at`        | timestamptz | nullable    | Update timestamp            |
-
-### `admin_log`
-
-Audit trail logs for administrative tasks, sync execution, and manual overrides.
-
-### `import_metadata`
-
-Keeps track of sheet imports. Logs original source URLs, identifiers, and raw JSON row data.
+**RLS:** Enabled | **Rows:** 39 | **Size:** 32 kB
 
 ---
 
-## 5. System Operations & Architecture
+#### `brands`
 
-- **`admin_log`**: The universal audit trail for administrative operations and system jobs.
-  - _Sync Ledger:_ Google Sheets sync runs log results (`rows_synced`, `errors`) natively into the `admin_log.details` JSONB column.
+Normalized brand registry. All products FK here. `is_active` is cascade-computed: a brand is active if it has at least one active product.
 
-- **Database Functions & Triggers**:
-  - `handle_new_user()` (Trigger function): Fired by trigger `on_auth_user_created` AFTER INSERT on `auth.users`. Inserts a new record in `public.profiles` mapping `id`, `username`, `full_name`, and `avatar_url`.
-  - `enforce_role_immutability()` (Trigger function): Enforces that user roles cannot be changed by non-admins.
-  - `is_admin()` (Function): Returns true if the active `auth.uid()` has an admin role in `public.profiles`.
-  - `resolve_username(input_username)` (Function): Returns the associated email address for a given profile username.
-  - `crawled_utc_date(ts)` (Function): Returns the timestamp converted to UTC date.
-  - `get_category_descendants(root_id)` (Function): Hierarchical recursive CTE query returning all category descendant UUIDs.
-  - `update_updated_at()` (Trigger function): Automatically sets the `updated_at` column BEFORE UPDATE on all tables.
-  - `trg_generate_sku_fn()` (Trigger function): Fired by trigger `trg_generate_sku` BEFORE INSERT on `listings`. Auto-generates a unique Nano-SKU (`sku-xxxxxxxx`).
-  - `update_product_review_stats()` (Trigger function): Fired by trigger `trg_update_review_stats` AFTER INSERT/UPDATE/DELETE on `reviews`. Re-computes `average_rating` and `review_count` on the corresponding product.
-  - `compute_listing_pricing_fn()` (Trigger function): Fired by trigger `trg_compute_listing_pricing` BEFORE INSERT/UPDATE on `listings`. Automatically calculates `effective_price_kes`, `discount_pct`, `save_w_pedie_pct`, `is_sale`, and `featured_deal`.
-  - `resolve_listing_color_fn()` (Trigger function): Fired by trigger `resolve_listing_color_trigger` BEFORE INSERT/UPDATE on `listings`. Auto-resolves color hex values using the `color_dictionary`:
-    - **Cruising Mode:** `Space Black` -> Looks up `name_key` and computes `color_hex`.
-    - **Teaching Mode:** `Space Black : #403e3d` -> Inserts the hex code into `color_dictionary` for future use.
-    - **Override Mode:** `Blue :: #cedce9` -> Directly sets `color_hex` without updating color dictionary.
-  - `update_product_fts()` (Trigger function): Fired by trigger `trg_product_fts` BEFORE INSERT/UPDATE on `products` to keep the search tsvector `fts` index updated.
-  - `update_brand_fts_cascade()` (Trigger function): Fired by trigger `trg_brand_fts_refresh` AFTER UPDATE on `brands`. Propagates name changes to refresh products' `fts` index.
-  - `get_filtered_listings_json(...)` (Stored RPC Function): Resolves category, subcategory, brand, condition, storage, color, and price range filters, returning paginated list results and total count in a single round-trip.
-  - Cascading `is_active` updates:
-    - `update_product_active_status(p_id)` / `trg_listings_active_change` trigger on `listings`: Updates product active state based on active listings.
-    - `update_brand_active_status(b_id)` / `trg_products_active_change` trigger on `products`: Cascades active state changes to brand records.
-    - `update_category_active_status(cat_id)` / `trg_product_categories_active_change` trigger on `product_categories` and `trg_categories_active_change` on `categories`: Propagates active state changes through the categories tree.
+| Column       | Type        | Nullable | Default             | Constraints | Description                       |
+| ------------ | ----------- | -------- | ------------------- | ----------- | --------------------------------- |
+| `id`         | uuid        | NO       | `gen_random_uuid()` | **PK**      | Unique identifier                 |
+| `name`       | text        | NO       |                     | NOT NULL    | Display name ("Apple", "Samsung") |
+| `slug`       | text        | NO       |                     | UNIQUE      | URL-safe ("apple", "samsung")     |
+| `logo`       | text        | YES      |                     |             | Brand logo image URL              |
+| `website`    | text        | YES      |                     |             | Official brand website            |
+| `is_active`  | boolean     | NO       | `true`              | NOT NULL    | Cascade-computed kill switch      |
+| `sort_order` | integer     | NO       | `0`                 | NOT NULL    | Display ordering                  |
+| `created_at` | timestamptz | NO       | `now()`             | NOT NULL    | Creation timestamp                |
+| `updated_at` | timestamptz | NO       | `now()`             | NOT NULL    | Update timestamp                  |
 
-- **Performance Indexes**:
-  - `idx_listings_product_id`: Index on `listings.product_id` for fast product joins.
-  - `idx_listings_status`: Partial index on `listings.status` WHERE `status = 'active'` for active inventory retrieval.
-  - `idx_listings_effective_price`: Index on `listings.effective_price_kes` for price filtering and sorting.
-  - `idx_listings_filters`: Composite index on `listings(color_family, storage, condition)` for multi-dimensional catalog filters.
-  - `idx_categories_parent`: Index on `categories.parent_id` for recursive subcategory tree traversal.
-  - `idx_product_categories_category`: Index on `product_categories.category_id` for category filter lookup.
-  - `idx_product_categories_one_primary`: Unique partial index on `product_categories.product_id` WHERE `is_primary = true` to enforce at most one primary category per product.
-  - `idx_products_fts`: GIN index on `products.fts` for fast full-text searching.
-  - `products_brand_id_name_key`: Unique index on `products(brand_id, name)` to enforce model name uniqueness per brand.
-  - `wishlist_user_id_product_id_key`: Unique index on `wishlist(user_id, product_id)` to enforce unique saves per user.
+**RLS:** Enabled | **Rows:** 20 | **Size:** 88 kB
+**Indexes:** `brands_pkey` (btree on `id`), `brands_slug_key` (unique btree on `slug`)
+**Triggers:** `set_brands_updated_at` (BEFORE UPDATE), `trg_brand_fts_refresh` (AFTER UPDATE)
 
 ---
 
-## 6. Frontend Display Logic
+#### `categories`
+
+Single-parent adjacency-list tree. Each category has exactly one parent (or null for root). `is_active` is cascade-computed based on whether it has active products or active subcategories.
+
+| Column        | Type        | Nullable | Default             | Constraints         | Description                    |
+| ------------- | ----------- | -------- | ------------------- | ------------------- | ------------------------------ |
+| `id`          | uuid        | NO       | `gen_random_uuid()` | **PK**              | Unique identifier              |
+| `name`        | text        | NO       |                     | NOT NULL            | Display name ("Smartphones")   |
+| `slug`        | text        | NO       |                     | UNIQUE              | URL-safe ("smartphones")       |
+| `description` | text        | YES      |                     |                     | Category description           |
+| `image`       | text        | YES      |                     |                     | Category image URL             |
+| `parent_id`   | uuid        | YES      |                     | FK -> categories.id | null = root category           |
+| `is_active`   | boolean     | NO       | `true`              | NOT NULL            | Cascade-computed               |
+| `sort_order`  | integer     | NO       | `0`                 | NOT NULL            | Display ordering within parent |
+| `created_at`  | timestamptz | YES      | `now()`             |                     | Creation timestamp             |
+| `updated_at`  | timestamptz | YES      | `now()`             |                     | Update timestamp               |
+
+**RLS:** Enabled | **Rows:** 46 | **Size:** 120 kB
+**Indexes:** `categories_pkey`, `categories_slug_key` (unique), `idx_categories_parent` (btree on `parent_id`)
+**Triggers:** `set_categories_updated_at` (BEFORE UPDATE), `trg_categories_active_change` (AFTER INSERT/UPDATE/DELETE)
+
+---
+
+#### `products`
+
+The conceptual model. Stores aggregated ratings, metadata specifications, and the hero image. FTS vector auto-maintained by trigger.
+
+| Column           | Type        | Nullable | Default             | Constraints     | Description                           |
+| ---------------- | ----------- | -------- | ------------------- | --------------- | ------------------------------------- |
+| `id`             | uuid        | NO       | `gen_random_uuid()` | **PK**          | Unique identifier                     |
+| `brand_id`       | uuid        | NO       |                     | FK -> brands.id | Normalized brand reference            |
+| `name`           | text        | NO       |                     | NOT NULL        | Model name ("Galaxy S24 Ultra")       |
+| `slug`           | text        | NO       |                     | UNIQUE          | URL-safe ("samsung-galaxy-s24-ultra") |
+| `description`    | text        | YES      |                     |                 | Marketing description                 |
+| `specs`          | jsonb       | YES      | `'{}'`              |                 | Technical specifications and features |
+| `is_active`      | boolean     | NO       | `true`              | NOT NULL        | Cascade-computed from listings        |
+| `fts`            | tsvector    | YES      |                     |                 | Full-text search vector               |
+| `created_at`     | timestamptz | YES      | `now()`             |                 | Creation timestamp                    |
+| `updated_at`     | timestamptz | YES      | `now()`             |                 | Update timestamp                      |
+| `image`          | text        | YES      |                     |                 | Single hero string URL for UI grids   |
+| `average_rating` | numeric     | YES      | `0`                 |                 | Trigger-aggregated from reviews       |
+| `review_count`   | integer     | YES      | `0`                 |                 | Trigger-aggregated from reviews       |
+
+**RLS:** Enabled | **Rows:** 54 | **Size:** 328 kB
+**Indexes:** `products_pkey`, `products_slug_key` (unique), `products_brand_id_name_key` (unique on `brand_id, name`), `idx_products_fts` (GIN on `fts`)
+**Triggers:** `set_products_updated_at` (BEFORE UPDATE), `trg_product_fts` (BEFORE INSERT/UPDATE), `trg_products_active_change` (AFTER INSERT/UPDATE/DELETE)
+
+---
+
+#### `product_categories`
+
+Many-to-many junction between `products` and `categories` with a primary-category constraint.
+
+| Column        | Type    | Nullable | Default | Constraints                 | Description           |
+| ------------- | ------- | -------- | ------- | --------------------------- | --------------------- |
+| `product_id`  | uuid    | NO       |         | **PK**, FK -> products.id   | Product reference     |
+| `category_id` | uuid    | NO       |         | **PK**, FK -> categories.id | Category reference    |
+| `is_primary`  | boolean | NO       | `false` | NOT NULL                    | Primary category flag |
+
+**RLS:** Enabled | **Rows:** 54 | **Size:** 56 kB
+**Indexes:** `product_categories_pkey` (composite on `product_id, category_id`), `idx_product_categories_category` (btree on `category_id`), `idx_product_categories_one_primary` (unique partial on `product_id` WHERE `is_primary = true`)
+**Triggers:** `trg_product_categories_active_change` (AFTER INSERT/UPDATE/DELETE)
+
+---
+
+#### `listings`
+
+A specific buyable unit. Contains individual variant pricing, condition, and gallery. Features multiple trigger-computed columns for pricing math.
+
+| Column                | Type            | Nullable | Default             | Constraints              | Description                                 |
+| --------------------- | --------------- | -------- | ------------------- | ------------------------ | ------------------------------------------- |
+| `id`                  | uuid            | NO       | `gen_random_uuid()` | **PK**                   | Internal ID                                 |
+| `sku`                 | text            | NO       |                     | UNIQUE                   | Auto-generated Nano-SKU (`sku-xxxxxxxx`)    |
+| `product_id`          | uuid            | NO       |                     | FK -> products.id        | Parent product                              |
+| `condition`           | condition_grade | NO       | `'good'`            | NOT NULL                 | Item condition                              |
+| `color`               | text            | YES      |                     |                          | Manufacturer color ("Phantom Black")        |
+| `color_family`        | text            | YES      |                     |                          | Filter-friendly UI color ("Black")          |
+| `storage`             | text            | YES      |                     |                          | Storage capacity ("128GB", "1TB")           |
+| `ram`                 | text            | YES      |                     |                          | RAM ("8GB", "16GB")                         |
+| `battery_health`      | integer         | YES      |                     | CHECK 0-100              | Battery percentage                          |
+| `cost_kes`            | numeric         | YES      |                     |                          | Acquisition cost (internal)                 |
+| `local_price_kes`     | numeric         | YES      |                     |                          | Brand-new retail price locally              |
+| `price_kes`           | numeric         | NO       |                     | NOT NULL                 | Standard refurbished price                  |
+| `sale_price_kes`      | numeric         | YES      |                     |                          | Promotional sale price override             |
+| `images`              | text[]          | YES      | `'{}'`              |                          | Listing-specific photo gallery              |
+| `quantity`            | integer         | NO       | `1`                 | NOT NULL                 | Stock count (usually 1 for refurbished)     |
+| `listing_type`        | listing_type    | NO       | `'standard'`        | NOT NULL                 | How this item is sold                       |
+| `status`              | listing_status  | NO       | `'draft'`           | NOT NULL                 | Availability state                          |
+| `admin_notes`         | text            | YES      |                     |                          | Internal administrative notes               |
+| `notes`               | text[]          | YES      | `'{}'`              |                          | User-facing notes ("Minor scratch")         |
+| `includes`            | text[]          | YES      | `'{}'`              |                          | Included accessories ("Charger")            |
+| `source`              | text            | YES      |                     |                          | Sourcing platform (SWP, REB, etc.)          |
+| `source_url`          | text            | YES      |                     |                          | Original listing URL                        |
+| `created_at`          | timestamptz     | YES      | `now()`             |                          | Creation timestamp                          |
+| `updated_at`          | timestamptz     | YES      | `now()`             |                          | Update timestamp                            |
+| `effective_price_kes` | numeric         | NO       |                     | NOT NULL, **COMPUTED**   | The actual checkout price                   |
+| `discount_pct`        | integer         | NO       | `0`                 | NOT NULL, **COMPUTED**   | Discount % against `price_kes`              |
+| `save_w_pedie_pct`    | integer         | NO       | `0`                 | NOT NULL, **COMPUTED**   | Market savings vs `local_price_kes`         |
+| `is_sale`             | boolean         | NO       | `false`             | NOT NULL, **COMPUTED**   | true if `sale_price_kes` is set             |
+| `featured_deal`       | boolean         | NO       | `false`             | NOT NULL, **COMPUTED**   | true if `discount_pct >= 5` or overridden   |
+| `featured_override`   | boolean         | YES      |                     |                          | Admin manual switch for "Flash Sale" badge  |
+| `color_hex`           | text            | YES      |                     | **COMPUTED** via trigger | UI styling hex code from `color_dictionary` |
+
+**RLS:** Enabled | **Rows:** 74 | **Size:** 264 kB
+**Indexes:**
+
+- `listings_pkey` (btree on `id`)
+- `listings_sku_key` (unique btree on `sku`)
+- `idx_listings_product_id` (btree on `product_id`)
+- `idx_listings_status` (partial btree on `status` WHERE `status = 'active'`)
+- `idx_listings_effective_price` (btree on `effective_price_kes`)
+- `idx_listings_filters` (composite btree on `color_family, storage, condition`)
+
+**Triggers:**
+
+- `trg_generate_sku` (BEFORE INSERT) -- auto-generates Nano-SKU
+- `resolve_listing_color_trigger` (BEFORE INSERT/UPDATE) -- resolves color hex
+- `trg_compute_listing_pricing` (BEFORE INSERT/UPDATE) -- computes pricing fields
+- `set_listings_updated_at` (BEFORE UPDATE) -- auto-sets `updated_at`
+- `trg_listings_active_change` (AFTER INSERT/UPDATE/DELETE) -- cascades to product `is_active`
+
+---
+
+### 4.2 Sales & Commerce Domain
+
+#### `promotions`
+
+Time-bound campaigns that apply automated overrides over a date range. Non-expiring daily deals rely on `discount_pct` on the `listings` table instead.
+
+| Column                | Type        | Nullable | Default             | Constraints        | Description                        |
+| --------------------- | ----------- | -------- | ------------------- | ------------------ | ---------------------------------- |
+| `id`                  | uuid        | NO       | `gen_random_uuid()` | **PK**             | Unique identifier                  |
+| `name`                | text        | NO       |                     | NOT NULL           | Display name ("Black Friday 2026") |
+| `listing_sku`         | text        | YES      |                     | FK -> listings.sku | Target specific listing via SKU    |
+| `discount_amount_kes` | numeric     | YES      |                     | CHECK >= 0         | Fixed amount discount              |
+| `starts_at`           | timestamptz | NO       |                     | NOT NULL           | Promotion start                    |
+| `ends_at`             | timestamptz | NO       |                     | NOT NULL           | Promotion end                      |
+| `is_active`           | boolean     | NO       | `true`              | NOT NULL           | Manual kill switch                 |
+
+**RLS:** Enabled | **Rows:** 0 | **Size:** 16 kB
+
+---
+
+#### `delivery_zones`
+
+Standardized logistics pricing by geographic zone.
+
+| Column           | Type    | Nullable | Default             | Constraints | Description              |
+| ---------------- | ------- | -------- | ------------------- | ----------- | ------------------------ |
+| `id`             | uuid    | NO       | `gen_random_uuid()` | **PK**      | Unique identifier        |
+| `name`           | text    | NO       |                     | NOT NULL    | Zone name ("Nairobi")    |
+| `fee_kes`        | numeric | NO       |                     | NOT NULL    | Delivery fee in KES      |
+| `estimated_days` | text    | YES      |                     |             | Estimated delivery range |
+| `is_active`      | boolean | NO       | `true`              | NOT NULL    | Availability switch      |
+
+**RLS:** Enabled | **Rows:** 0 | **Size:** 16 kB
+
+---
+
+#### `orders`
+
+Customer orders. References a delivery zone for shipping and stores an immutable snapshot of the shipping address as JSONB.
+
+| Column               | Type           | Nullable | Default             | Constraints             | Description                   |
+| -------------------- | -------------- | -------- | ------------------- | ----------------------- | ----------------------------- |
+| `id`                 | uuid           | NO       | `gen_random_uuid()` | **PK**                  | Unique identifier             |
+| `user_id`            | uuid           | NO       |                     | FK -> profiles.id       | Customer who placed the order |
+| `status`             | order_status   | NO       | `'pending'`         | NOT NULL                | Order lifecycle state         |
+| `payment_method`     | payment_method | YES      |                     |                         | Selected payment method       |
+| `shipping_zone_id`   | uuid           | YES      |                     | FK -> delivery_zones.id | Delivery zone for shipping    |
+| `subtotal_kes`       | numeric        | NO       |                     | NOT NULL                | Sum of line items             |
+| `shipping_fee_kes`   | numeric        | YES      | `0`                 |                         | Delivery fee                  |
+| `total_kes`          | numeric        | NO       |                     | NOT NULL                | Final total (subtotal + ship) |
+| `deposit_amount_kes` | numeric        | YES      | `0`                 |                         | Deposit paid (preorders)      |
+| `balance_due_kes`    | numeric        | YES      | `0`                 |                         | Remaining balance             |
+| `shipping_address`   | jsonb          | NO       |                     | NOT NULL                | Immutable address snapshot    |
+| `tracking_info`      | jsonb          | YES      |                     |                         | Courier tracking data         |
+| `notes`              | text           | YES      |                     |                         | Customer notes                |
+| `created_at`         | timestamptz    | YES      | `now()`             |                         | Order creation timestamp      |
+| `updated_at`         | timestamptz    | YES      | `now()`             |                         | Status update timestamp       |
+
+**RLS:** Enabled | **Rows:** 0 | **Size:** 16 kB
+**Triggers:** `set_orders_updated_at` (BEFORE UPDATE)
+
+---
+
+#### `order_items`
+
+Immutable line-item snapshots. Captures product name, variant summary, and pricing at checkout time so historical orders remain accurate even if listings change.
+
+| Column            | Type        | Nullable | Default             | Constraints        | Description            |
+| ----------------- | ----------- | -------- | ------------------- | ------------------ | ---------------------- |
+| `id`              | uuid        | NO       | `gen_random_uuid()` | **PK**             | Unique identifier      |
+| `order_id`        | uuid        | NO       |                     | FK -> orders.id    | Parent order           |
+| `listing_sku`     | text        | YES      |                     | FK -> listings.sku | Source listing         |
+| `product_name`    | text        | NO       |                     | NOT NULL           | Frozen product name    |
+| `variant_summary` | text        | YES      |                     |                    | Frozen variant details |
+| `quantity`        | integer     | NO       | `1`                 | NOT NULL           | Number of units        |
+| `unit_price_kes`  | numeric     | NO       |                     | NOT NULL           | Frozen unit price      |
+| `deposit_kes`     | numeric     | NO       | `0`                 | NOT NULL           | Deposit for this item  |
+| `created_at`      | timestamptz | YES      | `now()`             |                    | Snapshot timestamp     |
+
+**RLS:** Enabled | **Rows:** 0 | **Size:** 16 kB
+
+---
+
+#### `transactions`
+
+Decoupled payment ledger. Handles asynchronous payment gateway webhook lifecycles (M-Pesa STK push callbacks, PayPal captures) without locking the `orders` table.
+
+| Column                | Type               | Nullable | Default             | Constraints     | Description                      |
+| --------------------- | ------------------ | -------- | ------------------- | --------------- | -------------------------------- |
+| `id`                  | uuid               | NO       | `gen_random_uuid()` | **PK**          | Unique transaction identifier    |
+| `order_id`            | uuid               | NO       |                     | FK -> orders.id | Target order                     |
+| `payment_method`      | payment_method     | NO       |                     | NOT NULL        | 'mpesa' or 'paypal'              |
+| `amount_kes`          | numeric            | NO       |                     | NOT NULL        | Paid amount                      |
+| `status`              | transaction_status | NO       | `'pending'`         | NOT NULL        | 'pending', 'completed', 'failed' |
+| `checkout_request_id` | text               | YES      |                     |                 | MPesa STK Push CheckoutRequestID |
+| `merchant_request_id` | text               | YES      |                     |                 | MPesa STK Push MerchantRequestID |
+| `receipt_number`      | text               | YES      |                     |                 | Gateway confirmation ID          |
+| `gateway_response`    | jsonb              | YES      |                     |                 | Raw gateway JSON payload log     |
+| `created_at`          | timestamptz        | YES      | `now()`             |                 | Transaction timestamp            |
+| `updated_at`          | timestamptz        | YES      | `now()`             |                 | Status update timestamp          |
+
+**RLS:** Enabled | **Rows:** 0 | **Size:** 16 kB
+**Triggers:** `set_transactions_updated_at` (BEFORE UPDATE)
+
+---
+
+### 4.3 User Domain
+
+#### `profiles`
+
+Extends `auth.users` with app-specific data. Created automatically via the `handle_new_user` trigger on `auth.users`.
+
+| Column          | Type        | Nullable | Default      | Constraints                 | Description                |
+| --------------- | ----------- | -------- | ------------ | --------------------------- | -------------------------- |
+| `id`            | uuid        | NO       |              | **PK**, FK -> auth.users.id | Maps to auth user          |
+| `first_name`    | text        | YES      |              |                             | First name                 |
+| `last_name`     | text        | YES      |              |                             | Last name                  |
+| `avatar_url`    | text        | YES      |              |                             | Customer photo             |
+| `phone`         | text        | YES      |              |                             | Contact number             |
+| `address`       | jsonb       | YES      |              |                             | Default shipping addresses |
+| `role`          | user_role   | NO       | `'customer'` | NOT NULL                    | Role assignment            |
+| `is_active`     | boolean     | NO       | `true`       | NOT NULL                    | Status switch              |
+| `last_login_at` | timestamptz | YES      |              |                             | Login tracker              |
+| `created_at`    | timestamptz | YES      | `now()`      |                             | Registration timestamp     |
+| `updated_at`    | timestamptz | YES      | `now()`      |                             | Profile update timestamp   |
+
+**RLS:** Enabled | **Rows:** 3 | **Size:** 32 kB
+**Triggers:**
+
+- `check_role_immutability` (BEFORE UPDATE) -- prevents non-admin role changes
+- `set_profiles_updated_at` (BEFORE UPDATE) -- auto-sets `updated_at`
+- `trg_sync_profile_role` (AFTER INSERT/UPDATE) -- syncs role to `auth.users.raw_app_meta_data`
+
+---
+
+#### `wishlist`
+
+Tracks user product saves for popularity signals and saved items.
+
+| Column       | Type        | Nullable | Default             | Constraints         | Description       |
+| ------------ | ----------- | -------- | ------------------- | ------------------- | ----------------- |
+| `id`         | uuid        | NO       | `gen_random_uuid()` | **PK**              | Unique identifier |
+| `user_id`    | uuid        | NO       |                     | FK -> auth.users.id | Save owner        |
+| `product_id` | uuid        | NO       |                     | FK -> products.id   | Saved product     |
+| `created_at` | timestamptz | NO       | `now()`             | NOT NULL            | Save timestamp    |
+
+**RLS:** Enabled | **Rows:** 0 | **Size:** 16 kB
+**Unique:** `(user_id, product_id)` prevents duplicate saves.
+
+---
+
+#### `reviews`
+
+User reviews and star ratings. Trigger-aggregated into `products.average_rating` and `products.review_count`.
+
+| Column              | Type        | Nullable | Default             | Constraints       | Description                |
+| ------------------- | ----------- | -------- | ------------------- | ----------------- | -------------------------- |
+| `id`                | uuid        | NO       | `gen_random_uuid()` | **PK**            | Unique identifier          |
+| `product_id`        | uuid        | NO       |                     | FK -> products.id | Target product             |
+| `user_id`           | uuid        | NO       |                     | FK -> profiles.id | Review author              |
+| `rating`            | integer     | NO       |                     | NOT NULL          | Star rating (1 to 5)       |
+| `title`             | text        | YES      |                     |                   | Review summary             |
+| `body`              | text        | YES      |                     |                   | Detailed feedback          |
+| `verified_purchase` | boolean     | YES      | `false`             |                   | Verified via order history |
+| `created_at`        | timestamptz | YES      | `now()`             |                   | Review timestamp           |
+| `updated_at`        | timestamptz | YES      | `now()`             |                   | Update timestamp           |
+
+**RLS:** Enabled | **Rows:** 0 | **Size:** 16 kB
+**Triggers:** `set_reviews_updated_at` (BEFORE UPDATE), `trg_update_review_stats` (AFTER INSERT/UPDATE/DELETE)
+
+---
+
+#### `newsletter_subscribers`
+
+Email marketing opt-in tracking.
+
+| Column       | Type        | Nullable | Default             | Constraints | Description                 |
+| ------------ | ----------- | -------- | ------------------- | ----------- | --------------------------- |
+| `id`         | uuid        | NO       | `gen_random_uuid()` | **PK**      | Unique identifier           |
+| `email`      | text        | NO       |                     | UNIQUE      | Subscriber email            |
+| `status`     | text        | NO       | `'subscribed'`      | NOT NULL    | 'subscribed'/'unsubscribed' |
+| `created_at` | timestamptz | NO       | `now()`             | NOT NULL    | Subscription timestamp      |
+| `updated_at` | timestamptz | NO       | `now()`             | NOT NULL    | Status change timestamp     |
+
+**RLS:** Enabled | **Rows:** 0 | **Size:** 24 kB
+
+---
+
+### 4.4 System Domain
+
+#### `admin_log`
+
+Audit trail for administrative tasks, sync execution, and manual overrides. Google Sheets sync runs log results (`rows_synced`, `errors`) into the `details` JSONB column.
+
+| Column         | Type        | Nullable | Default             | Constraints | Description                      |
+| -------------- | ----------- | -------- | ------------------- | ----------- | -------------------------------- |
+| `id`           | uuid        | NO       | `gen_random_uuid()` | **PK**      | Unique identifier                |
+| `triggered_by` | text        | NO       | `'system'`          | NOT NULL    | Who initiated ("system"/"admin") |
+| `status`       | text        | NO       | `'completed'`       | NOT NULL    | Execution status                 |
+| `action`       | text        | NO       |                     | NOT NULL    | Action performed                 |
+| `entity_type`  | text        | NO       |                     | NOT NULL    | Target entity type               |
+| `entity_id`    | text        | YES      |                     |             | Target entity identifier         |
+| `details`      | jsonb       | YES      |                     |             | Structured result data           |
+| `errors`       | jsonb       | YES      |                     |             | Error details if any             |
+| `created_at`   | timestamptz | YES      | `now()`             |             | Log timestamp                    |
+
+**RLS:** Enabled | **Rows:** 0 | **Size:** 16 kB
+
+---
+
+#### `import_metadata`
+
+Tracks sheet/scraper imports. Logs original source URLs, identifiers, and raw JSON row data for provenance and deduplication.
+
+| Column        | Type        | Nullable | Default             | Constraints        | Description              |
+| ------------- | ----------- | -------- | ------------------- | ------------------ | ------------------------ |
+| `id`          | uuid        | NO       | `gen_random_uuid()` | **PK**             | Unique identifier        |
+| `listing_sku` | text        | YES      |                     | FK -> listings.sku | Associated listing       |
+| `product_id`  | uuid        | YES      |                     | FK -> products.id  | Associated product       |
+| `source`      | text        | NO       |                     | NOT NULL           | Source system identifier |
+| `source_id`   | text        | YES      |                     |                    | External record ID       |
+| `raw_data`    | jsonb       | YES      |                     |                    | Raw imported row data    |
+| `created_at`  | timestamptz | YES      | `now()`             |                    | Import timestamp         |
+
+**RLS:** Enabled | **Rows:** 48 | **Size:** 32 kB
+
+---
+
+## 5. Database Functions
+
+### 5.1 Trigger Functions
+
+| Function                                    | Fired On             | Timing                     | Purpose                                                                                              |
+| ------------------------------------------- | -------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `update_updated_at()`                       | Multiple tables      | BEFORE UPDATE              | Auto-sets `updated_at = now()` on every update                                                       |
+| `handle_new_user()`                         | `auth.users`         | AFTER INSERT               | Creates a `profiles` record, parsing `first_name`/`last_name` from OAuth metadata (SECURITY DEFINER) |
+| `enforce_role_immutability()`               | `profiles`           | BEFORE UPDATE              | Prevents non-admin/non-service_role from changing `role` (SECURITY DEFINER)                          |
+| `sync_profile_role_to_user()`               | `profiles`           | AFTER INSERT/UPDATE        | Syncs `role` to `auth.users.raw_app_meta_data` (SECURITY DEFINER)                                    |
+| `trg_generate_sku_fn()`                     | `listings`           | BEFORE INSERT              | Auto-generates a unique Nano-SKU (`sku-xxxxxxxx`) if none provided                                   |
+| `resolve_listing_color_fn()`                | `listings`           | BEFORE INSERT/UPDATE       | Resolves color hex values using `color_dictionary` (Cruising/Teaching/Override modes)                |
+| `compute_listing_pricing_fn()`              | `listings`           | BEFORE INSERT/UPDATE       | Computes `effective_price_kes`, `discount_pct`, `save_w_pedie_pct`, `is_sale`, `featured_deal`       |
+| `update_product_fts()`                      | `products`           | BEFORE INSERT/UPDATE       | Rebuilds `fts` tsvector from brand name + product name + description                                 |
+| `update_brand_fts_cascade()`                | `brands`             | AFTER UPDATE               | Touches `products.updated_at` to cascade FTS refresh when brand name changes                         |
+| `update_product_review_stats()`             | `reviews`            | AFTER INSERT/UPDATE/DELETE | Re-computes `average_rating` and `review_count` on the parent product                                |
+| `trg_listings_active_change_fn()`           | `listings`           | AFTER INSERT/UPDATE/DELETE | Cascades to `update_product_active_status()`                                                         |
+| `trg_products_active_change_fn()`           | `products`           | AFTER INSERT/UPDATE/DELETE | Cascades to `update_brand_active_status()` and `update_category_active_status()`                     |
+| `trg_product_categories_active_change_fn()` | `product_categories` | AFTER INSERT/UPDATE/DELETE | Cascades to `update_category_active_status()`                                                        |
+| `trg_category_active_cascade_fn()`          | `categories`         | AFTER INSERT/UPDATE/DELETE | Cascades parent category active status                                                               |
+
+### 5.2 Color Resolution Modes
+
+The `resolve_listing_color_fn()` trigger supports three ingestion modes controlled by delimiter syntax in the `color` field:
+
+```mermaid
+flowchart TD
+    A["Listing INSERT/UPDATE with color value"] --> B{Contains '::'?}
+    B -->|Yes| C["Override Mode\nSpace Black :: #403e3d\nSets color_hex directly, no dictionary write"]
+    B -->|No| D{Contains ':'?}
+    D -->|Yes| E["Teaching Mode\nSpace Black : #403e3d\nSets color_hex AND upserts into color_dictionary"]
+    D -->|No| F["Cruising Mode\nSpace Black\nLooks up color_dictionary by name_key"]
+    F --> G{Found in dictionary?}
+    G -->|Yes| H["Sets color_hex from dictionary"]
+    G -->|No| I["Sets color_hex = NULL\nAdmin resolves in Triage UI"]
+```
+
+### 5.3 Standalone Functions
+
+| Function                                | Returns    | Purpose                                                                                  |
+| --------------------------------------- | ---------- | ---------------------------------------------------------------------------------------- |
+| `is_admin()`                            | boolean    | Returns true if `auth.uid()` has role `'admin'` in `profiles` (SECURITY DEFINER, STABLE) |
+| `generate_short_sku()`                  | text       | Generates an 8-char alphanumeric SKU prefixed with `sku-`                                |
+| `crawled_utc_date(ts)`                  | date       | Converts timestamptz to UTC date (IMMUTABLE)                                             |
+| `escape_search_term(term)`              | text       | Escapes `\`, `%`, `_` for safe ILIKE queries (IMMUTABLE)                                 |
+| `get_category_descendants(root_id)`     | SETOF uuid | Recursive CTE returning all descendant category UUIDs (STABLE)                           |
+| `update_product_active_status(p_id)`    | void       | Sets `products.is_active` based on whether any listing is active with quantity > 0       |
+| `update_brand_active_status(b_id)`      | void       | Sets `brands.is_active` based on whether any product is active                           |
+| `update_category_active_status(cat_id)` | void       | Sets `categories.is_active` based on active products or active subcategories             |
+| `append_listing_image(p_sku, p_url)`    | void       | Appends a URL to a listing's `images` array (SECURITY DEFINER)                           |
+
+### 5.4 RPC Functions
+
+#### `get_filtered_listings_json(...)`
+
+Server-side paginated catalog query. Resolves all filters in a single round-trip and returns JSONB with nested product and brand data.
+
+**Parameters:**
+
+| Parameter             | Type    | Default   | Description                                     |
+| --------------------- | ------- | --------- | ----------------------------------------------- |
+| `p_category_slug`     | text    | NULL      | Root category slug to filter by                 |
+| `p_filter_categories` | text[]  | NULL      | Subcategory slugs                               |
+| `p_filter_brands`     | text[]  | NULL      | Brand slugs                                     |
+| `p_filter_conditions` | text[]  | NULL      | Condition grade values                          |
+| `p_filter_storages`   | text[]  | NULL      | Storage capacity values                         |
+| `p_filter_colors`     | text[]  | NULL      | Color family values                             |
+| `p_price_min`         | numeric | NULL      | Minimum effective price                         |
+| `p_price_max`         | numeric | NULL      | Maximum effective price                         |
+| `p_sort`              | text    | 'default' | Sort order: default/newest/price-asc/price-desc |
+| `p_limit`             | integer | 12        | Page size (clamped 1-100)                       |
+| `p_offset`            | integer | 0         | Pagination offset                               |
+
+**Returns:** `jsonb` with shape `{ listings: [...], total: number }`
+
+**Internal flow:**
+
+1. Resolves category tree via recursive CTE (`target_categories`, `filter_categories`)
+2. Joins `listings` -> `products` -> `brands` with all filters applied
+3. Counts total matching rows
+4. Paginates and sorts
+5. Builds nested JSONB with product + brand objects embedded per listing
+
+---
+
+#### `search_catalog(search_term, p_limit, p_offset)`
+
+Unified search across brands, categories, products, and listings. Admin users see inactive entities. SECURITY DEFINER.
+
+**Returns:** TABLE(`entity_id`, `entity_type`, `title`, `subtitle`, `image_path`, `total_count`)
+
+**Search strategy:**
+
+- **Brands:** ILIKE on `name` and `slug` (must have logo)
+- **Categories:** ILIKE on `name` and `slug` (must have image)
+- **Products:** FTS via `plainto_tsquery` (for terms >= 2 chars) + ILIKE on `name`/`slug` (must have image)
+- **Listings:** ILIKE on `sku` (must have images)
+
+Results are ordered by entity type relevance (brand=1 > category=2 > product=3 > listing=4), then alphabetically.
+
+---
+
+## 6. is_active Cascade System
+
+The `is_active` field propagates bottom-up through the entity hierarchy. This ensures the storefront never displays empty categories or brands.
+
+```mermaid
+flowchart BT
+    L["listings\n(status = 'active' AND quantity > 0)"]
+    P["products\n(is_active)"]
+    B["brands\n(is_active)"]
+    C["categories\n(is_active)"]
+    PC["product_categories\n(junction)"]
+
+    L -->|"trg_listings_active_change\nupdate_product_active_status()"| P
+    P -->|"trg_products_active_change\nupdate_brand_active_status()"| B
+    P -->|"trg_products_active_change\nupdate_category_active_status()"| C
+    PC -->|"trg_product_categories_active_change\nupdate_category_active_status()"| C
+    C -->|"trg_categories_active_change\nupdate_category_active_status(parent)"| C
+```
+
+**Rules:**
+
+- A **product** is active if it has >= 1 listing with `status = 'active'` and `quantity > 0`
+- A **brand** is active if it has >= 1 active product
+- A **category** is active if it has >= 1 directly-mapped active product OR >= 1 active subcategory
+
+---
+
+## 7. Trigger Execution Order
+
+Every table's trigger chain fires in alphabetical order within each timing group. The full map:
+
+| Table                | BEFORE INSERT                                                                      | BEFORE UPDATE                                                                             | AFTER INSERT                           | AFTER UPDATE                           | AFTER DELETE                           |
+| -------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------- | -------------------------------------- | -------------------------------------- |
+| `brands`             |                                                                                    | `set_brands_updated_at`, `trg_brand_fts_refresh` (AFTER)                                  |                                        | `trg_brand_fts_refresh`                |                                        |
+| `categories`         |                                                                                    | `set_categories_updated_at`                                                               | `trg_categories_active_change`         | `trg_categories_active_change`         | `trg_categories_active_change`         |
+| `listings`           | `resolve_listing_color_trigger`, `trg_compute_listing_pricing`, `trg_generate_sku` | `resolve_listing_color_trigger`, `set_listings_updated_at`, `trg_compute_listing_pricing` | `trg_listings_active_change`           | `trg_listings_active_change`           | `trg_listings_active_change`           |
+| `orders`             |                                                                                    | `set_orders_updated_at`                                                                   |                                        |                                        |                                        |
+| `product_categories` |                                                                                    |                                                                                           | `trg_product_categories_active_change` | `trg_product_categories_active_change` | `trg_product_categories_active_change` |
+| `products`           | `trg_product_fts`                                                                  | `set_products_updated_at`, `trg_product_fts`                                              | `trg_products_active_change`           | `trg_products_active_change`           | `trg_products_active_change`           |
+| `profiles`           |                                                                                    | `check_role_immutability`, `set_profiles_updated_at`                                      | `trg_sync_profile_role`                | `trg_sync_profile_role`                |                                        |
+| `reviews`            |                                                                                    | `set_reviews_updated_at`                                                                  | `trg_update_review_stats`              | `trg_update_review_stats`              | `trg_update_review_stats`              |
+| `transactions`       |                                                                                    | `set_transactions_updated_at`                                                             |                                        |                                        |                                        |
+
+---
+
+## 8. Row-Level Security Policies
+
+All 17 tables have RLS enabled. Policies follow a consistent pattern: public/owner read + admin full access.
+
+| Table                    | Policy                              | Command | Roles              | USING / WITH CHECK                         |
+| ------------------------ | ----------------------------------- | ------- | ------------------ | ------------------------------------------ |
+| `brands`                 | `brands_public_read`                | SELECT  | public             | `true`                                     |
+| `brands`                 | `brands_admin_all`                  | ALL     | public             | `is_admin()`                               |
+| `categories`             | `categories_public_read`            | SELECT  | public             | `true`                                     |
+| `categories`             | `categories_admin_all`              | ALL     | public             | `is_admin()`                               |
+| `products`               | `products_public_read`              | SELECT  | public             | `is_active = true`                         |
+| `products`               | `products_admin_all`                | ALL     | public             | `is_admin()`                               |
+| `product_categories`     | `product_categories_public_read`    | SELECT  | public             | `true`                                     |
+| `product_categories`     | `product_categories_admin_all`      | ALL     | public             | `is_admin()`                               |
+| `listings`               | `listings_public_read`              | SELECT  | public             | `status = 'active'`                        |
+| `listings`               | `listings_admin_all`                | ALL     | public             | `is_admin()`                               |
+| `profiles`               | `profiles_owner_read`               | SELECT  | public             | `auth.uid() = id`                          |
+| `profiles`               | `profiles_owner_update`             | UPDATE  | public             | `auth.uid() = id`                          |
+| `profiles`               | `profiles_admin_all`                | ALL     | public             | `is_admin()`                               |
+| `orders`                 | `orders_owner_read`                 | SELECT  | public             | `auth.uid() = user_id`                     |
+| `orders`                 | `orders_owner_insert`               | INSERT  | public             | `auth.uid() = user_id`                     |
+| `orders`                 | `orders_admin_all`                  | ALL     | public             | `is_admin()`                               |
+| `order_items`            | `order_items_owner_read`            | SELECT  | public             | EXISTS (orders WHERE user_id = auth.uid()) |
+| `order_items`            | `order_items_admin_all`             | ALL     | public             | `is_admin()`                               |
+| `reviews`                | `reviews_public_read`               | SELECT  | public             | `true`                                     |
+| `reviews`                | `reviews_owner_insert`              | INSERT  | public             | `auth.uid() = user_id`                     |
+| `reviews`                | `reviews_owner_update`              | UPDATE  | public             | `auth.uid() = user_id`                     |
+| `reviews`                | `reviews_owner_delete`              | DELETE  | public             | `auth.uid() = user_id`                     |
+| `wishlist`               | `wishlist_owner_all`                | ALL     | public             | `auth.uid() = user_id`                     |
+| `newsletter_subscribers` | `Enable insert for anonymous users` | INSERT  | anon,authenticated | `true`                                     |
+
+---
+
+## 9. Performance Indexes
+
+| Index Name                           | Table                | Type / Strategy                                          | Purpose                              |
+| ------------------------------------ | -------------------- | -------------------------------------------------------- | ------------------------------------ |
+| `idx_listings_product_id`            | `listings`           | btree on `product_id`                                    | Fast product-to-listing joins        |
+| `idx_listings_status`                | `listings`           | partial btree WHERE `status = 'active'`                  | Active inventory retrieval           |
+| `idx_listings_effective_price`       | `listings`           | btree on `effective_price_kes`                           | Price filtering and sorting          |
+| `idx_listings_filters`               | `listings`           | composite btree on `(color_family, storage, condition)`  | Multi-dimensional catalog filters    |
+| `idx_categories_parent`              | `categories`         | btree on `parent_id`                                     | Recursive subcategory tree traversal |
+| `idx_product_categories_category`    | `product_categories` | btree on `category_id`                                   | Category filter lookup               |
+| `idx_product_categories_one_primary` | `product_categories` | unique partial on `product_id` WHERE `is_primary = true` | Enforce at most one primary category |
+| `idx_products_fts`                   | `products`           | GIN on `fts`                                             | Full-text search                     |
+| `products_brand_id_name_key`         | `products`           | unique btree on `(brand_id, name)`                       | Model name uniqueness per brand      |
+| `wishlist_user_id_product_id_key`    | `wishlist`           | unique btree on `(user_id, product_id)`                  | Prevent duplicate saves              |
+
+---
+
+## 10. Installed Extensions
+
+| Extension            | Version | Schema     | Purpose                                 |
+| -------------------- | ------- | ---------- | --------------------------------------- |
+| `plpgsql`            | 1.0     | pg_catalog | PL/pgSQL procedural language            |
+| `pg_cron`            | 1.6.4   | pg_catalog | Job scheduler for PostgreSQL            |
+| `pgcrypto`           | 1.3     | extensions | Cryptographic functions                 |
+| `pg_stat_statements` | 1.11    | extensions | SQL statement performance tracking      |
+| `pg_net`             | 0.19.5  | extensions | Async HTTP requests from PostgreSQL     |
+| `uuid-ossp`          | 1.1     | extensions | UUID generation                         |
+| `index_advisor`      | 0.2.0   | extensions | Query index advisor                     |
+| `hypopg`             | 1.4.1   | extensions | Hypothetical indexes for query planning |
+| `supabase_vault`     | 0.3.1   | vault      | Secret management                       |
+
+---
+
+## 11. Migrations History
+
+| Version          | Name                               | Date Applied |
+| ---------------- | ---------------------------------- | ------------ |
+| `20260531061005` | (initial schema)                   | 2026-05-31   |
+| `20260601000000` | (unnamed)                          | 2026-06-01   |
+| `20260602000000` | (unnamed)                          | 2026-06-02   |
+| `20260602215200` | (unnamed)                          | 2026-06-02   |
+| `20260603012000` | (unnamed)                          | 2026-06-03   |
+| `20260603081810` | `update_search_rpc_pagination`     | 2026-06-03   |
+| `20260603083509` | `harden_search_rpc_null_filtering` | 2026-06-03   |
+
+---
+
+## 12. Table Statistics
+
+| Table                    | Rows | RLS | Total Size |
+| ------------------------ | ---: | --- | ---------: |
+| `products`               |   54 | On  |     328 kB |
+| `listings`               |   74 | On  |     264 kB |
+| `categories`             |   46 | On  |     120 kB |
+| `brands`                 |   20 | On  |      88 kB |
+| `product_categories`     |   54 | On  |      56 kB |
+| `import_metadata`        |   48 | On  |      32 kB |
+| `color_dictionary`       |   39 | On  |      32 kB |
+| `profiles`               |    3 | On  |      32 kB |
+| `newsletter_subscribers` |    0 | On  |      24 kB |
+| `reviews`                |    0 | On  |      16 kB |
+| `order_items`            |    0 | On  |      16 kB |
+| `promotions`             |    0 | On  |      16 kB |
+| `delivery_zones`         |    0 | On  |      16 kB |
+| `orders`                 |    0 | On  |      16 kB |
+| `transactions`           |    0 | On  |      16 kB |
+| `admin_log`              |    0 | On  |      16 kB |
+| `wishlist`               |    0 | On  |      16 kB |
+
+---
+
+## 13. Frontend Display Logic
 
 ### Pricing Display Logic
 
-Pricing math is handled purely by the PostgreSQL database via triggers to ensure the `listings` table acts as the single source of truth. The frontend React components simply read these computed fields.
+Pricing math is handled purely by PostgreSQL triggers (Fat DB architecture). The frontend reads computed fields directly.
 
 | Database Field        | What it represents        | Visual Representation                                                   |
 | --------------------- | ------------------------- | ----------------------------------------------------------------------- |
@@ -312,9 +733,28 @@ Pricing math is handled purely by the PostgreSQL database via triggers to ensure
 | `save_w_pedie_pct`    | Type B: Market Savings    | Green/Subtle badge ("Save X% vs New") + strikethrough `local_price_kes` |
 | `featured_deal`       | Flash Sale / Spotlight    | Prominent "Flash Sale" badge, pushed to homepage grid                   |
 
+### Pricing Computation Flow
+
+```mermaid
+flowchart TD
+    A["Listing INSERT/UPDATE"] --> B{sale_price_kes set?}
+    B -->|Yes| C["effective_price_kes = sale_price_kes\ndiscount_pct = round((price - sale) / price * 100)\nis_sale = TRUE"]
+    B -->|No| D["effective_price_kes = price_kes\ndiscount_pct = 0\nis_sale = FALSE"]
+    C --> E{local_price_kes > effective_price?}
+    D --> E
+    E -->|Yes| F["save_w_pedie_pct = round((local - effective) / local * 100)"]
+    E -->|No| G["save_w_pedie_pct = 0"]
+    F --> H{featured_override set?}
+    G --> H
+    H -->|Not null| I["featured_deal = featured_override"]
+    H -->|Null| J{discount_pct >= 5?}
+    J -->|Yes| K["featured_deal = TRUE"]
+    J -->|No| L["featured_deal = FALSE"]
+```
+
 ### Condition & Warranty Mapping
 
-Warranty is not stored in the DB to prevent stale data. It is computed dynamically via a TS utility `getWarrantyMonths(condition)`:
+Warranty is not stored in the DB. It is computed dynamically via a TS utility `getWarrantyMonths(condition)`:
 
 - New = 12mo
 - Premium/Excellent = 6mo
