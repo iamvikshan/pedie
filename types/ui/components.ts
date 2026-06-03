@@ -8,7 +8,11 @@ import type {
 } from '../product'
 import type { Database, Json } from '../database'
 import type { ListingFilters, AvailableFilters, SortOption } from './filters'
-import type { ColumnDef } from '@tanstack/react-table'
+import type {
+  ColumnDef,
+  RowSelectionState,
+  OnChangeFn,
+} from '@tanstack/react-table'
 
 export interface ProductDeepDiveProps {
   description: string | null
@@ -365,6 +369,8 @@ export interface DataTableProps<TData, TValue> {
   perPage?: number
   emptyMessage?: string
   emptyHint?: string
+  rowSelection?: RowSelectionState
+  onRowSelectionChange?: OnChangeFn<RowSelectionState>
 }
 
 export interface DataTablePaginationProps {
@@ -378,16 +384,22 @@ export interface DataTablePaginationProps {
 export interface DataTableShellProps<TData> {
   columns: ColumnDef<TData, unknown>[]
   data: TData[]
-  totalPages: number
-  currentPage: number
+  totalPages?: number
+  currentPage?: number
   perPage?: number
   searchKey?: string
   searchPlaceholder?: string
   searchValue?: string
-  filters?: FilterConfig[]
+  filters?: {
+    key: string
+    label: string
+    options: { label: string; value: string }[]
+  }[]
   filterValues?: Record<string, string>
   emptyMessage?: string
   emptyHint?: string
+  rowSelection?: RowSelectionState
+  onRowSelectionChange?: OnChangeFn<RowSelectionState>
 }
 
 export interface FilterOption {
