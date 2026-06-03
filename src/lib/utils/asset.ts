@@ -13,7 +13,24 @@ export function deriveFamily(slug: string): string {
   return slug.split('-')[0] || slug
 }
 
+export function isExternalAssetUrl(path: string | null | undefined): boolean {
+  if (!path) return false
+  const isAbsolute = path.startsWith('http://') || path.startsWith('https://')
+  if (!isAbsolute) return false
+
+  const cdnUrl = process.env.NEXT_PUBLIC_CDN_URL || 'https://cdn.pedie.tech'
+  let cdnHostname = 'cdn.pedie.tech'
+  try {
+    cdnHostname = new URL(cdnUrl).hostname
+  } catch {
+    // Fallback
+  }
+
+  return !path.includes(cdnHostname) && !path.includes('localhost')
+}
+
 export function getCdnUrl(path: string): string {
+  if (isExternalAssetUrl(path)) return path
   const base = process.env.NEXT_PUBLIC_CDN_URL || 'https://cdn.pedie.tech'
   const cleanBase = base.replace(/\/$/, '')
   const cleanPath = path.replace(/^\//, '')
