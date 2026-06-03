@@ -1,4 +1,4 @@
-module.exports = {
+const config = {
   branches: ['main'],
   plugins: [
     [
@@ -62,3 +62,5 @@ module.exports = {
     ],
   ],
 }
+
+export default config

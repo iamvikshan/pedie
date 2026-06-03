@@ -1,5 +1,5 @@
 [test]
-preload = ["./tests/setup.ts"]
+preload = ["./setup.ts"]
 
 [install]
 peer = false

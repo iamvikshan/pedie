@@ -45,5 +45,5 @@
   },
 
   "remoteUser": "root",
-  "postCreateCommand": "apt update && apt upgrade -y && bun upgrade && ln -sf /usr/share/zoneinfo/Africa/Nairobi /etc/localtime && curl -fsSL https://cli.coderabbit.ai/install.sh | sh && bun bs --default"
+  "postCreateCommand": "apt update && apt upgrade -y && bun upgrade && curl -fsSL https://cli.coderabbit.ai/install.sh | sh && bun bs --default"
 }
