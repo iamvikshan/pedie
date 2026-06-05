@@ -8,9 +8,7 @@ src
 |   |       |   |   `-- page.tsx
 |   |       |   `-- page.tsx
 |   |       |-- page.tsx
-|   |       |-- settings
-|   |       |   `-- page.tsx
-|   |       `-- wishlist
+|   |       `-- settings
 |   |           `-- page.tsx
 |   |-- (admin)
 |   |   `-- admin
@@ -132,7 +130,6 @@ src
 |   |   |   |   `-- route.ts
 |   |   |   `-- upload
 |   |   |       `-- route.ts
-|   |   |-- auth
 |   |   |-- email
 |   |   |   `-- send
 |   |   |       `-- route.ts
@@ -162,11 +159,9 @@ src
 |   |   |-- search
 |   |   |   `-- suggestions
 |   |   |       `-- route.ts
-|   |   |-- sync
-|   |   |   |-- export
-|   |   |   |   `-- route.ts
-|   |   |   `-- route.ts
-|   |   `-- wishlist
+|   |   `-- sync
+|   |       |-- export
+|   |       |   `-- route.ts
 |   |       `-- route.ts
 |   |-- globals.css
 |   |-- icon.tsx
@@ -177,8 +172,19 @@ src
 |   `-- twitter-image.tsx
 |-- components
 |   |-- account
-|   |   |-- accountNav.tsx
-|   |   `-- profileForm.tsx
+|   |   |-- dashboardActionCard.tsx
+|   |   |-- dashboardActionsGrid.tsx
+|   |   |-- dashboardClient.tsx
+|   |   |-- dashboardHero.tsx
+|   |   |-- dashboardImpactCard.tsx
+|   |   |-- dashboardMobileProfile.tsx
+|   |   |-- dashboardRecentOrders.tsx
+|   |   |-- dashboardShippingAddress.tsx
+|   |   |-- profileForm.tsx
+|   |   |-- roleBadge.tsx
+|   |   |-- segmentedDock.tsx
+|   |   |-- spatialEscapeHatch.tsx
+|   |   `-- spatialUserAnchor.tsx
 |   |-- admin
 |   |   |-- adminPagination.tsx
 |   |   |-- categoryForm.tsx
@@ -214,7 +220,7 @@ src
 |   |   |-- authProvider.tsx
 |   |   |-- signinForm.tsx
 |   |   |-- signupForm.tsx
-|   |   `-- userMenu.tsx
+|   |   `-- userEntryLink.tsx
 |   |-- cart
 |   |   |-- cartDrawer.tsx
 |   |   |-- cartHydration.tsx
@@ -294,44 +300,48 @@ src
 |   |   |-- shopGridSkeleton.tsx
 |   |   |-- shopPageSkeleton.tsx
 |   |   `-- socialProofSkeleton.tsx
-|   |-- ui
-|   |   |-- alert.tsx
-|   |   |-- animatedTabSlider.tsx
-|   |   |-- badge.tsx
-|   |   |-- baseCard.tsx
-|   |   |-- breadcrumbs.tsx
-|   |   |-- button.tsx
-|   |   |-- conditionBadge.tsx
-|   |   |-- emptyState.tsx
-|   |   |-- errorBoundary.tsx
-|   |   |-- glassDrawer.tsx
-|   |   |-- glassModal.tsx
-|   |   |-- glassPopout.tsx
-|   |   |-- googleIcon.tsx
-|   |   |-- identicon.tsx
-|   |   |-- inputs
-|   |   |   |-- checkbox.tsx
-|   |   |   |-- dropdown.tsx
-|   |   |   |-- filterCheckbox.tsx
-|   |   |   |-- input.tsx
-|   |   |   |-- radio.tsx
-|   |   |   |-- rangeSlider.tsx
-|   |   |   |-- select.tsx
-|   |   |   |-- swatch.tsx
-|   |   |   `-- textarea.tsx
-|   |   |-- layoutScroller.tsx
-|   |   |-- logo.tsx
-|   |   |-- priceDisplay.tsx
-|   |   |-- section.tsx
-|   |   |-- spinner.tsx
-|   |   |-- stepIndicator.tsx
-|   |   |-- themeToggle.tsx
-|   |   `-- toaster.tsx
-|   `-- wishlist
-|       `-- wishlistProvider.tsx
+|   `-- ui
+|       |-- alert.tsx
+|       |-- animatedTabSlider.tsx
+|       |-- badge.tsx
+|       |-- breadcrumbs.tsx
+|       |-- button.tsx
+|       |-- cardShell.tsx
+|       |-- conditionBadge.tsx
+|       |-- emptyState.tsx
+|       |-- errorBoundary.tsx
+|       |-- glassDock.tsx
+|       |-- glassDrawer.tsx
+|       |-- glassModal.tsx
+|       |-- glassPopout.tsx
+|       |-- googleIcon.tsx
+|       |-- identicon.tsx
+|       |-- inputs
+|       |   |-- checkbox.tsx
+|       |   |-- dropdown.tsx
+|       |   |-- filterCheckbox.tsx
+|       |   |-- input.tsx
+|       |   |-- radio.tsx
+|       |   |-- rangeSlider.tsx
+|       |   |-- select.tsx
+|       |   |-- swatch.tsx
+|       |   `-- textarea.tsx
+|       |-- layoutScroller.tsx
+|       |-- listTile.tsx
+|       |-- logo.tsx
+|       |-- overlay.tsx
+|       |-- priceDisplay.tsx
+|       |-- productCard.tsx
+|       |-- profileStatCard.tsx
+|       |-- section.tsx
+|       |-- spinner.tsx
+|       |-- stepIndicator.tsx
+|       |-- themeToggle.tsx
+|       `-- toaster.tsx
 |-- config.ts
 |-- hooks
 |   |-- useNewsletter.ts
+|   |-- usePopupLogic.ts
 |   `-- useScrollDirection.ts
 |-- lib
 |   |-- actions
@@ -377,8 +387,7 @@ src
 |   |   |-- products.ts
 |   |   |-- promises.ts
 |   |   |-- reviews.ts
-|   |   |-- search.ts
-|   |   `-- wishlist.ts
+|   |   `-- search.ts
 |   |-- email
 |   |   |-- gmail.ts
 |   |   |-- send.ts
@@ -416,7 +425,9 @@ src
 |   |   `-- utils.ts
 |   `-- utils
 |       |-- asset.ts
-|       `-- r2-edge.ts
+|       |-- identicon.ts
+|       |-- r2-edge.ts
+|       `-- user.ts
 |-- proxy.ts
 `-- store
     |-- filterStore.ts
@@ -442,19 +453,27 @@ types
 `-- user.ts
 supabase
 |-- config.toml
-`-- migrations
-    |-- 20260531061005_remote_schema.sql
-    |-- 20260601000000_remove_google_avatar.sql
-    |-- 20260602000000_seed_taxonomy_update.sql
-    |-- 20260602215200_unified_search_rpc.sql
-    |-- 20260603012000_append_listing_image_rpc.sql
-    |-- 20260603081810_update_search_rpc_pagination.sql
-    |-- 20260603083509_harden_search_rpc_null_filtering.sql
-    |-- 20260603112556_rename_listing_image_rpc.sql
-    |-- 20260603114354_get_active_media_paths_rpc.sql
-    |-- 20260603122321_decouple_entity_image_rpc.sql
-    |-- 20260603125144_global_media_architecture.sql
-    |-- 20260603141310_revoke_authenticated_media_rpcs.sql
-    `-- 20260603173000_harden_media_search_null_coalesce.sql
+|-- migrations
+|   |-- 20260531061005_remote_schema.sql
+|   |-- 20260601000000_remove_google_avatar.sql
+|   |-- 20260602000000_seed_taxonomy_update.sql
+|   |-- 20260602215200_unified_search_rpc.sql
+|   |-- 20260603012000_append_listing_image_rpc.sql
+|   |-- 20260603081810_update_search_rpc_pagination.sql
+|   |-- 20260603083509_harden_search_rpc_null_filtering.sql
+|   |-- 20260603112556_rename_listing_image_rpc.sql
+|   |-- 20260603114354_get_active_media_paths_rpc.sql
+|   |-- 20260603122321_decouple_entity_image_rpc.sql
+|   |-- 20260603125144_global_media_architecture.sql
+|   |-- 20260603141310_revoke_authenticated_media_rpcs.sql
+|   |-- 20260603173000_harden_media_search_null_coalesce.sql
+|   |-- 20260603225325_drop_wishlist_table.sql
+|   |-- 20260604124649_add_profiles_customization_and_email.sql
+|   |-- 20260605132910_fat_db_checkout_and_snapshots.sql
+|   |-- 20260605135617_patch_lifetime_impact_condition.sql
+|   |-- 20260605164220_update_process_checkout_inventory.sql
+|   |-- 20260605171516_refactor_checkout_temp_table.sql
+|   `-- 20260605204523_harden_checkout_transaction_locking_and_security.sql
+`-- snippets
 
-123 directories, 335 files
+120 directories, 357 files

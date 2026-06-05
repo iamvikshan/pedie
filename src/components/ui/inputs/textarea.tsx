@@ -1,7 +1,9 @@
 import * as React from 'react'
 
-export interface TextareaProps
-  extends Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, 'size'> {
+export interface TextareaProps extends Omit<
+  React.TextareaHTMLAttributes<HTMLTextAreaElement>,
+  'size'
+> {
   size?: 'sm' | 'md' | 'lg'
   variant?: 'default' | 'code'
 }
@@ -17,7 +19,8 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       lg: 'rounded-2xl px-4 py-2.5 text-base',
     }
 
-    const variantStyles = variant === 'code' ? 'font-mono text-xs resize-none' : ''
+    const variantStyles =
+      variant === 'code' ? 'font-mono text-xs resize-none' : ''
 
     const combinedClassName = `${baseStyles} ${sizes[size]} ${variantStyles} ${className}`
 

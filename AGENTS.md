@@ -23,6 +23,8 @@ When executing tasks, you **MUST** read and strictly adhere to the following fou
 | `NEVER downgrade packages`                                 | If legacy code breaks with updated dependencies, refactor the legacy code. Rolling back is prohibited.                                                            |
 | `NEVER comment out dead code or create deprecation layers` | Breaking changes are acceptable. Delete unused code immediately to prevent file sprawl.                                                                           |
 | `NEVER hallucinate database schema changes`                | All schema alterations must go through Supabase SQL migrations. Follow the workflow in `docs/ARCHITECTURE.md` and reflect changes in `docs/DATABASE.md`.          |
+| `NEVER apply database migrations using MCP or SQL raw`     | All migrations must be executed via the Supabase CLI (`bunx supabase db push`) to preserve local filename timestamps in UTC chronology.                           |
+| `NEVER use custom or stitching database types`             | We must strictly use the regenerated database types in `types/database.ts` (retiring custom stitching types that can introduce runtime errors).                   |
 | `NEVER calculate pricing on the client`                    | All deal/discount/pricing math is computed strictly via PostgreSQL triggers (Fat DB architecture). UI components read `effective_price_kes` directly.             |
 | `NEVER hallucinate business policies`                      | Trust badges, warranty months, and delivery costs must exactly match the text in `docs/business/business-plan.md`.                                                |
 | `NEVER use emojis`                                         | Emojis are strictly prohibited in replies, plan files, commit messages, code, comments, or any outputs.                                                           |
@@ -81,10 +83,12 @@ documentation:
 
 Supabase is the absolute source of truth. If a task requires new data fields:
 
-1. Create a tested SQL migration in `supabase/migrations/`.
-2. Apply the migration using the Supabase MCP.
-3. Regenerate types: `bunx supabase gen types typescript --project-id "opygpszamajcdujoslob" --schema public > types/database.ts`
-4. Update [`docs/DATABASE.md`](./docs/DATABASE.md) to reflect the changes.
+1. Perform proper live database auditing (triggers, relationships, and foreign keys) to ensure we don't leave stale or destructive actions blindly.
+2. Create a tested SQL migration in `supabase/migrations/` (named `YYYYMMDDHHMMSS_description.sql` using UTC timestamps).
+3. In case of conflicts or destructive changes, write the migration but do not execute it, and report it in `REPORT.md`.
+4. Apply the migration using the Supabase CLI binary: `bunx supabase db push` (never use Supabase MCP or raw SQL to apply migrations, to ensure local UTC timestamps are preserved).
+5. Regenerate database types: `bunx supabase gen types typescript --project-id "opygpszamajcdujoslob" --schema public > types/database.ts`
+6. Update [`docs/DATABASE.md`](./docs/DATABASE.md) to reflect the changes.
 
 ### 5.3. Implementing Interactive UI & Animations
 

@@ -31,8 +31,8 @@ export function FilterCheckbox({
   const checkColor = isColorVariant
     ? isLightColor
       ? 'text-ink'
-      : 'text-white'
-    : 'text-white'
+      : 'text-on-primary'
+    : 'text-on-primary'
 
   return (
     <div className='group flex items-center gap-2.5'>
@@ -45,8 +45,8 @@ export function FilterCheckbox({
         boxClassName={`shrink-0 transition-all duration-200 shadow-sm ${
           !isColorVariant
             ? checked || isLoading
-              ? 'border-primary bg-primary text-white'
-              : 'border-border bg-surface group-hover:border-primary/50 text-white'
+              ? 'border-primary bg-primary text-on-primary'
+              : 'border-border bg-surface group-hover:border-primary/50 text-on-primary'
             : `border-border bg-surface ${checkColor}`
         }`}
       />

@@ -2,6 +2,7 @@ import { OrderStatusUpdater } from '@components/admin/orderStatusUpdater'
 import { TrackingForm } from '@components/admin/trackingForm'
 import { OrderStatusTimeline } from '@components/orders/statusTimeline'
 import { formatKes } from '@/lib/pricing'
+import { formatUserName } from '@lib/utils/user'
 import { getAdminOrderDetail } from '@data/admin'
 import { formatDate } from '@/lib/format/date'
 import { notFound } from 'next/navigation'
@@ -139,12 +140,11 @@ export default async function AdminOrderDetailPage({
                 <dt className='text-ink-muted'>Name</dt>
                 <dd className='text-ink'>
                   {customer
-                    ? [
-                        customer.first_name as string,
-                        customer.last_name as string,
-                      ]
-                        .filter(Boolean)
-                        .join(' ') || '—'
+                    ? formatUserName(
+                        customer.first_name as string | null,
+                        customer.last_name as string | null,
+                        '—'
+                      )
                     : '—'}
                 </dd>
               </div>

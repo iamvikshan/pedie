@@ -33,7 +33,7 @@ Product Link: ${listingUrl}`
       rel='noopener noreferrer'
       variant='primary'
       size='lg'
-      className='w-full !bg-brand-whatsapp hover:!bg-brand-whatsapp-dark text-white shadow-md shadow-brand-whatsapp/20 transition-all duration-200'
+      className='w-full !bg-brand-whatsapp hover:!bg-brand-whatsapp-dark text-on-primary shadow-md shadow-brand-whatsapp/20 transition-all duration-200'
       aria-label={`Ask about ${name} on WhatsApp`}
     >
       <TbBrandWhatsapp className='h-6 w-6' aria-hidden='true' />

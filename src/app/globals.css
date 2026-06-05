@@ -37,6 +37,7 @@
 
   /* Brand Accent */
   --color-primary: var(--color-green-base);
+  --color-on-primary: #ffffff;
 
   /* Brand Trust Colors */
   --color-brand-mpesa: #52b44b;
@@ -92,6 +93,7 @@
   --color-ink-muted: #86868b;
 
   --color-primary: #4ade80;
+  --color-on-primary: #ffffff;
 
   /* Status Colors — Brighter dark-mode variants */
   --color-success: #4ade80;

@@ -2,6 +2,7 @@
 
 import type { ColumnDef } from '@tanstack/react-table'
 import Link from 'next/link'
+import { formatUserName } from '@lib/utils/user'
 import type { CustomerRow } from '@app-types/ui/admin'
 
 export const customerColumns: ColumnDef<CustomerRow, unknown>[] = [
@@ -9,10 +10,11 @@ export const customerColumns: ColumnDef<CustomerRow, unknown>[] = [
     id: 'name',
     header: 'Name',
     cell: ({ row }) => {
-      const first = row.original.first_name || ''
-      const last = row.original.last_name || ''
-      const combined = `${first} ${last}`.trim()
-      return combined || '—'
+      return formatUserName(
+        row.original.first_name,
+        row.original.last_name,
+        '—'
+      )
     },
   },
   {

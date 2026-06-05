@@ -433,23 +433,5 @@ export interface ReviewStats {
   histogram: Record<1 | 2 | 3 | 4 | 5, number>
 }
 
-export interface WishlistItem {
-  id: string
-  product_id: string
-  user_id: string
-  created_at: string | null
-  product: {
-    id: string
-    name: string
-    brand_id: string
-    image?: string | null
-    images?: string[] | null
-    brand: {
-      name: string
-      slug: string
-    } | null
-  } | null
-}
-
 export type NewsletterStatus = 'idle' | 'loading' | 'success' | 'error'
 export type ScrollDirection = 'up' | 'down'

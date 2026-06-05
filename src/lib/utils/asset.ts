@@ -1,3 +1,11 @@
+import { CDN_URL } from '@/config'
+
+if (!CDN_URL || !CDN_URL.startsWith('http')) {
+  throw new Error('Invalid CDN_URL configuration')
+}
+
+const CDN_HOSTNAME = new URL(CDN_URL).hostname
+
 export function deriveFamily(slug: string): string {
   if (!slug) return 'generic'
 
@@ -18,20 +26,14 @@ export function isExternalAssetUrl(path: string | null | undefined): boolean {
   const isAbsolute = path.startsWith('http://') || path.startsWith('https://')
   if (!isAbsolute) return false
 
-  const cdnUrl = process.env.NEXT_PUBLIC_CDN_URL || 'https://cdn.pedie.tech'
-  let cdnHostname = 'cdn.pedie.tech'
-  try {
-    cdnHostname = new URL(cdnUrl).hostname
-  } catch {
-    // Fallback
-  }
+  const cdnHostname = CDN_HOSTNAME
 
   return !path.includes(cdnHostname) && !path.includes('localhost')
 }
 
 export function getCdnUrl(path: string): string {
   if (isExternalAssetUrl(path)) return path
-  const base = process.env.NEXT_PUBLIC_CDN_URL || 'https://cdn.pedie.tech'
+  const base = CDN_URL
   const cleanBase = base.replace(/\/$/, '')
   const cleanPath = path.replace(/^\//, '')
   return `${cleanBase}/${cleanPath}`
@@ -55,13 +57,7 @@ export function resolveItemImages(
     | undefined
 ): string[] {
   const resolved: string[] = []
-  const cdnUrl = process.env.NEXT_PUBLIC_CDN_URL || 'https://cdn.pedie.tech'
-  let cdnHostname = 'cdn.pedie.tech'
-  try {
-    cdnHostname = new URL(cdnUrl).hostname
-  } catch {
-    // Fallback if cdnUrl is relative or malformed
-  }
+  const cdnHostname = CDN_HOSTNAME
 
   // 1. Evaluate listing.images
   if (

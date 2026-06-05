@@ -112,7 +112,7 @@ export function AuthPortal({
               className='absolute inset-0 h-full w-full'
             >
               <Image
-                src='/assets/auth/signin_cinematic.png'
+                src='/images/hero/smartphones.jpg'
                 alt='Premium phone curves'
                 fill
                 priority
@@ -130,7 +130,7 @@ export function AuthPortal({
               className='absolute inset-0 h-full w-full'
             >
               <Image
-                src='/assets/auth/signup_cinematic.png'
+                src='/images/hero/laptops.jpg'
                 alt='Premium flagship tech'
                 fill
                 priority
@@ -156,7 +156,7 @@ export function AuthPortal({
                 transition={{ duration: 0.3 }}
                 className='glass max-w-md rounded-3xl p-8'
               >
-                <span className='mb-3 inline-block rounded-full bg-primary px-3 py-1 text-xs font-bold uppercase tracking-wider text-white'>
+                <span className='mb-3 inline-block rounded-full bg-primary px-3 py-1 text-xs font-bold uppercase tracking-wider text-on-primary'>
                   The Pedie Promise
                 </span>
                 <h2 className='font-heading text-2xl font-bold tracking-tight text-ink'>
@@ -177,7 +177,7 @@ export function AuthPortal({
                 transition={{ duration: 0.3 }}
                 className='glass max-w-md rounded-3xl p-8'
               >
-                <span className='mb-3 inline-block rounded-full bg-badge-premium px-3 py-1 text-xs font-bold uppercase tracking-wider text-white'>
+                <span className='mb-3 inline-block rounded-full bg-badge-premium px-3 py-1 text-xs font-bold uppercase tracking-wider text-on-primary'>
                   Certified Quality
                 </span>
                 <h2 className='font-heading text-2xl font-bold tracking-tight text-ink'>

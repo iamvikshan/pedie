@@ -1,5 +1,7 @@
-import { requireAuth } from '@lib/auth'
-import { AccountNav } from '@components/account/accountNav'
+import { requireAuth, getProfile } from '@lib/auth'
+import { SpatialEscapeHatch } from '@components/account/spatialEscapeHatch'
+import { SegmentedDock } from '@components/account/segmentedDock'
+import { SpatialUserAnchor } from '@components/account/spatialUserAnchor'
 
 export default async function AccountLayout({
   children,
@@ -7,22 +9,16 @@ export default async function AccountLayout({
   children: React.ReactNode
 }) {
   await requireAuth()
-
-  const navLinks = [
-    { href: '/account', label: 'Dashboard' },
-    { href: '/account/orders', label: 'Orders' },
-    { href: '/account/wishlist', label: 'Wishlist' },
-    { href: '/account/settings', label: 'Settings' },
-  ]
+  const profile = await getProfile()
 
   return (
-    <div className='mx-auto max-w-6xl px-4 py-8'>
-      <div className='flex flex-col md:flex-row md:gap-8'>
-        <AccountNav navLinks={navLinks} />
+    <div className='pedie-container py-24 md:py-12 md:pl-32 lg:pl-40 pb-32 relative'>
+      <SpatialEscapeHatch />
+      <SegmentedDock />
+      {profile && <SpatialUserAnchor profile={profile} />}
 
-        {/* Main content */}
-        <main className='min-w-0 flex-1'>{children}</main>
-      </div>
+      {/* Main content */}
+      <main className='min-w-0 flex-1'>{children}</main>
     </div>
   )
 }

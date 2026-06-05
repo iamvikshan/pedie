@@ -63,7 +63,6 @@ export async function getAdminCustomers(
 export async function getAdminCustomerDetail(id: string): Promise<{
   profile: Record<string, unknown> | null
   orders: Record<string, unknown>[]
-  wishlist: Record<string, unknown>[]
 }> {
   const supabase = createAdminClient()
 
@@ -79,15 +78,9 @@ export async function getAdminCustomerDetail(id: string): Promise<{
     .eq('user_id', id)
     .order('created_at', { ascending: false })
 
-  const { data: wishlist } = await supabase
-    .from('wishlist')
-    .select('*, product:products(name, brand:brands(name))')
-    .eq('user_id', id)
-
   return {
     profile: (profile as Record<string, unknown>) ?? null,
     orders: (orders as Record<string, unknown>[]) ?? [],
-    wishlist: (wishlist as Record<string, unknown>[]) ?? [],
   }
 }
 

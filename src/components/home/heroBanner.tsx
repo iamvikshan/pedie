@@ -12,6 +12,7 @@ import {
   TbPlayerPlayFilled,
 } from 'react-icons/tb'
 import heroSlides from '@/lib/data/hero.json'
+import { GlassDock, DockItem } from '@components/ui/glassDock'
 
 // Exported constant so it respects UPPER_SNAKE_CASE if needed elsewhere,
 // though typical Framer variants are usually camelCase. We'll leave as is.
@@ -182,14 +183,18 @@ export function HeroBanner() {
       </AnimatePresence>
 
       {/* The "Dynamic Island" Unified Navigation Pill - Mobile Optimized */}
-      <div className='absolute bottom-4 md:bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 md:gap-2 rounded-full glass-inverse px-2 py-1.5 md:px-3 md:py-2 shadow-xl transition-opacity duration-300 md:opacity-0 md:group-hover:opacity-100'>
-        <button
+      <GlassDock
+        variant='inverse'
+        pill={true}
+        className='absolute bottom-4 md:bottom-6 left-1/2 -translate-x-1/2 transition-opacity duration-300 md:opacity-0 md:group-hover:opacity-100 rounded-full'
+      >
+        <DockItem
+          variant='inverse'
           onClick={() => handleChevronClick('prev')}
-          className='group relative flex h-8 w-8 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/20 hover:text-white before:absolute before:left-1/2 before:top-1/2 before:h-11 before:w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""]'
           aria-label='Previous slide'
         >
           <TbChevronLeft className='h-5 w-5' />
-        </button>
+        </DockItem>
 
         {/* Slide Indicators */}
         <div className='flex items-center gap-1.5 md:gap-2'>
@@ -210,9 +215,9 @@ export function HeroBanner() {
           ))}
         </div>
 
-        <button
+        <DockItem
+          variant='inverse'
           onClick={() => setIsManuallyPaused(p => !p)}
-          className='group relative flex h-8 w-8 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/20 hover:text-white before:absolute before:left-1/2 before:top-1/2 before:h-11 before:w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""]'
           aria-label={isManuallyPaused ? 'Resume' : 'Pause'}
         >
           {isManuallyPaused ? (
@@ -220,16 +225,16 @@ export function HeroBanner() {
           ) : (
             <TbPlayerPauseFilled className='h-4 w-4' />
           )}
-        </button>
+        </DockItem>
 
-        <button
+        <DockItem
+          variant='inverse'
           onClick={() => handleChevronClick('next')}
-          className='group relative flex h-8 w-8 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/20 hover:text-white before:absolute before:left-1/2 before:top-1/2 before:h-11 before:w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""]'
           aria-label='Next slide'
         >
           <TbChevronRight className='h-5 w-5' />
-        </button>
-      </div>
+        </DockItem>
+      </GlassDock>
     </div>
   )
 }

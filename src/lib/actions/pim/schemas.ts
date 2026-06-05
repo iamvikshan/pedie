@@ -18,7 +18,12 @@ const listingStatusEnum = z.enum([
   'archived',
 ])
 
-const listingTypeEnum = z.enum(['standard', 'preorder', 'affiliate', 'referral'])
+const listingTypeEnum = z.enum([
+  'standard',
+  'preorder',
+  'affiliate',
+  'referral',
+])
 
 const ingestModeEnum = z.enum(['download', 'hotlink']).default('hotlink')
 
@@ -26,7 +31,10 @@ const ingestModeEnum = z.enum(['download', 'hotlink']).default('hotlink')
 export const upsertBrandSchema = z.object({
   action: z.literal('upsert_brand'),
   name: z.string().min(1),
-  slug: z.string().min(1).regex(/^[a-z0-9-_]+$/),
+  slug: z
+    .string()
+    .min(1)
+    .regex(/^[a-z0-9-_]+$/),
   logo: z.string().nullish(),
   website: z.string().nullish(),
   sort_order: z.number().int().nonnegative().default(0),
@@ -36,7 +44,10 @@ export const upsertBrandSchema = z.object({
 export const upsertCategorySchema = z.object({
   action: z.literal('upsert_category'),
   name: z.string().min(1),
-  slug: z.string().min(1).regex(/^[a-z0-9-_]+$/),
+  slug: z
+    .string()
+    .min(1)
+    .regex(/^[a-z0-9-_]+$/),
   description: z.string().nullish(),
   image: z.string().nullish(),
   parent_slug: z.string().nullish(),
@@ -49,7 +60,10 @@ export const upsertProductSchema = z.object({
   brand_slug: z.string().min(1),
   category_slugs: z.array(z.string()).default([]),
   name: z.string().min(1),
-  slug: z.string().min(1).regex(/^[a-z0-9-_]+$/),
+  slug: z
+    .string()
+    .min(1)
+    .regex(/^[a-z0-9-_]+$/),
   description: z.string().nullish(),
   specs: z.record(z.string(), z.unknown()).default({}),
   image: z.string().nullish(),

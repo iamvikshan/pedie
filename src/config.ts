@@ -69,6 +69,7 @@ export function getSiteUrl(): string {
 }
 
 export const SITE_URL = getSiteUrl()
+export const CDN_URL = 'https://pub-bd1bef38dfaf49c7933fb48fa7e556c1.r2.dev'
 export const SUPPORT_EMAIL = 'pedietech@gmail.com'
 export const URGENCY_TEXT = 'Selling fast — limited stock!'
 export const WHATSAPP_NUMBER = '+254799020421'

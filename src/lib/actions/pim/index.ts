@@ -56,7 +56,9 @@ export async function executePimAction(
             .maybeSingle()
 
           if (!parentCat) {
-            throw new Error(`Parent category slug not found: ${payload.parent_slug}`)
+            throw new Error(
+              `Parent category slug not found: ${payload.parent_slug}`
+            )
           }
           parentId = parentCat.id
         }
@@ -182,7 +184,9 @@ export async function executePimAction(
 
         const failedImage = mediaResults.find(r => r.status === 'error')
         if (failedImage) {
-          throw new Error(`Media processing failed for ${failedImage.sourceUrl}: ${failedImage.error}`)
+          throw new Error(
+            `Media processing failed for ${failedImage.sourceUrl}: ${failedImage.error}`
+          )
         }
 
         const processedImages = mediaResults
@@ -261,7 +265,9 @@ export async function executePimAction(
             queryBuilder.is('color_family', null)
           }
 
-          const { data: existingListing } = await queryBuilder.limit(1).maybeSingle()
+          const { data: existingListing } = await queryBuilder
+            .limit(1)
+            .maybeSingle()
 
           if (existingListing) {
             const { data: listing, error } = await supabase
@@ -300,7 +306,9 @@ export async function executePimAction(
 
         const failedImage = mediaResults.find(r => r.status === 'error')
         if (failedImage) {
-          throw new Error(`Media processing failed for ${failedImage.sourceUrl}: ${failedImage.error}`)
+          throw new Error(
+            `Media processing failed for ${failedImage.sourceUrl}: ${failedImage.error}`
+          )
         }
 
         const processedUrls = mediaResults
@@ -309,7 +317,8 @@ export async function executePimAction(
 
         if (payload.entity_type === 'listing') {
           let resolvedSku = payload.identifier
-          const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+          const uuidRegex =
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
           if (uuidRegex.test(payload.identifier)) {
             const { data } = await supabase
               .from('listings')
@@ -365,7 +374,8 @@ export async function executePimAction(
     console.error('PIM Action execution error:', error)
     return {
       success: false,
-      error: error instanceof Error ? error.message : 'Database execution failure',
+      error:
+        error instanceof Error ? error.message : 'Database execution failure',
     }
   }
 }

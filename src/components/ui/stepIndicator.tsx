@@ -24,7 +24,7 @@ export function StepIndicator({
             <div
               className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium ${
                 index <= currentIndex
-                  ? 'bg-primary text-white'
+                  ? 'bg-primary text-on-primary'
                   : 'bg-border text-ink-muted'
               }`}
             >

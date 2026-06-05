@@ -101,7 +101,7 @@ export function AdminSidebar({ role }: AdminSidebarProps) {
               aria-current={isActive(item.href) ? 'page' : undefined}
               className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors ${
                 isActive(item.href)
-                  ? 'bg-primary text-white'
+                  ? 'bg-primary text-on-primary'
                   : 'text-ink hover:bg-surface-variant/80'
               }`}
             >
@@ -122,7 +122,7 @@ export function AdminSidebar({ role }: AdminSidebarProps) {
               aria-current={isActive(item.href) ? 'page' : undefined}
               className={`flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm transition-colors ${
                 isActive(item.href)
-                  ? 'bg-primary text-white'
+                  ? 'bg-primary text-on-primary'
                   : 'text-ink hover:bg-surface-variant/80'
               }`}
             >

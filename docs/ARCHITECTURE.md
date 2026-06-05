@@ -76,11 +76,13 @@ Pedie defaults to **Server Components** for maximum performance and SEO. We use 
 
 Never change the schema via the Supabase UI or code without a migration.
 
-1. Generate a tested SQL migration in `supabase/migrations/`.
-2. Apply the migration using Supabase MCP.
-3. Regenerate TypeScript types:
-   `bunx supabase gen types typescript --project-id "$SUPABASE_PROJECT_REF" --schema public > types/database.ts`
-4. _(Legacy)_ Run `bun syncsheets` (`scripts/sheets.ts`) to synchronize the Google Sheets backend until fully deprecated.
+1. Perform proper live database auditing (triggers, relationships, and constraints) to ensure no stale or destructive actions are blindly applied.
+2. Generate a tested SQL migration in `supabase/migrations/` (named `YYYYMMDDHHMMSS_description.sql` using UTC timestamps).
+3. If conflicts or issues arise during auditing, write the migration file but do not execute it; report it immediately in `REPORT.md`.
+4. Apply the migration using the Supabase CLI binary: `bunx supabase db push` (never use Supabase MCP or raw SQL execution to apply migrations, to ensure local UTC timestamps are preserved).
+5. Regenerate TypeScript types:
+   `bunx supabase gen types typescript --project-id "opygpszamajcdujoslob" --schema public > types/database.ts`
+6. _(Legacy)_ Run `bun syncsheets` (`scripts/sheets.ts`) to synchronize the Google Sheets backend until fully deprecated.
 
 ---
 

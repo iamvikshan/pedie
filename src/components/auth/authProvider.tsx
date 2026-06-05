@@ -1,6 +1,7 @@
 'use client'
 
 import { createClient } from '@lib/supabase/client'
+import { formatUserName } from '@lib/utils/user'
 import type { User } from '@supabase/supabase-js'
 import {
   createContext,
@@ -53,7 +54,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (data) {
         const synthesizedFullName =
-          [data.first_name, data.last_name].filter(Boolean).join(' ') || null
+          formatUserName(data.first_name, data.last_name, '') || null
 
         setProfile({
           first_name: data.first_name,

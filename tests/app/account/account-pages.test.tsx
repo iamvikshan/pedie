@@ -91,29 +91,6 @@ mock.module('@components/auth/authProvider', () => ({
   useAuth: mockUseAuth,
 }))
 
-const mockRemoveFromWishlist = mock(() => Promise.resolve())
-const mockToggleWishlist = mock(() => Promise.resolve())
-
-mock.module('@components/wishlist/wishlistProvider', () => ({
-  useWishlistContext: mock(() => ({
-    productIds: new Set(),
-    isWishlisted: mock(() => false),
-    toggleWishlist: mockToggleWishlist,
-    removeFromWishlist: mockRemoveFromWishlist,
-    loading: false,
-  })),
-}))
-
-mock.module('@lib/wishlist/useWishlist', () => ({
-  useWishlist: mock(() => ({
-    isWishlisted: mock(() => false),
-    toggleWishlist: mock(() => Promise.resolve()),
-    removeFromWishlist: mock(() => Promise.resolve()),
-    wishlistCount: 0,
-    loading: false,
-  })),
-}))
-
 // Import components AFTER mocking
 const { default: AccountDashboard } =
   await import('@/app/(account)/account/page')
@@ -121,8 +98,6 @@ const { default: OrdersListPage } =
   await import('@/app/(account)/account/orders/page')
 const { default: OrderDetailPage } =
   await import('@/app/(account)/account/orders/[id]/page')
-const { default: WishlistPage } =
-  await import('@/app/(account)/account/wishlist/page')
 const { default: AccountLayout } =
   await import('@/app/(account)/account/layout')
 
@@ -230,10 +205,8 @@ describe('Account Pages', () => {
 
       expect(html).toContain('Dashboard')
       expect(html).toContain('Orders')
-      expect(html).toContain('Wishlist')
       expect(html).toContain('/account')
       expect(html).toContain('/account/orders')
-      expect(html).toContain('/account/wishlist')
       expect(html).toContain('page-content')
     })
   })
@@ -306,7 +279,6 @@ describe('Account Pages', () => {
       const html = renderToString(element)
 
       expect(html).toContain('/account/orders')
-      expect(html).toContain('/account/wishlist')
     })
   })
 
@@ -390,57 +362,6 @@ describe('Account Pages', () => {
       await expect(OrderDetailPage({ params })).rejects.toThrow(
         'NEXT_NOT_FOUND'
       )
-    })
-  })
-
-  describe('Wishlist Page', () => {
-    test('renders wishlist page heading', () => {
-      const element = React.createElement(WishlistPage)
-      const html = renderToString(element)
-
-      expect(html).toContain('Wishlist')
-    })
-
-    test('shows sign in prompt when not authenticated', () => {
-      mockUseAuth.mockReturnValue({
-        user: null,
-        loading: false,
-        profile: null,
-      })
-
-      const element = React.createElement(WishlistPage)
-      const html = renderToString(element)
-
-      expect(html).toContain('Sign in to view your wishlist')
-      expect(html).toContain('/auth/signin')
-    })
-
-    test('shows empty wishlist state for authenticated user', () => {
-      mockUseAuth.mockReturnValue({
-        user: { id: 'user-123', email: 'test@example.com' },
-        loading: false,
-        profile: null,
-      })
-
-      const element = React.createElement(WishlistPage)
-      const html = renderToString(element)
-
-      expect(html).toContain('Your wishlist is empty')
-      expect(html).toContain('Browse Products')
-      expect(html).toContain('/collections')
-    })
-
-    test('shows loading state', () => {
-      mockUseAuth.mockReturnValue({
-        user: null,
-        loading: true,
-        profile: null,
-      })
-
-      const element = React.createElement(WishlistPage)
-      const html = renderToString(element)
-
-      expect(html).toContain('Loading your wishlist')
     })
   })
 })

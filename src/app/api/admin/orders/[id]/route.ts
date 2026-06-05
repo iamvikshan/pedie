@@ -1,5 +1,6 @@
 import { requireAdmin } from '@lib/auth/adminGuard'
 import { getAdminOrderDetail, updateOrder } from '@data/admin'
+import { formatUserName } from '@lib/utils/user'
 import { logAdminEvent } from '@lib/data/audit'
 import {
   sendDeliveryConfirmation,
@@ -132,10 +133,11 @@ async function sendStatusEmail(
     const email = authUser?.email
     if (!email) return
 
-    const userName = profile
-      ? [profile.first_name, profile.last_name].filter(Boolean).join(' ') ||
-        'Customer'
-      : 'Customer'
+    const userName = formatUserName(
+      profile?.first_name,
+      profile?.last_name,
+      'Customer'
+    )
     const trackingInfo = order.tracking_info as Record<string, string> | null
 
     if (status === 'shipped') {

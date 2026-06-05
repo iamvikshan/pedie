@@ -1,75 +1,61 @@
-import { Button } from '@components/ui/button'
+import React from 'react'
 import { getProfile, requireAuth } from '@lib/auth'
 import { getOrdersByUser } from '@data/orders'
-import Link from 'next/link'
+import { createClient } from '@lib/supabase/server'
+import { DashboardCartCard } from '@/components/account/dashboardClient'
+import { DashboardHero } from '@/components/account/dashboardHero'
+import { DashboardMobileProfile } from '@/components/account/dashboardMobileProfile'
+import { DashboardRecentOrders } from '@/components/account/dashboardRecentOrders'
+import { DashboardImpactCard } from '@/components/account/dashboardImpactCard'
+import { DashboardActionsGrid } from '@/components/account/dashboardActionsGrid'
+import { DashboardShippingAddress } from '@/components/account/dashboardShippingAddress'
 
 export default async function AccountDashboard() {
   const user = await requireAuth()
-  const [profile, orders] = await Promise.all([
-    getProfile(),
-    getOrdersByUser(user!.id),
-  ])
+  const supabase = await createClient()
 
-  const memberSince = profile?.created_at
-    ? new Date(profile.created_at).toLocaleDateString('en-KE', {
-        year: 'numeric',
-        month: 'long',
-      })
-    : 'N/A'
+  const [profile, orders, { data: impactData, error: impactError }] =
+    await Promise.all([
+      getProfile(),
+      getOrdersByUser(user.id),
+      supabase.rpc('get_user_lifetime_impact', { user_uid: user.id }),
+    ])
+
+  if (impactError) {
+    console.error('Failed to fetch user impact:', impactError.message)
+  }
 
   return (
-    <div className='space-y-6'>
-      {/* Welcome */}
-      <div className='rounded-lg border border-border bg-surface-variant p-6'>
-        <h1 className='text-2xl font-bold text-ink'>
-          Welcome back, {profile?.first_name || 'there'}!
-        </h1>
-        <p className='mt-1 text-sm text-ink-muted'>
-          Member since {memberSince}
-        </p>
+    <div className='grid grid-cols-1 md:grid-cols-3 gap-6'>
+      <div className='md:col-span-3'>
+        <DashboardHero profile={profile} />
       </div>
 
-      {/* Quick Stats */}
-      <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-        <div className='rounded-lg border border-border bg-surface-variant p-4'>
-          <p className='text-sm text-ink-muted'>Total Orders</p>
-          <p className='mt-1 text-2xl font-bold text-ink'>{orders.length}</p>
+      <DashboardMobileProfile profile={profile} impactData={impactData} />
+
+      {orders.length === 0 ? (
+        <div className='md:col-span-3 grid grid-cols-2 md:grid-cols-3 gap-6'>
+          <div className='col-span-2 md:col-span-1 flex flex-col gap-4'>
+            <DashboardCartCard />
+          </div>
+          <DashboardActionsGrid className='col-span-2 md:col-span-2' />
         </div>
-        <div className='rounded-lg border border-border bg-surface-variant p-4'>
-          <p className='text-sm text-ink-muted'>Member Since</p>
-          <p className='mt-1 text-lg font-medium text-ink'>{memberSince}</p>
-        </div>
-      </div>
-
-      {/* Quick Links */}
-      <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-        <Link
-          href='/account/orders'
-          className='rounded-lg border border-border bg-surface-variant p-4 transition-colors hover:bg-surface-variant/80'
-        >
-          <h3 className='font-medium text-ink'>My Orders</h3>
-          <p className='mt-1 text-sm text-ink-muted'>
-            View and track your orders
-          </p>
-        </Link>
-        <Link
-          href='/account/wishlist'
-          className='rounded-lg border border-border bg-surface-variant p-4 transition-colors hover:bg-surface-variant/80'
-        >
-          <h3 className='font-medium text-ink'>Wishlist</h3>
-          <p className='mt-1 text-sm text-ink-muted'>
-            Items you&apos;ve saved for later
-          </p>
-        </Link>
-      </div>
-
-      {/* Admin Link */}
-      {profile?.role === 'admin' && (
-        <Link href='/admin'>
-          <Button variant='secondary' className='w-full sm:w-auto'>
-            Admin Dashboard
-          </Button>
-        </Link>
+      ) : (
+        <>
+          <div className='md:col-span-2 flex flex-col gap-4'>
+            <DashboardRecentOrders orders={orders} />
+          </div>
+          <div className='md:col-span-1 flex flex-col gap-4'>
+            <DashboardCartCard />
+          </div>
+          <DashboardImpactCard impactData={impactData} />
+          <div className='md:col-span-1 flex flex-col gap-4'>
+            <DashboardActionsGrid />
+          </div>
+          <div className='md:col-span-1 flex flex-col gap-4'>
+            <DashboardShippingAddress profile={profile} />
+          </div>
+        </>
       )}
     </div>
   )

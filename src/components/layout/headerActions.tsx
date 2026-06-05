@@ -1,21 +1,12 @@
 'use client'
 
-import { useAuth } from '@components/auth/authProvider'
-import { UserMenu } from '@components/auth/userMenu'
 import { ThemeToggle } from '@components/ui/themeToggle'
 import { useCartStore } from '@lib/cart/store'
-import { ErrorBoundary } from '@components/ui/errorBoundary'
-import type { UserRole } from '@lib/auth/roles'
 import Link from 'next/link'
-import {
-  TbArrowsExchange,
-  TbShoppingCart,
-  TbTool,
-  TbUser,
-} from 'react-icons/tb'
+import { TbArrowsExchange, TbShoppingCart, TbTool } from 'react-icons/tb'
+import { UserEntryLink } from '@components/auth/userEntryLink'
 
 export function HeaderActions() {
-  const { user, loading, profile } = useAuth()
   const itemCount = useCartStore(s => s.getItemCount())
   const openCart = useCartStore(s => s.openCart)
 
@@ -63,36 +54,7 @@ export function HeaderActions() {
       </button>
 
       {/* User section - STRICTLY DESKTOP ONLY */}
-      {loading ? (
-        <div className='hidden lg:block h-8 w-8 rounded-full bg-surface-variant animate-pulse ml-2' />
-      ) : user ? (
-        <div className='hidden lg:block ml-2'>
-          <ErrorBoundary
-            fallback={
-              <div className='flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-white border border-border/50 shadow-sm'>
-                ?
-              </div>
-            }
-          >
-            <UserMenu
-              userId={user.id}
-              userName={profile?.first_name || 'Stranger'}
-              role={profile?.role as UserRole | undefined}
-            />
-          </ErrorBoundary>
-        </div>
-      ) : (
-        <Link
-          href='/auth'
-          className='hidden lg:flex flex-col items-center rounded-xl px-3 py-1.5 text-ink hover:text-primary hover:bg-surface-variant transition-colors ml-1'
-          aria-label='Sign In'
-        >
-          <TbUser className='h-5 w-5' />
-          <span className='hidden lg:inline text-[10px] font-medium leading-tight mt-0.5'>
-            Sign In
-          </span>
-        </Link>
-      )}
+      <UserEntryLink variant='desktop' />
 
       {/* Theme toggle — desktop only */}
       <div className='hidden lg:block ml-1'>

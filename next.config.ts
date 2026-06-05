@@ -1,25 +1,25 @@
 import type { NextConfig } from 'next'
+import { CDN_URL } from './src/config'
 
 const supabaseHostname = new URL(
   process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://localhost'
 ).hostname
 
-// Safely parse the CDN URL, defaulting to localhost if missing
-const cdnHostname = new URL(
-  process.env.NEXT_PUBLIC_CDN_URL ?? 'https://localhost'
-).hostname
+// Safely parse the CDN URL
+const cdnHostname = new URL(CDN_URL).hostname
 
 const nextConfig: NextConfig = {
   output: 'standalone',
 
-  // 1. Increase the payload limit for raw image uploads via Server Actions
+  reactCompiler: true,
+
   experimental: {
     serverActions: {
       bodySizeLimit: '50mb',
     },
   },
 
-  // 2. Prevent Next.js from aggressively bundling Sharp's C++ binaries
+  // Prevent Next.js from aggressively bundling Sharp's C++ binaries
   serverExternalPackages: ['sharp'],
 
   images: {

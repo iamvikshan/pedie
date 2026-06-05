@@ -2,6 +2,7 @@
 
 import { formatKes } from '@/lib/pricing'
 import type { ColumnDef } from '@tanstack/react-table'
+import { formatUserName } from '@lib/utils/user'
 import Link from 'next/link'
 
 import type { OrderRow } from '@app-types/ui/admin'
@@ -34,9 +35,7 @@ export const orderColumns: ColumnDef<OrderRow, unknown>[] = [
     cell: ({ row }) => {
       const profile = row.original.profile
       if (!profile) return '—'
-      return (
-        [profile.first_name, profile.last_name].filter(Boolean).join(' ') || '—'
-      )
+      return formatUserName(profile.first_name, profile.last_name, '—')
     },
   },
   {

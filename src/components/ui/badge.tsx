@@ -10,6 +10,7 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
     | 'green'
     | 'discount'
     | 'premium'
+    | 'outline'
   size?: 'sm' | 'md' | 'lg'
 }
 
@@ -31,6 +32,7 @@ export function Badge({
     green: 'bg-primary/10 text-primary',
     discount: 'bg-error/10 text-error',
     premium: 'bg-badge-premium/10 text-badge-premium',
+    outline: 'border border-border/50 bg-transparent text-ink-muted',
   }
 
   const sizes = {

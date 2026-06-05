@@ -1,6 +1,5 @@
 'use client'
 
-import { useAuth } from '@components/auth/authProvider'
 import { ThemeToggle } from '@components/ui/themeToggle'
 import { AnimatePresence, motion } from 'motion/react'
 import Image from 'next/image'
@@ -11,11 +10,11 @@ import {
   TbFlame,
   TbTool,
   TbArrowsExchange,
-  TbUser,
   TbArrowRight,
 } from 'react-icons/tb'
 import { Logo } from '@components/ui/logo'
 import { GlassDrawer } from '@components/ui/glassDrawer'
+import { UserEntryLink } from '@components/auth/userEntryLink'
 import type { CategoryWithChildren, Brand } from '@app-types/product'
 import { getCdnUrl } from '@/lib/utils/asset'
 
@@ -32,7 +31,6 @@ export function MobileDrawer({
   categoryTree,
   brands,
 }: MobileDrawerProps) {
-  const { user, loading, profile } = useAuth()
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null)
 
   return (
@@ -45,32 +43,7 @@ export function MobileDrawer({
       }
       footer={
         <div className='flex items-center justify-between w-full'>
-          {loading ? (
-            <div className='h-12 w-32 animate-pulse rounded-full bg-surface-variant' />
-          ) : user ? (
-            <Link
-              href='/account'
-              onClick={onClose}
-              className='flex items-center gap-3 text-lg font-bold text-ink'
-            >
-              <div className='flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary'>
-                <TbUser className='h-6 w-6' />
-              </div>
-              {profile?.first_name || 'Stranger'}
-            </Link>
-          ) : (
-            <Link
-              href='/auth'
-              onClick={onClose}
-              className='flex items-center gap-3 text-lg font-bold text-ink'
-            >
-              <div className='flex h-12 w-12 items-center justify-center rounded-full bg-surface-variant'>
-                <TbUser className='h-6 w-6' />
-              </div>
-              Sign In
-            </Link>
-          )}
-
+          <UserEntryLink variant='mobile' onClick={onClose} />
           <div className='rounded-full bg-surface-variant p-1 shrink-0'>
             <ThemeToggle />
           </div>

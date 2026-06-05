@@ -8,11 +8,7 @@ import {
   type SelectedEntity,
 } from '@/components/admin/media/smartUploader'
 import { uploadMediaAction } from '@/lib/actions/media'
-import {
-  TbCloudUpload,
-  TbAlertCircle,
-  TbCircleCheck,
-} from 'react-icons/tb'
+import { TbCloudUpload, TbAlertCircle, TbCircleCheck } from 'react-icons/tb'
 import { Input } from '@/components/ui/inputs/input'
 
 export function MediaClient() {

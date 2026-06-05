@@ -357,9 +357,11 @@ export type Database = {
           deposit_kes: number
           id: string
           listing_sku: string | null
+          listing_snapshot: Json | null
           order_id: string
           product_name: string
           quantity: number
+          savings_kes: number
           unit_price_kes: number
           variant_summary: string | null
         }
@@ -368,9 +370,11 @@ export type Database = {
           deposit_kes?: number
           id?: string
           listing_sku?: string | null
+          listing_snapshot?: Json | null
           order_id: string
           product_name: string
           quantity?: number
+          savings_kes?: number
           unit_price_kes: number
           variant_summary?: string | null
         }
@@ -379,9 +383,11 @@ export type Database = {
           deposit_kes?: number
           id?: string
           listing_sku?: string | null
+          listing_snapshot?: Json | null
           order_id?: string
           product_name?: string
           quantity?: number
+          savings_kes?: number
           unit_price_kes?: number
           variant_summary?: string | null
         }
@@ -564,9 +570,12 @@ export type Database = {
         Row: {
           address: Json | null
           avatar_url: string | null
+          banner_url: string | null
           created_at: string | null
+          email: string | null
           first_name: string | null
           id: string
+          identicon_url: string | null
           is_active: boolean
           last_login_at: string | null
           last_name: string | null
@@ -577,9 +586,12 @@ export type Database = {
         Insert: {
           address?: Json | null
           avatar_url?: string | null
+          banner_url?: string | null
           created_at?: string | null
+          email?: string | null
           first_name?: string | null
           id: string
+          identicon_url?: string | null
           is_active?: boolean
           last_login_at?: string | null
           last_name?: string | null
@@ -590,9 +602,12 @@ export type Database = {
         Update: {
           address?: Json | null
           avatar_url?: string | null
+          banner_url?: string | null
           created_at?: string | null
+          email?: string | null
           first_name?: string | null
           id?: string
+          identicon_url?: string | null
           is_active?: boolean
           last_login_at?: string | null
           last_name?: string | null
@@ -741,35 +756,6 @@ export type Database = {
           },
         ]
       }
-      wishlist: {
-        Row: {
-          created_at: string
-          id: string
-          product_id: string
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          product_id: string
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          product_id?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'wishlist_product_id_fkey'
-            columns: ['product_id']
-            isOneToOne: false
-            referencedRelation: 'products'
-            referencedColumns: ['id']
-          },
-        ]
-      }
     }
     Views: {
       [_ in never]: never
@@ -779,6 +765,7 @@ export type Database = {
         Args: { p_sku: string; p_url: string }
         Returns: undefined
       }
+      calculate_deposit_kes: { Args: { price_kes: number }; Returns: number }
       crawled_utc_date: { Args: { ts: string }; Returns: string }
       decouple_entity_image: {
         Args: {
@@ -823,6 +810,13 @@ export type Database = {
         }
         Returns: Json
       }
+      get_user_lifetime_impact: {
+        Args: { user_uid: string }
+        Returns: {
+          devices_refurbished: number
+          total_saved_kes: number
+        }[]
+      }
       global_decouple_asset: {
         Args: { p_image_path: string }
         Returns: undefined
@@ -832,6 +826,7 @@ export type Database = {
         Returns: undefined
       }
       is_admin: { Args: never; Returns: boolean }
+      process_checkout_transaction: { Args: { payload: Json }; Returns: string }
       rename_listing_image: {
         Args: { p_new_url: string; p_old_url: string; p_sku: string }
         Returns: undefined

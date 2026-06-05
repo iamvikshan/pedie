@@ -31,10 +31,3 @@ export interface ToastState {
   addToast: (toast: Omit<Toast, 'id'>) => void
   dismissToast: (id: string) => void
 }
-
-// Wishlist Context
-export interface WishlistContextValue {
-  isInWishlist: (productId: string) => boolean
-  toggleWishlist: (productId: string) => Promise<void>
-  loading: boolean
-}

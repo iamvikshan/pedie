@@ -1,5 +1,6 @@
 import { getOrderByPaymentRef, updateOrderStatus } from '@data/orders'
 import { sendPaymentConfirmation } from '@lib/email/send'
+import { formatUserName } from '@lib/utils/user'
 import type { STKCallback } from '@lib/payments/mpesa'
 import { parseCallback } from '@lib/payments/mpesa'
 import { createAdminClient } from '@lib/supabase/admin'
@@ -79,11 +80,11 @@ export async function POST(request: Request) {
           )
           if (userData?.user?.email) {
             await sendPaymentConfirmation(userData.user.email, {
-              userName:
-                userData.user.user_metadata?.first_name &&
-                userData.user.user_metadata?.last_name
-                  ? `${userData.user.user_metadata.first_name} ${userData.user.user_metadata.last_name}`
-                  : userData.user.user_metadata?.full_name || 'Customer',
+              userName: formatUserName(
+                userData.user.user_metadata?.first_name,
+                userData.user.user_metadata?.last_name,
+                userData.user.user_metadata?.full_name || 'Customer'
+              ),
               orderId: order.id,
               amount: order.deposit_amount_kes ?? 0,
               paymentMethod: 'mpesa',
