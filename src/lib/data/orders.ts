@@ -1,9 +1,7 @@
 import type { Database, Json } from '@app-types/database'
 import type { ShippingAddress } from '@app-types/order'
-import { calculateDeposit } from '@/lib/pricing'
 import { createAdminClient } from '@lib/supabase/admin'
-
-const SHIPPING_FEE_KES = 0
+import { createClient } from '@lib/supabase/server'
 
 type OrderStatus = Database['public']['Enums']['order_status']
 type OrderUpdate = Database['public']['Tables']['orders']['Update']
@@ -17,94 +15,33 @@ export interface CreateOrderInput {
 }
 
 export async function createOrder(input: CreateOrderInput) {
-  const supabase = createAdminClient()
+  const supabase = await createClient()
 
-  const listingSkus = input.items.map(i => i.listing_sku)
-  const { data: listings, error: listingError } = await supabase
-    .from('listings')
-    .select(
-      'sku, effective_price_kes, listing_type, product:products!inner(name)'
-    )
-    .in('sku', listingSkus)
-
-  if (listingError)
-    throw new Error(`Failed to fetch listings: ${listingError.message}`)
-
-  if (!listings || listings.length !== listingSkus.length) {
-    const found = new Set(listings?.map(l => l.sku) ?? [])
-    const missing = listingSkus.filter(sku => !found.has(sku))
-    throw new Error(`Listings not found: ${missing.join(', ')}`)
+  const payload = {
+    user_id: input.userId,
+    items: input.items,
+    shipping_address: input.shippingAddress as unknown as Json,
+    payment_method: input.paymentMethod,
+    notes: input.notes ?? null,
   }
 
-  const listingMap = new Map(listings.map(l => [l.sku, l]))
-
-  const resolvedItems = input.items.map(item => {
-    const listing = listingMap.get(item.listing_sku)!
-    const unitPrice = listing.effective_price_kes ?? 0
-    // Calculate the immutable snapshot for this specific item
-    const itemDeposit =
-      listing.listing_type === 'preorder' ? calculateDeposit(unitPrice) : 0
-    const productName = (listing.product as unknown as { name: string }).name
-
-    return {
-      listing_sku: item.listing_sku,
-      quantity: item.quantity,
-      unit_price_kes: unitPrice,
-      deposit_kes: itemDeposit,
-      product_name: productName,
-    }
-  })
-
-  const subtotal = resolvedItems.reduce(
-    (sum, i) => sum + i.unit_price_kes * i.quantity,
-    0
+  const { data: orderId, error } = await supabase.rpc(
+    'process_checkout_transaction',
+    { payload }
   )
-  const depositTotal = resolvedItems.reduce(
-    (sum, i) => sum + i.deposit_kes * i.quantity,
-    0
-  )
-  const total = subtotal + SHIPPING_FEE_KES
-  const balanceDue = total - depositTotal
 
-  const { data: order, error: orderError } = await supabase
+  if (error || !orderId) {
+    throw new Error(`Failed to create order: ${error?.message}`)
+  }
+
+  const { data: order, error: fetchError } = await supabase
     .from('orders')
-    .insert({
-      user_id: input.userId,
-      subtotal_kes: subtotal,
-      total_kes: total,
-      deposit_amount_kes: depositTotal,
-      balance_due_kes: balanceDue,
-      shipping_fee_kes: SHIPPING_FEE_KES,
-      shipping_address: input.shippingAddress as unknown as Json,
-      payment_method: input.paymentMethod,
-      notes: input.notes ?? null,
-      status: 'pending',
-    })
-    .select()
+    .select('*')
+    .eq('id', orderId)
     .single()
 
-  if (orderError || !order) {
-    throw new Error(`Failed to create order: ${orderError?.message}`)
-  }
-
-  const itemsToInsert = resolvedItems.map(item => ({
-    order_id: order.id,
-    listing_sku: item.listing_sku,
-    product_name: item.product_name,
-    quantity: item.quantity,
-    unit_price_kes: item.unit_price_kes,
-    // Inserting the immutable snapshot!
-    deposit_kes: item.deposit_kes,
-  }))
-
-  const { error: itemsError } = await supabase
-    .from('order_items')
-    .insert(itemsToInsert)
-
-  if (itemsError) {
-    console.error('Items insert failed, cleaning up order:', itemsError)
-    await supabase.from('orders').delete().eq('id', order.id)
-    throw new Error(`Failed to create order items: ${itemsError.message}`)
+  if (fetchError || !order) {
+    throw new Error(`Failed to fetch created order: ${fetchError?.message}`)
   }
 
   return order
@@ -161,15 +98,72 @@ export async function getOrderByPaymentRef(paymentRef: string) {
   return order
 }
 
-export async function getOrdersByUser(userId: string) {
+export interface OrderWithItemsAndMedia {
+  id: string
+  user_id: string
+  status: Database['public']['Enums']['order_status']
+  payment_method: Database['public']['Enums']['payment_method'] | null
+  notes: string | null
+  subtotal_kes: number
+  total_kes: number
+  shipping_fee_kes: number | null
+  deposit_amount_kes: number | null
+  balance_due_kes: number | null
+  shipping_address: Json
+  shipping_zone_id: string | null
+  tracking_info: Json | null
+  created_at: string | null
+  updated_at: string | null
+  order_items: Array<{
+    id: string
+    listing_sku: string | null
+    product_name: string
+    quantity: number
+    unit_price_kes: number
+    deposit_kes: number
+    listing: {
+      sku: string
+      images: string[] | null
+      product: {
+        name: string
+        image: string | null
+      } | null
+    } | null
+  }>
+}
+
+export async function getOrdersByUser(
+  userId: string
+): Promise<OrderWithItemsAndMedia[]> {
   const supabase = createAdminClient()
   const { data, error } = await supabase
     .from('orders')
-    .select('*')
+    .select(
+      `
+      *,
+      order_items (
+        id,
+        listing_sku,
+        product_name,
+        quantity,
+        unit_price_kes,
+        deposit_kes,
+        listing:listings (
+          sku,
+          images,
+          product:products (
+            name,
+            image
+          )
+        )
+      )
+    `
+    )
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
+
   if (error) throw new Error(`Failed to fetch orders: ${error.message}`)
-  return data || []
+  return (data as unknown as OrderWithItemsAndMedia[]) || []
 }
 
 export async function getTransactionForOrder(orderId: string) {
