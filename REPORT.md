@@ -379,3 +379,30 @@ We have successfully eliminated code duplication between `dashboardHero.tsx` and
 - Verified formatting across all changed files using `bun run f`.
 - Confirmed type safety and lint rules via `bun check`.
 - Confirmed production compilation via `bun run build`.
+
+---
+
+## 30. Code Quality Audit and Integration Bug Fixes
+
+We have successfully completed a comprehensive audit and resolved four critical code quality, syntax, and path-routing bugs identified across the documentation, configuration, and frontend page layouts.
+
+### Summary of Actions Taken
+
+1. **Fixed Architecture Documentation Project ID syntax (`docs/ARCHITECTURE.md`)**:
+   - Corrected the `bunx supabase gen types` command syntax in [docs/ARCHITECTURE.md](file:///workspaces/pedie/docs/ARCHITECTURE.md#L84) by removing the `$` shell prefix from the project ID string `"opygpszamajcdujoslob"`. This prevents empty shell variable expansion failures.
+
+2. **Fixed CLI script runner prefix (`.devcontainer/devcontainer.json`)**:
+   - Prefixed the `bs` initialization command with `bun` in the `postCreateCommand` hook inside [.devcontainer/devcontainer.json](file:///workspaces/pedie/.devcontainer/devcontainer.json#L49), transitioning it to `bun bs --default` to ensure correct runtime script resolution.
+
+3. **Reverted structured JSON-LD data to native server-rendered tags (`src/app/(store)/shop/[slug]/page.tsx`)**:
+   - Replaced `<Script>` from `next/script` with native `<script type="application/ld+json">` elements in [page.tsx](<file:///workspaces/pedie/src/app/(store)/shop/[slug]/page.tsx#L70>).
+   - This ensures structured metadata is delivered inline within the raw server-rendered HTML for search engine crawlers instead of being deferred client-side. Removed the unused `next/script` import.
+
+4. **Resolved dead redirection path (`src/components/account/dashboardClient.tsx`)**:
+   - Updated the checkout redirection button in [dashboardClient.tsx](file:///workspaces/pedie/src/components/account/dashboardClient.tsx#L24) from the non-existent `/account/cart` route to the active e-commerce path `/checkout`.
+
+### Verification Results
+
+- Confirmed formatting across changed files using `bun run f`.
+- Verified type safety and linting with `bun check`.
+- Verified successful production builds via `bun run build`.

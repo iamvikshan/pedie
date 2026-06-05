@@ -172,8 +172,16 @@ src
 |   `-- twitter-image.tsx
 |-- components
 |   |-- account
+|   |   |-- dashboardActionCard.tsx
+|   |   |-- dashboardActionsGrid.tsx
 |   |   |-- dashboardClient.tsx
+|   |   |-- dashboardHero.tsx
+|   |   |-- dashboardImpactCard.tsx
+|   |   |-- dashboardMobileProfile.tsx
+|   |   |-- dashboardRecentOrders.tsx
+|   |   |-- dashboardShippingAddress.tsx
 |   |   |-- profileForm.tsx
+|   |   |-- roleBadge.tsx
 |   |   |-- segmentedDock.tsx
 |   |   |-- spatialEscapeHatch.tsx
 |   |   `-- spatialUserAnchor.tsx
@@ -296,9 +304,9 @@ src
 |       |-- alert.tsx
 |       |-- animatedTabSlider.tsx
 |       |-- badge.tsx
-|       |-- baseCard.tsx
 |       |-- breadcrumbs.tsx
 |       |-- button.tsx
+|       |-- cardShell.tsx
 |       |-- conditionBadge.tsx
 |       |-- emptyState.tsx
 |       |-- errorBoundary.tsx
@@ -319,9 +327,12 @@ src
 |       |   |-- swatch.tsx
 |       |   `-- textarea.tsx
 |       |-- layoutScroller.tsx
+|       |-- listTile.tsx
 |       |-- logo.tsx
 |       |-- overlay.tsx
 |       |-- priceDisplay.tsx
+|       |-- productCard.tsx
+|       |-- profileStatCard.tsx
 |       |-- section.tsx
 |       |-- spinner.tsx
 |       |-- stepIndicator.tsx
@@ -415,7 +426,8 @@ src
 |   `-- utils
 |       |-- asset.ts
 |       |-- identicon.ts
-|       `-- r2-edge.ts
+|       |-- r2-edge.ts
+|       `-- user.ts
 |-- proxy.ts
 `-- store
     |-- filterStore.ts
@@ -456,7 +468,12 @@ supabase
 |   |-- 20260603141310_revoke_authenticated_media_rpcs.sql
 |   |-- 20260603173000_harden_media_search_null_coalesce.sql
 |   |-- 20260603225325_drop_wishlist_table.sql
-|   `-- 20260604124649_add_profiles_customization_and_email.sql
+|   |-- 20260604124649_add_profiles_customization_and_email.sql
+|   |-- 20260605132910_fat_db_checkout_and_snapshots.sql
+|   |-- 20260605135617_patch_lifetime_impact_condition.sql
+|   |-- 20260605164220_update_process_checkout_inventory.sql
+|   |-- 20260605171516_refactor_checkout_temp_table.sql
+|   `-- 20260605204523_harden_checkout_transaction_locking_and_security.sql
 `-- snippets
 
-120 directories, 340 files
+120 directories, 357 files

@@ -1,5 +1,4 @@
 import { ActiveFilters } from '@components/catalog/activeFilters'
-import Script from 'next/script'
 import { FilterSidebar } from '@components/catalog/filterSidebar'
 import { Pagination } from '@components/catalog/pagination'
 import { SortDropdown } from '@components/catalog/sortDropdown'
@@ -67,15 +66,13 @@ export default async function CollectionPage({
   // 4. RENDER
   return (
     <>
-      <Script
-        id={`collection-jsonld-${category.id}`}
+      <script
         type='application/ld+json'
         dangerouslySetInnerHTML={{
           __html: safeJsonLd(collectionJsonLd(category, paginatedResult.total)),
         }}
       />
-      <Script
-        id={`breadcrumb-jsonld-${category.id}`}
+      <script
         type='application/ld+json'
         dangerouslySetInnerHTML={{
           __html: safeJsonLd(

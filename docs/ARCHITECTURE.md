@@ -81,7 +81,7 @@ Never change the schema via the Supabase UI or code without a migration.
 3. If conflicts or issues arise during auditing, write the migration file but do not execute it; report it immediately in `REPORT.md`.
 4. Apply the migration using the Supabase CLI binary: `bunx supabase db push` (never use Supabase MCP or raw SQL execution to apply migrations, to ensure local UTC timestamps are preserved).
 5. Regenerate TypeScript types:
-   `bunx supabase gen types typescript --project-id "$opygpszamajcdujoslob" --schema public > types/database.ts`
+   `bunx supabase gen types typescript --project-id "opygpszamajcdujoslob" --schema public > types/database.ts`
 6. _(Legacy)_ Run `bun syncsheets` (`scripts/sheets.ts`) to synchronize the Google Sheets backend until fully deprecated.
 
 ---

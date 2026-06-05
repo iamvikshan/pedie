@@ -46,5 +46,5 @@
     }
   },
   "remoteUser": "root",
-  "postCreateCommand": "bun i && bs --default"
+  "postCreateCommand": "bun i && bun bs --default"
 }

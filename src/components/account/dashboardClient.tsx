@@ -21,7 +21,7 @@ export function DashboardCartCard() {
       title='Shopping Bag'
       action={
         displayCount > 0 ? (
-          <Button variant='primary' href='/account/cart' className='w-full'>
+          <Button variant='primary' href='/checkout' className='w-full'>
             Checkout Now
           </Button>
         ) : (
