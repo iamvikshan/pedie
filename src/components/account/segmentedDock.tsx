@@ -3,24 +3,27 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
+import type { MouseEvent } from 'react'
 import {
   TbLayoutDashboard,
   TbPackage,
-  TbShoppingCart,
+  TbShoppingBag,
   TbSettings,
 } from 'react-icons/tb'
 import { AnimatePresence, motion } from 'motion/react'
 import { GlassDock, DockItem } from '@components/ui/glassDock'
-import { useCartStore, useHasHydrated } from '@lib/cart/store'
+import { useBagStore, useHasHydrated } from '@lib/bag/store'
 
 export function SegmentedDock() {
   const pathname = usePathname()
   const hasHydrated = useHasHydrated()
-  const cartCount = useCartStore(state => state.items.length)
-  const displayCount = hasHydrated ? cartCount : 0
+  const bagCount = useBagStore(state => state.items.length)
+  const displayCount = hasHydrated ? bagCount : 0
 
   const [isExpanded, setIsExpanded] = useState(false)
   const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const openBag = useBagStore(state => state.openBag)
 
   const handleMouseEnter = () => {
     if (hoverTimeoutRef.current) {
@@ -48,10 +51,14 @@ export function SegmentedDock() {
     { href: '/account', label: 'Dashboard', icon: TbLayoutDashboard },
     { href: '/account/orders', label: 'Orders', icon: TbPackage },
     {
-      href: '/account/cart',
-      label: 'Cart',
-      icon: TbShoppingCart,
+      id: 'bag-trigger',
+      label: 'Bag',
+      icon: TbShoppingBag,
       showBadge: true,
+      onClick: (e: MouseEvent<HTMLElement>) => {
+        e.preventDefault()
+        openBag()
+      },
     },
     { href: '/account/settings', label: 'Settings', icon: TbSettings },
   ]
@@ -72,21 +79,11 @@ export function SegmentedDock() {
         <AnimatePresence mode='popLayout'>
           {navItems.map(item => {
             const IconComponent = item.icon
-            const isActive = pathname === item.href
+            const isTrigger = 'id' in item && item.id === 'bag-trigger'
+            const isActive = !isTrigger && pathname === item.href
 
-            return (
-              <DockItem
-                key={item.href}
-                as={Link}
-                href={item.href}
-                variant='default'
-                className={`transition-all duration-300 flex items-center ${
-                  isActive
-                    ? 'bg-ink text-surface px-4 rounded-full w-auto gap-2'
-                    : 'w-10 justify-center'
-                }`}
-                aria-label={item.label}
-              >
+            const innerContent = (
+              <>
                 <div className='relative flex items-center justify-center flex-shrink-0'>
                   <IconComponent className='h-5 w-5' />
                   {item.showBadge && displayCount > 0 && (
@@ -107,6 +104,36 @@ export function SegmentedDock() {
                     {item.label}
                   </motion.span>
                 )}
+              </>
+            )
+
+            const itemClassName = `transition-all duration-300 flex items-center ${
+              isActive
+                ? 'bg-ink text-surface px-4 rounded-full w-auto gap-2'
+                : 'w-10 justify-center'
+            }`
+
+            return isTrigger ? (
+              <DockItem
+                key={item.id}
+                as='button'
+                onClick={item.onClick}
+                variant='default'
+                className={itemClassName}
+                aria-label={item.label}
+              >
+                {innerContent}
+              </DockItem>
+            ) : (
+              <DockItem
+                key={item.href}
+                as={Link}
+                href={item.href!}
+                variant='default'
+                className={itemClassName}
+                aria-label={item.label}
+              >
+                {innerContent}
               </DockItem>
             )
           })}
@@ -127,23 +154,11 @@ export function SegmentedDock() {
       >
         {navItems.map(item => {
           const IconComponent = item.icon
-          const isActive = pathname === item.href
+          const isTrigger = 'id' in item && item.id === 'bag-trigger'
+          const isActive = !isTrigger && pathname === item.href
 
-          return (
-            <DockItem
-              key={item.href}
-              as={Link}
-              href={item.href}
-              variant='default'
-              className={`md:transition-all md:duration-300 ${
-                isActive ? 'bg-ink text-surface rounded-xl' : ''
-              } ${
-                isExpanded
-                  ? 'md:w-full md:justify-start md:px-3 md:gap-3'
-                  : 'md:w-8 md:justify-center md:px-0 md:gap-0'
-              }`}
-              aria-label={item.label}
-            >
+          const innerContent = (
+            <>
               <div className='relative flex items-center justify-center flex-shrink-0'>
                 <IconComponent className='h-5 w-5' />
                 {item.showBadge && displayCount > 0 && (
@@ -164,6 +179,38 @@ export function SegmentedDock() {
               >
                 {item.label}
               </motion.span>
+            </>
+          )
+
+          const itemClassName = `md:transition-all md:duration-300 ${
+            isActive ? 'bg-ink text-surface rounded-xl' : ''
+          } ${
+            isExpanded
+              ? 'md:w-full md:justify-start md:px-3 md:gap-3'
+              : 'md:w-8 md:justify-center md:px-0 md:gap-0'
+          }`
+
+          return isTrigger ? (
+            <DockItem
+              key={item.id}
+              as='button'
+              onClick={item.onClick}
+              variant='default'
+              className={itemClassName}
+              aria-label={item.label}
+            >
+              {innerContent}
+            </DockItem>
+          ) : (
+            <DockItem
+              key={item.href}
+              as={Link}
+              href={item.href!}
+              variant='default'
+              className={itemClassName}
+              aria-label={item.label}
+            >
+              {innerContent}
             </DockItem>
           )
         })}

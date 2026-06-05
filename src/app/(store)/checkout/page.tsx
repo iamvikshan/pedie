@@ -10,7 +10,7 @@ import { ShippingForm } from '@components/checkout/shippingForm'
 import { Alert } from '@components/ui/alert'
 import { Button } from '@components/ui/button'
 import { formatKes } from '@/lib/pricing'
-import { useCartStore } from '@lib/cart/store'
+import { useBagStore } from '@lib/bag/store'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 
@@ -19,10 +19,10 @@ const SHIPPING_FEE = 0 // Free shipping for now
 export default function CheckoutPage() {
   const router = useRouter()
   const { user, loading } = useAuth()
-  const items = useCartStore(s => s.items)
-  const getTotal = useCartStore(s => s.getTotal)
-  const getDepositTotal = useCartStore(s => s.getDepositTotal)
-  const clearCart = useCartStore(s => s.clearCart)
+  const items = useBagStore(s => s.items)
+  const getTotal = useBagStore(s => s.getTotal)
+  const getDepositTotal = useBagStore(s => s.getDepositTotal)
+  const clearBag = useBagStore(s => s.clearBag)
 
   const [step, setStep] = useState(1)
   const [shipping, setShipping] = useState<ShippingData | null>(null)
@@ -91,10 +91,10 @@ export default function CheckoutPage() {
   const handlePaymentSuccess = useCallback(
     (receipt: string) => {
       router.push(`/orders/${orderId}?receipt=${encodeURIComponent(receipt)}`)
-      // Clear cart after navigation is initiated - React won't re-render before navigation
-      setTimeout(() => clearCart(), 100)
+      // Clear bag after navigation is initiated - React won't re-render before navigation
+      setTimeout(() => clearBag(), 100)
     },
-    [clearCart, router, orderId]
+    [clearBag, router, orderId]
   )
 
   const handlePaymentError = useCallback((msg: string) => {
@@ -122,7 +122,7 @@ export default function CheckoutPage() {
   if (items.length === 0 && !orderId) {
     return (
       <div className='mx-auto max-w-2xl px-4 py-16 text-center'>
-        <h1 className='text-2xl font-bold text-ink'>Your cart is empty</h1>
+        <h1 className='text-2xl font-bold text-ink'>Your bag is empty</h1>
         <p className='mt-2 text-ink-muted'>
           Add some items before checking out.
         </p>

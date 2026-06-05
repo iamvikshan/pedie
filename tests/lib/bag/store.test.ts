@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import type { Listing } from '@app-types/product'
 import { calculateDeposit } from '@lib/pricing'
-import { useCartStore } from '@lib/cart/store'
+import { useBagStore } from '@lib/bag/store'
 
 function makeListing(overrides: Partial<Listing> = {}): Listing {
   const price = overrides.price_kes ?? 50000
@@ -71,32 +71,32 @@ function makeListing(overrides: Partial<Listing> = {}): Listing {
   }
 }
 
-describe('CartStore', () => {
+describe('BagStore', () => {
   beforeEach(() => {
-    useCartStore.setState({ items: [] })
+    useBagStore.setState({ items: [] })
   })
 
-  test('initializes with empty cart', () => {
-    const state = useCartStore.getState()
+  test('initializes with empty bag', () => {
+    const state = useBagStore.getState()
     expect(state.items).toEqual([])
     expect(state.getItemCount()).toBe(0)
   })
 
-  test('addListing adds a listing to cart', () => {
+  test('addListing adds a listing to bag', () => {
     const listing = makeListing()
-    useCartStore.getState().addListing(listing)
+    useBagStore.getState().addListing(listing)
 
-    const state = useCartStore.getState()
+    const state = useBagStore.getState()
     expect(state.items).toHaveLength(1)
     expect(state.items[0].id).toBe('1')
   })
 
   test('addListing prevents duplicate listings (same id)', () => {
     const listing = makeListing()
-    useCartStore.getState().addListing(listing)
-    useCartStore.getState().addListing(listing)
+    useBagStore.getState().addListing(listing)
+    useBagStore.getState().addListing(listing)
 
-    expect(useCartStore.getState().items).toHaveLength(1)
+    expect(useBagStore.getState().items).toHaveLength(1)
   })
 
   test('addListing allows different ids', () => {
@@ -106,60 +106,58 @@ describe('CartStore', () => {
       sku: 'PD-00002',
       price_kes: 30000,
     })
-    useCartStore.getState().addListing(listing1)
-    useCartStore.getState().addListing(listing2)
+    useBagStore.getState().addListing(listing1)
+    useBagStore.getState().addListing(listing2)
 
-    expect(useCartStore.getState().items).toHaveLength(2)
+    expect(useBagStore.getState().items).toHaveLength(2)
   })
 
   test('removeListing removes by id', () => {
     const listing1 = makeListing()
     const listing2 = makeListing({ id: '2', sku: 'PD-00002' })
-    useCartStore.getState().addListing(listing1)
-    useCartStore.getState().addListing(listing2)
+    useBagStore.getState().addListing(listing1)
+    useBagStore.getState().addListing(listing2)
 
-    useCartStore.getState().removeListing('1')
+    useBagStore.getState().removeListing('1')
 
-    const state = useCartStore.getState()
+    const state = useBagStore.getState()
     expect(state.items).toHaveLength(1)
     expect(state.items[0].id).toBe('2')
   })
 
-  test('clearCart empties the cart', () => {
-    useCartStore.getState().addListing(makeListing())
-    useCartStore
-      .getState()
-      .addListing(makeListing({ id: '2', sku: 'PD-00002' }))
+  test('clearBag empties the bag', () => {
+    useBagStore.getState().addListing(makeListing())
+    useBagStore.getState().addListing(makeListing({ id: '2', sku: 'PD-00002' }))
 
-    useCartStore.getState().clearCart()
+    useBagStore.getState().clearBag()
 
-    expect(useCartStore.getState().items).toHaveLength(0)
+    expect(useBagStore.getState().items).toHaveLength(0)
   })
 
   test('hasListing returns true when listing exists', () => {
-    useCartStore.getState().addListing(makeListing())
+    useBagStore.getState().addListing(makeListing())
 
-    expect(useCartStore.getState().hasListing('1')).toBe(true)
+    expect(useBagStore.getState().hasListing('1')).toBe(true)
   })
 
   test('hasListing returns false when listing does not exist', () => {
-    expect(useCartStore.getState().hasListing('99999')).toBe(false)
+    expect(useBagStore.getState().hasListing('99999')).toBe(false)
   })
 
   test('getTotal sums effective prices (sale_price_kes ?? price_kes)', () => {
-    useCartStore.getState().addListing(makeListing({ price_kes: 50000 }))
-    useCartStore
+    useBagStore.getState().addListing(makeListing({ price_kes: 50000 }))
+    useBagStore
       .getState()
       .addListing(makeListing({ id: '2', sku: 'PD-00002', price_kes: 30000 }))
 
-    expect(useCartStore.getState().getTotal()).toBe(80000)
+    expect(useBagStore.getState().getTotal()).toBe(80000)
   })
 
   test('getTotal uses sale_price_kes when set', () => {
-    useCartStore
+    useBagStore
       .getState()
       .addListing(makeListing({ price_kes: 100000, sale_price_kes: 80000 }))
-    useCartStore.getState().addListing(
+    useBagStore.getState().addListing(
       makeListing({
         id: '2',
         sku: 'PD-00002',
@@ -168,19 +166,19 @@ describe('CartStore', () => {
       })
     )
 
-    expect(useCartStore.getState().getTotal()).toBe(120000)
+    expect(useBagStore.getState().getTotal()).toBe(120000)
   })
 
   test('getDepositTotal sums deposits for preorder items only (5% < 70k)', () => {
     // Non-preorder -- should not contribute to deposit total
-    useCartStore.getState().addListing(
+    useBagStore.getState().addListing(
       makeListing({
         price_kes: 50000,
         listing_type: 'standard',
       })
     )
     // Preorder, under 70k -- 5% deposit = 2500
-    useCartStore.getState().addListing(
+    useBagStore.getState().addListing(
       makeListing({
         id: '2',
         sku: 'PD-00002',
@@ -189,12 +187,12 @@ describe('CartStore', () => {
       })
     )
 
-    expect(useCartStore.getState().getDepositTotal()).toBe(2500)
+    expect(useBagStore.getState().getDepositTotal()).toBe(2500)
   })
 
   test('getDepositTotal sums deposits for preorder items (10% >= 70k)', () => {
     // Preorder, at 70k -- 10% deposit = 7000
-    useCartStore.getState().addListing(
+    useBagStore.getState().addListing(
       makeListing({
         id: '1',
         price_kes: 70000,
@@ -202,7 +200,7 @@ describe('CartStore', () => {
       })
     )
     // Preorder, above 70k -- 10% deposit = 10000
-    useCartStore.getState().addListing(
+    useBagStore.getState().addListing(
       makeListing({
         id: '2',
         sku: 'PD-00002',
@@ -211,11 +209,11 @@ describe('CartStore', () => {
       })
     )
 
-    expect(useCartStore.getState().getDepositTotal()).toBe(17000)
+    expect(useBagStore.getState().getDepositTotal()).toBe(17000)
   })
 
   test('getDepositTotal uses sale_price_kes for preorder deposit when set', () => {
-    useCartStore.getState().addListing(
+    useBagStore.getState().addListing(
       makeListing({
         price_kes: 100000,
         sale_price_kes: 50000,
@@ -223,28 +221,26 @@ describe('CartStore', () => {
       })
     )
     // sale_price_kes = 50000 < 70k -> 5% = 2500
-    expect(useCartStore.getState().getDepositTotal()).toBe(2500)
+    expect(useBagStore.getState().getDepositTotal()).toBe(2500)
   })
 
   test('getItemCount returns correct count', () => {
-    expect(useCartStore.getState().getItemCount()).toBe(0)
+    expect(useBagStore.getState().getItemCount()).toBe(0)
 
-    useCartStore.getState().addListing(makeListing())
-    expect(useCartStore.getState().getItemCount()).toBe(1)
+    useBagStore.getState().addListing(makeListing())
+    expect(useBagStore.getState().getItemCount()).toBe(1)
 
-    useCartStore
-      .getState()
-      .addListing(makeListing({ id: '2', sku: 'PD-00002' }))
-    expect(useCartStore.getState().getItemCount()).toBe(2)
+    useBagStore.getState().addListing(makeListing({ id: '2', sku: 'PD-00002' }))
+    expect(useBagStore.getState().getItemCount()).toBe(2)
 
-    useCartStore.getState().removeListing('1')
-    expect(useCartStore.getState().getItemCount()).toBe(1)
+    useBagStore.getState().removeListing('1')
+    expect(useBagStore.getState().getItemCount()).toBe(1)
   })
 
   test('addListing rejects sold listing', () => {
     const sold = makeListing({ id: 'sold-1', status: 'sold' as const })
-    useCartStore.getState().addListing(sold)
-    expect(useCartStore.getState().items).toHaveLength(0)
+    useBagStore.getState().addListing(sold)
+    expect(useBagStore.getState().items).toHaveLength(0)
   })
 
   test('addListing rejects reserved listing', () => {
@@ -252,8 +248,8 @@ describe('CartStore', () => {
       id: 'res-1',
       status: 'reserved' as const,
     })
-    useCartStore.getState().addListing(reserved)
-    expect(useCartStore.getState().items).toHaveLength(0)
+    useBagStore.getState().addListing(reserved)
+    expect(useBagStore.getState().items).toHaveLength(0)
   })
 
   test('addListing rejects referral listing', () => {
@@ -261,8 +257,8 @@ describe('CartStore', () => {
       id: 'ref-1',
       listing_type: 'referral' as const,
     })
-    useCartStore.getState().addListing(referral)
-    expect(useCartStore.getState().items).toHaveLength(0)
+    useBagStore.getState().addListing(referral)
+    expect(useBagStore.getState().items).toHaveLength(0)
   })
 
   test('addListing rejects affiliate listing', () => {
@@ -270,8 +266,8 @@ describe('CartStore', () => {
       id: 'aff-1',
       listing_type: 'affiliate' as const,
     })
-    useCartStore.getState().addListing(affiliate)
-    expect(useCartStore.getState().items).toHaveLength(0)
+    useBagStore.getState().addListing(affiliate)
+    expect(useBagStore.getState().items).toHaveLength(0)
   })
 
   test('addListing allows active standard listing', () => {
@@ -280,8 +276,8 @@ describe('CartStore', () => {
       status: 'active' as const,
       listing_type: 'standard' as const,
     })
-    useCartStore.getState().addListing(standard)
-    expect(useCartStore.getState().items).toHaveLength(1)
+    useBagStore.getState().addListing(standard)
+    expect(useBagStore.getState().items).toHaveLength(1)
   })
 
   test('addListing allows preorder listing', () => {
@@ -289,8 +285,8 @@ describe('CartStore', () => {
       id: 'pre-1',
       listing_type: 'preorder' as const,
     })
-    useCartStore.getState().addListing(preorder)
-    expect(useCartStore.getState().items).toHaveLength(1)
+    useBagStore.getState().addListing(preorder)
+    expect(useBagStore.getState().items).toHaveLength(1)
   })
 
   test('deposit_kes is zero for standard items and positive for preorder items in order payload', () => {
@@ -306,10 +302,10 @@ describe('CartStore', () => {
       listing_type: 'preorder',
     })
 
-    useCartStore.getState().addListing(standard)
-    useCartStore.getState().addListing(preorder)
+    useBagStore.getState().addListing(standard)
+    useBagStore.getState().addListing(preorder)
 
-    const items = useCartStore.getState().items
+    const items = useBagStore.getState().items
     const orderItems = items.map(listing => {
       const effectivePrice = listing.sale_price_kes ?? listing.price_kes
       return {

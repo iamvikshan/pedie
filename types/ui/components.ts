@@ -157,12 +157,12 @@ export interface SortDropdownProps {
   categorySlug: string | null
 }
 
-export interface AddToCartProps {
+export interface AddToBagProps {
   listing: Listing
   siteUrl: string
 }
 
-export interface CartItemProps {
+export interface BagItemProps {
   listing: Listing
 }
 

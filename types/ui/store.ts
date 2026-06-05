@@ -1,14 +1,14 @@
 import type { Listing } from '../product'
 
-// Cart Zustand Store
-export interface CartStore {
+// Bag Zustand Store
+export interface BagStore {
   items: Listing[]
   isOpen: boolean
-  openCart: () => void
-  closeCart: () => void
+  openBag: () => void
+  closeBag: () => void
   addListing: (listing: Listing) => void
   removeListing: (listingId: string) => void
-  clearCart: () => void
+  clearBag: () => void
   hasListing: (listingId: string) => boolean
   getTotal: () => number
   getDepositTotal: () => number

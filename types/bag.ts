@@ -1,13 +1,13 @@
 import type { Listing } from './product'
 
-export interface CartItem {
+export interface BagItem {
   // Upgraded: Now contains listing.product.name and listing.product.image
   listing: Listing
   quantity: number
 }
 
-export interface Cart {
-  items: CartItem[]
+export interface Bag {
+  items: BagItem[]
 
   // Aligned with the V2.1 'orders' table schema
   subtotal_kes: number // The sum of (effective_price_kes * quantity)

@@ -1,6 +1,6 @@
 import { Header } from '@components/layout/header'
 import { Footer } from '@components/layout/footer'
-import { CartDrawer } from '@components/cart/cartDrawer'
+import { BagDrawer } from '@components/bag/bagDrawer'
 import { Toaster } from '@components/ui/toaster'
 import { BetaWarning } from '@components/layout/betaWarning'
 
@@ -14,7 +14,7 @@ export default function StoreLayout({
       <Header />
       <main className='flex-1'>{children}</main>
       <Footer />
-      <CartDrawer />
+      <BagDrawer />
       <Toaster />
       <BetaWarning />
     </>

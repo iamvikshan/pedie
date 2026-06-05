@@ -6,7 +6,11 @@ import { TbMoonFilled, TbSun } from 'react-icons/tb'
 
 const emptySubscribe = () => () => {}
 
-export function ThemeToggle() {
+interface ThemeToggleProps {
+  variant?: 'default' | 'menuRow'
+}
+
+export function ThemeToggle({ variant = 'default' }: ThemeToggleProps) {
   const { resolvedTheme, setTheme } = useTheme()
   const mounted = useSyncExternalStore(
     emptySubscribe,
@@ -15,10 +19,38 @@ export function ThemeToggle() {
   )
 
   if (!mounted) {
+    if (variant === 'menuRow') {
+      return (
+        <div className='h-10 w-full rounded-xl bg-surface-variant/20 animate-pulse' />
+      )
+    }
     return <div className='h-9 w-9' /> // Placeholder to prevent layout shift
   }
 
   const isDark = resolvedTheme === 'dark'
+
+  if (variant === 'menuRow') {
+    return (
+      <button
+        type='button'
+        onClick={() => setTheme(isDark ? 'light' : 'dark')}
+        className='flex items-center justify-between w-full px-3 py-2 rounded-xl hover:bg-surface-variant transition-colors group'
+        aria-label='Toggle theme'
+      >
+        <span className='flex items-center gap-3 text-sm font-medium text-ink'>
+          {resolvedTheme === 'dark' ? (
+            <TbMoonFilled className='h-4 w-4 text-ink-muted group-hover:text-ink transition-colors' />
+          ) : (
+            <TbSun className='h-4 w-4 text-ink-muted group-hover:text-ink transition-colors' />
+          )}
+          Theme
+        </span>
+        <span className='text-xs text-ink-muted capitalize'>
+          {resolvedTheme}
+        </span>
+      </button>
+    )
+  }
 
   return (
     <button

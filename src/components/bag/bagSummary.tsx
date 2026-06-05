@@ -1,12 +1,12 @@
 'use client'
 
 import { formatKes } from '@/lib/pricing'
-import { useCartStore } from '@lib/cart/store'
+import { useBagStore } from '@lib/bag/store'
 
-export function CartSummary() {
-  const items = useCartStore(s => s.items)
-  const total = useCartStore(s => s.getTotal())
-  const depositTotal = useCartStore(s => s.getDepositTotal())
+export function BagSummary() {
+  const items = useBagStore(s => s.items)
+  const total = useBagStore(s => s.getTotal())
+  const depositTotal = useBagStore(s => s.getDepositTotal())
   const hasPreorderItems = items.some(item => item.listing_type === 'preorder')
 
   return (

@@ -406,3 +406,43 @@ We have successfully completed a comprehensive audit and resolved four critical 
 - Confirmed formatting across changed files using `bun run f`.
 - Verified type safety and linting with `bun check`.
 - Verified successful production builds via `bun run build`.
+
+---
+
+## 31. Phase 4.2.1: UI Primitives & Hero Banner Polish
+
+- Extracted HeroShell and HeroPattern primitives. Implemented complex CSS grids/glows on the Dashboard Hero. Slimmed the SpatialUserAnchor into a highly performant glass menu. Resolved mobile double-render bug on the dashboard.
+- Fixed ThemeToggle clickable hitbox by extracting a polymorphic menuRow variant. Resolved Hero banner dark-mode semantic washout using dark-base token.
+
+### Summary of Actions Taken
+
+1. **Dead Code Assassination (`src/lib/utils/identicon.ts`)**:
+   - Removed the obsolete file `src/lib/utils/identicon.ts` containing the deprecated `getLordBannerGradient` helper.
+
+2. **Scaffolded Shared Hero Primitives (`src/components/ui/`)**:
+   - Created [heroShell.tsx](file:///workspaces/pedie/src/components/ui/heroShell.tsx) to provide a reusable container wrapper.
+   - Created [heroPattern.tsx](file:///workspaces/pedie/src/components/ui/heroPattern.tsx) to render static background grid layout patterns and radial glow effects.
+
+3. **Upgraded Role Badges (`src/components/account/roleBadge.tsx`)**:
+   - Integrated crowns, edit pens, and headset icons (`TbCrown`, `TbEdit`, `TbHeadset` from `react-icons/tb`) into [roleBadge.tsx](file:///workspaces/pedie/src/components/account/roleBadge.tsx) to show distinct iconography per user role.
+
+4. **Refactored Spatial User Anchor (`src/components/account/spatialUserAnchor.tsx`)**:
+   - Replaced complex dynamic canvas gradient logic, role overlays, and absolute displacement styling with a clean, performant `w-64` glass list popout menu utilizing `backdrop-blur-xl`.
+
+5. **Polished Dashboard Hero (`src/components/account/dashboardHero.tsx`)**:
+   - Refactored [dashboardHero.tsx](file:///workspaces/pedie/src/components/account/dashboardHero.tsx) to compose the new `<HeroShell>` and `<HeroPattern>` primitives.
+
+6. **Resolved Mobile Double-Rendering Bug (`src/app/(account)/account/page.tsx`)**:
+   - Wrapped the `<DashboardHero />` element inside [page.tsx](<file:///workspaces/pedie/src/app/(account)/account/page.tsx>) with a responsive `hidden md:block` grid cell class, preventing duplication of avatar details on mobile viewports.
+
+### Verification Results
+
+- Verified formatting across all changed files using `bun run f`.
+- Confirmed type safety and lint rules via `bun check`.
+- Confirmed production compilation via `bun run build`.
+
+---
+
+## 32. Phase 4.2.2: Cart to Bag
+
+- Executed global nomenclature migration, renaming all Cart files, Zustand stores, icons, and typography to Bag. Patched dead route on mobile dock to trigger Bag Drawer.
