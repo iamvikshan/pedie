@@ -44,7 +44,7 @@ export const promises: PromiseData[] = [
     description:
       'Ready for an upgrade? Trade in your current phone or laptop and get instant credit towards your next premium purchase.',
     icon: 'exchange',
-    buttonText: 'Start Trade-In',
+    buttonText: 'Trade-In',
     buttonHref: '/trade-in',
   },
   {

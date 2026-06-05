@@ -2,6 +2,7 @@
 
 import { motion } from 'motion/react'
 import { Button } from '@components/ui/button'
+import { ListTile } from '@components/ui/listTile'
 import {
   TbArrowRight,
   TbPigMoney,
@@ -56,17 +57,18 @@ export function PediePromise() {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5, delay: 0.1 }}
-            className='flex flex-row items-center gap-4 rounded-3xl glass p-4 transition-colors hover:border-primary/30 md:p-6 lg:h-full'
+            className='lg:h-full'
           >
-            <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary'>
-              <TbPigMoney className='h-6 w-6' />
-            </div>
-            <div className='flex flex-col'>
-              <h3 className='text-base font-bold text-ink'>Save up to 40%</h3>
-              <p className='text-sm text-ink-muted line-clamp-2'>
-                Flagship performance at a fraction of the retail price.
-              </p>
-            </div>
+            <ListTile
+              leading={
+                <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface-variant text-ink'>
+                  <TbPigMoney className='h-6 w-6' />
+                </div>
+              }
+              title='Save up to 40%'
+              subtitle='Flagship performance at a fraction of the retail price.'
+              className='p-4 md:p-6 rounded-3xl glass border border-border/50 transition-all hover:border-border hover:bg-surface-variant/20'
+            />
           </motion.div>
 
           <motion.div
@@ -74,17 +76,18 @@ export function PediePromise() {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5, delay: 0.2 }}
-            className='flex flex-row items-center gap-4 rounded-3xl glass p-4 transition-colors hover:border-primary/30 md:p-6 lg:h-full'
+            className='lg:h-full'
           >
-            <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary'>
-              <TbShieldCheck className='h-6 w-6' />
-            </div>
-            <div className='flex flex-col'>
-              <h3 className='text-base font-bold text-ink'>3-Month Warranty</h3>
-              <p className='text-sm text-ink-muted line-clamp-2'>
-                Comprehensive coverage on all hardware and battery defects.
-              </p>
-            </div>
+            <ListTile
+              leading={
+                <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface-variant text-ink'>
+                  <TbShieldCheck className='h-6 w-6' />
+                </div>
+              }
+              title='3-Month Warranty'
+              subtitle='Comprehensive coverage on all hardware and battery defects.'
+              className='p-4 md:p-6 rounded-3xl glass border border-border/50 transition-all hover:border-border hover:bg-surface-variant/20'
+            />
           </motion.div>
 
           <motion.div
@@ -92,19 +95,18 @@ export function PediePromise() {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5, delay: 0.3 }}
-            className='flex flex-row items-center gap-4 rounded-3xl glass p-4 transition-colors hover:border-primary/30 md:p-6 lg:h-full'
+            className='lg:h-full'
           >
-            <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary'>
-              <TbTestPipe className='h-6 w-6' />
-            </div>
-            <div className='flex flex-col'>
-              <h3 className='text-base font-bold text-ink'>
-                50-Point Inspection
-              </h3>
-              <p className='text-sm text-ink-muted line-clamp-2'>
-                Rigorously tested by certified technicians before shipping.
-              </p>
-            </div>
+            <ListTile
+              leading={
+                <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface-variant text-ink'>
+                  <TbTestPipe className='h-6 w-6' />
+                </div>
+              }
+              title='50-Point Inspection'
+              subtitle='Rigorously tested by certified technicians before shipping.'
+              className='p-4 md:p-6 rounded-3xl glass border border-border/50 transition-all hover:border-border hover:bg-surface-variant/20'
+            />
           </motion.div>
         </div>
       </div>

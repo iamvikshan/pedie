@@ -80,11 +80,11 @@ export const Button = React.forwardRef<
     const variants = {
       premium: 'bg-ink text-surface shadow-md hover:bg-ink/90 hover:shadow-lg',
       primary:
-        'bg-primary text-white shadow-md hover:bg-primary/90 hover:shadow-lg',
+        'bg-primary text-on-primary shadow-md hover:bg-primary/90 hover:shadow-lg',
       secondary:
         'border-2 border-border bg-surface text-ink hover:border-primary/50 hover:bg-surface-variant',
       outline:
-        'border-2 border-primary bg-transparent text-primary hover:bg-primary hover:text-white',
+        'border-2 border-primary bg-transparent text-primary hover:bg-primary hover:text-on-primary',
       ghost:
         'bg-transparent text-ink hover:bg-surface-variant hover:text-primary',
       inverse:
@@ -100,7 +100,7 @@ export const Button = React.forwardRef<
 
     const isErrorState = status === 'error'
     const errorOverride = isErrorState
-      ? '!bg-error !text-white !border-error'
+      ? '!bg-error !text-on-primary !border-error'
       : ''
 
     const isExplicitlyDisabled = disabled ?? false

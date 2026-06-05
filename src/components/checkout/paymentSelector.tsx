@@ -16,7 +16,7 @@ export function PaymentSelector({ selected, onSelect }: PaymentSelectorProps) {
             : 'border-border bg-surface-variant hover:border-ink-muted'
         }`}
       >
-        <div className='flex h-10 w-10 items-center justify-center rounded-full bg-success text-white text-sm font-bold'>
+        <div className='flex h-10 w-10 items-center justify-center rounded-full bg-success text-on-primary text-sm font-bold'>
           M
         </div>
         <div>
@@ -50,7 +50,7 @@ export function PaymentSelector({ selected, onSelect }: PaymentSelectorProps) {
             : 'border-border bg-surface-variant hover:border-ink-muted'
         }`}
       >
-        <div className='flex h-10 w-10 items-center justify-center rounded-full bg-info text-white text-sm font-bold'>
+        <div className='flex h-10 w-10 items-center justify-center rounded-full bg-info text-on-primary text-sm font-bold'>
           P
         </div>
         <div>

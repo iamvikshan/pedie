@@ -3,7 +3,6 @@ import { Inter, Plus_Jakarta_Sans } from 'next/font/google'
 import './globals.css'
 import { AuthProvider } from '@components/auth/authProvider'
 import { CartHydration } from '@components/cart/cartHydration'
-import { WishlistProvider } from '@components/wishlist/wishlistProvider'
 import { organizationJsonLd, safeJsonLd } from '@lib/seo/structuredData'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import { ThemeProvider } from 'next-themes'
@@ -67,10 +66,8 @@ export default function RootLayout({
           enableSystem={false}
         >
           <AuthProvider>
-            <WishlistProvider>
-              <CartHydration />
-              {children}
-            </WishlistProvider>
+            <CartHydration />
+            {children}
           </AuthProvider>
         </ThemeProvider>
         <SpeedInsights />

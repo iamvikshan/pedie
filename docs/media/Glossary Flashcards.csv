@@ -37,7 +37,6 @@ What is the core function of the `is_admin()` database function in the RLS strat
 "Under the RLS strategy, what is the implementation for 'Public read' on the `products` table?",`USING (is_active = true)`
 "In the Google Sheets sync pipeline, how are `Brands` and `Categories` uniquely identified to ensure idempotency?",By their slug.
 "According to the migration notes, what happened to the `listings.carrier` column from the old schema?",It was removed as it is not relevant for the Kenyan market.
-The `wishlist` table enforces uniqueness on which combination of columns?,"`(user_id, product_id)`"
 Which table stores competitor pricing data for future price comparison features?,price_comparisons
 "In the SKU format, the segment `SEQ` refers to a _____.",Sequential number (3+ digits)
 What is the purpose of the `attributes` JSONB column in the `listings` table?,"To store category-specific fields like screen size, processor, or battery health."

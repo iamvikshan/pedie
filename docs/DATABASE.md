@@ -1,6 +1,8 @@
+IMPORTANT NOTE TO AGENTS: consider this document OUTDATED and INACCURATE. Always refer to the live Supabase schema and triggers for the most current database structure and logic. This file is a static snapshot and may not reflect recent changes or optimizations. Update it IMMEDIATELY after querying the LIVE DATABASE, and indicate the last sync timestamp at the top.
+
 # Pedie Database Reference
 
-> **Last synced from live Supabase:** 2026-06-03T12:14:00+03:00 (EAT) / 2026-06-03T09:14:00Z (UTC)
+> **Last synced from live Supabase:** 2026-06-03T09:14:00Z (UTC)
 
 The complete schema reference for [pedie.tech](https://pedie.tech) -- a refurbished electronics e-commerce store targeting Kenya.
 
@@ -33,8 +35,6 @@ erDiagram
     products ||--o{ reviews : "reviewed on"
     profiles ||--o{ reviews : "authored by"
     profiles ||--o{ orders : "placed by"
-    profiles ||--o{ wishlist : "saved by"
-    products ||--o{ wishlist : "wishlisted"
     orders ||--o{ order_items : "contains"
     orders ||--o{ transactions : "paid via"
     listings ||--o{ order_items : "fulfilled by"
@@ -376,22 +376,6 @@ Extends `auth.users` with app-specific data. Created automatically via the `hand
 
 ---
 
-#### `wishlist`
-
-Tracks user product saves for popularity signals and saved items.
-
-| Column       | Type        | Nullable | Default             | Constraints         | Description       |
-| ------------ | ----------- | -------- | ------------------- | ------------------- | ----------------- |
-| `id`         | uuid        | NO       | `gen_random_uuid()` | **PK**              | Unique identifier |
-| `user_id`    | uuid        | NO       |                     | FK -> auth.users.id | Save owner        |
-| `product_id` | uuid        | NO       |                     | FK -> products.id   | Saved product     |
-| `created_at` | timestamptz | NO       | `now()`             | NOT NULL            | Save timestamp    |
-
-**RLS:** Enabled | **Rows:** 0 | **Size:** 16 kB
-**Unique:** `(user_id, product_id)` prevents duplicate saves.
-
----
-
 #### `reviews`
 
 User reviews and star ratings. Trigger-aggregated into `products.average_rating` and `products.review_count`.
@@ -644,7 +628,6 @@ All 17 tables have RLS enabled. Policies follow a consistent pattern: public/own
 | `reviews`                | `reviews_owner_insert`              | INSERT  | public             | `auth.uid() = user_id`                     |
 | `reviews`                | `reviews_owner_update`              | UPDATE  | public             | `auth.uid() = user_id`                     |
 | `reviews`                | `reviews_owner_delete`              | DELETE  | public             | `auth.uid() = user_id`                     |
-| `wishlist`               | `wishlist_owner_all`                | ALL     | public             | `auth.uid() = user_id`                     |
 | `newsletter_subscribers` | `Enable insert for anonymous users` | INSERT  | anon,authenticated | `true`                                     |
 
 ---
@@ -662,7 +645,6 @@ All 17 tables have RLS enabled. Policies follow a consistent pattern: public/own
 | `idx_product_categories_one_primary` | `product_categories` | unique partial on `product_id` WHERE `is_primary = true` | Enforce at most one primary category |
 | `idx_products_fts`                   | `products`           | GIN on `fts`                                             | Full-text search                     |
 | `products_brand_id_name_key`         | `products`           | unique btree on `(brand_id, name)`                       | Model name uniqueness per brand      |
-| `wishlist_user_id_product_id_key`    | `wishlist`           | unique btree on `(user_id, product_id)`                  | Prevent duplicate saves              |
 
 ---
 
@@ -716,7 +698,6 @@ All 17 tables have RLS enabled. Policies follow a consistent pattern: public/own
 | `orders`                 |    0 | On  |      16 kB |
 | `transactions`           |    0 | On  |      16 kB |
 | `admin_log`              |    0 | On  |      16 kB |
-| `wishlist`               |    0 | On  |      16 kB |
 
 ---
 

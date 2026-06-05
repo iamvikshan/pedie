@@ -1,4 +1,5 @@
 import { Breadcrumbs } from '@components/ui/breadcrumbs'
+import Script from 'next/script'
 import ProductDetailClient from '@components/listing/productDetailClient'
 import { ProductDeepDive } from '@components/listing/productDeepDive'
 import { SimilarListings } from '@components/listing/similarListings'
@@ -42,14 +43,16 @@ export function ProductPageLayout({
   return (
     <>
       {/* 1. SEO Payload */}
-      <script
+      <Script
+        id={`product-jsonld-${initialListing.id}`}
         type='application/ld+json'
         dangerouslySetInnerHTML={{
           // Uses the stitched object now
           __html: safeJsonLd(productJsonLd(initialListingWithProduct)),
         }}
       />
-      <script
+      <Script
+        id={`breadcrumb-jsonld-${initialListing.id}`}
         type='application/ld+json'
         dangerouslySetInnerHTML={{
           __html: safeJsonLd(

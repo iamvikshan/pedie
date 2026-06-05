@@ -3,7 +3,7 @@
 import { useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
-import { CardShell } from '@/components/ui/baseCard'
+import { CardShell } from '@/components/ui/cardShell'
 import { Badge } from '@/components/ui/badge'
 import { RenameButton } from './renameButton'
 import { getCdnUrl } from '@/lib/utils/asset'

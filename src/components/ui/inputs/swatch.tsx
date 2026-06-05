@@ -27,7 +27,7 @@ export const Swatch = forwardRef<HTMLInputElement, SwatchProps>(
           >
             <TbCheck
               className={`h-4 w-4 opacity-0 scale-50 transition-all duration-200 ${
-                isLightColor ? 'text-ink' : 'text-white'
+                isLightColor ? 'text-ink' : 'text-on-primary'
               }`}
               strokeWidth={3}
             />

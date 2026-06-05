@@ -35,7 +35,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
         ) : (
           <div
             style={boxStyle}
-            className={`flex h-5 w-5 items-center justify-center rounded-[4px] border-2 border-border bg-surface text-white transition-all peer-checked:border-primary peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-primary/20 peer-disabled:cursor-not-allowed peer-disabled:opacity-50 peer-checked:[&_svg]:opacity-100 peer-checked:[&_svg]:scale-100 ${boxClassName}`}
+            className={`flex h-5 w-5 items-center justify-center rounded-[4px] border-2 border-border bg-surface text-on-primary transition-all peer-checked:border-primary peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-primary/20 peer-disabled:cursor-not-allowed peer-disabled:opacity-50 peer-checked:[&_svg]:opacity-100 peer-checked:[&_svg]:scale-100 ${boxClassName}`}
           >
             {isLoading ? (
               <TbLoader2 className='h-3.5 w-3.5 animate-spin' strokeWidth={3} />

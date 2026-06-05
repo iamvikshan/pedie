@@ -1,6 +1,6 @@
 import type { Listing, ProductFamily } from '@app-types/product'
 import { Badge } from '@components/ui/badge'
-import { BaseCard } from '@components/ui/baseCard'
+import { ProductCard } from '@components/ui/productCard'
 import { PriceDisplay } from '@components/ui/priceDisplay'
 import { getDisplayPricing } from '@lib/pricing'
 import { resolveItemImages } from '@/lib/utils/asset'
@@ -74,7 +74,7 @@ export function CatalogCard({ item, priority }: CatalogCardProps) {
     ) : null
 
   return (
-    <BaseCard
+    <ProductCard
       href={href}
       target={isAffiliate ? '_blank' : undefined}
       rel={isAffiliate ? 'noopener noreferrer' : undefined}

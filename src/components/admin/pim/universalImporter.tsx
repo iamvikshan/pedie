@@ -2,7 +2,14 @@
 
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
-import { TbBraces, TbChevronDown, TbChevronUp, TbCloudUpload, TbAlertTriangle, TbCheck } from 'react-icons/tb'
+import {
+  TbBraces,
+  TbChevronDown,
+  TbChevronUp,
+  TbCloudUpload,
+  TbAlertTriangle,
+  TbCheck,
+} from 'react-icons/tb'
 import { GlassModal } from '@/components/ui/glassModal'
 import { Textarea } from '@/components/ui/inputs/textarea'
 import { Button } from '@/components/ui/button'
@@ -101,7 +108,11 @@ export function UniversalImporter({ isOpen, onClose }: UniversalImporterProps) {
         const item = items[i]
         const actionName = item?.action || 'unknown'
         const identifier =
-          item?.slug || item?.sku || item?.product_slug || item?.identifier || `index-${i}`
+          item?.slug ||
+          item?.sku ||
+          item?.product_slug ||
+          item?.identifier ||
+          `index-${i}`
 
         try {
           const result = await executePimAction(item)
@@ -172,9 +183,9 @@ export function UniversalImporter({ isOpen, onClose }: UniversalImporterProps) {
       <div className='flex flex-col gap-6'>
         <div>
           <p className='text-sm text-ink-muted leading-relaxed'>
-            Load raw JSON data schemas to upsert Brands, Categories, Products, and Listings.
-            Execution validates authentication, schedules media processing, and inserts records
-            idempotently.
+            Load raw JSON data schemas to upsert Brands, Categories, Products,
+            and Listings. Execution validates authentication, schedules media
+            processing, and inserts records idempotently.
           </p>
         </div>
 
@@ -199,14 +210,21 @@ export function UniversalImporter({ isOpen, onClose }: UniversalImporterProps) {
               className='flex items-center gap-2'
             >
               <TbCloudUpload className='h-4 w-4' />
-              <span>{isProcessing ? 'Processing Batch...' : 'Execute Import'}</span>
+              <span>
+                {isProcessing ? 'Processing Batch...' : 'Execute Import'}
+              </span>
             </Button>
           </div>
         </div>
 
         {/* Input Area */}
         <div className='flex flex-col gap-2'>
-          <label htmlFor='jsonPayload' className='text-sm font-semibold text-ink'>JSON Payload Array</label>
+          <label
+            htmlFor='jsonPayload'
+            className='text-sm font-semibold text-ink'
+          >
+            JSON Payload Array
+          </label>
           <Textarea
             id='jsonPayload'
             variant='code'
@@ -303,8 +321,12 @@ export function UniversalImporter({ isOpen, onClose }: UniversalImporterProps) {
                           <TbAlertTriangle className='h-4 w-4 shrink-0 mt-0.5' />
                         )}
                         <div className='flex-1'>
-                          <span className='font-bold'>[{log.action.toUpperCase()}]</span>{' '}
-                          <span className='text-ink-muted'>{log.identifier}</span>
+                          <span className='font-bold'>
+                            [{log.action.toUpperCase()}]
+                          </span>{' '}
+                          <span className='text-ink-muted'>
+                            {log.identifier}
+                          </span>
                           {!log.success && log.error && (
                             <p className='mt-1 text-xs text-error font-sans leading-relaxed'>
                               Error: {log.error}
