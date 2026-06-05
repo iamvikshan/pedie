@@ -41,7 +41,7 @@ export default async function OrderPage({
           href='/collections'
           className='text-sm text-primary hover:underline'
         >
-          Continue Shopping
+          Shop
         </Link>
       </div>
 

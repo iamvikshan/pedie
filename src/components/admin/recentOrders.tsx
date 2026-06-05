@@ -1,6 +1,7 @@
 import { Badge } from '@components/ui/badge'
 import { formatKes } from '@/lib/pricing'
 import { formatDate } from '@/lib/format/date'
+import { formatUserName } from '@lib/utils/user'
 import Link from 'next/link'
 import type { OrderRow } from '@app-types/ui/admin'
 
@@ -43,11 +44,11 @@ export function RecentOrders({ orders }: RecentOrdersProps) {
                 const id = order.id || 'unknown'
                 const status = order.status || 'pending'
                 const profile = order.profile
-                const customerName = profile
-                  ? [profile.first_name, profile.last_name]
-                      .filter(Boolean)
-                      .join(' ') || 'Unknown'
-                  : 'Unknown'
+                const customerName = formatUserName(
+                  profile?.first_name,
+                  profile?.last_name,
+                  'Unknown'
+                )
                 const total = order.total_kes || 0
                 const date = order.created_at
                   ? formatDate(order.created_at)

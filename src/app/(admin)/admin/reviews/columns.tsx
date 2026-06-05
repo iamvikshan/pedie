@@ -2,6 +2,7 @@
 
 import type { ColumnDef } from '@tanstack/react-table'
 import type { ReviewRow } from '@app-types/ui/admin'
+import { formatUserName } from '@lib/utils/user'
 import { Button } from '@components/ui/button'
 import { useRouter } from 'next/navigation'
 import { useToastStore } from '@/store/toastStore'
@@ -75,9 +76,7 @@ export const reviewColumns: ColumnDef<ReviewRow, unknown>[] = [
     cell: ({ row }) => {
       const profile = row.original.profile
       if (!profile) return '—'
-      return (
-        [profile.first_name, profile.last_name].filter(Boolean).join(' ') || '—'
-      )
+      return formatUserName(profile.first_name, profile.last_name, '—')
     },
   },
   {

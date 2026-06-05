@@ -1,4 +1,5 @@
 import { getUser } from '@lib/auth'
+import { formatUserName } from '@lib/utils/user'
 import type { CreateOrderInput } from '@data/orders'
 import { createOrder, getOrderById } from '@data/orders'
 import { sendOrderConfirmation } from '@lib/email/send'
@@ -20,7 +21,6 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json()
-    // V2.1: We removed paymentRef from the initial order creation payload
     const { items, shippingAddress, paymentMethod, notes } = body
 
     if (
@@ -74,12 +74,13 @@ export async function POST(request: Request) {
     if (user.email) {
       const fullOrder = await getOrderById(order.id)
       sendOrderConfirmation(user.email, {
-        userName:
-          user.user_metadata?.first_name && user.user_metadata?.last_name
-            ? `${user.user_metadata.first_name} ${user.user_metadata.last_name}`
-            : user.user_metadata?.full_name ||
-              user.user_metadata?.name ||
-              'Customer',
+        userName: formatUserName(
+          user.user_metadata?.first_name,
+          user.user_metadata?.last_name,
+          user.user_metadata?.full_name ||
+            user.user_metadata?.name ||
+            'Customer'
+        ),
         orderId: order.id,
         items: (fullOrder?.items ?? []).map(
           (item: { product_name: string; unit_price_kes: number }) => ({

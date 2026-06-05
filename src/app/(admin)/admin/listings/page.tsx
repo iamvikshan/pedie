@@ -47,7 +47,11 @@ export default async function AdminListingsPage({
 
         <div className='flex items-center gap-3'>
           <PimTrigger />
-          <Button href='/admin/listings/new' variant='premium' className='gap-2'>
+          <Button
+            href='/admin/listings/new'
+            variant='premium'
+            className='gap-2'
+          >
             <TbPlus className='h-4 w-4' />
             New Listings
           </Button>

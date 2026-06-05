@@ -3,6 +3,7 @@ import { formatKes } from '@/lib/pricing'
 import { getAdminCustomerDetail } from '@data/admin'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { formatUserName } from '@lib/utils/user'
 
 export default async function AdminCustomerDetailPage({
   params,
@@ -16,9 +17,11 @@ export default async function AdminCustomerDetailPage({
     notFound()
   }
 
-  const customerName =
-    [profile.first_name, profile.last_name].filter(Boolean).join(' ') ||
+  const customerName = formatUserName(
+    profile.first_name as string | null,
+    profile.last_name as string | null,
     'Unknown'
+  )
 
   return (
     <div className='space-y-6'>
