@@ -29,9 +29,9 @@ export function MediaViewController({ currentView }: MediaViewControllerProps) {
   return (
     <div className='min-w-[300px]'>
       <AnimatedTabSlider
-        tabs={tabs}
-        activeTabId={activeTabId}
-        onTabChange={handleTabChange}
+        options={tabs}
+        activeId={activeTabId}
+        onChange={handleTabChange}
       />
     </div>
   )

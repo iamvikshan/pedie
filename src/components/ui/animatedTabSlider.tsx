@@ -1,6 +1,6 @@
 'use client'
-
-import { motion, useReducedMotion } from 'motion/react'
+import React from 'react'
+import { motion } from 'motion/react'
 
 export interface TabOption {
   id: string
@@ -8,28 +8,25 @@ export interface TabOption {
 }
 
 export interface AnimatedTabSliderProps {
-  tabs: TabOption[]
-  activeTabId: string
-  onTabChange: (id: string) => void
+  options: TabOption[]
+  activeId: string
+  onChange: (id: string) => void
+  layoutId?: string
   className?: string
 }
 
-/**
- * A Framer Motion-powered sliding pill tab switcher.
- * Dynamically supports any number of tabs.
- */
 export function AnimatedTabSlider({
-  tabs,
-  activeTabId,
-  onTabChange,
+  options,
+  activeId,
+  onChange,
+  layoutId = 'activeTabBackground',
   className = '',
 }: AnimatedTabSliderProps) {
-  const activeIndex = tabs.findIndex(tab => tab.id === activeTabId)
+  const hasWidthClass = /\bw-\S+/.test(className)
+  const isFullWidth = className.includes('w-full')
 
-  // Failsafe in case the activeTabId doesn't match any tab
+  const activeIndex = options.findIndex(opt => opt.id === activeId)
   const safeActiveIndex = activeIndex >= 0 ? activeIndex : 0
-
-  const shouldReduceMotion = useReducedMotion()
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     let nextIndex = activeIndex
@@ -37,29 +34,28 @@ export function AnimatedTabSlider({
     switch (e.key) {
       case 'ArrowRight':
       case 'ArrowDown':
-        nextIndex = (safeActiveIndex + 1) % tabs.length
+        nextIndex = (safeActiveIndex + 1) % options.length
         break
       case 'ArrowLeft':
       case 'ArrowUp':
-        nextIndex = (safeActiveIndex - 1 + tabs.length) % tabs.length
+        nextIndex = (safeActiveIndex - 1 + options.length) % options.length
         break
       case 'Home':
         nextIndex = 0
         break
       case 'End':
-        nextIndex = tabs.length - 1
+        nextIndex = options.length - 1
         break
       default:
         return
     }
 
     e.preventDefault()
-    const targetTab = tabs[nextIndex]
-    if (targetTab) {
-      onTabChange(targetTab.id)
-      // Shift focus programmatically to the newly selected tab button
+    const targetOpt = options[nextIndex]
+    if (targetOpt) {
+      onChange(targetOpt.id)
       setTimeout(() => {
-        const targetBtn = document.getElementById(`tab-${targetTab.id}`)
+        const targetBtn = document.getElementById(`tab-${targetOpt.id}`)
         targetBtn?.focus()
       }, 0)
     }
@@ -69,49 +65,33 @@ export function AnimatedTabSlider({
     <div
       role='tablist'
       onKeyDown={handleKeyDown}
-      className={`relative grid rounded-full border border-border/50 bg-surface-variant p-1.5 ${className}`}
-      style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
+      className={`relative flex gap-1 rounded-full bg-surface-variant/50 p-1 ${hasWidthClass ? '' : 'w-fit'} max-w-full overflow-x-auto hide-scrollbar ${className}`}
     >
-      {tabs.map(tab => {
-        const isActive = activeTabId === tab.id
+      {options.map(opt => {
+        const isActive = opt.id === activeId
         return (
           <button
-            key={tab.id}
-            id={`tab-${tab.id}`}
+            key={opt.id}
+            id={`tab-${opt.id}`}
             role='tab'
             aria-selected={isActive}
-            aria-controls={`panel-${tab.id}`}
+            aria-controls={`panel-${opt.id}`}
             tabIndex={isActive ? 0 : -1}
-            onClick={() => onTabChange(tab.id)}
-            className={`relative z-10 rounded-full py-2.5 text-sm font-semibold transition-colors ${
-              isActive ? 'text-surface' : 'text-ink-muted hover:text-ink'
-            }`}
+            type='button'
+            onClick={() => onChange(opt.id)}
+            className={`relative z-10 ${isFullWidth ? 'flex-1' : 'flex-shrink-0'} rounded-full px-5 py-2 text-sm font-semibold transition-colors duration-200 active:scale-95 ${isActive ? 'text-surface' : 'text-ink-muted hover:text-ink'}`}
           >
-            {tab.label}
+            {opt.label}
+            {isActive && (
+              <motion.div
+                layoutId={layoutId}
+                className='absolute inset-0 -z-10 rounded-full bg-ink shadow-sm'
+                transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+              />
+            )}
           </button>
         )
       })}
-
-      {/* Animated Tab Background - Dynamically calculates width and position */}
-      {shouldReduceMotion ? (
-        <div
-          className='absolute inset-y-1.5 rounded-full bg-ink shadow-sm'
-          style={{
-            width: `calc((100% - 12px) / ${tabs.length})`, // 12px accounts for the 1.5 padding (6px) on each side
-            left: `calc(6px + ((100% - 12px) / ${tabs.length}) * ${safeActiveIndex})`,
-          }}
-        />
-      ) : (
-        <motion.div
-          layout
-          transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-          className='absolute inset-y-1.5 rounded-full bg-ink shadow-sm'
-          style={{
-            width: `calc((100% - 12px) / ${tabs.length})`, // 12px accounts for the 1.5 padding (6px) on each side
-            left: `calc(6px + ((100% - 12px) / ${tabs.length}) * ${safeActiveIndex})`,
-          }}
-        />
-      )}
     </div>
   )
 }
