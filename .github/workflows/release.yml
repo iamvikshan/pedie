@@ -24,7 +24,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v6.0.2
+      - uses: actions/checkout@v6.0.3
 
       - name: Setup Bun and install dependencies
         uses: iamvikshan/.github/.github/actions/setup-bun@main
@@ -49,7 +49,7 @@ jobs:
       packages: write
       id-token: write
     steps:
-      - uses: actions/checkout@v6.0.2
+      - uses: actions/checkout@v6.0.3
         with:
           fetch-depth: 0
           token: ${{ secrets.GH_TOKEN }}
