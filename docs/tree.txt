@@ -2,6 +2,10 @@ src
 |-- app
 |   |-- (account)
 |   |   `-- account
+|   |       |-- checkout
+|   |       |   |-- confirmation
+|   |       |   |   `-- page.tsx
+|   |       |   `-- page.tsx
 |   |       |-- layout.tsx
 |   |       |-- orders
 |   |       |   |-- [id]
@@ -68,9 +72,6 @@ src
 |   |       `-- page.tsx
 |   |-- (store)
 |   |   |-- checkout
-|   |   |   |-- confirmation
-|   |   |   |   `-- page.tsx
-|   |   |   `-- page.tsx
 |   |   |-- deals
 |   |   |   `-- page.tsx
 |   |   |-- layout.tsx
@@ -322,6 +323,7 @@ src
 |       |   |-- checkbox.tsx
 |       |   |-- dropdown.tsx
 |       |   |-- filterCheckbox.tsx
+|       |   |-- filterChip.tsx
 |       |   |-- input.tsx
 |       |   |-- radio.tsx
 |       |   |-- rangeSlider.tsx
@@ -477,4 +479,4 @@ supabase
 |   `-- 20260605204523_harden_checkout_transaction_locking_and_security.sql
 `-- snippets
 
-120 directories, 358 files
+121 directories, 359 files
