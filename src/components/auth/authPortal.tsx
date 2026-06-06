@@ -57,10 +57,10 @@ export function AuthPortal({
 
           {/* Unified Animated Tab Switcher */}
           <AnimatedTabSlider
-            tabs={authTabs}
-            activeTabId={activeTab}
-            onTabChange={id => setActiveTab(id as 'signin' | 'signup')}
-            className='mb-8'
+            options={authTabs}
+            activeId={activeTab}
+            onChange={id => setActiveTab(id as 'signin' | 'signup')}
+            className='w-full mb-8'
           />
 
           {/* Interactive Form Switcher (Framer Motion) */}

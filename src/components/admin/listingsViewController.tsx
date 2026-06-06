@@ -30,9 +30,9 @@ export function ListingsViewController({
   return (
     <div className='min-w-[300px]'>
       <AnimatedTabSlider
-        tabs={tabs}
-        activeTabId={currentView}
-        onTabChange={handleTabChange}
+        options={tabs}
+        activeId={currentView}
+        onChange={handleTabChange}
       />
     </div>
   )
