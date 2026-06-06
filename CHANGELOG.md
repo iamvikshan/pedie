@@ -1,3 +1,9 @@
+## [1.10.0](https://github.com/iamvikshan/pedie/compare/v1.9.0...v1.10.0) (2026-06-06)
+
+### Features
+
+* **ui:** complete cart to bag nomenclature migration ([#53](https://github.com/iamvikshan/pedie/issues/53)) ([151bd62](https://github.com/iamvikshan/pedie/commit/151bd6269701ef7572012ac04a71e23062b8a337))
+
 ## [1.9.0](https://github.com/iamvikshan/pedie/compare/v1.8.0...v1.9.0) (2026-06-03)
 
 ### Features
