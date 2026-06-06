@@ -203,9 +203,9 @@ export function SignUpForm({ redirectTo }: SignUpFormProps) {
 
         <Button
           type='submit'
-          variant='primary'
+          variant='premium'
           className='w-full'
-          disabled={loading}
+          disabled={loading || (!!turnstileSiteKey && !captchaToken)}
         >
           {loading ? 'Creating account...' : 'Create Account'}
         </Button>

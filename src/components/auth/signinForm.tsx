@@ -139,9 +139,9 @@ export function SignInForm({ redirectTo }: SignInFormProps) {
 
         <Button
           type='submit'
-          variant='primary'
+          variant='premium'
           className='w-full'
-          disabled={loading}
+          disabled={loading || (!!turnstileSiteKey && !captchaToken)}
         >
           {loading ? 'Signing in...' : 'Sign In'}
         </Button>
