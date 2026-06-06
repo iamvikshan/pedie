@@ -61,12 +61,15 @@ export async function POST(request: Request) {
         { status: 503 }
       )
     }
-    await sendRawEmail({
+    const { error: sendError } = await sendRawEmail({
       from,
       to: (to as string).trim(),
       subject: (subject as string).trim(),
       html: html as string,
     })
+    if (sendError) {
+      return NextResponse.json({ error: 'Failed to send email' }, { status: 502 })
+    }
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error('Admin email send error:', error)
