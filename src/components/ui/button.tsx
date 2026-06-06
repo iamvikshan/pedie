@@ -1,7 +1,6 @@
 'use client'
 
 import * as React from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { TbCheck, TbLoader2, TbX } from 'react-icons/tb'
 import Link from 'next/link'
 
@@ -13,6 +12,8 @@ type BaseButtonProps = {
     | 'outline'
     | 'ghost'
     | 'inverse'
+    | 'danger'
+    | 'glass'
   size?: 'sm' | 'md' | 'lg' | 'icon'
   status?: 'idle' | 'loading' | 'success' | 'error'
   loadingText?: string
@@ -22,6 +23,8 @@ type BaseButtonProps = {
   children?: React.ReactNode
   disabled?: boolean
   onClick?: React.MouseEventHandler<HTMLElement>
+  leadingIcon?: React.ReactNode
+  trailingIcon?: React.ReactNode
 }
 
 // 2. Discriminated Union
@@ -54,41 +57,35 @@ export const Button = React.forwardRef<
       children,
       disabled,
       onClick,
+      leadingIcon,
+      trailingIcon,
       ...props
     },
     ref
   ) => {
-    const shouldReduceMotion = useReducedMotion()
-
-    const animationProps = shouldReduceMotion
-      ? {
-          initial: { opacity: 0 },
-          animate: { opacity: 1 },
-          exit: { opacity: 0 },
-          transition: { duration: 0 },
-        }
-      : {
-          initial: { opacity: 0, y: 10 },
-          animate: { opacity: 1, y: 0 },
-          exit: { opacity: 0, y: -10 },
-          transition: { duration: 0.2 },
-        }
+    const hasWidthClass = /\bw-\S+/.test(className)
 
     const baseStyles =
-      'group inline-flex items-center justify-center font-bold transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:pointer-events-none disabled:opacity-50 disabled:scale-100 overflow-hidden'
+      'group relative inline-flex items-center justify-center font-bold transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 overflow-hidden whitespace-nowrap'
+
+    const disabledStyles =
+      'pointer-events-none cursor-not-allowed opacity-50 shadow-none'
 
     const variants = {
-      premium: 'bg-ink text-surface shadow-md hover:bg-ink/90 hover:shadow-lg',
+      premium:
+        'bg-ink text-surface shadow-md hover:bg-ink/90 hover:shadow-lg border border-transparent',
       primary:
-        'bg-primary text-on-primary shadow-md hover:bg-primary/90 hover:shadow-lg',
+        'bg-primary text-on-primary shadow-md hover:bg-primary/90 hover:shadow-lg border border-transparent',
       secondary:
-        'border-2 border-border bg-surface text-ink hover:border-primary/50 hover:bg-surface-variant',
+        'bg-surface text-ink border border-border hover:bg-surface-variant',
       outline:
-        'border-2 border-primary bg-transparent text-primary hover:bg-primary hover:text-on-primary',
-      ghost:
-        'bg-transparent text-ink hover:bg-surface-variant hover:text-primary',
-      inverse:
-        'bg-surface text-ink shadow-lg hover:bg-surface-variant hover:text-primary',
+        'bg-transparent text-primary border-2 border-primary hover:bg-primary hover:text-on-primary',
+      ghost: 'bg-transparent text-ink hover:bg-surface-variant',
+      inverse: 'bg-surface text-ink shadow-lg hover:bg-surface-variant',
+      danger:
+        'bg-error text-surface shadow-md hover:bg-error/90 border border-transparent',
+      glass:
+        'glass text-ink-muted hover:bg-surface-variant/50 hover:text-ink hover:shadow-lg',
     }
 
     const sizes = {
@@ -107,54 +104,43 @@ export const Button = React.forwardRef<
     const isDisabled =
       isExplicitlyDisabled || status === 'loading' || status === 'success'
 
-    const combinedClassName = `${baseStyles} ${variants[variant]} ${sizes[size]} ${errorOverride} ${
-      isDisabled && href ? 'pointer-events-none opacity-50 scale-100' : ''
-    } ${className}`
+    const combinedClassName = `${baseStyles} ${hasWidthClass ? '' : 'w-fit'} ${variants[variant]} ${sizes[size]} ${errorOverride} ${isDisabled ? disabledStyles : ''} ${className}`
 
-    const innerContent = !status ? (
-      children
-    ) : (
-      <AnimatePresence mode='wait'>
-        {status === 'loading' && (
-          <motion.div
-            key='loading'
-            {...animationProps}
-            className='flex items-center gap-2'
-          >
-            <TbLoader2 className='h-5 w-5 animate-spin' />
-            {loadingText && <span>{loadingText}</span>}
-          </motion.div>
-        )}
-        {status === 'success' && (
-          <motion.div
-            key='success'
-            {...animationProps}
-            className='flex items-center gap-1.5'
-          >
-            <TbCheck className='h-5 w-5' />
-            {successText && <span>{successText}</span>}
-          </motion.div>
-        )}
-        {status === 'error' && (
-          <motion.div
-            key='error'
-            {...animationProps}
-            className='flex items-center gap-1.5'
-          >
-            <TbX className='h-5 w-5' />
-            {errorText && <span>{errorText}</span>}
-          </motion.div>
-        )}
-        {status === 'idle' && (
-          <motion.div
-            key='idle'
-            {...animationProps}
-            className='flex items-center gap-1.5'
-          >
-            {children}
-          </motion.div>
-        )}
-      </AnimatePresence>
+    const isIdle = !status || status === 'idle'
+
+    const innerContent = (
+      <span className='relative grid place-items-center w-full'>
+        <span
+          className={`col-start-1 row-start-1 flex items-center justify-center gap-2 transition-opacity duration-200 ${isIdle ? 'opacity-100' : 'opacity-0 invisible'}`}
+        >
+          {leadingIcon && <span className='shrink-0'>{leadingIcon}</span>}
+          {children}
+          {trailingIcon && <span className='shrink-0'>{trailingIcon}</span>}
+        </span>
+
+        <span
+          className={`col-start-1 row-start-1 flex items-center justify-center gap-2 transition-opacity duration-200 ${!isIdle ? 'opacity-100' : 'opacity-0 invisible'}`}
+        >
+          {status === 'loading' && (
+            <>
+              <TbLoader2 className='h-5 w-5 animate-spin' />
+              {loadingText && <span>{loadingText}</span>}
+            </>
+          )}
+          {status === 'success' && (
+            <>
+              <TbCheck className='h-5 w-5' />
+              {successText && <span>{successText}</span>}
+            </>
+          )}
+          {status === 'error' && (
+            <>
+              <TbX className='h-5 w-5' />
+              {errorText && <span>{errorText}</span>}
+            </>
+          )}
+        </span>
+      </span>
     )
 
     // Properly typed handler for both elements
