@@ -2,6 +2,7 @@
 
 import type { BagItemProps } from '@app-types/ui/components'
 import { ConditionBadge } from '@components/ui/conditionBadge'
+import { Button } from '@components/ui/button'
 import { formatKes, getDisplayPricing } from '@/lib/pricing'
 import { useBagStore } from '@lib/bag/store'
 import Image from 'next/image'
@@ -73,15 +74,16 @@ export function BagItem({ listing }: BagItemProps) {
         </div>
 
         {/* Integrated Delete Button (replaces the massive trash can) */}
-        <button
+        <Button
+          type='button'
           onClick={() => removeListing(listing.id)}
-          className='flex h-11 w-11 items-center justify-center text-ink-muted transition-all active:scale-95 hover:text-error'
+          variant='ghost'
+          size='icon'
+          className='text-ink-muted hover:text-error hover:bg-error/10'
           aria-label={`Remove ${productName} from bag`}
         >
-          <div className='flex h-6 w-6 items-center justify-center rounded-full bg-surface-variant hover:bg-error/10 transition-colors duration-200'>
-            <TbTrash className='h-3.5 w-3.5' aria-hidden='true' />
-          </div>
-        </button>
+          <TbTrash className='h-3.5 w-3.5' aria-hidden='true' />
+        </Button>
       </div>
     </div>
   )

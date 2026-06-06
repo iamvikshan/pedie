@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Button } from '@components/ui/button'
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -56,19 +56,13 @@ export default async function ConfirmationPage({
 
       <div className='mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center'>
         {orderId && (
-          <Link
-            href={`/orders/${orderId}`}
-            className='inline-flex items-center justify-center rounded-lg bg-primary px-6 py-2.5 text-sm font-medium text-on-primary hover:bg-primary/90 transition-colors'
-          >
+          <Button href={`/orders/${orderId}`} variant='premium'>
             Track Order
-          </Link>
+          </Button>
         )}
-        <Link
-          href='/collections'
-          className='inline-flex items-center justify-center rounded-lg border border-border px-6 py-2.5 text-sm font-medium text-ink hover:bg-surface-variant transition-colors'
-        >
+        <Button href='/shop' variant='secondary'>
           Shop
-        </Link>
+        </Button>
       </div>
     </div>
   )

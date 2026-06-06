@@ -3,11 +3,10 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import type { MouseEvent } from 'react'
 import {
   TbLayoutDashboard,
   TbPackage,
-  TbShoppingBag,
+  TbCreditCard,
   TbSettings,
 } from 'react-icons/tb'
 import { AnimatePresence, motion } from 'motion/react'
@@ -22,8 +21,6 @@ export function SegmentedDock() {
 
   const [isExpanded, setIsExpanded] = useState(false)
   const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  const openBag = useBagStore(state => state.openBag)
 
   const handleMouseEnter = () => {
     if (hoverTimeoutRef.current) {
@@ -51,14 +48,10 @@ export function SegmentedDock() {
     { href: '/account', label: 'Dashboard', icon: TbLayoutDashboard },
     { href: '/account/orders', label: 'Orders', icon: TbPackage },
     {
-      id: 'bag-trigger',
-      label: 'Bag',
-      icon: TbShoppingBag,
+      href: '/account/checkout',
+      label: 'Checkout',
+      icon: TbCreditCard,
       showBadge: true,
-      onClick: (e: MouseEvent<HTMLElement>) => {
-        e.preventDefault()
-        openBag()
-      },
     },
     { href: '/account/settings', label: 'Settings', icon: TbSettings },
   ]
@@ -79,8 +72,7 @@ export function SegmentedDock() {
         <AnimatePresence mode='popLayout'>
           {navItems.map(item => {
             const IconComponent = item.icon
-            const isTrigger = 'id' in item && item.id === 'bag-trigger'
-            const isActive = !isTrigger && pathname === item.href
+            const isActive = pathname === item.href
 
             const innerContent = (
               <>
@@ -113,22 +105,11 @@ export function SegmentedDock() {
                 : 'w-10 justify-center'
             }`
 
-            return isTrigger ? (
-              <DockItem
-                key={item.id}
-                as='button'
-                onClick={item.onClick}
-                variant='default'
-                className={itemClassName}
-                aria-label={item.label}
-              >
-                {innerContent}
-              </DockItem>
-            ) : (
+            return (
               <DockItem
                 key={item.href}
                 as={Link}
-                href={item.href!}
+                href={item.href}
                 variant='default'
                 className={itemClassName}
                 aria-label={item.label}
@@ -154,8 +135,7 @@ export function SegmentedDock() {
       >
         {navItems.map(item => {
           const IconComponent = item.icon
-          const isTrigger = 'id' in item && item.id === 'bag-trigger'
-          const isActive = !isTrigger && pathname === item.href
+          const isActive = pathname === item.href
 
           const innerContent = (
             <>
@@ -190,22 +170,11 @@ export function SegmentedDock() {
               : 'md:w-8 md:justify-center md:px-0 md:gap-0'
           }`
 
-          return isTrigger ? (
-            <DockItem
-              key={item.id}
-              as='button'
-              onClick={item.onClick}
-              variant='default'
-              className={itemClassName}
-              aria-label={item.label}
-            >
-              {innerContent}
-            </DockItem>
-          ) : (
+          return (
             <DockItem
               key={item.href}
               as={Link}
-              href={item.href!}
+              href={item.href}
               variant='default'
               className={itemClassName}
               aria-label={item.label}

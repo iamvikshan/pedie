@@ -2,7 +2,7 @@ import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { type NextRequest, NextResponse } from 'next/server'
 import { sanitizeSessionCookie } from './lib/supabase/utils'
 
-const DYNAMIC_PREFIXES = ['/checkout', '/admin', '/account', '/auth', '/api']
+const DYNAMIC_PREFIXES = ['/admin', '/account', '/auth', '/api']
 
 function isDynamicRoute(pathname: string): boolean {
   return DYNAMIC_PREFIXES.some(

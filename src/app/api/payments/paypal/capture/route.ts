@@ -122,7 +122,7 @@ export async function GET(request: Request) {
 
   if (!token) {
     return NextResponse.redirect(
-      new URL('/checkout?error=missing_token', request.url)
+      new URL('/account/checkout?error=missing_token', request.url)
     )
   }
 
@@ -131,7 +131,7 @@ export async function GET(request: Request) {
 
     if (!result) {
       return NextResponse.redirect(
-        new URL('/checkout?error=invalid_response', request.url)
+        new URL('/account/checkout?error=invalid_response', request.url)
       )
     }
 
@@ -149,7 +149,7 @@ export async function GET(request: Request) {
             `[SECURITY] PayPal redirect capture for unknown order: ${orderId}`
           )
           return NextResponse.redirect(
-            new URL('/checkout?error=order_not_found', request.url)
+            new URL('/account/checkout?error=order_not_found', request.url)
           )
         }
 
@@ -158,7 +158,7 @@ export async function GET(request: Request) {
             `[SECURITY] PayPal redirect capture for non-pending order: ${orderId} (status: ${order.status})`
           )
           return NextResponse.redirect(
-            new URL('/checkout?error=order_not_pending', request.url)
+            new URL('/account/checkout?error=order_not_pending', request.url)
           )
         }
 
@@ -170,7 +170,7 @@ export async function GET(request: Request) {
             `[SECURITY] PayPal redirect amount mismatch for order ${orderId}: captured $${capturedUsd}, expected $${expectedUsd}`
           )
           return NextResponse.redirect(
-            new URL('/checkout?error=amount_mismatch', request.url)
+            new URL('/account/checkout?error=amount_mismatch', request.url)
           )
         }
 
@@ -226,18 +226,21 @@ export async function GET(request: Request) {
       if (result.id) params.set('paypalId', result.id)
 
       return NextResponse.redirect(
-        new URL(`/checkout/confirmation?${params.toString()}`, request.url)
+        new URL(
+          `/account/checkout/confirmation?${params.toString()}`,
+          request.url
+        )
       )
     }
 
     const status = String(result?.status || 'unknown').toLowerCase()
     return NextResponse.redirect(
-      new URL(`/checkout?error=payment_${status}`, request.url)
+      new URL(`/account/checkout?error=payment_${status}`, request.url)
     )
   } catch (error) {
     console.error('PayPal capture redirect error:', error)
     return NextResponse.redirect(
-      new URL('/checkout?error=capture_failed', request.url)
+      new URL('/account/checkout?error=capture_failed', request.url)
     )
   }
 }

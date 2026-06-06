@@ -34,7 +34,7 @@ export function BagDrawer() {
           <div className='flex flex-col gap-3'>
             <BagSummary />
             <Button
-              href='/checkout'
+              href='/account/checkout'
               onClick={closeBag}
               className='mt-3 w-full text-lg h-14'
             >
@@ -61,7 +61,12 @@ export function BagDrawer() {
           <p className='mb-8 text-sm text-ink-muted max-w-[250px]'>
             Looks like you haven&apos;t added any stuff to your bag yet.
           </p>
-          <Button href='/shop' onClick={closeBag} className='w-full'>
+          <Button
+            href='/shop'
+            onClick={closeBag}
+            variant='secondary'
+            className='w-full'
+          >
             Start Shopping
           </Button>
         </div>

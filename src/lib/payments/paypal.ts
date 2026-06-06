@@ -85,7 +85,7 @@ export async function createPayPalOrder(
             landing_page: 'NO_PREFERENCE',
             user_action: 'PAY_NOW',
             return_url: `${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/api/payments/paypal/capture`,
-            cancel_url: `${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/checkout?cancelled=true`,
+            cancel_url: `${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/account/checkout?cancelled=true`,
           },
         },
       },

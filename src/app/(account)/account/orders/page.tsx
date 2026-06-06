@@ -2,6 +2,7 @@ import { formatKes } from '@/lib/pricing'
 import { requireAuth } from '@lib/auth'
 import { getOrdersByUser } from '@data/orders'
 import Link from 'next/link'
+import { Button } from '@components/ui/button'
 
 const STATUS_COLORS: Record<string, string> = {
   pending: 'bg-warning-bg text-warning',
@@ -23,12 +24,9 @@ export default async function OrdersListPage() {
       {orders.length === 0 ? (
         <div className='rounded-lg border border-border bg-surface-variant p-8 text-center'>
           <p className='text-ink-muted'>No orders yet.</p>
-          <Link
-            href='/collections'
-            className='mt-4 inline-block text-sm text-primary hover:underline'
-          >
+          <Button href='/shop' variant='secondary' className='mt-4'>
             Start shopping
-          </Link>
+          </Button>
         </div>
       ) : (
         <div className='space-y-3'>
