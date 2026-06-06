@@ -68,7 +68,10 @@ export async function POST(request: Request) {
       html: html as string,
     })
     if (sendError) {
-      return NextResponse.json({ error: 'Failed to send email' }, { status: 502 })
+      return NextResponse.json(
+        { error: 'Failed to send email' },
+        { status: 502 }
+      )
     }
     return NextResponse.json({ success: true })
   } catch (error) {

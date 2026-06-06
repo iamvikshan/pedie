@@ -42,7 +42,11 @@ export interface OrderCancelledData {
   reason?: string
 }
 
-const SENDER_EMAIL = process.env.SENDER_EMAIL || 'onboarding@resend.dev'
+const SENDER_EMAIL = process.env.SENDER_EMAIL
+
+if (!SENDER_EMAIL) {
+  console.warn('SENDER_EMAIL is not set. Email functionality will be disabled.')
+}
 
 export async function sendWelcomeEmail(
   email: string,

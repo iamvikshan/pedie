@@ -24,12 +24,13 @@ export async function sendRawEmail({
 }) {
   if (!isEmailConfigured()) {
     console.warn('Email not configured. Skipping raw email.')
-    return { 
-      data: null, 
-      error: { 
+    return {
+      data: null,
+      error: {
         name: 'email_not_configured',
-        message: 'Email not configured' 
-      } 
+        message: 'Email not configured',
+      },
     }
-  }  return resend.emails.send({ from, to, subject, html })
+  }
+  return resend.emails.send({ from, to, subject, html })
 }
