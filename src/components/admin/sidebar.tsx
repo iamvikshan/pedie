@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { Button } from '@components/ui/button'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import type { IconType } from 'react-icons'
@@ -72,9 +73,11 @@ export function AdminSidebar({ role }: AdminSidebarProps) {
   return (
     <>
       {/* Mobile hamburger button */}
-      <button
+      <Button
         type='button'
-        className='mb-4 rounded-lg border border-border bg-surface-variant p-2 md:hidden'
+        variant='secondary'
+        size='icon'
+        className='mb-4 md:hidden'
         onClick={() => setMobileOpen(!mobileOpen)}
         aria-label='Toggle admin menu'
         aria-expanded={mobileOpen}
@@ -85,7 +88,7 @@ export function AdminSidebar({ role }: AdminSidebarProps) {
         ) : (
           <TbMenu2 className='size-5' />
         )}
-      </button>
+      </Button>
 
       {/* Mobile overlay nav */}
       {mobileOpen && (

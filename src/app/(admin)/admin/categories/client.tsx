@@ -57,7 +57,7 @@ export function CategoriesClient({ categories }: CategoriesClientProps) {
           type='button'
           onClick={() => setShowForm(!showForm)}
           disabled={isLoading}
-          variant='primary'
+          variant='premium'
         >
           {showForm ? 'Cancel' : '+ New Category'}
         </Button>

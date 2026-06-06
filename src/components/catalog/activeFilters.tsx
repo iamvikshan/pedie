@@ -2,6 +2,7 @@
 
 import type { ActiveFiltersProps } from '@app-types/ui/components'
 import { Badge } from '@components/ui/badge'
+import { Button } from '@components/ui/button'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTransition } from 'react'
 import { TbX } from 'react-icons/tb'
@@ -57,14 +58,16 @@ export function ActiveFilters({
       className={`gap-1 border border-border bg-surface text-sm font-semibold shadow-sm transition-opacity ${isPending ? 'opacity-50' : 'opacity-100'}`}
     >
       <span>{label}</span>
-      <button
+      <Button
         type='button'
+        variant='ghost'
+        size='icon'
         onClick={() => removeFilter(key, value)}
-        className='ml-1 text-ink-muted hover:text-primary transition-colors active:scale-90'
+        className='ml-1 text-ink-muted hover:text-error transition-colors active:scale-90 h-6 w-6 p-0'
         aria-label={`Remove ${key} filter: ${value}`}
       >
         <TbX className='h-3.5 w-3.5' aria-hidden='true' />
-      </button>
+      </Button>
     </Badge>
   )
 
@@ -91,14 +94,16 @@ export function ActiveFilters({
         />
       )}
       <span>{label}</span>
-      <button
+      <Button
         type='button'
+        variant='ghost'
+        size='icon'
         onClick={() => removeFilter(key, value)}
-        className='ml-1 text-ink-muted hover:text-error transition-colors active:scale-90'
+        className='ml-1 text-ink-muted hover:text-error transition-colors active:scale-90 h-6 w-6 p-0'
         aria-label={`Remove ${key} filter: ${value}`}
       >
         <TbX className='h-3.5 w-3.5' aria-hidden='true' />
-      </button>
+      </Button>
     </Badge>
   )
 
@@ -161,8 +166,10 @@ export function ActiveFilters({
               ? `KES ${currentFilters.priceMax.toLocaleString()}`
               : 'Any'}
           </span>
-          <button
+          <Button
             type='button'
+            variant='ghost'
+            size='icon'
             onClick={() => {
               let params = new URLSearchParams(searchParams.toString())
               params = updateFilterParams(params, 'priceMin', null)
@@ -176,20 +183,23 @@ export function ActiveFilters({
               })
             }}
             aria-label='Remove price range filter'
-            className='ml-1 text-ink-muted hover:text-primary transition-colors active:scale-90'
+            className='ml-1 text-ink-muted hover:text-error transition-colors active:scale-90 h-6 w-6 p-0'
           >
             <TbX className='h-3.5 w-3.5' aria-hidden='true' />
-          </button>
+          </Button>
         </Badge>
       )}
 
       {/* Clear All Button */}
-      <button
+      <Button
+        type='button'
+        variant='ghost'
+        size='sm'
         onClick={clearAll}
-        className='text-sm font-bold text-primary hover:underline ml-1 transition-all active:scale-95'
+        className='text-ink-muted hover:text-ink hover:underline ml-1 font-bold text-sm h-auto p-0 border-none bg-transparent hover:bg-transparent'
       >
         Clear all
-      </button>
+      </Button>
     </div>
   )
 }

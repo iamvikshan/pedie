@@ -83,7 +83,7 @@ export function CustomerRoleSwitcher({
           type='button'
           onClick={handleSubmit}
           disabled={loading || role === currentRole}
-          variant='primary'
+          variant='premium'
         >
           {loading ? 'Updating…' : 'Update Role'}
         </Button>

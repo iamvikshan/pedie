@@ -62,7 +62,7 @@ export function ProductPageLayout({
                 name: primaryCategory?.name || 'Products',
                 url: primaryCategory?.slug
                   ? `${SITE_URL}/shop/${primaryCategory.slug}`
-                  : `${SITE_URL}/collections`,
+                  : `${SITE_URL}/shop`,
               },
               {
                 name: productName,

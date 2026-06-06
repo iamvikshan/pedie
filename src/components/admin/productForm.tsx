@@ -246,27 +246,31 @@ export function ProductForm({
               className='w-1/2'
             />
             {specs.length > 1 && (
-              <button
+              <Button
                 type='button'
+                variant='ghost'
+                size='sm'
                 onClick={() => removeSpec(index)}
-                className='text-sm text-error hover:underline shrink-0'
+                className='text-error hover:underline shrink-0 font-bold text-sm'
               >
                 Remove
-              </button>
+              </Button>
             )}
           </div>
         ))}
-        <button
+        <Button
           type='button'
+          variant='ghost'
+          size='sm'
           onClick={addSpec}
-          className='text-sm text-primary hover:underline block'
+          className='text-primary hover:underline block font-bold text-sm'
         >
           + Add Specification
-        </button>
+        </Button>
       </div>
 
       {/* Submit */}
-      <Button type='submit' variant='primary' size='md' disabled={loading}>
+      <Button type='submit' variant='premium' size='md' disabled={loading}>
         {loading
           ? 'Saving...'
           : initialData?.id

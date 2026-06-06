@@ -218,7 +218,7 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
         </div>
       </div>
 
-      <Button type='submit' variant='primary' disabled={saving}>
+      <Button type='submit' variant='premium' disabled={saving}>
         {saving ? 'Saving...' : 'Save Changes'}
       </Button>
     </form>
