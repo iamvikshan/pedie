@@ -71,7 +71,6 @@ src
 |   |       |   `-- route.ts
 |   |       `-- page.tsx
 |   |-- (store)
-|   |   |-- checkout
 |   |   |-- deals
 |   |   |   `-- page.tsx
 |   |   |-- layout.tsx
@@ -343,6 +342,13 @@ src
 |       |-- themeToggle.tsx
 |       `-- toaster.tsx
 |-- config.ts
+|-- emails
+|   |-- DeliveryConfirmationEmail.tsx
+|   |-- OrderCancelledEmail.tsx
+|   |-- OrderConfirmationEmail.tsx
+|   |-- PaymentConfirmationEmail.tsx
+|   |-- ShippingUpdateEmail.tsx
+|   `-- WelcomeEmail.tsx
 |-- hooks
 |   |-- useNewsletter.ts
 |   |-- usePopupLogic.ts
@@ -393,9 +399,8 @@ src
 |   |   |-- reviews.ts
 |   |   `-- search.ts
 |   |-- email
-|   |   |-- gmail.ts
-|   |   |-- send.ts
-|   |   `-- templates.ts
+|   |   |-- client.ts
+|   |   `-- send.ts
 |   |-- format
 |   |   |-- date.ts
 |   |   `-- filters.ts
@@ -479,4 +484,4 @@ supabase
 |   `-- 20260605204523_harden_checkout_transaction_locking_and_security.sql
 `-- snippets
 
-121 directories, 359 files
+121 directories, 364 files

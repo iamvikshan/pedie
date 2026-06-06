@@ -1,5 +1,5 @@
 import { getUser, isAdmin } from '@lib/auth'
-import { isEmailConfigured, sendEmail } from '@lib/email/gmail'
+import { isEmailConfigured, sendRawEmail } from '@lib/email/client'
 import { createRateLimiter } from '@lib/security/rateLimit'
 import { NextResponse } from 'next/server'
 
@@ -54,7 +54,25 @@ export async function POST(request: Request) {
       )
     }
 
-    await sendEmail(to.trim(), subject.trim(), html as string)
+    const from = process.env.SENDER_EMAIL
+    if (!from) {
+      return NextResponse.json(
+        { error: 'SENDER_EMAIL environment variable is not configured' },
+        { status: 503 }
+      )
+    }
+    const { error: sendError } = await sendRawEmail({
+      from,
+      to: (to as string).trim(),
+      subject: (subject as string).trim(),
+      html: html as string,
+    })
+    if (sendError) {
+      return NextResponse.json(
+        { error: 'Failed to send email' },
+        { status: 502 }
+      )
+    }
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error('Admin email send error:', error)

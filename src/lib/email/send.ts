@@ -1,12 +1,11 @@
-import { isEmailConfigured, sendEmail } from '@lib/email/gmail'
-import {
-  deliveryConfirmationEmail,
-  orderCancelledEmail,
-  orderConfirmationEmail,
-  paymentConfirmationEmail,
-  shippingUpdateEmail,
-  welcomeEmail,
-} from '@lib/email/templates'
+import { resend, isEmailConfigured } from './client'
+import { WelcomeEmail } from '../../emails/WelcomeEmail'
+import { OrderConfirmationEmail } from '../../emails/OrderConfirmationEmail'
+import { PaymentConfirmationEmail } from '../../emails/PaymentConfirmationEmail'
+import { ShippingUpdateEmail } from '../../emails/ShippingUpdateEmail'
+import { DeliveryConfirmationEmail } from '../../emails/DeliveryConfirmationEmail'
+import { OrderCancelledEmail } from '../../emails/OrderCancelledEmail'
+import React from 'react'
 
 export interface OrderConfirmationData {
   userName: string
@@ -43,116 +42,178 @@ export interface OrderCancelledData {
   reason?: string
 }
 
-/**
- * Send a welcome email to a new user. Fire-and-forget.
- */
+const SENDER_EMAIL = process.env.SENDER_EMAIL
+
+if (!SENDER_EMAIL) {
+  console.warn('SENDER_EMAIL is not set. Email functionality will be disabled.')
+}
+
 export async function sendWelcomeEmail(
   email: string,
   userName: string
 ): Promise<void> {
   try {
     if (!isEmailConfigured()) {
-      console.warn('Email not configured, skipping welcome email')
+      console.warn('Email not configured. Skipping welcome email.')
       return
     }
-    const { subject, html } = welcomeEmail(userName)
-    await sendEmail(email, subject, html)
+
+    const res = await resend.emails.send({
+      from: `Pedie Tech <${SENDER_EMAIL}>`,
+      to: email,
+      subject: 'Access granted. Welcome to Pedie.',
+      react: React.createElement(WelcomeEmail, { userName }),
+    })
+
+    // Resend returns an object; log error if present
+    // (API may throw on network failure)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const anyRes: any = res
+    if (anyRes.error) {
+      console.error('Resend API Error (Welcome Email):', anyRes.error)
+    }
   } catch (error) {
-    console.error('Failed to send welcome email:', error)
+    console.error('Failed to dispatch welcome email:', error)
   }
 }
 
-/**
- * Send an order confirmation email. Fire-and-forget.
- */
+// Minimal stubs for other email types to preserve compatibility
 export async function sendOrderConfirmation(
   email: string,
   data: OrderConfirmationData
 ): Promise<void> {
   try {
-    if (!isEmailConfigured()) {
-      console.warn('Email not configured, skipping order confirmation email')
-      return
-    }
-    const { subject, html } = orderConfirmationEmail(data)
-    await sendEmail(email, subject, html)
-  } catch (error) {
-    console.error('Failed to send order confirmation email:', error)
+    if (!isEmailConfigured()) return
+
+    const res = await resend.emails.send({
+      from: `Pedie Tech <${SENDER_EMAIL}>`,
+      to: email,
+      subject: `Your Pedie Tech order ${data.orderId} — Receipt`,
+      react: React.createElement(OrderConfirmationEmail, {
+        userName: data.userName,
+        orderId: data.orderId,
+        items: data.items,
+        total: data.total,
+      }),
+    })
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const anyRes: any = res
+    if (anyRes.error)
+      console.error('Resend Error (OrderConfirmation):', anyRes.error)
+  } catch (err) {
+    console.error('Failed to send order confirmation:', err)
   }
 }
 
-/**
- * Send a payment confirmation email. Fire-and-forget.
- */
 export async function sendPaymentConfirmation(
   email: string,
   data: PaymentConfirmationData
 ): Promise<void> {
   try {
-    if (!isEmailConfigured()) {
-      console.warn('Email not configured, skipping payment confirmation email')
-      return
-    }
-    const { subject, html } = paymentConfirmationEmail(data)
-    await sendEmail(email, subject, html)
-  } catch (error) {
-    console.error('Failed to send payment confirmation email:', error)
+    if (!isEmailConfigured()) return
+
+    const res = await resend.emails.send({
+      from: `Pedie Tech <${SENDER_EMAIL}>`,
+      to: email,
+      subject: `Payment received — Order ${data.orderId}`,
+      react: React.createElement(PaymentConfirmationEmail, {
+        userName: data.userName,
+        orderId: data.orderId,
+        amount: data.amount,
+        paymentMethod: data.paymentMethod,
+        receiptNumber: data.receiptNumber,
+      }),
+    })
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const anyRes: any = res
+    if (anyRes.error)
+      console.error('Resend Error (PaymentConfirmation):', anyRes.error)
+  } catch (err) {
+    console.error('Failed to send payment confirmation:', err)
   }
 }
 
-/**
- * Send a shipping update email. Fire-and-forget.
- */
 export async function sendShippingUpdate(
   email: string,
   data: ShippingUpdateData
 ): Promise<void> {
   try {
-    if (!isEmailConfigured()) {
-      console.warn('Email not configured, skipping shipping update email')
-      return
-    }
-    const { subject, html } = shippingUpdateEmail(data)
-    await sendEmail(email, subject, html)
-  } catch (error) {
-    console.error('Failed to send shipping update email:', error)
+    if (!isEmailConfigured()) return
+
+    const res = await resend.emails.send({
+      from: `Pedie Tech <${SENDER_EMAIL}>`,
+      to: email,
+      subject: data.trackingInfo
+        ? `Your order ${data.orderId} has shipped — ${data.trackingInfo}`
+        : `Your order ${data.orderId} has shipped`,
+      react: React.createElement(ShippingUpdateEmail, {
+        userName: data.userName,
+        orderId: data.orderId,
+        trackingInfo: data.trackingInfo,
+        carrier: data.carrier,
+      }),
+    })
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const anyRes: any = res
+    if (anyRes.error)
+      console.error('Resend Error (ShippingUpdate):', anyRes.error)
+  } catch (err) {
+    console.error('Failed to send shipping update:', err)
   }
 }
 
-/**
- * Send a delivery confirmation email. Fire-and-forget.
- */
 export async function sendDeliveryConfirmation(
   email: string,
   data: DeliveryConfirmationData
 ): Promise<void> {
   try {
-    if (!isEmailConfigured()) {
-      console.warn('Email not configured, skipping delivery confirmation email')
-      return
-    }
-    const { subject, html } = deliveryConfirmationEmail(data)
-    await sendEmail(email, subject, html)
-  } catch (error) {
-    console.error('Failed to send delivery confirmation email:', error)
+    if (!isEmailConfigured()) return
+
+    const res = await resend.emails.send({
+      from: `Pedie Tech <${SENDER_EMAIL}>`,
+      to: email,
+      subject: `Order ${data.orderId} — Delivered`,
+      react: React.createElement(DeliveryConfirmationEmail, {
+        userName: data.userName,
+        orderId: data.orderId,
+      }),
+    })
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const anyRes: any = res
+    if (anyRes.error)
+      console.error('Resend Error (DeliveryConfirmation):', anyRes.error)
+  } catch (err) {
+    console.error('Failed to send delivery confirmation:', err)
   }
 }
 
-/**
- * Send an order cancelled email. Fire-and-forget.
- */
 export async function sendOrderCancelled(
   email: string,
   data: OrderCancelledData
 ): Promise<void> {
   try {
-    if (!isEmailConfigured()) {
-      console.warn('Email not configured, skipping order cancelled email')
-      return
-    }
-    const { subject, html } = orderCancelledEmail(data)
-    await sendEmail(email, subject, html)
-  } catch (error) {
-    console.error('Failed to send order cancelled email:', error)
+    if (!isEmailConfigured()) return
+
+    const res = await resend.emails.send({
+      from: `Pedie Tech <${SENDER_EMAIL}>`,
+      to: email,
+      subject: `Order ${data.orderId} — Cancelled`,
+      react: React.createElement(OrderCancelledEmail, {
+        userName: data.userName,
+        orderId: data.orderId,
+        reason: data.reason,
+      }),
+    })
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const anyRes: any = res
+    if (anyRes.error)
+      console.error('Resend Error (OrderCancelled):', anyRes.error)
+  } catch (err) {
+    console.error('Failed to send order cancelled email:', err)
   }
 }
