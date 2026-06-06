@@ -203,7 +203,7 @@ export function UniversalImporter({ isOpen, onClose }: UniversalImporterProps) {
           </div>
           <div className='flex items-center gap-2'>
             <Button
-              variant='primary'
+              variant='premium'
               size='sm'
               onClick={handleImport}
               disabled={isProcessing || !jsonPayload.trim()}
@@ -279,9 +279,11 @@ export function UniversalImporter({ isOpen, onClose }: UniversalImporterProps) {
             </div>
 
             {/* Log Toggle */}
-            <button
+            <Button
+              variant='ghost'
+              size='sm'
               onClick={() => setShowLogs(!showLogs)}
-              className='flex items-center gap-1.5 self-start text-xs font-semibold text-primary transition-colors hover:text-success'
+              className='flex items-center gap-1.5 self-start text-xs font-semibold text-ink-muted hover:text-ink'
             >
               {showLogs ? (
                 <>
@@ -294,7 +296,7 @@ export function UniversalImporter({ isOpen, onClose }: UniversalImporterProps) {
                   <TbChevronDown className='h-4 w-4' />
                 </>
               )}
-            </button>
+            </Button>
 
             {/* Log Panel */}
             <AnimatePresence>

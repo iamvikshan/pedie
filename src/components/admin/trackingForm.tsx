@@ -135,7 +135,7 @@ export function TrackingForm({
             size='md'
           />
         </div>
-        <Button type='submit' disabled={loading} variant='primary'>
+        <Button type='submit' disabled={loading} variant='premium'>
           {loading ? 'Saving…' : 'Save Tracking'}
         </Button>
         {message && (

@@ -458,7 +458,7 @@ export function ListingForm({
       </div>
 
       {/* Submit */}
-      <Button type='submit' variant='primary' size='md' disabled={loading}>
+      <Button type='submit' variant='premium' size='md' disabled={loading}>
         {loading
           ? 'Saving...'
           : initialData?.id

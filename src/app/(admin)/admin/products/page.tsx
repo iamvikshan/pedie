@@ -29,7 +29,7 @@ export default async function AdminProductsPage({
         <h2 className='text-xl font-semibold text-ink'>Products</h2>
         <div className='flex items-center gap-3'>
           <PimTrigger />
-          <Button href='/admin/products/new' variant='primary'>
+          <Button href='/admin/products/new' variant='premium'>
             + New Product
           </Button>
         </div>

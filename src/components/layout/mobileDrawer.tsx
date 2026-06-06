@@ -4,6 +4,7 @@ import { ThemeToggle } from '@components/ui/themeToggle'
 import { AnimatePresence, motion } from 'motion/react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { Button } from '@components/ui/button'
 import { useState } from 'react'
 import {
   TbChevronDown,
@@ -171,11 +172,11 @@ export function MobileDrawer({
           )
         })}
 
-        {/* Escape Hatch */}
-        <Link
+        <Button
           href='/shop'
           onClick={onClose}
-          className='group mt-4 flex w-full items-center justify-between rounded-2xl bg-primary p-1.5 pl-6 shadow-lg shadow-primary/20 transition-all active:scale-95'
+          variant='premium'
+          className='w-full justify-between pl-6 mt-4 group'
         >
           <span className='text-lg font-bold tracking-wide text-surface'>
             Explore All Categories
@@ -183,7 +184,7 @@ export function MobileDrawer({
           <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-surface/20 text-surface backdrop-blur-md transition-colors group-hover:bg-surface/30'>
             <TbArrowRight className='h-6 w-6 transition-transform group-hover:translate-x-1' />
           </div>
-        </Link>
+        </Button>
       </nav>
 
       {/* Brands Carousel */}

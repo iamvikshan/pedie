@@ -88,7 +88,7 @@ export function Pagination({
           ) : (
             <Button
               key={key}
-              variant={currentPage === page ? 'primary' : 'ghost'}
+              variant={currentPage === page ? 'premium' : 'ghost'}
               size='sm'
               onClick={() => handlePageChange(page as number)}
               className='w-9 h-9 p-0 rounded-full'

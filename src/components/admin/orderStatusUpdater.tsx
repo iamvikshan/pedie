@@ -87,7 +87,7 @@ export function OrderStatusUpdater({
         </Select>
         <Button
           type='button'
-          variant='primary'
+          variant='premium'
           size='sm'
           onClick={handleSubmit}
           disabled={loading || status === currentStatus}
