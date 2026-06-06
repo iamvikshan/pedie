@@ -1,14 +1,14 @@
 'use client'
 
 import { ThemeToggle } from '@components/ui/themeToggle'
-import { useCartStore } from '@lib/cart/store'
+import { useBagStore } from '@lib/bag/store'
 import Link from 'next/link'
-import { TbArrowsExchange, TbShoppingCart, TbTool } from 'react-icons/tb'
+import { TbArrowsExchange, TbShoppingBag, TbTool } from 'react-icons/tb'
 import { UserEntryLink } from '@components/auth/userEntryLink'
 
 export function HeaderActions() {
-  const itemCount = useCartStore(s => s.getItemCount())
-  const openCart = useCartStore(s => s.openCart)
+  const itemCount = useBagStore(s => s.getItemCount())
+  const openBag = useBagStore(s => s.openBag)
 
   return (
     <div className='ml-auto flex items-center gap-1'>
@@ -36,20 +36,20 @@ export function HeaderActions() {
         </span>
       </Link>
 
-      {/* Cart Button (Triggers Drawer) */}
+      {/* Bag Button (Triggers Drawer) */}
       <button
-        onClick={openCart}
+        onClick={openBag}
         className='relative flex flex-col items-center rounded-xl px-3 py-1.5 text-ink hover:text-primary hover:bg-surface-variant transition-colors'
-        aria-label='Open Cart'
+        aria-label='Open Bag'
       >
-        <TbShoppingCart className='h-5 w-5' />
+        <TbShoppingBag className='h-5 w-5' />
         {itemCount > 0 && (
           <span className='absolute top-0 right-1 flex min-w-[18px] h-[18px] items-center justify-center rounded-full bg-primary text-[10px] font-bold text-surface shadow-sm'>
             {itemCount > 99 ? '99+' : itemCount}
           </span>
         )}
         <span className='hidden lg:inline text-[10px] font-medium leading-tight mt-0.5'>
-          Cart
+          Bag
         </span>
       </button>
 

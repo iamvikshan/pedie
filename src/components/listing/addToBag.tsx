@@ -1,11 +1,11 @@
 'use client'
 
-import type { AddToCartProps } from '@app-types/ui/components'
+import type { AddToBagProps } from '@app-types/ui/components'
 import { ReferralCta } from '@components/listing/referralCta'
 import { Button } from '@components/ui/button'
 import { TbArrowRight } from 'react-icons/tb'
 
-export function AddToCart({ listing, siteUrl }: AddToCartProps) {
+export function AddToBag({ listing, siteUrl }: AddToBagProps) {
   // 1. Stock Exception Guards (Keep this so they can't buy sold-out items)
   if (listing.status === 'sold' || listing.status === 'reserved') {
     return (

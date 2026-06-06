@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import { getDisplayPricing } from '@/lib/pricing'
 import { PriceDisplay } from '@components/ui/priceDisplay'
-import { AddToCart } from '@components/listing/addToCart'
+import { AddToBag } from '@components/listing/addToBag'
 import type { CheckoutModuleProps } from '@app-types/ui/components'
 import { IncludesList } from './includesList'
 import { resolveItemImages } from '@/lib/utils/asset'
@@ -43,7 +43,7 @@ export function CheckoutModule({
         </div>
 
         <div className='flex flex-col gap-4 pt-2'>
-          <AddToCart listing={listing} siteUrl={siteUrl} />
+          <AddToBag listing={listing} siteUrl={siteUrl} />
 
           {/* THE NEW DYNAMIC INCLUDES LIST */}
           <IncludesList
@@ -108,7 +108,7 @@ export function CheckoutModule({
           )}
         </div>
         <div className='flex items-center gap-3 shrink-0'>
-          <AddToCart listing={listing} siteUrl={siteUrl} />
+          <AddToBag listing={listing} siteUrl={siteUrl} />
         </div>
       </div>
     </div>

@@ -1,22 +1,22 @@
 'use client'
 
 import React from 'react'
-import { TbShoppingCart } from 'react-icons/tb'
+import { TbShoppingBag } from 'react-icons/tb'
 import { Button } from '@/components/ui/button'
-import { useCartStore, useHasHydrated } from '@lib/cart/store'
+import { useBagStore, useHasHydrated } from '@lib/bag/store'
 import { DashboardActionCard } from '@/components/account/dashboardActionCard'
 
 /**
- * Client-side card component that displays the user's shopping cart status.
+ * Client-side card component that displays the user's shopping bag status.
  */
-export function DashboardCartCard() {
+export function DashboardBagCard() {
   const hasHydrated = useHasHydrated()
-  const itemCount = useCartStore(s => s.items.length)
+  const itemCount = useBagStore(s => s.items.length)
   const displayCount = hasHydrated ? itemCount : 0
 
   return (
     <DashboardActionCard
-      icon={<TbShoppingCart className='h-5 w-5' />}
+      icon={<TbShoppingBag className='h-5 w-5' />}
       iconContainerClass='bg-primary/10 text-primary'
       title='Shopping Bag'
       action={

@@ -1,17 +1,17 @@
-import type { CartStore } from '@app-types/ui/store'
+import type { BagStore } from '@app-types/ui/store'
 import { calculateDeposit } from '@/lib/pricing'
 import { useSyncExternalStore } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-export const useCartStore = create<CartStore>()(
+export const useBagStore = create<BagStore>()(
   persist(
     (set, get) => ({
       items: [],
       isOpen: false,
 
-      openCart: () => set({ isOpen: true }),
-      closeCart: () => set({ isOpen: false }),
+      openBag: () => set({ isOpen: true }),
+      closeBag: () => set({ isOpen: false }),
 
       addListing: listing => {
         if (listing.status === 'sold' || listing.status === 'reserved') return
@@ -33,7 +33,7 @@ export const useCartStore = create<CartStore>()(
         })
       },
 
-      clearCart: () => set({ items: [] }),
+      clearBag: () => set({ items: [] }),
 
       hasListing: listingId => get().items.some(item => item.id === listingId),
 
@@ -51,7 +51,7 @@ export const useCartStore = create<CartStore>()(
       getItemCount: () => get().items.length,
     }),
     {
-      name: 'pedie-cart',
+      name: 'pedie-bag',
       skipHydration: true,
       partialize: state => ({ items: state.items }),
     }
@@ -60,8 +60,8 @@ export const useCartStore = create<CartStore>()(
 
 export function useHasHydrated() {
   return useSyncExternalStore(
-    callback => useCartStore.persist.onFinishHydration(callback),
-    () => useCartStore.persist.hasHydrated(),
+    callback => useBagStore.persist.onFinishHydration(callback),
+    () => useBagStore.persist.hasHydrated(),
     () => false
   )
 }

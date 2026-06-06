@@ -2,7 +2,7 @@ import React from 'react'
 import { getProfile, requireAuth } from '@lib/auth'
 import { getOrdersByUser } from '@data/orders'
 import { createClient } from '@lib/supabase/server'
-import { DashboardCartCard } from '@/components/account/dashboardClient'
+import { DashboardBagCard } from '@/components/account/dashboardClient'
 import { DashboardHero } from '@/components/account/dashboardHero'
 import { DashboardMobileProfile } from '@/components/account/dashboardMobileProfile'
 import { DashboardRecentOrders } from '@/components/account/dashboardRecentOrders'
@@ -27,7 +27,7 @@ export default async function AccountDashboard() {
 
   return (
     <div className='grid grid-cols-1 md:grid-cols-3 gap-6'>
-      <div className='md:col-span-3'>
+      <div className='hidden md:block md:col-span-3'>
         <DashboardHero profile={profile} />
       </div>
 
@@ -36,7 +36,7 @@ export default async function AccountDashboard() {
       {orders.length === 0 ? (
         <div className='md:col-span-3 grid grid-cols-2 md:grid-cols-3 gap-6'>
           <div className='col-span-2 md:col-span-1 flex flex-col gap-4'>
-            <DashboardCartCard />
+            <DashboardBagCard />
           </div>
           <DashboardActionsGrid className='col-span-2 md:col-span-2' />
         </div>
@@ -46,7 +46,7 @@ export default async function AccountDashboard() {
             <DashboardRecentOrders orders={orders} />
           </div>
           <div className='md:col-span-1 flex flex-col gap-4'>
-            <DashboardCartCard />
+            <DashboardBagCard />
           </div>
           <DashboardImpactCard impactData={impactData} />
           <div className='md:col-span-1 flex flex-col gap-4'>

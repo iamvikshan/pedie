@@ -1,15 +1,15 @@
 'use client'
 
-import type { CartItemProps } from '@app-types/ui/components'
+import type { BagItemProps } from '@app-types/ui/components'
 import { ConditionBadge } from '@components/ui/conditionBadge'
 import { formatKes, getDisplayPricing } from '@/lib/pricing'
-import { useCartStore } from '@lib/cart/store'
+import { useBagStore } from '@lib/bag/store'
 import Image from 'next/image'
 import { TbPhoto, TbTrash } from 'react-icons/tb'
 import { resolveItemImages } from '@/lib/utils/asset'
 
-export function CartItem({ listing }: CartItemProps) {
-  const removeListing = useCartStore(s => s.removeListing)
+export function BagItem({ listing }: BagItemProps) {
+  const removeListing = useBagStore(s => s.removeListing)
   const { product } = listing
   const productName = `${product.brand.name} ${product.name}`
   const resolvedUrls = resolveItemImages(listing, product)
@@ -23,7 +23,7 @@ export function CartItem({ listing }: CartItemProps) {
         {imageUrl ? (
           <Image
             src={imageUrl}
-            alt={`Refurbished ${productName} in cart`}
+            alt={`Refurbished ${productName} in bag`}
             fill
             className='object-contain p-1 mix-blend-multiply dark:mix-blend-normal transition-transform duration-500 group-hover:scale-110'
             sizes='72px'
@@ -76,7 +76,7 @@ export function CartItem({ listing }: CartItemProps) {
         <button
           onClick={() => removeListing(listing.id)}
           className='flex h-11 w-11 items-center justify-center text-ink-muted transition-all active:scale-95 hover:text-error'
-          aria-label={`Remove ${productName} from cart`}
+          aria-label={`Remove ${productName} from bag`}
         >
           <div className='flex h-6 w-6 items-center justify-center rounded-full bg-surface-variant hover:bg-error/10 transition-colors duration-200'>
             <TbTrash className='h-3.5 w-3.5' aria-hidden='true' />

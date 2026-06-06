@@ -221,11 +221,11 @@ src
 |   |   |-- signinForm.tsx
 |   |   |-- signupForm.tsx
 |   |   `-- userEntryLink.tsx
-|   |-- cart
-|   |   |-- cartDrawer.tsx
-|   |   |-- cartHydration.tsx
-|   |   |-- cartItem.tsx
-|   |   `-- cartSummary.tsx
+|   |-- bag
+|   |   |-- bagDrawer.tsx
+|   |   |-- bagHydration.tsx
+|   |   |-- bagItem.tsx
+|   |   `-- bagSummary.tsx
 |   |-- catalog
 |   |   |-- activeFilters.tsx
 |   |   |-- catalogCard.tsx
@@ -275,7 +275,7 @@ src
 |   |   |-- mobileMenuServer.tsx
 |   |   `-- searchBar.tsx
 |   |-- listing
-|   |   |-- addToCart.tsx
+|   |   |-- addToBag.tsx
 |   |   |-- checkoutModule.tsx
 |   |   |-- conditionNotes.tsx
 |   |   |-- customerReviews.tsx
@@ -315,6 +315,8 @@ src
 |       |-- glassModal.tsx
 |       |-- glassPopout.tsx
 |       |-- googleIcon.tsx
+|       |-- heroPattern.tsx
+|       |-- heroShell.tsx
 |       |-- identicon.tsx
 |       |-- inputs
 |       |   |-- checkbox.tsx
@@ -361,7 +363,7 @@ src
 |   |   |-- adminGuard.ts
 |   |   |-- index.ts
 |   |   `-- roles.ts
-|   |-- cart
+|   |-- bag
 |   |   `-- store.ts
 |   |-- data
 |   |   |-- admin
@@ -425,7 +427,6 @@ src
 |   |   `-- utils.ts
 |   `-- utils
 |       |-- asset.ts
-|       |-- identicon.ts
 |       |-- r2-edge.ts
 |       `-- user.ts
 |-- proxy.ts
@@ -434,7 +435,7 @@ src
     |-- sourcingStore.ts
     `-- toastStore.ts
 types
-|-- cart.ts
+|-- bag.ts
 |-- database.ts
 |-- order.ts
 |-- pricing.ts
@@ -476,4 +477,4 @@ supabase
 |   `-- 20260605204523_harden_checkout_transaction_locking_and_security.sql
 `-- snippets
 
-120 directories, 357 files
+120 directories, 358 files
