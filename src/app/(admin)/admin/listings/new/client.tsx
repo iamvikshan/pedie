@@ -213,12 +213,12 @@ export function SourcingDashboard({
 
         <div className='flex justify-center mb-6'>
           <AnimatedTabSlider
-            tabs={[
+            options={[
               { id: 'automated', label: 'Automated Hunt' },
               { id: 'manual', label: 'Manual Entry' },
             ]}
-            activeTabId={activeMode}
-            onTabChange={setActiveMode}
+            activeId={activeMode}
+            onChange={setActiveMode}
             className='w-full max-w-sm'
           />
         </div>

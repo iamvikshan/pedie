@@ -33,7 +33,7 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     if (!loading && !user) {
-      router.push('/auth?next=/checkout')
+      router.push('/auth?next=/account/checkout')
     }
   }, [user, loading, router])
 
@@ -90,7 +90,9 @@ export default function CheckoutPage() {
 
   const handlePaymentSuccess = useCallback(
     (receipt: string) => {
-      router.push(`/orders/${orderId}?receipt=${encodeURIComponent(receipt)}`)
+      router.push(
+        `/account/checkout/confirmation?orderId=${orderId}&receipt=${encodeURIComponent(receipt)}`
+      )
       // Clear bag after navigation is initiated - React won't re-render before navigation
       setTimeout(() => clearBag(), 100)
     },
@@ -127,9 +129,9 @@ export default function CheckoutPage() {
           Add some items before checking out.
         </p>
         <Button
-          variant='primary'
+          variant='secondary'
           className='mt-6'
-          onClick={() => router.push('/collections')}
+          onClick={() => router.push('/shop')}
         >
           Browse Products
         </Button>
@@ -149,12 +151,14 @@ export default function CheckoutPage() {
           className='mb-6 flex justify-between items-center'
         >
           <span>{error}</span>
-          <button
+          <Button
+            variant='ghost'
+            size='sm'
             onClick={() => setError(null)}
             className='underline font-medium hover:opacity-80 transition-opacity'
           >
             Dismiss
-          </button>
+          </Button>
         </Alert>
       )}
 
