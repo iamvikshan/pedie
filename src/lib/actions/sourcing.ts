@@ -283,7 +283,7 @@ export async function commitStagedListingsAction(
     console.error('Commit Error:', error)
     return {
       success: false,
-      error: 'Failed to commit listings to database execution logs.',
+      error: 'Failed to commit listings to database.',
     }
   }
 

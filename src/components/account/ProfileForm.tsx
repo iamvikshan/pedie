@@ -56,9 +56,17 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
       return
     }
 
-    const phoneRegex = /^\+?[0-9\s-]{9,15}$/
+    const phoneRegex = /^\+?[\d\s-]+$/
     if (trimmedPhone && !phoneRegex.test(trimmedPhone)) {
       setMessage({ type: 'error', text: 'Please enter a valid phone number' })
+      return
+    }
+    const digitCount = trimmedPhone.replace(/\D/g, '').length
+    if (trimmedPhone && (digitCount < 9 || digitCount > 15)) {
+      setMessage({
+        type: 'error',
+        text: 'Phone number must contain 9-15 digits',
+      })
       return
     }
 

@@ -68,6 +68,15 @@ export function SourcingImporter({
 
   const { stagedListings, addListings, clearStaging } = useSourcingStore()
 
+  const handleReset = () => {
+    setLogs([])
+    setErrorMsg(null)
+    setProductId('')
+    setSource('swappa')
+    setCondition('fair')
+    setView('setup')
+  }
+
   const handleClose = () => {
     if (stagedListings.length > 0) {
       const confirmDiscard = window.confirm(
@@ -75,9 +84,11 @@ export function SourcingImporter({
       )
       if (confirmDiscard) {
         clearStaging()
+        handleReset()
         onClose()
       }
     } else {
+      handleReset()
       onClose()
     }
   }
@@ -94,6 +105,10 @@ export function SourcingImporter({
   const selectedProduct = products.find(p => p.id === productId)
 
   const handleSubmit = async (formData: FormData) => {
+    if (!selectedProduct) {
+      setErrorMsg('Selected product is no longer available')
+      return
+    }
     setErrorMsg(null)
     setView('hunting')
 
@@ -169,15 +184,6 @@ export function SourcingImporter({
     } finally {
       setView('done')
     }
-  }
-
-  const handleReset = () => {
-    setLogs([])
-    setErrorMsg(null)
-    setProductId('')
-    setSource('swappa')
-    setCondition('fair')
-    setView('setup')
   }
 
   const productOptions = products.map(p => ({
@@ -342,6 +348,7 @@ export function SourcingImporter({
                   variant='ghost'
                   onClick={() => {
                     clearStaging()
+                    handleReset()
                     onClose()
                   }}
                 >
@@ -354,6 +361,7 @@ export function SourcingImporter({
                   variant='premium'
                   onClick={() => {
                     router.push('/admin/drafts/stage')
+                    handleReset()
                     onClose()
                   }}
                 >

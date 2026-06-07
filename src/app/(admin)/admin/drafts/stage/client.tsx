@@ -105,6 +105,7 @@ export default function StagingDashboardClient() {
             size='icon'
             onClick={() => router.push('/admin/listings')}
             className='text-ink-muted hover:text-ink'
+            aria-label='Return to listings'
           >
             <TbArrowLeft className='h-5 w-5' />
           </Button>
@@ -156,7 +157,8 @@ export default function StagingDashboardClient() {
         {stagedListings.map(listing => {
           const margin =
             listing.price_kes > 0
-              ? ((listing.price_kes - listing.cost_kes) / listing.price_kes) *
+              ? ((listing.price_kes - (listing.cost_kes ?? 0)) /
+                  listing.price_kes) *
                 100
               : 0
 
@@ -195,6 +197,7 @@ export default function StagingDashboardClient() {
                   size='icon'
                   onClick={() => removeListing(listing.id)}
                   className='-mt-1 -mr-1 shrink-0 text-ink-muted hover:bg-error-bg hover:text-error'
+                  aria-label='Remove listing from staging'
                 >
                   <TbTrash className='h-4 w-4' />
                 </Button>

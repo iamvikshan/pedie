@@ -63,6 +63,7 @@ export function DataTableToolbar({
               value={filterValues?.[filter.key] ?? ''}
               onChange={e => onFilterChange?.(filter.key, e.target.value)}
               size='sm'
+              className='pl-9'
               aria-label={filter.label}
             >
               <option value=''>{filter.label}</option>
@@ -86,6 +87,7 @@ export function DataTableToolbar({
             {bulkActions.map(action => (
               <Button
                 key={action.label}
+                type='button'
                 variant='premium'
                 size='sm'
                 onClick={action.onClick}

@@ -140,16 +140,16 @@ export async function firecrawlExtractor(target: {
     const scrapeResult = await firecrawlResponse.json()
     telemetry.rawResponse = JSON.stringify(scrapeResult)
 
-    if (!scrapeResult.success || !scrapeResult.data?.json?.listings) {
+    const listings = scrapeResult.data?.json?.listings
+    if (!scrapeResult.success || !listings || !Array.isArray(listings)) {
       return {
         success: false,
-        error: 'Extraction failed or returned an empty set of listings',
+        error: 'Extraction failed or returned an invalid set of listings',
         telemetry,
       }
     }
 
-    const listings = scrapeResult.data.json.listings
-    telemetry.extractedCount = Array.isArray(listings) ? listings.length : 0
+    telemetry.extractedCount = listings.length
 
     return {
       success: true,

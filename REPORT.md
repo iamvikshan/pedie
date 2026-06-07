@@ -376,3 +376,78 @@ We have successfully executed Phase 5.5b, resolving the outstanding static analy
 
 - M: `src/components/account/ProfileForm.tsx`
 - M: `src/app/(admin)/admin/listings/page.tsx`
+
+---
+
+## 59. Phase 5.5c: Verification and CodeRabbit Findings Remediation
+
+We have successfully executed Phase 5.5c, resolving three critical findings highlighted in the CodeRabbit audit related to modal state persistence, data table filters, and raw schema extraction robustness:
+
+1. **SourcingImporter State Reset**:
+   - Resolved the issue where reopening the modal showed stale progress from the previous session (the state variables `view`, `logs`, `errorMsg`, and `productId` were not being reset on close/discard).
+   - Moved `handleReset()` above the `handleClose()` definition in the component body and invoked it synchronously within:
+     - The modal `handleClose()` handler (both for confirmation discard and direct close).
+     - The **Discard** button's `onClick` handler.
+     - The **View Drafts** button's `onClick` handler.
+   - Completely deleted the `useEffect(() => { if (!isOpen) handleReset() }, [isOpen])` block, satisfying the custom ESLint rule `react-hooks/set-state-in-effect` and avoiding cascading renders.
+
+2. **DataTable Toolbar Filter Overlap**:
+   - Restored proper padding to `<Select size='sm'>` inside `dataTableToolbar.tsx` by appending `className="pl-9"`.
+   - This ensures the text inside the compact filter dropdown never overlaps the absolute-positioned `TbFilter` icon (positioned at `left-3`), matching the original design-system behavior.
+
+3. **Defensive Firecrawl Extraction Array Safety Guard**:
+   - Hardened `src/lib/data/admin/sourcing/firecrawl.ts` by explicitly validating that the extracted `listings` property is an array (`Array.isArray(listings)`) before returning success.
+   - If the LLM returning payload is parsed as truthy but isn't an array, the handler now gracefully captures this and returns `success: false` with an explicit extraction failure error.
+   - This directly safeguards the Next.js Server Action caller (`src/lib/actions/sourcing.ts`), preventing the runtime exception thrown by `.flatMap()` when expecting an array.
+
+### Verification Results
+
+- **Formatter**: All changed files adhere to workspace style conventions.
+- **Typecheck & Lint**: `bun check` executed successfully with **zero errors and zero warnings**, confirming that the React-hook/set-state-in-effect issue is fully resolved.
+- **Production Build**: `bun run build` completed successfully, compiling all static and dynamic Next.js routes.
+
+### Affected Files (Unstaged)
+
+- M: `src/components/admin/pim/sourcingImporter.tsx`
+- M: `src/components/admin/dataTableToolbar.tsx`
+- M: `src/lib/data/admin/sourcing/firecrawl.ts`
+
+---
+
+## 60. Phase 5.5d: Accessible Navigation & Hardened Phone Validations
+
+We have successfully executed Phase 5.5d, addressing seven minor issues flagged by CodeRabbit to improve accessibility, input validation accuracy, error clarity, safety types, and margin calculation robustness across several core routes:
+
+1. **Hardened Phone Digit Counting (`src/components/account/ProfileForm.tsx`)**:
+   - Updated the phone number validation regex from `/^\+?[0-9\s-]{9,15}$/` to `/^\+?[\d\s-]+$/` to allow arbitrary spacing/hyphen formatting.
+   - Introduced a digit-only parser (`trimmedPhone.replace(/\D/g, '').length`) to validate that the actual digit count resides strictly between 9 and 15 digits, ignoring spaces and hyphens in the length constraint.
+
+2. **Clarified Database Commit Message (`src/lib/actions/sourcing.ts`)**:
+   - Simplified the confusing message `"Failed to commit listings to database execution logs."` to a clean and accurate `"Failed to commit listings to database."`.
+
+3. **Form Safety for Bulk Action Buttons (`src/components/admin/dataTableToolbar.tsx`)**:
+   - Specified an explicit `type="button"` on the bulk action buttons to align with the pagination controls, preventing accidental form submissions under form-wrapped layouts.
+
+4. **Sourcing Product Deletion Safety Guard (`src/components/admin/pim/sourcingImporter.tsx`)**:
+   - Added a pre-flight check in `handleSubmit()` to verify `selectedProduct` is still defined prior to triggering the active scrape view, protecting from cases where products are removed from the database during selection.
+
+5. **Screen Reader Accessibility for Icon-Only Buttons (`src/app/(admin)/admin/drafts/stage/client.tsx`)**:
+   - Added an explicit `aria-label="Return to listings"` to the icon-only back arrow navigation button.
+   - Added an explicit `aria-label="Remove listing from staging"` to the icon-only trash button.
+
+6. **Defensive Margin Calculations (`src/app/(admin)/admin/drafts/stage/client.tsx`)**:
+   - Guarded the card margin calculation logic against potentially undefined `cost_kes` values using a fallback of `0` (`listing.cost_kes ?? 0`), preventing unintended `NaN%` margin visuals.
+
+### Verification Results
+
+- **Formatter**: Executed `bun run f` which successfully normalized changed files to code styling standards.
+- **Typecheck & Lint**: Executed `bun check` which compiled with **zero errors and zero warnings**, validating all accessibility, type-safety, and logic fixes.
+- **Production Build**: Executed `bun run build` which compiled Next.js routes successfully.
+
+### Affected Files (Unstaged)
+
+- M: `src/components/account/ProfileForm.tsx`
+- M: `src/lib/actions/sourcing.ts`
+- M: `src/components/admin/dataTableToolbar.tsx`
+- M: `src/components/admin/pim/sourcingImporter.tsx`
+- M: `src/app/(admin)/admin/drafts/stage/client.tsx`
