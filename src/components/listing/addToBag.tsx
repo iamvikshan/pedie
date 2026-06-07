@@ -4,6 +4,7 @@ import type { AddToBagProps } from '@app-types/ui/components'
 import { ReferralCta } from '@components/listing/referralCta'
 import { Button } from '@components/ui/button'
 import { TbArrowRight } from 'react-icons/tb'
+import { sanitizeUrl } from '@/lib/utils/url'
 
 export function AddToBag({ listing, siteUrl }: AddToBagProps) {
   // 1. Stock Exception Guards (Keep this so they can't buy sold-out items)
@@ -22,7 +23,8 @@ export function AddToBag({ listing, siteUrl }: AddToBagProps) {
 
   // 2. Out-of-Platform Partner Channel (Affiliate)
   if (listing.listing_type === 'affiliate') {
-    if (!listing.source_url) {
+    const safeUrl = sanitizeUrl(listing.source_url)
+    if (!safeUrl) {
       return (
         <Button variant='secondary' size='lg' className='w-full' disabled>
           Unavailable
@@ -32,7 +34,7 @@ export function AddToBag({ listing, siteUrl }: AddToBagProps) {
 
     return (
       <Button
-        href={listing.source_url}
+        href={safeUrl}
         target='_blank'
         rel='noopener noreferrer'
         variant='primary'

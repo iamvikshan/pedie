@@ -4,6 +4,7 @@ import { ProductCard } from '@components/ui/productCard'
 import { PriceDisplay } from '@components/ui/priceDisplay'
 import { getDisplayPricing } from '@lib/pricing'
 import { resolveItemImages } from '@/lib/utils/asset'
+import { sanitizeUrl } from '@/lib/utils/url'
 import { TbBrandWhatsapp, TbExternalLink, TbFlame } from 'react-icons/tb'
 
 export interface CatalogCardProps {
@@ -25,13 +26,15 @@ export function CatalogCard({ item, priority }: CatalogCardProps) {
   // Prioritize specific SKU/listing image first, fallback to generic product image
   const imageUrl = resolveItemImages(listing, product)[0]
 
+  const safeSourceUrl = sanitizeUrl(listing.source_url)
+
   // Affiliate/Referral indicators (only for direct listings, families do not render outer partner links)
   const isAffiliate =
-    !isFamily && listing.listing_type === 'affiliate' && listing.source_url
+    !isFamily && listing.listing_type === 'affiliate' && !!safeSourceUrl
   const isReferral = !isFamily && listing.listing_type === 'referral'
 
   const href = isAffiliate
-    ? listing.source_url!
+    ? safeSourceUrl
     : `/products/${product.slug}?sku=${listing.sku}`
 
   const topLeft = (

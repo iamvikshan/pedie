@@ -43,7 +43,8 @@ export function SpatialUserAnchor({ profile }: SpatialUserAnchorProps) {
   const handleSignOut = async () => {
     try {
       const supabase = createClient()
-      await supabase.auth.signOut()
+      const { error } = await supabase.auth.signOut()
+      if (error) throw error
       setIsOpen(false)
       router.push('/')
       router.refresh()

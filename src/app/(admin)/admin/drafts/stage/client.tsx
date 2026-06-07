@@ -7,6 +7,7 @@ import { commitStagedListingsAction } from '@/lib/actions/sourcing'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { formatKes } from '@/lib/pricing'
+import { sanitizeUrl } from '@/lib/utils/url'
 import {
   TbArrowLeft,
   TbDeviceFloppy,
@@ -179,9 +180,9 @@ export default function StagingDashboardClient() {
                     <span className='text-xs font-semibold uppercase tracking-wider text-primary'>
                       {listing.source}
                     </span>
-                    {listing.source_url && (
+                    {listing.source_url && sanitizeUrl(listing.source_url) && (
                       <a
-                        href={listing.source_url}
+                        href={sanitizeUrl(listing.source_url)}
                         target='_blank'
                         rel='noreferrer'
                         title='View original listing'

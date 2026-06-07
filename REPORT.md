@@ -451,3 +451,38 @@ We have successfully executed Phase 5.5d, addressing seven minor issues flagged 
 - M: `src/components/admin/dataTableToolbar.tsx`
 - M: `src/components/admin/pim/sourcingImporter.tsx`
 - M: `src/app/(admin)/admin/drafts/stage/client.tsx`
+
+---
+
+## 61. Phase 5.5e: URL Sanitization & Hardened Auth Sign-Out Error Handling
+
+We have successfully executed Phase 5.5e, resolving the final two CodeRabbit static analysis security and robustness findings:
+
+1. **Strict URL Protocol Sanitization (P1)**:
+   - Built a highly performant and secure [url.ts](file:///workspaces/pedie/src/lib/utils/url.ts) utility to sanitize raw strings.
+   - The utility strictly permits URLs using trusted protocols (`http://` or `https://`) via strict regex pattern validation and returns an empty string (`''`) for any unsafe schemes (e.g., `javascript:`), effectively shielding anchors and button CTAs from XSS injection vectors.
+   - Integrated and applied `sanitizeUrl` across all components rendering `source_url` within an anchor `href`:
+     - [client.tsx](<file:///workspaces/pedie/src/app/(admin)/admin/drafts/stage/client.tsx>): Applied protocol sanitization on original listing external redirection links in the staging area cards.
+     - [columns.tsx](<file:///workspaces/pedie/src/app/(admin)/admin/listings/columns.tsx>): Applied protocol sanitization on sourcing origin table columns to guarantee administrative link safety.
+     - [catalogCard.tsx](file:///workspaces/pedie/src/components/catalog/catalogCard.tsx): Safeguarded affiliate cards from rendering invalid external URLs or unsafe schemes.
+     - [addToBag.tsx](file:///workspaces/pedie/src/components/listing/addToBag.tsx): Applied sanitization before resolving affiliate partner redirect CTAs, returning a clean "Unavailable" fallback state if an unsafe or empty URL is supplied.
+
+2. **Hardened Auth Sign-Out Error Checking (P2)**:
+   - Updated [UserAnchor.tsx](file:///workspaces/pedie/src/components/account/UserAnchor.tsx).
+   - Refactored `handleSignOut` to explicitly destructure and verify the `{ error }` payload returned from Supabase's asynchronous `supabase.auth.signOut()` API call.
+   - If a failure is returned, the error is immediately thrown to the catch block, triggering the user-facing error notification toast correctly instead of failing silently.
+
+### Verification Results
+
+- **Formatter**: `bun run f` executed successfully, normalizing all modified files to standard conventions.
+- **Typecheck & Lint**: `bun check` completed with zero errors and zero warnings, verifying full type safety.
+- **Production Build**: `bun run build` compiled successfully, validating all routes for production deployment.
+
+### Affected Files (Unstaged)
+
+- A: `src/lib/utils/url.ts`
+- M: `src/app/(admin)/admin/drafts/stage/client.tsx`
+- M: `src/app/(admin)/admin/listings/columns.tsx`
+- M: `src/components/account/UserAnchor.tsx`
+- M: `src/components/catalog/catalogCard.tsx`
+- M: `src/components/listing/addToBag.tsx`
