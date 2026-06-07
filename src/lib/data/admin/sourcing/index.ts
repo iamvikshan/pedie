@@ -3,6 +3,7 @@ export * from './backmarket'
 export * from './reebelo'
 export * from './jiji'
 export * from './mpb'
+export * from './firecrawl'
 
 export interface SourcingProductConfig {
   brandSlug: string

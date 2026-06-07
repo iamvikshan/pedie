@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useToastStore } from '@/store/toastStore'
 import { formatKes } from '@/lib/pricing'
 import { resolveItemImages } from '@/lib/utils/asset'
+import { sanitizeUrl } from '@/lib/utils/url'
 import type { ColumnDef } from '@tanstack/react-table'
 import type { Tables } from '@app-types/database'
 import type { DBListingPricing } from '@app-types/pricing'
@@ -244,9 +245,9 @@ export const triageColumns: ColumnDef<DatabaseListingRow, unknown>[] = [
             <Badge variant='info' size='sm'>
               {source}
             </Badge>
-            {url && (
+            {url && sanitizeUrl(url) && (
               <a
-                href={url}
+                href={sanitizeUrl(url)}
                 target='_blank'
                 rel='noreferrer'
                 className='text-primary transition-colors hover:text-primary/80'

@@ -1,12 +1,15 @@
 import { DataTableShell } from '@components/admin/dataTableShell'
-import { getAdminListings } from '@data/admin/inventory'
+import {
+  getAdminListings,
+  getProductsForSourcing,
+  type SourcingProduct,
+} from '@data/admin/inventory'
 import type { ColumnDef } from '@tanstack/react-table'
 import { ListingsViewController } from '@components/admin/listingsViewController'
 import { activeColumns, triageColumns } from './columns'
-import { Button } from '@components/ui/button'
-import { TbPlus } from 'react-icons/tb'
 
 import { PimTrigger } from '@components/admin/pim/pimTrigger'
+import { SourcingTrigger } from '@components/admin/pim/sourcingTrigger'
 
 export default async function AdminListingsPage({
   searchParams,
@@ -33,6 +36,14 @@ export default async function AdminListingsPage({
     status,
     condition,
   })
+
+  let sourcingProducts: SourcingProduct[] = []
+  try {
+    sourcingProducts = await getProductsForSourcing()
+  } catch (err) {
+    console.error('Failed to load sourcing products:', err)
+  }
+
   const selectedColumns = view === 'triage' ? triageColumns : activeColumns
 
   return (
@@ -47,14 +58,7 @@ export default async function AdminListingsPage({
 
         <div className='flex items-center gap-3'>
           <PimTrigger />
-          <Button
-            href='/admin/listings/new'
-            variant='premium'
-            className='gap-2'
-          >
-            <TbPlus className='h-4 w-4' />
-            New Listings
-          </Button>
+          <SourcingTrigger products={sourcingProducts} />
         </div>
       </div>
 

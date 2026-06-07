@@ -15,6 +15,8 @@ import {
   normalizeMpbCondition,
   SourcingProvider,
   SourcingProductConfig,
+  firecrawlExtractor,
+  type ExtractionTelemetry,
 } from '@/lib/data/admin/sourcing'
 import type { TablesInsert } from '@app-types/database'
 import type { ConditionGrade } from '@app-types/product'
@@ -50,7 +52,14 @@ function deriveColorFamily(rawColor: string | null): string | null {
   return null
 }
 
-export async function extractListingsAction(formData: FormData) {
+export async function extractListingsAction(formData: FormData): Promise<
+  | {
+      success: true
+      listings: StagedListingPayload[]
+      telemetry: ExtractionTelemetry
+    }
+  | { success: false; error: string; telemetry: ExtractionTelemetry }
+> {
   await requireAdminAction()
 
   const productId = formData.get('product_id') as string
@@ -97,99 +106,18 @@ export async function extractListingsAction(formData: FormData) {
     condition,
   })
 
-  // 2. Polymorphic Extraction Schema
-  const schema = {
-    type: 'object',
-    properties: {
-      listings: {
-        type: 'array',
-        items: {
-          type: 'object',
-          properties: {
-            title: { type: 'string' },
-            raw_condition: { type: 'string' },
-            price_usd: {
-              type: 'number',
-              description:
-                'Numeric price in USD. Extract exactly for international sites (Swappa, BackMarket, Reebelo, MPB). For Kenyan sites (Jiji), explicitly set to 0. NO currency math.',
-            },
-            price_kes: {
-              type: 'number',
-              description:
-                'Numeric price in KES. Extract exactly for Kenyan marketplaces (Jiji). For international sites, explicitly set to 0. NO currency math.',
-            },
-            source_url: { type: 'string' },
-            attributes: {
-              type: 'object',
-              properties: {
-                storage: {
-                  type: 'string',
-                  description:
-                    'The storage capacity of the device (e.g., 128GB, 256GB).',
-                },
-                color: {
-                  type: 'string',
-                  description:
-                    'The color name of the device (e.g., Space Gray, Titanium, Silver).',
-                },
-                carrier: {
-                  type: 'string',
-                  description:
-                    'The network carrier status (e.g., Unlocked, AT&T).',
-                },
-                battery_health: {
-                  type: 'integer',
-                  description: 'The battery health percentage if available.',
-                },
-              },
-              description:
-                'Optional category-specific key-value attribute details. Extract available specifications. For phones: battery_health, storage, carrier, color. For cameras: shutter_count, lens_mount, color. For laptops: ram, processor, color.',
-              additionalProperties: { type: 'string' },
-            },
-          },
-          required: [
-            'title',
-            'raw_condition',
-            'price_usd',
-            'price_kes',
-            'source_url',
-          ],
-        },
-      },
-    },
-    required: ['listings'],
+  // 2. Polymorphic Extraction via Modular Firecrawl Client
+  const extractorResult = await firecrawlExtractor(target)
+
+  if (!extractorResult.success || !extractorResult.data?.listings) {
+    return {
+      success: false,
+      error: extractorResult.error || 'Extraction failed',
+      telemetry: extractorResult.telemetry,
+    }
   }
 
-  const firecrawlResponse = await fetch('https://api.firecrawl.dev/v2/scrape', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${process.env.FIRECRAWL_API_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      url: target.url,
-      onlyMainContent: true,
-      formats: [
-        {
-          type: 'json',
-          schema,
-          prompt: `Extract individual raw product listings found within the layout container elements. Prices must be raw numbers. Under the attributes object, explicitly capture color, storage, carrier, and battery health if available. Battery health must be an integer (0 if hidden/unknown). ${target.schemaPrompt}`,
-        },
-      ],
-    }),
-  })
-
-  if (!firecrawlResponse.ok) {
-    const errText = await firecrawlResponse.text()
-    throw new Error(`Firecrawl API Error: ${errText}`)
-  }
-
-  const scrapeResult = await firecrawlResponse.json()
-  const extractedJson = scrapeResult.data?.json
-
-  if (!scrapeResult.success || !extractedJson?.listings) {
-    throw new Error('Extraction failed or returned an empty set of listings')
-  }
+  const extractedJson = extractorResult.data
 
   const ScrapedListingSchema = z.object({
     title: z.string(),
@@ -308,7 +236,12 @@ export async function extractListingsAction(formData: FormData) {
     ]
   })
 
-  return { success: true, listings: payload }
+  const telemetry = {
+    ...extractorResult.telemetry,
+    extractedCount: payload.length,
+  }
+
+  return { success: true, listings: payload, telemetry }
 }
 
 export async function commitStagedListingsAction(
@@ -348,7 +281,10 @@ export async function commitStagedListingsAction(
 
   if (error) {
     console.error('Commit Error:', error)
-    throw new Error('Failed to commit listings to database execution logs.')
+    return {
+      success: false,
+      error: 'Failed to commit listings to database.',
+    }
   }
 
   revalidatePath('/admin/listings')
