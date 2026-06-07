@@ -13,7 +13,7 @@ We have successfully executed Phase 4.1.5, decoupling the monolithic `page.tsx` 
 1. **Created Extracted Account Components**:
    - Renders the Hero Banner background, user avatar, username, and role badge: [dashboardHero.tsx](file:///workspaces/pedie/src/components/account/dashboardHero.tsx).
    - Handles the mobile-only ProfileStatCard layout: [dashboardMobileProfile.tsx](file:///workspaces/pedie/src/components/account/dashboardMobileProfile.tsx).
-   - Displays the recent orders history card using thumbnail logic and list tiles: [dashboardRecentOrders.tsx](file:///workspaces/pedie/src/components/account/dashboardRecentOrders.tsx).
+   - Displays the recent orders history card using thumbnail logic and list tiles: [RecentOrders.tsx](file:///workspaces/pedie/src/components/account/RecentOrders.tsx).
    - Renders the desktop Leaf icon and sustainability stats card: [dashboardImpactCard.tsx](file:///workspaces/pedie/src/components/account/dashboardImpactCard.tsx).
    - Evaluates, formats, and displays defaults for address profiles: [dashboardShippingAddress.tsx](file:///workspaces/pedie/src/components/account/dashboardShippingAddress.tsx).
    - Contains Trade-In and Repairs cards with layout configurations: [dashboardActionsGrid.tsx](file:///workspaces/pedie/src/components/account/dashboardActionsGrid.tsx).
@@ -612,7 +612,7 @@ Implemented explicit zero-state UI inside Recent Orders and normalized card heig
 
 ### Staged files (no commit)
 
-- src/components/account/dashboardRecentOrders.tsx
+- src/components/account/RecentOrders.tsx
 - src/components/account/dashboardShippingAddress.tsx
 
 End of Phase 4.4b entry.
