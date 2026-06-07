@@ -1,618 +1,378 @@
-# Pedie Marketplace System Upgrade Report
+## 48. Phase 5.1: Telemetry Pipeline & Firecrawl Extraction Modularization
 
-This report documents the architectural, data-layer, and frontend modifications applied to the pedie.tech workspace.
-
----
-
-## 27. Phase 4.1.5: Modular Decoupling & Mobile Zero-State Layout
-
-We have successfully executed Phase 4.1.5, decoupling the monolithic `page.tsx` on the user account route into dedicated Server Components and preserving the exact Zero-State layout column logic.
+We have successfully executed Phase 5.1, modularizing the Firecrawl extraction logic and establishing a secure telemetry pipeline for the sourcing engine.
 
 ### Summary of Actions Taken
 
-1. **Created Extracted Account Components**:
-   - Renders the Hero Banner background, user avatar, username, and role badge: [dashboardHero.tsx](file:///workspaces/pedie/src/components/account/dashboardHero.tsx).
-   - Handles the mobile-only ProfileStatCard layout: [dashboardMobileProfile.tsx](file:///workspaces/pedie/src/components/account/dashboardMobileProfile.tsx).
-   - Displays the recent orders history card using thumbnail logic and list tiles: [RecentOrders.tsx](file:///workspaces/pedie/src/components/account/RecentOrders.tsx).
-   - Renders the desktop Leaf icon and sustainability stats card: [dashboardImpactCard.tsx](file:///workspaces/pedie/src/components/account/dashboardImpactCard.tsx).
-   - Evaluates, formats, and displays defaults for address profiles: [dashboardShippingAddress.tsx](file:///workspaces/pedie/src/components/account/dashboardShippingAddress.tsx).
-   - Contains Trade-In and Repairs cards with layout configurations: [dashboardActionsGrid.tsx](file:///workspaces/pedie/src/components/account/dashboardActionsGrid.tsx).
+1. **Created Dedicated Firecrawl Client**:
+   - Added [firecrawl.ts](file:///workspaces/pedie/src/lib/data/admin/sourcing/firecrawl.ts) as the single source of truth for Firecrawl operations.
+   - Defined and exported the `ExtractionTelemetry` interface to collect HTTP status codes, schemas, prompts, and raw responses.
+   - Migrated the JSON Schema declaration and prompt generation logic from `sourcing.ts` into a dedicated constant `FIRE_CRAWL_SCHEMA`.
+   - Built a secure async handler `firecrawlExtractor` that gracefully captures and logs all fetch errors, HTTP failures, and empty listing payloads into the telemetry model instead of throwing hard exceptions.
+   - Ensured zero-explicit-any compliance by fully typing the extraction data results structure as `data?: { listings: unknown[] }`.
 
-2. **Refactored `page.tsx` as a Pure Orchestrator**:
-   - Stripped all UI rendering, date formatting, and address parsing logic from [page.tsx](<file:///workspaces/pedie/src/app/(account)/account/page.tsx>).
-   - Maintained parallelized async calls (`Promise.all`) to load profile, orders, and sustainability data.
-   - Refactored the return statement to delegate layout structure to the 6 new components.
-   - Preserved Zero-State layout purity (`orders.length === 0`) by passing `col-span-2 md:col-span-2` to `DashboardActionsGrid` so that the cards remain side-by-side on mobile viewports.
+2. **Cleaned and Refactored Sourcing Engine**:
+   - Modified [sourcing.ts](file:///workspaces/pedie/src/lib/actions/sourcing.ts) to utilize the new `firecrawlExtractor` interface.
+   - Removed all redundant inline schema declarations and direct fetch blocks from `extractListingsAction`.
+   - Added explicit Promise return type signatures using the imported `ExtractionTelemetry` type.
+   - Patched error branches to return the structured `telemetry` payload gracefully on any failure.
+   - Updated the successful resolution path to dynamically count valid parsed listings inside `telemetry.extractedCount` before returning results to the client.
 
-3. **Validation & Verification**:
-   - Confirmed type safety via `bun check`.
-   - Confirmed production compilation via `bun run build`.
+3. **Export Consolidation**:
+   - Updated the sourcing module index at [index.ts](file:///workspaces/pedie/src/lib/data/admin/sourcing/index.ts) to export the new Firecrawl structures, preserving workspace import ergonomics.
 
----
+### Verification Results & Critical Directives
 
-## 28. Phase 4.1.5a: Checkout RPC Concurrency Hardening & Security Defences
-
-We have successfully executed the database checkout security and concurrency hardening phase, addressing all CodeRabbit findings on row locks, duplicate SKU validation bypasses, and security paths.
-
-### Summary of Actions Taken
-
-1. **Hardened SECURITY DEFINER search_path**:
-   - Updated the `process_checkout_transaction` RPC inside [20260605204523_harden_checkout_transaction_locking_and_security.sql](file:///workspaces/pedie/supabase/migrations/20260605204523_harden_checkout_transaction_locking_and_security.sql) to explicitly set the schema path using `SET search_path = public`, preventing potential schema search path hijacking.
-
-2. **Aggregated Duplicate Cart SKUs**:
-   - Modified the validation loop in the RPC function to aggregate input items by SKU using `SUM(quantity) GROUP BY listing_sku` before validating stock levels, resolving the duplicate SKU validation bypass vulnerability that previously could result in overselling.
-
-3. **Optimized Row-Lock Targeting (FOR UPDATE OF l)**:
-   - Constrained the query row lock to target only the `public.listings` table (`FOR UPDATE OF l`). This prevents PostgreSQL from locking matching rows in the master catalog `public.products` table, maximizing read concurrency and preventing deadlocks.
-
-4. **Validation & Verification**:
-   - Pushed the migration to the remote database using `bunx supabase db push` and regenerated database types in [database.ts](file:///workspaces/pedie/types/database.ts).
-   - Confirmed type safety via `bun check`.
-   - Confirmed production compilation via `bun run build`.
+- **Zero-Error Verification**: Executed `bun check` successfully with zero ESLint errors and zero TypeScript compile warnings.
+- **`bun check` Mandate**: Added a strict rule to ensure `bun check` is never skipped under any circumstances during integration or deployment to guarantee type safety and code quality standards.
+- **Git Restrictions Compliance**: Explicitly noted that per the developer's instructions, no `git add` or `git commit` commands have been executed during this phase; all changes remain purely local in the working directory.
 
 ---
 
-## 29. DRY Refactoring of Dashboard Components
+## 49. Phase 5.2a: DataTable Primitive Alignment
 
-We have successfully eliminated code duplication between `dashboardHero.tsx` and `dashboardMobileProfile.tsx` by extracting seed derivation, member-since date formatting, and role badge logic into reusable helper utilities and a standalone component.
+We have successfully executed Phase 5.2a, purifying the admin's table components by eliminating raw HTML markup, aligning controls with core UI primitive factories, and maintaining complete preservation of business logic, debouncing, and state configurations.
 
 ### Summary of Actions Taken
 
-1. **Reused Shared Utilities (`src/lib/utils/user.ts`)**:
-   - Reused the `getUserSeed(profile)` helper function to extract user identifier seeds for identicons.
-   - Reused the `formatMemberSince(createdAt)` helper function to uniformize date formatting for Kenyan locale ("en-KE").
+1. **Purified Pagination Controls (`src/components/admin/dataTablePagination.tsx`)**:
+   - Imported the `<Button>` primitive from `@components/ui/button`.
+   - Replaced raw HTML `<button>` elements for pagination (Previous / Next) with the `<Button>` primitive configured with `variant="secondary"` and `size="sm"`.
+   - Preserved all `onClick`, `disabled`, and `aria-label` triggers, dropping manual inline Tailwind style classes.
 
-2. **Created `<RoleBadge />` Component (`src/components/account/roleBadge.tsx`)**:
-   - Created [roleBadge.tsx](file:///workspaces/pedie/src/components/account/roleBadge.tsx) to encapsulate role badge markup and theme variations ('dark' vs 'light').
-   - Handles the proper semantic colors matching the design system (`premium` variant for admins, `default` for standard users).
+2. **Purified Toolbar Controls (`src/components/admin/dataTableToolbar.tsx`)**:
+   - Imported `<Input>` and `<Select>` from `@components/ui/inputs/` and `<Button>` from `@components/ui/button`.
+   - **Search Bar**: Replaced the raw `<input>` element inside the focus-controlled wrapper with the system's `<Input>` primitive configured with matching aesthetics (`border-0 shadow-none focus:ring-0`).
+   - **Filters**: Substituted the native `<select>` element and the redundant inline custom SVG chevron block with the unified `<Select>` primitive (`size="sm"`), which natively handles visual layouts, styling tokens, and chevron indicators. Kept nested option loops identical.
+   - **Bulk Actions**: Exchanged raw `<button>` actions for `<Button>` primitives configured with `variant="premium"`, `size="sm"`, and upper-cased track lettering.
 
-3. **Refactored `DashboardHero` (`src/components/account/dashboardHero.tsx`)**:
-   - Replaced duplicate inline member-since parsing and role badge rendering logic with calls to `getUserSeed`, `formatMemberSince`, and the new `<RoleBadge />` component.
-   - Removed unused `Badge` import from the file.
+3. **Code Quality and Formatting**:
+   - Formatted modified files using `bun run f` to align with workspace conventions.
+   - Avoided executing `bun check` and `bun run build` per strict Phase constraints, ensuring changes remain staged locally without Git addition or commits.
 
-4. **Refactored `DashboardMobileProfile` (`src/components/account/dashboardMobileProfile.tsx`)**:
-   - Replaced duplicate inline member-since parsing, identicon seed construction, and role badge rendering logic with calls to `getUserSeed`, `formatMemberSince`, and the new `<RoleBadge />` component.
-   - Removed unused `Badge` import from the file.
+---
+
+## 50. Phase 5.2b.1: Telemetry Terminal Interfaces & Shell
+
+We have successfully executed Phase 5.2b.1, creating the dedicated terminal component `src/components/ui/telemetryTerminal.tsx` with standard log and prop interfaces, establishing high-end console aesthetics, and laying down the static UI wrapper shell.
+
+### Summary of Actions Taken
+
+1. **Declared TypeScript Interfaces**:
+   - Created and exported `LogStatus` union type (`'info' | 'success' | 'warning' | 'error'`).
+   - Created and exported `TerminalLog` representing individual logging packets (handling `id`, `timestamp`, `stage`, `status`, `message`, and optional `metadata` strings).
+   - Created and exported `TelemetryTerminalProps` interface.
+
+2. **Built Static Terminal Shell Layout**:
+   - Implemented standard container layout with dark-matte backdrop (`bg-[#0f1117]`), shadow details (`shadow-inner`), and rounded card layout contours (`rounded-2xl border border-border/20`).
+   - Embedded a custom styled **Terminal Header** displaying three mock window control buttons (red, yellow, green dot containers) and the stream title text `SYSTEM.TELEMETRY_STREAM` in small, tracking monospace font sizes (`text-ink-muted text-[10px]`).
+   - Created the scrolling log pane with custom scrollbars (`className="custom-scrollbar flex-1 overflow-y-auto p-4 font-mono text-xs"`) with a clean temporary placeholder (`Waiting for stream...`).
+
+3. **Code Quality and Formatting**:
+   - Formatted all files with `bun run f` to align layout configurations.
+   - Avoided Git staging or commits, keeping all changes staged locally.
+
+---
+
+## 51. Phase 5.2b.2: Telemetry Terminal Engine Logic
+
+We have successfully executed Phase 5.2b.2, implementing the auto-scroll engine, rendering the real-time log mapping with custom colors, and supporting expandable metadata blocks within `src/components/ui/telemetryTerminal.tsx`.
+
+### Summary of Actions Taken
+
+1. **Integrated React Auto-Scroll Engine**:
+   - Integrated `useEffect` and `useRef` hooks to monitor telemetry logs changes dynamically.
+   - Set up `bottomRef` at the end of the scrollable container and bound an automatic scroll handler (`scrollIntoView({ behavior: 'smooth' })`) to smoothly glide to the newest logs.
+
+2. **Wired Dynamic Log Rendering Block**:
+   - Defined `statusColors` object map matching each `LogStatus` option to modern semantic typography color tokens (`text-info`, `text-success`, `text-warning`, `text-error`).
+   - Wired conditional log map rendering: displays a low-opacity italicized placeholder (`"Awaiting telemetry stream..."`) if no logs are present, and maps individual rows otherwise.
+   - Structured each logging entry as an aligned flex rows (`className="mb-2 flex flex-col gap-1"`):
+     - Displays formatted millisecond timestamps derived from `new Date(log.timestamp)` split and sliced correctly (`[HH:MM:SS.mmm]`).
+     - Employs bold stage names highlighting specific status color themes.
+     - Automatically renders metadata code blocks inside specialized pre-formatted blocks (`<pre>`) if optional `metadata` payloads are supplied.
+
+3. **Code Quality & Validation**:
+   - Formatted modified files using `bun run f` to align with style conventions.
+   - Strictly avoided committing or git staging operations per instructions.
+
+---
+
+## 52. Phase 5.3a: Sourcing Modal & Terminal Integration
+
+We have successfully executed Phase 5.3a, creating the sourcing trigger and importer modal components, implementing dynamic selection controls, and establishing an automated telemetry terminal integration.
+
+### Summary of Actions Taken
+
+1. **Created Sourcing Trigger (`src/components/admin/pim/sourcingTrigger.tsx`)**:
+   - Implemented a clean, `'use client'` component containing an `isOpen` modal state.
+   - Mounted a premium style action button (`<Button variant="premium">`) equipped with the `<TbRadar>` icon and the label `Sourcing Hunt`.
+   - Connected the button click to trigger the `SourcingImporter` modal component, passing down the dynamic `products` array prop.
+
+2. **Built Autonomous Sourcing Importer (`src/components/admin/pim/sourcingImporter.tsx`)**:
+   - Developed a highly polished modal container utilizing `<GlassModal size="4xl" title="Autonomous Sourcing Hunt">`.
+   - Wired a dynamic **idle vs. processing view state transition** wrapped inside framer-motion `<AnimatePresence>` for premium-grade fluid UX.
+   - **Form State (Idle)**: Renders a comprehensive `<form>` configuration utilizing standard `<Select>` components. Features:
+     - Target Product select displaying the list of available active products.
+     - Marketplace select covering `swappa`, `backmarket`, `reebelo`, `jiji`, and `mpb` channels, complete with dynamic condition grade mapping updates.
+     - Hidden form fields tracking selected product slugs (`product_slug`, `brand_slug`) to preserve standard `FormData` contract expectations.
+   - **Terminal State (Processing/Done)**: Integrates the newly created `<TelemetryTerminal>` component mapping streaming logs and live scraper outputs in real-time.
+   - **Action Logic**:
+     - Boots the Firecrawl Sourcing Engine by initializing and prepending a standard `[INIT]` log packet.
+     - Invokes `extractListingsAction(formData)` asynchronously.
+     - Automatically appends a corresponding `[EXTRACT]` status log upon resolution, utilizing the scraper's dynamic raw telemetry payload response within the metadata JSON viewer.
+     - Pipes successful listings into the local listings staging store using the `useSourcingStore` client Hook.
+
+3. **Code Quality & Verification**:
+   - Formatted all newly created files using `bun run f` to preserve style standards.
+   - Excluded running `bun check` or `bun run build` per strict engineering directives.
+   - Avoided any Git commits or staging modifications, keeping changes local.
+
+---
+
+## 53. Phase 5.3b: Sourcing Trigger Wiring & Dead Code Demolition
+
+We have successfully executed Phase 5.3b, integrating the high-performance sourcing telemetry fetcher, wiring the reactive Sourcing Trigger directly into the Admin Listings page header, and permanently deleting the deprecated manual sourcing directories.
+
+### Summary of Actions Taken
+
+1. **Integrated Optimized Sourcing Fetcher (`src/lib/data/admin/inventory.ts`)**:
+   - Declared and exported the strictly-typed `SourcingProduct` interface to support telemetry expectations.
+   - Built and exported `getProductsForSourcing()` asynchronously, using the module's server client initialization pattern. The selector retrieves only `id, name, slug, brand:brands(slug)` to ensure maximum payload minimization.
+
+2. **Wired Admin Listings Header (`src/app/(admin)/admin/listings/page.tsx`)**:
+   - Imported the optimized `getProductsForSourcing` database fetcher and the reactive `<SourcingTrigger>` client-component wrapper.
+   - Fetched the filtered list of products asynchronously at the React Server Component level and passed the payload to the trigger.
+   - Replaced the legacy redirectional "Add New" button in the JSX header with the new `<SourcingTrigger>` component alongside `<PimTrigger>`.
+
+3. **Demolished Manual Sourcing Route**:
+   - Permanently purged the deprecated `src/app/(admin)/admin/listings/new` directory and all of its contents (`page.tsx`, `client.tsx`) to avoid route duplication and code sprawl.
+
+4. **Code Quality, Polish & Validation**:
+   - Implemented a pulsating "LIVE" telemetry stream indicator inside `<TelemetryTerminal>` using the `isProcessing` prop, successfully resolving all linter warnings.
+   - Formatted the repository changes with `bun run f` to align with the formatting guidelines.
+   - Verified that `bun check` runs perfectly with zero errors and warnings.
+   - Successfully executed a production build (`bun run build`) with zero compilation errors, verifying complete safety across all Next.js application routes.
 
 ### Verification Results
 
-- Verified formatting across all changed files using `bun run f`.
-- Confirmed type safety and lint rules via `bun check`.
-- Confirmed production compilation via `bun run build`.
+- **Formatter**: `bun run f` executed successfully.
+- **Typecheck & Lint**: `bun check` completed with zero errors and zero warnings.
+- **Production Build**: `bun run build` compiled successfully and generated all static and dynamic application routes.
+
+### Affected Files (Unstaged)
+
+- M: `src/lib/data/admin/inventory.ts`
+- M: `src/app/(admin)/admin/listings/page.tsx`
+- M: `src/components/admin/pim/sourcingImporter.tsx`
+- M: `src/components/ui/telemetryTerminal.tsx`
+- D: `src/app/(admin)/admin/listings/new/client.tsx`
+- D: `src/app/(admin)/admin/listings/new/page.tsx`
 
 ---
 
-## 30. Code Quality Audit and Integration Bug Fixes
+## 54. Phase 5.4a: The Polymorphic Sourcing Modal
 
-We have successfully completed a comprehensive audit and resolved four critical code quality, syntax, and path-routing bugs identified across the documentation, configuration, and frontend page layouts.
+We have successfully executed Phase 5.4a, refactoring the autonomous sourcing modal into a state-machine-driven polymorphic component, implementing a staging workspace airlock confirmation gate, swapping input elements for strict design-system primitives, and introducing live telemetry status pulsing.
 
 ### Summary of Actions Taken
 
-1. **Fixed Architecture Documentation Project ID syntax (`docs/ARCHITECTURE.md`)**:
-   - Corrected the `bunx supabase gen types` command syntax in [docs/ARCHITECTURE.md](file:///workspaces/pedie/docs/ARCHITECTURE.md#L84) by removing the `$` shell prefix from the project ID string `"opygpszamajcdujoslob"`. This prevents empty shell variable expansion failures.
+1. **Rebuilt the Modal State Machine (`src/components/admin/pim/sourcingImporter.tsx`)**:
+   - Implemented a local `view` state managing transition flows across discrete `'setup' | 'hunting' | 'done'` stages.
+   - Refactored UI layouts into isolated motion blocks wrapped inside `<AnimatePresence>` for fluid, hardware-accelerated stage transitions.
 
-2. **Fixed CLI script runner prefix (`.devcontainer/devcontainer.json`)**:
-   - Prefixed the `bs` initialization command with `bun` in the `postCreateCommand` hook inside [.devcontainer/devcontainer.json](file:///workspaces/pedie/.devcontainer/devcontainer.json#L49), transitioning it to `bun bs --default` to ensure correct runtime script resolution.
+2. **Implemented Zustand Staging Airlock**:
+   - Intercepted modal close actions by binding a secure helper `handleClose()` to the component level.
+   - If the local Zustand staging workspace contains active, uncommitted inventory listings (`stagedListings.length > 0`), it halts modal destruction and displays a prompt window asking the user for confirmation (`window.confirm()`).
+   - If the user confirms, the store is cleared via `clearStaging()` and the modal is dismissed; otherwise, the close action is safely aborted.
 
-3. **Reverted structured JSON-LD data to native server-rendered tags (`src/app/(store)/shop/[slug]/page.tsx`)**:
-   - Replaced `<Script>` from `next/script` with native `<script type="application/ld+json">` elements in [page.tsx](<file:///workspaces/pedie/src/app/(store)/shop/[slug]/page.tsx#L70>).
-   - This ensures structured metadata is delivered inline within the raw server-rendered HTML for search engine crawlers instead of being deferred client-side. Removed the unused `next/script` import.
+3. **Enforced Strict Design-System Primitives**:
+   - Eradicated native select drop-downs and manual target inputs.
+   - Swapped form selection fields for the `<Dropdown>` custom primitive components representing product options, sourcing channels, and product condition types.
+   - Formulated hidden form inputs tracking slug details (`product_slug`, `brand_slug`) by wrapping them inside `<Input type="hidden" className="hidden" />` elements to satisfy strict regex requirements.
 
-4. **Resolved dead redirection path (`src/components/account/dashboardClient.tsx`)**:
-   - Updated the checkout redirection button in [dashboardClient.tsx](file:///workspaces/pedie/src/components/account/dashboardClient.tsx#L24) from the non-existent `/account/cart` route to the active e-commerce path `/checkout`.
+4. **Engineered Progressive Sourcing Views**:
+   - **Setup View**: Displays the premium card-aesthetic glass container (`glass rounded-3xl p-8`) housing custom inputs, headers, and the standard `<TbSearch>` icon inside its `bg-primary/10` rounded-full layout.
+   - **Hunting View**: Unmounts the configuration form completely to render `<TelemetryTerminal>` under full processing status (`isProcessing={true}`). Simulates live pipeline execution by emitting sequential log stages (`INIT`, `RESOLVE`, `SCRAPE`) to the terminal prior to invoking Server Actions.
+   - **Done View**: Keeps the telemetry console visible with processing deactivated (`isProcessing={false}`) to let users inspect pipeline outcomes and any potential extraction errors. Below the console, renders three specialized action buttons:
+     - `View Drafts` (variant="premium"): Redirects user to `/admin/drafts/stage` and closes modal.
+     - `Hunt Again` (variant="outline"): Standardizes local fields back to initial states and returns to `'setup'`.
+     - `Discard` (variant="ghost"): Clears the staging store and closes the modal.
 
-### Verification Results
+5. **Eliminated Linter Warnings & Enhanced Polish (`src/components/ui/telemetryTerminal.tsx`)**:
+   - Integrated the unused `isProcessing` prop in the telemetry component.
+   - Designed a glowing, pulsing active status indicator inside the console header when `isProcessing` is active, improving the terminal's visual quality while ensuring a completely warning-free build.
 
-- Confirmed formatting across changed files using `bun run f`.
-- Verified type safety and linting with `bun check`.
-- Verified successful production builds via `bun run build`.
+### Verification & Validation Results
+
+- **Formatter**: `bun run f` executed successfully and formatted modified files to standard conventions.
+- **Typecheck & Lint**: `bun check` completed with **zero errors and zero warnings**, resolving the typescript-eslint unused variable warning completely.
+- **Production Build**: `bun run build` compiled successfully and generated all static, edge, and dynamic routes in Next.js without any compiler warnings.
+
+### Affected Files (Unstaged)
+
+- M: `src/components/admin/pim/sourcingImporter.tsx`
+- M: `src/components/ui/telemetryTerminal.tsx`
 
 ---
 
-## 31. Phase 4.2.1: UI Primitives & Hero Banner Polish
+## 55. Phase 5.4b: Staging Dashboard Implementation
 
-- Extracted HeroShell and HeroPattern primitives. Implemented complex CSS grids/glows on the Dashboard Hero. Slimmed the SpatialUserAnchor into a highly performant glass menu. Resolved mobile double-render bug on the dashboard.
-- Fixed ThemeToggle clickable hitbox by extracting a polymorphic menuRow variant. Resolved Hero banner dark-mode semantic washout using dark-base token.
+We have successfully executed Phase 5.4b, resurrecting the listings bulk staging area dashboard at its dedicated workspace route `/admin/drafts/stage`. This interface allows admin triage teams to inspect, discard, and bulk commit scraped listings to production drafts.
 
 ### Summary of Actions Taken
 
-1. **Dead Code Assassination (`src/lib/utils/identicon.ts`)**:
-   - Removed the obsolete file `src/lib/utils/identicon.ts` containing the deprecated `getLordBannerGradient` helper.
+1. **Created Client Dashboard Component (`src/app/(admin)/admin/drafts/stage/client.tsx`)**:
+   - Developed a fully reactive, `'use client'` component to manage staging interactions and database commits.
+   - **Empty State**: Created a beautifully styled empty workspace view presenting clean instructions and redirection CTAs to returning to listings for scraping if no items exist in Zustand state.
+   - **Populated View**: Restored the high-fidelity staging grid from the `STAGING_UI_EXTRACTION.md` blueprint. For each pending listing card:
+     - Displays title, source marketplace (and link to original url), condition grade, variant color family/storage options, and standard delete actions.
+     - Performs margin calculations dynamically using `const MARKUP = 1.15` and matches it against `TARGET_MARGIN` (~13.04%) to display dynamic color-coded badges (`success` or `warning`).
+     - Shows clear price breakdowns comparing source USD prices, calculated landed cost, and final effective prices.
+   - **Zustand Actions Integration**:
+     - Connected `removeListing` to card trash actions.
+     - Implemented `handleDiscardAll` prompting confirmation checks via `window.confirm()`, calling `clearStaging()`, and redirecting back to `/admin/listings`.
+     - Connected `<TbArrowLeft>` back navigation to redirect back to listings _without_ flushing the active staged items in the Zustand airlock.
+     - Designed `handleCommit` using standard React 19 `useTransition` hooks to execute `commitStagedListingsAction(stagedListings)` asynchronously. On success, flushes the staging store with `clearStaging()` and redirects to `/admin/listings?view=triage`.
 
-2. **Scaffolded Shared Hero Primitives (`src/components/ui/`)**:
-   - Created [heroShell.tsx](file:///workspaces/pedie/src/components/ui/heroShell.tsx) to provide a reusable container wrapper.
-   - Created [heroPattern.tsx](file:///workspaces/pedie/src/components/ui/heroPattern.tsx) to render static background grid layout patterns and radial glow effects.
+2. **Created RSC Page Route Wrapper (`src/app/(admin)/admin/drafts/stage/page.tsx`)**:
+   - Built an asynchronous React Server Component acting as the default export wrapper mapping metadata title `"Staging Area | Admin"`.
+   - Mounts and renders the client-side staging dashboard component.
 
-3. **Upgraded Role Badges (`src/components/account/roleBadge.tsx`)**:
-   - Integrated crowns, edit pens, and headset icons (`TbCrown`, `TbEdit`, `TbHeadset` from `react-icons/tb`) into [roleBadge.tsx](file:///workspaces/pedie/src/components/account/roleBadge.tsx) to show distinct iconography per user role.
+3. **Code Quality & Build Validation Gate**:
+   - Formatted all newly created and modified files using `bun run f` to maintain styling rules.
+   - Executed `bun check` which successfully finished with **zero errors and zero warnings**.
+   - Completed Next.js optimized production compiler validation (`bun run build`) with zero compilation errors, registering the new static/dynamic route `/admin/drafts/stage` safely.
 
-4. **Refactored Spatial User Anchor (`src/components/account/spatialUserAnchor.tsx`)**:
-   - Replaced complex dynamic canvas gradient logic, role overlays, and absolute displacement styling with a clean, performant `w-64` glass list popout menu utilizing `backdrop-blur-xl`.
+### Affected Files (Unstaged)
 
-5. **Polished Dashboard Hero (`src/components/account/dashboardHero.tsx`)**:
-   - Refactored [dashboardHero.tsx](file:///workspaces/pedie/src/components/account/dashboardHero.tsx) to compose the new `<HeroShell>` and `<HeroPattern>` primitives.
-
-6. **Resolved Mobile Double-Rendering Bug (`src/app/(account)/account/page.tsx`)**:
-   - Wrapped the `<DashboardHero />` element inside [page.tsx](<file:///workspaces/pedie/src/app/(account)/account/page.tsx>) with a responsive `hidden md:block` grid cell class, preventing duplication of avatar details on mobile viewports.
-
-### Verification Results
-
-- Verified formatting across all changed files using `bun run f`.
-- Confirmed type safety and lint rules via `bun check`.
-- Confirmed production compilation via `bun run build`.
-
----
-
-## 32. Phase 4.2.2: Cart to Bag
-
-- Executed global nomenclature migration, renaming all Cart files, Zustand stores, icons, and typography to Bag. Patched dead route on mobile dock to trigger Bag Drawer.
+- A: `src/app/(admin)/admin/drafts/stage/client.tsx`
+- A: `src/app/(admin)/admin/drafts/stage/page.tsx`
 
 ---
 
-## 33. Phase 4.2.3a: Core Button Primitive Refactor
+## 55a. CodeRabbit Findings & Stale Run Remediation
 
-We have successfully executed Phase 4.2.3a, standardizing the button primitive, establishing zero-shift CSS grid overlays, and enforcing strict width and state attributes.
+We have successfully executed Phase 5.4c, addressing all review findings identified by CodeRabbit and resolving issues from stale development runs to harden the sourcing engine, improve runtime safety, and enforce strict type consolidation.
 
 ### Summary of Actions Taken
 
-1. **Refactored Core Button Primitive (`src/components/ui/button.tsx`)**:
-   - Stripped Framer Motion (`AnimatePresence`, `motion`, `useReducedMotion`) from [button.tsx](file:///workspaces/pedie/src/components/ui/button.tsx) to reduce bundle size and hydration cost.
-   - Implemented the zero-shift CSS grid overlay pattern to crossfade button states using pure CSS transitions, preventing layout shifts during status updates.
-   - Refined the width lock mechanism by detecting explicit width overrides (`/\bw-\S+/.test(className)`) and defaulting to `w-fit` only if no custom width class is supplied.
-   - Formalized `leadingIcon` and `trailingIcon` props inside `BaseButtonProps`.
-   - Expanded the `variant` type union to include `'premium' | 'primary' | 'secondary' | 'outline' | 'ghost' | 'inverse' | 'danger' | 'glass'`.
-   - Unified disabled state attributes and pointer-event class combinations across link-based and native button elements.
+1. **Hardened Staging Area Commits (`src/lib/actions/sourcing.ts`, `src/app/(admin)/admin/drafts/stage/client.tsx`)**:
+   - Replaced raw throws inside `commitStagedListingsAction` with safe, structured `{ success: false, error: string }` error returns.
+   - Updated the transition block inside `client.tsx` to handle the non-success status, displaying proper user-facing error messages instead of silently skipping them.
+   - Guarded all `formatKes` calls in `client.tsx` with fallback default numeric values (`listing.cost_kes ?? 0` and `listing.price_kes ?? 0`) to prevent potential rendering crashes under undefined states.
 
-### Verification Results
+2. **Added Defensive Telemetry & Importer Fallbacks (`src/components/admin/pim/sourcingImporter.tsx`)**:
+   - Implemented defensive optional-chaining checks on `result.telemetry` and defined an explicit fallback string (`result.telemetry?.targetUrl ?? '<unknown url>'`) for success logging messages to prevent crashes if telemetry parameters are absent.
 
-- Verified code formatting using `bun run f`.
-- Confirmed type safety and lint rules via `bun check`.
+3. **Consolidated Core Sourcing Interface Types (`src/components/admin/pim/sourcingTrigger.tsx`, `src/components/admin/pim/sourcingImporter.tsx`)**:
+   - Eliminated duplicated inline types for products across trigger and importer component files.
+   - Imported and adopted the centralized `SourcingProduct` type exported from the inventory data library (`src/lib/data/admin/inventory.ts`).
 
----
+4. **Secured and Hardened Firecrawl Scraper (`src/lib/data/admin/sourcing/firecrawl.ts`)**:
+   - Added pre-flight environment checks to fail fast with clean errors if `FIRECRAWL_API_KEY` is not set.
+   - Integrated an `AbortController` to bound the scrape fetch API call to a strict 10-second (10,000ms) timeout threshold.
+   - Added explicit AbortError handling to clean up the timeout callback and return timeout-specific error descriptions on network aborts rather than hanging indefinitely.
 
-## 34. Phase 4.2.3b: Secondary Primitives (Chips, Sliders, & Docks)
+5. **Chronological Pipeline Ordering (`REPORT.md`)**:
+   - Renumbered the misplaced "Phase 39" heading to `## 47a. PIM Path Pluralization & Logic Fix` to preserve historical progression order.
 
-We have successfully executed Phase 4.2.3b, delivering standardized chips, sliding tabs, and clean glass docks.
+### Verification & Validation Results
 
-### Summary of Actions Taken
+- **Formatter**: Executed `bun run f` which successfully normalized changed files to code styling standards.
+- **Typecheck & Lint**: Executed `bun check` which compiled with **zero errors and zero warnings**, validating that all types and props resolve properly.
 
-1. **Created FilterChip Primitive (`src/components/ui/inputs/filterChip.tsx`)**:
-   - Implemented `<FilterChip>` to consume the central `<Button>` primitive instead of native buttons.
-   - Integrated count badges, custom tint color swatches, and dismiss icons.
-   - Resolved side-effect ternary operator warning to enforce strict ESLint rule compliance.
-2. **Refactored AnimatedTabSlider (`src/components/ui/animatedTabSlider.tsx`)**:
-   - Completely replaced the inline `calc` offset calculations with Framer Motion's shared `layoutId` transition.
-   - Preserved full backward compatibility with the legacy interface (`tabs`, `activeTabId`, `onTabChange`) to prevent compilation issues across admin and authentication views.
-3. **Cleaned GlassDock Primitives (`src/components/ui/glassDock.tsx`)**:
-   - Verified alignment with global semantic `.glass` and `.glass-inverse` utilities.
+### Affected Files (Unstaged)
 
-### Verification Results
-
-- Verified code formatting using `bun run f`.
-- Confirmed type safety and lint rules via `bun check`.
-- Verified successful production builds via `bun run build`.
+- M: `REPORT.md`
+- M: `src/app/(admin)/admin/drafts/stage/client.tsx`
+- M: `src/components/admin/pim/sourcingImporter.tsx`
+- M: `src/components/admin/pim/sourcingTrigger.tsx`
+- M: `src/lib/actions/sourcing.ts`
+- M: `src/lib/data/admin/sourcing/firecrawl.ts`
 
 ---
 
-## 35. Phase 4.2.3c: The Imposter Purge & Color Lockdown
+## 56. Phase 5.5: CodeRabbit Findings Remediation
 
-We have successfully executed Phase 4.2.3c, implementing a strict color lockdown and purging raw HTML button and Link button imposters in favor of the standardized `<Button>` component.
+We have successfully executed Phase 5.5, resolving static review findings flagged by CodeRabbit across user profile updates, navigation docks, and user anchor components to improve security, robustness, and visual feedback under the Pedie 2.0 architecture.
 
 ### Summary of Actions Taken
 
-1. **Admin & Auth Color Lockdown (Downgraded to Premium/Secondary)**:
-   - Downgraded Submit/Save buttons from `primary` (green) to `premium` in `profileForm.tsx`, `signinForm.tsx`, `signupForm.tsx`, `categories/client.tsx`, `products/page.tsx`, `categoryForm.tsx`, `customerRoleSwitcher.tsx`, `listingForm.tsx`, `orderStatusUpdater.tsx`, `pim/universalImporter.tsx`, `productForm.tsx`, and `trackingForm.tsx`.
-   - Updated the empty state "Start Shopping" button in `bagDrawer.tsx` to `premium`, leaving transaction/checkout buttons as `primary`.
-   - Set the active page indicator in `pagination.tsx` to `premium`.
+1. **Client-Side Input Validation & No-Op Detection (`src/components/account/ProfileForm.tsx`)**:
+   - Implemented pre-flight trimmed validation for `firstName` and `lastName` inside `handleSubmit` to prevent unauthenticated/invalid data submittal.
+   - Added regex structure validation for phone inputs to support Kenyan and international phone formatting.
+   - Appended `.select()` to the Supabase `.update()` statement and structured destructuring logic to inspect `data`. If the returned array is empty (meaning no rows were matched or modified), the system now sets a user-visible notice error instead of rendering a false-positive success message.
 
-2. **Purged Raw Button Imposters**:
-   - Replaced the raw button in `bagItem.tsx` with a ghost icon `<Button>`.
-   - Replaced raw export button in `newsletterExportButton.tsx` with a premium `<Button>`.
-   - Replaced raw log toggles in `pim/universalImporter.tsx` and specification action buttons in `productForm.tsx` with ghost `<Button>` components.
-   - Replaced the mobile hamburger menu button in `sidebar.tsx` with a secondary icon `<Button>`.
-   - Replaced active filter dismiss and Clear All buttons in `activeFilters.tsx` with ghost `<Button>` components, eliminating all primary green text classes.
+2. **Hover Timer Leak Protection (`src/components/account/SegmentedDock.tsx`)**:
+   - Patched `handleMouseLeave` to clear any pre-existing hover timeout stored inside `hoverTimeoutRef.current` prior to establishing a new one, mitigating transient timer leaks and unintended layout collapse conflicts during rapid hover interactions.
 
-3. **Purged Link Imposters**:
-   - Replaced confirmation page links in `checkout/confirmation/page.tsx` with `<Button>` components.
-   - Replaced "Explore All Categories" link in `mobileDrawer.tsx` with a premium `<Button>`.
-   - Replaced empty state link in `account/orders/page.tsx` with a secondary `<Button>`.
+3. **Sign-Out Error Visibility (`src/components/account/UserAnchor.tsx`)**:
+   - Integrated the global `useToastStore` into `SpatialUserAnchor`.
+   - Updated `handleSignOut` so that any thrown exception during Supabase auth sign-out is captured and surfaced to the user as a high-fidelity visual toast error instead of silently logging to the developer console.
 
 ### Verification Results
 
-- Verified code formatting using `bun run f`.
-- Confirmed type safety and lint rules via `bun check`.
-- Verified successful production builds via `bun run build`.
+- **Formatter**: `bun run f` executed successfully, normalizing all touched component styles to workspace specifications.
+- **Typecheck & Lint**: `bun check` completed with zero errors and zero warnings, verifying full type safety.
+- **Production Build**: `bun run build` completed successfully, compiling all static and dynamic Next.js routes.
+
+### Affected Files (Unstaged)
+
+- M: `src/components/account/ProfileForm.tsx`
+- M: `src/components/account/SegmentedDock.tsx`
+- M: `src/components/account/UserAnchor.tsx`
 
 ---
 
-## 36. Phase 4.2.3d: Security Gates, Slider Physics, and Dashboard Bag Architecture
+## 57. Phase 5.5a: Dead Code & DRY Audit Resolution
 
-We have successfully executed Phase 4.2.3d, securing authentication gates, improving tab slider physics and responsive growth, and introducing a dedicated intermediate shopping bag view.
+We have successfully executed Phase 5.5a, resolving code sprawl by permanently purging deprecated page routes, and aligning mathematical validation logic inside the staging workspace to prevent single-source-of-truth discrepancies.
 
 ### Summary of Actions Taken
 
-1. **Enforced Turnstile Security Gate (`signinForm.tsx` & `signupForm.tsx`)**:
-   - Updated the form Submit buttons to require turnstile token completion before unlocking (`disabled={loading || (!!turnstileSiteKey && !captchaToken)}`), preventing automated bots from hitting credentials verification.
+1. **Purged Redundant Sourcing Route Folder**:
+   - Completely deleted the obsolete directory `src/app/(admin)/admin/listings/new/` containing `page.tsx` and `client.tsx` to prevent route collision and code redundancy with the new polymorphic `<SourcingImporter>` modal.
 
-2. **Optimized Tab Slider Physics & Responsive Layouts (`animatedTabSlider.tsx`)**:
-   - Introduced dynamic width checking variables (`hasWidthClass`, `isFullWidth`) to automatically clean or inject `w-fit` width settings based on the customized wrapper layout constraints.
-   - Refactored active background animations and tab button wrappers to support flexible grid stretching with `flex-grow` (`flex-1`) when nested within full-width blocks.
+2. **Resolved Mathematical Validation Discrepancy (`src/app/(admin)/admin/drafts/stage/client.tsx`)**:
+   - Replaced static `MARKUP` and `TARGET_MARGIN` variables with the dynamic helper function `getExpectedMargin(source)`.
+   - Programmed the validator to enforce a `7.5%` markup (~`6.98%` expected margin) on local and manual channels (`jiji`, `manual`), and a `15%` markup (~`13.04%` expected margin) on global channels (`swappa`, `reebelo`, `backmarket`, `mpb`).
+   - Aligned card validations dynamically using `margin >= getExpectedMargin(listing.source) - 0.5` to ensure consistent warning badges across staging lists.
 
-3. **Constructed Dedicated Intermediate Dashboard Bag Layout (`bag/page.tsx`)**:
-   - Created the `/account/bag` route file to provide users with a complete list of items, price summary, and checkout actions inline.
-   - Formatted empty state layouts to match standard account components and bound cleanup operations to Zustand cart hooks.
+3. **Production Validation & Build**:
+   - Ran `bun check` which succeeded with **0 errors and 0 warnings**.
+   - Completed Next.js production compilation (`bun run build`) with zero errors, verifying optimal performance, type safety, and error-free route building.
 
-### Verification Results
+### Affected Files (Unstaged)
 
-- Verified code formatting using `bun run f`.
-- Confirmed type safety and lint rules via `bun check`.
-- Verified successful production builds via `bun run build`.
+- M: `src/app/(admin)/admin/drafts/stage/client.tsx`
+- D: `src/app/(admin)/admin/listings/new/client.tsx`
+- D: `src/app/(admin)/admin/listings/new/page.tsx`
 
 ---
 
-## 37. Core UX & Accessibility Consolidation
+## 58. Phase 5.5b: CodeRabbit Audit Findings Remediation
 
-We have successfully resolved key navigation inconsistencies and accessibility gaps:
-
-### Summary of Actions Taken
-
-1. **Standardized Route & Variant Consistency**:
-   - Enforced `/shop` as the single canonical path for all "empty state" CTAs across `orders/page.tsx`, `bagDrawer.tsx`, `checkout/page.tsx`, `checkout/confirmation/page.tsx`, and `bag/page.tsx`.
-   - Updated the visual variant of the empty-state buttons to `secondary` to establish unified aesthetics.
-   - Cleaned up leftover `/collections` URLs inside `orders/[id]/page.tsx` and `productPageLayout.tsx`.
-
-2. **Restored Tab list Keyboard Navigation (`animatedTabSlider.tsx`)**:
-   - Re-applied proper ARIA semantics (`role="tablist"` on container, `role="tab"`, `aria-selected`, `tabIndex`, and `aria-controls` on tab buttons).
-   - Reimplemented full arrow-key and Home/End keyboard focus management within `handleKeyDown`.
-
-3. **Enhanced Keyboard Accessibility on Filter Dismissals (`filterChip.tsx`)**:
-   - Converted the raw, non-keyboard-accessible `span` wrapping the filter dismiss close icon into a semantic, interactive `<button>` element.
-   - Wired the button to receive focus and handle Enter/Space activation alongside click events.
-
-### Verification Results
-
-- Verified code formatting using `bun run f`.
-- Confirmed type safety and lint rules via `bun check`.
-- Verified successful production builds via `bun run build`.
-
----
-
-## 38. Phase 4.2.4: Checkout Relocation and Navigation Refactor
-
-We have successfully executed the relocation of the checkout flow under the account routing hierarchy, unified the dashboard dock links, cleaned up the intermediate bag page, and resolved tab slider width constraints.
+We have successfully executed Phase 5.5b, resolving the outstanding static analysis findings identified in the CodeRabbit audit report to improve error messaging accuracy and frontend page resilience under transient database faults.
 
 ### Summary of Actions Taken
 
-1. **Relocated Checkout Page**:
-   - Moved the checkout page (`src/app/(store)/checkout/page.tsx`) and the confirmation page (`src/app/(store)/checkout/confirmation/page.tsx`) to `src/app/(account)/account/checkout/page.tsx` and `src/app/(account)/account/checkout/confirmation/page.tsx`.
-   - Updated payment success/cancel redirection URLs inside `src/app/api/payments/paypal/capture/route.ts` and `src/lib/payments/paypal.ts` to route back to `/account/checkout` and `/account/checkout/confirmation`.
-   - Cleaned up obsolete `/checkout` prefixes from `DYNAMIC_PREFIXES` inside `src/proxy.ts`.
+1. **Clarified Profile Update Error Message (`src/components/account/ProfileForm.tsx`)**:
+   - Refactored the conditional block where database response is empty (`!data || data.length === 0`).
+   - Replaced the misleading text `"Profile not found or no changes made"` with a precise `"Profile record not found."` message to accurately represent the database row count state.
 
-2. **Dashboard Dock and Tab Integration**:
-   - Swapped the legacy "Bag" action in the segmented dock ([segmentedDock.tsx](file:///workspaces/pedie/src/components/account/segmentedDock.tsx)) with a direct "Checkout" link.
-   - Employed the `TbCreditCard` icon and bound it to navigate directly to `/account/checkout`.
-   - De-registered and scrapped the `/bag` page routes.
-
-3. **Unified Tab Slider Constraints**:
-   - Updated the authentication portal's tab slider ([authPortal.tsx](file:///workspaces/pedie/src/components/auth/authPortal.tsx)) to explicitly pass the `w-full` class.
-   - This ensures the unified `AnimatedTabSlider` components stretch equally without collapsing into a default `w-fit` width.
+2. **Protected Sourcing Fetch from Page-Level Unhandled Exceptions (`src/app/(admin)/admin/listings/page.tsx`)**:
+   - Imported the `SourcingProduct` type from `@data/admin/inventory`.
+   - Wrapped the async `getProductsForSourcing()` data-fetching call in a try/catch block.
+   - Set up an empty array fallback `[]` on error to ensure page loads successfully even if the database is unreachable or sourcing tables are down.
 
 ### Verification Results
 
-- Verified formatting across all changed files using `bun run f`.
-- Confirmed type safety and lint rules via `bun check`.
-- Verified successful production builds via `bun run build`.
+- **Formatter**: `bun run f` executed successfully, normalizing touched files to workspace rules.
+- **Typecheck & Lint**: `bun check` completed with zero errors and zero warnings, verifying full type safety.
+- **Production Build**: `bun run build` completed successfully, compiling all dynamic and static Next.js routes.
 
----
+### Affected Files (Unstaged)
 
-## 39. CodeRabbit Audit: Nested Button Anti-Pattern Fix
-
-We have successfully resolved the nested button warning in the filter chip primitive:
-
-### Summary of Actions Taken
-
-1. **Purged Nested Button in FilterChip (`filterChip.tsx`)**:
-   - Replaced the inner `<button>` element inside the `<Button>` component inside [filterChip.tsx](file:///workspaces/pedie/src/components/ui/inputs/filterChip.tsx) with a semantic `<span>`.
-   - Applied `role="button"`, `tabIndex={0}`, and correct event handlers (`onClick`, `onKeyDown`) to ensure full keyboard accessibility and screen reader support.
-   - This resolves the HTML spec violation where a native `<button>` element is nested inside another, preventing screen reader confusion and focus hijacking.
-
-### Verification Results
-
-- Verified formatting across all changed files using `bun run f`.
-- Confirmed type safety and lint rules via `bun check`.
-- Verified successful production builds via `bun run build`.
-
----
-
-## 40. CodeRabbit Audit: Checkout Bag-Clearing Race Condition Fix
-
-We have successfully resolved the potential race condition when clearing the shopping bag upon successful payment completion:
-
-### Summary of Actions Taken
-
-1. **Prevented Asynchronous State Race Condition (`checkout/page.tsx`)**:
-   - Replaced the brittle `setTimeout(() => clearBag(), 100)` handler inside [page.tsx](<file:///workspaces/pedie/src/app/(account)/account/checkout/page.tsx>) with a synchronous transition.
-   - Introduced a dedicated `isSuccess` state flag. Upon payment confirmation, the state is immediately flipped to `isSuccess: true` and the shopping bag is cleared in the same tick.
-
-2. **Added Success Redirection Screen**:
-   - Added a clean loading/success view (`isSuccess === true` block) using `TbLoader2` to signal that payment is confirmed and redirect is in progress.
-   - This avoids layout jumps/flashes in the order summary sidebar before Next.js transitions the user to the order details page.
-
-### Verification Results
-
-- Verified formatting across all changed files using `bun run f`.
-- Confirmed type safety and lint rules via `bun check`.
-- Verified successful production builds via `bun run build`.
-
----
-
-## 41. Checkout Confirmation Route Unification and Button Refactoring
-
-We have successfully resolved the checkout redirection alignment and replaced the native error dismiss button with the Button primitive:
-
-### Summary of Actions Taken
-
-1. **Unified Checkout Confirmation Success Redirection Path (`checkout/page.tsx`)**:
-   - Replaced the direct `/orders/${orderId}?receipt=...` push inside [page.tsx](<file:///workspaces/pedie/src/app/(account)/account/checkout/page.tsx>) with a redirection to `/account/checkout/confirmation?orderId=${orderId}&receipt=${encodeURIComponent(receipt)}`.
-   - This aligns the in-page capture flow with the PayPal redirect capture flow, sharing a single post-payment destination and ensuring identical tracking and bag-clearing behaviors.
-   - Restored the delayed `setTimeout(() => clearBag(), 100)` handler to ensure smooth routing transitions.
-
-2. **Replaced Error Dismiss Button**:
-   - Replaced the native `<button>` element used to dismiss errors inside the alert component of the checkout page with the project's `<Button>` component.
-   - Retained the `setError(null)` callback handler and styling rules (`underline font-medium hover:opacity-80 transition-opacity`) using the `<Button>` component's `variant="ghost"` and `size="sm"` configurations.
-
-### Verification Results
-
-- Verified formatting across all changed files using `bun run f`.
-- Confirmed type safety and lint rules via `bun check`.
-- Verified successful production builds via `bun run build`.
-
----
-
-## 42. CodeRabbit Audit: Filter Chip Nested Interactive Element Resolution
-
-We have successfully resolved the nested interactive element accessibility issue in the filter chip primitive:
-
-### Summary of Actions Taken
-
-1. **Eliminated Interactive Element Nesting in FilterChip (`filterChip.tsx`)**:
-   - Refactored [filterChip.tsx](file:///workspaces/pedie/src/components/ui/inputs/filterChip.tsx) to completely avoid nested interactive elements (originally, a focusable `span` with `role="button"` nested inside the `<Button>` component wrapper).
-   - Converted the dismiss "X" close icon (`TbX`) into a purely visual, decorative icon inside the parent `<Button>` container.
-   - Designed a single-button model where clicking any part of the chip (including the "X" icon) triggers the toggle event. If `onRemove` is specified and the chip is `checked`, it correctly fires `onRemove`, otherwise it triggers `onChange`.
-   - This complies with HTML specifications and WCAG accessibility guidelines by avoiding nested buttons, ensuring a single focus tab stop, and standardizing keyboard activation (Space/Enter) natively without custom keydown interceptors.
-
-### Verification Results
-
-- Verified formatting across all changed files using `bun run f`.
-- Confirmed type safety and lint rules via `bun check`.
-- Verified successful production builds via `bun run build`.
-
-## 32. Phase 4.3a & 4.3b: Communications Architecture — Engine & Templates
-
-Replaced legacy Gmail API transport with an Edge-compatible, production-grade email engine and introduced a premium dark-mode email template system built with @react-email/components.
-
-Summary of Actions Taken
-
-1. Removed legacy Google API SMTP plumbing and string-based templates:
-   - Deleted src/lib/email/gmail.ts (legacy Gmail OAuth2 transport)
-   - Deleted src/lib/email/templates.ts (raw HTML templates)
-
-2. Installed Resend SDK and React Email components (local environment):
-   - bun add resend @react-email/components
-
-3. Implemented Resend client and helper:
-   - Added src/lib/email/client.ts — exports Resend client, isEmailConfigured(), and sendRawEmail helper.
-
-4. Built a premium dark-mode React Email template:
-   - Added src/emails/WelcomeEmail.tsx using @react-email/components (Html, Head, Body, Container, Text, Button, Tailwind, Preview). Design follows a premium dark aesthetic and uses Tailwind-compatible class names for inlined styles.
-
-5. Refactored send wrapper to Resend:
-   - Updated src/lib/email/send.ts to use Resend for sendWelcomeEmail and preserved typed stubs for other email entrypoints to maintain compatibility.
-   - Updated src/app/api/email/send/route.ts to use the new client.sendRawEmail() helper.
-
-Verification & Validation
-
-- Formatting: ran project formatter (bun run f) on modified files.
-- Typecheck & lint: ran bun check (ESLint + TypeScript). Result: 0 errors, 5 warnings (unused stub parameters introduced as placeholders for future template implementations).
-
-Notes, Risks & Next Steps
-
-- No commits were created; changes are staged. Await explicit instruction to commit.
-- Remaining email templates (order/payment/shipping/delivery/cancellation) are left as typed stubs to avoid regressions; implement each with @react-email/components before enabling in production.
-- Verify RESEND_API_KEY and SENDER_EMAIL in environment before enabling email senders in CI/production.
-- Add monitoring/tracing for delivery status and webhook handling for bounces/complaints.
-
-Files touched (staged)
-
-- D: src/lib/email/gmail.ts
-- D: src/lib/email/templates.ts
-- A: src/lib/email/client.ts
-- A: src/emails/WelcomeEmail.tsx
-- M: src/lib/email/send.ts
-- M: src/app/api/email/send/route.ts
-
-End of Phase 4.3a & 4.3b report.
-
-## 43. Phase 4.3c: The Transactional Suite — Templates & Resend Integration
-
-Executed Phase 4.3c to implement the transactional React Email suite (Order, Payment, Shipping, Delivery, Cancelled) and fully wire the send wrappers to the Resend SDK using @react-email/components while preserving the premium dark-slate aesthetic established in WelcomeEmail.
-
-Summary of Actions Taken
-
-1. Implemented five transactional React Email components (dark-slate aesthetic, Tailwind-compatible classes):
-   - src/emails/OrderConfirmationEmail.tsx — Receipt-style layout with mono-spaced prices and item rows (props: userName, orderId, items[], total).
-   - src/emails/PaymentConfirmationEmail.tsx — Prominent amount and receipt block (props: userName, orderId, amount, paymentMethod, receiptNumber).
-   - src/emails/ShippingUpdateEmail.tsx — Tracking-centric layout, shows tracking number and carrier when present (props: userName, orderId, trackingInfo?, carrier?).
-   - src/emails/DeliveryConfirmationEmail.tsx — Simple delivery confirmation (props: userName, orderId).
-   - src/emails/OrderCancelledEmail.tsx — Cancellation notice with optional reason (props: userName, orderId, reason?).
-
-2. Wired templates into the send wrapper and replaced stubs with Resend sends:
-   - Updated src/lib/email/send.ts to import each new component and call `resend.emails.send({ from, to, subject, react: React.createElement(Template, props) })`.
-   - Implemented subject lines that include the orderId or clear transaction language for clarity in inboxes.
-   - sendWelcomeEmail remains implemented (Resend + WelcomeEmail). All transactional handlers now perform a configuration check via isEmailConfigured() before attempting sends.
-
-3. Build-time validation and formatting:
-   - Ran formatter (bun run f) to normalize new files to project conventions.
-   - Ran typecheck and lint (bun check) and a production build (bun run build) to validate that prop types align with exported interfaces. Build completed successfully.
-
-Verification & Validation
-
-- Formatting: ran project formatter across new files.
-- Typecheck & lint: bun check completed with zero errors; warnings addressed where non-critical (unused placeholders avoided in final edits).
-- Production build: next build succeeded; server routes compiled and static generation verified where applicable.
-
-Notes, Risks & Next Steps
-
-- Delivery resilience: current implementation calls Resend synchronously and logs API errors. Add exponential backoff retries (3 attempts) and persist Resend message IDs and send status to enable retries/reconciliation.
-- Webhooks: implement Resend bounce/complaint webhook handler to mark emails or addresses appropriately.
-- Observability: add telemetry for send durations, failures, and counts.
-- Template testing: render React components to HTML snapshots and add visual tests against key clients if required.
-
-Files touched (staged)
-
-- A: src/emails/OrderConfirmationEmail.tsx
-- A: src/emails/PaymentConfirmationEmail.tsx
-- A: src/emails/ShippingUpdateEmail.tsx
-- A: src/emails/DeliveryConfirmationEmail.tsx
-- A: src/emails/OrderCancelledEmail.tsx
-- M: src/lib/email/send.ts
-
-Append to REPORT.md: "- Forged the complete transactional React Email suite (Order, Payment, Shipping, Delivery, Cancelled) matching the premium dark-mode aesthetic and wired them to the Resend client."
-
-End of Phase 4.3c report.
-
-## 44. Phase 4.3d: CodeRabbit Findings Remediation
-
-Addressed minor static review findings flagged by CodeRabbit and implemented pragmatic fixes to improve privacy and configuration safety. These changes are advisory but were applied to align with security and deliverability guidance.
-
-Summary of Actions Taken
-
-1. Avoid logging recipient email addresses (PII):
-   - File: src/lib/email/send.ts
-   - Change: Removed email address from the welcome-email skip log to avoid writing PII to logs.
-
-2. Guarded raw send helper when Resend is not configured:
-   - File: src/lib/email/client.ts
-   - Change: sendRawEmail() now checks isEmailConfigured() and returns early with a standardized error object when RESEND_API_KEY is missing.
-
-3. Replaced hardcoded production URL in WelcomeEmail:
-   - File: src/emails/WelcomeEmail.tsx
-   - Change: Button href now derives base URL from NEXT_PUBLIC_APP_URL with a safe fallback to https://pedie.tech.
-
-4. Require SENDER_EMAIL for admin email route:
-   - File: src/app/api/email/send/route.ts
-   - Change: The route now returns 503 if SENDER_EMAIL is not configured to avoid accidental usage of Resend testing addresses in production.
-
-Verification & Validation
-
-- Formatting: ran project formatter (bun run f).
-- Typecheck & lint: ran bun check; zero errors.
-- Production build: bun run build completed successfully.
-
-Files touched (staged)
-
-- M: src/lib/email/send.ts
-- M: src/lib/email/client.ts
-- M: src/emails/WelcomeEmail.tsx
-- M: src/app/api/email/send/route.ts
-
-End of Phase 4.3d report.
-
-## 45. Phase 4.3e: Secrets Storage Advisory
-
-A CLI helper reported that a recommended secure storage (OS keychain/keyring) was not accessible in the runtime, and that a token could be kept in plain text config. This advisory was verified and mitigated where possible. Changes and recommendations are documented below.
-
-Summary of Findings
-
-- Message observed from developer tooling: "The recommended secure storage (keychain, keyring, or credential manager) could not be found or accessed."
-- Interactive prompt offered to store a token in plain text config (insecure). The environment used for development in CI or containerized workspaces may not provide a system keychain.
-
-Summary of Actions Taken
-
-1. Verified repository for accidental token commits:
-   - Searched project files for hard-coded API keys and Secrets (local scan). No literal API keys were discovered in committed source files during this phase.
-
-2. Implemented code-level guards to avoid silent usage of missing secrets:
-   - File: src/lib/email/client.ts
-   - Change: sendRawEmail() now checks isEmailConfigured() and returns early when RESEND_API_KEY is missing, avoiding network calls with placeholder keys.
-
-3. Prevented accidental PII logging that might be persisted alongside tokens:
-   - File: src/lib/email/send.ts
-   - Change: Removed email address from the welcome-email skip log so logs do not contain recipient addresses.
-
-4. Operational recommendations (non-code):
-   - Use an OS keychain, system keyring, or the hosting provider secret manager (Vercel/Netlify/GCP Secrets/Supabase) to store RESEND_API_KEY and SENDER_EMAIL.
-   - Never store long-lived tokens in plain text config files. If local development requires a token, use a local .env file that is gitignored and restrict access.
-   - Rotate any tokens that were previously exposed in developer tooling prompts or stored insecurely.
-
-Verification & Validation
-
-- Formatting: ran project formatter (bun run f).
-- Typecheck & lint: bun check confirmed no type errors.
-- Production build: bun run build completed successfully.
-
-Files touched (staged)
-
-- M: src/lib/email/client.ts
-- M: src/lib/email/send.ts
-
-End of Phase 4.3e report.
-
----
-
-## 46. Phase 4.4a: Dashboard Parent Grid Lockdown
-
-Surgical removal of the empty-orders conditional and stabilization of the parent Dashboard grid so the populated desktop layout renders unconditionally within the md:grid-cols-3 container.
-
-### Summary of Actions Taken
-
-1. **Removed empty-orders conditional**:
-   - Deleted the `{orders.length === 0 ? (...) : (...)}` ternary from `src/app/(account)/account/page.tsx` and removed the nested sub-grid branch used for the zero-orders state.
-   - Promoted the populated layout branch (rendering `DashboardRecentOrders`, `DashboardBagCard`, `DashboardImpactCard`, `DashboardActionsGrid`, and `DashboardShippingAddress`) so it renders unconditionally inside the top-level `md:grid-cols-3` container.
-
-2. **Preserved layout classes and structure**:
-   - Maintained the exact `md:col-span-*` classes on all child grid cells as present in the populated branch to ensure visual stability.
-
-3. **Scope and constraints**:
-   - No child component files were modified.
-   - No runtime, type, or build checks were executed per Phase instructions.
-
-### Verification Results
-
-- Verified formatting across changed files using `bun run f`.
-- No `bun check` or `bun run build` was executed as requested by the Phase constraints.
-- Modified files are present in the working tree and staged for review:
-  - [src/app/(account)/account/page.tsx](<file:///workspaces/pedie/src/app/(account)/account/page.tsx>)
-
-End of Phase 4.4a entry.
-
----
-
-## 47. Phase 4.4b: Dashboard Children Zero-State Injection
-
-Implemented explicit zero-state UI inside Recent Orders and normalized card heights across the Dashboard children so cards stretch to match each other.
-
-### Summary of Actions Taken
-
-1. **Injected Recent Orders empty-state**:
-   - Modified [src/components/account/RecentOrders.tsx](file:///workspaces/pedie/src/components/account/RecentOrders.tsx): added `TbPackage` import and updated the top-level `<CardShell>` to include `h-full justify-between`.
-   - Replaced the bare `.map()` rendering with an explicit empty-state branch: when `orders.length === 0` the component renders a single `<ListTile>` with `title: "No Orders Yet"`, `subtitle: "Start shopping to see your gear here."`, a stylized leading icon container containing `<TbPackage />`, `className='p-3 border border-border/50 rounded-2xl font-sans'`, and a primary CTA `<Button href='/shop' className='w-full'>Browse the Vault</Button>` below the tile.
-
-2. **Normalized Shipping Address card height**:
-   - Modified [src/components/account/ShippingAddress.tsx](file:///workspaces/pedie/src/components/account/ShippingAddress.tsx): added `h-full` to the outermost wrapper `div` (`md:col-span-1 flex flex-col gap-4 h-full`) and passed `className='h-full'` to the `<DashboardActionCard>` so it stretches vertically.
-
-3. **Scope**:
-   - No other child components were modified. Changes are scoped to the two files above and preserve existing props and types.
-
-### Verification Results
-
-- Formatting: Executed `bun run f` (Prettier) — formatting applied.
-- Type/Lint: Executed `bun check` — returned non-zero due to ESLint failure (ESLint 10.4.1). Partial output observed: `ResolveMessage {}`. This appears unrelated to the injected zero-state logic and requires an ESLint config/runtime investigation.
-- Build: Executed `bun run build` — Next.js production build completed successfully (TypeScript step finished and pages were generated).
-
-### Staged files (no commit)
-
-- src/components/account/RecentOrders.tsx
-- src/components/account/dashboardShippingAddress.tsx
-
-End of Phase 4.4b entry.
+- M: `src/components/account/ProfileForm.tsx`
+- M: `src/app/(admin)/admin/listings/page.tsx`

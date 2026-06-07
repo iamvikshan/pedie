@@ -1,6 +1,7 @@
 'use client'
 
 import type { DataTablePaginationProps } from '@app-types/ui/components'
+import { Button } from '@components/ui/button'
 
 const perPageOptions = [10, 20, 50]
 
@@ -32,24 +33,26 @@ export function DataTablePagination({
         <span className='text-sm text-ink-muted'>
           Page {currentPage} of {totalPages || 1}
         </span>
-        <button
+        <Button
           type='button'
+          variant='secondary'
+          size='sm'
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage <= 1}
-          className='rounded border border-border px-3 py-1 text-sm text-ink disabled:opacity-50'
           aria-label='Previous page'
         >
           Previous
-        </button>
-        <button
+        </Button>
+        <Button
           type='button'
+          variant='secondary'
+          size='sm'
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage >= totalPages}
-          className='rounded border border-border px-3 py-1 text-sm text-ink disabled:opacity-50'
           aria-label='Next page'
         >
           Next
-        </button>
+        </Button>
       </div>
     </div>
   )

@@ -90,8 +90,17 @@ export async function processPimMedia(
         .webp({ quality: 80 })
         .toBuffer()
 
-      // Compute deterministic R2 path: {entity}/{identifier}-{index}.webp
-      const entity = entityType.toLowerCase()
+      // Pluralize the entity type: Map product -> products, brand -> brands, category -> categories, listing -> listings
+      const entityMap: Record<string, string> = {
+        product: 'products',
+        brand: 'brands',
+        category: 'categories',
+        listing: 'listings',
+      }
+      const entity =
+        entityMap[entityType.toLowerCase()] || entityType.toLowerCase()
+
+      // Compute deterministic R2 path. If identifier contains slashes, the directory structure is preserved.
       const key = `${entity}/${identifier}-${i}.webp`
 
       // Upload to R2

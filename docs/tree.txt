@@ -25,15 +25,16 @@ src
 |   |       |   |   `-- page.tsx
 |   |       |   |-- columns.tsx
 |   |       |   `-- page.tsx
+|   |       |-- drafts
+|   |       |   `-- stage
+|   |       |       |-- client.tsx
+|   |       |       `-- page.tsx
 |   |       |-- layout.tsx
 |   |       |-- listings
 |   |       |   |-- [id]
 |   |       |   |   |-- client.tsx
 |   |       |   |   `-- page.tsx
 |   |       |   |-- columns.tsx
-|   |       |   |-- new
-|   |       |   |   |-- client.tsx
-|   |       |   |   `-- page.tsx
 |   |       |   `-- page.tsx
 |   |       |-- media
 |   |       |   |-- client.tsx
@@ -207,6 +208,8 @@ src
 |   |   |-- orderStatusUpdater.tsx
 |   |   |-- pim
 |   |   |   |-- pimTrigger.tsx
+|   |   |   |-- sourcingImporter.tsx
+|   |   |   |-- sourcingTrigger.tsx
 |   |   |   `-- universalImporter.tsx
 |   |   |-- productForm.tsx
 |   |   |-- recentOrders.tsx
@@ -339,6 +342,7 @@ src
 |       |-- section.tsx
 |       |-- spinner.tsx
 |       |-- stepIndicator.tsx
+|       |-- telemetryTerminal.tsx
 |       |-- themeToggle.tsx
 |       `-- toaster.tsx
 |-- config.ts
@@ -382,6 +386,7 @@ src
 |   |   |   |-- orders.ts
 |   |   |   |-- sourcing
 |   |   |   |   |-- backmarket.ts
+|   |   |   |   |-- firecrawl.ts
 |   |   |   |   |-- index.ts
 |   |   |   |   |-- jiji.ts
 |   |   |   |   |-- mpb.ts
@@ -483,4 +488,4 @@ supabase
     |-- 20260605171516_refactor_checkout_temp_table.sql
     `-- 20260605204523_harden_checkout_transaction_locking_and_security.sql
 
-120 directories, 364 files
+121 directories, 368 files

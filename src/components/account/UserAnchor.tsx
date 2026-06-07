@@ -10,6 +10,7 @@ import { Identicon } from '@components/ui/identicon'
 import { ThemeToggle } from '@components/ui/themeToggle'
 import { GlassDock } from '@components/ui/glassDock'
 import { springTransition } from '@lib/motion'
+import { useToastStore } from '@/store/toastStore'
 import type { Database } from '@app-types/database'
 
 type ProfileRow = Database['public']['Tables']['profiles']['Row']
@@ -22,6 +23,7 @@ export function SpatialUserAnchor({ profile }: SpatialUserAnchorProps) {
   const [isOpen, setIsOpen] = useState(false)
   const anchorRef = useRef<HTMLDivElement>(null)
   const router = useRouter()
+  const addToast = useToastStore(state => state.addToast)
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -47,6 +49,14 @@ export function SpatialUserAnchor({ profile }: SpatialUserAnchorProps) {
       router.refresh()
     } catch (err) {
       console.error('Sign-out failed:', err)
+      addToast({
+        type: 'error',
+        title: 'Sign out failed',
+        description:
+          err instanceof Error
+            ? err.message
+            : 'Please check your connection and try again.',
+      })
     }
   }
 

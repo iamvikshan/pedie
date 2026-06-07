@@ -320,3 +320,35 @@ export async function getProductsForListing(
     brand_id: String(p.brand_id || ''),
   }))
 }
+
+export interface SourcingProduct {
+  id: string
+  name: string
+  product_slug: string
+  brand_slug: string
+}
+
+export async function getProductsForSourcing(): Promise<SourcingProduct[]> {
+  const supabase = createAdminClient()
+  const { data, error } = await supabase
+    .from('products')
+    .select('id, name, slug, brand:brands(slug)')
+    .eq('is_active', true)
+    .order('name', { ascending: true })
+
+  if (error || !data) {
+    console.error('Error fetching products for sourcing:', error)
+    return []
+  }
+
+  return data.map(p => {
+    const brandSlug =
+      (Array.isArray(p.brand) ? p.brand[0]?.slug : p.brand?.slug) || ''
+    return {
+      id: p.id,
+      name: p.name,
+      product_slug: p.slug,
+      brand_slug: brandSlug,
+    }
+  })
+}

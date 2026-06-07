@@ -31,6 +31,9 @@ export function SegmentedDock() {
   }
 
   const handleMouseLeave = () => {
+    if (hoverTimeoutRef.current) {
+      clearTimeout(hoverTimeoutRef.current)
+    }
     hoverTimeoutRef.current = setTimeout(() => {
       setIsExpanded(false)
     }, 300)

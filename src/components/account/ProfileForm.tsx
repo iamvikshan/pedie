@@ -40,9 +40,29 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setSaving(true)
     setMessage(null)
 
+    const trimmedFirstName = firstName.trim()
+    const trimmedLastName = lastName.trim()
+    const trimmedPhone = phone.trim()
+
+    if (!trimmedFirstName) {
+      setMessage({ type: 'error', text: 'First name is required' })
+      return
+    }
+
+    if (!trimmedLastName) {
+      setMessage({ type: 'error', text: 'Last name is required' })
+      return
+    }
+
+    const phoneRegex = /^\+?[0-9\s-]{9,15}$/
+    if (trimmedPhone && !phoneRegex.test(trimmedPhone)) {
+      setMessage({ type: 'error', text: 'Please enter a valid phone number' })
+      return
+    }
+
+    setSaving(true)
     try {
       const supabase = createClient()
       const {
@@ -62,18 +82,24 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
         country,
       }
 
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('profiles')
         .update({
-          first_name: firstName,
-          last_name: lastName,
-          phone,
+          first_name: trimmedFirstName,
+          last_name: trimmedLastName,
+          phone: trimmedPhone,
           address: addressVal,
         })
         .eq('id', user.id)
+        .select()
 
       if (error) {
         setMessage({ type: 'error', text: error.message })
+      } else if (!data || data.length === 0) {
+        setMessage({
+          type: 'error',
+          text: 'Profile record not found.',
+        })
       } else {
         setMessage({ type: 'success', text: 'Profile updated successfully!' })
       }
