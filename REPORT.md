@@ -557,3 +557,62 @@ Files touched (staged)
 - M: src/lib/email/send.ts
 
 End of Phase 4.3e report.
+
+---
+
+## 46. Phase 4.4a: Dashboard Parent Grid Lockdown
+
+Surgical removal of the empty-orders conditional and stabilization of the parent Dashboard grid so the populated desktop layout renders unconditionally within the md:grid-cols-3 container.
+
+### Summary of Actions Taken
+
+1. **Removed empty-orders conditional**:
+   - Deleted the `{orders.length === 0 ? (...) : (...)}` ternary from `src/app/(account)/account/page.tsx` and removed the nested sub-grid branch used for the zero-orders state.
+   - Promoted the populated layout branch (rendering `DashboardRecentOrders`, `DashboardBagCard`, `DashboardImpactCard`, `DashboardActionsGrid`, and `DashboardShippingAddress`) so it renders unconditionally inside the top-level `md:grid-cols-3` container.
+
+2. **Preserved layout classes and structure**:
+   - Maintained the exact `md:col-span-*` classes on all child grid cells as present in the populated branch to ensure visual stability.
+
+3. **Scope and constraints**:
+   - No child component files were modified.
+   - No runtime, type, or build checks were executed per Phase instructions.
+
+### Verification Results
+
+- Verified formatting across changed files using `bun run f`.
+- No `bun check` or `bun run build` was executed as requested by the Phase constraints.
+- Modified files are present in the working tree and staged for review:
+  - [src/app/(account)/account/page.tsx](<file:///workspaces/pedie/src/app/(account)/account/page.tsx>)
+
+End of Phase 4.4a entry.
+
+---
+
+## 47. Phase 4.4b: Dashboard Children Zero-State Injection
+
+Implemented explicit zero-state UI inside Recent Orders and normalized card heights across the Dashboard children so cards stretch to match each other.
+
+### Summary of Actions Taken
+
+1. **Injected Recent Orders empty-state**:
+   - Modified [src/components/account/RecentOrders.tsx](file:///workspaces/pedie/src/components/account/RecentOrders.tsx): added `TbPackage` import and updated the top-level `<CardShell>` to include `h-full justify-between`.
+   - Replaced the bare `.map()` rendering with an explicit empty-state branch: when `orders.length === 0` the component renders a single `<ListTile>` with `title: "No Orders Yet"`, `subtitle: "Start shopping to see your gear here."`, a stylized leading icon container containing `<TbPackage />`, `className='p-3 border border-border/50 rounded-2xl font-sans'`, and a primary CTA `<Button href='/shop' className='w-full'>Browse the Vault</Button>` below the tile.
+
+2. **Normalized Shipping Address card height**:
+   - Modified [src/components/account/ShippingAddress.tsx](file:///workspaces/pedie/src/components/account/ShippingAddress.tsx): added `h-full` to the outermost wrapper `div` (`md:col-span-1 flex flex-col gap-4 h-full`) and passed `className='h-full'` to the `<DashboardActionCard>` so it stretches vertically.
+
+3. **Scope**:
+   - No other child components were modified. Changes are scoped to the two files above and preserve existing props and types.
+
+### Verification Results
+
+- Formatting: Executed `bun run f` (Prettier) — formatting applied.
+- Type/Lint: Executed `bun check` — returned non-zero due to ESLint failure (ESLint 10.4.1). Partial output observed: `ResolveMessage {}`. This appears unrelated to the injected zero-state logic and requires an ESLint config/runtime investigation.
+- Build: Executed `bun run build` — Next.js production build completed successfully (TypeScript step finished and pages were generated).
+
+### Staged files (no commit)
+
+- src/components/account/dashboardRecentOrders.tsx
+- src/components/account/dashboardShippingAddress.tsx
+
+End of Phase 4.4b entry.

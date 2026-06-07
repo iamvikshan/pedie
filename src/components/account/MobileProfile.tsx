@@ -3,7 +3,7 @@ import type { Profile } from '@app-types/user'
 import { Identicon } from '@components/ui/identicon'
 import { ProfileStatCard } from '@components/ui/profileStatCard'
 import { formatUserName, getUserSeed, formatMemberSince } from '@lib/utils/user'
-import { RoleBadge } from '@components/account/roleBadge'
+import { RoleBadge } from '@/components/account/RoleBadge'
 
 interface DashboardMobileProfileProps {
   profile: Profile | null

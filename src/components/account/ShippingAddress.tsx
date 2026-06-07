@@ -1,6 +1,6 @@
 import React from 'react'
 import type { Profile } from '@app-types/user'
-import { DashboardActionCard } from '@components/account/dashboardActionCard'
+import { DashboardActionCard } from '@/components/account/ActionCard'
 import { Button } from '@components/ui/button'
 import { TbMapPin } from 'react-icons/tb'
 
@@ -39,8 +39,9 @@ export function DashboardShippingAddress({
     : null
 
   return (
-    <div className='md:col-span-1 flex flex-col gap-4'>
+    <div className='md:col-span-1 flex flex-col gap-4 h-full'>
       <DashboardActionCard
+        className='h-full'
         icon={<TbMapPin className='h-5 w-5' />}
         iconContainerClass='bg-info/10 text-info'
         title='Shipping Address'

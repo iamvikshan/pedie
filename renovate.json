@@ -19,9 +19,9 @@
   "minimumReleaseAge": "3 days",
   "packageRules": [
     {
-      "description": "Skip typescript-eslint",
-      "matchPackageNames": ["typescript-eslint"],
-      "enabled": false
+      "description": "Pin zod-validation-error due to eslint-plugin-react-hooks v4 export bug",
+      "matchPackageNames": ["zod-validation-error"],
+      "allowedVersions": "4.x"
     },
     {
       "description": "Automerge patch updates and digests (safe bug fixes)",

@@ -48,7 +48,7 @@
   },
   "devDependencies": {
     "@eslint/compat": "2.1.0",
-    "@happy-dom/global-registrator": "^20.10.1",
+    "@happy-dom/global-registrator": "^20.10.2",
     "@semantic-release/changelog": "^6.0.3",
     "@semantic-release/commit-analyzer": "^13.0.1",
     "@semantic-release/exec": "^7.1.0",
@@ -75,11 +75,10 @@
     "supabase": "^2.105.0",
     "tailwindcss": "^4.3.0",
     "typescript": "^6.0.3",
-    "typescript-eslint": "8.59.2",
-    "zod-validation-error": "^4.0.0"
+    "typescript-eslint": "^8.60.1"
   },
-  "overrides": {
-    "typescript-eslint": "8.59.2"
+  "resolutions": {
+    "zod-validation-error": "4.0.2"
   },
   "trustedDependencies": [
     "sharp",

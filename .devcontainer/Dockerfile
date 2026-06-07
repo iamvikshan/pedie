@@ -6,7 +6,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 # Install system essentials and Bun
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates curl zsh git sudo unzip jq python3 btop ripgrep tree \
+    ca-certificates curl zsh git sudo unzip xz-utils jq python3 btop ripgrep tree \
     && curl -fsSL https://bun.sh/install | bash \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
