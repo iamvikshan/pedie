@@ -1,3 +1,16 @@
+## [1.11.0](https://github.com/iamvikshan/pedie/compare/v1.10.0...v1.11.0) (2026-06-07)
+
+### Features
+
+* **auth:** enforce strict Cloudflare Turnstile security gates ([ed79d1b](https://github.com/iamvikshan/pedie/commit/ed79d1b617906c90f4a32f028eeff310b02621f4))
+* **email:** Premium Transactional Suite & Resend Integration ([#59](https://github.com/iamvikshan/pedie/issues/59)) ([92c5958](https://github.com/iamvikshan/pedie/commit/92c5958f14bee2814e6db6bfea4b6af4483f5869)), closes [#60](https://github.com/iamvikshan/pedie/issues/60)
+* **routing:** relocate checkout flow under account routing and optimize redirects ([066b7dd](https://github.com/iamvikshan/pedie/commit/066b7dd9e6ecefdb12fef7b854e27eb8aab624ad))
+* **ui:** build FilterChip and refactor AnimatedTabSlider layout physics ([dd26c2e](https://github.com/iamvikshan/pedie/commit/dd26c2eed56d3a4c32f416d58fbcb5888c934d67))
+
+### Bug Fixes
+
+* **ui:** prevent layoutId collisions in AnimatedTabSlider ([b0f5284](https://github.com/iamvikshan/pedie/commit/b0f52842dfdd525666e1e676755ae4937525be66))
+
 ## [1.10.0](https://github.com/iamvikshan/pedie/compare/v1.9.0...v1.10.0) (2026-06-06)
 
 ### Features
