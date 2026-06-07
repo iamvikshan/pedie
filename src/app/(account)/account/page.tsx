@@ -2,13 +2,13 @@ import React from 'react'
 import { getProfile, requireAuth } from '@lib/auth'
 import { getOrdersByUser } from '@data/orders'
 import { createClient } from '@lib/supabase/server'
-import { DashboardBagCard } from '@/components/account/dashboardClient'
-import { DashboardHero } from '@/components/account/dashboardHero'
-import { DashboardMobileProfile } from '@/components/account/dashboardMobileProfile'
-import { DashboardRecentOrders } from '@/components/account/dashboardRecentOrders'
-import { DashboardImpactCard } from '@/components/account/dashboardImpactCard'
-import { DashboardActionsGrid } from '@/components/account/dashboardActionsGrid'
-import { DashboardShippingAddress } from '@/components/account/dashboardShippingAddress'
+import { DashboardBagCard } from '@/components/account/Client'
+import { DashboardHero } from '@/components/account/Hero'
+import { DashboardMobileProfile } from '@/components/account/MobileProfile'
+import { DashboardRecentOrders } from '@/components/account/RecentOrders'
+import { DashboardImpactCard } from '@/components/account/ImpactCard'
+import { DashboardActionsGrid } from '@/components/account/ActionsGrid'
+import { DashboardShippingAddress } from '@/components/account/ShippingAddress'
 
 export default async function AccountDashboard() {
   const user = await requireAuth()
@@ -33,30 +33,19 @@ export default async function AccountDashboard() {
 
       <DashboardMobileProfile profile={profile} impactData={impactData} />
 
-      {orders.length === 0 ? (
-        <div className='md:col-span-3 grid grid-cols-2 md:grid-cols-3 gap-6'>
-          <div className='col-span-2 md:col-span-1 flex flex-col gap-4'>
-            <DashboardBagCard />
-          </div>
-          <DashboardActionsGrid className='col-span-2 md:col-span-2' />
-        </div>
-      ) : (
-        <>
-          <div className='md:col-span-2 flex flex-col gap-4'>
-            <DashboardRecentOrders orders={orders} />
-          </div>
-          <div className='md:col-span-1 flex flex-col gap-4'>
-            <DashboardBagCard />
-          </div>
-          <DashboardImpactCard impactData={impactData} />
-          <div className='md:col-span-1 flex flex-col gap-4'>
-            <DashboardActionsGrid />
-          </div>
-          <div className='md:col-span-1 flex flex-col gap-4'>
-            <DashboardShippingAddress profile={profile} />
-          </div>
-        </>
-      )}
+      <div className='md:col-span-2 flex flex-col gap-4'>
+        <DashboardRecentOrders orders={orders} />
+      </div>
+      <div className='md:col-span-1 flex flex-col gap-4'>
+        <DashboardBagCard />
+      </div>
+      <DashboardImpactCard impactData={impactData} />
+      <div className='md:col-span-1 flex flex-col gap-4'>
+        <DashboardActionsGrid />
+      </div>
+      <div className='md:col-span-1 flex flex-col gap-4'>
+        <DashboardShippingAddress profile={profile} />
+      </div>
     </div>
   )
 }

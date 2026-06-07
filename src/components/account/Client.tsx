@@ -4,7 +4,7 @@ import React from 'react'
 import { TbShoppingBag } from 'react-icons/tb'
 import { Button } from '@/components/ui/button'
 import { useBagStore, useHasHydrated } from '@lib/bag/store'
-import { DashboardActionCard } from '@/components/account/dashboardActionCard'
+import { DashboardActionCard } from '@/components/account/ActionCard'
 
 /**
  * Client-side card component that displays the user's shopping bag status.

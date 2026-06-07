@@ -1,4 +1,3 @@
-import React from 'react'
 import { ProfileStatCard } from '@components/ui/profileStatCard'
 import { TbLeaf } from 'react-icons/tb'
 

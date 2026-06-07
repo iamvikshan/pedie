@@ -172,19 +172,19 @@ src
 |   `-- twitter-image.tsx
 |-- components
 |   |-- account
-|   |   |-- dashboardActionCard.tsx
-|   |   |-- dashboardActionsGrid.tsx
-|   |   |-- dashboardClient.tsx
-|   |   |-- dashboardHero.tsx
-|   |   |-- dashboardImpactCard.tsx
-|   |   |-- dashboardMobileProfile.tsx
-|   |   |-- dashboardRecentOrders.tsx
-|   |   |-- dashboardShippingAddress.tsx
-|   |   |-- profileForm.tsx
-|   |   |-- roleBadge.tsx
-|   |   |-- segmentedDock.tsx
-|   |   |-- spatialEscapeHatch.tsx
-|   |   `-- spatialUserAnchor.tsx
+|   |   |-- ActionCard.tsx
+|   |   |-- ActionsGrid.tsx
+|   |   |-- Client.tsx
+|   |   |-- EscapeHatch.tsx
+|   |   |-- Hero.tsx
+|   |   |-- ImpactCard.tsx
+|   |   |-- MobileProfile.tsx
+|   |   |-- ProfileForm.tsx
+|   |   |-- RecentOrders.tsx
+|   |   |-- RoleBadge.tsx
+|   |   |-- SegmentedDock.tsx
+|   |   |-- ShippingAddress.tsx
+|   |   `-- UserAnchor.tsx
 |   |-- admin
 |   |   |-- adminPagination.tsx
 |   |   |-- categoryForm.tsx
@@ -461,27 +461,26 @@ types
 `-- user.ts
 supabase
 |-- config.toml
-|-- migrations
-|   |-- 20260531061005_remote_schema.sql
-|   |-- 20260601000000_remove_google_avatar.sql
-|   |-- 20260602000000_seed_taxonomy_update.sql
-|   |-- 20260602215200_unified_search_rpc.sql
-|   |-- 20260603012000_append_listing_image_rpc.sql
-|   |-- 20260603081810_update_search_rpc_pagination.sql
-|   |-- 20260603083509_harden_search_rpc_null_filtering.sql
-|   |-- 20260603112556_rename_listing_image_rpc.sql
-|   |-- 20260603114354_get_active_media_paths_rpc.sql
-|   |-- 20260603122321_decouple_entity_image_rpc.sql
-|   |-- 20260603125144_global_media_architecture.sql
-|   |-- 20260603141310_revoke_authenticated_media_rpcs.sql
-|   |-- 20260603173000_harden_media_search_null_coalesce.sql
-|   |-- 20260603225325_drop_wishlist_table.sql
-|   |-- 20260604124649_add_profiles_customization_and_email.sql
-|   |-- 20260605132910_fat_db_checkout_and_snapshots.sql
-|   |-- 20260605135617_patch_lifetime_impact_condition.sql
-|   |-- 20260605164220_update_process_checkout_inventory.sql
-|   |-- 20260605171516_refactor_checkout_temp_table.sql
-|   `-- 20260605204523_harden_checkout_transaction_locking_and_security.sql
-`-- snippets
+`-- migrations
+    |-- 20260531061005_remote_schema.sql
+    |-- 20260601000000_remove_google_avatar.sql
+    |-- 20260602000000_seed_taxonomy_update.sql
+    |-- 20260602215200_unified_search_rpc.sql
+    |-- 20260603012000_append_listing_image_rpc.sql
+    |-- 20260603081810_update_search_rpc_pagination.sql
+    |-- 20260603083509_harden_search_rpc_null_filtering.sql
+    |-- 20260603112556_rename_listing_image_rpc.sql
+    |-- 20260603114354_get_active_media_paths_rpc.sql
+    |-- 20260603122321_decouple_entity_image_rpc.sql
+    |-- 20260603125144_global_media_architecture.sql
+    |-- 20260603141310_revoke_authenticated_media_rpcs.sql
+    |-- 20260603173000_harden_media_search_null_coalesce.sql
+    |-- 20260603225325_drop_wishlist_table.sql
+    |-- 20260604124649_add_profiles_customization_and_email.sql
+    |-- 20260605132910_fat_db_checkout_and_snapshots.sql
+    |-- 20260605135617_patch_lifetime_impact_condition.sql
+    |-- 20260605164220_update_process_checkout_inventory.sql
+    |-- 20260605171516_refactor_checkout_temp_table.sql
+    `-- 20260605204523_harden_checkout_transaction_locking_and_security.sql
 
-121 directories, 364 files
+120 directories, 364 files
