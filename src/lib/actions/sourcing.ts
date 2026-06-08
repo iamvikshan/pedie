@@ -135,7 +135,7 @@ export async function extractListingsAction(formData: FormData): Promise<
       }
 
       const expectedDomain = providerDomains[source]
-      if (expectedDomain && !hostname.includes(expectedDomain)) {
+      if (expectedDomain && !(hostname === expectedDomain || hostname.endsWith('.' + expectedDomain))) {
         return {
           success: false,
           error: `Marketplace source domain mismatch: The pasted URL does not belong to ${expectedDomain} for the selected source ${source.toUpperCase()}.`,
