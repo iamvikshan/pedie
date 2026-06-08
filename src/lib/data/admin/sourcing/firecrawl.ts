@@ -98,7 +98,7 @@ export async function firecrawlExtractor(target: {
   }
 
   const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(), 10000)
+  const timeoutId = setTimeout(() => controller.abort(), 120000)
 
   try {
     const firecrawlResponse = await fetch(
@@ -161,7 +161,7 @@ export async function firecrawlExtractor(target: {
     const isTimeout =
       error instanceof DOMException && error.name === 'AbortError'
     const errorMessage = isTimeout
-      ? 'Firecrawl API request timed out after 10 seconds'
+      ? 'Firecrawl API request timed out after 2 minutes'
       : error instanceof Error
         ? error.message
         : 'Unknown network failure'

@@ -65,6 +65,7 @@ export function SourcingImporter({
   const [source, setSource] = useState('swappa')
   const [productId, setProductId] = useState('')
   const [condition, setCondition] = useState('fair')
+  const [customUrl, setCustomUrl] = useState('')
 
   const { stagedListings, addListings, clearStaging } = useSourcingStore()
 
@@ -74,6 +75,7 @@ export function SourcingImporter({
     setProductId('')
     setSource('swappa')
     setCondition('fair')
+    setCustomUrl('')
     setView('setup')
   }
 
@@ -287,6 +289,23 @@ export function SourcingImporter({
                     </div>
                   </div>
 
+                  <div className='flex flex-col gap-2'>
+                    <label className='text-xs font-bold uppercase tracking-wider text-ink-muted flex items-center justify-between'>
+                      <span>Custom Scrape URL (Optional)</span>
+                      <span className='text-[10px] lowercase font-normal italic text-ink-muted/80'>
+                        overrides auto-constructed target url
+                      </span>
+                    </label>
+                    <Input
+                      type='url'
+                      name='custom_url'
+                      value={customUrl}
+                      onChange={e => setCustomUrl(e.target.value)}
+                      placeholder='https://jiji.co.ke/nairobi/...'
+                      className='w-full'
+                    />
+                  </div>
+
                   {/* Hidden inputs using Custom input primitive for absolute compliance */}
                   <Input
                     type='hidden'
@@ -319,6 +338,14 @@ export function SourcingImporter({
               className='flex flex-col gap-4'
             >
               <TelemetryTerminal logs={logs} isProcessing={true} />
+              <div className='flex justify-end mt-4'>
+                <Button
+                  variant='premium'
+                  status='loading'
+                  loadingText='Scraping and analyzing listings...'
+                  className='w-full md:w-auto'
+                />
+              </div>
             </motion.div>
           )}
 

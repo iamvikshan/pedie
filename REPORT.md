@@ -486,3 +486,60 @@ We have successfully executed Phase 5.5e, resolving the final two CodeRabbit sta
 - M: `src/components/account/UserAnchor.tsx`
 - M: `src/components/catalog/catalogCard.tsx`
 - M: `src/components/listing/addToBag.tsx`
+
+---
+
+## 62. Phase 5.5f: Custom Scrape URL Override & Sourcing Telemetry UX Hardening
+
+We have successfully executed Phase 5.5f, enabling on-demand target url overrides for manual search/query correction and hooking up our custom button's native loading indicators to the live sourcing pipeline:
+
+1. **Custom Scrape URL Override**:
+   - Added a `customUrl` state inside [sourcingImporter.tsx](file:///workspaces/pedie/src/components/admin/pim/sourcingImporter.tsx).
+   - Embedded a dynamic `Custom Scrape URL (Optional)` text input component using the custom `<Input type="url">` primitive on the Setup view. This allows administrators to paste any search page or corrected query (such as Samsung Galaxy A17 on Jiji) to directly override automatic slug resolution.
+   - Refactored [sourcing.ts (Server Action)](file:///workspaces/pedie/src/lib/actions/sourcing.ts) to check for `custom_url` inside `formData`. If present, it safely overwrites `target.url` before initializing the Firecrawl extractor client. This retains all custom provider prompts and schemas, but routes scraping strictly to the corrected destination.
+
+2. **Extended Firecrawl Timeout**:
+   - Updated [firecrawl.ts](file:///workspaces/pedie/src/lib/data/admin/sourcing/firecrawl.ts) to extend the abort timeout limit from 10 seconds to 2 minutes (120,000ms), ensuring high-latency extraction workflows on heavy marketplaces (like Jiji or Reebelo) complete successfully without abort errors.
+
+3. **Polymorphic Button Loading Feedback**:
+   - Wired our polymorphic `<Button>` primitive with `status="loading"` and `loadingText="Scraping and analyzing listings..."` on the active Hunting state within the importer modal.
+   - Since logs cannot be streamed dynamically, this displays a premium-looking spinner and progress text right below the `<TelemetryTerminal>` component, providing clear visual feedback that extraction is executing in the background.
+
+### Verification Results
+
+- **Formatter**: `bun run f` executed successfully, normalizing all files to styling rules.
+- **Typecheck & Lint**: `bun check` completed with zero errors and zero warnings, verifying type safety.
+- **Production Build**: `bun run build` compiled successfully, validating all Next.js application routes.
+
+### Affected Files (Unstaged)
+
+- M: `src/lib/data/admin/sourcing/firecrawl.ts`
+- M: `src/lib/actions/sourcing.ts`
+- M: `src/components/admin/pim/sourcingImporter.tsx`
+
+---
+
+## 63. Phase 5.5g: Sourcing Gossip Audit and Custom URL Input Validation
+
+We have conducted a thorough, deep-dive architectural gossip audit and reinforced the integrity of the highly-typed sourcing system to secure manual overrides:
+
+1. **Gossip Audit**:
+   - Analyzed how the highly-typed product-to-listing relationship functions, noting that database-level triggers (`resolve_listing_color_fn`, `compute_listing_pricing_fn`) and deterministic R2 image paths rely on the selected product identity being locked down prior to a sourcing run.
+   - Authored a dedicated audit document in [.gossip/CUSTOM_URL_SOURCING_AUDIT.md](file:///workspaces/pedie/.gossip/CUSTOM_URL_SOURCING_AUDIT.md) explaining how arbitrary overrides could result in extraction mismatch (zero outcomes) or dirty inserts under the incorrect product nodes.
+
+2. **Validation Safeguard**:
+   - Refactored `extractListingsAction` inside [sourcing.ts](file:///workspaces/pedie/src/lib/actions/sourcing.ts) to parse any incoming custom URL with the web-standard `new URL()` parser.
+   - Enforced safe protocol schemes (strictly `http:` or `https:`) to protect against Server-Side Request Forgery and `javascript:` protocol exploits.
+   - Introduced a strict provider-to-domain matching engine ensuring that a custom URL is only allowed if it belongs to the domain of the selected sourcing provider (e.g., a custom URL for Jiji must reside on `jiji.co.ke`; Swappa URLs must reside on `swappa.com`). Mismatches return user-friendly, high-fidelity error logs directly inside the administrative interface instead of sending incorrect/unsafe targets to Firecrawl.
+
+### Verification Results
+
+- **Formatter**: `bun run f` executed successfully, normalizing all files to styling rules.
+- **Typecheck & Lint**: `bun check` completed with zero errors and zero warnings, verifying type safety.
+- **Production Build**: `bun run build` compiled successfully, validating all Next.js application routes.
+
+### Affected Files (Unstaged)
+
+- A: `.gossip/CUSTOM_URL_SOURCING_AUDIT.md`
+- M: `src/lib/actions/sourcing.ts`
+- M: `REPORT.md`
