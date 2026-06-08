@@ -106,6 +106,65 @@ export async function extractListingsAction(formData: FormData): Promise<
     condition,
   })
 
+  const customUrl = formData.get('custom_url') as string | null
+  if (customUrl && customUrl.trim()) {
+    const trimmedUrl = customUrl.trim()
+    try {
+      const parsedUrl = new URL(trimmedUrl)
+      if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+        return {
+          success: false,
+          error: `Unsafe URL protocol: ${parsedUrl.protocol}. Only http:// and https:// are permitted.`,
+          telemetry: {
+            targetUrl: trimmedUrl,
+            httpStatus: null,
+            schemaPrompt: '',
+            rawResponse: null,
+            extractedCount: 0,
+          },
+        }
+      }
+
+      const hostname = parsedUrl.hostname.toLowerCase()
+      const providerDomains: Record<SourcingProvider, string> = {
+        swappa: 'swappa.com',
+        backmarket: 'backmarket.com',
+        reebelo: 'reebelo.com',
+        jiji: 'jiji.co.ke',
+        mpb: 'mpb.com',
+      }
+
+      const expectedDomain = providerDomains[source]
+      if (expectedDomain && !hostname.includes(expectedDomain)) {
+        return {
+          success: false,
+          error: `Marketplace source domain mismatch: The pasted URL does not belong to ${expectedDomain} for the selected source ${source.toUpperCase()}.`,
+          telemetry: {
+            targetUrl: trimmedUrl,
+            httpStatus: null,
+            schemaPrompt: '',
+            rawResponse: null,
+            extractedCount: 0,
+          },
+        }
+      }
+
+      target.url = trimmedUrl
+    } catch {
+      return {
+        success: false,
+        error: 'Invalid custom URL format provided.',
+        telemetry: {
+          targetUrl: trimmedUrl,
+          httpStatus: null,
+          schemaPrompt: '',
+          rawResponse: null,
+          extractedCount: 0,
+        },
+      }
+    }
+  }
+
   // 2. Polymorphic Extraction via Modular Firecrawl Client
   const extractorResult = await firecrawlExtractor(target)
 
