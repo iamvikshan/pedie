@@ -24,6 +24,9 @@ export default async function AdminDashboardPage() {
           pendingOrders: 0,
           activeListings: 0,
           totalCustomers: 0,
+          preOrderVolume: 0,
+          averageMargin: 0,
+          deliveryFees: 0,
         }
   const revenueData =
     revenueResult.status === 'fulfilled' ? revenueResult.value : []

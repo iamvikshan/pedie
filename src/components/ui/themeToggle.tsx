@@ -1,6 +1,6 @@
 'use client'
 
-import { useTheme } from 'next-themes'
+import { useTheme } from '@teispace/next-themes'
 import { useSyncExternalStore } from 'react'
 import { TbMoonFilled, TbSun } from 'react-icons/tb'
 
