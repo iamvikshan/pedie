@@ -5,6 +5,7 @@ import type { CategoryRow } from '@app-types/ui/admin'
 import { useRouter } from 'next/navigation'
 
 import { Button } from '@components/ui/button'
+import { createSelectColumn } from '@/components/admin/tableUtils'
 
 const CategoryActionsCell = ({ category }: { category: CategoryRow }) => {
   const router = useRouter()
@@ -49,6 +50,7 @@ const CategoryActionsCell = ({ category }: { category: CategoryRow }) => {
 }
 
 export const categoryColumns: ColumnDef<CategoryRow, unknown>[] = [
+  createSelectColumn<CategoryRow>(),
   {
     accessorKey: 'name',
     header: 'Name',
