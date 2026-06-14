@@ -1,10 +1,6 @@
-import { DataTableShell } from '@components/admin/dataTableShell'
+import { ProductsGridClient } from './productsGridClient'
 import { getAdminProducts } from '@data/admin'
-import type { ColumnDef } from '@tanstack/react-table'
-import { Button } from '@components/ui/button'
-import { productColumns } from './columns'
-
-import { PimTrigger } from '@components/admin/pim/pimTrigger'
+import { AdminPageHeader } from '@/components/admin/layout/adminPageLayout'
 
 export default async function AdminProductsPage({
   searchParams,
@@ -25,24 +21,18 @@ export default async function AdminProductsPage({
 
   return (
     <div className='space-y-4'>
-      <div className='flex items-center justify-between'>
-        <h2 className='text-xl font-semibold text-ink'>Products</h2>
-        <div className='flex items-center gap-3'>
-          <PimTrigger />
-          <Button href='/admin/products/new' variant='premium'>
-            + New Product
-          </Button>
-        </div>
-      </div>
-      <DataTableShell
-        columns={
-          productColumns as ColumnDef<Record<string, unknown>, unknown>[]
-        }
+      <AdminPageHeader
+        title='Products'
+        breadcrumbs={[
+          { label: 'Admin', href: '/admin' },
+          { label: 'Products' },
+        ]}
+      />
+      <ProductsGridClient
         data={data}
         currentPage={currentPage}
         totalPages={totalPages}
         perPage={limit}
-        searchPlaceholder='Search products...'
         searchValue={search ?? ''}
       />
     </div>
