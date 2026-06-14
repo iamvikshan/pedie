@@ -1,7 +1,6 @@
-import { DataTableShell } from '@components/admin/dataTableShell'
 import { getAdminReviews } from '@data/admin'
-import type { ColumnDef } from '@tanstack/react-table'
-import { reviewColumns } from './columns'
+import { ReviewsGridClient } from './reviewsGridClient'
+import { AdminPageHeader } from '@/components/admin/layout/adminPageLayout'
 
 export default async function AdminReviewsPage({
   searchParams,
@@ -32,17 +31,17 @@ export default async function AdminReviewsPage({
 
   return (
     <div className='space-y-4'>
-      <div className='flex items-center justify-between'>
-        <h2 className='text-xl font-semibold text-ink'>Reviews</h2>
-      </div>
-      <DataTableShell
-        columns={reviewColumns as ColumnDef<Record<string, unknown>, unknown>[]}
+      <AdminPageHeader
+        title='Reviews'
+        breadcrumbs={[{ label: 'Admin', href: '/admin' }, { label: 'Reviews' }]}
+      />
+      <ReviewsGridClient
         data={result.data}
         currentPage={result.page}
         totalPages={result.totalPages}
         perPage={limit}
-        searchPlaceholder='Search reviews...'
         searchValue={search ?? ''}
+        ratingValue={ratingParam ?? ''}
       />
     </div>
   )

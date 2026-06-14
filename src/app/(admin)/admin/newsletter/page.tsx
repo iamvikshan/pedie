@@ -1,8 +1,6 @@
-import { DataTableShell } from '@components/admin/dataTableShell'
-import { NewsletterExportButton } from '@components/admin/newsletterExportButton'
 import { getNewsletterSubscribers } from '@data/admin'
-import type { ColumnDef } from '@tanstack/react-table'
-import { newsletterColumns } from './columns'
+import { NewsletterGridClient } from './newsletterGridClient'
+import { AdminPageHeader } from '@/components/admin/layout/adminPageLayout'
 
 export default async function AdminNewsletterPage({
   searchParams,
@@ -21,21 +19,18 @@ export default async function AdminNewsletterPage({
 
   return (
     <div className='space-y-4'>
-      <div className='flex items-center justify-between'>
-        <h2 className='text-xl font-semibold text-ink'>
-          Newsletter Subscribers
-        </h2>
-        <NewsletterExportButton />
-      </div>
-      <DataTableShell
-        columns={
-          newsletterColumns as ColumnDef<Record<string, unknown>, unknown>[]
-        }
+      <AdminPageHeader
+        title='Newsletter Subscribers'
+        breadcrumbs={[
+          { label: 'Admin', href: '/admin' },
+          { label: 'Newsletter' },
+        ]}
+      />
+      <NewsletterGridClient
         data={result.data}
         currentPage={result.page}
         totalPages={result.totalPages}
         perPage={limit}
-        searchPlaceholder='Search subscribers...'
         searchValue={search ?? ''}
       />
     </div>
