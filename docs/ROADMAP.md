@@ -119,6 +119,9 @@ The administrative workspace abandons complex panel-resizing dependencies in fav
 ### Phase 6.9: Sourcing, DAM, CRM DOM Overhaul [PLANNED]
 
 - **Objective:** Standardize the DAM media uploader and CRM tables against the new DOM-based `DataTable` foundation with bulk action overlays.
+- **Tasks & Constraints:**
+  - **PIM Catalog Import Integration:** Integrate the JSON PIM importer (`PimTrigger`) into the global top header action cluster (Zone 2) as a unified tool.
+  - **Listings Grid Refinements:** Restore listings view-switching navigation (Active, Triage/Drafts, Archived) and associated advanced filters/sorting controls uniformly once sorting/filtering mechanisms are developed.
 
 ### Phase 7: Analytical Ledger & Performance Panels [PLANNED]
 

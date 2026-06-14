@@ -557,3 +557,36 @@ We successfully resolved all valid findings identified in the second code qualit
 
 13. **Type Guard on Listing Image Duplication Check:**
     - Updated [media.ts](file:///workspaces/pedie/src/lib/actions/media.ts#L168-L171) to ensure each element in `imagesArray` is type checked as a string before evaluating `.endsWith()`, preventing runtime TypeErrors from non-string objects.
+
+---
+
+## 27. Quality, Safety, and Validation Audit Fixes
+
+We have successfully executed and completed the quality, safety, and validation audit items:
+
+1. **Atomic & Relaxed Pagination**:
+   - Refactored [dataTable.tsx](file:///workspaces/pedie/src/components/admin/dataTable.tsx#L142-L150) to render `<DataTablePagination>` only if `onPageChange` is provided. This atomically eliminates double pagination and empty pagination UI wrappers across all admin grids (Listings, Products, Customers, Newsletter, Orders, Reviews, Brands, Categories) without adding any client-side boilerplate.
+   - Kept `onPerPageChange` optional (falling back to a default no-op handler) to support grids that require page transitions without limit alterations.
+
+2. **Listings Regression & Roadmap Integration**:
+   - Updated [ROADMAP.md](file:///workspaces/pedie/docs/ROADMAP.md) to defer Listings tab navigation controls to later table filtering/sorting phases and schedule the JSON PIM importer (`PimTrigger`) for integration within the Zone 2 global header action cluster.
+
+3. **PUT Brand Slug Normalization**:
+   - Updated the PUT handler in [route.ts](file:///workspaces/pedie/src/app/api/admin/brands/[id]/route.ts#L20) to run `slugify` on `body.slug` before performing schema parsing, ensuring consistency with brand creation.
+
+4. **Malformed JSON Error Classification**:
+   - Wrapped `request.json()` in [route.ts](file:///workspaces/pedie/src/app/api/admin/brands/route.ts#L29) and [[id]/route.ts](file:///workspaces/pedie/src/app/api/admin/brands/[id]/route.ts#L16) in localized try-catch blocks to catch syntax errors and return a clean `400 Bad Request` instead of letting it bubble up as a `500 Internal Server Error`.
+
+5. **Brand Website Schema Hardening**:
+   - Refined `brandCreateSchema` in [inventory.ts](file:///workspaces/pedie/src/lib/data/admin/inventory.ts#L90-L95) to require the website URL to start with `http://` or `https://` protocols using Zod `.refine()`, ensuring that this checks `typeof val === 'string'` first to prevent nullish type inference issues.
+
+6. **Brand Partial Update Undefined Stripping**:
+   - Updated the PUT handler in [route.ts](file:///workspaces/pedie/src/app/api/admin/brands/[id]/route.ts#L40-L45) to strip `undefined` fields from parsed brand data before passing it to `updateBrand`, ensuring that partial updates do not clear or nullify unspecified columns.
+
+7. **Brand Input Validation & Format Constraints**:
+   - Hardened `brandCreateSchema` in [inventory.ts](file:///workspaces/pedie/src/lib/data/admin/inventory.ts#L90-L95) to restrict both name and slug inputs to a maximum of 100 characters.
+   - Enforced a strict lowercase alphanumeric and hyphen regular expression constraint on brand slugs (`/^[a-z0-9]+(?:-[a-z0-9]+)*$/`).
+   - Added checks in [route.ts](file:///workspaces/pedie/src/app/api/admin/brands/route.ts#L42-L55) and [[id]/route.ts](file:///workspaces/pedie/src/app/api/admin/brands/[id]/route.ts#L29-L34) to reject names or raw slug inputs exceeding 100 characters prior to slugification, mitigating oversized payload CPU resource exhaustion.
+
+8. **Validation Gates**:
+   - Formatted all files via `bun run f` and checked the workspace via `bun check`, confirming successful compilation with 0 compilation errors and 0 linter warnings.

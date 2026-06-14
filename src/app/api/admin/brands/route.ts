@@ -26,14 +26,38 @@ export async function POST(request: Request) {
     if (guard instanceof NextResponse) return guard
     const user = guard
 
-    const body = await request.json()
+    let body
+    try {
+      body = await request.json()
+    } catch {
+      return NextResponse.json(
+        { error: 'Malformed JSON payload' },
+        { status: 400 }
+      )
+    }
+
     const { name } = body
 
     if (!name) {
       return NextResponse.json({ error: 'name is required' }, { status: 400 })
     }
 
-    const slug = slugify(body.slug || name)
+    if (typeof name === 'string' && name.length > 100) {
+      return NextResponse.json(
+        { error: 'Name must not exceed 100 characters' },
+        { status: 400 }
+      )
+    }
+
+    const rawSlug = body.slug || name
+    if (typeof rawSlug === 'string' && rawSlug.length > 100) {
+      return NextResponse.json(
+        { error: 'Slug input must not exceed 100 characters' },
+        { status: 400 }
+      )
+    }
+
+    const slug = slugify(rawSlug)
     if (!slug) {
       return NextResponse.json(
         { error: 'Could not generate a valid slug from the provided name' },

@@ -87,10 +87,26 @@ export const categoryCreateSchema = z.object({
 export const categoryUpdateSchema = categoryCreateSchema.partial()
 
 export const brandCreateSchema = z.object({
-  name: z.string().min(1),
-  slug: z.string().min(1),
+  name: z.string().min(1).max(100),
+  slug: z
+    .string()
+    .min(1)
+    .max(100)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
+      message:
+        'Slug must be lowercase alphanumeric characters and hyphens only',
+    }),
   logo: z.string().nullish(),
-  website: z.string().nullish(),
+  website: z
+    .string()
+    .nullish()
+    .refine(
+      val =>
+        typeof val !== 'string' ||
+        val.startsWith('http://') ||
+        val.startsWith('https://'),
+      { message: 'Website URL must start with http:// or https://' }
+    ),
   sort_order: z.number().int().nonnegative().optional(),
 })
 
