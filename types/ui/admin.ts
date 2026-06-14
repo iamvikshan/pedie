@@ -22,24 +22,11 @@ export interface CustomerRow {
   [key: string]: unknown
 }
 
-export interface ListingRow {
-  id: string
-  sku: string
-  product_id: string
-  product: { name: string; brand: { name: string; slug: string } | null } | null
-  condition: string
-  price_kes: number
-  status: string
-  created_at: string | null
-  [key: string]: unknown
-}
+export type ListingRow =
+  Database['public']['Views']['vw_admin_listings_grid']['Row']
 
-export interface SubscriberRow {
-  id: string
-  email: string
-  subscribed_at: string | null
-  [key: string]: unknown
-}
+export type SubscriberRow =
+  Database['public']['Tables']['newsletter_subscribers']['Row']
 
 export interface OrderRow {
   id: string
@@ -52,15 +39,8 @@ export interface OrderRow {
   [key: string]: unknown
 }
 
-export interface ProductRow {
-  id: string
-  name: string
-  brand: { name: string } | null
-  slug: string
-  category: { name: string } | null
-  created_at: string | null
-  [key: string]: unknown
-}
+export type ProductRow =
+  Database['public']['Views']['vw_admin_products_grid']['Row']
 
 export interface ReviewRow {
   id: string

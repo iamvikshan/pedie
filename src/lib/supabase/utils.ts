@@ -1,19 +1,39 @@
 /**
+ * Fully decodes potentially nested or double-encoded URI components.
+ */
+function fullyDecodeURI(str: string): string {
+  let decoded = str
+  let previous = ''
+  while (decoded !== previous && decoded.includes('%')) {
+    previous = decoded
+    try {
+      decoded = decodeURIComponent(decoded)
+    } catch {
+      break
+    }
+  }
+  return decoded
+}
+
+/**
  * Safely decodes base64url strings across Node.js and Edge runtimes.
  * Translates URL-safe characters (- and _) back to standard base64 (+ and /)
  * and restores necessary padding before calling atob().
  */
 function base64urlDecode(str: string): string {
-  let base64 = str.replace(/-/g, '+').replace(/_/g, '/')
+  const decoded = fullyDecodeURI(str)
+  const normalized = decoded.replace(/ /g, '+')
+  let base64 = normalized.replace(/-/g, '+').replace(/_/g, '/')
+  base64 = base64.replace(/[^A-Za-z0-9+/]/g, '')
   while (base64.length % 4) {
     base64 += '='
   }
-  return decodeURIComponent(
-    atob(base64)
-      .split('')
-      .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-      .join('')
-  )
+  const binary = atob(base64)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i)
+  }
+  return new TextDecoder().decode(bytes)
 }
 
 /**
@@ -21,14 +41,12 @@ function base64urlDecode(str: string): string {
  * Strips padding (=) and replaces standard characters (+ and /) with URL-safe variants.
  */
 function base64urlEncode(str: string): string {
-  return btoa(
-    encodeURIComponent(str).replace(/%([0-9A-F]{2})/g, (_, p1) =>
-      String.fromCharCode(parseInt(p1, 16))
-    )
-  )
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '')
+  const bytes = new TextEncoder().encode(str)
+  let binary = ''
+  for (let i = 0; i < bytes.byteLength; i++) {
+    binary += String.fromCharCode(bytes[i])
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
 /**
@@ -37,7 +55,7 @@ function base64urlEncode(str: string): string {
  */
 export function sanitizeSessionCookie(value: string): string {
   try {
-    const decodedValue = decodeURIComponent(value)
+    const decodedValue = fullyDecodeURI(value)
     if (!decodedValue || !decodedValue.startsWith('base64-')) return value
 
     const base64Part = decodedValue.replace('base64-', '')
