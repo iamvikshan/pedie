@@ -15,8 +15,8 @@ mock.module('@components/auth/authProvider', () => ({
   useAuth: mock(() => ({ user: null, loading: false, profile: null })),
 }))
 
-// Mock next-themes for ThemeToggle
-mock.module('next-themes', () => ({
+// Mock @teispace/next-themes for ThemeToggle
+mock.module('@teispace/next-themes', () => ({
   useTheme: () => ({
     theme: 'light',
     resolvedTheme: 'light',

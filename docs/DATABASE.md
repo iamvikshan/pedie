@@ -2,7 +2,7 @@ IMPORTANT NOTE TO AGENTS: consider this document OUTDATED and INACCURATE. Always
 
 # Pedie Database Reference
 
-> **Last synced from live Supabase:** 2026-06-03T09:14:00Z (UTC)
+> **Last synced from live Supabase:** 2026-06-13T12:18:00Z (UTC)
 
 The complete schema reference for [pedie.tech](https://pedie.tech) -- a refurbished electronics e-commerce store targeting Kenya.
 
@@ -675,6 +675,7 @@ All 17 tables have RLS enabled. Policies follow a consistent pattern: public/own
 | `20260603012000` | (unnamed)                          | 2026-06-03   |
 | `20260603081810` | `update_search_rpc_pagination`     | 2026-06-03   |
 | `20260603083509` | `harden_search_rpc_null_filtering` | 2026-06-03   |
+| `20260608173651` | `admin_grid_views`                 | 2026-06-08   |
 
 ---
 
@@ -741,3 +742,80 @@ Warranty is not stored in the DB. It is computed dynamically via a TS utility `g
 - Premium/Excellent = 6mo
 - Good/Acceptable = 3mo
 - For Parts = 0mo
+
+---
+
+## 14. Database Views (High-Performance Grids)
+
+To facilitate high-performance admin list grids (supporting canvas scrolling up to 60 FPS in Glide Data Grid), the schema is augmented with non-bloated database views. These exclude heavy JSONB fields, text descriptions, and gallery images, returning pre-joined, flattened, and aggregated data directly.
+
+### 14.1 `vw_admin_products_grid`
+
+This view provides an optimized, pre-aggregated projection of products with their brand, primary category, listing statistics, and active pricing.
+
+| Column            | Type        | Nullable | Description                            |
+| ----------------- | ----------- | -------- | -------------------------------------- |
+| `id`              | uuid        | YES      | Product unique identifier              |
+| `name`            | text        | YES      | Product model name                     |
+| `slug`            | text        | YES      | Product URL-safe slug                  |
+| `image`           | text        | YES      | Primary product hero image             |
+| `is_active`       | boolean     | YES      | Product active state                   |
+| `average_rating`  | numeric     | YES      | Calculated review rating average       |
+| `review_count`    | integer     | YES      | Total reviews count                    |
+| `created_at`      | timestamptz | YES      | Creation timestamp                     |
+| `updated_at`      | timestamptz | YES      | Update timestamp                       |
+| `brand_id`        | uuid        | YES      | Brand identifier                       |
+| `brand_name`      | text        | YES      | Normalized brand name                  |
+| `brand_slug`      | text        | YES      | Normalized brand slug                  |
+| `category_id`     | uuid        | YES      | Primary category identifier            |
+| `category_name`   | text        | YES      | Primary category name                  |
+| `category_slug`   | text        | YES      | Primary category slug                  |
+| `total_listings`  | bigint      | YES      | Pre-aggregated total listings count    |
+| `active_listings` | bigint      | YES      | Pre-aggregated active listings count   |
+| `total_stock`     | bigint      | YES      | Pre-aggregated total stock count       |
+| `min_price_kes`   | numeric     | YES      | Minimum active listing effective price |
+| `max_price_kes`   | numeric     | YES      | Maximum active listing effective price |
+
+### 14.2 `vw_admin_listings_grid`
+
+This view provides a flat projection of listings with product, brand, and primary category metadata embedded directly on the listing record.
+
+| Column                | Type            | Nullable | Description                            |
+| --------------------- | --------------- | -------- | -------------------------------------- |
+| `id`                  | uuid            | YES      | Listing unique identifier              |
+| `sku`                 | text            | YES      | Alphanumeric Nano-SKU                  |
+| `product_id`          | uuid            | YES      | Associated product identifier          |
+| `product_name`        | text            | YES      | Associated product model name          |
+| `product_slug`        | text            | YES      | Associated product URL slug            |
+| `product_image`       | text            | YES      | Associated product hero image          |
+| `brand_id`            | uuid            | YES      | Associated brand identifier            |
+| `brand_name`          | text            | YES      | Associated brand name                  |
+| `brand_slug`          | text            | YES      | Associated brand URL slug              |
+| `category_id`         | uuid            | YES      | Associated primary category identifier |
+| `category_name`       | text            | YES      | Associated primary category name       |
+| `category_slug`       | text            | YES      | Associated primary category URL slug   |
+| `condition`           | condition_grade | YES      | Condition grade enum                   |
+| `color`               | text            | YES      | Marketing color                        |
+| `color_family`        | text            | YES      | UI-friendly color group                |
+| `color_hex`           | text            | YES      | Hex code styling                       |
+| `storage`             | text            | YES      | Storage specification                  |
+| `ram`                 | text            | YES      | RAM specification                      |
+| `battery_health`      | integer         | YES      | Battery capacity percentage            |
+| `cost_kes`            | numeric         | YES      | Acquisition cost                       |
+| `local_price_kes`     | numeric         | YES      | Brand-new local retail price           |
+| `price_kes`           | numeric         | YES      | Standard listing price                 |
+| `sale_price_kes`      | numeric         | YES      | Promotional sale price override        |
+| `effective_price_kes` | numeric         | YES      | Actual checkout price                  |
+| `discount_pct`        | integer         | YES      | Calculated discount percentage         |
+| `save_w_pedie_pct`    | integer         | YES      | Calculated market savings percentage   |
+| `is_sale`             | boolean         | YES      | Sale flag                              |
+| `quantity`            | integer         | YES      | Available stock quantity               |
+| `listing_type`        | listing_type    | YES      | Sale channel type                      |
+| `status`              | listing_status  | YES      | Listing state                          |
+| `featured_deal`       | boolean         | YES      | Featured deal flag                     |
+| `featured_override`   | boolean         | YES      | Featured manual switch                 |
+| `admin_notes`         | text            | YES      | Internal notes                         |
+| `source`              | text            | YES      | Sourcing platform                      |
+| `source_url`          | text            | YES      | Sourcing record link                   |
+| `created_at`          | timestamptz     | YES      | Creation timestamp                     |
+| `updated_at`          | timestamptz     | YES      | Update timestamp                       |

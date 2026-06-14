@@ -32,9 +32,7 @@ RUN if [ "${USERNAME}" != "root" ]; then \
     git clone --depth=1 https://github.com/ohmyzsh/ohmyzsh.git "${HOME_DIR}/.oh-my-zsh" && \
     git clone --depth=1 https://github.com/zsh-users/zsh-autosuggestions "${HOME_DIR}/.oh-my-zsh/custom/plugins/zsh-autosuggestions" && \
     git clone --depth=1 https://github.com/zsh-users/zsh-syntax-highlighting "${HOME_DIR}/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting" && \
-    curl -fsSL https://raw.githubusercontent.com/iamvikshan/devcontainers/refs/heads/main/images/ubuntu-bun/setup.zsh -o /usr/local/bin/setup.zsh && \
-    chmod +x /usr/local/bin/setup.zsh && \
-    printf '%s\n' 'source /usr/local/bin/setup.zsh' > "${HOME_DIR}/.zshrc" && \
+    curl -fsSL https://raw.githubusercontent.com/iamvikshan/.github/refs/heads/main/scripts/universal.zshrc -o "${HOME_DIR}/.zshrc" && \
     if [ "${USERNAME}" != "root" ]; then \
         chown -R "${USERNAME}:${USERNAME}" "${HOME_DIR}"; \
     fi

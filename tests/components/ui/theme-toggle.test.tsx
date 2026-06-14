@@ -4,7 +4,7 @@ import React from 'react'
 import { render, screen } from '../../utils'
 
 const mockSetTheme = mock()
-mock.module('next-themes', () => ({
+mock.module('@teispace/next-themes', () => ({
   useTheme: () => ({ theme: 'light', setTheme: mockSetTheme }),
 }))
 
