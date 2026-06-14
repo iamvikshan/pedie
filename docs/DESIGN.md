@@ -65,14 +65,15 @@ Pedie avoids sharp corners to mimic the hardware it sells. Radii are pushed high
 
 Pedie uses a custom `@utility glass` to achieve Apple-like vibrancy. This combines high background blur (`24px`) with background saturation (`150%`) and a 1px specular highlight border.
 
-| Utility Class   | Usage                                                       |
-| :-------------- | :---------------------------------------------------------- |
-| `.glass`        | Primary glassmorphism surfaces (dropdowns, floating cards). |
-| `.glass-depth`  | Top navigation header. Casts a heavy drop shadow.           |
-| `.glass-search` | Sunken search inputs. Casts an inset shadow.                |
-| `.glass-footer` | Footer wrapper. Casts a subtle green upwards glow.          |
+| Utility Class    | Usage                                                       |
+| :--------------- | :---------------------------------------------------------- |
+| `.glass`         | Primary glassmorphism surfaces (dropdowns, floating cards). |
+| `.glass-depth`   | Top navigation header. Casts a heavy drop shadow.           |
+| `.glass-search`  | Sunken search inputs. Casts an inset shadow.                |
+| `.glass-footer`  | Footer wrapper. Casts a subtle green upwards glow.          |
+| `.glass-inverse` | Dark translucent theme-agnostic overlay surface.            |
 
-**Accessibility Rule:** Text placed on top of `.glass` components must ALWAYS use `text-ink` to meet WCAG AA contrast minimum.
+**Accessibility Rule:** Text placed on top of `.glass` components must ALWAYS use `text-ink` (or adaptive theme variables) to meet WCAG AA contrast minimum. Floating overlays or docks using `.glass-inverse` (with hardcoded white text) must ONLY be rendered on top of explicitly dark parent backdrops (e.g. hero banners). For general storefront viewport overlays, the theme-adaptive `.glass` (default variant) must be used to ensure readability. Floating docks in the admin UI are strictly opaque, use solid backgrounds, and are exempt from storefront `.glass` rules.
 
 ## 4. Typography
 
@@ -109,3 +110,24 @@ The `.pedie-container` utility strictly enforces maximum widths and padding. Def
 - **Tablet (md):** 32px outer padding (px-8).
 - **Desktop (lg):** `max-width: 1024px`, centered.
 - **Ultrawide (xl):** `max-width: 1280px`, centered.
+
+## 7. The Admin Sandbox Boundary
+
+A strict aesthetic and behavioral boundary separates the Consumer Storefront and the Admin Workspace.
+
+### 7.1 Consumer Storefront Standard
+
+The customer-facing application is a premium retail experience built to engage and guide users through the shopping funnel.
+
+- **Aesthetics:** Uses "Squircle" curvature language (24px to 40px container corner radii), responsive padding, shadow-depth grids, and custom hover physics.
+- **Liquid Glass:** Extensive use of `.glass` (high background blur, specular borders, background saturation, and translucency effects) to project high-end vibrancy.
+- **Fluid Motion:** Leverages active page transitions, micro-interactions, scale shifts, and loading animations via motion wrappers.
+
+### 7.2 Admin Workspace Standard
+
+The administrative interface, encapsulated within the `.admin-workspace` CSS container, is a low-latency, high-density dashboard built purely for data triage, catalog curation, and rapid back-office workflows. Storefront styles must never bleed into the admin space.
+
+- **High-Density & Sharp Radii:** Corner radii are collapsed down to a crisp 8px across all panels, tables, fields, and interactions to maximize horizontal and vertical information density.
+- **Headless Primitives:** Relies on high-density headless primitives (such as `@tanstack/react-table`, shadcn/ui base controls, and `Glide Data Grid` drawn to canvas) to present and filter hundreds of records efficiently.
+- **Opaque Surfaces (No Translucency):** Transparency effects and backdrop blurs are forbidden. All panels, cards, and dropdowns use solid, opaque backgrounds (`bg-surface` or solid border lines) to reduce layout composition passes.
+- **Instantaneous Snapping (0ms Transitions):** All transitional animations and kinetic scales are completely disabled. Elements snap into position, collapse, or expand with 0ms transition duration to prevent frame dropping.

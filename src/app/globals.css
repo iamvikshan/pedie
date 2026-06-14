@@ -239,3 +239,29 @@ body {
     scroll-behavior: auto !important;
   }
 }
+/* =========================================
+   6. ADMIN SANDBOX RULES
+   ========================================= */
+.admin-workspace {
+  /* Override global corner radii tokens */
+  --radius-sm: 4px !important;
+  --radius-md: 6px !important;
+  --radius-lg: 8px !important;
+
+  /* Force clean background, removing glassmorphism blurs */
+  .glass,
+  .glass-depth,
+  .glass-search,
+  .glass-footer {
+    background: var(--color-surface) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 1px solid var(--color-border) !important;
+    box-shadow: none !important;
+  }
+
+  /* Layout constraints */
+  font-family: var(--font-sans) !important;
+  background-color: var(--color-background);
+  color: var(--color-ink);
+}
