@@ -33,8 +33,11 @@ export interface GlassPopoutProps {
 }
 
 export interface LogoProps {
+  variant?: 'icon' | 'text' | 'full'
   className?: string
-  variant?: 'full' | 'icon'
+  iconClassName?: string
+  textClassName?: string
+  href?: string
 }
 
 export interface MotionFadeInProps {
@@ -371,6 +374,7 @@ export interface DataTableProps<TData, TValue> {
   emptyHint?: string
   rowSelection?: RowSelectionState
   onRowSelectionChange?: OnChangeFn<RowSelectionState>
+  onRowDoubleClick?: (row: TData) => void
 }
 
 export interface DataTablePaginationProps {

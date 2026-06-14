@@ -1,10 +1,11 @@
 import { createAdminClient } from '@lib/supabase/admin'
 import type { Json } from '@app-types/database'
 import { AdminPaginatedResult } from './orders'
+import type { SubscriberRow } from '@app-types/ui/admin'
 
 export async function getNewsletterSubscribers(
   filters: { page?: number; limit?: number; search?: string } = {}
-): Promise<AdminPaginatedResult<Record<string, unknown>>> {
+): Promise<AdminPaginatedResult<SubscriberRow>> {
   const supabase = createAdminClient()
   const page = filters.page ?? 1
   const limit = filters.limit ?? 10
@@ -32,7 +33,7 @@ export async function getNewsletterSubscribers(
 
   const total = count ?? 0
   return {
-    data: (data as Record<string, unknown>[]) ?? [],
+    data: (data as SubscriberRow[]) ?? [],
     total,
     page,
     totalPages: Math.ceil(total / limit),

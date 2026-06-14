@@ -13,6 +13,13 @@ type ListingUpdate = Database['public']['Tables']['listings']['Update']
 type CategoryInsert = Database['public']['Tables']['categories']['Insert']
 type CategoryUpdate = Database['public']['Tables']['categories']['Update']
 type CategoryRow = Database['public']['Tables']['categories']['Row']
+type BrandInsert = Database['public']['Tables']['brands']['Insert']
+type BrandUpdate = Database['public']['Tables']['brands']['Update']
+
+export type AdminProductGridRow =
+  Database['public']['Views']['vw_admin_products_grid']['Row']
+export type AdminListingGridRow =
+  Database['public']['Views']['vw_admin_listings_grid']['Row']
 
 const conditionGrades = [
   'new',
@@ -79,6 +86,16 @@ export const categoryCreateSchema = z.object({
 
 export const categoryUpdateSchema = categoryCreateSchema.partial()
 
+export const brandCreateSchema = z.object({
+  name: z.string().min(1),
+  slug: z.string().min(1),
+  logo: z.string().nullish(),
+  website: z.string().nullish(),
+  sort_order: z.number().int().nonnegative().optional(),
+})
+
+export const brandUpdateSchema = brandCreateSchema.partial()
+
 export interface AdminListingFilters {
   status?: string
   condition?: string
@@ -99,7 +116,7 @@ export interface AdminProductFilters {
 
 export async function getAdminListings(
   filters: AdminListingFilters = {}
-): Promise<AdminPaginatedResult<Record<string, unknown>>> {
+): Promise<AdminPaginatedResult<AdminListingGridRow>> {
   const supabase = createAdminClient()
   const page = filters.page ?? 1
   const limit = filters.limit ?? 10
@@ -107,8 +124,8 @@ export async function getAdminListings(
   const to = from + limit - 1
 
   let query = supabase
-    .from('listings')
-    .select('*, product:products(name, brand:brands(name))', { count: 'exact' })
+    .from('vw_admin_listings_grid')
+    .select('*', { count: 'exact' })
     .order('created_at', { ascending: false })
 
   if (filters.status)
@@ -117,7 +134,9 @@ export async function getAdminListings(
     query = query.eq('condition', filters.condition as ConditionGrade)
   if (filters.search) {
     const sanitized = filters.search.replace(/[^a-zA-Z0-9\s@._-]/g, '')
-    query = query.ilike('sku', `%${sanitized}%`)
+    query = query.or(
+      `sku.ilike.%${sanitized}%,product_name.ilike.%${sanitized}%,brand_name.ilike.%${sanitized}%`
+    )
   }
 
   query = query.range(from, to)
@@ -130,11 +149,27 @@ export async function getAdminListings(
 
   const total = count ?? 0
   return {
-    data: (data as Record<string, unknown>[]) ?? [],
+    data: (data as AdminListingGridRow[]) ?? [],
     total,
     page,
     totalPages: Math.ceil(total / limit),
   }
+}
+
+export async function getAdminListingById(
+  id: string
+): Promise<Database['public']['Tables']['listings']['Row'] | null> {
+  const supabase = createAdminClient()
+  const { data, error } = await supabase
+    .from('listings')
+    .select('*')
+    .eq('id', id)
+    .single()
+  if (error) {
+    console.error(`Error fetching admin listing by ID ${id}:`, error)
+    return null
+  }
+  return data
 }
 
 export async function createListing(
@@ -178,7 +213,7 @@ export async function deleteListing(id: string): Promise<boolean> {
 
 export async function getAdminProducts(
   filters: AdminProductFilters = {}
-): Promise<AdminPaginatedResult<Record<string, unknown>>> {
+): Promise<AdminPaginatedResult<AdminProductGridRow>> {
   const supabase = createAdminClient()
   const page = filters.page ?? 1
   const limit = filters.limit ?? 10
@@ -186,8 +221,8 @@ export async function getAdminProducts(
   const to = from + limit - 1
 
   let query = supabase
-    .from('products')
-    .select('*, brand:brands(name)', { count: 'exact' })
+    .from('vw_admin_products_grid')
+    .select('*', { count: 'exact' })
     .order('created_at', { ascending: false })
 
   if (filters.search) {
@@ -205,11 +240,27 @@ export async function getAdminProducts(
 
   const total = count ?? 0
   return {
-    data: (data as Record<string, unknown>[]) ?? [],
+    data: (data as AdminProductGridRow[]) ?? [],
     total,
     page,
     totalPages: Math.ceil(total / limit),
   }
+}
+
+export async function getAdminProductById(
+  id: string
+): Promise<Database['public']['Tables']['products']['Row'] | null> {
+  const supabase = createAdminClient()
+  const { data, error } = await supabase
+    .from('products')
+    .select('*')
+    .eq('id', id)
+    .single()
+  if (error) {
+    console.error(`Error fetching admin product by ID ${id}:`, error)
+    return null
+  }
+  return data
 }
 
 export async function createProduct(
@@ -351,4 +402,56 @@ export async function getProductsForSourcing(): Promise<SourcingProduct[]> {
       brand_slug: brandSlug,
     }
   })
+}
+
+export type BrandRow = Database['public']['Tables']['brands']['Row']
+
+export async function getAdminBrands(): Promise<BrandRow[]> {
+  const supabase = createAdminClient()
+  const { data, error } = await supabase
+    .from('brands')
+    .select('*')
+    .order('sort_order', { ascending: true })
+  if (error) {
+    console.error('Error fetching brands:', error)
+    return []
+  }
+  return data || []
+}
+
+export async function createBrand(
+  data: Record<string, unknown>
+): Promise<Record<string, unknown>> {
+  const supabase = createAdminClient()
+  const { data: brand, error } = await supabase
+    .from('brands')
+    .insert(data as BrandInsert)
+    .select()
+    .single()
+  if (error || !brand)
+    throw new Error(`Failed to create brand: ${error?.message}`)
+  return brand as Record<string, unknown>
+}
+
+export async function updateBrand(
+  id: string,
+  data: Record<string, unknown>
+): Promise<Record<string, unknown>> {
+  const supabase = createAdminClient()
+  const { data: brand, error } = await supabase
+    .from('brands')
+    .update(data as BrandUpdate)
+    .eq('id', id)
+    .select()
+    .single()
+  if (error || !brand)
+    throw new Error(`Failed to update brand: ${error?.message}`)
+  return brand as Record<string, unknown>
+}
+
+export async function deleteBrand(id: string): Promise<boolean> {
+  const supabase = createAdminClient()
+  const { error } = await supabase.from('brands').delete().eq('id', id)
+  if (error) throw new Error(`Failed to delete brand: ${error.message}`)
+  return true
 }

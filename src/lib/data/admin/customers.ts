@@ -104,9 +104,11 @@ export async function updateUserRole(
   return profile as Record<string, unknown>
 }
 
+import type { ReviewRow } from '@app-types/ui/admin'
+
 export async function getAdminReviews(
   filters: AdminReviewFilters = {}
-): Promise<AdminPaginatedResult<Record<string, unknown>>> {
+): Promise<AdminPaginatedResult<ReviewRow>> {
   const supabase = createAdminClient()
   const page = filters.page ?? 1
   const limit = filters.limit ?? 10
@@ -141,7 +143,7 @@ export async function getAdminReviews(
 
   const total = count ?? 0
   return {
-    data: (data as Record<string, unknown>[]) ?? [],
+    data: (data as ReviewRow[]) ?? [],
     total,
     page,
     totalPages: Math.ceil(total / limit),

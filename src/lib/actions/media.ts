@@ -65,168 +65,200 @@ export async function uploadMediaAction(formData: FormData) {
   // 1. Secure action
   await requireAdminAction()
 
-  // 2. Extract FormData
-  const file = formData.get('file') as File | null
-  const hotlinkUrl = formData.get('hotlinkUrl') as string | null
-  const entityType = formData.get('entityType') as string | null // product, listing, brand, category
-  const identifier = formData.get('identifier') as string | null // slug or sku
+  try {
+    // 2. Extract FormData
+    const file = formData.get('file') as File | null
+    const hotlinkUrl = formData.get('hotlinkUrl') as string | null
+    const entityType = formData.get('entityType') as string | null // product, listing, brand, category
+    const identifier = formData.get('identifier') as string | null // slug or sku
 
-  if (!entityType || !identifier) {
-    throw new Error('Missing entity type or identifier for media upload')
-  }
-
-  if (file && hotlinkUrl && hotlinkUrl.trim()) {
-    throw new Error(
-      'Provide either a local file or an external hotlink URL, not both.'
-    )
-  }
-
-  if (!file && (!hotlinkUrl || !hotlinkUrl.trim())) {
-    throw new Error('Missing file or hotlink URL for media upload')
-  }
-
-  let Key = ''
-
-  if (hotlinkUrl && hotlinkUrl.trim()) {
-    const urlStr = hotlinkUrl.trim()
-    if (!urlStr.startsWith('http://') && !urlStr.startsWith('https://')) {
-      throw new Error(
-        'Invalid hotlink URL. Must start with http:// or https://'
-      )
+    if (!entityType || !identifier) {
+      throw new Error('Missing entity type or identifier for media upload')
     }
-    Key = urlStr
-  } else if (file) {
-    // Validate file size (10MB max)
-    const maxSize = 10 * 1024 * 1024
-    if (file.size > maxSize) {
+
+    if (file && hotlinkUrl && hotlinkUrl.trim()) {
       throw new Error(
-        `File too large: ${file.size} bytes. Max size allowed is ${maxSize} bytes`
+        'Provide either a local file or an external hotlink URL, not both.'
       )
     }
 
-    // 3. Process image to Buffer
-    const arrayBuffer = await file.arrayBuffer()
-    const buffer = Buffer.from(arrayBuffer)
-
-    // Detect MIME type from buffer signatures
-    const detectedMime = detectMimeType(buffer)
-    if (!detectedMime) {
-      throw new Error(
-        'Invalid file type: Could not detect a valid image signature'
-      )
+    if (!file && (!hotlinkUrl || !hotlinkUrl.trim())) {
+      throw new Error('Missing file or hotlink URL for media upload')
     }
 
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
-    if (!allowedTypes.includes(detectedMime)) {
-      throw new Error(
-        `Invalid file type: Detected ${detectedMime}. Allowed types: ${allowedTypes.join(', ')}`
-      )
+    let Key = ''
+
+    if (hotlinkUrl && hotlinkUrl.trim()) {
+      const urlStr = hotlinkUrl.trim()
+      if (!urlStr.startsWith('http://') && !urlStr.startsWith('https://')) {
+        throw new Error(
+          'Invalid hotlink URL. Must start with http:// or https://'
+        )
+      }
+      Key = urlStr
+    } else if (file) {
+      // Validate file size (10MB max)
+      const maxSize = 10 * 1024 * 1024
+      if (file.size > maxSize) {
+        throw new Error(
+          `File too large: ${file.size} bytes. Max size allowed is ${maxSize} bytes`
+        )
+      }
+
+      // 3. Process image to Buffer
+      const arrayBuffer = await file.arrayBuffer()
+      const buffer = Buffer.from(arrayBuffer)
+
+      // Detect MIME type from buffer signatures
+      const detectedMime = detectMimeType(buffer)
+      if (!detectedMime) {
+        throw new Error(
+          'Invalid file type: Could not detect a valid image signature'
+        )
+      }
+
+      const allowedTypes = [
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+        'image/gif',
+      ]
+      if (!allowedTypes.includes(detectedMime)) {
+        throw new Error(
+          `Invalid file type: Detected ${detectedMime}. Allowed types: ${allowedTypes.join(', ')}`
+        )
+      }
+
+      // 4. Optimize with Sharp (transcode to WebP at 80% quality)
+      const sharp = (await import('sharp')).default
+      const optimizedBuffer = await sharp(buffer)
+        .webp({ quality: 80 })
+        .toBuffer()
+
+      const crypto = await import('crypto')
+      const fileHash = crypto
+        .createHash('sha256')
+        .update(optimizedBuffer)
+        .digest('hex')
+        .slice(0, 16)
+
+      const supabase = await createClient()
+
+      // 5. Construct Key and Resolve Path via deterministic matrix rules
+      if (entityType === 'brand') {
+        Key = `brands/${identifier}.webp`
+      } else if (entityType === 'category') {
+        Key = `categories/${identifier}.webp`
+      } else if (entityType === 'product') {
+        Key = `products/${deriveFamily(identifier)}/${identifier}-0.webp`
+      } else if (entityType === 'listing') {
+        const { data: listingData, error: listingError } = await supabase
+          .from('listings')
+          .select('images')
+          .eq('sku', identifier)
+          .maybeSingle()
+
+        if (listingError) {
+          throw new Error(
+            `Database error fetching listing images: ${listingError.message}`
+          )
+        }
+        const imagesArray = listingData?.images || []
+
+        // Check if this file hash is already in the list of images
+        const isDuplicate = imagesArray.some(
+          img => typeof img === 'string' && img.endsWith(`-${fileHash}.webp`)
+        )
+        if (isDuplicate) {
+          throw new Error(
+            'Duplicate asset: This file has already been uploaded for this listing.'
+          )
+        }
+
+        Key = `listings/${identifier}/${identifier}-${fileHash}.webp`
+      } else {
+        const extension = 'webp'
+        Key = `uploads/${identifier}/${fileHash}.${extension}`
+      }
+
+      // 6. Send payload to R2 using edge-native client
+      await uploadAsset(Key, optimizedBuffer, 'image/webp')
     }
 
-    // 4. Optimize with Sharp (transcode to WebP at 80% quality)
-    const sharp = (await import('sharp')).default
-    const optimizedBuffer = await sharp(buffer).webp({ quality: 80 }).toBuffer()
-
+    const absolutePath = getCdnUrl(Key)
     const supabase = await createClient()
 
-    // 5. Construct Key and Resolve Path via deterministic matrix rules
-    if (entityType === 'brand') {
-      Key = `brands/${identifier}.webp`
-    } else if (entityType === 'category') {
-      Key = `categories/${identifier}.webp`
-    } else if (entityType === 'product') {
-      Key = `products/${deriveFamily(identifier)}/${identifier}-0.webp`
-    } else if (entityType === 'listing') {
-      const { data: listingData, error: listingError } = await supabase
-        .from('listings')
-        .select('images')
-        .eq('sku', identifier)
-        .maybeSingle()
+    // 7. Relational Database updates saving Key
+    try {
+      if (entityType === 'product') {
+        const { error } = await supabase
+          .from('products')
+          .update({ image: Key })
+          .eq('slug', identifier)
 
-      if (listingError) {
-        throw new Error(
-          `Database error fetching listing images: ${listingError.message}`
-        )
+        if (error) {
+          throw new Error(`Database error updating product: ${error.message}`)
+        }
+      } else if (entityType === 'listing') {
+        const { error } = await supabase.rpc('append_listing_image', {
+          p_sku: identifier,
+          p_url: Key,
+        })
+
+        if (error) {
+          throw new Error(
+            `Database error appending listing image via RPC: ${error.message}`
+          )
+        }
+      } else if (entityType === 'brand') {
+        const { error } = await supabase
+          .from('brands')
+          .update({ logo: Key })
+          .eq('slug', identifier)
+
+        if (error) {
+          throw new Error(`Database error updating brand: ${error.message}`)
+        }
+      } else if (entityType === 'category') {
+        const { error } = await supabase
+          .from('categories')
+          .update({ image: Key })
+          .eq('slug', identifier)
+
+        if (error) {
+          throw new Error(`Database error updating category: ${error.message}`)
+        }
       }
-      const imagesArray = listingData?.images || []
-      const existingLength = imagesArray.length
-      Key = `listings/${identifier}/${identifier}-${existingLength}.webp`
-    } else {
-      const extension = 'webp'
-      const cleanFileName = file.name
-        .replace(/\.[^/.]+$/, '')
-        .toLowerCase()
-        .replace(/\s+/g, '-')
-      Key = `uploads/${identifier}/${cleanFileName}.${extension}`
+    } catch (dbError) {
+      // Clean up uploaded R2 object on database update failure
+      if (file) {
+        try {
+          await deleteAsset(Key)
+          console.warn(
+            `Successfully cleaned up R2 key ${Key} after database write failure.`
+          )
+        } catch (cleanupError) {
+          console.error(
+            `Failed to clean up R2 key ${Key} after database write failure:`,
+            cleanupError
+          )
+        }
+      }
+      throw dbError
     }
 
-    // 6. Send payload to R2 using edge-native client
-    await uploadAsset(Key, optimizedBuffer, 'image/webp')
+    return { success: true as const, path: Key, absoluteUrl: absolutePath }
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Upload failed'
+    const isDuplicate = message.toLowerCase().includes('duplicate asset')
+    return {
+      success: false as const,
+      error: isDuplicate
+        ? ('DUPLICATE_ERROR' as const)
+        : ('UPLOAD_ERROR' as const),
+      message,
+    }
   }
-
-  const absolutePath = getCdnUrl(Key)
-  const supabase = await createClient()
-
-  // 7. Relational Database updates saving Key
-  try {
-    if (entityType === 'product') {
-      const { error } = await supabase
-        .from('products')
-        .update({ image: Key })
-        .eq('slug', identifier)
-
-      if (error) {
-        throw new Error(`Database error updating product: ${error.message}`)
-      }
-    } else if (entityType === 'listing') {
-      const { error } = await supabase.rpc('append_listing_image', {
-        p_sku: identifier,
-        p_url: Key,
-      })
-
-      if (error) {
-        throw new Error(
-          `Database error appending listing image via RPC: ${error.message}`
-        )
-      }
-    } else if (entityType === 'brand') {
-      const { error } = await supabase
-        .from('brands')
-        .update({ logo: Key })
-        .eq('slug', identifier)
-
-      if (error) {
-        throw new Error(`Database error updating brand: ${error.message}`)
-      }
-    } else if (entityType === 'category') {
-      const { error } = await supabase
-        .from('categories')
-        .update({ image: Key })
-        .eq('slug', identifier)
-
-      if (error) {
-        throw new Error(`Database error updating category: ${error.message}`)
-      }
-    }
-  } catch (dbError) {
-    // Clean up uploaded R2 object on database update failure
-    if (file) {
-      try {
-        await deleteAsset(Key)
-        console.warn(
-          `Successfully cleaned up R2 key ${Key} after database write failure.`
-        )
-      } catch (cleanupError) {
-        console.error(
-          `Failed to clean up R2 key ${Key} after database write failure:`,
-          cleanupError
-        )
-      }
-    }
-    throw dbError
-  }
-
-  return { success: true, path: Key, absoluteUrl: absolutePath }
 }
 
 export async function searchEntitiesAction(query: string) {
