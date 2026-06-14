@@ -73,6 +73,12 @@ function chainMock(overrides: Record<string, any> = {}): any {
     lte: mock(function (this: any) {
       return this
     }),
+    gt: mock(function (this: any) {
+      return this
+    }),
+    not: mock(function (this: any) {
+      return this
+    }),
     ilike: mock(function (this: any) {
       return this
     }),
@@ -126,53 +132,63 @@ describe('admin data layer', () => {
         callIndex++
         if (callIndex === 1) {
           // revenue query - orders with select + in
-          const p = Promise.resolve({
-            data: [{ total_kes: 10000 }, { total_kes: 20000 }],
-            error: null,
-          })
           return chainMock({
-            in: mock(() => p),
+            in: mock(() =>
+              Promise.resolve({
+                data: [
+                  { total_kes: 10000, shipping_fee_kes: 500 },
+                  { total_kes: 20000, shipping_fee_kes: 1000 },
+                ],
+                error: null,
+              })
+            ),
           })
         }
-        // count queries
-        return chainMock({
-          range: mock(
-            () =>
-              ({
-                then: undefined,
+        if (callIndex === 2) {
+          // ordersToday - gte
+          return chainMock({
+            gte: mock(() =>
+              Promise.resolve({
                 count: 5,
-                data: null,
                 error: null,
-              }) as any
-          ),
-          eq: mock(
-            () =>
-              ({
-                then: undefined,
+              })
+            ),
+          })
+        }
+        if (callIndex === 3 || callIndex === 4 || callIndex === 5) {
+          // pendingOrders, activeListings, totalCustomers - eq
+          return chainMock({
+            eq: mock(() =>
+              Promise.resolve({
                 count: 5,
-                data: null,
                 error: null,
-                eq: mock(
-                  () =>
-                    ({
-                      then: undefined,
-                      count: 5,
-                      data: null,
-                      error: null,
-                    }) as any
-                ),
-              }) as any
-          ),
-          gte: mock(
-            () =>
-              ({
-                then: undefined,
+              })
+            ),
+          })
+        }
+        if (callIndex === 6) {
+          // preOrderVolume - gt
+          return chainMock({
+            gt: mock(() =>
+              Promise.resolve({
                 count: 5,
-                data: null,
                 error: null,
-              }) as any
-          ),
-        })
+              })
+            ),
+          })
+        }
+        if (callIndex === 7) {
+          // listingsMarginRes - select -> eq -> gt -> not
+          return chainMock({
+            not: mock(() =>
+              Promise.resolve({
+                data: [{ price_kes: 1000, cost_kes: 500 }],
+                error: null,
+              })
+            ),
+          })
+        }
+        return chainMock()
       })
 
       const stats = await getAdminDashboardStats()
@@ -181,7 +197,14 @@ describe('admin data layer', () => {
       expect(stats).toHaveProperty('pendingOrders')
       expect(stats).toHaveProperty('activeListings')
       expect(stats).toHaveProperty('totalCustomers')
+      expect(stats).toHaveProperty('preOrderVolume')
+      expect(stats).toHaveProperty('averageMargin')
+      expect(stats).toHaveProperty('deliveryFees')
       expect(typeof stats.totalRevenue).toBe('number')
+      expect(stats.totalRevenue).toBe(30000)
+      expect(stats.deliveryFees).toBe(1500)
+      expect(stats.preOrderVolume).toBe(5)
+      expect(stats.averageMargin).toBe(50)
     })
   })
 

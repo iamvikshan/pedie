@@ -7,7 +7,7 @@ import {
 } from '@/lib/actions/reconciliation'
 import { type R2AssetMetadata } from '@/lib/utils/r2-edge'
 import { EmptyState } from '@/components/ui/emptyState'
-import { DataTableShell } from '@/components/admin/dataTableShell'
+import { DataTable } from '@/components/admin/dataTable'
 import { getMaintenanceColumns } from '@/app/(admin)/admin/media/maintenanceColumns'
 import { TbCircleCheck, TbPhoto, TbRefresh, TbTrash } from 'react-icons/tb'
 import { Button } from '@/components/ui/button'
@@ -160,13 +160,13 @@ export function ReconciliationDashboard() {
           )}
 
           {/* Orphans List Data Table */}
-          <div className='glass rounded-3xl p-2'>
-            <DataTableShell
+          <div className='rounded-lg border border-border/40 bg-surface shadow-sm overflow-hidden flex flex-col'>
+            <DataTable
               columns={columns}
               data={orphans}
               currentPage={1}
               totalPages={1}
-              perPage={orphans.length}
+              perPage={orphans.length || 10}
               rowSelection={rowSelection}
               onRowSelectionChange={setRowSelection}
               emptyMessage='No orphans found'

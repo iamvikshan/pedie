@@ -46,8 +46,8 @@ export default function ProductDetailClient({
 
   // Hydration safety for React Portals
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setIsMounted(true)
+    const timer = setTimeout(() => setIsMounted(true), 0)
+    return () => clearTimeout(timer)
   }, [])
 
   // URL Sync

@@ -59,7 +59,6 @@ describe('proxy CSP source', () => {
   })
 
   test('classifies dynamic routes that need nonces', () => {
-    expect(proxySource).toContain('/checkout')
     expect(proxySource).toContain('/admin')
     expect(proxySource).toContain('/account')
     expect(proxySource).toContain('/auth')

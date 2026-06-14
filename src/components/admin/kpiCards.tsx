@@ -4,8 +4,11 @@ import type { IconType } from 'react-icons'
 import {
   TbClockHour4,
   TbCoins,
+  TbHourglass,
   TbPackage,
+  TbPercentage,
   TbTags,
+  TbTruckDelivery,
   TbUsers,
 } from 'react-icons/tb'
 
@@ -49,11 +52,29 @@ const kpiConfig: {
     icon: TbUsers,
     format: (v: number) => v.toString(),
   },
+  {
+    key: 'preOrderVolume',
+    label: 'Pre-orders Count',
+    icon: TbHourglass,
+    format: (v: number) => v.toString(),
+  },
+  {
+    key: 'averageMargin',
+    label: 'Average Margin',
+    icon: TbPercentage,
+    format: (v: number) => `${v.toFixed(1)}%`,
+  },
+  {
+    key: 'deliveryFees',
+    label: 'Delivery Fees',
+    icon: TbTruckDelivery,
+    format: (v: number) => formatKes(v),
+  },
 ]
 
 export function KpiCards({ stats }: KpiCardsProps) {
   return (
-    <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5'>
+    <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8'>
       {kpiConfig.map(kpi => (
         <div
           key={kpi.key}
