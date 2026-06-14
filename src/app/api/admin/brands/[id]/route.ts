@@ -1,6 +1,7 @@
 import { requireAdmin } from '@lib/auth/adminGuard'
 import { deleteBrand, updateBrand, brandUpdateSchema } from '@data/admin'
 import { logAdminEvent } from '@lib/data/audit'
+import { slugify } from '@lib/slug'
 import { NextResponse } from 'next/server'
 
 export async function PUT(
@@ -13,11 +14,30 @@ export async function PUT(
     const user = guard
 
     const { id } = await params
-    const body = await request.json()
+
+    let body
+    try {
+      body = await request.json()
+    } catch {
+      return NextResponse.json(
+        { error: 'Malformed JSON payload' },
+        { status: 400 }
+      )
+    }
+
+    const rawSlug = body.slug
+    if (typeof rawSlug === 'string' && rawSlug.length > 100) {
+      return NextResponse.json(
+        { error: 'Slug input must not exceed 100 characters' },
+        { status: 400 }
+      )
+    }
+
+    const slug = typeof rawSlug === 'string' ? slugify(rawSlug) : undefined
 
     const allowed = {
       name: body.name,
-      slug: body.slug,
+      slug,
       logo: body.logo,
       website: body.website,
       sort_order: body.sort_order,
@@ -28,7 +48,11 @@ export async function PUT(
       return NextResponse.json({ error: 'Invalid brand data' }, { status: 400 })
     }
 
-    const brand = await updateBrand(id, parsed.data)
+    const updateData = Object.fromEntries(
+      Object.entries(parsed.data).filter(entry => entry[1] !== undefined)
+    )
+
+    const brand = await updateBrand(id, updateData)
     logAdminEvent(user.id, 'update', 'brand', id)
     return NextResponse.json(brand)
   } catch (error) {

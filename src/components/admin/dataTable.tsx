@@ -139,15 +139,17 @@ export function DataTable<TData, TValue>({
           </table>
         </div>
       </div>
-      <div className='px-1'>
-        <DataTablePagination
-          currentPage={currentPage}
-          totalPages={totalPages}
-          perPage={perPage}
-          onPageChange={onPageChange ?? (() => {})}
-          onPerPageChange={onPerPageChange ?? (() => {})}
-        />
-      </div>
+      {onPageChange && (
+        <div className='px-1'>
+          <DataTablePagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            perPage={perPage}
+            onPageChange={onPageChange}
+            onPerPageChange={onPerPageChange ?? (() => {})}
+          />
+        </div>
+      )}
     </div>
   )
 }
