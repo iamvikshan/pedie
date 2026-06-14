@@ -8,6 +8,7 @@ import { RenameButton } from '@/components/admin/media/renameButton'
 import { useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { deleteMediaAction } from '@/lib/actions/media'
+import { createSelectColumn } from '@/components/admin/tableUtils'
 
 const DeleteCellButton = ({ asset }: { asset: CatalogAsset }) => {
   const router = useRouter()
@@ -56,6 +57,7 @@ export interface CatalogAsset {
 }
 
 export const mediaColumns: ColumnDef<CatalogAsset>[] = [
+  createSelectColumn<CatalogAsset>(),
   {
     id: 'thumbnail',
     header: 'Image',

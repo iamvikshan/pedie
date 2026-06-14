@@ -1,9 +1,8 @@
-'use client'
-
 import { formatKes } from '@/lib/pricing'
 import type { ColumnDef } from '@tanstack/react-table'
 import { formatUserName } from '@lib/utils/user'
 import Link from 'next/link'
+import { createSelectColumn } from '@/components/admin/tableUtils'
 
 import type { OrderRow } from '@app-types/ui/admin'
 
@@ -17,6 +16,7 @@ const statusColors: Record<string, string> = {
 }
 
 export const orderColumns: ColumnDef<OrderRow, unknown>[] = [
+  createSelectColumn<OrderRow>(),
   {
     accessorKey: 'id',
     header: 'Order ID',

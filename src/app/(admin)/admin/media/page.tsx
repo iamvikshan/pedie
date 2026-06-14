@@ -1,17 +1,14 @@
 import { createAdminClient } from '@/lib/supabase/admin'
-import { AdminPagination } from '@/components/admin/adminPagination'
 import type { Metadata } from 'next'
 import { Button } from '@components/ui/button'
-import { TbPlus, TbPhoto, TbLayoutGrid, TbList } from 'react-icons/tb'
+import { TbPlus } from 'react-icons/tb'
 import { redirect } from 'next/navigation'
 import { MediaViewController } from '@/components/admin/media/mediaViewController'
-import { AssetCard } from '@/components/admin/media/assetCard'
-import { EmptyState } from '@/components/ui/emptyState'
-import { DataTableShell } from '@/components/admin/dataTableShell'
-import { mediaColumns } from './columns'
 import { ReconciliationDashboard } from '@/components/admin/media/reconciliationDashboard'
-import Link from 'next/link'
 import { PimTrigger } from '@components/admin/pim/pimTrigger'
+import { AdminPageHeader } from '@/components/admin/layout/adminPageLayout'
+import { MediaGridClient } from './mediaGridClient'
+import type { CatalogAsset } from './columns'
 
 export const metadata: Metadata = {
   title: 'Media Gallery | Admin | Pedie',
@@ -27,6 +24,7 @@ export default async function MediaPage({ searchParams }: PageProps) {
   const params = await searchParams
   const pageInt = Math.floor(Number(params.page) || 1)
   const limitInt = Math.floor(Number(params.limit) || 20)
+  const search = typeof params.search === 'string' ? params.search : ''
 
   let rawView = typeof params.view === 'string' ? params.view : 'catalog'
   let layout = typeof params.layout === 'string' ? params.layout : 'grid'
@@ -51,7 +49,7 @@ export default async function MediaPage({ searchParams }: PageProps) {
 
   // Fetch paginated assets directly from database via the search RPC
   const { data, error } = await supabase.rpc('get_deduplicated_media_assets', {
-    p_search_term: '',
+    p_search_term: search,
     p_limit: perPage,
     p_offset: (currentPage - 1) * perPage,
   })
@@ -67,102 +65,54 @@ export default async function MediaPage({ searchParams }: PageProps) {
   // Handle pagination clamping using redirect to preserve searchParams
   if (currentPage > totalPages) {
     const layoutQuery = view !== 'maintenance' ? `&layout=${layout}` : ''
+    const searchQuery = search ? `&search=${encodeURIComponent(search)}` : ''
     redirect(
-      `/admin/media?page=${totalPages}&limit=${perPage}&view=${view}${layoutQuery}`
+      `/admin/media?page=${totalPages}&limit=${perPage}&view=${view}${layoutQuery}${searchQuery}`
     )
   }
 
   return (
-    <div className='space-y-12 py-6 max-w-6xl mx-auto px-4 md:px-8'>
-      {/* Header Layout */}
-      <div className='flex items-center justify-between border-b border-border/40 pb-4'>
+    <div className='space-y-4'>
+      <AdminPageHeader
+        title='Media'
+        breadcrumbs={[{ label: 'Admin', href: '/admin' }, { label: 'Media' }]}
+      />
+
+      <div className='flex items-center justify-between border-b border-border/40 pb-4 mb-4'>
         <div className='flex items-center gap-6'>
-          <div className='flex flex-col gap-1'>
-            <h2 className='font-heading text-2xl font-semibold text-ink'>
-              Media Gallery
-            </h2>
-            <p className='text-xs text-ink-muted'>
-              Manage platform media assets ({totalCount} total assets)
-            </p>
-          </div>
           <MediaViewController currentView={view} />
+          {view === 'catalog' && (
+            <p className='text-xs text-ink-muted hidden sm:block'>
+              {totalCount} total assets
+            </p>
+          )}
         </div>
         <div className='flex items-center gap-3'>
           <PimTrigger />
-          <Button href='/admin/media/new' variant='premium' className='gap-2'>
+          <Button
+            href='/admin/media/new'
+            variant='premium'
+            size='sm'
+            className='gap-2'
+          >
             <TbPlus className='h-4 w-4' />
             Upload New
           </Button>
         </div>
       </div>
 
-      {/* Catalog View */}
-      {view === 'catalog' && (
-        <section className='space-y-6'>
-          {/* Layout Toggle Button Group */}
-          <div className='flex justify-end gap-2'>
-            <Link
-              href={`/admin/media?view=catalog&layout=grid&page=${currentPage}&limit=${perPage}`}
-              className={`p-2 rounded-xl border transition-all ${
-                layout === 'grid'
-                  ? 'bg-primary/10 border-primary/20 text-primary'
-                  : 'border-border/50 bg-surface hover:bg-surface-variant/30 text-ink-muted'
-              }`}
-              title='Grid View'
-            >
-              <TbLayoutGrid className='h-4 w-4' />
-            </Link>
-            <Link
-              href={`/admin/media?view=catalog&layout=table&page=${currentPage}&limit=${perPage}`}
-              className={`p-2 rounded-xl border transition-all ${
-                layout === 'table'
-                  ? 'bg-primary/10 border-primary/20 text-primary'
-                  : 'border-border/50 bg-surface hover:bg-surface-variant/30 text-ink-muted'
-              }`}
-              title='Table View'
-            >
-              <TbList className='h-4 w-4' />
-            </Link>
-          </div>
-
-          {assets.length === 0 ? (
-            <EmptyState icon={TbPhoto} title='No Media Found' />
-          ) : layout === 'grid' ? (
-            <>
-              <div className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6'>
-                {assets.map((asset, index) => (
-                  <AssetCard
-                    key={`${asset.image_path}-${index}`}
-                    asset={asset}
-                  />
-                ))}
-              </div>
-
-              {/* Pagination Controls */}
-              <div className='border-t border-border/40 pt-4 mt-6'>
-                <AdminPagination
-                  currentPage={currentPage}
-                  totalPages={totalPages}
-                  perPage={perPage}
-                />
-              </div>
-            </>
-          ) : (
-            <div className='glass rounded-3xl p-2'>
-              <DataTableShell
-                columns={mediaColumns}
-                data={assets}
-                currentPage={currentPage}
-                totalPages={totalPages}
-                perPage={perPage}
-              />
-            </div>
-          )}
-        </section>
+      {view === 'catalog' ? (
+        <MediaGridClient
+          data={assets as CatalogAsset[]}
+          currentPage={currentPage}
+          totalPages={totalPages}
+          perPage={perPage}
+          searchValue={search}
+          layout={layout === 'table' ? 'table' : 'grid'}
+        />
+      ) : (
+        <ReconciliationDashboard />
       )}
-
-      {/* Maintenance View */}
-      {view === 'maintenance' && <ReconciliationDashboard />}
     </div>
   )
 }
