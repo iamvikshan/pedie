@@ -63,14 +63,13 @@ Pedie defaults to **Server Components** for maximum performance and SEO. We use 
 ### Fetching & Logic
 
 - **Parallelization:** Multiple independent Supabase calls in a single function MUST run via `Promise.all`. Sequential `await`s are considered a bug unless a step strictly depends on the previous step's output.
-- **Pricing Logic:** Pricing computation lives exclusively in `@lib/pricing/getCardPricing()`. Never duplicate pricing logic inside individual components.
+- **Pricing Logic (The "Airlock" Exception):** Standard storefront commerce pricing and discount calculations are performed exclusively at the database layer via PostgreSQL triggers (Fat DB architecture) and read via `effective_price_kes`. However, there is one strict exception: the Sourcing/Scraping Pipeline must compute initial markups locally on the client. Unverified AI-scraped raw data is held strictly in browser memory (Zustand Staging Area) as an "Airlock" buffer. Ingestion calculations occur locally, and data is only written to the Postgres database as a `draft` after explicit human triage and approval, avoiding database pollution.
 - **Database Architecture:** The architecture is documented in [`docs/DATABASE.md`](./DATABASE.md). Always refer to it before making assumptions about schema or relationships.
 
 ### Inventory Ingestion & Triage
 
 - **Legacy Sync Deprecation:** The initial Google Sheets synchronization (`bun syncsheets`) is deprecated. All catalog and inventory management is being migrated to native Admin UI controls.
-- **Automated Sourcing:** Web scraping and product hunting are executed on-demand via Next.js Server Actions using the `@mendable/firecrawl-js` SDK. No external background workers (like Celery or GitHub Actions) are used to maintain infrastructure simplicity.
-- **Automated Sourcing:** Web scraping and product hunting are executed on-demand via Next.js Server Actions using direct HTTP `fetch` calls to the Firecrawl v2 REST API. No external background workers (like Celery or GitHub Actions) are used to maintain infrastructure simplicity.
+- **Automated Sourcing:** Web scraping and product hunting are executed on-demand via Next.js Server Actions using direct HTTP `fetch` calls to the Firecrawl v2 REST API (avoiding the Mendable SDK to reduce bundle overhead). No external background workers (such as Celery, BullMQ, or GitHub Actions queues) are permitted, maintaining Next-native synchronous simplicity.
 
 ### Migrations & Schema Changes
 
