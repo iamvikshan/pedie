@@ -1,3 +1,10 @@
+## [1.12.0](https://github.com/iamvikshan/pedie/compare/v1.11.0...v1.12.0) (2026-06-14)
+
+### Features
+
+* **admin:** build database stubs, SQL migrations, and type-bound getters ([efef830](https://github.com/iamvikshan/pedie/commit/efef830843adf9e0d0b774fc82de68745cedcaad))
+* **admin:** introduce DRY layout primitives, search hook, and bulk action dock ([cdf7379](https://github.com/iamvikshan/pedie/commit/cdf7379971bb78ef5bf9c39f77cc8cd291cfc7d8))
+
 ## [1.11.0](https://github.com/iamvikshan/pedie/compare/v1.10.0...v1.11.0) (2026-06-07)
 
 ### Features
