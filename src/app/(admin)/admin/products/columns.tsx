@@ -1,117 +1,63 @@
-'use client'
+import { type ColumnDef } from '@tanstack/react-table'
+import type { AdminProductGridRow } from '@data/admin'
+import { createSelectColumn } from '@/components/admin/tableUtils'
 
-import type { ColumnDef } from '@tanstack/react-table'
-import type { ProductRow } from '@app-types/ui/admin'
-import { Checkbox } from '@/components/ui/inputs/checkbox'
-import { Button } from '@components/ui/button'
-
-export const productColumns: ColumnDef<ProductRow, unknown>[] = [
-  {
-    id: 'select',
-    header: ({ table }) => (
-      <Checkbox
-        checked={table.getIsAllPageRowsSelected()}
-        onChange={e =>
-          table.toggleAllPageRowsSelected(
-            (e.target as HTMLInputElement).checked
-          )
-        }
-        aria-label='Select all'
-      />
-    ),
-    cell: ({ row }) => (
-      <Checkbox
-        checked={row.getIsSelected()}
-        onChange={e =>
-          row.toggleSelected((e.target as HTMLInputElement).checked)
-        }
-        aria-label='Select row'
-      />
-    ),
-    enableSorting: false,
-  },
-  {
-    accessorKey: 'brand',
-    header: 'Brand',
-    cell: ({ row }) => row.original.brand?.name ?? '—',
-  },
+export const productColumns: ColumnDef<AdminProductGridRow>[] = [
+  createSelectColumn<AdminProductGridRow>(),
   {
     accessorKey: 'name',
-    header: 'Name',
-  },
-  {
-    id: 'category',
-    header: 'Category',
-    cell: ({ row }) => {
-      const category = row.original.category
-      return category ? category.name : '—'
-    },
-  },
-  {
-    accessorKey: 'slug',
-    header: 'Slug',
+    header: 'PRODUCT',
     cell: ({ row }) => (
-      <span className='font-mono text-xs text-ink-muted'>
-        {row.getValue('slug')}
+      <div className='flex items-center gap-3'>
+        {row.original.image ? (
+          <img
+            src={row.original.image}
+            alt={row.original.name || 'Product'}
+            className='h-8 w-8 rounded-md object-cover bg-surface-variant shrink-0'
+          />
+        ) : (
+          <div className='h-8 w-8 rounded-md bg-surface-variant shrink-0' />
+        )}
+        <div className='flex flex-col'>
+          <span className='text-sm font-medium text-ink'>
+            {row.original.name}
+          </span>
+          <span className='text-xs text-ink-muted'>{row.original.slug}</span>
+        </div>
+      </div>
+    ),
+  },
+  {
+    accessorKey: 'brand_name',
+    header: 'BRAND',
+    cell: ({ row }) => (
+      <span className='inline-flex items-center rounded-sm border border-border/60 bg-transparent px-1.5 py-0.5 text-[11px] text-ink-muted uppercase'>
+        {row.original.brand_name || '—'}
       </span>
     ),
   },
   {
-    accessorKey: 'created_at',
-    header: 'Created',
+    id: 'price_range',
+    header: 'PRICE RANGE',
     cell: ({ row }) => {
-      const date = row.getValue('created_at') as string | null
-      return date
-        ? new Date(date).toLocaleDateString('en-KE', {
-            timeZone: 'Africa/Nairobi',
-          })
-        : '—'
+      const minPrice =
+        row.original.min_price_kes?.toLocaleString('en-KE') || '—'
+      const maxPrice =
+        row.original.max_price_kes?.toLocaleString('en-KE') || '—'
+      return (
+        <span className='tabular-nums text-right text-sm text-ink block'>
+          {minPrice} - {maxPrice} KES
+        </span>
+      )
     },
   },
   {
-    id: 'actions',
-    header: '',
-    cell: ({ row }) => {
-      const product = row.original
-      return (
-        <div className='flex gap-2'>
-          <Button
-            href={`/admin/products/${product.id}`}
-            variant='ghost'
-            className='text-sm text-primary hover:underline'
-          >
-            Edit
-          </Button>
-          <Button
-            type='button'
-            variant='ghost'
-            className='text-sm text-error hover:underline'
-            onClick={async () => {
-              if (confirm('Delete this product?')) {
-                try {
-                  const response = await fetch(
-                    `/api/admin/products/${product.id}`,
-                    {
-                      method: 'DELETE',
-                    }
-                  )
-                  if (response.ok) {
-                    window.location.reload()
-                  } else {
-                    alert('Failed to delete product')
-                  }
-                } catch (error) {
-                  console.error('Delete product failed:', error)
-                  alert('Network error deleting product')
-                }
-              }
-            }}
-          >
-            Delete
-          </Button>
-        </div>
-      )
-    },
-    enableSorting: false,
+    accessorKey: 'active_listings',
+    header: 'STOCK',
+    cell: ({ row }) => (
+      <span className='tabular-nums text-right text-sm font-medium text-ink block'>
+        {row.original.active_listings ?? 0}
+      </span>
+    ),
   },
 ]
