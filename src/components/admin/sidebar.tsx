@@ -18,6 +18,12 @@ import {
   TbUsers,
   TbX,
   TbCloudUpload,
+  TbAward,
+  TbDiscount,
+  TbTruckDelivery,
+  TbPalette,
+  TbReceipt,
+  TbFileImport,
 } from 'react-icons/tb'
 
 import type { UserRole } from '@lib/auth/roles'
@@ -29,6 +35,24 @@ const navItems: { href: string; label: string; icon: IconType }[] = [
   { href: '/admin/orders', label: 'Orders', icon: TbShoppingBag },
   { href: '/admin/customers', label: 'Customers', icon: TbUsers },
   { href: '/admin/categories', label: 'Categories', icon: TbCategory },
+  { href: '/admin/brands', label: 'Brands', icon: TbAward },
+  { href: '/admin/promotions', label: 'Promotions', icon: TbDiscount },
+  {
+    href: '/admin/delivery-zones',
+    label: 'Delivery Zones',
+    icon: TbTruckDelivery,
+  },
+  {
+    href: '/admin/color-dictionary',
+    label: 'Color Dictionary',
+    icon: TbPalette,
+  },
+  { href: '/admin/transactions', label: 'Transactions', icon: TbReceipt },
+  {
+    href: '/admin/import-metadata',
+    label: 'Import Metadata',
+    icon: TbFileImport,
+  },
   { href: '/admin/reviews', label: 'Reviews', icon: TbStar },
   { href: '/admin/newsletter', label: 'Newsletter', icon: TbMail },
   { href: '/admin/sync', label: 'Sync', icon: TbRefresh },
@@ -37,9 +61,10 @@ const navItems: { href: string; label: string; icon: IconType }[] = [
 
 interface AdminSidebarProps {
   role: UserRole
+  collapsed?: boolean
 }
 
-export function AdminSidebar({ role }: AdminSidebarProps) {
+export function AdminSidebar({ role, collapsed = false }: AdminSidebarProps) {
   const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = useState(false)
 
@@ -56,6 +81,8 @@ export function AdminSidebar({ role }: AdminSidebarProps) {
         '/admin/orders',
         '/admin/customers',
         '/admin/reviews',
+        '/admin/delivery-zones',
+        '/admin/transactions',
       ].includes(item.href)
     }
     if (role === 'editor') {
@@ -64,6 +91,10 @@ export function AdminSidebar({ role }: AdminSidebarProps) {
         '/admin/products',
         '/admin/listings',
         '/admin/categories',
+        '/admin/brands',
+        '/admin/promotions',
+        '/admin/color-dictionary',
+        '/admin/import-metadata',
         '/admin/media',
       ].includes(item.href)
     }
@@ -94,7 +125,7 @@ export function AdminSidebar({ role }: AdminSidebarProps) {
       {mobileOpen && (
         <nav
           id='admin-sidebar'
-          className='mb-4 rounded-lg border border-border bg-surface-variant p-2 md:hidden'
+          className='mb-4 rounded-lg border border-border bg-surface p-2 md:hidden flex flex-col gap-1'
         >
           {allowedItems.map(item => (
             <Link
@@ -102,10 +133,10 @@ export function AdminSidebar({ role }: AdminSidebarProps) {
               href={item.href}
               onClick={() => setMobileOpen(false)}
               aria-current={isActive(item.href) ? 'page' : undefined}
-              className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors ${
+              className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
                 isActive(item.href)
-                  ? 'bg-primary text-on-primary'
-                  : 'text-ink hover:bg-surface-variant/80'
+                  ? 'bg-surface-variant text-ink font-medium border-l-2 border-ink'
+                  : 'text-ink-muted hover:bg-surface-variant/50 hover:text-ink border-l-2 border-transparent'
               }`}
             >
               <item.icon className='size-5 shrink-0' aria-hidden='true' />
@@ -116,21 +147,27 @@ export function AdminSidebar({ role }: AdminSidebarProps) {
       )}
 
       {/* Desktop sidebar */}
-      <aside className='hidden md:block md:w-56 md:shrink-0'>
+      <aside className={`hidden md:flex flex-col h-full w-full`}>
         <nav className='space-y-1'>
           {allowedItems.map(item => (
             <Link
               key={item.href}
               href={item.href}
               aria-current={isActive(item.href) ? 'page' : undefined}
-              className={`flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm transition-colors ${
+              className={`flex items-center h-10 rounded-lg text-sm transition-colors overflow-hidden ${
+                collapsed ? 'justify-center px-0' : 'gap-3 px-3'
+              } ${
                 isActive(item.href)
-                  ? 'bg-primary text-on-primary'
-                  : 'text-ink hover:bg-surface-variant/80'
+                  ? 'bg-surface-variant text-ink font-medium border-l-2 border-ink'
+                  : 'text-ink-muted hover:bg-surface-variant/50 hover:text-ink border-l-2 border-transparent'
               }`}
             >
               <item.icon className='size-5 shrink-0' aria-hidden='true' />
-              <span>{item.label}</span>
+              <span
+                className={`truncate transition-all duration-200 ${collapsed ? 'hidden w-0 opacity-0' : 'block w-auto opacity-100'}`}
+              >
+                {item.label}
+              </span>
             </Link>
           ))}
         </nav>

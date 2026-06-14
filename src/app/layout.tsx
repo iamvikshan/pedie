@@ -5,7 +5,7 @@ import { AuthProvider } from '@components/auth/authProvider'
 import { BagHydration } from '@components/bag/bagHydration'
 import { organizationJsonLd, safeJsonLd } from '@lib/seo/structuredData'
 import { SpeedInsights } from '@vercel/speed-insights/next'
-import { ThemeProvider } from 'next-themes'
+import { ThemeProvider } from '@teispace/next-themes'
 import { SITE_URL } from '@/config'
 
 // 1. The Body Font (Highly readable, neutral)

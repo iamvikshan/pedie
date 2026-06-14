@@ -1,5 +1,5 @@
-import { AdminSidebar } from '@components/admin/sidebar'
-import { requireAuth } from '@lib/auth'
+import { AdminWorkspaceShell } from '@components/admin/layout/adminWorkspaceShell'
+import { requireAuth, getProfile } from '@lib/auth'
 import { getUserRole } from '@lib/auth/admin'
 import { isStaffRole } from '@lib/auth/roles'
 import { redirect } from 'next/navigation'
@@ -16,12 +16,14 @@ export default async function AdminLayout({
     redirect('/')
   }
 
+  const profile = await getProfile()
+  if (!profile) redirect('/')
+
   return (
-    <div className='pedie-container py-8'>
-      <div className='flex flex-col md:flex-row md:gap-8'>
-        <AdminSidebar role={role} />
-        <main className='min-w-0 flex-1'>{children}</main>
-      </div>
+    <div className='admin-workspace h-screen w-full overflow-hidden bg-background text-ink'>
+      <AdminWorkspaceShell role={role} profile={profile}>
+        {children}
+      </AdminWorkspaceShell>
     </div>
   )
 }

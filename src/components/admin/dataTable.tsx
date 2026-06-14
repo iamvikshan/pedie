@@ -23,6 +23,7 @@ export function DataTable<TData, TValue>({
   emptyHint = 'Adjust your filters or try different criteria.',
   rowSelection,
   onRowSelectionChange,
+  onRowDoubleClick,
 }: DataTableProps<TData, TValue>) {
   'use no memo'
   const [sorting, setSorting] = useState<SortingState>([])
@@ -45,7 +46,7 @@ export function DataTable<TData, TValue>({
 
   return (
     <div className='flex flex-col gap-4'>
-      <div className='overflow-hidden rounded-2xl border border-border bg-surface shadow-sm'>
+      <div className='w-full'>
         <div className='custom-scrollbar w-full overflow-x-auto'>
           <table className='w-full text-left text-sm'>
             <thead>
@@ -119,7 +120,9 @@ export function DataTable<TData, TValue>({
                 table.getRowModel().rows.map(row => (
                   <tr
                     key={row.id}
-                    className='transition-colors hover:bg-surface-variant/30'
+                    onDoubleClick={() => onRowDoubleClick?.(row.original)}
+                    className='transition-colors hover:bg-surface-variant/30 cursor-pointer data-[state=selected]:bg-surface-variant/50'
+                    data-state={row.getIsSelected() ? 'selected' : undefined}
                   >
                     {row.getVisibleCells().map(cell => (
                       <td key={cell.id} className='px-5 py-3.5 text-ink'>
