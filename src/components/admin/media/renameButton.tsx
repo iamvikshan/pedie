@@ -4,7 +4,7 @@ import { useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { renameMediaAction } from '@/lib/actions/media'
 
-interface RenameButtonProps {
+type RenameButtonProps = {
   oldKey: string
   entityType: string
   identifier: string

@@ -60,7 +60,7 @@ const ReviewActionsCell = ({ review }: { review: ReviewRow }) => {
   )
 }
 
-export const reviewColumns: ColumnDef<ReviewRow, unknown>[] = [
+export const reviewColumns: ColumnDef<ReviewRow>[] = [
   createSelectColumn<ReviewRow>(),
   {
     id: 'product',
@@ -93,7 +93,7 @@ export const reviewColumns: ColumnDef<ReviewRow, unknown>[] = [
   {
     accessorKey: 'title',
     header: 'Title',
-    cell: ({ row }) => (row.getValue('title') as string) ?? '—',
+    cell: ({ row }) => row.getValue('title') ?? '—',
   },
   {
     accessorKey: 'comment',
@@ -108,8 +108,8 @@ export const reviewColumns: ColumnDef<ReviewRow, unknown>[] = [
     accessorKey: 'created_at',
     header: 'Created',
     cell: ({ row }) => {
-      const date = row.getValue('created_at') as string | null
-      return date
+      const date = row.original.created_at
+      return date && typeof date !== 'object'
         ? new Date(date).toLocaleDateString('en-KE', {
             timeZone: 'Africa/Nairobi',
           })

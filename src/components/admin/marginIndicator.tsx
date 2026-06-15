@@ -1,6 +1,6 @@
 import { Badge } from '@components/ui/badge'
 
-interface MarginIndicatorProps {
+type MarginIndicatorProps = {
   pediePriceKes: number
   competitorPriceKes: number
 }

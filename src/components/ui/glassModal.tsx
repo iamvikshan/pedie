@@ -3,20 +3,21 @@
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { TbX } from 'react-icons/tb'
-import { usePopupLogic } from '@/hooks/usePopupLogic'
+import { useDismiss } from '@/hooks/useDismiss'
 import { Overlay } from '@/components/ui/overlay'
 import { springTransition } from '@lib/motion'
 
-interface GlassModalProps {
+type GlassModalProps = {
   isOpen: boolean
   onClose: () => void
   size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl'
   title?: React.ReactNode
   children: React.ReactNode
+  footer?: React.ReactNode
 }
 
 /**
- * Standard modal panel component.
+ * Standard modal panel component with premium liquid glass and fluid curves.
  */
 export function GlassModal({
   isOpen,
@@ -24,8 +25,9 @@ export function GlassModal({
   size = '2xl',
   title,
   children,
+  footer,
 }: GlassModalProps) {
-  const { mounted } = usePopupLogic({ isOpen, onClose })
+  const { mounted } = useDismiss({ isOpen, onClose })
 
   if (!mounted) return null
 
@@ -55,10 +57,13 @@ export function GlassModal({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
               transition={springTransition}
-              className={`w-full ${sizeClasses[size]} bg-surface rounded-3xl shadow-2xl flex flex-col overflow-hidden max-h-[90vh]`}
-              onClick={e => e.stopPropagation()}
+              className={`w-full ${sizeClasses[size]} bg-surface border border-border/50 rounded-3xl shadow-2xl flex flex-col overflow-hidden max-h-[90vh]`}
+              onClick={e => {
+                e.stopPropagation()
+              }}
             >
-              <div className='flex shrink-0 items-center justify-between border-b border-border/50 px-6 py-4'>
+              {/* Header */}
+              <div className='flex shrink-0 items-center justify-between border-b border-border/50 px-6 py-4 bg-surface-variant/10'>
                 <div className='flex-1'>
                   {title && (
                     <h2 className='text-lg font-bold text-ink font-heading'>
@@ -76,9 +81,17 @@ export function GlassModal({
                 </button>
               </div>
 
+              {/* Content area */}
               <div className='custom-scrollbar flex-1 overflow-y-auto px-6 py-6'>
                 {children}
               </div>
+
+              {/* Footer */}
+              {footer && (
+                <div className='shrink-0 border-t border-border/50 p-6 bg-surface-variant/30'>
+                  {footer}
+                </div>
+              )}
             </motion.div>
           </div>
         )}

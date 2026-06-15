@@ -1,12 +1,12 @@
 import Link from 'next/link'
 import React from 'react'
 
-interface BreadcrumbItem {
+type BreadcrumbItem = {
   label: string
   href?: string
 }
 
-interface AdminPageHeaderProps {
+type AdminPageHeaderProps = {
   title: string
   breadcrumbs: BreadcrumbItem[]
 }
@@ -38,7 +38,7 @@ export function AdminPageHeader({ title, breadcrumbs }: AdminPageHeaderProps) {
   )
 }
 
-interface AdminTableCardProps {
+type AdminTableCardProps = {
   children: React.ReactNode
   className?: string
 }
@@ -49,14 +49,14 @@ export function AdminTableCard({
 }: AdminTableCardProps) {
   return (
     <div
-      className={`rounded-lg border border-border/40 bg-surface shadow-sm overflow-hidden flex flex-col ${className}`}
+      className={`rounded-3xl border border-border/40 bg-surface shadow-sm overflow-hidden flex flex-col ${className}`}
     >
       {children}
     </div>
   )
 }
 
-interface AdminTableToolbarProps {
+type AdminTableToolbarProps = {
   searchElement?: React.ReactNode
   filterElement?: React.ReactNode
   actionsElement?: React.ReactNode

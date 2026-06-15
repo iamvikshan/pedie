@@ -3,7 +3,7 @@ import { DashboardActionCard } from '@/components/account/ActionCard'
 import { Button } from '@components/ui/button'
 import { TbArrowsExchange, TbTool } from 'react-icons/tb'
 
-interface DashboardActionsGridProps {
+type DashboardActionsGridProps = {
   className?: string
 }
 

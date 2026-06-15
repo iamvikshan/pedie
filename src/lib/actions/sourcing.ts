@@ -21,7 +21,7 @@ import {
 import type { TablesInsert } from '@app-types/database'
 import type { ConditionGrade } from '@app-types/product'
 
-export interface StagedListingPayload {
+export type StagedListingPayload = {
   product_id: string
   product_slug: string
   brand_slug: string
@@ -91,7 +91,7 @@ export async function extractListingsAction(formData: FormData): Promise<
           resolvedSlug = (first as { slug: string }).slug
         }
       } else if (typeof rawCategory === 'object' && 'slug' in rawCategory) {
-        resolvedSlug = (rawCategory as { slug: string }).slug
+        resolvedSlug = rawCategory.slug
       }
     }
   }
@@ -103,7 +103,7 @@ export async function extractListingsAction(formData: FormData): Promise<
     brandSlug,
     productSlug,
     category: resolvedCategory,
-    condition,
+    ...(condition !== undefined ? { condition } : {}),
   })
 
   const customUrl = formData.get('custom_url') as string | null

@@ -6,7 +6,7 @@ export type BreadcrumbSegment = {
   href?: string
 }
 
-interface BreadcrumbsProps {
+type BreadcrumbsProps = {
   segments: BreadcrumbSegment[]
   rootName?: string
   rootHref?: string

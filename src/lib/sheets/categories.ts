@@ -17,15 +17,19 @@ export async function syncCategoriesFromSheet(
     )
     if (rows.length < 2) return { created: 0, updated: 0, errors: 0 }
 
-    const headers = rows[0].map(h => h.toLowerCase().trim())
+    const firstRow = rows[0]
+    if (!firstRow) return { created: 0, updated: 0, errors: 0 }
+    const headers = firstRow.map(h => h.toLowerCase().trim())
     let created = 0,
       updated = 0,
       errors = 0
 
     for (let i = 1; i < rows.length; i++) {
+      const row = rows[i]
+      if (!row) continue
       const data: Record<string, string> = {}
       headers.forEach((h, idx) => {
-        data[h] = rows[i][idx]?.trim() || ''
+        data[h] = row[idx]?.trim() || ''
       })
       if (!data.name || !data.slug) {
         errors++

@@ -6,11 +6,11 @@ import { TbSearch, TbLoader2 } from 'react-icons/tb'
 import { useDebouncedCallback } from 'use-debounce'
 import { GlassPopout } from '@components/ui/glassPopout'
 
-interface SearchBarProps {
+type SearchBarProps = {
   defaultExpanded?: boolean
 }
 
-interface Suggestion {
+type Suggestion = {
   brandName?: string
   name: string
   slug: string
@@ -107,7 +107,9 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
         e.preventDefault()
         if (activeIndex >= 0 && activeIndex < suggestions.length) {
           const s = suggestions[activeIndex]
-          navigateToSearch([s.brandName, s.name].filter(Boolean).join(' '))
+          if (s) {
+            navigateToSearch([s.brandName, s.name].filter(Boolean).join(' '))
+          }
         } else {
           navigateToSearch(query)
         }
@@ -205,7 +207,9 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
       {/* 4. The Spotlight Takeover */}
       <GlassPopout
         isOpen={showDropdown && suggestions.length > 0}
-        onClose={() => setShowDropdown(false)}
+        onClose={() => {
+          setShowDropdown(false)
+        }}
         withOverlay={true}
         // Positioning it right under the bar with a top-origin for the spring animation
         className='top-full left-0 right-0 mt-3 w-full origin-top'
@@ -234,7 +238,9 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
                   [s.brandName, s.name].filter(Boolean).join(' ')
                 )
               }}
-              onMouseEnter={() => setActiveIndex(i)}
+              onMouseEnter={() => {
+                setActiveIndex(i)
+              }}
             >
               <span
                 className={`font-semibold ${i === activeIndex ? 'text-surface' : ''}`}

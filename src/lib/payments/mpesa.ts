@@ -55,14 +55,14 @@ export function getTimestamp(): string {
   return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
 }
 
-export interface STKPushRequest {
+export type STKPushRequest = {
   phone: string
   amount: number
   orderId: string
   description?: string
 }
 
-export interface STKPushResponse {
+export type STKPushResponse = {
   MerchantRequestID: string
   CheckoutRequestID: string
   ResponseCode: string
@@ -115,7 +115,7 @@ export async function initiateSTKPush(
   return res.json()
 }
 
-export interface STKCallback {
+export type STKCallback = {
   Body: {
     stkCallback: {
       MerchantRequestID: string
@@ -123,7 +123,7 @@ export interface STKCallback {
       ResultCode: number
       ResultDesc: string
       CallbackMetadata?: {
-        Item: Array<{ Name: string; Value: string | number }>
+        Item: { Name: string; Value: string | number }[]
       }
     }
   }

@@ -48,7 +48,9 @@ export function Toaster() {
             </div>
 
             <button
-              onClick={() => dismissToast(toast.id)}
+              onClick={() => {
+                dismissToast(toast.id)
+              }}
               className='flex shrink-0 items-center justify-center rounded-full p-1 text-ink-muted transition-colors hover:bg-surface-variant hover:text-ink'
               aria-label='Close toast'
             >

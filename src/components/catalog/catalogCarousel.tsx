@@ -7,9 +7,9 @@ import { CatalogCard } from '@/components/catalog/catalogCard'
 import { motion } from 'motion/react'
 import { staggerItem } from '@lib/motion'
 
-export interface CatalogCarouselProps extends HTMLAttributes<HTMLDivElement> {
+export type CatalogCarouselProps = {
   items: (Listing | ProductFamily)[]
-}
+} & HTMLAttributes<HTMLDivElement>
 
 export const CatalogCarousel = forwardRef<HTMLDivElement, CatalogCarouselProps>(
   ({ items, ...props }, ref) => {

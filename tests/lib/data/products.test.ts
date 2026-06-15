@@ -68,21 +68,21 @@ describe('Products Data Functions', () => {
     const listings = await getFeaturedListings()
     expect(Array.isArray(listings)).toBe(true)
     expect(listings.length).toBe(2)
-    expect(listings[0].sku).toBe('L1')
+    expect(listings[0]?.sku).toBe('L1')
   })
 
   test('getLatestListings returns listings', async () => {
     const listings = await getLatestListings()
     expect(Array.isArray(listings)).toBe(true)
     expect(listings.length).toBe(2)
-    expect(listings[0].sku).toBe('L1')
+    expect(listings[0]?.sku).toBe('L1')
   })
 
   test('getListingsByCategory returns listings', async () => {
     const listings = await getListingsByCategory('phones')
     expect(Array.isArray(listings)).toBe(true)
     expect(listings.length).toBe(2)
-    expect(listings[0].sku).toBe('L1')
+    expect(listings[0]?.sku).toBe('L1')
   })
 
   test('getRelatedListings uses active status filter', () => {

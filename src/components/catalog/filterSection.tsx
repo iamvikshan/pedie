@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { TbChevronDown } from 'react-icons/tb'
 import { AnimatePresence, motion } from 'motion/react'
 
-interface FilterSectionProps {
+type FilterSectionProps = {
   title: string
   defaultOpen?: boolean
   children: React.ReactNode
@@ -21,7 +21,9 @@ export function FilterSection({
     <div className='border-b border-border/30 pb-3'>
       <button
         type='button'
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => {
+          setIsOpen(!isOpen)
+        }}
         className='w-full flex items-center justify-between font-bold text-ink py-2 text-left hover:text-primary transition-colors duration-200'
         aria-expanded={isOpen}
       >

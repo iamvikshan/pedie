@@ -1,7 +1,7 @@
 import type { User } from '@supabase/supabase-js'
 import type { Database } from '../database'
 
-export interface AuthContextValue {
+export type AuthContextValue = {
   user: User | null
   profile: Database['public']['Tables']['profiles']['Row'] | null
   loading: boolean
@@ -9,17 +9,17 @@ export interface AuthContextValue {
   signOut: () => Promise<void>
 }
 
-export interface SignInFormProps {
+export type SignInFormProps = {
   onSuccess?: () => void
   onToggleForm?: () => void
 }
 
-export interface SignUpFormProps {
+export type SignUpFormProps = {
   onSuccess?: () => void
   onToggleForm?: () => void
 }
 
-export interface UserMenuProps {
+export type UserMenuProps = {
   user: User
   profile: Database['public']['Tables']['profiles']['Row'] | null
   onSignOut: () => Promise<void>

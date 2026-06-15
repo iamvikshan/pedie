@@ -3,9 +3,19 @@
     "target": "ES2017",
     "lib": ["dom", "dom.iterable", "esnext"],
     "types": ["bun"],
-    "allowJs": true,
+    "allowJs": false,
+    // "checkJs": true,
+
     "skipLibCheck": true,
     "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "allowUnreachableCode": false,
+    "allowUnusedLabels": false,
+
     "noEmit": true,
     "esModuleInterop": true,
     "module": "esnext",
@@ -14,11 +24,7 @@
     "isolatedModules": true,
     "jsx": "react-jsx",
     "incremental": true,
-    "plugins": [
-      {
-        "name": "next"
-      }
-    ],
+    "plugins": [{ "name": "next" }],
     "paths": {
       "@/*": ["./src/*"],
       "@app-types/*": ["./types/*"],
@@ -32,7 +38,10 @@
     ".next/types/**/*.ts",
     "src/**/*.ts",
     "src/**/*.tsx",
+    "types/**/*.ts",
     "types/**/*.d.ts",
+    "tests/**/*.ts",
+    "tests/**/*.tsx",
     ".next/dev/types/**/*.ts",
     "scripts/**/*.ts"
   ],

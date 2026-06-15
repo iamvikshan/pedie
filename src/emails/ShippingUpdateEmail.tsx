@@ -9,7 +9,7 @@ import {
   Preview,
 } from '@react-email/components'
 
-interface ShippingUpdateProps {
+type ShippingUpdateProps = {
   userName: string
   orderId: string
   trackingInfo?: string

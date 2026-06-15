@@ -23,10 +23,10 @@ export type CategoryWithChildren = Category & {
 }
 
 export type ListingRow = Database['public']['Tables']['listings']['Row'] // The raw DB row
-export interface Listing extends ListingRow {
+export type Listing = {
   // The UI object
   product: ProductWithBrand
-}
+} & ListingRow
 export type ProductWithBrand = Product & {
   brand: Brand
   category?: Category | null
@@ -35,7 +35,7 @@ export type ProductWithBrand = Product & {
 /** * A product with all its available listings grouped as a "family".
  * Used on the Product Detail Page and Category Showcase Grids.
  */
-export interface ProductFamily {
+export type ProductFamily = {
   product: ProductWithBrand
   listings: Listing[]
   representative: Listing

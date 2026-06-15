@@ -25,7 +25,7 @@ const formatDate = (dateStr: string): string => {
   })
 }
 
-interface ActionsCellProps {
+type ActionsCellProps = {
   assetKey: string
   onDelete: (key: string) => Promise<void>
 }
@@ -68,20 +68,18 @@ export const getMaintenanceColumns = (
     header: ({ table }) => (
       <Checkbox
         checked={table.getIsAllPageRowsSelected()}
-        onChange={e =>
-          table.toggleAllPageRowsSelected(
-            (e.target as HTMLInputElement).checked
-          )
-        }
+        onChange={e => {
+          table.toggleAllPageRowsSelected(e.target.checked)
+        }}
         aria-label='Select all'
       />
     ),
     cell: ({ row }) => (
       <Checkbox
         checked={row.getIsSelected()}
-        onChange={e =>
-          row.toggleSelected((e.target as HTMLInputElement).checked)
-        }
+        onChange={e => {
+          row.toggleSelected(e.target.checked)
+        }}
         aria-label='Select row'
       />
     ),

@@ -19,7 +19,7 @@ import { UserEntryLink } from '@components/auth/userEntryLink'
 import type { CategoryWithChildren, Brand } from '@app-types/product'
 import { getCdnUrl } from '@/lib/utils/asset'
 
-interface MobileDrawerProps {
+type MobileDrawerProps = {
   isOpen: boolean
   onClose: () => void
   categoryTree: CategoryWithChildren[]
@@ -154,7 +154,7 @@ export function MobileDrawer({
                         View All {cat.name}
                       </Link>
 
-                      {cat.children!.map(child => (
+                      {cat.children.map(child => (
                         <Link
                           key={child.id}
                           href={`/shop/${child.slug}`}

@@ -1,11 +1,11 @@
 import { forwardRef, type InputHTMLAttributes } from 'react'
 import { TbCheck, TbLoader2 } from 'react-icons/tb'
 
-export interface CheckboxProps extends InputHTMLAttributes<HTMLInputElement> {
+export type CheckboxProps = {
   isLoading?: boolean
   boxClassName?: string
   boxStyle?: React.CSSProperties
-}
+} & InputHTMLAttributes<HTMLInputElement>
 
 export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
   (

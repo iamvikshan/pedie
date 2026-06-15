@@ -13,6 +13,7 @@ mock.module('@lib/auth', () => ({
 
 mock.module('@lib/auth/admin', () => ({
   isUserAdmin: mock(() => true),
+  getUserRole: mock(() => Promise.resolve('admin')),
 }))
 
 mock.module('@lib/data/audit', () => ({
@@ -34,7 +35,7 @@ mock.module('@data/admin', () => ({
   })),
 }))
 
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 const mockFrom = mock((_table: string): any => ({
   select: () => ({
     eq: () => ({ single: () => ({ data: { name: 'Apple' }, error: null }) }),

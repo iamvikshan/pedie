@@ -86,11 +86,14 @@ export async function syncFromSheets(
   }
 
   const headers = rows[0]
+  if (!headers) return report
   const syncedSkus = new Set<string>()
 
   for (let i = 1; i < rows.length; i++) {
     try {
-      const parsed = parseSheetRow(rows[i], headers)
+      const row = rows[i]
+      if (!row) continue
+      const parsed = parseSheetRow(row, headers)
       if (!parsed) {
         report.details.push(`Row ${i + 1}: Skipped (missing required fields)`)
         continue
@@ -137,7 +140,7 @@ export async function syncFromSheets(
 
       // V2.1 Payload: Feeding the exact columns needed for Type A and Type B Math
       const listingData = {
-        sku: parsed.sku!,
+        sku: parsed.sku,
         product_id: productId,
         condition:
           parsed.condition_grade as Database['public']['Enums']['condition_grade'],
@@ -245,8 +248,7 @@ export async function syncFromSheets(
           const { error: updateError } = await supabase
             .from('listings')
             .update({
-              status:
-                'archived' as Database['public']['Enums']['listing_status'],
+              status: 'archived',
             })
             .eq('id', listing.id)
           if (updateError) report.errors++
@@ -295,13 +297,18 @@ export async function syncToSheets(
         SHEETS_TAB.listings
       )
       if (existingRows.length > 1) {
-        const skuIndex = existingRows[0].findIndex(
-          h => h.toLowerCase().trim() === 'sku'
-        )
-        if (skuIndex >= 0) {
-          for (let i = 1; i < existingRows.length; i++) {
-            const sku = existingRows[i][skuIndex]?.trim()
-            if (sku) existingSkus.add(sku)
+        const firstRow = existingRows[0]
+        if (firstRow) {
+          const skuIndex = firstRow.findIndex(
+            h => h.toLowerCase().trim() === 'sku'
+          )
+          if (skuIndex >= 0) {
+            for (let i = 1; i < existingRows.length; i++) {
+              const row = existingRows[i]
+              if (!row) continue
+              const sku = row[skuIndex]?.trim()
+              if (sku) existingSkus.add(sku)
+            }
           }
         }
       }
@@ -317,10 +324,10 @@ export async function syncToSheets(
       .eq('is_primary', true)
 
     const productCategoryMap = new Map<string, string>()
-    for (const row of (junctionData ?? []) as unknown as Array<{
+    for (const row of (junctionData ?? []) as unknown as {
       product_id: string
       category: { slug: string } | null
-    }>) {
+    }[]) {
       if (row.category?.slug)
         productCategoryMap.set(row.product_id, row.category.slug)
     }

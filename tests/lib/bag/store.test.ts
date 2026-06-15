@@ -15,6 +15,8 @@ function makeListing(overrides: Partial<Listing> = {}): Listing {
     product_id: 'PROD-001',
     storage: '128GB',
     color: 'Black',
+    color_family: null,
+    color_hex: null,
     condition: 'excellent',
     battery_health: 95,
     price_kes: price,
@@ -25,16 +27,13 @@ function makeListing(overrides: Partial<Listing> = {}): Listing {
     save_w_pedie_pct: 0,
     is_sale: false,
     featured_deal: false,
+    featured_override: null,
     cost_kes: 40000,
     source: 'eBay',
-    source_id: 'EBAY-001',
     source_url: 'https://ebay.com/1',
     images: ['/img1.jpg'],
-    is_featured: false,
     listing_type: 'standard' as const,
     ram: null,
-    warranty_months: null,
-    attributes: null,
     includes: null,
     admin_notes: null,
     quantity: 1,
@@ -49,9 +48,10 @@ function makeListing(overrides: Partial<Listing> = {}): Listing {
       brand_id: 'brand-1',
       description: 'A great phone',
       specs: null,
-      key_features: null,
-      images: ['/img1.jpg'],
+      image: '/img1.jpg',
       is_active: true,
+      average_rating: null,
+      review_count: null,
       created_at: '2023-01-01T00:00:00Z',
       updated_at: '2023-01-01T00:00:00Z',
       fts: null,
@@ -59,8 +59,8 @@ function makeListing(overrides: Partial<Listing> = {}): Listing {
         id: 'brand-1',
         name: 'Apple',
         slug: 'apple',
-        logo_url: null,
-        website_url: null,
+        logo: null,
+        website: null,
         is_active: true,
         sort_order: 1,
         created_at: '2023-01-01T00:00:00Z',
@@ -88,7 +88,7 @@ describe('BagStore', () => {
 
     const state = useBagStore.getState()
     expect(state.items).toHaveLength(1)
-    expect(state.items[0].id).toBe('1')
+    expect(state.items[0]?.id).toBe('1')
   })
 
   test('addListing prevents duplicate listings (same id)', () => {
@@ -122,7 +122,7 @@ describe('BagStore', () => {
 
     const state = useBagStore.getState()
     expect(state.items).toHaveLength(1)
-    expect(state.items[0].id).toBe('2')
+    expect(state.items[0]?.id).toBe('2')
   })
 
   test('clearBag empties the bag', () => {

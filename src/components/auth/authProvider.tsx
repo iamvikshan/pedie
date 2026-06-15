@@ -11,7 +11,7 @@ import {
   useState,
 } from 'react'
 
-interface AuthContextValue {
+type AuthContextValue = {
   user: User | null
   loading: boolean
   profile: {

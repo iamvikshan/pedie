@@ -2,13 +2,13 @@
 
 import React from 'react'
 import { formatKes } from '@/lib/pricing'
-import type { Listing, ConditionGrade } from '@app-types/product'
+import type { Listing } from '@app-types/product'
 import { Swatch } from '@/components/ui/inputs/swatch'
 import { Radio } from '@/components/ui/inputs/radio'
 
 type VariantDimension = 'storage' | 'color' | 'condition'
 
-interface VariantSelectorProps {
+type VariantSelectorProps = {
   listings: Listing[]
   selectedListing: Listing
   onSelect?: (listing: Listing) => void
@@ -51,11 +51,15 @@ export function findBestMatch(
     }
   }
 
-  if (bestMatches.length === 1) return bestMatches[0]
+  if (bestMatches.length === 1) {
+    const first = bestMatches[0]
+    if (first) return first
+  }
 
-  return bestMatches.sort(
+  const sorted = [...bestMatches].sort(
     (a, b) => a.effective_price_kes - b.effective_price_kes
-  )[0]
+  )
+  return sorted[0] ?? current
 }
 
 export default function VariantSelector({
@@ -76,7 +80,7 @@ export default function VariantSelector({
   ) as string[]
   const conditions = Array.from(
     new Set(availableListings.map(l => l.condition).filter(Boolean))
-  ) as ConditionGrade[]
+  )
 
   const handleSelect = (dimension: VariantDimension, value: string) => {
     if (disabled || !onSelect) return
@@ -113,7 +117,9 @@ export default function VariantSelector({
                   name='storage'
                   value={storage}
                   checked={isSelected}
-                  onChange={() => handleSelect('storage', storage)}
+                  onChange={() => {
+                    handleSelect('storage', storage)
+                  }}
                   disabled={disabled}
                   containerClassName={`cursor-pointer ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
                 >
@@ -159,7 +165,9 @@ export default function VariantSelector({
                   value={color}
                   hex={hex}
                   checked={isSelected}
-                  onChange={() => handleSelect('color', color)}
+                  onChange={() => {
+                    handleSelect('color', color)
+                  }}
                   disabled={disabled}
                   aria-label={`Select color ${color}`}
                 />
@@ -196,7 +204,9 @@ export default function VariantSelector({
                 name='condition'
                 value={condition}
                 checked={isSelected}
-                onChange={() => handleSelect('condition', condition)}
+                onChange={() => {
+                  handleSelect('condition', condition)
+                }}
                 disabled={disabled}
                 containerClassName={`cursor-pointer ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
               >

@@ -1,6 +1,6 @@
 export type PaymentMethod = 'mpesa' | 'paypal'
 
-export interface ShippingData {
+export type ShippingData = {
   fullName: string
   phone: string
   address: string
@@ -10,16 +10,16 @@ export interface ShippingData {
   notes?: string
 }
 
-export interface ShippingFormProps {
+export type ShippingFormProps = {
   onSubmit: (data: ShippingData) => void
   initialData?: Partial<ShippingData>
 }
 
-export interface CheckoutStepsProps {
+export type CheckoutStepsProps = {
   currentStep: 'shipping' | 'payment' | 'confirmation'
 }
 
-export interface MpesaPaymentProps {
+export type MpesaPaymentProps = {
   amount: number
   orderId: string
   phone?: string
@@ -34,7 +34,7 @@ export type MpesaPaymentStatus =
   | 'success'
   | 'failed'
 
-export interface PaypalPaymentProps {
+export type PaypalPaymentProps = {
   orderId: string
   onSuccess: (paypalOrderId: string) => void
   onError: (message: string) => void
@@ -46,7 +46,7 @@ export type PaypalPaymentStatus =
   | 'redirecting'
   | 'success'
   | 'failed'
-export interface PaymentSelectorProps {
+export type PaymentSelectorProps = {
   selected: PaymentMethod
   onSelect: (method: PaymentMethod) => void
 }

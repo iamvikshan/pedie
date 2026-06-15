@@ -2,12 +2,12 @@
 import React from 'react'
 import { motion } from 'motion/react'
 
-export interface TabOption {
+export type TabOption = {
   id: string
   label: string
 }
 
-export interface AnimatedTabSliderProps {
+export type AnimatedTabSliderProps = {
   options: TabOption[]
   activeId: string
   onChange: (id: string) => void
@@ -80,7 +80,9 @@ export function AnimatedTabSlider({
             aria-controls={`panel-${opt.id}`}
             tabIndex={isActive ? 0 : -1}
             type='button'
-            onClick={() => onChange(opt.id)}
+            onClick={() => {
+              onChange(opt.id)
+            }}
             className={`relative z-10 ${isFullWidth ? 'flex-1' : 'flex-shrink-0'} rounded-full px-5 py-2 text-sm font-semibold transition-colors duration-200 active:scale-95 ${isActive ? 'text-surface' : 'text-ink-muted hover:text-ink'}`}
           >
             {opt.label}

@@ -1,6 +1,6 @@
 import { TbPackage, TbTruckDelivery, TbShieldCheck } from 'react-icons/tb'
 
-interface IncludesListProps {
+type IncludesListProps = {
   includes: string[] | null
   warrantyMonths: number
 }

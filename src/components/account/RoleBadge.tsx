@@ -2,9 +2,9 @@ import React from 'react'
 import { Badge } from '@components/ui/badge'
 import { TbCrown, TbEdit, TbHeadset } from 'react-icons/tb'
 
-interface RoleBadgeProps {
-  role?: string | null
-  theme?: 'dark' | 'light'
+type RoleBadgeProps = {
+  role?: string | null | undefined
+  theme?: 'dark' | 'light' | undefined
 }
 
 export function RoleBadge({ role, theme = 'dark' }: RoleBadgeProps) {

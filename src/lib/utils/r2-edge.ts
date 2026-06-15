@@ -1,6 +1,6 @@
 import { AwsClient } from 'aws4fetch'
 
-export interface R2AssetMetadata {
+export type R2AssetMetadata = {
   key: string
   size: number
   etag: string
@@ -148,21 +148,22 @@ export async function listAssets(prefix?: string): Promise<R2AssetMetadata[]> {
 
     for (const match of contentsMatches) {
       const contentBlock = match[1]
-      const key = contentBlock.match(/<Key>(.*?)<\/Key>/)?.[1] || ''
-      const size = Number(contentBlock.match(/<Size>(.*?)<\/Size>/)?.[1] || 0)
+      if (!contentBlock) continue
+      const key = /<Key>(.*?)<\/Key>/.exec(contentBlock)?.[1] || ''
+      const size = Number(/<Size>(.*?)<\/Size>/.exec(contentBlock)?.[1] || 0)
       const etag = (
-        contentBlock.match(/<ETag>(.*?)<\/ETag>/)?.[1] || ''
+        /<ETag>(.*?)<\/ETag>/.exec(contentBlock)?.[1] || ''
       ).replace(/"/g, '')
       const lastModified =
-        contentBlock.match(/<LastModified>(.*?)<\/LastModified>/)?.[1] || ''
+        /<LastModified>(.*?)<\/LastModified>/.exec(contentBlock)?.[1] || ''
       results.push({ key, size, etag, lastModified })
     }
 
     isTruncated = xmlText.includes('<IsTruncated>true</IsTruncated>')
     if (isTruncated) {
       continuationToken =
-        xmlText.match(
-          /<NextContinuationToken>(.*?)<\/NextContinuationToken>/
+        /<NextContinuationToken>(.*?)<\/NextContinuationToken>/.exec(
+          xmlText
         )?.[1] || null
       if (!continuationToken) {
         isTruncated = false

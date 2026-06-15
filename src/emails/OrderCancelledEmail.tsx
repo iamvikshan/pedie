@@ -9,7 +9,7 @@ import {
   Preview,
 } from '@react-email/components'
 
-interface OrderCancelledProps {
+type OrderCancelledProps = {
   userName: string
   orderId: string
   reason?: string

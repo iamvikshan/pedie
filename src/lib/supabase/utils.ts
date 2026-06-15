@@ -44,7 +44,7 @@ function base64urlEncode(str: string): string {
   const bytes = new TextEncoder().encode(str)
   let binary = ''
   for (let i = 0; i < bytes.byteLength; i++) {
-    binary += String.fromCharCode(bytes[i])
+    binary += String.fromCharCode(bytes[i] ?? 0)
   }
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
@@ -56,7 +56,7 @@ function base64urlEncode(str: string): string {
 export function sanitizeSessionCookie(value: string): string {
   try {
     const decodedValue = fullyDecodeURI(value)
-    if (!decodedValue || !decodedValue.startsWith('base64-')) return value
+    if (!decodedValue?.startsWith('base64-')) return value
 
     const base64Part = decodedValue.replace('base64-', '')
     const decodedStr = base64urlDecode(base64Part)

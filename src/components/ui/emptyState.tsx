@@ -1,10 +1,10 @@
 import * as React from 'react'
 
-export interface EmptyStateProps extends React.HTMLAttributes<HTMLDivElement> {
+export type EmptyStateProps = {
   icon: React.ComponentType<{ className?: string }>
   title: string
   description?: string
-}
+} & React.HTMLAttributes<HTMLDivElement>
 
 export function EmptyState({
   icon: Icon,

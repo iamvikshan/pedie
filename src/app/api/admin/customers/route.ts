@@ -2,6 +2,9 @@ import { requireAdmin } from '@lib/auth/adminGuard'
 import { getAdminCustomers } from '@data/admin'
 import { NextResponse } from 'next/server'
 
+import type { AdminCustomerFilters } from '@app-types/ui/admin'
+import type { Database } from '@app-types/database'
+
 export async function GET(request: Request) {
   try {
     const guard = await requireAdmin()
@@ -17,7 +20,16 @@ export async function GET(request: Request) {
     const rawLimit = Number(url.searchParams.get('limit')) || 10
     const limit = Math.min(Math.max(rawLimit, 1), 100)
 
-    const result = await getAdminCustomers({ search, role, page, limit })
+    const filters: AdminCustomerFilters = {
+      page,
+      limit,
+      ...(search ? { search } : {}),
+      ...(role
+        ? { role: role as Database['public']['Enums']['user_role'] }
+        : {}),
+    }
+
+    const result = await getAdminCustomers(filters)
     return NextResponse.json(result)
   } catch {
     return NextResponse.json(

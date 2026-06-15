@@ -105,7 +105,7 @@ describe('POST /api/orders (auth)', () => {
 
     // Verify createOrder was called with the authenticated user's ID
     expect(mockCreateOrder).toHaveBeenCalledTimes(1)
-    const callArg = (mockCreateOrder.mock.calls[0] as any[])[0] as any
+    const callArg = (mockCreateOrder.mock.calls[0] as any[])[0]
     expect(callArg.userId).toBe('user-auth-123')
   })
 
@@ -124,7 +124,7 @@ describe('POST /api/orders (auth)', () => {
     const response = await POST(request)
     expect(response.status).toBe(201)
 
-    const callArg2 = (mockCreateOrder.mock.calls[0] as any[])[0] as any
+    const callArg2 = (mockCreateOrder.mock.calls[0] as any[])[0]
     expect(callArg2.userId).toBe('user-auth-123')
     expect(callArg2.userId).not.toBe('hacker-user-id')
   })

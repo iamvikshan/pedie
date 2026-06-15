@@ -82,7 +82,7 @@ export async function uploadMediaAction(formData: FormData) {
       )
     }
 
-    if (!file && (!hotlinkUrl || !hotlinkUrl.trim())) {
+    if (!file && !hotlinkUrl?.trim()) {
       throw new Error('Missing file or hotlink URL for media upload')
     }
 

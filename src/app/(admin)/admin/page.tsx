@@ -35,7 +35,7 @@ export default async function AdminDashboardPage() {
       ? ordersResult.value
       : { data: [] as OrderRow[], total: 0, page: 1, totalPages: 0 }
 
-  const ordersList = recentOrders.data as OrderRow[]
+  const ordersList = recentOrders.data
 
   return (
     <div className='space-y-6'>

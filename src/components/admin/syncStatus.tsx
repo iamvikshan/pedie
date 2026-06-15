@@ -17,7 +17,9 @@ export function SyncStatus() {
 
     try {
       const controller = new AbortController()
-      const timeout = setTimeout(() => controller.abort(), 10000)
+      const timeout = setTimeout(() => {
+        controller.abort()
+      }, 10000)
       const res = await fetch('/api/admin/sync', {
         method: 'POST',
         signal: controller.signal,

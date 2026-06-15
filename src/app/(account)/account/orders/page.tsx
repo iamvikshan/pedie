@@ -15,7 +15,7 @@ const STATUS_COLORS: Record<string, string> = {
 
 export default async function OrdersListPage() {
   const user = await requireAuth()
-  const orders = await getOrdersByUser(user!.id)
+  const orders = await getOrdersByUser(user.id)
 
   return (
     <div className='space-y-6'>

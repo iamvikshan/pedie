@@ -46,7 +46,9 @@ function chainable(resolveValue: {
     limit: mock(() => chain),
     range: mock(() => chain),
     single: mock(() => Promise.resolve(resolveValue)),
-    then: (resolve: (val: unknown) => void) => resolve(resolveValue),
+    then: (resolve: (val: unknown) => void) => {
+      resolve(resolveValue)
+    },
   }
   return chain
 }
@@ -61,7 +63,9 @@ mock.module('@lib/supabase/server', () => ({
   ),
 }))
 
-import type { Review, ReviewStats } from '@data/reviews'
+import type { Database } from '@app-types/database'
+import type { ReviewStats } from '@app-types/ui/components'
+type Review = Database['public']['Tables']['reviews']['Row']
 import { getProductReviews, getReviewStats } from '@data/reviews'
 
 describe('Reviews Data Functions', () => {
@@ -151,6 +155,7 @@ describe('Reviews Data Functions', () => {
         body: 'Excellent',
         verified_purchase: true,
         created_at: '2025-06-15T00:00:00Z',
+        updated_at: null,
       }
       expect(review.id).toBe('rev-1')
     })

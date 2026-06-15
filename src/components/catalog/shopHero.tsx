@@ -4,7 +4,7 @@ import Image from 'next/image'
 import type { Category } from '@app-types/product'
 import { getCdnUrl } from '@/lib/utils/asset'
 
-interface ShopHeroProps {
+type ShopHeroProps = {
   category?: Category | null
   searchQuery?: string
 }

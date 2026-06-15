@@ -18,7 +18,9 @@ export function useNewsletter() {
 
   const scheduleReset = () => {
     if (timeoutRef.current) clearTimeout(timeoutRef.current)
-    timeoutRef.current = setTimeout(() => setStatus('idle'), 3000)
+    timeoutRef.current = setTimeout(() => {
+      setStatus('idle')
+    }, 3000)
   }
 
   const subscribe = async (e: React.FormEvent) => {

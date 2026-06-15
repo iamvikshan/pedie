@@ -7,16 +7,16 @@ import { DeliveryConfirmationEmail } from '../../emails/DeliveryConfirmationEmai
 import { OrderCancelledEmail } from '../../emails/OrderCancelledEmail'
 import React from 'react'
 
-export interface OrderConfirmationData {
+export type OrderConfirmationData = {
   userName: string
   orderId: string
-  items: Array<{ name: string; price: number }>
+  items: { name: string; price: number }[]
   total: number
   depositAmount: number
   paymentMethod: string
 }
 
-export interface PaymentConfirmationData {
+export type PaymentConfirmationData = {
   userName: string
   orderId: string
   amount: number
@@ -24,19 +24,19 @@ export interface PaymentConfirmationData {
   receiptNumber: string
 }
 
-export interface ShippingUpdateData {
+export type ShippingUpdateData = {
   userName: string
   orderId: string
   trackingInfo?: string
   carrier?: string
 }
 
-export interface DeliveryConfirmationData {
+export type DeliveryConfirmationData = {
   userName: string
   orderId: string
 }
 
-export interface OrderCancelledData {
+export type OrderCancelledData = {
   userName: string
   orderId: string
   reason?: string
@@ -58,19 +58,15 @@ export async function sendWelcomeEmail(
       return
     }
 
-    const res = await resend.emails.send({
+    const { error } = await resend.emails.send({
       from: `Pedie Tech <${SENDER_EMAIL}>`,
       to: email,
       subject: 'Access granted. Welcome to Pedie.',
       react: React.createElement(WelcomeEmail, { userName }),
     })
 
-    // Resend returns an object; log error if present
-    // (API may throw on network failure)
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const anyRes: any = res
-    if (anyRes.error) {
-      console.error('Resend API Error (Welcome Email):', anyRes.error)
+    if (error) {
+      console.error('Resend API Error (Welcome Email):', error)
     }
   } catch (error) {
     console.error('Failed to dispatch welcome email:', error)
@@ -85,7 +81,7 @@ export async function sendOrderConfirmation(
   try {
     if (!isEmailConfigured()) return
 
-    const res = await resend.emails.send({
+    const { error } = await resend.emails.send({
       from: `Pedie Tech <${SENDER_EMAIL}>`,
       to: email,
       subject: `Your Pedie Tech order ${data.orderId} — Receipt`,
@@ -97,10 +93,7 @@ export async function sendOrderConfirmation(
       }),
     })
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const anyRes: any = res
-    if (anyRes.error)
-      console.error('Resend Error (OrderConfirmation):', anyRes.error)
+    if (error) console.error('Resend Error (OrderConfirmation):', error)
   } catch (err) {
     console.error('Failed to send order confirmation:', err)
   }
@@ -113,7 +106,7 @@ export async function sendPaymentConfirmation(
   try {
     if (!isEmailConfigured()) return
 
-    const res = await resend.emails.send({
+    const { error } = await resend.emails.send({
       from: `Pedie Tech <${SENDER_EMAIL}>`,
       to: email,
       subject: `Payment received — Order ${data.orderId}`,
@@ -126,10 +119,7 @@ export async function sendPaymentConfirmation(
       }),
     })
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const anyRes: any = res
-    if (anyRes.error)
-      console.error('Resend Error (PaymentConfirmation):', anyRes.error)
+    if (error) console.error('Resend Error (PaymentConfirmation):', error)
   } catch (err) {
     console.error('Failed to send payment confirmation:', err)
   }
@@ -142,7 +132,7 @@ export async function sendShippingUpdate(
   try {
     if (!isEmailConfigured()) return
 
-    const res = await resend.emails.send({
+    const { error } = await resend.emails.send({
       from: `Pedie Tech <${SENDER_EMAIL}>`,
       to: email,
       subject: data.trackingInfo
@@ -151,15 +141,12 @@ export async function sendShippingUpdate(
       react: React.createElement(ShippingUpdateEmail, {
         userName: data.userName,
         orderId: data.orderId,
-        trackingInfo: data.trackingInfo,
-        carrier: data.carrier,
+        ...(data.trackingInfo ? { trackingInfo: data.trackingInfo } : {}),
+        ...(data.carrier ? { carrier: data.carrier } : {}),
       }),
     })
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const anyRes: any = res
-    if (anyRes.error)
-      console.error('Resend Error (ShippingUpdate):', anyRes.error)
+    if (error) console.error('Resend Error (ShippingUpdate):', error)
   } catch (err) {
     console.error('Failed to send shipping update:', err)
   }
@@ -172,7 +159,7 @@ export async function sendDeliveryConfirmation(
   try {
     if (!isEmailConfigured()) return
 
-    const res = await resend.emails.send({
+    const { error } = await resend.emails.send({
       from: `Pedie Tech <${SENDER_EMAIL}>`,
       to: email,
       subject: `Order ${data.orderId} — Delivered`,
@@ -182,10 +169,7 @@ export async function sendDeliveryConfirmation(
       }),
     })
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const anyRes: any = res
-    if (anyRes.error)
-      console.error('Resend Error (DeliveryConfirmation):', anyRes.error)
+    if (error) console.error('Resend Error (DeliveryConfirmation):', error)
   } catch (err) {
     console.error('Failed to send delivery confirmation:', err)
   }
@@ -198,21 +182,18 @@ export async function sendOrderCancelled(
   try {
     if (!isEmailConfigured()) return
 
-    const res = await resend.emails.send({
+    const { error } = await resend.emails.send({
       from: `Pedie Tech <${SENDER_EMAIL}>`,
       to: email,
       subject: `Order ${data.orderId} — Cancelled`,
       react: React.createElement(OrderCancelledEmail, {
         userName: data.userName,
         orderId: data.orderId,
-        reason: data.reason,
+        ...(data.reason ? { reason: data.reason } : {}),
       }),
     })
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const anyRes: any = res
-    if (anyRes.error)
-      console.error('Resend Error (OrderCancelled):', anyRes.error)
+    if (error) console.error('Resend Error (OrderCancelled):', error)
   } catch (err) {
     console.error('Failed to send order cancelled email:', err)
   }

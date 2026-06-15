@@ -9,7 +9,7 @@ import {
   Preview,
 } from '@react-email/components'
 
-interface OrderConfirmationProps {
+type OrderConfirmationProps = {
   userName: string
   orderId: string
   items: { name: string; price: number }[]

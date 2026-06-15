@@ -77,7 +77,9 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
           id='fullName'
           type='text'
           value={form.fullName}
-          onChange={e => updateField('fullName', e.target.value)}
+          onChange={e => {
+            updateField('fullName', e.target.value)
+          }}
         />
         {errors.fullName && (
           <p className='mt-1 text-sm text-error'>{errors.fullName}</p>
@@ -96,7 +98,9 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
           type='tel'
           placeholder='+254 7XX XXX XXX'
           value={form.phone}
-          onChange={e => updateField('phone', e.target.value)}
+          onChange={e => {
+            updateField('phone', e.target.value)
+          }}
         />
         {errors.phone && (
           <p className='mt-1 text-sm text-error'>{errors.phone}</p>
@@ -114,7 +118,9 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
           id='address'
           type='text'
           value={form.address}
-          onChange={e => updateField('address', e.target.value)}
+          onChange={e => {
+            updateField('address', e.target.value)
+          }}
         />
         {errors.address && (
           <p className='mt-1 text-sm text-error'>{errors.address}</p>
@@ -133,7 +139,9 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
             id='city'
             type='text'
             value={form.city}
-            onChange={e => updateField('city', e.target.value)}
+            onChange={e => {
+              updateField('city', e.target.value)
+            }}
           />
           {errors.city && (
             <p className='mt-1 text-sm text-error'>{errors.city}</p>
@@ -150,7 +158,9 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
             id='county'
             type='text'
             value={form.county}
-            onChange={e => updateField('county', e.target.value)}
+            onChange={e => {
+              updateField('county', e.target.value)
+            }}
           />
         </div>
       </div>
@@ -166,7 +176,9 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
           id='postalCode'
           type='text'
           value={form.postalCode}
-          onChange={e => updateField('postalCode', e.target.value)}
+          onChange={e => {
+            updateField('postalCode', e.target.value)
+          }}
         />
       </div>
 
@@ -181,7 +193,9 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
           id='notes'
           rows={3}
           value={form.notes}
-          onChange={e => updateField('notes', e.target.value)}
+          onChange={e => {
+            updateField('notes', e.target.value)
+          }}
           placeholder='Any special delivery instructions...'
           size='md'
         />

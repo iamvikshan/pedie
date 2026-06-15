@@ -2,6 +2,9 @@ import { getAdminOrders } from '@data/admin'
 import { OrdersGridClient } from './ordersGridClient'
 import { AdminPageHeader } from '@/components/admin/layout/adminPageLayout'
 
+import type { AdminOrderFilters } from '@app-types/ui/admin'
+import type { Database } from '@app-types/database'
+
 export default async function AdminOrdersPage({
   searchParams,
 }: {
@@ -16,7 +19,16 @@ export default async function AdminOrdersPage({
   const status = typeof params.status === 'string' ? params.status : undefined
   const search = typeof params.search === 'string' ? params.search : undefined
 
-  const result = await getAdminOrders({ status, search, page, limit })
+  const filters: AdminOrderFilters = {
+    page,
+    limit,
+    ...(search ? { search } : {}),
+    ...(status
+      ? { status: status as Database['public']['Enums']['order_status'] }
+      : {}),
+  }
+
+  const result = await getAdminOrders(filters)
 
   return (
     <div className='space-y-4'>

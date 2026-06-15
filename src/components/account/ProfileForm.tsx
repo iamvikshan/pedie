@@ -7,7 +7,7 @@ import { createClient } from '@lib/supabase/client'
 import type { Json } from '@app-types/database'
 import { useState } from 'react'
 
-interface ProfileFormProps {
+type ProfileFormProps = {
   initialData: {
     firstName: string
     lastName: string
@@ -134,7 +134,9 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
             id='firstName'
             type='text'
             value={firstName}
-            onChange={e => setFirstName(e.target.value)}
+            onChange={e => {
+              setFirstName(e.target.value)
+            }}
             className='bg-surface'
             placeholder='First name'
           />
@@ -150,7 +152,9 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
             id='lastName'
             type='text'
             value={lastName}
-            onChange={e => setLastName(e.target.value)}
+            onChange={e => {
+              setLastName(e.target.value)
+            }}
             className='bg-surface'
             placeholder='Last name'
           />
@@ -165,7 +169,9 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
           id='phone'
           type='tel'
           value={phone}
-          onChange={e => setPhone(e.target.value)}
+          onChange={e => {
+            setPhone(e.target.value)
+          }}
           className='bg-surface'
           placeholder='+254...'
         />
@@ -182,7 +188,9 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
           id='street'
           type='text'
           value={street}
-          onChange={e => setStreet(e.target.value)}
+          onChange={e => {
+            setStreet(e.target.value)
+          }}
           className='bg-surface'
           placeholder='Street address'
         />
@@ -197,7 +205,9 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
             id='city'
             type='text'
             value={city}
-            onChange={e => setCity(e.target.value)}
+            onChange={e => {
+              setCity(e.target.value)
+            }}
             className='bg-surface'
             placeholder='City'
           />
@@ -210,7 +220,9 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
             id='county'
             type='text'
             value={county}
-            onChange={e => setCounty(e.target.value)}
+            onChange={e => {
+              setCounty(e.target.value)
+            }}
             className='bg-surface'
             placeholder='County'
           />
@@ -229,7 +241,9 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
             id='postalCode'
             type='text'
             value={postalCode}
-            onChange={e => setPostalCode(e.target.value)}
+            onChange={e => {
+              setPostalCode(e.target.value)
+            }}
             className='bg-surface'
             placeholder='Postal code (optional)'
           />
@@ -245,7 +259,9 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
             id='country'
             type='text'
             value={country}
-            onChange={e => setCountry(e.target.value)}
+            onChange={e => {
+              setCountry(e.target.value)
+            }}
             className='bg-surface'
             placeholder='Country'
           />

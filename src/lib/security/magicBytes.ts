@@ -2,7 +2,7 @@
  * Magic byte signatures for common image formats.
  * Used to validate file content matches claimed MIME type.
  */
-const SIGNATURES: Array<{ mime: string; bytes: number[] }> = [
+const SIGNATURES: { mime: string; bytes: number[] }[] = [
   { mime: 'image/jpeg', bytes: [0xff, 0xd8, 0xff] },
   { mime: 'image/png', bytes: [0x89, 0x50, 0x4e, 0x47] },
   { mime: 'image/gif', bytes: [0x47, 0x49, 0x46, 0x38] },
@@ -18,13 +18,12 @@ export function detectMimeType(buffer: Buffer | Uint8Array): string | null {
 
   for (const sig of SIGNATURES) {
     if (sig.bytes.every((byte, i) => buffer[i] === byte)) {
-      // Extra check for WebP: bytes 8-11 must be 'WEBP'
       if (sig.mime === 'image/webp') {
         const webpMark = String.fromCharCode(
-          buffer[8],
-          buffer[9],
-          buffer[10],
-          buffer[11]
+          buffer[8] ?? 0,
+          buffer[9] ?? 0,
+          buffer[10] ?? 0,
+          buffer[11] ?? 0
         )
         if (webpMark !== 'WEBP') continue
       }

@@ -62,7 +62,9 @@ export function ActiveFilters({
         type='button'
         variant='ghost'
         size='icon'
-        onClick={() => removeFilter(key, value)}
+        onClick={() => {
+          removeFilter(key, value)
+        }}
         className='ml-1 text-ink-muted hover:text-error transition-colors active:scale-90 h-6 w-6 p-0'
         aria-label={`Remove ${key} filter: ${value}`}
       >
@@ -98,7 +100,9 @@ export function ActiveFilters({
         type='button'
         variant='ghost'
         size='icon'
-        onClick={() => removeFilter(key, value)}
+        onClick={() => {
+          removeFilter(key, value)
+        }}
         className='ml-1 text-ink-muted hover:text-error transition-colors active:scale-90 h-6 w-6 p-0'
         aria-label={`Remove ${key} filter: ${value}`}
       >

@@ -47,7 +47,7 @@ export async function searchListings(
     }
   }
 
-  let productIds = (matchedProducts as unknown as Array<{ id: string }>).map(
+  let productIds = (matchedProducts as unknown as { id: string }[]).map(
     p => p.id
   )
 
@@ -196,7 +196,7 @@ export async function searchListings(
   }
 
   return {
-    data: (data as unknown as Listing[]) ?? [],
+    data: data ?? [],
     total,
     page: pag.page,
     perPage: safePerPage,
@@ -205,11 +205,11 @@ export async function searchListings(
 }
 
 // Types for suggestions
-export interface SearchSuggestion {
+export type SearchSuggestion = {
   name: string
   slug: string
-  brandName?: string
-  minPrice?: number
+  brandName?: string | undefined
+  minPrice?: number | undefined
 }
 
 export async function getSearchSuggestions(
@@ -281,7 +281,7 @@ export async function getAvailableFilters(
   let min = Infinity,
     max = 0
 
-  for (const l of listings as Array<{
+  for (const l of listings as {
     condition: string | null
     storage: string | null
     color: string | null
@@ -289,7 +289,7 @@ export async function getAvailableFilters(
     product: {
       brand: { name: string; slug: string; logo: string | null } | null
     } | null
-  }>) {
+  }[]) {
     if (l.condition) conditions.add(l.condition)
     if (l.storage) storages.add(l.storage)
     if (l.color) colors.add(l.color)

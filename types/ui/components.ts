@@ -14,25 +14,25 @@ import type {
   OnChangeFn,
 } from '@tanstack/react-table'
 
-export interface ProductDeepDiveProps {
+export type ProductDeepDiveProps = {
   description: string | null
   specs: Json | null
 }
 
-export interface BaseCardProps {
+export type BaseCardProps = {
   children: ReactNode
   className?: string
   hoverEffect?: boolean
 }
 
-export interface GlassPopoutProps {
+export type GlassPopoutProps = {
   children: ReactNode
   className?: string
   isOpen: boolean
   onClose: () => void
 }
 
-export interface LogoProps {
+export type LogoProps = {
   variant?: 'icon' | 'text' | 'full'
   className?: string
   iconClassName?: string
@@ -40,7 +40,7 @@ export interface LogoProps {
   href?: string
 }
 
-export interface MotionFadeInProps {
+export type MotionFadeInProps = {
   children: ReactNode
   className?: string
   delay?: number
@@ -48,24 +48,21 @@ export interface MotionFadeInProps {
   as?: ElementType
 }
 
-export interface SpinnerProps extends HTMLAttributes<HTMLSpanElement> {
+export type SpinnerProps = {
   size?: 'sm' | 'md' | 'lg'
-}
+} & HTMLAttributes<HTMLSpanElement>
 
-export interface Step {
+export type Step = {
   id: string
   name: string
 }
 
-export interface StepIndicatorProps {
+export type StepIndicatorProps = {
   steps: Step[]
   currentStep: string
 }
 
-export interface InputProps extends Omit<
-  HTMLAttributes<HTMLInputElement>,
-  'size'
-> {
+export type InputProps = {
   label?: string
   error?: string
   type?: string
@@ -73,12 +70,9 @@ export interface InputProps extends Omit<
   name?: string
   disabled?: boolean
   required?: boolean
-}
+} & Omit<HTMLAttributes<HTMLInputElement>, 'size'>
 
-export interface SelectProps extends Omit<
-  HTMLAttributes<HTMLSelectElement>,
-  'size'
-> {
+export type SelectProps = {
   label?: string
   error?: string
   value?: string | number
@@ -86,13 +80,13 @@ export interface SelectProps extends Omit<
   disabled?: boolean
   required?: boolean
   children: ReactNode
-}
+} & Omit<HTMLAttributes<HTMLSelectElement>, 'size'>
 
-export interface AlertProps extends HTMLAttributes<HTMLDivElement> {
+export type AlertProps = {
   variant?: 'default' | 'destructive' | 'success' | 'warning'
-}
+} & HTMLAttributes<HTMLDivElement>
 
-export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
+export type BadgeProps = {
   variant?:
     | 'default'
     | 'secondary'
@@ -100,76 +94,76 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
     | 'success'
     | 'destructive'
     | 'warning'
-}
+} & HTMLAttributes<HTMLSpanElement>
 
-export interface ConditionBadgeProps {
+export type ConditionBadgeProps = {
   grade: Database['public']['Enums']['condition_grade']
   className?: string
 }
 
-export interface EmptyStateProps extends HTMLAttributes<HTMLDivElement> {
+export type EmptyStateProps = {
   title: string
   description: string
   icon?: ReactNode
   action?: ReactNode
-}
+} & HTMLAttributes<HTMLDivElement>
 
-export interface ErrorBoundaryProps {
+export type ErrorBoundaryProps = {
   children: ReactNode
   fallback?: ReactNode
 }
 
-export interface ErrorBoundaryState {
+export type ErrorBoundaryState = {
   hasError: boolean
 }
 
-export interface CheckboxFilterGroupProps {
+export type CheckboxFilterGroupProps = {
   title: string
   options: { label: string; value: string; count?: number }[]
   selectedValues: string[]
   onChange: (values: string[]) => void
 }
 
-export interface PriceRangeFilterProps {
+export type PriceRangeFilterProps = {
   min: number
   max: number
   value: { min?: number; max?: number }
   onChange: (value: { min?: number; max?: number }) => void
 }
 
-export interface ActiveFiltersProps {
+export type ActiveFiltersProps = {
   currentFilters: ListingFilters
   availableFilters: AvailableFilters
   categorySlug: string | null
 }
 
-export interface CatalogFilterSidebarProps {
+export type CatalogFilterSidebarProps = {
   availableFilters: AvailableFilters
   currentFilters: ListingFilters
   categorySlug: string | null
 }
 
-export interface PaginationProps {
+export type PaginationProps = {
   currentPage: number
   totalPages: number
   onPageChange: (page: number) => void
 }
 
-export interface SortDropdownProps {
+export type SortDropdownProps = {
   currentSort: SortOption
   categorySlug: string | null
 }
 
-export interface AddToBagProps {
+export type AddToBagProps = {
   listing: Listing
   siteUrl: string
 }
 
-export interface BagItemProps {
+export type BagItemProps = {
   listing: Listing
 }
 
-export interface CheckoutModuleProps {
+export type CheckoutModuleProps = {
   layout: 'card' | 'bar'
   listing: Listing
   warrantyMonths: number
@@ -177,32 +171,32 @@ export interface CheckoutModuleProps {
   siteUrl: string
 }
 
-export interface NotesProps {
+export type NotesProps = {
   grade: Database['public']['Enums']['condition_grade']
   notes: string[] | null
 }
 
-export interface CustomerReviewsProps {
+export type CustomerReviewsProps = {
   productId: string
 }
 
-export interface ImageGalleryProps {
+export type ImageGalleryProps = {
   images: string[]
   productName: string
 }
 
-export interface IncludesListProps {
+export type IncludesListProps = {
   includes: string[] | null
 }
 
-export interface ProductDetailClientProps {
+export type ProductDetailClientProps = {
   family: ProductFamily
   product: ProductWithBrand
   initialListing?: Listing
   siteUrl: string
 }
 
-export interface ProductPageLayoutProps {
+export type ProductPageLayoutProps = {
   product: ProductWithBrand
   family: ProductFamily
   initialListing: Listing
@@ -212,157 +206,157 @@ export interface ProductPageLayoutProps {
   reviewStats: ReviewStats
 }
 
-export interface ReferralCtaProps {
+export type ReferralCtaProps = {
   listing: Listing
   siteUrl: string
 }
 
-export interface SimilarListingsProps {
+export type SimilarListingsProps = {
   listings: Listing[]
 }
 
 export type VariantDimension = 'storage' | 'color' | 'condition'
 
-export interface VariantSelectorProps {
+export type VariantSelectorProps = {
   listings: Listing[]
   selectedListing: Listing
   onListingSelect: (listing: Listing) => void
 }
 
-export interface CategoryShowcaseProps {
+export type CategoryShowcaseProps = {
   categories: Category[]
 }
 
-export interface CategoryShowcaseWrapperProps {
+export type CategoryShowcaseWrapperProps = {
   children: ReactNode
 }
 
-export interface CustomerFavoritesProps {
+export type CustomerFavoritesProps = {
   favorites: ProductFamily[]
 }
 
-export interface HotDealsProps {
+export type HotDealsProps = {
   listings: Listing[]
 }
 
-export interface AnimatedCounterProps {
+export type AnimatedCounterProps = {
   value: number
   duration?: number
 }
 
-export interface TechEssentialsTabsProps {
+export type TechEssentialsTabsProps = {
   categories: Category[]
   children: ReactNode
 }
 
-export interface OrderItemsListProps {
+export type OrderItemsListProps = {
   items: Database['public']['Tables']['order_items']['Row'][]
 }
 
-export interface OrderStatusTimelineProps {
+export type OrderStatusTimelineProps = {
   status: Database['public']['Enums']['order_status']
   updatedAt: string | null
 }
 
-export interface ProfileFormProps {
+export type ProfileFormProps = {
   initialData?: Database['public']['Tables']['profiles']['Row']
   onSubmit: (data: Record<string, unknown>) => Promise<void>
 }
 
-export interface CustomerRoleSwitcherProps {
+export type CustomerRoleSwitcherProps = {
   userId: string
   currentRole: Database['public']['Enums']['user_role']
   onRoleUpdated?: () => void
 }
 
-export interface OrderStatusUpdaterProps {
+export type OrderStatusUpdaterProps = {
   orderId: string
   currentStatus: Database['public']['Enums']['order_status']
   onStatusUpdated?: () => void
 }
 
-export interface SyncLogProps {
+export type SyncLogProps = {
   logs: string[]
 }
 
-export interface TrackingFormProps {
+export type TrackingFormProps = {
   orderId: string
   currentTrackingNumber?: string | null
   currentCarrier?: string | null
   onUpdated?: () => void
 }
 
-export interface CategoryDataForm {
-  id?: string
-  name?: string
-  slug?: string
-  parent_id?: string | null
-  image_url?: string | null
-  sort_order?: number | null
-}
+export type CategoryDataForm =
+  Database['public']['Tables']['categories']['Insert'] & {
+    image_url?: string | null | undefined
+  }
 
-export interface CategoryFormProps {
-  initialData?: CategoryDataForm
+export type CategoryFormProps = {
+  initialData?: CategoryDataForm | undefined
   categories: Pick<Category, 'id' | 'name' | 'slug'>[]
-  onSubmit: (data: Record<string, unknown>) => Promise<void>
+  onSubmit: (data: CategoryDataForm) => Promise<void>
+  mode?: 'create' | 'edit' | undefined
+  formId?: string | undefined
+  hideSubmitButton?: boolean | undefined
 }
 
-export interface ListingDataForm {
-  id?: string
-  product_id?: string
-  storage?: string | null
-  color?: string | null
-  condition?: Database['public']['Enums']['condition_grade']
-  battery_health?: number | null
-  price_kes?: number
-  sale_price_kes?: number | null
-  cost_kes?: number | null
-  status?: Database['public']['Enums']['listing_status']
-  is_featured?: boolean
-  source?: string | null
-  source_id?: string | null
-  source_url?: string | null
-  warranty_months?: number | null
-  attributes?: Record<string, unknown> | null
-  includes?: string[] | null
-  notes?: string[] | null
-  admin_notes?: string | null
-  images?: string[] | null
+export type ListingDataForm = Omit<
+  Database['public']['Tables']['listings']['Insert'],
+  'sku' | 'effective_price_kes'
+> & {
+  sku?: string | undefined
+  effective_price_kes?: number | undefined
+  is_featured?: boolean | undefined
+  source_id?: string | null | undefined
+  warranty_months?: number | null | undefined
+  attributes?: Record<string, unknown> | null | undefined
 }
 
-export interface ListingFormProps {
-  initialData?: ListingDataForm
+export type ListingFormProps = {
+  initialData?: ListingDataForm | undefined
   products: { id: string; name: string; brand_id: string }[]
-  onSubmit: (data: Record<string, unknown>) => Promise<void>
+  onSubmit: (data: ListingDataForm) => Promise<void>
+  mode?: 'create' | 'edit' | undefined
+  formId?: string | undefined
+  hideSubmitButton?: boolean | undefined
 }
 
-export interface ProductDataForm {
-  id?: string
-  brand_id?: string
-  name?: string
-  slug?: string
-  category_id?: string | null
-  description?: string | null
-  specs?: Json | null
-  image?: string | null
-}
+export type ProductDataForm =
+  Database['public']['Tables']['products']['Insert'] & {
+    category_id?: string | null | undefined
+  }
 
-export interface ProductFormProps {
-  initialData?: ProductDataForm
+export type ProductFormProps = {
+  initialData?: ProductDataForm | undefined
   brands: Brand[]
   categories: Pick<Category, 'id' | 'name' | 'slug'>[]
-  onSubmit: (data: Record<string, unknown>) => Promise<void>
+  onSubmit: (data: ProductDataForm) => Promise<void>
+  mode?: 'create' | 'edit' | undefined
+  formId?: string | undefined
+  hideSubmitButton?: boolean | undefined
 }
 
-export interface RecentOrdersProps {
+export type BrandDataForm = Database['public']['Tables']['brands']['Insert'] & {
+  logoFile?: File | undefined
+}
+
+export type BrandFormProps = {
+  initialData?: BrandDataForm | undefined
+  onSubmit: (data: BrandDataForm) => Promise<void>
+  mode?: 'create' | 'edit' | undefined
+  formId?: string | undefined
+  hideSubmitButton?: boolean | undefined
+}
+
+export type RecentOrdersProps = {
   orders: Database['public']['Tables']['orders']['Row'][]
 }
 
-export interface RevenueChartProps {
+export type RevenueChartProps = {
   data: { date: string; revenue: number }[]
 }
 
-export interface DataTableProps<TData, TValue> {
+export type DataTableProps<TData, TValue> = {
   columns: ColumnDef<TData, TValue>[]
   data: TData[]
   totalPages?: number
@@ -377,7 +371,7 @@ export interface DataTableProps<TData, TValue> {
   onRowDoubleClick?: (row: TData) => void
 }
 
-export interface DataTablePaginationProps {
+export type DataTablePaginationProps = {
   currentPage: number
   totalPages: number
   perPage: number
@@ -385,8 +379,8 @@ export interface DataTablePaginationProps {
   onPerPageChange: (perPage: number) => void
 }
 
-export interface DataTableShellProps<TData> {
-  columns: ColumnDef<TData, unknown>[]
+export type DataTableShellProps<TData> = {
+  columns: ColumnDef<TData>[]
   data: TData[]
   totalPages?: number
   currentPage?: number
@@ -406,18 +400,18 @@ export interface DataTableShellProps<TData> {
   onRowSelectionChange?: OnChangeFn<RowSelectionState>
 }
 
-export interface FilterOption {
+export type FilterOption = {
   label: string
   value: string
 }
 
-export interface FilterConfig {
+export type FilterConfig = {
   key: string
   label: string
   options: FilterOption[]
 }
 
-export interface DataTableToolbarProps {
+export type DataTableToolbarProps = {
   searchValue: string
   searchPlaceholder?: string
   onSearchChange: (value: string) => void
@@ -425,13 +419,13 @@ export interface DataTableToolbarProps {
   filterValues?: Record<string, string>
   onFilterChange?: (key: string, value: string) => void
   selectedCount?: number
-  bulkActions?: Array<{
+  bulkActions?: {
     label: string
     onClick: () => void
-  }>
+  }[]
 }
 
-export interface ReviewStats {
+export type ReviewStats = {
   averageRating: number
   totalReviews: number
   histogram: Record<1 | 2 | 3 | 4 | 5, number>

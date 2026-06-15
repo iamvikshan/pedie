@@ -2,6 +2,45 @@ import { requireAdmin } from '@lib/auth/adminGuard'
 import { deleteListing, updateListing, listingUpdateSchema } from '@data/admin'
 import { logAdminEvent } from '@lib/data/audit'
 import { NextResponse } from 'next/server'
+import { createAdminClient } from '@lib/supabase/admin'
+
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const guard = await requireAdmin()
+    if (guard instanceof NextResponse) return guard
+
+    const { id } = await params
+
+    const supabase = createAdminClient()
+    const { data: listing, error: listingError } = await supabase
+      .from('listings')
+      .select('*')
+      .eq('id', id)
+      .single()
+
+    if (listingError) {
+      return NextResponse.json(
+        { error: `Failed to load listing: ${listingError.message}` },
+        { status: 500 }
+      )
+    }
+
+    if (!listing) {
+      return NextResponse.json({ error: 'Listing not found' }, { status: 404 })
+    }
+
+    return NextResponse.json(listing)
+  } catch (error) {
+    console.error('Failed to fetch listing:', error)
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 }
+    )
+  }
+}
 
 export async function PUT(
   request: Request,
@@ -68,7 +107,9 @@ export async function PUT(
       .then(({ syncToSheets }) =>
         syncToSheets({ mode: 'additive', source: 'admin' })
       )
-      .catch(err => console.error('Post-mutation sheets sync failed:', err))
+      .catch(err => {
+        console.error('Post-mutation sheets sync failed:', err)
+      })
 
     return NextResponse.json(listing)
   } catch (error) {

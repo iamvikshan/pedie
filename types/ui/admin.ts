@@ -3,7 +3,7 @@ import type { Category, Brand } from '../product'
 import type { ProductDataForm } from './components'
 
 // Data Table Row Shapes for Column Definitions
-export interface CategoryRow {
+export type CategoryRow = {
   id: string
   name: string
   slug: string
@@ -12,7 +12,7 @@ export interface CategoryRow {
   [key: string]: unknown
 }
 
-export interface CustomerRow {
+export type CustomerRow = {
   id: string
   email: string | null
   first_name: string | null
@@ -28,7 +28,7 @@ export type ListingRow =
 export type SubscriberRow =
   Database['public']['Tables']['newsletter_subscribers']['Row']
 
-export interface OrderRow {
+export type OrderRow = {
   id: string
   user_id: string
   profile: { first_name: string | null; last_name: string | null } | null
@@ -42,7 +42,7 @@ export interface OrderRow {
 export type ProductRow =
   Database['public']['Views']['vw_admin_products_grid']['Row']
 
-export interface ReviewRow {
+export type ReviewRow = {
   id: string
   product: { brand: { name: string } | null; name: string } | null
   profile: { first_name: string | null; last_name: string | null } | null
@@ -53,38 +53,48 @@ export interface ReviewRow {
 }
 
 // Admin Filters
-export interface AdminCustomerFilters {
-  search?: string
-  role?: Database['public']['Enums']['user_role']
+export type AdminCustomerFilters = {
+  search?: string | undefined
+  role?: Database['public']['Enums']['user_role'] | undefined
+  page?: number | undefined
+  limit?: number | undefined
 }
 
-export interface AdminReviewFilters {
-  rating?: number
-  verifiedOnly?: boolean
-  search?: string
+export type AdminReviewFilters = {
+  rating?: number | undefined
+  verifiedOnly?: boolean | undefined
+  search?: string | undefined
+  page?: number | undefined
+  limit?: number | undefined
 }
 
-export interface AdminListingFilters {
-  productId?: string
-  condition?: Database['public']['Enums']['condition_grade']
-  status?: Database['public']['Enums']['listing_status']
-  search?: string
+export type AdminListingFilters = {
+  productId?: string | undefined
+  condition?: Database['public']['Enums']['condition_grade'] | undefined
+  status?: Database['public']['Enums']['listing_status'] | undefined
+  search?: string | undefined
+  page?: number | undefined
+  limit?: number | undefined
 }
 
-export interface AdminProductFilters {
-  brandId?: string
-  categoryId?: string
-  search?: string
+export type AdminProductFilters = {
+  brandId?: string | undefined
+  categoryId?: string | undefined
+  search?: string | undefined
+  page?: number | undefined
+  limit?: number | undefined
 }
 
-export interface AdminOrderFilters {
-  status?: Database['public']['Enums']['order_status']
-  paymentMethod?: Database['public']['Enums']['payment_method']
-  search?: string
+export type AdminOrderFilters = {
+  status?: Database['public']['Enums']['order_status'] | undefined
+  paymentMethod?: Database['public']['Enums']['payment_method'] | undefined
+  search?: string | undefined
+  page?: number | undefined
+  limit?: number | undefined
 }
 
 // Dashboard & Analytics
-export interface AdminDashboardStats {
+export type AdminDashboardStats = {
   revenueKes: number
   revenueChangePct: number
   ordersCount: number
@@ -95,13 +105,13 @@ export interface AdminDashboardStats {
   conversionChangePct: number
 }
 
-export interface RevenueDataPoint {
+export type RevenueDataPoint = {
   date: string
   revenue: number
   orders: number
 }
 
-export interface AdminPaginatedResult<T> {
+export type AdminPaginatedResult<T> = {
   data: T[]
   total: number
   page: number
@@ -110,39 +120,39 @@ export interface AdminPaginatedResult<T> {
 }
 
 // Price Competitor Comparison
-export interface CompetitorEntry {
+export type CompetitorEntry = {
   competitor: string
   price: number
   url?: string
 }
 
-export interface ProductComparison {
+export type ProductComparison = {
   productId: string
   productName: string
   pediePrice: number
   competitors: CompetitorEntry[]
 }
 
-export interface CategoriesClientProps {
+export type CategoriesClientProps = {
   categories: CategoryRow[]
 }
 
-export interface EditListingClientProps {
+export type EditListingClientProps = {
   listing: Database['public']['Tables']['listings']['Row']
-  products: Array<{ id: string; name: string; brand_id: string }>
+  products: { id: string; name: string; brand_id: string }[]
 }
 
-export interface NewListingClientProps {
-  products: Array<{ id: string; name: string; brand_id: string }>
+export type NewListingClientProps = {
+  products: { id: string; name: string; brand_id: string }[]
 }
 
-export interface EditProductClientProps {
+export type EditProductClientProps = {
   product: ProductDataForm & { id: string }
   brands: Brand[]
   categories: Pick<Category, 'id' | 'name' | 'slug'>[]
 }
 
-export interface NewProductClientProps {
+export type NewProductClientProps = {
   brands: Brand[]
   categories: Pick<Category, 'id' | 'name' | 'slug'>[]
 }

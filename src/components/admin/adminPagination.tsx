@@ -4,7 +4,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useCallback } from 'react'
 import { DataTablePagination } from './dataTablePagination'
 
-interface AdminPaginationProps {
+type AdminPaginationProps = {
   currentPage: number
   totalPages: number
   perPage: number

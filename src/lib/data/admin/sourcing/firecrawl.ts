@@ -1,4 +1,4 @@
-export interface ExtractionTelemetry {
+export type ExtractionTelemetry = {
   targetUrl: string
   httpStatus: number | null
   schemaPrompt: string
@@ -98,7 +98,9 @@ export async function firecrawlExtractor(target: {
   }
 
   const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(), 120000)
+  const timeoutId = setTimeout(() => {
+    controller.abort()
+  }, 120000)
 
   try {
     const firecrawlResponse = await fetch(

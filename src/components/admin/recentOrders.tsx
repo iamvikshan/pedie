@@ -5,7 +5,7 @@ import { formatUserName } from '@lib/utils/user'
 import Link from 'next/link'
 import type { OrderRow } from '@app-types/ui/admin'
 
-interface RecentOrdersProps {
+type RecentOrdersProps = {
   orders: OrderRow[]
 }
 
@@ -23,7 +23,7 @@ const statusVariants: Record<
 
 export function RecentOrders({ orders }: RecentOrdersProps) {
   return (
-    <div className='rounded-lg border border-border bg-surface-variant p-4'>
+    <div className='rounded-3xl border border-border bg-surface-variant p-4'>
       <h2 className='mb-4 text-lg font-semibold text-ink'>Recent Orders</h2>
       {orders.length === 0 ? (
         <p className='text-ink-muted'>No orders yet.</p>

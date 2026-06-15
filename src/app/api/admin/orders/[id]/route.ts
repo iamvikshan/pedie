@@ -1,5 +1,6 @@
 import { requireAdmin } from '@lib/auth/adminGuard'
 import { getAdminOrderDetail, updateOrder } from '@data/admin'
+import type { Database, Json } from '@app-types/database'
 import { formatUserName } from '@lib/utils/user'
 import { logAdminEvent } from '@lib/data/audit'
 import {
@@ -76,10 +77,12 @@ export async function PUT(
       }
     }
 
-    const updateData: Record<string, unknown> = {}
-    if (status !== undefined) updateData.status = status
-    if (tracking_info !== undefined) updateData.tracking_info = tracking_info
-    if (notes !== undefined) updateData.notes = notes
+    const updateData: Database['public']['Tables']['orders']['Update'] = {}
+    if (status !== undefined)
+      updateData.status = status as Database['public']['Enums']['order_status']
+    if (tracking_info !== undefined)
+      updateData.tracking_info = tracking_info as Json
+    if (notes !== undefined) updateData.notes = notes as string
 
     if (Object.keys(updateData).length === 0) {
       return NextResponse.json(
@@ -114,11 +117,11 @@ export async function PUT(
 async function sendStatusEmail(
   orderId: string,
   status: string,
-  order: Record<string, unknown>
+  order: Database['public']['Tables']['orders']['Row']
 ) {
   try {
     const supabase = createAdminClient()
-    const userId = order.user_id as string
+    const userId = order.user_id
     const { data: profile } = await supabase
       .from('profiles')
       .select('first_name, last_name')
@@ -141,20 +144,24 @@ async function sendStatusEmail(
     const trackingInfo = order.tracking_info as Record<string, string> | null
 
     if (status === 'shipped') {
-      await sendShippingUpdate(email, {
+      const shippingData = {
         userName,
         orderId,
-        trackingInfo: trackingInfo?.tracking_number,
-        carrier: trackingInfo?.carrier,
-      })
+        ...(trackingInfo?.tracking_number
+          ? { trackingInfo: trackingInfo.tracking_number }
+          : {}),
+        ...(trackingInfo?.carrier ? { carrier: trackingInfo.carrier } : {}),
+      }
+      await sendShippingUpdate(email, shippingData)
     } else if (status === 'delivered') {
       await sendDeliveryConfirmation(email, { userName, orderId })
     } else if (status === 'cancelled') {
-      await sendOrderCancelled(email, {
+      const cancelData = {
         userName,
         orderId,
-        reason: (order.notes as string) ?? undefined,
-      })
+        ...(order.notes ? { reason: order.notes } : {}),
+      }
+      await sendOrderCancelled(email, cancelData)
     }
   } catch (error) {
     console.error('Failed to send status email:', error)

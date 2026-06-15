@@ -81,7 +81,9 @@ function chainable(resolveValue: {
     range: mock(() => chain),
     single: mock(() => Promise.resolve(resolveValue)),
     textSearch: mock(() => chain),
-    then: (resolve: (val: unknown) => void) => resolve(resolveValue),
+    then: (resolve: (val: unknown) => void) => {
+      resolve(resolveValue)
+    },
   }
   return chain
 }

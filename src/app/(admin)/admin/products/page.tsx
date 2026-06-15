@@ -1,6 +1,9 @@
 import { ProductsGridClient } from './productsGridClient'
-import { getAdminProducts } from '@data/admin'
+import { getAdminProducts, getAdminCategories } from '@data/admin'
+import { getBrands } from '@lib/data/brands'
 import { AdminPageHeader } from '@/components/admin/layout/adminPageLayout'
+
+import type { AdminProductFilters } from '@app-types/ui/admin'
 
 export default async function AdminProductsPage({
   searchParams,
@@ -14,10 +17,28 @@ export default async function AdminProductsPage({
   const categoryId =
     typeof params.categoryId === 'string' ? params.categoryId : undefined
 
-  const result = await getAdminProducts({ page, limit, search, categoryId })
+  const filters: AdminProductFilters = {
+    page,
+    limit,
+    ...(search ? { search } : {}),
+    ...(categoryId ? { categoryId } : {}),
+  }
+
+  const [result, brands, categoriesRaw] = await Promise.all([
+    getAdminProducts(filters),
+    getBrands(),
+    getAdminCategories(),
+  ])
+
   const data = result?.data ?? []
   const currentPage = result?.page ?? 1
   const totalPages = result?.totalPages ?? 1
+
+  const categories = categoriesRaw.map(c => ({
+    id: c.id,
+    name: c.name,
+    slug: c.slug,
+  }))
 
   return (
     <div className='space-y-4'>
@@ -34,6 +55,8 @@ export default async function AdminProductsPage({
         totalPages={totalPages}
         perPage={limit}
         searchValue={search ?? ''}
+        brands={brands}
+        categories={categories}
       />
     </div>
   )

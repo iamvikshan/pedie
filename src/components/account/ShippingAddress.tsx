@@ -4,7 +4,7 @@ import { DashboardActionCard } from '@/components/account/ActionCard'
 import { Button } from '@components/ui/button'
 import { TbMapPin } from 'react-icons/tb'
 
-interface DashboardShippingAddressProps {
+type DashboardShippingAddressProps = {
   profile: Profile | null
 }
 

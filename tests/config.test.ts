@@ -92,42 +92,43 @@ describe('Config', () => {
 
   test('getSiteUrl resolves based on window location when in browser', () => {
     // Mock window
-    const originalWindow = globalThis.window
+    const globalWithWindow = globalThis as unknown as { window: unknown }
+    const originalWindow = globalWithWindow.window
 
     // Test localhost window
-    globalThis.window = {
+    globalWithWindow.window = {
       location: {
         hostname: 'localhost',
         origin: 'http://localhost:3000',
         host: 'localhost:3000',
       },
-    } as unknown as Window
+    }
 
     expect(getSiteUrl()).toBe('http://localhost:3000')
 
     // Test preview window
-    globalThis.window = {
+    globalWithWindow.window = {
       location: {
         hostname: 'my-preview-branch.vercel.app',
         origin: 'https://my-preview-branch.vercel.app',
         host: 'my-preview-branch.vercel.app',
       },
-    } as unknown as Window
+    }
 
     expect(getSiteUrl()).toBe('https://my-preview-branch.vercel.app')
 
     // Test prod custom hostname
-    globalThis.window = {
+    globalWithWindow.window = {
       location: {
         hostname: 'pedie.tech',
         origin: 'https://pedie.tech',
         host: 'pedie.tech',
       },
-    } as unknown as Window
+    }
 
     expect(getSiteUrl()).toBe('https://pedie.tech')
 
     // Restore window
-    globalThis.window = originalWindow
+    globalWithWindow.window = originalWindow
   })
 })

@@ -3,12 +3,9 @@
 import * as React from 'react'
 import { TbChevronDown } from 'react-icons/tb'
 
-export interface SelectProps extends Omit<
-  React.SelectHTMLAttributes<HTMLSelectElement>,
-  'size'
-> {
+export type SelectProps = {
   size?: 'sm' | 'md' | 'lg'
-}
+} & Omit<React.SelectHTMLAttributes<HTMLSelectElement>, 'size'>
 
 /**
  * Native select primitive wrapper.

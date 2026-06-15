@@ -1,7 +1,7 @@
 import type { Listing } from '../product'
 
 // Bag Zustand Store
-export interface BagStore {
+export type BagStore = {
   items: Listing[]
   isOpen: boolean
   openBag: () => void
@@ -18,7 +18,7 @@ export interface BagStore {
 // Toast Zustand Store
 export type ToastType = 'success' | 'error' | 'info' | 'warning'
 
-export interface Toast {
+export type Toast = {
   id: string
   title: string
   description?: string
@@ -26,7 +26,7 @@ export interface Toast {
   duration?: number
 }
 
-export interface ToastState {
+export type ToastState = {
   toasts: Toast[]
   addToast: (toast: Omit<Toast, 'id'>) => void
   dismissToast: (id: string) => void

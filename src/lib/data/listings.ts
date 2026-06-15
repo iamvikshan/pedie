@@ -34,30 +34,35 @@ export async function getFilteredListings(
 
   const from = (pagination.page - 1) * pagination.perPage
 
-  const { data, error } = await supabase.rpc('get_filtered_listings_json', {
-    p_category_slug: categorySlug || undefined,
-    p_filter_categories:
-      filters.category && filters.category.length > 0
-        ? filters.category
-        : undefined,
-    p_filter_brands:
-      filters.brand && filters.brand.length > 0 ? filters.brand : undefined,
-    p_filter_conditions:
-      filters.condition && filters.condition.length > 0
-        ? (filters.condition as string[])
-        : undefined,
-    p_filter_storages:
-      filters.storage && filters.storage.length > 0
-        ? filters.storage
-        : undefined,
-    p_filter_colors:
-      filters.color && filters.color.length > 0 ? filters.color : undefined,
-    p_price_min: filters.priceMin !== undefined ? filters.priceMin : undefined,
-    p_price_max: filters.priceMax !== undefined ? filters.priceMax : undefined,
-    p_sort: sort || 'default',
+  const args = {
     p_limit: pagination.perPage,
     p_offset: from,
-  })
+    ...(categorySlug ? { p_category_slug: categorySlug } : {}),
+    ...(filters.category && filters.category.length > 0
+      ? { p_filter_categories: filters.category }
+      : {}),
+    ...(filters.brand && filters.brand.length > 0
+      ? { p_filter_brands: filters.brand }
+      : {}),
+    ...(filters.condition && filters.condition.length > 0
+      ? { p_filter_conditions: filters.condition as string[] }
+      : {}),
+    ...(filters.storage && filters.storage.length > 0
+      ? { p_filter_storages: filters.storage }
+      : {}),
+    ...(filters.color && filters.color.length > 0
+      ? { p_filter_colors: filters.color }
+      : {}),
+    ...(filters.priceMin !== undefined
+      ? { p_price_min: filters.priceMin }
+      : {}),
+    ...(filters.priceMax !== undefined
+      ? { p_price_max: filters.priceMax }
+      : {}),
+    ...(sort ? { p_sort: sort } : {}),
+  }
+
+  const { data, error } = await supabase.rpc('get_filtered_listings_json', args)
 
   if (error) {
     console.error('Error invoking get_filtered_listings_json RPC:', error)
@@ -92,7 +97,7 @@ export async function getListingById(
     return null
   }
 
-  return data as unknown as Listing
+  return data
 }
 
 export const getListingBySku = cache(async function getListingBySku(
@@ -111,13 +116,13 @@ export const getListingBySku = cache(async function getListingBySku(
     return null
   }
 
-  return data as unknown as Listing
+  return data
 })
 
 export async function getSimilarListings(
   productId: string,
   excludeListingId: string,
-  limit: number = 4
+  limit = 4
 ): Promise<Listing[]> {
   const supabase = await createClient()
 
@@ -137,7 +142,7 @@ export async function getSimilarListings(
     return []
   }
 
-  return (data as unknown as Listing[]) ?? []
+  return data ?? []
 }
 
 export async function getAvailableFilters(
@@ -213,7 +218,7 @@ export async function getAvailableFilters(
 
   if (listingsRes.error || !listingsRes.data) return emptyFilters
 
-  const listingData = listingsRes.data as unknown as Array<{
+  const listingData = listingsRes.data as unknown as {
     storage: string | null
     color_family: string | null
     condition: ConditionGrade
@@ -221,7 +226,7 @@ export async function getAvailableFilters(
     product: {
       brand: { name: string; slug: string; logo: string | null } | null
     } | null
-  }>
+  }[]
 
   const conditions = [
     ...new Set(listingData.map(l => l.condition).filter(Boolean)),
@@ -260,10 +265,10 @@ export async function getAvailableFilters(
     string,
     { name: string; slug: string; image: string | null; count: number }
   >()
-  for (const row of (catCountRes.data ?? []) as unknown as Array<{
+  for (const row of (catCountRes.data ?? []) as unknown as {
     category_id: string
     category: { name: string; slug: string; image: string | null } | null
-  }>) {
+  }[]) {
     const cat = row.category
     if (cat?.slug) {
       const existing = categoryCounts.get(cat.slug)
@@ -324,16 +329,14 @@ export async function getPromotionListings(limit?: number): Promise<Listing[]> {
     return []
   }
 
-  return (data as unknown as Listing[]) ?? []
+  return data ?? []
 }
 
 /**
  * Hot Deals are specifically flagged via the featured_deal column
  * (either manually overridden by admins, or auto-triggered by a high discount_pct).
  */
-export async function getHotPromotionListings(
-  limit: number = 20
-): Promise<Listing[]> {
+export async function getHotPromotionListings(limit = 20): Promise<Listing[]> {
   const supabase = await createClient()
 
   const { data, error } = await supabase
@@ -351,7 +354,7 @@ export async function getHotPromotionListings(
     return []
   }
 
-  return (data as unknown as Listing[]) ?? []
+  return data ?? []
 }
 
 /**

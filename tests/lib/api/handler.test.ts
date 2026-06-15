@@ -49,7 +49,7 @@ describe('withApiHandler', () => {
     const request = new Request('http://localhost/api/test')
     await handler(request)
 
-    expect(logs[0][0]).toContain('custom-label')
+    expect(logs[0]?.[0]).toContain('custom-label')
 
     console.error = originalError
   })

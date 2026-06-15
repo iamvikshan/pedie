@@ -29,8 +29,6 @@ src
 │   │       ├── customers
 │   │       │   ├── columns.tsx
 │   │       │   ├── customersGridClient.tsx
-│   │       │   ├── [id]
-│   │       │   │   └── page.tsx
 │   │       │   └── page.tsx
 │   │       ├── delivery-zones
 │   │       │   └── page.tsx
@@ -43,9 +41,6 @@ src
 │   │       ├── layout.tsx
 │   │       ├── listings
 │   │       │   ├── columns.tsx
-│   │       │   ├── [id]
-│   │       │   │   ├── client.tsx
-│   │       │   │   └── page.tsx
 │   │       │   ├── listingsGridClient.tsx
 │   │       │   └── page.tsx
 │   │       ├── logistics
@@ -64,19 +59,11 @@ src
 │   │       │   └── page.tsx
 │   │       ├── orders
 │   │       │   ├── columns.tsx
-│   │       │   ├── [id]
-│   │       │   │   └── page.tsx
 │   │       │   ├── ordersGridClient.tsx
 │   │       │   └── page.tsx
 │   │       ├── page.tsx
 │   │       ├── products
 │   │       │   ├── columns.tsx
-│   │       │   ├── [id]
-│   │       │   │   ├── client.tsx
-│   │       │   │   └── page.tsx
-│   │       │   ├── new
-│   │       │   │   ├── client.tsx
-│   │       │   │   └── page.tsx
 │   │       │   ├── page.tsx
 │   │       │   └── productsGridClient.tsx
 │   │       ├── promotions
@@ -217,6 +204,7 @@ src
 │   │   └── UserAnchor.tsx
 │   ├── admin
 │   │   ├── adminPagination.tsx
+│   │   ├── brandForm.tsx
 │   │   ├── categoryForm.tsx
 │   │   ├── commandPalette.tsx
 │   │   ├── customerRoleSwitcher.tsx
@@ -389,10 +377,12 @@ src
 │   ├── ShippingUpdateEmail.tsx
 │   └── WelcomeEmail.tsx
 ├── hooks
+│   ├── useAdminOverlay.ts
+│   ├── useClickOutside.ts
+│   ├── useDismiss.ts
 │   ├── useGridSearch.ts
 │   ├── useGridSelection.ts
 │   ├── useNewsletter.ts
-│   ├── usePopupLogic.ts
 │   └── useScrollDirection.ts
 ├── lib
 │   ├── actions
@@ -472,6 +462,7 @@ src
 │   ├── supabase
 │   │   ├── admin.ts
 │   │   ├── client.ts
+│   │   ├── cookies.ts
 │   │   ├── server.ts
 │   │   └── utils.ts
 │   ├── theme
@@ -493,7 +484,6 @@ types
 ├── pricing.ts
 ├── product.ts
 ├── sheets.ts
-├── testing.d.ts
 ├── ui
 │   ├── admin.ts
 │   ├── auth.ts
@@ -529,4 +519,4 @@ supabase
     ├── 20260605204523_harden_checkout_transaction_locking_and_security.sql
     └── 20260608173651_admin_grid_views.sql
 
-133 directories, 397 files
+128 directories, 392 files

@@ -9,7 +9,7 @@ import Image from 'next/image'
 import { useState } from 'react'
 import { TbArrowLeft } from 'react-icons/tb'
 
-interface AuthPortalProps {
+type AuthPortalProps = {
   initialTab?: 'signin' | 'signup'
   redirectTo?: string
 }
@@ -59,7 +59,9 @@ export function AuthPortal({
           <AnimatedTabSlider
             options={authTabs}
             activeId={activeTab}
-            onChange={id => setActiveTab(id as 'signin' | 'signup')}
+            onChange={id => {
+              setActiveTab(id as 'signin' | 'signup')
+            }}
             className='w-full mb-8'
           />
 

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { TbPhoto } from 'react-icons/tb'
 import { CardShell } from './cardShell'
 
-export interface ProductCardProps {
+export type ProductCardProps = {
   href?: string
   target?: string
   rel?: string
@@ -41,11 +41,11 @@ export function ProductCard({
 }: ProductCardProps) {
   return (
     <CardShell
-      href={href}
-      target={target}
-      rel={rel}
-      ariaLabel={ariaLabel}
       className='flex flex-col h-full'
+      {...(href ? { href } : {})}
+      {...(target ? { target } : {})}
+      {...(rel ? { rel } : {})}
+      {...(ariaLabel ? { ariaLabel } : {})}
     >
       <div className='p-2 pb-0 sm:p-3 sm:pb-0'>
         <div className='relative w-full aspect-square bg-white rounded-2xl border border-border/10 overflow-hidden shadow-sm'>
@@ -55,7 +55,7 @@ export function ProductCard({
               alt={imageAlt ?? title}
               fill
               unoptimized={image.toLowerCase().endsWith('.svg')}
-              priority={priority}
+              {...(priority !== undefined ? { priority } : {})}
               className='object-contain p-2 sm:p-4 transition-transform duration-500 ease-out group-hover:scale-110'
               sizes='(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw'
             />

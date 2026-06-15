@@ -3,7 +3,7 @@ import { getCategoryBySlug } from '@data/categories'
 import { getProductFamiliesByCategory } from '@data/products'
 import { Section } from '@components/ui/section'
 
-interface CategoryShowcaseProps {
+type CategoryShowcaseProps = {
   categorySlug: string
   title: string
 }

@@ -23,9 +23,14 @@ mock.module('@data/orders', () => ({
 }))
 
 const mockIsUserAdmin = mock(() => Promise.resolve(false))
+const mockGetUserRole = mock(async () => {
+  const isAdmin = await mockIsUserAdmin()
+  return isAdmin ? 'admin' : 'user'
+})
 
 mock.module('@lib/auth/admin', () => ({
   isUserAdmin: () => mockIsUserAdmin(),
+  getUserRole: () => mockGetUserRole(),
 }))
 
 // Import AFTER mocking

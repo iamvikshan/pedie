@@ -12,6 +12,9 @@ const mockStats = {
   pendingOrders: 3,
   activeListings: 45,
   totalCustomers: 200,
+  preOrderVolume: 10,
+  averageMargin: 20,
+  deliveryFees: 1500,
 }
 
 const mockRevenueData = [
@@ -23,17 +26,21 @@ const mockOrders = {
   data: [
     {
       id: 'order-1',
+      user_id: 'user-1',
+      payment_method: 'mpesa',
       total_kes: 25000,
       status: 'pending',
       created_at: '2025-06-01T10:00:00Z',
-      profile: { full_name: 'John Doe' },
+      profile: { first_name: 'John', last_name: 'Doe' },
     },
     {
       id: 'order-2',
+      user_id: 'user-2',
+      payment_method: 'paypal',
       total_kes: 30000,
       status: 'delivered',
       created_at: '2025-06-02T10:00:00Z',
-      profile: { full_name: 'Jane Smith' },
+      profile: { first_name: 'Jane', last_name: 'Smith' },
     },
   ],
   total: 2,

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { RowSelectionState } from '@tanstack/react-table'
 
-interface UseGridSelectionOptions {
+type UseGridSelectionOptions = {
   clearTrigger?: unknown
 }
 
@@ -28,7 +28,9 @@ export function useGridSelection<T>(
     .filter((row): row is T => row !== undefined)
   const selectedCount = selectedRows.length
 
-  const clearSelection = () => setRowSelection({})
+  const clearSelection = () => {
+    setRowSelection({})
+  }
 
   return {
     rowSelection,

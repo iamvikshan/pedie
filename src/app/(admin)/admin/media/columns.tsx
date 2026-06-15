@@ -49,7 +49,7 @@ const DeleteCellButton = ({ asset }: { asset: CatalogAsset }) => {
   )
 }
 
-export interface CatalogAsset {
+export type CatalogAsset = {
   image_path: string
   entity_type: string
   consumers: string[]

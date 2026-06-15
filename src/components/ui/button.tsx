@@ -159,9 +159,12 @@ export const Button = React.forwardRef<
           className={combinedClassName}
           onClick={handleClick}
           aria-disabled={isDisabled}
-          tabIndex={isDisabled ? -1 : undefined}
           ref={ref as React.Ref<HTMLAnchorElement>}
-          {...(props as React.AnchorHTMLAttributes<HTMLAnchorElement>)}
+          {...(isDisabled ? { tabIndex: -1 } : {})}
+          {...(props as unknown as Omit<
+            React.ComponentPropsWithoutRef<typeof Link>,
+            'href'
+          >)}
         >
           {innerContent}
         </Link>

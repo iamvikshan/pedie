@@ -7,7 +7,7 @@ import type { CategoryWithChildren } from '@app-types/product'
 import type { Brand } from '@app-types/product' // V2.1: Use the central type
 
 // 1. The Zustand State Manager
-interface MobileMenuState {
+type MobileMenuState = {
   isOpen: boolean
   open: () => void
   close: () => void
@@ -15,8 +15,12 @@ interface MobileMenuState {
 
 export const useMobileMenuStore = create<MobileMenuState>(set => ({
   isOpen: false,
-  open: () => set({ isOpen: true }),
-  close: () => set({ isOpen: false }),
+  open: () => {
+    set({ isOpen: true })
+  },
+  close: () => {
+    set({ isOpen: false })
+  },
 }))
 
 // 2. The Dumb Trigger (Loads instantly)

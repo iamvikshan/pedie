@@ -6,7 +6,7 @@ const CHECKOUT_STEPS = [
   { key: 'review', label: 'Review' },
 ]
 
-interface CheckoutStepsProps {
+type CheckoutStepsProps = {
   currentStep: number
 }
 

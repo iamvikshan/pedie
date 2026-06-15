@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useCallback, useTransition } from 'react'
+import React, { useCallback, useTransition, useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { AdminPagination } from '@/components/admin/adminPagination'
 import { Button } from '@/components/ui/button'
@@ -25,14 +25,27 @@ import {
   AdminTableCard,
   AdminTableToolbar,
 } from '@/components/admin/layout/adminPageLayout'
+import { useAdminOverlay } from '@/hooks/useAdminOverlay'
+import { GlassModal } from '@/components/ui/glassModal'
+import { ListingForm } from '@/components/admin/listingForm'
+import type { ListingDataForm } from '@app-types/ui/components'
+import { SourcingTrigger } from '@/components/admin/pim/sourcingTrigger'
+import { SourcingImporter } from '@/components/admin/pim/sourcingImporter'
 
-interface ListingsGridClientProps {
+type ListingsGridClientProps = {
   data: ListingRow[]
   currentPage: number
   totalPages: number
   perPage: number
   searchValue: string
   currentView: string
+  products: {
+    id: string
+    name: string
+    brand_id: string
+    product_slug?: string
+    brand_slug?: string
+  }[]
 }
 
 export function ListingsGridClient({
@@ -42,6 +55,7 @@ export function ListingsGridClient({
   perPage,
   searchValue,
   currentView,
+  products,
 }: ListingsGridClientProps) {
   const router = useRouter()
   const [isMutationPending, startMutationTransition] = useTransition()
@@ -55,13 +69,55 @@ export function ListingsGridClient({
       clearTrigger: `${searchValue}|${currentView}`,
     })
 
+  const { newType, editId, closeOverlay, openNew, openEdit } = useAdminOverlay()
+
+  const [editListingData, setEditListingData] = useState<
+    ListingDataForm | undefined
+  >(undefined)
+  const [loadingListing, setLoadingListing] = useState(false)
+
+  // Fetch full details of the listing being edited
+  useEffect(() => {
+    if (!editId) return
+
+    let active = true
+    const fetchListing = async () => {
+      setLoadingListing(true)
+      try {
+        const res = await fetch(`/api/admin/listings/${editId}`)
+        if (!res.ok) throw new Error('Failed to fetch listing')
+        const fullListing = await res.json()
+        if (active) {
+          setEditListingData(fullListing)
+        }
+      } catch (err) {
+        console.error(err)
+        addToast({
+          title: 'Error Loading Listing',
+          description: 'Could not load details for the selected listing.',
+          type: 'error',
+        })
+        closeOverlay('edit')
+      } finally {
+        if (active) {
+          setLoadingListing(false)
+        }
+      }
+    }
+
+    fetchListing()
+    return () => {
+      active = false
+    }
+  }, [editId, closeOverlay, addToast])
+
   const handleRowDoubleClick = useCallback(
     (item: ListingRow) => {
       if (item.id) {
-        router.push(`/admin/listings/${item.id}`)
+        openEdit(item.id)
       }
     },
-    [router]
+    [openEdit]
   )
 
   const handleDelete = async (items: ListingRow[]) => {
@@ -133,6 +189,38 @@ export function ListingsGridClient({
     })
   }
 
+  const handleFormSubmit = async (formData: ListingDataForm) => {
+    const isEdit = !!editId
+    const url = isEdit ? `/api/admin/listings/${editId}` : '/api/admin/listings'
+    const method = isEdit ? 'PUT' : 'POST'
+
+    const res = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(formData),
+    })
+
+    if (!res.ok) {
+      let message = `Failed to ${isEdit ? 'update' : 'create'} listing`
+      try {
+        const err = await res.json()
+        message = err.error || message
+      } catch {}
+      throw new Error(message)
+    }
+
+    addToast({
+      title: isEdit ? 'Listing Updated' : 'Listing Created',
+      description: isEdit
+        ? 'Listing details have been saved.'
+        : 'The listing was successfully created.',
+      type: 'success',
+    })
+
+    closeOverlay(isEdit ? 'edit' : 'new')
+    router.refresh()
+  }
+
   const selectedColumns =
     currentView === 'triage' ? triageListingColumns : activeListingColumns
 
@@ -149,13 +237,27 @@ export function ListingsGridClient({
             />
           }
           actionsElement={
-            <Button
-              variant='secondary'
-              size='sm'
-              onClick={() => handleExport(data)}
-            >
-              Export
-            </Button>
+            <>
+              <Button
+                variant='secondary'
+                size='sm'
+                onClick={() => {
+                  handleExport(data)
+                }}
+              >
+                Export
+              </Button>
+              <SourcingTrigger />
+              <Button
+                variant='premium'
+                size='sm'
+                onClick={() => {
+                  openNew('listing')
+                }}
+              >
+                Add Listing
+              </Button>
+            </>
           }
         />
 
@@ -190,6 +292,83 @@ export function ListingsGridClient({
             variant: 'danger',
           },
         ]}
+      />
+
+      {/* Glass Modal for Listing Creation & Editing */}
+      <GlassModal
+        isOpen={newType === 'listing' || !!editId}
+        onClose={() => {
+          if (editId) {
+            closeOverlay('edit')
+          } else {
+            closeOverlay('new')
+          }
+          setEditListingData(undefined)
+        }}
+        size='2xl'
+        title={editId ? 'Edit Listing' : 'Create New Listing'}
+        footer={
+          <div className='flex items-center justify-end gap-3'>
+            <button
+              type='button'
+              onClick={() => {
+                if (editId) {
+                  closeOverlay('edit')
+                } else {
+                  closeOverlay('new')
+                }
+                setEditListingData(undefined)
+              }}
+              disabled={loadingListing}
+              className='h-10 px-4 rounded-xl text-sm font-semibold text-ink-muted border border-border/50 hover:bg-surface-variant hover:text-ink transition-colors disabled:opacity-50 cursor-pointer'
+            >
+              Cancel
+            </button>
+            <button
+              type='submit'
+              form='listing-form'
+              disabled={loadingListing}
+              className='h-10 px-5 rounded-xl text-sm font-bold bg-primary text-on-primary hover:bg-primary/95 transition-colors disabled:opacity-50 flex items-center justify-center cursor-pointer'
+            >
+              {loadingListing
+                ? 'Processing...'
+                : editId
+                  ? 'Save Changes'
+                  : 'Create Listing'}
+            </button>
+          </div>
+        }
+      >
+        {editId && (loadingListing || editListingData?.id !== editId) ? (
+          <div className='flex justify-center py-12 text-ink-muted text-sm'>
+            Loading listing details...
+          </div>
+        ) : newType === 'listing' || (editId && editListingData) ? (
+          <ListingForm
+            formId='listing-form'
+            mode={editId ? 'edit' : 'create'}
+            initialData={editId ? editListingData : undefined}
+            products={products}
+            onSubmit={handleFormSubmit}
+            hideSubmitButton
+          />
+        ) : null}
+      </GlassModal>
+
+      {/* Glass Modal for Sourcing Hunt */}
+      <SourcingImporter
+        isOpen={newType === 'sourcing-hunt'}
+        onClose={() => {
+          closeOverlay('new')
+        }}
+        products={products
+          .filter(p => !!p.product_slug && !!p.brand_slug)
+          .map(p => ({
+            id: p.id,
+            name: p.name,
+            product_slug: p.product_slug!,
+            brand_slug: p.brand_slug!,
+          }))}
       />
     </div>
   )

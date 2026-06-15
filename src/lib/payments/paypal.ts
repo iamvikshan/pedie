@@ -41,16 +41,16 @@ export async function getPayPalAccessToken(): Promise<string> {
   return data.access_token
 }
 
-export interface CreateOrderRequest {
+export type CreateOrderRequest = {
   amountKes: number
   orderId: string
   description?: string
 }
 
-export interface PayPalOrder {
+export type PayPalOrder = {
   id: string
   status: string
-  links: Array<{ href: string; rel: string; method: string }>
+  links: { href: string; rel: string; method: string }[]
 }
 
 /** Create a PayPal checkout order */
@@ -100,19 +100,19 @@ export async function createPayPalOrder(
   return res.json()
 }
 
-export interface CaptureResult {
+export type CaptureResult = {
   id: string
   status: string
-  purchase_units: Array<{
+  purchase_units: {
     reference_id: string
     payments: {
-      captures: Array<{
+      captures: {
         id: string
         status: string
         amount: { currency_code: string; value: string }
-      }>
+      }[]
     }
-  }>
+  }[]
 }
 
 /** Capture a PayPal order after user approval */

@@ -46,8 +46,12 @@ export default function ProductDetailClient({
 
   // Hydration safety for React Portals
   useEffect(() => {
-    const timer = setTimeout(() => setIsMounted(true), 0)
-    return () => clearTimeout(timer)
+    const timer = setTimeout(() => {
+      setIsMounted(true)
+    }, 0)
+    return () => {
+      clearTimeout(timer)
+    }
   }, [])
 
   // URL Sync
@@ -66,15 +70,21 @@ export default function ProductDetailClient({
   // Scroll Observer (Only governs Desktop visibility)
   useEffect(() => {
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        const isPast = !entry.isIntersecting && entry.boundingClientRect.top < 0
-        setShowStickyBar(isPast)
+      entries => {
+        const entry = entries[0]
+        if (entry) {
+          const isPast =
+            !entry.isIntersecting && entry.boundingClientRect.top < 0
+          setShowStickyBar(isPast)
+        }
       },
       { threshold: 0, rootMargin: '-100px 0px 0px 0px' }
     )
 
     if (buyBoxRef.current) observer.observe(buyBoxRef.current)
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+    }
   }, [])
 
   // Suppress Global Header when Desktop Sticky Bar is active

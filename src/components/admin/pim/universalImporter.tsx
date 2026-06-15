@@ -14,13 +14,9 @@ import { GlassModal } from '@/components/ui/glassModal'
 import { Textarea } from '@/components/ui/inputs/textarea'
 import { Button } from '@/components/ui/button'
 import { executePimAction } from '@/lib/actions/pim'
+import { useAdminOverlay } from '@/hooks/useAdminOverlay'
 
-interface UniversalImporterProps {
-  isOpen: boolean
-  onClose: () => void
-}
-
-interface ImportLog {
+type ImportLog = {
   index: number
   action: string
   identifier: string
@@ -78,7 +74,12 @@ const SAMPLE_TEMPLATE = [
   },
 ]
 
-export function UniversalImporter({ isOpen, onClose }: UniversalImporterProps) {
+export function UniversalImporter() {
+  const { newType, closeOverlay } = useAdminOverlay()
+  const isOpen = newType === 'pim-import'
+  const onClose = () => {
+    closeOverlay('new')
+  }
   const [jsonPayload, setJsonPayload] = useState('')
   const [isProcessing, setIsProcessing] = useState(false)
   const [progress, setProgress] = useState({ current: 0, total: 0 })
@@ -179,32 +180,21 @@ export function UniversalImporter({ isOpen, onClose }: UniversalImporterProps) {
           <span>Universal PIM Importer</span>
         </div>
       }
-    >
-      <div className='flex flex-col gap-6'>
-        <div>
-          <p className='text-sm text-ink-muted leading-relaxed'>
-            Load raw JSON data schemas to upsert Brands, Categories, Products,
-            and Listings. Execution validates authentication, schedules media
-            processing, and inserts records idempotently.
-          </p>
-        </div>
-
-        {/* Action Bar */}
-        <div className='flex flex-wrap items-center justify-between gap-4 border-b border-border/50 pb-4'>
-          <div className='flex items-center gap-2'>
+      footer={
+        <div className='flex items-center justify-between gap-3'>
+          <Button variant='ghost' onClick={onClose} disabled={isProcessing}>
+            Cancel
+          </Button>
+          <div className='flex items-center gap-3'>
             <Button
               variant='secondary'
-              size='sm'
               onClick={handleLoadTemplate}
               disabled={isProcessing}
             >
               Load Sample Template
             </Button>
-          </div>
-          <div className='flex items-center gap-2'>
             <Button
               variant='premium'
-              size='sm'
               onClick={handleImport}
               disabled={isProcessing || !jsonPayload.trim()}
               className='flex items-center gap-2'
@@ -215,6 +205,16 @@ export function UniversalImporter({ isOpen, onClose }: UniversalImporterProps) {
               </span>
             </Button>
           </div>
+        </div>
+      }
+    >
+      <div className='flex flex-col gap-6'>
+        <div>
+          <p className='text-sm text-ink-muted leading-relaxed'>
+            Load raw JSON data schemas to upsert Brands, Categories, Products,
+            and Listings. Execution validates authentication, schedules media
+            processing, and inserts records idempotently.
+          </p>
         </div>
 
         {/* Input Area */}
@@ -229,7 +229,9 @@ export function UniversalImporter({ isOpen, onClose }: UniversalImporterProps) {
             id='jsonPayload'
             variant='code'
             value={jsonPayload}
-            onChange={e => setJsonPayload(e.target.value)}
+            onChange={e => {
+              setJsonPayload(e.target.value)
+            }}
             placeholder='Paste your JSON payload array here...'
             className='h-[350px] custom-scrollbar focus:ring-primary'
             disabled={isProcessing}
@@ -282,7 +284,9 @@ export function UniversalImporter({ isOpen, onClose }: UniversalImporterProps) {
             <Button
               variant='ghost'
               size='sm'
-              onClick={() => setShowLogs(!showLogs)}
+              onClick={() => {
+                setShowLogs(!showLogs)
+              }}
               className='flex items-center gap-1.5 self-start text-xs font-semibold text-ink-muted hover:text-ink'
             >
               {showLogs ? (

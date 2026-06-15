@@ -94,7 +94,9 @@ export default function CheckoutPage() {
         `/account/checkout/confirmation?orderId=${orderId}&receipt=${encodeURIComponent(receipt)}`
       )
       // Clear bag after navigation is initiated - React won't re-render before navigation
-      setTimeout(() => clearBag(), 100)
+      setTimeout(() => {
+        clearBag()
+      }, 100)
     },
     [clearBag, router, orderId]
   )
@@ -131,7 +133,9 @@ export default function CheckoutPage() {
         <Button
           variant='secondary'
           className='mt-6'
-          onClick={() => router.push('/shop')}
+          onClick={() => {
+            router.push('/shop')
+          }}
         >
           Browse Products
         </Button>
@@ -154,7 +158,9 @@ export default function CheckoutPage() {
           <Button
             variant='ghost'
             size='sm'
-            onClick={() => setError(null)}
+            onClick={() => {
+              setError(null)
+            }}
             className='underline font-medium hover:opacity-80 transition-opacity'
           >
             Dismiss
@@ -191,19 +197,24 @@ export default function CheckoutPage() {
       {step === 1 && (
         <ShippingForm
           onSubmit={handleShippingSubmit}
-          initialData={
-            shipping
-              ? {
-                  fullName: shipping.fullName,
-                  phone: shipping.phone,
-                  address: shipping.address,
-                  city: shipping.city,
-                  county: shipping.county,
-                  postalCode: shipping.postalCode,
-                  notes: shipping.notes,
-                }
-              : undefined
-          }
+          {...(shipping
+            ? {
+                initialData: (() => {
+                  const data: Partial<ShippingData> = {
+                    fullName: shipping.fullName,
+                    phone: shipping.phone,
+                    address: shipping.address,
+                    city: shipping.city,
+                    county: shipping.county,
+                    postalCode: shipping.postalCode,
+                  }
+                  if (shipping.notes) {
+                    data.notes = shipping.notes
+                  }
+                  return data
+                })(),
+              }
+            : {})}
         />
       )}
 
@@ -216,13 +227,24 @@ export default function CheckoutPage() {
           />
 
           <div className='flex gap-4'>
-            <Button variant='secondary' onClick={() => setStep(1)}>
+            <Button
+              variant='secondary'
+              onClick={() => {
+                setStep(1)
+              }}
+            >
               Back
             </Button>
             <Button
               variant='primary'
               className='flex-1'
-              onClick={orderId ? () => setStep(3) : handleCreateOrder}
+              onClick={
+                orderId
+                  ? () => {
+                      setStep(3)
+                    }
+                  : handleCreateOrder
+              }
               disabled={isSubmitting}
             >
               {isSubmitting ? 'Creating Order...' : 'Continue to Payment'}
@@ -248,9 +270,9 @@ export default function CheckoutPage() {
             <MpesaPayment
               amount={depositTotal}
               orderId={orderId}
-              phone={shipping?.phone}
               onSuccess={handlePaymentSuccess}
               onError={handlePaymentError}
+              {...(shipping?.phone ? { phone: shipping.phone } : {})}
             />
           ) : (
             <PaypalPayment

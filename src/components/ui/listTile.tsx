@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 
-export interface ListTileProps {
+export type ListTileProps = {
   href?: string
   leading?: ReactNode
   title: ReactNode

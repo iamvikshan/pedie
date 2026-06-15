@@ -49,7 +49,7 @@ const CategoryActionsCell = ({ category }: { category: CategoryRow }) => {
   )
 }
 
-export const categoryColumns: ColumnDef<CategoryRow, unknown>[] = [
+export const categoryColumns: ColumnDef<CategoryRow>[] = [
   createSelectColumn<CategoryRow>(),
   {
     accessorKey: 'name',

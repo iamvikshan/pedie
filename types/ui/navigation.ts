@@ -1,53 +1,53 @@
 import type { CategoryWithChildren, Brand } from '../product'
 
-export interface MegaMenuProps {
+export type MegaMenuProps = {
   categories: CategoryWithChildren[]
   brands: Brand[]
 }
 
-export interface MobileDrawerProps {
+export type MobileDrawerProps = {
   isOpen: boolean
   onClose: () => void
   categories: CategoryWithChildren[]
   brands: Brand[]
 }
 
-export interface MobileMenuState {
+export type MobileMenuState = {
   isOpen: boolean
   openMenu: () => void
   closeMenu: () => void
 }
 
-export interface SearchBarProps {
+export type SearchBarProps = {
   placeholder?: string
 }
 
-export interface Suggestion {
+export type Suggestion = {
   id: string
   name: string
   type: 'product' | 'brand' | 'category'
   slug: string
 }
 
-export interface BreadcrumbSegment {
+export type BreadcrumbSegment = {
   label: string
   href?: string
 }
 
-export interface CollectionPageProps {
+export type CollectionPageProps = {
   params: Promise<{ slug: string }>
-  searchParams: Promise<{ [key: string]: string | undefined }>
+  searchParams: Promise<Record<string, string | undefined>>
 }
 
-export interface ProductPageProps {
+export type ProductPageProps = {
   params: Promise<{ slug: string }>
   searchParams: Promise<{ sku?: string }>
 }
 
-export interface ShopPageProps {
-  searchParams: Promise<{ [key: string]: string | undefined }>
+export type ShopPageProps = {
+  searchParams: Promise<Record<string, string | undefined>>
 }
 
-export interface SearchPageProps {
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+export type SearchPageProps = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }

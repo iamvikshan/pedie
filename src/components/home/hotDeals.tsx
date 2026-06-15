@@ -43,7 +43,9 @@ export function HotDeals({ listings }: HotDealsProps) {
 
     calculateTimeLeft()
     const timer = setInterval(calculateTimeLeft, 1000)
-    return () => clearInterval(timer)
+    return () => {
+      clearInterval(timer)
+    }
   }, [])
 
   // Auto-scroll logic
@@ -58,11 +60,17 @@ export function HotDeals({ listings }: HotDealsProps) {
         el.scrollBy({ left: 300, behavior: 'smooth' })
       }
     }, 5000)
-    return () => clearInterval(interval)
+    return () => {
+      clearInterval(interval)
+    }
   }, [isHovered])
 
-  const handleMouseEnter = useCallback(() => setIsHovered(true), [])
-  const handleMouseLeave = useCallback(() => setIsHovered(false), [])
+  const handleMouseEnter = useCallback(() => {
+    setIsHovered(true)
+  }, [])
+  const handleMouseLeave = useCallback(() => {
+    setIsHovered(false)
+  }, [])
 
   if (listings.length === 0) return null
 

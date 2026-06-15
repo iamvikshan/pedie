@@ -27,7 +27,9 @@ export function TechEssentialsTabs({
       {categories.map(cat => (
         <button
           key={cat.id}
-          onClick={() => setSelectedTab(cat.slug)}
+          onClick={() => {
+            setSelectedTab(cat.slug)
+          }}
           className={`whitespace-nowrap px-6 py-2.5 rounded-full text-sm font-bold transition-all active:scale-95 ${
             activeTab === cat.slug
               ? 'bg-ink text-surface shadow-md'
@@ -49,7 +51,7 @@ export function TechEssentialsTabs({
       <div className='w-full'>
         {Children.map(children, child => {
           if (isValidElement(child)) {
-            const element = child as ReactElement<Record<string, unknown>>
+            const element = child as ReactElement<{ 'data-category'?: string }>
             const dataCategory = element.props['data-category']
 
             if (typeof dataCategory === 'string') {

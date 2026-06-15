@@ -76,7 +76,9 @@ export function BagItem({ listing }: BagItemProps) {
         {/* Integrated Delete Button (replaces the massive trash can) */}
         <Button
           type='button'
-          onClick={() => removeListing(listing.id)}
+          onClick={() => {
+            removeListing(listing.id)
+          }}
           variant='ghost'
           size='icon'
           className='text-ink-muted hover:text-error hover:bg-error/10'

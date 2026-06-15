@@ -3,12 +3,12 @@
 import type { ErrorInfo, ReactNode } from 'react'
 import { Component } from 'react'
 
-interface ErrorBoundaryProps {
+type ErrorBoundaryProps = {
   children: ReactNode
   fallback?: ReactNode
 }
 
-interface ErrorBoundaryState {
+type ErrorBoundaryState = {
   hasError: boolean
 }
 
@@ -25,7 +25,7 @@ export class ErrorBoundary extends Component<
     return { hasError: true }
   }
 
-  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+  override componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('ErrorBoundary caught:', error, errorInfo)
   }
 
@@ -33,7 +33,7 @@ export class ErrorBoundary extends Component<
     this.setState({ hasError: false })
   }
 
-  render() {
+  override render() {
     if (this.state.hasError) {
       if (this.props.fallback) {
         return this.props.fallback

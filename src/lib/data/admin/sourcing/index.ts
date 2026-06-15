@@ -5,7 +5,7 @@ export * from './jiji'
 export * from './mpb'
 export * from './firecrawl'
 
-export interface SourcingProductConfig {
+export type SourcingProductConfig = {
   brandSlug: string
   productSlug: string
   category:

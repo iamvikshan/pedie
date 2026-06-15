@@ -5,12 +5,14 @@ import { ProfileStatCard } from '@components/ui/profileStatCard'
 import { formatUserName, getUserSeed, formatMemberSince } from '@lib/utils/user'
 import { RoleBadge } from '@/components/account/RoleBadge'
 
-interface DashboardMobileProfileProps {
+type DashboardMobileProfileProps = {
   profile: Profile | null
-  impactData: Array<{
-    devices_refurbished: number
-    total_saved_kes: number
-  }> | null
+  impactData:
+    | {
+        devices_refurbished: number
+        total_saved_kes: number
+      }[]
+    | null
 }
 
 export function DashboardMobileProfile({

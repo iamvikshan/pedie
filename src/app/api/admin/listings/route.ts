@@ -7,6 +7,9 @@ import {
 import { logAdminEvent } from '@lib/data/audit'
 import { NextResponse } from 'next/server'
 
+import type { AdminListingFilters } from '@app-types/ui/admin'
+import type { Database } from '@app-types/database'
+
 export async function GET(request: Request) {
   try {
     const guard = await requireAdmin()
@@ -16,18 +19,33 @@ export async function GET(request: Request) {
     const rawPage = searchParams.get('page')
       ? Number(searchParams.get('page'))
       : undefined
-    const filters = {
-      status: searchParams.get('status') ?? undefined,
-      condition: searchParams.get('condition') ?? undefined,
-      search: searchParams.get('search') ?? undefined,
-      categoryId: searchParams.get('categoryId') ?? undefined,
-      page:
-        rawPage !== undefined && Number.isFinite(rawPage)
-          ? Math.max(1, Math.floor(rawPage))
-          : undefined,
-      limit: searchParams.get('limit')
-        ? Math.min(Number(searchParams.get('limit')) || 20, 100)
-        : undefined,
+
+    const page =
+      rawPage !== undefined && Number.isFinite(rawPage)
+        ? Math.max(1, Math.floor(rawPage))
+        : undefined
+    const limit = searchParams.get('limit')
+      ? Math.min(Number(searchParams.get('limit')) || 20, 100)
+      : undefined
+    const status = searchParams.get('status') ?? undefined
+    const condition = searchParams.get('condition') ?? undefined
+    const search = searchParams.get('search') ?? undefined
+    const categoryId = searchParams.get('categoryId') ?? undefined
+
+    const filters: AdminListingFilters = {
+      ...(page !== undefined ? { page } : {}),
+      ...(limit !== undefined ? { limit } : {}),
+      ...(search ? { search } : {}),
+      ...(categoryId ? { categoryId } : {}),
+      ...(status
+        ? { status: status as Database['public']['Enums']['listing_status'] }
+        : {}),
+      ...(condition
+        ? {
+            condition:
+              condition as Database['public']['Enums']['condition_grade'],
+          }
+        : {}),
     }
 
     const result = await getAdminListings(filters)
@@ -99,7 +117,9 @@ export async function POST(request: Request) {
       .then(({ syncToSheets }) =>
         syncToSheets({ mode: 'additive', source: 'admin' })
       )
-      .catch(err => console.error('Post-mutation sheets sync failed:', err))
+      .catch(err => {
+        console.error('Post-mutation sheets sync failed:', err)
+      })
 
     return NextResponse.json(listing, { status: 201 })
   } catch (error) {

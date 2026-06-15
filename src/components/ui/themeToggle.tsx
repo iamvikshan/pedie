@@ -6,7 +6,7 @@ import { TbMoonFilled, TbSun } from 'react-icons/tb'
 
 const emptySubscribe = () => () => {}
 
-interface ThemeToggleProps {
+type ThemeToggleProps = {
   variant?: 'default' | 'menuRow'
 }
 
@@ -33,7 +33,9 @@ export function ThemeToggle({ variant = 'default' }: ThemeToggleProps) {
     return (
       <button
         type='button'
-        onClick={() => setTheme(isDark ? 'light' : 'dark')}
+        onClick={() => {
+          setTheme(isDark ? 'light' : 'dark')
+        }}
         className='flex items-center justify-between w-full px-3 py-2 rounded-xl hover:bg-surface-variant transition-colors group'
         aria-label='Toggle theme'
       >
@@ -55,7 +57,9 @@ export function ThemeToggle({ variant = 'default' }: ThemeToggleProps) {
   return (
     <button
       type='button'
-      onClick={() => setTheme(isDark ? 'light' : 'dark')}
+      onClick={() => {
+        setTheme(isDark ? 'light' : 'dark')
+      }}
       className='flex h-9 w-9 items-center justify-center rounded-xl text-ink-muted hover:text-ink hover:bg-surface-variant/80 transition-colors'
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
     >

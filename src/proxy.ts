@@ -1,6 +1,9 @@
-import { createServerClient, type CookieOptions } from '@supabase/ssr'
+import { createServerClient } from '@supabase/ssr'
 import { type NextRequest, NextResponse } from 'next/server'
-import { sanitizeSessionCookie } from './lib/supabase/utils'
+import {
+  processSupabaseCookies,
+  type ProcessedCookieUpdate,
+} from './lib/supabase/cookies'
 
 const DYNAMIC_PREFIXES = ['/admin', '/account', '/auth', '/api']
 
@@ -70,86 +73,17 @@ export async function proxy(request: NextRequest) {
           return request.cookies.getAll()
         },
         setAll(cookiesToSet) {
-          const authCookies = cookiesToSet.filter(c =>
-            c.name.includes('-auth-token')
-          )
-          const otherCookies = cookiesToSet.filter(
-            c => !c.name.includes('-auth-token')
-          )
+          const { cookieUpdates: authUpdates, otherCookies } =
+            processSupabaseCookies(cookiesToSet)
 
-          const cookieUpdates: {
-            name: string
-            value: string
-            options: CookieOptions
-            remove?: boolean
-          }[] = []
-
-          // 1. Evaluate and Stitch Auth Cookies
-          const validAuthCookies = authCookies.filter(c => c.value !== '')
-
-          if (validAuthCookies.length > 1) {
-            validAuthCookies.sort((a, b) => {
-              const aMatch = a.name.match(/\.(\d+)$/)
-              const bMatch = b.name.match(/\.(\d+)$/)
-              const aIdx = aMatch ? parseInt(aMatch[1], 10) : 0
-              const bIdx = bMatch ? parseInt(bMatch[1], 10) : 0
-              return aIdx - bIdx
-            })
-            const fullValue = validAuthCookies.map(c => c.value).join('')
-            const cleanValue = sanitizeSessionCookie(fullValue)
-            const baseName = validAuthCookies[0].name.replace(/\.\d+$/, '')
-
-            cookieUpdates.push({
-              name: baseName,
-              value: cleanValue,
-              options: validAuthCookies[0].options,
-            })
-            validAuthCookies.forEach(c => {
-              if (c.name !== baseName) {
-                cookieUpdates.push({
-                  name: c.name,
-                  value: '',
-                  options: { ...c.options, maxAge: 0 },
-                  remove: true,
-                })
-              }
-            })
-          } else if (validAuthCookies.length === 1) {
-            const cleanValue = sanitizeSessionCookie(validAuthCookies[0].value)
-            const baseName = validAuthCookies[0].name.replace(/\.\d+$/, '')
-
-            cookieUpdates.push({
-              name: baseName,
-              value: cleanValue,
-              options: validAuthCookies[0].options,
-            })
-
-            if (validAuthCookies[0].name !== baseName) {
-              cookieUpdates.push({
-                name: validAuthCookies[0].name,
-                value: '',
-                options: { ...validAuthCookies[0].options, maxAge: 0 },
-                remove: true,
-              })
-            }
-          } else {
-            authCookies.forEach(c => {
-              cookieUpdates.push({
-                name: c.name,
-                value: '',
-                options: { ...c.options, maxAge: 0 },
-                remove: true,
-              })
-            })
-          }
-
-          otherCookies.forEach(c =>
-            cookieUpdates.push({
+          const cookieUpdates: ProcessedCookieUpdate[] = [
+            ...authUpdates,
+            ...otherCookies.map(c => ({
               name: c.name,
               value: c.value,
               options: c.options,
-            })
-          )
+            })),
+          ]
 
           // 2. Apply to Request (so downstream server components have the right context)
           cookieUpdates.forEach(({ name, value, remove }) => {

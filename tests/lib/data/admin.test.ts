@@ -38,8 +38,6 @@ const {
   exportNewsletterCSV,
   getSyncHistory,
   logSyncResult,
-  getPriceComparisons,
-  getLatestCrawlDate,
 } = await import('@data/admin')
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -579,32 +577,22 @@ describe('admin data layer', () => {
   })
 
   describe('getAdminCustomerDetail', () => {
-    test('returns profile, orders, and wishlist', async () => {
+    test('returns profile and orders', async () => {
       let callIndex = 0
       mockFrom.mockImplementation(() => {
         callIndex++
         if (callIndex === 1) {
           return chainMock({
             single: mock(() => ({
-              data: { id: 'u1', full_name: 'John' },
+              data: { id: 'u1', first_name: 'John', last_name: 'Doe' },
               error: null,
             })),
           })
         }
-        if (callIndex === 2) {
-          return chainMock({
-            order: mock(() =>
-              Promise.resolve({
-                data: [{ id: 'o1', status: 'pending' }],
-                error: null,
-              })
-            ),
-          })
-        }
         return chainMock({
-          eq: mock(() =>
+          order: mock(() =>
             Promise.resolve({
-              data: [{ id: 'w1', product_id: 'p1' }],
+              data: [{ id: 'o1', status: 'pending' }],
               error: null,
             })
           ),
@@ -614,13 +602,27 @@ describe('admin data layer', () => {
       const result = await getAdminCustomerDetail('u1')
       expect(result.profile).toBeTruthy()
       expect(Array.isArray(result.orders)).toBe(true)
-      expect(Array.isArray(result.wishlist)).toBe(true)
     })
   })
 
   describe('updateUserRole', () => {
     test('updates and returns profile', async () => {
-      const updated = { id: 'u1', role: 'admin' }
+      const updated = {
+        id: 'u1',
+        role: 'admin' as const,
+        first_name: 'John',
+        last_name: 'Doe',
+        phone: null,
+        avatar_url: null,
+        banner_url: null,
+        address: null,
+        is_active: true,
+        last_login_at: null,
+        created_at: '2025-01-01',
+        updated_at: '2025-01-01',
+        identicon_url: null,
+        email: 'john@example.com',
+      }
 
       mockFrom.mockReturnValue(
         chainMock({
@@ -787,9 +789,14 @@ describe('admin data layer', () => {
     test('logs and returns sync result', async () => {
       const logEntry = {
         id: 'sl1',
+        action: 'sync',
+        entity_type: 'sheets',
+        entity_id: null,
         triggered_by: 'admin',
         status: 'completed',
-        rows_synced: 50,
+        details: { rows_synced: 50 },
+        errors: [],
+        created_at: '2025-06-15T10:00:00Z',
       }
 
       mockFrom.mockReturnValue(
@@ -826,82 +833,6 @@ describe('admin data layer', () => {
           rows_synced: 0,
         })
       ).rejects.toThrow('Failed to log sync result')
-    })
-  })
-
-  // ── Price Comparisons ──────────────────────────────────────────────────
-
-  describe('getPriceComparisons', () => {
-    test('returns price comparisons', async () => {
-      mockFrom.mockReturnValue(
-        chainMock({
-          order: mock(() =>
-            Promise.resolve({
-              data: [
-                {
-                  id: 'pc1',
-                  competitor: 'Amazon',
-                  competitor_price_kes: 55000,
-                },
-              ],
-              error: null,
-            })
-          ),
-        })
-      )
-
-      const result = await getPriceComparisons()
-      expect(result).toHaveLength(1)
-    })
-
-    test('filters by productId', async () => {
-      const mockEq = mock(() =>
-        Promise.resolve({
-          data: [{ id: 'pc1', product_id: 'p1' }],
-          error: null,
-        })
-      )
-
-      mockFrom.mockReturnValue(
-        chainMock({
-          order: mock(() => ({
-            eq: mockEq,
-          })),
-        })
-      )
-
-      const result = await getPriceComparisons({ productId: 'p1' })
-      expect(result).toHaveLength(1)
-    })
-  })
-
-  describe('getLatestCrawlDate', () => {
-    test('returns date when data exists', async () => {
-      mockFrom.mockReturnValue(
-        chainMock({
-          single: mock(() => ({
-            data: { crawled_at: '2025-06-15T10:00:00Z' },
-            error: null,
-          })),
-        })
-      )
-
-      const result = await getLatestCrawlDate()
-      expect(result).toBeInstanceOf(Date)
-    })
-
-    test('returns null when no data', async () => {
-      mockFrom.mockReturnValue(
-        chainMock({
-          single: mock(() => ({
-            data: null,
-            error: { message: 'not found' },
-          })),
-        })
-      )
-
-      const result = await getLatestCrawlDate()
-      expect(result).toBeNull()
     })
   })
 })

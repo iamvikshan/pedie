@@ -17,7 +17,7 @@ const mockGetProductFamilyBySlug = mock(() =>
 )
 const mockGetRelatedListings = mock(() => Promise.resolve([] as Listing[]))
 const mockGetCategoryBreadcrumb = mock(() =>
-  Promise.resolve([] as Array<{ name: string; slug: string }>)
+  Promise.resolve([] as { name: string; slug: string }[])
 )
 const mockGetPrimaryCategoryForProduct = mock(() =>
   Promise.resolve(null as Category | null)
@@ -41,7 +41,7 @@ mock.module('@components/ui/breadcrumbs', () => ({
   Breadcrumbs: ({
     segments,
   }: {
-    segments: Array<{ name: string; href?: string }>
+    segments: { name: string; href?: string }[]
   }) =>
     React.createElement(
       'nav',
@@ -110,9 +110,10 @@ const mockProduct: ProductWithBrand = {
   brand_id: 'brand-1',
   description: 'Titanium flagship phone',
   specs: { display: '6.1-inch', chip: 'A17 Pro' },
-  key_features: ['USB-C', 'Titanium build'],
-  images: ['https://example.com/iphone-15-pro.jpg'],
+  image: 'https://example.com/iphone-15-pro.jpg',
   is_active: true,
+  average_rating: null,
+  review_count: null,
   created_at: '2024-01-01T00:00:00Z',
   updated_at: '2024-01-01T00:00:00Z',
   fts: null,
@@ -120,8 +121,8 @@ const mockProduct: ProductWithBrand = {
     id: 'brand-1',
     name: 'Apple',
     slug: 'apple',
-    logo_url: null,
-    website_url: null,
+    logo: null,
+    website: null,
     is_active: true,
     sort_order: 1,
     created_at: '2024-01-01T00:00:00Z',
@@ -135,20 +136,25 @@ const mockRepresentative: Listing = {
   product_id: 'product-1',
   storage: '256GB',
   color: 'Black Titanium',
+  color_family: null,
+  color_hex: null,
   condition: 'excellent',
   battery_health: 99,
   price_kes: 89999,
   sale_price_kes: 79999,
+  effective_price_kes: 79999,
+  local_price_kes: null,
+  discount_pct: 11,
+  save_w_pedie_pct: 0,
+  is_sale: true,
+  featured_deal: false,
+  featured_override: null,
   cost_kes: 70000,
   source: null,
-  source_id: null,
   source_url: null,
   images: ['https://example.com/listing-1.jpg'],
-  is_featured: true,
   listing_type: 'standard',
   ram: null,
-  warranty_months: 12,
-  attributes: null,
   includes: ['USB-C cable'],
   admin_notes: null,
   quantity: 2,
@@ -156,6 +162,7 @@ const mockRepresentative: Listing = {
   notes: null,
   created_at: '2024-01-01T00:00:00Z',
   updated_at: '2024-01-01T00:00:00Z',
+  product: mockProduct,
 }
 
 const mockProductFamily: ProductFamily = {
@@ -169,6 +176,8 @@ const mockProductFamily: ProductFamily = {
       storage: '512GB',
       price_kes: 99999,
       sale_price_kes: null,
+      effective_price_kes: 99999,
+      is_sale: false,
     },
   ],
   representative: mockRepresentative,
@@ -183,6 +192,8 @@ const mockRelatedListings: Listing[] = [
     product_id: 'product-2',
     price_kes: 65999,
     sale_price_kes: null,
+    effective_price_kes: 65999,
+    is_sale: false,
     product: {
       ...mockProduct,
       id: 'product-2',
@@ -197,8 +208,7 @@ const mockPrimaryCategory: Category = {
   name: 'Phones',
   slug: 'phones',
   description: null,
-  image_url: null,
-  icon: null,
+  image: null,
   is_active: true,
   parent_id: null,
   sort_order: 1,
@@ -236,6 +246,7 @@ describe('Product Detail Page', () => {
   test('generateMetadata includes the product brand and name in the title', async () => {
     const metadata = await generateMetadata({
       params: Promise.resolve({ slug: mockProduct.slug }),
+      searchParams: Promise.resolve({}),
     })
 
     expect(mockGetProductFamilyBySlug).toHaveBeenCalledWith(mockProduct.slug)
@@ -246,6 +257,7 @@ describe('Product Detail Page', () => {
   test('generateMetadata description uses the representative effective price', async () => {
     const metadata = await generateMetadata({
       params: Promise.resolve({ slug: mockProduct.slug }),
+      searchParams: Promise.resolve({}),
     })
 
     expect(metadata.description).toContain('KES 79,999')
@@ -255,6 +267,7 @@ describe('Product Detail Page', () => {
   test('renders the product page using fetched family, category, and related listings', async () => {
     const page = await ProductPage({
       params: Promise.resolve({ slug: mockProduct.slug }),
+      searchParams: Promise.resolve({}),
     })
 
     render(page)
@@ -281,7 +294,10 @@ describe('Product Detail Page', () => {
     mockGetProductFamilyBySlug.mockResolvedValueOnce(null)
 
     await expect(
-      ProductPage({ params: Promise.resolve({ slug: 'missing-product' }) })
+      ProductPage({
+        params: Promise.resolve({ slug: 'missing-product' }),
+        searchParams: Promise.resolve({}),
+      })
     ).rejects.toThrow('NEXT_NOT_FOUND')
 
     expect(mockGetProductFamilyBySlug).toHaveBeenCalledWith('missing-product')

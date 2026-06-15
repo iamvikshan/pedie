@@ -19,16 +19,18 @@ import { exportToCsv } from '@/lib/utils/export'
 import { useToastStore } from '@/store/toastStore'
 import { TbDownload, TbTrash } from 'react-icons/tb'
 import type { CategoryRow, CategoriesClientProps } from '@app-types/ui/admin'
+import { useAdminOverlay } from '@/hooks/useAdminOverlay'
+import { GlassModal } from '@/components/ui/glassModal'
+import type { CategoryDataForm } from '@app-types/ui/components'
 
 export function CategoriesClient({ categories }: CategoriesClientProps) {
   const router = useRouter()
   const addToast = useToastStore(s => s.addToast)
-  const [showForm, setShowForm] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [searchValue, setSearchValue] = useState('')
 
-  const categoriesTyped = categories as unknown as CategoryRow[]
+  const categoriesTyped = categories
 
   const filteredCategories = categoriesTyped.filter(
     cat =>
@@ -43,6 +45,12 @@ export function CategoriesClient({ categories }: CategoriesClientProps) {
     useGridSelection(filteredCategories, {
       clearTrigger: searchValue,
     })
+
+  const { newType, editId, closeOverlay, openNew, openEdit } = useAdminOverlay()
+
+  const editCategoryData = editId
+    ? categoriesTyped.find(cat => cat.id === editId)
+    : undefined
 
   const handleExport = (items: CategoryRow[]) => {
     if (items.length === 0) return
@@ -114,21 +122,27 @@ export function CategoriesClient({ categories }: CategoriesClientProps) {
     router.refresh()
   }
 
-  const handleSubmit = async (data: Record<string, unknown>) => {
+  const handleSubmit = async (data: CategoryDataForm) => {
     setIsLoading(true)
     setError(null)
+    const isEdit = !!editId
+    const url = isEdit
+      ? `/api/admin/categories/${editId}`
+      : '/api/admin/categories'
+    const method = isEdit ? 'PUT' : 'POST'
+
     try {
-      const res = await fetch('/api/admin/categories', {
-        method: 'POST',
+      const res = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
       })
 
       if (!res.ok) {
-        let message = 'Failed to create category'
+        let message = `Failed to ${isEdit ? 'update' : 'create'} category`
         try {
           const err = await res.json()
-          message = err.error || 'Failed to create category'
+          message = err.error || message
         } catch {
           // Response was not JSON
         }
@@ -136,7 +150,15 @@ export function CategoriesClient({ categories }: CategoriesClientProps) {
         return
       }
 
-      setShowForm(false)
+      addToast({
+        title: isEdit ? 'Category Updated' : 'Category Created',
+        description: isEdit
+          ? 'Category details have been saved.'
+          : 'The category was successfully created.',
+        type: 'success',
+      })
+
+      closeOverlay(isEdit ? 'edit' : 'new')
       router.refresh()
     } catch (err) {
       setError(
@@ -163,29 +185,34 @@ export function CategoriesClient({ categories }: CategoriesClientProps) {
               <Button
                 variant='secondary'
                 size='sm'
-                onClick={() => handleExport(filteredCategories)}
+                onClick={() => {
+                  handleExport(filteredCategories)
+                }}
               >
                 Export
               </Button>
               <Button
                 type='button'
-                onClick={() => setShowForm(!showForm)}
+                onClick={() => {
+                  openNew('category')
+                }}
                 disabled={isLoading}
                 variant='premium'
                 size='sm'
               >
-                {showForm ? 'Cancel' : 'Add'}
+                Add Category
               </Button>
             </div>
           }
         />
         <DataTable
-          columns={
-            categoryColumns as ColumnDef<Record<string, unknown>, unknown>[]
-          }
-          data={filteredCategories as unknown as Record<string, unknown>[]}
+          columns={categoryColumns as ColumnDef<Record<string, unknown>>[]}
+          data={filteredCategories}
           rowSelection={rowSelection}
           onRowSelectionChange={setRowSelection}
+          onRowDoubleClick={row => {
+            if (row.id) openEdit(row.id as string)
+          }}
         />
       </AdminTableCard>
 
@@ -203,17 +230,78 @@ export function CategoriesClient({ categories }: CategoriesClientProps) {
         ]}
       />
 
-      {error && (
-        <Alert variant='error' className='my-4'>
-          {error}
-        </Alert>
-      )}
-
-      {showForm && (
-        <div className='max-w-xl rounded-lg border border-border bg-surface-variant p-6'>
-          <CategoryForm categories={categories} onSubmit={handleSubmit} />
-        </div>
-      )}
+      {/* Glass Modal for Category Creation & Editing */}
+      <GlassModal
+        isOpen={newType === 'category' || !!editId}
+        onClose={() => {
+          if (editId) {
+            closeOverlay('edit')
+          } else {
+            closeOverlay('new')
+          }
+          setError(null)
+        }}
+        size='lg'
+        title={editId ? 'Edit Category' : 'Create New Category'}
+        footer={
+          <div className='flex items-center justify-end gap-3'>
+            <button
+              type='button'
+              onClick={() => {
+                if (editId) {
+                  closeOverlay('edit')
+                } else {
+                  closeOverlay('new')
+                }
+                setError(null)
+              }}
+              disabled={isLoading}
+              className='h-10 px-4 rounded-xl text-sm font-semibold text-ink-muted border border-border/50 hover:bg-surface-variant hover:text-ink transition-colors disabled:opacity-50 cursor-pointer'
+            >
+              Cancel
+            </button>
+            <button
+              type='submit'
+              form='category-form'
+              disabled={isLoading}
+              className='h-10 px-5 rounded-xl text-sm font-bold bg-primary text-on-primary hover:bg-primary/95 transition-colors disabled:opacity-50 flex items-center justify-center cursor-pointer'
+            >
+              {isLoading
+                ? 'Processing...'
+                : editId
+                  ? 'Save Changes'
+                  : 'Create Category'}
+            </button>
+          </div>
+        }
+      >
+        {error && (
+          <Alert variant='error' className='mb-4'>
+            {error}
+          </Alert>
+        )}
+        {newType === 'category' || (editId && editCategoryData) ? (
+          <CategoryForm
+            formId='category-form'
+            mode={editId ? 'edit' : 'create'}
+            initialData={
+              editCategoryData
+                ? {
+                    id: editCategoryData.id,
+                    name: editCategoryData.name,
+                    slug: editCategoryData.slug,
+                    parent_id: editCategoryData.parent_id,
+                    image_url: editCategoryData.image_url as string | null,
+                    sort_order: editCategoryData.sort_order ?? 0,
+                  }
+                : undefined
+            }
+            categories={categories}
+            onSubmit={handleSubmit}
+            hideSubmitButton
+          />
+        ) : null}
+      </GlassModal>
     </div>
   )
 }

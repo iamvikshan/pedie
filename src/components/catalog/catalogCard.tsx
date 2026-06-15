@@ -7,7 +7,7 @@ import { resolveItemImages } from '@/lib/utils/asset'
 import { sanitizeUrl } from '@/lib/utils/url'
 import { TbBrandWhatsapp, TbExternalLink, TbFlame } from 'react-icons/tb'
 
-export interface CatalogCardProps {
+export type CatalogCardProps = {
   item: Listing | ProductFamily
   priority?: boolean
 }
@@ -24,7 +24,7 @@ export function CatalogCard({ item, priority }: CatalogCardProps) {
   const productName = product.name
 
   // Prioritize specific SKU/listing image first, fallback to generic product image
-  const imageUrl = resolveItemImages(listing, product)[0]
+  const imageUrl = resolveItemImages(listing, product)[0] ?? ''
 
   const safeSourceUrl = sanitizeUrl(listing.source_url)
 
@@ -79,8 +79,6 @@ export function CatalogCard({ item, priority }: CatalogCardProps) {
   return (
     <ProductCard
       href={href}
-      target={isAffiliate ? '_blank' : undefined}
-      rel={isAffiliate ? 'noopener noreferrer' : undefined}
       ariaLabel={`View ${productName}`}
       image={imageUrl}
       imageAlt={
@@ -89,7 +87,8 @@ export function CatalogCard({ item, priority }: CatalogCardProps) {
       title={productName}
       badges={{ topLeft, topRight }}
       footer={<PriceDisplay variant='card' pricing={listing} />}
-      priority={priority}
+      {...(isAffiliate ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+      {...(priority !== undefined ? { priority } : {})}
     />
   )
 }

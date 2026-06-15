@@ -8,7 +8,7 @@ import { Badge } from '@components/ui/badge'
 import { ListTile } from '@components/ui/listTile'
 import { TbMapPin, TbPackage } from 'react-icons/tb'
 
-interface DashboardRecentOrdersProps {
+type DashboardRecentOrdersProps = {
   orders: OrderWithItemsAndMedia[]
 }
 

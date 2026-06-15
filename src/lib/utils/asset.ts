@@ -1,6 +1,6 @@
 import { CDN_URL } from '@/config'
 
-if (!CDN_URL || !CDN_URL.startsWith('http')) {
+if (!CDN_URL?.startsWith('http')) {
   throw new Error('Invalid CDN_URL configuration')
 }
 

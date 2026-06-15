@@ -3,11 +3,11 @@
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { TbX } from 'react-icons/tb'
-import { usePopupLogic } from '@/hooks/usePopupLogic'
+import { useDismiss } from '@/hooks/useDismiss'
 import { Overlay } from '@/components/ui/overlay'
 import { springTransition } from '@lib/motion'
 
-interface GlassDrawerProps {
+type GlassDrawerProps = {
   isOpen: boolean
   onClose: () => void
   side?: 'left' | 'right' | 'bottom'
@@ -17,7 +17,7 @@ interface GlassDrawerProps {
 }
 
 /**
- * Standard drawer panel component that slides in from different sides.
+ * Standard drawer panel component with liquid glass styling that slides in.
  */
 export function GlassDrawer({
   isOpen,
@@ -27,7 +27,7 @@ export function GlassDrawer({
   footer,
   children,
 }: GlassDrawerProps) {
-  const { mounted } = usePopupLogic({ isOpen, onClose })
+  const { mounted } = useDismiss({ isOpen, onClose })
 
   if (!mounted) return null
 
@@ -39,10 +39,10 @@ export function GlassDrawer({
 
   const layoutClasses = {
     right:
-      'fixed bottom-0 right-0 top-0 w-full max-w-md border-l border-border/50',
-    left: 'fixed bottom-0 left-0 top-0 w-full max-w-md border-r border-border/50',
+      'fixed bottom-0 right-0 top-0 w-full max-w-md border-l border-border/50 rounded-l-3xl shadow-2xl',
+    left: 'fixed bottom-0 left-0 top-0 w-full max-w-md border-r border-border/50 rounded-r-3xl shadow-2xl',
     bottom:
-      'fixed bottom-0 left-0 right-0 max-h-[95vh] w-full border-t border-border/50 rounded-t-3xl',
+      'fixed bottom-0 left-0 right-0 max-h-[95vh] w-full border-t border-border/50 rounded-t-3xl shadow-2xl',
   }
 
   return createPortal(
@@ -54,9 +54,13 @@ export function GlassDrawer({
           <motion.div
             {...slideVariants[side]}
             transition={springTransition}
-            className={`${layoutClasses[side]} z-[71] flex flex-col bg-surface/95 shadow-2xl`}
+            className={`${layoutClasses[side]} z-[71] flex flex-col bg-surface`}
+            onClick={e => {
+              e.stopPropagation()
+            }}
           >
-            <div className='flex shrink-0 items-center justify-between border-b border-border/50 px-6 py-4'>
+            {/* Header */}
+            <div className='flex shrink-0 items-center justify-between border-b border-border/50 px-6 py-4 bg-surface-variant/10'>
               <div className='flex-1'>{header}</div>
 
               <button
@@ -68,10 +72,12 @@ export function GlassDrawer({
               </button>
             </div>
 
-            <div className='custom-scrollbar flex-1 overflow-y-auto px-6 py-6'>
+            {/* Content area */}
+            <div className='custom-scrollbar flex-1 overflow-y-auto px-6 py-6 text-sm text-ink'>
               {children}
             </div>
 
+            {/* Footer */}
             {footer && (
               <div className='shrink-0 border-t border-border/50 bg-surface-variant/30 p-6'>
                 {footer}

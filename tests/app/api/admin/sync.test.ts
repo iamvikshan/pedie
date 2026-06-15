@@ -6,6 +6,10 @@ import { beforeEach, describe, expect, mock, test } from 'bun:test'
 
 const mockGetUser = mock(() => Promise.resolve(null as any))
 const mockIsUserAdmin = mock(() => Promise.resolve(false))
+const mockGetUserRole = mock(async () => {
+  const isAdmin = await mockIsUserAdmin()
+  return isAdmin ? 'admin' : 'user'
+})
 
 mock.module('@lib/auth', () => ({
   getUser: mockGetUser,
@@ -13,6 +17,7 @@ mock.module('@lib/auth', () => ({
 
 mock.module('@lib/auth/admin', () => ({
   isUserAdmin: mockIsUserAdmin,
+  getUserRole: mockGetUserRole,
 }))
 
 const mockGetSyncHistory = mock<any>(() => Promise.resolve([]))
@@ -154,12 +159,16 @@ describe('POST /api/admin/sync', () => {
     mockLogSyncResult.mockResolvedValue({ id: 'log-1', status: 'success' })
   })
 
-  const makeRequest = (body?: Record<string, unknown>) =>
-    new Request('http://localhost/api/admin/sync', {
+  const makeRequest = (body?: Record<string, unknown>) => {
+    const init: RequestInit = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: body ? JSON.stringify(body) : undefined,
-    })
+    }
+    if (body) {
+      init.body = JSON.stringify(body)
+    }
+    return new Request('http://localhost/api/admin/sync', init)
+  }
 
   test('returns 401 when not authenticated', async () => {
     mockGetUser.mockResolvedValue(null)

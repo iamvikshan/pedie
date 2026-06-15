@@ -1,7 +1,7 @@
 import React from 'react'
 import { TbSearch } from 'react-icons/tb'
 
-interface GridSearchInputProps {
+type GridSearchInputProps = {
   value: string
   onChange: (value: string) => void
   placeholder?: string
@@ -23,10 +23,12 @@ export function GridSearchInput({
       <input
         type='text'
         value={value}
-        onChange={e => onChange(e.target.value)}
+        onChange={e => {
+          onChange(e.target.value)
+        }}
         placeholder={placeholder}
         aria-label={placeholder}
-        className='w-full rounded-md border border-border bg-surface py-1.5 pr-3 pl-9 text-xs text-ink outline-none placeholder:text-ink-muted focus:border-primary'
+        className='w-full rounded-full border border-border bg-surface py-1.5 pr-3 pl-9 text-xs text-ink outline-none placeholder:text-ink-muted focus:border-primary'
       />
       {isPending && (
         <div className='absolute top-1/2 right-3 size-3 -translate-y-1/2 animate-spin rounded-full border border-primary border-t-transparent' />

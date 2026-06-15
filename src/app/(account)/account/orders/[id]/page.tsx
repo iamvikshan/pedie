@@ -22,7 +22,7 @@ export default async function AccountOrderDetailPage({
   ])
 
   if (!order) notFound()
-  if (order.user_id !== user!.id) notFound()
+  if (order.user_id !== user.id) notFound()
 
   const createdAt = (() => {
     if (!order.created_at) return null

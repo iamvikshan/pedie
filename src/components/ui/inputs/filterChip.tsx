@@ -2,7 +2,7 @@ import React from 'react'
 import { Button } from '@components/ui/button'
 import { TbX } from 'react-icons/tb'
 
-export interface FilterChipProps {
+export type FilterChipProps = {
   label: string
   checked: boolean
   onChange: () => void

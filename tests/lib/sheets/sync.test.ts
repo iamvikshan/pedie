@@ -84,10 +84,8 @@ describe('parseSheetRow', () => {
     expect(result!.price_kes).toBe('45500')
     expect(result!.sale_price_kes).toBe('40000')
     expect(result!.ram).toBe('4GB')
-    expect(result!.warranty_months).toBe('3')
     expect(result!.notes).toBe('Minor scratch on back')
     expect(result!.source).toBe('Swappa')
-    expect(result!.source_id).toBe('SWP-123')
     expect(result!.source_url).toBe('https://swappa.com/listing/123')
     expect(result!.status).toBe('active')
     expect(result!.includes).toBe('charger, case')
@@ -161,7 +159,6 @@ describe('parseSheetRow', () => {
     const result = parseSheetRow(row, headers)
 
     expect(result!.source).toBe('BackMarket')
-    expect(result!.source_id).toBe('BM-456')
     expect(result!.source_url).toBe('https://backmarket.com/product/456')
   })
 
@@ -235,7 +232,6 @@ describe('source field parsing', () => {
       const parsed = parseSheetRow(row, headers)
       expect(parsed).not.toBeNull()
       expect(parsed!.source).toBe(source)
-      expect(parsed!.source_id).toBeUndefined()
     })
 
     test(`${source} row without source_url parses with undefined source_url`, () => {
@@ -279,7 +275,6 @@ describe('source field parsing', () => {
       const parsed = parseSheetRow(row, headers)
       expect(parsed).not.toBeNull()
       expect(parsed!.source).toBe(source)
-      expect(parsed!.source_id).toBe('SRC-123')
       expect(parsed!.source_url).toBe('https://example.com/listing/123')
     })
   }
@@ -596,7 +591,6 @@ describe('human-readable headers round-trip', () => {
     expect(result!.brand).toBe('Apple')
     expect(result!.price_kes).toBe('95000')
     expect(result!.condition_grade).toBe('excellent')
-    expect(result!.warranty_months).toBe('12')
     expect(result!.admin_notes).toBe('VIP note')
   })
 })

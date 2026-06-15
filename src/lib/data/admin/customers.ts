@@ -1,26 +1,20 @@
 import type { Database } from '@app-types/database'
 import { createAdminClient } from '@lib/supabase/admin'
-import type { AdminPaginatedResult } from './orders'
+import type { AdminPaginatedResult } from '@app-types/ui/admin'
+
+import type {
+  AdminCustomerFilters,
+  AdminReviewFilters,
+  ReviewRow,
+} from '@app-types/ui/admin'
 
 type UserRole = Database['public']['Enums']['user_role']
-
-export interface AdminCustomerFilters {
-  search?: string
-  role?: string
-  page?: number
-  limit?: number
-}
-
-export interface AdminReviewFilters {
-  rating?: number
-  page?: number
-  limit?: number
-  search?: string
-}
+type ProfileRow = Database['public']['Tables']['profiles']['Row']
+type OrderRow = Database['public']['Tables']['orders']['Row']
 
 export async function getAdminCustomers(
   filters: AdminCustomerFilters = {}
-): Promise<AdminPaginatedResult<Record<string, unknown>>> {
+): Promise<AdminPaginatedResult<ProfileRow>> {
   const supabase = createAdminClient()
   const page = filters.page ?? 1
   const limit = filters.limit ?? 10
@@ -33,7 +27,7 @@ export async function getAdminCustomers(
     .order('created_at', { ascending: false })
 
   if (filters.role) {
-    query = query.eq('role', filters.role as UserRole)
+    query = query.eq('role', filters.role)
   }
   if (filters.search) {
     const sanitized = filters.search.replace(/[^a-zA-Z0-9\s@._-]/g, '')
@@ -48,21 +42,22 @@ export async function getAdminCustomers(
 
   if (error) {
     console.error('Error fetching admin customers:', error)
-    return { data: [], total: 0, page, totalPages: 0 }
+    return { data: [], total: 0, page, perPage: limit, totalPages: 0 }
   }
 
   const total = count ?? 0
   return {
-    data: (data as Record<string, unknown>[]) ?? [],
+    data: data ?? [],
     total,
     page,
+    perPage: limit,
     totalPages: Math.ceil(total / limit),
   }
 }
 
 export async function getAdminCustomerDetail(id: string): Promise<{
-  profile: Record<string, unknown> | null
-  orders: Record<string, unknown>[]
+  profile: ProfileRow | null
+  orders: OrderRow[]
 }> {
   const supabase = createAdminClient()
 
@@ -79,15 +74,15 @@ export async function getAdminCustomerDetail(id: string): Promise<{
     .order('created_at', { ascending: false })
 
   return {
-    profile: (profile as Record<string, unknown>) ?? null,
-    orders: (orders as Record<string, unknown>[]) ?? [],
+    profile: profile ?? null,
+    orders: (orders as OrderRow[]) ?? [],
   }
 }
 
 export async function updateUserRole(
   id: string,
   role: string
-): Promise<Record<string, unknown>> {
+): Promise<ProfileRow> {
   const supabase = createAdminClient()
 
   const { data: profile, error } = await supabase
@@ -101,10 +96,8 @@ export async function updateUserRole(
     throw new Error(`Failed to update user role: ${error?.message}`)
   }
 
-  return profile as Record<string, unknown>
+  return profile
 }
-
-import type { ReviewRow } from '@app-types/ui/admin'
 
 export async function getAdminReviews(
   filters: AdminReviewFilters = {}
@@ -138,14 +131,15 @@ export async function getAdminReviews(
 
   if (error) {
     console.error('Error fetching admin reviews:', error)
-    return { data: [], total: 0, page, totalPages: 0 }
+    return { data: [], total: 0, page, perPage: limit, totalPages: 0 }
   }
 
   const total = count ?? 0
   return {
-    data: (data as ReviewRow[]) ?? [],
+    data: data ?? [],
     total,
     page,
+    perPage: limit,
     totalPages: Math.ceil(total / limit),
   }
 }

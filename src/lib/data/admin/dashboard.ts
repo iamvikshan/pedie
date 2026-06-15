@@ -1,6 +1,6 @@
 import { createAdminClient } from '@lib/supabase/admin'
 
-export interface AdminDashboardStats {
+export type AdminDashboardStats = {
   totalRevenue: number
   ordersToday: number
   pendingOrders: number
@@ -11,7 +11,7 @@ export interface AdminDashboardStats {
   deliveryFees: number
 }
 
-export interface RevenueDataPoint {
+export type RevenueDataPoint = {
   date: string
   revenue: number
 }
@@ -107,9 +107,7 @@ export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
   }
 }
 
-export async function getRevenueData(
-  days: number = 30
-): Promise<RevenueDataPoint[]> {
+export async function getRevenueData(days = 30): Promise<RevenueDataPoint[]> {
   const supabase = createAdminClient()
 
   const startDate = new Date()
@@ -127,13 +125,13 @@ export async function getRevenueData(
   for (let i = 0; i < days; i++) {
     const d = new Date()
     d.setDate(d.getDate() - (days - 1 - i))
-    const dateStr = d.toISOString().split('T')[0]
+    const dateStr = d.toISOString().split('T')[0] ?? ''
     revenueMap.set(dateStr, 0)
   }
 
   for (const order of orders ?? []) {
     if (order.created_at) {
-      const dateStr = order.created_at.split('T')[0]
+      const dateStr = order.created_at.split('T')[0] ?? ''
       revenueMap.set(dateStr, (revenueMap.get(dateStr) ?? 0) + order.total_kes)
     }
   }

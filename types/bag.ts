@@ -1,12 +1,12 @@
 import type { Listing } from './product'
 
-export interface BagItem {
+export type BagItem = {
   // Upgraded: Now contains listing.product.name and listing.product.image
   listing: Listing
   quantity: number
 }
 
-export interface Bag {
+export type Bag = {
   items: BagItem[]
 
   // Aligned with the V2.1 'orders' table schema

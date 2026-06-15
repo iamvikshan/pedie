@@ -3,14 +3,14 @@ import { GlassDock, DockItem } from '@/components/ui/glassDock'
 import { TbX } from 'react-icons/tb'
 import type { IconType } from 'react-icons'
 
-export interface BulkAction<T> {
+export type BulkAction<T> = {
   label: string
   icon: IconType
   onClick: (items: T[]) => void | Promise<void>
   variant?: 'default' | 'danger'
 }
 
-interface GridBulkActionDockProps<T> {
+type GridBulkActionDockProps<T> = {
   selectedItems: T[]
   onClear: () => void
   actions: BulkAction<T>[]

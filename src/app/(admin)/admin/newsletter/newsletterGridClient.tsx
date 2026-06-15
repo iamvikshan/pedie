@@ -18,7 +18,7 @@ import {
   AdminTableToolbar,
 } from '@/components/admin/layout/adminPageLayout'
 
-interface NewsletterGridClientProps {
+type NewsletterGridClientProps = {
   data: SubscriberRow[]
   currentPage: number
   totalPages: number
@@ -84,7 +84,9 @@ export function NewsletterGridClient({
             <Button
               variant='secondary'
               size='sm'
-              onClick={() => handleExport(data)}
+              onClick={() => {
+                handleExport(data)
+              }}
             >
               Export
             </Button>

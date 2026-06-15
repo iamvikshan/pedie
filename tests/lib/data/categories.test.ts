@@ -44,7 +44,7 @@ describe('Categories Data Functions', () => {
     const categories = await getCategories()
     expect(Array.isArray(categories)).toBe(true)
     expect(categories.length).toBe(1)
-    expect(categories[0].name).toBe('Phones')
+    expect(categories[0]?.name).toBe('Phones')
   })
 
   test('getCategoryBySlug returns a category', async () => {

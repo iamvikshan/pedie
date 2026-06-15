@@ -37,7 +37,6 @@ const mockCategoryTree: CategoryWithChildren[] = [
     slug: 'laptops',
     description: 'Portable computers',
     image: null,
-    icon: null,
     is_active: true,
     parent_id: null,
     sort_order: 1,
@@ -50,7 +49,6 @@ const mockCategoryTree: CategoryWithChildren[] = [
         slug: 'macbooks',
         description: null,
         image: null,
-        icon: null,
         is_active: true,
         parent_id: 'cat-1',
         sort_order: 1,
@@ -68,6 +66,10 @@ const mockBrands = [
     slug: 'apple',
     logo: '/brands/apple.png',
     sort_order: 1,
+    created_at: '2023-01-01T00:00:00Z',
+    updated_at: '2023-01-01T00:00:00Z',
+    is_active: true,
+    website: 'https://apple.com',
   },
 ]
 
@@ -79,42 +81,44 @@ const defaultProps = {
 }
 
 describe('MobileDrawer', () => {
-  test('renders top header and close button', () => {
+  test('renders top header and close button', async () => {
     render(<MobileDrawer {...defaultProps} />)
-    expect(screen.getByText('Pedie')).toBeInTheDocument()
-    expect(screen.getByLabelText('Close Menu')).toBeInTheDocument()
+    expect(await screen.findByText('Pedie')).toBeInTheDocument()
+    expect(screen.getByLabelText('Close drawer')).toBeInTheDocument()
   })
 
-  test('renders Hot Deals banner', () => {
+  test('renders Hot Deals banner', async () => {
     render(<MobileDrawer {...defaultProps} />)
-    expect(screen.getByText('Hot Deals')).toBeInTheDocument()
+    expect(await screen.findByText('Hot Deals')).toBeInTheDocument()
   })
 
-  test('renders top level categories in accordion', () => {
+  test('renders top level categories in accordion', async () => {
     render(<MobileDrawer {...defaultProps} />)
-    expect(screen.getByText('Laptops')).toBeInTheDocument()
+    expect(await screen.findByText('Laptops')).toBeInTheDocument()
   })
 
-  test('renders newly added Shop All Categories escape hatch', () => {
+  test('renders newly added Shop All Categories escape hatch', async () => {
     render(<MobileDrawer {...defaultProps} />)
-    expect(screen.getByText('Explore All Categories')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Explore All Categories')
+    ).toBeInTheDocument()
   })
 
-  test('renders quick links (Trade In & Repairs)', () => {
+  test('renders quick links (Trade In & Repairs)', async () => {
     render(<MobileDrawer {...defaultProps} />)
-    expect(screen.getByText('Trade In')).toBeInTheDocument()
+    expect(await screen.findByText('Trade In')).toBeInTheDocument()
     expect(screen.getByText('Repairs')).toBeInTheDocument()
   })
 
-  test('renders top brands section', () => {
+  test('renders top brands section', async () => {
     render(<MobileDrawer {...defaultProps} />)
-    expect(screen.getByText('Top Brands')).toBeInTheDocument()
+    expect(await screen.findByText('Top Brands')).toBeInTheDocument()
     expect(screen.getByAltText('Apple')).toBeInTheDocument()
   })
 
-  test('renders bottom dock with Sign In and ThemeToggle', () => {
+  test('renders bottom dock with Sign In and ThemeToggle', async () => {
     render(<MobileDrawer {...defaultProps} />)
-    expect(screen.getByText('Sign In')).toBeInTheDocument()
+    expect(await screen.findByText('Sign In')).toBeInTheDocument()
     expect(screen.getByLabelText('Switch to dark mode')).toBeInTheDocument()
   })
 

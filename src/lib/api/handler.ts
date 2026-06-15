@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server'
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type RouteHandler = (request: Request, context?: any) => Promise<NextResponse>
+type RouteHandler = (
+  request: Request,
+  context?: unknown
+) => Promise<NextResponse>
 
 /**
  * Wraps an API route handler with standardized error handling.
@@ -19,8 +21,7 @@ export function withApiHandler(
   handler: RouteHandler,
   label?: string
 ): RouteHandler {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return async (request: Request, context?: any) => {
+  return async (request: Request, context?: unknown) => {
     try {
       return await handler(request, context)
     } catch (error) {

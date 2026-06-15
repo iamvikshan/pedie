@@ -87,7 +87,7 @@ describe('POST /api/orders (server-side pricing)', () => {
       total_kes: 50000,
       deposit_amount_kes: 2500,
       balance_due_kes: 47500,
-    } as any)
+    })
     mockGetOrderById.mockReset()
   })
 

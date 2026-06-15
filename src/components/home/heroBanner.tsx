@@ -56,7 +56,9 @@ export function HeroBanner() {
       setDirection(1)
       setCurrentSlide(prev => (prev + 1) % heroSlides.length)
     }, 6000)
-    return () => clearInterval(timer)
+    return () => {
+      clearInterval(timer)
+    }
   }, [isPaused, hasSlides])
 
   const handleChevronClick = useCallback((dir: 'prev' | 'next') => {
@@ -91,11 +93,19 @@ export function HeroBanner() {
   return (
     <div
       className='relative w-full h-[340px] md:h-[420px] overflow-hidden rounded-3xl bg-surface-variant group'
-      onMouseEnter={() => setIsInteractionPaused(true)}
-      onMouseLeave={() => setIsInteractionPaused(false)}
+      onMouseEnter={() => {
+        setIsInteractionPaused(true)
+      }}
+      onMouseLeave={() => {
+        setIsInteractionPaused(false)
+      }}
       // Pausing interactions when users physically touch the banner
-      onTouchStart={() => setIsInteractionPaused(true)}
-      onTouchEnd={() => setIsInteractionPaused(false)}
+      onTouchStart={() => {
+        setIsInteractionPaused(true)
+      }}
+      onTouchEnd={() => {
+        setIsInteractionPaused(false)
+      }}
     >
       <AnimatePresence mode='popLayout' custom={direction} initial={false}>
         <motion.div
@@ -121,9 +131,9 @@ export function HeroBanner() {
               fill
               className='object-cover pointer-events-none' // Disable ghost dragging
               priority={safeIndex === 0}
-              onError={() =>
+              onError={() => {
                 setImgError(prev => ({ ...prev, [safeIndex]: true }))
-              }
+              }}
             />
           ) : (
             <div className='absolute inset-0 bg-gradient-to-br from-primary/10 to-surface-variant' />
@@ -190,7 +200,9 @@ export function HeroBanner() {
       >
         <DockItem
           variant='inverse'
-          onClick={() => handleChevronClick('prev')}
+          onClick={() => {
+            handleChevronClick('prev')
+          }}
           aria-label='Previous slide'
         >
           <TbChevronLeft className='h-5 w-5' />
@@ -217,7 +229,9 @@ export function HeroBanner() {
 
         <DockItem
           variant='inverse'
-          onClick={() => setIsManuallyPaused(p => !p)}
+          onClick={() => {
+            setIsManuallyPaused(p => !p)
+          }}
           aria-label={isManuallyPaused ? 'Resume' : 'Pause'}
         >
           {isManuallyPaused ? (
@@ -229,7 +243,9 @@ export function HeroBanner() {
 
         <DockItem
           variant='inverse'
-          onClick={() => handleChevronClick('next')}
+          onClick={() => {
+            handleChevronClick('next')
+          }}
           aria-label='Next slide'
         >
           <TbChevronRight className='h-5 w-5' />

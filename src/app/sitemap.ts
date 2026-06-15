@@ -37,11 +37,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .from('listings')
     .select('sku, updated_at, product:products(slug)')
     .eq('status', 'active')
-  const typedListings = (listings ?? []) as unknown as Array<{
+  const typedListings = (listings ?? []) as unknown as {
     sku: string
     updated_at: string | null
     product: { slug: string } | null
-  }>
+  }[]
   const listingPages: MetadataRoute.Sitemap = typedListings
     .filter(l => l.product?.slug)
     .map(l => ({

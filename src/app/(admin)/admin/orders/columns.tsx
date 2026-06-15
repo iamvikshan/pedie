@@ -15,13 +15,13 @@ const statusColors: Record<string, string> = {
   cancelled: 'bg-error-bg text-error',
 }
 
-export const orderColumns: ColumnDef<OrderRow, unknown>[] = [
+export const orderColumns: ColumnDef<OrderRow>[] = [
   createSelectColumn<OrderRow>(),
   {
     accessorKey: 'id',
     header: 'Order ID',
     cell: ({ row }) => {
-      const id = row.getValue('id') as string
+      const id = row.original.id
       return (
         <span className='font-mono text-sm' title={id}>
           {id.slice(0, 8)}…
@@ -42,7 +42,7 @@ export const orderColumns: ColumnDef<OrderRow, unknown>[] = [
     accessorKey: 'status',
     header: 'Status',
     cell: ({ row }) => {
-      const status = (row.getValue('status') as string) ?? 'pending'
+      const status = row.original.status ?? 'pending'
       return (
         <span
           className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium capitalize ${statusColors[status] ?? ''}`}
@@ -56,20 +56,20 @@ export const orderColumns: ColumnDef<OrderRow, unknown>[] = [
     accessorKey: 'payment_method',
     header: 'Payment',
     cell: ({ row }) => {
-      const method = row.getValue('payment_method') as string | null
+      const method = row.original.payment_method
       return method ? method.toUpperCase() : '—'
     },
   },
   {
     accessorKey: 'total_kes',
     header: 'Total',
-    cell: ({ row }) => formatKes(row.getValue('total_kes') as number),
+    cell: ({ row }) => formatKes(row.original.total_kes),
   },
   {
     accessorKey: 'created_at',
     header: 'Created',
     cell: ({ row }) => {
-      const date = row.getValue('created_at') as string | null
+      const date = row.original.created_at
       return date
         ? new Date(date).toLocaleDateString('en-KE', {
             timeZone: 'Africa/Nairobi',

@@ -24,7 +24,7 @@ function dedupeListings(listings: Listing[]) {
   return uniqueListings
 }
 
-interface CatalogPageLayoutProps {
+type CatalogPageLayoutProps = {
   categorySlug: string | null
   currentFilters: ListingFilters
   currentSort: SortOption
@@ -103,8 +103,9 @@ export function CatalogPageLayout({
     if (!isInfinite || !hasMore || loading) return
 
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
+      entries => {
+        const entry = entries[0]
+        if (entry?.isIntersecting) {
           loadMore()
         }
       },
@@ -132,7 +133,9 @@ export function CatalogPageLayout({
               type='button'
               variant='secondary'
               size='sm'
-              onClick={() => setIsFiltersOpen(true)}
+              onClick={() => {
+                setIsFiltersOpen(true)
+              }}
               className='flex items-center gap-2 px-4 shadow-sm'
               aria-label='Open filters'
             >
@@ -199,7 +202,9 @@ export function CatalogPageLayout({
 
       <GlassDrawer
         isOpen={isFiltersOpen}
-        onClose={() => setIsFiltersOpen(false)}
+        onClose={() => {
+          setIsFiltersOpen(false)
+        }}
         side='left'
         header={
           <h3 className='font-heading text-xl font-black text-ink'>Filters</h3>

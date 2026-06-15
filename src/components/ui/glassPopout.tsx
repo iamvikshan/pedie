@@ -2,11 +2,11 @@
 
 import { AnimatePresence, motion } from 'motion/react'
 import { createPortal } from 'react-dom'
-import { usePopupLogic } from '@/hooks/usePopupLogic'
+import { useDismiss } from '@/hooks/useDismiss'
 import { Overlay } from '@/components/ui/overlay'
 import { springTransition } from '@lib/motion'
 
-interface GlassPopoutProps {
+type GlassPopoutProps = {
   isOpen: boolean
   onClose: () => void
   children: React.ReactNode
@@ -26,7 +26,7 @@ export function GlassPopout({
   lockScroll = false,
   className = '',
 }: GlassPopoutProps) {
-  const { mounted } = usePopupLogic({ isOpen, onClose, lockScroll })
+  const { mounted } = useDismiss({ isOpen, onClose, lockScroll })
 
   return (
     <>

@@ -1,8 +1,8 @@
 import * as React from 'react'
 
-export interface SpinnerProps extends React.HTMLAttributes<HTMLSpanElement> {
+export type SpinnerProps = {
   size?: 'sm' | 'md' | 'lg'
-}
+} & React.HTMLAttributes<HTMLSpanElement>
 
 export function Spinner({
   size = 'md',

@@ -1,17 +1,17 @@
-export interface OrderConfirmationData {
+export type OrderConfirmationData = {
   orderId: string
   customerName: string
-  items: Array<{
+  items: {
     name: string
     quantity: number
     price: number
     image?: string
-  }>
+  }[]
   total: number
   paymentMethod: string
 }
 
-export interface PaymentConfirmationData {
+export type PaymentConfirmationData = {
   orderId: string
   customerName: string
   amount: number
@@ -19,25 +19,25 @@ export interface PaymentConfirmationData {
   transactionId?: string
 }
 
-export interface ShippingUpdateData {
+export type ShippingUpdateData = {
   orderId: string
   customerName: string
   trackingNumber: string
   carrier: string
 }
 
-export interface DeliveryConfirmationData {
+export type DeliveryConfirmationData = {
   orderId: string
   customerName: string
 }
 
-export interface OrderCancelledData {
+export type OrderCancelledData = {
   orderId: string
   customerName: string
   reason?: string
 }
 
-export interface EmailTemplate {
+export type EmailTemplate = {
   subject: string
   html: string
   text: string

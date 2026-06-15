@@ -10,8 +10,8 @@ export type PaymentMethod = Enums['payment_method']
 export type Order = Tables['orders']['Row']
 export type OrderItem = Tables['order_items']['Row']
 
-export interface ShippingAddress extends Address {
+export type ShippingAddress = {
   full_name: string
   phone: string
   notes?: string
-}
+} & Address

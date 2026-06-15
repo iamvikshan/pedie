@@ -1,6 +1,6 @@
 import Link from 'next/link'
 
-interface LogoProps {
+type LogoProps = {
   variant?: 'icon' | 'text' | 'full'
   className?: string
   iconClassName?: string

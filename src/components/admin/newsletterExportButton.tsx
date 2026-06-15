@@ -13,7 +13,9 @@ export function NewsletterExportButton() {
       a.href = url
       a.download = 'newsletter-subscribers.csv'
       a.click()
-      setTimeout(() => URL.revokeObjectURL(url), 100)
+      setTimeout(() => {
+        URL.revokeObjectURL(url)
+      }, 100)
     } catch (error) {
       console.error('Export failed:', error)
       alert('Failed to export subscribers')

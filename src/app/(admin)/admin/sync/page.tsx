@@ -6,6 +6,20 @@ import { AdminPageHeader } from '@/components/admin/layout/adminPageLayout'
 export default async function AdminSyncPage() {
   const history = await getSyncHistory()
 
+  const syncLogs = history.map(log => {
+    const details = (log.details as Record<string, unknown>) || {}
+    return {
+      id: log.id,
+      triggered_by: log.triggered_by,
+      status: log.status,
+      rows_synced:
+        typeof details.rows_synced === 'number' ? details.rows_synced : null,
+      errors: log.errors,
+      started_at: log.created_at || new Date().toISOString(),
+      completed_at: log.created_at,
+    }
+  })
+
   return (
     <div className='space-y-6'>
       <AdminPageHeader
@@ -15,19 +29,7 @@ export default async function AdminSyncPage() {
       <SyncStatus />
       <div>
         <h3 className='mb-3 text-lg font-medium text-ink'>Sync History</h3>
-        <SyncLog
-          logs={
-            history as Array<{
-              id: string
-              triggered_by: string
-              status: string
-              rows_synced: number | null
-              errors: unknown | null
-              started_at: string
-              completed_at: string | null
-            }>
-          }
-        />
+        <SyncLog logs={syncLogs} />
       </div>
     </div>
   )

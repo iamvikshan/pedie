@@ -76,7 +76,9 @@ function FilterSidebarInner({
         </span>
         {Object.keys(currentFilters).length > 0 && (
           <button
-            onClick={() => pushUpdate(new URLSearchParams())}
+            onClick={() => {
+              pushUpdate(new URLSearchParams())
+            }}
             className='text-xs text-primary hover:underline font-bold transition-all active:scale-95'
           >
             Clear all
@@ -97,7 +99,9 @@ function FilterSidebarInner({
                 isLoading={
                   isPending && activeFilterId === `category-${cat.slug}`
                 }
-                onChange={() => handleCheckboxChange('category', cat.slug)}
+                onChange={() => {
+                  handleCheckboxChange('category', cat.slug)
+                }}
               />
             ))}
           </div>
@@ -116,7 +120,9 @@ function FilterSidebarInner({
                 isLoading={
                   isPending && activeFilterId === `condition-${condition}`
                 }
-                onChange={() => handleCheckboxChange('condition', condition)}
+                onChange={() => {
+                  handleCheckboxChange('condition', condition)
+                }}
               />
             ))}
           </div>
@@ -135,7 +141,9 @@ function FilterSidebarInner({
                 isLoading={
                   isPending && activeFilterId === `brand-${brand.slug}`
                 }
-                onChange={() => handleCheckboxChange('brand', brand.slug)}
+                onChange={() => {
+                  handleCheckboxChange('brand', brand.slug)
+                }}
               />
             ))}
           </div>
@@ -152,7 +160,9 @@ function FilterSidebarInner({
                 label={storage}
                 checked={(currentFilters.storage || []).includes(storage)}
                 isLoading={isPending && activeFilterId === `storage-${storage}`}
-                onChange={() => handleCheckboxChange('storage', storage)}
+                onChange={() => {
+                  handleCheckboxChange('storage', storage)
+                }}
               />
             ))}
           </div>
@@ -174,7 +184,9 @@ function FilterSidebarInner({
                 isLoading={
                   isPending && activeFilterId === `color-${colorFamily}`
                 }
-                onChange={() => handleCheckboxChange('color', colorFamily)}
+                onChange={() => {
+                  handleCheckboxChange('color', colorFamily)
+                }}
               />
             ))}
           </div>

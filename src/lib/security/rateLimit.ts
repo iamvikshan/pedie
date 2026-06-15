@@ -15,7 +15,6 @@ export function createRateLimiter(prefix: string, config: RateLimitConfig) {
       `Rate limiter "${prefix}": Upstash not configured, allowing all requests`
     )
     return {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       limit: async (_identifier: string) => ({
         success: true,
         limit: config.requests,

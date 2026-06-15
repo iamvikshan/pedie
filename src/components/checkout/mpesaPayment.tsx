@@ -121,7 +121,9 @@ export function MpesaPayment({
           type='tel'
           placeholder='+254 7XX XXX XXX'
           value={phone}
-          onChange={e => setPhone(e.target.value)}
+          onChange={e => {
+            setPhone(e.target.value)
+          }}
           disabled={status !== 'idle' && status !== 'failed'}
         />
       </div>

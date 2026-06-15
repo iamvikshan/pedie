@@ -1,11 +1,8 @@
 import * as React from 'react'
 
-export interface InputProps extends Omit<
-  React.InputHTMLAttributes<HTMLInputElement>,
-  'size'
-> {
+export type InputProps = {
   size?: 'sm' | 'md' | 'lg'
-}
+} & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'>
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className = '', size = 'md', ...props }, ref) => {

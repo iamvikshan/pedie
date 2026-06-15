@@ -3,12 +3,15 @@
 import { Alert } from '@components/ui/alert'
 import { Button } from '@components/ui/button'
 import { Input } from '@/components/ui/inputs/input'
-import { Select } from '@/components/ui/inputs/select'
+import { Dropdown } from '@/components/ui/inputs/dropdown'
 import { Checkbox } from '@/components/ui/inputs/checkbox'
 import { useState } from 'react'
 import { Textarea } from '@/components/ui/inputs/textarea'
 
-import type { ListingFormProps } from '@app-types/ui/components'
+import type {
+  ListingFormProps,
+  ListingDataForm,
+} from '@app-types/ui/components'
 
 const CONDITIONS = [
   'acceptable',
@@ -24,6 +27,9 @@ export function ListingForm({
   initialData,
   products,
   onSubmit,
+  mode = 'create',
+  formId,
+  hideSubmitButton = false,
 }: ListingFormProps) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -89,18 +95,26 @@ export function ListingForm({
         }
       }
 
-      const data: Record<string, unknown> = {
-        ...formData,
-        price_kes: priceKes,
+      const data: ListingDataForm = {
+        product_id: formData.product_id,
+        storage: formData.storage || null,
+        color: formData.color || null,
+        condition: formData.condition,
         battery_health:
           formData.battery_health !== ''
             ? Number(formData.battery_health)
             : null,
+        price_kes: priceKes,
         sale_price_kes:
           formData.sale_price_kes !== ''
             ? Number(formData.sale_price_kes)
             : null,
         cost_kes: formData.cost_kes !== '' ? Number(formData.cost_kes) : null,
+        status: formData.status,
+        is_featured: formData.is_featured,
+        source: formData.source || null,
+        source_id: formData.source_id || null,
+        source_url: formData.source_url || null,
         warranty_months:
           formData.warranty_months !== ''
             ? Number(formData.warranty_months)
@@ -114,6 +128,7 @@ export function ListingForm({
           .split('\n')
           .map(note => note.trim())
           .filter(Boolean),
+        admin_notes: formData.admin_notes || null,
       }
       await onSubmit(data)
     } catch (err) {
@@ -126,7 +141,7 @@ export function ListingForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className='space-y-6'>
+    <form id={formId} onSubmit={handleSubmit} className='space-y-6'>
       {error && <Alert variant='error'>{error}</Alert>}
       {/* Product Select */}
       <div>
@@ -136,20 +151,16 @@ export function ListingForm({
         >
           Product *
         </label>
-        <Select
-          id='product_id'
+        <Dropdown
           name='product_id'
           value={formData.product_id}
-          onChange={handleChange}
+          onChange={value => {
+            setFormData(prev => ({ ...prev, product_id: value }))
+          }}
+          options={products.map(p => ({ label: p.name, value: p.id }))}
+          placeholder='Select a product'
           required
-        >
-          <option value=''>Select a product</option>
-          {products.map(p => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </Select>
+        />
       </div>
 
       {/* Storage & Color row */}
@@ -244,20 +255,28 @@ export function ListingForm({
         >
           Condition *
         </label>
-        <Select
-          id='condition'
+        <Dropdown
           name='condition'
           value={formData.condition}
-          onChange={handleChange}
+          onChange={value => {
+            setFormData(prev => ({
+              ...prev,
+              condition: value as
+                | 'acceptable'
+                | 'good'
+                | 'excellent'
+                | 'premium'
+                | 'new'
+                | 'for_parts',
+            }))
+          }}
+          options={CONDITIONS.map(c => ({
+            label: c.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()),
+            value: c,
+          }))}
+          placeholder='Select condition'
           required
-          className='capitalize'
-        >
-          {CONDITIONS.map(c => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </Select>
+        />
       </div>
 
       {/* Battery Health */}
@@ -357,19 +376,27 @@ export function ListingForm({
         >
           Status
         </label>
-        <Select
-          id='status'
+        <Dropdown
           name='status'
           value={formData.status}
-          onChange={handleChange}
-          className='capitalize'
-        >
-          {STATUSES.map(s => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </Select>
+          onChange={value => {
+            setFormData(prev => ({
+              ...prev,
+              status: value as
+                | 'active'
+                | 'reserved'
+                | 'sold'
+                | 'archived'
+                | 'draft'
+                | 'returned',
+            }))
+          }}
+          options={STATUSES.map(s => ({
+            label: s.charAt(0).toUpperCase() + s.slice(1),
+            value: s,
+          }))}
+          placeholder='Select status'
+        />
       </div>
 
       {/* Checkboxes */}
@@ -458,13 +485,15 @@ export function ListingForm({
       </div>
 
       {/* Submit */}
-      <Button type='submit' variant='premium' size='md' disabled={loading}>
-        {loading
-          ? 'Saving...'
-          : initialData?.id
-            ? 'Update Listing'
-            : 'Create Listing'}
-      </Button>
+      {!hideSubmitButton && (
+        <Button type='submit' variant='premium' size='md' disabled={loading}>
+          {loading
+            ? 'Saving...'
+            : mode === 'edit'
+              ? 'Update Listing'
+              : 'Create Listing'}
+        </Button>
+      )}
     </form>
   )
 }

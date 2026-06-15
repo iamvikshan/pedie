@@ -20,7 +20,7 @@ export default async function AdminLayout({
   if (!profile) redirect('/')
 
   return (
-    <div className='admin-workspace h-screen w-full overflow-hidden bg-background text-ink'>
+    <div className='h-screen w-full overflow-hidden bg-background text-ink'>
       <AdminWorkspaceShell role={role} profile={profile}>
         {children}
       </AdminWorkspaceShell>

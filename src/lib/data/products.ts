@@ -97,7 +97,7 @@ export async function getProductFamilies(
     if (!representative) continue
 
     families.push({
-      product: product as unknown as ProductWithBrand,
+      product: product,
       listings: allListings,
       representative,
       variantCount: allListings.length,
@@ -112,7 +112,7 @@ export async function getProductFamilies(
  */
 export async function getRelatedFamilies(
   productId: string,
-  limit: number = 4
+  limit = 4
 ): Promise<ProductFamily[]> {
   const supabase = await createClient()
 
@@ -181,7 +181,7 @@ export async function getRelatedFamilies(
     if (!representative) continue
 
     families.push({
-      product: product as unknown as ProductWithBrand,
+      product: product,
       listings: allListings,
       representative,
       variantCount: allListings.length,
@@ -196,7 +196,7 @@ export async function getRelatedFamilies(
  */
 export async function getRelatedListings(
   productId: string,
-  limit: number = 4
+  limit = 4
 ): Promise<Listing[]> {
   const supabase = await createClient()
 
@@ -243,7 +243,7 @@ export async function getRelatedListings(
     return []
   }
 
-  return data as unknown as Listing[]
+  return data
 }
 
 /**
@@ -252,7 +252,7 @@ export async function getRelatedListings(
  */
 export async function getProductFamiliesByCategory(
   categorySlug: string,
-  limit: number = 8
+  limit = 8
 ): Promise<ProductFamily[]> {
   const supabase = await createClient()
 
@@ -311,7 +311,7 @@ export async function getProductFamiliesByCategory(
     if (!representative) continue
 
     families.push({
-      product: product as unknown as ProductWithBrand,
+      product: product,
       listings: allListings,
       representative,
       variantCount: allListings.length,
@@ -325,9 +325,7 @@ export async function getProductFamiliesByCategory(
 /* Individual listing queries (hot deals, /deals, latest)            */
 /* ------------------------------------------------------------------ */
 
-export async function getFeaturedListings(
-  limit: number = 10
-): Promise<Listing[]> {
+export async function getFeaturedListings(limit = 10): Promise<Listing[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('listings')
@@ -343,12 +341,10 @@ export async function getFeaturedListings(
     return []
   }
 
-  return data as unknown as Listing[]
+  return data
 }
 
-export async function getLatestListings(
-  limit: number = 10
-): Promise<Listing[]> {
+export async function getLatestListings(limit = 10): Promise<Listing[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('listings')
@@ -362,12 +358,12 @@ export async function getLatestListings(
     return []
   }
 
-  return data as unknown as Listing[]
+  return data
 }
 
 export async function getListingsByCategory(
   categorySlug: string,
-  limit: number = 10
+  limit = 10
 ): Promise<Listing[]> {
   const supabase = await createClient()
 
@@ -413,5 +409,5 @@ export async function getListingsByCategory(
     return []
   }
 
-  return data as unknown as Listing[]
+  return data
 }

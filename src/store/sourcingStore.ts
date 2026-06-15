@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import type { ConditionGrade } from '@app-types/product'
 import { generateId } from '@/store/toastStore'
 
-export interface StagedListing {
+export type StagedListing = {
   id: string
   product_id: string
   product_slug: string
@@ -21,7 +21,7 @@ export interface StagedListing {
   price_usd: number // Explicitly tracking raw source value for auditability
 }
 
-interface SourcingState {
+type SourcingState = {
   stagedListings: StagedListing[]
   addListings: (listings: Omit<StagedListing, 'id'>[]) => void
   removeListing: (id: string) => void
@@ -32,25 +32,30 @@ interface SourcingState {
 export const useSourcingStore = create<SourcingState>(set => ({
   stagedListings: [],
 
-  addListings: listings =>
+  addListings: listings => {
     set(state => ({
       stagedListings: [
         ...state.stagedListings,
         ...listings.map(l => ({ ...l, id: generateId() })),
       ],
-    })),
+    }))
+  },
 
-  removeListing: id =>
+  removeListing: id => {
     set(state => ({
       stagedListings: state.stagedListings.filter(l => l.id !== id),
-    })),
+    }))
+  },
 
-  updateListing: (id, updates) =>
+  updateListing: (id, updates) => {
     set(state => ({
       stagedListings: state.stagedListings.map(l =>
         l.id === id ? { ...l, ...updates } : l
       ),
-    })),
+    }))
+  },
 
-  clearStaging: () => set({ stagedListings: [] }),
+  clearStaging: () => {
+    set({ stagedListings: [] })
+  },
 }))

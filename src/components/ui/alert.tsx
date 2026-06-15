@@ -1,8 +1,8 @@
 import * as React from 'react'
 
-export interface AlertProps extends React.HTMLAttributes<HTMLDivElement> {
+export type AlertProps = {
   variant: 'success' | 'error' | 'warning' | 'info'
-}
+} & React.HTMLAttributes<HTMLDivElement>
 
 export function Alert({
   variant,

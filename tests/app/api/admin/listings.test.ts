@@ -6,6 +6,10 @@ import { beforeEach, describe, expect, mock, test } from 'bun:test'
 
 const mockGetUser = mock(() => Promise.resolve(null as any))
 const mockIsUserAdmin = mock(() => Promise.resolve(false))
+const mockGetUserRole = mock(async () => {
+  const isAdmin = await mockIsUserAdmin()
+  return isAdmin ? 'admin' : 'user'
+})
 
 mock.module('@lib/auth', () => ({
   getUser: mockGetUser,
@@ -13,6 +17,7 @@ mock.module('@lib/auth', () => ({
 
 mock.module('@lib/auth/admin', () => ({
   isUserAdmin: mockIsUserAdmin,
+  getUserRole: mockGetUserRole,
 }))
 
 mock.module('@lib/data/audit', () => ({
@@ -210,7 +215,7 @@ describe('POST /api/admin/listings', () => {
     )
     expect(res.status).toBe(201)
 
-    const callArg = (mockCreateListing.mock.calls[0] as any[])[0] as any
+    const callArg = (mockCreateListing.mock.calls[0] as any[])[0]
     expect(callArg.product_id).toBe('prod-1')
     expect(callArg.price_kes).toBe(50000)
     expect(callArg.condition).toBe('good')

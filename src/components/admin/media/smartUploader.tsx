@@ -13,18 +13,18 @@ import {
   TbFolder,
 } from 'react-icons/tb'
 
-export interface SelectedEntity {
+export type SelectedEntity = {
   type: 'product' | 'listing' | 'brand' | 'category'
   identifier: string // slug or SKU
   label: string
 }
 
-interface SmartUploaderProps {
+type SmartUploaderProps = {
   onSelect: (entity: SelectedEntity | null) => void
   selectedEntity: SelectedEntity | null
 }
 
-interface SearchResult {
+type SearchResult = {
   entity_id: string
   entity_type: 'product' | 'listing' | 'brand' | 'category'
   title: string
@@ -138,7 +138,9 @@ export function SmartUploader({
               placeholder='Type to search products, listings, brands, categories...'
               value={query}
               onChange={handleInputChange}
-              onFocus={() => setIsOpen(true)}
+              onFocus={() => {
+                setIsOpen(true)
+              }}
             />
             <div className='absolute right-4 text-ink-muted/50'>
               {isPending ? (
@@ -154,7 +156,9 @@ export function SmartUploader({
             <>
               <div
                 className='fixed inset-0 z-10'
-                onClick={() => setIsOpen(false)}
+                onClick={() => {
+                  setIsOpen(false)
+                }}
               />
               <div className='absolute left-0 right-0 top-full z-20 mt-2 max-h-72 overflow-y-auto rounded-2xl border border-border bg-surface p-2 shadow-xl animate-in fade-in slide-in-from-top-2 duration-200'>
                 {!hasResults && !isPending && (
@@ -172,9 +176,9 @@ export function SmartUploader({
                       <button
                         key={b.entity_id}
                         type='button'
-                        onClick={() =>
+                        onClick={() => {
                           handleSelect('brand', b.subtitle, b.title)
-                        }
+                        }}
                         className='flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-bold text-ink hover:bg-surface-variant transition-colors'
                       >
                         <TbBookmark className='h-4 w-4 text-ink-muted' />
@@ -196,9 +200,9 @@ export function SmartUploader({
                       <button
                         key={c.entity_id}
                         type='button'
-                        onClick={() =>
+                        onClick={() => {
                           handleSelect('category', c.subtitle, c.title)
-                        }
+                        }}
                         className='flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-bold text-ink hover:bg-surface-variant transition-colors'
                       >
                         <TbFolder className='h-4 w-4 text-ink-muted' />
@@ -220,9 +224,9 @@ export function SmartUploader({
                       <button
                         key={p.entity_id}
                         type='button'
-                        onClick={() =>
+                        onClick={() => {
                           handleSelect('product', p.subtitle, p.title)
-                        }
+                        }}
                         className='flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-bold text-ink hover:bg-surface-variant transition-colors'
                       >
                         <TbPackage className='h-4 w-4 text-ink-muted' />
@@ -244,9 +248,9 @@ export function SmartUploader({
                       <button
                         key={l.entity_id}
                         type='button'
-                        onClick={() =>
+                        onClick={() => {
                           handleSelect('listing', l.title, l.title)
-                        }
+                        }}
                         className='flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-bold text-ink hover:bg-surface-variant transition-colors'
                       >
                         <TbTags className='h-4 w-4 text-ink-muted' />

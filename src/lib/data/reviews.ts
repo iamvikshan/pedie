@@ -68,9 +68,7 @@ export async function getProductReviews(
   const total = count ?? 0
 
   return {
-    data:
-      (data as unknown as Database['public']['Tables']['reviews']['Row'][]) ??
-      [],
+    data: data ?? [],
     total,
     page: pagination.page,
     perPage: pagination.perPage,
@@ -97,7 +95,7 @@ export async function getReviewStats(productId: string): Promise<ReviewStats> {
     return emptyStats
   }
 
-  const reviews = data as unknown as Array<{ rating: number }>
+  const reviews = data as unknown as { rating: number }[]
 
   if (reviews.length === 0) {
     return emptyStats

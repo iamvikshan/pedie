@@ -64,7 +64,7 @@ export async function POST(request: Request) {
         {
           order_id: orderId,
           checkout_request_id: paypalOrderId,
-          receipt_number: captureId,
+          receipt_number: captureId || null,
           status: 'completed',
           amount_kes: order.deposit_amount_kes ?? 0,
           payment_method: 'paypal',
@@ -183,7 +183,7 @@ export async function GET(request: Request) {
           {
             order_id: orderId,
             checkout_request_id: token,
-            receipt_number: captureId,
+            receipt_number: captureId || null,
             status: 'completed',
             amount_kes: order.deposit_amount_kes ?? 0,
             payment_method: 'paypal',

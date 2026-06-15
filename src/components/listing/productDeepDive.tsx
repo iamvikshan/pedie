@@ -51,28 +51,24 @@ export function ProductDeepDive({ description, specs }: ProductDeepDiveProps) {
             Tech Specs
           </h2>
           <dl className='flex flex-col'>
-            {Object.entries(specs as Record<string, Json>).map(
-              ([key, value], index) => {
-                const isLast =
-                  index ===
-                  Object.keys(specs as Record<string, Json>).length - 1
-                return (
-                  <div
-                    key={key}
-                    className={`flex items-start justify-between gap-4 py-3 ${
-                      !isLast ? 'border-b border-border/50' : ''
-                    }`}
-                  >
-                    <dt className='text-sm font-medium capitalize text-ink-muted shrink-0 pt-0.5'>
-                      {key.replace(/_/g, ' ')}
-                    </dt>
-                    <dd className='text-sm font-bold text-ink text-right text-wrap break-words'>
-                      {formatSpec(value)}
-                    </dd>
-                  </div>
-                )
-              }
-            )}
+            {Object.entries(specs).map(([key, value], index) => {
+              const isLast = index === Object.keys(specs).length - 1
+              return (
+                <div
+                  key={key}
+                  className={`flex items-start justify-between gap-4 py-3 ${
+                    !isLast ? 'border-b border-border/50' : ''
+                  }`}
+                >
+                  <dt className='text-sm font-medium capitalize text-ink-muted shrink-0 pt-0.5'>
+                    {key.replace(/_/g, ' ')}
+                  </dt>
+                  <dd className='text-sm font-bold text-ink text-right text-wrap break-words'>
+                    {formatSpec(value)}
+                  </dd>
+                </div>
+              )
+            })}
           </dl>
         </div>
       )}

@@ -29,7 +29,7 @@ import {
   AdminTableToolbar,
 } from '@/components/admin/layout/adminPageLayout'
 
-interface MediaGridClientProps {
+type MediaGridClientProps = {
   data: CatalogAsset[]
   currentPage: number
   totalPages: number
@@ -173,7 +173,9 @@ export function MediaGridClient({
               <Button
                 variant='secondary'
                 size='sm'
-                onClick={() => handleExport(data)}
+                onClick={() => {
+                  handleExport(data)
+                }}
               >
                 Export
               </Button>

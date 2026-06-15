@@ -7,7 +7,7 @@ export type UserRole = Enums['user_role']
 
 export type Profile = Tables['profiles']['Row']
 
-export interface Address {
+export type Address = {
   street: string
   city: string
   county: string

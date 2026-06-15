@@ -2,7 +2,7 @@
 
 import { Alert } from '@components/ui/alert'
 import { Button } from '@components/ui/button'
-import { Select } from '@/components/ui/inputs/select'
+import { Dropdown } from '@/components/ui/inputs/dropdown'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
@@ -15,14 +15,16 @@ const ORDER_STATUSES = [
   'cancelled',
 ] as const
 
-interface OrderStatusUpdaterProps {
+type OrderStatusUpdaterProps = {
   orderId: string
   currentStatus: string
+  onStatusChanged?: (newStatus: string) => void
 }
 
 export function OrderStatusUpdater({
   orderId,
   currentStatus,
+  onStatusChanged,
 }: OrderStatusUpdaterProps) {
   const router = useRouter()
   const [status, setStatus] = useState(currentStatus)
@@ -56,7 +58,11 @@ export function OrderStatusUpdater({
       }
 
       setMessage({ text: 'Status updated successfully', type: 'success' })
-      router.refresh()
+      if (onStatusChanged) {
+        onStatusChanged(status)
+      } else {
+        router.refresh()
+      }
     } catch (error) {
       setMessage({
         text:
@@ -72,19 +78,16 @@ export function OrderStatusUpdater({
     <div className='rounded-lg border border-border bg-surface-variant p-4'>
       <h3 className='mb-3 font-medium text-ink'>Update Status</h3>
       <div className='flex items-center gap-3'>
-        <Select
+        <Dropdown
           value={status}
-          onChange={e => setStatus(e.target.value)}
+          onChange={setStatus}
           disabled={loading}
-          className='w-auto bg-background'
-          aria-label='Order status'
-        >
-          {ORDER_STATUSES.map(s => (
-            <option key={s} value={s}>
-              {s.charAt(0).toUpperCase() + s.slice(1)}
-            </option>
-          ))}
-        </Select>
+          options={ORDER_STATUSES.map(s => ({
+            label: s.charAt(0).toUpperCase() + s.slice(1),
+            value: s,
+          }))}
+          className='w-48'
+        />
         <Button
           type='button'
           variant='premium'

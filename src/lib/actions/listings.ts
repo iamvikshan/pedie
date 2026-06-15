@@ -55,9 +55,7 @@ export async function updateDraftColorAction(id: string, color: string) {
 
   const { error } = await supabase
     .from('listings')
-    // Cast as any allows the BEFORE UPDATE trigger to safely handle the hex calculation
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    .update({ color } as any)
+    .update({ color })
     .eq('id', id)
 
   if (error) {

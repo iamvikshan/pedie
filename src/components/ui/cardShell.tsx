@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 
-export interface CardShellProps {
+export type CardShellProps = {
   children: ReactNode
   href?: string
   target?: string

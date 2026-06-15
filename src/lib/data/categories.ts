@@ -14,7 +14,7 @@ export async function getCategories(): Promise<Category[]> {
     return []
   }
 
-  return (data ?? []) as Category[]
+  return data ?? []
 }
 
 export async function getCategoryBySlug(
@@ -33,7 +33,7 @@ export async function getCategoryBySlug(
     return null
   }
 
-  return data as Category
+  return data
 }
 
 /**
@@ -66,7 +66,7 @@ export async function getTopLevelCategories(): Promise<Category[]> {
     return []
   }
 
-  return (data ?? []) as Category[]
+  return data ?? []
 }
 
 /**
@@ -124,12 +124,12 @@ export async function getCategoryWithChildren(
 
   if (error) {
     console.error(`Error fetching children of ${slug}:`, error)
-    return { ...(category as Category), children: [] }
+    return { ...category, children: [] }
   }
 
   return {
-    ...(category as Category),
-    children: (children ?? []) as Category[],
+    ...category,
+    children: children ?? [],
   }
 }
 

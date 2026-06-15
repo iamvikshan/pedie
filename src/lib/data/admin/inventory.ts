@@ -1,7 +1,7 @@
 import type { Database } from '@app-types/database'
 import { createAdminClient } from '@lib/supabase/admin'
 import { z } from 'zod'
-import type { AdminPaginatedResult } from './orders'
+import type { AdminPaginatedResult } from '@app-types/ui/admin'
 
 type ListingStatus = Database['public']['Enums']['listing_status']
 type ConditionGrade = Database['public']['Enums']['condition_grade']
@@ -59,6 +59,7 @@ export const listingCreateSchema = z.object({
   color: z.string().nullish(),
   battery_health: z.number().min(0).max(100).nullish(),
   discount_pct: z.number().min(0).max(100).nullish(), // V2.1 fix (replaced sale_price_kes)
+  sale_price_kes: z.number().nonnegative().nullish(),
   cost_kes: z.number().nonnegative().nullish(),
   images: z.array(z.string()).nullish(),
   featured_deal: z.boolean().optional(), // V2.1 fix
@@ -67,6 +68,7 @@ export const listingCreateSchema = z.object({
   listing_type: z.enum(listingTypes).optional(),
   source: z.string().nullish(),
   source_url: z.string().url().nullish(),
+  warranty_months: z.number().int().nonnegative().nullish(),
   attributes: z.record(z.string(), z.unknown()).nullish(),
   includes: z.array(z.string()).nullish(),
   admin_notes: z.string().nullish(),
@@ -112,20 +114,20 @@ export const brandCreateSchema = z.object({
 
 export const brandUpdateSchema = brandCreateSchema.partial()
 
-export interface AdminListingFilters {
-  status?: string
-  condition?: string
-  search?: string
-  categoryId?: string
-  page?: number
-  limit?: number
+export type AdminListingFilters = {
+  status?: string | undefined
+  condition?: string | undefined
+  search?: string | undefined
+  categoryId?: string | undefined
+  page?: number | undefined
+  limit?: number | undefined
 }
 
-export interface AdminProductFilters {
-  search?: string
-  categoryId?: string
-  page?: number
-  limit?: number
+export type AdminProductFilters = {
+  search?: string | undefined
+  categoryId?: string | undefined
+  page?: number | undefined
+  limit?: number | undefined
 }
 
 // ── Listings CRUD ──────────────────────────────────────────────────────────
@@ -160,14 +162,15 @@ export async function getAdminListings(
 
   if (error) {
     console.error('Error fetching admin listings:', error)
-    return { data: [], total: 0, page, totalPages: 0 }
+    return { data: [], total: 0, page, perPage: limit, totalPages: 0 }
   }
 
   const total = count ?? 0
   return {
-    data: (data as AdminListingGridRow[]) ?? [],
+    data: data ?? [],
     total,
     page,
+    perPage: limit,
     totalPages: Math.ceil(total / limit),
   }
 }
@@ -199,7 +202,7 @@ export async function createListing(
     .single()
   if (error || !listing)
     throw new Error(`Failed to create listing: ${error?.message}`)
-  return listing as Record<string, unknown>
+  return listing
 }
 
 export async function updateListing(
@@ -215,7 +218,7 @@ export async function updateListing(
     .single()
   if (error || !listing)
     throw new Error(`Failed to update listing: ${error?.message}`)
-  return listing as Record<string, unknown>
+  return listing
 }
 
 export async function deleteListing(id: string): Promise<boolean> {
@@ -251,14 +254,15 @@ export async function getAdminProducts(
 
   if (error) {
     console.error('Error fetching admin products:', error)
-    return { data: [], total: 0, page, totalPages: 0 }
+    return { data: [], total: 0, page, perPage: limit, totalPages: 0 }
   }
 
   const total = count ?? 0
   return {
-    data: (data as AdminProductGridRow[]) ?? [],
+    data: data ?? [],
     total,
     page,
+    perPage: limit,
     totalPages: Math.ceil(total / limit),
   }
 }
@@ -290,7 +294,7 @@ export async function createProduct(
     .single()
   if (error || !product)
     throw new Error(`Failed to create product: ${error?.message}`)
-  return product as Record<string, unknown>
+  return product
 }
 
 export async function updateProduct(
@@ -306,7 +310,7 @@ export async function updateProduct(
     .single()
   if (error || !product)
     throw new Error(`Failed to update product: ${error?.message}`)
-  return product as Record<string, unknown>
+  return product
 }
 
 export async function deleteProduct(id: string): Promise<boolean> {
@@ -342,7 +346,7 @@ export async function createCategory(
     .single()
   if (error || !category)
     throw new Error(`Failed to create category: ${error?.message}`)
-  return category as Record<string, unknown>
+  return category
 }
 
 export async function updateCategory(
@@ -358,7 +362,7 @@ export async function updateCategory(
     .single()
   if (error || !category)
     throw new Error(`Failed to update category: ${error?.message}`)
-  return category as Record<string, unknown>
+  return category
 }
 
 export async function deleteCategory(id: string): Promise<boolean> {
@@ -368,7 +372,7 @@ export async function deleteCategory(id: string): Promise<boolean> {
   return true
 }
 
-export interface ProductForListing {
+export type ProductForListing = {
   id: string
   name: string
   brand_id: string
@@ -388,7 +392,7 @@ export async function getProductsForListing(
   }))
 }
 
-export interface SourcingProduct {
+export type SourcingProduct = {
   id: string
   name: string
   product_slug: string
@@ -446,7 +450,7 @@ export async function createBrand(
     .single()
   if (error || !brand)
     throw new Error(`Failed to create brand: ${error?.message}`)
-  return brand as Record<string, unknown>
+  return brand
 }
 
 export async function updateBrand(
@@ -462,7 +466,7 @@ export async function updateBrand(
     .single()
   if (error || !brand)
     throw new Error(`Failed to update brand: ${error?.message}`)
-  return brand as Record<string, unknown>
+  return brand
 }
 
 export async function deleteBrand(id: string): Promise<boolean> {

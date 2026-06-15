@@ -1,0 +1,156 @@
+'use client'
+
+import { Button } from '@components/ui/button'
+import { Input } from '@/components/ui/inputs/input'
+import { slugify } from '@lib/slug'
+import { useState } from 'react'
+import type { BrandFormProps, BrandDataForm } from '@app-types/ui/components'
+
+export function BrandForm({
+  initialData,
+  onSubmit,
+  mode = 'create',
+  formId,
+  hideSubmitButton = false,
+}: BrandFormProps) {
+  const [loading, setLoading] = useState(false)
+  const [formData, setFormData] = useState({
+    name: initialData?.name ?? '',
+    slug: initialData?.slug ?? '',
+    logo: initialData?.logo ?? '',
+    website: initialData?.website ?? '',
+    sort_order: initialData?.sort_order ?? 0,
+  })
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target
+    setFormData(prev => {
+      const updated = { ...prev, [name]: value }
+      if (name === 'name' && !initialData?.id) {
+        updated.slug = slugify(value)
+      }
+      return updated
+    })
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setLoading(true)
+    try {
+      const data: BrandDataForm = {
+        name: formData.name,
+        slug: formData.slug || slugify(formData.name),
+        logo: formData.logo || null,
+        website: formData.website || null,
+        sort_order: Number(formData.sort_order),
+      }
+      await onSubmit(data)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <form id={formId} onSubmit={handleSubmit} className='space-y-6'>
+      {/* Name */}
+      <div>
+        <label
+          htmlFor='name'
+          className='mb-1 block text-sm font-medium text-ink'
+        >
+          Name *
+        </label>
+        <Input
+          id='name'
+          name='name'
+          type='text'
+          value={formData.name}
+          onChange={handleChange}
+          required
+        />
+      </div>
+
+      {/* Slug */}
+      <div>
+        <label
+          htmlFor='slug'
+          className='mb-1 block text-sm font-medium text-ink'
+        >
+          Slug
+        </label>
+        <Input
+          id='slug'
+          name='slug'
+          type='text'
+          value={formData.slug}
+          onChange={handleChange}
+          className='font-mono'
+        />
+      </div>
+
+      {/* Logo URL */}
+      <div>
+        <label
+          htmlFor='logo'
+          className='mb-1 block text-sm font-medium text-ink'
+        >
+          Logo URL
+        </label>
+        <Input
+          id='logo'
+          name='logo'
+          type='text'
+          value={formData.logo}
+          onChange={handleChange}
+          placeholder='https://...'
+        />
+      </div>
+
+      {/* Website URL */}
+      <div>
+        <label
+          htmlFor='website'
+          className='mb-1 block text-sm font-medium text-ink'
+        >
+          Website URL
+        </label>
+        <Input
+          id='website'
+          name='website'
+          type='text'
+          value={formData.website}
+          onChange={handleChange}
+          placeholder='https://...'
+        />
+      </div>
+
+      {/* Sort Order */}
+      <div>
+        <label
+          htmlFor='sort_order'
+          className='mb-1 block text-sm font-medium text-ink'
+        >
+          Sort Order
+        </label>
+        <Input
+          id='sort_order'
+          name='sort_order'
+          type='number'
+          value={formData.sort_order}
+          onChange={handleChange}
+        />
+      </div>
+
+      {/* Submit */}
+      {!hideSubmitButton && (
+        <Button type='submit' variant='premium' size='md' disabled={loading}>
+          {loading
+            ? 'Saving...'
+            : mode === 'edit'
+              ? 'Update Brand'
+              : 'Create Brand'}
+        </Button>
+      )}
+    </form>
+  )
+}

@@ -9,7 +9,7 @@ import { RenameButton } from './renameButton'
 import { getCdnUrl } from '@/lib/utils/asset'
 import { deleteMediaAction } from '@/lib/actions/media'
 
-interface AssetCardProps {
+type AssetCardProps = {
   asset: {
     image_path: string
     entity_type: string

@@ -73,7 +73,8 @@ mock.module('@components/ui/button', () => ({
 }))
 
 // Import AFTER mocking
-const { default: CheckoutPage } = await import('@/app/(store)/checkout/page')
+const { default: CheckoutPage } =
+  await import('@/app/(account)/account/checkout/page')
 
 // ── Tests ──────────────────────────────────────────────────────────────────
 

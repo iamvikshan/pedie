@@ -1,6 +1,6 @@
 import { Badge } from '@components/ui/badge'
 
-interface SyncLogEntry {
+type SyncLogEntry = {
   id: string
   triggered_by: string
   status: string
@@ -10,7 +10,7 @@ interface SyncLogEntry {
   completed_at: string | null
 }
 
-interface SyncLogProps {
+type SyncLogProps = {
   logs: SyncLogEntry[]
 }
 

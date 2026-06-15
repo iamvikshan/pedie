@@ -1,4 +1,4 @@
-export interface PromiseData {
+export type PromiseData = {
   id: string
   label: string
   title: string

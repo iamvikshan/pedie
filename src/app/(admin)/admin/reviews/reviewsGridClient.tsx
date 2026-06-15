@@ -10,7 +10,7 @@ import { useGridSelection } from '@/hooks/useGridSelection'
 import { GridSearchInput } from '@/components/ui/inputs/gridSearchInput'
 import { DataTable } from '@components/admin/dataTable'
 import { GridBulkActionDock } from '@/components/admin/layout/gridBulkActionDock'
-import { Select } from '@/components/ui/inputs/select'
+import { Dropdown } from '@/components/ui/inputs/dropdown'
 import { TbDownload, TbTrash } from 'react-icons/tb'
 import { exportToCsv } from '@/lib/utils/export'
 import { useToastStore } from '@/store/toastStore'
@@ -20,7 +20,7 @@ import {
   AdminTableToolbar,
 } from '@/components/admin/layout/adminPageLayout'
 
-interface ReviewsGridClientProps {
+type ReviewsGridClientProps = {
   data: ReviewRow[]
   currentPage: number
   totalPages: number
@@ -149,25 +149,28 @@ export function ReviewsGridClient({
           }
           filterElement={
             <div className='flex items-center gap-2'>
-              <Select
+              <Dropdown
                 value={ratingValue}
-                onChange={e => handleRatingChange(e.target.value)}
-                size='sm'
-              >
-                <option value=''>All Ratings</option>
-                <option value='5'>5 Stars</option>
-                <option value='4'>4 Stars</option>
-                <option value='3'>3 Stars</option>
-                <option value='2'>2 Stars</option>
-                <option value='1'>1 Star</option>
-              </Select>
+                onChange={handleRatingChange}
+                placeholder='All Ratings'
+                options={[
+                  { label: '5 Stars', value: '5' },
+                  { label: '4 Stars', value: '4' },
+                  { label: '3 Stars', value: '3' },
+                  { label: '2 Stars', value: '2' },
+                  { label: '1 Star', value: '1' },
+                ]}
+                className='w-48'
+              />
             </div>
           }
           actionsElement={
             <Button
               variant='secondary'
               size='sm'
-              onClick={() => handleExport(data)}
+              onClick={() => {
+                handleExport(data)
+              }}
             >
               Export
             </Button>

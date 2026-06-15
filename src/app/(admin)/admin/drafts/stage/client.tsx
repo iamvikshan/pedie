@@ -88,7 +88,9 @@ export default function StagingDashboardClient() {
         </div>
         <Button
           variant='premium'
-          onClick={() => router.push('/admin/listings')}
+          onClick={() => {
+            router.push('/admin/listings')
+          }}
         >
           Return to Listings
         </Button>
@@ -104,7 +106,9 @@ export default function StagingDashboardClient() {
           <Button
             variant='ghost'
             size='icon'
-            onClick={() => router.push('/admin/listings')}
+            onClick={() => {
+              router.push('/admin/listings')
+            }}
             className='text-ink-muted hover:text-ink'
             aria-label='Return to listings'
           >
@@ -196,7 +200,9 @@ export default function StagingDashboardClient() {
                 <Button
                   variant='ghost'
                   size='icon'
-                  onClick={() => removeListing(listing.id)}
+                  onClick={() => {
+                    removeListing(listing.id)
+                  }}
                   className='-mt-1 -mr-1 shrink-0 text-ink-muted hover:bg-error-bg hover:text-error'
                   aria-label='Remove listing from staging'
                 >

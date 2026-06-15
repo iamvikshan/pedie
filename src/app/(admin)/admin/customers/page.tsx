@@ -1,6 +1,7 @@
 import { getAdminCustomers } from '@data/admin'
 import { CustomersGridClient } from './customersGridClient'
-import type { CustomerRow } from '@app-types/ui/admin'
+import type { AdminCustomerFilters } from '@app-types/ui/admin'
+import type { Database } from '@app-types/database'
 import { AdminPageHeader } from '@/components/admin/layout/adminPageLayout'
 
 export default async function AdminCustomersPage({
@@ -17,7 +18,14 @@ export default async function AdminCustomersPage({
   const search = typeof params.search === 'string' ? params.search : undefined
   const role = typeof params.role === 'string' ? params.role : undefined
 
-  const result = await getAdminCustomers({ search, role, page, limit })
+  const filters: AdminCustomerFilters = {
+    page,
+    limit,
+    ...(search ? { search } : {}),
+    ...(role ? { role: role as Database['public']['Enums']['user_role'] } : {}),
+  }
+
+  const result = await getAdminCustomers(filters)
 
   return (
     <div className='space-y-4'>
@@ -29,7 +37,7 @@ export default async function AdminCustomersPage({
         ]}
       />
       <CustomersGridClient
-        data={result.data as CustomerRow[]}
+        data={result.data}
         currentPage={result.page}
         totalPages={result.totalPages}
         perPage={limit}

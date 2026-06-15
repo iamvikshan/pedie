@@ -2,15 +2,21 @@
 
 import { Button } from '@components/ui/button'
 import { Input } from '@/components/ui/inputs/input'
-import { Select } from '@/components/ui/inputs/select'
+import { Dropdown } from '@/components/ui/inputs/dropdown'
 import { slugify } from '@lib/slug'
 import { useState } from 'react'
-import type { CategoryFormProps } from '@app-types/ui/components'
+import type {
+  CategoryFormProps,
+  CategoryDataForm,
+} from '@app-types/ui/components'
 
 export function CategoryForm({
   initialData,
   categories,
   onSubmit,
+  mode = 'create',
+  formId,
+  hideSubmitButton = false,
 }: CategoryFormProps) {
   const [loading, setLoading] = useState(false)
   const [formData, setFormData] = useState({
@@ -39,7 +45,7 @@ export function CategoryForm({
     e.preventDefault()
     setLoading(true)
     try {
-      const data: Record<string, unknown> = {
+      const data: CategoryDataForm = {
         name: formData.name,
         slug: formData.slug,
         parent_id: formData.parent_id || null,
@@ -56,7 +62,7 @@ export function CategoryForm({
   const parentOptions = categories.filter(c => c.id !== initialData?.id)
 
   return (
-    <form onSubmit={handleSubmit} className='space-y-6'>
+    <form id={formId} onSubmit={handleSubmit} className='space-y-6'>
       {/* Name */}
       <div>
         <label
@@ -102,19 +108,15 @@ export function CategoryForm({
         >
           Parent Category
         </label>
-        <Select
-          id='parent_id'
+        <Dropdown
           name='parent_id'
           value={formData.parent_id}
-          onChange={handleChange}
-        >
-          <option value=''>None (top level)</option>
-          {parentOptions.map(c => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </Select>
+          onChange={value => {
+            setFormData(prev => ({ ...prev, parent_id: value }))
+          }}
+          options={parentOptions.map(c => ({ label: c.name, value: c.id }))}
+          placeholder='None (top level)'
+        />
       </div>
 
       {/* Image URL */}
@@ -153,13 +155,15 @@ export function CategoryForm({
       </div>
 
       {/* Submit */}
-      <Button type='submit' variant='premium' size='md' disabled={loading}>
-        {loading
-          ? 'Saving...'
-          : initialData?.id
-            ? 'Update Category'
-            : 'Create Category'}
-      </Button>
+      {!hideSubmitButton && (
+        <Button type='submit' variant='premium' size='md' disabled={loading}>
+          {loading
+            ? 'Saving...'
+            : mode === 'edit'
+              ? 'Update Category'
+              : 'Create Category'}
+        </Button>
+      )}
     </form>
   )
 }

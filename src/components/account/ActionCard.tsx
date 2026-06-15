@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { CardShell } from '@components/ui/cardShell'
 
-export interface DashboardActionCardProps {
+export type DashboardActionCardProps = {
   icon: ReactNode
   iconContainerClass?: string
   title: ReactNode

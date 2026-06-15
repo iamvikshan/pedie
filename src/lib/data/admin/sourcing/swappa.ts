@@ -1,7 +1,7 @@
 import type { ConditionGrade } from '@app-types/product'
 import type { SourcingProductConfig } from './index'
 
-export interface ResolvedSourcingTarget {
+export type ResolvedSourcingTarget = {
   url: string
   schemaPrompt: string
 }

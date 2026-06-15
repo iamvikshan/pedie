@@ -75,44 +75,49 @@ export function parseSheetRow(
   // We strictly require the conceptual product identifiers
   if (!data.brand || !data.model || !data.category) return null
 
-  return {
-    sku: data.sku || undefined,
+  const result: SheetRow = {
     brand: data.brand,
     model: data.model,
     category: data.category,
-
-    // Specs & Condition
     condition_grade: data.condition_grade || 'good',
-    storage: data.storage || undefined,
-    color: data.color || undefined,
-    color_family: data.color_family || undefined,
-    ram: data.ram || undefined,
-    battery_health: data.battery_health
-      ? cleanNumericString(data.battery_health) || undefined
-      : undefined,
-
-    // V2.1 Pricing Math Inputs
-    cost_kes: data.cost_kes
-      ? cleanNumericString(data.cost_kes) || undefined
-      : undefined,
-    local_price_kes: data.local_price_kes
-      ? cleanNumericString(data.local_price_kes) || undefined
-      : undefined,
-    price_kes: data.price_kes
-      ? cleanNumericString(data.price_kes) || undefined
-      : undefined,
-    sale_price_kes: data.sale_price_kes
-      ? cleanNumericString(data.sale_price_kes) || undefined
-      : undefined,
-
-    // Metadata & Arrays
-    notes: data.notes || undefined,
-    includes: data.includes || undefined,
-    images: data.images || undefined,
-    source: data.source || undefined,
-    source_url: data.source_url || undefined,
-    status: data.status || undefined,
-    listing_type: data.listing_type || undefined,
-    admin_notes: data.admin_notes || undefined,
   }
+
+  if (data.sku) result.sku = data.sku
+  if (data.storage) result.storage = data.storage
+  if (data.color) result.color = data.color
+  if (data.color_family) result.color_family = data.color_family
+  if (data.ram) result.ram = data.ram
+
+  if (data.battery_health) {
+    const bh = cleanNumericString(data.battery_health)
+    if (bh) result.battery_health = bh
+  }
+
+  if (data.cost_kes) {
+    const val = cleanNumericString(data.cost_kes)
+    if (val) result.cost_kes = val
+  }
+  if (data.local_price_kes) {
+    const val = cleanNumericString(data.local_price_kes)
+    if (val) result.local_price_kes = val
+  }
+  if (data.price_kes) {
+    const val = cleanNumericString(data.price_kes)
+    if (val) result.price_kes = val
+  }
+  if (data.sale_price_kes) {
+    const val = cleanNumericString(data.sale_price_kes)
+    if (val) result.sale_price_kes = val
+  }
+
+  if (data.notes) result.notes = data.notes
+  if (data.includes) result.includes = data.includes
+  if (data.images) result.images = data.images
+  if (data.source) result.source = data.source
+  if (data.source_url) result.source_url = data.source_url
+  if (data.status) result.status = data.status
+  if (data.listing_type) result.listing_type = data.listing_type
+  if (data.admin_notes) result.admin_notes = data.admin_notes
+
+  return result
 }

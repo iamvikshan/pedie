@@ -3,16 +3,16 @@ import { useEffect, useRef } from 'react'
 
 export type LogStatus = 'info' | 'success' | 'warning' | 'error'
 
-export interface TerminalLog {
+export type TerminalLog = {
   id: string
   timestamp: number
   stage: string
   status: LogStatus
   message: string
-  metadata?: string
+  metadata?: string | undefined
 }
 
-export interface TelemetryTerminalProps {
+export type TelemetryTerminalProps = {
   logs: TerminalLog[]
   isProcessing?: boolean
   className?: string
@@ -78,10 +78,13 @@ export function TelemetryTerminal({
               <div className='flex items-start gap-2'>
                 <span className='text-ink-muted/40 shrink-0'>
                   [
-                  {new Date(log.timestamp)
-                    .toISOString()
-                    .split('T')[1]
-                    .slice(0, 12)}
+                  {(() => {
+                    const parts = new Date(log.timestamp)
+                      .toISOString()
+                      .split('T')
+                    const timePart = parts[1] ?? ''
+                    return timePart.slice(0, 12)
+                  })()}
                   ]
                 </span>
                 <span

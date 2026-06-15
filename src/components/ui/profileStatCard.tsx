@@ -2,13 +2,13 @@ import React from 'react'
 import type { ReactNode } from 'react'
 import { CardShell } from '@/components/ui/cardShell'
 
-export interface StatItem {
+export type StatItem = {
   label: string
   value: string | number
   valueClass?: string
 }
 
-export interface ProfileStatCardProps {
+export type ProfileStatCardProps = {
   anchor: ReactNode
   title: string
   subtitle?: string

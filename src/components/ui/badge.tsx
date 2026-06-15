@@ -1,6 +1,6 @@
 import * as React from 'react'
 
-export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
+export type BadgeProps = {
   variant?:
     | 'default'
     | 'success'
@@ -12,7 +12,7 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
     | 'premium'
     | 'outline'
   size?: 'sm' | 'md' | 'lg'
-}
+} & React.HTMLAttributes<HTMLSpanElement>
 
 export function Badge({
   variant = 'default',

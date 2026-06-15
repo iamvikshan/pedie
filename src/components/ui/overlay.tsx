@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from 'motion/react'
 
-interface OverlayProps {
+type OverlayProps = {
   isOpen: boolean
   onClick: () => void
   zIndex?: string
@@ -21,7 +21,7 @@ export function Overlay({ isOpen, onClick, zIndex = 'z-[70]' }: OverlayProps) {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
           onClick={onClick}
-          className={`fixed inset-0 bg-ink/80 backdrop-blur-md cursor-pointer ${zIndex}`}
+          className={`fixed inset-0 bg-black/60 backdrop-blur-md cursor-pointer ${zIndex}`}
           aria-hidden='true'
         />
       )}

@@ -26,7 +26,7 @@ const styleMap: Record<ConditionGrade, string> = {
   for_parts: 'text-badge-for-parts',
 }
 
-interface ConditionBadgeProps {
+type ConditionBadgeProps = {
   condition: ConditionGrade
   /**
    * - `default`: inline icon + sr-only label, no background.

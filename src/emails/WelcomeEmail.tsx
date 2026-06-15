@@ -10,7 +10,7 @@ import {
   Preview,
 } from '@react-email/components'
 
-interface WelcomeEmailProps {
+type WelcomeEmailProps = {
   userName: string
 }
 

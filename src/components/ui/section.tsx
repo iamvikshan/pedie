@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { TbArrowRight } from 'react-icons/tb'
 import type { ReactNode } from 'react'
 
-interface SectionProps {
+type SectionProps = {
   title: ReactNode | string
   subtitle?: string // <-- NEW
   actionLink?: string

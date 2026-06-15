@@ -18,7 +18,9 @@ export function DataTablePagination({
         <span>Rows per page</span>
         <select
           value={perPage}
-          onChange={e => onPerPageChange(Number(e.target.value))}
+          onChange={e => {
+            onPerPageChange(Number(e.target.value))
+          }}
           className='rounded border border-border bg-surface-variant px-2 py-1 text-ink'
           aria-label='Rows per page'
         >
@@ -37,7 +39,9 @@ export function DataTablePagination({
           type='button'
           variant='secondary'
           size='sm'
-          onClick={() => onPageChange(currentPage - 1)}
+          onClick={() => {
+            onPageChange(currentPage - 1)
+          }}
           disabled={currentPage <= 1}
           aria-label='Previous page'
         >
@@ -47,7 +51,9 @@ export function DataTablePagination({
           type='button'
           variant='secondary'
           size='sm'
-          onClick={() => onPageChange(currentPage + 1)}
+          onClick={() => {
+            onPageChange(currentPage + 1)
+          }}
           disabled={currentPage >= totalPages}
           aria-label='Next page'
         >

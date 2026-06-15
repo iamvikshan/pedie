@@ -13,20 +13,25 @@ const mockListing: Listing = {
   product_id: 'p1',
   storage: '256GB',
   color: 'Black',
+  color_family: null,
+  color_hex: null,
   condition: 'excellent' as const,
   battery_health: 92,
   price_kes: 58000,
   sale_price_kes: null,
+  effective_price_kes: 58000,
+  local_price_kes: null,
+  discount_pct: 0,
+  save_w_pedie_pct: 0,
+  is_sale: false,
+  featured_deal: false,
+  featured_override: null,
   cost_kes: 52000,
   source: 'reebelo',
-  source_id: null,
   source_url: null,
   images: ['https://example.com/img1.jpg'],
-  is_featured: true,
   listing_type: 'standard' as const,
   ram: null,
-  warranty_months: null,
-  attributes: null,
   includes: null,
   admin_notes: null,
   quantity: 1,
@@ -41,9 +46,10 @@ const mockListing: Listing = {
     brand_id: 'b1',
     description: 'A great phone',
     specs: null,
-    key_features: ['A15 Bionic', 'ProMotion'],
     image: 'https://example.com/product1.jpg',
     is_active: true,
+    average_rating: null,
+    review_count: null,
     created_at: '2025-01-01T00:00:00Z',
     updated_at: '2025-01-01T00:00:00Z',
     fts: null,
@@ -51,8 +57,8 @@ const mockListing: Listing = {
       id: 'b1',
       name: 'Apple',
       slug: 'apple',
-      logo_url: null,
-      website_url: null,
+      logo: null,
+      website: null,
       is_active: true,
       sort_order: 1,
       created_at: '2025-01-01T00:00:00Z',
@@ -69,7 +75,7 @@ describe('structured data edge cases', () => {
       product: { ...mockListing.product, image: null },
     }
     const result = productJsonLd(listing)
-    expect(result.image).toBeUndefined()
+    expect(result.image).toHaveLength(0)
   })
 
   test('productJsonLd serializes to valid JSON', () => {
@@ -89,7 +95,7 @@ describe('structured data edge cases', () => {
       { name: 'Home', url: 'https://pedie.tech' },
     ])
     expect(result.itemListElement).toHaveLength(1)
-    expect(result.itemListElement[0].position).toBe(1)
+    expect(result.itemListElement?.[0]?.position).toBe(1)
   })
 
   test('collectionJsonLd with zero items', () => {

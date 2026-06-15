@@ -1,18 +1,20 @@
 'use client'
 
 import { Button } from '@components/ui/button'
-import { Select } from '@/components/ui/inputs/select'
+import { Dropdown } from '@/components/ui/inputs/dropdown'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
-interface CustomerRoleSwitcherProps {
+type CustomerRoleSwitcherProps = {
   customerId: string
   currentRole: string
+  onRoleChanged?: (newRole: string) => void
 }
 
 export function CustomerRoleSwitcher({
   customerId,
   currentRole,
+  onRoleChanged,
 }: CustomerRoleSwitcherProps) {
   const router = useRouter()
   const [role, setRole] = useState(currentRole)
@@ -52,7 +54,11 @@ export function CustomerRoleSwitcher({
       }
 
       setMessage({ text: 'Role updated successfully', type: 'success' })
-      router.refresh()
+      if (onRoleChanged) {
+        onRoleChanged(role)
+      } else {
+        router.refresh()
+      }
     } catch (error) {
       setMessage({
         text: error instanceof Error ? error.message : 'Failed to update role',
@@ -67,18 +73,18 @@ export function CustomerRoleSwitcher({
     <div className='rounded-lg border border-border bg-surface-variant p-4'>
       <h3 className='mb-3 font-medium text-ink'>Role Management</h3>
       <div className='flex items-center gap-3'>
-        <Select
+        <Dropdown
           value={role}
-          onChange={e => setRole(e.target.value)}
+          onChange={setRole}
           disabled={loading}
-          className='w-auto'
-          aria-label='User role'
-        >
-          <option value='customer'>Customer</option>
-          <option value='support'>Support</option>
-          <option value='editor'>Editor</option>
-          <option value='admin'>Admin</option>
-        </Select>
+          options={[
+            { label: 'Customer', value: 'customer' },
+            { label: 'Support', value: 'support' },
+            { label: 'Editor', value: 'editor' },
+            { label: 'Admin', value: 'admin' },
+          ]}
+          className='w-48'
+        />
         <Button
           type='button'
           onClick={handleSubmit}

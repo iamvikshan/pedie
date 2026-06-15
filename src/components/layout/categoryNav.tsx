@@ -53,7 +53,9 @@ export function CategoryNav({
                   ? 'text-primary'
                   : 'text-ink hover:text-ink-muted'
               }`}
-              onMouseEnter={() => handleMouseEnter(cat.slug)}
+              onMouseEnter={() => {
+                handleMouseEnter(cat.slug)
+              }}
             >
               {cat.name}
 
@@ -74,7 +76,9 @@ export function CategoryNav({
         <MegaMenu
           categories={categoryTree}
           activeCategory={activeCategory}
-          onClose={() => setActiveCategory(null)}
+          onClose={() => {
+            setActiveCategory(null)
+          }}
         />
       </div>
     </div>

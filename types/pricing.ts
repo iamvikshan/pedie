@@ -1,6 +1,6 @@
 import type { ListingRow } from './product'
 
-export interface PricingUI {
+export type PricingUI = {
   displayPrice: number
   strikethroughPrice: number | null
   badgeText: string | null
@@ -20,18 +20,18 @@ export type DBListingPricing = Pick<
   | 'featured_deal'
 >
 
-export interface BasePriceProps {
+export type BasePriceProps = {
   pricing: DBListingPricing
   className?: string
 }
 
-export interface CardVariantProps extends BasePriceProps {
+export type CardVariantProps = {
   variant: 'card'
-}
+} & BasePriceProps
 
-export interface DetailVariantProps extends BasePriceProps {
+export type DetailVariantProps = {
   variant: 'detail'
   isPreorder?: boolean
-}
+} & BasePriceProps
 
 export type PriceDisplayProps = CardVariantProps | DetailVariantProps

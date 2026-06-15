@@ -1,7 +1,7 @@
 import type { OrderItem } from '@app-types/order'
 import { formatKes } from '@/lib/pricing'
 
-interface OrderItemsListProps {
+type OrderItemsListProps = {
   items: OrderItem[]
 }
 

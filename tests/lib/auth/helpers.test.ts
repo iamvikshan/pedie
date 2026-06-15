@@ -130,16 +130,19 @@ describe('auth helpers', () => {
       const mockUser = { id: 'user-123', email: 'test@example.com' }
       const mockProfile = {
         id: 'user-123',
-        full_name: 'Test User',
+        first_name: 'Test',
+        last_name: 'User',
         role: 'customer' as const,
         phone: null,
         avatar_url: null,
+        banner_url: null,
         address: null,
         is_active: true,
         last_login_at: null,
-        username: null,
         created_at: '2025-01-01',
         updated_at: '2025-01-01',
+        identicon_url: null,
+        email: 'test@example.com',
       }
 
       mockGetUser.mockResolvedValue({

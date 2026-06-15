@@ -11,7 +11,10 @@ mockNextNavigation({ pathname: '/shop/smartphones' })
 
 const mockAvailableFilters: AvailableFilters = {
   conditions: ['excellent', 'good'],
-  brands: ['Apple', 'Samsung'],
+  brands: [
+    { name: 'Apple', slug: 'apple', logo: null },
+    { name: 'Samsung', slug: 'samsung', logo: null },
+  ],
   storages: ['128GB', '256GB'],
   colors: ['Black', 'White'],
   priceRange: { min: 10000, max: 100000 },
@@ -81,8 +84,8 @@ describe('FilterSidebar', () => {
     const filtersWithCategories: AvailableFilters = {
       ...mockAvailableFilters,
       categories: [
-        { name: 'Smartphones', slug: 'smartphones', count: 18 },
-        { name: 'Laptops', slug: 'laptops', count: 5 },
+        { name: 'Smartphones', slug: 'smartphones', count: 18, image: null },
+        { name: 'Laptops', slug: 'laptops', count: 5, image: null },
       ],
     }
     render(

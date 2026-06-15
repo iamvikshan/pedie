@@ -16,7 +16,7 @@ import { useSourcingStore } from '@/store/sourcingStore'
 import { type SourcingProduct } from '@/lib/data/admin/inventory'
 import { TbRadar, TbAlertTriangle, TbSearch } from 'react-icons/tb'
 
-export interface SourcingImporterProps {
+export type SourcingImporterProps = {
   isOpen: boolean
   onClose: () => void
   products: SourcingProduct[]
@@ -201,6 +201,68 @@ export function SourcingImporter({
     { label: 'MPB (US/Camera)', value: 'mpb' },
   ]
 
+  const getFooter = () => {
+    if (view === 'setup') {
+      return (
+        <div className='flex items-center justify-between w-full'>
+          <Button variant='ghost' onClick={handleClose} type='button'>
+            Cancel
+          </Button>
+          <Button
+            type='submit'
+            form='sourcing-hunt-form'
+            variant='premium'
+            disabled={!productId}
+          >
+            Execute Sourcing Hunt
+          </Button>
+        </div>
+      )
+    }
+    if (view === 'hunting') {
+      return (
+        <div className='flex justify-end w-full'>
+          <Button
+            variant='premium'
+            status='loading'
+            loadingText='Scraping and analyzing listings...'
+            className='w-full md:w-auto'
+          />
+        </div>
+      )
+    }
+    if (view === 'done') {
+      return (
+        <div className='flex justify-end gap-3 w-full'>
+          <Button
+            variant='ghost'
+            onClick={() => {
+              clearStaging()
+              handleReset()
+              onClose()
+            }}
+          >
+            Discard
+          </Button>
+          <Button variant='outline' onClick={handleReset}>
+            Hunt Again
+          </Button>
+          <Button
+            variant='premium'
+            onClick={() => {
+              router.push('/admin/drafts/stage')
+              handleReset()
+              onClose()
+            }}
+          >
+            View Drafts
+          </Button>
+        </div>
+      )
+    }
+    return null
+  }
+
   return (
     <GlassModal
       isOpen={isOpen}
@@ -212,6 +274,7 @@ export function SourcingImporter({
           <span>Autonomous Sourcing Hunt</span>
         </div>
       }
+      footer={getFooter()}
     >
       <div className='flex flex-col gap-6'>
         <div>
@@ -247,7 +310,11 @@ export function SourcingImporter({
                   </div>
                 </div>
 
-                <form action={handleSubmit} className='flex flex-col gap-5'>
+                <form
+                  id='sourcing-hunt-form'
+                  action={handleSubmit}
+                  className='flex flex-col gap-5'
+                >
                   <div className='flex flex-col gap-2'>
                     <label className='text-xs font-bold uppercase tracking-wider text-ink-muted'>
                       Target Product
@@ -300,7 +367,9 @@ export function SourcingImporter({
                       type='url'
                       name='custom_url'
                       value={customUrl}
-                      onChange={e => setCustomUrl(e.target.value)}
+                      onChange={e => {
+                        setCustomUrl(e.target.value)
+                      }}
                       placeholder='https://jiji.co.ke/nairobi/...'
                       className='w-full'
                     />
@@ -319,10 +388,6 @@ export function SourcingImporter({
                     value={selectedProduct?.brand_slug || ''}
                     className='hidden'
                   />
-
-                  <Button type='submit' variant='premium' className='mt-4'>
-                    Execute Sourcing Hunt
-                  </Button>
                 </form>
               </section>
             </motion.div>
@@ -338,14 +403,6 @@ export function SourcingImporter({
               className='flex flex-col gap-4'
             >
               <TelemetryTerminal logs={logs} isProcessing={true} />
-              <div className='flex justify-end mt-4'>
-                <Button
-                  variant='premium'
-                  status='loading'
-                  loadingText='Scraping and analyzing listings...'
-                  className='w-full md:w-auto'
-                />
-              </div>
             </motion.div>
           )}
 
@@ -369,32 +426,6 @@ export function SourcingImporter({
                   </div>
                 </div>
               )}
-
-              <div className='flex justify-end gap-3 mt-4'>
-                <Button
-                  variant='ghost'
-                  onClick={() => {
-                    clearStaging()
-                    handleReset()
-                    onClose()
-                  }}
-                >
-                  Discard
-                </Button>
-                <Button variant='outline' onClick={handleReset}>
-                  Hunt Again
-                </Button>
-                <Button
-                  variant='premium'
-                  onClick={() => {
-                    router.push('/admin/drafts/stage')
-                    handleReset()
-                    onClose()
-                  }}
-                >
-                  View Drafts
-                </Button>
-              </div>
             </motion.div>
           )}
         </AnimatePresence>

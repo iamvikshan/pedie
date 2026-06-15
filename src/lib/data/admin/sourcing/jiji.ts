@@ -84,7 +84,7 @@ export function resolveJijiTarget(
   }
 
   const route =
-    jijiRouteDictionary[config.category] || jijiRouteDictionary['smartphones']
+    jijiRouteDictionary[config.category] || jijiRouteDictionary.smartphones
 
   let targetUrl = `https://jiji.co.ke/nairobi/${route.path}?filter_attr_45_brand=${encodeURIComponent(brand)}&filter_attr_515_model=${encodeURIComponent(model)}&filter_attr_221_condition=${encodeURIComponent(cond)}`
 

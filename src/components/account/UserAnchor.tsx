@@ -1,6 +1,7 @@
 'use client'
 
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useRef } from 'react'
+import { useDismiss } from '@/hooks/useDismiss'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'motion/react'
@@ -15,7 +16,7 @@ import type { Database } from '@app-types/database'
 
 type ProfileRow = Database['public']['Tables']['profiles']['Row']
 
-export interface UserDropdownMenuProps {
+export type UserDropdownMenuProps = {
   profile: ProfileRow
   onClose: () => void
 }
@@ -86,7 +87,7 @@ export function UserDropdownMenu({ profile, onClose }: UserDropdownMenuProps) {
   )
 }
 
-interface SpatialUserAnchorProps {
+type SpatialUserAnchorProps = {
   profile: ProfileRow
 }
 
@@ -94,20 +95,14 @@ export function SpatialUserAnchor({ profile }: SpatialUserAnchorProps) {
   const [isOpen, setIsOpen] = useState(false)
   const anchorRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      const target = e.target as Node
-      if (target && !target.isConnected) return
-
-      if (anchorRef.current && !anchorRef.current.contains(target)) {
-        setIsOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside)
-    }
-  }, [])
+  useDismiss({
+    isOpen,
+    onClose: () => {
+      setIsOpen(false)
+    },
+    lockScroll: false,
+    containerRef: anchorRef,
+  })
 
   return (
     <div
@@ -116,7 +111,9 @@ export function SpatialUserAnchor({ profile }: SpatialUserAnchorProps) {
     >
       <GlassDock className='rounded-full !p-1 flex items-center justify-center'>
         <button
-          onClick={() => setIsOpen(!isOpen)}
+          onClick={() => {
+            setIsOpen(!isOpen)
+          }}
           className='flex h-8 w-8 items-center justify-center rounded-full overflow-hidden transition-transform duration-150 active:scale-95 outline-none focus-visible:ring-0'
           aria-label='User profile anchor'
           aria-expanded={isOpen}
@@ -139,7 +136,9 @@ export function SpatialUserAnchor({ profile }: SpatialUserAnchorProps) {
           >
             <UserDropdownMenu
               profile={profile}
-              onClose={() => setIsOpen(false)}
+              onClose={() => {
+                setIsOpen(false)
+              }}
             />
           </motion.div>
         )}

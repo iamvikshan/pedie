@@ -6,7 +6,7 @@ import { PromiseCard } from '@components/catalog/promiseCard'
 import { promises } from '@/lib/data/promises'
 import { TbSearch } from 'react-icons/tb'
 
-export interface CatalogGridProps {
+export type CatalogGridProps = {
   /** List of items to display – either product listings or product families */
   items: (Listing | ProductFamily)[]
   /** Optional title for empty state */
@@ -21,13 +21,13 @@ export interface CatalogGridProps {
  * Internal representation of a rendered entry in the grid.
  * "promise" entries render a {@link PromiseCard}, while "item" entries render a {@link CatalogCard}.
  */
-export interface RenderedEntryPromise {
+export type RenderedEntryPromise = {
   type: 'promise'
   key: string
   data: PromiseData
 }
 
-export interface RenderedEntryItem {
+export type RenderedEntryItem = {
   type: 'item'
   key: string
   data: Listing | ProductFamily
@@ -92,7 +92,12 @@ export function CatalogGrid({
     const shuffled = [...promises]
     for (let i = shuffled.length - 1; i > 0; i--) {
       const j = Math.floor(rand() * (i + 1))
-      ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
+      const itemI = shuffled[i]
+      const itemJ = shuffled[j]
+      if (itemI !== undefined && itemJ !== undefined) {
+        shuffled[i] = itemJ
+        shuffled[j] = itemI
+      }
     }
 
     let promiseIdx = 0
@@ -105,11 +110,14 @@ export function CatalogGrid({
         promiseIdx < shuffled.length && flatIdx >= nextInjectAt
 
       if (shouldInject && flatIdx % 2 === 0) {
-        renderedItems.push({
-          type: 'promise',
-          key: `promise-${promiseIdx}-${shuffled[promiseIdx].id}`,
-          data: shuffled[promiseIdx],
-        })
+        const currentPromise = shuffled[promiseIdx]
+        if (currentPromise) {
+          renderedItems.push({
+            type: 'promise',
+            key: `promise-${promiseIdx}-${currentPromise.id}`,
+            data: currentPromise,
+          })
+        }
         promiseIdx++
         flatIdx++
         nextInjectAt = flatIdx + (Math.floor(rand() * 3) + 3) * 2
@@ -117,8 +125,10 @@ export function CatalogGrid({
       }
 
       const item = items[itemIdx]
-      const key = 'representative' in item ? item.product.id : item.id
-      renderedItems.push({ type: 'item', key: `item-${key}`, data: item })
+      if (item) {
+        const key = 'representative' in item ? item.product.id : item.id
+        renderedItems.push({ type: 'item', key: `item-${key}`, data: item })
+      }
       itemIdx++
       flatIdx++
     }

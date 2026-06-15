@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { TbArrowRight } from 'react-icons/tb'
 import { GlassPopout } from '@components/ui/glassPopout'
 import { getCdnUrl } from '@/lib/utils/asset'
-interface MegaMenuProps {
+type MegaMenuProps = {
   categories: CategoryWithChildren[]
   activeCategory: string | null
   onClose: () => void
@@ -36,7 +36,7 @@ export function MegaMenu({
         <div className='grid grid-cols-4 gap-8'>
           {/* LEFT SIDE: 70% Links Grid (col-span-3) */}
           <div className='col-span-3 grid grid-cols-3 gap-4'>
-            {activeData.children!.slice(0, 9).map(child => (
+            {activeData.children.slice(0, 9).map(child => (
               <Link
                 key={child.id}
                 href={`/shop/${child.slug}`}

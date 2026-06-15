@@ -1,11 +1,13 @@
 import { create } from 'zustand'
 
-interface FilterState {
+type FilterState = {
   isFiltering: boolean
   setIsFiltering: (state: boolean) => void
 }
 
 export const useFilterStore = create<FilterState>(set => ({
   isFiltering: false,
-  setIsFiltering: isFiltering => set({ isFiltering }),
+  setIsFiltering: isFiltering => {
+    set({ isFiltering })
+  },
 }))

@@ -1,7 +1,7 @@
 import { Checkbox } from './checkbox'
 import { isLightHex } from '@lib/format/filters' // Update path if needed
 
-interface FilterCheckboxProps {
+type FilterCheckboxProps = {
   label: string
   checked: boolean
   isLoading: boolean

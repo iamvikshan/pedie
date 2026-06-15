@@ -1,6 +1,6 @@
 import { TbAlertCircle } from 'react-icons/tb'
 
-interface NotesProps {
+type NotesProps = {
   notes: string[] | null
 }
 

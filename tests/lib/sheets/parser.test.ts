@@ -83,8 +83,8 @@ describe('HEADER_MAP', () => {
     expect(HEADER_MAP['listing type']).toBe('listing_type')
     expect(HEADER_MAP['admin notes']).toBe('admin_notes')
     // Backward-compat snake_case keys
-    expect(HEADER_MAP['price_kes']).toBe('price_kes')
-    expect(HEADER_MAP['condition_grade']).toBe('condition_grade')
+    expect(HEADER_MAP.price_kes).toBe('price_kes')
+    expect(HEADER_MAP.condition_grade).toBe('condition_grade')
   })
 })
 
@@ -137,8 +137,6 @@ describe('parseSheetRow with human-readable headers', () => {
     expect(result!.condition_grade).toBe('excellent')
     expect(result!.price_kes).toBe('95000')
     expect(result!.sale_price_kes).toBe('85000')
-    expect(result!.warranty_months).toBe('12')
-    expect(result!.source_id).toBe('MAN-001')
     expect(result!.listing_type).toBe('standard')
     expect(result!.admin_notes).toBe('VIP customer return')
   })

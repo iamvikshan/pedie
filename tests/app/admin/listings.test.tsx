@@ -72,7 +72,8 @@ mock.module('next/navigation', () => ({
 
 // Import AFTER mocking
 const { ListingForm } = await import('@components/admin/listingForm')
-const { listingColumns } = await import('@/app/(admin)/admin/listings/columns')
+const { activeListingColumns } =
+  await import('@/app/(admin)/admin/listings/columns')
 
 // ── Tests ──────────────────────────────────────────────────────────────────
 
@@ -162,21 +163,18 @@ describe('Admin Listings', () => {
 
   describe('Listing Columns', () => {
     test('defines expected columns', () => {
-      const columnIds = listingColumns.map(
+      const columnIds = activeListingColumns.map(
         (col: any) => col.accessorKey || col.id
       )
       expect(columnIds).toContain('select')
-      expect(columnIds).toContain('sku')
-      expect(columnIds).toContain('product')
+      expect(columnIds).toContain('product_name')
       expect(columnIds).toContain('condition')
-      expect(columnIds).toContain('price_kes')
+      expect(columnIds).toContain('financials')
       expect(columnIds).toContain('status')
-      expect(columnIds).toContain('created_at')
-      expect(columnIds).toContain('actions')
     })
 
     test('has correct number of columns', () => {
-      expect(listingColumns.length).toBe(8)
+      expect(activeListingColumns.length).toBe(5)
     })
   })
 })

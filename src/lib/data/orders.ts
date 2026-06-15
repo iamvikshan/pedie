@@ -6,9 +6,9 @@ import { createClient } from '@lib/supabase/server'
 type OrderStatus = Database['public']['Enums']['order_status']
 type OrderUpdate = Database['public']['Tables']['orders']['Update']
 
-export interface CreateOrderInput {
+export type CreateOrderInput = {
   userId: string
-  items: Array<{ listing_sku: string; quantity: number }>
+  items: { listing_sku: string; quantity: number }[]
   shippingAddress: ShippingAddress
   paymentMethod: 'mpesa' | 'paypal'
   notes?: string
@@ -98,7 +98,7 @@ export async function getOrderByPaymentRef(paymentRef: string) {
   return order
 }
 
-export interface OrderWithItemsAndMedia {
+export type OrderWithItemsAndMedia = {
   id: string
   user_id: string
   status: Database['public']['Enums']['order_status']
@@ -114,7 +114,7 @@ export interface OrderWithItemsAndMedia {
   tracking_info: Json | null
   created_at: string | null
   updated_at: string | null
-  order_items: Array<{
+  order_items: {
     id: string
     listing_sku: string | null
     product_name: string
@@ -129,7 +129,7 @@ export interface OrderWithItemsAndMedia {
         image: string | null
       } | null
     } | null
-  }>
+  }[]
 }
 
 export async function getOrdersByUser(
@@ -163,7 +163,7 @@ export async function getOrdersByUser(
     .order('created_at', { ascending: false })
 
   if (error) throw new Error(`Failed to fetch orders: ${error.message}`)
-  return (data as unknown as OrderWithItemsAndMedia[]) || []
+  return data || []
 }
 
 export async function getTransactionForOrder(orderId: string) {

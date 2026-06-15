@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { TbPhoto } from 'react-icons/tb'
 import { motion, AnimatePresence } from 'motion/react'
 
-interface ImageGalleryProps {
+type ImageGalleryProps = {
   images: string[]
   productName: string
 }
@@ -28,9 +28,9 @@ export function ImageGallery({ images, productName }: ImageGalleryProps) {
   }
 
   const currentImage =
-    activeImage && galleryImages.includes(activeImage)
+    (activeImage && galleryImages.includes(activeImage)
       ? activeImage
-      : galleryImages[0]
+      : galleryImages[0]) ?? ''
   const safeIndex = galleryImages.indexOf(currentImage)
   const isSvg = currentImage?.toLowerCase().endsWith('.svg')
 
@@ -44,7 +44,9 @@ export function ImageGallery({ images, productName }: ImageGalleryProps) {
             return (
               <button
                 key={index}
-                onClick={() => setActiveImage(image)}
+                onClick={() => {
+                  setActiveImage(image)
+                }}
                 className={`relative h-12 w-12 md:h-20 md:w-20 shrink-0 overflow-hidden rounded-2xl transition-all duration-300 active:scale-95 bg-white ${
                   isSelected
                     ? 'opacity-100 border-2 border-primary shadow-sm'

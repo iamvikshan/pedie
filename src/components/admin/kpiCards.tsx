@@ -12,7 +12,7 @@ import {
   TbUsers,
 } from 'react-icons/tb'
 
-interface KpiCardsProps {
+type KpiCardsProps = {
   stats: AdminDashboardStats
 }
 
@@ -78,7 +78,7 @@ export function KpiCards({ stats }: KpiCardsProps) {
       {kpiConfig.map(kpi => (
         <div
           key={kpi.key}
-          className='rounded-lg border border-border bg-surface-variant p-4'
+          className='rounded-3xl border border-border bg-surface-variant p-4'
         >
           <div className='flex items-center gap-2'>
             <kpi.icon className='size-6 text-ink-muted' aria-hidden='true' />

@@ -63,9 +63,9 @@ export async function POST(request: Request) {
     }
     const { error: sendError } = await sendRawEmail({
       from,
-      to: (to as string).trim(),
-      subject: (subject as string).trim(),
-      html: html as string,
+      to: to.trim(),
+      subject: subject.trim(),
+      html: html,
     })
     if (sendError) {
       return NextResponse.json(

@@ -2,7 +2,7 @@ import { useState, useEffect, useTransition } from 'react'
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
 import { useDebounce } from 'use-debounce'
 
-interface UseGridSearchOptions {
+type UseGridSearchOptions = {
   initialValue: string
   paramName?: string
   debounceMs?: number

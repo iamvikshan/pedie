@@ -17,7 +17,7 @@ const STEP_INDEX: Record<string, number> = {
   cancelled: -1,
 }
 
-interface OrderStatusTimelineProps {
+type OrderStatusTimelineProps = {
   status: string
 }
 

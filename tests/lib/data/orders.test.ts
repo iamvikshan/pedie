@@ -3,10 +3,10 @@ import type { CreateOrderInput } from '@data/orders'
 
 describe('Order Management', () => {
   describe('CreateOrderInput structure', () => {
-    test('has required fields with listing_id and quantity', () => {
+    test('has required fields with listing_sku and quantity', () => {
       const input: CreateOrderInput = {
         userId: 'user-123',
-        items: [{ listing_id: 'listing-1', quantity: 1 }],
+        items: [{ listing_sku: 'listing-1', quantity: 1 }],
         shippingAddress: {
           full_name: 'John Doe',
           phone: '+254712345678',
@@ -20,15 +20,15 @@ describe('Order Management', () => {
 
       expect(input.userId).toBe('user-123')
       expect(input.items).toHaveLength(1)
-      expect(input.items[0].listing_id).toBe('listing-1')
-      expect(input.items[0].quantity).toBe(1)
+      expect(input.items[0]?.listing_sku).toBe('listing-1')
+      expect(input.items[0]?.quantity).toBe(1)
       expect(input.shippingAddress.country).toBe('Kenya')
     })
 
     test('does not include client-supplied pricing fields', () => {
       const input: CreateOrderInput = {
         userId: 'user-123',
-        items: [{ listing_id: 'listing-1', quantity: 2 }],
+        items: [{ listing_sku: 'listing-1', quantity: 2 }],
         shippingAddress: {
           full_name: 'Jane Doe',
           phone: '+254700000000',
@@ -40,8 +40,8 @@ describe('Order Management', () => {
         paymentMethod: 'paypal',
       }
 
-      const keys = Object.keys(input.items[0])
-      expect(keys).toContain('listing_id')
+      const keys = Object.keys(input.items[0] ?? {})
+      expect(keys).toContain('listing_sku')
       expect(keys).toContain('quantity')
       expect(keys).not.toContain('unit_price_kes')
       expect(keys).not.toContain('deposit_kes')
@@ -57,9 +57,9 @@ describe('Order Management', () => {
       const input: CreateOrderInput = {
         userId: 'user-123',
         items: [
-          { listing_id: 'l1', quantity: 1 },
-          { listing_id: 'l2', quantity: 2 },
-          { listing_id: 'l3', quantity: 1 },
+          { listing_sku: 'l1', quantity: 1 },
+          { listing_sku: 'l2', quantity: 2 },
+          { listing_sku: 'l3', quantity: 1 },
         ],
         shippingAddress: {
           full_name: 'Test User',
@@ -73,7 +73,7 @@ describe('Order Management', () => {
       }
 
       expect(input.items).toHaveLength(3)
-      expect(input.items[1].quantity).toBe(2)
+      expect(input.items[1]?.quantity).toBe(2)
     })
 
     test('supports both payment methods', () => {

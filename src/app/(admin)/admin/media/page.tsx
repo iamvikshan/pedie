@@ -8,7 +8,6 @@ import { ReconciliationDashboard } from '@/components/admin/media/reconciliation
 import { PimTrigger } from '@components/admin/pim/pimTrigger'
 import { AdminPageHeader } from '@/components/admin/layout/adminPageLayout'
 import { MediaGridClient } from './mediaGridClient'
-import type { CatalogAsset } from './columns'
 
 export const metadata: Metadata = {
   title: 'Media Gallery | Admin | Pedie',
@@ -16,7 +15,7 @@ export const metadata: Metadata = {
     'Manage Cloudflare R2 media gallery assets and upload new media.',
 }
 
-interface PageProps {
+type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
@@ -59,7 +58,8 @@ export default async function MediaPage({ searchParams }: PageProps) {
   }
 
   const assets = data || []
-  const totalCount = assets.length > 0 ? Number(assets[0].total_count) : 0
+  const firstAsset = assets[0]
+  const totalCount = firstAsset ? Number(firstAsset.total_count) : 0
   const totalPages = Math.ceil(totalCount / perPage) || 1
 
   // Handle pagination clamping using redirect to preserve searchParams
@@ -103,7 +103,7 @@ export default async function MediaPage({ searchParams }: PageProps) {
 
       {view === 'catalog' ? (
         <MediaGridClient
-          data={assets as CatalogAsset[]}
+          data={assets}
           currentPage={currentPage}
           totalPages={totalPages}
           perPage={perPage}

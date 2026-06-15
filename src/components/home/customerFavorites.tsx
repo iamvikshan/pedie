@@ -8,7 +8,7 @@ import { useMemo, useRef, useState } from 'react'
 
 import { Section } from '@components/ui/section'
 
-interface CustomerFavoritesProps {
+type CustomerFavoritesProps = {
   families: ProductFamily[]
 }
 
@@ -59,7 +59,9 @@ export function CustomerFavorites({ families }: CustomerFavoritesProps) {
           key={tab.id}
           role='tab'
           aria-selected={activeTab === tab.id}
-          onClick={() => handleTabChange(tab.id)}
+          onClick={() => {
+            handleTabChange(tab.id)
+          }}
           className={`relative shrink-0 rounded-full px-5 py-1.5 text-sm font-bold transition-all duration-300 ${
             activeTab === tab.id
               ? 'text-surface'

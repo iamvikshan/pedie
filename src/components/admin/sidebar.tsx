@@ -59,7 +59,7 @@ const navItems: { href: string; label: string; icon: IconType }[] = [
   { href: '/admin/media', label: 'Media', icon: TbCloudUpload },
 ]
 
-interface AdminSidebarProps {
+type AdminSidebarProps = {
   role: UserRole
   collapsed?: boolean
 }
@@ -108,8 +108,10 @@ export function AdminSidebar({ role, collapsed = false }: AdminSidebarProps) {
         type='button'
         variant='secondary'
         size='icon'
-        className='mb-4 md:hidden'
-        onClick={() => setMobileOpen(!mobileOpen)}
+        className='md:hidden'
+        onClick={() => {
+          setMobileOpen(!mobileOpen)
+        }}
         aria-label='Toggle admin menu'
         aria-expanded={mobileOpen}
         aria-controls='admin-sidebar'
@@ -125,15 +127,17 @@ export function AdminSidebar({ role, collapsed = false }: AdminSidebarProps) {
       {mobileOpen && (
         <nav
           id='admin-sidebar'
-          className='mb-4 rounded-lg border border-border bg-surface p-2 md:hidden flex flex-col gap-1'
+          className='mt-2 mb-4 rounded-lg border border-border bg-surface p-2 md:hidden flex flex-col gap-1'
         >
           {allowedItems.map(item => (
             <Link
               key={item.href}
               href={item.href}
-              onClick={() => setMobileOpen(false)}
+              onClick={() => {
+                setMobileOpen(false)
+              }}
               aria-current={isActive(item.href) ? 'page' : undefined}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
+              className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors ${
                 isActive(item.href)
                   ? 'bg-surface-variant text-ink font-medium border-l-2 border-ink'
                   : 'text-ink-muted hover:bg-surface-variant/50 hover:text-ink border-l-2 border-transparent'
@@ -154,7 +158,7 @@ export function AdminSidebar({ role, collapsed = false }: AdminSidebarProps) {
               key={item.href}
               href={item.href}
               aria-current={isActive(item.href) ? 'page' : undefined}
-              className={`flex items-center h-10 rounded-lg text-sm transition-colors overflow-hidden ${
+              className={`flex items-center h-10 rounded-xl text-sm transition-colors overflow-hidden ${
                 collapsed ? 'justify-center px-0' : 'gap-3 px-3'
               } ${
                 isActive(item.href)

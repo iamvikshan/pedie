@@ -5,16 +5,21 @@ import { Input } from '@/components/ui/inputs/input'
 import { useState } from 'react'
 import { Textarea } from '@/components/ui/inputs/textarea'
 
-interface TrackingFormProps {
+type TrackingFormProps = {
   orderId: string
   initialTracking?: Record<string, string> | null
   initialNotes?: string | null
+  onTrackingChanged?: (
+    trackingInfo: Record<string, string>,
+    notes: string
+  ) => void
 }
 
 export function TrackingForm({
   orderId,
   initialTracking,
   initialNotes,
+  onTrackingChanged,
 }: TrackingFormProps) {
   const [carrier, setCarrier] = useState(initialTracking?.carrier ?? '')
   const [trackingNumber, setTrackingNumber] = useState(
@@ -61,6 +66,9 @@ export function TrackingForm({
       }
 
       setMessage('Tracking information saved')
+      if (onTrackingChanged) {
+        onTrackingChanged(trackingInfo, notes)
+      }
     } catch (error) {
       setIsError(true)
       setMessage(
@@ -89,7 +97,9 @@ export function TrackingForm({
             id='carrier'
             type='text'
             value={carrier}
-            onChange={e => setCarrier(e.target.value)}
+            onChange={e => {
+              setCarrier(e.target.value)
+            }}
             placeholder='e.g. DHL, FedEx'
           />
         </div>
@@ -104,7 +114,9 @@ export function TrackingForm({
             id='tracking-number'
             type='text'
             value={trackingNumber}
-            onChange={e => setTrackingNumber(e.target.value)}
+            onChange={e => {
+              setTrackingNumber(e.target.value)
+            }}
             placeholder='Tracking number'
           />
         </div>
@@ -119,7 +131,9 @@ export function TrackingForm({
             id='estimated-delivery'
             type='date'
             value={estimatedDelivery}
-            onChange={e => setEstimatedDelivery(e.target.value)}
+            onChange={e => {
+              setEstimatedDelivery(e.target.value)
+            }}
           />
         </div>
         <div>
@@ -129,7 +143,9 @@ export function TrackingForm({
           <Textarea
             id='notes'
             value={notes}
-            onChange={e => setNotes(e.target.value)}
+            onChange={e => {
+              setNotes(e.target.value)
+            }}
             placeholder='Internal notes'
             rows={3}
             size='md'

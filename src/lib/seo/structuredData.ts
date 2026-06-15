@@ -64,7 +64,7 @@ export function organizationJsonLd() {
   }
 }
 
-export function breadcrumbJsonLd(items: Array<{ name: string; url: string }>) {
+export function breadcrumbJsonLd(items: { name: string; url: string }[]) {
   return {
     '@context': 'https://schema.org' as const,
     '@type': 'BreadcrumbList' as const,

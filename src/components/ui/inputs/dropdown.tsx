@@ -1,14 +1,15 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef } from 'react'
+import { useDismiss } from '@/hooks/useDismiss'
 import { TbChevronDown, TbCheck } from 'react-icons/tb'
 
-export interface DropdownOption {
+export type DropdownOption = {
   label: string
   value: string
 }
 
-export interface DropdownProps {
+export type DropdownProps = {
   options: DropdownOption[]
   value?: string
   defaultValue?: string
@@ -17,6 +18,7 @@ export interface DropdownProps {
   className?: string
   name?: string
   required?: boolean
+  disabled?: boolean
 }
 
 export function Dropdown({
@@ -28,6 +30,7 @@ export function Dropdown({
   className = '',
   name,
   required,
+  disabled,
 }: DropdownProps) {
   const [internalValue, setInternalValue] = useState(defaultValue)
   const isControlled = value !== undefined
@@ -44,18 +47,14 @@ export function Dropdown({
     setIsOpen(false)
   }
 
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
-      ) {
-        setIsOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
+  useDismiss({
+    isOpen,
+    onClose: () => {
+      setIsOpen(false)
+    },
+    lockScroll: false,
+    containerRef,
+  })
 
   return (
     <div className={`relative w-full ${className}`} ref={containerRef}>
@@ -75,8 +74,9 @@ export function Dropdown({
 
       <button
         type='button'
-        onClick={() => setIsOpen(!isOpen)}
-        className='flex w-full items-center justify-between gap-2 rounded-3xl border border-border/50 bg-surface-variant/30 px-4 py-2 text-sm text-ink transition-colors duration-200 hover:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/50'
+        onClick={() => !disabled && setIsOpen(!isOpen)}
+        disabled={disabled}
+        className='flex w-full items-center justify-between gap-2 rounded-3xl border border-border/50 bg-surface-variant/30 px-4 py-2 text-sm text-ink transition-colors duration-200 hover:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:cursor-not-allowed disabled:opacity-50'
         aria-haspopup='listbox'
         aria-expanded={isOpen}
       >
@@ -99,7 +99,9 @@ export function Dropdown({
               <li key={option.value} role='option' aria-selected={isSelected}>
                 <button
                   type='button'
-                  onClick={() => handleSelect(option.value)}
+                  onClick={() => {
+                    handleSelect(option.value)
+                  }}
                   className={`flex w-full items-center justify-between rounded-3xl px-3 py-2 text-left text-sm transition-all duration-200 ${
                     isSelected
                       ? 'bg-primary/10 font-bold text-primary'

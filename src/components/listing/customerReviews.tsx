@@ -5,7 +5,7 @@ import type { ReviewStats } from '@app-types/ui/components'
 
 type Review = Database['public']['Tables']['reviews']['Row']
 
-interface CustomerReviewsProps {
+type CustomerReviewsProps = {
   reviews: Review[]
   stats: ReviewStats
   totalReviews: number

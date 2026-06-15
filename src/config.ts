@@ -49,13 +49,12 @@ export function getSiteUrl(): string {
     return 'https://pedie.tech'
   }
 
-  const nextVercelEnv = process.env['NEXT_PUBLIC_VERCEL_ENV']
-  const vercelEnv = process.env['VERCEL_ENV']
-  const nodeEnv = process.env['NODE_ENV']
+  const nextVercelEnv = process.env.NEXT_PUBLIC_VERCEL_ENV
+  const vercelEnv = process.env.VERCEL_ENV
+  const nodeEnv = process.env.NODE_ENV
 
   const env = nextVercelEnv || vercelEnv || nodeEnv
-  const vercelUrl =
-    process.env['NEXT_PUBLIC_VERCEL_URL'] || process.env['VERCEL_URL']
+  const vercelUrl = process.env.NEXT_PUBLIC_VERCEL_URL || process.env.VERCEL_URL
 
   if (env === 'development' || nodeEnv === 'development' || env === 'test') {
     return 'http://localhost:3000'

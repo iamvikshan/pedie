@@ -1,11 +1,11 @@
 import { TbCheck } from 'react-icons/tb'
 
-export interface Step {
+export type Step = {
   key: string
   label: string
 }
 
-interface StepIndicatorProps {
+type StepIndicatorProps = {
   steps: Step[]
   currentIndex: number
   className?: string

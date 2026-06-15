@@ -1,18 +1,14 @@
 import { describe, expect, test } from 'bun:test'
 import React from 'react'
 import { render, screen } from '../utils'
-import { Input } from '@components/ui/input'
-import { Select } from '@components/ui/select'
+import { Input } from '@components/ui/inputs/input'
+import { Select } from '@components/ui/inputs/select'
 import { Badge } from '@components/ui/badge'
 import { Alert } from '@components/ui/alert'
 import { Spinner } from '@components/ui/spinner'
 import { EmptyState } from '@components/ui/emptyState'
 import { GoogleIcon } from '@components/ui/googleIcon'
 import { StepIndicator } from '@components/ui/stepIndicator'
-import {
-  CheckboxFilterGroup,
-  PriceRangeFilter,
-} from '@components/ui/filterGroup'
 
 // ---------------------------------------------------------------------------
 // Input
@@ -58,10 +54,10 @@ describe('Input', () => {
         data-testid='input'
       />
     )
-    const el = screen.getByTestId('input') as HTMLInputElement
-    expect(el.placeholder).toBe('Enter email')
-    expect(el.disabled).toBe(true)
-    expect(el.type).toBe('email')
+    const el = screen.getByTestId('input')
+    expect(el).toHaveProperty('placeholder', 'Enter email')
+    expect(el).toHaveProperty('disabled', true)
+    expect(el).toHaveProperty('type', 'email')
   })
 
   test('applies base styles', () => {
@@ -134,9 +130,7 @@ describe('Select', () => {
         <option>A</option>
       </Select>
     )
-    expect((screen.getByTestId('select') as HTMLSelectElement).disabled).toBe(
-      true
-    )
+    expect(screen.getByTestId('select')).toHaveProperty('disabled', true)
   })
 
   test('applies base styles', () => {
@@ -516,101 +510,5 @@ describe('StepIndicator', () => {
       <StepIndicator steps={steps} currentIndex={0} className='my-indicator' />
     )
     expect(container.firstElementChild?.className).toContain('my-indicator')
-  })
-})
-
-// ---------------------------------------------------------------------------
-// CheckboxFilterGroup
-// ---------------------------------------------------------------------------
-describe('CheckboxFilterGroup', () => {
-  const options = [
-    { value: 'apple', label: 'Apple', count: 5 },
-    { value: 'samsung', label: 'Samsung', count: 3 },
-  ]
-
-  test('renders title and options', () => {
-    render(
-      <CheckboxFilterGroup
-        title='Brand'
-        options={options}
-        selected={[]}
-        onChange={() => {}}
-      />
-    )
-    expect(screen.getByText('Brand')).toBeInTheDocument()
-    expect(screen.getByText('Apple')).toBeInTheDocument()
-    expect(screen.getByText('Samsung')).toBeInTheDocument()
-  })
-
-  test('renders counts when provided', () => {
-    render(
-      <CheckboxFilterGroup
-        title='Brand'
-        options={options}
-        selected={[]}
-        onChange={() => {}}
-      />
-    )
-    expect(screen.getByText('(5)')).toBeInTheDocument()
-    expect(screen.getByText('(3)')).toBeInTheDocument()
-  })
-
-  test('checks selected options', () => {
-    render(
-      <CheckboxFilterGroup
-        title='Brand'
-        options={options}
-        selected={['apple']}
-        onChange={() => {}}
-      />
-    )
-    const checkboxes = screen.getAllByRole('checkbox')
-    expect((checkboxes[0] as HTMLInputElement).checked).toBe(true)
-    expect((checkboxes[1] as HTMLInputElement).checked).toBe(false)
-  })
-})
-
-// ---------------------------------------------------------------------------
-// PriceRangeFilter
-// ---------------------------------------------------------------------------
-describe('PriceRangeFilter', () => {
-  test('renders min and max inputs', () => {
-    render(
-      <PriceRangeFilter
-        min='100'
-        max='500'
-        onMinChange={() => {}}
-        onMaxChange={() => {}}
-      />
-    )
-    expect(screen.getByPlaceholderText('Min')).toBeInTheDocument()
-    expect(screen.getByPlaceholderText('Max')).toBeInTheDocument()
-  })
-
-  test('renders title', () => {
-    render(
-      <PriceRangeFilter
-        min=''
-        max=''
-        onMinChange={() => {}}
-        onMaxChange={() => {}}
-      />
-    )
-    expect(screen.getByText('Price Range')).toBeInTheDocument()
-  })
-
-  test('shows current values', () => {
-    render(
-      <PriceRangeFilter
-        min='100'
-        max='500'
-        onMinChange={() => {}}
-        onMaxChange={() => {}}
-      />
-    )
-    const minInput = screen.getByPlaceholderText('Min') as HTMLInputElement
-    const maxInput = screen.getByPlaceholderText('Max') as HTMLInputElement
-    expect(minInput.value).toBe('100')
-    expect(maxInput.value).toBe('500')
   })
 })

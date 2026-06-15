@@ -1,13 +1,20 @@
 import { describe, expect, mock, test } from 'bun:test'
 import { CATALOG_PAGE_SIZE } from '@lib/format/filters'
 
-const getFilteredListings = mock(async () => ({
-  data: [],
-  total: 0,
-  page: 2,
-  perPage: CATALOG_PAGE_SIZE,
-  totalPages: 0,
-}))
+const getFilteredListings = mock(
+  async (
+    _categorySlug?: string | null,
+    _filters?: Record<string, unknown>,
+    _sort?: string,
+    _pagination?: { page: number; perPage: number }
+  ) => ({
+    data: [],
+    total: 0,
+    page: 2,
+    perPage: CATALOG_PAGE_SIZE,
+    totalPages: 0,
+  })
+)
 
 mock.module('@data/listings', () => ({
   getFilteredListings,

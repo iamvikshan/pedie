@@ -1,6 +1,6 @@
 export type SyncSource = 'admin' | 'sheets' | 'system'
 
-export interface SyncReport {
+export type SyncReport = {
   created: number
   updated: number
   deleted: number
@@ -8,12 +8,12 @@ export interface SyncReport {
   details: string[]
 }
 
-export interface ExportOptions {
+export type ExportOptions = {
   mode?: 'additive' | 'full'
   source?: SyncSource
 }
 
-export interface ExportReport {
+export type ExportReport = {
   rows: number
   skipped: number
   errors: number
@@ -25,7 +25,7 @@ export interface ExportReport {
  * Represents the raw string data extracted directly from Google Sheets cells.
  * All values are optional strings because spreadsheet cells can be empty or unformatted.
  */
-export interface SheetRow {
+export type SheetRow = {
   sku?: string // Optional: Used to update existing, DB generates new ones if blank
   brand?: string // e.g., "Apple" (maps to products.brand_id)
   model?: string // e.g., "iPhone 15 Pro" (maps to products.name)

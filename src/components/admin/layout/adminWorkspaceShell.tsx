@@ -6,13 +6,15 @@ import { AdminSidebar } from '@components/admin/sidebar'
 import { AdminCommandPalette } from '@components/admin/commandPalette'
 import { ThemeToggle } from '@components/ui/themeToggle'
 import { AdminUserMenuDropdown } from './adminUserMenuDropdown'
+import { PimTrigger } from '@components/admin/pim/pimTrigger'
+import { UniversalImporter } from '@components/admin/pim/universalImporter'
 import type { UserRole } from '@lib/auth/roles'
 import type { Database } from '@app-types/database'
 import { Logo } from '@/components/ui/logo'
 
 type ProfileRow = Database['public']['Tables']['profiles']['Row']
 
-interface AdminWorkspaceShellProps {
+type AdminWorkspaceShellProps = {
   children: React.ReactNode
   role: UserRole
   profile: ProfileRow
@@ -39,6 +41,7 @@ export function AdminWorkspaceShell({
   return (
     <>
       <AdminCommandPalette />
+      <UniversalImporter />
 
       <div className='flex h-full w-full bg-background overflow-hidden'>
         {/* Zone 1: Sidebar */}
@@ -65,7 +68,9 @@ export function AdminWorkspaceShell({
           <div className='flex flex-col gap-2 p-3 border-t border-border shrink-0'>
             <button
               type='button'
-              onClick={() => setCollapsed(!collapsed)}
+              onClick={() => {
+                setCollapsed(!collapsed)
+              }}
               className={`flex items-center h-10 rounded-lg text-sm text-ink-muted hover:bg-surface-variant/50 hover:text-ink transition-colors ${
                 collapsed ? 'justify-center' : 'gap-3 px-3'
               }`}
@@ -92,12 +97,12 @@ export function AdminWorkspaceShell({
               <AdminSidebar role={role} />
             </div>
 
-            <div className='flex-1 flex items-center gap-4 ml-4 md:ml-0'>
+            <div className='flex-1 flex items-center justify-center gap-4 ml-4 md:ml-0'>
               {/* Command Palette Trigger */}
               <button
                 type='button'
                 onClick={openCommandPalette}
-                className='flex w-full max-w-sm items-center justify-between rounded-lg border border-border bg-surface-variant/40 px-3 py-1.5 text-sm text-ink-muted hover:border-border/80 transition-colors cursor-pointer'
+                className='flex w-full max-w-sm items-center justify-between rounded-full border border-border bg-surface-variant/40 px-3 py-1.5 text-sm text-ink-muted hover:border-border/80 transition-colors cursor-pointer'
               >
                 <span className='flex items-center gap-2'>
                   <TbSearch className='h-4 w-4' />
@@ -115,6 +120,7 @@ export function AdminWorkspaceShell({
               <div className='md:hidden flex items-center'>
                 <AdminUserMenuDropdown profile={profile} />
               </div>
+              <PimTrigger />
               <ThemeToggle />
             </div>
           </header>

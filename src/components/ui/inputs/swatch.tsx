@@ -4,12 +4,9 @@ import { isLightHex } from '@lib/format/filters' // Update path if needed
 import { Radio } from './radio'
 
 // Omit 'type' to strictly enforce this as a radio button
-interface SwatchProps extends Omit<
-  InputHTMLAttributes<HTMLInputElement>,
-  'type'
-> {
+type SwatchProps = {
   hex: string
-}
+} & Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>
 
 export const Swatch = forwardRef<HTMLInputElement, SwatchProps>(
   ({ hex, className = '', ...props }, ref) => {

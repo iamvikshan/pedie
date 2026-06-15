@@ -1,12 +1,9 @@
 import * as React from 'react'
 
-export interface TextareaProps extends Omit<
-  React.TextareaHTMLAttributes<HTMLTextAreaElement>,
-  'size'
-> {
+export type TextareaProps = {
   size?: 'sm' | 'md' | 'lg'
   variant?: 'default' | 'code'
-}
+} & Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, 'size'>
 
 export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
   ({ className = '', size = 'md', variant = 'default', ...props }, ref) => {

@@ -1,6 +1,6 @@
 import React from 'react'
 
-interface IdenticonProps {
+type IdenticonProps = {
   seed: string
   size?: number
   className?: string
@@ -32,9 +32,12 @@ export function Identicon({ seed, size = 40, className = '' }: IdenticonProps) {
   for (let row = 0; row < 5; row++) {
     for (let col = 0; col < 3; col++) {
       const idx = row * 3 + col
-      const val = grid[idx]
-      cells[row][col] = val
-      cells[row][4 - col] = val // mirror column to create symmetric pixel-art
+      const val = grid[idx] ?? false
+      const cellsRow = cells[row]
+      if (cellsRow) {
+        cellsRow[col] = val
+        cellsRow[4 - col] = val // mirror column to create symmetric pixel-art
+      }
     }
   }
 

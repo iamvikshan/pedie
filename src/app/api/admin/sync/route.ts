@@ -63,17 +63,18 @@ export async function POST(request: Request) {
           triggered_by: user.id,
           status: totalErrors > 0 ? 'partial' : 'success',
           rows_synced: totalRows,
-          errors:
-            totalErrors > 0
-              ? [
+          ...(totalErrors > 0
+            ? {
+                errors: [
                   ...(pullReport?.details ?? []).filter(
                     (d): d is string => typeof d === 'string'
                   ),
                   ...(pushReport?.details ?? []).filter(
                     (d): d is string => typeof d === 'string'
                   ),
-                ]
-              : undefined,
+                ],
+              }
+            : {}),
         })
       } catch (logError) {
         console.error('Failed to log sync result:', logError)

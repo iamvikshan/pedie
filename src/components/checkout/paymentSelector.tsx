@@ -9,7 +9,9 @@ export function PaymentSelector({ selected, onSelect }: PaymentSelectorProps) {
 
       <button
         type='button'
-        onClick={() => onSelect('mpesa')}
+        onClick={() => {
+          onSelect('mpesa')
+        }}
         className={`flex w-full items-center gap-4 rounded-lg border p-4 text-left transition-colors ${
           selected === 'mpesa'
             ? 'border-primary bg-primary/10'
@@ -43,7 +45,9 @@ export function PaymentSelector({ selected, onSelect }: PaymentSelectorProps) {
 
       <button
         type='button'
-        onClick={() => onSelect('paypal')}
+        onClick={() => {
+          onSelect('paypal')
+        }}
         className={`flex w-full items-center gap-4 rounded-lg border p-4 text-left transition-colors ${
           selected === 'paypal'
             ? 'border-primary bg-primary/10'

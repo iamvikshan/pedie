@@ -18,26 +18,21 @@ import { exportToCsv } from '@/lib/utils/export'
 import { useToastStore } from '@/store/toastStore'
 import { TbDownload, TbTrash } from 'react-icons/tb'
 import type { BrandRow } from '@data/admin'
-import { Input } from '@/components/ui/inputs/input'
+import { useAdminOverlay } from '@/hooks/useAdminOverlay'
+import { GlassModal } from '@/components/ui/glassModal'
+import { BrandForm } from '@/components/admin/brandForm'
+import type { BrandDataForm } from '@app-types/ui/components'
 
-interface BrandsGridClientProps {
+type BrandsGridClientProps = {
   data: BrandRow[]
 }
 
 export function BrandsGridClient({ data }: BrandsGridClientProps) {
   const router = useRouter()
   const addToast = useToastStore(s => s.addToast)
-  const [showForm, setShowForm] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [searchValue, setSearchValue] = useState('')
-
-  // Form State
-  const [name, setName] = useState('')
-  const [slug, setSlug] = useState('')
-  const [logo, setLogo] = useState('')
-  const [website, setWebsite] = useState('')
-  const [sortOrder, setSortOrder] = useState('0')
 
   const filteredBrands = data.filter(
     b =>
@@ -50,6 +45,10 @@ export function BrandsGridClient({ data }: BrandsGridClientProps) {
     useGridSelection(filteredBrands, {
       clearTrigger: searchValue,
     })
+
+  const { newType, editId, closeOverlay, openNew, openEdit } = useAdminOverlay()
+
+  const editBrandData = editId ? data.find(b => b.id === editId) : undefined
 
   const handleExport = (items: BrandRow[]) => {
     if (items.length === 0) return
@@ -124,29 +123,25 @@ export function BrandsGridClient({ data }: BrandsGridClientProps) {
     }
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const handleSubmit = async (formData: BrandDataForm) => {
     setIsLoading(true)
     setError(null)
+    const isEdit = !!editId
+    const url = isEdit ? `/api/admin/brands/${editId}` : '/api/admin/brands'
+    const method = isEdit ? 'PUT' : 'POST'
 
     try {
-      const res = await fetch('/api/admin/brands', {
-        method: 'POST',
+      const res = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name,
-          slug: slug || undefined,
-          logo: logo || null,
-          website: website || null,
-          sort_order: parseInt(sortOrder) || 0,
-        }),
+        body: JSON.stringify(formData),
       })
 
       if (!res.ok) {
-        let message = 'Failed to create brand'
+        let message = `Failed to ${isEdit ? 'update' : 'create'} brand`
         try {
           const err = await res.json()
-          message = err.error || 'Failed to create brand'
+          message = err.error || message
         } catch {
           // not json
         }
@@ -154,12 +149,15 @@ export function BrandsGridClient({ data }: BrandsGridClientProps) {
         return
       }
 
-      setName('')
-      setSlug('')
-      setLogo('')
-      setWebsite('')
-      setSortOrder('0')
-      setShowForm(false)
+      addToast({
+        title: isEdit ? 'Brand Updated' : 'Brand Created',
+        description: isEdit
+          ? 'Brand details have been saved.'
+          : 'The brand was successfully created.',
+        type: 'success',
+      })
+
+      closeOverlay(isEdit ? 'edit' : 'new')
       router.refresh()
     } catch (err) {
       setError(
@@ -186,29 +184,34 @@ export function BrandsGridClient({ data }: BrandsGridClientProps) {
               <Button
                 variant='secondary'
                 size='sm'
-                onClick={() => handleExport(filteredBrands)}
+                onClick={() => {
+                  handleExport(filteredBrands)
+                }}
               >
                 Export
               </Button>
               <Button
                 type='button'
-                onClick={() => setShowForm(!showForm)}
+                onClick={() => {
+                  openNew('brand')
+                }}
                 disabled={isLoading}
                 variant='premium'
                 size='sm'
               >
-                {showForm ? 'Cancel' : 'Add'}
+                Add Brand
               </Button>
             </div>
           }
         />
         <DataTable
-          columns={
-            brandColumns as ColumnDef<Record<string, unknown>, unknown>[]
-          }
-          data={filteredBrands as unknown as Record<string, unknown>[]}
+          columns={brandColumns as ColumnDef<Record<string, unknown>>[]}
+          data={filteredBrands}
           rowSelection={rowSelection}
           onRowSelectionChange={setRowSelection}
+          onRowDoubleClick={row => {
+            if (row.id) openEdit(row.id as string)
+          }}
         />
       </AdminTableCard>
 
@@ -226,79 +229,77 @@ export function BrandsGridClient({ data }: BrandsGridClientProps) {
         ]}
       />
 
-      {error && (
-        <Alert variant='error' className='my-4'>
-          {error}
-        </Alert>
-      )}
-
-      {showForm && (
-        <div className='max-w-xl rounded-lg border border-border bg-surface-variant p-6'>
-          <h3 className='text-sm font-semibold mb-4 text-ink'>Add New Brand</h3>
-          <form onSubmit={handleSubmit} className='flex flex-col gap-4'>
-            <div className='flex flex-col gap-1.5'>
-              <label className='text-xs font-bold uppercase text-ink-muted'>
-                Name
-              </label>
-              <Input
-                value={name}
-                onChange={e => setName(e.target.value)}
-                placeholder='Apple, Samsung, etc.'
-                required
-              />
-            </div>
-            <div className='flex flex-col gap-1.5'>
-              <label className='text-xs font-bold uppercase text-ink-muted'>
-                Slug (Optional)
-              </label>
-              <Input
-                value={slug}
-                onChange={e => setSlug(e.target.value)}
-                placeholder='apple, samsung'
-              />
-            </div>
-            <div className='flex flex-col gap-1.5'>
-              <label className='text-xs font-bold uppercase text-ink-muted'>
-                Logo URL (Optional)
-              </label>
-              <Input
-                value={logo}
-                onChange={e => setLogo(e.target.value)}
-                placeholder='https://example.com/logo.png'
-              />
-            </div>
-            <div className='flex flex-col gap-1.5'>
-              <label className='text-xs font-bold uppercase text-ink-muted'>
-                Website URL (Optional)
-              </label>
-              <Input
-                value={website}
-                onChange={e => setWebsite(e.target.value)}
-                placeholder='https://apple.com'
-              />
-            </div>
-            <div className='flex flex-col gap-1.5'>
-              <label className='text-xs font-bold uppercase text-ink-muted'>
-                Sort Order
-              </label>
-              <Input
-                type='number'
-                value={sortOrder}
-                onChange={e => setSortOrder(e.target.value)}
-                placeholder='0'
-              />
-            </div>
-            <Button
-              type='submit'
-              variant='premium'
+      {/* Glass Modal for Brand Creation & Editing */}
+      <GlassModal
+        isOpen={newType === 'brand' || !!editId}
+        onClose={() => {
+          if (editId) {
+            closeOverlay('edit')
+          } else {
+            closeOverlay('new')
+          }
+          setError(null)
+        }}
+        size='lg'
+        title={editId ? 'Edit Brand' : 'Create New Brand'}
+        footer={
+          <div className='flex items-center justify-end gap-3'>
+            <button
+              type='button'
+              onClick={() => {
+                if (editId) {
+                  closeOverlay('edit')
+                } else {
+                  closeOverlay('new')
+                }
+                setError(null)
+              }}
               disabled={isLoading}
-              className='mt-2'
+              className='h-10 px-4 rounded-xl text-sm font-semibold text-ink-muted border border-border/50 hover:bg-surface-variant hover:text-ink transition-colors disabled:opacity-50 cursor-pointer'
             >
-              {isLoading ? 'Creating...' : 'Create Brand'}
-            </Button>
-          </form>
-        </div>
-      )}
+              Cancel
+            </button>
+            <button
+              type='submit'
+              form='brand-form'
+              disabled={isLoading}
+              className='h-10 px-5 rounded-xl text-sm font-bold bg-primary text-on-primary hover:bg-primary/95 transition-colors disabled:opacity-50 flex items-center justify-center cursor-pointer'
+            >
+              {isLoading
+                ? 'Processing...'
+                : editId
+                  ? 'Save Changes'
+                  : 'Create Brand'}
+            </button>
+          </div>
+        }
+      >
+        {error && (
+          <Alert variant='error' className='mb-4'>
+            {error}
+          </Alert>
+        )}
+        {newType === 'brand' || (editId && editBrandData) ? (
+          <BrandForm
+            formId='brand-form'
+            mode={editId ? 'edit' : 'create'}
+            initialData={
+              editBrandData
+                ? {
+                    id: editBrandData.id,
+                    name: editBrandData.name,
+                    slug: editBrandData.slug,
+                    logo: editBrandData.logo,
+                    website: editBrandData.website,
+                    sort_order: editBrandData.sort_order,
+                  }
+                : undefined
+            }
+            onSubmit={handleSubmit}
+            hideSubmitButton
+          />
+        ) : null}
+      </GlassModal>
     </div>
   )
 }

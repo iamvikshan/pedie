@@ -3,18 +3,24 @@
 import { Alert } from '@components/ui/alert'
 import { Button } from '@components/ui/button'
 import { Input } from '@/components/ui/inputs/input'
-import { Select } from '@/components/ui/inputs/select'
+import { Dropdown } from '@/components/ui/inputs/dropdown'
 import { Textarea } from '@/components/ui/inputs/textarea'
 import { productSlug } from '@lib/slug'
 import { useState } from 'react'
 
-import type { ProductFormProps } from '@app-types/ui/components'
+import type {
+  ProductFormProps,
+  ProductDataForm,
+} from '@app-types/ui/components'
 
 export function ProductForm({
   initialData,
   brands,
   categories,
   onSubmit,
+  mode = 'create',
+  formId,
+  hideSubmitButton = false,
 }: ProductFormProps) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -26,17 +32,15 @@ export function ProductForm({
     description: initialData?.description ?? '',
     image: initialData?.image ?? '',
   })
-  const [specs, setSpecs] = useState<Array<{ key: string; value: string }>>(
-    () => {
-      if (initialData?.specs && typeof initialData.specs === 'object') {
-        return Object.entries(initialData.specs).map(([k, v]) => ({
-          key: k,
-          value: String(v ?? ''),
-        }))
-      }
-      return [{ key: '', value: '' }]
+  const [specs, setSpecs] = useState<{ key: string; value: string }[]>(() => {
+    if (initialData?.specs && typeof initialData.specs === 'object') {
+      return Object.entries(initialData.specs).map(([k, v]) => ({
+        key: k,
+        value: String(v ?? ''),
+      }))
     }
-  )
+    return [{ key: '', value: '' }]
+  })
 
   const handleChange = (
     e: React.ChangeEvent<
@@ -66,14 +70,20 @@ export function ProductForm({
   ) => {
     setSpecs(prev => {
       const updated = [...prev]
-      updated[index] = { ...updated[index], [field]: value }
+      const currentSpec = updated[index]
+      if (currentSpec) {
+        updated[index] = { ...currentSpec, [field]: value }
+      }
       return updated
     })
   }
 
-  const addSpec = () => setSpecs(prev => [...prev, { key: '', value: '' }])
-  const removeSpec = (index: number) =>
+  const addSpec = () => {
+    setSpecs(prev => [...prev, { key: '', value: '' }])
+  }
+  const removeSpec = (index: number) => {
     setSpecs(prev => prev.filter((_, i) => i !== index))
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -86,9 +96,13 @@ export function ProductForm({
           specsObj[item.key.trim()] = item.value.trim()
         }
       })
-      const data: Record<string, unknown> = {
-        ...formData,
+      const data: ProductDataForm = {
+        brand_id: formData.brand_id,
+        name: formData.name,
+        slug: formData.slug,
         category_id: formData.category_id || null,
+        description: formData.description || null,
+        image: formData.image || null,
         specs: specsObj,
       }
       await onSubmit(data)
@@ -102,7 +116,7 @@ export function ProductForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className='space-y-6'>
+    <form id={formId} onSubmit={handleSubmit} className='space-y-6'>
       {error && <Alert variant='error'>{error}</Alert>}
       {/* Brand */}
       <div>
@@ -112,20 +126,28 @@ export function ProductForm({
         >
           Brand *
         </label>
-        <Select
-          id='brand_id'
+        <Dropdown
           name='brand_id'
           value={formData.brand_id}
-          onChange={handleChange}
+          onChange={value => {
+            setFormData(prev => {
+              const updated = { ...prev, brand_id: value }
+              if (!initialData?.id) {
+                const brandName = brands.find(brand => brand.id === value)?.name
+                if (brandName && prev.name) {
+                  updated.slug = productSlug(brandName, prev.name)
+                }
+              }
+              return updated
+            })
+          }}
+          options={brands.map(brand => ({
+            label: brand.name,
+            value: brand.id,
+          }))}
+          placeholder='Select a brand'
           required
-        >
-          <option value=''>Select a brand</option>
-          {brands.map(brand => (
-            <option key={brand.id} value={brand.id}>
-              {brand.name}
-            </option>
-          ))}
-        </Select>
+        />
       </div>
 
       {/* Name */}
@@ -173,19 +195,15 @@ export function ProductForm({
         >
           Category
         </label>
-        <Select
-          id='category_id'
+        <Dropdown
           name='category_id'
           value={formData.category_id}
-          onChange={handleChange}
-        >
-          <option value=''>No category</option>
-          {categories.map(c => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </Select>
+          onChange={value => {
+            setFormData(prev => ({ ...prev, category_id: value }))
+          }}
+          options={categories.map(c => ({ label: c.name, value: c.id }))}
+          placeholder='No category'
+        />
       </div>
 
       {/* Description */}
@@ -234,14 +252,18 @@ export function ProductForm({
             <Input
               type='text'
               value={spec.key}
-              onChange={e => handleSpecChange(index, 'key', e.target.value)}
+              onChange={e => {
+                handleSpecChange(index, 'key', e.target.value)
+              }}
               placeholder='Spec (e.g. chip, os)'
               className='w-1/2'
             />
             <Input
               type='text'
               value={spec.value}
-              onChange={e => handleSpecChange(index, 'value', e.target.value)}
+              onChange={e => {
+                handleSpecChange(index, 'value', e.target.value)
+              }}
               placeholder='Value (e.g. A17 Pro, iOS)'
               className='w-1/2'
             />
@@ -250,7 +272,9 @@ export function ProductForm({
                 type='button'
                 variant='ghost'
                 size='sm'
-                onClick={() => removeSpec(index)}
+                onClick={() => {
+                  removeSpec(index)
+                }}
                 className='text-error hover:underline shrink-0 font-bold text-sm'
               >
                 Remove
@@ -270,13 +294,15 @@ export function ProductForm({
       </div>
 
       {/* Submit */}
-      <Button type='submit' variant='premium' size='md' disabled={loading}>
-        {loading
-          ? 'Saving...'
-          : initialData?.id
-            ? 'Update Product'
-            : 'Create Product'}
-      </Button>
+      {!hideSubmitButton && (
+        <Button type='submit' variant='premium' size='md' disabled={loading}>
+          {loading
+            ? 'Saving...'
+            : mode === 'edit'
+              ? 'Update Product'
+              : 'Create Product'}
+        </Button>
+      )}
     </form>
   )
 }

@@ -4,7 +4,7 @@ import { Button } from '@components/ui/button'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { TbChevronLeft, TbChevronRight } from 'react-icons/tb'
 
-interface PaginationProps {
+type PaginationProps = {
   currentPage: number
   totalPages: number
   categorySlug: string | null
@@ -67,7 +67,9 @@ export function Pagination({
         variant='secondary'
         size='sm'
         disabled={currentPage === 1}
-        onClick={() => handlePageChange(currentPage - 1)}
+        onClick={() => {
+          handlePageChange(currentPage - 1)
+        }}
         className='flex items-center gap-1 px-3'
       >
         <TbChevronLeft className='h-4 w-4' />
@@ -90,7 +92,9 @@ export function Pagination({
               key={key}
               variant={currentPage === page ? 'premium' : 'ghost'}
               size='sm'
-              onClick={() => handlePageChange(page as number)}
+              onClick={() => {
+                handlePageChange(page as number)
+              }}
               className='w-9 h-9 p-0 rounded-full'
             >
               {page}
@@ -103,7 +107,9 @@ export function Pagination({
         variant='secondary'
         size='sm'
         disabled={currentPage === totalPages}
-        onClick={() => handlePageChange(currentPage + 1)}
+        onClick={() => {
+          handlePageChange(currentPage + 1)
+        }}
         className='flex items-center gap-1 px-3'
       >
         <span>Next</span>

@@ -1,6 +1,7 @@
 'use client'
 
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useRef } from 'react'
+import { useDismiss } from '@/hooks/useDismiss'
 import { motion, AnimatePresence } from 'motion/react'
 import { Identicon } from '@components/ui/identicon'
 import { UserDropdownMenu } from '@/components/account/UserAnchor'
@@ -9,7 +10,7 @@ import type { Database } from '@app-types/database'
 
 type ProfileRow = Database['public']['Tables']['profiles']['Row']
 
-interface AdminUserMenuDropdownProps {
+type AdminUserMenuDropdownProps = {
   profile: ProfileRow
 }
 
@@ -17,25 +18,21 @@ export function AdminUserMenuDropdown({ profile }: AdminUserMenuDropdownProps) {
   const [isOpen, setIsOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      const target = e.target as Node
-      if (target && !target.isConnected) return
-
-      if (menuRef.current && !menuRef.current.contains(target)) {
-        setIsOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside)
-    }
-  }, [])
+  useDismiss({
+    isOpen,
+    onClose: () => {
+      setIsOpen(false)
+    },
+    lockScroll: false,
+    containerRef: menuRef,
+  })
 
   return (
     <div className='relative' ref={menuRef}>
       <button
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => {
+          setIsOpen(!isOpen)
+        }}
         className='flex h-8 w-8 items-center justify-center rounded-full overflow-hidden transition-transform duration-150 active:scale-95 outline-none focus:ring-1 focus:ring-border focus:ring-offset-1'
         aria-label='Admin user profile dropdown'
         aria-expanded={isOpen}
@@ -53,11 +50,13 @@ export function AdminUserMenuDropdown({ profile }: AdminUserMenuDropdownProps) {
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.95, opacity: 0 }}
             transition={springTransition}
-            className='absolute right-0 mt-2 w-64 bg-surface border border-border rounded-xl overflow-hidden shadow-xl z-50 origin-top-right'
+            className='absolute right-0 mt-2 w-64 bg-surface border border-border rounded-3xl overflow-hidden shadow-xl z-50 origin-top-right'
           >
             <UserDropdownMenu
               profile={profile}
-              onClose={() => setIsOpen(false)}
+              onClose={() => {
+                setIsOpen(false)
+              }}
             />
           </motion.div>
         )}

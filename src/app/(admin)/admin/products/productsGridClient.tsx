@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import React, { useCallback } from 'react'
+import React, { useCallback, useState, useEffect } from 'react'
 import { productColumns } from './columns'
 import type { AdminProductGridRow } from '@data/admin'
 import { AdminPagination } from '@/components/admin/adminPagination'
@@ -18,13 +18,20 @@ import {
   AdminTableCard,
   AdminTableToolbar,
 } from '@/components/admin/layout/adminPageLayout'
+import { useAdminOverlay } from '@/hooks/useAdminOverlay'
+import { GlassModal } from '@/components/ui/glassModal'
+import { ProductForm } from '@/components/admin/productForm'
+import type { Brand, Category } from '@app-types/product'
+import type { ProductDataForm } from '@app-types/ui/components'
 
-interface ProductsGridClientProps {
+type ProductsGridClientProps = {
   data: AdminProductGridRow[]
   currentPage: number
   totalPages: number
   perPage: number
   searchValue: string
+  brands: Brand[]
+  categories: Pick<Category, 'id' | 'name' | 'slug'>[]
 }
 
 export function ProductsGridClient({
@@ -33,6 +40,8 @@ export function ProductsGridClient({
   totalPages,
   perPage,
   searchValue,
+  brands,
+  categories,
 }: ProductsGridClientProps) {
   const router = useRouter()
   const addToast = useToastStore(s => s.addToast)
@@ -44,11 +53,55 @@ export function ProductsGridClient({
       clearTrigger: searchValue,
     })
 
+  const { newType, editId, closeOverlay, openNew, openEdit } = useAdminOverlay()
+
+  const [editProductData, setEditProductData] = useState<
+    ProductDataForm | undefined
+  >(undefined)
+  const [loadingProduct, setLoadingProduct] = useState(false)
+
+  // Fetch full details of the product being edited
+  useEffect(() => {
+    if (!editId) return
+
+    let active = true
+    const fetchProduct = async () => {
+      setLoadingProduct(true)
+      try {
+        const res = await fetch(`/api/admin/products/${editId}`)
+        if (!res.ok) throw new Error('Failed to fetch product')
+        const fullProduct = await res.json()
+        if (active) {
+          setEditProductData(fullProduct)
+        }
+      } catch (err) {
+        console.error(err)
+        addToast({
+          title: 'Error Loading Product',
+          description: 'Could not load details for the selected product.',
+          type: 'error',
+        })
+        closeOverlay('edit')
+      } finally {
+        if (active) {
+          setLoadingProduct(false)
+        }
+      }
+    }
+
+    fetchProduct()
+    return () => {
+      active = false
+    }
+  }, [editId, closeOverlay, addToast])
+
   const handleRowDoubleClick = useCallback(
     (product: AdminProductGridRow) => {
-      router.push(`/admin/products/${product.id}`)
+      if (product.id) {
+        openEdit(product.id)
+      }
     },
-    [router]
+    [openEdit]
   )
 
   const handleExport = (items: AdminProductGridRow[]) => {
@@ -123,6 +176,38 @@ export function ProductsGridClient({
     }
   }
 
+  const handleFormSubmit = async (formData: ProductDataForm) => {
+    const isEdit = !!editId
+    const url = isEdit ? `/api/admin/products/${editId}` : '/api/admin/products'
+    const method = isEdit ? 'PUT' : 'POST'
+
+    const res = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(formData),
+    })
+
+    if (!res.ok) {
+      let message = `Failed to ${isEdit ? 'update' : 'create'} product`
+      try {
+        const err = await res.json()
+        message = err.error || message
+      } catch {}
+      throw new Error(message)
+    }
+
+    addToast({
+      title: isEdit ? 'Product Updated' : 'Product Created',
+      description: isEdit
+        ? 'Product details have been saved.'
+        : 'The product was successfully added to the catalog.',
+      type: 'success',
+    })
+
+    closeOverlay(isEdit ? 'edit' : 'new')
+    router.refresh()
+  }
+
   return (
     <div className='flex flex-col gap-6'>
       <AdminTableCard>
@@ -140,14 +225,18 @@ export function ProductsGridClient({
               <Button
                 variant='secondary'
                 size='sm'
-                onClick={() => handleExport(data)}
+                onClick={() => {
+                  handleExport(data)
+                }}
               >
                 Export
               </Button>
               <Button
                 variant='premium'
                 size='sm'
-                onClick={() => router.push('/admin/products/new')}
+                onClick={() => {
+                  openNew('product')
+                }}
               >
                 Add
               </Button>
@@ -187,6 +276,68 @@ export function ProductsGridClient({
           },
         ]}
       />
+
+      {/* Reverted Glass Modal for Product Creation & Editing */}
+      <GlassModal
+        isOpen={newType === 'product' || !!editId}
+        onClose={() => {
+          if (editId) {
+            closeOverlay('edit')
+          } else {
+            closeOverlay('new')
+          }
+          setEditProductData(undefined)
+        }}
+        size='2xl'
+        title={editId ? 'Edit Product' : 'Create New Product'}
+        footer={
+          <div className='flex items-center justify-end gap-3'>
+            <button
+              type='button'
+              onClick={() => {
+                if (editId) {
+                  closeOverlay('edit')
+                } else {
+                  closeOverlay('new')
+                }
+                setEditProductData(undefined)
+              }}
+              disabled={loadingProduct}
+              className='h-10 px-4 rounded-xl text-sm font-semibold text-ink-muted border border-border/50 hover:bg-surface-variant hover:text-ink transition-colors disabled:opacity-50 cursor-pointer'
+            >
+              Cancel
+            </button>
+            <button
+              type='submit'
+              form='product-form'
+              disabled={loadingProduct}
+              className='h-10 px-5 rounded-xl text-sm font-bold bg-primary text-on-primary hover:bg-primary/95 transition-colors disabled:opacity-50 flex items-center justify-center cursor-pointer'
+            >
+              {loadingProduct
+                ? 'Processing...'
+                : editId
+                  ? 'Save Changes'
+                  : 'Create Product'}
+            </button>
+          </div>
+        }
+      >
+        {editId && (loadingProduct || editProductData?.id !== editId) ? (
+          <div className='flex justify-center py-12 text-ink-muted text-sm'>
+            Loading product details...
+          </div>
+        ) : newType === 'product' || (editId && editProductData) ? (
+          <ProductForm
+            formId='product-form'
+            mode={editId ? 'edit' : 'create'}
+            initialData={editId ? editProductData : undefined}
+            brands={brands}
+            categories={categories}
+            onSubmit={handleFormSubmit}
+            hideSubmitButton
+          />
+        ) : null}
+      </GlassModal>
     </div>
   )
 }

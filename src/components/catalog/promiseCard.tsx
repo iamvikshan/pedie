@@ -9,7 +9,7 @@ import {
   TbTool,
 } from 'react-icons/tb'
 
-interface PromiseCardProps {
+type PromiseCardProps = {
   promise: PromiseData
 }
 

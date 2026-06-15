@@ -9,8 +9,8 @@ import { getSiteUrl } from '@/config'
 import { useState } from 'react'
 import { Turnstile } from '@marsidev/react-turnstile'
 
-interface SignUpFormProps {
-  redirectTo?: string
+type SignUpFormProps = {
+  redirectTo?: string | undefined
 }
 
 export function SignUpForm({ redirectTo }: SignUpFormProps) {
@@ -39,7 +39,7 @@ export function SignUpForm({ redirectTo }: SignUpFormProps) {
           last_name: lastName.trim(),
         },
         emailRedirectTo: `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(redirectTo || '/')}`,
-        captchaToken: captchaToken || undefined,
+        ...(captchaToken ? { captchaToken } : {}),
       },
     })
 
@@ -127,7 +127,9 @@ export function SignUpForm({ redirectTo }: SignUpFormProps) {
               id='firstName'
               type='text'
               value={firstName}
-              onChange={e => setFirstName(e.target.value)}
+              onChange={e => {
+                setFirstName(e.target.value)
+              }}
               required
               placeholder='John'
               size='lg'
@@ -144,7 +146,9 @@ export function SignUpForm({ redirectTo }: SignUpFormProps) {
               id='lastName'
               type='text'
               value={lastName}
-              onChange={e => setLastName(e.target.value)}
+              onChange={e => {
+                setLastName(e.target.value)
+              }}
               required
               placeholder='Doe'
               size='lg'
@@ -162,7 +166,9 @@ export function SignUpForm({ redirectTo }: SignUpFormProps) {
             id='email'
             type='email'
             value={email}
-            onChange={e => setEmail(e.target.value)}
+            onChange={e => {
+              setEmail(e.target.value)
+            }}
             required
             placeholder='you@example.com'
             size='lg'
@@ -179,7 +185,9 @@ export function SignUpForm({ redirectTo }: SignUpFormProps) {
             id='password'
             type='password'
             value={password}
-            onChange={e => setPassword(e.target.value)}
+            onChange={e => {
+              setPassword(e.target.value)
+            }}
             required
             minLength={6}
             placeholder='Min. 6 characters'
@@ -192,9 +200,15 @@ export function SignUpForm({ redirectTo }: SignUpFormProps) {
           {turnstileSiteKey ? (
             <Turnstile
               siteKey={turnstileSiteKey}
-              onSuccess={token => setCaptchaToken(token)}
-              onExpire={() => setCaptchaToken(null)}
-              onError={() => setCaptchaToken(null)}
+              onSuccess={token => {
+                setCaptchaToken(token)
+              }}
+              onExpire={() => {
+                setCaptchaToken(null)
+              }}
+              onError={() => {
+                setCaptchaToken(null)
+              }}
             />
           ) : null}
         </div>

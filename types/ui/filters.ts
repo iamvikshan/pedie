@@ -3,7 +3,7 @@ import type { ConditionGrade } from '@app-types/product'
 // 'best-selling' intentionally omitted — requires sales data aggregation (deferred to Phase 6: Admin Dashboard)
 export type SortOption = 'newest' | 'price-asc' | 'price-desc'
 
-export interface ListingFilters {
+export type ListingFilters = {
   condition?: ConditionGrade[]
   storage?: string[]
   color?: string[] // Note: fetcher correctly maps this to `color_family` in the DB!
@@ -16,12 +16,12 @@ export interface ListingFilters {
   onSaleOnly?: boolean
 }
 
-export interface PaginationParams {
+export type PaginationParams = {
   page: number
   perPage: number
 }
 
-export interface PaginatedResult<T> {
+export type PaginatedResult<T> = {
   data: T[]
   total: number
   page: number
@@ -29,7 +29,7 @@ export interface PaginatedResult<T> {
   totalPages: number
 }
 
-export interface AvailableFilters {
+export type AvailableFilters = {
   conditions: ConditionGrade[]
   storages: string[]
   colors: string[]

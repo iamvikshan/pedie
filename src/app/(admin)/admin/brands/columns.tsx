@@ -45,7 +45,7 @@ const BrandActionsCell = ({ brand }: { brand: BrandRow }) => {
   )
 }
 
-export const brandColumns: ColumnDef<BrandRow, unknown>[] = [
+export const brandColumns: ColumnDef<BrandRow>[] = [
   createSelectColumn<BrandRow>(),
   {
     accessorKey: 'name',
@@ -67,7 +67,7 @@ export const brandColumns: ColumnDef<BrandRow, unknown>[] = [
     accessorKey: 'website',
     header: 'Website',
     cell: ({ row }) => {
-      const val = row.getValue('website') as string | null
+      const val = row.original.website
       const isSafe =
         val && (val.startsWith('http://') || val.startsWith('https://'))
       return val ? (

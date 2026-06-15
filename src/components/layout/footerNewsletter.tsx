@@ -31,7 +31,9 @@ export function FooterNewsletter() {
           id='footer-newsletter-email'
           type='email'
           value={email}
-          onChange={e => setEmail(e.target.value)}
+          onChange={e => {
+            setEmail(e.target.value)
+          }}
           placeholder='Enter your email address'
           className='h-12 flex-1 bg-transparent pl-5 pr-32 text-sm text-ink placeholder:text-ink-muted focus:outline-none'
           required

@@ -6,7 +6,7 @@ import { TbUser } from 'react-icons/tb'
 import { useAuth } from '@components/auth/authProvider'
 import { Identicon } from '@components/ui/identicon'
 
-interface UserEntryLinkProps {
+type UserEntryLinkProps = {
   variant: 'desktop' | 'mobile'
   onClick?: () => void
 }
@@ -43,8 +43,8 @@ export function UserEntryLink({ variant, onClick }: UserEntryLinkProps) {
     return (
       <Link
         href='/auth'
-        onClick={onClick}
         className='flex items-center gap-3 text-lg font-bold text-ink'
+        {...(onClick ? { onClick } : {})}
       >
         <div className='flex h-12 w-12 items-center justify-center rounded-full bg-surface-variant text-ink'>
           <TbUser className='h-6 w-6' />
@@ -74,8 +74,8 @@ export function UserEntryLink({ variant, onClick }: UserEntryLinkProps) {
   return (
     <Link
       href='/account'
-      onClick={onClick}
       className='flex items-center gap-3 text-lg font-bold text-ink'
+      {...(onClick ? { onClick } : {})}
     >
       <div className='flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary'>
         <Identicon seed={seed} size={24} />

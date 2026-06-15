@@ -3,14 +3,14 @@
 import { motion, type HTMLMotionProps } from 'motion/react'
 import type { ElementType, ComponentPropsWithoutRef } from 'react'
 
-export interface GlassDockProps extends HTMLMotionProps<'div'> {
+export type GlassDockProps = {
   children: React.ReactNode
   variant?: 'default' | 'inverse'
   /** When true, render the padded/pill presentation (legacy behavior). Default: minimal */
   pill?: boolean
   /** Density preset for pill layout */
   density?: 'compact' | 'normal'
-}
+} & HTMLMotionProps<'div'>
 
 export function GlassDock({
   children,
@@ -64,7 +64,7 @@ export function DockItem<T extends ElementType = 'button'>({
   fill = false,
   ...props
 }: DockItemProps<T>) {
-  const Component = (as || 'button') as ElementType
+  const Component = as || 'button'
   const variantClass =
     variant === 'inverse'
       ? 'text-white/70 hover:bg-white/20 hover:text-white'
@@ -84,7 +84,7 @@ export function DockItem<T extends ElementType = 'button'>({
   return (
     <Component
       className={`group relative flex ${sizeClass} items-center justify-center rounded-full transition-colors ${hitAreaClass} ${variantClass} ${className || ''}`}
-      {...(props as ComponentPropsWithoutRef<T>)}
+      {...props}
     >
       {children}
     </Component>

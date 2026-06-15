@@ -1,7 +1,7 @@
 import { getProductFamiliesByCategory } from '@data/products'
 import { CatalogCarousel } from '@/components/catalog/catalogCarousel'
 
-interface CategoryScrollerProps {
+type CategoryScrollerProps = {
   categorySlug: string
 }
 

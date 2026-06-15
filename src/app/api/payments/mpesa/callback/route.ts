@@ -66,7 +66,7 @@ export async function POST(request: Request) {
       await supabase
         .from('transactions')
         .update({
-          receipt_number: result.mpesaReceiptNumber,
+          receipt_number: result.mpesaReceiptNumber || null,
           status: 'completed',
           updated_at: new Date().toISOString(),
         })

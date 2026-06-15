@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from 'next/navigation'
 import { AnimatedTabSlider } from '@components/ui/animatedTabSlider'
 
-interface MediaViewControllerProps {
+type MediaViewControllerProps = {
   currentView: string
 }
 

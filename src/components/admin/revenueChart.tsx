@@ -11,13 +11,13 @@ import {
   YAxis,
 } from 'recharts'
 
-interface RevenueChartProps {
+type RevenueChartProps = {
   data: RevenueDataPoint[]
 }
 
 export function RevenueChart({ data }: RevenueChartProps) {
   return (
-    <div className='rounded-lg border border-border bg-surface-variant p-4'>
+    <div className='rounded-3xl border border-border bg-surface-variant p-4'>
       <h2 className='mb-4 text-lg font-semibold text-ink'>
         Revenue (Last 30 Days)
       </h2>

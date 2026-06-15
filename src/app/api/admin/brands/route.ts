@@ -43,7 +43,10 @@ export async function POST(request: Request) {
     }
 
     if (typeof name !== 'string') {
-      return NextResponse.json({ error: 'name must be a string' }, { status: 400 })
+      return NextResponse.json(
+        { error: 'name must be a string' },
+        { status: 400 }
+      )
     }
 
     if (typeof name === 'string' && name.length > 100) {
@@ -55,7 +58,10 @@ export async function POST(request: Request) {
 
     const rawSlug = body.slug || name
     if (typeof rawSlug !== 'string') {
-      return NextResponse.json({ error: 'slug must be a string' }, { status: 400 })
+      return NextResponse.json(
+        { error: 'slug must be a string' },
+        { status: 400 }
+      )
     }
     if (typeof rawSlug === 'string' && rawSlug.length > 100) {
       return NextResponse.json(

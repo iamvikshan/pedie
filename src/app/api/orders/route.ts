@@ -38,15 +38,16 @@ export async function POST(request: Request) {
       )
     }
 
-    const validItems = items.every(
-      (i: unknown) =>
-        typeof i === 'object' &&
-        i !== null &&
-        // V2.1: Validate listing_sku instead of listing_id
-        typeof (i as Record<string, unknown>).listing_sku === 'string' &&
-        Number.isInteger((i as Record<string, unknown>).quantity) &&
-        ((i as Record<string, unknown>).quantity as number) > 0
-    )
+    const validItems = items.every((i: unknown) => {
+      if (typeof i !== 'object' || i === null) return false
+      const item = i as { listing_sku?: unknown; quantity?: unknown }
+      return (
+        typeof item.listing_sku === 'string' &&
+        typeof item.quantity === 'number' &&
+        Number.isInteger(item.quantity) &&
+        item.quantity > 0
+      )
+    })
     if (!validItems) {
       return NextResponse.json(
         {

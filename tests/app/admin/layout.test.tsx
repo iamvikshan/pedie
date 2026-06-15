@@ -60,7 +60,7 @@ describe('Admin Layout', () => {
       throw new Error('NEXT_REDIRECT')
     })
     mockRequireAuth.mockReset()
-    mockRequireAuth.mockResolvedValue({ id: 'user-1' } as any)
+    mockRequireAuth.mockResolvedValue({ id: 'user-1' })
     mockIsUserAdmin.mockReset()
     mockIsUserAdmin.mockResolvedValue(true)
   })

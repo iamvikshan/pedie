@@ -44,6 +44,52 @@ async function syncPrimaryCategory(
   }
 }
 
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const guard = await requireAdmin()
+    if (guard instanceof NextResponse) return guard
+
+    const { id } = await params
+
+    const supabase = createAdminClient()
+    const [{ data: product, error: productError }, { data: primaryCategory }] =
+      await Promise.all([
+        supabase.from('products').select('*').eq('id', id).single(),
+        supabase
+          .from('product_categories')
+          .select('category_id')
+          .eq('product_id', id)
+          .eq('is_primary', true)
+          .maybeSingle(),
+      ])
+
+    if (productError) {
+      return NextResponse.json(
+        { error: `Failed to load product: ${productError.message}` },
+        { status: 500 }
+      )
+    }
+
+    if (!product) {
+      return NextResponse.json({ error: 'Product not found' }, { status: 404 })
+    }
+
+    return NextResponse.json({
+      ...product,
+      category_id: primaryCategory?.category_id ?? null,
+    })
+  } catch (error) {
+    console.error('Failed to fetch product:', error)
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 }
+    )
+  }
+}
+
 export async function PUT(
   request: Request,
   { params }: { params: Promise<{ id: string }> }

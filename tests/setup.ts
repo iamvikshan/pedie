@@ -21,8 +21,8 @@ const { default: _defaultExport, ...matchers } = jestDomMatchers
 void _defaultExport
 
 // Extend Bun's expect with jest-dom matchers (toBeInTheDocument, etc.)
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-expect.extend(matchers as any)
+
+expect.extend(matchers)
 
 afterEach(() => {
   cleanup()

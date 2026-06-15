@@ -1,6 +1,6 @@
 import { uploadAsset } from '@/lib/utils/r2-edge'
 
-export interface MediaProcessResult {
+export type MediaProcessResult = {
   sourceUrl: string
   status: 'success' | 'error'
   storedPath?: string
@@ -32,7 +32,9 @@ export async function processPimMedia(
     if (!url) continue
 
     const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
+    const timeoutId = setTimeout(() => {
+      controller.abort()
+    }, FETCH_TIMEOUT_MS)
 
     try {
       // 1. Validate URL scheme

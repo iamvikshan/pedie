@@ -1,11 +1,13 @@
 import { ProfileStatCard } from '@components/ui/profileStatCard'
 import { TbLeaf } from 'react-icons/tb'
 
-interface DashboardImpactCardProps {
-  impactData: Array<{
-    devices_refurbished: number
-    total_saved_kes: number
-  }> | null
+type DashboardImpactCardProps = {
+  impactData:
+    | {
+        devices_refurbished: number
+        total_saved_kes: number
+      }[]
+    | null
 }
 
 export function DashboardImpactCard({ impactData }: DashboardImpactCardProps) {

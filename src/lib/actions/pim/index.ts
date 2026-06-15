@@ -97,7 +97,7 @@ export async function executePimAction(
         // Pre-validate categories if provided
         let categoryMap: Record<string, string> = {}
         if (payload.category_slugs && payload.category_slugs.length > 0) {
-          const validSlugs = payload.category_slugs.filter(Boolean) as string[]
+          const validSlugs = payload.category_slugs.filter(Boolean)
           if (validSlugs.length > 0) {
             const { data: categories, error: catError } = await supabase
               .from('categories')

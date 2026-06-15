@@ -82,6 +82,7 @@ export function MediaClient() {
 
           for (let i = 0; i < selectedFiles.length; i++) {
             const file = selectedFiles[i]
+            if (!file) continue
             setUploadStatusMsg(
               `Uploading file ${i + 1} of ${selectedFiles.length}: ${file.name}...`
             )
@@ -248,7 +249,9 @@ export function MediaClient() {
                     : 'https://swappa.com/images/...'
                 }
                 value={hotlinkUrl}
-                onChange={e => setHotlinkUrl(e.target.value)}
+                onChange={e => {
+                  setHotlinkUrl(e.target.value)
+                }}
                 disabled={!selectedEntity || hasFilesSelected}
               />
             </div>

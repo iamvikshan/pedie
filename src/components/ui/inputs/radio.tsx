@@ -1,8 +1,8 @@
 import { forwardRef, type InputHTMLAttributes } from 'react'
 
-export interface RadioProps extends InputHTMLAttributes<HTMLInputElement> {
+export type RadioProps = {
   containerClassName?: string
-}
+} & InputHTMLAttributes<HTMLInputElement>
 
 export const Radio = forwardRef<HTMLInputElement, RadioProps>(
   ({ children, className = '', containerClassName = '', ...props }, ref) => {

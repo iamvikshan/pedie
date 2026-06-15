@@ -10,8 +10,8 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { Turnstile } from '@marsidev/react-turnstile'
 
-interface SignInFormProps {
-  redirectTo?: string
+type SignInFormProps = {
+  redirectTo?: string | undefined
 }
 
 export function SignInForm({ redirectTo }: SignInFormProps) {
@@ -34,7 +34,7 @@ export function SignInForm({ redirectTo }: SignInFormProps) {
         email: identifier.trim(),
         password,
         options: {
-          captchaToken: captchaToken || undefined,
+          ...(captchaToken ? { captchaToken } : {}),
         },
       })
 
@@ -98,7 +98,9 @@ export function SignInForm({ redirectTo }: SignInFormProps) {
             id='identifier'
             type='email'
             value={identifier}
-            onChange={e => setIdentifier(e.target.value)}
+            onChange={e => {
+              setIdentifier(e.target.value)
+            }}
             required
             placeholder='you@example.com'
             size='lg'
@@ -115,7 +117,9 @@ export function SignInForm({ redirectTo }: SignInFormProps) {
             id='password'
             type='password'
             value={password}
-            onChange={e => setPassword(e.target.value)}
+            onChange={e => {
+              setPassword(e.target.value)
+            }}
             required
             minLength={6}
             placeholder='••••••••'
@@ -128,9 +132,15 @@ export function SignInForm({ redirectTo }: SignInFormProps) {
           <div className='flex justify-center my-4 overflow-hidden rounded-2xl'>
             <Turnstile
               siteKey={turnstileSiteKey}
-              onSuccess={token => setCaptchaToken(token)}
-              onExpire={() => setCaptchaToken(null)}
-              onError={() => setCaptchaToken(null)}
+              onSuccess={token => {
+                setCaptchaToken(token)
+              }}
+              onExpire={() => {
+                setCaptchaToken(null)
+              }}
+              onError={() => {
+                setCaptchaToken(null)
+              }}
             />
           </div>
         )}

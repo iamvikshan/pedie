@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 
-interface RangeSliderProps {
+type RangeSliderProps = {
   min: number
   max: number
   value: [number, number]
@@ -34,10 +34,12 @@ export function RangeSlider({
   }
 
   // --- HANDLERS FOR TYPING IN THE BOXES ---
-  const handleMinTextChange = (e: React.ChangeEvent<HTMLInputElement>) =>
+  const handleMinTextChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setLocalMin(e.target.value)
-  const handleMaxTextChange = (e: React.ChangeEvent<HTMLInputElement>) =>
+  }
+  const handleMaxTextChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setLocalMax(e.target.value)
+  }
 
   const handleInputCommit = () => {
     let newMin = parseInt(localMin, 10)

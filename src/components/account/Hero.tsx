@@ -6,7 +6,7 @@ import { RoleBadge } from '@/components/account/RoleBadge'
 import { HeroShell } from '@components/ui/heroShell'
 import { HeroPattern } from '@components/ui/heroPattern'
 
-interface DashboardHeroProps {
+type DashboardHeroProps = {
   profile: Profile | null
 }
 

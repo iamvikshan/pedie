@@ -1,22 +1,14 @@
 import type { Database } from '@app-types/database'
 import { createAdminClient } from '@lib/supabase/admin'
-import type { OrderRow } from '@app-types/ui/admin'
-
-export interface AdminPaginatedResult<T> {
-  data: T[]
-  total: number
-  page: number
-  totalPages: number
-}
+import type { OrderRow, AdminPaginatedResult } from '@app-types/ui/admin'
 
 type OrderStatus = Database['public']['Enums']['order_status']
-type OrderUpdate = Database['public']['Tables']['orders']['Update']
 
-export interface AdminOrderFilters {
-  status?: string
-  search?: string
-  page?: number
-  limit?: number
+export type AdminOrderFilters = {
+  status?: string | undefined
+  search?: string | undefined
+  page?: number | undefined
+  limit?: number | undefined
 }
 
 export async function getAdminOrders(
@@ -49,27 +41,36 @@ export async function getAdminOrders(
 
   if (error) {
     console.error('Error fetching admin orders:', error)
-    return { data: [], total: 0, page, totalPages: 0 }
+    return { data: [], total: 0, page, perPage: limit, totalPages: 0 }
   }
 
   const total = count ?? 0
   return {
-    data: (data as OrderRow[]) ?? [],
+    data: data ?? [],
     total,
     page,
+    perPage: limit,
     totalPages: Math.ceil(total / limit),
   }
 }
 
+type DBOrder = Database['public']['Tables']['orders']['Row']
+type DBOrderItem = Database['public']['Tables']['order_items']['Row']
+type DBProfile = Database['public']['Tables']['profiles']['Row']
+
 export async function updateOrder(
   id: string,
-  data: Record<string, unknown>
-): Promise<Record<string, unknown>> {
+  data: Database['public']['Tables']['orders']['Update']
+): Promise<
+  DBOrder & {
+    profile: Pick<DBProfile, 'first_name' | 'last_name' | 'phone'> | null
+  }
+> {
   const supabase = createAdminClient()
 
   const { data: order, error } = await supabase
     .from('orders')
-    .update({ ...data, updated_at: new Date().toISOString() } as OrderUpdate)
+    .update({ ...data, updated_at: new Date().toISOString() })
     .eq('id', id)
     .select('*, profile:profiles(first_name, last_name, phone)')
     .single()
@@ -78,13 +79,23 @@ export async function updateOrder(
     throw new Error(`Failed to update order: ${error?.message}`)
   }
 
-  return order as Record<string, unknown>
+  return order
 }
 
 export async function getAdminOrderDetail(id: string): Promise<{
-  order: Record<string, unknown> | null
-  items: Record<string, unknown>[]
-  customer: Record<string, unknown> | null
+  order: DBOrder | null
+  items: (DBOrderItem & {
+    listing: {
+      sku: string
+      product: {
+        name: string
+        brand: {
+          name: string
+        } | null
+      } | null
+    } | null
+  })[]
+  customer: DBProfile | null
 }> {
   const supabase = createAdminClient()
 
@@ -111,9 +122,22 @@ export async function getAdminOrderDetail(id: string): Promise<{
     .eq('id', order.user_id)
     .single()
 
+  // Map relation structures explicitly to avoid cast errors
+  type ExtractedOrderItem = DBOrderItem & {
+    listing: {
+      sku: string
+      product: {
+        name: string
+        brand: {
+          name: string
+        } | null
+      } | null
+    } | null
+  }
+
   return {
-    order: order as Record<string, unknown>,
-    items: (items as Record<string, unknown>[]) ?? [],
-    customer: (customer as Record<string, unknown>) ?? null,
+    order: order,
+    items: (items as ExtractedOrderItem[]) ?? [],
+    customer: customer ?? null,
   }
 }

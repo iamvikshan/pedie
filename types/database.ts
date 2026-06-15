@@ -1058,9 +1058,7 @@ export type Database = {
       transaction_status: 'pending' | 'completed' | 'failed'
       user_role: 'customer' | 'admin' | 'editor' | 'support'
     }
-    CompositeTypes: {
-      [_ in never]: never
-    }
+    CompositeTypes: Record<never, never>
   }
 }
 

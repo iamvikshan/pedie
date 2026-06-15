@@ -112,22 +112,32 @@ The administrative workspace abandons complex panel-resizing dependencies in fav
   - **Phase 6.8c: The Brand Reset & Unified Table Layout** 8. **Group 1: The Global Sandbox Reset:** Restore standard CSS transitions (150ms-200ms) for interactive elements (checkboxes, hovers, dropdowns) and reset container corner profiles so brand primitives can inherit native roundness (`rounded-full`, `rounded-2xl`). 9. **Group 2: The Unified Table Card (Products view):** Consolidate title rows, actions rows, and local searches inside an 8px card wrapper (`rounded-lg`) with generous controls padding (`px-6 py-4`). 10. **Group 3: The GlassDock Integration:** Adapt and wire the solid `variant="inverse"` floating bulk action dock to the TanStack row selection state. 11. **Group 4: The Layout Rollout:** Replicate the validated unified layout structure across Listings and Customers clients.
   - **Phase 6.8d: DRY Primitive Refactor** 12. **Strike 1: The Primitive Forges:** Implement the custom row selection hook, the WCAG-compliant default bulk action dock component, and select column helper. 13. **Strike 2: The Core Injection:** Refactor the Products, Listings, and Customers views to consume the new primitives. 14. **Strike 3: Standardizing Remaining Grids:** Roll out the primitives to remaining administrative views and delete legacy wrappers.
   - **Phase 6.8e: Context-Preserving Overlay Architecture**
-    - [ ] **Strike 1: The Dismissal Unification (DRY):** Eradicate fragmented click-outside and Escape key logic across the app. Create `useClickOutside` and `useDismiss` hooks. Deprecate `usePopupLogic` and update all storefront/admin consumers to use the single unified dismissal path.
-    - [ ] **Strike 2: URL State & Admin Primitives:** Build the `useAdminOverlay` shallow routing hook. Construct `<AdminFormModal>` (for data mutation) and `<AdminFilterDrawer>` (for complex queries) adhering strictly to the solid "Premium Dark" Admin Workspace aesthetic.
-    - [ ] **Strike 3: Contextual Injection (Products PoC):** Refactor `ProductForm` to be context-agnostic. Wire `<AdminFormModal>` into `ProductsGridClient` using URL state (`?modal=product-new`, `?modal=product-edit`). Delete the redundant `/products/new` and `/products/[id]` page directories.
+    - [x] **Strike 1: The Dismissal Unification (DRY):** Eradicate fragmented click-outside and Escape key logic across the app. Create `useClickOutside` and `useDismiss` hooks. Deprecate `usePopupLogic` and update all storefront/admin consumers to use the single unified dismissal path.
+    - [x] **Strike 2: URL State & Admin Primitives:** Build the `useAdminOverlay` shallow routing hook. Construct `<AdminFormModal>` (for data mutation) and `<AdminFilterDrawer>` (for complex queries) adhering strictly to the solid "Premium Dark" Admin Workspace aesthetic.
+    - [x] **Strike 3: Contextual Injection (Products PoC):** Refactor `ProductForm` to be context-agnostic. Wire `<AdminFormModal>` into `ProductsGridClient` using URL state (`?modal=product-new`, `?modal=product-edit`). Delete the redundant `/products/new` and `/products/[id]` page directories.
+  - **Phase 6.8f: Standard-CSS and Sandbox Decommissioning**
+    - [x] **Strike 1: Aesthetic Reversion:** Revert the brutalist constraints and restore liquid glass blurs/curves to the overlay primitives.
+    - [x] **Strike 2: Sandbox Decommissioning:** Decommission the `.admin-workspace` sandbox and standardize back-office visual styling (curves, transitions) globally.
+  - **Phase 6.8g: Inventory Overlays (Listings, Categories, Brands)**
+    - [x] **Strike 1: Inventory Overlays:** Migrate Listings, Categories, and Brands CRUD layouts from hard-routed pages to context-preserving overlay layers driven by URL parameters (`newType`, `editId`) and standard `<GlassModal>`.
 
-### Phase 6.9: Sourcing, DAM, CRM DOM Overhaul [PLANNED]
+### Phase 6.9: Sourcing, DAM, CRM DOM Overhaul [COMPLETED]
 
+- **Status:** Completed (2026-06-15)
 - **Objective:** Standardize the DAM media uploader and CRM tables against the new DOM-based `DataTable` foundation with bulk action overlays.
+
+### Phase 6.10: The TypeScript Crucible & Schema Strictness [IN PROGRESS]
+
+- **Objective:** Resolve strict TypeScript type errors and eliminate DRY violations across the app database client and configuration boundaries.
 - **Tasks & Constraints:**
-  - **PIM Catalog Import Integration:** Integrate the JSON PIM importer (`PimTrigger`) into the global top header action cluster (Zone 2) as a unified tool.
-  - **Listings Grid Refinements:** Restore listings view-switching navigation (Active, Triage/Drafts, Archived) and associated advanced filters/sorting controls uniformly once sorting/filtering mechanisms are developed.
+  - **Strike 1: Type Safety & DRY Eradication:** Resolve array/buffer index accesses under `noUncheckedIndexedAccess`, fix exact optional property type mismatches, and extract duplicate session-cookie chunking/sanitizing logic into a shared helper module.
+  - **Strike 2: Schema Hardening:** Retire the use of `Record<string, unknown>` for queried database objects, mapping all data helpers to use schema-derived types.
 
-### Phase 7: Analytical Ledger & Performance Panels [PLANNED]
+### Phase 7.0: Database Visualization Overhaul & The Dynamic Create Hub [PLANNED]
 
-- **Objective:** Deploy performance analytics using Recharts with zero animation overhead.
+- **Objective:** Deploy performance analytics using Recharts with zero animation overhead and pivot to a single `/admin/create` dynamic route for централизованное creation of all entities.
 
-### Phase 8: Route Stubbing & Quality Gates [PLANNED]
+### Phase 8.0: Route Stubbing & Quality Gates [PLANNED]
 
 - **Objective:** Execute the final quality gates: `bun check`, `bun test`, and `bun run build`.
 
@@ -156,10 +166,17 @@ The administrative workspace abandons complex panel-resizing dependencies in fav
   - [x] Strike 1: The Primitive Forges (Hook, bulk action component, and select column utility).
   - [x] Strike 2: The Core Injection (Refactoring Products, Listings, and Customers to use new primitives).
   - [x] Strike 3: Standardizing Remaining Grids (Refactored categories table to support search, selection checkboxes, and bulk action docks; added full Brands page matching database registry; created stubs for all remaining database tables like promotions, delivery zones, color dictionary, transactions, and import metadata; wired them to sidebar navigation and command palette; purged legacy wrappers).
-- [ ] **Phase 6.8e: Context-Preserving Overlay Architecture**
-  - [ ] **Strike 1: The Dismissal Unification (DRY):** Eradicate fragmented click-outside and Escape key logic across the app. Create `useClickOutside` and `useDismiss` hooks. Deprecate `usePopupLogic` and update all storefront/admin consumers to use the single unified dismissal path.
-  - [ ] **Strike 2: URL State & Admin Primitives:** Build the `useAdminOverlay` shallow routing hook. Construct `<AdminFormModal>` (for data mutation) and `<AdminFilterDrawer>` (for complex queries) adhering strictly to the solid "Premium Dark" Admin Workspace aesthetic.
-  - [ ] **Strike 3: Contextual Injection (Products PoC):** Refactor `ProductForm` to be context-agnostic. Wire `<AdminFormModal>` into `ProductsGridClient` using URL state (`?modal=product-new`, `?modal=product-edit`). Delete the redundant `/products/new` and `/products/[id]` page directories.
-- [ ] Phase 6.9: Standardize the DAM and CRM tables with bulk action overlays and direct R2 image hashes.
-- [ ] Phase 7: Integrate static Recharts indicators with `isAnimationActive={false}`.
-- [ ] Phase 8: Execute the final quality gates: `bun check`, `bun test`, and `bun run build`. Ensure there are no regressions across both the admin area and the customer-facing storefront.
+- [x] **Phase 6.8e: Context-Preserving Overlay Architecture**
+  - [x] **Strike 1: The Dismissal Unification (DRY):** Eradicate fragmented click-outside and Escape key logic across the app. Create `useClickOutside` and `useDismiss` hooks. Deprecate `usePopupLogic` and update all storefront/admin consumers to use the single unified dismissal path.
+  - [x] **Strike 2: URL State & Admin Primitives:** Build the `useAdminOverlay` shallow routing hook. Construct `<AdminFormModal>` (for data mutation) and `<AdminFilterDrawer>` (for complex queries) adhering strictly to the solid "Premium Dark" Admin Workspace aesthetic.
+  - [x] **Strike 3: Contextual Injection (Products PoC):** Refactor `ProductForm` to be context-agnostic. Wire `<AdminFormModal>` into `ProductsGridClient` using URL state (`?modal=product-new`, `?modal=product-edit`). Delete the redundant `/products/new` and `/products/[id]` page directories.
+- [x] **Phase 6.8f: Standard-CSS and Sandbox Decommissioning**
+  - [x] **Strike 1: Aesthetic Reversion (Revert brutalist overrides, restore liquid glass overlays and curves).**
+  - [x] **Strike 2: Sandbox Decommissioning (Abolish .admin-workspace selector, upgrade corner radii to premium squircle standards, unify Framer Motion and springTransition).**
+- [x] **Phase 6.8g: Global Overlay Rollout (Listings, Categories, Brands, Customers, Orders)**
+  - [x] **Strike 1: Inventory Overlays (Migrate Listings, Categories, and Brands CRUD layouts to use useAdminOverlay and GlassModal overlays, upgrading their forms and deleting legacy directories).**
+  - [x] **Strike 2: CRM & Ledgers Overlays (Migrate Customers and Orders detail views to use useAdminOverlay and right-hand GlassDrawer overlays, refactoring child switchers and updater forms to use state-reactive callbacks, and deleting legacy directories).**
+- [x] **Phase 6.9: Standardize the DAM and CRM tables with bulk action overlays and direct R2 image hashes.**
+- [/] **Phase 6.10: The TypeScript Crucible & Schema Strictness (Strike 1: Type Safety & DRY Eradication completed).**
+- [ ] Phase 7.0: Integrate static Recharts indicators and deploy the centralized `/admin/create` Dynamic Hub.
+- [ ] Phase 8.0: Execute the final quality gates: `bun check`, `bun test`, and `bun run build`. Ensure there are no regressions across both the admin area and the customer-facing storefront.

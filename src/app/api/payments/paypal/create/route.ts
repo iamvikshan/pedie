@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     }
 
     const order = await getOrderById(orderId)
-    if (!order || order.user_id !== user.id) {
+    if (order?.user_id !== user.id) {
       return NextResponse.json(
         { error: 'Order not available' },
         { status: 400 }

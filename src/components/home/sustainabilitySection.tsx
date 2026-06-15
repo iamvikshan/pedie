@@ -19,7 +19,7 @@ const ICON_MAP: Record<string, ComponentType<{ className?: string }>> = {
   TbShieldCheck,
 }
 
-interface AnimatedCounterProps {
+type AnimatedCounterProps = {
   target: number
   suffix: string
 }
@@ -48,7 +48,9 @@ function AnimatedCounter({ target, suffix }: AnimatedCounterProps) {
       }
     }, stepDuration)
 
-    return () => clearInterval(timer)
+    return () => {
+      clearInterval(timer)
+    }
   }, [isInView, target])
 
   return (
