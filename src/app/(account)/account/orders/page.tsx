@@ -43,11 +43,11 @@ export default async function OrdersListPage() {
                   </span>
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                      STATUS_COLORS[order.status || 'pending'] ||
+                      STATUS_COLORS[order.status] ??
                       'bg-ink-muted/10 text-ink-muted'
                     }`}
                   >
-                    {order.status || 'pending'}
+                    {order.status}
                   </span>
                 </div>
                 <div className='flex items-center gap-4 text-sm'>
