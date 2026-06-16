@@ -53,8 +53,8 @@ export function getSiteUrl(): string {
   const vercelEnv = process.env.VERCEL_ENV
   const nodeEnv = process.env.NODE_ENV
 
-  const env = nextVercelEnv || vercelEnv || nodeEnv
-  const vercelUrl = process.env.NEXT_PUBLIC_VERCEL_URL || process.env.VERCEL_URL
+  const env = (nextVercelEnv ?? vercelEnv) ?? nodeEnv
+  const vercelUrl = process.env.NEXT_PUBLIC_VERCEL_URL ?? process.env.VERCEL_URL
 
   if (env === 'development' || nodeEnv === 'development' || env === 'test') {
     return 'http://localhost:3000'
@@ -69,6 +69,8 @@ export function getSiteUrl(): string {
 
 export const SITE_URL = getSiteUrl()
 export const CDN_URL = 'https://pub-bd1bef38dfaf49c7933fb48fa7e556c1.r2.dev'
+export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''
+export const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? ''
 export const SUPPORT_EMAIL = 'pedietech@gmail.com'
 export const URGENCY_TEXT = 'Selling fast — limited stock!'
 export const WHATSAPP_NUMBER = '+254799020421'

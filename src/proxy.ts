@@ -4,6 +4,7 @@ import {
   processSupabaseCookies,
   type ProcessedCookieUpdate,
 } from './lib/supabase/cookies'
+import { CDN_URL, SUPABASE_URL, SUPABASE_ANON_KEY } from './config'
 
 const DYNAMIC_PREFIXES = ['/admin', '/account', '/auth', '/api']
 
@@ -14,7 +15,8 @@ function isDynamicRoute(pathname: string): boolean {
 }
 
 function buildCsp(opts: { nonce: string | null; isDev: boolean }): string {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const supabaseUrl = SUPABASE_URL
+  const cdnUrl = CDN_URL
 
   const baseScriptSrc = opts.nonce
     ? `'self' 'nonce-${opts.nonce}'`
@@ -29,7 +31,7 @@ function buildCsp(opts: { nonce: string | null; isDev: boolean }): string {
     `default-src 'self'`,
     `script-src ${baseScriptSrc}${evalDirective} ${vercelScripts} ${turnstileOrigins}`,
     `style-src 'self' 'unsafe-inline'`,
-    `img-src 'self' data: blob: ${supabaseUrl}`,
+    `img-src 'self' data: blob: ${supabaseUrl} ${cdnUrl}`,
     `font-src 'self'`,
     `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://vitals.vercel-insights.com ${turnstileOrigins}`,
     `frame-src ${turnstileOrigins}`,
@@ -64,55 +66,51 @@ export async function proxy(request: NextRequest) {
 
   let response = NextResponse.next({ request: { headers: requestHeaders } })
 
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll()
-        },
-        setAll(cookiesToSet) {
-          const { cookieUpdates: authUpdates, otherCookies } =
-            processSupabaseCookies(cookiesToSet)
-
-          const cookieUpdates: ProcessedCookieUpdate[] = [
-            ...authUpdates,
-            ...otherCookies.map(c => ({
-              name: c.name,
-              value: c.value,
-              options: c.options,
-            })),
-          ]
-
-          // 2. Apply to Request (so downstream server components have the right context)
-          cookieUpdates.forEach(({ name, value, remove }) => {
-            if (remove) {
-              request.cookies.delete(name)
-            } else {
-              request.cookies.set(name, value)
-            }
-          })
-
-          const cookieString = request.cookies
-            .getAll()
-            .map(c => `${c.name}=${c.value}`)
-            .join('; ')
-          requestHeaders.set('cookie', cookieString)
-
-          // 3. Re-instantiate the response with updated headers
-          response = NextResponse.next({
-            request: { headers: requestHeaders },
-          })
-
-          // 4. Apply to Response (so the browser receives the correct headers)
-          cookieUpdates.forEach(({ name, value, options }) => {
-            response.cookies.set({ name, value, ...options })
-          })
-        },
+  const supabase = createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    cookies: {
+      getAll() {
+        return request.cookies.getAll()
       },
-    }
-  )
+      setAll(cookiesToSet) {
+        const { cookieUpdates: authUpdates, otherCookies } =
+          processSupabaseCookies(cookiesToSet)
+
+        const cookieUpdates: ProcessedCookieUpdate[] = [
+          ...authUpdates,
+          ...otherCookies.map(c => ({
+            name: c.name,
+            value: c.value,
+            options: c.options,
+          })),
+        ]
+
+        // 2. Apply to Request (so downstream server components have the right context)
+        cookieUpdates.forEach(({ name, value, remove }) => {
+          if (remove) {
+            request.cookies.delete(name)
+          } else {
+            request.cookies.set(name, value)
+          }
+        })
+
+        const cookieString = request.cookies
+          .getAll()
+          .map(c => `${c.name}=${c.value}`)
+          .join('; ')
+        requestHeaders.set('cookie', cookieString)
+
+        // 3. Re-instantiate the response with updated headers
+        response = NextResponse.next({
+          request: { headers: requestHeaders },
+        })
+
+        // 4. Apply to Response (so the browser receives the correct headers)
+        cookieUpdates.forEach(({ name, value, options }) => {
+          response.cookies.set({ name, value, ...options })
+        })
+      },
+    },
+  })
 
   await supabase.auth.getUser()
 
