@@ -2,7 +2,7 @@ IMPORTANT NOTE TO AGENTS: consider this document OUTDATED and INACCURATE. Always
 
 # Pedie Database Reference
 
-> **Last synced from live Supabase:** 2026-06-13T12:18:00Z (UTC)
+> **Last synced from live Supabase:** 2026-06-16T06:30:00Z (UTC)
 
 The complete schema reference for [pedie.tech](https://pedie.tech) -- a refurbished electronics e-commerce store targeting Kenya.
 
@@ -817,5 +817,6 @@ This view provides a flat projection of listings with product, brand, and primar
 | `admin_notes`         | text            | YES      | Internal notes                         |
 | `source`              | text            | YES      | Sourcing platform                      |
 | `source_url`          | text            | YES      | Sourcing record link                   |
+| `images`              | text[]          | YES      | Listing-specific photo gallery         |
 | `created_at`          | timestamptz     | YES      | Creation timestamp                     |
 | `updated_at`          | timestamptz     | YES      | Update timestamp                       |

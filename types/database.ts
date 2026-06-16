@@ -870,6 +870,7 @@ export type Database = {
           featured_deal: boolean | null
           featured_override: boolean | null
           id: string | null
+          images: string[] | null
           is_sale: boolean | null
           listing_type: Database['public']['Enums']['listing_type'] | null
           local_price_kes: number | null
@@ -1058,7 +1059,9 @@ export type Database = {
       transaction_status: 'pending' | 'completed' | 'failed'
       user_role: 'customer' | 'admin' | 'editor' | 'support'
     }
-    CompositeTypes: Record<never, never>
+    CompositeTypes: {
+      [_ in never]: never
+    }
   }
 }
 
