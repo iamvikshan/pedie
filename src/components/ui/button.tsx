@@ -25,6 +25,10 @@ type BaseButtonProps = {
   onClick?: React.MouseEventHandler<HTMLElement>
   leadingIcon?: React.ReactNode
   trailingIcon?: React.ReactNode
+  justify?: 'center' | 'start' | 'end'
+  direction?: 'row' | 'col'
+  shape?: 'full' | 'rounded' | 'square'
+  isActive?: boolean
 }
 
 // 2. Discriminated Union
@@ -59,6 +63,10 @@ export const Button = React.forwardRef<
       onClick,
       leadingIcon,
       trailingIcon,
+      justify = 'center',
+      direction = 'row',
+      shape = 'full',
+      isActive = false,
       ...props
     },
     ref
@@ -66,7 +74,18 @@ export const Button = React.forwardRef<
     const hasWidthClass = /\bw-\S+/.test(className)
 
     const baseStyles =
-      'group relative inline-flex items-center justify-center font-bold transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 overflow-hidden whitespace-nowrap'
+      'group relative inline-flex items-center font-bold transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 overflow-hidden whitespace-nowrap'
+
+    const justifyStyles = {
+      center: 'justify-center',
+      start: 'justify-start',
+      end: 'justify-end',
+    }[justify]
+
+    const directionStyles = {
+      row: 'flex-row',
+      col: 'flex-col',
+    }[direction]
 
     const disabledStyles =
       'pointer-events-none cursor-not-allowed opacity-50 shadow-none'
@@ -88,11 +107,31 @@ export const Button = React.forwardRef<
         'glass text-ink-muted hover:bg-surface-variant/50 hover:text-ink hover:shadow-lg',
     }
 
+    const activeVariants = isActive
+      ? {
+          premium: '',
+          primary: '',
+          secondary:
+            '!bg-primary/10 !border-primary/20 !text-primary hover:!bg-primary/20',
+          outline: '!bg-primary !text-on-primary',
+          ghost: '!bg-surface-variant !text-primary',
+          inverse: '',
+          danger: '',
+          glass: '',
+        }[variant] || ''
+      : ''
+
     const sizes = {
-      sm: 'h-9 px-4 text-xs rounded-full',
-      md: 'h-11 px-6 text-sm rounded-full',
-      lg: 'h-14 px-8 text-base rounded-full',
-      icon: 'h-10 w-10 rounded-full shrink-0',
+      sm: 'h-9 px-4 text-xs',
+      md: 'h-11 px-6 text-sm',
+      lg: 'h-14 px-8 text-base',
+      icon: 'h-10 w-10 shrink-0',
+    }
+
+    const shapes = {
+      full: 'rounded-full',
+      rounded: 'rounded-xl',
+      square: 'rounded-none',
     }
 
     const isErrorState = status === 'error'
@@ -104,14 +143,14 @@ export const Button = React.forwardRef<
     const isDisabled =
       isExplicitlyDisabled || status === 'loading' || status === 'success'
 
-    const combinedClassName = `${baseStyles} ${hasWidthClass ? '' : 'w-fit'} ${variants[variant]} ${sizes[size]} ${errorOverride} ${isDisabled ? disabledStyles : ''} ${className}`
+    const combinedClassName = `${baseStyles} ${directionStyles} ${justifyStyles} ${hasWidthClass ? '' : 'w-fit'} ${variants[variant]} ${activeVariants} ${sizes[size]} ${shapes[shape]} ${errorOverride} ${isDisabled ? disabledStyles : ''} ${className}`
 
     const isIdle = !status || status === 'idle'
 
     const innerContent = (
       <span className='relative grid place-items-center w-full'>
         <span
-          className={`col-start-1 row-start-1 flex items-center justify-center gap-2 transition-opacity duration-200 ${isIdle ? 'opacity-100' : 'opacity-0 invisible'}`}
+          className={`col-start-1 row-start-1 flex ${directionStyles} items-center ${justifyStyles} gap-2 transition-opacity duration-200 ${isIdle ? 'opacity-100' : 'opacity-0 invisible'}`}
         >
           {leadingIcon && <span className='shrink-0'>{leadingIcon}</span>}
           {children}

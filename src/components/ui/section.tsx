@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Button } from '@components/ui/button'
 import { TbArrowRight } from 'react-icons/tb'
 import type { ReactNode } from 'react'
 
@@ -40,13 +40,17 @@ export function Section({
 
         {/* Desktop View All Button */}
         {actionLink && (
-          <Link
+          <Button
             href={actionLink}
-            className='group hidden md:inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-transparent px-5 py-2 text-sm font-bold text-ink transition-all duration-200 hover:bg-surface-variant hover:text-primary active:scale-95'
+            variant='ghost'
+            size='sm'
+            className='hidden md:inline-flex text-sm font-bold hover:text-primary shrink-0'
+            trailingIcon={
+              <TbArrowRight className='h-4 w-4 transition-transform group-hover:translate-x-1' />
+            }
           >
             {actionLabel}
-            <TbArrowRight className='h-4 w-4 transition-transform group-hover:translate-x-1' />
-          </Link>
+          </Button>
         )}
       </div>
 
@@ -54,13 +58,17 @@ export function Section({
 
       {/* Mobile View All Button */}
       {actionLink && (
-        <Link
+        <Button
           href={actionLink}
-          className='group mt-6 flex h-11 w-full items-center justify-center gap-2 rounded-full border-2 border-border bg-surface text-sm font-bold text-ink transition-all active:scale-95 md:hidden'
+          variant='secondary'
+          size='md'
+          className='w-full mt-6 md:hidden'
+          trailingIcon={
+            <TbArrowRight className='h-4 w-4 transition-transform group-hover:translate-x-1' />
+          }
         >
           {actionLabel} {title}
-          <TbArrowRight className='h-4 w-4 transition-transform group-hover:translate-x-1' />
-        </Link>
+        </Button>
       )}
     </section>
   )
