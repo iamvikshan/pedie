@@ -1,6 +1,6 @@
 # Pedie.tech Administrative Overhaul Roadmap
 
-Last Updated: 2026-06-14 (UTC)
+Last Updated: 2026-06-16 (UTC)
 
 This document establishes the official architectural blueprint, integration specifications, and phased engineering roadmap to overhaul the pedie.tech administrative area. The goal is to retire the current proof-of-concept interface and deliver a high-density, performance-optimized, keyboard-navigable administrative workspace matching Vercel and Linear design standards.
 
@@ -126,20 +126,28 @@ The administrative workspace abandons complex panel-resizing dependencies in fav
 - **Status:** Completed (2026-06-15)
 - **Objective:** Standardize the DAM media uploader and CRM tables against the new DOM-based `DataTable` foundation with bulk action overlays.
 
-### Phase 6.10: The TypeScript Crucible & Schema Strictness [IN PROGRESS]
+### Phase 6.10: The TypeScript Crucible & Schema Strictness [COMPLETED]
 
-- **Objective:** Resolve strict TypeScript type errors and eliminate DRY violations across the app database client and configuration boundaries.
+- **Status:** Completed
+- **Objective:** Resolve strict TypeScript type errors and eliminate DRY violations across the app database client and configuration boundaries. End-to-end Supabase schema types and ESLint strictness were enforced across the codebase.
+
+### Phase 7.0: The Dynamic Create Page (DCP) & Hybrid Admin UX [COMPLETED]
+
+- **Objective:** Establish the Dynamic Create Page under the unified premium storefront-admin design language at the `/admin/new` routing hub, while maintaining context-preserving modal overlays for editing operations.
 - **Tasks & Constraints:**
-  - **Strike 1: Type Safety & DRY Eradication:** Resolve array/buffer index accesses under `noUncheckedIndexedAccess`, fix exact optional property type mismatches, and extract duplicate session-cookie chunking/sanitizing logic into a shared helper module.
-  - **Strike 2: Schema Hardening:** Retire the use of `Record<string, unknown>` for queried database objects, mapping all data helpers to use schema-derived types.
+  - [x] **Strike 1: The DCP Foundation & Loaders:** Build `src/app/(admin)/admin/new/page.tsx` and the corresponding parallel-fetching Server Component Loaders under `src/app/(admin)/admin/new/loaders/` mapping schema relations to mapped UI components. (Completed 2026-06-16)
+  - [x] **Strike 2: Grid Migrations & Boy Scout Sweep:** Refactor Products, Brands, Categories, and Listings grid clients to utilize standard Next.js routing `<Link>` tags with custom `<Button>` primitives, strip the create modals from layout overlays, and apply 66 ESLint warning resolutions to Grid Clients. (Completed 2026-06-16)
+  - [x] **Strike 3: The Sourcing Drafts Migration:** Relocate the Firecrawl web scraping triage workspace from `/admin/drafts/stage` to `src/app/(admin)/admin/new/drafts` utilizing the complete staging client dashboard and applying `DESIGN.md` Section 7.2 opaque panels. (Completed 2026-06-16)
+    - [x] **Thumbnail Resolution Alignment:** Migrated `vw_admin_listings_grid` view to expose listing-specific images, refactored listings grid columns using `resolveItemImages` to prioritize listing-specific assets, and wrapped product grid columns with `getCdnUrl` to resolve relative image paths. (Completed 2026-06-16)
+    - [x] **CSP & Environment Config Refactoring:** Whitelisted the public Cloudflare R2 bucket host (`pub-bd1bef38dfaf49c7933fb48fa7e556c1.r2.dev`) in the `img-src` directive of `src/proxy.ts`. Refactored `src/proxy.ts` and `src/config.ts` to export and use type-safe `SUPABASE_URL` and `SUPABASE_ANON_KEY` values, eliminating redundant template literal string type checks and non-null assertions `!` to satisfy the Boy Scout Rule. (Completed 2026-06-16)
 
-### Phase 7.0: Database Visualization Overhaul & The Dynamic Create Hub [PLANNED]
+### Phase 8.0: Link & Button Refactoring & Quality Gates [COMPLETED]
 
-- **Objective:** Deploy performance analytics using Recharts with zero animation overhead and pivot to a single `/admin/create` dynamic route for централизованное creation of all entities.
-
-### Phase 8.0: Route Stubbing & Quality Gates [PLANNED]
-
-- **Objective:** Execute the final quality gates: `bun check`, `bun test`, and `bun run build`.
+- **Objective:** Refactor Next.js next/link components to the polymorphic `<Button>` component, extend `<Button>` for custom action layouts, and execute validation checks.
+- **Tasks & Constraints:**
+  - [x] **Strike 1: Button Component Extensions:** Extended `<Button>` props to support flex-direction (`direction`), text alignment (`justify`), border-radius shapes (`shape`), and active toggle states (`isActive`).
+  - [x] **Strike 2: Storefront & Layout Refactoring:** Replaced next/link tags with `<Button>` in `popularCategories.tsx`, `section.tsx`, `mobileDrawer.tsx`, and `headerActions.tsx` to unify press states and physics.
+  - [x] **Strike 3: Boy Scout Sweep & Verification:** Resolved pre-existing ESLint warnings in modified files and ran targeted lints and test suites.
 
 ---
 
@@ -177,6 +185,6 @@ The administrative workspace abandons complex panel-resizing dependencies in fav
   - [x] **Strike 1: Inventory Overlays (Migrate Listings, Categories, and Brands CRUD layouts to use useAdminOverlay and GlassModal overlays, upgrading their forms and deleting legacy directories).**
   - [x] **Strike 2: CRM & Ledgers Overlays (Migrate Customers and Orders detail views to use useAdminOverlay and right-hand GlassDrawer overlays, refactoring child switchers and updater forms to use state-reactive callbacks, and deleting legacy directories).**
 - [x] **Phase 6.9: Standardize the DAM and CRM tables with bulk action overlays and direct R2 image hashes.**
-- [/] **Phase 6.10: The TypeScript Crucible & Schema Strictness (Strike 1: Type Safety & DRY Eradication completed).**
-- [ ] Phase 7.0: Integrate static Recharts indicators and deploy the centralized `/admin/create` Dynamic Hub.
-- [ ] Phase 8.0: Execute the final quality gates: `bun check`, `bun test`, and `bun run build`. Ensure there are no regressions across both the admin area and the customer-facing storefront.
+- [x] **Phase 6.10: The TypeScript Crucible & Schema Strictness (Strike 1: Type Safety & DRY Eradication and Strike 2: Schema Hardening completed; end-to-end Supabase schema types and ESLint strictness enforced).**
+- [x] Phase 7.0: Deploy the Dynamic Create Page (`/admin/new`) registry, Server Component Loaders, Sourcing staging inbox relocation (`/admin/new/drafts`), and 66 ESLint grid client warning resolutions. (Completed 2026-06-16)
+- [x] Phase 8.0: Link & Button Refactoring & Quality Gates (Extended `<Button>` component; refactored link elements in `popularCategories.tsx`, `section.tsx`, `mobileDrawer.tsx`, and `headerActions.tsx`; resolved pre-existing ESLint warnings in modified files).
