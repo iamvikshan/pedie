@@ -29,7 +29,6 @@ export default async function NewItemPage({ searchParams }: PageProps) {
 
   return (
     <div className='flex flex-col gap-6 p-6 max-w-4xl mx-auto w-full'>
-      {/* Header with Back Button */}
       <div className='flex items-center gap-4'>
         <Button
           href={`/admin/${type === 'category' ? 'categories' : `${type}s`}`}
@@ -44,7 +43,6 @@ export default async function NewItemPage({ searchParams }: PageProps) {
         </div>
       </div>
 
-      {/* Centered Form Container Card - Unified Premium Styling */}
       <div className='bg-surface border border-border/50 rounded-3xl p-8 shadow-2xl overflow-hidden flex flex-col'>
         {type === 'product' && <CreateProductLoader />}
         {type === 'brand' && <CreateBrandLoader />}

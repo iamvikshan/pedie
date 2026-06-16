@@ -155,8 +155,8 @@ export function SourcingImporter({
           timestamp: Date.now(),
           stage: 'EXTRACT',
           status: 'success',
-          message: `Successfully extracted ${result.listings.length} listings from ${result.telemetry?.targetUrl ?? '<unknown url>'}`,
-          metadata: result.telemetry?.rawResponse || undefined,
+          message: `Successfully extracted ${result.listings.length.toString()} listings from ${result.telemetry.targetUrl}`,
+          metadata: result.telemetry.rawResponse ?? undefined,
         }
         setLogs(prev => [...prev, successLog])
       } else {
@@ -166,7 +166,7 @@ export function SourcingImporter({
           stage: 'EXTRACT',
           status: 'error',
           message: result.error || 'Extraction failed',
-          metadata: result.telemetry?.rawResponse || undefined,
+          metadata: result.telemetry.rawResponse ?? undefined,
         }
         setLogs(prev => [...prev, errorLog])
         setErrorMsg(result.error)
@@ -202,65 +202,65 @@ export function SourcingImporter({
   ]
 
   const getFooter = () => {
-    if (view === 'setup') {
-      return (
-        <div className='flex items-center justify-between w-full'>
-          <Button variant='ghost' onClick={handleClose} type='button'>
-            Cancel
-          </Button>
-          <Button
-            type='submit'
-            form='sourcing-hunt-form'
-            variant='premium'
-            disabled={!productId}
-          >
-            Execute Sourcing Hunt
-          </Button>
-        </div>
-      )
+    switch (view) {
+      case 'setup':
+        return (
+          <div className='flex items-center justify-between w-full'>
+            <Button variant='ghost' onClick={handleClose} type='button'>
+              Cancel
+            </Button>
+            <Button
+              type='submit'
+              form='sourcing-hunt-form'
+              variant='premium'
+              disabled={!productId}
+            >
+              Execute Sourcing Hunt
+            </Button>
+          </div>
+        )
+      case 'hunting':
+        return (
+          <div className='flex justify-end w-full'>
+            <Button
+              variant='premium'
+              status='loading'
+              loadingText='Scraping and analyzing listings...'
+              className='w-full md:w-auto'
+            />
+          </div>
+        )
+      case 'done':
+        return (
+          <div className='flex justify-end gap-3 w-full'>
+            <Button
+              variant='ghost'
+              onClick={() => {
+                clearStaging()
+                handleReset()
+                onClose()
+              }}
+            >
+              Discard
+            </Button>
+            <Button variant='outline' onClick={handleReset}>
+              Hunt Again
+            </Button>
+            <Button
+              variant='premium'
+              onClick={() => {
+                router.push('/admin/new/drafts')
+                handleReset()
+                onClose()
+              }}
+            >
+              View Drafts
+            </Button>
+          </div>
+        )
+      default:
+        return null
     }
-    if (view === 'hunting') {
-      return (
-        <div className='flex justify-end w-full'>
-          <Button
-            variant='premium'
-            status='loading'
-            loadingText='Scraping and analyzing listings...'
-            className='w-full md:w-auto'
-          />
-        </div>
-      )
-    }
-    if (view === 'done') {
-      return (
-        <div className='flex justify-end gap-3 w-full'>
-          <Button
-            variant='ghost'
-            onClick={() => {
-              clearStaging()
-              handleReset()
-              onClose()
-            }}
-          >
-            Discard
-          </Button>
-          <Button variant='outline' onClick={handleReset}>
-            Hunt Again
-          </Button>
-          <Button
-            variant='premium'
-            onClick={() => {
-              router.push('/admin/drafts/stage')
-              handleReset()
-              onClose()
-            }}
-          >
-            View Drafts
-          </Button>
-        </div>
-      )
-    }
-    return null
   }
 
   return (
@@ -348,7 +348,7 @@ export function SourcingImporter({
                       </label>
                       <Dropdown
                         name='condition'
-                        options={conditionOptionsMap[source] || []}
+                        options={conditionOptionsMap[source] ?? []}
                         value={condition}
                         onChange={setCondition}
                         required
@@ -379,13 +379,13 @@ export function SourcingImporter({
                   <Input
                     type='hidden'
                     name='product_slug'
-                    value={selectedProduct?.product_slug || ''}
+                    value={selectedProduct?.product_slug ?? ''}
                     className='hidden'
                   />
                   <Input
                     type='hidden'
                     name='brand_slug'
-                    value={selectedProduct?.brand_slug || ''}
+                    value={selectedProduct?.brand_slug ?? ''}
                     className='hidden'
                   />
                 </form>

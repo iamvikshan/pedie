@@ -379,3 +379,49 @@ We have successfully resolved the Content Security Policy (CSP) blocking issue t
    - Ran `bun run f` to format all changed files.
    - Verified that the proxy tests in `tests/app/proxy.test.ts` pass 12/12 successfully.
    - Ran compilation and ESLint checks on `src/proxy.ts` and `src/config.ts` to achieve 100% warning-free and error-free status.
+
+---
+
+## 46. Phase 7.0 — DCP Foundation & Architectural Fixes
+
+### Execution Summary
+
+We have successfully executed the approved plan to resolve critical code quality, architectural, and security issues across the codebase on the `feat/dcp` branch. All modifications have been completed in a clean, minimalistic manner, observing strict typesafety, zero DRY violations, and the Boy Scout Protocol. All changed files have been verified to compile and lint flawlessly with zero errors and warnings.
+
+### Key Actions Taken
+
+1. **Unvalidated Config & Fail-Fast Environment Variables**:
+   - Refactored [config.ts](file:///workspaces/pedie/src/config.ts) to strictly validate and throw a clear configuration error if `NEXT_PUBLIC_SUPABASE_URL` or `NEXT_PUBLIC_SUPABASE_ANON_KEY` are missing instead of defaulting to empty string fallbacks (`?? ''`). This prevents silent downstream middleware failures and ensures fail-fast startup behavior.
+
+2. **DCP Loader Separation of Concerns (Architecture Violation)**:
+   - Refactored [createListingLoader.tsx](<file:///workspaces/pedie/src/app/(admin)/admin/new/loaders/createListingLoader.tsx>) to remove raw inline Supabase data fetching inside the loader component.
+   - Leveraged the pre-existing, centralized, and type-safe `getProductsForListing()` helper from `@data/admin/inventory` in the library/data layer.
+
+3. **Client Props De-duplication (DRY Violation)**:
+   - Updated [createListingClient.tsx](<file:///workspaces/pedie/src/app/(admin)/admin/new/loaders/createListingClient.tsx>) to import and utilize the shared `ProductForListing` type from `@data/admin/inventory` instead of duplicating inline product structure parameters. This cleans up unused parameters (`product_slug`, `brand_slug`) and guarantees schema synchronization.
+
+4. **Creation Form Try-Catch Error Boundaries & Alert UI**:
+   - Refactored [brandForm.tsx](file:///workspaces/pedie/src/components/admin/brandForm.tsx) and [categoryForm.tsx](file:///workspaces/pedie/src/components/admin/categoryForm.tsx) to introduce localized `error` states, wrapping their asynchronous `onSubmit` callbacks inside `try-catch` blocks.
+   - Integrated the premium-styled `<Alert variant="error">` banner at the top of both forms to handle API creation failures cleanly without leaving the user with a frozen submission spinner or throwing unhandled promise rejections.
+
+5. **Legacy Staging Sourcing Route Migration**:
+   - Updated [sourcingImporter.tsx](file:///workspaces/pedie/src/components/admin/pim/sourcingImporter.tsx) on line 253 to direct users to the centralized staging route at `/admin/new/drafts` upon completing a sourcing hunt, completely retiring references to the legacy `/admin/drafts/stage` path and resolving 404 navigation bugs.
+
+6. **Next.js Image Component Migration**:
+   - Removed all file-wide ESLint image tag overrides and standard image comments inside [listings/columns.tsx](<file:///workspaces/pedie/src/app/(admin)/admin/listings/columns.tsx>) and [products/columns.tsx](<file:///workspaces/pedie/src/app/(admin)/admin/products/columns.tsx>).
+   - Migrated all standard HTML `<img>` tags in listings columns and products columns to use Next.js `<Image>` components styled with `fill`, `sizes="32px"`, and `className="object-cover"` inside a `relative h-8 w-8 rounded-md bg-surface-variant shrink-0 overflow-hidden` wrapper container, ensuring zero layout shifts in administrative grids.
+
+7. **SourcingImporter Warnings Clean Sweep (Boy Scout Protocol)**:
+   - Swept and resolved all 11 pre-existing ESLint warnings in [sourcingImporter.tsx](file:///workspaces/pedie/src/components/admin/pim/sourcingImporter.tsx).
+   - Resolved `@typescript-eslint/restrict-template-expressions` by explicitly casting listing count numbers to strings inside template literals.
+   - Fixed optional chaining and nullish coalescing on non-nullish telemetry variables.
+   - Swapped logical OR (`||`) operators with safer nullish coalescing (`??`) operators.
+   - Refactored the `getFooter` view branching from sequential nested `if` statements to an elegant, type-safe `switch (view)` statement to eliminate "always-true unnecessary conditional" warnings.
+
+8. **Clean Comment Sweep (Boy Scout Protocol)**:
+   - Cleaned up clunky narrative DOM comments inside [new/page.tsx](<file:///workspaces/pedie/src/app/(admin)/admin/new/page.tsx>), preserving only non-obvious engineering decisions and keeping code pristine and self-documenting.
+
+### Validation and Quality Gates
+
+- Formatted all modified files with `bun run f`.
+- Verified that all modified files compile and lint flawlessly via `bun check` and `bunx eslint` with zero errors and warnings.

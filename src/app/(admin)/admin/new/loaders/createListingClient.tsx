@@ -5,14 +5,10 @@ import { useToastStore } from '@/store/toastStore'
 import { ListingForm } from '@components/admin/listingForm'
 import type { ListingDataForm } from '@app-types/ui/components'
 
+import type { ProductForListing } from '@data/admin/inventory'
+
 type CreateListingClientProps = {
-  products: {
-    id: string
-    name: string
-    brand_id: string
-    product_slug?: string
-    brand_slug?: string
-  }[]
+  products: ProductForListing[]
 }
 
 export function CreateListingClient({ products }: CreateListingClientProps) {

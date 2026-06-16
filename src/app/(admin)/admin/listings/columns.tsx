@@ -1,5 +1,5 @@
-/* eslint-disable @next/next/no-img-element */
 import { type ColumnDef } from '@tanstack/react-table'
+import Image from 'next/image'
 import type { ListingRow } from '@app-types/ui/admin'
 import { resolveItemImages } from '@/lib/utils/asset'
 import { createSelectColumn } from '@/components/admin/tableUtils'
@@ -31,12 +31,16 @@ export const triageListingColumns: ColumnDef<ListingRow>[] = [
       return (
         <div className='flex items-center gap-3'>
           {imageUrl ? (
-            <img
-              src={imageUrl}
-              alt={row.original.product_name ?? 'Listing'}
-              className='h-8 w-8 rounded-md object-cover bg-surface-variant shrink-0'
-              referrerPolicy='no-referrer'
-            />
+            <div className='relative h-8 w-8 rounded-md bg-surface-variant shrink-0 overflow-hidden'>
+              <Image
+                src={imageUrl}
+                alt={row.original.product_name ?? 'Listing'}
+                fill
+                sizes='32px'
+                className='object-cover'
+                unoptimized
+              />
+            </div>
           ) : (
             <div className='h-8 w-8 rounded-md bg-surface-variant shrink-0' />
           )}
@@ -121,12 +125,16 @@ export const activeListingColumns: ColumnDef<ListingRow>[] = [
       return (
         <div className='flex items-center gap-3'>
           {imageUrl ? (
-            <img
-              src={imageUrl}
-              alt={row.original.product_name ?? 'Listing'}
-              className='h-8 w-8 rounded-md object-cover bg-surface-variant shrink-0'
-              referrerPolicy='no-referrer'
-            />
+            <div className='relative h-8 w-8 rounded-md bg-surface-variant shrink-0 overflow-hidden'>
+              <Image
+                src={imageUrl}
+                alt={row.original.product_name ?? 'Listing'}
+                fill
+                sizes='32px'
+                className='object-cover'
+                unoptimized
+              />
+            </div>
           ) : (
             <div className='h-8 w-8 rounded-md bg-surface-variant shrink-0' />
           )}
