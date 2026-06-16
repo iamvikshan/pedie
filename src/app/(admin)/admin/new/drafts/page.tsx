@@ -6,6 +6,6 @@ export const metadata = {
     'Review and validate imported inventory listings prior to database commit.',
 }
 
-export default async function StagingDashboardPage() {
+export default function StagingDashboardPage() {
   return <StagingDashboardClient />
 }
