@@ -22,6 +22,11 @@ import type { CategoryRow, CategoriesClientProps } from '@app-types/ui/admin'
 import { useAdminOverlay } from '@/hooks/useAdminOverlay'
 import { GlassModal } from '@/components/ui/glassModal'
 import type { CategoryDataForm } from '@app-types/ui/components'
+import { z } from 'zod'
+
+const errorSchema = z.object({
+  error: z.string().optional(),
+})
 
 export function CategoriesClient({ categories }: CategoriesClientProps) {
   const router = useRouter()
@@ -35,8 +40,7 @@ export function CategoriesClient({ categories }: CategoriesClientProps) {
   const filteredCategories = categoriesTyped.filter(
     cat =>
       cat.name.toLowerCase().includes(searchValue.toLowerCase()) ||
-      (cat.slug &&
-        cat.slug.toLowerCase().includes(searchValue.toLowerCase())) ||
+      cat.slug.toLowerCase().includes(searchValue.toLowerCase()) ||
       (typeof cat.description === 'string' &&
         cat.description.toLowerCase().includes(searchValue.toLowerCase()))
   )
@@ -46,7 +50,7 @@ export function CategoriesClient({ categories }: CategoriesClientProps) {
       clearTrigger: searchValue,
     })
 
-  const { newType, editId, closeOverlay, openNew, openEdit } = useAdminOverlay()
+  const { editId, closeOverlay, openEdit } = useAdminOverlay()
 
   const editCategoryData = editId
     ? categoriesTyped.find(cat => cat.id === editId)
@@ -60,18 +64,18 @@ export function CategoriesClient({ categories }: CategoriesClientProps) {
       ['Category ID', 'Name', 'Slug', 'Description', 'Sort Order', 'Active'],
       item => [
         item.id,
-        item.name || '',
-        item.slug || '',
-        (item.description as string) || '',
-        item.sort_order || 0,
+        item.name,
+        item.slug,
+        typeof item.description === 'string' ? item.description : '',
+        item.sort_order ?? 0,
         item.is_active ? 'Yes' : 'No',
       ],
-      `categories_export_${Date.now()}.csv`
+      `categories_export_${Date.now().toString()}.csv`
     )
 
     addToast({
       title: 'Export Completed',
-      description: `Successfully exported ${items.length} categories to CSV.`,
+      description: `Successfully exported ${items.length.toString()} categories to CSV.`,
       type: 'success',
     })
   }
@@ -81,7 +85,7 @@ export function CategoriesClient({ categories }: CategoriesClientProps) {
 
     if (
       !confirm(
-        `Are you sure you want to delete the ${items.length} selected categories?`
+        `Are you sure you want to delete the ${items.length.toString()} selected categories?`
       )
     ) {
       return
@@ -108,13 +112,13 @@ export function CategoriesClient({ categories }: CategoriesClientProps) {
       )
       addToast({
         title: 'Bulk Action Partial',
-        description: `Successfully deleted ${successCount} categories. Failed: ${failCount}`,
+        description: `Successfully deleted ${successCount.toString()} categories. Failed: ${failCount.toString()}`,
         type: 'warning',
       })
     } else {
       addToast({
         title: 'Bulk Action Successful',
-        description: `Successfully deleted ${successCount} categories.`,
+        description: `Successfully deleted ${successCount.toString()} categories.`,
         type: 'success',
       })
     }
@@ -141,8 +145,8 @@ export function CategoriesClient({ categories }: CategoriesClientProps) {
       if (!res.ok) {
         let message = `Failed to ${isEdit ? 'update' : 'create'} category`
         try {
-          const err = await res.json()
-          message = err.error || message
+          const parsed = errorSchema.parse(await res.json())
+          message = parsed.error ?? message
         } catch {
           // Response was not JSON
         }
@@ -193,9 +197,7 @@ export function CategoriesClient({ categories }: CategoriesClientProps) {
               </Button>
               <Button
                 type='button'
-                onClick={() => {
-                  openNew('category')
-                }}
+                href='/admin/new?type=category'
                 disabled={isLoading}
                 variant='premium'
                 size='sm'
@@ -230,29 +232,21 @@ export function CategoriesClient({ categories }: CategoriesClientProps) {
         ]}
       />
 
-      {/* Glass Modal for Category Creation & Editing */}
+      {/* Glass Modal for Category Editing */}
       <GlassModal
-        isOpen={newType === 'category' || !!editId}
+        isOpen={!!editId}
         onClose={() => {
-          if (editId) {
-            closeOverlay('edit')
-          } else {
-            closeOverlay('new')
-          }
+          closeOverlay('edit')
           setError(null)
         }}
         size='lg'
-        title={editId ? 'Edit Category' : 'Create New Category'}
+        title='Edit Category'
         footer={
           <div className='flex items-center justify-end gap-3'>
             <button
               type='button'
               onClick={() => {
-                if (editId) {
-                  closeOverlay('edit')
-                } else {
-                  closeOverlay('new')
-                }
+                closeOverlay('edit')
                 setError(null)
               }}
               disabled={isLoading}
@@ -266,11 +260,7 @@ export function CategoriesClient({ categories }: CategoriesClientProps) {
               disabled={isLoading}
               className='h-10 px-5 rounded-xl text-sm font-bold bg-primary text-on-primary hover:bg-primary/95 transition-colors disabled:opacity-50 flex items-center justify-center cursor-pointer'
             >
-              {isLoading
-                ? 'Processing...'
-                : editId
-                  ? 'Save Changes'
-                  : 'Create Category'}
+              {isLoading ? 'Processing...' : 'Save Changes'}
             </button>
           </div>
         }
@@ -280,22 +270,18 @@ export function CategoriesClient({ categories }: CategoriesClientProps) {
             {error}
           </Alert>
         )}
-        {newType === 'category' || (editId && editCategoryData) ? (
+        {editId && editCategoryData ? (
           <CategoryForm
             formId='category-form'
-            mode={editId ? 'edit' : 'create'}
-            initialData={
-              editCategoryData
-                ? {
-                    id: editCategoryData.id,
-                    name: editCategoryData.name,
-                    slug: editCategoryData.slug,
-                    parent_id: editCategoryData.parent_id,
-                    image_url: editCategoryData.image_url as string | null,
-                    sort_order: editCategoryData.sort_order ?? 0,
-                  }
-                : undefined
-            }
+            mode='edit'
+            initialData={{
+              id: editCategoryData.id,
+              name: editCategoryData.name,
+              slug: editCategoryData.slug,
+              parent_id: editCategoryData.parent_id,
+              image_url: editCategoryData.image_url as string | null,
+              sort_order: editCategoryData.sort_order ?? 0,
+            }}
             categories={categories}
             onSubmit={handleSubmit}
             hideSubmitButton

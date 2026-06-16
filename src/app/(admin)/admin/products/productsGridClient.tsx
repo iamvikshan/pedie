@@ -10,7 +10,7 @@ import { useGridSearch } from '@/hooks/useGridSearch'
 import { GridSearchInput } from '@/components/ui/inputs/gridSearchInput'
 import { DataTable } from '@components/admin/dataTable'
 import { useToastStore } from '@/store/toastStore'
-import { Button } from '@/components/ui/button'
+import { Button } from '@components/ui/button'
 import { exportToCsv } from '@/lib/utils/export'
 import { useGridSelection } from '@/hooks/useGridSelection'
 import { GridBulkActionDock } from '@/components/admin/layout/gridBulkActionDock'
@@ -20,9 +20,14 @@ import {
 } from '@/components/admin/layout/adminPageLayout'
 import { useAdminOverlay } from '@/hooks/useAdminOverlay'
 import { GlassModal } from '@/components/ui/glassModal'
-import { ProductForm } from '@/components/admin/productForm'
+import { ProductForm } from '@components/admin/productForm'
 import type { Brand, Category } from '@app-types/product'
 import type { ProductDataForm } from '@app-types/ui/components'
+import { z } from 'zod'
+
+const errorSchema = z.object({
+  error: z.string().optional(),
+})
 
 type ProductsGridClientProps = {
   data: AdminProductGridRow[]
@@ -53,7 +58,7 @@ export function ProductsGridClient({
       clearTrigger: searchValue,
     })
 
-  const { newType, editId, closeOverlay, openNew, openEdit } = useAdminOverlay()
+  const { editId, closeOverlay, openEdit } = useAdminOverlay()
 
   const [editProductData, setEditProductData] = useState<
     ProductDataForm | undefined
@@ -70,7 +75,7 @@ export function ProductsGridClient({
       try {
         const res = await fetch(`/api/admin/products/${editId}`)
         if (!res.ok) throw new Error('Failed to fetch product')
-        const fullProduct = await res.json()
+        const fullProduct = (await res.json()) as ProductDataForm
         if (active) {
           setEditProductData(fullProduct)
         }
@@ -89,7 +94,7 @@ export function ProductsGridClient({
       }
     }
 
-    fetchProduct()
+    void fetchProduct()
     return () => {
       active = false
     }
@@ -119,30 +124,32 @@ export function ProductsGridClient({
         'Active Listings',
       ],
       item => [
-        item.id || '',
-        item.name || '',
-        item.slug || '',
-        item.brand_name || '',
-        item.min_price_kes || 0,
-        item.max_price_kes || 0,
-        item.active_listings || 0,
+        item.id ?? '',
+        item.name ?? '',
+        item.slug ?? '',
+        item.brand_name ?? '',
+        item.min_price_kes ?? 0,
+        item.max_price_kes ?? 0,
+        item.active_listings ?? 0,
       ],
-      `products_export_${Date.now()}.csv`
+      `products_export_${Date.now().toString()}.csv`
     )
 
     addToast({
       title: 'Export Completed',
-      description: `Successfully exported ${items.length} products to CSV.`,
+      description: `Successfully exported ${items.length.toString()} products to CSV.`,
       type: 'success',
     })
   }
 
   const handleDelete = async (items: AdminProductGridRow[]) => {
     if (items.length === 0) return
+    const ids = items.map(item => item.id).filter((id): id is string => !!id)
+    if (ids.length === 0) return
 
     if (
       !confirm(
-        `Are you sure you want to delete the ${items.length} selected products?`
+        `Are you sure you want to delete the ${ids.length.toString()} selected products?`
       )
     ) {
       return
@@ -150,18 +157,16 @@ export function ProductsGridClient({
 
     try {
       const responses = await Promise.all(
-        items.map(item =>
-          fetch(`/api/admin/products/${item.id}`, { method: 'DELETE' })
-        )
+        ids.map(id => fetch(`/api/admin/products/${id}`, { method: 'DELETE' }))
       )
       const failed = responses.filter(r => !r.ok)
       if (failed.length > 0) {
-        throw new Error(`${failed.length} deletion(s) failed`)
+        throw new Error(`${failed.length.toString()} deletion(s) failed`)
       }
 
       addToast({
         title: 'Bulk Action Successful',
-        description: `Successfully deleted ${items.length} products.`,
+        description: `Successfully deleted ${ids.length.toString()} products.`,
         type: 'success',
       })
       clearSelection()
@@ -190,8 +195,8 @@ export function ProductsGridClient({
     if (!res.ok) {
       let message = `Failed to ${isEdit ? 'update' : 'create'} product`
       try {
-        const err = await res.json()
-        message = err.error || message
+        const parsed = errorSchema.parse(await res.json())
+        message = parsed.error ?? message
       } catch {}
       throw new Error(message)
     }
@@ -234,9 +239,7 @@ export function ProductsGridClient({
               <Button
                 variant='premium'
                 size='sm'
-                onClick={() => {
-                  openNew('product')
-                }}
+                href='/admin/new?type=product'
               >
                 Add
               </Button>
@@ -277,29 +280,21 @@ export function ProductsGridClient({
         ]}
       />
 
-      {/* Reverted Glass Modal for Product Creation & Editing */}
+      {/* Glass Modal for Product Editing */}
       <GlassModal
-        isOpen={newType === 'product' || !!editId}
+        isOpen={!!editId}
         onClose={() => {
-          if (editId) {
-            closeOverlay('edit')
-          } else {
-            closeOverlay('new')
-          }
+          closeOverlay('edit')
           setEditProductData(undefined)
         }}
         size='2xl'
-        title={editId ? 'Edit Product' : 'Create New Product'}
+        title='Edit Product'
         footer={
           <div className='flex items-center justify-end gap-3'>
             <button
               type='button'
               onClick={() => {
-                if (editId) {
-                  closeOverlay('edit')
-                } else {
-                  closeOverlay('new')
-                }
+                closeOverlay('edit')
                 setEditProductData(undefined)
               }}
               disabled={loadingProduct}
@@ -313,11 +308,7 @@ export function ProductsGridClient({
               disabled={loadingProduct}
               className='h-10 px-5 rounded-xl text-sm font-bold bg-primary text-on-primary hover:bg-primary/95 transition-colors disabled:opacity-50 flex items-center justify-center cursor-pointer'
             >
-              {loadingProduct
-                ? 'Processing...'
-                : editId
-                  ? 'Save Changes'
-                  : 'Create Product'}
+              {loadingProduct ? 'Processing...' : 'Save Changes'}
             </button>
           </div>
         }
@@ -326,11 +317,11 @@ export function ProductsGridClient({
           <div className='flex justify-center py-12 text-ink-muted text-sm'>
             Loading product details...
           </div>
-        ) : newType === 'product' || (editId && editProductData) ? (
+        ) : editId && editProductData ? (
           <ProductForm
             formId='product-form'
-            mode={editId ? 'edit' : 'create'}
-            initialData={editId ? editProductData : undefined}
+            mode='edit'
+            initialData={editProductData}
             brands={brands}
             categories={categories}
             onSubmit={handleFormSubmit}

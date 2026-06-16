@@ -3,7 +3,7 @@
 import React, { useCallback, useTransition, useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { AdminPagination } from '@/components/admin/adminPagination'
-import { Button } from '@/components/ui/button'
+import { Button } from '@components/ui/button'
 import { useToastStore } from '@/store/toastStore'
 
 import { TbTrash, TbDownload } from 'react-icons/tb'
@@ -27,10 +27,15 @@ import {
 } from '@/components/admin/layout/adminPageLayout'
 import { useAdminOverlay } from '@/hooks/useAdminOverlay'
 import { GlassModal } from '@/components/ui/glassModal'
-import { ListingForm } from '@/components/admin/listingForm'
+import { ListingForm } from '@components/admin/listingForm'
 import type { ListingDataForm } from '@app-types/ui/components'
 import { SourcingTrigger } from '@/components/admin/pim/sourcingTrigger'
 import { SourcingImporter } from '@/components/admin/pim/sourcingImporter'
+import { z } from 'zod'
+
+const errorSchema = z.object({
+  error: z.string().optional(),
+})
 
 type ListingsGridClientProps = {
   data: ListingRow[]
@@ -69,7 +74,7 @@ export function ListingsGridClient({
       clearTrigger: `${searchValue}|${currentView}`,
     })
 
-  const { newType, editId, closeOverlay, openNew, openEdit } = useAdminOverlay()
+  const { newType, editId, closeOverlay, openEdit } = useAdminOverlay()
 
   const [editListingData, setEditListingData] = useState<
     ListingDataForm | undefined
@@ -86,7 +91,7 @@ export function ListingsGridClient({
       try {
         const res = await fetch(`/api/admin/listings/${editId}`)
         if (!res.ok) throw new Error('Failed to fetch listing')
-        const fullListing = await res.json()
+        const fullListing = (await res.json()) as ListingDataForm
         if (active) {
           setEditListingData(fullListing)
         }
@@ -105,7 +110,7 @@ export function ListingsGridClient({
       }
     }
 
-    fetchListing()
+    void fetchListing()
     return () => {
       active = false
     }
@@ -120,12 +125,12 @@ export function ListingsGridClient({
     [openEdit]
   )
 
-  const handleDelete = async (items: ListingRow[]) => {
+  const handleDelete = (items: ListingRow[]) => {
     if (items.length === 0) return
     const ids = items.map(item => item.id).filter((id): id is string => !!id)
     if (
       !confirm(
-        `Are you sure you want to delete the ${items.length} selected listings?`
+        `Are you sure you want to delete the ${items.length.toString()} selected listings?`
       )
     ) {
       return
@@ -136,7 +141,7 @@ export function ListingsGridClient({
         await Promise.all(ids.map(id => deleteListingAction(id)))
         addToast({
           title: 'Bulk Action Successful',
-          description: `Successfully deleted ${ids.length} listings.`,
+          description: `Successfully deleted ${ids.length.toString()} listings.`,
           type: 'success',
         })
         clearSelection()
@@ -170,21 +175,21 @@ export function ListingsGridClient({
         'Status',
       ],
       item => [
-        item.sku || '',
-        item.brand_name || '',
-        item.product_name || '',
-        item.storage || '',
-        item.condition || '',
-        item.price_kes || 0,
-        item.cost_kes || 0,
-        item.status || '',
+        item.sku ?? '',
+        item.brand_name ?? '',
+        item.product_name ?? '',
+        item.storage ?? '',
+        item.condition ?? '',
+        item.price_kes ?? 0,
+        item.cost_kes ?? 0,
+        item.status ?? '',
       ],
-      `listings_export_${Date.now()}.csv`
+      `listings_export_${Date.now().toString()}.csv`
     )
 
     addToast({
       title: 'Export Completed',
-      description: `Successfully exported ${items.length} listings to CSV.`,
+      description: `Successfully exported ${items.length.toString()} listings to CSV.`,
       type: 'success',
     })
   }
@@ -203,8 +208,8 @@ export function ListingsGridClient({
     if (!res.ok) {
       let message = `Failed to ${isEdit ? 'update' : 'create'} listing`
       try {
-        const err = await res.json()
-        message = err.error || message
+        const parsed = errorSchema.parse(await res.json())
+        message = parsed.error ?? message
       } catch {}
       throw new Error(message)
     }
@@ -251,9 +256,7 @@ export function ListingsGridClient({
               <Button
                 variant='premium'
                 size='sm'
-                onClick={() => {
-                  openNew('listing')
-                }}
+                href='/admin/new?type=listing'
               >
                 Add Listing
               </Button>
@@ -294,29 +297,21 @@ export function ListingsGridClient({
         ]}
       />
 
-      {/* Glass Modal for Listing Creation & Editing */}
+      {/* Glass Modal for Listing Editing */}
       <GlassModal
-        isOpen={newType === 'listing' || !!editId}
+        isOpen={!!editId}
         onClose={() => {
-          if (editId) {
-            closeOverlay('edit')
-          } else {
-            closeOverlay('new')
-          }
+          closeOverlay('edit')
           setEditListingData(undefined)
         }}
         size='2xl'
-        title={editId ? 'Edit Listing' : 'Create New Listing'}
+        title='Edit Listing'
         footer={
           <div className='flex items-center justify-end gap-3'>
             <button
               type='button'
               onClick={() => {
-                if (editId) {
-                  closeOverlay('edit')
-                } else {
-                  closeOverlay('new')
-                }
+                closeOverlay('edit')
                 setEditListingData(undefined)
               }}
               disabled={loadingListing}
@@ -330,11 +325,7 @@ export function ListingsGridClient({
               disabled={loadingListing}
               className='h-10 px-5 rounded-xl text-sm font-bold bg-primary text-on-primary hover:bg-primary/95 transition-colors disabled:opacity-50 flex items-center justify-center cursor-pointer'
             >
-              {loadingListing
-                ? 'Processing...'
-                : editId
-                  ? 'Save Changes'
-                  : 'Create Listing'}
+              {loadingListing ? 'Processing...' : 'Save Changes'}
             </button>
           </div>
         }
@@ -343,11 +334,11 @@ export function ListingsGridClient({
           <div className='flex justify-center py-12 text-ink-muted text-sm'>
             Loading listing details...
           </div>
-        ) : newType === 'listing' || (editId && editListingData) ? (
+        ) : editId && editListingData ? (
           <ListingForm
             formId='listing-form'
-            mode={editId ? 'edit' : 'create'}
-            initialData={editId ? editListingData : undefined}
+            mode='edit'
+            initialData={editListingData}
             products={products}
             onSubmit={handleFormSubmit}
             hideSubmitButton
@@ -366,8 +357,8 @@ export function ListingsGridClient({
           .map(p => ({
             id: p.id,
             name: p.name,
-            product_slug: p.product_slug!,
-            brand_slug: p.brand_slug!,
+            product_slug: p.product_slug ?? '',
+            brand_slug: p.brand_slug ?? '',
           }))}
       />
     </div>
