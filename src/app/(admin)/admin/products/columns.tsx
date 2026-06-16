@@ -1,5 +1,5 @@
-/* eslint-disable @next/next/no-img-element */
 import { type ColumnDef } from '@tanstack/react-table'
+import Image from 'next/image'
 import type { AdminProductGridRow } from '@data/admin'
 import { getCdnUrl } from '@/lib/utils/asset'
 import { createSelectColumn } from '@/components/admin/tableUtils'
@@ -13,12 +13,16 @@ export const productColumns: ColumnDef<AdminProductGridRow>[] = [
       return (
         <div className='flex items-center gap-3'>
           {row.original.image ? (
-            <img
-              src={getCdnUrl(row.original.image)}
-              alt={row.original.name ?? 'Product'}
-              className='h-8 w-8 rounded-md object-cover bg-surface-variant shrink-0'
-              referrerPolicy='no-referrer'
-            />
+            <div className='relative h-8 w-8 rounded-md bg-surface-variant shrink-0 overflow-hidden'>
+              <Image
+                src={getCdnUrl(row.original.image)}
+                alt={row.original.name ?? 'Product'}
+                fill
+                sizes='32px'
+                className='object-cover'
+                unoptimized
+              />
+            </div>
           ) : (
             <div className='h-8 w-8 rounded-md bg-surface-variant shrink-0' />
           )}

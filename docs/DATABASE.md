@@ -820,3 +820,10 @@ This view provides a flat projection of listings with product, brand, and primar
 | `images`              | text[]          | YES      | Listing-specific photo gallery         |
 | `created_at`          | timestamptz     | YES      | Creation timestamp                     |
 | `updated_at`          | timestamptz     | YES      | Update timestamp                       |
+
+#### Image Resolution Hierarchy
+
+All storefront and administrative components render listing thumbnails using a standardized resolution fallback hierarchy:
+
+1. **Primary Asset:** The first entry in the listing's own `images` array (listing-specific photo gallery).
+2. **Fallback Asset:** The parent product's `product_image` (the product's default asset) if the listing's specific image array is empty or undefined.

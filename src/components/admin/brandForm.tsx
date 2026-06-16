@@ -1,5 +1,6 @@
 'use client'
 
+import { Alert } from '@components/ui/alert'
 import { Button } from '@components/ui/button'
 import { Input } from '@/components/ui/inputs/input'
 import { slugify } from '@lib/slug'
@@ -14,6 +15,7 @@ export function BrandForm({
   hideSubmitButton = false,
 }: BrandFormProps) {
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [formData, setFormData] = useState({
     name: initialData?.name ?? '',
     slug: initialData?.slug ?? '',
@@ -33,25 +35,33 @@ export function BrandForm({
     })
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault()
-    setLoading(true)
-    try {
-      const data: BrandDataForm = {
-        name: formData.name,
-        slug: formData.slug || slugify(formData.name),
-        logo: formData.logo || null,
-        website: formData.website || null,
-        sort_order: Number(formData.sort_order),
+    void (async () => {
+      setLoading(true)
+      setError(null)
+      try {
+        const data: BrandDataForm = {
+          name: formData.name,
+          slug: formData.slug || slugify(formData.name),
+          logo: formData.logo || null,
+          website: formData.website || null,
+          sort_order: formData.sort_order,
+        }
+        await onSubmit(data)
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : 'An unexpected error occurred'
+        )
+      } finally {
+        setLoading(false)
       }
-      await onSubmit(data)
-    } finally {
-      setLoading(false)
-    }
+    })()
   }
 
   return (
     <form id={formId} onSubmit={handleSubmit} className='space-y-6'>
+      {error && <Alert variant='error'>{error}</Alert>}
       {/* Name */}
       <div>
         <label

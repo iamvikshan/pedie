@@ -43,5 +43,11 @@ RUN curl -fsSL https://cli.coderabbit.ai/install.sh -o /tmp/install_coderabbit.s
     && mv /root/.local/bin/coderabbit /usr/local/bin/coderabbit \
     && rm /tmp/install_coderabbit.sh
 
+# Bake Antigravity CLI (agy) into the image safely and globalize it
+RUN curl -fsSL https://antigravity.google/cli/install.sh -o /tmp/install_agy.sh \
+    && bash /tmp/install_agy.sh \
+    && mv /root/.local/bin/agy /usr/local/bin/agy \
+    && rm /tmp/install_agy.sh
+
 USER ${USERNAME}
 CMD ["/bin/zsh"]

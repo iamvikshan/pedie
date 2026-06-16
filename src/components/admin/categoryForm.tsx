@@ -1,5 +1,6 @@
 'use client'
 
+import { Alert } from '@components/ui/alert'
 import { Button } from '@components/ui/button'
 import { Input } from '@/components/ui/inputs/input'
 import { Dropdown } from '@/components/ui/inputs/dropdown'
@@ -19,6 +20,7 @@ export function CategoryForm({
   hideSubmitButton = false,
 }: CategoryFormProps) {
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [formData, setFormData] = useState({
     name: initialData?.name ?? '',
     slug: initialData?.slug ?? '',
@@ -41,21 +43,28 @@ export function CategoryForm({
     })
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault()
-    setLoading(true)
-    try {
-      const data: CategoryDataForm = {
-        name: formData.name,
-        slug: formData.slug,
-        parent_id: formData.parent_id || null,
-        image_url: formData.image_url || null,
-        sort_order: Number(formData.sort_order),
+    void (async () => {
+      setLoading(true)
+      setError(null)
+      try {
+        const data: CategoryDataForm = {
+          name: formData.name,
+          slug: formData.slug,
+          parent_id: formData.parent_id || null,
+          image_url: formData.image_url || null,
+          sort_order: formData.sort_order,
+        }
+        await onSubmit(data)
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : 'An unexpected error occurred'
+        )
+      } finally {
+        setLoading(false)
       }
-      await onSubmit(data)
-    } finally {
-      setLoading(false)
-    }
+    })()
   }
 
   // Filter out self from parent options when editing
@@ -63,6 +72,7 @@ export function CategoryForm({
 
   return (
     <form id={formId} onSubmit={handleSubmit} className='space-y-6'>
+      {error && <Alert variant='error'>{error}</Alert>}
       {/* Name */}
       <div>
         <label
