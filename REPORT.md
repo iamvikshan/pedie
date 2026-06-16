@@ -425,3 +425,32 @@ We have successfully executed the approved plan to resolve critical code quality
 
 - Formatted all modified files with `bun run f`.
 - Verified that all modified files compile and lint flawlessly via `bun check` and `bunx eslint` with zero errors and warnings.
+
+---
+
+## 47. Phase 7.0 — Devcontainer Trigger & Sort Order Numeric Types Safety
+
+### Execution Summary
+
+We have successfully executed the plan to align administrative forms and triggers with precise configuration and type safety constraints. This rectifies the incorrect path filter in our GitHub actions devcontainer build trigger and secures database write actions against dynamic string pollution from standard HTML inputs inside our brand and category forms. All updated files compile cleanly and satisfy our strict zero-error, zero-warning guidelines.
+
+### Key Actions Taken
+
+1. **Devcontainer Build Trigger Realignment**:
+   - Corrected [.github/workflows/devcontainer.yml](file:///workspaces/pedie/.github/workflows/devcontainer.yml) line 8.
+   - Updated the paths filter list to reference `.github/workflows/devcontainer.yml` instead of the legacy non-existent `release-devcontainer.yml`, ensuring changes to the container workflow trigger automated image builds correctly.
+
+2. **Form State Types Validation (`brandForm.tsx`)**:
+   - Refactored [brandForm.tsx](file:///workspaces/pedie/src/components/admin/brandForm.tsx).
+   - Declared explicit TypeScript typing on the `useState` object, allowing the `sort_order` state property to accept `string | number` values cleanly during active typing.
+   - Simplified the `handleChange` state dispatcher by removing special-cased inline number conversions.
+   - Leveraged `Number(formData.sort_order)` inside the form's async `handleSubmit` wrapper. This ensures a clean and secure conversion of standard browser `<input type="number">` string values to an integer before sending them through to the server-side action database API.
+
+3. **Form State Types Validation (`categoryForm.tsx`)**:
+   - Refactored [categoryForm.tsx](file:///workspaces/pedie/src/components/admin/categoryForm.tsx).
+   - Applied the same robust type signature and submit-time conversion pattern to Category Form's `sort_order` input field to completely mitigate raw string API type pollution or linter escapes.
+
+### Validation and Quality Gates
+
+- Formatted all updated and modified files utilizing `bun run f`.
+- Verified that all modified files compile and lint flawlessly via `bun check` with **zero errors**.

@@ -21,7 +21,13 @@ export function CategoryForm({
 }: CategoryFormProps) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<{
+    name: string
+    slug: string
+    parent_id: string
+    image_url: string
+    sort_order: string | number
+  }>({
     name: initialData?.name ?? '',
     slug: initialData?.slug ?? '',
     parent_id: initialData?.parent_id ?? '',
@@ -54,7 +60,7 @@ export function CategoryForm({
           slug: formData.slug,
           parent_id: formData.parent_id || null,
           image_url: formData.image_url || null,
-          sort_order: formData.sort_order,
+          sort_order: Number(formData.sort_order),
         }
         await onSubmit(data)
       } catch (err) {

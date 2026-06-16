@@ -32,10 +32,6 @@ src
 │   │       │   └── page.tsx
 │   │       ├── delivery-zones
 │   │       │   └── page.tsx
-│   │       ├── drafts
-│   │       │   └── stage
-│   │       │       ├── client.tsx
-│   │       │       └── page.tsx
 │   │       ├── import-metadata
 │   │       │   └── page.tsx
 │   │       ├── layout.tsx
@@ -52,6 +48,20 @@ src
 │   │       │   ├── mediaGridClient.tsx
 │   │       │   ├── new
 │   │       │   │   └── page.tsx
+│   │       │   └── page.tsx
+│   │       ├── new
+│   │       │   ├── drafts
+│   │       │   │   ├── client.tsx
+│   │       │   │   └── page.tsx
+│   │       │   ├── loaders
+│   │       │   │   ├── createBrandClient.tsx
+│   │       │   │   ├── createBrandLoader.tsx
+│   │       │   │   ├── createCategoryClient.tsx
+│   │       │   │   ├── createCategoryLoader.tsx
+│   │       │   │   ├── createListingClient.tsx
+│   │       │   │   ├── createListingLoader.tsx
+│   │       │   │   ├── createProductClient.tsx
+│   │       │   │   └── createProductLoader.tsx
 │   │       │   └── page.tsx
 │   │       ├── newsletter
 │   │       │   ├── columns.tsx
@@ -465,7 +475,6 @@ src
 │   │   ├── cookies.ts
 │   │   ├── server.ts
 │   │   └── utils.ts
-│   ├── theme
 │   └── utils
 │       ├── asset.ts
 │       ├── export.ts
@@ -517,6 +526,7 @@ supabase
     ├── 20260605164220_update_process_checkout_inventory.sql
     ├── 20260605171516_refactor_checkout_temp_table.sql
     ├── 20260605204523_harden_checkout_transaction_locking_and_security.sql
-    └── 20260608173651_admin_grid_views.sql
+    ├── 20260608173651_admin_grid_views.sql
+    └── 20260616062800_add_images_to_vw_admin_listings_grid.sql
 
-128 directories, 392 files
+128 directories, 402 files
