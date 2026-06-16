@@ -1,5 +1,7 @@
+/* eslint-disable @next/next/no-img-element */
 import { type ColumnDef } from '@tanstack/react-table'
 import type { AdminProductGridRow } from '@data/admin'
+import { getCdnUrl } from '@/lib/utils/asset'
 import { createSelectColumn } from '@/components/admin/tableUtils'
 
 export const productColumns: ColumnDef<AdminProductGridRow>[] = [
@@ -7,32 +9,35 @@ export const productColumns: ColumnDef<AdminProductGridRow>[] = [
   {
     accessorKey: 'name',
     header: 'PRODUCT',
-    cell: ({ row }) => (
-      <div className='flex items-center gap-3'>
-        {row.original.image ? (
-          <img
-            src={row.original.image}
-            alt={row.original.name || 'Product'}
-            className='h-8 w-8 rounded-md object-cover bg-surface-variant shrink-0'
-          />
-        ) : (
-          <div className='h-8 w-8 rounded-md bg-surface-variant shrink-0' />
-        )}
-        <div className='flex flex-col'>
-          <span className='text-sm font-medium text-ink'>
-            {row.original.name}
-          </span>
-          <span className='text-xs text-ink-muted'>{row.original.slug}</span>
+    cell: ({ row }) => {
+      return (
+        <div className='flex items-center gap-3'>
+          {row.original.image ? (
+            <img
+              src={getCdnUrl(row.original.image)}
+              alt={row.original.name ?? 'Product'}
+              className='h-8 w-8 rounded-md object-cover bg-surface-variant shrink-0'
+              referrerPolicy='no-referrer'
+            />
+          ) : (
+            <div className='h-8 w-8 rounded-md bg-surface-variant shrink-0' />
+          )}
+          <div className='flex flex-col'>
+            <span className='text-sm font-medium text-ink'>
+              {row.original.name}
+            </span>
+            <span className='text-xs text-ink-muted'>{row.original.slug}</span>
+          </div>
         </div>
-      </div>
-    ),
+      )
+    },
   },
   {
     accessorKey: 'brand_name',
     header: 'BRAND',
     cell: ({ row }) => (
       <span className='inline-flex items-center rounded-sm border border-border/60 bg-transparent px-1.5 py-0.5 text-[11px] text-ink-muted uppercase'>
-        {row.original.brand_name || '—'}
+        {row.original.brand_name ?? '—'}
       </span>
     ),
   },
@@ -41,9 +46,9 @@ export const productColumns: ColumnDef<AdminProductGridRow>[] = [
     header: 'PRICE RANGE',
     cell: ({ row }) => {
       const minPrice =
-        row.original.min_price_kes?.toLocaleString('en-KE') || '—'
+        row.original.min_price_kes?.toLocaleString('en-KE') ?? '—'
       const maxPrice =
-        row.original.max_price_kes?.toLocaleString('en-KE') || '—'
+        row.original.max_price_kes?.toLocaleString('en-KE') ?? '—'
       return (
         <span className='tabular-nums text-right text-sm text-ink block'>
           {minPrice} - {maxPrice} KES
