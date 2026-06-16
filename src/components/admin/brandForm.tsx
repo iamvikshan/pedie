@@ -16,7 +16,13 @@ export function BrandForm({
 }: BrandFormProps) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<{
+    name: string
+    slug: string
+    logo: string
+    website: string
+    sort_order: string | number
+  }>({
     name: initialData?.name ?? '',
     slug: initialData?.slug ?? '',
     logo: initialData?.logo ?? '',
@@ -27,7 +33,10 @@ export function BrandForm({
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target
     setFormData(prev => {
-      const updated = { ...prev, [name]: value }
+      const updated = {
+        ...prev,
+        [name]: value,
+      }
       if (name === 'name' && !initialData?.id) {
         updated.slug = slugify(value)
       }
@@ -46,7 +55,7 @@ export function BrandForm({
           slug: formData.slug || slugify(formData.name),
           logo: formData.logo || null,
           website: formData.website || null,
-          sort_order: formData.sort_order,
+          sort_order: Number(formData.sort_order),
         }
         await onSubmit(data)
       } catch (err) {

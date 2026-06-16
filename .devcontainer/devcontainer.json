@@ -33,15 +33,13 @@
         "ms-azuretools.vscode-docker",
         "WakaTime.vscode-wakatime",
         "coderabbit.coderabbit-vscode",
-        "shenyq.gs-lang",
-        "GitLab.gitlab-workflow",
-        "eamodio.gitlens",
         "dsznajder.es7-react-js-snippets",
-        "TypeScriptTeam.native-preview",
         "aaron-bond.better-comments",
         "usernamehw.errorlens",
         "tamasfe.even-better-toml",
-        "Supabase.vscode-supabase-extension"
+        "Supabase.vscode-supabase-extension",
+        "Bito.Bito",
+        "Codium.codium"
       ]
     }
   },

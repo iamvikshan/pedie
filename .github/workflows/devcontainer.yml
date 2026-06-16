@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - ".devcontainer/Dockerfile"
-      - ".github/workflows/release-devcontainer.yml"
+      - ".github/workflows/devcontainer.yml"
   workflow_dispatch:
 
 concurrency:
