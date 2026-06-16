@@ -1,3 +1,17 @@
+## [1.13.0](https://github.com/iamvikshan/pedie/compare/v1.12.0...v1.13.0) (2026-06-16)
+
+### Features
+
+* align admin grid image resolution with storefront PDP ([32c6af6](https://github.com/iamvikshan/pedie/commit/32c6af6fce49f7f9a4324b65e41bb21bd6b45808))
+* enhance Button component and refactor link elements ([98ad042](https://github.com/iamvikshan/pedie/commit/98ad042aad8eec6ecbca501671bc0c4eee01ae10))
+* expose listing images in admin grid view ([7d376e6](https://github.com/iamvikshan/pedie/commit/7d376e639e2698e52275d20e78ef579d29b6982b))
+* implement Dynamic Create Page (DCP) foundation ([1dbc4cf](https://github.com/iamvikshan/pedie/commit/1dbc4cff0f408a89899f6b2c4983f37a269310c0))
+* integrate next/image in administrative grids and resolve pre-existing eslint warnings inside sourcingImporter under Boy Scout Protocol ([11ba0f7](https://github.com/iamvikshan/pedie/commit/11ba0f7cc66d998a4384e170640f9b7401d12f5b))
+
+### Bug Fixes
+
+* realign devcontainer workflow trigger and secure form sort_order numeric types safety ([a18d5d3](https://github.com/iamvikshan/pedie/commit/a18d5d36df4657b3164c2e9007542fcc889db56c))
+
 ## [1.12.0](https://github.com/iamvikshan/pedie/compare/v1.11.0...v1.12.0) (2026-06-14)
 
 ### Features
