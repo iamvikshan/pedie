@@ -73,7 +73,7 @@ Pedie uses a custom `@utility glass` to achieve Apple-like vibrancy. This combin
 | `.glass-footer`  | Footer wrapper. Casts a subtle green upwards glow.          |
 | `.glass-inverse` | Dark translucent theme-agnostic overlay surface.            |
 
-**Accessibility Rule:** Text placed on top of `.glass` components must ALWAYS use `text-ink` (or adaptive theme variables) to meet WCAG AA contrast minimum. Floating overlays or docks using `.glass-inverse` (with hardcoded white text) must ONLY be rendered on top of explicitly dark parent backdrops (e.g. hero banners). For general storefront viewport overlays, the theme-adaptive `.glass` (default variant) must be used to ensure readability. Floating docks in the admin UI are strictly opaque, use solid backgrounds, and are exempt from storefront `.glass` rules.
+**Accessibility Rule:** Text placed on top of `.glass` components must ALWAYS use `text-ink` (or adaptive theme variables) to meet WCAG AA contrast minimum. Floating overlays or docks using `.glass-inverse` (with hardcoded white text) must ONLY be rendered on top of explicitly dark parent backdrops (e.g. hero banners). For general storefront viewport overlays, the theme-adaptive `.glass` (default variant) must be used to ensure readability.
 
 ## 4. Typography
 
@@ -111,23 +111,16 @@ The `.pedie-container` utility strictly enforces maximum widths and padding. Def
 - **Desktop (lg):** `max-width: 1024px`, centered.
 - **Ultrawide (xl):** `max-width: 1280px`, centered.
 
-## 7. The Admin Sandbox Boundary
+## 7. View-Specific Implementation Rules
 
-A strict aesthetic and behavioral boundary separates the Consumer Storefront and the Admin Workspace.
+While sharing a unified visual language (e.g. `rounded-3xl` corner radii and typography), the Storefront and Admin Workspace apply specific tokens differently to balance data density against consumer engagement:
 
 ### 7.1 Consumer Storefront Standard
 
-The customer-facing application is a premium retail experience built to engage and guide users through the shopping funnel.
-
-- **Aesthetics:** Uses "Squircle" curvature language (24px to 40px container corner radii), responsive padding, shadow-depth grids, and custom hover physics.
-- **Liquid Glass:** Extensive use of `.glass` (high background blur, specular borders, background saturation, and translucency effects) to project high-end vibrancy.
-- **Fluid Motion:** Leverages active page transitions, micro-interactions, scale shifts, and loading animations via motion wrappers.
+- **Liquid Glass:** Prominent use of `.glass` (backdrop blur, specular highlights) on primary interactive cards, headers, and collections to establish premium vibrancy.
+- **Dynamic Physics:** Micro-animations, hover scaling (`hover:-translate-y-1`), and active page transitions are fully enabled.
 
 ### 7.2 Admin Workspace Standard
 
-The administrative interface, encapsulated within the `.admin-workspace` CSS container, is a low-latency, high-density dashboard built purely for data triage, catalog curation, and rapid back-office workflows. Storefront styles must never bleed into the admin space.
-
-- **High-Density & Sharp Radii:** Corner radii are collapsed down to a crisp 8px across all panels, tables, fields, and interactions to maximize horizontal and vertical information density.
-- **Headless Primitives:** Relies on high-density headless primitives (such as `@tanstack/react-table`, shadcn/ui base controls, and `Glide Data Grid` drawn to canvas) to present and filter hundreds of records efficiently.
-- **Opaque Surfaces (No Translucency):** Transparency effects and backdrop blurs are forbidden. All panels, cards, and dropdowns use solid, opaque backgrounds (`bg-surface` or solid border lines) to reduce layout composition passes.
-- **Instantaneous Snapping (0ms Transitions):** All transitional animations and kinetic scales are completely disabled. Elements snap into position, collapse, or expand with 0ms transition duration to prevent frame dropping.
+- **Opaque Panels:** Standard page layouts and data grids are rendered on solid, opaque backgrounds (`bg-surface`) with no backdrop blur, ensuring high readability for dense tables.
+- **Overlay Exceptions:** Glassmorphism (`.glass`) is reserved strictly for ephemeral overlays, floating docks, and popovers (such as `<GlassModal>` and `<GlassDrawer>`).
