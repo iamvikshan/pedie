@@ -68,27 +68,33 @@ export function MobileDrawer({
 
       {/* Quick Links */}
       <div className='mb-10 grid grid-cols-2 gap-4'>
-        <Link
+        <Button
           href='/trade-in'
           onClick={onClose}
-          className='flex items-center justify-center gap-2 rounded-xl bg-surface-variant py-3.5 text-sm font-bold text-ink transition-colors hover:bg-border'
+          variant='secondary'
+          shape='rounded'
+          className='!h-auto !bg-surface-variant !border-none hover:!bg-border text-ink py-3.5 justify-center'
+          leadingIcon={<TbArrowsExchange className='h-5 w-5 text-info' />}
         >
-          <TbArrowsExchange className='h-5 w-5 text-info' /> Trade In
-        </Link>
-        <Link
+          Trade In
+        </Button>
+        <Button
           href='/repairs'
           onClick={onClose}
-          className='flex items-center justify-center gap-2 rounded-xl bg-surface-variant py-3.5 text-sm font-bold text-ink transition-colors hover:bg-border'
+          variant='secondary'
+          shape='rounded'
+          className='!h-auto !bg-surface-variant !border-none hover:!bg-border text-ink py-3.5 justify-center'
+          leadingIcon={<TbTool className='h-5 w-5 text-warning' />}
         >
-          <TbTool className='h-5 w-5 text-warning' /> Repairs
-        </Link>
+          Repairs
+        </Button>
       </div>
 
       {/* Category Accordion */}
       <nav className='mb-12 flex flex-col gap-6'>
         {categoryTree.map(cat => {
           const isExpanded = expandedCategory === cat.id
-          const hasChildren = cat.children && cat.children.length > 0
+          const hasChildren = cat.children.length > 0
 
           return (
             <div key={cat.id} className='flex flex-col'>

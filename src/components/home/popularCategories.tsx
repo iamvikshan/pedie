@@ -1,13 +1,14 @@
 import { getTopLevelCategories } from '@data/categories'
 import Image from 'next/image'
 import Link from 'next/link'
+import { Button } from '@components/ui/button'
 import { TbArrowRight } from 'react-icons/tb'
 import { getCdnUrl } from '@/lib/utils/asset'
 
 export async function PopularCategories() {
   const categories = await getTopLevelCategories()
 
-  if (!categories || categories.length === 0) {
+  if (categories.length === 0) {
     return null
   }
 
@@ -20,13 +21,17 @@ export async function PopularCategories() {
         </h2>
 
         {/* Desktop View All */}
-        <Link
+        <Button
           href='/shop'
-          className='group hidden md:inline-flex items-center justify-center gap-2 rounded-full bg-transparent px-5 py-2 text-sm font-bold text-ink transition-all duration-200 hover:bg-surface-variant hover:text-primary active:scale-95'
+          variant='ghost'
+          size='sm'
+          className='hidden md:inline-flex text-sm font-bold hover:text-primary'
+          trailingIcon={
+            <TbArrowRight className='h-4 w-4 transition-transform group-hover:translate-x-1' />
+          }
         >
           View All Categories
-          <TbArrowRight className='h-4 w-4 transition-transform group-hover:translate-x-1' />
-        </Link>
+        </Button>
       </div>
 
       {/* 2. THE SCROLLING TILE ROW */}
@@ -57,13 +62,17 @@ export async function PopularCategories() {
       </div>
 
       {/* 3. MOBILE ACTION */}
-      <Link
+      <Button
         href='/shop'
-        className='group mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-full border-2 border-border bg-surface text-sm font-bold text-ink transition-all active:scale-95 md:hidden'
+        variant='secondary'
+        size='md'
+        className='w-full mt-2 md:hidden'
+        trailingIcon={
+          <TbArrowRight className='h-4 w-4 transition-transform group-hover:translate-x-1' />
+        }
       >
         Explore All Categories
-        <TbArrowRight className='h-4 w-4 transition-transform group-hover:translate-x-1' />
-      </Link>
+      </Button>
     </section>
   )
 }
