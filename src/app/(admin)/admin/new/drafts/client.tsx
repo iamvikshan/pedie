@@ -3,11 +3,11 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { useSourcingStore } from '@/store/sourcingStore'
-import { commitStagedListingsAction } from '@/lib/actions/sourcing'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { formatKes } from '@/lib/pricing'
-import { sanitizeUrl } from '@/lib/utils/url'
+import { commitStagedListingsAction } from '@lib/actions/sourcing'
+import { Button } from '@components/ui/button'
+import { Badge } from '@components/ui/badge'
+import { formatKes } from '@lib/pricing'
+import { sanitizeUrl } from '@lib/utils/url'
 import {
   TbArrowLeft,
   TbDeviceFloppy,
@@ -44,9 +44,10 @@ export default function StagingDashboardClient() {
         if (result.success) {
           clearStaging()
           router.push('/admin/listings?view=triage')
+          router.refresh()
         } else {
           setError(
-            result.error || 'Failed to commit staged listings to database.'
+            result.error ?? 'Failed to commit staged listings to database.'
           )
         }
       } catch (err) {
@@ -66,6 +67,7 @@ export default function StagingDashboardClient() {
     if (confirmDiscard) {
       clearStaging()
       router.push('/admin/listings')
+      router.refresh()
     }
   }
 
@@ -119,7 +121,9 @@ export default function StagingDashboardClient() {
               Staging Area
             </h2>
             <div className='flex items-center gap-2 mt-0.5'>
-              <Badge variant='info'>{stagedListings.length} Pending</Badge>
+              <Badge variant='info'>
+                {stagedListings.length.toString()} Pending
+              </Badge>
               <p className='text-xs text-ink-muted'>
                 Review, validate, and commit crawled targets to production
                 drafts.
@@ -162,15 +166,18 @@ export default function StagingDashboardClient() {
         {stagedListings.map(listing => {
           const margin =
             listing.price_kes > 0
-              ? ((listing.price_kes - (listing.cost_kes ?? 0)) /
-                  listing.price_kes) *
+              ? ((listing.price_kes - listing.cost_kes) / listing.price_kes) *
                 100
               : 0
+
+          const sourceUrl = listing.source_url
+            ? sanitizeUrl(listing.source_url)
+            : null
 
           return (
             <div
               key={listing.id}
-              className='glass flex flex-col gap-3 rounded-3xl p-5'
+              className='bg-surface border border-border/50 flex flex-col gap-3 rounded-3xl p-5 shadow-sm'
             >
               <div className='flex items-start justify-between'>
                 <div className='flex flex-col pr-4'>
@@ -184,9 +191,9 @@ export default function StagingDashboardClient() {
                     <span className='text-xs font-semibold uppercase tracking-wider text-primary'>
                       {listing.source}
                     </span>
-                    {listing.source_url && sanitizeUrl(listing.source_url) && (
+                    {sourceUrl && (
                       <a
-                        href={sanitizeUrl(listing.source_url)}
+                        href={sourceUrl}
                         target='_blank'
                         rel='noreferrer'
                         title='View original listing'
@@ -216,8 +223,8 @@ export default function StagingDashboardClient() {
                     Variant
                   </span>
                   <span className='font-medium text-ink capitalize'>
-                    {listing.color_family || listing.color || 'No Color'} /{' '}
-                    {listing.storage || '?'}
+                    {listing.color_family ?? listing.color ?? 'No Color'} /{' '}
+                    {listing.storage ?? '?'}
                   </span>
                 </div>
                 <div className='flex flex-col rounded-xl bg-surface-variant/50 p-2.5'>
@@ -238,7 +245,7 @@ export default function StagingDashboardClient() {
                       Source
                     </span>
                     <span className='font-mono text-xs font-medium text-ink-muted'>
-                      ${listing.price_usd?.toFixed(2) || '0.00'}
+                      ${listing.price_usd.toFixed(2)}
                     </span>
                   </div>
                   <div className='flex flex-col items-end gap-1'>
@@ -246,7 +253,7 @@ export default function StagingDashboardClient() {
                       Landed Cost
                     </span>
                     <span className='font-mono text-xs text-ink-muted line-through'>
-                      {formatKes(listing.cost_kes ?? 0)}
+                      {formatKes(listing.cost_kes)}
                     </span>
                   </div>
                 </div>
@@ -257,7 +264,7 @@ export default function StagingDashboardClient() {
                       Effective Price
                     </span>
                     <span className='font-mono font-bold text-ink'>
-                      {formatKes(listing.price_kes ?? 0)}
+                      {formatKes(listing.price_kes)}
                     </span>
                   </div>
                   <Badge
