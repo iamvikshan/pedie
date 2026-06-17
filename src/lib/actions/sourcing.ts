@@ -301,7 +301,7 @@ export async function extractListingsAction(formData: FormData): Promise<
         color: parsedItem.color ?? null,
         color_family: deriveColorFamily(parsedItem.color ?? null),
         storage: parsedItem.storage ?? null,
-        battery_health: parsedItem.battery_health ?? 0,
+        battery_health: parsedItem.battery_health ?? null,
         landed_cost: Math.round(costKes),
         retail_price: Math.round(priceKes),
         images,

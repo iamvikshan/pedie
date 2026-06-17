@@ -80,7 +80,7 @@ export async function getOrderById(orderId: string): Promise<
     .eq('id', orderId)
     .single()
 
-  if (error) return null
+  if (error || !(order as unknown)) return null
 
   const { data: items, error: itemsError } = await supabase
     .from('order_items')
@@ -123,14 +123,14 @@ export async function getOrderByPaymentRef(
     .eq('checkout_request_id', paymentRef)
     .single()
 
-  if (trxError) return null
+  if (trxError || !(trx as unknown)) return null
 
   const { data: order, error } = await supabase
     .from('orders')
     .select('*')
     .eq('id', trx.order_id)
     .single()
-  if (error) return null
+  if (error || !(order as unknown)) return null
 
   try {
     return orderRowSchema.parse(order)

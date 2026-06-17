@@ -31,7 +31,7 @@ BEGIN
       IF v_sale >= 100 THEN
           v_sale := ROUND(v_sale / 100.0) * 100 - 1;
       ELSE
-          v_sale := NULL;
+          v_sale := v_sale; -- Preserve original cheap sale price
       END IF;
   END IF;
 
