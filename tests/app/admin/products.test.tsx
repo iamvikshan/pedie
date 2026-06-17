@@ -89,7 +89,7 @@ describe('Admin Products', () => {
       )
 
       expect(html).toContain('Description')
-      expect(html).toContain('Key Features')
+      expect(html).toContain('Technical Specifications')
     })
 
     test('pre-fills data when editing', () => {
@@ -100,7 +100,7 @@ describe('Admin Products', () => {
         slug: 'apple-iphone-15',
         category_id: 'cat-1',
         description: 'Latest Apple phone',
-        key_features: ['A16 Bionic', 'Dynamic Island'],
+        specs: { Chip: 'A16 Bionic', Screen: '6.1-inch' },
       }
 
       const html = renderToString(
@@ -131,6 +131,8 @@ describe('Admin Products', () => {
     })
 
     test('renders category select options', () => {
+      // In custom dropdowns, closed options are not rendered in SSR HTML.
+      // We verify the dropdown container and default active value is present.
       const html = renderToString(
         React.createElement(ProductForm, {
           brands: mockBrands as any,
@@ -139,8 +141,8 @@ describe('Admin Products', () => {
         })
       )
 
-      expect(html).toContain('Phones')
-      expect(html).toContain('Tablets')
+      expect(html).toContain('Category')
+      expect(html).toContain('No category')
     })
   })
 
@@ -150,16 +152,14 @@ describe('Admin Products', () => {
         (col: any) => col.accessorKey || col.id
       )
       expect(columnIds).toContain('select')
-      expect(columnIds).toContain('brand')
       expect(columnIds).toContain('name')
-      expect(columnIds).toContain('category')
-      expect(columnIds).toContain('slug')
-      expect(columnIds).toContain('created_at')
-      expect(columnIds).toContain('actions')
+      expect(columnIds).toContain('brand_name')
+      expect(columnIds).toContain('price_range')
+      expect(columnIds).toContain('active_listings')
     })
 
     test('has correct number of columns', () => {
-      expect(productColumns.length).toBe(7)
+      expect(productColumns.length).toBe(5)
     })
   })
 })

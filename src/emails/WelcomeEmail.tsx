@@ -8,14 +8,14 @@ import {
   Button,
   Tailwind,
   Preview,
-} from '@react-email/components'
+} from 'react-email'
+import { SITE_URL } from '@/config'
 
 type WelcomeEmailProps = {
   userName: string
 }
 
 export const WelcomeEmail: React.FC<WelcomeEmailProps> = ({ userName }) => {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://pedie.tech'
   return (
     <Html>
       <Head />
@@ -44,7 +44,7 @@ export const WelcomeEmail: React.FC<WelcomeEmailProps> = ({ userName }) => {
 
             <Button
               className='bg-[#f4f4f5] text-[#0f1117] text-sm font-bold px-6 py-3 rounded-md w-full text-center tracking-wide'
-              href={`${baseUrl}/account`}
+              href={`${SITE_URL}/account`}
             >
               ENTER THE VAULT
             </Button>

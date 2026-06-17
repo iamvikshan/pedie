@@ -4,10 +4,10 @@ import { calculateDeposit } from '@lib/pricing'
 import { useBagStore } from '@lib/bag/store'
 
 function makeListing(overrides: Partial<Listing> = {}): Listing {
-  const price = overrides.price_kes ?? 50000
+  const price = overrides.retail_price ?? 50000
   const salePrice =
-    overrides.sale_price_kes !== undefined ? overrides.sale_price_kes : null
-  const effectivePrice = overrides.effective_price_kes ?? salePrice ?? price
+    overrides.sale_price !== undefined ? overrides.sale_price : null
+  const effectivePrice = overrides.checkout_price ?? salePrice ?? price
 
   return {
     id: '1',
@@ -19,21 +19,21 @@ function makeListing(overrides: Partial<Listing> = {}): Listing {
     color_hex: null,
     condition: 'excellent',
     battery_health: 95,
-    price_kes: price,
-    sale_price_kes: salePrice,
-    effective_price_kes: effectivePrice,
-    local_price_kes: null,
+    retail_price: price,
+    sale_price: salePrice,
+    checkout_price: effectivePrice,
+    msrp: null,
     discount_pct: 0,
     save_w_pedie_pct: 0,
     is_sale: false,
     featured_deal: false,
     featured_override: null,
-    cost_kes: 40000,
+    landed_cost: 40000,
+    gross_margin_pct: 20.0,
     source: 'eBay',
     source_url: 'https://ebay.com/1',
     images: ['/img1.jpg'],
     listing_type: 'standard' as const,
-    ram: null,
     includes: null,
     admin_notes: null,
     quantity: 1,
@@ -104,7 +104,7 @@ describe('BagStore', () => {
     const listing2 = makeListing({
       id: '2',
       sku: 'PD-00002',
-      price_kes: 30000,
+      retail_price: 30000,
     })
     useBagStore.getState().addListing(listing1)
     useBagStore.getState().addListing(listing2)
@@ -144,25 +144,27 @@ describe('BagStore', () => {
     expect(useBagStore.getState().hasListing('99999')).toBe(false)
   })
 
-  test('getTotal sums effective prices (sale_price_kes ?? price_kes)', () => {
-    useBagStore.getState().addListing(makeListing({ price_kes: 50000 }))
+  test('getTotal sums effective prices (sale_price ?? retail_price)', () => {
+    useBagStore.getState().addListing(makeListing({ retail_price: 50000 }))
     useBagStore
       .getState()
-      .addListing(makeListing({ id: '2', sku: 'PD-00002', price_kes: 30000 }))
+      .addListing(
+        makeListing({ id: '2', sku: 'PD-00002', retail_price: 30000 })
+      )
 
     expect(useBagStore.getState().getTotal()).toBe(80000)
   })
 
-  test('getTotal uses sale_price_kes when set', () => {
+  test('getTotal uses sale_price when set', () => {
     useBagStore
       .getState()
-      .addListing(makeListing({ price_kes: 100000, sale_price_kes: 80000 }))
+      .addListing(makeListing({ retail_price: 100000, sale_price: 80000 }))
     useBagStore.getState().addListing(
       makeListing({
         id: '2',
         sku: 'PD-00002',
-        price_kes: 50000,
-        sale_price_kes: 40000,
+        retail_price: 50000,
+        sale_price: 40000,
       })
     )
 
@@ -173,7 +175,7 @@ describe('BagStore', () => {
     // Non-preorder -- should not contribute to deposit total
     useBagStore.getState().addListing(
       makeListing({
-        price_kes: 50000,
+        retail_price: 50000,
         listing_type: 'standard',
       })
     )
@@ -182,7 +184,7 @@ describe('BagStore', () => {
       makeListing({
         id: '2',
         sku: 'PD-00002',
-        price_kes: 50000,
+        retail_price: 50000,
         listing_type: 'preorder',
       })
     )
@@ -195,7 +197,7 @@ describe('BagStore', () => {
     useBagStore.getState().addListing(
       makeListing({
         id: '1',
-        price_kes: 70000,
+        retail_price: 70000,
         listing_type: 'preorder',
       })
     )
@@ -204,7 +206,7 @@ describe('BagStore', () => {
       makeListing({
         id: '2',
         sku: 'PD-00002',
-        price_kes: 100000,
+        retail_price: 100000,
         listing_type: 'preorder',
       })
     )
@@ -212,15 +214,15 @@ describe('BagStore', () => {
     expect(useBagStore.getState().getDepositTotal()).toBe(17000)
   })
 
-  test('getDepositTotal uses sale_price_kes for preorder deposit when set', () => {
+  test('getDepositTotal uses sale_price for preorder deposit when set', () => {
     useBagStore.getState().addListing(
       makeListing({
-        price_kes: 100000,
-        sale_price_kes: 50000,
+        retail_price: 100000,
+        sale_price: 50000,
         listing_type: 'preorder',
       })
     )
-    // sale_price_kes = 50000 < 70k -> 5% = 2500
+    // sale_price = 50000 < 70k -> 5% = 2500
     expect(useBagStore.getState().getDepositTotal()).toBe(2500)
   })
 
@@ -292,13 +294,13 @@ describe('BagStore', () => {
   test('deposit_kes is zero for standard items and positive for preorder items in order payload', () => {
     const standard = makeListing({
       id: 'std-1',
-      price_kes: 50000,
+      retail_price: 50000,
       listing_type: 'standard',
     })
     const preorder = makeListing({
       id: 'pre-1',
       sku: 'PD-00002',
-      price_kes: 50000,
+      retail_price: 50000,
       listing_type: 'preorder',
     })
 
@@ -307,7 +309,7 @@ describe('BagStore', () => {
 
     const items = useBagStore.getState().items
     const orderItems = items.map(listing => {
-      const effectivePrice = listing.sale_price_kes ?? listing.price_kes
+      const effectivePrice = listing.sale_price ?? listing.retail_price
       return {
         listing_id: listing.id,
         product_name: listing.product.name,
@@ -319,8 +321,10 @@ describe('BagStore', () => {
       }
     })
 
-    const stdItem = orderItems.find(i => i.listing_id === 'std-1')!
-    const preItem = orderItems.find(i => i.listing_id === 'pre-1')!
+    const stdItem = orderItems.find(i => i.listing_id === 'std-1')
+    if (!stdItem) throw new Error('std-1 item not found')
+    const preItem = orderItems.find(i => i.listing_id === 'pre-1')
+    if (!preItem) throw new Error('pre-1 item not found')
 
     expect(stdItem.deposit_kes).toBe(0)
     expect(preItem.deposit_kes).toBe(calculateDeposit(50000))

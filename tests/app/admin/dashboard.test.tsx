@@ -1,8 +1,7 @@
 import { describe, expect, mock, test } from 'bun:test'
 import React from 'react'
 import { renderToString } from 'react-dom/server'
-
-/* eslint-disable @typescript-eslint/no-explicit-any */
+import type { OrderRow } from '@app-types/ui/admin'
 
 // ── Mocks ──────────────────────────────────────────────────────────────────
 
@@ -48,13 +47,13 @@ const mockOrders = {
   totalPages: 1,
 }
 
-mock.module('@data/admin', () => ({
+await mock.module('@data/admin', () => ({
   getAdminDashboardStats: mock(() => Promise.resolve(mockStats)),
   getRevenueData: mock(() => Promise.resolve(mockRevenueData)),
   getAdminOrders: mock(() => Promise.resolve(mockOrders)),
 }))
 
-mock.module('next/link', () => ({
+await mock.module('next/link', () => ({
   default: mock(({ children, href, ...props }: Record<string, unknown>) => {
     return React.createElement(
       'a',
@@ -65,8 +64,8 @@ mock.module('next/link', () => ({
 }))
 
 // Mock recharts to avoid client-side rendering issues in SSR tests
-mock.module('recharts', () => ({
-  AreaChart: mock(({ children }: any) =>
+await mock.module('recharts', () => ({
+  AreaChart: mock(({ children }: { children?: React.ReactNode }) =>
     React.createElement('div', { 'data-testid': 'area-chart' }, children)
   ),
   Area: mock(() => React.createElement('div', { 'data-testid': 'area' })),
@@ -76,7 +75,7 @@ mock.module('recharts', () => ({
     React.createElement('div', { 'data-testid': 'grid' })
   ),
   Tooltip: mock(() => React.createElement('div', { 'data-testid': 'tooltip' })),
-  ResponsiveContainer: mock(({ children }: any) =>
+  ResponsiveContainer: mock(({ children }: { children?: React.ReactNode }) =>
     React.createElement(
       'div',
       { 'data-testid': 'responsive-container' },
@@ -125,7 +124,9 @@ describe('Admin Dashboard', () => {
   describe('RecentOrders', () => {
     test('renders orders table with data', () => {
       const html = renderToString(
-        React.createElement(RecentOrders, { orders: mockOrders.data })
+        React.createElement(RecentOrders, {
+          orders: mockOrders.data as unknown as OrderRow[],
+        })
       )
 
       expect(html).toContain('Recent Orders')

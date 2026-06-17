@@ -90,25 +90,29 @@ export const triageListingColumns: ColumnDef<ListingRow>[] = [
     id: 'financials',
     header: 'COST / PRICE / MARGIN',
     cell: ({ row }) => {
-      const price = row.original.price_kes ?? 0
-      const cost = row.original.cost_kes ?? 0
-      const margin =
-        price > 0 ? (((price - cost) / price) * 100).toFixed(1) : '0.0'
-      const isLowMargin = Number(margin) < 15
+      const price = row.original.retail_price ?? 0
+      const cost = row.original.landed_cost ?? 0
+      const margin = row.original.gross_margin_pct ?? 0
+      const isLowMargin = margin < 15
 
       return (
-        <div className='flex flex-col tabular-nums text-right'>
+        <div className='flex flex-col gap-1 items-end tabular-nums text-right'>
           <span className='text-sm text-ink'>
             {price.toLocaleString('en-KE')} KES
           </span>
-          <span className='text-[11px] text-ink-muted'>
-            {cost.toLocaleString('en-KE')} Cost •{' '}
+          <div className='flex items-center gap-1.5 text-xs text-ink-muted'>
+            <span>{cost.toLocaleString('en-KE')} Cost</span>
+            <span className='text-border'>•</span>
             <span
-              className={isLowMargin ? 'text-destructive' : 'text-emerald-600'}
+              className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium leading-none ${
+                isLowMargin
+                  ? 'bg-red-500/10 text-red-600 dark:text-red-400'
+                  : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+              }`}
             >
-              {margin}%
+              {margin.toFixed(1)}%
             </span>
-          </span>
+          </div>
         </div>
       )
     },
@@ -184,25 +188,29 @@ export const activeListingColumns: ColumnDef<ListingRow>[] = [
     id: 'financials',
     header: 'COST / PRICE / MARGIN',
     cell: ({ row }) => {
-      const price = row.original.price_kes ?? 0
-      const cost = row.original.cost_kes ?? 0
-      const margin =
-        price > 0 ? (((price - cost) / price) * 100).toFixed(1) : '0.0'
-      const isLowMargin = Number(margin) < 15
+      const price = row.original.retail_price ?? 0
+      const cost = row.original.landed_cost ?? 0
+      const margin = row.original.gross_margin_pct ?? 0
+      const isLowMargin = margin < 15
 
       return (
-        <div className='flex flex-col tabular-nums text-right'>
+        <div className='flex flex-col gap-1 items-end tabular-nums text-right'>
           <span className='text-sm text-ink'>
             {price.toLocaleString('en-KE')} KES
           </span>
-          <span className='text-[11px] text-ink-muted'>
-            {cost.toLocaleString('en-KE')} Cost •{' '}
+          <div className='flex items-center gap-1.5 text-xs text-ink-muted'>
+            <span>{cost.toLocaleString('en-KE')} Cost</span>
+            <span className='text-border'>•</span>
             <span
-              className={isLowMargin ? 'text-destructive' : 'text-emerald-600'}
+              className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium leading-none ${
+                isLowMargin
+                  ? 'bg-red-500/10 text-red-600 dark:text-red-400'
+                  : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+              }`}
             >
-              {margin}%
+              {margin.toFixed(1)}%
             </span>
-          </span>
+          </div>
         </div>
       )
     },

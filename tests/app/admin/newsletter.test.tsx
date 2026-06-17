@@ -2,23 +2,21 @@ import { describe, expect, mock, test } from 'bun:test'
 import React from 'react'
 import { renderToString } from 'react-dom/server'
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 // ── Mocks ──────────────────────────────────────────────────────────────────
 
-mock.module('@data/admin', () => ({
+await mock.module('@data/admin', () => ({
   getNewsletterSubscribers: mock(() =>
     Promise.resolve({
       data: [
         {
           id: 'sub-1',
           email: 'alice@example.com',
-          subscribed_at: '2025-06-01T10:00:00Z',
+          created_at: '2025-06-01T10:00:00Z',
         },
         {
           id: 'sub-2',
           email: 'bob@example.com',
-          subscribed_at: '2025-06-02T10:00:00Z',
+          created_at: '2025-06-02T10:00:00Z',
         },
       ],
       total: 2,
@@ -27,13 +25,11 @@ mock.module('@data/admin', () => ({
     })
   ),
   exportNewsletterCSV: mock(() =>
-    Promise.resolve(
-      'email,subscribed_at\nalice@example.com,2025-06-01T10:00:00Z'
-    )
+    Promise.resolve('email,created_at\nalice@example.com,2025-06-01T10:00:00Z')
   ),
 }))
 
-mock.module('next/link', () => ({
+await mock.module('next/link', () => ({
   default: mock(({ children, href, ...props }: Record<string, unknown>) =>
     React.createElement(
       'a',
@@ -43,14 +39,14 @@ mock.module('next/link', () => ({
   ),
 }))
 
-mock.module('next/navigation', () => ({
+await mock.module('next/navigation', () => ({
   useRouter: () => ({ push: mock(), refresh: mock() }),
   useSearchParams: () => new URLSearchParams(),
 }))
 
 // Import AFTER mocking
 const { newsletterColumns } =
-  await import('@/app/(admin)/admin/newsletter/columns')
+  await import('../../../src/app/(admin)/admin/newsletter/columns')
 const { NewsletterExportButton } =
   await import('@components/admin/newsletterExportButton')
 
@@ -59,15 +55,16 @@ const { NewsletterExportButton } =
 describe('Admin Newsletter', () => {
   describe('Newsletter Columns', () => {
     test('defines expected columns', () => {
-      const columnIds = newsletterColumns.map(
-        (col: any) => col.accessorKey || col.id
-      )
+      const columnIds = newsletterColumns.map(col => {
+        const c = col as { accessorKey?: string; id?: string }
+        return c.accessorKey ?? c.id
+      })
       expect(columnIds).toContain('email')
-      expect(columnIds).toContain('subscribed_at')
+      expect(columnIds).toContain('created_at')
     })
 
     test('has correct number of columns', () => {
-      expect(newsletterColumns.length).toBe(2)
+      expect(newsletterColumns.length).toBe(3)
     })
   })
 

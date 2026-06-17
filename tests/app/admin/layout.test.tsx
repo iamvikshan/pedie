@@ -2,22 +2,21 @@ import { beforeEach, describe, expect, mock, test } from 'bun:test'
 import React from 'react'
 import { renderToString } from 'react-dom/server'
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 // ── Mocks ──────────────────────────────────────────────────────────────────
 
 const mockRedirect = mock(() => {
   throw new Error('NEXT_REDIRECT')
 })
 
-mock.module('next/navigation', () => ({
+await mock.module('next/navigation', () => ({
   redirect: mockRedirect,
   useRouter: mock(() => ({})),
   usePathname: mock(() => '/admin'),
   useSearchParams: mock(() => new URLSearchParams()),
+  useServerInsertedHTML: mock(() => null),
 }))
 
-mock.module('next/link', () => ({
+await mock.module('next/link', () => ({
   default: mock(({ children, href, ...props }: Record<string, unknown>) => {
     return React.createElement(
       'a',
@@ -27,23 +26,28 @@ mock.module('next/link', () => ({
   }),
 }))
 
-const mockRequireAuth = mock(() => Promise.resolve({ id: 'user-1' }) as any)
+const mockRequireAuth = mock(() => Promise.resolve({ id: 'user-1' }))
+const mockGetProfile = mock(() =>
+  Promise.resolve({ id: 'user-1', full_name: 'Admin' })
+)
 
-mock.module('@lib/auth', () => ({
+await mock.module('@lib/auth', () => ({
   requireAuth: mockRequireAuth,
   getUser: mock(() => Promise.resolve(null)),
-  getProfile: mock(() => Promise.resolve(null)),
+  getProfile: mockGetProfile,
   isAdmin: mock(() => Promise.resolve(false)),
 }))
 
 const mockIsUserAdmin = mock(() => Promise.resolve(true))
+const mockGetUserRole = mock(() => Promise.resolve('admin'))
 
-mock.module('@lib/auth/admin', () => ({
+await mock.module('@lib/auth/admin', () => ({
   isUserAdmin: mockIsUserAdmin,
+  getUserRole: mockGetUserRole,
 }))
 
 // Mock the sidebar as a simple component
-mock.module('@components/admin/sidebar', () => ({
+await mock.module('@components/admin/sidebar', () => ({
   AdminSidebar: mock(() =>
     React.createElement('nav', { 'data-testid': 'admin-sidebar' }, 'Sidebar')
   ),
@@ -61,8 +65,12 @@ describe('Admin Layout', () => {
     })
     mockRequireAuth.mockReset()
     mockRequireAuth.mockResolvedValue({ id: 'user-1' })
+    mockGetProfile.mockReset()
+    mockGetProfile.mockResolvedValue({ id: 'user-1', full_name: 'Admin' })
     mockIsUserAdmin.mockReset()
     mockIsUserAdmin.mockResolvedValue(true)
+    mockGetUserRole.mockReset()
+    mockGetUserRole.mockResolvedValue('admin')
   })
 
   test('renders layout for admin user', async () => {
@@ -77,10 +85,11 @@ describe('Admin Layout', () => {
     expect(html).toContain('Sidebar')
   })
 
-  test('redirects non-admin user to /', async () => {
+  test('redirects non-admin user to /', () => {
     mockIsUserAdmin.mockResolvedValue(false)
+    mockGetUserRole.mockResolvedValue('user')
 
-    await expect(
+    expect(
       AdminLayout({
         children: React.createElement('div', null, 'Content'),
       })
@@ -89,12 +98,12 @@ describe('Admin Layout', () => {
     expect(mockRedirect).toHaveBeenCalledWith('/')
   })
 
-  test('redirects unauthenticated user', async () => {
+  test('redirects unauthenticated user', () => {
     mockRequireAuth.mockImplementation(() => {
       throw new Error('NEXT_REDIRECT')
     })
 
-    await expect(
+    expect(
       AdminLayout({
         children: React.createElement('div', null, 'Content'),
       })

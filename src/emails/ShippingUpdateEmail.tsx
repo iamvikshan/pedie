@@ -7,7 +7,7 @@ import {
   Text,
   Tailwind,
   Preview,
-} from '@react-email/components'
+} from 'react-email'
 
 type ShippingUpdateProps = {
   userName: string

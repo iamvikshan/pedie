@@ -37,8 +37,8 @@ describe('Shop Page', () => {
     expect(src).toContain('Shop All Products')
   })
 
-  test('passes empty categorySlug to FilterSidebar for shop page', () => {
-    expect(src).toContain("categorySlug=''")
+  test('passes null categorySlug to FilterSidebar for shop page', () => {
+    expect(src).toContain('categorySlug={null}')
   })
 
   test('renders SortDropdown and Pagination', () => {

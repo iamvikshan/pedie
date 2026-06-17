@@ -6,16 +6,17 @@ import { beforeEach, describe, expect, mock, test } from 'bun:test'
 
 const mockGetOrderById = mock(() => Promise.resolve(null as any))
 const mockUpdateOrderStatus = mock(() => Promise.resolve())
-mock.module('@data/orders', () => ({
+await mock.module('@data/orders', () => ({
   getOrderById: mockGetOrderById,
   updateOrderStatus: mockUpdateOrderStatus,
   createOrder: mock(),
   getOrdersByUser: mock(() => Promise.resolve([])),
   getOrderByPaymentRef: mock(() => Promise.resolve(null)),
+  getTransactionForOrder: mock(() => Promise.resolve(null)),
 }))
 
 const mockCapturePayPalPayment = mock(() => Promise.resolve({} as any))
-mock.module('@lib/payments/paypal', () => ({
+await mock.module('@lib/payments/paypal', () => ({
   capturePayPalPayment: mockCapturePayPalPayment,
   createPayPalOrder: mock(),
   getApprovalUrl: mock(),
@@ -24,19 +25,23 @@ mock.module('@lib/payments/paypal', () => ({
   kesToUsd: (kes: number) => (kes / 130).toFixed(2),
 }))
 
-mock.module('@lib/email/send', () => ({
+await mock.module('@lib/email/send', () => ({
   sendWelcomeEmail: mock(() => Promise.resolve()),
   sendOrderConfirmation: mock(() => Promise.resolve()),
   sendPaymentConfirmation: mock(() => Promise.resolve()),
   sendShippingUpdate: mock(() => Promise.resolve()),
   sendDeliveryConfirmation: mock(() => Promise.resolve()),
   sendOrderCancelled: mock(() => Promise.resolve()),
+  sendRefundConfirmation: mock(() => Promise.resolve()),
 }))
 
 const mockCreateAdminClient = mock(() => ({
   auth: { admin: { getUserById: mock(() => Promise.resolve({ data: null })) } },
+  from: mock(() => ({
+    upsert: mock(() => Promise.resolve({ error: null })),
+  })),
 }))
-mock.module('@lib/supabase/admin', () => ({
+await mock.module('@lib/supabase/admin', () => ({
   createAdminClient: mockCreateAdminClient,
 }))
 
@@ -104,7 +109,7 @@ describe('POST /api/payments/paypal/capture (amount verification)', () => {
     })
 
     const res = await POST(makeRequest({ paypalOrderId: 'PP-123' }))
-    const data = await res.json()
+    const data = (await res.json()) as { status: string }
 
     expect(res.status).toBe(200)
     expect(data.status).toBe('COMPLETED')
@@ -169,7 +174,7 @@ describe('POST /api/payments/paypal/capture (amount verification)', () => {
     })
 
     const res = await POST(makeRequest({ paypalOrderId: 'PP-123' }))
-    const data = await res.json()
+    const data = (await res.json()) as { status: string }
 
     expect(data.status).toBe('PENDING')
     expect(mockUpdateOrderStatus).not.toHaveBeenCalled()
@@ -193,7 +198,7 @@ describe('POST /api/payments/paypal/capture (amount verification)', () => {
 
     const res = await POST(makeRequest({ paypalOrderId: 'PP-123' }))
     expect(res.status).toBe(400)
-    const data = await res.json()
+    const data = (await res.json()) as { error: string }
     expect(data.error).toBe('Order is not in pending status')
     expect(mockUpdateOrderStatus).not.toHaveBeenCalled()
   })

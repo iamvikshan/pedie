@@ -128,8 +128,8 @@ export function ProductsGridClient({
         item.name ?? '',
         item.slug ?? '',
         item.brand_name ?? '',
-        item.min_price_kes ?? 0,
-        item.max_price_kes ?? 0,
+        item.min_price ?? 0,
+        item.max_price ?? 0,
         item.active_listings ?? 0,
       ],
       `products_export_${Date.now().toString()}.csv`

@@ -41,7 +41,7 @@ export default async function AccountDashboard() {
       </div>
       <DashboardImpactCard impactData={impactData} />
       <div className='md:col-span-1 flex flex-col gap-4'>
-        <DashboardActionsGrid />
+        <DashboardActionsGrid role={profile?.role} />
       </div>
       <div className='md:col-span-1 flex flex-col gap-4'>
         <DashboardShippingAddress profile={profile} />

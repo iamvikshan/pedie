@@ -60,7 +60,7 @@ describe('FilterSidebar', () => {
   test('shows correct checked state from current filters', () => {
     const currentFilters: ListingFilters = {
       condition: ['excellent'],
-      brand: ['Apple'],
+      brand: ['apple'],
     }
     render(
       <FilterSidebar
@@ -101,6 +101,6 @@ describe('FilterSidebar', () => {
 
   test('source has category filter section', () => {
     expect(filterSidebarSrc).toContain('availableFilters.categories')
-    expect(filterSidebarSrc).toContain('handleCategoryChange')
+    expect(filterSidebarSrc).toContain('handleCheckboxChange')
   })
 })

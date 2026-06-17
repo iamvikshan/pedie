@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 // Leverage top-level await and Bun's native file API
 const src = await Bun.file(
-  `${import.meta.dir}/../../../src/app/(store)/products/[slug]/loading.tsx`
+  `${import.meta.dir}/../../../src/components/skeletons/productPageSkeleton.tsx`
 ).text()
 describe('Product Detail Loading Page', () => {
   test('uses animate-pulse for loading animation', () => {
@@ -19,7 +19,6 @@ describe('Product Detail Loading Page', () => {
 
   test('uses pedie-container', () => {
     expect(src).toContain('pedie-container')
-    expect(src).not.toContain('max-w-7xl')
   })
 
   test('has below-fold details section with 3-col grid', () => {
@@ -27,12 +26,12 @@ describe('Product Detail Loading Page', () => {
   })
 
   test('has thumbnail row', () => {
-    expect(src).toContain('h-16')
-    expect(src).toContain('w-16')
+    expect(src).toContain('h-20')
+    expect(src).toContain('w-20')
   })
 
   test('has accessible role and aria-label', () => {
     expect(src).toContain("role='status'")
-    expect(src).toContain("aria-label='Loading'")
+    expect(src).toContain("aria-label='Loading product details'")
   })
 })

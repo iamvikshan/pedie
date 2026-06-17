@@ -2,11 +2,9 @@ import { describe, expect, mock, test } from 'bun:test'
 import React from 'react'
 import { renderToString } from 'react-dom/server'
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 // ── Mocks ──────────────────────────────────────────────────────────────────
 
-mock.module('@data/admin', () => ({
+await mock.module('@data/admin', () => ({
   getAdminCustomers: mock(() =>
     Promise.resolve({
       data: [
@@ -45,7 +43,7 @@ mock.module('@data/admin', () => ({
   ),
 }))
 
-mock.module('next/link', () => ({
+await mock.module('next/link', () => ({
   default: mock(({ children, href, ...props }: Record<string, unknown>) =>
     React.createElement(
       'a',
@@ -55,7 +53,7 @@ mock.module('next/link', () => ({
   ),
 }))
 
-mock.module('next/navigation', () => ({
+await mock.module('next/navigation', () => ({
   useRouter: () => ({ push: mock(), refresh: mock() }),
   useSearchParams: () => new URLSearchParams(),
   notFound: () => {
@@ -74,19 +72,18 @@ const { CustomerRoleSwitcher } =
 describe('Admin Customers', () => {
   describe('Customer Columns', () => {
     test('defines expected columns', () => {
-      const columnIds = customerColumns.map(
-        (col: any) => col.accessorKey || col.id
-      )
-      expect(columnIds).toContain('full_name')
-      expect(columnIds).toContain('id')
+      const columnIds = customerColumns.map(col => {
+        const c = col as { accessorKey?: string; id?: string }
+        return c.accessorKey ?? c.id
+      })
+      expect(columnIds).toContain('select')
+      expect(columnIds).toContain('customer')
       expect(columnIds).toContain('role')
       expect(columnIds).toContain('phone')
-      expect(columnIds).toContain('created_at')
-      expect(columnIds).toContain('actions')
     })
 
     test('has correct number of columns', () => {
-      expect(customerColumns.length).toBe(7)
+      expect(customerColumns.length).toBe(4)
     })
   })
 
@@ -100,9 +97,7 @@ describe('Admin Customers', () => {
       )
 
       expect(html).toContain('Role Management')
-      expect(html).toContain('select')
       expect(html).toContain('Customer')
-      expect(html).toContain('Admin')
       expect(html).toContain('Update Role')
     })
   })

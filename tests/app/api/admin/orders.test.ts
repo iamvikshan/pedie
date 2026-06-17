@@ -11,16 +11,16 @@ const mockGetUserRole = mock(async () => {
   return isAdmin ? 'admin' : 'user'
 })
 
-mock.module('@lib/auth', () => ({
+await mock.module('@lib/auth', () => ({
   getUser: mockGetUser,
 }))
 
-mock.module('@lib/auth/admin', () => ({
+await mock.module('@lib/auth/admin', () => ({
   isUserAdmin: mockIsUserAdmin,
   getUserRole: mockGetUserRole,
 }))
 
-mock.module('@lib/data/audit', () => ({
+await mock.module('@lib/data/audit', () => ({
   logAdminEvent: mock(),
 }))
 
@@ -54,7 +54,7 @@ const {
   categoryUpdateSchema,
 } = await import('@data/admin')
 
-mock.module('@data/admin', () => ({
+await mock.module('@data/admin', () => ({
   productCreateSchema,
   productUpdateSchema,
   listingCreateSchema,
@@ -94,14 +94,16 @@ mock.module('@data/admin', () => ({
 const mockSendShippingUpdate = mock(() => Promise.resolve())
 const mockSendDeliveryConfirmation = mock(() => Promise.resolve())
 const mockSendOrderCancelled = mock(() => Promise.resolve())
+const mockSendRefundConfirmation = mock(() => Promise.resolve())
 
-mock.module('@lib/email/send', () => ({
+await mock.module('@lib/email/send', () => ({
   sendWelcomeEmail: mock(() => Promise.resolve()),
   sendOrderConfirmation: mock(() => Promise.resolve()),
   sendPaymentConfirmation: mock(() => Promise.resolve()),
   sendShippingUpdate: mockSendShippingUpdate,
   sendDeliveryConfirmation: mockSendDeliveryConfirmation,
   sendOrderCancelled: mockSendOrderCancelled,
+  sendRefundConfirmation: mockSendRefundConfirmation,
 }))
 
 const mockSupabaseFrom = mock<any>()
@@ -115,7 +117,7 @@ const mockSupabaseAuth = {
   },
 }
 
-mock.module('@lib/supabase/admin', () => ({
+await mock.module('@lib/supabase/admin', () => ({
   createAdminClient: () => ({
     from: mockSupabaseFrom,
     auth: mockSupabaseAuth,
@@ -353,7 +355,7 @@ describe('PUT /api/admin/orders/[id]', () => {
     })
     expect(res.status).toBe(400)
     const data = await res.json()
-    expect(data.error).toContain('Invalid status')
+    expect(data.error).toContain('expected one of')
   })
 
   test('returns 400 when tracking_info is an array', async () => {
@@ -366,7 +368,7 @@ describe('PUT /api/admin/orders/[id]', () => {
     })
     expect(res.status).toBe(400)
     const data = await res.json()
-    expect(data.error).toContain('tracking_info must be a plain object')
+    expect(data.error).toContain('expected record')
   })
 
   test('calls sendShippingUpdate when status changes to shipped', async () => {
@@ -426,5 +428,26 @@ describe('PUT /api/admin/orders/[id]', () => {
     await new Promise(resolve => setTimeout(resolve, 50))
 
     expect(mockSendOrderCancelled).toHaveBeenCalledTimes(1)
+  })
+
+  test('calls sendRefundConfirmation when status changes to refunded', async () => {
+    mockGetUser.mockResolvedValue(adminUser)
+    mockIsUserAdmin.mockResolvedValue(true)
+    mockUpdateOrder.mockResolvedValue({
+      id: 'order-1',
+      status: 'refunded',
+      user_id: 'user-1',
+    })
+    mockSendRefundConfirmation.mockReset()
+
+    const req = makeRequest('PUT', { status: 'refunded' })
+    const res = await PUT(req, {
+      params: Promise.resolve({ id: 'order-1' }),
+    })
+    expect(res.status).toBe(200)
+
+    await new Promise(resolve => setTimeout(resolve, 50))
+
+    expect(mockSendRefundConfirmation).toHaveBeenCalledTimes(1)
   })
 })

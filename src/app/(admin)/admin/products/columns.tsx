@@ -49,10 +49,8 @@ export const productColumns: ColumnDef<AdminProductGridRow>[] = [
     id: 'price_range',
     header: 'PRICE RANGE',
     cell: ({ row }) => {
-      const minPrice =
-        row.original.min_price_kes?.toLocaleString('en-KE') ?? '—'
-      const maxPrice =
-        row.original.max_price_kes?.toLocaleString('en-KE') ?? '—'
+      const minPrice = row.original.min_price?.toLocaleString('en-KE') ?? '—'
+      const maxPrice = row.original.max_price?.toLocaleString('en-KE') ?? '—'
       return (
         <span className='tabular-nums text-right text-sm text-ink block'>
           {minPrice} - {maxPrice} KES

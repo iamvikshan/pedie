@@ -7,7 +7,7 @@ const cssSource = readFileSync(resolve('src/app/globals.css'), 'utf-8')
 describe('globals.css', () => {
   // --- 1. Primitive Token Checks ---
   test('defines primitive paint palette without brand prefixes', () => {
-    expect(cssSource).toContain('--color-green-base: #10b981')
+    expect(cssSource).toContain('--color-green-base: #22c55e')
     expect(cssSource).toContain('--color-blue-dark: #2563eb')
     expect(cssSource).toContain('--color-purple-base: #a855f7')
   })

@@ -1,17 +1,19 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import type { CreateOrderInput } from '@data/orders'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 // ── Mocks ──────────────────────────────────────────────────────────────────
 
-mock.module('@lib/security/rateLimit', () => ({
+await mock.module('@lib/security/rateLimit', () => ({
   createRateLimiter: () => ({
-    limit: async () => ({ success: true, limit: 5, remaining: 4, reset: 0 }),
+    limit: () =>
+      Promise.resolve({ success: true, limit: 5, remaining: 4, reset: 0 }),
   }),
 }))
 
 const mockGetUser = mock(() => Promise.resolve(null as any))
-mock.module('@lib/auth', () => ({ getUser: mockGetUser }))
+await mock.module('@lib/auth', () => ({ getUser: mockGetUser }))
 
 const mockCreateOrder = mock(() =>
   Promise.resolve({
@@ -25,21 +27,23 @@ const mockCreateOrder = mock(() =>
   })
 )
 const mockGetOrderById = mock(() => Promise.resolve(null))
-mock.module('@data/orders', () => ({
+await mock.module('@data/orders', () => ({
   createOrder: mockCreateOrder,
   getOrderById: mockGetOrderById,
   getOrdersByUser: mock(() => Promise.resolve([])),
   updateOrderStatus: mock(() => Promise.resolve()),
   getOrderByPaymentRef: mock(() => Promise.resolve(null)),
+  getTransactionForOrder: mock(() => Promise.resolve(null)),
 }))
 
-mock.module('@lib/email/send', () => ({
+await mock.module('@lib/email/send', () => ({
   sendWelcomeEmail: mock(() => Promise.resolve()),
   sendOrderConfirmation: mock(() => Promise.resolve()),
   sendPaymentConfirmation: mock(() => Promise.resolve()),
   sendShippingUpdate: mock(() => Promise.resolve()),
   sendDeliveryConfirmation: mock(() => Promise.resolve()),
   sendOrderCancelled: mock(() => Promise.resolve()),
+  sendRefundConfirmation: mock(() => Promise.resolve()),
 }))
 
 const { POST } = await import('@/app/api/orders/route')
@@ -61,7 +65,7 @@ function makeRequest(body: Record<string, unknown>) {
 }
 
 const validBody = {
-  items: [{ listing_id: 'PD-ABC12', quantity: 1 }],
+  items: [{ listing_sku: 'PD-ABC12', quantity: 1 }],
   shippingAddress: {
     full_name: 'John Doe',
     phone: '+254700000000',
@@ -91,17 +95,28 @@ describe('POST /api/orders (server-side pricing)', () => {
     mockGetOrderById.mockReset()
   })
 
-  test('accepts only listing_id and quantity in items', async () => {
+  test('accepts only listing_sku and quantity in items', async () => {
     mockGetUser.mockResolvedValue(authedUser)
 
     const res = await POST(makeRequest(validBody))
     expect(res.status).toBe(201)
 
-    const callArg = (mockCreateOrder.mock.calls[0] as any[])[0]
-    expect(callArg.items[0]).toEqual({ listing_id: 'PD-ABC12', quantity: 1 })
-    expect(callArg.items[0]).not.toHaveProperty('unit_price_kes')
-    expect(callArg.items[0]).not.toHaveProperty('deposit_kes')
-    expect(callArg.items[0]).not.toHaveProperty('product_name')
+    const calls = mockCreateOrder.mock.calls as unknown[][]
+    const callArg = calls[0]?.[0] as CreateOrderInput
+    expect(callArg).toBeDefined()
+    const firstItem = callArg.items[0]
+    expect(firstItem).toBeDefined()
+    if (!firstItem) return
+    expect(firstItem).toEqual({ listing_sku: 'PD-ABC12', quantity: 1 })
+    expect(firstItem as unknown as Record<string, unknown>).not.toHaveProperty(
+      'unit_price_kes'
+    )
+    expect(firstItem as unknown as Record<string, unknown>).not.toHaveProperty(
+      'deposit_kes'
+    )
+    expect(firstItem as unknown as Record<string, unknown>).not.toHaveProperty(
+      'product_name'
+    )
   })
 
   test('does not pass client-supplied pricing to createOrder', async () => {
@@ -117,13 +132,21 @@ describe('POST /api/orders (server-side pricing)', () => {
     const res = await POST(makeRequest(bodyWithPricing))
     expect(res.status).toBe(201)
 
-    const callArg = (mockCreateOrder.mock.calls[0] as any[])[0]
-    expect(callArg).not.toHaveProperty('subtotal')
-    expect(callArg).not.toHaveProperty('depositTotal')
-    expect(callArg).not.toHaveProperty('shippingFee')
+    const calls = mockCreateOrder.mock.calls as unknown[][]
+    const callArg = calls[0]?.[0] as CreateOrderInput
+    expect(callArg).toBeDefined()
+    expect(callArg as unknown as Record<string, unknown>).not.toHaveProperty(
+      'subtotal'
+    )
+    expect(callArg as unknown as Record<string, unknown>).not.toHaveProperty(
+      'depositTotal'
+    )
+    expect(callArg as unknown as Record<string, unknown>).not.toHaveProperty(
+      'shippingFee'
+    )
   })
 
-  test('rejects items without listing_id', async () => {
+  test('rejects items without listing_sku', async () => {
     mockGetUser.mockResolvedValue(authedUser)
 
     const body = { ...validBody, items: [{ quantity: 1 }] }
@@ -134,7 +157,7 @@ describe('POST /api/orders (server-side pricing)', () => {
   test('rejects items with non-positive quantity', async () => {
     mockGetUser.mockResolvedValue(authedUser)
 
-    const body = { ...validBody, items: [{ listing_id: 'PD-X', quantity: 0 }] }
+    const body = { ...validBody, items: [{ listing_sku: 'PD-X', quantity: 0 }] }
     const res = await POST(makeRequest(body))
     expect(res.status).toBe(400)
   })

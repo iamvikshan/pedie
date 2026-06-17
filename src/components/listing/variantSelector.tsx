@@ -57,7 +57,7 @@ export function findBestMatch(
   }
 
   const sorted = [...bestMatches].sort(
-    (a, b) => a.effective_price_kes - b.effective_price_kes
+    (a, b) => a.checkout_price - b.checkout_price
   )
   return sorted[0] ?? current
 }
@@ -90,7 +90,7 @@ export default function VariantSelector({
       dimension,
       value
     )
-    if (bestMatch && bestMatch.id !== selectedListing.id) {
+    if (bestMatch.id !== selectedListing.id) {
       onSelect(bestMatch)
     }
   }
@@ -156,7 +156,7 @@ export default function VariantSelector({
               const matchingListing = availableListings.find(
                 l => l.color === color
               )
-              const hex = matchingListing?.color_hex || '#cccccc' // Fallback gray
+              const hex = matchingListing?.color_hex ?? '#cccccc' // Fallback gray
 
               return (
                 <Swatch
@@ -196,7 +196,7 @@ export default function VariantSelector({
               'condition',
               condition
             )
-            const conditionPrice = bestMatch.effective_price_kes
+            const conditionPrice = bestMatch.checkout_price
 
             return (
               <Radio

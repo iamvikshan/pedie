@@ -3,7 +3,7 @@ import React from 'react'
 import { renderToString } from 'react-dom/server'
 
 // Mock next/navigation
-mock.module('next/navigation', () => ({
+await mock.module('next/navigation', () => ({
   useRouter: mock(() => ({
     push: mock(),
     replace: mock(),
@@ -15,7 +15,7 @@ mock.module('next/navigation', () => ({
 }))
 
 // Mock supabase client
-mock.module('@lib/supabase/client', () => ({
+await mock.module('@lib/supabase/client', () => ({
   createClient: mock(() => ({
     auth: {
       signInWithPassword: mock(() =>
@@ -39,7 +39,7 @@ describe('SignInForm', () => {
 
     expect(html).toContain('identifier')
     expect(html).toContain('password')
-    expect(html).toContain('Username or email')
+    expect(html).toContain('Email')
     expect(html).toContain('Password')
   })
 
@@ -68,6 +68,6 @@ describe('SignInForm', () => {
     const { SignInForm } = await import('@components/auth/signinForm')
     const html = renderToString(<SignInForm />)
 
-    expect(html).toContain('you@example.com or username')
+    expect(html).toContain('you@example.com')
   })
 })

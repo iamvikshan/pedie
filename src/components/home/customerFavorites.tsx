@@ -21,7 +21,7 @@ export function CustomerFavorites({ families }: CustomerFavoritesProps) {
     const categoryMap = new Map<string, string>()
 
     families.forEach(f => {
-      if (f.product?.category?.slug && f.product?.category?.name) {
+      if (f.product.category?.slug && f.product.category.name) {
         if (!categoryMap.has(f.product.category.slug)) {
           categoryMap.set(f.product.category.slug, f.product.category.name)
         }
@@ -43,9 +43,7 @@ export function CustomerFavorites({ families }: CustomerFavoritesProps) {
   }
 
   const filtered = families.filter(
-    f =>
-      f.product &&
-      (activeTab === 'all' || f.product.category?.slug === activeTab)
+    f => activeTab === 'all' || f.product.category?.slug === activeTab
   )
 
   // 1. We extract the Tabs UI to pass into the Section's headerContent slot

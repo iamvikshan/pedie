@@ -6,13 +6,13 @@ import { beforeEach, describe, expect, mock, test } from 'bun:test'
 
 const mockGetUser = mock(() => Promise.resolve(null as any))
 
-mock.module('@lib/auth', () => ({
+await mock.module('@lib/auth', () => ({
   getUser: () => mockGetUser(),
 }))
 
 const mockGetOrderById = mock(() => Promise.resolve(null as any))
 
-mock.module('@data/orders', () => ({
+await mock.module('@data/orders', () => ({
   getOrderById: () => mockGetOrderById(),
   getOrdersByUser: mock(() => Promise.resolve([])),
   createOrder: mock(() =>
@@ -20,6 +20,7 @@ mock.module('@data/orders', () => ({
   ),
   updateOrderStatus: mock(() => Promise.resolve()),
   getOrderByPaymentRef: mock(() => Promise.resolve(null)),
+  getTransactionForOrder: mock(() => Promise.resolve(null)),
 }))
 
 const mockIsUserAdmin = mock(() => Promise.resolve(false))
@@ -28,7 +29,7 @@ const mockGetUserRole = mock(async () => {
   return isAdmin ? 'admin' : 'user'
 })
 
-mock.module('@lib/auth/admin', () => ({
+await mock.module('@lib/auth/admin', () => ({
   isUserAdmin: () => mockIsUserAdmin(),
   getUserRole: () => mockGetUserRole(),
 }))
@@ -76,7 +77,7 @@ describe('GET /api/orders/[id] (auth)', () => {
     })
     expect(response.status).toBe(401)
 
-    const data = await response.json()
+    const data = (await response.json()) as { error: string }
     expect(data.error).toContain('Unauthorized')
   })
 
@@ -90,7 +91,7 @@ describe('GET /api/orders/[id] (auth)', () => {
     })
     expect(response.status).toBe(200)
 
-    const data = await response.json()
+    const data = (await response.json()) as { id: string }
     expect(data.id).toBe('order-abc-123')
   })
 
@@ -105,7 +106,7 @@ describe('GET /api/orders/[id] (auth)', () => {
     })
     expect(response.status).toBe(403)
 
-    const data = await response.json()
+    const data = (await response.json()) as { error: string }
     expect(data.error).toContain('Forbidden')
   })
 
@@ -120,7 +121,7 @@ describe('GET /api/orders/[id] (auth)', () => {
     })
     expect(response.status).toBe(200)
 
-    const data = await response.json()
+    const data = (await response.json()) as { id: string }
     expect(data.id).toBe('order-abc-123')
   })
 })

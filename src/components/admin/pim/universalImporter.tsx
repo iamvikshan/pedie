@@ -24,6 +24,15 @@ type ImportLog = {
   error?: string
 }
 
+type ImportItem = {
+  action?: unknown
+  slug?: unknown
+  sku?: unknown
+  product_slug?: unknown
+  identifier?: unknown
+  [key: string]: unknown
+}
+
 const SAMPLE_TEMPLATE = [
   {
     action: 'upsert_brand',
@@ -62,10 +71,9 @@ const SAMPLE_TEMPLATE = [
     color: 'Natural Titanium',
     color_family: 'Titanium',
     storage: '128GB',
-    ram: '8GB',
     battery_health: 95,
-    cost_kes: 110000,
-    price_kes: 135000,
+    landed_cost: 110000,
+    retail_price: 135000,
     quantity: 1,
     listing_type: 'standard',
     status: 'draft',
@@ -99,21 +107,27 @@ export function UniversalImporter() {
     setProgress({ current: 0, total: 0 })
 
     try {
-      const parsed = JSON.parse(jsonPayload)
-      const items = Array.isArray(parsed) ? parsed : [parsed]
+      const parsed = JSON.parse(jsonPayload) as unknown
+      const items = (Array.isArray(parsed) ? parsed : [parsed]) as ImportItem[]
       const total = items.length
 
       setProgress({ current: 0, total })
 
       for (let i = 0; i < total; i++) {
         const item = items[i]
-        const actionName = item?.action || 'unknown'
+        const rawAction = item?.action
+        const rawSlug = item?.slug
+        const rawSku = item?.sku
+        const rawProductSlug = item?.product_slug
+        const rawIdentifier = item?.identifier
+
+        const actionName = typeof rawAction === 'string' ? rawAction : 'unknown'
         const identifier =
-          item?.slug ||
-          item?.sku ||
-          item?.product_slug ||
-          item?.identifier ||
-          `index-${i}`
+          (typeof rawSlug === 'string' ? rawSlug : null) ??
+          (typeof rawSku === 'string' ? rawSku : null) ??
+          (typeof rawProductSlug === 'string' ? rawProductSlug : null) ??
+          (typeof rawIdentifier === 'string' ? rawIdentifier : null) ??
+          `index-${i.toString()}`
 
         try {
           const result = await executePimAction(item)
@@ -136,7 +150,7 @@ export function UniversalImporter() {
                 action: actionName,
                 identifier,
                 success: false,
-                error: result.error || 'Execution failed',
+                error: result.error ?? 'Execution failed',
               },
             ])
           }
@@ -195,7 +209,9 @@ export function UniversalImporter() {
             </Button>
             <Button
               variant='premium'
-              onClick={handleImport}
+              onClick={() => {
+                void handleImport()
+              }}
               disabled={isProcessing || !jsonPayload.trim()}
               className='flex items-center gap-2'
             >
@@ -274,7 +290,7 @@ export function UniversalImporter() {
                 className='h-full bg-primary'
                 initial={{ width: 0 }}
                 animate={{
-                  width: `${progress.total > 0 ? (progress.current / progress.total) * 100 : 0}%`,
+                  width: `${(progress.total > 0 ? (progress.current / progress.total) * 100 : 0).toString()}%`,
                 }}
                 transition={{ duration: 0.15, ease: 'easeOut' }}
               />

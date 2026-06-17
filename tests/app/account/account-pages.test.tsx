@@ -13,15 +13,35 @@ const mockNotFound = mock(() => {
   throw new Error('NEXT_NOT_FOUND')
 })
 
-mock.module('next/navigation', () => ({
+await mock.module('next/navigation', () => ({
   redirect: mockRedirect,
   notFound: mockNotFound,
   useRouter: mock(() => ({})),
   usePathname: mock(() => '/account'),
   useSearchParams: mock(() => new URLSearchParams()),
+  useServerInsertedHTML: mock(() => null),
 }))
 
-mock.module('next/link', () => ({
+await mock.module('next/image', () => ({
+  default: mock(
+    ({
+      src,
+      alt,
+      _fill,
+      _sizes,
+      _priority,
+      ...props
+    }: Record<string, unknown>) => {
+      return React.createElement('img', {
+        src: src as string,
+        alt: alt as string,
+        ...props,
+      })
+    }
+  ),
+}))
+
+await mock.module('next/link', () => ({
   default: mock(({ children, href, ...props }: Record<string, unknown>) => {
     return React.createElement(
       'a',
@@ -36,20 +56,34 @@ const mockGetUser = mock(() => Promise.resolve(null as any))
 const mockGetProfile = mock(() => Promise.resolve(null as any))
 const mockRequireAuth = mock(() => Promise.resolve(null as any))
 
-mock.module('@lib/auth', () => ({
+await mock.module('@lib/auth', () => ({
   getUser: mockGetUser,
   getProfile: mockGetProfile,
   requireAuth: mockRequireAuth,
   isAdmin: mock(() => Promise.resolve(false)),
 }))
 
+await mock.module('@lib/supabase/server', () => ({
+  createClient: mock(() =>
+    Promise.resolve({
+      rpc: mock(() =>
+        Promise.resolve({
+          data: { devices_refurbished: 0, total_saved_kes: 0 },
+          error: null,
+        })
+      ),
+    })
+  ),
+}))
+
 // Mock orders data
 const mockGetOrdersByUser = mock(() => Promise.resolve([] as any[]))
 const mockGetOrderById = mock(() => Promise.resolve(null as any))
 
-mock.module('@data/orders', () => ({
+await mock.module('@data/orders', () => ({
   getOrdersByUser: mockGetOrdersByUser,
   getOrderById: mockGetOrderById,
+  getTransactionForOrder: mock(() => Promise.resolve(null)),
   createOrder: mock(() =>
     Promise.resolve({ id: 'order-1', status: 'pending' })
   ),
@@ -58,24 +92,24 @@ mock.module('@data/orders', () => ({
 }))
 
 // Mock order sub-components
-mock.module('@components/orders/statusTimeline', () => ({
+await mock.module('@components/orders/statusTimeline', () => ({
   OrderStatusTimeline: mock(({ status }: { status: string }) =>
     React.createElement('div', { 'data-testid': 'status-timeline' }, status)
   ),
 }))
 
-mock.module('@components/orders/orderItems', () => ({
+await mock.module('@components/orders/orderItems', () => ({
   OrderItemsList: mock(({ items }: { items: any[] }) =>
     React.createElement(
       'div',
       { 'data-testid': 'order-items' },
-      `${items.length} items`
+      `${items.length.toString()} items`
     )
   ),
 }))
 
 // Mock @lib/constants
-mock.module('@config', () => ({
+await mock.module('@config', () => ({
   formatKes: mock((amount: number) => `KES ${amount.toLocaleString('en-KE')}`),
   calculateDeposit: mock((price: number) => Math.round(price * 0.05)),
   KES_USD_RATE: 130,
@@ -87,7 +121,7 @@ const mockUseAuth = mock(() => ({
   loading: false,
   profile: null,
 }))
-mock.module('@components/auth/authProvider', () => ({
+await mock.module('@components/auth/authProvider', () => ({
   useAuth: mockUseAuth,
 }))
 
@@ -112,6 +146,8 @@ const mockUser = {
 const mockProfile = {
   id: 'user-123',
   full_name: 'John Doe',
+  first_name: 'John',
+  last_name: 'Doe',
   role: 'customer' as const,
   phone: '+254700000000',
   avatar_url: null,
@@ -183,12 +219,12 @@ describe('Account Pages', () => {
   })
 
   describe('Account Layout', () => {
-    test('redirects to signin if not authenticated', async () => {
+    test('redirects to signin if not authenticated', () => {
       mockRequireAuth.mockImplementation(() => {
         throw new Error('NEXT_REDIRECT')
       })
 
-      await expect(
+      expect(
         AccountLayout({
           children: React.createElement('div', null, 'content'),
         })
@@ -340,17 +376,15 @@ describe('Account Pages', () => {
       expect(html).toContain('order-items')
     })
 
-    test('calls notFound for non-existent order', async () => {
+    test('calls notFound for non-existent order', () => {
       mockRequireAuth.mockResolvedValue(mockUser)
       mockGetOrderById.mockResolvedValue(null)
 
       const params = Promise.resolve({ id: 'nonexistent' })
-      await expect(OrderDetailPage({ params })).rejects.toThrow(
-        'NEXT_NOT_FOUND'
-      )
+      expect(OrderDetailPage({ params })).rejects.toThrow('NEXT_NOT_FOUND')
     })
 
-    test('calls notFound if user does not own the order', async () => {
+    test('calls notFound if user does not own the order', () => {
       const otherUserOrder = {
         ...mockOrderWithItems,
         user_id: 'other-user-456',
@@ -359,9 +393,7 @@ describe('Account Pages', () => {
       mockGetOrderById.mockResolvedValue(otherUserOrder)
 
       const params = Promise.resolve({ id: 'order-abc-123-def-456' })
-      await expect(OrderDetailPage({ params })).rejects.toThrow(
-        'NEXT_NOT_FOUND'
-      )
+      expect(OrderDetailPage({ params })).rejects.toThrow('NEXT_NOT_FOUND')
     })
   })
 })

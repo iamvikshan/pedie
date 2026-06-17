@@ -14,19 +14,17 @@ describe('POST /api/email/send source analysis', () => {
       )
     })
 
-    test('imports isEmailConfigured and sendEmail from @lib/email/gmail', () => {
+    test('imports isEmailConfigured and sendRawEmail from @lib/email/client', () => {
       expect(routeSource).toMatch(
-        /import\s*\{[^}]*isEmailConfigured[^}]*\}\s*from\s*['"]@lib\/email\/gmail['"]/
+        /import\s*\{[^}]*isEmailConfigured[^}]*\}\s*from\s*['"]@lib\/email\/client['"]/
       )
       expect(routeSource).toMatch(
-        /import\s*\{[^}]*sendEmail[^}]*\}\s*from\s*['"]@lib\/email\/gmail['"]/
+        /import\s*\{[^}]*sendRawEmail[^}]*\}\s*from\s*['"]@lib\/email\/client['"]/
       )
     })
 
-    test('imports DOMPurify from isomorphic-dompurify', () => {
-      expect(routeSource).toMatch(
-        /import\s+DOMPurify\s+from\s*['"]isomorphic-dompurify['"]/
-      )
+    test('does not use DOMPurify in this route', () => {
+      expect(routeSource).not.toContain('isomorphic-dompurify')
     })
 
     test('imports createRateLimiter from @lib/security/rateLimit', () => {
@@ -62,23 +60,9 @@ describe('POST /api/email/send source analysis', () => {
     })
   })
 
-  describe('sanitization', () => {
-    test('sanitizes to via DOMPurify.sanitize() before passing to sendEmail', () => {
-      expect(routeSource).toMatch(/DOMPurify\.sanitize\(to\b/)
-      expect(routeSource).toContain('sanitizedTo')
-    })
-
-    test('sanitizes subject via DOMPurify.sanitize() before passing to sendEmail', () => {
-      expect(routeSource).toMatch(/DOMPurify\.sanitize\(subject\b/)
-      expect(routeSource).toContain('sanitizedSubject')
-    })
-
-    test('passes html to sendEmail WITHOUT sanitizing', () => {
-      expect(routeSource).not.toMatch(/sanitize\(html\b/)
-      expect(routeSource).not.toContain('sanitizedHtml')
-      expect(routeSource).toMatch(
-        /sendEmail\(sanitizedTo,\s*sanitizedSubject,\s*html\b/
-      )
+  describe('env config', () => {
+    test('checks process.env.SENDER_EMAIL', () => {
+      expect(routeSource).toContain('process.env.SENDER_EMAIL')
     })
   })
 

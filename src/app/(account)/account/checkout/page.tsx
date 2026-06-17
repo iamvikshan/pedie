@@ -53,7 +53,7 @@ export default function CheckoutPage() {
 
     try {
       const orderItems = items.map(listing => ({
-        listing_id: listing.id,
+        listing_sku: listing.sku,
         quantity: 1,
       }))
 
@@ -62,24 +62,15 @@ export default function CheckoutPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           items: orderItems,
-          shippingAddress: {
-            full_name: shipping.fullName,
-            phone: shipping.phone,
-            street: shipping.address,
-            city: shipping.city,
-            county: shipping.county,
-            postal_code: shipping.postalCode || undefined,
-            country: 'Kenya',
-            notes: shipping.notes || undefined,
-          },
+          shippingAddress: shipping,
           paymentMethod,
         }),
       })
 
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed to create order')
+      const data = (await res.json()) as { error?: string; orderId?: string }
+      if (!res.ok) throw new Error(data.error ?? 'Failed to create order')
 
-      setOrderId(data.orderId)
+      setOrderId(data.orderId ?? null)
       setStep(3)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create order')
@@ -91,7 +82,7 @@ export default function CheckoutPage() {
   const handlePaymentSuccess = useCallback(
     (receipt: string) => {
       router.push(
-        `/account/checkout/confirmation?orderId=${orderId}&receipt=${encodeURIComponent(receipt)}`
+        `/account/checkout/confirmation?orderId=${orderId ?? ''}&receipt=${encodeURIComponent(receipt)}`
       )
       // Clear bag after navigation is initiated - React won't re-render before navigation
       setTimeout(() => {
@@ -180,7 +171,7 @@ export default function CheckoutPage() {
           </div>
           <div className='flex justify-between text-ink'>
             <span>Shipping</span>
-            <span>{SHIPPING_FEE === 0 ? 'Free' : formatKes(SHIPPING_FEE)}</span>
+            <span>Free</span>
           </div>
           <div className='flex justify-between font-semibold text-ink border-t border-border pt-1 mt-1'>
             <span>Total</span>
@@ -197,24 +188,7 @@ export default function CheckoutPage() {
       {step === 1 && (
         <ShippingForm
           onSubmit={handleShippingSubmit}
-          {...(shipping
-            ? {
-                initialData: (() => {
-                  const data: Partial<ShippingData> = {
-                    fullName: shipping.fullName,
-                    phone: shipping.phone,
-                    address: shipping.address,
-                    city: shipping.city,
-                    county: shipping.county,
-                    postalCode: shipping.postalCode,
-                  }
-                  if (shipping.notes) {
-                    data.notes = shipping.notes
-                  }
-                  return data
-                })(),
-              }
-            : {})}
+          initialData={shipping ?? undefined}
         />
       )}
 

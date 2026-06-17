@@ -4,19 +4,21 @@ import { beforeEach, describe, expect, mock, test } from 'bun:test'
 
 // ── Mocks ──────────────────────────────────────────────────────────────────
 
-mock.module('@lib/security/rateLimit', () => ({
+await mock.module('@lib/security/rateLimit', () => ({
   createRateLimiter: () => ({
-    limit: async () => ({ success: true, limit: 5, remaining: 4, reset: 0 }),
+    limit: () =>
+      Promise.resolve({ success: true, limit: 5, remaining: 4, reset: 0 }),
   }),
 }))
 
 const mockGetOrderById = mock(() => Promise.resolve(null as any))
-mock.module('@data/orders', () => ({
+await mock.module('@data/orders', () => ({
   getOrderById: mockGetOrderById,
   createOrder: mock(),
   updateOrderStatus: mock(),
   getOrdersByUser: mock(() => Promise.resolve([])),
   getOrderByPaymentRef: mock(() => Promise.resolve(null)),
+  getTransactionForOrder: mock(() => Promise.resolve(null)),
 }))
 
 const mockCreatePayPalOrder = mock(() =>
@@ -27,7 +29,7 @@ const mockCreatePayPalOrder = mock(() =>
   })
 )
 const mockGetApprovalUrl = mock(() => 'https://paypal.com/approve')
-mock.module('@lib/payments/paypal', () => ({
+await mock.module('@lib/payments/paypal', () => ({
   createPayPalOrder: mockCreatePayPalOrder,
   getApprovalUrl: mockGetApprovalUrl,
   capturePayPalPayment: mock(),
@@ -37,7 +39,7 @@ mock.module('@lib/payments/paypal', () => ({
 }))
 
 const mockGetUser = mock(() => Promise.resolve({ id: 'user-123' } as any))
-mock.module('@lib/auth', () => ({
+await mock.module('@lib/auth', () => ({
   getUser: mockGetUser,
 }))
 
@@ -82,7 +84,9 @@ describe('POST /api/payments/paypal/create (server-side pricing)', () => {
     const res = await POST(makeRequest({ orderId: 'order-123' }))
     expect(res.status).toBe(200)
 
-    const callArg = (mockCreatePayPalOrder.mock.calls[0] as any[])[0]
+    const callArg = (
+      mockCreatePayPalOrder.mock.calls[0] as unknown as [{ amountKes: number }]
+    )[0]
     expect(callArg.amountKes).toBe(5000)
   })
 
@@ -100,7 +104,9 @@ describe('POST /api/payments/paypal/create (server-side pricing)', () => {
     )
     expect(res.status).toBe(200)
 
-    const callArg = (mockCreatePayPalOrder.mock.calls[0] as any[])[0]
+    const callArg = (
+      mockCreatePayPalOrder.mock.calls[0] as unknown as [{ amountKes: number }]
+    )[0]
     expect(callArg.amountKes).toBe(5000)
   })
 
@@ -109,7 +115,7 @@ describe('POST /api/payments/paypal/create (server-side pricing)', () => {
 
     const res = await POST(makeRequest({ orderId: 'nonexistent' }))
     expect(res.status).toBe(400)
-    const data = await res.json()
+    const data = (await res.json()) as { error: string }
     expect(data.error).toBe('Order not available')
   })
 
@@ -136,7 +142,7 @@ describe('POST /api/payments/paypal/create (server-side pricing)', () => {
 
     const res = await POST(makeRequest({ orderId: 'order-123' }))
     expect(res.status).toBe(401)
-    const data = await res.json()
+    const data = (await res.json()) as { error: string }
     expect(data.error).toBe('Unauthorized')
   })
 
@@ -151,7 +157,7 @@ describe('POST /api/payments/paypal/create (server-side pricing)', () => {
 
     const res = await POST(makeRequest({ orderId: 'order-123' }))
     expect(res.status).toBe(400)
-    const data = await res.json()
+    const data = (await res.json()) as { error: string }
     expect(data.error).toBe('Order not available')
   })
 
@@ -166,7 +172,7 @@ describe('POST /api/payments/paypal/create (server-side pricing)', () => {
 
     const res = await POST(makeRequest({ orderId: 'order-123' }))
     expect(res.status).toBe(400)
-    const data = await res.json()
+    const data = (await res.json()) as { error: string }
     expect(data.error).toBe('Order deposit amount must be positive')
   })
 })

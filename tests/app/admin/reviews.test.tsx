@@ -59,16 +59,18 @@ describe('Admin Reviews', () => {
       const columnIds = reviewColumns.map(
         (col: any) => col.accessorKey || col.id
       )
+      expect(columnIds).toContain('select')
       expect(columnIds).toContain('product')
       expect(columnIds).toContain('user')
       expect(columnIds).toContain('rating')
       expect(columnIds).toContain('title')
+      expect(columnIds).toContain('comment')
       expect(columnIds).toContain('created_at')
       expect(columnIds).toContain('actions')
     })
 
     test('has correct number of columns', () => {
-      expect(reviewColumns.length).toBe(6)
+      expect(reviewColumns.length).toBe(8)
     })
 
     test('has delete action column', () => {
