@@ -45,21 +45,21 @@ const baseListing: Listing = {
   color_hex: null,
   condition: 'excellent',
   battery_health: 95,
-  price_kes: 120000,
-  sale_price_kes: null,
-  effective_price_kes: 120000,
-  local_price_kes: null,
+  retail_price: 120000,
+  sale_price: null,
+  checkout_price: 120000,
+  msrp: null,
   discount_pct: 0,
   save_w_pedie_pct: 0,
   is_sale: false,
   featured_deal: false,
   featured_override: null,
-  cost_kes: 110000,
+  landed_cost: 110000,
+  gross_margin_pct: 8.33,
   source: 'eBay',
   source_url: 'https://ebay.com',
   images: ['/listing-image.jpg'],
   listing_type: 'standard',
-  ram: null,
   includes: null,
   admin_notes: null,
   quantity: 1,
@@ -83,9 +83,9 @@ describe('ListingFamilyCard source', () => {
     expect(src).not.toContain('"use client"')
   })
 
-  test('uses BaseCard primitive + PriceDisplay card variant', () => {
-    expect(src).toContain('BaseCard')
-    expect(src).toContain('@components/ui/baseCard')
+  test('uses ProductCard primitive + PriceDisplay card variant', () => {
+    expect(src).toContain('ProductCard')
+    expect(src).toContain('@components/ui/productCard')
     expect(src).toMatch(/PriceDisplay[\s\S]*variant=['"]card['"]/)
   })
 
@@ -119,7 +119,7 @@ describe('CatalogCard DOM rendering (Family)', () => {
     const { CatalogCard } = await import('@/components/catalog/catalogCard')
     render(<CatalogCard item={baseFamily} />)
     expect(
-      screen.getByText(formatKes(baseListing.price_kes))
+      screen.getByText(formatKes(baseListing.retail_price))
     ).toBeInTheDocument()
   })
 
@@ -131,8 +131,8 @@ describe('CatalogCard DOM rendering (Family)', () => {
           ...baseFamily,
           representative: {
             ...baseListing,
-            sale_price_kes: 90000,
-            effective_price_kes: 90000,
+            sale_price: 90000,
+            checkout_price: 90000,
             is_sale: true,
             discount_pct: 25,
             featured_deal: true,

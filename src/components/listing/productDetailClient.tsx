@@ -102,7 +102,7 @@ export default function ProductDetailClient({
   const listingWithProduct = {
     ...selectedListing,
     product,
-  } as unknown as Listing
+  }
 
   const warrantyMonths = getWarrantyMonths(selectedListing.condition)
   const displayImages = resolveItemImages(selectedListing, product)

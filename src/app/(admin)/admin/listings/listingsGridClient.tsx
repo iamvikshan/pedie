@@ -180,8 +180,8 @@ export function ListingsGridClient({
         item.product_name ?? '',
         item.storage ?? '',
         item.condition ?? '',
-        item.price_kes ?? 0,
-        item.cost_kes ?? 0,
+        item.retail_price ?? 0,
+        item.landed_cost ?? 0,
         item.status ?? '',
       ],
       `listings_export_${Date.now().toString()}.csv`

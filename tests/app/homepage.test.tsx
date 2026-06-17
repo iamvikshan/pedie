@@ -3,7 +3,7 @@ import { readFileSync } from 'fs'
 import { resolve } from 'path'
 
 describe('Homepage (page.tsx)', () => {
-  const content = readFileSync(resolve('src/app/page.tsx'), 'utf-8')
+  const content = readFileSync(resolve('src/app/(store)/page.tsx'), 'utf-8')
 
   test('does not import NewsletterSignup', () => {
     expect(content).not.toContain('NewsletterSignup')

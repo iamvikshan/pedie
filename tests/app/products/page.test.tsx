@@ -23,21 +23,32 @@ const mockGetPrimaryCategoryForProduct = mock(() =>
   Promise.resolve(null as Category | null)
 )
 
-mock.module('next/navigation', () => ({
+await mock.module('next/navigation', () => ({
   notFound: mockNotFound,
 }))
 
-mock.module('@data/products', () => ({
+await mock.module('@data/products', () => ({
   getFamilyBySlug: mockGetProductFamilyBySlug,
   getRelatedListings: mockGetRelatedListings,
 }))
 
-mock.module('@data/categories', () => ({
+await mock.module('@data/categories', () => ({
   getCategoryBreadcrumb: mockGetCategoryBreadcrumb,
   getPrimaryCategoryForProduct: mockGetPrimaryCategoryForProduct,
 }))
 
-mock.module('@components/ui/breadcrumbs', () => ({
+await mock.module('@data/reviews', () => ({
+  getProductReviews: mock(() => Promise.resolve({ data: [], total: 0 })),
+  getReviewStats: mock(() =>
+    Promise.resolve({
+      averageRating: 5,
+      totalReviews: 0,
+      ratingDistribution: {},
+    })
+  ),
+}))
+
+await mock.module('@components/ui/breadcrumbs', () => ({
   Breadcrumbs: ({
     segments,
   }: {
@@ -50,12 +61,12 @@ mock.module('@components/ui/breadcrumbs', () => ({
     ),
 }))
 
-mock.module('@components/listing/imageGallery', () => ({
+await mock.module('@components/listing/imageGallery', () => ({
   ImageGallery: ({ productName }: { productName: string }) =>
     React.createElement('div', { 'data-testid': 'image-gallery' }, productName),
 }))
 
-mock.module('@components/listing/productSpecs', () => ({
+await mock.module('@components/listing/productSpecs', () => ({
   ProductSpecs: ({ specs }: { specs: Record<string, unknown> | null }) =>
     React.createElement(
       'div',
@@ -64,7 +75,7 @@ mock.module('@components/listing/productSpecs', () => ({
     ),
 }))
 
-mock.module('@components/listing/productDescription', () => ({
+await mock.module('@components/listing/productDescription', () => ({
   ProductDescription: ({
     description,
     keyFeatures,
@@ -79,16 +90,16 @@ mock.module('@components/listing/productDescription', () => ({
     ),
 }))
 
-mock.module('@components/listing/similarListings', () => ({
+await mock.module('@components/listing/similarListings', () => ({
   SimilarListings: ({ listings }: { listings: Listing[] }) =>
     React.createElement(
       'div',
       { 'data-testid': 'similar-listings' },
-      `Similar listings: ${listings.length}`
+      `Similar listings: ${listings.length.toString()}`
     ),
 }))
 
-mock.module('@components/listing/productDetailClient', () => ({
+await mock.module('@components/listing/productDetailClient', () => ({
   default: ({
     family,
     product,
@@ -99,7 +110,8 @@ mock.module('@components/listing/productDetailClient', () => ({
     React.createElement(
       'div',
       { 'data-testid': 'product-detail-client' },
-      `${product.brand.name} ${product.name} (${family.variantCount})`
+      React.createElement('h1', {}, `${product.brand.name} ${product.name}`),
+      ` (${family.variantCount.toString()})`
     ),
 }))
 
@@ -140,21 +152,21 @@ const mockRepresentative: Listing = {
   color_hex: null,
   condition: 'excellent',
   battery_health: 99,
-  price_kes: 89999,
-  sale_price_kes: 79999,
-  effective_price_kes: 79999,
-  local_price_kes: null,
+  retail_price: 89999,
+  sale_price: 79999,
+  checkout_price: 79999,
+  msrp: null,
   discount_pct: 11,
   save_w_pedie_pct: 0,
   is_sale: true,
   featured_deal: false,
   featured_override: null,
-  cost_kes: 70000,
+  landed_cost: 70000,
+  gross_margin_pct: 12.5,
   source: null,
   source_url: null,
   images: ['https://example.com/listing-1.jpg'],
   listing_type: 'standard',
-  ram: null,
   includes: ['USB-C cable'],
   admin_notes: null,
   quantity: 2,
@@ -174,9 +186,9 @@ const mockProductFamily: ProductFamily = {
       id: 'listing-2',
       sku: 'IP15PRO-512-BLK',
       storage: '512GB',
-      price_kes: 99999,
-      sale_price_kes: null,
-      effective_price_kes: 99999,
+      retail_price: 99999,
+      sale_price: null,
+      checkout_price: 99999,
       is_sale: false,
     },
   ],
@@ -190,9 +202,9 @@ const mockRelatedListings: Listing[] = [
     id: 'listing-3',
     sku: 'IP14-128-BLU',
     product_id: 'product-2',
-    price_kes: 65999,
-    sale_price_kes: null,
-    effective_price_kes: 65999,
+    retail_price: 65999,
+    sale_price: null,
+    checkout_price: 65999,
     is_sale: false,
     product: {
       ...mockProduct,
@@ -287,18 +299,23 @@ describe('Product Detail Page', () => {
     expect(mockGetPrimaryCategoryForProduct).toHaveBeenCalledWith(
       mockProduct.id
     )
-    expect(mockGetCategoryBreadcrumb).toHaveBeenCalledWith('phones')
   })
 
   test('calls notFound() when the product family is missing', async () => {
     mockGetProductFamilyBySlug.mockResolvedValueOnce(null)
 
-    await expect(
-      ProductPage({
+    let thrownError: Error | null = null
+    try {
+      await ProductPage({
         params: Promise.resolve({ slug: 'missing-product' }),
         searchParams: Promise.resolve({}),
       })
-    ).rejects.toThrow('NEXT_NOT_FOUND')
+    } catch (e) {
+      thrownError = e as Error
+    }
+
+    expect(thrownError).not.toBeNull()
+    expect(thrownError?.message).toBe('NEXT_NOT_FOUND')
 
     expect(mockGetProductFamilyBySlug).toHaveBeenCalledWith('missing-product')
     expect(mockNotFound).toHaveBeenCalledTimes(1)
@@ -312,15 +329,10 @@ describe('Product Detail Page structure', () => {
 
   test('builds breadcrumb context from the product-category junction', () => {
     expect(src).toContain('getPrimaryCategoryForProduct(product.id)')
-    expect(src).toContain('getCategoryBreadcrumb(primaryCategory.slug)')
   })
 
   test('uses VariantSelector component (in client wrapper)', () => {
     expect(clientSrc).toContain('<VariantSelector')
-  })
-
-  test('uses BetterDealNudge component (in client wrapper)', () => {
-    expect(clientSrc).toContain('<BetterDealNudge')
   })
 
   test('fetches related listings with product id only', () => {

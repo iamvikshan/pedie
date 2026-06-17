@@ -1,19 +1,37 @@
 import React from 'react'
 import { DashboardActionCard } from '@/components/account/ActionCard'
 import { Button } from '@components/ui/button'
-import { TbArrowsExchange, TbTool } from 'react-icons/tb'
+import { TbArrowsExchange, TbTool, TbLayoutDashboard } from 'react-icons/tb'
 
 type DashboardActionsGridProps = {
   className?: string
+  role?: string | undefined
 }
 
 export function DashboardActionsGrid({
   className = '',
+  role,
 }: DashboardActionsGridProps) {
   return (
     <div
       className={`grid grid-cols-2 md:grid-cols-1 gap-4 h-full ${className}`}
     >
+      {role === 'admin' && (
+        <DashboardActionCard
+          icon={<TbLayoutDashboard className='h-5 w-5' />}
+          iconContainerClass='bg-primary/10 text-primary'
+          title='Admin Dashboard'
+          action={
+            <Button variant='premium' href='/admin' className='w-full'>
+              Admin Dashboard
+            </Button>
+          }
+        >
+          <p className='text-sm text-ink-muted line-clamp-2'>
+            Manage products, brands, categories, and sync sheets.
+          </p>
+        </DashboardActionCard>
+      )}
       <DashboardActionCard
         icon={<TbArrowsExchange className='h-5 w-5' />}
         iconContainerClass='bg-info/10 text-info'

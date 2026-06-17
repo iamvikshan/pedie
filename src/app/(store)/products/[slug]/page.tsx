@@ -19,19 +19,18 @@ export async function generateMetadata({
 
   const { product, listings, representative } = productFamilyResult
   const currentListing = sku
-    ? listings.find(l => l.sku === sku) || representative
+    ? (listings.find(l => l.sku === sku) ?? representative)
     : representative
-  const effectivePrice =
-    currentListing.sale_price_kes ?? currentListing.price_kes
+  const effectivePrice = currentListing.checkout_price
 
   const ogImageUrl = resolveItemImages(currentListing, product)[0]
 
   return {
     title: `${product.brand.name} ${product.name} | Pedie`,
-    description: `Buy ${product.brand.name} ${product.name} from ${formatKes(effectivePrice)} — ${listings.length} variants available`,
+    description: `Buy ${product.brand.name} ${product.name} from ${formatKes(effectivePrice)} — ${listings.length.toString()} variants available`,
     openGraph: {
       title: `${product.brand.name} ${product.name}`,
-      description: `From ${formatKes(effectivePrice)} — ${listings.length} options`,
+      description: `From ${formatKes(effectivePrice)} — ${listings.length.toString()} options`,
       images: ogImageUrl ? [ogImageUrl] : undefined,
     },
   }
@@ -50,7 +49,7 @@ export default async function ProductPage({
 
   const { product, listings, representative } = productFamilyResult
   const initialListing = sku
-    ? listings.find(l => l.sku === sku) || representative
+    ? (listings.find(l => l.sku === sku) ?? representative)
     : representative
 
   // Parallel fetch for maximum speed

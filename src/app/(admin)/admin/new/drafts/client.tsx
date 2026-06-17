@@ -165,8 +165,9 @@ export default function StagingDashboardClient() {
       <div className='grid gap-4 md:grid-cols-2 xl:grid-cols-3'>
         {stagedListings.map(listing => {
           const margin =
-            listing.price_kes > 0
-              ? ((listing.price_kes - listing.cost_kes) / listing.price_kes) *
+            listing.retail_price > 0
+              ? ((listing.retail_price - listing.landed_cost) /
+                  listing.retail_price) *
                 100
               : 0
 
@@ -253,7 +254,7 @@ export default function StagingDashboardClient() {
                       Landed Cost
                     </span>
                     <span className='font-mono text-xs text-ink-muted line-through'>
-                      {formatKes(listing.cost_kes)}
+                      {formatKes(listing.landed_cost)}
                     </span>
                   </div>
                 </div>
@@ -264,7 +265,7 @@ export default function StagingDashboardClient() {
                       Effective Price
                     </span>
                     <span className='font-mono font-bold text-ink'>
-                      {formatKes(listing.price_kes)}
+                      {formatKes(listing.retail_price)}
                     </span>
                   </div>
                   <Badge

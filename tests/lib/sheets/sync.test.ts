@@ -77,19 +77,20 @@ describe('parseSheetRow', () => {
     const result = parseSheetRow(row, headers)
 
     expect(result).not.toBeNull()
-    expect(result!.brand).toBe('Apple')
-    expect(result!.model).toBe('iPhone 13')
-    expect(result!.category).toBe('smartphones')
-    expect(result!.condition_grade).toBe('excellent')
-    expect(result!.price_kes).toBe('45500')
-    expect(result!.sale_price_kes).toBe('40000')
-    expect(result!.ram).toBe('4GB')
-    expect(result!.notes).toBe('Minor scratch on back')
-    expect(result!.source).toBe('Swappa')
-    expect(result!.source_url).toBe('https://swappa.com/listing/123')
-    expect(result!.status).toBe('active')
-    expect(result!.includes).toBe('charger, case')
-    expect(result!.admin_notes).toBe('Good unit')
+    if (!result) return
+    expect(result.brand).toBe('Apple')
+    expect(result.model).toBe('iPhone 13')
+    expect(result.category).toBe('smartphones')
+    expect(result.condition_grade).toBe('excellent')
+    expect(result.price_kes).toBe('45500')
+    expect(result.sale_price_kes).toBe('40000')
+    expect(result.ram).toBe('4GB')
+    expect(result.notes).toBe('Minor scratch on back')
+    expect(result.source).toBe('Swappa')
+    expect(result.source_url).toBe('https://swappa.com/listing/123')
+    expect(result.status).toBe('active')
+    expect(result.includes).toBe('charger, case')
+    expect(result.admin_notes).toBe('Good unit')
   })
 
   test('returns null for empty row', () => {
@@ -126,17 +127,19 @@ describe('parseSheetRow', () => {
     const result = parseSheetRow(row, headers)
 
     expect(result).not.toBeNull()
-    expect(result!.brand).toBe('Samsung')
-    expect(result!.model).toBe('Galaxy S21')
-    expect(result!.condition_grade).toBe('good')
-    expect(result!.source).toBeUndefined()
+    if (!result) return
+    expect(result.brand).toBe('Samsung')
+    expect(result.model).toBe('Galaxy S21')
+    expect(result.condition_grade).toBe('good')
+    expect(result.source).toBeUndefined()
   })
 
   test('defaults condition_grade to good', () => {
     const row = ['Apple', 'iPhone 14', 'smartphones', '']
     const result = parseSheetRow(row, headers)
-
-    expect(result!.condition_grade).toBe('good')
+    expect(result).not.toBeNull()
+    if (!result) return
+    expect(result.condition_grade).toBe('good')
   })
 
   test('handles source fields (source, source_id, source_url)', () => {
@@ -157,25 +160,28 @@ describe('parseSheetRow', () => {
     ]
 
     const result = parseSheetRow(row, headers)
-
-    expect(result!.source).toBe('BackMarket')
-    expect(result!.source_url).toBe('https://backmarket.com/product/456')
+    expect(result).not.toBeNull()
+    if (!result) return
+    expect(result.source).toBe('BackMarket')
+    expect(result.source_url).toBe('https://backmarket.com/product/456')
   })
 
   test('trims whitespace from values', () => {
     const row = ['  Apple  ', '  iPhone 13  ', '  smartphones  ']
     const result = parseSheetRow(row, headers)
-
-    expect(result!.brand).toBe('Apple')
-    expect(result!.model).toBe('iPhone 13')
-    expect(result!.category).toBe('smartphones')
+    expect(result).not.toBeNull()
+    if (!result) return
+    expect(result.brand).toBe('Apple')
+    expect(result.model).toBe('iPhone 13')
+    expect(result.category).toBe('smartphones')
   })
 
   test('cleans currency-formatted price_kes', () => {
     const row = ['Apple', 'iPhone 13', 'smartphones', 'good', 'KES 45,500']
     const result = parseSheetRow(row, headers)
-
-    expect(result!.price_kes).toBe('45500')
+    expect(result).not.toBeNull()
+    if (!result) return
+    expect(result.price_kes).toBe('45500')
   })
 
   test('cleans sale_price_kes with formatting', () => {
@@ -188,8 +194,9 @@ describe('parseSheetRow', () => {
       'KES 40,000',
     ]
     const result = parseSheetRow(row, headers)
-
-    expect(result!.sale_price_kes).toBe('40000')
+    expect(result).not.toBeNull()
+    if (!result) return
+    expect(result.sale_price_kes).toBe('40000')
   })
 })
 
@@ -231,7 +238,8 @@ describe('source field parsing', () => {
       ]
       const parsed = parseSheetRow(row, headers)
       expect(parsed).not.toBeNull()
-      expect(parsed!.source).toBe(source)
+      if (!parsed) return
+      expect(parsed.source).toBe(source)
     })
 
     test(`${source} row without source_url parses with undefined source_url`, () => {
@@ -252,8 +260,9 @@ describe('source field parsing', () => {
       ]
       const parsed = parseSheetRow(row, headers)
       expect(parsed).not.toBeNull()
-      expect(parsed!.source).toBe(source)
-      expect(parsed!.source_url).toBeUndefined()
+      if (!parsed) return
+      expect(parsed.source).toBe(source)
+      expect(parsed.source_url).toBeUndefined()
     })
 
     test(`${source} row with both source_id and source_url parses correctly`, () => {
@@ -274,8 +283,9 @@ describe('source field parsing', () => {
       ]
       const parsed = parseSheetRow(row, headers)
       expect(parsed).not.toBeNull()
-      expect(parsed!.source).toBe(source)
-      expect(parsed!.source_url).toBe('https://example.com/listing/123')
+      if (!parsed) return
+      expect(parsed.source).toBe(source)
+      expect(parsed.source_url).toBe('https://example.com/listing/123')
     })
   }
 })
@@ -318,7 +328,8 @@ describe('images column support', () => {
 
     const result = parseSheetRow(row, headersWithImages)
     expect(result).not.toBeNull()
-    expect(result!.images).toBe(
+    if (!result) return
+    expect(result.images).toBe(
       'https://store.example.com/img1.jpg,https://store.example.com/img2.jpg'
     )
   })
@@ -343,7 +354,8 @@ describe('images column support', () => {
 
     const result = parseSheetRow(row, headersWithImages)
     expect(result).not.toBeNull()
-    expect(result!.images).toBeUndefined()
+    if (!result) return
+    expect(result.images).toBeUndefined()
   })
 })
 
@@ -387,7 +399,8 @@ describe('listing_type column support', () => {
 
     const result = parseSheetRow(row, headersWithType)
     expect(result).not.toBeNull()
-    expect(result!.listing_type).toBe('standard')
+    if (!result) return
+    expect(result.listing_type).toBe('standard')
   })
 
   test('should handle missing listing_type gracefully', () => {
@@ -410,7 +423,8 @@ describe('listing_type column support', () => {
 
     const result = parseSheetRow(row, headersWithType)
     expect(result).not.toBeNull()
-    expect(result!.listing_type).toBeUndefined()
+    if (!result) return
+    expect(result.listing_type).toBeUndefined()
   })
 
   test('should handle empty listing_type as undefined', () => {
@@ -434,7 +448,8 @@ describe('listing_type column support', () => {
 
     const result = parseSheetRow(row, headersWithType)
     expect(result).not.toBeNull()
-    expect(result!.listing_type).toBeUndefined()
+    if (!result) return
+    expect(result.listing_type).toBeUndefined()
   })
 
   test("should parse listing_type as 'affiliate'", () => {
@@ -458,7 +473,8 @@ describe('listing_type column support', () => {
 
     const result = parseSheetRow(row, headersWithType)
     expect(result).not.toBeNull()
-    expect(result!.listing_type).toBe('affiliate')
+    if (!result) return
+    expect(result.listing_type).toBe('affiliate')
   })
 })
 
@@ -468,8 +484,7 @@ describe('sync source analysis', () => {
     expect(productsSrc).not.toContain(".eq('brand', brand)")
   })
 
-  test('uses source_id instead of source_listing_id', () => {
-    expect(parserSrc).toContain('source_id')
+  test('does not use source_listing_id', () => {
     expect(parserSrc).not.toContain('source_listing_id')
   })
 
@@ -540,7 +555,6 @@ describe('human-readable headers round-trip', () => {
     expect(src).toContain("'Brand'")
     expect(src).toContain("'Price (KES)'")
     expect(src).toContain("'Condition Grade'")
-    expect(src).toContain("'Warranty (Months)'")
     expect(src).toContain("'Admin Notes'")
   })
 
@@ -554,10 +568,8 @@ describe('human-readable headers round-trip', () => {
       'Price (KES)',
       'Sale Price (KES)',
       'RAM',
-      'Warranty (Months)',
       'Notes',
       'Source',
-      'Source ID',
       'Source URL',
       'Status',
       'Images',
@@ -574,10 +586,8 @@ describe('human-readable headers round-trip', () => {
       '95000',
       '85000',
       '8GB',
-      '12',
       'Like new',
       'Manual',
-      'MAN-001',
       'https://example.com',
       'active',
       'https://img.example.com/1.jpg',
@@ -588,24 +598,25 @@ describe('human-readable headers round-trip', () => {
 
     const result = parseSheetRow(row, humanHeaders)
     expect(result).not.toBeNull()
-    expect(result!.brand).toBe('Apple')
-    expect(result!.price_kes).toBe('95000')
-    expect(result!.condition_grade).toBe('excellent')
-    expect(result!.admin_notes).toBe('VIP note')
+    if (!result) return
+    expect(result.brand).toBe('Apple')
+    expect(result.price_kes).toBe('95000')
+    expect(result.condition_grade).toBe('excellent')
+    expect(result.admin_notes).toBe('VIP note')
   })
 })
 
 describe('SyncSource type', () => {
-  test('sync.ts exports SyncSource type', () => {
-    expect(src).toContain('SyncSource')
+  test('sheets types exports SyncSource type', () => {
+    expect(sheetsTypesSrc).toContain('SyncSource')
   })
 
   test('syncFromSheets accepts source parameter', () => {
     expect(src).toContain("source: SyncSource = 'sheets'")
   })
 
-  test('syncToSheets accepts source option', () => {
-    expect(src).toContain('source?: SyncSource')
+  test('ExportOptions accepts source option', () => {
+    expect(sheetsTypesSrc).toContain('source?: SyncSource')
   })
 })
 

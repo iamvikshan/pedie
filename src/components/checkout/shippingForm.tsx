@@ -15,13 +15,14 @@ export function validateKenyanPhone(phone: string): boolean {
 
 export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
   const [form, setForm] = useState<ShippingData>({
-    fullName: initialData?.fullName || '',
-    phone: initialData?.phone || '',
-    address: initialData?.address || '',
-    city: initialData?.city || '',
-    county: initialData?.county || '',
-    postalCode: initialData?.postalCode || '',
-    notes: initialData?.notes || '',
+    full_name: initialData?.full_name ?? '',
+    phone: initialData?.phone ?? '',
+    street: initialData?.street ?? '',
+    city: initialData?.city ?? '',
+    county: initialData?.county ?? '',
+    postal_code: initialData?.postal_code ?? '',
+    notes: initialData?.notes ?? '',
+    country: initialData?.country ?? 'Kenya',
   })
   const [errors, setErrors] = useState<
     Partial<Record<keyof ShippingData, string>>
@@ -29,29 +30,30 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
 
   const validate = (): boolean => {
     const newErrors: Partial<Record<keyof ShippingData, string>> = {}
-    if (!form.fullName.trim()) newErrors.fullName = 'Full name is required'
+    if (!form.full_name.trim()) newErrors.full_name = 'Full name is required'
     if (!form.phone.trim()) {
       newErrors.phone = 'Phone number is required'
     } else if (!validateKenyanPhone(form.phone)) {
       newErrors.phone = 'Enter a valid Kenyan phone number (+254... or 07...)'
     }
-    if (!form.address.trim()) newErrors.address = 'Address is required'
+    if (!form.street.trim()) newErrors.street = 'Address is required'
     if (!form.city.trim()) newErrors.city = 'City is required'
     setErrors(newErrors)
     return Object.keys(newErrors).length === 0
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SyntheticEvent) => {
     e.preventDefault()
     if (validate()) {
       const trimmed: ShippingData = {
         ...form,
-        fullName: form.fullName.trim(),
-        address: form.address.trim(),
+        full_name: form.full_name.trim(),
+        street: form.street.trim(),
         city: form.city.trim(),
         county: form.county.trim(),
-        postalCode: form.postalCode.trim(),
-        notes: form.notes?.trim() ?? '',
+        postal_code: form.postal_code?.trim() ?? undefined,
+        notes: form.notes?.trim() ?? null,
+        country: form.country,
       }
       onSubmit(trimmed)
     }
@@ -68,21 +70,21 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
 
       <div>
         <label
-          htmlFor='fullName'
+          htmlFor='full_name'
           className='block text-sm font-medium text-ink-muted mb-1'
         >
           Full Name *
         </label>
         <Input
-          id='fullName'
+          id='full_name'
           type='text'
-          value={form.fullName}
+          value={form.full_name}
           onChange={e => {
-            updateField('fullName', e.target.value)
+            updateField('full_name', e.target.value)
           }}
         />
-        {errors.fullName && (
-          <p className='mt-1 text-sm text-error'>{errors.fullName}</p>
+        {errors.full_name && (
+          <p className='mt-1 text-sm text-error'>{errors.full_name}</p>
         )}
       </div>
 
@@ -109,21 +111,21 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
 
       <div>
         <label
-          htmlFor='address'
+          htmlFor='street'
           className='block text-sm font-medium text-ink-muted mb-1'
         >
           Street Address *
         </label>
         <Input
-          id='address'
+          id='street'
           type='text'
-          value={form.address}
+          value={form.street}
           onChange={e => {
-            updateField('address', e.target.value)
+            updateField('street', e.target.value)
           }}
         />
-        {errors.address && (
-          <p className='mt-1 text-sm text-error'>{errors.address}</p>
+        {errors.street && (
+          <p className='mt-1 text-sm text-error'>{errors.street}</p>
         )}
       </div>
 
@@ -167,17 +169,17 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
 
       <div>
         <label
-          htmlFor='postalCode'
+          htmlFor='postal_code'
           className='block text-sm font-medium text-ink-muted mb-1'
         >
           Postal Code
         </label>
         <Input
-          id='postalCode'
+          id='postal_code'
           type='text'
-          value={form.postalCode}
+          value={form.postal_code ?? ''}
           onChange={e => {
-            updateField('postalCode', e.target.value)
+            updateField('postal_code', e.target.value)
           }}
         />
       </div>
@@ -192,7 +194,7 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
         <Textarea
           id='notes'
           rows={3}
-          value={form.notes}
+          value={form.notes ?? ''}
           onChange={e => {
             updateField('notes', e.target.value)
           }}

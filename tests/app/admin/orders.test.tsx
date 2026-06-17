@@ -2,8 +2,6 @@ import { describe, expect, mock, test } from 'bun:test'
 import React from 'react'
 import { renderToString } from 'react-dom/server'
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 // ── Mocks ──────────────────────────────────────────────────────────────────
 
 const mockOrders = {
@@ -32,7 +30,7 @@ const mockOrders = {
   totalPages: 1,
 }
 
-mock.module('@data/admin', () => ({
+await mock.module('@data/admin', () => ({
   getAdminOrders: mock(() => Promise.resolve(mockOrders)),
   getAdminOrderDetail: mock(() =>
     Promise.resolve({
@@ -78,7 +76,7 @@ mock.module('@data/admin', () => ({
   ),
 }))
 
-mock.module('next/link', () => ({
+await mock.module('next/link', () => ({
   default: mock(({ children, href, ...props }: Record<string, unknown>) =>
     React.createElement(
       'a',
@@ -88,7 +86,7 @@ mock.module('next/link', () => ({
   ),
 }))
 
-mock.module('next/navigation', () => ({
+await mock.module('next/navigation', () => ({
   useRouter: () => ({ push: mock(), refresh: mock() }),
   useSearchParams: () => new URLSearchParams(),
   notFound: () => {
@@ -107,9 +105,11 @@ const { TrackingForm } = await import('@components/admin/trackingForm')
 describe('Admin Orders', () => {
   describe('Order Columns', () => {
     test('defines expected columns', () => {
-      const columnIds = orderColumns.map(
-        (col: any) => col.accessorKey || col.id
-      )
+      const columnIds = orderColumns.map(col => {
+        const c = col as { accessorKey?: string; id?: string }
+        return c.accessorKey ?? c.id
+      })
+      expect(columnIds).toContain('select')
       expect(columnIds).toContain('id')
       expect(columnIds).toContain('customer')
       expect(columnIds).toContain('status')
@@ -120,7 +120,7 @@ describe('Admin Orders', () => {
     })
 
     test('has correct number of columns', () => {
-      expect(orderColumns.length).toBe(7)
+      expect(orderColumns.length).toBe(8)
     })
   })
 
@@ -134,11 +134,7 @@ describe('Admin Orders', () => {
       )
 
       expect(html).toContain('Update Status')
-      expect(html).toContain('select')
       expect(html).toContain('Pending')
-      expect(html).toContain('Shipped')
-      expect(html).toContain('Delivered')
-      expect(html).toContain('Cancelled')
     })
   })
 

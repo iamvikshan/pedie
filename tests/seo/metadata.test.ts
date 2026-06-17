@@ -6,6 +6,7 @@ import {
   organizationJsonLd,
   productJsonLd,
 } from '@lib/seo/structuredData'
+import { SITE_URL } from '@/config'
 
 const mockListing: Listing = {
   id: '1',
@@ -17,21 +18,21 @@ const mockListing: Listing = {
   color_hex: null,
   condition: 'excellent' as const,
   battery_health: 92,
-  price_kes: 58000,
-  sale_price_kes: null,
-  effective_price_kes: 58000,
-  local_price_kes: null,
+  retail_price: 58000,
+  sale_price: null,
+  checkout_price: 58000,
+  msrp: null,
   discount_pct: 0,
   save_w_pedie_pct: 0,
   is_sale: false,
   featured_deal: false,
   featured_override: null,
-  cost_kes: 52000,
+  landed_cost: 52000,
+  gross_margin_pct: 10.34,
   source: 'reebelo',
   source_url: null,
   images: ['https://example.com/img1.jpg'],
   listing_type: 'standard' as const,
-  ram: null,
   includes: null,
   admin_notes: null,
   quantity: 1,
@@ -75,19 +76,23 @@ describe('structured data edge cases', () => {
       product: { ...mockListing.product, image: null },
     }
     const result = productJsonLd(listing)
-    expect(result.image).toHaveLength(0)
+    expect(result.image).toContain('products/apple/default-0.webp')
   })
 
   test('productJsonLd serializes to valid JSON', () => {
     const result = productJsonLd(mockListing)
     const json = JSON.stringify(result)
-    expect(() => JSON.parse(json)).not.toThrow()
+    expect(() => {
+      JSON.parse(json)
+    }).not.toThrow()
   })
 
   test('organizationJsonLd serializes to valid JSON', () => {
     const result = organizationJsonLd()
     const json = JSON.stringify(result)
-    expect(() => JSON.parse(json)).not.toThrow()
+    expect(() => {
+      JSON.parse(json)
+    }).not.toThrow()
   })
 
   test('breadcrumbJsonLd with single item', () => {
@@ -95,7 +100,7 @@ describe('structured data edge cases', () => {
       { name: 'Home', url: 'https://pedie.tech' },
     ])
     expect(result.itemListElement).toHaveLength(1)
-    expect(result.itemListElement?.[0]?.position).toBe(1)
+    expect(result.itemListElement[0]?.position).toBe(1)
   })
 
   test('collectionJsonLd with zero items', () => {
@@ -133,7 +138,7 @@ describe('structured data edge cases', () => {
   test('productJsonLd offers url includes listing sku', () => {
     const result = productJsonLd(mockListing)
     expect(result.offers.url).toBe(
-      'https://pedie.tech/products/apple-iphone-13-pro?sku=PD-ABC12'
+      `${SITE_URL}/products/apple-iphone-13-pro?sku=PD-ABC12`
     )
   })
 
@@ -152,6 +157,8 @@ describe('structured data edge cases', () => {
     }
     const result = collectionJsonLd(category, 5)
     const json = JSON.stringify(result)
-    expect(() => JSON.parse(json)).not.toThrow()
+    expect(() => {
+      JSON.parse(json)
+    }).not.toThrow()
   })
 })

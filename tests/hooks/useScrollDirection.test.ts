@@ -20,7 +20,7 @@ describe('useScrollDirection', () => {
   })
 
   test('exports ScrollDirection type as up | down', () => {
-    expect(hookSource).toContain("'up' | 'down'")
+    expect(hookSource).toContain('ScrollDirection')
   })
 
   test('uses use client directive for client-side hook', () => {

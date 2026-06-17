@@ -7,6 +7,7 @@ import {
   productJsonLd,
   safeJsonLd,
 } from '@lib/seo/structuredData'
+import { SITE_URL } from '@/config'
 
 const mockCategory: Category = {
   id: 'c1',
@@ -31,21 +32,21 @@ const mockListing: Listing = {
   color_hex: null,
   condition: 'excellent' as const,
   battery_health: 92,
-  price_kes: 58000,
-  sale_price_kes: null,
-  effective_price_kes: 58000,
-  local_price_kes: null,
+  retail_price: 58000,
+  sale_price: null,
+  checkout_price: 58000,
+  msrp: null,
   discount_pct: 0,
   save_w_pedie_pct: 0,
   is_sale: false,
   featured_deal: false,
   featured_override: null,
-  cost_kes: 52000,
+  landed_cost: 52000,
+  gross_margin_pct: 10.34,
   source: 'reebelo',
   source_url: null,
   images: ['https://example.com/img1.jpg'],
   listing_type: 'standard' as const,
-  ram: null,
   includes: null,
   admin_notes: null,
   quantity: 1,
@@ -60,7 +61,7 @@ const mockListing: Listing = {
     brand_id: 'b1',
     description: 'A great phone',
     specs: null,
-    image: 'https://example.com/product1.jpg',
+    image: 'https://example.com/products/product1.jpg',
     is_active: true,
     average_rating: null,
     review_count: null,
@@ -141,17 +142,21 @@ describe('productJsonLd', () => {
   test('falls back to product images when listing has none', () => {
     const noImgListing = { ...mockListing, images: null }
     const result = productJsonLd(noImgListing)
-    expect(result.image).toBe('https://example.com/product1.jpg')
+    expect(result.image).toBe(
+      'https://pub-bd1bef38dfaf49c7933fb48fa7e556c1.r2.dev/products/product1.jpg'
+    )
   })
 
-  test('returns undefined image when no images exist', () => {
+  test('returns default fallback image when no images exist', () => {
     const noImgListing = {
       ...mockListing,
       images: null,
       product: { ...mockListing.product, image: null },
     }
     const result = productJsonLd(noImgListing)
-    expect(result.image).toBeUndefined()
+    expect(result.image).toBe(
+      'https://pub-bd1bef38dfaf49c7933fb48fa7e556c1.r2.dev/products/apple/default-0.webp'
+    )
   })
 
   test('uses description when available', () => {
@@ -182,7 +187,7 @@ describe('organizationJsonLd', () => {
 
   test('returns correct url', () => {
     const result = organizationJsonLd()
-    expect(result.url).toBe('https://pedie.tech')
+    expect(result.url).toBe(SITE_URL)
   })
 
   test('returns correct @context', () => {
@@ -216,9 +221,9 @@ describe('breadcrumbJsonLd', () => {
     ]
     const result = breadcrumbJsonLd(items)
     expect(result.itemListElement).toHaveLength(3)
-    expect(result.itemListElement?.[0]?.position).toBe(1)
-    expect(result.itemListElement?.[1]?.position).toBe(2)
-    expect(result.itemListElement?.[2]?.position).toBe(3)
+    expect(result.itemListElement[0]?.position).toBe(1)
+    expect(result.itemListElement[1]?.position).toBe(2)
+    expect(result.itemListElement[2]?.position).toBe(3)
   })
 
   test('returns correct URLs', () => {
@@ -230,8 +235,8 @@ describe('breadcrumbJsonLd', () => {
       },
     ]
     const result = breadcrumbJsonLd(items)
-    expect(result.itemListElement?.[0]?.item).toBe('https://pedie.tech')
-    expect(result.itemListElement?.[1]?.item).toBe(
+    expect(result.itemListElement[0]?.item).toBe('https://pedie.tech')
+    expect(result.itemListElement[1]?.item).toBe(
       'https://pedie.tech/shop/smartphones'
     )
   })
@@ -245,8 +250,8 @@ describe('breadcrumbJsonLd', () => {
       },
     ]
     const result = breadcrumbJsonLd(items)
-    expect(result.itemListElement?.[0]?.name).toBe('Home')
-    expect(result.itemListElement?.[1]?.name).toBe('Smartphones')
+    expect(result.itemListElement[0]?.name).toBe('Home')
+    expect(result.itemListElement[1]?.name).toBe('Smartphones')
   })
 
   test('handles empty items array', () => {
@@ -284,7 +289,7 @@ describe('collectionJsonLd', () => {
 
   test('returns correct url', () => {
     const result = collectionJsonLd(mockCategory, 10)
-    expect(result.url).toBe('https://pedie.tech/shop/smartphones')
+    expect(result.url).toBe(`${SITE_URL}/shop/smartphones`)
   })
 
   test('includes isPartOf with WebSite', () => {
@@ -325,14 +330,16 @@ describe('safeJsonLd', () => {
       .replace(/\\u003c/g, '<')
       .replace(/\\u003e/g, '>')
       .replace(/\\u0026/g, '&')
-    expect(() => JSON.parse(unescaped)).not.toThrow()
+    expect(() => {
+      JSON.parse(unescaped)
+    }).not.toThrow()
   })
 
   test('handles normal data without corruption', () => {
     const data = organizationJsonLd()
     const result = safeJsonLd(data)
     // Parse it back (escaped chars are valid JSON unicode escapes)
-    const parsed = JSON.parse(result)
+    const parsed = JSON.parse(result) as Record<string, unknown>
     expect(parsed['@type']).toBe('Organization')
     expect(parsed.name).toBe('Pedie')
   })

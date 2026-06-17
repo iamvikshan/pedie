@@ -54,9 +54,9 @@ describe('formatKes', () => {
 describe('getDisplayPricing', () => {
   test('returns standard pricing when there is no sale or market savings', () => {
     const result = getDisplayPricing({
-      effective_price_kes: 80000,
-      price_kes: 80000,
-      local_price_kes: 82000,
+      checkout_price: 80000,
+      retail_price: 80000,
+      msrp: 82000,
       discount_pct: 0,
       save_w_pedie_pct: 2,
       is_sale: false,
@@ -72,9 +72,9 @@ describe('getDisplayPricing', () => {
 
   test('returns Flash Sale when featured_deal is true and is_sale is true', () => {
     const result = getDisplayPricing({
-      effective_price_kes: 75000,
-      price_kes: 80000,
-      local_price_kes: null,
+      checkout_price: 75000,
+      retail_price: 80000,
+      msrp: null,
       discount_pct: 6,
       save_w_pedie_pct: 0,
       is_sale: true,
@@ -90,9 +90,9 @@ describe('getDisplayPricing', () => {
 
   test('returns savings and skips Flash Sale if featured_deal is true but is_sale is false', () => {
     const result = getDisplayPricing({
-      effective_price_kes: 80000,
-      price_kes: 80000,
-      local_price_kes: 100000,
+      checkout_price: 80000,
+      retail_price: 80000,
+      msrp: 100000,
       discount_pct: 0,
       save_w_pedie_pct: 20,
       is_sale: false,
@@ -108,9 +108,9 @@ describe('getDisplayPricing', () => {
 
   test('returns standard discount when is_sale is true but featured_deal is false', () => {
     const result = getDisplayPricing({
-      effective_price_kes: 75000,
-      price_kes: 80000,
-      local_price_kes: null,
+      checkout_price: 75000,
+      retail_price: 80000,
+      msrp: null,
       discount_pct: 6,
       save_w_pedie_pct: 0,
       is_sale: true,

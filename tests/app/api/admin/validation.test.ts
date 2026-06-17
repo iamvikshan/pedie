@@ -1,29 +1,30 @@
 import { describe, expect, mock, test, beforeEach } from 'bun:test'
 
-mock.module('@lib/security/rateLimit', () => ({
+await mock.module('@lib/security/rateLimit', () => ({
   createRateLimiter: () => ({
-    limit: async () => ({ success: true, limit: 10, remaining: 9, reset: 0 }),
+    limit: () =>
+      Promise.resolve({ success: true, limit: 10, remaining: 9, reset: 0 }),
   }),
 }))
 
-mock.module('@lib/auth', () => ({
+await mock.module('@lib/auth', () => ({
   getUser: mock(() => ({ id: 'admin-1', email: 'a@b.com' })),
   isAdmin: mock(() => true),
 }))
 
-mock.module('@lib/auth/admin', () => ({
+await mock.module('@lib/auth/admin', () => ({
   isUserAdmin: mock(() => true),
   getUserRole: mock(() => Promise.resolve('admin')),
 }))
 
-mock.module('@lib/data/audit', () => ({
+await mock.module('@lib/data/audit', () => ({
   logAdminEvent: mock(),
 }))
 
 const mockCreateProduct = mock()
 const { productCreateSchema, listingCreateSchema } = await import('@data/admin')
 
-mock.module('@data/admin', () => ({
+await mock.module('@data/admin', () => ({
   productCreateSchema,
   listingCreateSchema,
   createProduct: mockCreateProduct,
@@ -42,13 +43,27 @@ const mockFrom = mock((_table: string): any => ({
   }),
 }))
 
-mock.module('@lib/supabase/admin', () => ({
+await mock.module('@lib/supabase/admin', () => ({
   createAdminClient: () => ({ from: mockFrom }),
 }))
 
-mock.module('@lib/slug', () => ({
-  productSlug: (_b: string, n: string) => n.toLowerCase().replace(/\s/g, '-'),
-  slugify: (s: string) => s.toLowerCase().replace(/\s/g, '-'),
+await mock.module('@lib/slug', () => ({
+  productSlug: (b: string, n: string) =>
+    `${b}-${n}`
+      .toLowerCase()
+      .replace(/[^a-z0-9\s-]/g, '')
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .trim(),
+  slugify: (s: string) =>
+    s
+      .toLowerCase()
+      .replace(/[^a-z0-9\s-]/g, '')
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .trim(),
 }))
 
 const { POST: productsPost } = await import('@/app/api/admin/products/route')

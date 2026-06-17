@@ -6,51 +6,58 @@ const mockCategoryData = { id: 'cat-123', slug: 'phones' }
 
 const mockListings = [
   {
-    id: 'uuid-1',
+    id: '11111111-1111-4111-8111-111111111111',
     sku: 'L001',
-    product_id: 'prod-1',
+    product_id: '22222222-2222-4222-8222-222222222222',
     storage: '128GB',
     color: 'Black',
-    condition: 'excellent',
+    color_family: 'black',
+    color_hex: '#000000',
+    condition: 'excellent' as const,
     battery_health: 92,
-    price_kes: 45000,
-    sale_price_kes: null,
-    cost_kes: 40000,
+    retail_price: 45000,
+    sale_price: null,
+    checkout_price: 45000,
+    is_sale: false,
+    discount_pct: 0,
+    save_w_pedie_pct: 0,
+    featured_deal: true,
+    featured_override: null,
+    gross_margin_pct: null,
+    landed_cost: null,
+    msrp: null,
     source: 'swappa',
-    source_id: null,
     source_url: null,
     images: null,
-    is_featured: true,
-    listing_type: 'standard' as const,
-    ram: null,
-    warranty_months: null,
-    attributes: null,
     includes: null,
     admin_notes: null,
     quantity: 1,
     status: 'active' as const,
+    listing_type: 'standard' as const,
     notes: null,
     created_at: '2025-06-01T00:00:00Z',
     updated_at: '2025-06-01T00:00:00Z',
     product: {
-      id: 'prod-1',
+      id: '22222222-2222-4222-8222-222222222222',
       name: 'iPhone 13',
       slug: 'apple-iphone-13',
-      brand_id: 'brand-1',
+      brand_id: '33333333-3333-4333-8333-333333333333',
       description: null,
       specs: null,
       key_features: null,
-      images: null,
+      image: null,
       is_active: true,
+      average_rating: null,
+      review_count: 0,
       created_at: '2025-06-01T00:00:00Z',
       updated_at: '2025-06-01T00:00:00Z',
       fts: null,
       brand: {
-        id: 'brand-1',
+        id: '33333333-3333-4333-8333-333333333333',
         name: 'Apple',
         slug: 'apple',
-        logo_url: null,
-        website_url: null,
+        logo: null,
+        website: null,
         is_active: true,
         sort_order: 1,
         created_at: '2025-06-01T00:00:00Z',
@@ -59,51 +66,58 @@ const mockListings = [
     },
   },
   {
-    id: 'uuid-2',
+    id: '11111111-1111-4111-8111-222222222222',
     sku: 'L002',
-    product_id: 'prod-2',
+    product_id: '22222222-2222-4222-8222-444444444444',
     storage: '256GB',
     color: 'White',
-    condition: 'good',
+    color_family: 'white',
+    color_hex: '#ffffff',
+    condition: 'good' as const,
     battery_health: 85,
-    price_kes: 55000,
-    sale_price_kes: null,
-    cost_kes: 50000,
+    retail_price: 55000,
+    sale_price: null,
+    checkout_price: 55000,
+    is_sale: false,
+    discount_pct: 0,
+    save_w_pedie_pct: 0,
+    featured_deal: false,
+    featured_override: null,
+    gross_margin_pct: null,
+    landed_cost: null,
+    msrp: null,
     source: 'swappa',
-    source_id: null,
     source_url: null,
     images: null,
-    is_featured: false,
-    listing_type: 'standard' as const,
-    ram: null,
-    warranty_months: null,
-    attributes: null,
     includes: null,
     admin_notes: null,
     quantity: 1,
     status: 'active' as const,
+    listing_type: 'standard' as const,
     notes: null,
     created_at: '2025-06-02T00:00:00Z',
     updated_at: '2025-06-02T00:00:00Z',
     product: {
-      id: 'prod-2',
+      id: '22222222-2222-4222-8222-444444444444',
       name: 'Galaxy S22',
       slug: 'samsung-galaxy-s22',
-      brand_id: 'brand-2',
+      brand_id: '33333333-3333-4333-8333-444444444444',
       description: null,
       specs: null,
       key_features: null,
-      images: null,
+      image: null,
       is_active: true,
+      average_rating: null,
+      review_count: 0,
       created_at: '2025-06-02T00:00:00Z',
       updated_at: '2025-06-02T00:00:00Z',
       fts: null,
       brand: {
-        id: 'brand-2',
+        id: '33333333-3333-4333-8333-444444444444',
         name: 'Samsung',
         slug: 'samsung',
-        logo_url: null,
-        website_url: null,
+        logo: null,
+        website: null,
         is_active: true,
         sort_order: 2,
         created_at: '2025-06-02T00:00:00Z',
@@ -138,16 +152,22 @@ function chainable(resolveValue: {
 }
 
 let fromHandler: (table: string) => unknown
+let rpcHandler: (fn: string, args: unknown) => unknown = () =>
+  Promise.resolve({
+    data: { listings: mockListings, total: mockListings.length },
+    error: null,
+  })
 
-mock.module('@lib/supabase/server', () => ({
+await mock.module('@lib/supabase/server', () => ({
   createClient: mock(() =>
     Promise.resolve({
       from: mock((table: string) => fromHandler(table)),
+      rpc: mock((fn: string, args: unknown) => rpcHandler(fn, args)),
     })
   ),
 }))
 
-mock.module('@data/categories', () => ({
+await mock.module('@data/categories', () => ({
   getCategoryAndDescendantIds: mock((categoryId: string) =>
     Promise.resolve([categoryId, `${categoryId}-child`])
   ),
@@ -164,6 +184,11 @@ import {
 describe('Listings Data Functions', () => {
   describe('getFilteredListings', () => {
     beforeEach(() => {
+      rpcHandler = () =>
+        Promise.resolve({
+          data: { listings: mockListings, total: mockListings.length },
+          error: null,
+        })
       fromHandler = (table: string) => {
         if (table === 'categories') {
           return chainable({ data: mockCategoryData, error: null })
@@ -172,12 +197,12 @@ describe('Listings Data Functions', () => {
           return chainable({
             data: [
               {
-                product_id: 'prod-1',
+                product_id: '22222222-2222-4222-8222-222222222222',
                 category_id: 'cat-123',
                 category: { name: 'Phones', slug: 'phones' },
               },
               {
-                product_id: 'prod-2',
+                product_id: '22222222-2222-4222-8222-444444444444',
                 category_id: 'cat-123-child',
                 category: { name: 'Phones', slug: 'phones' },
               },
@@ -186,10 +211,16 @@ describe('Listings Data Functions', () => {
           })
         }
         if (table === 'brands') {
-          return chainable({ data: [{ id: 'brand-1' }], error: null })
+          return chainable({
+            data: [{ id: '33333333-3333-4333-8333-333333333333' }],
+            error: null,
+          })
         }
         if (table === 'products') {
-          return chainable({ data: [{ id: 'prod-1' }], error: null })
+          return chainable({
+            data: [{ id: '22222222-2222-4222-8222-222222222222' }],
+            error: null,
+          })
         }
         return chainable({ data: mockListings, error: null, count: 2 })
       }
@@ -206,15 +237,11 @@ describe('Listings Data Functions', () => {
     })
 
     test('returns empty result when category not found', async () => {
-      fromHandler = (table: string) => {
-        if (table === 'categories') {
-          return chainable({
-            data: null,
-            error: { message: 'Not found' },
-          })
-        }
-        return chainable({ data: [], error: null })
-      }
+      rpcHandler = () =>
+        Promise.resolve({
+          data: { listings: [], total: 0 },
+          error: null,
+        })
 
       const result = await getFilteredListings('nonexistent', {}, 'newest', {
         page: 1,
@@ -268,16 +295,11 @@ describe('Listings Data Functions', () => {
     })
 
     test('handles listing query error', async () => {
-      fromHandler = (table: string) => {
-        if (table === 'categories') {
-          return chainable({ data: mockCategoryData, error: null })
-        }
-        return chainable({
+      rpcHandler = () =>
+        Promise.resolve({
           data: null,
           error: { message: 'DB error' },
-          count: null,
         })
-      }
 
       const result = await getFilteredListings('phones', {}, 'newest', {
         page: 1,
@@ -294,9 +316,11 @@ describe('Listings Data Functions', () => {
     })
 
     test('returns a listing by id', async () => {
-      const listing = await getListingById('uuid-1')
+      const listing = await getListingById(
+        '11111111-1111-4111-8111-111111111111'
+      )
       expect(listing).not.toBeNull()
-      expect(listing!.id).toBe('uuid-1')
+      expect(listing!.id).toBe('11111111-1111-4111-8111-111111111111')
     })
 
     test('returns null when not found', async () => {
@@ -334,19 +358,29 @@ describe('Listings Data Functions', () => {
     })
 
     test('returns similar listings excluding current', async () => {
-      const listings = await getSimilarListings('prod-1', 'uuid-1', 4)
+      const listings = await getSimilarListings(
+        '22222222-2222-4222-8222-222222222222',
+        '11111111-1111-4111-8111-111111111111',
+        4
+      )
       expect(listings).toBeArray()
     })
 
     test('returns empty array on error', async () => {
       fromHandler = () => chainable({ data: null, error: { message: 'error' } })
 
-      const listings = await getSimilarListings('prod-1', 'uuid-1')
+      const listings = await getSimilarListings(
+        '22222222-2222-4222-8222-222222222222',
+        '11111111-1111-4111-8111-111111111111'
+      )
       expect(listings).toEqual([])
     })
 
     test('uses default limit of 4', async () => {
-      const listings = await getSimilarListings('prod-1', 'uuid-1')
+      const listings = await getSimilarListings(
+        '22222222-2222-4222-8222-222222222222',
+        '11111111-1111-4111-8111-111111111111'
+      )
       expect(listings).toBeArray()
     })
   })
@@ -361,12 +395,12 @@ describe('Listings Data Functions', () => {
           return chainable({
             data: [
               {
-                product_id: 'prod-1',
+                product_id: '22222222-2222-4222-8222-222222222222',
                 category_id: 'cat-123',
                 category: { name: 'Phones', slug: 'phones' },
               },
               {
-                product_id: 'prod-2',
+                product_id: '22222222-2222-4222-8222-444444444444',
                 category_id: 'cat-123-child',
                 category: { name: 'Phones', slug: 'phones' },
               },
@@ -378,17 +412,19 @@ describe('Listings Data Functions', () => {
           data: [
             {
               storage: '128GB',
-              color: 'Black',
+              color_family: 'Black',
               condition: 'excellent',
-              price_kes: 45000,
-              product: { brand: { name: 'Apple', slug: 'apple' } },
+              checkout_price: 45000,
+              product: { brand: { name: 'Apple', slug: 'apple', logo: null } },
             },
             {
               storage: '256GB',
-              color: 'White',
+              color_family: 'White',
               condition: 'good',
-              price_kes: 55000,
-              product: { brand: { name: 'Samsung', slug: 'samsung' } },
+              checkout_price: 55000,
+              product: {
+                brand: { name: 'Samsung', slug: 'samsung', logo: null },
+              },
             },
           ],
           error: null,
@@ -464,7 +500,7 @@ describe('Listings Data Functions', () => {
 
     test('getFilteredListings handles filters.category', () => {
       expect(listingsSrc).toContain('filters.category')
-      expect(listingsSrc).toContain(".in('slug', filters.category)")
+      expect(listingsSrc).toContain('p_filter_categories')
     })
   })
 

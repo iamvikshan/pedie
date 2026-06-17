@@ -117,6 +117,8 @@ describe('Admin Categories', () => {
     })
 
     test('renders parent category select options', () => {
+      // In custom dropdowns, options are only rendered when open (client-side).
+      // We verify the dropdown is rendered with its placeholder.
       const html = renderToString(
         React.createElement(CategoryForm, {
           categories: mockCategories as any,
@@ -124,9 +126,8 @@ describe('Admin Categories', () => {
         })
       )
 
-      // Should include options for parent categories
-      expect(html).toContain('Phones')
-      expect(html).toContain('Tablets')
+      expect(html).toContain('Parent Category')
+      expect(html).toContain('None (top level)')
     })
   })
 
@@ -135,6 +136,7 @@ describe('Admin Categories', () => {
       const columnIds = categoryColumns.map(
         (col: any) => col.accessorKey || col.id
       )
+      expect(columnIds).toContain('select')
       expect(columnIds).toContain('name')
       expect(columnIds).toContain('slug')
       expect(columnIds).toContain('sort_order')
@@ -142,7 +144,7 @@ describe('Admin Categories', () => {
     })
 
     test('has correct number of columns', () => {
-      expect(categoryColumns.length).toBe(4)
+      expect(categoryColumns.length).toBe(5)
     })
   })
 })

@@ -2,17 +2,17 @@ import { beforeEach, describe, expect, mock, test } from 'bun:test'
 import React from 'react'
 import { renderToString } from 'react-dom/server'
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 // ── Mocks ──────────────────────────────────────────────────────────────────
 
-const mockPush = mock(() => {})
+const mockPush = mock(() => {
+  /* noop */
+})
 const mockUseAuth = mock(() => ({
-  user: null as any,
+  user: null as { id: string; email: string } | null,
   loading: false,
 }))
 
-mock.module('next/navigation', () => ({
+await mock.module('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
   usePathname: mock(() => '/checkout'),
   useSearchParams: mock(() => new URLSearchParams()),
@@ -24,51 +24,55 @@ mock.module('next/navigation', () => ({
   }),
 }))
 
-mock.module('@components/auth/authProvider', () => ({
+await mock.module('@components/auth/authProvider', () => ({
   useAuth: () => mockUseAuth(),
   AuthProvider: ({ children }: { children: React.ReactNode }) =>
     React.createElement('div', null, children),
 }))
 
-mock.module('@lib/pricing', () => ({
+await mock.module('@lib/pricing', () => ({
   formatKes: mock((amount: number) => `KES ${amount.toLocaleString('en-KE')}`),
   calculateDeposit: mock((price: number) => Math.round(price * 0.05)),
   KES_USD_RATE: 130,
 }))
 
-mock.module('@components/checkout/checkoutSteps', () => ({
+await mock.module('@components/checkout/checkoutSteps', () => ({
   CheckoutSteps: mock(() =>
     React.createElement('div', { 'data-testid': 'checkout-steps' })
   ),
 }))
 
-mock.module('@components/checkout/shippingForm', () => ({
+await mock.module('@components/checkout/shippingForm', () => ({
   ShippingForm: mock(() =>
     React.createElement('div', { 'data-testid': 'shipping-form' })
   ),
+  validateKenyanPhone: mock((phone: string) => {
+    const cleaned = phone.replace(/[\s-]/g, '')
+    return /^(\+?254|0)(7|1)\d{8}$/.test(cleaned)
+  }),
 }))
 
-mock.module('@components/checkout/paymentSelector', () => ({
+await mock.module('@components/checkout/paymentSelector', () => ({
   PaymentSelector: mock(() =>
     React.createElement('div', { 'data-testid': 'payment-selector' })
   ),
 }))
 
-mock.module('@components/checkout/mpesaPayment', () => ({
+await mock.module('@components/checkout/mpesaPayment', () => ({
   MpesaPayment: mock(() =>
     React.createElement('div', { 'data-testid': 'mpesa-payment' })
   ),
 }))
 
-mock.module('@components/checkout/paypalPayment', () => ({
+await mock.module('@components/checkout/paypalPayment', () => ({
   PaypalPayment: mock(() =>
     React.createElement('div', { 'data-testid': 'paypal-payment' })
   ),
 }))
 
-mock.module('@components/ui/button', () => ({
-  Button: mock(({ children, ...props }: any) =>
-    React.createElement('button', props, children)
+await mock.module('@components/ui/button', () => ({
+  Button: mock(({ children, ...props }: Record<string, unknown>) =>
+    React.createElement('button', props, children as React.ReactNode)
   ),
 }))
 
@@ -98,7 +102,7 @@ describe('CheckoutPage (auth gate)', () => {
     })
 
     const html = renderToString(React.createElement(CheckoutPage))
-    // When authenticated with empty cart, shows empty cart message
-    expect(html).toContain('Your cart is empty')
+    // When authenticated with empty cart, shows empty bag message
+    expect(html).toContain('Your bag is empty')
   })
 })

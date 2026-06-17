@@ -7,7 +7,7 @@ async function seedOrder() {
   // 1. Query public.listings to find at least one valid, active SKU
   const { data: listing, error: listingError } = await supabase
     .from('listings')
-    .select('sku, effective_price_kes, listing_type, product:products(name)')
+    .select('sku, checkout_price, listing_type, product:products(name)')
     .eq('status', 'active')
     .limit(1)
     .maybeSingle()
@@ -25,7 +25,7 @@ async function seedOrder() {
   }
 
   console.log(
-    `Found active listing SKU: ${listing.sku} (Price: KES ${listing.effective_price_kes})`
+    `Found active listing SKU: ${listing.sku} (Price: KES ${listing.checkout_price})`
   )
 
   const userId = '70823f42-dcac-4cd5-a4c8-947513f6bf31'
@@ -38,11 +38,11 @@ async function seedOrder() {
       status: 'delivered',
       payment_method: 'mpesa',
       notes: 'Test seeded order for Bento Dashboard verification',
-      subtotal_kes: listing.effective_price_kes,
-      total_kes: listing.effective_price_kes,
+      subtotal_kes: listing.checkout_price,
+      total_kes: listing.checkout_price,
       shipping_fee_kes: 0,
       deposit_amount_kes: 0,
-      balance_due_kes: listing.effective_price_kes,
+      balance_due_kes: listing.checkout_price,
       shipping_address: {
         street: '123 Pedie Avenue',
         city: 'Nairobi',
@@ -70,7 +70,7 @@ async function seedOrder() {
     listing_sku: listing.sku,
     product_name: productName,
     quantity: 1,
-    unit_price_kes: listing.effective_price_kes,
+    unit_price_kes: listing.checkout_price,
     deposit_kes: 0,
   })
 

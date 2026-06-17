@@ -10,10 +10,8 @@ describe('parseSheetRow images support', () => {
     'price_kes',
     'sale_price_kes',
     'ram',
-    'warranty_months',
     'notes',
     'source',
-    'source_id',
     'source_url',
     'status',
     'images',
@@ -28,10 +26,8 @@ describe('parseSheetRow images support', () => {
       '52000',
       '',
       '',
-      '6',
       '',
       'Manual',
-      '',
       '',
       'active',
       'https://storage.example.com/a.jpg,https://storage.example.com/b.jpg',
@@ -40,7 +36,8 @@ describe('parseSheetRow images support', () => {
     const result = parseSheetRow(row, headers)
 
     expect(result).not.toBeNull()
-    expect(result!.images).toBe(
+    if (!result) return
+    expect(result.images).toBe(
       'https://storage.example.com/a.jpg,https://storage.example.com/b.jpg'
     )
   })
@@ -59,14 +56,13 @@ describe('parseSheetRow images support', () => {
       '',
       '',
       '',
-      '',
-      '',
     ]
 
     const result = parseSheetRow(row, headers)
 
     expect(result).not.toBeNull()
-    expect(result!.images).toBeUndefined()
+    if (!result) return
+    expect(result.images).toBeUndefined()
   })
 })
 
@@ -77,8 +73,6 @@ describe('HEADER_MAP', () => {
     expect(HEADER_MAP['price (kes)']).toBe('price_kes')
     expect(HEADER_MAP['sale price (kes)']).toBe('sale_price_kes')
     expect(HEADER_MAP['condition grade']).toBe('condition_grade')
-    expect(HEADER_MAP['warranty (months)']).toBe('warranty_months')
-    expect(HEADER_MAP['source id']).toBe('source_id')
     expect(HEADER_MAP['source url']).toBe('source_url')
     expect(HEADER_MAP['listing type']).toBe('listing_type')
     expect(HEADER_MAP['admin notes']).toBe('admin_notes')
@@ -97,10 +91,8 @@ describe('parseSheetRow with human-readable headers', () => {
     'Price (KES)',
     'Sale Price (KES)',
     'RAM',
-    'Warranty (Months)',
     'Notes',
     'Source',
-    'Source ID',
     'Source URL',
     'Status',
     'Images',
@@ -118,10 +110,8 @@ describe('parseSheetRow with human-readable headers', () => {
       '95000',
       '85000',
       '8GB',
-      '12',
       'Like new',
       'Manual',
-      'MAN-001',
       'https://example.com',
       'active',
       'https://img.example.com/1.jpg',
@@ -132,13 +122,14 @@ describe('parseSheetRow with human-readable headers', () => {
 
     const result = parseSheetRow(row, humanHeaders)
     expect(result).not.toBeNull()
-    expect(result!.brand).toBe('Apple')
-    expect(result!.model).toBe('iPhone 15')
-    expect(result!.condition_grade).toBe('excellent')
-    expect(result!.price_kes).toBe('95000')
-    expect(result!.sale_price_kes).toBe('85000')
-    expect(result!.listing_type).toBe('standard')
-    expect(result!.admin_notes).toBe('VIP customer return')
+    if (!result) return
+    expect(result.brand).toBe('Apple')
+    expect(result.model).toBe('iPhone 15')
+    expect(result.condition_grade).toBe('excellent')
+    expect(result.price_kes).toBe('95000')
+    expect(result.sale_price_kes).toBe('85000')
+    expect(result.listing_type).toBe('standard')
+    expect(result.admin_notes).toBe('VIP customer return')
   })
 
   test('handles backward-compatible snake_case headers', () => {
@@ -153,7 +144,8 @@ describe('parseSheetRow with human-readable headers', () => {
 
     const result = parseSheetRow(row, snakeHeaders)
     expect(result).not.toBeNull()
-    expect(result!.brand).toBe('Samsung')
-    expect(result!.price_kes).toBe('120000')
+    if (!result) return
+    expect(result.brand).toBe('Samsung')
+    expect(result.price_kes).toBe('120000')
   })
 })

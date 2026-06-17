@@ -10,7 +10,7 @@ const searchPageSource = readFileSync(
 )
 
 // Mock search data
-mock.module('@data/search', () => ({
+await mock.module('@data/search', () => ({
   searchListings: mock((query: string) => {
     if (query === 'iphone') {
       return Promise.resolve({
@@ -19,16 +19,17 @@ mock.module('@data/search', () => ({
             id: 'uuid-1',
             sku: 'PD-S001',
             product_id: 'prod-1',
-            condition: 'excellent',
-            price_kes: 45000,
+            condition: 'excellent' as const,
+            retail_price: 45000,
+            sale_price: null,
+            checkout_price: 45000,
             storage: '128GB',
             color: 'Black',
             battery_health: 92,
             is_featured: false,
             listing_type: 'standard' as const,
             ram: null,
-            sale_price_kes: null,
-            cost_kes: 40000,
+            landed_cost: 40000,
             warranty_months: null,
             attributes: null,
             includes: null,
@@ -96,7 +97,7 @@ mock.module('@data/search', () => ({
 }))
 
 // Mock next/link and next/image
-mock.module('next/link', () => ({
+await mock.module('next/link', () => ({
   default: mock(
     ({
       children,
@@ -109,14 +110,14 @@ mock.module('next/link', () => ({
     }) => React.createElement('a', { href, ...props }, children)
   ),
 }))
-mock.module('next/image', () => ({
+await mock.module('next/image', () => ({
   default: mock((props: { src: string; alt: string; [key: string]: unknown }) =>
     React.createElement('img', { src: props.src, alt: props.alt })
   ),
 }))
 
 // Mock FilterSidebar (client component with hooks)
-mock.module('@components/search/filterSidebar', () => ({
+await mock.module('@components/search/filterSidebar', () => ({
   FilterSidebar: mock(({ query }: { filters: unknown; query: string }) =>
     React.createElement(
       'div',
@@ -127,7 +128,7 @@ mock.module('@components/search/filterSidebar', () => ({
 }))
 
 // Mock next/navigation for useSearchParams
-mock.module('next/navigation', () => ({
+await mock.module('next/navigation', () => ({
   useRouter: mock(() => ({ push: mock(), replace: mock() })),
   useSearchParams: mock(() => ({
     get: mock(() => null),
@@ -135,7 +136,7 @@ mock.module('next/navigation', () => ({
   })),
 }))
 
-import SearchPage from '@/app/(store)/search/page'
+const { default: SearchPage } = await import('@/app/(store)/search/page')
 
 describe('SearchPage', () => {
   test('renders search results for query', async () => {
@@ -145,8 +146,7 @@ describe('SearchPage', () => {
     const html = renderToString(page)
 
     expect(html).toContain('iphone')
-    // React renderToString inserts <!-- --> between JSX expressions
-    expect(html).toMatch(/1<!-- --> <!-- -->result<!-- --> found/)
+    expect(html).toMatch(/1<!-- --> <!-- -->Result/)
     expect(html).toContain('iPhone 13')
   })
 
@@ -156,10 +156,8 @@ describe('SearchPage', () => {
     })
     const html = renderToString(page)
 
-    expect(html).toContain('No results found')
-    expect(html).toContain('nonexistent')
-    // React renderToString inserts <!-- --> between JSX expressions
-    expect(html).toMatch(/0<!-- --> <!-- -->results<!-- --> found/)
+    expect(html).toContain('No items found')
+    expect(html).toMatch(/0<!-- --> <!-- -->Results/)
   })
 
   test('shows prompt when no query provided', async () => {
@@ -179,8 +177,7 @@ describe('SearchPage', () => {
     expect(searchPageSource).toContain('getAvailableFilters')
   })
 
-  test('uses buildSearchUrl to preserve filters in pagination', () => {
-    expect(searchPageSource).toContain('buildSearchUrl')
-    expect(searchPageSource).toContain('buildSearchUrl(search,')
+  test('uses parseCatalogParams to parse unified filters', () => {
+    expect(searchPageSource).toContain('parseCatalogParams')
   })
 })

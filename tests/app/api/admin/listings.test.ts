@@ -11,16 +11,16 @@ const mockGetUserRole = mock(async () => {
   return isAdmin ? 'admin' : 'user'
 })
 
-mock.module('@lib/auth', () => ({
+await mock.module('@lib/auth', () => ({
   getUser: mockGetUser,
 }))
 
-mock.module('@lib/auth/admin', () => ({
+await mock.module('@lib/auth/admin', () => ({
   isUserAdmin: mockIsUserAdmin,
   getUserRole: mockGetUserRole,
 }))
 
-mock.module('@lib/data/audit', () => ({
+await mock.module('@lib/data/audit', () => ({
   logAdminEvent: mock(),
 }))
 
@@ -49,7 +49,7 @@ const {
   categoryUpdateSchema,
 } = await import('@data/admin')
 
-mock.module('@data/admin', () => ({
+await mock.module('@data/admin', () => ({
   listingCreateSchema,
   listingUpdateSchema,
   productCreateSchema,
@@ -134,7 +134,7 @@ describe('GET /api/admin/listings', () => {
     )
     expect(res.status).toBe(200)
 
-    const data = await res.json()
+    const data = (await res.json()) as { data: unknown[]; total: number }
     expect(data.data).toHaveLength(1)
     expect(data.total).toBe(1)
   })
@@ -156,7 +156,7 @@ describe('POST /api/admin/listings', () => {
     const res = await POST(
       makeRequest('POST', {
         product_id: 'prod-1',
-        price_kes: 50000,
+        retail_price: 50000,
         condition: 'good',
       })
     )
@@ -169,7 +169,7 @@ describe('POST /api/admin/listings', () => {
     const res = await POST(
       makeRequest('POST', {
         product_id: 'prod-1',
-        price_kes: 50000,
+        retail_price: 50000,
         condition: 'good',
       })
     )
@@ -190,14 +190,14 @@ describe('POST /api/admin/listings', () => {
     const res = await POST(
       makeRequest('POST', {
         product_id: 'prod-1',
-        price_kes: 50000,
+        retail_price: 50000,
         condition: 'good',
         sku: 'PD-CUSTOM',
       })
     )
     expect(res.status).toBe(201)
 
-    const data = await res.json()
+    const data = (await res.json()) as { sku: string }
     expect(data.sku).toBe('PD-ABC12')
     expect(mockCreateListing).toHaveBeenCalledTimes(1)
   })
@@ -209,15 +209,20 @@ describe('POST /api/admin/listings', () => {
     const res = await POST(
       makeRequest('POST', {
         product_id: 'prod-1',
-        price_kes: 50000,
+        retail_price: 50000,
         condition: 'good',
       })
     )
     expect(res.status).toBe(201)
 
-    const callArg = (mockCreateListing.mock.calls[0] as any[])[0]
+    const firstCall = mockCreateListing.mock.calls[0]
+    const callArg = (firstCall ? firstCall[0] : undefined) as {
+      product_id: string
+      retail_price: number
+      condition: string
+    }
     expect(callArg.product_id).toBe('prod-1')
-    expect(callArg.price_kes).toBe(50000)
+    expect(callArg.retail_price).toBe(50000)
     expect(callArg.condition).toBe('good')
   })
 })
@@ -230,13 +235,13 @@ describe('PUT /api/admin/listings/[id]', () => {
     mockUpdateListing.mockResolvedValue({
       id: 'listing-1',
       sku: 'PD-ABC12',
-      price_kes: 60000,
+      retail_price: 60000,
     })
   })
 
   test('returns 401 when not authenticated', async () => {
     mockGetUser.mockResolvedValue(null)
-    const req = makeRequest('PUT', { price_kes: 60000 })
+    const req = makeRequest('PUT', { retail_price: 60000 })
     const res = await PUT(req, {
       params: Promise.resolve({ id: 'listing-1' }),
     })
@@ -246,7 +251,7 @@ describe('PUT /api/admin/listings/[id]', () => {
   test('returns 403 when not admin', async () => {
     mockGetUser.mockResolvedValue(normalUser)
     mockIsUserAdmin.mockResolvedValue(false)
-    const req = makeRequest('PUT', { price_kes: 60000 })
+    const req = makeRequest('PUT', { retail_price: 60000 })
     const res = await PUT(req, {
       params: Promise.resolve({ id: 'listing-1' }),
     })
@@ -257,16 +262,16 @@ describe('PUT /api/admin/listings/[id]', () => {
     mockGetUser.mockResolvedValue(adminUser)
     mockIsUserAdmin.mockResolvedValue(true)
 
-    const req = makeRequest('PUT', { price_kes: 60000 })
+    const req = makeRequest('PUT', { retail_price: 60000 })
     const res = await PUT(req, {
       params: Promise.resolve({ id: 'listing-1' }),
     })
     expect(res.status).toBe(200)
 
-    const data = await res.json()
-    expect(data.price_kes).toBe(60000)
+    const data = (await res.json()) as { retail_price: number }
+    expect(data.retail_price).toBe(60000)
     expect(mockUpdateListing).toHaveBeenCalledWith('listing-1', {
-      price_kes: 60000,
+      retail_price: 60000,
     })
   })
 
@@ -274,7 +279,7 @@ describe('PUT /api/admin/listings/[id]', () => {
     mockGetUser.mockResolvedValue(adminUser)
     mockIsUserAdmin.mockResolvedValue(true)
 
-    const req = makeRequest('PUT', { sale_price_kes: -1 })
+    const req = makeRequest('PUT', { sale_price: -1 })
     const res = await PUT(req, {
       params: Promise.resolve({ id: 'listing-1' }),
     })
@@ -290,7 +295,7 @@ describe('PUT /api/admin/listings/[id]', () => {
     mockGetUser.mockResolvedValue(adminUser)
     mockIsUserAdmin.mockResolvedValue(true)
 
-    const req = makeRequest('PUT', { cost_kes: 'invalid' })
+    const req = makeRequest('PUT', { landed_cost: 'invalid' })
     const res = await PUT(req, {
       params: Promise.resolve({ id: 'listing-1' }),
     })
@@ -302,11 +307,11 @@ describe('PUT /api/admin/listings/[id]', () => {
     expect(mockUpdateListing).not.toHaveBeenCalled()
   })
 
-  test('returns 400 for invalid warranty_months', async () => {
+  test('returns 400 for invalid battery_health', async () => {
     mockGetUser.mockResolvedValue(adminUser)
     mockIsUserAdmin.mockResolvedValue(true)
 
-    const req = makeRequest('PUT', { warranty_months: -2 })
+    const req = makeRequest('PUT', { battery_health: 150 })
     const res = await PUT(req, {
       params: Promise.resolve({ id: 'listing-1' }),
     })
@@ -346,7 +351,7 @@ describe('DELETE /api/admin/listings/[id]', () => {
     })
     expect(res.status).toBe(200)
 
-    const data = await res.json()
+    const data = (await res.json()) as { success: boolean }
     expect(data.success).toBe(true)
     expect(mockDeleteListing).toHaveBeenCalledWith('listing-1')
   })

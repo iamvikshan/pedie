@@ -33,6 +33,7 @@ mock.module('@data/orders', () => ({
   getOrdersByUser: mock(() => Promise.resolve([])),
   updateOrderStatus: mock(() => Promise.resolve()),
   getOrderByPaymentRef: mock(() => Promise.resolve(null)),
+  getTransactionForOrder: mock(() => Promise.resolve(null)),
 }))
 
 mock.module('@lib/email/send', () => ({
@@ -42,6 +43,7 @@ mock.module('@lib/email/send', () => ({
   sendShippingUpdate: mock(() => Promise.resolve()),
   sendDeliveryConfirmation: mock(() => Promise.resolve()),
   sendOrderCancelled: mock(() => Promise.resolve()),
+  sendRefundConfirmation: mock(() => Promise.resolve()),
 }))
 
 // Import AFTER mocking
@@ -51,7 +53,7 @@ const { POST } = await import('@/app/api/orders/route')
 
 describe('POST /api/orders (auth)', () => {
   const validBody = {
-    items: [{ listing_id: 'PD-ABC12', quantity: 1 }],
+    items: [{ listing_sku: 'PD-ABC12', quantity: 1 }],
     shippingAddress: {
       full_name: 'John Doe',
       phone: '+254700000000',

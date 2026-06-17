@@ -1,12 +1,10 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 // ── Mocks ──────────────────────────────────────────────────────────────────
 
-const mockFrom = mock(() => ({}) as any)
+const mockFrom = mock(() => ({}))
 
-mock.module('@lib/supabase/admin', () => ({
+await mock.module('@lib/supabase/admin', () => ({
   createAdminClient: mock(() => ({
     from: mockFrom,
   })),
@@ -42,54 +40,56 @@ const {
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
-function chainMock(overrides: Record<string, any> = {}): any {
-  const base: Record<string, any> = {
-    select: mock(function (this: any) {
+function chainMock(
+  overrides: Record<string, unknown> = {}
+): Record<string, unknown> {
+  const base: Record<string, unknown> = {
+    select: mock(function (this: Record<string, unknown>) {
       return this
     }),
-    insert: mock(function (this: any) {
+    insert: mock(function (this: Record<string, unknown>) {
       return this
     }),
-    update: mock(function (this: any) {
+    update: mock(function (this: Record<string, unknown>) {
       return this
     }),
-    delete: mock(function (this: any) {
+    delete: mock(function (this: Record<string, unknown>) {
       return this
     }),
-    eq: mock(function (this: any) {
+    eq: mock(function (this: Record<string, unknown>) {
       return this
     }),
-    neq: mock(function (this: any) {
+    neq: mock(function (this: Record<string, unknown>) {
       return this
     }),
-    in: mock(function (this: any) {
+    in: mock(function (this: Record<string, unknown>) {
       return this
     }),
-    gte: mock(function (this: any) {
+    gte: mock(function (this: Record<string, unknown>) {
       return this
     }),
-    lte: mock(function (this: any) {
+    lte: mock(function (this: Record<string, unknown>) {
       return this
     }),
-    gt: mock(function (this: any) {
+    gt: mock(function (this: Record<string, unknown>) {
       return this
     }),
-    not: mock(function (this: any) {
+    not: mock(function (this: Record<string, unknown>) {
       return this
     }),
-    ilike: mock(function (this: any) {
+    ilike: mock(function (this: Record<string, unknown>) {
       return this
     }),
-    or: mock(function (this: any) {
+    or: mock(function (this: Record<string, unknown>) {
       return this
     }),
-    order: mock(function (this: any) {
+    order: mock(function (this: Record<string, unknown>) {
       return this
     }),
-    range: mock(function (this: any) {
+    range: mock(function (this: Record<string, unknown>) {
       return this
     }),
-    limit: mock(function (this: any) {
+    limit: mock(function (this: Record<string, unknown>) {
       return this
     }),
     single: mock(() => ({ data: null, error: null, count: null })),
@@ -102,9 +102,9 @@ function chainMock(overrides: Record<string, any> = {}): any {
   // Make chainable - every method that isn't overridden returns base
   for (const key of Object.keys(base)) {
     if (key === 'then' || key === 'single') continue
-    const original = base[key]
+    const original = base[key] as (...args: unknown[]) => unknown
     if (typeof original === 'function' && !overrides[key]) {
-      base[key] = mock((...args: any[]) => {
+      base[key] = mock((...args: unknown[]) => {
         original(...args)
         return base
       })
@@ -112,6 +112,41 @@ function chainMock(overrides: Record<string, any> = {}): any {
   }
 
   return base
+}
+
+function createMockOrder(
+  overrides: Record<string, unknown> = {}
+): Record<string, unknown> {
+  return {
+    id: '11111111-1111-4111-8111-111111111111',
+    user_id: '22222222-2222-4222-8222-222222222222',
+    status: 'pending',
+    subtotal_kes: 10000,
+    total_kes: 10000,
+    balance_due_kes: null,
+    deposit_amount_kes: null,
+    shipping_fee_kes: null,
+    shipping_zone_id: null,
+    shipping_address: {
+      full_name: 'John Doe',
+      phone: '0712345678',
+      street: 'Kijabe St',
+      city: 'Nairobi',
+      county: 'Nairobi',
+      country: 'Kenya',
+      notes: null,
+    },
+    payment_method: 'mpesa',
+    notes: null,
+    tracking_info: null,
+    created_at: '2026-06-16T00:00:00Z',
+    updated_at: '2026-06-16T00:00:00Z',
+    profile: {
+      first_name: 'John',
+      last_name: 'Doe',
+    },
+    ...overrides,
+  }
 }
 
 // ── Tests ──────────────────────────────────────────────────────────────────
@@ -176,11 +211,11 @@ describe('admin data layer', () => {
           })
         }
         if (callIndex === 7) {
-          // listingsMarginRes - select -> eq -> gt -> not
+          // listingsMarginRes - select -> eq('status', 'active')
           return chainMock({
-            not: mock(() =>
+            eq: mock(() =>
               Promise.resolve({
-                data: [{ price_kes: 1000, cost_kes: 500 }],
+                data: [{ gross_margin_pct: 50 }],
                 error: null,
               })
             ),
@@ -211,7 +246,7 @@ describe('admin data layer', () => {
   describe('getRevenueData', () => {
     test('returns array of date-revenue pairs', async () => {
       // Use today's date for the mock data so it falls within the range
-      const today = new Date().toISOString().split('T')[0]
+      const today = new Date().toISOString().split('T')[0] ?? ''
       mockFrom.mockReturnValue(
         chainMock({
           order: mock(() =>
@@ -244,8 +279,16 @@ describe('admin data layer', () => {
   describe('getAdminOrders', () => {
     test('returns paginated orders', async () => {
       const mockOrders = [
-        { id: 'o1', total_kes: 10000, status: 'pending' },
-        { id: 'o2', total_kes: 20000, status: 'confirmed' },
+        createMockOrder({
+          id: '11111111-1111-4111-8111-111111111111',
+          total_kes: 10000,
+          status: 'pending',
+        }),
+        createMockOrder({
+          id: '22222222-2222-4222-8222-222222222222',
+          total_kes: 20000,
+          status: 'confirmed',
+        }),
       ]
 
       mockFrom.mockReturnValue(
@@ -343,9 +386,14 @@ describe('admin data layer', () => {
         })
       )
 
-      await expect(createListing({ listing_id: 'PD-FAIL' })).rejects.toThrow(
-        'Failed to create listing'
-      )
+      let err: Error | null = null
+      try {
+        await createListing({ listing_id: 'PD-FAIL' })
+      } catch (e) {
+        err = e as Error
+      }
+      expect(err).not.toBeNull()
+      expect(err?.message).toContain('Failed to create listing')
     })
   })
 
@@ -388,9 +436,14 @@ describe('admin data layer', () => {
         })
       )
 
-      await expect(deleteListing('l1')).rejects.toThrow(
-        'Failed to delete listing'
-      )
+      let err: Error | null = null
+      try {
+        await deleteListing('l1')
+      } catch (e) {
+        err = e as Error
+      }
+      expect(err).not.toBeNull()
+      expect(err?.message).toContain('Failed to delete listing')
     })
   })
 
@@ -647,9 +700,14 @@ describe('admin data layer', () => {
         })
       )
 
-      await expect(updateUserRole('u1', 'admin')).rejects.toThrow(
-        'Failed to update user role'
-      )
+      let err: Error | null = null
+      try {
+        await updateUserRole('u1', 'admin')
+      } catch (e) {
+        err = e as Error
+      }
+      expect(err).not.toBeNull()
+      expect(err?.message).toContain('Failed to update user role')
     })
   })
 
@@ -717,8 +775,8 @@ describe('admin data layer', () => {
           order: mock(() =>
             Promise.resolve({
               data: [
-                { email: 'a@test.com', subscribed_at: '2025-01-01' },
-                { email: 'b@test.com', subscribed_at: '2025-01-02' },
+                { email: 'a@test.com', created_at: '2025-01-01' },
+                { email: 'b@test.com', created_at: '2025-01-02' },
               ],
               error: null,
             })
@@ -727,7 +785,7 @@ describe('admin data layer', () => {
       )
 
       const csv = await exportNewsletterCSV()
-      expect(csv).toContain('email,subscribed_at')
+      expect(csv).toContain('email,created_at')
       expect(csv).toContain('a@test.com')
       expect(csv).toContain('b@test.com')
     })
@@ -745,7 +803,7 @@ describe('admin data layer', () => {
       )
 
       const csv = await exportNewsletterCSV()
-      expect(csv).toBe('email,subscribed_at')
+      expect(csv).toBe('email,created_at')
     })
   })
 
@@ -826,13 +884,18 @@ describe('admin data layer', () => {
         })
       )
 
-      await expect(
-        logSyncResult({
+      let err: Error | null = null
+      try {
+        await logSyncResult({
           triggered_by: 'admin',
           status: 'failed',
           rows_synced: 0,
         })
-      ).rejects.toThrow('Failed to log sync result')
+      } catch (e) {
+        err = e as Error
+      }
+      expect(err).not.toBeNull()
+      expect(err?.message).toContain('Failed to log sync result')
     })
   })
 })
