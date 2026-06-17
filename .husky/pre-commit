@@ -11,8 +11,13 @@ bunx lint-staged || exit 1
 # Run type-checking on the whole project
 bunx tsgo --noEmit || exit 1
 
-echo "generating tree"
-tree src types supabase > docs/tree.txt
+if command -v tree >/dev/null 2>&1; then
+  echo "generating tree"
+  tree src types supabase > docs/tree.txt
+  git add docs/tree.txt
+else
+  echo "tree command not found, skipping tree.txt generation"
+fi
 
 
 echo "Pre-commit checks passed successfully."

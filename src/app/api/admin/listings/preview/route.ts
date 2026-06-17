@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     } = {}
 
     const isValidNumber = (val: unknown): boolean => {
-      if (typeof val === 'number') return Number.isFinite(val)
+      if (typeof val === 'number') return Number.isFinite(val) && val >= 0
       if (typeof val === 'string') {
         return /^\d+(\.\d+)?$/.test(val.trim())
       }
