@@ -33,8 +33,8 @@ export async function executePimAction(
             {
               name: payload.name,
               slug: payload.slug,
-              logo: payload.logo || null,
-              website: payload.website || null,
+              logo: payload.logo ?? null,
+              website: payload.website ?? null,
               sort_order: payload.sort_order,
             },
             { onConflict: 'slug' }
@@ -69,8 +69,8 @@ export async function executePimAction(
             {
               name: payload.name,
               slug: payload.slug,
-              description: payload.description || null,
-              image: payload.image || null,
+              description: payload.description ?? null,
+              image: payload.image ?? null,
               parent_id: parentId,
               sort_order: payload.sort_order,
             },
@@ -96,7 +96,7 @@ export async function executePimAction(
 
         // Pre-validate categories if provided
         let categoryMap: Record<string, string> = {}
-        if (payload.category_slugs && payload.category_slugs.length > 0) {
+        if (payload.category_slugs.length > 0) {
           const validSlugs = payload.category_slugs.filter(Boolean)
           if (validSlugs.length > 0) {
             const { data: categories, error: catError } = await supabase
@@ -106,7 +106,7 @@ export async function executePimAction(
 
             if (catError) throw catError
 
-            const foundSlugsMap = new Map(categories?.map(c => [c.slug, c.id]))
+            const foundSlugsMap = new Map(categories.map(c => [c.slug, c.id]))
             for (const slug of validSlugs) {
               if (!foundSlugsMap.has(slug)) {
                 throw new Error(`Category slug not found: ${slug}`)
@@ -123,9 +123,9 @@ export async function executePimAction(
               brand_id: brand.id,
               name: payload.name,
               slug: payload.slug,
-              description: payload.description || null,
+              description: payload.description ?? null,
               specs: payload.specs as Json,
-              image: payload.image || null,
+              image: payload.image ?? null,
             },
             { onConflict: 'slug' }
           )
@@ -135,7 +135,7 @@ export async function executePimAction(
         if (error) throw error
 
         // Link categories
-        if (payload.category_slugs && payload.category_slugs.length > 0) {
+        if (payload.category_slugs.length > 0) {
           for (let i = 0; i < payload.category_slugs.length; i++) {
             const catSlug = payload.category_slugs[i]
             if (!catSlug) continue
@@ -178,14 +178,14 @@ export async function executePimAction(
         const mediaResults = await processPimMedia(
           payload.images,
           'listing',
-          payload.sku || payload.product_slug,
+          payload.sku ?? payload.product_slug,
           payload.ingest_mode
         )
 
         const failedImage = mediaResults.find(r => r.status === 'error')
         if (failedImage) {
           throw new Error(
-            `Media processing failed for ${failedImage.sourceUrl}: ${failedImage.error}`
+            `Media processing failed for ${failedImage.sourceUrl}: ${failedImage.error ?? 'Unknown error'}`
           )
         }
 
@@ -195,25 +195,24 @@ export async function executePimAction(
 
         const listingData = {
           product_id: product.id,
-          price_kes: payload.price_kes,
+          retail_price: payload.retail_price,
           condition: payload.condition,
-          color: payload.color || null,
-          color_family: payload.color_family || null,
-          storage: payload.storage || null,
-          ram: payload.ram || null,
+          color: payload.color ?? null,
+          color_family: payload.color_family ?? null,
+          storage: payload.storage ?? null,
           battery_health: payload.battery_health ?? null,
-          cost_kes: payload.cost_kes ?? null,
-          local_price_kes: payload.local_price_kes ?? null,
-          sale_price_kes: payload.sale_price_kes ?? null,
+          landed_cost: payload.landed_cost ?? null,
+          msrp: payload.msrp ?? null,
+          sale_price: payload.sale_price ?? null,
           images: processedImages,
           quantity: payload.quantity,
           listing_type: payload.listing_type,
           status: payload.status,
-          admin_notes: payload.admin_notes || null,
+          admin_notes: payload.admin_notes ?? null,
           notes: payload.notes,
           includes: payload.includes,
-          source: payload.source || null,
-          source_url: payload.source_url || null,
+          source: payload.source ?? null,
+          source_url: payload.source_url ?? null,
         }
 
         if (payload.sku) {
@@ -251,12 +250,6 @@ export async function executePimAction(
             queryBuilder.eq('storage', payload.storage)
           } else {
             queryBuilder.is('storage', null)
-          }
-
-          if (payload.ram) {
-            queryBuilder.eq('ram', payload.ram)
-          } else {
-            queryBuilder.is('ram', null)
           }
 
           if (payload.color_family) {
@@ -307,7 +300,7 @@ export async function executePimAction(
         const failedImage = mediaResults.find(r => r.status === 'error')
         if (failedImage) {
           throw new Error(
-            `Media processing failed for ${failedImage.sourceUrl}: ${failedImage.error}`
+            `Media processing failed for ${failedImage.sourceUrl}: ${failedImage.error ?? 'Unknown error'}`
           )
         }
 
@@ -343,7 +336,7 @@ export async function executePimAction(
           // Therefore, we intentionally assign only the first processed URL.
           const { error } = await supabase
             .from('brands')
-            .update({ logo: processedUrls[0] || null })
+            .update({ logo: processedUrls[0] ?? null })
             .eq('slug', payload.identifier)
           if (error) throw error
         } else if (payload.entity_type === 'category') {
@@ -351,15 +344,15 @@ export async function executePimAction(
           // Therefore, we intentionally assign only the first processed URL.
           const { error } = await supabase
             .from('categories')
-            .update({ image: processedUrls[0] || null })
+            .update({ image: processedUrls[0] ?? null })
             .eq('slug', payload.identifier)
           if (error) throw error
-        } else if (payload.entity_type === 'product') {
+        } else {
           // The database schema stores a single hero image URL for products.
           // Therefore, we intentionally assign only the first processed URL.
           const { error } = await supabase
             .from('products')
-            .update({ image: processedUrls[0] || null })
+            .update({ image: processedUrls[0] ?? null })
             .eq('slug', payload.identifier)
           if (error) throw error
         }

@@ -58,13 +58,35 @@ export async function GET(request: Request) {
   }
 }
 
+type CreateRequestBody = {
+  product_id?: string
+  storage?: string | null
+  color?: string | null
+  condition?: Database['public']['Enums']['condition_grade']
+  battery_health?: number | null
+  retail_price?: number
+  sale_price?: number | null
+  landed_cost?: number | null
+  msrp?: number | null
+  images?: string[] | null
+  featured_override?: boolean | null
+  status?: Database['public']['Enums']['listing_status']
+  listing_type?: Database['public']['Enums']['listing_type']
+  source?: string | null
+  source_url?: string | null
+  includes?: string[] | null
+  admin_notes?: string | null
+  quantity?: number
+  notes?: string[] | string | null
+}
+
 export async function POST(request: Request) {
   try {
     const guard = await requireAdmin()
     if (guard instanceof NextResponse) return guard
     const user = guard
 
-    const body = await request.json()
+    const body = (await request.json()) as CreateRequestBody
 
     const allowed = {
       product_id: body.product_id,
@@ -72,18 +94,16 @@ export async function POST(request: Request) {
       color: body.color,
       condition: body.condition,
       battery_health: body.battery_health,
-      price_kes: body.price_kes,
-      sale_price_kes: body.sale_price_kes,
-      cost_kes: body.cost_kes,
+      retail_price: body.retail_price,
+      sale_price: body.sale_price,
+      landed_cost: body.landed_cost,
+      msrp: body.msrp,
       images: body.images,
-      is_featured: body.is_featured,
+      featured_override: body.featured_override,
       status: body.status,
       listing_type: body.listing_type,
       source: body.source,
-      source_id: body.source_id,
       source_url: body.source_url,
-      warranty_months: body.warranty_months,
-      attributes: body.attributes,
       includes: body.includes,
       admin_notes: body.admin_notes,
       quantity: body.quantity,
@@ -117,7 +137,7 @@ export async function POST(request: Request) {
       .then(({ syncToSheets }) =>
         syncToSheets({ mode: 'additive', source: 'admin' })
       )
-      .catch(err => {
+      .catch((err: unknown) => {
         console.error('Post-mutation sheets sync failed:', err)
       })
 

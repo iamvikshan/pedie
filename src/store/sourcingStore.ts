@@ -13,8 +13,8 @@ export type StagedListing = {
   color_family: string | null
   storage: string | null
   battery_health: number | null
-  cost_kes: number
-  price_kes: number
+  landed_cost: number
+  retail_price: number
   images: string[]
   source: string
   source_url: string | null

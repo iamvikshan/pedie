@@ -3,6 +3,7 @@ import type { Database } from '@app-types/database'
 import type { sheets_v4 } from 'googleapis'
 import { fetchSheetData } from './client'
 import { SHEETS_TAB } from '@/config'
+import { sheetPromotionRowSchema } from '@app-types/schemas'
 
 export async function syncPromotionsFromSheet(
   sheetsClient: sheets_v4.Sheets,
@@ -29,33 +30,36 @@ export async function syncPromotionsFromSheet(
       if (!row) continue
       const data: Record<string, string> = {}
       headers.forEach((h, idx) => {
-        data[h] = row[idx]?.trim() || ''
+        data[h] = row[idx]?.trim() ?? ''
       })
-      if (!data.name) {
+
+      const parsedResult = sheetPromotionRowSchema.safeParse(data)
+      if (!parsedResult.success) {
         errors++
         continue
       }
+      const validated = parsedResult.data
 
       // V2.1: Removed 'type' from lookup as it no longer exists
       const { data: existing } = await supabase
         .from('promotions')
         .select('id')
-        .eq('name', data.name)
+        .eq('name', validated.name)
         .limit(1)
         .maybeSingle()
 
       // V2.1: Adjusted payload to match existing columns only
       const promoPayload = {
-        name: data.name,
-        listing_sku: data.listing_sku || null,
-        discount_amount_kes: data.discount_amount_kes
-          ? parseInt(data.discount_amount_kes, 10) || null
+        name: validated.name,
+        listing_sku: validated.listing_sku ?? null,
+        discount_amount_kes: validated.discount_amount_kes
+          ? parseInt(validated.discount_amount_kes, 10) || null
           : null,
-        starts_at: data.starts_at || new Date().toISOString(),
+        starts_at: validated.starts_at ?? new Date().toISOString(),
         ends_at:
-          data.ends_at ||
+          validated.ends_at ??
           new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-        is_active: data.is_active !== 'false',
+        is_active: validated.is_active !== 'false',
       }
 
       if (existing) {
@@ -89,7 +93,7 @@ export async function syncPromotionsToSheet(
       'name, listing_sku, discount_amount_kes, starts_at, ends_at, is_active'
     )
 
-  if (error || !promotions) return { rows: 0, errors: 1 }
+  if (error ?? !promotions) return { rows: 0, errors: 1 }
 
   const promotionsHeaders = [
     'Name',
@@ -103,8 +107,8 @@ export async function syncPromotionsToSheet(
     promotionsHeaders,
     ...promotions.map(p => [
       p.name || '',
-      p.listing_sku || '',
-      p.discount_amount_kes?.toString() || '',
+      p.listing_sku ?? '',
+      p.discount_amount_kes?.toString() ?? '',
       p.starts_at || '',
       p.ends_at || '',
       String(p.is_active),

@@ -3,6 +3,7 @@ import type { Database } from '@app-types/database'
 import type { sheets_v4 } from 'googleapis'
 import { fetchSheetData } from './client'
 import { SHEETS_TAB } from '@/config'
+import { sheetBrandRowSchema } from '@app-types/schemas'
 
 export async function syncBrandsFromSheet(
   sheetsClient: sheets_v4.Sheets,
@@ -29,28 +30,33 @@ export async function syncBrandsFromSheet(
       if (!row) continue
       const data: Record<string, string> = {}
       headers.forEach((h, idx) => {
-        data[h] = row[idx]?.trim() || ''
+        data[h] = row[idx]?.trim() ?? ''
       })
-      if (!data.name || !data.slug) {
+
+      const parsedResult = sheetBrandRowSchema.safeParse(data)
+      if (!parsedResult.success) {
         errors++
         continue
       }
+      const validated = parsedResult.data
 
       const { data: existing } = await supabase
         .from('brands')
         .select('id')
-        .eq('slug', data.slug)
+        .eq('slug', validated.slug)
         .limit(1)
         .maybeSingle()
 
       // V2.1 FIX: Using 'website' instead of 'website_url'
       const brandPayload = {
-        name: data.name,
-        slug: data.slug,
-        logo: data.logo_url || null,
-        website: data.website_url || null,
-        is_active: data.is_active !== 'false',
-        sort_order: data.sort_order ? parseInt(data.sort_order, 10) || 0 : 0,
+        name: validated.name,
+        slug: validated.slug,
+        logo: validated.logo_url ?? null,
+        website: validated.website_url ?? null,
+        is_active: validated.is_active !== 'false',
+        sort_order: validated.sort_order
+          ? parseInt(validated.sort_order, 10) || 0
+          : 0,
       }
 
       if (existing) {
@@ -99,8 +105,8 @@ export async function syncBrandsToSheet(
     ...brands.map(b => [
       b.name,
       b.slug,
-      b.logo || '',
-      b.website || '',
+      b.logo ?? '',
+      b.website ?? '',
       String(b.is_active),
       String(b.sort_order),
     ]),

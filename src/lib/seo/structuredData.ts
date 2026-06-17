@@ -21,7 +21,7 @@ export function productJsonLd(listing: Listing) {
     description:
       listing.product.description ||
       `${listing.product.brand.name} ${listing.product.name} - ${listing.condition} condition`,
-    image: resolveItemImages(listing, listing.product)[0] || undefined,
+    image: resolveItemImages(listing, listing.product)[0] ?? undefined,
     sku: listing.sku,
     brand: {
       '@type': 'Brand' as const,
@@ -31,7 +31,7 @@ export function productJsonLd(listing: Listing) {
       '@type': 'Offer' as const,
       url: `${SITE_URL}/products/${listing.product.slug}?sku=${listing.sku}`,
       priceCurrency: 'KES',
-      price: listing.sale_price_kes ?? listing.price_kes,
+      price: listing.checkout_price,
       availability:
         listing.status === 'active'
           ? 'https://schema.org/InStock'

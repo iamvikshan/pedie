@@ -38,7 +38,8 @@ export function selectRepresentative(listings: Listing[]): Listing | null {
     l => (LISTING_TYPE_PRIORITY[l.listing_type] ?? 99) === bestPriority
   )
 
-  const effectivePrice = (l: Listing) => l.sale_price_kes ?? l.price_kes
+  const effectivePrice = (l: Listing) =>
+    l.checkout_price ?? l.sale_price ?? l.retail_price
   return winningTier.reduce((best, current) =>
     effectivePrice(current) < effectivePrice(best) ? current : best
   )
@@ -54,7 +55,8 @@ export function findBetterDeal(
 ): Listing | null {
   if (currentListing.listing_type !== 'standard') return null
 
-  const effectivePrice = (l: Listing) => l.sale_price_kes ?? l.price_kes
+  const effectivePrice = (l: Listing) =>
+    l.checkout_price ?? l.sale_price ?? l.retail_price
   const currentPrice = effectivePrice(currentListing)
 
   const candidates = allListings.filter(

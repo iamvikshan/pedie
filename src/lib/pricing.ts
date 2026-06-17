@@ -36,21 +36,21 @@ export function formatKes(amount: number): string {
  */
 export function getDisplayPricing(dbData: DBListingPricing): PricingUI {
   const {
-    effective_price_kes,
-    price_kes,
-    local_price_kes,
+    checkout_price,
+    retail_price,
+    msrp,
     discount_pct,
     save_w_pedie_pct,
     is_sale,
     featured_deal,
   } = dbData
 
-  const displayPrice = effective_price_kes
+  const displayPrice = checkout_price
   // 1. Is this a Flash Sale? (Tier 3 - Homepage Deals)
   if (featured_deal && is_sale) {
     return {
       displayPrice,
-      strikethroughPrice: price_kes,
+      strikethroughPrice: retail_price,
       badgeText: 'Flash Sale',
       badgeType: 'flash_sale',
     }
@@ -60,18 +60,18 @@ export function getDisplayPricing(dbData: DBListingPricing): PricingUI {
   if (is_sale) {
     return {
       displayPrice,
-      strikethroughPrice: price_kes,
-      badgeText: `-${discount_pct}%`,
+      strikethroughPrice: retail_price,
+      badgeText: `-${discount_pct.toString()}%`,
       badgeType: 'deal',
     }
   }
 
   // 3. Is there a massive Market Savings against brand new? (Tier 2 - Type B)
-  if (save_w_pedie_pct >= 3 && local_price_kes) {
+  if (save_w_pedie_pct >= 3 && msrp) {
     return {
       displayPrice,
-      strikethroughPrice: local_price_kes,
-      badgeText: `-${save_w_pedie_pct}%`,
+      strikethroughPrice: msrp,
+      badgeText: `-${save_w_pedie_pct.toString()}%`,
       badgeType: 'savings',
     }
   }

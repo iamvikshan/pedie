@@ -1,7 +1,12 @@
 import type { Database } from '@app-types/database'
 import { createAdminClient } from '@lib/supabase/admin'
 import { z } from 'zod'
-import type { AdminPaginatedResult } from '@app-types/ui/admin'
+import type {
+  AdminPaginatedResult,
+  ListingRow as AdminListingGridRow,
+  ProductRow as AdminProductGridRow,
+} from '@app-types/ui/admin'
+export type { ProductRow as AdminProductGridRow } from '@app-types/ui/admin'
 
 type ListingStatus = Database['public']['Enums']['listing_status']
 type ConditionGrade = Database['public']['Enums']['condition_grade']
@@ -15,11 +20,6 @@ type CategoryUpdate = Database['public']['Tables']['categories']['Update']
 type CategoryRow = Database['public']['Tables']['categories']['Row']
 type BrandInsert = Database['public']['Tables']['brands']['Insert']
 type BrandUpdate = Database['public']['Tables']['brands']['Update']
-
-export type AdminProductGridRow =
-  Database['public']['Views']['vw_admin_products_grid']['Row']
-export type AdminListingGridRow =
-  Database['public']['Views']['vw_admin_listings_grid']['Row']
 
 const conditionGrades = [
   'new',
@@ -53,23 +53,21 @@ export const productUpdateSchema = productCreateSchema.partial()
 
 export const listingCreateSchema = z.object({
   product_id: z.string().min(1),
-  price_kes: z.number().positive(),
+  retail_price: z.number().positive(),
   condition: z.enum(conditionGrades),
   storage: z.string().nullish(),
   color: z.string().nullish(),
   battery_health: z.number().min(0).max(100).nullish(),
-  discount_pct: z.number().min(0).max(100).nullish(), // V2.1 fix (replaced sale_price_kes)
-  sale_price_kes: z.number().nonnegative().nullish(),
-  cost_kes: z.number().nonnegative().nullish(),
+  discount_pct: z.number().min(0).max(100).nullish(),
+  sale_price: z.number().nonnegative().nullish(),
+  landed_cost: z.number().nonnegative().nullish(),
+  msrp: z.number().nonnegative().nullish(),
   images: z.array(z.string()).nullish(),
-  featured_deal: z.boolean().optional(), // V2.1 fix
-  featured_override: z.boolean().optional(), // V2.1 fix
+  featured_override: z.boolean().optional(),
   status: z.enum(listingStatuses).optional(),
   listing_type: z.enum(listingTypes).optional(),
   source: z.string().nullish(),
-  source_url: z.string().url().nullish(),
-  warranty_months: z.number().int().nonnegative().nullish(),
-  attributes: z.record(z.string(), z.unknown()).nullish(),
+  source_url: z.url().nullish(),
   includes: z.array(z.string()).nullish(),
   admin_notes: z.string().nullish(),
   quantity: z.number().int().nonnegative().optional(),
@@ -81,7 +79,7 @@ export const listingUpdateSchema = listingCreateSchema.partial()
 export const categoryCreateSchema = z.object({
   name: z.string().min(1),
   slug: z.string().min(1),
-  image: z.string().url().nullish(), // V2.1 fix (was image_url)
+  image: z.url().nullish(), // V2.1 fix (was image_url)
   parent_id: z.string().nullish(),
   sort_order: z.number().int().nonnegative().optional(),
 })
@@ -143,7 +141,10 @@ export async function getAdminListings(
 
   let query = supabase
     .from('vw_admin_listings_grid')
-    .select('*', { count: 'exact' })
+    .select(
+      'id, sku, product_name, product_image, product_slug, condition, color, color_family, storage, retail_price, landed_cost, gross_margin_pct, status, images, created_at',
+      { count: 'exact' }
+    )
     .order('created_at', { ascending: false })
 
   if (filters.status)
@@ -167,7 +168,7 @@ export async function getAdminListings(
 
   const total = count ?? 0
   return {
-    data: data ?? [],
+    data: data,
     total,
     page,
     perPage: limit,
@@ -200,8 +201,7 @@ export async function createListing(
     .insert(data as ListingInsert)
     .select()
     .single()
-  if (error || !listing)
-    throw new Error(`Failed to create listing: ${error?.message}`)
+  if (error) throw new Error(`Failed to create listing: ${error.message}`)
   return listing
 }
 
@@ -216,8 +216,7 @@ export async function updateListing(
     .eq('id', id)
     .select()
     .single()
-  if (error || !listing)
-    throw new Error(`Failed to update listing: ${error?.message}`)
+  if (error) throw new Error(`Failed to update listing: ${error.message}`)
   return listing
 }
 
@@ -259,7 +258,7 @@ export async function getAdminProducts(
 
   const total = count ?? 0
   return {
-    data: data ?? [],
+    data: data,
     total,
     page,
     perPage: limit,
@@ -292,8 +291,7 @@ export async function createProduct(
     .insert(data as ProductInsert)
     .select()
     .single()
-  if (error || !product)
-    throw new Error(`Failed to create product: ${error?.message}`)
+  if (error) throw new Error(`Failed to create product: ${error.message}`)
   return product
 }
 
@@ -308,8 +306,7 @@ export async function updateProduct(
     .eq('id', id)
     .select()
     .single()
-  if (error || !product)
-    throw new Error(`Failed to update product: ${error?.message}`)
+  if (error) throw new Error(`Failed to update product: ${error.message}`)
   return product
 }
 
@@ -332,7 +329,7 @@ export async function getAdminCategories(): Promise<CategoryRow[]> {
     console.error('Error fetching categories:', error)
     return []
   }
-  return data ?? []
+  return data
 }
 
 export async function createCategory(
@@ -344,8 +341,7 @@ export async function createCategory(
     .insert(data as CategoryInsert)
     .select()
     .single()
-  if (error || !category)
-    throw new Error(`Failed to create category: ${error?.message}`)
+  if (error) throw new Error(`Failed to create category: ${error.message}`)
   return category
 }
 
@@ -360,8 +356,7 @@ export async function updateCategory(
     .eq('id', id)
     .select()
     .single()
-  if (error || !category)
-    throw new Error(`Failed to update category: ${error?.message}`)
+  if (error) throw new Error(`Failed to update category: ${error.message}`)
   return category
 }
 
@@ -382,13 +377,10 @@ export async function getProductsForListing(
   limit = 1000
 ): Promise<ProductForListing[]> {
   const result = await getAdminProducts({ limit })
-  if (!result || !Array.isArray(result.data)) {
-    return []
-  }
   return result.data.map(p => ({
-    id: String(p.id || ''),
-    name: String(p.name || ''),
-    brand_id: String(p.brand_id || ''),
+    id: p.id ?? '',
+    name: p.name ?? '',
+    brand_id: p.brand_id ?? '',
   }))
 }
 
@@ -407,14 +399,18 @@ export async function getProductsForSourcing(): Promise<SourcingProduct[]> {
     .eq('is_active', true)
     .order('name', { ascending: true })
 
-  if (error || !data) {
+  if (error) {
     console.error('Error fetching products for sourcing:', error)
     return []
   }
 
   return data.map(p => {
+    const brandData = p.brand as
+      | { slug: string | null }
+      | { slug: string | null }[]
+      | null
     const brandSlug =
-      (Array.isArray(p.brand) ? p.brand[0]?.slug : p.brand?.slug) || ''
+      (Array.isArray(brandData) ? brandData[0]?.slug : brandData?.slug) ?? ''
     return {
       id: p.id,
       name: p.name,
@@ -436,7 +432,7 @@ export async function getAdminBrands(): Promise<BrandRow[]> {
     console.error('Error fetching brands:', error)
     return []
   }
-  return data || []
+  return data
 }
 
 export async function createBrand(
@@ -448,8 +444,7 @@ export async function createBrand(
     .insert(data as BrandInsert)
     .select()
     .single()
-  if (error || !brand)
-    throw new Error(`Failed to create brand: ${error?.message}`)
+  if (error) throw new Error(`Failed to create brand: ${error.message}`)
   return brand
 }
 
@@ -464,8 +459,7 @@ export async function updateBrand(
     .eq('id', id)
     .select()
     .single()
-  if (error || !brand)
-    throw new Error(`Failed to update brand: ${error?.message}`)
+  if (error) throw new Error(`Failed to update brand: ${error.message}`)
   return brand
 }
 
