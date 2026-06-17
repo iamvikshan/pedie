@@ -1,6 +1,8 @@
+import { z } from 'zod'
 import type { Database } from '../database'
 import type { Category, Brand } from '../product'
 import type { ProductDataForm } from './components'
+import { adminOrderRowSchema } from '../schemas'
 
 // Data Table Row Shapes for Column Definitions
 export type CategoryRow = {
@@ -22,22 +24,29 @@ export type CustomerRow = {
   [key: string]: unknown
 }
 
-export type ListingRow =
-  Database['public']['Views']['vw_admin_listings_grid']['Row']
+export type ListingRow = Pick<
+  Database['public']['Views']['vw_admin_listings_grid']['Row'],
+  | 'id'
+  | 'sku'
+  | 'product_name'
+  | 'product_image'
+  | 'product_slug'
+  | 'condition'
+  | 'color'
+  | 'color_family'
+  | 'storage'
+  | 'retail_price'
+  | 'landed_cost'
+  | 'gross_margin_pct'
+  | 'status'
+  | 'images'
+  | 'created_at'
+> & { brand_name?: string | null }
 
 export type SubscriberRow =
   Database['public']['Tables']['newsletter_subscribers']['Row']
 
-export type OrderRow = {
-  id: string
-  user_id: string
-  profile: { first_name: string | null; last_name: string | null } | null
-  status: string | null
-  payment_method: string | null
-  total_kes: number
-  created_at: string | null
-  [key: string]: unknown
-}
+export type OrderRow = z.infer<typeof adminOrderRowSchema>
 
 export type ProductRow =
   Database['public']['Views']['vw_admin_products_grid']['Row']

@@ -249,28 +249,28 @@ export type Database = {
         Row: {
           admin_notes: string | null
           battery_health: number | null
+          checkout_price: number
           color: string | null
           color_family: string | null
           color_hex: string | null
           condition: Database['public']['Enums']['condition_grade']
-          cost_kes: number | null
           created_at: string | null
           discount_pct: number
-          effective_price_kes: number
           featured_deal: boolean
           featured_override: boolean | null
+          gross_margin_pct: number | null
           id: string
           images: string[] | null
           includes: string[] | null
           is_sale: boolean
+          landed_cost: number | null
           listing_type: Database['public']['Enums']['listing_type']
-          local_price_kes: number | null
+          msrp: number | null
           notes: string[] | null
-          price_kes: number
           product_id: string
           quantity: number
-          ram: string | null
-          sale_price_kes: number | null
+          retail_price: number
+          sale_price: number | null
           save_w_pedie_pct: number
           sku: string
           source: string | null
@@ -282,28 +282,28 @@ export type Database = {
         Insert: {
           admin_notes?: string | null
           battery_health?: number | null
+          checkout_price: number
           color?: string | null
           color_family?: string | null
           color_hex?: string | null
           condition?: Database['public']['Enums']['condition_grade']
-          cost_kes?: number | null
           created_at?: string | null
           discount_pct?: number
-          effective_price_kes: number
           featured_deal?: boolean
           featured_override?: boolean | null
+          gross_margin_pct?: number | null
           id?: string
           images?: string[] | null
           includes?: string[] | null
           is_sale?: boolean
+          landed_cost?: number | null
           listing_type?: Database['public']['Enums']['listing_type']
-          local_price_kes?: number | null
+          msrp?: number | null
           notes?: string[] | null
-          price_kes: number
           product_id: string
           quantity?: number
-          ram?: string | null
-          sale_price_kes?: number | null
+          retail_price: number
+          sale_price?: number | null
           save_w_pedie_pct?: number
           sku: string
           source?: string | null
@@ -315,28 +315,28 @@ export type Database = {
         Update: {
           admin_notes?: string | null
           battery_health?: number | null
+          checkout_price?: number
           color?: string | null
           color_family?: string | null
           color_hex?: string | null
           condition?: Database['public']['Enums']['condition_grade']
-          cost_kes?: number | null
           created_at?: string | null
           discount_pct?: number
-          effective_price_kes?: number
           featured_deal?: boolean
           featured_override?: boolean | null
+          gross_margin_pct?: number | null
           id?: string
           images?: string[] | null
           includes?: string[] | null
           is_sale?: boolean
+          landed_cost?: number | null
           listing_type?: Database['public']['Enums']['listing_type']
-          local_price_kes?: number | null
+          msrp?: number | null
           notes?: string[] | null
-          price_kes?: number
           product_id?: string
           quantity?: number
-          ram?: string | null
-          sale_price_kes?: number | null
+          retail_price?: number
+          sale_price?: number | null
           save_w_pedie_pct?: number
           sku?: string
           source?: string | null
@@ -859,29 +859,29 @@ export type Database = {
           category_id: string | null
           category_name: string | null
           category_slug: string | null
+          checkout_price: number | null
           color: string | null
           color_family: string | null
           color_hex: string | null
           condition: Database['public']['Enums']['condition_grade'] | null
-          cost_kes: number | null
           created_at: string | null
           discount_pct: number | null
-          effective_price_kes: number | null
           featured_deal: boolean | null
           featured_override: boolean | null
+          gross_margin_pct: number | null
           id: string | null
           images: string[] | null
           is_sale: boolean | null
+          landed_cost: number | null
           listing_type: Database['public']['Enums']['listing_type'] | null
-          local_price_kes: number | null
-          price_kes: number | null
+          msrp: number | null
           product_id: string | null
           product_image: string | null
           product_name: string | null
           product_slug: string | null
           quantity: number | null
-          ram: string | null
-          sale_price_kes: number | null
+          retail_price: number | null
+          sale_price: number | null
           save_w_pedie_pct: number | null
           sku: string | null
           source: string | null
@@ -921,8 +921,8 @@ export type Database = {
           id: string | null
           image: string | null
           is_active: boolean | null
-          max_price_kes: number | null
-          min_price_kes: number | null
+          max_price: number | null
+          min_price: number | null
           name: string | null
           review_count: number | null
           slug: string | null
@@ -939,6 +939,15 @@ export type Database = {
         Returns: undefined
       }
       calculate_deposit_kes: { Args: { price_kes: number }; Returns: number }
+      calculate_listing_financials: {
+        Args: {
+          p_landed: number
+          p_msrp: number
+          p_retail: number
+          p_sale: number
+        }
+        Returns: Json
+      }
       crawled_utc_date: { Args: { ts: string }; Returns: string }
       decouple_entity_image: {
         Args: {
@@ -999,6 +1008,15 @@ export type Database = {
         Returns: undefined
       }
       is_admin: { Args: never; Returns: boolean }
+      preview_listing_pricing: {
+        Args: {
+          p_landed_cost?: number
+          p_msrp?: number
+          p_retail_price?: number
+          p_sale_price?: number
+        }
+        Returns: Json
+      }
       process_checkout_transaction: { Args: { payload: Json }; Returns: string }
       rename_listing_image: {
         Args: { p_new_url: string; p_old_url: string; p_sku: string }

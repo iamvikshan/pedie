@@ -1,18 +1,11 @@
-export type PaymentMethod = 'mpesa' | 'paypal'
+import type { PaymentMethod, ShippingAddress } from '../order'
+export type { PaymentMethod } from '../order'
 
-export type ShippingData = {
-  fullName: string
-  phone: string
-  address: string
-  city: string
-  county: string
-  postalCode: string
-  notes?: string
-}
+export type ShippingData = ShippingAddress
 
 export type ShippingFormProps = {
   onSubmit: (data: ShippingData) => void
-  initialData?: Partial<ShippingData>
+  initialData?: Partial<ShippingData> | undefined
 }
 
 export type CheckoutStepsProps = {

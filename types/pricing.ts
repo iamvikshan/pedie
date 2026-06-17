@@ -11,9 +11,9 @@ export type PricingUI = {
 // If the DB schema changes, this interface instantly updates!
 export type DBListingPricing = Pick<
   ListingRow,
-  | 'effective_price_kes'
-  | 'price_kes'
-  | 'local_price_kes'
+  | 'checkout_price'
+  | 'retail_price'
+  | 'msrp'
   | 'discount_pct'
   | 'save_w_pedie_pct'
   | 'is_sale'

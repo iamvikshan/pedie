@@ -302,14 +302,10 @@ export type CategoryFormProps = {
 
 export type ListingDataForm = Omit<
   Database['public']['Tables']['listings']['Insert'],
-  'sku' | 'effective_price_kes'
+  'sku' | 'checkout_price'
 > & {
   sku?: string | undefined
-  effective_price_kes?: number | undefined
-  is_featured?: boolean | undefined
-  source_id?: string | null | undefined
-  warranty_months?: number | null | undefined
-  attributes?: Record<string, unknown> | null | undefined
+  checkout_price?: number | undefined
 }
 
 export type ListingFormProps = {
