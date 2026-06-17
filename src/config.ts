@@ -53,8 +53,15 @@ export function getSiteUrl(): string {
   const vercelEnv = process.env.VERCEL_ENV
   const nodeEnv = process.env.NODE_ENV
 
-  const env = nextVercelEnv ?? vercelEnv ?? nodeEnv
-  const vercelUrl = process.env.NEXT_PUBLIC_VERCEL_URL ?? process.env.VERCEL_URL
+  const getFirstNonEmpty = (...values: (string | undefined)[]) =>
+    values.find(v => v !== undefined && v !== '')
+
+  const env =
+    getFirstNonEmpty(nextVercelEnv, vercelEnv, nodeEnv) ?? 'production'
+  const vercelUrl = getFirstNonEmpty(
+    process.env.NEXT_PUBLIC_VERCEL_URL,
+    process.env.VERCEL_URL
+  )
 
   if (env === 'development' || nodeEnv === 'development' || env === 'test') {
     return 'http://localhost:3000'

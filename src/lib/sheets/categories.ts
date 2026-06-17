@@ -3,6 +3,7 @@ import type { Database } from '@app-types/database'
 import type { sheets_v4 } from 'googleapis'
 import { fetchSheetData } from './client'
 import { SHEETS_TAB } from '@/config'
+import { sheetCategoryRowSchema } from '@app-types/schemas'
 
 export async function syncCategoriesFromSheet(
   sheetsClient: sheets_v4.Sheets,
@@ -29,29 +30,34 @@ export async function syncCategoriesFromSheet(
       if (!row) continue
       const data: Record<string, string> = {}
       headers.forEach((h, idx) => {
-        data[h] = row[idx]?.trim() || ''
+        data[h] = row[idx]?.trim() ?? ''
       })
-      if (!data.name || !data.slug) {
+
+      const parsedResult = sheetCategoryRowSchema.safeParse(data)
+      if (!parsedResult.success) {
         errors++
         continue
       }
+      const validated = parsedResult.data
 
       const { data: existing } = await supabase
         .from('categories')
         .select('id')
-        .eq('slug', data.slug)
+        .eq('slug', validated.slug)
         .limit(1)
         .maybeSingle()
 
       // V2.1 FIX: Removed 'icon' property from payload
       const categoryPayload = {
-        name: data.name,
-        slug: data.slug,
-        description: data.description || null,
-        image: data.image_url || null,
-        parent_id: data.parent_id || null,
-        is_active: data.is_active !== 'false',
-        sort_order: data.sort_order ? parseInt(data.sort_order, 10) || 0 : 0,
+        name: validated.name,
+        slug: validated.slug,
+        description: validated.description ?? null,
+        image: validated.image_url ?? null,
+        parent_id: validated.parent_id ?? null,
+        is_active: validated.is_active !== 'false',
+        sort_order: validated.sort_order
+          ? parseInt(validated.sort_order, 10) || 0
+          : 0,
       }
 
       if (existing) {
@@ -103,9 +109,9 @@ export async function syncCategoriesToSheet(
     ...categories.map(c => [
       c.name,
       c.slug,
-      c.description || '',
-      c.image || '',
-      c.parent_id || '',
+      c.description ?? '',
+      c.image ?? '',
+      c.parent_id ?? '',
       String(c.is_active),
       String(c.sort_order),
     ]),

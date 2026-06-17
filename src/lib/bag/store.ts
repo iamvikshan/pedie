@@ -38,13 +38,13 @@ export const useBagStore = create<BagStore>()(
       hasListing: listingId => get().items.some(item => item.id === listingId),
 
       getTotal: () =>
-        get().items.reduce((sum, item) => sum + item.effective_price_kes, 0),
+        get().items.reduce((sum, item) => sum + item.checkout_price, 0),
 
       getDepositTotal: () =>
         get()
           .items.filter(item => item.listing_type === 'preorder')
           .reduce(
-            (sum, item) => sum + calculateDeposit(item.effective_price_kes),
+            (sum, item) => sum + calculateDeposit(item.checkout_price),
             0
           ),
 

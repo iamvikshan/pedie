@@ -1,11 +1,19 @@
 import { getUser, isAdmin } from '@lib/auth'
 import { isEmailConfigured, sendRawEmail } from '@lib/email/client'
+import { SENDER_EMAIL } from '@lib/email/send'
 import { createRateLimiter } from '@lib/security/rateLimit'
 import { NextResponse } from 'next/server'
+import { z } from 'zod'
 
 const rateLimiter = createRateLimiter('email-send', {
   requests: 10,
   window: '1 m',
+})
+
+const sendEmailSchema = z.object({
+  to: z.email(),
+  subject: z.string().min(1),
+  html: z.string().min(1),
 })
 
 export async function POST(request: Request) {
@@ -25,27 +33,25 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
     }
 
-    let body: Record<string, unknown>
+    let json: unknown
     try {
-      body = await request.json()
+      json = await request.json()
     } catch {
       return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
     }
-    const { to, subject, html } = body
 
-    if (
-      !to ||
-      !subject ||
-      !html ||
-      typeof to !== 'string' ||
-      typeof subject !== 'string' ||
-      typeof html !== 'string'
-    ) {
+    const result = sendEmailSchema.safeParse(json)
+    if (!result.success) {
       return NextResponse.json(
-        { error: 'to, subject, and html are required' },
+        {
+          error: 'Invalid request payload',
+          details: z.treeifyError(result.error),
+        },
         { status: 400 }
       )
     }
+
+    const { to, subject, html } = result.data
 
     if (!isEmailConfigured()) {
       return NextResponse.json(
@@ -54,25 +60,28 @@ export async function POST(request: Request) {
       )
     }
 
-    const from = process.env.SENDER_EMAIL
+    const from = SENDER_EMAIL ?? process.env.SENDER_EMAIL
     if (!from) {
       return NextResponse.json(
         { error: 'SENDER_EMAIL environment variable is not configured' },
         { status: 503 }
       )
     }
+
     const { error: sendError } = await sendRawEmail({
       from,
       to: to.trim(),
       subject: subject.trim(),
       html: html,
     })
+
     if (sendError) {
       return NextResponse.json(
         { error: 'Failed to send email' },
         { status: 502 }
       )
     }
+
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error('Admin email send error:', error)

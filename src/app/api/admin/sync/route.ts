@@ -1,6 +1,14 @@
 import { requireAdmin } from '@lib/auth/adminGuard'
 import { getSyncHistory, logSyncResult } from '@data/admin'
 import { NextResponse } from 'next/server'
+import { z } from 'zod'
+
+const syncPayloadSchema = z.object({
+  direction: z
+    .enum(['pull', 'push', 'both'] as const)
+    .optional()
+    .default('pull'),
+})
 
 export async function GET() {
   try {
@@ -26,14 +34,9 @@ export async function POST(request: Request) {
 
     let direction: 'pull' | 'push' | 'both' = 'pull'
     try {
-      const body = await request.json()
-      if (
-        body.direction === 'push' ||
-        body.direction === 'pull' ||
-        body.direction === 'both'
-      ) {
-        direction = body.direction
-      }
+      const body = (await request.json()) as unknown
+      const parsed = syncPayloadSchema.parse(body)
+      direction = parsed.direction
     } catch {
       // No body or invalid JSON — default to 'pull'
     }

@@ -6,9 +6,11 @@ import type {
   SortOption,
 } from '@app-types/ui/filters'
 import type { ConditionGrade, Listing } from '@app-types/product'
+import { listingWithProductSchema } from '@app-types/schemas'
 import { getCategoryAndDescendantIds } from '@data/categories'
 import { createClient } from '@lib/supabase/server'
 import { cache } from 'react'
+import { z } from 'zod'
 
 const LISTING_SELECT = '*, product:products!inner(*, brand:brands!inner(*))'
 
@@ -59,7 +61,7 @@ export async function getFilteredListings(
     ...(filters.priceMax !== undefined
       ? { p_price_max: filters.priceMax }
       : {}),
-    ...(sort ? { p_sort: sort } : {}),
+    p_sort: sort,
   }
 
   const { data, error } = await supabase.rpc('get_filtered_listings_json', args)
@@ -70,14 +72,20 @@ export async function getFilteredListings(
   }
 
   const result = data as unknown as { listings: Listing[]; total: number }
-  const total = Number(result?.total) || 0
+  const total = result.total || 0
 
-  return {
-    data: result?.listings || [],
-    total,
-    page: pagination.page,
-    perPage: pagination.perPage,
-    totalPages: Math.ceil(total / pagination.perPage),
+  try {
+    const listings = z.array(listingWithProductSchema).parse(result.listings)
+    return {
+      data: listings,
+      total,
+      page: pagination.page,
+      perPage: pagination.perPage,
+      totalPages: Math.ceil(total / pagination.perPage),
+    }
+  } catch (err) {
+    console.error('Schema validation error inside getFilteredListings:', err)
+    return emptyPaginatedResult(pagination)
   }
 }
 
@@ -92,12 +100,20 @@ export async function getListingById(
     .eq('id', listingId)
     .single()
 
-  if (error || !data) {
-    console.error(`Error fetching listing ${listingId}:`, error)
+  try {
+    if (error) {
+      console.error(`Error fetching listing ${listingId}:`, error)
+      return null
+    }
+
+    return listingWithProductSchema.parse(data)
+  } catch (err) {
+    console.error(
+      `Schema validation error inside getListingById for ${listingId}:`,
+      err
+    )
     return null
   }
-
-  return data
 }
 
 export const getListingBySku = cache(async function getListingBySku(
@@ -111,12 +127,20 @@ export const getListingBySku = cache(async function getListingBySku(
     .eq('sku', sku)
     .single()
 
-  if (error || !data) {
-    console.error(`Error fetching listing by SKU ${sku}:`, error)
+  try {
+    if (error) {
+      console.error(`Error fetching listing by SKU ${sku}:`, error)
+      return null
+    }
+
+    return listingWithProductSchema.parse(data)
+  } catch (err) {
+    console.error(
+      `Schema validation error inside getListingBySku for SKU ${sku}:`,
+      err
+    )
     return null
   }
-
-  return data
 })
 
 export async function getSimilarListings(
@@ -137,12 +161,17 @@ export async function getSimilarListings(
     .order('created_at', { ascending: false })
     .limit(limit)
 
-  if (error) {
-    console.error('Error fetching similar listings:', error)
+  try {
+    if (error) {
+      console.error('Error fetching similar listings:', error)
+      return []
+    }
+
+    return z.array(listingWithProductSchema).parse(data)
+  } catch (err) {
+    console.error('Schema validation error inside getSimilarListings:', err)
     return []
   }
-
-  return data ?? []
 }
 
 export async function getAvailableFilters(
@@ -167,7 +196,7 @@ export async function getAvailableFilters(
       .eq('slug', categorySlug)
       .single()
 
-    if (categoryError || !categoryData) {
+    if (categoryError) {
       console.error(
         `Error fetching category by slug ${categorySlug}:`,
         categoryError
@@ -189,7 +218,7 @@ export async function getAvailableFilters(
   let listingsQuery = supabase
     .from('listings')
     .select(
-      'storage, color_family, condition, effective_price_kes, product:products!inner(brand:brands!inner(name, slug, logo, is_active), is_active)'
+      'storage, color_family, condition, checkout_price, product:products!inner(brand:brands!inner(name, slug, logo, is_active), is_active)'
     )
     .eq('status', 'active')
     .eq('product.is_active', true)
@@ -216,13 +245,13 @@ export async function getAvailableFilters(
     categoryCountQuery,
   ])
 
-  if (listingsRes.error || !listingsRes.data) return emptyFilters
+  if (listingsRes.error) return emptyFilters
 
   const listingData = listingsRes.data as unknown as {
     storage: string | null
     color_family: string | null
     condition: ConditionGrade
-    effective_price_kes: number
+    checkout_price: number
     product: {
       brand: { name: string; slug: string; logo: string | null } | null
     } | null
@@ -248,15 +277,13 @@ export async function getAvailableFilters(
       brandMap.set(l.product.brand.slug, {
         name: l.product.brand.name,
         slug: l.product.brand.slug,
-        logo: l.product.brand.logo || null,
+        logo: l.product.brand.logo ?? null,
       })
     }
   }
   const brands = Array.from(brandMap.values())
 
-  const prices = listingData
-    .map(l => l.effective_price_kes)
-    .filter(p => p != null)
+  const prices = listingData.map(l => l.checkout_price)
   const min = prices.length > 0 ? Math.min(...prices) : 0
   const max = prices.length > 0 ? Math.max(...prices) : 0
 
@@ -278,7 +305,7 @@ export async function getAvailableFilters(
         categoryCounts.set(cat.slug, {
           name: cat.name,
           slug: cat.slug,
-          image: cat.image || null,
+          image: cat.image ?? null,
           count: 1,
         })
       }
@@ -324,12 +351,17 @@ export async function getPromotionListings(limit?: number): Promise<Listing[]> {
 
   const { data, error } = await query
 
-  if (error) {
-    console.error('Error fetching promotion listings:', error)
+  try {
+    if (error) {
+      console.error('Error fetching promotion listings:', error)
+      return []
+    }
+
+    return z.array(listingWithProductSchema).parse(data)
+  } catch (err) {
+    console.error('Schema validation error inside getPromotionListings:', err)
     return []
   }
-
-  return data ?? []
 }
 
 /**
@@ -349,12 +381,20 @@ export async function getHotPromotionListings(limit = 20): Promise<Listing[]> {
     .order('discount_pct', { ascending: false })
     .limit(limit)
 
-  if (error) {
-    console.error('Error fetching hot listings:', error)
+  try {
+    if (error) {
+      console.error('Error fetching hot listings:', error)
+      return []
+    }
+
+    return z.array(listingWithProductSchema).parse(data)
+  } catch (err) {
+    console.error(
+      'Schema validation error inside getHotPromotionListings:',
+      err
+    )
     return []
   }
-
-  return data ?? []
 }
 
 /**
@@ -377,5 +417,5 @@ export async function getActivePromotions() {
     return []
   }
 
-  return data ?? []
+  return data
 }

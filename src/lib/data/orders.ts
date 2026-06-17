@@ -1,7 +1,13 @@
+import { z } from 'zod'
 import type { Database, Json } from '@app-types/database'
 import type { ShippingAddress } from '@app-types/order'
 import { createAdminClient } from '@lib/supabase/admin'
 import { createClient } from '@lib/supabase/server'
+import {
+  orderRowSchema,
+  orderItemRowSchema,
+  orderWithItemsAndMediaSchema,
+} from '../../../types/schemas'
 
 type OrderStatus = Database['public']['Enums']['order_status']
 type OrderUpdate = Database['public']['Tables']['orders']['Update']
@@ -14,7 +20,13 @@ export type CreateOrderInput = {
   notes?: string
 }
 
-export async function createOrder(input: CreateOrderInput) {
+export type OrderWithItemsAndMedia = z.infer<
+  typeof orderWithItemsAndMediaSchema
+>
+
+export async function createOrder(
+  input: CreateOrderInput
+): Promise<z.infer<typeof orderRowSchema>> {
   const supabase = await createClient()
 
   const payload = {
@@ -31,7 +43,9 @@ export async function createOrder(input: CreateOrderInput) {
   )
 
   if (error || !orderId) {
-    throw new Error(`Failed to create order: ${error?.message}`)
+    throw new Error(
+      `Failed to create order: ${error?.message ?? 'Unknown error'}`
+    )
   }
 
   const { data: order, error: fetchError } = await supabase
@@ -40,14 +54,24 @@ export async function createOrder(input: CreateOrderInput) {
     .eq('id', orderId)
     .single()
 
-  if (fetchError || !order) {
-    throw new Error(`Failed to fetch created order: ${fetchError?.message}`)
+  if (fetchError) {
+    throw new Error(`Failed to fetch created order: ${fetchError.message}`)
   }
 
-  return order
+  try {
+    return orderRowSchema.parse(order)
+  } catch (err) {
+    console.error('Validation error in createOrder:', err)
+    return order as z.infer<typeof orderRowSchema>
+  }
 }
 
-export async function getOrderById(orderId: string) {
+export async function getOrderById(orderId: string): Promise<
+  | (z.infer<typeof orderRowSchema> & {
+      items: z.infer<typeof orderItemRowSchema>[]
+    })
+  | null
+> {
   const supabase = createAdminClient()
 
   const { data: order, error } = await supabase
@@ -56,7 +80,7 @@ export async function getOrderById(orderId: string) {
     .eq('id', orderId)
     .single()
 
-  if (error || !order) return null
+  if (error) return null
 
   const { data: items, error: itemsError } = await supabase
     .from('order_items')
@@ -65,7 +89,17 @@ export async function getOrderById(orderId: string) {
 
   if (itemsError) console.error('Error fetching order items:', itemsError)
 
-  return { ...order, items: items || [] }
+  const rawResult = { ...order, items: items ?? [] }
+  try {
+    const parsedOrder = orderRowSchema.parse(order)
+    const parsedItems = z.array(orderItemRowSchema).parse(items ?? [])
+    return { ...parsedOrder, items: parsedItems }
+  } catch (err) {
+    console.error('Validation error in getOrderById:', err)
+    return rawResult as z.infer<typeof orderRowSchema> & {
+      items: z.infer<typeof orderItemRowSchema>[]
+    }
+  }
 }
 
 export async function updateOrderStatus(orderId: string, status: OrderStatus) {
@@ -79,7 +113,9 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus) {
   if (error) throw new Error(`Failed to update order: ${error.message}`)
 }
 
-export async function getOrderByPaymentRef(paymentRef: string) {
+export async function getOrderByPaymentRef(
+  paymentRef: string
+): Promise<z.infer<typeof orderRowSchema> | null> {
   const supabase = createAdminClient()
   const { data: trx, error: trxError } = await supabase
     .from('transactions')
@@ -87,49 +123,21 @@ export async function getOrderByPaymentRef(paymentRef: string) {
     .eq('checkout_request_id', paymentRef)
     .single()
 
-  if (trxError || !trx) return null
+  if (trxError) return null
 
   const { data: order, error } = await supabase
     .from('orders')
     .select('*')
     .eq('id', trx.order_id)
     .single()
-  if (error || !order) return null
-  return order
-}
+  if (error) return null
 
-export type OrderWithItemsAndMedia = {
-  id: string
-  user_id: string
-  status: Database['public']['Enums']['order_status']
-  payment_method: Database['public']['Enums']['payment_method'] | null
-  notes: string | null
-  subtotal_kes: number
-  total_kes: number
-  shipping_fee_kes: number | null
-  deposit_amount_kes: number | null
-  balance_due_kes: number | null
-  shipping_address: Json
-  shipping_zone_id: string | null
-  tracking_info: Json | null
-  created_at: string | null
-  updated_at: string | null
-  order_items: {
-    id: string
-    listing_sku: string | null
-    product_name: string
-    quantity: number
-    unit_price_kes: number
-    deposit_kes: number
-    listing: {
-      sku: string
-      images: string[] | null
-      product: {
-        name: string
-        image: string | null
-      } | null
-    } | null
-  }[]
+  try {
+    return orderRowSchema.parse(order)
+  } catch (err) {
+    console.error('Validation error in getOrderByPaymentRef:', err)
+    return order as z.infer<typeof orderRowSchema>
+  }
 }
 
 export async function getOrdersByUser(
@@ -163,7 +171,13 @@ export async function getOrdersByUser(
     .order('created_at', { ascending: false })
 
   if (error) throw new Error(`Failed to fetch orders: ${error.message}`)
-  return data || []
+
+  try {
+    return z.array(orderWithItemsAndMediaSchema).parse(data)
+  } catch (err) {
+    console.error('Validation error in getOrdersByUser:', err)
+    return data as OrderWithItemsAndMedia[]
+  }
 }
 
 export async function getTransactionForOrder(orderId: string) {

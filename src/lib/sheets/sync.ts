@@ -6,6 +6,7 @@ import { syncBrandsFromSheet, syncBrandsToSheet } from './brands'
 import { syncCategoriesFromSheet, syncCategoriesToSheet } from './categories'
 import { syncPromotionsFromSheet, syncPromotionsToSheet } from './promotions'
 import type { Database } from '@app-types/database'
+import { sheetRowSchema } from '@app-types/schemas'
 import type {
   SyncSource,
   SyncReport,
@@ -66,13 +67,13 @@ export async function syncFromSheets(
   ])
 
   report.details.push(
-    `Brands: ${brandsImport.created} created, ${brandsImport.updated} updated`
+    `Brands: ${brandsImport.created.toString()} created, ${brandsImport.updated.toString()} updated`
   )
   report.details.push(
-    `Categories: ${categoriesImport.created} created, ${categoriesImport.updated} updated`
+    `Categories: ${categoriesImport.created.toString()} created, ${categoriesImport.updated.toString()} updated`
   )
   report.details.push(
-    `Promotions: ${promotionsImport.created} created, ${promotionsImport.updated} updated`
+    `Promotions: ${promotionsImport.created.toString()} created, ${promotionsImport.updated.toString()} updated`
   )
 
   const rows = await fetchSheetData(
@@ -95,18 +96,29 @@ export async function syncFromSheets(
       if (!row) continue
       const parsed = parseSheetRow(row, headers)
       if (!parsed) {
-        report.details.push(`Row ${i + 1}: Skipped (missing required fields)`)
+        report.details.push(
+          `Row ${(i + 1).toString()}: Skipped (missing required fields)`
+        )
+        continue
+      }
+
+      const parsedResult = sheetRowSchema.safeParse(parsed)
+      if (!parsedResult.success) {
+        report.details.push(
+          `Row ${(i + 1).toString()}: Skipped (schema validation failed: ${parsedResult.error.message})`
+        )
+        report.errors++
         continue
       }
       if (!parsed.brand || !parsed.model || !parsed.category) {
         report.details.push(
-          `Row ${i + 1}: Skipped (missing brand, model, or category)`
+          `Row ${(i + 1).toString()}: Skipped (missing brand, model, or category)`
         )
         report.errors++
         continue
       }
       if (!parsed.sku) {
-        report.details.push(`Row ${i + 1}: Skipped (missing SKU)`)
+        report.details.push(`Row ${(i + 1).toString()}: Skipped (missing SKU)`)
         report.errors++
         continue
       }
@@ -122,7 +134,9 @@ export async function syncFromSheets(
 
       const priceKes = parsed.price_kes ? parseInt(parsed.price_kes, 10) : 0
       if (priceKes === 0 || Number.isNaN(priceKes)) {
-        report.details.push(`Row ${i + 1}: Skipped (invalid or missing price)`)
+        report.details.push(
+          `Row ${(i + 1).toString()}: Skipped (invalid or missing price)`
+        )
         report.errors++
         continue
       }
@@ -130,35 +144,24 @@ export async function syncFromSheets(
       const salePriceKes = parsed.sale_price_kes
         ? parseInt(parsed.sale_price_kes, 10)
         : null
-      const effectivePriceKes =
-        salePriceKes && salePriceKes < priceKes ? salePriceKes : priceKes
-      let discountPct = 0 // V2.1 Fix: Must be a number, not undefined
-
-      if (salePriceKes && salePriceKes < priceKes) {
-        discountPct = Math.round(((priceKes - salePriceKes) / priceKes) * 100)
-      }
-
       // V2.1 Payload: Feeding the exact columns needed for Type A and Type B Math
       const listingData = {
         sku: parsed.sku,
         product_id: productId,
         condition:
           parsed.condition_grade as Database['public']['Enums']['condition_grade'],
-        storage: parsed.storage || null,
-        color: parsed.color || null,
-        color_family: parsed.color_family || null,
-        ram: parsed.ram || null,
+        storage: parsed.storage ?? null,
+        color: parsed.color ?? null,
+        color_family: parsed.color_family ?? null,
         battery_health: parsed.battery_health
           ? parseInt(parsed.battery_health, 10)
           : null,
-        cost_kes: parsed.cost_kes ? parseInt(parsed.cost_kes, 10) : null,
-        local_price_kes: parsed.local_price_kes
+        landed_cost: parsed.cost_kes ? parseInt(parsed.cost_kes, 10) : null,
+        msrp: parsed.local_price_kes
           ? parseInt(parsed.local_price_kes, 10)
           : null,
-        price_kes: priceKes,
-        sale_price_kes: salePriceKes,
-        effective_price_kes: effectivePriceKes,
-        discount_pct: discountPct,
+        retail_price: priceKes,
+        sale_price: salePriceKes,
         images: parsed.images
           ? parsed.images
               .split(',')
@@ -172,18 +175,22 @@ export async function syncFromSheets(
               .map(s => s.trim())
               .filter(Boolean)
           : null,
-        source: parsed.source || null,
-        source_url: parsed.source_url || null,
+        source: parsed.source ?? null,
+        source_url: parsed.source_url ?? null,
         listing_type:
           (parsed.listing_type as
             | 'standard'
             | 'preorder'
             | 'affiliate'
-            | 'referral') || 'standard',
+            | 'referral'
+            | undefined) ?? 'standard',
         status:
-          (parsed.status as Database['public']['Enums']['listing_status']) ||
-          'active',
-        admin_notes: parsed.admin_notes || null,
+          (parsed.status as
+            | Database['public']['Enums']['listing_status']
+            | undefined) ?? 'active',
+        admin_notes: parsed.admin_notes ?? null,
+        checkout_price:
+          salePriceKes !== null && salePriceKes > 0 ? salePriceKes : priceKes,
       }
 
       let existingListingId: string | null = null
@@ -203,10 +210,14 @@ export async function syncFromSheets(
           .eq('id', existingListingId)
         if (error) {
           report.errors++
-          report.details.push(`Row ${i + 1}: Update failed - ${error.message}`)
+          report.details.push(
+            `Row ${(i + 1).toString()}: Update failed - ${error.message}`
+          )
         } else {
           report.updated++
-          report.details.push(`Row ${i + 1}: Updated ${existingListingId}`)
+          report.details.push(
+            `Row ${(i + 1).toString()}: Updated ${existingListingId}`
+          )
         }
       } else {
         const { data: inserted, error } = await supabase
@@ -216,11 +227,13 @@ export async function syncFromSheets(
           .single()
         if (error) {
           report.errors++
-          report.details.push(`Row ${i + 1}: Insert failed - ${error.message}`)
-        } else if (inserted) {
+          report.details.push(
+            `Row ${(i + 1).toString()}: Insert failed - ${error.message}`
+          )
+        } else {
           report.created++
           report.details.push(
-            `Row ${i + 1}: Created new listing (SKU: ${inserted.sku})`
+            `Row ${(i + 1).toString()}: Created new listing (SKU: ${inserted.sku})`
           )
           syncedSkus.add(inserted.sku)
         }
@@ -228,7 +241,7 @@ export async function syncFromSheets(
     } catch (err) {
       report.errors++
       report.details.push(
-        `Row ${i + 1}: Error - ${err instanceof Error ? err.message : String(err)}`
+        `Row ${(i + 1).toString()}: Error - ${err instanceof Error ? err.message : String(err)}`
       )
     }
   }
@@ -288,7 +301,7 @@ export async function syncToSheets(
 
   if (error) throw new Error(`Failed to fetch listings: ${error.message}`)
 
-  if (listings && listings.length > 0) {
+  if (listings.length > 0) {
     const existingSkus = new Set<string>()
     if (mode === 'additive') {
       const existingRows = await fetchSheetData(
@@ -347,28 +360,28 @@ export async function syncToSheets(
 
       // V2.1 Fix: Map exactly to the 22 indices in listingHeaders
       sheetRows.push([
-        listing.sku || '',
-        product?.brand?.name || '',
-        product?.name || '',
-        productCategoryMap.get(listing.product_id) || '',
-        listing.condition || '',
-        listing.storage || '',
-        listing.color || '',
-        listing.color_family || '',
-        listing.ram || '',
-        listing.battery_health?.toString() || '',
-        listing.cost_kes?.toString() || '',
-        listing.local_price_kes?.toString() || '',
-        listing.price_kes?.toString() || '',
-        listing.sale_price_kes?.toString() || '',
+        listing.sku,
+        product?.brand?.name ?? '',
+        product?.name ?? '',
+        productCategoryMap.get(listing.product_id) ?? '',
+        listing.condition,
+        listing.storage ?? '',
+        listing.color ?? '',
+        listing.color_family ?? '',
+        '', // RAM was dropped from listings schema
+        listing.battery_health?.toString() ?? '',
+        listing.landed_cost?.toString() ?? '',
+        listing.msrp?.toString() ?? '',
+        listing.retail_price.toString(),
+        listing.sale_price?.toString() ?? '',
         Array.isArray(listing.notes) ? listing.notes.join(', ') : '',
         Array.isArray(listing.includes) ? listing.includes.join(', ') : '',
         Array.isArray(listing.images) ? listing.images.join(',') : '',
-        listing.source || '',
-        listing.source_url || '',
-        listing.status || '',
-        listing.listing_type || 'standard',
-        listing.admin_notes || '',
+        listing.source ?? '',
+        listing.source_url ?? '',
+        listing.status,
+        listing.listing_type,
+        listing.admin_notes ?? '',
       ])
       report.rows++
     }
@@ -391,17 +404,18 @@ export async function syncToSheets(
     }
   }
 
-  report.tabs!.brands = await syncBrandsToSheet(
+  report.tabs ??= {}
+  report.tabs.brands = await syncBrandsToSheet(
     sheetsClient,
     spreadsheetId,
     supabase
   )
-  report.tabs!.categories = await syncCategoriesToSheet(
+  report.tabs.categories = await syncCategoriesToSheet(
     sheetsClient,
     spreadsheetId,
     supabase
   )
-  report.tabs!.promotions = await syncPromotionsToSheet(
+  report.tabs.promotions = await syncPromotionsToSheet(
     sheetsClient,
     spreadsheetId,
     supabase

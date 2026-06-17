@@ -6,10 +6,28 @@ import { logAdminEvent } from '@lib/data/audit'
 import {
   sendDeliveryConfirmation,
   sendOrderCancelled,
+  sendRefundConfirmation,
   sendShippingUpdate,
 } from '@lib/email/send'
 import { createAdminClient } from '@lib/supabase/admin'
 import { NextResponse } from 'next/server'
+import { z } from 'zod'
+
+const orderUpdatePayloadSchema = z.object({
+  status: z
+    .enum([
+      'pending',
+      'confirmed',
+      'processing',
+      'shipped',
+      'delivered',
+      'cancelled',
+      'refunded',
+    ] as const)
+    .optional(),
+  tracking_info: z.record(z.string(), z.any()).nullable().optional(),
+  notes: z.string().nullable().optional(),
+})
 
 export async function GET(
   _request: Request,
@@ -45,44 +63,33 @@ export async function PUT(
     const user = guard
 
     const { id } = await params
-    const body = await request.json()
-    const { status, tracking_info, notes } = body
+    const body = (await request.json()) as unknown
 
-    // Validate status against allowed values
-    const allowedStatuses = [
-      'pending',
-      'confirmed',
-      'processing',
-      'shipped',
-      'delivered',
-      'cancelled',
-    ] as const
-
-    if (status !== undefined && !allowedStatuses.includes(status)) {
+    let parsed
+    try {
+      parsed = orderUpdatePayloadSchema.parse(body)
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return NextResponse.json(
+          {
+            error: err.issues
+              .map(issue => `${issue.path.join('.')}: ${issue.message}`)
+              .join(', '),
+          },
+          { status: 400 }
+        )
+      }
       return NextResponse.json(
-        {
-          error: `Invalid status. Must be one of: ${allowedStatuses.join(', ')}`,
-        },
+        { error: 'Invalid request body' },
         { status: 400 }
       )
     }
 
-    // Validate tracking_info is a plain object if provided
-    if (tracking_info !== undefined && tracking_info !== null) {
-      if (typeof tracking_info !== 'object' || Array.isArray(tracking_info)) {
-        return NextResponse.json(
-          { error: 'tracking_info must be a plain object' },
-          { status: 400 }
-        )
-      }
-    }
-
     const updateData: Database['public']['Tables']['orders']['Update'] = {}
-    if (status !== undefined)
-      updateData.status = status as Database['public']['Enums']['order_status']
-    if (tracking_info !== undefined)
-      updateData.tracking_info = tracking_info as Json
-    if (notes !== undefined) updateData.notes = notes as string
+    if (parsed.status !== undefined) updateData.status = parsed.status
+    if (parsed.tracking_info !== undefined)
+      updateData.tracking_info = parsed.tracking_info as Json
+    if (parsed.notes !== undefined) updateData.notes = parsed.notes
 
     if (Object.keys(updateData).length === 0) {
       return NextResponse.json(
@@ -94,14 +101,14 @@ export async function PUT(
     const order = await updateOrder(id, updateData)
 
     // Fire-and-forget email notifications on status change
-    if (status) {
-      void sendStatusEmail(id, status, order)
+    if (parsed.status) {
+      void sendStatusEmail(id, parsed.status, order)
     }
 
     logAdminEvent(user.id, 'update', 'order', id, {
-      status,
-      tracking_info,
-      notes,
+      status: parsed.status,
+      tracking_info: parsed.tracking_info,
+      notes: parsed.notes,
     })
 
     return NextResponse.json(order)
@@ -162,6 +169,8 @@ async function sendStatusEmail(
         ...(order.notes ? { reason: order.notes } : {}),
       }
       await sendOrderCancelled(email, cancelData)
+    } else if (status === 'refunded') {
+      await sendRefundConfirmation(email, { userName, orderId })
     }
   } catch (error) {
     console.error('Failed to send status email:', error)

@@ -17,6 +17,7 @@ const nextConfig: NextConfig = {
     serverActions: {
       bodySizeLimit: '50mb',
     },
+    cpus: 1,
   },
 
   // Prevent Next.js from aggressively bundling Sharp's C++ binaries

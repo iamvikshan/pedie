@@ -63,19 +63,14 @@ export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
       .from('orders')
       .select('*', { count: 'exact', head: true })
       .gt('deposit_amount_kes', 0),
-    supabase
-      .from('listings')
-      .select('price_kes, cost_kes')
-      .eq('status', 'active')
-      .gt('price_kes', 0)
-      .not('cost_kes', 'is', null),
+    supabase.from('listings').select('gross_margin_pct').eq('status', 'active'),
   ])
 
   const totalRevenue =
-    revenueRes.data?.reduce((sum, o) => sum + (o.total_kes || 0), 0) ?? 0
+    revenueRes.data?.reduce((sum, o) => sum + o.total_kes, 0) ?? 0
 
   const deliveryFees =
-    revenueRes.data?.reduce((sum, o) => sum + (o.shipping_fee_kes || 0), 0) ?? 0
+    revenueRes.data?.reduce((sum, o) => sum + (o.shipping_fee_kes ?? 0), 0) ?? 0
 
   const ordersToday = ordersTodayRes.count ?? 0
   const pendingOrders = pendingOrdersRes.count ?? 0
@@ -87,9 +82,7 @@ export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
   const listingsData = listingsMarginRes.data ?? []
   if (listingsData.length > 0) {
     const totalMargin = listingsData.reduce((sum, item) => {
-      const price = Number(item.price_kes)
-      const cost = Number(item.cost_kes || 0)
-      const margin = price > 0 ? ((price - cost) / price) * 100 : 0
+      const margin = item.gross_margin_pct ?? 0
       return sum + margin
     }, 0)
     averageMargin = totalMargin / listingsData.length

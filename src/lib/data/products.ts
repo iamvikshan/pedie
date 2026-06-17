@@ -3,10 +3,16 @@ import type {
   ProductFamily,
   ProductWithBrand,
 } from '@app-types/product'
+import {
+  listingWithProductSchema,
+  productWithBrandSchema,
+  listingRowSchema,
+} from '@app-types/schemas'
 import { getCategoryAndDescendantIds } from '@data/categories'
 import { createClient } from '@lib/supabase/server'
 import { selectRepresentative } from '@lib/products'
 import { cache } from 'react'
+import { z } from 'zod'
 
 const PRODUCT_SELECT = '*, brand:brands!inner(*)'
 const LISTING_WITH_PRODUCT_SELECT =
@@ -16,7 +22,6 @@ const LISTING_WITH_PRODUCT_SELECT =
  * Get a product family by product slug.
  * Returns the product with all its available listings and the representative.
  */
-
 export const getFamilyBySlug = cache(async function getFamilyBySlug(
   slug: string
 ): Promise<ProductFamily | null> {
@@ -30,26 +35,39 @@ export const getFamilyBySlug = cache(async function getFamilyBySlug(
     .eq('brand.is_active', true)
     .single()
 
-  if (productError || !product) return null
+  if (productError) return null
 
   const { data: listings, error: listingsError } = await supabase
     .from('listings')
     .select('*')
     .eq('product_id', product.id)
     .eq('status', 'active')
-    .order('price_kes', { ascending: true })
+    .order('retail_price', { ascending: true })
 
   if (listingsError) return null
 
-  const allListings = (listings ?? []) as unknown as Listing[]
-  const representative = selectRepresentative(allListings)
-  if (!representative) return null
+  try {
+    const parsedProduct = productWithBrandSchema.parse(product)
+    const allListings: Listing[] = listings.map(l => {
+      const parsedRow = listingRowSchema.parse(l)
+      return {
+        ...parsedRow,
+        product: parsedProduct,
+      }
+    })
 
-  return {
-    product: product as unknown as ProductWithBrand,
-    listings: allListings,
-    representative,
-    variantCount: allListings.length,
+    const representative = selectRepresentative(allListings)
+    if (!representative) return null
+
+    return {
+      product: parsedProduct,
+      listings: allListings,
+      representative,
+      variantCount: allListings.length,
+    }
+  } catch (err) {
+    console.error('Schema validation error inside getFamilyBySlug:', err)
+    return null
   }
 })
 
@@ -63,7 +81,6 @@ export async function getProductFamilies(
 ): Promise<ProductFamily[]> {
   const supabase = await createClient()
 
-  // Batch: get all products and all non-sold listings in two queries
   const [productsResult, listingsResult] = await Promise.all([
     supabase
       .from('products')
@@ -75,36 +92,54 @@ export async function getProductFamilies(
       .from('listings')
       .select('*')
       .eq('status', 'active')
-      .order('price_kes', { ascending: true }),
+      .order('retail_price', { ascending: true }),
   ])
 
-  if (productsResult.error || !productsResult.data) return []
-  if (listingsResult.error || !listingsResult.data) return []
+  if (productsResult.error) return []
+  if (listingsResult.error) return []
 
-  // Group listings by product_id
-  const listingsByProduct = new Map<string, Listing[]>()
-  for (const listing of listingsResult.data as unknown as Listing[]) {
-    const existing = listingsByProduct.get(listing.product_id) ?? []
-    existing.push(listing)
-    listingsByProduct.set(listing.product_id, existing)
+  try {
+    const parsedProducts = productsResult.data.map(p =>
+      productWithBrandSchema.parse(p)
+    )
+    const productsMap = new Map<string, ProductWithBrand>()
+    for (const p of parsedProducts) {
+      productsMap.set(p.id, p)
+    }
+
+    const listingsByProduct = new Map<string, Listing[]>()
+    for (const l of listingsResult.data) {
+      const parentProduct = productsMap.get(l.product_id)
+      if (!parentProduct) continue
+      const parsedListing = listingWithProductSchema.parse({
+        ...l,
+        product: parentProduct,
+      })
+      const existing = listingsByProduct.get(parsedListing.product_id) ?? []
+      existing.push(parsedListing)
+      listingsByProduct.set(parsedListing.product_id, existing)
+    }
+
+    const families: ProductFamily[] = []
+
+    for (const product of parsedProducts) {
+      const allListings = listingsByProduct.get(product.id) ?? []
+      const representative = selectRepresentative(allListings)
+      if (!representative) continue
+
+      families.push({
+        product,
+        listings: allListings,
+        representative,
+        variantCount: allListings.length,
+      })
+    }
+
+    return limit ? families.slice(0, limit) : families
+  } catch (err) {
+    console.error('Schema validation error inside getProductFamilies:', err)
+    return []
   }
-
-  const families: ProductFamily[] = []
-
-  for (const product of productsResult.data) {
-    const allListings = listingsByProduct.get(product.id) ?? []
-    const representative = selectRepresentative(allListings)
-    if (!representative) continue
-
-    families.push({
-      product: product,
-      listings: allListings,
-      representative,
-      variantCount: allListings.length,
-    })
-  }
-
-  return limit ? families.slice(0, limit) : families
 }
 
 /**
@@ -116,7 +151,6 @@ export async function getRelatedFamilies(
 ): Promise<ProductFamily[]> {
   const supabase = await createClient()
 
-  // Get categories for the given product
   const { data: productCats } = await supabase
     .from('product_categories')
     .select('category_id')
@@ -126,13 +160,11 @@ export async function getRelatedFamilies(
 
   const categoryIds = productCats.map(pc => pc.category_id)
 
-  // Get all descendant category IDs
   const allCatIds = await Promise.all(
     categoryIds.map(id => getCategoryAndDescendantIds(id))
   )
   const expandedCatIds = [...new Set(allCatIds.flat())]
 
-  // Get related product IDs from junction table
   const { data: relatedJunction } = await supabase
     .from('product_categories')
     .select('product_id')
@@ -153,7 +185,7 @@ export async function getRelatedFamilies(
     .select(PRODUCT_SELECT)
     .in('id', relatedProductIds)
 
-  if (productsError || !products || products.length === 0) return []
+  if (productsError || products.length === 0) return []
 
   const productIds = products.map(p => p.id)
 
@@ -162,33 +194,50 @@ export async function getRelatedFamilies(
     .select('*')
     .in('product_id', productIds)
     .eq('status', 'active')
-    .order('price_kes', { ascending: true })
+    .order('retail_price', { ascending: true })
 
-  if (listingsError || !listings) return []
+  if (listingsError) return []
 
-  const listingsByProduct = new Map<string, Listing[]>()
-  for (const listing of listings as unknown as Listing[]) {
-    const existing = listingsByProduct.get(listing.product_id) ?? []
-    existing.push(listing)
-    listingsByProduct.set(listing.product_id, existing)
+  try {
+    const parsedProducts = products.map(p => productWithBrandSchema.parse(p))
+    const productsMap = new Map<string, ProductWithBrand>()
+    for (const p of parsedProducts) {
+      productsMap.set(p.id, p)
+    }
+
+    const listingsByProduct = new Map<string, Listing[]>()
+    for (const l of listings) {
+      const parentProduct = productsMap.get(l.product_id)
+      if (!parentProduct) continue
+      const parsedListing = listingWithProductSchema.parse({
+        ...l,
+        product: parentProduct,
+      })
+      const existing = listingsByProduct.get(parsedListing.product_id) ?? []
+      existing.push(parsedListing)
+      listingsByProduct.set(parsedListing.product_id, existing)
+    }
+
+    const families: ProductFamily[] = []
+
+    for (const product of parsedProducts) {
+      const allListings = listingsByProduct.get(product.id) ?? []
+      const representative = selectRepresentative(allListings)
+      if (!representative) continue
+
+      families.push({
+        product,
+        listings: allListings,
+        representative,
+        variantCount: allListings.length,
+      })
+    }
+
+    return families.slice(0, limit)
+  } catch (err) {
+    console.error('Schema validation error inside getRelatedFamilies:', err)
+    return []
   }
-
-  const families: ProductFamily[] = []
-
-  for (const product of products) {
-    const allListings = listingsByProduct.get(product.id) ?? []
-    const representative = selectRepresentative(allListings)
-    if (!representative) continue
-
-    families.push({
-      product: product,
-      listings: allListings,
-      representative,
-      variantCount: allListings.length,
-    })
-  }
-
-  return families.slice(0, limit)
 }
 
 /**
@@ -200,7 +249,6 @@ export async function getRelatedListings(
 ): Promise<Listing[]> {
   const supabase = await createClient()
 
-  // Get categories for the given product
   const { data: productCats } = await supabase
     .from('product_categories')
     .select('category_id')
@@ -214,7 +262,6 @@ export async function getRelatedListings(
   )
   const expandedCatIds = [...new Set(allCatIds.flat())]
 
-  // Get related product IDs from junction table
   const { data: relatedJunction } = await supabase
     .from('product_categories')
     .select('product_id')
@@ -243,7 +290,12 @@ export async function getRelatedListings(
     return []
   }
 
-  return data
+  try {
+    return z.array(listingWithProductSchema).parse(data)
+  } catch (err) {
+    console.error('Schema validation error inside getRelatedListings:', err)
+    return []
+  }
 }
 
 /**
@@ -262,11 +314,10 @@ export async function getProductFamiliesByCategory(
     .eq('slug', categorySlug)
     .single()
 
-  if (categoryError || !categoryData) return []
+  if (categoryError) return []
 
   const categoryIds = await getCategoryAndDescendantIds(categoryData.id)
 
-  // Get product IDs from the junction table for these categories
   const { data: junctionData } = await supabase
     .from('product_categories')
     .select('product_id')
@@ -283,7 +334,7 @@ export async function getProductFamiliesByCategory(
     .select(PRODUCT_SELECT)
     .in('id', junctionProductIds)
 
-  if (productsError || !products || products.length === 0) return []
+  if (productsError || products.length === 0) return []
 
   const productIds = products.map(p => p.id)
 
@@ -292,33 +343,53 @@ export async function getProductFamiliesByCategory(
     .select('*')
     .in('product_id', productIds)
     .eq('status', 'active')
-    .order('price_kes', { ascending: true })
+    .order('retail_price', { ascending: true })
 
-  if (listingsError || !listings) return []
+  if (listingsError) return []
 
-  const listingsByProduct = new Map<string, Listing[]>()
-  for (const listing of listings as unknown as Listing[]) {
-    const existing = listingsByProduct.get(listing.product_id) ?? []
-    existing.push(listing)
-    listingsByProduct.set(listing.product_id, existing)
+  try {
+    const parsedProducts = products.map(p => productWithBrandSchema.parse(p))
+    const productsMap = new Map<string, ProductWithBrand>()
+    for (const p of parsedProducts) {
+      productsMap.set(p.id, p)
+    }
+
+    const listingsByProduct = new Map<string, Listing[]>()
+    for (const l of listings) {
+      const parentProduct = productsMap.get(l.product_id)
+      if (!parentProduct) continue
+      const parsedListing = listingWithProductSchema.parse({
+        ...l,
+        product: parentProduct,
+      })
+      const existing = listingsByProduct.get(parsedListing.product_id) ?? []
+      existing.push(parsedListing)
+      listingsByProduct.set(parsedListing.product_id, existing)
+    }
+
+    const families: ProductFamily[] = []
+
+    for (const product of parsedProducts) {
+      const allListings = listingsByProduct.get(product.id) ?? []
+      const representative = selectRepresentative(allListings)
+      if (!representative) continue
+
+      families.push({
+        product,
+        listings: allListings,
+        representative,
+        variantCount: allListings.length,
+      })
+    }
+
+    return families.slice(0, limit)
+  } catch (err) {
+    console.error(
+      'Schema validation error inside getProductFamiliesByCategory:',
+      err
+    )
+    return []
   }
-
-  const families: ProductFamily[] = []
-
-  for (const product of products) {
-    const allListings = listingsByProduct.get(product.id) ?? []
-    const representative = selectRepresentative(allListings)
-    if (!representative) continue
-
-    families.push({
-      product: product,
-      listings: allListings,
-      representative,
-      variantCount: allListings.length,
-    })
-  }
-
-  return families.slice(0, limit)
 }
 
 /* ------------------------------------------------------------------ */
@@ -330,7 +401,6 @@ export async function getFeaturedListings(limit = 10): Promise<Listing[]> {
   const { data, error } = await supabase
     .from('listings')
     .select(LISTING_WITH_PRODUCT_SELECT)
-    // V2.1 FIX: Use featured_deal or featured_override instead of is_featured
     .or('featured_deal.eq.true,featured_override.eq.true')
     .eq('status', 'active')
     .order('created_at', { ascending: false })
@@ -341,7 +411,12 @@ export async function getFeaturedListings(limit = 10): Promise<Listing[]> {
     return []
   }
 
-  return data
+  try {
+    return z.array(listingWithProductSchema).parse(data)
+  } catch (err) {
+    console.error('Schema validation error inside getFeaturedListings:', err)
+    return []
+  }
 }
 
 export async function getLatestListings(limit = 10): Promise<Listing[]> {
@@ -358,7 +433,12 @@ export async function getLatestListings(limit = 10): Promise<Listing[]> {
     return []
   }
 
-  return data
+  try {
+    return z.array(listingWithProductSchema).parse(data)
+  } catch (err) {
+    console.error('Schema validation error inside getLatestListings:', err)
+    return []
+  }
 }
 
 export async function getListingsByCategory(
@@ -373,7 +453,7 @@ export async function getListingsByCategory(
     .eq('slug', categorySlug)
     .single()
 
-  if (categoryError || !categoryData) {
+  if (categoryError) {
     console.error(
       `Error fetching category by slug ${categorySlug}:`,
       categoryError
@@ -383,7 +463,6 @@ export async function getListingsByCategory(
 
   const categoryIds = await getCategoryAndDescendantIds(categoryData.id)
 
-  // Get product IDs from junction table
   const { data: junctionData } = await supabase
     .from('product_categories')
     .select('product_id')
@@ -409,5 +488,10 @@ export async function getListingsByCategory(
     return []
   }
 
-  return data
+  try {
+    return z.array(listingWithProductSchema).parse(data)
+  } catch (err) {
+    console.error('Schema validation error inside getListingsByCategory:', err)
+    return []
+  }
 }
