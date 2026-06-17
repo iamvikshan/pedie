@@ -81,8 +81,13 @@ export default function CheckoutPage() {
 
   const handlePaymentSuccess = useCallback(
     (receipt: string) => {
+      if (!orderId) {
+        console.error('Payment succeeded but orderId is missing')
+        setError('Order reference is missing. Please contact support.')
+        return
+      }
       router.push(
-        `/account/checkout/confirmation?orderId=${orderId ?? ''}&receipt=${encodeURIComponent(receipt)}`
+        `/account/checkout/confirmation?orderId=${orderId}&receipt=${encodeURIComponent(receipt)}`
       )
       // Clear bag after navigation is initiated - React won't re-render before navigation
       setTimeout(() => {

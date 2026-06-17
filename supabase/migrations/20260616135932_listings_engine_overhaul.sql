@@ -369,7 +369,6 @@ BEGIN
         'color_family', pg.color_family,
         'storage', pg.storage,
         'battery_health', pg.battery_health,
-        'landed_cost', pg.landed_cost,
         'msrp', pg.msrp,
         'retail_price', pg.retail_price,
         'sale_price', pg.sale_price,
@@ -386,7 +385,6 @@ BEGIN
         'includes', pg.includes,
         'source', pg.source,
         'source_url', pg.source_url,
-        'gross_margin_pct', pg.gross_margin_pct,
         'created_at', pg.created_at,
         'updated_at', pg.updated_at,
         'product', jsonb_build_object(

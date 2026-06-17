@@ -84,7 +84,7 @@ export const listingUpdateSchema = listingCreateSchema.partial()
 export const categoryCreateSchema = z.object({
   name: z.string().min(1),
   slug: z.string().min(1),
-  image: z.url().nullish(), // V2.1 fix (was image_url)
+  image: z.url().nullish(),
   parent_id: z.string().nullish(),
   sort_order: z.number().int().nonnegative().optional(),
 })
@@ -147,7 +147,7 @@ export async function getAdminListings(
   let query = supabase
     .from('vw_admin_listings_grid')
     .select(
-      'id, sku, product_name, product_image, product_slug, condition, color, color_family, storage, retail_price, landed_cost, gross_margin_pct, status, images, created_at',
+      'id, sku, product_name, product_image, product_slug, condition, color, color_family, storage, retail_price, landed_cost, gross_margin_pct, status, images, created_at, brand_name',
       { count: 'exact' }
     )
     .order('created_at', { ascending: false })
