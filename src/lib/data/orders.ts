@@ -58,12 +58,12 @@ export async function createOrder(
     throw new Error(`Failed to fetch created order: ${fetchError.message}`)
   }
 
-  try {
-    return orderRowSchema.parse(order)
-  } catch (err) {
-    console.error('Validation error in createOrder:', err)
-    return order as z.infer<typeof orderRowSchema>
+  const parsed = orderRowSchema.safeParse(order)
+  if (!parsed.success) {
+    console.error('Validation error in createOrder:', parsed.error)
+    throw new Error(`Order validation failed: ${parsed.error.message}`)
   }
+  return parsed.data
 }
 
 export async function getOrderById(orderId: string): Promise<

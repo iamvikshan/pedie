@@ -11,17 +11,15 @@ import type {
   ListingFormProps,
   ListingDataForm,
 } from '@app-types/ui/components'
+import {
+  conditionGrades,
+  listingStatuses,
+  listingTypes,
+} from '@data/admin/inventory'
 
-const CONDITIONS = [
-  'acceptable',
-  'good',
-  'excellent',
-  'premium',
-  'new',
-  'for_parts',
-]
-const STATUSES = ['draft', 'active', 'reserved', 'sold', 'returned', 'archived']
-const LISTING_TYPES = ['standard', 'preorder', 'affiliate', 'referral']
+const CONDITIONS = conditionGrades
+const STATUSES = listingStatuses
+const LISTING_TYPES = listingTypes
 
 export function ListingForm({
   initialData,

@@ -4,11 +4,15 @@
 # 2. Run project-specific checks
 echo "Running pre-commit checks..."
 rm -rf tree.txt
-bun check 
-if command -v tree &>/dev/null; then
-  tree src types supabase > docs/tree.txt
-else
-  echo "Warning: 'tree' command not found. Skipping docs/tree.txt generation."
-fi
-bun f && git add .
+
+# Run ESLint & Prettier on staged files only to avoid memory limit crashes (SIGTERM/code 143)
+bunx lint-staged || exit 1
+
+# Run type-checking on the whole project
+bunx tsgo --noEmit || exit 1
+
+echo "generating tree"
+tree src types supabase > docs/tree.txt
+
+
 echo "Pre-commit checks passed successfully."

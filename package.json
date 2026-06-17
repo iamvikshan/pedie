@@ -24,7 +24,7 @@
     "f:all": "prettier --write .",
     "f:check": "prettier --check .",
     "lint:fix": "NODE_OPTIONS=--max-old-space-size=8192 eslint . --fix",
-    "check": "NODE_OPTIONS=--max-old-space-size=8192 eslint . && NODE_OPTIONS=--max-old-space-size=8192 tsgo --noEmit",
+    "check": "export NODE_OPTIONS=--max-old-space-size=6144 && eslint . && tsgo --noEmit",
     "bs": "mkdir -p scripts && curl -sL https://raw.githubusercontent.com/iamvikshan/.github/main/scripts/bootstrap.sh > scripts/bootstrap.sh && chmod +x scripts/bootstrap.sh && scripts/bootstrap.sh",
     "upd": "apt update && apt upgrade -y && bun upgrade && bun update --latest && bun i && bun f:all"
   },
@@ -77,13 +77,14 @@
     "eslint-config-next": "16.2.9",
     "eslint-plugin-react-compiler": "^19.1.0-rc.2",
     "husky": "^9.1.7",
+    "lint-staged": "^17.0.7",
     "prettier": "^3.8.4",
+    "react-email": "^6.6.3",
     "semantic-release": "^25.0.5",
     "supabase": "^2.106.0",
     "tailwindcss": "^4.3.1",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.61.1",
-    "react-email": "^6.6.3"
+    "typescript-eslint": "^8.61.1"
   },
   "resolutions": {
     "zod-validation-error": "4.0.2",
