@@ -20,7 +20,16 @@ describe('useScrollDirection', () => {
   })
 
   test('exports ScrollDirection type as up | down', () => {
-    expect(hookSource).toContain('ScrollDirection')
+    const componentsSource = readFileSync(
+      resolve('types/ui/components.ts'),
+      'utf-8'
+    )
+    expect(componentsSource).toMatch(
+      /type ScrollDirection\s*=\s*(['"]up['"]\s*\|\s*['"]down['"]|['"]down['"]\s*\|\s*['"]up['"])/
+    )
+    expect(hookSource).toMatch(
+      /import type\s*\{\s*ScrollDirection\s*\}\s*from\s*['"]@app-types\/ui\/components['"]/
+    )
   })
 
   test('uses use client directive for client-side hook', () => {

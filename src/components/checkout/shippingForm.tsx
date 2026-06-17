@@ -38,6 +38,7 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
     }
     if (!form.street.trim()) newErrors.street = 'Address is required'
     if (!form.city.trim()) newErrors.city = 'City is required'
+    if (!form.county.trim()) newErrors.county = 'County is required'
     setErrors(newErrors)
     return Object.keys(newErrors).length === 0
   }
@@ -51,8 +52,10 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
         street: form.street.trim(),
         city: form.city.trim(),
         county: form.county.trim(),
-        postal_code: form.postal_code?.trim() ?? undefined,
-        notes: form.notes?.trim() ?? null,
+        postal_code: form.postal_code?.trim()
+          ? form.postal_code.trim()
+          : undefined,
+        notes: form.notes?.trim() ? form.notes.trim() : null,
         country: form.country,
       }
       onSubmit(trimmed)
@@ -154,7 +157,7 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
             htmlFor='county'
             className='block text-sm font-medium text-ink-muted mb-1'
           >
-            County
+            County *
           </label>
           <Input
             id='county'
@@ -164,6 +167,9 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
               updateField('county', e.target.value)
             }}
           />
+          {errors.county && (
+            <p className='mt-1 text-sm text-error'>{errors.county}</p>
+          )}
         </div>
       </div>
 

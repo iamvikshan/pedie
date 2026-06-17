@@ -71,8 +71,8 @@ export async function getFilteredListings(
     return emptyPaginatedResult(pagination)
   }
 
-  const result = data as unknown as { listings: Listing[]; total: number }
-  const total = result.total || 0
+  const result = data as unknown as { listings: Listing[]; total?: number }
+  const total = result.total ?? 0
 
   try {
     const listings = z.array(listingWithProductSchema).parse(result.listings)

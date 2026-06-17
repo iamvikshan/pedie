@@ -19,7 +19,7 @@ export function productJsonLd(listing: Listing) {
     '@type': 'Product' as const,
     name: listing.product.name,
     description:
-      listing.product.description ||
+      listing.product.description ??
       `${listing.product.brand.name} ${listing.product.name} - ${listing.condition} condition`,
     image: resolveItemImages(listing, listing.product)[0] ?? undefined,
     sku: listing.sku,
@@ -83,7 +83,7 @@ export function collectionJsonLd(category: Category, listingCount: number) {
     '@type': 'CollectionPage' as const,
     name: category.name,
     description:
-      category.description || `Browse ${category.name} at ${SITE_NAME}`,
+      category.description ?? `Browse ${category.name} at ${SITE_NAME}`,
     url: `${SITE_URL}/shop/${category.slug}`,
     numberOfItems: listingCount,
     isPartOf: {

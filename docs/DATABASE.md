@@ -187,39 +187,39 @@ Many-to-many junction between `products` and `categories` with a primary-categor
 
 A specific buyable unit. Contains individual variant pricing, condition, and gallery. Features multiple trigger-computed columns for pricing math.
 
-| Column                | Type            | Nullable | Default             | Constraints              | Description                                 |
-| --------------------- | --------------- | -------- | ------------------- | ------------------------ | ------------------------------------------- |
-| `id`                  | uuid            | NO       | `gen_random_uuid()` | **PK**                   | Internal ID                                 |
-| `sku`                 | text            | NO       |                     | UNIQUE                   | Auto-generated Nano-SKU (`sku-xxxxxxxx`)    |
-| `product_id`          | uuid            | NO       |                     | FK -> products.id        | Parent product                              |
-| `condition`           | condition_grade | NO       | `'good'`            | NOT NULL                 | Item condition                              |
-| `color`               | text            | YES      |                     |                          | Manufacturer color ("Phantom Black")        |
-| `color_family`        | text            | YES      |                     |                          | Filter-friendly UI color ("Black")          |
-| `storage`             | text            | YES      |                     |                          | Storage capacity ("128GB", "1TB")           |
-| `ram`                 | text            | YES      |                     |                          | RAM ("8GB", "16GB")                         |
-| `battery_health`      | integer         | YES      |                     | CHECK 0-100              | Battery percentage                          |
-| `cost_kes`            | numeric         | YES      |                     |                          | Acquisition cost (internal)                 |
-| `local_price_kes`     | numeric         | YES      |                     |                          | Brand-new retail price locally              |
-| `price_kes`           | numeric         | NO       |                     | NOT NULL                 | Standard refurbished price                  |
-| `sale_price_kes`      | numeric         | YES      |                     |                          | Promotional sale price override             |
-| `images`              | text[]          | YES      | `'{}'`              |                          | Listing-specific photo gallery              |
-| `quantity`            | integer         | NO       | `1`                 | NOT NULL                 | Stock count (usually 1 for refurbished)     |
-| `listing_type`        | listing_type    | NO       | `'standard'`        | NOT NULL                 | How this item is sold                       |
-| `status`              | listing_status  | NO       | `'draft'`           | NOT NULL                 | Availability state                          |
-| `admin_notes`         | text            | YES      |                     |                          | Internal administrative notes               |
-| `notes`               | text[]          | YES      | `'{}'`              |                          | User-facing notes ("Minor scratch")         |
-| `includes`            | text[]          | YES      | `'{}'`              |                          | Included accessories ("Charger")            |
-| `source`              | text            | YES      |                     |                          | Sourcing platform (SWP, REB, etc.)          |
-| `source_url`          | text            | YES      |                     |                          | Original listing URL                        |
-| `created_at`          | timestamptz     | YES      | `now()`             |                          | Creation timestamp                          |
-| `updated_at`          | timestamptz     | YES      | `now()`             |                          | Update timestamp                            |
-| `effective_price_kes` | numeric         | NO       |                     | NOT NULL, **COMPUTED**   | The actual checkout price                   |
-| `discount_pct`        | integer         | NO       | `0`                 | NOT NULL, **COMPUTED**   | Discount % against `price_kes`              |
-| `save_w_pedie_pct`    | integer         | NO       | `0`                 | NOT NULL, **COMPUTED**   | Market savings vs `local_price_kes`         |
-| `is_sale`             | boolean         | NO       | `false`             | NOT NULL, **COMPUTED**   | true if `sale_price_kes` is set             |
-| `featured_deal`       | boolean         | NO       | `false`             | NOT NULL, **COMPUTED**   | true if `discount_pct >= 5` or overridden   |
-| `featured_override`   | boolean         | YES      |                     |                          | Admin manual switch for "Flash Sale" badge  |
-| `color_hex`           | text            | YES      |                     | **COMPUTED** via trigger | UI styling hex code from `color_dictionary` |
+| Column              | Type            | Nullable | Default             | Constraints              | Description                                 |
+| ------------------- | --------------- | -------- | ------------------- | ------------------------ | ------------------------------------------- |
+| `id`                | uuid            | NO       | `gen_random_uuid()` | **PK**                   | Internal ID                                 |
+| `sku`               | text            | NO       |                     | UNIQUE                   | Auto-generated Nano-SKU (`sku-xxxxxxxx`)    |
+| `product_id`        | uuid            | NO       |                     | FK -> products.id        | Parent product                              |
+| `condition`         | condition_grade | NO       | `'good'`            | NOT NULL                 | Item condition                              |
+| `color`             | text            | YES      |                     |                          | Manufacturer color ("Phantom Black")        |
+| `color_family`      | text            | YES      |                     |                          | Filter-friendly UI color ("Black")          |
+| `storage`           | text            | YES      |                     |                          | Storage capacity ("128GB", "1TB")           |
+| `battery_health`    | integer         | YES      |                     | CHECK 0-100              | Battery percentage                          |
+| `landed_cost`       | numeric         | YES      |                     |                          | Acquisition cost (internal)                 |
+| `msrp`              | numeric         | YES      |                     |                          | Brand-new retail price locally              |
+| `retail_price`      | numeric         | NO       |                     | NOT NULL                 | Standard refurbished price                  |
+| `sale_price`        | numeric         | YES      |                     |                          | Promotional sale price override             |
+| `images`            | text[]          | YES      | `'{}'`              |                          | Listing-specific photo gallery              |
+| `quantity`          | integer         | NO       | `1`                 | NOT NULL                 | Stock count (usually 1 for refurbished)     |
+| `listing_type`      | listing_type    | NO       | `'standard'`        | NOT NULL                 | How this item is sold                       |
+| `status`            | listing_status  | NO       | `'draft'`           | NOT NULL                 | Availability state                          |
+| `admin_notes`       | text            | YES      |                     |                          | Internal administrative notes               |
+| `notes`             | text[]          | YES      | `'{}'`              |                          | User-facing notes ("Minor scratch")         |
+| `includes`          | text[]          | YES      | `'{}'`              |                          | Included accessories ("Charger")            |
+| `source`            | text            | YES      |                     |                          | Sourcing platform (SWP, REB, etc.)          |
+| `source_url`        | text            | YES      |                     |                          | Original listing URL                        |
+| `created_at`        | timestamptz     | YES      | `now()`             |                          | Creation timestamp                          |
+| `updated_at`        | timestamptz     | YES      | `now()`             |                          | Update timestamp                            |
+| `checkout_price`    | numeric         | NO       |                     | NOT NULL, **COMPUTED**   | The actual checkout price                   |
+| `discount_pct`      | integer         | NO       | `0`                 | NOT NULL, **COMPUTED**   | Discount % against `retail_price`           |
+| `save_w_pedie_pct`  | integer         | NO       | `0`                 | NOT NULL, **COMPUTED**   | Market savings vs `msrp`                    |
+| `is_sale`           | boolean         | NO       | `false`             | NOT NULL, **COMPUTED**   | true if `sale_price` is set                 |
+| `featured_deal`     | boolean         | NO       | `false`             | NOT NULL, **COMPUTED**   | true if `discount_pct >= 5` or overridden   |
+| `featured_override` | boolean         | YES      |                     |                          | Admin manual switch for "Flash Sale" badge  |
+| `color_hex`         | text            | YES      |                     | **COMPUTED** via trigger | UI styling hex code from `color_dictionary` |
+| `gross_margin_pct`  | numeric         | NO       | `0`                 | NOT NULL, **COMPUTED**   | Computed gross margin percentage            |
 
 **RLS:** Enabled | **Rows:** 74 | **Size:** 264 kB
 **Indexes:**
@@ -228,7 +228,7 @@ A specific buyable unit. Contains individual variant pricing, condition, and gal
 - `listings_sku_key` (unique btree on `sku`)
 - `idx_listings_product_id` (btree on `product_id`)
 - `idx_listings_status` (partial btree on `status` WHERE `status = 'active'`)
-- `idx_listings_effective_price` (btree on `effective_price_kes`)
+- `idx_listings_effective_price` (btree on `checkout_price`)
 - `idx_listings_filters` (composite btree on `color_family, storage, condition`)
 
 **Triggers:**

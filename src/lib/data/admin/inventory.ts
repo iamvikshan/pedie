@@ -21,7 +21,7 @@ type CategoryRow = Database['public']['Tables']['categories']['Row']
 type BrandInsert = Database['public']['Tables']['brands']['Insert']
 type BrandUpdate = Database['public']['Tables']['brands']['Update']
 
-const conditionGrades = [
+export const conditionGrades = [
   'new',
   'premium',
   'excellent',
@@ -29,7 +29,7 @@ const conditionGrades = [
   'acceptable',
   'for_parts',
 ] as const
-const listingStatuses = [
+export const listingStatuses = [
   'draft',
   'active',
   'reserved',
@@ -37,7 +37,12 @@ const listingStatuses = [
   'returned',
   'archived',
 ] as const
-const listingTypes = ['standard', 'preorder', 'affiliate', 'referral'] as const
+export const listingTypes = [
+  'standard',
+  'preorder',
+  'affiliate',
+  'referral',
+] as const
 
 // V2.1 ZOD SCHEMA FIXES
 export const productCreateSchema = z.object({
@@ -63,7 +68,7 @@ export const listingCreateSchema = z.object({
   landed_cost: z.number().nonnegative().nullish(),
   msrp: z.number().nonnegative().nullish(),
   images: z.array(z.string()).nullish(),
-  featured_override: z.boolean().optional(),
+  featured_override: z.boolean().nullish(),
   status: z.enum(listingStatuses).optional(),
   listing_type: z.enum(listingTypes).optional(),
   source: z.string().nullish(),

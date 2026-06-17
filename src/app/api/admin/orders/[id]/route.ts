@@ -63,10 +63,10 @@ export async function PUT(
     const user = guard
 
     const { id } = await params
-    const body = (await request.json()) as unknown
 
     let parsed
     try {
+      const body = (await request.json()) as unknown
       parsed = orderUpdatePayloadSchema.parse(body)
     } catch (err) {
       if (err instanceof z.ZodError) {
