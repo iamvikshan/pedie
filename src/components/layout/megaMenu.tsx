@@ -1,11 +1,11 @@
-'use client'
+"use client"
 
-import { CategoryWithChildren } from '@app-types/product'
-import Image from 'next/image'
-import Link from 'next/link'
-import { TbArrowRight } from 'react-icons/tb'
-import { GlassPopout } from '@components/ui/glassPopout'
-import { getCdnUrl } from '@/lib/utils/asset'
+import { CategoryWithChildren } from "@app-types/inventory"
+import Image from "next/image"
+import Link from "next/link"
+import { TbArrowRight } from "react-icons/tb"
+import { GlassPopout } from "@components/ui/glassPopout"
+import { getCdnUrl } from "@/lib/utils/asset"
 type MegaMenuProps = {
   categories: CategoryWithChildren[]
   activeCategory: string | null
@@ -21,8 +21,7 @@ export function MegaMenu({
     ? categories.find(c => c.slug === activeCategory)
     : null
 
-  const showMenu =
-    !!activeData && !!activeData.children && activeData.children.length > 0
+  const showMenu = !!activeData && activeData.children.length > 0
 
   return (
     <GlassPopout
@@ -71,7 +70,7 @@ export function MegaMenu({
                     fill
                     className='object-cover transition-transform duration-500 group-hover:scale-105'
                     onError={e => {
-                      e.currentTarget.style.display = 'none'
+                      e.currentTarget.style.display = "none"
                     }}
                   />
                 )}
@@ -84,12 +83,12 @@ export function MegaMenu({
                     Shop All {activeData.name}
                   </h4>
                   <p className='mt-1 text-xs text-ink-muted'>
-                    Explore the full collection of premium refurbished{' '}
+                    Explore the full collection of premium refurbished{" "}
                     {activeData.name.toLowerCase()}.
                   </p>
                 </div>
                 <div className='mt-4 flex items-center gap-1.5 text-sm font-bold text-primary'>
-                  View All{' '}
+                  View All{" "}
                   <TbArrowRight className='h-4 w-4 transition-transform group-hover:translate-x-1' />
                 </div>
               </div>

@@ -1,23 +1,23 @@
-'use client'
+"use client"
 
-import { ThemeToggle } from '@components/ui/themeToggle'
-import { AnimatePresence, motion } from 'motion/react'
-import Image from 'next/image'
-import Link from 'next/link'
-import { Button } from '@components/ui/button'
-import { useState } from 'react'
+import { ThemeToggle } from "@components/ui/themeToggle"
+import { AnimatePresence, motion } from "motion/react"
+import Image from "next/image"
+import Link from "next/link"
+import { Button } from "@components/ui/button"
+import { useState } from "react"
 import {
   TbChevronDown,
   TbFlame,
   TbTool,
   TbArrowsExchange,
   TbArrowRight,
-} from 'react-icons/tb'
-import { Logo } from '@components/ui/logo'
-import { GlassDrawer } from '@components/ui/glassDrawer'
-import { UserEntryLink } from '@components/auth/userEntryLink'
-import type { CategoryWithChildren, Brand } from '@app-types/product'
-import { getCdnUrl } from '@/lib/utils/asset'
+} from "react-icons/tb"
+import { Logo } from "@components/ui/logo"
+import { GlassDrawer } from "@components/ui/glassDrawer"
+import { UserEntryLink } from "@components/auth/userEntryLink"
+import type { CategoryWithChildren, Brand } from "@app-types/inventory"
+import { getCdnUrl } from "@/lib/utils/asset"
 
 type MobileDrawerProps = {
   isOpen: boolean
@@ -119,8 +119,8 @@ export function MobileDrawer({
                   <span
                     className={`text-2xl font-bold transition-colors ${
                       isExpanded
-                        ? 'text-primary'
-                        : 'text-ink group-hover:text-ink-muted'
+                        ? "text-primary"
+                        : "text-ink group-hover:text-ink-muted"
                     }`}
                   >
                     {cat.name}
@@ -130,12 +130,12 @@ export function MobileDrawer({
                 {hasChildren && (
                   <div
                     className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
-                      isExpanded ? 'bg-primary/10' : 'bg-surface-variant'
+                      isExpanded ? "bg-primary/10" : "bg-surface-variant"
                     }`}
                   >
                     <TbChevronDown
                       className={`h-5 w-5 transition-transform duration-300 ${
-                        isExpanded ? 'rotate-180 text-primary' : 'text-ink'
+                        isExpanded ? "rotate-180 text-primary" : "text-ink"
                       }`}
                     />
                   </div>
@@ -146,9 +146,9 @@ export function MobileDrawer({
                 {isExpanded && hasChildren && (
                   <motion.div
                     initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: 'auto', opacity: 1 }}
+                    animate={{ height: "auto", opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.3, ease: 'easeInOut' }}
+                    transition={{ duration: 0.3, ease: "easeInOut" }}
                     className='overflow-hidden'
                   >
                     <div className='mt-5 flex flex-col gap-5 pl-5 border-l-2 border-border'>
