@@ -1,7 +1,7 @@
-import { describe, expect, mock, test } from 'bun:test'
-import React from 'react'
-import { renderToString } from 'react-dom/server'
-import type { OrderRow } from '@app-types/ui/admin'
+import { describe, expect, mock, test, beforeAll } from "bun:test"
+import React from "react"
+import { renderToString } from "react-dom/server"
+import type { AdminOrderRow } from "@app-types/crm"
 
 // ── Mocks ──────────────────────────────────────────────────────────────────
 
@@ -17,29 +17,29 @@ const mockStats = {
 }
 
 const mockRevenueData = [
-  { date: '2025-06-01', revenue: 10000 },
-  { date: '2025-06-02', revenue: 15000 },
+  { date: "2025-06-01", revenue: 10000 },
+  { date: "2025-06-02", revenue: 15000 },
 ]
 
 const mockOrders = {
   data: [
     {
-      id: 'order-1',
-      user_id: 'user-1',
-      payment_method: 'mpesa',
+      id: "order-1",
+      user_id: "user-1",
+      payment_method: "mpesa",
       total_kes: 25000,
-      status: 'pending',
-      created_at: '2025-06-01T10:00:00Z',
-      profile: { first_name: 'John', last_name: 'Doe' },
+      status: "pending",
+      created_at: "2025-06-01T10:00:00Z",
+      profile: { first_name: "John", last_name: "Doe" },
     },
     {
-      id: 'order-2',
-      user_id: 'user-2',
-      payment_method: 'paypal',
+      id: "order-2",
+      user_id: "user-2",
+      payment_method: "paypal",
       total_kes: 30000,
-      status: 'delivered',
-      created_at: '2025-06-02T10:00:00Z',
-      profile: { first_name: 'Jane', last_name: 'Smith' },
+      status: "delivered",
+      created_at: "2025-06-02T10:00:00Z",
+      profile: { first_name: "Jane", last_name: "Smith" },
     },
   ],
   total: 2,
@@ -47,122 +47,130 @@ const mockOrders = {
   totalPages: 1,
 }
 
-await mock.module('@data/admin', () => ({
-  getAdminDashboardStats: mock(() => Promise.resolve(mockStats)),
-  getRevenueData: mock(() => Promise.resolve(mockRevenueData)),
-  getAdminOrders: mock(() => Promise.resolve(mockOrders)),
-}))
+beforeAll(async () => {
+  await mock.module("@data/admin", () => ({
+    getAdminDashboardStats: mock(() => Promise.resolve(mockStats)),
+    getRevenueData: mock(() => Promise.resolve(mockRevenueData)),
+    getAdminOrders: mock(() => Promise.resolve(mockOrders)),
+  }))
+})
 
-await mock.module('next/link', () => ({
-  default: mock(({ children, href, ...props }: Record<string, unknown>) => {
-    return React.createElement(
-      'a',
-      { href: href as string, ...props },
-      children as React.ReactNode
-    )
-  }),
-}))
+beforeAll(async () => {
+  await mock.module("next/link", () => ({
+    default: mock(({ children, href, ...props }: Record<string, unknown>) => {
+      return React.createElement(
+        "a",
+        { href: href as string, ...props },
+        children as React.ReactNode,
+      )
+    }),
+  }))
+})
 
 // Mock recharts to avoid client-side rendering issues in SSR tests
-await mock.module('recharts', () => ({
-  AreaChart: mock(({ children }: { children?: React.ReactNode }) =>
-    React.createElement('div', { 'data-testid': 'area-chart' }, children)
-  ),
-  Area: mock(() => React.createElement('div', { 'data-testid': 'area' })),
-  XAxis: mock(() => React.createElement('div', { 'data-testid': 'x-axis' })),
-  YAxis: mock(() => React.createElement('div', { 'data-testid': 'y-axis' })),
-  CartesianGrid: mock(() =>
-    React.createElement('div', { 'data-testid': 'grid' })
-  ),
-  Tooltip: mock(() => React.createElement('div', { 'data-testid': 'tooltip' })),
-  ResponsiveContainer: mock(({ children }: { children?: React.ReactNode }) =>
-    React.createElement(
-      'div',
-      { 'data-testid': 'responsive-container' },
-      children
-    )
-  ),
-}))
+beforeAll(async () => {
+  await mock.module("recharts", () => ({
+    AreaChart: mock(({ children }: { children?: React.ReactNode }) =>
+      React.createElement("div", { "data-testid": "area-chart" }, children),
+    ),
+    Area: mock(() => React.createElement("div", { "data-testid": "area" })),
+    XAxis: mock(() => React.createElement("div", { "data-testid": "x-axis" })),
+    YAxis: mock(() => React.createElement("div", { "data-testid": "y-axis" })),
+    CartesianGrid: mock(() =>
+      React.createElement("div", { "data-testid": "grid" }),
+    ),
+    Tooltip: mock(() =>
+      React.createElement("div", { "data-testid": "tooltip" }),
+    ),
+    ResponsiveContainer: mock(({ children }: { children?: React.ReactNode }) =>
+      React.createElement(
+        "div",
+        { "data-testid": "responsive-container" },
+        children,
+      ),
+    ),
+  }))
+})
 
 // Import AFTER mocking
-const AdminDashboardPage = (await import('@/app/(admin)/admin/page')).default
-const { KpiCards } = await import('@components/admin/kpiCards')
-const { RecentOrders } = await import('@components/admin/recentOrders')
+const AdminDashboardPage = (await import("@/app/(admin)/admin/page")).default
+const { KpiCards } = await import("@components/admin/kpiCards")
+const { RecentOrders } = await import("@components/admin/recentOrders")
 
 // ── Tests ──────────────────────────────────────────────────────────────────
 
-describe('Admin Dashboard', () => {
-  describe('KpiCards', () => {
-    test('renders all 5 KPI cards with correct values', () => {
+describe("Admin Dashboard", () => {
+  describe("KpiCards", () => {
+    test("renders all 5 KPI cards with correct values", () => {
       const html = renderToString(
-        React.createElement(KpiCards, { stats: mockStats })
+        React.createElement(KpiCards, { stats: mockStats }),
       )
 
-      expect(html).toContain('Total Revenue')
-      expect(html).toContain('Orders Today')
-      expect(html).toContain('Pending Orders')
-      expect(html).toContain('Active Listings')
-      expect(html).toContain('Total Customers')
+      expect(html).toContain("Total Revenue")
+      expect(html).toContain("Orders Today")
+      expect(html).toContain("Pending Orders")
+      expect(html).toContain("Active Listings")
+      expect(html).toContain("Total Customers")
       // Check formatted values
-      expect(html).toContain('500,000')
-      expect(html).toContain('12')
-      expect(html).toContain('45')
-      expect(html).toContain('200')
+      expect(html).toContain("500,000")
+      expect(html).toContain("12")
+      expect(html).toContain("45")
+      expect(html).toContain("200")
     })
   })
 
-  describe('RevenueChart', () => {
-    test('renders chart container', async () => {
+  describe("RevenueChart", () => {
+    test("renders chart container", async () => {
       // Revenue chart is a client component, mock it at the dashboard level
       const element = await AdminDashboardPage()
       const html = renderToString(element)
       // Chart is rendered via recharts mock
-      expect(html).toContain('Revenue')
+      expect(html).toContain("Revenue")
     })
   })
 
-  describe('RecentOrders', () => {
-    test('renders orders table with data', () => {
+  describe("RecentOrders", () => {
+    test("renders orders table with data", () => {
       const html = renderToString(
         React.createElement(RecentOrders, {
-          orders: mockOrders.data as unknown as OrderRow[],
-        })
+          orders: mockOrders.data as unknown as AdminOrderRow[],
+        }),
       )
 
-      expect(html).toContain('Recent Orders')
-      expect(html).toContain('Order ID')
-      expect(html).toContain('Customer')
-      expect(html).toContain('Status')
-      expect(html).toContain('Total')
-      expect(html).toContain('Date')
-      expect(html).toContain('John Doe')
-      expect(html).toContain('Jane Smith')
-      expect(html).toContain('pending')
-      expect(html).toContain('delivered')
+      expect(html).toContain("Recent Orders")
+      expect(html).toContain("Order ID")
+      expect(html).toContain("Customer")
+      expect(html).toContain("Status")
+      expect(html).toContain("Total")
+      expect(html).toContain("Date")
+      expect(html).toContain("John Doe")
+      expect(html).toContain("Jane Smith")
+      expect(html).toContain("pending")
+      expect(html).toContain("delivered")
     })
 
-    test('shows empty message when no orders', () => {
+    test("shows empty message when no orders", () => {
       const html = renderToString(
-        React.createElement(RecentOrders, { orders: [] })
+        React.createElement(RecentOrders, { orders: [] }),
       )
 
-      expect(html).toContain('No orders yet')
+      expect(html).toContain("No orders yet")
     })
   })
 
-  describe('Dashboard page', () => {
-    test('renders full dashboard with KPIs, chart, and orders', async () => {
+  describe("Dashboard page", () => {
+    test("renders full dashboard with KPIs, chart, and orders", async () => {
       const element = await AdminDashboardPage()
       const html = renderToString(element)
 
       // KPIs
-      expect(html).toContain('Total Revenue')
-      expect(html).toContain('500,000')
+      expect(html).toContain("Total Revenue")
+      expect(html).toContain("500,000")
       // Revenue chart
-      expect(html).toContain('Revenue')
+      expect(html).toContain("Revenue")
       // Recent orders
-      expect(html).toContain('Recent Orders')
-      expect(html).toContain('John Doe')
+      expect(html).toContain("Recent Orders")
+      expect(html).toContain("John Doe")
     })
   })
 })

@@ -1,36 +1,36 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from "bun:test"
 
 // Leverage top-level await and Bun's native file API
 const src = await Bun.file(
-  `${import.meta.dir}/../../../src/components/skeletons/productPageSkeleton.tsx`
+  `${import.meta.dir}/../../../src/components/skeletons/productPageSkeleton.tsx`,
 ).text()
-describe('Product Detail Loading Page', () => {
-  test('uses animate-pulse for loading animation', () => {
-    expect(src).toContain('animate-pulse')
+describe("Product Detail Loading Page", () => {
+  test("uses animate-pulse for loading animation", () => {
+    expect(src).toContain("animate-pulse")
   })
 
-  test('has 2-column grid layout', () => {
-    expect(src).toContain('grid-cols-2')
+  test("has 2-column grid layout", () => {
+    expect(src).toContain("grid-cols-2")
   })
 
-  test('has aspect-square image placeholder', () => {
-    expect(src).toContain('aspect-square')
+  test("has aspect-square image placeholder", () => {
+    expect(src).toContain("aspect-square")
   })
 
-  test('uses pedie-container', () => {
-    expect(src).toContain('pedie-container')
+  test("uses pedie-container", () => {
+    expect(src).toContain("pedie-container")
   })
 
-  test('has below-fold details section with 3-col grid', () => {
-    expect(src).toContain('grid-cols-3')
+  test("has below-fold details section with 3-col grid", () => {
+    expect(src).toContain("grid-cols-3")
   })
 
-  test('has thumbnail row', () => {
-    expect(src).toContain('h-20')
-    expect(src).toContain('w-20')
+  test("has thumbnail row", () => {
+    expect(src).toContain("h-20")
+    expect(src).toContain("w-20")
   })
 
-  test('has accessible role and aria-label', () => {
+  test("has accessible role and aria-label", () => {
     expect(src).toContain("role='status'")
     expect(src).toContain("aria-label='Loading product details'")
   })

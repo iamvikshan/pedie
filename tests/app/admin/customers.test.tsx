@@ -1,104 +1,110 @@
-import { describe, expect, mock, test } from 'bun:test'
-import React from 'react'
-import { renderToString } from 'react-dom/server'
+import { describe, expect, mock, test, beforeAll } from "bun:test"
+import React from "react"
+import { renderToString } from "react-dom/server"
 
 // ── Mocks ──────────────────────────────────────────────────────────────────
 
-await mock.module('@data/admin', () => ({
-  getAdminCustomers: mock(() =>
-    Promise.resolve({
-      data: [
-        {
-          id: 'user-1',
-          full_name: 'Alice Smith',
-          role: 'customer',
-          phone: '+254700000000',
-          created_at: '2025-06-01T10:00:00Z',
+beforeAll(async () => {
+  await mock.module("@data/admin", () => ({
+    getAdminCustomers: mock(() =>
+      Promise.resolve({
+        data: [
+          {
+            id: "user-1",
+            full_name: "Alice Smith",
+            role: "customer",
+            phone: "+254700000000",
+            created_at: "2025-06-01T10:00:00Z",
+          },
+        ],
+        total: 1,
+        page: 1,
+        totalPages: 1,
+      }),
+    ),
+    getAdminCustomerDetail: mock(() =>
+      Promise.resolve({
+        profile: {
+          id: "user-1",
+          full_name: "Alice Smith",
+          role: "customer",
+          phone: "+254700000000",
+          created_at: "2025-06-01T10:00:00Z",
         },
-      ],
-      total: 1,
-      page: 1,
-      totalPages: 1,
-    })
-  ),
-  getAdminCustomerDetail: mock(() =>
-    Promise.resolve({
-      profile: {
-        id: 'user-1',
-        full_name: 'Alice Smith',
-        role: 'customer',
-        phone: '+254700000000',
-        created_at: '2025-06-01T10:00:00Z',
-      },
-      orders: [
-        {
-          id: 'order-1',
-          status: 'pending',
-          total_kes: 85000,
-          created_at: '2025-06-15T10:00:00Z',
-        },
-      ],
-      wishlist: [],
-    })
-  ),
-}))
+        orders: [
+          {
+            id: "order-1",
+            status: "pending",
+            total_kes: 85000,
+            created_at: "2025-06-15T10:00:00Z",
+          },
+        ],
+        wishlist: [],
+      }),
+    ),
+  }))
+})
 
-await mock.module('next/link', () => ({
-  default: mock(({ children, href, ...props }: Record<string, unknown>) =>
-    React.createElement(
-      'a',
-      { href: href as string, ...props },
-      children as React.ReactNode
-    )
-  ),
-}))
+beforeAll(async () => {
+  await mock.module("next/link", () => ({
+    default: mock(({ children, href, ...props }: Record<string, unknown>) =>
+      React.createElement(
+        "a",
+        { href: href as string, ...props },
+        children as React.ReactNode,
+      ),
+    ),
+  }))
+})
 
-await mock.module('next/navigation', () => ({
-  useRouter: () => ({ push: mock(), refresh: mock() }),
-  useSearchParams: () => new URLSearchParams(),
-  notFound: () => {
-    throw new Error('NOT_FOUND')
-  },
-}))
+beforeAll(async () => {
+  await mock.module("next/navigation", () => ({
+    useRouter: () => ({ push: mock(), refresh: mock() }),
+    useSearchParams: () => new URLSearchParams(),
+    notFound: () => {
+      throw new Error("NOT_FOUND")
+    },
+  }))
+})
 
 // Import AFTER mocking
 const { customerColumns } =
-  await import('@/app/(admin)/admin/customers/columns')
+  await import("@/app/(admin)/admin/customers/columns")
 const { CustomerRoleSwitcher } =
-  await import('@components/admin/customerRoleSwitcher')
+  await import("@components/admin/customerRoleSwitcher")
 
 // ── Tests ──────────────────────────────────────────────────────────────────
 
-describe('Admin Customers', () => {
-  describe('Customer Columns', () => {
-    test('defines expected columns', () => {
+describe("Admin Customers", () => {
+  describe("Customer Columns", () => {
+    test("defines expected columns", () => {
       const columnIds = customerColumns.map(col => {
         const c = col as { accessorKey?: string; id?: string }
         return c.accessorKey ?? c.id
       })
-      expect(columnIds).toContain('select')
-      expect(columnIds).toContain('customer')
-      expect(columnIds).toContain('role')
-      expect(columnIds).toContain('phone')
+      expect(columnIds).toContain("select")
+      expect(columnIds).toContain("customer")
+      expect(columnIds).toContain("role")
+      expect(columnIds).toContain("phone")
     })
 
-    test('has correct number of columns', () => {
+    test("has correct number of columns", () => {
       expect(customerColumns.length).toBe(4)
     })
   })
 
-  describe('CustomerRoleSwitcher', () => {
-    test('renders role dropdown and update button', () => {
+  describe("CustomerRoleSwitcher", () => {
+    test("renders role dropdown and update button", () => {
       const html = renderToString(
         React.createElement(CustomerRoleSwitcher, {
-          customerId: 'user-1',
-          currentRole: 'customer',
-        })
+          customerId: "user-1",
+          currentRole: "customer",
+        }),
       )
 
-      expect(html).toContain('Role Management')
-      expect(html).toContain('Customer')
-      expect(html).toContain('Update Role')
+      expect(html).toContain("Role Management")
+      expect(html).toContain("Customer")
+      expect(html).toContain("Update Role")
     })
   })
 })

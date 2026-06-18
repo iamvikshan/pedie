@@ -1,98 +1,98 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from "bun:test"
 
-const categoriesSrc = await Bun.file('src/lib/data/categories.ts').text()
-const typesSrc = await Bun.file('types/product.ts').text()
+const categoriesSrc = await Bun.file("src/lib/data/categories.ts").text()
+const typesSrc = await Bun.file("types/product.ts").text()
 
 // ---------------------------------------------------------------------------
 // Type definitions
 // ---------------------------------------------------------------------------
-describe('types/product.ts - category types', () => {
-  test('CategoryWithChildren type is exported', () => {
-    expect(typesSrc).toContain('export type CategoryWithChildren')
+describe("types/product.ts - category types", () => {
+  test("CategoryWithChildren type is exported", () => {
+    expect(typesSrc).toContain("export type CategoryWithChildren")
   })
 
-  test('CategoryWithChildren includes children array', () => {
-    expect(typesSrc).toContain('children: Category[]')
+  test("CategoryWithChildren includes children array", () => {
+    expect(typesSrc).toContain("children: Category[]")
   })
 })
 
 // ---------------------------------------------------------------------------
 // categories.ts - new functions
 // ---------------------------------------------------------------------------
-describe('getTopLevelCategories', () => {
-  test('function is exported from categories module', async () => {
-    const mod = await import('@data/categories')
+describe("getTopLevelCategories", () => {
+  test("function is exported from categories module", async () => {
+    const mod = await import("@data/categories")
     expect(mod.getTopLevelCategories).toBeDefined()
-    expect(typeof mod.getTopLevelCategories).toBe('function')
+    expect(typeof mod.getTopLevelCategories).toBe("function")
   })
 
-  test('source filters by electronics parent', () => {
-    expect(categoriesSrc).toContain('electronics')
-    expect(categoriesSrc).toContain('getTopLevelCategories')
+  test("source filters by electronics parent", () => {
+    expect(categoriesSrc).toContain("electronics")
+    expect(categoriesSrc).toContain("getTopLevelCategories")
   })
 })
 
-describe('getCategoryTree', () => {
-  test('function is exported from categories module', async () => {
-    const mod = await import('@data/categories')
+describe("getCategoryTree", () => {
+  test("function is exported from categories module", async () => {
+    const mod = await import("@data/categories")
     expect(mod.getCategoryTree).toBeDefined()
-    expect(typeof mod.getCategoryTree).toBe('function')
+    expect(typeof mod.getCategoryTree).toBe("function")
   })
 
-  test('source uses CategoryWithChildren', () => {
-    expect(categoriesSrc).toContain('CategoryWithChildren')
+  test("source uses CategoryWithChildren", () => {
+    expect(categoriesSrc).toContain("CategoryWithChildren")
   })
 })
 
-describe('getCategoryWithChildren', () => {
-  test('function is exported from categories module', async () => {
-    const mod = await import('@data/categories')
+describe("getCategoryWithChildren", () => {
+  test("function is exported from categories module", async () => {
+    const mod = await import("@data/categories")
     expect(mod.getCategoryWithChildren).toBeDefined()
-    expect(typeof mod.getCategoryWithChildren).toBe('function')
+    expect(typeof mod.getCategoryWithChildren).toBe("function")
   })
 
-  test('source filters children by parent_id', () => {
-    expect(categoriesSrc).toContain('parent_id')
+  test("source filters children by parent_id", () => {
+    expect(categoriesSrc).toContain("parent_id")
   })
 })
 
-describe('getCategoryBreadcrumb', () => {
-  test('function is exported from categories module', async () => {
-    const mod = await import('@data/categories')
+describe("getCategoryBreadcrumb", () => {
+  test("function is exported from categories module", async () => {
+    const mod = await import("@data/categories")
     expect(mod.getCategoryBreadcrumb).toBeDefined()
-    expect(typeof mod.getCategoryBreadcrumb).toBe('function')
+    expect(typeof mod.getCategoryBreadcrumb).toBe("function")
   })
 
-  test('returns breadcrumb shape with name and slug', () => {
-    expect(categoriesSrc).toContain('name')
-    expect(categoriesSrc).toContain('slug')
+  test("returns breadcrumb shape with name and slug", () => {
+    expect(categoriesSrc).toContain("name")
+    expect(categoriesSrc).toContain("slug")
   })
 })
 
-describe('getCategoryAndDescendantIds', () => {
-  test('function is exported from categories module', async () => {
-    const mod = await import('@data/categories')
+describe("getCategoryAndDescendantIds", () => {
+  test("function is exported from categories module", async () => {
+    const mod = await import("@data/categories")
     expect(mod.getCategoryAndDescendantIds).toBeDefined()
-    expect(typeof mod.getCategoryAndDescendantIds).toBe('function')
+    expect(typeof mod.getCategoryAndDescendantIds).toBe("function")
   })
 
-  test('source collects descendant IDs recursively', () => {
-    expect(categoriesSrc).toContain('getCategoryAndDescendantIds')
+  test("source collects descendant IDs recursively", () => {
+    expect(categoriesSrc).toContain("getCategoryAndDescendantIds")
     // Should build an array of IDs by traversing children
-    expect(categoriesSrc).toContain('descendants')
+    expect(categoriesSrc).toContain("descendants")
   })
 })
 
-describe('existing exports preserved', () => {
-  test('getCategories is still exported', async () => {
-    const mod = await import('@data/categories')
+describe("existing exports preserved", () => {
+  test("getCategories is still exported", async () => {
+    const mod = await import("@data/categories")
     expect(mod.getCategories).toBeDefined()
-    expect(typeof mod.getCategories).toBe('function')
+    expect(typeof mod.getCategories).toBe("function")
   })
 
-  test('getCategoryBySlug is still exported', async () => {
-    const mod = await import('@data/categories')
+  test("getCategoryBySlug is still exported", async () => {
+    const mod = await import("@data/categories")
     expect(mod.getCategoryBySlug).toBeDefined()
-    expect(typeof mod.getCategoryBySlug).toBe('function')
+    expect(typeof mod.getCategoryBySlug).toBe("function")
   })
 })

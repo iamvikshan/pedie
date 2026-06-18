@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import { beforeEach, describe, expect, mock, test, beforeAll } from "bun:test"
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -8,21 +8,27 @@ const mockGetUser = mock(() => Promise.resolve(null as any))
 const mockIsUserAdmin = mock(() => Promise.resolve(false))
 const mockGetUserRole = mock(async () => {
   const isAdmin = await mockIsUserAdmin()
-  return isAdmin ? 'admin' : 'user'
+  return isAdmin ? "admin" : "user"
 })
 
-await mock.module('@lib/auth', () => ({
-  getUser: mockGetUser,
-}))
+beforeAll(async () => {
+  await mock.module("@lib/auth", () => ({
+    getUser: mockGetUser,
+  }))
+})
 
-await mock.module('@lib/auth/admin', () => ({
-  isUserAdmin: mockIsUserAdmin,
-  getUserRole: mockGetUserRole,
-}))
+beforeAll(async () => {
+  await mock.module("@lib/auth/admin", () => ({
+    isUserAdmin: mockIsUserAdmin,
+    getUserRole: mockGetUserRole,
+  }))
+})
 
-await mock.module('@lib/data/audit', () => ({
-  logAdminEvent: mock(),
-}))
+beforeAll(async () => {
+  await mock.module("@lib/data/audit", () => ({
+    logAdminEvent: mock(),
+  }))
+})
 
 const mockGetAdminListings = mock<any>(() =>
   Promise.resolve({
@@ -30,13 +36,13 @@ const mockGetAdminListings = mock<any>(() =>
     total: 0,
     page: 1,
     totalPages: 0,
-  })
+  }),
 )
 const mockCreateListing = mock<any>(() =>
-  Promise.resolve({ id: 'listing-1', sku: 'PD-ABC12' })
+  Promise.resolve({ id: "listing-1", sku: "PD-ABC12" }),
 )
 const mockUpdateListing = mock<any>(() =>
-  Promise.resolve({ id: 'listing-1', sku: 'PD-ABC12' })
+  Promise.resolve({ id: "listing-1", sku: "PD-ABC12" }),
 )
 const mockDeleteListing = mock<any>(() => Promise.resolve(true))
 
@@ -47,90 +53,92 @@ const {
   productUpdateSchema,
   categoryCreateSchema,
   categoryUpdateSchema,
-} = await import('@data/admin')
+} = await import("@data/admin")
 
-await mock.module('@data/admin', () => ({
-  listingCreateSchema,
-  listingUpdateSchema,
-  productCreateSchema,
-  productUpdateSchema,
-  categoryCreateSchema,
-  categoryUpdateSchema,
-  getAdminListings: mockGetAdminListings,
-  createListing: mockCreateListing,
-  updateListing: mockUpdateListing,
-  deleteListing: mockDeleteListing,
-  getAdminProducts: mock(() =>
-    Promise.resolve({ data: [], total: 0, page: 1, totalPages: 0 })
-  ),
-  createProduct: mock(),
-  updateProduct: mock(),
-  deleteProduct: mock(),
-  getAdminCategories: mock(() => Promise.resolve([])),
-  createCategory: mock(),
-  updateCategory: mock(),
-  deleteCategory: mock(),
-}))
+beforeAll(async () => {
+  await mock.module("@data/admin", () => ({
+    listingCreateSchema,
+    listingUpdateSchema,
+    productCreateSchema,
+    productUpdateSchema,
+    categoryCreateSchema,
+    categoryUpdateSchema,
+    getAdminListings: mockGetAdminListings,
+    createListing: mockCreateListing,
+    updateListing: mockUpdateListing,
+    deleteListing: mockDeleteListing,
+    getAdminProducts: mock(() =>
+      Promise.resolve({ data: [], total: 0, page: 1, totalPages: 0 }),
+    ),
+    createProduct: mock(),
+    updateProduct: mock(),
+    deleteProduct: mock(),
+    getAdminCategories: mock(() => Promise.resolve([])),
+    createCategory: mock(),
+    updateCategory: mock(),
+    deleteCategory: mock(),
+  }))
+})
 
 // Import AFTER mocking
-const { GET, POST } = await import('@/app/api/admin/listings/route')
-const { PUT, DELETE } = await import('@/app/api/admin/listings/[id]/route')
+const { GET, POST } = await import("@/app/api/admin/listings/route")
+const { PUT, DELETE } = await import("@/app/api/admin/listings/[id]/route")
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
 function makeRequest(
   method: string,
   body?: Record<string, unknown>,
-  url = 'http://localhost:3000/api/admin/listings'
+  url = "http://localhost:3000/api/admin/listings",
 ) {
   return new Request(url, {
     method,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { "Content-Type": "application/json" },
     ...(body ? { body: JSON.stringify(body) } : {}),
   })
 }
 
-const adminUser = { id: 'admin-user-1', email: 'admin@test.com' }
-const normalUser = { id: 'normal-user-1', email: 'user@test.com' }
+const adminUser = { id: "admin-user-1", email: "admin@test.com" }
+const normalUser = { id: "normal-user-1", email: "user@test.com" }
 
 // ── Tests ──────────────────────────────────────────────────────────────────
 
-describe('GET /api/admin/listings', () => {
+describe("GET /api/admin/listings", () => {
   beforeEach(() => {
     mockGetUser.mockReset()
     mockIsUserAdmin.mockReset()
     mockGetAdminListings.mockReset()
     mockGetAdminListings.mockResolvedValue({
-      data: [{ id: 'l1', sku: 'PD-TEST1' }],
+      data: [{ id: "l1", sku: "PD-TEST1" }],
       total: 1,
       page: 1,
       totalPages: 1,
     })
   })
 
-  test('returns 401 when not authenticated', async () => {
+  test("returns 401 when not authenticated", async () => {
     mockGetUser.mockResolvedValue(null)
-    const res = await GET(makeRequest('GET'))
+    const res = await GET(makeRequest("GET"))
     expect(res.status).toBe(401)
   })
 
-  test('returns 403 when not admin', async () => {
+  test("returns 403 when not admin", async () => {
     mockGetUser.mockResolvedValue(normalUser)
     mockIsUserAdmin.mockResolvedValue(false)
-    const res = await GET(makeRequest('GET'))
+    const res = await GET(makeRequest("GET"))
     expect(res.status).toBe(403)
   })
 
-  test('returns paginated listings for admin', async () => {
+  test("returns paginated listings for admin", async () => {
     mockGetUser.mockResolvedValue(adminUser)
     mockIsUserAdmin.mockResolvedValue(true)
 
     const res = await GET(
       makeRequest(
-        'GET',
+        "GET",
         undefined,
-        'http://localhost:3000/api/admin/listings?page=1&limit=10'
-      )
+        "http://localhost:3000/api/admin/listings?page=1&limit=10",
+      ),
     )
     expect(res.status).toBe(200)
 
@@ -140,78 +148,78 @@ describe('GET /api/admin/listings', () => {
   })
 })
 
-describe('POST /api/admin/listings', () => {
+describe("POST /api/admin/listings", () => {
   beforeEach(() => {
     mockGetUser.mockReset()
     mockIsUserAdmin.mockReset()
     mockCreateListing.mockReset()
     mockCreateListing.mockResolvedValue({
-      id: 'listing-1',
-      sku: 'PD-ABC12',
+      id: "listing-1",
+      sku: "PD-ABC12",
     })
   })
 
-  test('returns 401 when not authenticated', async () => {
+  test("returns 401 when not authenticated", async () => {
     mockGetUser.mockResolvedValue(null)
     const res = await POST(
-      makeRequest('POST', {
-        product_id: 'prod-1',
+      makeRequest("POST", {
+        product_id: "prod-1",
         retail_price: 50000,
-        condition: 'good',
-      })
+        condition: "good",
+      }),
     )
     expect(res.status).toBe(401)
   })
 
-  test('returns 403 when not admin', async () => {
+  test("returns 403 when not admin", async () => {
     mockGetUser.mockResolvedValue(normalUser)
     mockIsUserAdmin.mockResolvedValue(false)
     const res = await POST(
-      makeRequest('POST', {
-        product_id: 'prod-1',
+      makeRequest("POST", {
+        product_id: "prod-1",
         retail_price: 50000,
-        condition: 'good',
-      })
+        condition: "good",
+      }),
     )
     expect(res.status).toBe(403)
   })
 
-  test('returns 400 when required fields missing', async () => {
+  test("returns 400 when required fields missing", async () => {
     mockGetUser.mockResolvedValue(adminUser)
     mockIsUserAdmin.mockResolvedValue(true)
-    const res = await POST(makeRequest('POST', { product_id: 'prod-1' }))
+    const res = await POST(makeRequest("POST", { product_id: "prod-1" }))
     expect(res.status).toBe(400)
   })
 
-  test('creates listing with admin auth', async () => {
+  test("creates listing with admin auth", async () => {
     mockGetUser.mockResolvedValue(adminUser)
     mockIsUserAdmin.mockResolvedValue(true)
 
     const res = await POST(
-      makeRequest('POST', {
-        product_id: 'prod-1',
+      makeRequest("POST", {
+        product_id: "prod-1",
         retail_price: 50000,
-        condition: 'good',
-        sku: 'PD-CUSTOM',
-      })
+        condition: "good",
+        sku: "PD-CUSTOM",
+      }),
     )
     expect(res.status).toBe(201)
 
     const data = (await res.json()) as { sku: string }
-    expect(data.sku).toBe('PD-ABC12')
+    expect(data.sku).toBe("PD-ABC12")
     expect(mockCreateListing).toHaveBeenCalledTimes(1)
   })
 
-  test('creates listing without requiring client-side sku', async () => {
+  test("creates listing without requiring client-side sku", async () => {
     mockGetUser.mockResolvedValue(adminUser)
     mockIsUserAdmin.mockResolvedValue(true)
 
     const res = await POST(
-      makeRequest('POST', {
-        product_id: 'prod-1',
+      makeRequest("POST", {
+        product_id: "prod-1",
         retail_price: 50000,
-        condition: 'good',
-      })
+        condition: "good",
+      }),
     )
     expect(res.status).toBe(201)
 
@@ -221,110 +229,110 @@ describe('POST /api/admin/listings', () => {
       retail_price: number
       condition: string
     }
-    expect(callArg.product_id).toBe('prod-1')
+    expect(callArg.product_id).toBe("prod-1")
     expect(callArg.retail_price).toBe(50000)
-    expect(callArg.condition).toBe('good')
+    expect(callArg.condition).toBe("good")
   })
 })
 
-describe('PUT /api/admin/listings/[id]', () => {
+describe("PUT /api/admin/listings/[id]", () => {
   beforeEach(() => {
     mockGetUser.mockReset()
     mockIsUserAdmin.mockReset()
     mockUpdateListing.mockReset()
     mockUpdateListing.mockResolvedValue({
-      id: 'listing-1',
-      sku: 'PD-ABC12',
+      id: "listing-1",
+      sku: "PD-ABC12",
       retail_price: 60000,
     })
   })
 
-  test('returns 401 when not authenticated', async () => {
+  test("returns 401 when not authenticated", async () => {
     mockGetUser.mockResolvedValue(null)
-    const req = makeRequest('PUT', { retail_price: 60000 })
+    const req = makeRequest("PUT", { retail_price: 60000 })
     const res = await PUT(req, {
-      params: Promise.resolve({ id: 'listing-1' }),
+      params: Promise.resolve({ id: "listing-1" }),
     })
     expect(res.status).toBe(401)
   })
 
-  test('returns 403 when not admin', async () => {
+  test("returns 403 when not admin", async () => {
     mockGetUser.mockResolvedValue(normalUser)
     mockIsUserAdmin.mockResolvedValue(false)
-    const req = makeRequest('PUT', { retail_price: 60000 })
+    const req = makeRequest("PUT", { retail_price: 60000 })
     const res = await PUT(req, {
-      params: Promise.resolve({ id: 'listing-1' }),
+      params: Promise.resolve({ id: "listing-1" }),
     })
     expect(res.status).toBe(403)
   })
 
-  test('updates listing', async () => {
+  test("updates listing", async () => {
     mockGetUser.mockResolvedValue(adminUser)
     mockIsUserAdmin.mockResolvedValue(true)
 
-    const req = makeRequest('PUT', { retail_price: 60000 })
+    const req = makeRequest("PUT", { retail_price: 60000 })
     const res = await PUT(req, {
-      params: Promise.resolve({ id: 'listing-1' }),
+      params: Promise.resolve({ id: "listing-1" }),
     })
     expect(res.status).toBe(200)
 
     const data = (await res.json()) as { retail_price: number }
     expect(data.retail_price).toBe(60000)
-    expect(mockUpdateListing).toHaveBeenCalledWith('listing-1', {
+    expect(mockUpdateListing).toHaveBeenCalledWith("listing-1", {
       retail_price: 60000,
     })
   })
 
-  test('returns 400 for invalid sale_price_kes', async () => {
+  test("returns 400 for invalid sale_price_kes", async () => {
     mockGetUser.mockResolvedValue(adminUser)
     mockIsUserAdmin.mockResolvedValue(true)
 
-    const req = makeRequest('PUT', { sale_price: -1 })
+    const req = makeRequest("PUT", { sale_price: -1 })
     const res = await PUT(req, {
-      params: Promise.resolve({ id: 'listing-1' }),
+      params: Promise.resolve({ id: "listing-1" }),
     })
 
     expect(res.status).toBe(400)
     expect(await res.json()).toEqual({
-      error: 'Invalid listing data',
+      error: "Invalid listing data",
     })
     expect(mockUpdateListing).not.toHaveBeenCalled()
   })
 
-  test('returns 400 for invalid cost_kes', async () => {
+  test("returns 400 for invalid cost_kes", async () => {
     mockGetUser.mockResolvedValue(adminUser)
     mockIsUserAdmin.mockResolvedValue(true)
 
-    const req = makeRequest('PUT', { landed_cost: 'invalid' })
+    const req = makeRequest("PUT", { landed_cost: "invalid" })
     const res = await PUT(req, {
-      params: Promise.resolve({ id: 'listing-1' }),
+      params: Promise.resolve({ id: "listing-1" }),
     })
 
     expect(res.status).toBe(400)
     expect(await res.json()).toEqual({
-      error: 'Invalid listing data',
+      error: "Invalid listing data",
     })
     expect(mockUpdateListing).not.toHaveBeenCalled()
   })
 
-  test('returns 400 for invalid battery_health', async () => {
+  test("returns 400 for invalid battery_health", async () => {
     mockGetUser.mockResolvedValue(adminUser)
     mockIsUserAdmin.mockResolvedValue(true)
 
-    const req = makeRequest('PUT', { battery_health: 150 })
+    const req = makeRequest("PUT", { battery_health: 150 })
     const res = await PUT(req, {
-      params: Promise.resolve({ id: 'listing-1' }),
+      params: Promise.resolve({ id: "listing-1" }),
     })
 
     expect(res.status).toBe(400)
     expect(await res.json()).toEqual({
-      error: 'Invalid listing data',
+      error: "Invalid listing data",
     })
     expect(mockUpdateListing).not.toHaveBeenCalled()
   })
 })
 
-describe('DELETE /api/admin/listings/[id]', () => {
+describe("DELETE /api/admin/listings/[id]", () => {
   beforeEach(() => {
     mockGetUser.mockReset()
     mockIsUserAdmin.mockReset()
@@ -332,27 +340,27 @@ describe('DELETE /api/admin/listings/[id]', () => {
     mockDeleteListing.mockResolvedValue(true)
   })
 
-  test('returns 401 when not authenticated', async () => {
+  test("returns 401 when not authenticated", async () => {
     mockGetUser.mockResolvedValue(null)
-    const req = makeRequest('DELETE')
+    const req = makeRequest("DELETE")
     const res = await DELETE(req, {
-      params: Promise.resolve({ id: 'listing-1' }),
+      params: Promise.resolve({ id: "listing-1" }),
     })
     expect(res.status).toBe(401)
   })
 
-  test('deletes listing', async () => {
+  test("deletes listing", async () => {
     mockGetUser.mockResolvedValue(adminUser)
     mockIsUserAdmin.mockResolvedValue(true)
 
-    const req = makeRequest('DELETE')
+    const req = makeRequest("DELETE")
     const res = await DELETE(req, {
-      params: Promise.resolve({ id: 'listing-1' }),
+      params: Promise.resolve({ id: "listing-1" }),
     })
     expect(res.status).toBe(200)
 
     const data = (await res.json()) as { success: boolean }
     expect(data.success).toBe(true)
-    expect(mockDeleteListing).toHaveBeenCalledWith('listing-1')
+    expect(mockDeleteListing).toHaveBeenCalledWith("listing-1")
   })
 })
