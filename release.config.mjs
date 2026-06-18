@@ -1,63 +1,63 @@
 const config = {
-  branches: ['main'],
+  branches: ["main"],
   plugins: [
     [
-      '@semantic-release/commit-analyzer',
+      "@semantic-release/commit-analyzer",
       {
-        preset: 'conventionalcommits',
+        preset: "conventionalcommits",
       },
     ],
     [
-      '@semantic-release/release-notes-generator',
+      "@semantic-release/release-notes-generator",
       {
-        preset: 'conventionalcommits',
+        preset: "conventionalcommits",
         writerOpts: {
           types: [
-            { type: 'feat', section: '✨ Features' },
-            { type: 'fix', section: '🐛 Bug Fixes' },
-            { type: 'perf', section: '⚡ Performance Improvements' },
-            { type: 'revert', section: '⏪ Reverts' },
-            { type: 'docs', section: '📚 Documentation' },
-            { type: 'style', section: '💄 Styles' },
-            { type: 'chore', section: '🔧 Miscellaneous' },
-            { type: 'refactor', section: '♻️ Code Refactoring' },
-            { type: 'test', section: '✅ Tests' },
-            { type: 'build', section: '👷 Build System' },
-            { type: 'ci', section: '🔄 CI/CD' },
+            { type: "feat", section: "✨ Features" },
+            { type: "fix", section: "🐛 Bug Fixes" },
+            { type: "perf", section: "⚡ Performance Improvements" },
+            { type: "revert", section: "⏪ Reverts" },
+            { type: "docs", section: "📚 Documentation" },
+            { type: "style", section: "💄 Styles" },
+            { type: "chore", section: "🔧 Miscellaneous" },
+            { type: "refactor", section: "♻️ Code Refactoring" },
+            { type: "test", section: "✅ Tests" },
+            { type: "build", section: "👷 Build System" },
+            { type: "ci", section: "🔄 CI/CD" },
           ],
         },
       },
     ],
     [
-      '@semantic-release/changelog',
+      "@semantic-release/changelog",
       {
-        changelogFile: 'CHANGELOG.md',
+        changelogFile: "CHANGELOG.md",
       },
     ],
     [
-      '@semantic-release/exec',
+      "@semantic-release/exec",
       {
         prepareCmd:
           "node -e \"const fs=require('fs');const pkg=JSON.parse(fs.readFileSync('package.json','utf8'));pkg.version='${nextRelease.version}';fs.writeFileSync('package.json',JSON.stringify(pkg,null,2)+'\\n')\"",
       },
     ],
     [
-      '@semantic-release/github',
+      "@semantic-release/github",
       {
         successComment:
           "This ${issue.pull_request ? 'PR is included' : 'issue has been resolved'} in version ${nextRelease.version}",
-        failTitle: 'The release failed',
+        failTitle: "The release failed",
         failComment:
-          'The release from branch ${branch.name} failed to publish.',
-        labels: ['released'],
+          "The release from branch ${branch.name} failed to publish.",
+        labels: ["released"],
       },
     ],
     [
-      '@semantic-release/git',
+      "@semantic-release/git",
       {
-        assets: ['package.json', 'CHANGELOG.md'],
+        assets: ["package.json", "CHANGELOG.md"],
         message:
-          'chore(release): ${nextRelease.version} [skip ci]\n\n${nextRelease.notes}',
+          "chore(release): ${nextRelease.version} [skip ci]\n\n${nextRelease.notes}",
       },
     ],
   ],

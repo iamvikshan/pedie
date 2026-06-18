@@ -47,7 +47,11 @@
 
 ### The Opportunity
 
-Kenyans seeking affordable premium electronics face a difficult choice: pay inflated prices at established retailers, or risk counterfeit goods from grey markets. **Pedie** bridges this gap by importing certified refurbished devices from trusted US marketplaces and delivering them with full transparency, fair pricing, and genuine after-sales support.
+Kenyans seeking affordable premium electronics face a difficult choice: pay
+inflated prices at established retailers, or risk counterfeit goods from grey
+markets. **Pedie** bridges this gap by importing certified refurbished devices
+from trusted US marketplaces and delivering them with full transparency, fair
+pricing, and genuine after-sales support.
 
 ### Business Model at a Glance
 
@@ -88,7 +92,9 @@ flowchart LR
 
 ### Why "Pedie"?
 
-> **Pedie** comes from the Swahili slang _"pedi"_ meaning "peddler" — but not just any seller. In Kenya, your _pedi_ is someone you trust completely. A "milk pedi" is your trusted milk seller; you defend their quality religiously.
+> **Pedie** comes from the Swahili slang _"pedi"_ meaning "peddler" — but not
+> just any seller. In Kenya, your _pedi_ is someone you trust completely. A
+> "milk pedi" is your trusted milk seller; you defend their quality religiously.
 
 Pedie represents:
 
@@ -105,11 +111,14 @@ Pedie represents:
 
 ### 1.1 Mission Statement
 
-> To democratize access to premium technology in Kenya by providing certified refurbished devices at fair prices, backed by transparent policies and genuine customer care.
+> To democratize access to premium technology in Kenya by providing certified
+> refurbished devices at fair prices, backed by transparent policies and genuine
+> customer care.
 
 ### 1.2 Vision Statement
 
-> To become East Africa's most trusted source for refurbished electronics, proving that quality and affordability can coexist.
+> To become East Africa's most trusted source for refurbished electronics,
+> proving that quality and affordability can coexist.
 
 ### 1.3 The Problem
 
@@ -135,18 +144,23 @@ mindmap
       Language barriers
 ```
 
-**The Gap:** No trusted, transparent importer offering certified refurbished devices at fair prices with proper after-sales support.
+**The Gap:** No trusted, transparent importer offering certified refurbished
+devices at fair prices with proper after-sales support.
 
 ### 1.4 The Solution
 
 Pedie solves this through:
 
-1. **🔍 Trusted Sourcing** — Only certified refurbished from Swappa, Reebelo, Back Market
+1. **🔍 Trusted Sourcing** — Only certified refurbished from Swappa, Reebelo,
+   Back Market
 2. **✈️ Direct Import** — Via Aquantuo with transparent 7-10 day timelines
-3. **💰 Fair Pricing** — up to ~17% (approximately 11–17%) below premium retailers like Badili
-4. **Tiered Warranty** — Covers manufacturing defects based on product condition (up to 12 months)
+3. **💰 Fair Pricing** — up to ~17% (approximately 11–17%) below premium
+   retailers like Badili
+4. **Tiered Warranty** — Covers manufacturing defects based on product condition
+   (up to 12 months)
 5. **📱 Personal QA** — Founder personally inspects every unit
-6. **💬 Transparent Communication** — Honest about timelines, conditions, policies
+6. **💬 Transparent Communication** — Honest about timelines, conditions,
+   policies
 
 ### 1.5 Business Model
 
@@ -240,10 +254,12 @@ quadrantChart
 **Pedie's Competitive Edge:**
 
 - ✅ Certified sources (not grey market)
-- ✅ Trust + transparency at fair prices (comparable to mid-tier, up to ~17% (approximately 11-17%) below premium retailers like Badili)
+- ✅ Trust + transparency at fair prices (comparable to mid-tier, up to ~17%
+  (approximately 11-17%) below premium retailers like Badili)
 - ✅ Personal quality inspection by founder
 - ✅ Transparent 7-10 day timeline
-- Clear tiered warranty (up to 12 months, better than grey market/unclear competitors)
+- Clear tiered warranty (up to 12 months, better than grey market/unclear
+  competitors)
 - ✅ Founder-led customer service
 
 ### 2.5 SWOT Analysis
@@ -319,18 +335,25 @@ All products must meet:
 
 ### 3.4 Pricing Strategy
 
-**Philosophy:** Trust + transparency at fair prices—comparable to mid-tier competitors, up to ~17% (approximately 11-17%) below premium retailers like Badili, and 14-29% above grey market.
-| Product | US Cost | Landed Cost | Selling Price | Gross Margin\* |
-| ------------------------- | ------- | ----------- | ------------- | -------------- |
-| iPhone 11 (64GB) | $199 | KES 30,370 | KES 40,000 | 24% |
-| iPhone 12 (128GB) | $249 | KES 36,870 | KES 50,000 | 26% |
-| iPhone 12 Pro Max (256GB) | $299 | KES 43,420 | KES 58,000 | 25% |
-| iPhone 13 Pro (256GB) | $369 | KES 52,520 | KES 68,000 | 23% |
-| iPhone 14 (128GB) | $599 | KES 82,420 | KES 95,000 | 13% |
-| MacBook Air M1 (256GB) | $699 | KES 95,420 | KES 120,000 | 20% |
-| MacBook Air M2 (256GB) | $899 | KES 121,420 | KES 145,000 | 16% |
+**Philosophy:** Trust + transparency at fair prices—comparable to mid-tier
+competitors, up to ~17% (approximately 11-17%) below premium retailers like
+Badili, and 14-29% above grey market. | Product | US Cost | Landed Cost |
+Selling Price | Gross Margin\* | | ------------------------- | ------- |
+----------- | ------------- | -------------- | | iPhone 11 (64GB) | $199 | KES
+30,370 | KES 40,000 | 24% | | iPhone 12 (128GB) | $249 | KES 36,870 | KES 50,000
+| 26% | | iPhone 12 Pro Max (256GB) | $299 | KES 43,420 | KES 58,000 | 25% | |
+iPhone 13 Pro (256GB) | $369 | KES 52,520 | KES 68,000 | 23% | | iPhone 14
+(128GB) | $599 | KES 82,420 | KES 95,000 | 13% | | MacBook Air M1 (256GB) | $699
+| KES 95,420 | KES 120,000 | 20% | | MacBook Air M2 (256GB) | $899 | KES 121,420
+| KES 145,000 | 16% |
 
-_\*Gross Margin = (Selling Price - Landed Cost) / Selling Price. Excludes operating expenses (delivery, packaging, payment processing, warranty reserves). See Section 6.2 for a per-unit example (iPhone 12 Pro Max) net margin after operating costs (~18%), not the Year 1 P&L net profit figure. Landed cost includes product + $35 Aquantuo shipping @ KES 130/USD (rate as of 2026-02-07; baseline for forecasts). See Section 8.2 Currency Management Protocol for repricing triggers and review cadence._
+_\*Gross Margin = (Selling Price - Landed Cost) / Selling Price. Excludes
+operating expenses (delivery, packaging, payment processing, warranty reserves).
+See Section 6.2 for a per-unit example (iPhone 12 Pro Max) net margin after
+operating costs (~18%), not the Year 1 P&L net profit figure. Landed cost
+includes product + $35 Aquantuo shipping @ KES 130/USD (rate as of 2026-02-07;
+baseline for forecasts). See Section 8.2 Currency Management Protocol for
+repricing triggers and review cadence._
 
 #### Supplier Cost Sensitivity Analysis
 
@@ -342,7 +365,11 @@ Pedie sources from multiple US refurbishers. Costs vary by supplier:
 | Reebelo (Backup)     | KES 46,800                 | 19%          | -6pp         |
 | Back Market (Backup) | KES 48,750                 | 16%          | -9pp         |
 
-> ⚠️ **Risk Mitigation:** Swappa is the primary supplier due to best pricing. Reebelo and Back Market serve as backups for stockouts. When sourcing from higher-cost suppliers, either (a) adjust product-level pricing, (b) absorb temporarily using the 10-15% pricing buffer, or (c) decline the order if margin falls below 10%.
+> ⚠️ **Risk Mitigation:** Swappa is the primary supplier due to best pricing.
+> Reebelo and Back Market serve as backups for stockouts. When sourcing from
+> higher-cost suppliers, either (a) adjust product-level pricing, (b) absorb
+> temporarily using the 10-15% pricing buffer, or (c) decline the order if
+> margin falls below 10%.
 
 ---
 
@@ -472,7 +499,8 @@ stateDiagram-v2
 
 ### 5.1 Marketing Funnel
 
-> 💡 _Note: The funnel chart below requires Mermaid v9.3+. If your renderer doesn't support it, see the table below._
+> 💡 _Note: The funnel chart below requires Mermaid v9.3+. If your renderer
+> doesn't support it, see the table below._
 
 ```mermaid
 xychart-beta
@@ -582,13 +610,17 @@ mindmap
 
 > ⚠️ **Working Capital Reality Check:**
 >
-> The preorder deposit model with tiered rates (phones 5%, laptops 10%) reduces but does not eliminate capital requirements:
+> The preorder deposit model with tiered rates (phones 5%, laptops 10%) reduces
+> but does not eliminate capital requirements:
 >
 > **Q1 Working Capital Gap:**
 >
 > - Projected Q1 volume: 30 phones + 8 laptops = 38 units
 > - Avg. landed cost: **KES 45,000/unit**  
->   _Blended planning average across the Q1 mix (30 phones, 8 laptops), assuming phones skew to iPhone 11 (KES 30,370) and iPhone 12 (KES 36,870) landed costs and laptops skew to MacBook Air M1 landed cost (KES 95,420) from Section 3.4._
+>   _Blended planning average across the Q1 mix (30 phones, 8 laptops), assuming
+>   phones skew to iPhone 11 (KES 30,370) and iPhone 12 (KES 36,870) landed
+>   costs and laptops skew to MacBook Air M1 landed cost (KES 95,420) from
+>   Section 3.4._
 >
 >   <details>
 >   <summary>📊 Blended cost derivation</summary>
@@ -601,7 +633,9 @@ mindmap
 >
 > - **Tiered deposit collection** (based on selling prices per Section 7.1):
 >   - Phones: 30 units × 5% × KES 58,000 (avg selling price) = KES 87,000
->   - Laptops: 8 units × 10% × KES 132,500 (midpoint of MacBook Air M1 KES 120,000 and M2 KES 145,000: (120,000 + 145,000) / 2 = KES 132,500) = KES 106,000
+>   - Laptops: 8 units × 10% × KES 132,500 (midpoint of MacBook Air M1 KES
+>     120,000 and M2 KES 145,000: (120,000 + 145,000) / 2 = KES 132,500) = KES
+>     106,000
 >   - **Total deposits: KES 193,000** (~KES 5,100 per unit)
 >   - Deposit coverage: ~11.3% of total landed cost
 >   - Pedie fronts per unit: ~KES 39,900
@@ -612,7 +646,9 @@ mindmap
 > - Startup budget: KES 325,000
 > - **Shortfall: ~KES 1.19M**
 >
-> **Mitigation:** Batch orders to match available capital, start with 3-5 units, reinvest profits, or seek short-term trade financing. See **Section 11.1** for canonical working-capital figures and detailed funding scenarios.
+> **Mitigation:** Batch orders to match available capital, start with 3-5 units,
+> reinvest profits, or seek short-term trade financing. See **Section 11.1** for
+> canonical working-capital figures and detailed funding scenarios.
 
 ### 6.2 Unit Economics
 
@@ -693,7 +729,8 @@ xychart-beta
 **Profit per Unit:** KES 10,240  
 **Break-Even:** **9 units/month** ✅
 
-_Note: Break-even = Fixed Costs ÷ Profit per Unit = 85,417 ÷ 10,240 = 8.34 → 9 units_
+_Note: Break-even = Fixed Costs ÷ Profit per Unit = 85,417 ÷ 10,240 = 8.34 → 9
+units_
 
 ### 6.6 Cash Flow Model
 
@@ -738,7 +775,8 @@ sequenceDiagram
 
 **Deposit Tiers:**
 
-To better manage working capital on higher-value orders, deposits are tiered by sale price:
+To better manage working capital on higher-value orders, deposits are tiered by
+sale price:
 
 | Sale Price   | Deposit Rate | Example                               |
 | ------------ | ------------ | ------------------------------------- |
@@ -754,7 +792,8 @@ To better manage working capital on higher-value orders, deposits are tiered by 
 
 **Tiered Limited Warranty**
 
-The warranty duration is determined dynamically by the condition of the product at purchase:
+The warranty duration is determined dynamically by the condition of the product
+at purchase:
 
 - **New**: 12-Month Limited Warranty
 - **Premium / Excellent**: 6-Month Limited Warranty
@@ -774,15 +813,20 @@ The warranty duration is determined dynamically by the condition of the product 
 Budget 2-3% of sale price per unit for warranty claims. The 2.5% reserve covers:
 
 - (a) Replacement device costs (from buffer inventory or next supplier batch)
-- (b) Independent inspection costs (~KES 750 per disputed claim — Pedie's 50% share of the KES 1,500 inspection fee; see "Independent Inspection" below)
-- (c) Repair subsidies/discounts (20% off market rate for denied claims, as noted under "Resolution")
+- (b) Independent inspection costs (~KES 750 per disputed claim — Pedie's 50%
+  share of the KES 1,500 inspection fee; see "Independent Inspection" below)
+- (c) Repair subsidies/discounts (20% off market rate for denied claims, as
+  noted under "Resolution")
 
 | Product        | Sale Price  | Reserve (2.5%) |
 | -------------- | ----------- | -------------- |
 | iPhone 12 PM   | KES 58,000  | KES 1,450      |
 | MacBook Air M1 | KES 120,000 | KES 3,000      |
 
-_Note: The 2.5% reserve figure is adequate assuming a ~5% claim rate with ~20% requiring independent inspection (≈KES 150/unit average inspection cost at Pedie's 50% share of KES 1,500) plus replacement/repair subsidies. Unit economics (Section 6.2) now reflects this reserve consistently._
+_Note: The 2.5% reserve figure is adequate assuming a ~5% claim rate with ~20%
+requiring independent inspection (≈KES 150/unit average inspection cost at
+Pedie's 50% share of KES 1,500) plus replacement/repair subsidies. Unit
+economics (Section 6.2) now reflects this reserve consistently._
 
 **Battery Testing Procedures:**
 
@@ -820,7 +864,8 @@ flowchart LR
 3. **Independent Inspection (if disputed or high-value):**
    - Third-party tech repair shop inspection
    - Inspector: Authorized service center or trusted repair partner
-   - Cost: **Always split 50/50** — customer pays KES 750, Pedie pays KES 750 (total KES 1,500)
+   - Cost: **Always split 50/50** — customer pays KES 750, Pedie pays KES 750
+     (total KES 1,500)
    - Criteria: Written report on defect cause (manufacturing vs. user damage)
 
 4. **Resolution:**
@@ -829,10 +874,13 @@ flowchart LR
 
 **Replacement Sourcing Policy:**
 
-- **Primary:** Maintain 2-3 unit buffer inventory of popular models for quick replacement
-- **Secondary:** Source replacement from active supplier orders (add to next batch)
+- **Primary:** Maintain 2-3 unit buffer inventory of popular models for quick
+  replacement
+- **Secondary:** Source replacement from active supplier orders (add to next
+  batch)
 - **Partner Agreement:** Establish relationship with 1-2 local repair shops for:
-  - Independent inspections (~KES 1,500/inspection; cost split 50/50 with customer)
+  - Independent inspections (~KES 1,500/inspection; cost split 50/50 with
+    customer)
   - Repair services when replacement not available
   - Formalize as "Pedie Authorized Service Partner"
 
@@ -888,11 +936,14 @@ quadrantChart
 | **Transit Damage**       | Low        | High   | Inspect all units, file claims, insurance                                                                                                                                                |
 | **Regulatory Changes**   | Low        | High   | Monitor KEBS, maintain documentation                                                                                                                                                     |
 
-> ¹ **Currency Risk Note:** 100% of COGS is denominated in USD, representing ~60% of revenue. A 10% USD/KES depreciation erodes gross margin by ~6 percentage points. This justifies "High" impact classification.
+> ¹ **Currency Risk Note:** 100% of COGS is denominated in USD, representing
+> ~60% of revenue. A 10% USD/KES depreciation erodes gross margin by ~6
+> percentage points. This justifies "High" impact classification.
 
 #### Currency Management Protocol
 
-All pricing tables and landed-cost calculations use a **KES 130/USD baseline** (rate as of 2026-02-07).
+All pricing tables and landed-cost calculations use a **KES 130/USD baseline**
+(rate as of 2026-02-07).
 
 | Action                       | Frequency      | Detail                                                                                                                                                   |
 | ---------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -902,7 +953,9 @@ All pricing tables and landed-cost calculations use a **KES 130/USD baseline** (
 | **Quarterly review**         | Every 3 months | Review USD/KES trend even if trigger has not fired; rebase the baseline rate if the market has shifted structurally                                      |
 | **Update baseline**          | After rebase   | Record new baseline rate and date in the pricing footnote (Section 3.4) and this protocol                                                                |
 
-> ⚠️ **Cross-reference:** The pricing table footnote (Section 3.4) states the current baseline rate and date. When a repricing trigger fires or a quarterly rebase occurs, update that footnote and re-derive landed costs accordingly.
+> ⚠️ **Cross-reference:** The pricing table footnote (Section 3.4) states the
+> current baseline rate and date. When a repricing trigger fires or a quarterly
+> rebase occurs, update that footnote and re-derive landed costs accordingly.
 
 ---
 
@@ -963,7 +1016,8 @@ flowchart TB
     style F fill:#4CAF50
 ```
 
-> **Note:** Year 1 is a solo operation. As volume grows, roles will be delegated.
+> **Note:** Year 1 is a solo operation. As volume grows, roles will be
+> delegated.
 
 ### 10.2 Future Team (Year 2+)
 
@@ -986,7 +1040,8 @@ flowchart TB
 
 ## 11. Funding Request
 
-> 📝 **Note:** This section is included for completeness. Pedie is currently bootstrapped with minimal capital requirements due to the preorder model.
+> 📝 **Note:** This section is included for completeness. Pedie is currently
+> bootstrapped with minimal capital requirements due to the preorder model.
 
 ### 11.1 Current Status
 
@@ -1004,18 +1059,23 @@ flowchart TB
 | Deposit coverage        | ~10.9% of landed cost  |
 | Pedie fronts per unit   | ~KES 40,100            |
 
-_Note: Avg. landed cost is a planning-weighted average based on the Q1 mix, with phones skewed toward iPhone 11 (KES 30,370) and iPhone 12 (KES 36,870) landed costs and laptops skewed toward MacBook Air M1 landed cost (KES 95,420) from Section 3.4._
+_Note: Avg. landed cost is a planning-weighted average based on the Q1 mix, with
+phones skewed toward iPhone 11 (KES 30,370) and iPhone 12 (KES 36,870) landed
+costs and laptops skewed toward MacBook Air M1 landed cost (KES 95,420) from
+Section 3.4._
 
 | Quarter | Units | Working Capital Needed      | Cumulative                                       |
 | ------- | ----- | --------------------------- | ------------------------------------------------ |
 | Q1      | 38    | KES 1.52M (38 × KES 40,100) | KES 1.52M                                        |
 | Q2      | 62    | KES 2.49M (62 × KES 40,100) | Additional ~KES 0.97M beyond Q1 profits required |
 
-> ⚠️ **Gap Analysis:** The KES 325,000 startup budget covers operational setup but not full Q1 working capital. Mitigation:
+> ⚠️ **Gap Analysis:** The KES 325,000 startup budget covers operational setup
+> but not full Q1 working capital. Mitigation:
 >
 > - Start with 3-5 units, scale as profits reinvest (~4-6 weeks per cycle)
 > - Seek short-term trade financing (family/friends or bank overdraft)
-> - Apply tiered deposit policy per Section 7.1 (10% for items ≥ KES 70,000 like MacBooks)
+> - Apply tiered deposit policy per Section 7.1 (10% for items ≥ KES 70,000 like
+>   MacBooks)
 
 ### 11.2 Future Funding Scenarios
 
@@ -1057,7 +1117,8 @@ _Note: Avg. landed cost is a planning-weighted average based on the Q1 mix, with
 | **Back Market**    | Highest    | ⭐⭐⭐⭐   | Free US  | ⭐⭐⭐⭐         | Variety     |
 | **Amazon Renewed** | Medium     | ⭐⭐⭐⭐   | Prime    | ⭐⭐⭐⭐⭐       | Bulk orders |
 
-> 📊 **See Section 3.4** for detailed supplier cost sensitivity analysis showing margin impact by supplier (Swappa 25%, Reebelo 19%, Back Market 16%).
+> 📊 **See Section 3.4** for detailed supplier cost sensitivity analysis showing
+> margin impact by supplier (Swappa 25%, Reebelo 19%, Back Market 16%).
 
 ### C. Quality Assurance Rejection Criteria
 
@@ -1088,9 +1149,12 @@ _Note: Avg. landed cost is a planning-weighted average based on the Q1 mix, with
 
 > **Missing Section Identified:**
 >
-> This business plan follows the SBA (Small Business Administration) traditional format. One commonly included section that could be added in future revisions:
+> This business plan follows the SBA (Small Business Administration) traditional
+> format. One commonly included section that could be added in future revisions:
 >
-> - **Social Impact / Sustainability:** How does Pedie contribute to sustainability (refurbished = reduced e-waste)? This could be a marketing angle worth developing.
+> - **Social Impact / Sustainability:** How does Pedie contribute to
+>   sustainability (refurbished = reduced e-waste)? This could be a marketing
+>   angle worth developing.
 
 ---
 

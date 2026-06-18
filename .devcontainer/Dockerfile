@@ -11,14 +11,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-# Symlink Bun
+# Symlink Bun and Node
 RUN if [ "${USERNAME}" != "root" ]; then \
     mv /root/.bun /home/${USERNAME}/.bun \
     && ln -s /home/${USERNAME}/.bun/bin/bun /usr/local/bin/bun \
-    && ln -s /home/${USERNAME}/.bun/bin/bunx /usr/local/bin/bunx; \
+    && ln -s /home/${USERNAME}/.bun/bin/bunx /usr/local/bin/bunx \
+    && ln -s /home/${USERNAME}/.bun/bin/bun /usr/local/bin/node; \
     else \
     ln -s /root/.bun/bin/bun /usr/local/bin/bun \
-    && ln -s /root/.bun/bin/bunx /usr/local/bin/bunx; \
+    && ln -s /root/.bun/bin/bunx /usr/local/bin/bunx \
+    && ln -s /root/.bun/bin/bun /usr/local/bin/node; \
     fi
 
 # Configure ZSH and fetch remote setup script

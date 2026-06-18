@@ -1,0 +1,193 @@
+#!/usr/bin/env bash
+
+# Stop execution on any error
+set -eo pipefail
+
+COLOR_RESET="\033[0m"
+COLOR_INFO="\033[34m"
+COLOR_SUCCESS="\033[32m"
+COLOR_WARN="\033[33m"
+COLOR_ERROR="\033[31m"
+
+# Ensure we are at project root
+cd "$(dirname "$0")/.."
+
+# Load configuration from .env
+if [ -f .env ]; then
+    SUPABASE_ACCESS_TOKEN=$(grep -E "^SUPABASE_ACCESS_TOKEN=" .env | cut -d'=' -f2- | tr -d '"' | tr -d "'" | tr -d '\r')
+    SUPABASE_DB_PASSWORD=$(grep -E "^SUPABASE_DB_PASSWORD=" .env | cut -d'=' -f2- | tr -d '"' | tr -d "'" | tr -d '\r')
+    NEXT_PUBLIC_SUPABASE_URL=$(grep -E "^NEXT_PUBLIC_SUPABASE_URL=" .env | cut -d'=' -f2- | tr -d '"' | tr -d "'" | tr -d '\r')
+    PROJECT_REF=$(echo "$NEXT_PUBLIC_SUPABASE_URL" | sed -E 's|https://([^.]+)\.supabase\..*|\1|' | tr -d '\r\n[:space:]')
+fi
+
+# Function: Ensure project is linked
+ensure_linked() {
+    # Re-extract PROJECT_REF if not defined
+    if [ -z "$PROJECT_REF" ]; then
+        if [ -f .env ]; then
+            NEXT_PUBLIC_SUPABASE_URL=$(grep -E "^NEXT_PUBLIC_SUPABASE_URL=" .env | cut -d'=' -f2- | tr -d '"' | tr -d "'" | tr -d '\r')
+            PROJECT_REF=$(echo "$NEXT_PUBLIC_SUPABASE_URL" | sed -E 's|https://([^.]+)\.supabase\..*|\1|' | tr -d '\r\n[:space:]')
+        fi
+    fi
+
+    if [ -z "$PROJECT_REF" ]; then
+        echo -e "${COLOR_ERROR}Error: NEXT_PUBLIC_SUPABASE_URL not found in .env.${COLOR_RESET}"
+        exit 1
+    fi
+
+    if [ ! -f supabase/.temp/project-ref ] || [ "$(cat supabase/.temp/project-ref | tr -d '\r\n[:space:]')" != "$PROJECT_REF" ]; then
+        echo -e "${COLOR_INFO}Linking local project to remote project ref: ${PROJECT_REF}...${COLOR_RESET}"
+        if [ -z "$SUPABASE_ACCESS_TOKEN" ] || [ -z "$SUPABASE_DB_PASSWORD" ]; then
+            echo -e "${COLOR_ERROR}Error: Missing SUPABASE_ACCESS_TOKEN or SUPABASE_DB_PASSWORD in .env file.${COLOR_RESET}"
+            exit 1
+        fi
+        SUPABASE_ACCESS_TOKEN="$SUPABASE_ACCESS_TOKEN" supabase link --project-ref "$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+        echo -e "${COLOR_SUCCESS}Project linked successfully!${COLOR_RESET}"
+    else
+        echo -e "${COLOR_SUCCESS}Project is already linked to project ref: ${PROJECT_REF}${COLOR_RESET}"
+    fi
+}
+
+# Function: Run data sync
+sync_data() {
+    # Ensure containers are running
+    echo -e "${COLOR_INFO}Ensuring local Supabase container stack is running...${COLOR_RESET}"
+    supabase start
+
+    # Ensure linked to remote
+    ensure_linked
+
+    # Construct production connection string dynamically
+    if [ -z "$SUPABASE_DB_PASSWORD" ] || [ -z "$PROJECT_REF" ]; then
+        echo -e "${COLOR_ERROR}Error: Missing database credentials or project reference in .env file.${COLOR_RESET}"
+        exit 1
+    fi
+
+    # Use IPv4 pooler connection string if available, fallback to direct domain
+    if [ -f supabase/.temp/pooler-url ]; then
+        POOLER_BASE=$(cat supabase/.temp/pooler-url | tr -d '\r\n[:space:]')
+        PROD_DB_URL=$(echo "$POOLER_BASE" | sed "s|@|:${SUPABASE_DB_PASSWORD}@|")
+        echo -e "${COLOR_INFO}Using dual-stack/IPv4 Pooler for remote connection...${COLOR_RESET}"
+    else
+        PROD_DB_URL="postgresql://postgres:${SUPABASE_DB_PASSWORD}@db.${PROJECT_REF}.supabase.co:5432/postgres"
+        echo -e "${COLOR_INFO}Using direct domain for remote connection (IPv6)...${COLOR_RESET}"
+    fi
+
+    echo -e "${COLOR_INFO}Dumping data-only records from remote schemas (public, auth)...${COLOR_RESET}"
+    SUPABASE_ACCESS_TOKEN="$SUPABASE_ACCESS_TOKEN" supabase db dump --db-url "$PROD_DB_URL" --data-only --schema public --schema auth -f supabase/seed.sql.tmp
+
+    echo -e "${COLOR_SUCCESS}Remote data successfully exported to supabase/seed.sql.tmp${COLOR_RESET}"
+
+    # Prepend clean-up headers to seed.sql to bypass duplicate key violations with pre-seeded migration records
+    echo -e "${COLOR_INFO}Prepending database clean-up headers to seed.sql...${COLOR_RESET}"
+    cat <<EOF > supabase/seed.sql
+-- Clean up tables before seeding to prevent duplicate key violations with migration data
+SET session_replication_role = 'replica';
+
+TRUNCATE TABLE
+  public.brands,
+  public.categories,
+  public.profiles,
+  public.products,
+  public.listings,
+  public.product_categories,
+  auth.users,
+  auth.identities
+CASCADE;
+
+SET session_replication_role = 'origin';
+
+EOF
+
+    cat supabase/seed.sql.tmp >> supabase/seed.sql
+    rm -f supabase/seed.sql.tmp
+    echo -e "${COLOR_SUCCESS}seed.sql compiled successfully with clean-up triggers!${COLOR_RESET}"
+
+    # Reset local database stack to apply seed
+    echo -e "${COLOR_INFO}Resetting local database stack to apply migrations and seed...${COLOR_RESET}"
+    supabase db reset
+
+    echo -e "${COLOR_SUCCESS}Replication completed! Your local sandbox is in perfect alignment.${COLOR_RESET}"
+}
+
+# Function: Start local stack & update environment
+start_stack() {
+    local sync_flag=false
+    if [ "$1" = "--sync" ] || [ "$1" = "-s" ]; then
+        sync_flag=true
+    fi
+
+    echo -e "${COLOR_INFO}Starting local Supabase container stack...${COLOR_RESET}"
+    supabase start
+
+    # Ensure linked to remote
+    ensure_linked
+
+    if [ "$sync_flag" = true ]; then
+        sync_data
+    fi
+
+    echo -e "${COLOR_INFO}Extracting container credentials and updating .env.development...${COLOR_RESET}"
+    
+    # Extract status variables
+    STATUS_ENV=$( supabase status -o env)
+    
+    API_URL=$(echo "$STATUS_ENV" | grep -E "^API_URL=" | cut -d'=' -f2- | tr -d '"')
+    PUBLISHABLE_KEY=$(echo "$STATUS_ENV" | grep -E "^PUBLISHABLE_KEY=" | cut -d'=' -f2- | tr -d '"')
+    SECRET_KEY=$(echo "$STATUS_ENV" | grep -E "^SECRET_KEY=" | cut -d'=' -f2- | tr -d '"')
+
+    # Fallback to ANON_KEY / SERVICE_ROLE_KEY if new keys are not defined
+    if [ -z "$PUBLISHABLE_KEY" ]; then
+        PUBLISHABLE_KEY=$(echo "$STATUS_ENV" | grep -E "^ANON_KEY=" | cut -d'=' -f2- | tr -d '"')
+    fi
+    if [ -z "$SECRET_KEY" ]; then
+        SECRET_KEY=$(echo "$STATUS_ENV" | grep -E "^SERVICE_ROLE_KEY=" | cut -d'=' -f2- | tr -d '"')
+    fi
+
+    # Write dynamically generated .env.development file
+    cat <<EOF > .env.development
+# .env.development - Dynamically generated local development configuration
+NEXT_PUBLIC_SUPABASE_URL="${API_URL}"
+NEXT_PUBLIC_SUPABASE_ANON_KEY="${PUBLISHABLE_KEY}"
+SUPABASE_SERVICE_ROLE_KEY="${SECRET_KEY}"
+EOF
+
+    echo -e "${COLOR_SUCCESS}.env.development has been successfully updated with active container credentials!${COLOR_RESET}"
+}
+
+# Function: Generate database types and Zod schemas
+generate_types() {
+    ensure_linked
+
+    echo -e "${COLOR_INFO}Generating database TypeScript definitions...${COLOR_RESET}"
+    SUPABASE_ACCESS_TOKEN="$SUPABASE_ACCESS_TOKEN" supabase gen types typescript --project-id "$PROJECT_REF" --schema public > types/supabase.ts
+    echo -e "/* eslint-disable */\n// @ts-nocheck\n// do not edit manually, this file is autogenerated\n$(cat types/supabase.ts)" > types/supabase.ts
+    echo -e "${COLOR_SUCCESS}supabase.ts successfully generated!${COLOR_RESET}"
+
+    echo -e "${COLOR_INFO}Compiling Zod schemas via supazod...${COLOR_RESET}"
+    bunx supazod -i types/supabase.ts -o types/supazod.ts -I
+    echo -e "/* eslint-disable */\n// @ts-nocheck\n// do not edit manually, this file is autogenerated\n$(cat types/supazod.ts)" > types/supazod.ts
+    echo -e "${COLOR_SUCCESS}supazod.ts compiled successfully!${COLOR_RESET}"
+}
+
+# Main Command Router
+CMD=${1:-"start"}
+
+case "$CMD" in
+    "start")
+        start_stack "$2"
+        ;;
+    "sync")
+        sync_data
+        ;;
+    "link")
+        ensure_linked
+        ;;
+    "types")
+        generate_types
+        ;;
+    *)
+        echo -e "${COLOR_ERROR}Usage: $0 [start [--sync | -s] | sync | link | types]${COLOR_RESET}"
+        exit 1
+        ;;
+esac

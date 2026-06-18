@@ -47,3 +47,7 @@ scripts/bootstrap.sh
 .understand-anything/
 .agents/skills/understand*
 .gossip/
+
+# Supabase Local Dev
+supabase/seed.sql
+supabase/.temp/
