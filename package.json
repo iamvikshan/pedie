@@ -2,31 +2,23 @@
   "name": "pedie-store",
   "version": "1.13.0",
   "private": true,
-  "engines": {
-    "bun": ">=1.3.0"
-  },
   "scripts": {
     "dev": "bun clean && NEXT_TELEMETRY_DISABLED=1 REACT_EDITOR=code-insiders next dev --turbopack",
     "build": "bun clean && NEXT_TELEMETRY_DISABLED=1 next build",
     "start": "NEXT_TELEMETRY_DISABLED=1 bun .next/standalone/server.js",
     "test": "bun test",
-    "homepage:up": "cd infra/homepage && docker compose up -d",
-    "homepage:down": "cd infra/homepage && docker compose down",
-    "supabase:sync": "bun scripts/supabase-sync.ts sync",
-    "supabase:sync:pull": "bun scripts/supabase-sync.ts pull",
-    "supabase:sync:dump": "bun scripts/supabase-sync.ts dump",
-    "supabase:sync:reset": "bun scripts/supabase-sync.ts reset",
-    "supabase:bootstrap-user": "bun scripts/supabase-bootstrap-user.ts",
     "clean": "rm -rf .next",
-    "syncsheets": "bun scripts/sheets.ts",
     "prepare": "test -d .git && husky || true",
-    "f": "(git diff --name-only --diff-filter=ACMR HEAD && git ls-files --others --exclude-standard) | xargs bunx prettier --write --ignore-unknown",
-    "f:all": "prettier --write .",
-    "f:check": "prettier --check .",
-    "lint:fix": "NODE_OPTIONS=--max-old-space-size=8192 eslint . --fix",
-    "check": "export NODE_OPTIONS=--max-old-space-size=6144 && eslint . && tsgo --noEmit",
+    "f": "oxfmt --write .",
+    "f:check": "oxfmt --check .",
+    "lint:fix": "oxlint --fix .",
+    "check": "oxlint . && tsgo --noEmit",
     "bs": "mkdir -p scripts && curl -sL https://raw.githubusercontent.com/iamvikshan/.github/main/scripts/bootstrap.sh > scripts/bootstrap.sh && chmod +x scripts/bootstrap.sh && scripts/bootstrap.sh",
-    "upd": "apt update && apt upgrade -y && bun upgrade && bun update --latest && bun i && bun f:all"
+    "upd": "apt update && apt upgrade -y && bun upgrade && bun add -g supabase@latest && bun update --latest && bun i && bun f",
+    "db:start": "bash scripts/supabase.sh start",
+    "db:sync": "bash scripts/supabase.sh sync",
+    "db:link": "bash scripts/supabase.sh link",
+    "db:types": "bash scripts/supabase.sh types"
   },
   "dependencies": {
     "@marsidev/react-turnstile": "^1.5.3",
@@ -47,15 +39,14 @@
     "react-icons": "^5.6.0",
     "react-is": "19.2.7",
     "recharts": "^3.8.1",
-    "resend": "^6.12.4",
+    "resend": "^6.14.0",
     "sharp": "^0.35.1",
     "use-debounce": "^10.1.1",
     "zod": "^4.4.3",
     "zustand": "^5.0.14"
   },
   "devDependencies": {
-    "@eslint/compat": "2.1.0",
-    "@happy-dom/global-registrator": "^20.10.5",
+    "@happy-dom/global-registrator": "^20.10.6",
     "@semantic-release/changelog": "^6.0.3",
     "@semantic-release/commit-analyzer": "^13.0.1",
     "@semantic-release/exec": "^7.1.0",
@@ -70,25 +61,26 @@
     "@types/node": "^25.9.3",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
-    "@typescript/native-preview": "^7.0.0-dev.20260616.1",
-    "babel-plugin-react-compiler": "^1.0.0",
+    "@typescript/native-preview": "^7.0.0-dev.20260618.1",
     "conventional-changelog-conventionalcommits": "^9.3.1",
-    "eslint": "10.5.0",
-    "eslint-config-next": "16.2.9",
-    "eslint-plugin-react-compiler": "^19.1.0-rc.2",
     "husky": "^9.1.7",
     "lint-staged": "^17.0.7",
-    "prettier": "^3.8.4",
+    "oxfmt": "^0.55.0",
+    "oxlint": "^1.70.0",
+    "oxlint-tsgolint": "^0.23.0",
     "react-email": "^6.6.3",
     "semantic-release": "^25.0.5",
-    "supabase": "^2.106.0",
+    "supabase": "^2.107.0",
+    "supazod": "^4.5.0",
     "tailwindcss": "^4.3.1",
-    "typescript": "^6.0.3",
-    "typescript-eslint": "^8.61.1"
+    "typescript": "^6.0.3"
   },
   "resolutions": {
-    "zod-validation-error": "4.0.2",
-    "@babel/traverse": "^7.29.7"
+    "@babel/traverse": "^7.29.7",
+    "zod-validation-error": "4.0.2"
+  },
+  "engines": {
+    "bun": ">=1.3.0"
   },
   "trustedDependencies": [
     "sharp",

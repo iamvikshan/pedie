@@ -60,12 +60,12 @@
     {
       "groupName": "linters and formatters",
       "matchPackageNames": [
-        "eslint",
-        "prettier",
         "husky",
-        "/^eslint/",
-        "/^prettier/",
-        "/^@typescript-eslint/"
+        "oxlint",
+        "oxlint-tsgolint",
+        "oxfmt",
+        "/^oxlint/",
+        "/^oxfmt/"
       ]
     },
     {
