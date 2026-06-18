@@ -1,18 +1,34 @@
-import type { ReactNode, HTMLAttributes, ElementType } from 'react'
+import type { ReactNode, HTMLAttributes, ElementType } from "react"
+import { z } from "zod"
 import type {
   Listing,
   ProductFamily,
   Category,
   Brand,
   ProductWithBrand,
-} from '../product'
-import type { Database, Json } from '../database'
-import type { ListingFilters, AvailableFilters, SortOption } from './filters'
+  ConditionGrade,
+} from "../inventory"
+import {
+  brandCreateSchema,
+  categoryCreateSchema,
+  productCreateSchema,
+  listingCreateSchema,
+} from "../inventory"
+import type {
+  Profile,
+  ReviewRow,
+  OrderItemRow,
+  OrderStatus,
+  UserRole,
+  OrderRow,
+} from "../crm"
+import type { Json } from "../supabase"
+import type { ListingFilters, AvailableFilters, SortOption } from "./filters"
 import type {
   ColumnDef,
   RowSelectionState,
   OnChangeFn,
-} from '@tanstack/react-table'
+} from "@tanstack/react-table"
 
 export type ProductDeepDiveProps = {
   description: string | null
@@ -33,7 +49,7 @@ export type GlassPopoutProps = {
 }
 
 export type LogoProps = {
-  variant?: 'icon' | 'text' | 'full'
+  variant?: "icon" | "text" | "full"
   className?: string
   iconClassName?: string
   textClassName?: string
@@ -49,7 +65,7 @@ export type MotionFadeInProps = {
 }
 
 export type SpinnerProps = {
-  size?: 'sm' | 'md' | 'lg'
+  size?: "sm" | "md" | "lg"
 } & HTMLAttributes<HTMLSpanElement>
 
 export type Step = {
@@ -70,7 +86,7 @@ export type InputProps = {
   name?: string
   disabled?: boolean
   required?: boolean
-} & Omit<HTMLAttributes<HTMLInputElement>, 'size'>
+} & Omit<HTMLAttributes<HTMLInputElement>, "size">
 
 export type SelectProps = {
   label?: string
@@ -80,24 +96,24 @@ export type SelectProps = {
   disabled?: boolean
   required?: boolean
   children: ReactNode
-} & Omit<HTMLAttributes<HTMLSelectElement>, 'size'>
+} & Omit<HTMLAttributes<HTMLSelectElement>, "size">
 
 export type AlertProps = {
-  variant?: 'default' | 'destructive' | 'success' | 'warning'
+  variant?: "default" | "destructive" | "success" | "warning"
 } & HTMLAttributes<HTMLDivElement>
 
 export type BadgeProps = {
   variant?:
-    | 'default'
-    | 'secondary'
-    | 'outline'
-    | 'success'
-    | 'destructive'
-    | 'warning'
+    | "default"
+    | "secondary"
+    | "outline"
+    | "success"
+    | "destructive"
+    | "warning"
 } & HTMLAttributes<HTMLSpanElement>
 
 export type ConditionBadgeProps = {
-  grade: Database['public']['Enums']['condition_grade']
+  grade: ConditionGrade
   className?: string
 }
 
@@ -164,7 +180,7 @@ export type BagItemProps = {
 }
 
 export type CheckoutModuleProps = {
-  layout: 'card' | 'bar'
+  layout: "card" | "bar"
   listing: Listing
   warrantyMonths: number
   isPreorder?: boolean
@@ -172,7 +188,7 @@ export type CheckoutModuleProps = {
 }
 
 export type NotesProps = {
-  grade: Database['public']['Enums']['condition_grade']
+  grade: ConditionGrade
   notes: string[] | null
 }
 
@@ -202,7 +218,7 @@ export type ProductPageLayoutProps = {
   initialListing: Listing
   primaryCategory: Category | null
   relatedListings: Listing[]
-  reviews: Database['public']['Tables']['reviews']['Row'][]
+  reviews: ReviewRow[]
   reviewStats: ReviewStats
 }
 
@@ -215,7 +231,7 @@ export type SimilarListingsProps = {
   listings: Listing[]
 }
 
-export type VariantDimension = 'storage' | 'color' | 'condition'
+export type VariantDimension = "storage" | "color" | "condition"
 
 export type VariantSelectorProps = {
   listings: Listing[]
@@ -250,28 +266,28 @@ export type TechEssentialsTabsProps = {
 }
 
 export type OrderItemsListProps = {
-  items: Database['public']['Tables']['order_items']['Row'][]
+  items: OrderItemRow[]
 }
 
 export type OrderStatusTimelineProps = {
-  status: Database['public']['Enums']['order_status']
+  status: OrderStatus
   updatedAt: string | null
 }
 
 export type ProfileFormProps = {
-  initialData?: Database['public']['Tables']['profiles']['Row']
+  initialData?: Profile
   onSubmit: (data: Record<string, unknown>) => Promise<void>
 }
 
 export type CustomerRoleSwitcherProps = {
   userId: string
-  currentRole: Database['public']['Enums']['user_role']
+  currentRole: UserRole
   onRoleUpdated?: () => void
 }
 
 export type OrderStatusUpdaterProps = {
   orderId: string
-  currentStatus: Database['public']['Enums']['order_status']
+  currentStatus: OrderStatus
   onStatusUpdated?: () => void
 }
 
@@ -286,66 +302,82 @@ export type TrackingFormProps = {
   onUpdated?: () => void
 }
 
-export type CategoryDataForm =
-  Database['public']['Tables']['categories']['Insert'] & {
-    image_url?: string | null | undefined
-  }
+export type CategoryDataForm = Omit<
+  z.infer<typeof categoryCreateSchema>,
+  "id" | "is_active" | "description"
+> & {
+  id?: string
+  is_active?: boolean
+  description?: string | null
+}
 
 export type CategoryFormProps = {
   initialData?: CategoryDataForm | undefined
-  categories: Pick<Category, 'id' | 'name' | 'slug'>[]
+  categories: Pick<Category, "id" | "name" | "slug">[]
   onSubmit: (data: CategoryDataForm) => Promise<void>
-  mode?: 'create' | 'edit' | undefined
+  mode?: "create" | "edit" | undefined
   formId?: string | undefined
   hideSubmitButton?: boolean | undefined
 }
 
 export type ListingDataForm = Omit<
-  Database['public']['Tables']['listings']['Insert'],
-  'sku' | 'checkout_price'
+  z.infer<typeof listingCreateSchema>,
+  "id" | "sku" | "color_family" | "images" | "featured_override"
 > & {
-  sku?: string | undefined
-  checkout_price?: number | undefined
+  id?: string
+  sku?: string
+  color_family?: string | null
+  images?: string[] | null
+  featured_override?: boolean | null
 }
 
 export type ListingFormProps = {
   initialData?: ListingDataForm | undefined
   products: { id: string; name: string; brand_id: string }[]
   onSubmit: (data: ListingDataForm) => Promise<void>
-  mode?: 'create' | 'edit' | undefined
+  mode?: "create" | "edit" | undefined
   formId?: string | undefined
   hideSubmitButton?: boolean | undefined
 }
 
-export type ProductDataForm =
-  Database['public']['Tables']['products']['Insert'] & {
-    category_id?: string | null | undefined
-  }
+export type ProductDataForm = Omit<
+  z.infer<typeof productCreateSchema>,
+  "id" | "is_active"
+> & {
+  id?: string
+  is_active?: boolean
+  category_id?: string | null | undefined
+}
 
 export type ProductFormProps = {
   initialData?: ProductDataForm | undefined
   brands: Brand[]
-  categories: Pick<Category, 'id' | 'name' | 'slug'>[]
+  categories: Pick<Category, "id" | "name" | "slug">[]
   onSubmit: (data: ProductDataForm) => Promise<void>
-  mode?: 'create' | 'edit' | undefined
+  mode?: "create" | "edit" | undefined
   formId?: string | undefined
   hideSubmitButton?: boolean | undefined
 }
 
-export type BrandDataForm = Database['public']['Tables']['brands']['Insert'] & {
+export type BrandDataForm = Omit<
+  z.infer<typeof brandCreateSchema>,
+  "id" | "is_active"
+> & {
+  id?: string
+  is_active?: boolean
   logoFile?: File | undefined
 }
 
 export type BrandFormProps = {
   initialData?: BrandDataForm | undefined
   onSubmit: (data: BrandDataForm) => Promise<void>
-  mode?: 'create' | 'edit' | undefined
+  mode?: "create" | "edit" | undefined
   formId?: string | undefined
   hideSubmitButton?: boolean | undefined
 }
 
 export type RecentOrdersProps = {
-  orders: Database['public']['Tables']['orders']['Row'][]
+  orders: OrderRow[]
 }
 
 export type RevenueChartProps = {
@@ -427,5 +459,5 @@ export type ReviewStats = {
   histogram: Record<1 | 2 | 3 | 4 | 5, number>
 }
 
-export type NewsletterStatus = 'idle' | 'loading' | 'success' | 'error'
-export type ScrollDirection = 'up' | 'down'
+export type NewsletterStatus = "idle" | "loading" | "success" | "error"
+export type ScrollDirection = "up" | "down"
