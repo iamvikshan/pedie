@@ -1,12 +1,12 @@
-import { requireAdmin } from '@lib/auth/adminGuard'
+import { requireAdmin } from "@lib/auth/adminGuard"
 import {
   createCategory,
   getAdminCategories,
   categoryCreateSchema,
-} from '@data/admin'
-import { logAdminEvent } from '@lib/data/audit'
-import { slugify } from '@lib/slug'
-import { NextResponse } from 'next/server'
+} from "@data/admin"
+import { logAdminEvent } from "@lib/data/audit"
+import { slugify } from "@lib/slug"
+import { NextResponse } from "next/server"
 
 export async function GET() {
   try {
@@ -17,8 +17,8 @@ export async function GET() {
     return NextResponse.json(categories)
   } catch {
     return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
+      { error: "Internal server error" },
+      { status: 500 },
     )
   }
 }
@@ -29,28 +29,28 @@ export async function POST(request: Request) {
     if (guard instanceof NextResponse) return guard
     const user = guard
 
-    const body = await request.json()
+    const body = (await request.json()) as Record<string, unknown>
 
-    const { name } = body
+    const name = body.name as string | undefined
 
     if (!name) {
-      return NextResponse.json({ error: 'name is required' }, { status: 400 })
+      return NextResponse.json({ error: "name is required" }, { status: 400 })
     }
 
     // Normalize caller-supplied slug or auto-generate from name
-    const slug = slugify(body.slug || name)
+    const slug = slugify((body.slug as string | undefined) ?? name)
 
     if (!slug) {
       return NextResponse.json(
-        { error: 'Could not generate a valid slug from the provided name' },
-        { status: 400 }
+        { error: "Could not generate a valid slug from the provided name" },
+        { status: 400 },
       )
     }
 
     const allowed = {
       name: body.name,
       slug,
-      image_url: body.image_url,
+      image: body.image,
       parent_id: body.parent_id,
       sort_order: body.sort_order,
     }
@@ -58,19 +58,19 @@ export async function POST(request: Request) {
     const parsed = categoryCreateSchema.safeParse(allowed)
     if (!parsed.success) {
       return NextResponse.json(
-        { error: 'Invalid category data' },
-        { status: 400 }
+        { error: "Invalid category data" },
+        { status: 400 },
       )
     }
 
     const category = await createCategory(parsed.data)
-    logAdminEvent(user.id, 'create', 'category', category.id as string)
+    logAdminEvent(user.id, "create", "category", category.id as string)
     return NextResponse.json(category, { status: 201 })
   } catch (error) {
-    console.error('Failed to create category:', error)
+    console.error("Failed to create category:", error)
     return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
+      { error: "Internal server error" },
+      { status: 500 },
     )
   }
 }

@@ -1,4 +1,4 @@
-import React from 'react'
+import React from "react"
 import {
   Html,
   Head,
@@ -7,7 +7,7 @@ import {
   Text,
   Tailwind,
   Preview,
-} from 'react-email'
+} from "react-email"
 
 type OrderConfirmationProps = {
   userName: string
@@ -43,18 +43,18 @@ export const OrderConfirmationEmail: React.FC<OrderConfirmationProps> = ({
             <table
               className='w-full text-sm mb-4'
               style={{
-                borderCollapse: 'separate' as const,
-                borderSpacing: '0 8px',
+                borderCollapse: "separate" as const,
+                borderSpacing: "0 8px",
               }}
             >
               <tbody>
                 {items.map((it, i) => (
                   <tr key={i}>
-                    <td style={{ padding: '6px 0' }} className='text-[#a1a1aa]'>
+                    <td style={{ padding: "6px 0" }} className='text-[#a1a1aa]'>
                       {it.name}
                     </td>
                     <td
-                      style={{ padding: '6px 0' }}
+                      style={{ padding: "6px 0" }}
                       className='text-white text-right font-mono'
                     >
                       KSh {it.price.toLocaleString()}
@@ -65,7 +65,7 @@ export const OrderConfirmationEmail: React.FC<OrderConfirmationProps> = ({
             </table>
 
             <Text className='text-[#a1a1aa] text-sm font-mono text-right mb-6'>
-              Total:{' '}
+              Total:{" "}
               <span className='text-white font-bold'>
                 KSh {total.toLocaleString()}
               </span>

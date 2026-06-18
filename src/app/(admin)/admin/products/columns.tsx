@@ -1,14 +1,14 @@
-import { type ColumnDef } from '@tanstack/react-table'
-import Image from 'next/image'
-import type { AdminProductGridRow } from '@data/admin'
-import { getCdnUrl } from '@/lib/utils/asset'
-import { createSelectColumn } from '@/components/admin/tableUtils'
+import { type ColumnDef } from "@tanstack/react-table"
+import Image from "next/image"
+import type { AdminProductGridRow } from "@data/admin"
+import { getCdnUrl } from "@/lib/utils/asset"
+import { createSelectColumn } from "@/components/admin/tableUtils"
 
 export const productColumns: ColumnDef<AdminProductGridRow>[] = [
   createSelectColumn<AdminProductGridRow>(),
   {
-    accessorKey: 'name',
-    header: 'PRODUCT',
+    accessorKey: "name",
+    header: "PRODUCT",
     cell: ({ row }) => {
       return (
         <div className='flex items-center gap-3'>
@@ -16,7 +16,7 @@ export const productColumns: ColumnDef<AdminProductGridRow>[] = [
             <div className='relative h-8 w-8 rounded-md bg-surface-variant shrink-0 overflow-hidden'>
               <Image
                 src={getCdnUrl(row.original.image)}
-                alt={row.original.name ?? 'Product'}
+                alt={row.original.name ?? "Product"}
                 fill
                 sizes='32px'
                 className='object-cover'
@@ -37,20 +37,20 @@ export const productColumns: ColumnDef<AdminProductGridRow>[] = [
     },
   },
   {
-    accessorKey: 'brand_name',
-    header: 'BRAND',
+    accessorKey: "brand_name",
+    header: "BRAND",
     cell: ({ row }) => (
       <span className='inline-flex items-center rounded-sm border border-border/60 bg-transparent px-1.5 py-0.5 text-[11px] text-ink-muted uppercase'>
-        {row.original.brand_name ?? '—'}
+        {row.original.brand_name ?? "—"}
       </span>
     ),
   },
   {
-    id: 'price_range',
-    header: 'PRICE RANGE',
+    id: "price_range",
+    header: "PRICE RANGE",
     cell: ({ row }) => {
-      const minPrice = row.original.min_price?.toLocaleString('en-KE') ?? '—'
-      const maxPrice = row.original.max_price?.toLocaleString('en-KE') ?? '—'
+      const minPrice = row.original.min_price?.toLocaleString("en-KE") ?? "—"
+      const maxPrice = row.original.max_price?.toLocaleString("en-KE") ?? "—"
       return (
         <span className='tabular-nums text-right text-sm text-ink block'>
           {minPrice} - {maxPrice} KES
@@ -59,8 +59,8 @@ export const productColumns: ColumnDef<AdminProductGridRow>[] = [
     },
   },
   {
-    accessorKey: 'active_listings',
-    header: 'STOCK',
+    accessorKey: "active_listings",
+    header: "STOCK",
     cell: ({ row }) => (
       <span className='tabular-nums text-right text-sm font-medium text-ink block'>
         {row.original.active_listings ?? 0}

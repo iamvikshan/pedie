@@ -1,40 +1,40 @@
-import type { Metadata } from 'next'
-import { Inter, Plus_Jakarta_Sans } from 'next/font/google'
-import './globals.css'
-import { AuthProvider } from '@components/auth/authProvider'
-import { BagHydration } from '@components/bag/bagHydration'
-import { organizationJsonLd, safeJsonLd } from '@lib/seo/structuredData'
-import { SpeedInsights } from '@vercel/speed-insights/next'
-import { ThemeProvider } from '@teispace/next-themes'
-import { SITE_URL } from '@/config'
+import type { Metadata } from "next"
+import { Inter, Plus_Jakarta_Sans } from "next/font/google"
+import "./globals.css"
+import { AuthProvider } from "@components/auth/authProvider"
+import { BagHydration } from "@components/bag/bagHydration"
+import { organizationJsonLd, safeJsonLd } from "@lib/seo/structuredData"
+import { SpeedInsights } from "@vercel/speed-insights/next"
+import { ThemeProvider } from "@teispace/next-themes"
+import { SITE_URL } from "@/config"
 
 // 1. The Body Font (Highly readable, neutral)
 const inter = Inter({
-  variable: '--font-inter',
-  subsets: ['latin'],
+  variable: "--font-inter",
+  subsets: ["latin"],
 })
 
 // 2. The Heading Font (Pedie 2.0 Upgrade: Geometric, heavy, premium)
 const plusJakarta = Plus_Jakarta_Sans({
-  variable: '--font-plus-jakarta',
-  subsets: ['latin'],
+  variable: "--font-plus-jakarta",
+  subsets: ["latin"],
 })
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'Pedie | Quality Refurbished Electronics in Kenya',
-    template: '%s | Pedie',
+    default: "Pedie | Quality Refurbished Electronics in Kenya",
+    template: "%s | Pedie",
   },
   description:
-    'Shop quality refurbished smartphones, laptops, and electronics at affordable prices in Kenya. Every device tested, graded, and backed by a 3-month warranty.',
+    "Shop quality refurbished smartphones, laptops, and electronics at affordable prices in Kenya. Every device tested, graded, and backed by a 3-month warranty.",
   openGraph: {
-    type: 'website',
-    siteName: 'Pedie',
-    locale: 'en_KE',
+    type: "website",
+    siteName: "Pedie",
+    locale: "en_KE",
   },
   twitter: {
-    card: 'summary_large_image',
+    card: "summary_large_image",
   },
   robots: {
     index: true,

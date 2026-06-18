@@ -1,5 +1,5 @@
-import { ProfileStatCard } from '@components/ui/profileStatCard'
-import { TbLeaf } from 'react-icons/tb'
+import { ProfileStatCard } from "@components/ui/profileStatCard"
+import { TbLeaf } from "react-icons/tb"
 
 type DashboardImpactCardProps = {
   impactData:
@@ -25,11 +25,11 @@ export function DashboardImpactCard({ impactData }: DashboardImpactCardProps) {
           </div>
         }
         title='Sustainability Impact'
-        leftStat={{ label: 'REFURBISHED', value: devicesRefurbished }}
+        leftStat={{ label: "REFURBISHED", value: devicesRefurbished }}
         rightStat={{
-          label: 'SAVED',
+          label: "SAVED",
           value: `KES ${totalSavedKes.toLocaleString()}`,
-          valueClass: 'text-primary',
+          valueClass: "text-primary",
         }}
       />
     </div>

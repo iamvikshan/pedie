@@ -1,6 +1,6 @@
-import { getUser } from '@lib/auth'
-import { getUserRole } from './admin'
-import { isStaffRole } from './roles'
+import { getUser } from "@lib/auth"
+import { getUserRole } from "./admin"
+import { isStaffRole } from "./roles"
 
 /**
  * Super Admin auth guard for Next.js Server Actions.
@@ -9,12 +9,12 @@ import { isStaffRole } from './roles'
 export async function requireAdminAction() {
   const user = await getUser()
   if (!user) {
-    throw new Error('Unauthorized: You must be logged in.')
+    throw new Error("Unauthorized: You must be logged in.")
   }
 
   const role = await getUserRole(user.id)
-  if (role !== 'admin') {
-    throw new Error('Forbidden: Super Admin privileges required.')
+  if (role !== "admin") {
+    throw new Error("Forbidden: Super Admin privileges required.")
   }
 
   return user
@@ -27,12 +27,12 @@ export async function requireAdminAction() {
 export async function requireStaffAction() {
   const user = await getUser()
   if (!user) {
-    throw new Error('Unauthorized: You must be logged in.')
+    throw new Error("Unauthorized: You must be logged in.")
   }
 
   const role = await getUserRole(user.id)
   if (role === null || !isStaffRole(role)) {
-    throw new Error('Forbidden: Staff privileges required.')
+    throw new Error("Forbidden: Staff privileges required.")
   }
 
   return { user, role }

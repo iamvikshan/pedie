@@ -1,10 +1,10 @@
-import { requireAdmin } from '@lib/auth/adminGuard'
-import { getAdminCustomerDetail, updateUserRole } from '@data/admin'
-import { NextResponse } from 'next/server'
+import { requireAdmin } from "@lib/auth/adminGuard"
+import { getAdminCustomerDetail, updateUserRole } from "@data/admin"
+import { NextResponse } from "next/server"
 
 export async function GET(
   _request: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const guard = await requireAdmin()
@@ -14,21 +14,21 @@ export async function GET(
     const detail = await getAdminCustomerDetail(id)
 
     if (!detail.profile) {
-      return NextResponse.json({ error: 'Not found' }, { status: 404 })
+      return NextResponse.json({ error: "Not found" }, { status: 404 })
     }
 
     return NextResponse.json(detail)
   } catch {
     return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
+      { error: "Internal server error" },
+      { status: 500 },
     )
   }
 }
 
 export async function PUT(
   request: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const guard = await requireAdmin()
@@ -39,30 +39,30 @@ export async function PUT(
     const body = await request.json()
     const { role } = body
 
-    if (!role || !['admin', 'customer', 'editor', 'support'].includes(role)) {
+    if (!role || !["admin", "customer", "editor", "support"].includes(role)) {
       return NextResponse.json(
         {
-          error: 'Valid role is required (admin, customer, editor, or support)',
+          error: "Valid role is required (admin, customer, editor, or support)",
         },
-        { status: 400 }
+        { status: 400 },
       )
     }
 
     // Prevent admin from demoting themselves
-    if (id === user.id && role === 'customer') {
+    if (id === user.id && role === "customer") {
       return NextResponse.json(
-        { error: 'Cannot demote yourself' },
-        { status: 400 }
+        { error: "Cannot demote yourself" },
+        { status: 400 },
       )
     }
 
     const profile = await updateUserRole(id, role)
     return NextResponse.json(profile)
   } catch (error) {
-    console.error('Failed to update user role:', error)
+    console.error("Failed to update user role:", error)
     return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
+      { error: "Internal server error" },
+      { status: 500 },
     )
   }
 }

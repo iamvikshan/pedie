@@ -1,9 +1,9 @@
-import { AdminPageHeader } from '@/components/admin/layout/adminPageLayout'
-import { TbInfoCircle } from 'react-icons/tb'
+import { AdminPageHeader } from "@/components/admin/layout/adminPageLayout"
+import { TbInfoCircle } from "react-icons/tb"
 
 export const metadata = {
-  title: 'Color Dictionary | Admin',
-  description: 'Manage marketing color name to UI hex mapping dictionary.',
+  title: "Color Dictionary | Admin",
+  description: "Manage marketing color name to UI hex mapping dictionary.",
 }
 
 export default function AdminColorDictionaryPage() {
@@ -12,8 +12,8 @@ export default function AdminColorDictionaryPage() {
       <AdminPageHeader
         title='Color Dictionary'
         breadcrumbs={[
-          { label: 'Admin', href: '/admin' },
-          { label: 'Color Dictionary' },
+          { label: "Admin", href: "/admin" },
+          { label: "Color Dictionary" },
         ]}
       />
       <div className='flex min-h-[400px] flex-col items-center justify-center rounded-lg border border-border bg-surface p-6 text-center shadow-sm'>

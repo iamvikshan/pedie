@@ -1,8 +1,8 @@
-'use client'
+"use client"
 
-import { Button } from '@components/ui/button'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { TbChevronLeft, TbChevronRight } from 'react-icons/tb'
+import { Button } from "@components/ui/button"
+import { useRouter, useSearchParams } from "next/navigation"
+import { TbChevronLeft, TbChevronRight } from "react-icons/tb"
 
 type PaginationProps = {
   currentPage: number
@@ -23,12 +23,12 @@ export function Pagination({
   const handlePageChange = (page: number) => {
     const params = new URLSearchParams(searchParams.toString())
     if (page === 1) {
-      params.delete('page')
+      params.delete("page")
     } else {
-      params.set('page', page.toString())
+      params.set("page", page.toString())
     }
     const paramsStr = params.toString()
-    const basePath = categorySlug ? `/shop/${categorySlug}` : '/shop'
+    const basePath = categorySlug ? `/shop/${categorySlug}` : "/shop"
     router.push(paramsStr ? `${basePath}?${paramsStr}` : basePath)
   }
 
@@ -42,19 +42,19 @@ export function Pagination({
     } else {
       if (currentPage <= 3) {
         for (let i = 1; i <= 4; i++) pages.push(i)
-        pages.push('...')
+        pages.push("...")
         pages.push(totalPages)
       } else if (currentPage >= totalPages - 2) {
         pages.push(1)
-        pages.push('...')
+        pages.push("...")
         for (let i = totalPages - 3; i <= totalPages; i++) pages.push(i)
       } else {
         pages.push(1)
-        pages.push('...')
+        pages.push("...")
         pages.push(currentPage - 1)
         pages.push(currentPage)
         pages.push(currentPage + 1)
-        pages.push('...')
+        pages.push("...")
         pages.push(totalPages)
       }
     }
@@ -79,18 +79,18 @@ export function Pagination({
       <div className='flex items-center gap-1'>
         {getPageNumbers().map((page, index) => {
           const key =
-            page === '...'
+            page === "..."
               ? `ellipsis-${index}-${currentPage}-${totalPages}`
               : `page-${page}`
 
-          return page === '...' ? (
+          return page === "..." ? (
             <span key={key} className='px-3 py-2 text-ink-muted'>
               ...
             </span>
           ) : (
             <Button
               key={key}
-              variant={currentPage === page ? 'premium' : 'ghost'}
+              variant={currentPage === page ? "premium" : "ghost"}
               size='sm'
               onClick={() => {
                 handlePageChange(page as number)

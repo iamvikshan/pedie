@@ -1,6 +1,6 @@
-'use client'
-import React from 'react'
-import { motion } from 'motion/react'
+"use client"
+import React from "react"
+import { motion } from "motion/react"
 
 export type TabOption = {
   id: string
@@ -20,12 +20,12 @@ export function AnimatedTabSlider({
   activeId,
   onChange,
   layoutId,
-  className = '',
+  className = "",
 }: AnimatedTabSliderProps) {
   const generatedId = React.useId()
   const resolvedLayoutId = layoutId || `tab-slider-bg-${generatedId}`
   const hasWidthClass = /\bw-\S+/.test(className)
-  const isFullWidth = className.includes('w-full')
+  const isFullWidth = className.includes("w-full")
 
   const activeIndex = options.findIndex(opt => opt.id === activeId)
   const safeActiveIndex = activeIndex >= 0 ? activeIndex : 0
@@ -34,18 +34,18 @@ export function AnimatedTabSlider({
     let nextIndex = activeIndex
 
     switch (e.key) {
-      case 'ArrowRight':
-      case 'ArrowDown':
+      case "ArrowRight":
+      case "ArrowDown":
         nextIndex = (safeActiveIndex + 1) % options.length
         break
-      case 'ArrowLeft':
-      case 'ArrowUp':
+      case "ArrowLeft":
+      case "ArrowUp":
         nextIndex = (safeActiveIndex - 1 + options.length) % options.length
         break
-      case 'Home':
+      case "Home":
         nextIndex = 0
         break
-      case 'End':
+      case "End":
         nextIndex = options.length - 1
         break
       default:
@@ -67,7 +67,7 @@ export function AnimatedTabSlider({
     <div
       role='tablist'
       onKeyDown={handleKeyDown}
-      className={`relative flex gap-1 rounded-full bg-surface-variant/50 p-1 ${hasWidthClass ? '' : 'w-fit'} max-w-full overflow-x-auto hide-scrollbar ${className}`}
+      className={`relative flex gap-1 rounded-full bg-surface-variant/50 p-1 ${hasWidthClass ? "" : "w-fit"} max-w-full overflow-x-auto hide-scrollbar ${className}`}
     >
       {options.map(opt => {
         const isActive = opt.id === activeId
@@ -83,14 +83,14 @@ export function AnimatedTabSlider({
             onClick={() => {
               onChange(opt.id)
             }}
-            className={`relative z-10 ${isFullWidth ? 'flex-1' : 'flex-shrink-0'} rounded-full px-5 py-2 text-sm font-semibold transition-colors duration-200 active:scale-95 ${isActive ? 'text-surface' : 'text-ink-muted hover:text-ink'}`}
+            className={`relative z-10 ${isFullWidth ? "flex-1" : "flex-shrink-0"} rounded-full px-5 py-2 text-sm font-semibold transition-colors duration-200 active:scale-95 ${isActive ? "text-surface" : "text-ink-muted hover:text-ink"}`}
           >
             {opt.label}
             {isActive && (
               <motion.div
                 layoutId={resolvedLayoutId}
                 className='absolute inset-0 -z-10 rounded-full bg-ink shadow-sm'
-                transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                transition={{ type: "spring", stiffness: 380, damping: 30 }}
               />
             )}
           </button>

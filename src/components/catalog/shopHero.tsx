@@ -1,8 +1,8 @@
-'use client'
+"use client"
 
-import Image from 'next/image'
-import type { Category } from '@app-types/product'
-import { getCdnUrl } from '@/lib/utils/asset'
+import Image from "next/image"
+import type { Category } from "@app-types/inventory"
+import { getCdnUrl } from "@/lib/utils/asset"
 
 type ShopHeroProps = {
   category?: Category | null
@@ -15,24 +15,24 @@ export function ShopHero({ category, searchQuery }: ShopHeroProps) {
   const isCategory = Boolean(category)
 
   // 2. Derive Content
-  let title = 'All Devices'
-  let description = 'Browse our full catalogue of premium refurbished tech.'
+  let title = "All Devices"
+  let description = "Browse our full catalogue of premium refurbished tech."
   let imageUrl = null
 
   if (isSearch) {
-    title = `Search results for "${searchQuery}"`
-    description = 'Explore the best deals matching your search criteria.'
+    title = `Search results for "${searchQuery ?? ""}"`
+    description = "Explore the best deals matching your search criteria."
   } else if (isCategory && category) {
     title = category.name
     description =
-      category.description ||
+      category.description ??
       `Browse our collection of ${category.name.toLowerCase()} at Pedie.`
     imageUrl = category.image ? getCdnUrl(category.image) : null
   }
 
   return (
     <div className='relative w-full overflow-hidden rounded-3xl bg-surface-variant border border-border/50 min-h-[200px] md:min-h-[240px] flex items-center shadow-sm'>
-      {/* BACKGROUND LAYER 
+      {/* BACKGROUND LAYER
         Handles both the dynamic image overlay and the fallback mesh gradient 
       */}
       {imageUrl ? (
@@ -41,7 +41,7 @@ export function ShopHero({ category, searchQuery }: ShopHeroProps) {
           <div className='absolute inset-0 w-full h-full md:w-3/5 md:left-auto md:right-0'>
             <Image
               src={imageUrl}
-              alt={category?.name || 'Category image'}
+              alt={category?.name ?? "Category image"}
               fill
               priority
               className='object-cover md:object-right object-center opacity-80 dark:opacity-60 mix-blend-multiply dark:mix-blend-screen'

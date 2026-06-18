@@ -1,25 +1,25 @@
-import { formatKes } from '@/lib/pricing'
-import type { ColumnDef } from '@tanstack/react-table'
-import { formatUserName } from '@lib/utils/user'
-import Link from 'next/link'
-import { createSelectColumn } from '@/components/admin/tableUtils'
+import { formatKes } from "@/lib/pricing"
+import type { ColumnDef } from "@tanstack/react-table"
+import { formatUserName } from "@lib/utils/user"
+import Link from "next/link"
+import { createSelectColumn } from "@/components/admin/tableUtils"
 
-import type { OrderRow } from '@app-types/ui/admin'
+import type { AdminOrderRow } from "@app-types/crm"
 
 const statusColors: Record<string, string> = {
-  pending: 'bg-warning-bg text-warning',
-  confirmed: 'bg-info-bg text-info',
-  processing: 'bg-badge-premium/10 text-badge-premium',
-  shipped: 'bg-info-bg text-info',
-  delivered: 'bg-success-bg text-success',
-  cancelled: 'bg-error-bg text-error',
+  pending: "bg-warning-bg text-warning",
+  confirmed: "bg-info-bg text-info",
+  processing: "bg-badge-premium/10 text-badge-premium",
+  shipped: "bg-info-bg text-info",
+  delivered: "bg-success-bg text-success",
+  cancelled: "bg-error-bg text-error",
 }
 
-export const orderColumns: ColumnDef<OrderRow>[] = [
-  createSelectColumn<OrderRow>(),
+export const orderColumns: ColumnDef<AdminOrderRow>[] = [
+  createSelectColumn<AdminOrderRow>(),
   {
-    accessorKey: 'id',
-    header: 'Order ID',
+    accessorKey: "id",
+    header: "Order ID",
     cell: ({ row }) => {
       const id = row.original.id
       return (
@@ -30,22 +30,22 @@ export const orderColumns: ColumnDef<OrderRow>[] = [
     },
   },
   {
-    id: 'customer',
-    header: 'Customer',
+    id: "customer",
+    header: "Customer",
     cell: ({ row }) => {
       const profile = row.original.profile
-      if (!profile) return '—'
-      return formatUserName(profile.first_name, profile.last_name, '—')
+      if (!profile) return "—"
+      return formatUserName(profile.first_name, profile.last_name, "—")
     },
   },
   {
-    accessorKey: 'status',
-    header: 'Status',
+    accessorKey: "status",
+    header: "Status",
     cell: ({ row }) => {
-      const status = row.original.status ?? 'pending'
+      const status = row.original.status ?? "pending"
       return (
         <span
-          className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium capitalize ${statusColors[status] ?? ''}`}
+          className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium capitalize ${statusColors[status] ?? ""}`}
         >
           {status}
         </span>
@@ -53,33 +53,33 @@ export const orderColumns: ColumnDef<OrderRow>[] = [
     },
   },
   {
-    accessorKey: 'payment_method',
-    header: 'Payment',
+    accessorKey: "payment_method",
+    header: "Payment",
     cell: ({ row }) => {
       const method = row.original.payment_method
-      return method ? method.toUpperCase() : '—'
+      return method ? method.toUpperCase() : "—"
     },
   },
   {
-    accessorKey: 'total_kes',
-    header: 'Total',
+    accessorKey: "total_kes",
+    header: "Total",
     cell: ({ row }) => formatKes(row.original.total_kes),
   },
   {
-    accessorKey: 'created_at',
-    header: 'Created',
+    accessorKey: "created_at",
+    header: "Created",
     cell: ({ row }) => {
       const date = row.original.created_at
       return date
-        ? new Date(date).toLocaleDateString('en-KE', {
-            timeZone: 'Africa/Nairobi',
+        ? new Date(date).toLocaleDateString("en-KE", {
+            timeZone: "Africa/Nairobi",
           })
-        : '—'
+        : "—"
     },
   },
   {
-    id: 'actions',
-    header: '',
+    id: "actions",
+    header: "",
     cell: ({ row }) => (
       <Link
         href={`/admin/orders/${row.original.id}`}

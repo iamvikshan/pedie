@@ -1,6 +1,6 @@
-import React from 'react'
-import { Button } from '@components/ui/button'
-import { TbX } from 'react-icons/tb'
+import React from "react"
+import { Button } from "@components/ui/button"
+import { TbX } from "react-icons/tb"
 
 export type FilterChipProps = {
   label: string
@@ -19,16 +19,16 @@ export function FilterChip({
   onRemove,
   count,
   tintHex,
-  className = '',
+  className = "",
 }: FilterChipProps) {
   const hasColor = !!tintHex
   return (
     <Button
       type='button'
-      variant={checked ? 'premium' : 'secondary'}
+      variant={checked ? "premium" : "secondary"}
       size='sm'
       onClick={checked && onRemove ? onRemove : onChange}
-      className={`gap-1.5 transition-all duration-200 ${checked ? 'shadow-sm ring-1 ring-ink' : ''} ${className}`}
+      className={`gap-1.5 transition-all duration-200 ${checked ? "shadow-sm ring-1 ring-ink" : ""} ${className}`}
     >
       {hasColor && (
         <span
@@ -36,7 +36,7 @@ export function FilterChip({
           style={{ backgroundColor: tintHex }}
         />
       )}
-      <span className={hasColor ? 'capitalize' : ''}>{label}</span>
+      <span className={hasColor ? "capitalize" : ""}>{label}</span>
       {count !== undefined && !checked && (
         <span className='text-[10px] opacity-65 font-mono'>({count})</span>
       )}

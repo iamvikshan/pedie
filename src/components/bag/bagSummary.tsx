@@ -1,13 +1,13 @@
-'use client'
+"use client"
 
-import { formatKes } from '@/lib/pricing'
-import { useBagStore } from '@lib/bag/store'
+import { formatKes } from "@/lib/pricing"
+import { useBagStore } from "@lib/bag/store"
 
 export function BagSummary() {
   const items = useBagStore(s => s.items)
   const total = useBagStore(s => s.getTotal())
   const depositTotal = useBagStore(s => s.getDepositTotal())
-  const hasPreorderItems = items.some(item => item.listing_type === 'preorder')
+  const hasPreorderItems = items.some(item => item.listing_type === "preorder")
 
   return (
     <div className='flex flex-col gap-3 text-sm'>
@@ -40,7 +40,7 @@ export function BagSummary() {
 
       <div className='mt-2 flex items-end justify-between border-t border-border/50 pt-4'>
         <span className='text-base font-bold text-ink'>
-          {hasPreorderItems ? 'Amount Due' : 'Total'}
+          {hasPreorderItems ? "Amount Due" : "Total"}
         </span>
         <span className='text-2xl font-extrabold tracking-tight text-ink font-mono'>
           {hasPreorderItems ? formatKes(depositTotal) : formatKes(total)}

@@ -1,6 +1,6 @@
-import { Button } from '@components/ui/button'
-import { TbArrowRight } from 'react-icons/tb'
-import type { ReactNode } from 'react'
+import { Button } from "@components/ui/button"
+import { TbArrowRight } from "react-icons/tb"
+import type { ReactNode } from "react"
 
 type SectionProps = {
   title: ReactNode | string
@@ -15,7 +15,7 @@ export function Section({
   title,
   subtitle,
   actionLink,
-  actionLabel = 'View All',
+  actionLabel = "View All",
   headerContent,
   children,
 }: SectionProps) {

@@ -1,14 +1,14 @@
-import React from 'react'
-import { getProfile, requireAuth } from '@lib/auth'
-import { getOrdersByUser } from '@data/orders'
-import { createClient } from '@lib/supabase/server'
-import { DashboardBagCard } from '@/components/account/Client'
-import { DashboardHero } from '@/components/account/Hero'
-import { DashboardMobileProfile } from '@/components/account/MobileProfile'
-import { DashboardRecentOrders } from '@/components/account/RecentOrders'
-import { DashboardImpactCard } from '@/components/account/ImpactCard'
-import { DashboardActionsGrid } from '@/components/account/ActionsGrid'
-import { DashboardShippingAddress } from '@/components/account/ShippingAddress'
+import React from "react"
+import { getProfile, requireAuth } from "@lib/auth"
+import { getOrdersByUser } from "@data/orders"
+import { createClient } from "@lib/supabase/server"
+import { DashboardBagCard } from "@/components/account/Client"
+import { DashboardHero } from "@/components/account/Hero"
+import { DashboardMobileProfile } from "@/components/account/MobileProfile"
+import { DashboardRecentOrders } from "@/components/account/RecentOrders"
+import { DashboardImpactCard } from "@/components/account/ImpactCard"
+import { DashboardActionsGrid } from "@/components/account/ActionsGrid"
+import { DashboardShippingAddress } from "@/components/account/ShippingAddress"
 
 export default async function AccountDashboard() {
   const user = await requireAuth()
@@ -18,11 +18,11 @@ export default async function AccountDashboard() {
     await Promise.all([
       getProfile(),
       getOrdersByUser(user.id),
-      supabase.rpc('get_user_lifetime_impact', { user_uid: user.id }),
+      supabase.rpc("get_user_lifetime_impact", { user_uid: user.id }),
     ])
 
   if (impactError) {
-    console.error('Failed to fetch user impact:', impactError.message)
+    console.error("Failed to fetch user impact:", impactError.message)
   }
 
   return (

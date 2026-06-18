@@ -1,17 +1,15 @@
-'use client'
+"use client"
 
-import React, { useState, useRef } from 'react'
-import { useDismiss } from '@/hooks/useDismiss'
-import { motion, AnimatePresence } from 'motion/react'
-import { Identicon } from '@components/ui/identicon'
-import { UserDropdownMenu } from '@/components/account/UserAnchor'
-import { springTransition } from '@lib/motion'
-import type { Database } from '@app-types/database'
-
-type ProfileRow = Database['public']['Tables']['profiles']['Row']
+import React, { useState, useRef } from "react"
+import { useDismiss } from "@/hooks/useDismiss"
+import { motion, AnimatePresence } from "motion/react"
+import { Identicon } from "@components/ui/identicon"
+import { UserDropdownMenu } from "@/components/account/UserAnchor"
+import { springTransition } from "@lib/motion"
+import type { Profile } from "@app-types/crm"
 
 type AdminUserMenuDropdownProps = {
-  profile: ProfileRow
+  profile: Profile
 }
 
 export function AdminUserMenuDropdown({ profile }: AdminUserMenuDropdownProps) {
@@ -37,10 +35,7 @@ export function AdminUserMenuDropdown({ profile }: AdminUserMenuDropdownProps) {
         aria-label='Admin user profile dropdown'
         aria-expanded={isOpen}
       >
-        <Identicon
-          seed={profile.id || profile.first_name || 'pedie'}
-          size={32}
-        />
+        <Identicon seed={profile.id} size={32} />
       </button>
 
       <AnimatePresence>

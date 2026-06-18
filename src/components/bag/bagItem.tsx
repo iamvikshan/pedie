@@ -1,13 +1,13 @@
-'use client'
+"use client"
 
-import type { BagItemProps } from '@app-types/ui/components'
-import { ConditionBadge } from '@components/ui/conditionBadge'
-import { Button } from '@components/ui/button'
-import { formatKes, getDisplayPricing } from '@/lib/pricing'
-import { useBagStore } from '@lib/bag/store'
-import Image from 'next/image'
-import { TbPhoto, TbTrash } from 'react-icons/tb'
-import { resolveItemImages } from '@/lib/utils/asset'
+import type { BagItemProps } from "@app-types/ui/components"
+import { ConditionBadge } from "@components/ui/conditionBadge"
+import { Button } from "@components/ui/button"
+import { formatKes, getDisplayPricing } from "@/lib/pricing"
+import { useBagStore } from "@lib/bag/store"
+import Image from "next/image"
+import { TbPhoto, TbTrash } from "react-icons/tb"
+import { resolveItemImages } from "@/lib/utils/asset"
 
 export function BagItem({ listing }: BagItemProps) {
   const removeListing = useBagStore(s => s.removeListing)
@@ -48,11 +48,11 @@ export function BagItem({ listing }: BagItemProps) {
 
           {(listing.storage || listing.color) && (
             <span className='flex h-6 items-center rounded-full border border-border/50 bg-surface-variant px-2.5 text-[10px] font-medium text-ink-muted'>
-              {[listing.storage, listing.color].filter(Boolean).join(' • ')}
+              {[listing.storage, listing.color].filter(Boolean).join(" • ")}
             </span>
           )}
 
-          {listing.listing_type === 'preorder' && (
+          {listing.listing_type === "preorder" && (
             <span className='flex h-6 items-center rounded-full bg-warning/10 px-2.5 text-[10px] font-bold text-warning-dark'>
               Preorder
             </span>

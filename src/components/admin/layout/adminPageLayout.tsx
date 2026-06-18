@@ -1,5 +1,5 @@
-import Link from 'next/link'
-import React from 'react'
+import Link from "next/link"
+import React from "react"
 
 type BreadcrumbItem = {
   label: string
@@ -45,7 +45,7 @@ type AdminTableCardProps = {
 
 export function AdminTableCard({
   children,
-  className = '',
+  className = "",
 }: AdminTableCardProps) {
   return (
     <div

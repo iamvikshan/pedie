@@ -1,5 +1,5 @@
-import { Ratelimit } from '@upstash/ratelimit'
-import { Redis } from '@upstash/redis'
+import { Ratelimit } from "@upstash/ratelimit"
+import { Redis } from "@upstash/redis"
 
 type RateLimitConfig = {
   requests: number
@@ -12,7 +12,7 @@ export function createRateLimiter(prefix: string, config: RateLimitConfig) {
 
   if (!url || !token) {
     console.warn(
-      `Rate limiter "${prefix}": Upstash not configured, allowing all requests`
+      `Rate limiter "${prefix}": Upstash not configured, allowing all requests`,
     )
     return {
       limit: async (_identifier: string) => ({

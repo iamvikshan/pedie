@@ -1,15 +1,15 @@
-'use client'
+"use client"
 
-import { DataTablePagination } from '@components/admin/dataTablePagination'
+import { DataTablePagination } from "@components/admin/dataTablePagination"
 import {
   flexRender,
   getCoreRowModel,
   getSortedRowModel,
   type SortingState,
   useReactTable,
-} from '@tanstack/react-table'
-import { useState } from 'react'
-import type { DataTableProps } from '@app-types/ui/components'
+} from "@tanstack/react-table"
+import { useState } from "react"
+import type { DataTableProps } from "@app-types/ui/components"
 
 export function DataTable<TData, TValue>({
   columns,
@@ -19,13 +19,13 @@ export function DataTable<TData, TValue>({
   onPageChange,
   onPerPageChange,
   perPage = 10,
-  emptyMessage = 'No results found',
-  emptyHint = 'Adjust your filters or try different criteria.',
+  emptyMessage = "No results found",
+  emptyHint = "Adjust your filters or try different criteria.",
   rowSelection,
   onRowSelectionChange,
   onRowDoubleClick,
 }: DataTableProps<TData, TValue>) {
-  'use no memo'
+  "use no memo"
   const [sorting, setSorting] = useState<SortingState>([])
   const [localRowSelection, setLocalRowSelection] = useState({})
 
@@ -61,16 +61,16 @@ export function DataTable<TData, TValue>({
                       className='px-5 py-3 text-xs font-semibold uppercase tracking-wider text-ink-muted'
                       scope='col'
                       aria-sort={
-                        header.column.getIsSorted() === 'asc'
-                          ? 'ascending'
-                          : header.column.getIsSorted() === 'desc'
-                            ? 'descending'
+                        header.column.getIsSorted() === "asc"
+                          ? "ascending"
+                          : header.column.getIsSorted() === "desc"
+                            ? "descending"
                             : undefined
                       }
                       style={{
                         cursor: header.column.getCanSort()
-                          ? 'pointer'
-                          : 'default',
+                          ? "pointer"
+                          : "default",
                       }}
                     >
                       {header.isPlaceholder ? null : header.column.getCanSort() ? (
@@ -81,19 +81,19 @@ export function DataTable<TData, TValue>({
                         >
                           {flexRender(
                             header.column.columnDef.header,
-                            header.getContext()
+                            header.getContext(),
                           )}
-                          {header.column.getIsSorted() === 'asc' && (
+                          {header.column.getIsSorted() === "asc" && (
                             <span className='text-primary'>↑</span>
                           )}
-                          {header.column.getIsSorted() === 'desc' && (
+                          {header.column.getIsSorted() === "desc" && (
                             <span className='text-primary'>↓</span>
                           )}
                         </button>
                       ) : (
                         flexRender(
                           header.column.columnDef.header,
-                          header.getContext()
+                          header.getContext(),
                         )
                       )}
                     </th>
@@ -122,13 +122,13 @@ export function DataTable<TData, TValue>({
                     key={row.id}
                     onDoubleClick={() => onRowDoubleClick?.(row.original)}
                     className='transition-colors hover:bg-surface-variant/30 cursor-pointer data-[state=selected]:bg-surface-variant/50'
-                    data-state={row.getIsSelected() ? 'selected' : undefined}
+                    data-state={row.getIsSelected() ? "selected" : undefined}
                   >
                     {row.getVisibleCells().map(cell => (
                       <td key={cell.id} className='px-5 py-3.5 text-ink'>
                         {flexRender(
                           cell.column.columnDef.cell,
-                          cell.getContext()
+                          cell.getContext(),
                         )}
                       </td>
                     ))}

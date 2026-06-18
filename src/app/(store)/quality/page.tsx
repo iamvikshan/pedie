@@ -1,11 +1,11 @@
-import { Button } from '@components/ui/button'
-import type { Metadata } from 'next'
-import { TbTool, TbArrowLeft } from 'react-icons/tb'
+import { Button } from "@components/ui/button"
+import type { Metadata } from "next"
+import { TbTool, TbArrowLeft } from "react-icons/tb"
 
 export const metadata: Metadata = {
-  title: 'Our Quality Charter | Pedie',
+  title: "Our Quality Charter | Pedie",
   description:
-    'Learn about Pedie’s rigorous 50-point inspection and cosmetic grading standards.',
+    "Learn about Pedie’s rigorous 50-point inspection and cosmetic grading standards.",
 }
 
 export default function QualityPage() {

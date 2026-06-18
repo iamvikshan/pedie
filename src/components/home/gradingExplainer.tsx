@@ -1,56 +1,56 @@
-'use client'
+"use client"
 
-import { motion } from 'motion/react'
+import { motion } from "motion/react"
 import {
   TbCrown,
   TbDiamond,
   TbThumbUp,
   TbCheck,
   TbArrowRight,
-} from 'react-icons/tb'
-import { Button } from '@components/ui/button'
+} from "react-icons/tb"
+import { Button } from "@components/ui/button"
 
 const gradingTiers = [
   {
-    id: 'premium',
-    title: 'Premium',
+    id: "premium",
+    title: "Premium",
     icon: TbCrown,
-    color: 'text-badge-premium',
-    bgColor: 'bg-badge-premium',
-    barWidth: 'w-full',
-    description: 'Flawless. Looks and feels like it just left the factory.',
+    color: "text-badge-premium",
+    bgColor: "bg-badge-premium",
+    barWidth: "w-full",
+    description: "Flawless. Looks and feels like it just left the factory.",
     bullets: [
-      'Pristine screen & body',
-      '≥ 95% Battery health',
-      'Original accessories',
+      "Pristine screen & body",
+      "≥ 95% Battery health",
+      "Original accessories",
     ],
   },
   {
-    id: 'excellent',
-    title: 'Excellent',
+    id: "excellent",
+    title: "Excellent",
     icon: TbDiamond,
-    color: 'text-badge-excellent',
-    bgColor: 'bg-badge-excellent',
-    barWidth: 'w-[90%]',
-    description: 'Fantastic condition. Minimal signs of previous love.',
+    color: "text-badge-excellent",
+    bgColor: "bg-badge-excellent",
+    barWidth: "w-[90%]",
+    description: "Fantastic condition. Minimal signs of previous love.",
     bullets: [
-      'Screen is practically flawless',
-      'Micro-scratches visible from 8 inches',
-      '≥ 85% Battery health',
+      "Screen is practically flawless",
+      "Micro-scratches visible from 8 inches",
+      "≥ 85% Battery health",
     ],
   },
   {
-    id: 'good',
-    title: 'Good',
+    id: "good",
+    title: "Good",
     icon: TbThumbUp,
-    color: 'text-badge-good',
-    bgColor: 'bg-badge-good',
-    barWidth: 'w-[75%]',
-    description: 'The best value. Perfectly functional with visible character.',
+    color: "text-badge-good",
+    bgColor: "bg-badge-good",
+    barWidth: "w-[75%]",
+    description: "The best value. Perfectly functional with visible character.",
     bullets: [
-      'Visible scratches on body',
-      'Screen free of deep grooves',
-      '≥ 80% Battery health',
+      "Visible scratches on body",
+      "Screen free of deep grooves",
+      "≥ 80% Battery health",
     ],
   },
 ]

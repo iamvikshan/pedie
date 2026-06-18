@@ -1,5 +1,5 @@
-import Link from 'next/link'
-import type { ReactNode } from 'react'
+import Link from "next/link"
+import type { ReactNode } from "react"
 
 export type CardShellProps = {
   children: ReactNode
@@ -20,10 +20,10 @@ export function CardShell({
   target,
   rel,
   ariaLabel,
-  className = '',
+  className = "",
 }: CardShellProps) {
   const baseClassName =
-    'group w-full rounded-3xl bg-surface border border-border/50 shadow-sm transition-all duration-300 ease-out hover:-translate-y-1 hover:border-border hover:shadow-2xl active:scale-[0.98] overflow-hidden'
+    "group w-full rounded-3xl bg-surface border border-border/50 shadow-sm transition-all duration-300 ease-out hover:-translate-y-1 hover:border-border hover:shadow-2xl active:scale-[0.98] overflow-hidden"
 
   const combinedClassName = `${baseClassName} ${className}`.trim()
 
@@ -33,18 +33,18 @@ export function CardShell({
 
   if (target) {
     let computedRel = rel
-    if (target === '_blank') {
+    if (target === "_blank") {
       const uniqueTokens = new Set<string>()
       if (rel) {
         rel.split(/\s+/).forEach(t => {
           if (t) uniqueTokens.add(t.toLowerCase())
         })
       }
-      uniqueTokens.add('noopener')
-      uniqueTokens.add('noreferrer')
-      computedRel = Array.from(uniqueTokens).join(' ')
+      uniqueTokens.add("noopener")
+      uniqueTokens.add("noreferrer")
+      computedRel = Array.from(uniqueTokens).join(" ")
     } else {
-      computedRel = rel ?? 'noopener noreferrer'
+      computedRel = rel ?? "noopener noreferrer"
     }
 
     return (

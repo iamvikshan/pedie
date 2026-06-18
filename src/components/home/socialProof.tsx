@@ -1,5 +1,5 @@
-import { TbStarFilled, TbShieldCheckFilled } from 'react-icons/tb'
-import { featuredReviews } from '@/lib/data/reviews'
+import { TbStarFilled, TbShieldCheckFilled } from "react-icons/tb"
+import { featuredReviews } from "@/lib/data/reviews"
 
 type Review = (typeof featuredReviews)[number]
 
@@ -10,7 +10,7 @@ export function SocialProof() {
     <section className='w-full pedie-container py-12 md:py-16'>
       <div className='mb-10 flex flex-col items-center text-center'>
         <h2 className='mb-3 text-3xl font-extrabold tracking-tight text-ink md:text-4xl'>
-          Don&apos;t just take{' '}
+          Don&apos;t just take{" "}
           <span className='text-primary'>our word for it.</span>
         </h2>
         <p className='max-w-xl text-lg text-ink-muted'>
@@ -51,7 +51,7 @@ export function SocialProof() {
                   />
                 </div>
                 <span className='text-xs font-medium text-ink-muted'>
-                  Bought: {review.product}{' '}
+                  Bought: {review.product}{" "}
                   <span className='opacity-60'>({review.condition})</span>
                 </span>
               </div>

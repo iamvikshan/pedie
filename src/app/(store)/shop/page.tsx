@@ -1,19 +1,19 @@
-import { ActiveFilters } from '@components/catalog/activeFilters'
-import { FilterSidebar } from '@components/catalog/filterSidebar'
-import { Pagination } from '@components/catalog/pagination'
-import { SortDropdown } from '@components/catalog/sortDropdown'
-import { Breadcrumbs } from '@components/ui/breadcrumbs'
-import { getAvailableFilters, getFilteredListings } from '@data/listings'
-import type { Metadata } from 'next'
-import type { ShopPageProps } from '@app-types/ui/navigation'
-import { CatalogPageLayout } from '@components/catalog/catalogPageLayout'
-import { ShopHero } from '@components/catalog/shopHero'
-import { parseCatalogParams } from '@lib/format/filters'
+import { ActiveFilters } from "@components/catalog/activeFilters"
+import { FilterSidebar } from "@components/catalog/filterSidebar"
+import { Pagination } from "@components/catalog/pagination"
+import { SortDropdown } from "@components/catalog/sortDropdown"
+import { Breadcrumbs } from "@components/ui/breadcrumbs"
+import { getAvailableFilters, getFilteredListings } from "@data/listings"
+import type { Metadata } from "next"
+import type { ShopPageProps } from "@app-types/ui/navigation"
+import { CatalogPageLayout } from "@components/catalog/catalogPageLayout"
+import { ShopHero } from "@components/catalog/shopHero"
+import { parseCatalogParams } from "@lib/format/filters"
 
 export const metadata: Metadata = {
-  title: 'Shop All Products | Pedie',
+  title: "Shop All Products | Pedie",
   description:
-    'Browse all refurbished electronics at Pedie — phones, laptops, tablets and more with warranty.',
+    "Browse all refurbished electronics at Pedie — phones, laptops, tablets and more with warranty.",
 }
 
 export default async function ShopPage({ searchParams }: ShopPageProps) {

@@ -1,5 +1,5 @@
-import React from 'react'
-import { TbSearch } from 'react-icons/tb'
+import React from "react"
+import { TbSearch } from "react-icons/tb"
 
 type GridSearchInputProps = {
   value: string
@@ -14,7 +14,7 @@ type GridSearchInputProps = {
 export function GridSearchInput({
   value,
   onChange,
-  placeholder = 'Search...',
+  placeholder = "Search...",
   isPending = false,
 }: GridSearchInputProps) {
   return (

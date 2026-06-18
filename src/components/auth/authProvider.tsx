@@ -1,15 +1,15 @@
-'use client'
+"use client"
 
-import { createClient } from '@lib/supabase/client'
-import { formatUserName } from '@lib/utils/user'
-import type { User } from '@supabase/supabase-js'
+import { createClient } from "@lib/supabase/client"
+import { formatUserName } from "@lib/utils/user"
+import type { User } from "@supabase/supabase-js"
 import {
   createContext,
   useCallback,
   useContext,
   useEffect,
   useState,
-} from 'react'
+} from "react"
 
 type AuthContextValue = {
   user: User | null
@@ -35,26 +35,26 @@ export function useAuth() {
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
-  const [profile, setProfile] = useState<AuthContextValue['profile']>(null)
+  const [profile, setProfile] = useState<AuthContextValue["profile"]>(null)
   const [loading, setLoading] = useState(true)
 
   const fetchProfile = useCallback(async (userId: string) => {
     try {
       const supabase = createClient()
       const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', userId)
+        .from("profiles")
+        .select("*")
+        .eq("id", userId)
         .single()
 
       if (error) {
-        console.error('Failed to fetch profile:', error.message)
+        console.error("Failed to fetch profile:", error.message)
         return
       }
 
       if (data) {
         const synthesizedFullName =
-          formatUserName(data.first_name, data.last_name, '') || null
+          formatUserName(data.first_name, data.last_name, "") || null
 
         setProfile({
           first_name: data.first_name,
@@ -65,7 +65,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         })
       }
     } catch (err) {
-      console.error('Profile fetch error:', err)
+      console.error("Profile fetch error:", err)
     }
   }, [])
 
@@ -89,7 +89,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           await fetchProfile(user.id)
         }
       } catch (err) {
-        console.error('Initial session fetch error:', err)
+        console.error("Initial session fetch error:", err)
       } finally {
         if (mounted) {
           setLoading(false)
@@ -98,14 +98,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    initializeAuth()
+    void initializeAuth()
 
     // 2. Listen ONLY for subsequent auth changes (logouts, token refreshes, etc.)
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (event, session) => {
       // Ignore the initial broadcast since we handled it explicitly above
-      if (event === 'INITIAL_SESSION') return
+      if (event === "INITIAL_SESSION") return
 
       const newUser = session?.user ?? null
 

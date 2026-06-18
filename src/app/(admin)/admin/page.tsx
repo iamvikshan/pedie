@@ -1,12 +1,12 @@
-import { KpiCards } from '@components/admin/kpiCards'
-import { RecentOrders } from '@components/admin/recentOrders'
-import { RevenueChart } from '@components/admin/revenueChart'
+import { KpiCards } from "@components/admin/kpiCards"
+import { RecentOrders } from "@components/admin/recentOrders"
+import { RevenueChart } from "@components/admin/revenueChart"
 import {
   getAdminDashboardStats,
   getAdminOrders,
   getRevenueData,
-} from '@data/admin'
-import type { OrderRow } from '@app-types/ui/admin'
+} from "@data/admin"
+import type { AdminOrderRow } from "@app-types/crm"
 
 export default async function AdminDashboardPage() {
   const [statsResult, revenueResult, ordersResult] = await Promise.allSettled([
@@ -16,7 +16,7 @@ export default async function AdminDashboardPage() {
   ])
 
   const stats =
-    statsResult.status === 'fulfilled'
+    statsResult.status === "fulfilled"
       ? statsResult.value
       : {
           totalRevenue: 0,
@@ -29,11 +29,11 @@ export default async function AdminDashboardPage() {
           deliveryFees: 0,
         }
   const revenueData =
-    revenueResult.status === 'fulfilled' ? revenueResult.value : []
+    revenueResult.status === "fulfilled" ? revenueResult.value : []
   const recentOrders =
-    ordersResult.status === 'fulfilled'
+    ordersResult.status === "fulfilled"
       ? ordersResult.value
-      : { data: [] as OrderRow[], total: 0, page: 1, totalPages: 0 }
+      : { data: [] as AdminOrderRow[], total: 0, page: 1, totalPages: 0 }
 
   const ordersList = recentOrders.data
 

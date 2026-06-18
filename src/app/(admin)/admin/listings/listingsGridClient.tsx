@@ -1,44 +1,44 @@
-'use client'
+"use client"
 
-import React, { useCallback, useTransition, useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { AdminPagination } from '@/components/admin/adminPagination'
-import { Button } from '@components/ui/button'
-import { useToastStore } from '@/store/toastStore'
+import React, { useCallback, useTransition, useState, useEffect } from "react"
+import { useRouter } from "next/navigation"
+import { AdminPagination } from "@/components/admin/adminPagination"
+import { Button } from "@components/ui/button"
+import { useToastStore } from "@/store/toastStore"
 
-import { TbTrash, TbDownload } from 'react-icons/tb'
+import { TbTrash, TbDownload } from "react-icons/tb"
 
-import { deleteListingAction } from '@/lib/actions/listings'
+import { deleteListingAction } from "@/lib/actions/listings"
 
 import {
   triageListingColumns,
   activeListingColumns,
-  type ListingRow,
-} from './columns'
-import { useGridSearch } from '@/hooks/useGridSearch'
-import { GridSearchInput } from '@/components/ui/inputs/gridSearchInput'
-import { DataTable } from '@components/admin/dataTable'
-import { exportToCsv } from '@/lib/utils/export'
-import { useGridSelection } from '@/hooks/useGridSelection'
-import { GridBulkActionDock } from '@/components/admin/layout/gridBulkActionDock'
+  type AdminListingGridRow,
+} from "./columns"
+import { useGridSearch } from "@/hooks/useGridSearch"
+import { GridSearchInput } from "@/components/ui/inputs/gridSearchInput"
+import { DataTable } from "@components/admin/dataTable"
+import { exportToCsv } from "@/lib/utils/export"
+import { useGridSelection } from "@/hooks/useGridSelection"
+import { GridBulkActionDock } from "@/components/admin/layout/gridBulkActionDock"
 import {
   AdminTableCard,
   AdminTableToolbar,
-} from '@/components/admin/layout/adminPageLayout'
-import { useAdminOverlay } from '@/hooks/useAdminOverlay'
-import { GlassModal } from '@/components/ui/glassModal'
-import { ListingForm } from '@components/admin/listingForm'
-import type { ListingDataForm } from '@app-types/ui/components'
-import { SourcingTrigger } from '@/components/admin/pim/sourcingTrigger'
-import { SourcingImporter } from '@/components/admin/pim/sourcingImporter'
-import { z } from 'zod'
+} from "@/components/admin/layout/adminPageLayout"
+import { useAdminOverlay } from "@/hooks/useAdminOverlay"
+import { GlassModal } from "@/components/ui/glassModal"
+import { ListingForm } from "@components/admin/listingForm"
+import type { ListingDataForm } from "@app-types/ui/components"
+import { SourcingTrigger } from "@/components/admin/pim/sourcingTrigger"
+import { SourcingImporter } from "@/components/admin/pim/sourcingImporter"
+import { z } from "zod"
 
 const errorSchema = z.object({
   error: z.string().optional(),
 })
 
 type ListingsGridClientProps = {
-  data: ListingRow[]
+  data: AdminListingGridRow[]
   currentPage: number
   totalPages: number
   perPage: number
@@ -90,7 +90,7 @@ export function ListingsGridClient({
       setLoadingListing(true)
       try {
         const res = await fetch(`/api/admin/listings/${editId}`)
-        if (!res.ok) throw new Error('Failed to fetch listing')
+        if (!res.ok) throw new Error("Failed to fetch listing")
         const fullListing = (await res.json()) as ListingDataForm
         if (active) {
           setEditListingData(fullListing)
@@ -98,11 +98,11 @@ export function ListingsGridClient({
       } catch (err) {
         console.error(err)
         addToast({
-          title: 'Error Loading Listing',
-          description: 'Could not load details for the selected listing.',
-          type: 'error',
+          title: "Error Loading Listing",
+          description: "Could not load details for the selected listing.",
+          type: "error",
         })
-        closeOverlay('edit')
+        closeOverlay("edit")
       } finally {
         if (active) {
           setLoadingListing(false)
@@ -117,20 +117,20 @@ export function ListingsGridClient({
   }, [editId, closeOverlay, addToast])
 
   const handleRowDoubleClick = useCallback(
-    (item: ListingRow) => {
+    (item: AdminListingGridRow) => {
       if (item.id) {
         openEdit(item.id)
       }
     },
-    [openEdit]
+    [openEdit],
   )
 
-  const handleDelete = (items: ListingRow[]) => {
+  const handleDelete = (items: AdminListingGridRow[]) => {
     if (items.length === 0) return
     const ids = items.map(item => item.id).filter((id): id is string => !!id)
     if (
       !confirm(
-        `Are you sure you want to delete the ${items.length.toString()} selected listings?`
+        `Are you sure you want to delete the ${items.length.toString()} selected listings?`,
       )
     ) {
       return
@@ -140,73 +140,73 @@ export function ListingsGridClient({
       try {
         await Promise.all(ids.map(id => deleteListingAction(id)))
         addToast({
-          title: 'Bulk Action Successful',
+          title: "Bulk Action Successful",
           description: `Successfully deleted ${ids.length.toString()} listings.`,
-          type: 'success',
+          type: "success",
         })
         clearSelection()
         router.refresh()
       } catch (err) {
         addToast({
-          title: 'Bulk Action Failed',
+          title: "Bulk Action Failed",
           description:
             err instanceof Error
               ? err.message
-              : 'An error occurred during deletion.',
-          type: 'error',
+              : "An error occurred during deletion.",
+          type: "error",
         })
       }
     })
   }
 
-  const handleExport = (items: ListingRow[]) => {
+  const handleExport = (items: AdminListingGridRow[]) => {
     if (items.length === 0) return
 
     exportToCsv(
       items,
       [
-        'SKU',
-        'Brand',
-        'Product Name',
-        'Storage',
-        'Condition',
-        'Price (KES)',
-        'Cost (KES)',
-        'Status',
+        "SKU",
+        "Brand",
+        "Product Name",
+        "Storage",
+        "Condition",
+        "Price (KES)",
+        "Cost (KES)",
+        "Status",
       ],
       item => [
-        item.sku ?? '',
-        item.brand_name ?? '',
-        item.product_name ?? '',
-        item.storage ?? '',
-        item.condition ?? '',
+        item.sku ?? "",
+        item.brand_name ?? "",
+        item.product_name ?? "",
+        item.storage ?? "",
+        item.condition ?? "",
         item.retail_price ?? 0,
         item.landed_cost ?? 0,
-        item.status ?? '',
+        item.status ?? "",
       ],
-      `listings_export_${Date.now().toString()}.csv`
+      `listings_export_${Date.now().toString()}.csv`,
     )
 
     addToast({
-      title: 'Export Completed',
+      title: "Export Completed",
       description: `Successfully exported ${items.length.toString()} listings to CSV.`,
-      type: 'success',
+      type: "success",
     })
   }
 
   const handleFormSubmit = async (formData: ListingDataForm) => {
     const isEdit = !!editId
-    const url = isEdit ? `/api/admin/listings/${editId}` : '/api/admin/listings'
-    const method = isEdit ? 'PUT' : 'POST'
+    const url = isEdit ? `/api/admin/listings/${editId}` : "/api/admin/listings"
+    const method = isEdit ? "PUT" : "POST"
 
     const res = await fetch(url, {
       method,
-      headers: { 'Content-Type': 'application/json' },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(formData),
     })
 
     if (!res.ok) {
-      let message = `Failed to ${isEdit ? 'update' : 'create'} listing`
+      let message = `Failed to ${isEdit ? "update" : "create"} listing`
       try {
         const parsed = errorSchema.parse(await res.json())
         message = parsed.error ?? message
@@ -215,19 +215,19 @@ export function ListingsGridClient({
     }
 
     addToast({
-      title: isEdit ? 'Listing Updated' : 'Listing Created',
+      title: isEdit ? "Listing Updated" : "Listing Created",
       description: isEdit
-        ? 'Listing details have been saved.'
-        : 'The listing was successfully created.',
-      type: 'success',
+        ? "Listing details have been saved."
+        : "The listing was successfully created.",
+      type: "success",
     })
 
-    closeOverlay(isEdit ? 'edit' : 'new')
+    closeOverlay(isEdit ? "edit" : "new")
     router.refresh()
   }
 
   const selectedColumns =
-    currentView === 'triage' ? triageListingColumns : activeListingColumns
+    currentView === "triage" ? triageListingColumns : activeListingColumns
 
   return (
     <div className='flex flex-col gap-6'>
@@ -287,12 +287,12 @@ export function ListingsGridClient({
         selectedItems={selectedRows}
         onClear={clearSelection}
         actions={[
-          { label: 'Export', icon: TbDownload, onClick: handleExport },
+          { label: "Export", icon: TbDownload, onClick: handleExport },
           {
-            label: 'Delete',
+            label: "Delete",
             icon: TbTrash,
             onClick: handleDelete,
-            variant: 'danger',
+            variant: "danger",
           },
         ]}
       />
@@ -301,7 +301,7 @@ export function ListingsGridClient({
       <GlassModal
         isOpen={!!editId}
         onClose={() => {
-          closeOverlay('edit')
+          closeOverlay("edit")
           setEditListingData(undefined)
         }}
         size='2xl'
@@ -311,7 +311,7 @@ export function ListingsGridClient({
             <button
               type='button'
               onClick={() => {
-                closeOverlay('edit')
+                closeOverlay("edit")
                 setEditListingData(undefined)
               }}
               disabled={loadingListing}
@@ -325,7 +325,7 @@ export function ListingsGridClient({
               disabled={loadingListing}
               className='h-10 px-5 rounded-xl text-sm font-bold bg-primary text-on-primary hover:bg-primary/95 transition-colors disabled:opacity-50 flex items-center justify-center cursor-pointer'
             >
-              {loadingListing ? 'Processing...' : 'Save Changes'}
+              {loadingListing ? "Processing..." : "Save Changes"}
             </button>
           </div>
         }
@@ -348,17 +348,17 @@ export function ListingsGridClient({
 
       {/* Glass Modal for Sourcing Hunt */}
       <SourcingImporter
-        isOpen={newType === 'sourcing-hunt'}
+        isOpen={newType === "sourcing-hunt"}
         onClose={() => {
-          closeOverlay('new')
+          closeOverlay("new")
         }}
         products={products
           .filter(p => !!p.product_slug && !!p.brand_slug)
           .map(p => ({
             id: p.id,
             name: p.name,
-            product_slug: p.product_slug ?? '',
-            brand_slug: p.brand_slug ?? '',
+            product_slug: p.product_slug ?? "",
+            brand_slug: p.brand_slug ?? "",
           }))}
       />
     </div>

@@ -1,9 +1,9 @@
-import { TbTool } from 'react-icons/tb'
+import { TbTool } from "react-icons/tb"
 
 export const metadata = {
-  title: 'Repairs — Pedie',
+  title: "Repairs — Pedie",
   description:
-    'Professional device repair services for smartphones, laptops, tablets, and more. Coming soon to Pedie.',
+    "Professional device repair services for smartphones, laptops, tablets, and more. Coming soon to Pedie.",
 }
 
 export default function RepairsPage() {

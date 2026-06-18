@@ -1,4 +1,4 @@
-import React from 'react'
+import React from "react"
 import {
   Html,
   Head,
@@ -7,7 +7,7 @@ import {
   Text,
   Tailwind,
   Preview,
-} from 'react-email'
+} from "react-email"
 
 type RefundConfirmationProps = {
   userName: string

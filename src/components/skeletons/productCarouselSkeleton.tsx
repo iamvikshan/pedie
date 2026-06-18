@@ -1,4 +1,4 @@
-import { ProductCardSkeleton } from '@/components/skeletons/productCardSkeleton'
+import { ProductCardSkeleton } from "@/components/skeletons/productCardSkeleton"
 export function ProductCarouselSkeleton() {
   return (
     <section
@@ -6,7 +6,7 @@ export function ProductCarouselSkeleton() {
       role='status'
       aria-label='Loading products...'
     >
-      {' '}
+      {" "}
       {/* Header Skeleton */}
       <div className='mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4'>
         <div className='space-y-3'>
@@ -21,7 +21,7 @@ export function ProductCarouselSkeleton() {
         {[...Array(4)].map((_, i) => (
           <div
             key={i}
-            className={`w-[280px] shrink-0 md:w-auto ${i > 1 ? 'hidden md:block' : ''}`}
+            className={`w-[280px] shrink-0 md:w-auto ${i > 1 ? "hidden md:block" : ""}`}
           >
             <ProductCardSkeleton />
           </div>

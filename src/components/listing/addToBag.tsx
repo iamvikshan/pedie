@@ -1,14 +1,14 @@
-'use client'
+"use client"
 
-import type { AddToBagProps } from '@app-types/ui/components'
-import { ReferralCta } from '@components/listing/referralCta'
-import { Button } from '@components/ui/button'
-import { TbArrowRight } from 'react-icons/tb'
-import { sanitizeUrl } from '@/lib/utils/url'
+import type { AddToBagProps } from "@app-types/ui/components"
+import { ReferralCta } from "@components/listing/referralCta"
+import { Button } from "@components/ui/button"
+import { TbArrowRight } from "react-icons/tb"
+import { sanitizeUrl } from "@/lib/utils/url"
 
 export function AddToBag({ listing, siteUrl }: AddToBagProps) {
   // 1. Stock Exception Guards (Keep this so they can't buy sold-out items)
-  if (listing.status === 'sold' || listing.status === 'reserved') {
+  if (listing.status === "sold" || listing.status === "reserved") {
     return (
       <Button
         variant='secondary'
@@ -22,7 +22,7 @@ export function AddToBag({ listing, siteUrl }: AddToBagProps) {
   }
 
   // 2. Out-of-Platform Partner Channel (Affiliate)
-  if (listing.listing_type === 'affiliate') {
+  if (listing.listing_type === "affiliate") {
     const safeUrl = sanitizeUrl(listing.source_url)
     if (!safeUrl) {
       return (

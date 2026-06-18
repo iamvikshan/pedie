@@ -1,11 +1,11 @@
-import { StepIndicator } from '@components/ui/stepIndicator'
+import { StepIndicator } from "@components/ui/stepIndicator"
 
 const ORDER_STEPS = [
-  { key: 'pending', label: 'Order Placed' },
-  { key: 'confirmed', label: 'Confirmed' },
-  { key: 'processing', label: 'Processing' },
-  { key: 'shipped', label: 'Shipped' },
-  { key: 'delivered', label: 'Delivered' },
+  { key: "pending", label: "Order Placed" },
+  { key: "confirmed", label: "Confirmed" },
+  { key: "processing", label: "Processing" },
+  { key: "shipped", label: "Shipped" },
+  { key: "delivered", label: "Delivered" },
 ]
 
 const STEP_INDEX: Record<string, number> = {
@@ -25,7 +25,7 @@ export function OrderStatusTimeline({ status }: OrderStatusTimelineProps) {
   const stepIndex = STEP_INDEX[status]
   const isUnknown = stepIndex === undefined
   const currentIndex = stepIndex ?? -1
-  const isCancelled = status === 'cancelled'
+  const isCancelled = status === "cancelled"
 
   if (isCancelled) {
     return (

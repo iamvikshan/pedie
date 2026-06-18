@@ -1,9 +1,9 @@
-import { ProductsGridClient } from './productsGridClient'
-import { getAdminProducts, getAdminCategories } from '@data/admin'
-import { getBrands } from '@lib/data/brands'
-import { AdminPageHeader } from '@/components/admin/layout/adminPageLayout'
+import { ProductsGridClient } from "./productsGridClient"
+import { getAdminProducts, getAdminCategories } from "@data/admin"
+import { getBrands } from "@lib/data/brands"
+import { AdminPageHeader } from "@/components/admin/layout/adminPageLayout"
 
-import type { AdminProductFilters } from '@app-types/ui/admin'
+import type { AdminProductFilters } from "@app-types/ui/admin"
 
 export default async function AdminProductsPage({
   searchParams,
@@ -13,9 +13,9 @@ export default async function AdminProductsPage({
   const params = await searchParams
   const page = Math.max(1, Number(params.page) || 1)
   const limit = Math.min(100, Math.max(1, Number(params.limit) || 10))
-  const search = typeof params.search === 'string' ? params.search : undefined
+  const search = typeof params.search === "string" ? params.search : undefined
   const categoryId =
-    typeof params.categoryId === 'string' ? params.categoryId : undefined
+    typeof params.categoryId === "string" ? params.categoryId : undefined
 
   const filters: AdminProductFilters = {
     page,
@@ -45,8 +45,8 @@ export default async function AdminProductsPage({
       <AdminPageHeader
         title='Products'
         breadcrumbs={[
-          { label: 'Admin', href: '/admin' },
-          { label: 'Products' },
+          { label: "Admin", href: "/admin" },
+          { label: "Products" },
         ]}
       />
       <ProductsGridClient
@@ -54,7 +54,7 @@ export default async function AdminProductsPage({
         currentPage={currentPage}
         totalPages={totalPages}
         perPage={limit}
-        searchValue={search ?? ''}
+        searchValue={search ?? ""}
         brands={brands}
         categories={categories}
       />

@@ -1,4 +1,4 @@
-import type { ConditionGrade } from '@app-types/product'
+import type { ConditionGrade } from "@app-types/inventory"
 import {
   TbCircleCheck,
   TbCrown,
@@ -6,7 +6,7 @@ import {
   TbSparkles,
   TbThumbUp,
   TbTool,
-} from 'react-icons/tb'
+} from "react-icons/tb"
 
 const iconMap = {
   new: TbSparkles,
@@ -18,12 +18,12 @@ const iconMap = {
 } as const
 
 const styleMap: Record<ConditionGrade, string> = {
-  new: 'text-badge-new',
-  premium: 'text-badge-premium',
-  excellent: 'text-badge-excellent',
-  good: 'text-badge-good',
-  acceptable: 'text-badge-acceptable',
-  for_parts: 'text-badge-for-parts',
+  new: "text-badge-new",
+  premium: "text-badge-premium",
+  excellent: "text-badge-excellent",
+  good: "text-badge-good",
+  acceptable: "text-badge-acceptable",
+  for_parts: "text-badge-for-parts",
 }
 
 type ConditionBadgeProps = {
@@ -33,36 +33,36 @@ type ConditionBadgeProps = {
    * - `circle`: padded glass circle (same as `wrapper='glass'`), kept for
    *   backwards compatibility with the overlay usage in cards.
    */
-  variant?: 'default' | 'circle'
+  variant?: "default" | "circle"
   /**
    * Optional wrapper style. `glass` applies a translucent padded rounded
    * background -- use this when the badge sits overlaid on an image.
    * Defaults to `none` for the inline variant.
    */
-  wrapper?: 'glass' | 'none'
+  wrapper?: "glass" | "none"
   className?: string
 }
 
 export function ConditionBadge({
   condition,
-  variant = 'default',
+  variant = "default",
   wrapper,
-  className = '',
+  className = "",
 }: ConditionBadgeProps) {
-  const Icon = iconMap[condition] ?? TbCircleCheck
+  const Icon = iconMap[condition]
   const label =
-    condition === 'for_parts'
-      ? 'For Parts'
+    condition === "for_parts"
+      ? "For Parts"
       : condition.charAt(0).toUpperCase() + condition.slice(1)
 
-  const colorClass = styleMap[condition] ?? 'text-ink-muted'
+  const colorClass = styleMap[condition]
 
   // `circle` variant implies a glass wrapper. Explicit `wrapper` overrides
   // when you want (e.g.) a glass wrapper around the default inline icon.
-  const effectiveWrapper = wrapper ?? (variant === 'circle' ? 'glass' : 'none')
+  const effectiveWrapper = wrapper ?? (variant === "circle" ? "glass" : "none")
 
-  if (effectiveWrapper === 'glass') {
-    const padding = variant === 'circle' ? 'p-1.5' : 'px-2 py-1'
+  if (effectiveWrapper === "glass") {
+    const padding = variant === "circle" ? "p-1.5" : "px-2 py-1"
     return (
       <span
         title={label}

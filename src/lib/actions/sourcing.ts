@@ -1,10 +1,10 @@
-'use server'
+"use server"
 
-import { revalidatePath } from 'next/cache'
-import { createClient } from '@/lib/supabase/server'
-import { requireAdminAction } from '@/lib/auth/adminActionGuard'
-import { KES_USD_RATE } from '@/config'
-import { COLOR_FAMILY_HEX_MAP } from '@/lib/format/filters'
+import { revalidatePath } from "next/cache"
+import { createClient } from "@/lib/supabase/server"
+import { requireAdminAction } from "@/lib/auth/adminActionGuard"
+import { KES_USD_RATE } from "@/config"
+
 import {
   getSourcingTarget,
   normalizeSwappaCondition,
@@ -16,13 +16,13 @@ import {
   SourcingProductConfig,
   firecrawlExtractor,
   type ExtractionTelemetry,
-} from '@/lib/data/admin/sourcing'
-import type { TablesInsert } from '@app-types/database'
-import type { ConditionGrade } from '@app-types/product'
+} from "@/lib/data/admin/sourcing"
+import type { TablesInsert } from "@app-types/supabase"
+import type { ConditionGrade } from "@app-types/inventory"
 import {
   scrapedListingSchema,
   stagedListingPayloadSchema,
-} from '@app-types/schemas'
+} from "@app-types/sourcing"
 
 export type StagedListingPayload = {
   product_id: string
@@ -42,19 +42,6 @@ export type StagedListingPayload = {
   price_usd: number
 }
 
-function deriveColorFamily(rawColor: string | null): string | null {
-  if (!rawColor) return null
-  const lower = rawColor.toLowerCase()
-  const baseColors = Object.keys(COLOR_FAMILY_HEX_MAP)
-
-  for (const color of baseColors) {
-    if (lower.includes(color)) {
-      return color.charAt(0).toUpperCase() + color.slice(1)
-    }
-  }
-  return null
-}
-
 export async function extractListingsAction(formData: FormData): Promise<
   | {
       success: true
@@ -65,39 +52,57 @@ export async function extractListingsAction(formData: FormData): Promise<
 > {
   await requireAdminAction()
 
-  const productId = formData.get('product_id')
-  const sourceVal = formData.get('source')
-  const productSlug = formData.get('product_slug')
-  const brandSlug = formData.get('brand_slug')
-  const condition = formData.get('condition') as string | undefined
+  const productId = formData.get("product_id")
+  const sourceVal = formData.get("source")
+  const productSlug = formData.get("product_slug")
+  const brandSlug = formData.get("brand_slug")
+  const condition = formData.get("condition") as string | undefined
 
   if (
-    typeof productId !== 'string' ||
-    typeof sourceVal !== 'string' ||
-    typeof productSlug !== 'string' ||
-    typeof brandSlug !== 'string'
+    typeof productId !== "string" ||
+    typeof sourceVal !== "string" ||
+    typeof productSlug !== "string" ||
+    typeof brandSlug !== "string"
   ) {
-    throw new Error('Missing required fields for sourcing extraction')
+    throw new Error("Missing required fields for sourcing extraction")
   }
 
   const source = sourceVal as SourcingProvider
 
-  // 1. Dynamic Category Resolution
+  // 1. Dynamic Category Resolution & Color Dictionary Load
   const supabase = await createClient()
-  const { data: catData, error: catError } = await supabase
-    .from('product_categories')
-    .select('category:categories(slug)')
-    .eq('product_id', productId)
-    .eq('is_primary', true)
-    .single()
+  const [catRes, colorDictRes] = await Promise.all([
+    supabase
+      .from("product_categories")
+      .select("category:categories(slug)")
+      .eq("product_id", productId)
+      .eq("is_primary", true)
+      .single(),
+    supabase.from("color_dictionary").select("name_key"),
+  ])
+
+  const catData = catRes.data
+  const catError = catRes.error
+  const validColorFamilies = (colorDictRes.data ?? []).map(c => c.name_key)
+
+  function deriveColorFamily(rawColor: string | null): string | null {
+    if (!rawColor) return null
+    const lower = rawColor.toLowerCase()
+    for (const color of validColorFamilies) {
+      if (lower.includes(color.toLowerCase())) {
+        return color.charAt(0).toUpperCase() + color.slice(1)
+      }
+    }
+    return null
+  }
 
   let resolvedSlug: string | null = null
-  if (!catError) {
+  if (!catError && catData) {
     resolvedSlug = catData.category.slug
   }
 
   const resolvedCategory = (resolvedSlug ??
-    'smartphones') as SourcingProductConfig['category']
+    "smartphones") as SourcingProductConfig["category"]
 
   const target = getSourcingTarget(source, {
     brandSlug,
@@ -106,19 +111,19 @@ export async function extractListingsAction(formData: FormData): Promise<
     ...(condition !== undefined ? { condition } : {}),
   })
 
-  const customUrl = formData.get('custom_url') as string | null
+  const customUrl = formData.get("custom_url") as string | null
   if (customUrl?.trim()) {
     const trimmedUrl = customUrl.trim()
     try {
       const parsedUrl = new URL(trimmedUrl)
-      if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+      if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
         return {
           success: false,
           error: `Unsafe URL protocol: ${parsedUrl.protocol}. Only http:// and https:// are permitted.`,
           telemetry: {
             targetUrl: trimmedUrl,
             httpStatus: null,
-            schemaPrompt: '',
+            schemaPrompt: "",
             rawResponse: null,
             extractedCount: 0,
           },
@@ -127,18 +132,18 @@ export async function extractListingsAction(formData: FormData): Promise<
 
       const hostname = parsedUrl.hostname.toLowerCase()
       const providerDomains: Record<SourcingProvider, string> = {
-        swappa: 'swappa.com',
-        backmarket: 'backmarket.com',
-        reebelo: 'reebelo.com',
-        jiji: 'jiji.co.ke',
-        mpb: 'mpb.com',
+        swappa: "swappa.com",
+        backmarket: "backmarket.com",
+        reebelo: "reebelo.com",
+        jiji: "jiji.co.ke",
+        mpb: "mpb.com",
       }
 
       const expectedDomain = providerDomains[source]
       if (
         expectedDomain &&
         !(
-          hostname === expectedDomain || hostname.endsWith('.' + expectedDomain)
+          hostname === expectedDomain || hostname.endsWith("." + expectedDomain)
         )
       ) {
         return {
@@ -147,7 +152,7 @@ export async function extractListingsAction(formData: FormData): Promise<
           telemetry: {
             targetUrl: trimmedUrl,
             httpStatus: null,
-            schemaPrompt: '',
+            schemaPrompt: "",
             rawResponse: null,
             extractedCount: 0,
           },
@@ -158,11 +163,11 @@ export async function extractListingsAction(formData: FormData): Promise<
     } catch {
       return {
         success: false,
-        error: 'Invalid custom URL format provided.',
+        error: "Invalid custom URL format provided.",
         telemetry: {
           targetUrl: trimmedUrl,
           httpStatus: null,
-          schemaPrompt: '',
+          schemaPrompt: "",
           rawResponse: null,
           extractedCount: 0,
         },
@@ -176,7 +181,7 @@ export async function extractListingsAction(formData: FormData): Promise<
   if (!extractorResult.success || !extractorResult.data?.listings) {
     return {
       success: false,
-      error: extractorResult.error ?? 'Extraction failed',
+      error: extractorResult.error ?? "Extraction failed",
       telemetry: extractorResult.telemetry,
     }
   }
@@ -185,22 +190,22 @@ export async function extractListingsAction(formData: FormData): Promise<
 
   const payload = extractedJson.listings.flatMap((item: unknown) => {
     const flattenedItem = {
-      ...(typeof item === 'object' && item !== null ? item : {}),
+      ...(typeof item === "object" && item !== null ? item : {}),
     } as Record<string, unknown>
     if (
       item &&
-      typeof item === 'object' &&
-      'attributes' in item &&
+      typeof item === "object" &&
+      "attributes" in item &&
       item.attributes &&
-      typeof item.attributes === 'object'
+      typeof item.attributes === "object"
     ) {
       const attrs = item.attributes as Record<string, unknown>
       if (attrs.storage !== undefined && attrs.storage !== null) {
         const val = attrs.storage
         if (
-          typeof val === 'string' ||
-          typeof val === 'number' ||
-          typeof val === 'boolean'
+          typeof val === "string" ||
+          typeof val === "number" ||
+          typeof val === "boolean"
         ) {
           flattenedItem.storage = String(val)
         }
@@ -208,9 +213,9 @@ export async function extractListingsAction(formData: FormData): Promise<
       if (attrs.color !== undefined && attrs.color !== null) {
         const val = attrs.color
         if (
-          typeof val === 'string' ||
-          typeof val === 'number' ||
-          typeof val === 'boolean'
+          typeof val === "string" ||
+          typeof val === "number" ||
+          typeof val === "boolean"
         ) {
           flattenedItem.color = String(val)
         }
@@ -218,9 +223,9 @@ export async function extractListingsAction(formData: FormData): Promise<
       if (attrs.carrier !== undefined && attrs.carrier !== null) {
         const val = attrs.carrier
         if (
-          typeof val === 'string' ||
-          typeof val === 'number' ||
-          typeof val === 'boolean'
+          typeof val === "string" ||
+          typeof val === "number" ||
+          typeof val === "boolean"
         ) {
           flattenedItem.carrier = String(val)
         }
@@ -228,11 +233,11 @@ export async function extractListingsAction(formData: FormData): Promise<
       if (attrs.battery_health !== undefined && attrs.battery_health !== null) {
         const rawHealth = attrs.battery_health
         let parsed: number | undefined
-        if (typeof rawHealth === 'number') {
+        if (typeof rawHealth === "number") {
           parsed = rawHealth
         } else if (
-          typeof rawHealth === 'string' ||
-          typeof rawHealth === 'boolean'
+          typeof rawHealth === "string" ||
+          typeof rawHealth === "boolean"
         ) {
           const p = parseInt(String(rawHealth), 10)
           parsed = isNaN(p) ? undefined : p
@@ -247,12 +252,12 @@ export async function extractListingsAction(formData: FormData): Promise<
 
     const result = scrapedListingSchema.safeParse(flattenedItem)
     if (!result.success) {
-      console.error('Skipping invalid scraped listing item:', result.error)
+      console.error("Skipping invalid scraped listing item:", result.error)
       return []
     }
     const parsedItem = result.data
 
-    const isLocal = source.toLowerCase() === 'jiji'
+    const isLocal = source.toLowerCase() === "jiji"
     let costKes = parsedItem.price_kes ?? 0
     let priceKes = 0
 
@@ -268,8 +273,8 @@ export async function extractListingsAction(formData: FormData): Promise<
     }
 
     const safeColor = parsedItem.color
-      ? parsedItem.color.toLowerCase().replace(/\s+/g, '-')
-      : 'default'
+      ? parsedItem.color.toLowerCase().replace(/\s+/g, "-")
+      : "default"
 
     const images = [
       `products/${productSlug}/${productSlug}-${safeColor}.webp`,
@@ -277,15 +282,15 @@ export async function extractListingsAction(formData: FormData): Promise<
       `products/${productSlug}/${productSlug}-${safeColor}-back.webp`,
     ]
 
-    let condition: ConditionGrade = 'good'
-    const rawCond = parsedItem.raw_condition ?? 'good'
-    if (source === 'swappa') {
+    let condition: ConditionGrade = "good"
+    const rawCond = parsedItem.raw_condition ?? "good"
+    if (source === "swappa") {
       condition = normalizeSwappaCondition(rawCond)
-    } else if (source === 'backmarket') {
+    } else if (source === "backmarket") {
       condition = normalizeBackmarketCondition(rawCond)
-    } else if (source === 'reebelo') {
+    } else if (source === "reebelo") {
       condition = normalizeReebeloCondition(rawCond)
-    } else if (source === 'jiji') {
+    } else if (source === "jiji") {
       condition = normalizeJijiCondition(rawCond)
     } else {
       condition = normalizeMpbCondition(rawCond)
@@ -321,7 +326,7 @@ export async function extractListingsAction(formData: FormData): Promise<
 }
 
 export async function commitStagedListingsAction(
-  stagedListings: StagedListingPayload[]
+  stagedListings: StagedListingPayload[],
 ) {
   await requireAdminAction()
 
@@ -329,7 +334,7 @@ export async function commitStagedListingsAction(
     .array()
     .safeParse(stagedListings)
   if (!parsedResult.success) {
-    console.error('Commit validation failed:', parsedResult.error)
+    console.error("Commit validation failed:", parsedResult.error)
     return {
       success: false,
       error: `Invalid staged listings format: ${parsedResult.error.message}`,
@@ -350,27 +355,27 @@ export async function commitStagedListingsAction(
     images: item.images,
     source: item.source,
     source_url: item.source_url,
-    status: 'draft' as const,
+    status: "draft" as const,
     quantity: 1,
     listing_type:
-      item.source === 'JIJI' || item.source === 'MANUAL'
-        ? 'standard'
-        : 'preorder',
+      item.source === "JIJI" || item.source === "MANUAL"
+        ? "standard"
+        : "preorder",
     featured_override: false,
   }))
 
   const { error } = await supabase
-    .from('listings')
-    .insert(insertPayloads as unknown as TablesInsert<'listings'>[])
+    .from("listings")
+    .insert(insertPayloads as unknown as TablesInsert<"listings">[])
 
   if (error) {
-    console.error('Commit Error:', error)
+    console.error("Commit Error:", error)
     return {
       success: false,
-      error: 'Failed to commit listings to database.',
+      error: "Failed to commit listings to database.",
     }
   }
 
-  revalidatePath('/admin/listings')
+  revalidatePath("/admin/listings")
   return { success: true, count: insertPayloads.length }
 }

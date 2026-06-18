@@ -1,7 +1,7 @@
-import Image from 'next/image'
-import type { ReactNode } from 'react'
-import { TbPhoto } from 'react-icons/tb'
-import { CardShell } from './cardShell'
+import Image from "next/image"
+import type { ReactNode } from "react"
+import { TbPhoto } from "react-icons/tb"
+import { CardShell } from "./cardShell"
 
 export type ProductCardProps = {
   href?: string
@@ -54,7 +54,7 @@ export function ProductCard({
               src={image}
               alt={imageAlt ?? title}
               fill
-              unoptimized={image.toLowerCase().endsWith('.svg')}
+              unoptimized={image.toLowerCase().endsWith(".svg")}
               {...(priority !== undefined ? { priority } : {})}
               className='object-contain p-2 sm:p-4 transition-transform duration-500 ease-out group-hover:scale-110'
               sizes='(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw'

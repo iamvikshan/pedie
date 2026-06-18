@@ -1,12 +1,12 @@
-import { Fragment, Suspense } from 'react'
-import { CategoryShowcase } from '@components/home/categoryShowcase'
-import { CategoryScroller } from '@components/catalog/categoryScroller' // <-- NEW IMPORT
-import { ProductCarouselSkeleton } from '@components/skeletons/productCarouselSkeleton'
-import { GradingExplainer } from '@components/home/gradingExplainer'
-import { SocialProof } from '@components/home/socialProof'
-import { SocialProofSkeleton } from '@components/skeletons/socialProofSkeleton'
-import { TechEssentialsTabs } from '@components/home/techEssentialsTabs'
-import { getTopLevelCategories } from '@data/categories'
+import { Fragment, Suspense } from "react"
+import { CategoryShowcase } from "@components/home/categoryShowcase"
+import { CategoryScroller } from "@components/catalog/categoryScroller" // <-- NEW IMPORT
+import { ProductCarouselSkeleton } from "@components/skeletons/productCarouselSkeleton"
+import { GradingExplainer } from "@components/home/gradingExplainer"
+import { SocialProof } from "@components/home/socialProof"
+import { SocialProofSkeleton } from "@components/skeletons/socialProofSkeleton"
+import { TechEssentialsTabs } from "@components/home/techEssentialsTabs"
+import { getTopLevelCategories } from "@data/categories"
 
 export async function CategoryShowcaseDynamic() {
   const allCategories = await getTopLevelCategories()

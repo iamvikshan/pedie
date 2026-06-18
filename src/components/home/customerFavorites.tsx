@@ -1,23 +1,23 @@
-'use client'
+"use client"
 
-import type { ProductFamily } from '@app-types/product'
-import { CatalogCarousel } from '@/components/catalog/catalogCarousel'
-import { fadeInUp, staggerContainer } from '@lib/motion'
-import { motion } from 'motion/react'
-import { useMemo, useRef, useState } from 'react'
+import type { ProductFamily } from "@app-types/inventory"
+import { CatalogCarousel } from "@/components/catalog/catalogCarousel"
+import { fadeInUp, staggerContainer } from "@lib/motion"
+import { motion } from "motion/react"
+import { useMemo, useRef, useState } from "react"
 
-import { Section } from '@components/ui/section'
+import { Section } from "@components/ui/section"
 
 type CustomerFavoritesProps = {
   families: ProductFamily[]
 }
 
 export function CustomerFavorites({ families }: CustomerFavoritesProps) {
-  const [activeTab, setActiveTab] = useState('all')
+  const [activeTab, setActiveTab] = useState("all")
   const scrollRef = useRef<HTMLDivElement>(null)
 
   const tabs = useMemo(() => {
-    const defaultTabs = [{ id: 'all', label: 'All' }]
+    const defaultTabs = [{ id: "all", label: "All" }]
     const categoryMap = new Map<string, string>()
 
     families.forEach(f => {
@@ -29,7 +29,7 @@ export function CustomerFavorites({ families }: CustomerFavoritesProps) {
     })
 
     const dynamicTabs = Array.from(categoryMap.entries()).map(
-      ([slug, name]) => ({ id: slug, label: name })
+      ([slug, name]) => ({ id: slug, label: name }),
     )
 
     return [...defaultTabs, ...dynamicTabs]
@@ -38,12 +38,12 @@ export function CustomerFavorites({ families }: CustomerFavoritesProps) {
   const handleTabChange = (id: string) => {
     setActiveTab(id)
     if (scrollRef.current) {
-      scrollRef.current.scrollTo({ left: 0, behavior: 'smooth' })
+      scrollRef.current.scrollTo({ left: 0, behavior: "smooth" })
     }
   }
 
   const filtered = families.filter(
-    f => activeTab === 'all' || f.product.category?.slug === activeTab
+    f => activeTab === "all" || f.product.category?.slug === activeTab,
   )
 
   // 1. We extract the Tabs UI to pass into the Section's headerContent slot
@@ -62,15 +62,15 @@ export function CustomerFavorites({ families }: CustomerFavoritesProps) {
           }}
           className={`relative shrink-0 rounded-full px-5 py-1.5 text-sm font-bold transition-all duration-300 ${
             activeTab === tab.id
-              ? 'text-surface'
-              : 'text-ink-muted hover:text-ink'
+              ? "text-surface"
+              : "text-ink-muted hover:text-ink"
           }`}
         >
           {activeTab === tab.id && (
             <motion.span
               layoutId='activeTabCustomerFavorites'
               className='absolute inset-0 rounded-full bg-ink shadow-md'
-              transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }}
+              transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
             />
           )}
           <span className='relative z-10'>{tab.label}</span>

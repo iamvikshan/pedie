@@ -1,20 +1,20 @@
-'use client'
+"use client"
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { motion, AnimatePresence } from 'motion/react'
-import { GlassModal } from '@/components/ui/glassModal'
-import { Button } from '@/components/ui/button'
-import { Dropdown } from '@/components/ui/inputs/dropdown'
-import { Input } from '@/components/ui/inputs/input'
+import { useState } from "react"
+import { useRouter } from "next/navigation"
+import { motion, AnimatePresence } from "motion/react"
+import { GlassModal } from "@/components/ui/glassModal"
+import { Button } from "@/components/ui/button"
+import { Dropdown } from "@/components/ui/inputs/dropdown"
+import { Input } from "@/components/ui/inputs/input"
 import {
   TelemetryTerminal,
   type TerminalLog,
-} from '@/components/ui/telemetryTerminal'
-import { extractListingsAction } from '@/lib/actions/sourcing'
-import { useSourcingStore } from '@/store/sourcingStore'
-import { type SourcingProduct } from '@/lib/data/admin/inventory'
-import { TbRadar, TbAlertTriangle, TbSearch } from 'react-icons/tb'
+} from "@/components/ui/telemetryTerminal"
+import { extractListingsAction } from "@/lib/actions/sourcing"
+import { useSourcingStore } from "@/store/sourcingStore"
+import { type SourcingProduct } from "@/lib/data/admin/inventory"
+import { TbRadar, TbAlertTriangle, TbSearch } from "react-icons/tb"
 
 export type SourcingImporterProps = {
   isOpen: boolean
@@ -25,30 +25,30 @@ export type SourcingImporterProps = {
 const conditionOptionsMap: Record<string, { label: string; value: string }[]> =
   {
     swappa: [
-      { label: 'New', value: 'new' },
-      { label: 'Mint', value: 'mint' },
-      { label: 'Good', value: 'good' },
-      { label: 'Fair', value: 'fair' },
+      { label: "New", value: "new" },
+      { label: "Mint", value: "mint" },
+      { label: "Good", value: "good" },
+      { label: "Fair", value: "fair" },
     ],
-    backmarket: [{ label: 'Default Variant (Auto)', value: 'default' }],
+    backmarket: [{ label: "Default Variant (Auto)", value: "default" }],
     reebelo: [
-      { label: 'Premium', value: 'premium' },
-      { label: 'Excellent', value: 'excellent' },
-      { label: 'Very Good', value: 'very_good' },
-      { label: 'Good', value: 'good' },
+      { label: "Premium", value: "premium" },
+      { label: "Excellent", value: "excellent" },
+      { label: "Very Good", value: "very_good" },
+      { label: "Good", value: "good" },
     ],
     jiji: [
-      { label: 'New', value: 'new' },
-      { label: 'Refurbished', value: 'refurbished' },
-      { label: 'Used', value: 'used' },
+      { label: "New", value: "new" },
+      { label: "Refurbished", value: "refurbished" },
+      { label: "Used", value: "used" },
     ],
     mpb: [
-      { label: 'Like New', value: 'like_new' },
-      { label: 'Excellent', value: 'excellent' },
-      { label: 'Good', value: 'good' },
-      { label: 'Well Used', value: 'well_used' },
-      { label: 'Heavily Used', value: 'heavily_used' },
-      { label: 'Spares and Repairs', value: 'spares_and_repairs' },
+      { label: "Like New", value: "like_new" },
+      { label: "Excellent", value: "excellent" },
+      { label: "Good", value: "good" },
+      { label: "Well Used", value: "well_used" },
+      { label: "Heavily Used", value: "heavily_used" },
+      { label: "Spares and Repairs", value: "spares_and_repairs" },
     ],
   }
 
@@ -58,31 +58,31 @@ export function SourcingImporter({
   products,
 }: SourcingImporterProps) {
   const router = useRouter()
-  const [view, setView] = useState<'setup' | 'hunting' | 'done'>('setup')
+  const [view, setView] = useState<"setup" | "hunting" | "done">("setup")
   const [logs, setLogs] = useState<TerminalLog[]>([])
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
-  const [source, setSource] = useState('swappa')
-  const [productId, setProductId] = useState('')
-  const [condition, setCondition] = useState('fair')
-  const [customUrl, setCustomUrl] = useState('')
+  const [source, setSource] = useState("swappa")
+  const [productId, setProductId] = useState("")
+  const [condition, setCondition] = useState("fair")
+  const [customUrl, setCustomUrl] = useState("")
 
   const { stagedListings, addListings, clearStaging } = useSourcingStore()
 
   const handleReset = () => {
     setLogs([])
     setErrorMsg(null)
-    setProductId('')
-    setSource('swappa')
-    setCondition('fair')
-    setCustomUrl('')
-    setView('setup')
+    setProductId("")
+    setSource("swappa")
+    setCondition("fair")
+    setCustomUrl("")
+    setView("setup")
   }
 
   const handleClose = () => {
     if (stagedListings.length > 0) {
       const confirmDiscard = window.confirm(
-        'You have uncommitted items in staging. Discard them?'
+        "You have uncommitted items in staging. Discard them?",
       )
       if (confirmDiscard) {
         clearStaging()
@@ -97,29 +97,29 @@ export function SourcingImporter({
 
   const handleSourceChange = (src: string) => {
     setSource(src)
-    if (src === 'swappa') setCondition('fair')
-    else if (src === 'backmarket') setCondition('default')
-    else if (src === 'reebelo') setCondition('very_good')
-    else if (src === 'jiji') setCondition('used')
-    else if (src === 'mpb') setCondition('well_used')
+    if (src === "swappa") setCondition("fair")
+    else if (src === "backmarket") setCondition("default")
+    else if (src === "reebelo") setCondition("very_good")
+    else if (src === "jiji") setCondition("used")
+    else if (src === "mpb") setCondition("well_used")
   }
 
   const selectedProduct = products.find(p => p.id === productId)
 
   const handleSubmit = async (formData: FormData) => {
     if (!selectedProduct) {
-      setErrorMsg('Selected product is no longer available')
+      setErrorMsg("Selected product is no longer available")
       return
     }
     setErrorMsg(null)
-    setView('hunting')
+    setView("hunting")
 
     const log1: TerminalLog = {
       id: crypto.randomUUID(),
       timestamp: Date.now(),
-      stage: 'INIT',
-      status: 'info',
-      message: 'Booting Firecrawl Sourcing Engine...',
+      stage: "INIT",
+      status: "info",
+      message: "Booting Firecrawl Sourcing Engine...",
     }
     setLogs([log1])
 
@@ -128,8 +128,8 @@ export function SourcingImporter({
     const log2: TerminalLog = {
       id: crypto.randomUUID(),
       timestamp: Date.now(),
-      stage: 'RESOLVE',
-      status: 'info',
+      stage: "RESOLVE",
+      status: "info",
       message: `Resolving targets for ${source.toUpperCase()}...`,
     }
     setLogs(prev => [...prev, log2])
@@ -139,9 +139,9 @@ export function SourcingImporter({
     const log3: TerminalLog = {
       id: crypto.randomUUID(),
       timestamp: Date.now(),
-      stage: 'SCRAPE',
-      status: 'info',
-      message: 'Deploying Firecrawl scraper on target marketplace...',
+      stage: "SCRAPE",
+      status: "info",
+      message: "Deploying Firecrawl scraper on target marketplace...",
     }
     setLogs(prev => [...prev, log3])
 
@@ -153,8 +153,8 @@ export function SourcingImporter({
         const successLog: TerminalLog = {
           id: crypto.randomUUID(),
           timestamp: Date.now(),
-          stage: 'EXTRACT',
-          status: 'success',
+          stage: "EXTRACT",
+          status: "success",
           message: `Successfully extracted ${result.listings.length.toString()} listings from ${result.telemetry.targetUrl}`,
           metadata: result.telemetry.rawResponse ?? undefined,
         }
@@ -163,9 +163,9 @@ export function SourcingImporter({
         const errorLog: TerminalLog = {
           id: crypto.randomUUID(),
           timestamp: Date.now(),
-          stage: 'EXTRACT',
-          status: 'error',
-          message: result.error || 'Extraction failed',
+          stage: "EXTRACT",
+          status: "error",
+          message: result.error || "Extraction failed",
           metadata: result.telemetry.rawResponse ?? undefined,
         }
         setLogs(prev => [...prev, errorLog])
@@ -173,18 +173,18 @@ export function SourcingImporter({
       }
     } catch (err) {
       const msg =
-        err instanceof Error ? err.message : 'An unexpected error occurred'
+        err instanceof Error ? err.message : "An unexpected error occurred"
       setErrorMsg(msg)
       const fatalLog: TerminalLog = {
         id: crypto.randomUUID(),
         timestamp: Date.now(),
-        stage: 'FATAL',
-        status: 'error',
+        stage: "FATAL",
+        status: "error",
         message: msg,
       }
       setLogs(prev => [...prev, fatalLog])
     } finally {
-      setView('done')
+      setView("done")
     }
   }
 
@@ -194,16 +194,16 @@ export function SourcingImporter({
   }))
 
   const sourceOptions = [
-    { label: 'Swappa (US)', value: 'swappa' },
-    { label: 'BackMarket (US)', value: 'backmarket' },
-    { label: 'Reebelo (US)', value: 'reebelo' },
-    { label: 'Jiji (KE)', value: 'jiji' },
-    { label: 'MPB (US/Camera)', value: 'mpb' },
+    { label: "Swappa (US)", value: "swappa" },
+    { label: "BackMarket (US)", value: "backmarket" },
+    { label: "Reebelo (US)", value: "reebelo" },
+    { label: "Jiji (KE)", value: "jiji" },
+    { label: "MPB (US/Camera)", value: "mpb" },
   ]
 
   const getFooter = () => {
     switch (view) {
-      case 'setup':
+      case "setup":
         return (
           <div className='flex items-center justify-between w-full'>
             <Button variant='ghost' onClick={handleClose} type='button'>
@@ -219,7 +219,7 @@ export function SourcingImporter({
             </Button>
           </div>
         )
-      case 'hunting':
+      case "hunting":
         return (
           <div className='flex justify-end w-full'>
             <Button
@@ -230,7 +230,7 @@ export function SourcingImporter({
             />
           </div>
         )
-      case 'done':
+      case "done":
         return (
           <div className='flex justify-end gap-3 w-full'>
             <Button
@@ -249,7 +249,7 @@ export function SourcingImporter({
             <Button
               variant='premium'
               onClick={() => {
-                router.push('/admin/new/drafts')
+                router.push("/admin/new/drafts")
                 handleReset()
                 onClose()
               }}
@@ -286,7 +286,7 @@ export function SourcingImporter({
         </div>
 
         <AnimatePresence mode='wait'>
-          {view === 'setup' && (
+          {view === "setup" && (
             <motion.div
               key='setup'
               initial={{ opacity: 0, y: 10 }}
@@ -379,13 +379,13 @@ export function SourcingImporter({
                   <Input
                     type='hidden'
                     name='product_slug'
-                    value={selectedProduct?.product_slug ?? ''}
+                    value={selectedProduct?.product_slug ?? ""}
                     className='hidden'
                   />
                   <Input
                     type='hidden'
                     name='brand_slug'
-                    value={selectedProduct?.brand_slug ?? ''}
+                    value={selectedProduct?.brand_slug ?? ""}
                     className='hidden'
                   />
                 </form>
@@ -393,7 +393,7 @@ export function SourcingImporter({
             </motion.div>
           )}
 
-          {view === 'hunting' && (
+          {view === "hunting" && (
             <motion.div
               key='hunting'
               initial={{ opacity: 0, y: 10 }}
@@ -406,7 +406,7 @@ export function SourcingImporter({
             </motion.div>
           )}
 
-          {view === 'done' && (
+          {view === "done" && (
             <motion.div
               key='done'
               initial={{ opacity: 0, y: 10 }}

@@ -1,10 +1,10 @@
-'use client'
+"use client"
 
-import React from 'react'
-import { TbShoppingBag } from 'react-icons/tb'
-import { Button } from '@/components/ui/button'
-import { useBagStore, useHasHydrated } from '@lib/bag/store'
-import { DashboardActionCard } from '@/components/account/ActionCard'
+import React from "react"
+import { TbShoppingBag } from "react-icons/tb"
+import { Button } from "@/components/ui/button"
+import { useBagStore, useHasHydrated } from "@lib/bag/store"
+import { DashboardActionCard } from "@/components/account/ActionCard"
 
 /**
  * Client-side card component that displays the user's shopping bag status.
@@ -33,7 +33,7 @@ export function DashboardBagCard() {
     >
       <p className='text-sm text-ink-muted'>
         {displayCount === 1
-          ? '1 item in your bag'
+          ? "1 item in your bag"
           : `${displayCount} items in your bag`}
       </p>
     </DashboardActionCard>

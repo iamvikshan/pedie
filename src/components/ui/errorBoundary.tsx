@@ -1,7 +1,7 @@
-'use client'
+"use client"
 
-import type { ErrorInfo, ReactNode } from 'react'
-import { Component } from 'react'
+import type { ErrorInfo, ReactNode } from "react"
+import { Component } from "react"
 
 type ErrorBoundaryProps = {
   children: ReactNode
@@ -26,7 +26,7 @@ export class ErrorBoundary extends Component<
   }
 
   override componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('ErrorBoundary caught:', error, errorInfo)
+    console.error("ErrorBoundary caught:", error, errorInfo)
   }
 
   handleReset = () => {

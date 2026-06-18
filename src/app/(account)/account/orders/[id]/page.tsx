@@ -1,11 +1,11 @@
-import { OrderItemsList } from '@components/orders/orderItems'
-import { OrderStatusTimeline } from '@components/orders/statusTimeline'
-import { formatKes } from '@/lib/pricing'
-import { requireAuth } from '@lib/auth'
-import { getOrderById, getTransactionForOrder } from '@data/orders'
-import Link from 'next/link'
-import { notFound } from 'next/navigation'
-import type { ShippingAddress } from '@app-types/order'
+import { OrderItemsList } from "@components/orders/orderItems"
+import { OrderStatusTimeline } from "@components/orders/statusTimeline"
+import { formatKes } from "@/lib/pricing"
+import { requireAuth } from "@lib/auth"
+import { getOrderById, getTransactionForOrder } from "@data/orders"
+import Link from "next/link"
+import { notFound } from "next/navigation"
+import type { ShippingAddress } from "@app-types/crm"
 
 export default async function AccountOrderDetailPage({
   params,
@@ -57,12 +57,12 @@ export default async function AccountOrderDetailPage({
             <span className='text-ink-muted'>Date: </span>
             <span className='font-semibold text-ink'>
               {createdAt
-                ? createdAt.toLocaleDateString('en-KE', {
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric',
+                ? createdAt.toLocaleDateString("en-KE", {
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
                   })
-                : ''}
+                : ""}
             </span>
           </div>
         </div>
@@ -80,7 +80,7 @@ export default async function AccountOrderDetailPage({
         <div className='md:col-span-2 space-y-4'>
           <div className='rounded-lg border border-border bg-surface-variant p-4'>
             <h3 className='mb-4 font-medium text-ink'>Items</h3>
-            <OrderItemsList items={order.items || []} />
+            <OrderItemsList items={order.items} />
           </div>
         </div>
 
@@ -99,7 +99,7 @@ export default async function AccountOrderDetailPage({
             <div className='flex justify-between text-sm text-ink-muted'>
               <span>Reference Code</span>
               <span className='font-mono font-semibold text-ink'>
-                {transaction.receipt_number || 'Pending'}
+                {transaction.receipt_number ?? "Pending"}
               </span>
             </div>
           )}
@@ -134,7 +134,7 @@ export default async function AccountOrderDetailPage({
       </div>
 
       {/* Shipping Address */}
-      {shipping && (shipping.full_name || shipping.city || shipping.county) && (
+      {shipping && (shipping.full_name ?? shipping.city ?? shipping.county) && (
         <div className='rounded-lg border border-border bg-surface-variant p-4'>
           <h3 className='mb-2 font-medium text-ink'>Shipping Address</h3>
           <p className='text-sm text-ink-muted'>

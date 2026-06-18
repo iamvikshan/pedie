@@ -1,13 +1,13 @@
-'use server'
+"use server"
 
-import type { Database, Json } from '@app-types/database'
-import { requireAdminAction } from '@/lib/auth/adminActionGuard'
-import { createClient } from '@/lib/supabase/server'
-import { processPimMedia } from './mediaProcessor'
-import { pimActionSchema } from './schemas'
+import type { Database, Json } from "@app-types/supabase"
+import { requireAdminAction } from "@/lib/auth/adminActionGuard"
+import { createClient } from "@/lib/supabase/server"
+import { processPimMedia } from "./mediaProcessor"
+import { pimActionSchema } from "./schemas"
 
 export async function executePimAction(
-  rawPayload: unknown
+  rawPayload: unknown,
 ): Promise<{ success: boolean; entityId?: string; error?: string }> {
   // 1. Authenticate user as admin
   await requireAdminAction()
@@ -17,7 +17,7 @@ export async function executePimAction(
   if (!parsed.success) {
     return {
       success: false,
-      error: `Validation failed: ${parsed.error.issues.map(issue => issue.message).join(', ')}`,
+      error: `Validation failed: ${parsed.error.issues.map(issue => issue.message).join(", ")}`,
     }
   }
 
@@ -26,9 +26,9 @@ export async function executePimAction(
 
   try {
     switch (payload.action) {
-      case 'upsert_brand': {
+      case "upsert_brand": {
         const { data, error } = await supabase
-          .from('brands')
+          .from("brands")
           .upsert(
             {
               name: payload.name,
@@ -37,34 +37,34 @@ export async function executePimAction(
               website: payload.website ?? null,
               sort_order: payload.sort_order,
             },
-            { onConflict: 'slug' }
+            { onConflict: "slug" },
           )
-          .select('id')
+          .select("id")
           .single()
 
         if (error) throw error
         return { success: true, entityId: data.id }
       }
 
-      case 'upsert_category': {
+      case "upsert_category": {
         let parentId: string | null = null
         if (payload.parent_slug) {
           const { data: parentCat } = await supabase
-            .from('categories')
-            .select('id')
-            .eq('slug', payload.parent_slug)
+            .from("categories")
+            .select("id")
+            .eq("slug", payload.parent_slug)
             .maybeSingle()
 
           if (!parentCat) {
             throw new Error(
-              `Parent category slug not found: ${payload.parent_slug}`
+              `Parent category slug not found: ${payload.parent_slug}`,
             )
           }
           parentId = parentCat.id
         }
 
         const { data, error } = await supabase
-          .from('categories')
+          .from("categories")
           .upsert(
             {
               name: payload.name,
@@ -74,20 +74,20 @@ export async function executePimAction(
               parent_id: parentId,
               sort_order: payload.sort_order,
             },
-            { onConflict: 'slug' }
+            { onConflict: "slug" },
           )
-          .select('id')
+          .select("id")
           .single()
 
         if (error) throw error
         return { success: true, entityId: data.id }
       }
 
-      case 'upsert_product': {
+      case "upsert_product": {
         const { data: brand } = await supabase
-          .from('brands')
-          .select('id')
-          .eq('slug', payload.brand_slug)
+          .from("brands")
+          .select("id")
+          .eq("slug", payload.brand_slug)
           .maybeSingle()
 
         if (!brand) {
@@ -100,9 +100,9 @@ export async function executePimAction(
           const validSlugs = payload.category_slugs.filter(Boolean)
           if (validSlugs.length > 0) {
             const { data: categories, error: catError } = await supabase
-              .from('categories')
-              .select('id, slug')
-              .in('slug', validSlugs)
+              .from("categories")
+              .select("id, slug")
+              .in("slug", validSlugs)
 
             if (catError) throw catError
 
@@ -117,7 +117,7 @@ export async function executePimAction(
         }
 
         const { data, error } = await supabase
-          .from('products')
+          .from("products")
           .upsert(
             {
               brand_id: brand.id,
@@ -127,9 +127,9 @@ export async function executePimAction(
               specs: payload.specs as Json,
               image: payload.image ?? null,
             },
-            { onConflict: 'slug' }
+            { onConflict: "slug" },
           )
-          .select('id')
+          .select("id")
           .single()
 
         if (error) throw error
@@ -146,14 +146,14 @@ export async function executePimAction(
             }
 
             const { error: juncError } = await supabase
-              .from('product_categories')
+              .from("product_categories")
               .upsert(
                 {
                   product_id: data.id,
                   category_id: categoryId,
                   is_primary: i === 0,
                 },
-                { onConflict: 'product_id,category_id' }
+                { onConflict: "product_id,category_id" },
               )
 
             if (juncError) throw juncError
@@ -163,11 +163,11 @@ export async function executePimAction(
         return { success: true, entityId: data.id }
       }
 
-      case 'upsert_listing': {
+      case "upsert_listing": {
         const { data: product } = await supabase
-          .from('products')
-          .select('id')
-          .eq('slug', payload.product_slug)
+          .from("products")
+          .select("id")
+          .eq("slug", payload.product_slug)
           .maybeSingle()
 
         if (!product) {
@@ -177,15 +177,15 @@ export async function executePimAction(
         // Process images with mediaProcessor helper
         const mediaResults = await processPimMedia(
           payload.images,
-          'listing',
+          "listing",
           payload.sku ?? payload.product_slug,
-          payload.ingest_mode
+          payload.ingest_mode,
         )
 
-        const failedImage = mediaResults.find(r => r.status === 'error')
+        const failedImage = mediaResults.find(r => r.status === "error")
         if (failedImage) {
           throw new Error(
-            `Media processing failed for ${failedImage.sourceUrl}: ${failedImage.error ?? 'Unknown error'}`
+            `Media processing failed for ${failedImage.sourceUrl}: ${failedImage.error ?? "Unknown error"}`,
           )
         }
 
@@ -217,15 +217,15 @@ export async function executePimAction(
 
         if (payload.sku) {
           const { data: listing, error } = await supabase
-            .from('listings')
+            .from("listings")
             .upsert(
               {
                 ...listingData,
                 sku: payload.sku,
-              } as unknown as Database['public']['Tables']['listings']['Insert'],
-              { onConflict: 'sku' }
+              } as unknown as Database["public"]["Tables"]["listings"]["Insert"],
+              { onConflict: "sku" },
             )
-            .select('id')
+            .select("id")
             .single()
 
           if (error) throw error
@@ -235,27 +235,27 @@ export async function executePimAction(
           // Note: A composite unique constraint on (product_id, condition, color, storage, ram, color_family)
           // is highly recommended in the database schema to prevent TOCTOU race conditions under heavy concurrent import batches.
           const queryBuilder = supabase
-            .from('listings')
-            .select('id')
-            .eq('product_id', product.id)
-            .eq('condition', payload.condition)
+            .from("listings")
+            .select("id")
+            .eq("product_id", product.id)
+            .eq("condition", payload.condition)
 
           if (payload.color) {
-            queryBuilder.eq('color', payload.color)
+            queryBuilder.eq("color", payload.color)
           } else {
-            queryBuilder.is('color', null)
+            queryBuilder.is("color", null)
           }
 
           if (payload.storage) {
-            queryBuilder.eq('storage', payload.storage)
+            queryBuilder.eq("storage", payload.storage)
           } else {
-            queryBuilder.is('storage', null)
+            queryBuilder.is("storage", null)
           }
 
           if (payload.color_family) {
-            queryBuilder.eq('color_family', payload.color_family)
+            queryBuilder.eq("color_family", payload.color_family)
           } else {
-            queryBuilder.is('color_family', null)
+            queryBuilder.is("color_family", null)
           }
 
           const { data: existingListing } = await queryBuilder
@@ -264,23 +264,23 @@ export async function executePimAction(
 
           if (existingListing) {
             const { data: listing, error } = await supabase
-              .from('listings')
+              .from("listings")
               .update(
-                listingData as unknown as Database['public']['Tables']['listings']['Update']
+                listingData as unknown as Database["public"]["Tables"]["listings"]["Update"],
               )
-              .eq('id', existingListing.id)
-              .select('id')
+              .eq("id", existingListing.id)
+              .select("id")
               .single()
 
             if (error) throw error
             return { success: true, entityId: listing.id }
           } else {
             const { data: listing, error } = await supabase
-              .from('listings')
+              .from("listings")
               .insert(
-                listingData as unknown as Database['public']['Tables']['listings']['Insert']
+                listingData as unknown as Database["public"]["Tables"]["listings"]["Insert"],
               )
-              .select('id')
+              .select("id")
               .single()
 
             if (error) throw error
@@ -289,18 +289,18 @@ export async function executePimAction(
         }
       }
 
-      case 'append_media': {
+      case "append_media": {
         const mediaResults = await processPimMedia(
           payload.urls,
           payload.entity_type,
           payload.identifier,
-          payload.ingest_mode
+          payload.ingest_mode,
         )
 
-        const failedImage = mediaResults.find(r => r.status === 'error')
+        const failedImage = mediaResults.find(r => r.status === "error")
         if (failedImage) {
           throw new Error(
-            `Media processing failed for ${failedImage.sourceUrl}: ${failedImage.error ?? 'Unknown error'}`
+            `Media processing failed for ${failedImage.sourceUrl}: ${failedImage.error ?? "Unknown error"}`,
           )
         }
 
@@ -308,15 +308,15 @@ export async function executePimAction(
           .map(r => r.storedPath)
           .filter((p): p is string => !!p)
 
-        if (payload.entity_type === 'listing') {
+        if (payload.entity_type === "listing") {
           let resolvedSku = payload.identifier
           const uuidRegex =
             /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
           if (uuidRegex.test(payload.identifier)) {
             const { data } = await supabase
-              .from('listings')
-              .select('sku')
-              .eq('id', payload.identifier)
+              .from("listings")
+              .select("sku")
+              .eq("id", payload.identifier)
               .maybeSingle()
 
             if (data?.sku) {
@@ -325,35 +325,35 @@ export async function executePimAction(
           }
 
           for (const url of processedUrls) {
-            const { error } = await supabase.rpc('append_listing_image', {
+            const { error } = await supabase.rpc("append_listing_image", {
               p_sku: resolvedSku,
               p_url: url,
             })
             if (error) throw error
           }
-        } else if (payload.entity_type === 'brand') {
+        } else if (payload.entity_type === "brand") {
           // The database schema stores a single logo image URL for brands.
           // Therefore, we intentionally assign only the first processed URL.
           const { error } = await supabase
-            .from('brands')
+            .from("brands")
             .update({ logo: processedUrls[0] ?? null })
-            .eq('slug', payload.identifier)
+            .eq("slug", payload.identifier)
           if (error) throw error
-        } else if (payload.entity_type === 'category') {
+        } else if (payload.entity_type === "category") {
           // The database schema stores a single category banner image URL.
           // Therefore, we intentionally assign only the first processed URL.
           const { error } = await supabase
-            .from('categories')
+            .from("categories")
             .update({ image: processedUrls[0] ?? null })
-            .eq('slug', payload.identifier)
+            .eq("slug", payload.identifier)
           if (error) throw error
         } else {
           // The database schema stores a single hero image URL for products.
           // Therefore, we intentionally assign only the first processed URL.
           const { error } = await supabase
-            .from('products')
+            .from("products")
             .update({ image: processedUrls[0] ?? null })
-            .eq('slug', payload.identifier)
+            .eq("slug", payload.identifier)
           if (error) throw error
         }
 
@@ -361,14 +361,14 @@ export async function executePimAction(
       }
 
       default:
-        throw new Error('Unsupported PIM action')
+        throw new Error("Unsupported PIM action")
     }
   } catch (error) {
-    console.error('PIM Action execution error:', error)
+    console.error("PIM Action execution error:", error)
     return {
       success: false,
       error:
-        error instanceof Error ? error.message : 'Database execution failure',
+        error instanceof Error ? error.message : "Database execution failure",
     }
   }
 }

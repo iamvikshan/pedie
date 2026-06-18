@@ -1,14 +1,14 @@
-import { querySTKStatus } from '@lib/payments/mpesa'
-import { NextResponse } from 'next/server'
+import { querySTKStatus } from "@lib/payments/mpesa"
+import { NextResponse } from "next/server"
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
-  const checkoutRequestId = searchParams.get('checkoutRequestId')
+  const checkoutRequestId = searchParams.get("checkoutRequestId")
 
   if (!checkoutRequestId) {
     return NextResponse.json(
-      { error: 'checkoutRequestId is required' },
-      { status: 400 }
+      { error: "checkoutRequestId is required" },
+      { status: 400 },
     )
   }
 
@@ -22,8 +22,8 @@ export async function GET(request: Request) {
     })
   } catch {
     return NextResponse.json(
-      { error: 'Failed to check payment status' },
-      { status: 500 }
+      { error: "Failed to check payment status" },
+      { status: 500 },
     )
   }
 }

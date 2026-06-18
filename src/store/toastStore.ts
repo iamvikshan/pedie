@@ -1,5 +1,5 @@
-import { create } from 'zustand'
-import type { ToastState } from '@app-types/ui/store'
+import { create } from "zustand"
+import type { ToastState } from "@app-types/ui/store"
 
 // Module-level map to track toast timeout handles to prevent memory leaks
 // and ghost updates when toasts are manually dismissed.
@@ -7,7 +7,7 @@ const toastTimers = new Map<string, ReturnType<typeof setTimeout>>()
 
 // Robust ID generator with fallback for older environments
 export const generateId = (): string => {
-  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) {
     return crypto.randomUUID()
   }
   // Fallback if crypto is unavailable

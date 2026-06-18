@@ -1,14 +1,14 @@
-import { getPayPalOrderStatus } from '@lib/payments/paypal'
-import { NextResponse } from 'next/server'
+import { getPayPalOrderStatus } from "@lib/payments/paypal"
+import { NextResponse } from "next/server"
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
-  const paypalOrderId = searchParams.get('paypalOrderId')
+  const paypalOrderId = searchParams.get("paypalOrderId")
 
   if (!paypalOrderId) {
     return NextResponse.json(
-      { error: 'paypalOrderId is required' },
-      { status: 400 }
+      { error: "paypalOrderId is required" },
+      { status: 400 },
     )
   }
 
@@ -20,8 +20,8 @@ export async function GET(request: Request) {
     })
   } catch {
     return NextResponse.json(
-      { error: 'Failed to check payment status' },
-      { status: 500 }
+      { error: "Failed to check payment status" },
+      { status: 500 },
     )
   }
 }

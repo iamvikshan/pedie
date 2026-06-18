@@ -1,11 +1,11 @@
-'use client'
+"use client"
 
-import { Command } from 'cmdk'
-import { useRouter } from 'next/navigation'
-import { useState, useEffect } from 'react'
-import { useDismiss } from '@/hooks/useDismiss'
-import { AnimatePresence, motion } from 'motion/react'
-import { springTransition } from '@/lib/motion'
+import { Command } from "cmdk"
+import { useRouter } from "next/navigation"
+import { useState, useEffect } from "react"
+import { useDismiss } from "@/hooks/useDismiss"
+import { AnimatePresence, motion } from "motion/react"
+import { springTransition } from "@/lib/motion"
 import {
   TbCategory,
   TbLayoutDashboard,
@@ -23,7 +23,7 @@ import {
   TbPalette,
   TbReceipt,
   TbFileImport,
-} from 'react-icons/tb'
+} from "react-icons/tb"
 
 export function AdminCommandPalette() {
   const router = useRouter()
@@ -39,14 +39,14 @@ export function AdminCommandPalette() {
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) {
+      if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) {
         e.preventDefault()
         setOpen(o => !o)
       }
     }
-    window.addEventListener('keydown', down)
+    window.addEventListener("keydown", down)
     return () => {
-      window.removeEventListener('keydown', down)
+      window.removeEventListener("keydown", down)
     }
   }, [])
 
@@ -102,7 +102,7 @@ export function AdminCommandPalette() {
                 >
                   <Command.Item
                     onSelect={() => {
-                      navigate('/admin')
+                      navigate("/admin")
                     }}
                     className='flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-ink cursor-pointer select-none data-[selected=true]:bg-surface-variant data-[selected=true]:text-ink data-[selected=true]:outline-none'
                   >
@@ -111,7 +111,7 @@ export function AdminCommandPalette() {
                   </Command.Item>
                   <Command.Item
                     onSelect={() => {
-                      navigate('/admin/products')
+                      navigate("/admin/products")
                     }}
                     className='flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-ink cursor-pointer select-none data-[selected=true]:bg-surface-variant data-[selected=true]:text-ink data-[selected=true]:outline-none'
                   >
@@ -120,7 +120,7 @@ export function AdminCommandPalette() {
                   </Command.Item>
                   <Command.Item
                     onSelect={() => {
-                      navigate('/admin/listings')
+                      navigate("/admin/listings")
                     }}
                     className='flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-ink cursor-pointer select-none data-[selected=true]:bg-surface-variant data-[selected=true]:text-ink data-[selected=true]:outline-none'
                   >
@@ -129,7 +129,7 @@ export function AdminCommandPalette() {
                   </Command.Item>
                   <Command.Item
                     onSelect={() => {
-                      navigate('/admin/orders')
+                      navigate("/admin/orders")
                     }}
                     className='flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-ink cursor-pointer select-none data-[selected=true]:bg-surface-variant data-[selected=true]:text-ink data-[selected=true]:outline-none'
                   >
@@ -138,7 +138,7 @@ export function AdminCommandPalette() {
                   </Command.Item>
                   <Command.Item
                     onSelect={() => {
-                      navigate('/admin/customers')
+                      navigate("/admin/customers")
                     }}
                     className='flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-ink cursor-pointer select-none data-[selected=true]:bg-surface-variant data-[selected=true]:text-ink data-[selected=true]:outline-none'
                   >
@@ -147,7 +147,7 @@ export function AdminCommandPalette() {
                   </Command.Item>
                   <Command.Item
                     onSelect={() => {
-                      navigate('/admin/categories')
+                      navigate("/admin/categories")
                     }}
                     className='flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-ink cursor-pointer select-none data-[selected=true]:bg-surface-variant data-[selected=true]:text-ink data-[selected=true]:outline-none'
                   >
@@ -156,7 +156,7 @@ export function AdminCommandPalette() {
                   </Command.Item>
                   <Command.Item
                     onSelect={() => {
-                      navigate('/admin/brands')
+                      navigate("/admin/brands")
                     }}
                     className='flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-ink cursor-pointer select-none data-[selected=true]:bg-surface-variant data-[selected=true]:text-ink data-[selected=true]:outline-none'
                   >
@@ -165,7 +165,7 @@ export function AdminCommandPalette() {
                   </Command.Item>
                   <Command.Item
                     onSelect={() => {
-                      navigate('/admin/promotions')
+                      navigate("/admin/promotions")
                     }}
                     className='flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-ink cursor-pointer select-none data-[selected=true]:bg-surface-variant data-[selected=true]:text-ink data-[selected=true]:outline-none'
                   >
@@ -174,7 +174,7 @@ export function AdminCommandPalette() {
                   </Command.Item>
                   <Command.Item
                     onSelect={() => {
-                      navigate('/admin/delivery-zones')
+                      navigate("/admin/delivery-zones")
                     }}
                     className='flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-ink cursor-pointer select-none data-[selected=true]:bg-surface-variant data-[selected=true]:text-ink data-[selected=true]:outline-none'
                   >
@@ -183,7 +183,7 @@ export function AdminCommandPalette() {
                   </Command.Item>
                   <Command.Item
                     onSelect={() => {
-                      navigate('/admin/color-dictionary')
+                      navigate("/admin/color-dictionary")
                     }}
                     className='flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-ink cursor-pointer select-none data-[selected=true]:bg-surface-variant data-[selected=true]:text-ink data-[selected=true]:outline-none'
                   >
@@ -192,7 +192,7 @@ export function AdminCommandPalette() {
                   </Command.Item>
                   <Command.Item
                     onSelect={() => {
-                      navigate('/admin/transactions')
+                      navigate("/admin/transactions")
                     }}
                     className='flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-ink cursor-pointer select-none data-[selected=true]:bg-surface-variant data-[selected=true]:text-ink data-[selected=true]:outline-none'
                   >
@@ -201,7 +201,7 @@ export function AdminCommandPalette() {
                   </Command.Item>
                   <Command.Item
                     onSelect={() => {
-                      navigate('/admin/import-metadata')
+                      navigate("/admin/import-metadata")
                     }}
                     className='flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-ink cursor-pointer select-none data-[selected=true]:bg-surface-variant data-[selected=true]:text-ink data-[selected=true]:outline-none'
                   >
@@ -210,7 +210,7 @@ export function AdminCommandPalette() {
                   </Command.Item>
                   <Command.Item
                     onSelect={() => {
-                      navigate('/admin/reviews')
+                      navigate("/admin/reviews")
                     }}
                     className='flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-ink cursor-pointer select-none data-[selected=true]:bg-surface-variant data-[selected=true]:text-ink data-[selected=true]:outline-none'
                   >
@@ -219,7 +219,7 @@ export function AdminCommandPalette() {
                   </Command.Item>
                   <Command.Item
                     onSelect={() => {
-                      navigate('/admin/newsletter')
+                      navigate("/admin/newsletter")
                     }}
                     className='flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-ink cursor-pointer select-none data-[selected=true]:bg-surface-variant data-[selected=true]:text-ink data-[selected=true]:outline-none'
                   >
@@ -228,7 +228,7 @@ export function AdminCommandPalette() {
                   </Command.Item>
                   <Command.Item
                     onSelect={() => {
-                      navigate('/admin/sync')
+                      navigate("/admin/sync")
                     }}
                     className='flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-ink cursor-pointer select-none data-[selected=true]:bg-surface-variant data-[selected=true]:text-ink data-[selected=true]:outline-none'
                   >
@@ -237,7 +237,7 @@ export function AdminCommandPalette() {
                   </Command.Item>
                   <Command.Item
                     onSelect={() => {
-                      navigate('/admin/media')
+                      navigate("/admin/media")
                     }}
                     className='flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-ink cursor-pointer select-none data-[selected=true]:bg-surface-variant data-[selected=true]:text-ink data-[selected=true]:outline-none'
                   >

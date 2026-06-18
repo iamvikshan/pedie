@@ -1,32 +1,32 @@
-'use client'
+"use client"
 
-import React, { useCallback, useState, useEffect } from 'react'
-import { useRouter, useSearchParams, usePathname } from 'next/navigation'
-import type { OrderRow } from '@app-types/ui/admin'
-import { orderColumns } from './columns'
-import { AdminPagination } from '@/components/admin/adminPagination'
-import { useGridSearch } from '@/hooks/useGridSearch'
-import { useGridSelection } from '@/hooks/useGridSelection'
-import { GridSearchInput } from '@/components/ui/inputs/gridSearchInput'
-import { DataTable } from '@components/admin/dataTable'
-import { GridBulkActionDock } from '@/components/admin/layout/gridBulkActionDock'
-import { Dropdown } from '@/components/ui/inputs/dropdown'
-import { TbDownload } from 'react-icons/tb'
-import { exportToCsv } from '@/lib/utils/export'
-import { useToastStore } from '@/store/toastStore'
-import { Button } from '@/components/ui/button'
+import React, { useCallback, useState, useEffect } from "react"
+import { useRouter, useSearchParams, usePathname } from "next/navigation"
+import type { AdminOrderRow } from "@app-types/crm"
+import { orderColumns } from "./columns"
+import { AdminPagination } from "@/components/admin/adminPagination"
+import { useGridSearch } from "@/hooks/useGridSearch"
+import { useGridSelection } from "@/hooks/useGridSelection"
+import { GridSearchInput } from "@/components/ui/inputs/gridSearchInput"
+import { DataTable } from "@components/admin/dataTable"
+import { GridBulkActionDock } from "@/components/admin/layout/gridBulkActionDock"
+import { Dropdown } from "@/components/ui/inputs/dropdown"
+import { TbDownload } from "react-icons/tb"
+import { exportToCsv } from "@/lib/utils/export"
+import { useToastStore } from "@/store/toastStore"
+import { Button } from "@/components/ui/button"
 import {
   AdminTableCard,
   AdminTableToolbar,
-} from '@/components/admin/layout/adminPageLayout'
-import { useAdminOverlay } from '@/hooks/useAdminOverlay'
-import { GlassDrawer } from '@/components/ui/glassDrawer'
-import { OrderStatusUpdater } from '@/components/admin/orderStatusUpdater'
-import { TrackingForm } from '@/components/admin/trackingForm'
-import { OrderStatusTimeline } from '@components/orders/statusTimeline'
-import { formatKes } from '@/lib/pricing'
-import { formatUserName } from '@lib/utils/user'
-import { formatDate } from '@/lib/format/date'
+} from "@/components/admin/layout/adminPageLayout"
+import { useAdminOverlay } from "@/hooks/useAdminOverlay"
+import { GlassDrawer } from "@/components/ui/glassDrawer"
+import { OrderStatusUpdater } from "@/components/admin/orderStatusUpdater"
+import { TrackingForm } from "@/components/admin/trackingForm"
+import { OrderStatusTimeline } from "@components/orders/statusTimeline"
+import { formatKes } from "@/lib/pricing"
+import { formatUserName } from "@lib/utils/user"
+import { formatDate } from "@/lib/format/date"
 
 type OrderDetail = {
   order: {
@@ -68,7 +68,7 @@ type OrderDetail = {
 }
 
 type OrdersGridClientProps = {
-  data: OrderRow[]
+  data: AdminOrderRow[]
   currentPage: number
   totalPages: number
   perPage: number
@@ -100,7 +100,7 @@ export function OrdersGridClient({
 
   const { editId, closeOverlay, openEdit } = useAdminOverlay()
   const [editOrderData, setEditOrderData] = useState<OrderDetail | undefined>(
-    undefined
+    undefined,
   )
   const [loadingOrder, setLoadingOrder] = useState(false)
 
@@ -113,7 +113,7 @@ export function OrdersGridClient({
       setLoadingOrder(true)
       try {
         const res = await fetch(`/api/admin/orders/${editId}`)
-        if (!res.ok) throw new Error('Failed to fetch order details')
+        if (!res.ok) throw new Error("Failed to fetch order details")
         const fullOrder = await res.json()
         if (active) {
           setEditOrderData(fullOrder)
@@ -121,11 +121,11 @@ export function OrdersGridClient({
       } catch (err) {
         console.error(err)
         addToast({
-          title: 'Error Loading Order',
-          description: 'Could not load details for the selected order.',
-          type: 'error',
+          title: "Error Loading Order",
+          description: "Could not load details for the selected order.",
+          type: "error",
         })
-        closeOverlay('edit')
+        closeOverlay("edit")
       } finally {
         if (active) {
           setLoadingOrder(false)
@@ -133,63 +133,63 @@ export function OrdersGridClient({
       }
     }
 
-    fetchOrder()
+    void fetchOrder()
     return () => {
       active = false
     }
   }, [editId, closeOverlay, addToast])
 
   const handleRowDoubleClick = useCallback(
-    (item: OrderRow) => {
+    (item: AdminOrderRow) => {
       if (item.id) {
         openEdit(item.id)
       }
     },
-    [openEdit]
+    [openEdit],
   )
 
   const handleFilterChange = useCallback(
     (value: string) => {
       const params = new URLSearchParams(searchParams.toString())
       if (value) {
-        params.set('status', value)
+        params.set("status", value)
       } else {
-        params.delete('status')
+        params.delete("status")
       }
-      params.set('page', '1')
+      params.set("page", "1")
       router.replace(`${pathname}?${params.toString()}`)
     },
-    [router, pathname, searchParams]
+    [router, pathname, searchParams],
   )
 
-  const handleExport = (items: OrderRow[]) => {
+  const handleExport = (items: AdminOrderRow[]) => {
     if (items.length === 0) return
 
     try {
       exportToCsv(
         items,
-        ['Order ID', 'Status', 'Payment Method', 'Total (KES)', 'Created At'],
+        ["Order ID", "Status", "Payment Method", "Total (KES)", "Created At"],
         item => [
           item.id,
-          item.status || '',
-          item.payment_method || '',
+          item.status || "",
+          item.payment_method || "",
           item.total_kes || 0,
-          item.created_at || '',
+          item.created_at || "",
         ],
-        `orders_export_${Date.now()}.csv`
+        `orders_export_${Date.now()}.csv`,
       )
 
       addToast({
-        title: 'Export Completed',
+        title: "Export Completed",
         description: `Successfully exported ${items.length} orders to CSV.`,
-        type: 'success',
+        type: "success",
       })
     } catch (err) {
-      console.error('Failed to export orders:', err)
+      console.error("Failed to export orders:", err)
       addToast({
-        title: 'Export Failed',
-        description: 'An error occurred during file compilation.',
-        type: 'error',
+        title: "Export Failed",
+        description: "An error occurred during file compilation.",
+        type: "error",
       })
     }
   }
@@ -213,12 +213,12 @@ export function OrdersGridClient({
                 onChange={handleFilterChange}
                 placeholder='All Statuses'
                 options={[
-                  { label: 'Pending', value: 'pending' },
-                  { label: 'Confirmed', value: 'confirmed' },
-                  { label: 'Processing', value: 'processing' },
-                  { label: 'Shipped', value: 'shipped' },
-                  { label: 'Delivered', value: 'delivered' },
-                  { label: 'Cancelled', value: 'cancelled' },
+                  { label: "Pending", value: "pending" },
+                  { label: "Confirmed", value: "confirmed" },
+                  { label: "Processing", value: "processing" },
+                  { label: "Shipped", value: "shipped" },
+                  { label: "Delivered", value: "delivered" },
+                  { label: "Cancelled", value: "cancelled" },
                 ]}
                 className='w-48'
               />
@@ -257,14 +257,14 @@ export function OrdersGridClient({
       <GridBulkActionDock
         selectedItems={selectedRows}
         onClear={clearSelection}
-        actions={[{ label: 'Export', icon: TbDownload, onClick: handleExport }]}
+        actions={[{ label: "Export", icon: TbDownload, onClick: handleExport }]}
       />
 
       {/* Glass Drawer for Order Operations */}
       <GlassDrawer
         isOpen={!!editId}
         onClose={() => {
-          closeOverlay('edit')
+          closeOverlay("edit")
           setEditOrderData(undefined)
         }}
         side='right'
@@ -276,7 +276,7 @@ export function OrdersGridClient({
             <h2 className='text-lg font-bold text-ink'>
               {editOrderData
                 ? `Order #${editOrderData.order.id.slice(0, 8)}…`
-                : 'Loading Order...'}
+                : "Loading Order..."}
             </h2>
           </div>
         }
@@ -289,7 +289,7 @@ export function OrdersGridClient({
           <div className='space-y-6'>
             {/* Status Timeline */}
             <OrderStatusTimeline
-              status={editOrderData.order.status ?? 'pending'}
+              status={editOrderData.order.status ?? "pending"}
             />
 
             <div className='grid gap-6 md:grid-cols-2'>
@@ -308,13 +308,13 @@ export function OrdersGridClient({
                   <div className='flex justify-between items-center border-b border-border/10 pb-2'>
                     <dt className='text-ink-muted'>Status</dt>
                     <dd className='capitalize text-ink font-semibold'>
-                      {editOrderData.order.status ?? 'pending'}
+                      {editOrderData.order.status ?? "pending"}
                     </dd>
                   </div>
                   <div className='flex justify-between items-center border-b border-border/10 pb-2'>
                     <dt className='text-ink-muted'>Payment Method</dt>
                     <dd className='uppercase text-ink font-semibold'>
-                      {editOrderData.order.payment_method ?? '—'}
+                      {editOrderData.order.payment_method ?? "—"}
                     </dd>
                   </div>
                   <div className='flex justify-between items-center border-b border-border/10 pb-2'>
@@ -362,7 +362,7 @@ export function OrdersGridClient({
                         ? formatDate(editOrderData.order.created_at, {
                             includeTime: true,
                           })
-                        : '—'}
+                        : "—"}
                     </dd>
                   </div>
                 </dl>
@@ -381,14 +381,14 @@ export function OrdersGridClient({
                         {formatUserName(
                           editOrderData.customer.first_name,
                           editOrderData.customer.last_name,
-                          '—'
+                          "—",
                         )}
                       </dd>
                     </div>
                     <div className='flex justify-between items-center border-b border-border/10 pb-2'>
                       <dt className='text-ink-muted'>Phone</dt>
                       <dd className='text-ink font-mono text-xs'>
-                        {editOrderData.customer.phone ?? '—'}
+                        {editOrderData.customer.phone ?? "—"}
                       </dd>
                     </div>
                     <div className='flex justify-between items-center'>
@@ -405,34 +405,34 @@ export function OrdersGridClient({
                 {(() => {
                   const rawAddress = editOrderData.order.shipping_address
                   const isAddressObj =
-                    typeof rawAddress === 'object' &&
+                    typeof rawAddress === "object" &&
                     rawAddress !== null &&
                     !Array.isArray(rawAddress)
 
                   const getField = (
                     raw: Record<string, unknown>,
-                    key: string
+                    key: string,
                   ): string => {
-                    return typeof raw[key] === 'string' ? String(raw[key]) : ''
+                    return typeof raw[key] === "string" ? String(raw[key]) : ""
                   }
 
                   const shippingAddress = isAddressObj
                     ? {
                         full_name: getField(
                           rawAddress as Record<string, unknown>,
-                          'full_name'
+                          "full_name",
                         ),
                         address: getField(
                           rawAddress as Record<string, unknown>,
-                          'address'
+                          "address",
                         ),
                         city: getField(
                           rawAddress as Record<string, unknown>,
-                          'city'
+                          "city",
                         ),
                         phone: getField(
                           rawAddress as Record<string, unknown>,
-                          'phone'
+                          "phone",
                         ),
                       }
                     : null
@@ -501,9 +501,9 @@ export function OrdersGridClient({
                           </td>
                           <td className='py-2 text-ink'>
                             {product
-                              ? `${product.brand?.name ?? ''} ${product.name}`.trim() ||
-                                '—'
-                              : '—'}
+                              ? `${product.brand?.name ?? ""} ${product.name}`.trim() ||
+                                "—"
+                              : "—"}
                           </td>
                           <td className='py-2 text-right font-semibold text-ink'>
                             {formatKes(item.unit_price_kes)}
@@ -523,12 +523,12 @@ export function OrdersGridClient({
             <div className='grid gap-6 md:grid-cols-2'>
               <OrderStatusUpdater
                 orderId={editOrderData.order.id}
-                currentStatus={editOrderData.order.status ?? 'pending'}
+                currentStatus={editOrderData.order.status ?? "pending"}
                 onStatusChanged={newStatus => {
                   setEditOrderData(prev =>
                     prev
                       ? { ...prev, order: { ...prev.order, status: newStatus } }
-                      : undefined
+                      : undefined,
                   )
                   router.refresh()
                 }}
@@ -537,7 +537,7 @@ export function OrdersGridClient({
                 orderId={editOrderData.order.id}
                 initialTracking={
                   editOrderData.order.tracking_info &&
-                  typeof editOrderData.order.tracking_info === 'object'
+                  typeof editOrderData.order.tracking_info === "object"
                     ? (editOrderData.order.tracking_info as Record<
                         string,
                         string
@@ -556,7 +556,7 @@ export function OrdersGridClient({
                             notes: newNotes,
                           },
                         }
-                      : undefined
+                      : undefined,
                   )
                   router.refresh()
                 }}

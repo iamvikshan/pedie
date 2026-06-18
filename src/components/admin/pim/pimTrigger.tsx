@@ -1,8 +1,8 @@
-'use client'
+"use client"
 
-import { TbBraces } from 'react-icons/tb'
-import { Button } from '@/components/ui/button'
-import { useAdminOverlay } from '@/hooks/useAdminOverlay'
+import { TbBraces } from "react-icons/tb"
+import { Button } from "@/components/ui/button"
+import { useAdminOverlay } from "@/hooks/useAdminOverlay"
 
 export function PimTrigger() {
   const { openNew } = useAdminOverlay()
@@ -10,7 +10,7 @@ export function PimTrigger() {
   return (
     <Button
       onClick={() => {
-        openNew('pim-import')
+        openNew("pim-import")
       }}
       variant='secondary'
       size='sm'

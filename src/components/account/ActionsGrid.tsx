@@ -1,7 +1,7 @@
-import React from 'react'
-import { DashboardActionCard } from '@/components/account/ActionCard'
-import { Button } from '@components/ui/button'
-import { TbArrowsExchange, TbTool, TbLayoutDashboard } from 'react-icons/tb'
+import React from "react"
+import { DashboardActionCard } from "@/components/account/ActionCard"
+import { Button } from "@components/ui/button"
+import { TbArrowsExchange, TbTool, TbLayoutDashboard } from "react-icons/tb"
 
 type DashboardActionsGridProps = {
   className?: string
@@ -9,14 +9,14 @@ type DashboardActionsGridProps = {
 }
 
 export function DashboardActionsGrid({
-  className = '',
+  className = "",
   role,
 }: DashboardActionsGridProps) {
   return (
     <div
       className={`grid grid-cols-2 md:grid-cols-1 gap-4 h-full ${className}`}
     >
-      {role === 'admin' && (
+      {role === "admin" && (
         <DashboardActionCard
           icon={<TbLayoutDashboard className='h-5 w-5' />}
           iconContainerClass='bg-primary/10 text-primary'

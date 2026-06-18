@@ -1,28 +1,28 @@
-'use client'
+"use client"
 
-import type { SortDropdownProps } from '@app-types/ui/components'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { Dropdown } from '@components/ui/inputs/dropdown'
+import type { SortDropdownProps } from "@app-types/ui/components"
+import { useRouter, useSearchParams } from "next/navigation"
+import { Dropdown } from "@components/ui/inputs/dropdown"
 
 export function SortDropdown({ currentSort, categorySlug }: SortDropdownProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
 
   const options = [
-    { value: 'newest', label: 'Newest Arrivals' },
-    { value: 'price-asc', label: 'Price: Low to High' },
-    { value: 'price-desc', label: 'Price: High to Low' },
+    { value: "newest", label: "Newest Arrivals" },
+    { value: "price-asc", label: "Price: Low to High" },
+    { value: "price-desc", label: "Price: High to Low" },
   ]
 
   const handleSortChange = (newSort: string) => {
     const params = new URLSearchParams(searchParams.toString())
 
-    if (newSort === 'newest') params.delete('sort')
-    else params.set('sort', newSort)
+    if (newSort === "newest") params.delete("sort")
+    else params.set("sort", newSort)
 
-    params.delete('page')
+    params.delete("page")
 
-    const basePath = categorySlug ? `/shop/${categorySlug}` : '/shop'
+    const basePath = categorySlug ? `/shop/${categorySlug}` : "/shop"
     router.push(`${basePath}?${params.toString()}`)
   }
 
@@ -34,7 +34,7 @@ export function SortDropdown({ currentSort, categorySlug }: SortDropdownProps) {
       <div className='min-w-[180px]'>
         <Dropdown
           options={options}
-          value={currentSort || 'newest'}
+          value={currentSort || "newest"}
           onChange={handleSortChange}
         />
       </div>

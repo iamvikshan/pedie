@@ -1,5 +1,5 @@
-import { Checkbox } from './checkbox'
-import { isLightHex } from '@lib/format/filters' // Update path if needed
+import { Checkbox } from "./checkbox"
+import { isLightHex } from "@lib/format/filters" // Update path if needed
 
 type FilterCheckboxProps = {
   label: string
@@ -25,14 +25,14 @@ export function FilterCheckbox({
   const boxStyle = isColorVariant
     ? checked
       ? { backgroundColor: tintHex, borderColor: tintHex }
-      : { backgroundColor: 'transparent', borderColor: 'var(--border)' }
+      : { backgroundColor: "transparent", borderColor: "var(--border)" }
     : {}
 
   const checkColor = isColorVariant
     ? isLightColor
-      ? 'text-ink'
-      : 'text-on-primary'
-    : 'text-on-primary'
+      ? "text-ink"
+      : "text-on-primary"
+    : "text-on-primary"
 
   return (
     <div className='group flex items-center gap-2.5'>
@@ -45,8 +45,8 @@ export function FilterCheckbox({
         boxClassName={`shrink-0 transition-all duration-200 shadow-sm ${
           !isColorVariant
             ? checked || isLoading
-              ? 'border-primary bg-primary text-on-primary'
-              : 'border-border bg-surface group-hover:border-primary/50 text-on-primary'
+              ? "border-primary bg-primary text-on-primary"
+              : "border-border bg-surface group-hover:border-primary/50 text-on-primary"
             : `border-border bg-surface ${checkColor}`
         }`}
       />
@@ -56,9 +56,9 @@ export function FilterCheckbox({
         onClick={!isLoading ? onChange : undefined}
         className={`text-xs cursor-pointer select-none transition-colors ${
           checked
-            ? 'text-ink font-semibold'
-            : 'text-ink-muted group-hover:text-ink'
-        } ${isColorVariant ? 'capitalize' : ''}`}
+            ? "text-ink font-semibold"
+            : "text-ink-muted group-hover:text-ink"
+        } ${isColorVariant ? "capitalize" : ""}`}
       >
         {label}
       </span>

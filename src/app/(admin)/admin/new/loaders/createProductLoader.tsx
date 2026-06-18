@@ -1,6 +1,6 @@
-import { getBrands } from '@data/brands'
-import { getCategories } from '@data/categories'
-import { CreateProductClient } from './createProductClient'
+import { getBrands } from "@data/brands"
+import { getCategories } from "@data/categories"
+import { CreateProductClient } from "./createProductClient"
 
 export async function CreateProductLoader() {
   const [brands, categories] = await Promise.all([getBrands(), getCategories()])

@@ -1,15 +1,12 @@
-import type { PaymentMethod, ShippingAddress } from '../order'
-export type { PaymentMethod } from '../order'
-
-export type ShippingData = ShippingAddress
+import type { PaymentMethod, ShippingAddress } from "../crm"
 
 export type ShippingFormProps = {
-  onSubmit: (data: ShippingData) => void
-  initialData?: Partial<ShippingData> | undefined
+  onSubmit: (data: ShippingAddress) => void
+  initialData?: Partial<ShippingAddress> | undefined
 }
 
 export type CheckoutStepsProps = {
-  currentStep: 'shipping' | 'payment' | 'confirmation'
+  currentStep: "shipping" | "payment" | "confirmation"
 }
 
 export type MpesaPaymentProps = {
@@ -21,11 +18,11 @@ export type MpesaPaymentProps = {
 }
 
 export type MpesaPaymentStatus =
-  | 'idle'
-  | 'sending'
-  | 'polling'
-  | 'success'
-  | 'failed'
+  | "idle"
+  | "sending"
+  | "polling"
+  | "success"
+  | "failed"
 
 export type PaypalPaymentProps = {
   orderId: string
@@ -34,11 +31,11 @@ export type PaypalPaymentProps = {
 }
 
 export type PaypalPaymentStatus =
-  | 'idle'
-  | 'creating'
-  | 'redirecting'
-  | 'success'
-  | 'failed'
+  | "idle"
+  | "creating"
+  | "redirecting"
+  | "success"
+  | "failed"
 export type PaymentSelectorProps = {
   selected: PaymentMethod
   onSelect: (method: PaymentMethod) => void

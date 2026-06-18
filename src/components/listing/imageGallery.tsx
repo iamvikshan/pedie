@@ -1,9 +1,9 @@
-'use client'
+"use client"
 
-import Image from 'next/image'
-import { useState } from 'react'
-import { TbPhoto } from 'react-icons/tb'
-import { motion, AnimatePresence } from 'motion/react'
+import Image from "next/image"
+import { useState } from "react"
+import { TbPhoto } from "react-icons/tb"
+import { motion, AnimatePresence } from "motion/react"
 
 type ImageGalleryProps = {
   images: string[]
@@ -30,9 +30,9 @@ export function ImageGallery({ images, productName }: ImageGalleryProps) {
   const currentImage =
     (activeImage && galleryImages.includes(activeImage)
       ? activeImage
-      : galleryImages[0]) ?? ''
+      : galleryImages[0]) ?? ""
   const safeIndex = galleryImages.indexOf(currentImage)
-  const isSvg = currentImage?.toLowerCase().endsWith('.svg')
+  const isSvg = currentImage?.toLowerCase().endsWith(".svg")
 
   return (
     <div className='flex flex-col-reverse md:flex-row gap-3 md:gap-4 h-full'>
@@ -49,8 +49,8 @@ export function ImageGallery({ images, productName }: ImageGalleryProps) {
                 }}
                 className={`relative h-12 w-12 md:h-20 md:w-20 shrink-0 overflow-hidden rounded-2xl transition-all duration-300 active:scale-95 bg-white ${
                   isSelected
-                    ? 'opacity-100 border-2 border-primary shadow-sm'
-                    : 'opacity-60 border border-border/50 hover:opacity-100 hover:shadow-md'
+                    ? "opacity-100 border-2 border-primary shadow-sm"
+                    : "opacity-60 border border-border/50 hover:opacity-100 hover:shadow-md"
                 }`}
                 aria-label={`View image ${index + 1}`}
                 aria-pressed={isSelected}
@@ -59,7 +59,7 @@ export function ImageGallery({ images, productName }: ImageGalleryProps) {
                   src={image}
                   alt={`Angle ${index + 1} of ${productName}`}
                   fill
-                  unoptimized={image.toLowerCase().endsWith('.svg')}
+                  unoptimized={image.toLowerCase().endsWith(".svg")}
                   className='object-contain p-2'
                   sizes='80px'
                 />
@@ -77,7 +77,7 @@ export function ImageGallery({ images, productName }: ImageGalleryProps) {
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 1.02 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
             className='absolute inset-0'
           >
             <Image

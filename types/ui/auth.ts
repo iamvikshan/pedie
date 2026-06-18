@@ -1,9 +1,9 @@
-import type { User } from '@supabase/supabase-js'
-import type { Database } from '../database'
+import type { User } from "@supabase/supabase-js"
+import type { Profile } from "../crm"
 
 export type AuthContextValue = {
   user: User | null
-  profile: Database['public']['Tables']['profiles']['Row'] | null
+  profile: Profile | null
   loading: boolean
   isAdmin: boolean
   signOut: () => Promise<void>
@@ -21,6 +21,6 @@ export type SignUpFormProps = {
 
 export type UserMenuProps = {
   user: User
-  profile: Database['public']['Tables']['profiles']['Row'] | null
+  profile: Profile | null
   onSignOut: () => Promise<void>
 }

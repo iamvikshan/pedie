@@ -1,10 +1,10 @@
-'use client'
+"use client"
 
-import { AnimatePresence, motion } from 'motion/react'
-import { createPortal } from 'react-dom'
-import { useDismiss } from '@/hooks/useDismiss'
-import { Overlay } from '@/components/ui/overlay'
-import { springTransition } from '@lib/motion'
+import { AnimatePresence, motion } from "motion/react"
+import { createPortal } from "react-dom"
+import { useDismiss } from "@/hooks/useDismiss"
+import { Overlay } from "@/components/ui/overlay"
+import { springTransition } from "@lib/motion"
 
 type GlassPopoutProps = {
   isOpen: boolean
@@ -24,7 +24,7 @@ export function GlassPopout({
   children,
   withOverlay = false,
   lockScroll = false,
-  className = '',
+  className = "",
 }: GlassPopoutProps) {
   const { mounted } = useDismiss({ isOpen, onClose, lockScroll })
 
@@ -34,7 +34,7 @@ export function GlassPopout({
         withOverlay &&
         createPortal(
           <Overlay isOpen={isOpen} onClick={onClose} zIndex='z-[40]' />,
-          document.body
+          document.body,
         )}
 
       <AnimatePresence>
@@ -45,7 +45,7 @@ export function GlassPopout({
             exit={{ opacity: 0, y: -10, scale: 0.98 }}
             transition={springTransition}
             className={`absolute z-[50] overflow-hidden rounded-2xl glass-depth ${className}`}
-            style={{ pointerEvents: 'auto' }}
+            style={{ pointerEvents: "auto" }}
           >
             {children}
           </motion.div>

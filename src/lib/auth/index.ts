@@ -1,6 +1,6 @@
-import type { Profile } from '@app-types/user'
-import { createClient } from '@lib/supabase/server'
-import type { User } from '@supabase/supabase-js'
+import type { Profile } from "@app-types/crm"
+import { createClient } from "@lib/supabase/server"
+import type { User } from "@supabase/supabase-js"
 
 /**
  * Server-only authentication helpers.
@@ -27,9 +27,9 @@ export async function getProfile(): Promise<Profile | null> {
   if (!user) return null
 
   const { data, error } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('id', user.id)
+    .from("profiles")
+    .select("*")
+    .eq("id", user.id)
     .single()
 
   if (error) {
@@ -43,15 +43,16 @@ export async function getProfile(): Promise<Profile | null> {
 /** Check if the current user is an admin */
 export async function isAdmin(): Promise<boolean> {
   const profile = await getProfile()
-  return profile?.role === 'admin'
+  return profile?.role === "admin"
 }
 
 /** Require authentication — returns user or redirects */
 export async function requireAuth(): Promise<User> {
   const user = await getUser()
   if (!user) {
-    const { redirect } = await import('next/navigation')
-    redirect('/auth')
+    const { redirect } = await import("next/navigation")
+    redirect("/auth")
+    throw new Error("Unauthorized")
   }
-  return user!
+  return user
 }

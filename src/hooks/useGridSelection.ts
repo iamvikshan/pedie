@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import type { RowSelectionState } from '@tanstack/react-table'
+import { useState } from "react"
+import type { RowSelectionState } from "@tanstack/react-table"
 
 type UseGridSelectionOptions = {
   clearTrigger?: unknown
@@ -10,7 +10,7 @@ type UseGridSelectionOptions = {
  */
 export function useGridSelection<T>(
   data: T[],
-  options?: UseGridSelectionOptions
+  options?: UseGridSelectionOptions,
 ) {
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
 
@@ -21,7 +21,7 @@ export function useGridSelection<T>(
   }
 
   const selectedIndices = Object.keys(rowSelection).filter(
-    key => rowSelection[key]
+    key => rowSelection[key],
   )
   const selectedRows = selectedIndices
     .map(idx => data[Number(idx)])

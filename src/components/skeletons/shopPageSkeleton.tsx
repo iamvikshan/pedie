@@ -1,8 +1,8 @@
-import { Breadcrumbs } from '@components/ui/breadcrumbs'
-import { ShopHero } from '@components/catalog/shopHero'
-import { CatalogGridSkeleton } from '@components/skeletons/shopGridSkeleton'
-import { Button } from '@components/ui/button'
-import { TbFilter } from 'react-icons/tb'
+import { Breadcrumbs } from "@components/ui/breadcrumbs"
+import { ShopHero } from "@components/catalog/shopHero"
+import { CatalogGridSkeleton } from "@components/skeletons/shopGridSkeleton"
+import { Button } from "@components/ui/button"
+import { TbFilter } from "react-icons/tb"
 
 export function ShopPageSkeleton() {
   return (

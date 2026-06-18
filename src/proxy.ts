@@ -1,16 +1,16 @@
-import { createServerClient } from '@supabase/ssr'
-import { type NextRequest, NextResponse } from 'next/server'
+import { createServerClient } from "@supabase/ssr"
+import { type NextRequest, NextResponse } from "next/server"
 import {
   processSupabaseCookies,
   type ProcessedCookieUpdate,
-} from './lib/supabase/cookies'
-import { CDN_URL, SUPABASE_URL, SUPABASE_ANON_KEY } from './config'
+} from "./lib/supabase/cookies"
+import { CDN_URL, SUPABASE_URL, SUPABASE_ANON_KEY } from "./config"
 
-const DYNAMIC_PREFIXES = ['/admin', '/account', '/auth', '/api']
+const DYNAMIC_PREFIXES = ["/admin", "/account", "/auth", "/api"]
 
 function isDynamicRoute(pathname: string): boolean {
   return DYNAMIC_PREFIXES.some(
-    p => pathname === p || pathname.startsWith(`${p}/`)
+    p => pathname === p || pathname.startsWith(`${p}/`),
   )
 }
 
@@ -22,10 +22,10 @@ function buildCsp(opts: { nonce: string | null; isDev: boolean }): string {
     ? `'self' 'nonce-${opts.nonce}'`
     : `'self' 'unsafe-inline'`
 
-  const evalDirective = opts.isDev ? " 'unsafe-eval'" : ''
+  const evalDirective = opts.isDev ? " 'unsafe-eval'" : ""
   const vercelScripts =
-    'https://va.vercel-scripts.com https://*.vercel-scripts.com'
-  const turnstileOrigins = 'https://challenges.cloudflare.com'
+    "https://va.vercel-scripts.com https://*.vercel-scripts.com"
+  const turnstileOrigins = "https://challenges.cloudflare.com"
 
   return [
     `default-src 'self'`,
@@ -38,31 +38,31 @@ function buildCsp(opts: { nonce: string | null; isDev: boolean }): string {
     `frame-ancestors 'none'`,
     `base-uri 'self'`,
     `form-action 'self'`,
-  ].join('; ')
+  ].join("; ")
 }
 
 function applySecurityHeaders(response: NextResponse, csp: string): void {
-  response.headers.set('Content-Security-Policy', csp)
-  response.headers.set('X-Content-Type-Options', 'nosniff')
-  response.headers.set('X-Frame-Options', 'DENY')
-  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
+  response.headers.set("Content-Security-Policy", csp)
+  response.headers.set("X-Content-Type-Options", "nosniff")
+  response.headers.set("X-Frame-Options", "DENY")
+  response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin")
   response.headers.set(
-    'Permissions-Policy',
-    'camera=(), microphone=(), geolocation=()'
+    "Permissions-Policy",
+    "camera=(), microphone=(), geolocation=()",
   )
   response.headers.set(
-    'Strict-Transport-Security',
-    'max-age=63072000; includeSubDomains; preload'
+    "Strict-Transport-Security",
+    "max-age=63072000; includeSubDomains; preload",
   )
 }
 
 export async function proxy(request: NextRequest) {
   const isDynamic = isDynamicRoute(request.nextUrl.pathname)
-  const isDev = process.env.NODE_ENV === 'development'
+  const isDev = process.env.NODE_ENV === "development"
   const nonce = isDynamic ? crypto.randomUUID() : null
 
   const requestHeaders = new Headers(request.headers)
-  if (nonce) requestHeaders.set('x-nonce', nonce)
+  if (nonce) requestHeaders.set("x-nonce", nonce)
 
   let response = NextResponse.next({ request: { headers: requestHeaders } })
 
@@ -96,8 +96,8 @@ export async function proxy(request: NextRequest) {
         const cookieString = request.cookies
           .getAll()
           .map(c => `${c.name}=${c.value}`)
-          .join('; ')
-        requestHeaders.set('cookie', cookieString)
+          .join("; ")
+        requestHeaders.set("cookie", cookieString)
 
         // 3. Re-instantiate the response with updated headers
         response = NextResponse.next({
@@ -121,6 +121,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 }

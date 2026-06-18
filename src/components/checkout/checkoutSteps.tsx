@@ -1,9 +1,9 @@
-import { StepIndicator } from '@components/ui/stepIndicator'
+import { StepIndicator } from "@components/ui/stepIndicator"
 
 const CHECKOUT_STEPS = [
-  { key: 'shipping', label: 'Shipping' },
-  { key: 'payment', label: 'Payment' },
-  { key: 'review', label: 'Review' },
+  { key: "shipping", label: "Shipping" },
+  { key: "payment", label: "Payment" },
+  { key: "review", label: "Review" },
 ]
 
 type CheckoutStepsProps = {

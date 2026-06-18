@@ -1,22 +1,22 @@
-import { ActiveFilters } from '@components/catalog/activeFilters'
-import { FilterSidebar } from '@components/catalog/filterSidebar'
-import { Pagination } from '@components/catalog/pagination'
-import { SortDropdown } from '@components/catalog/sortDropdown'
-import { Breadcrumbs } from '@components/ui/breadcrumbs'
-import { getCategoryBySlug, getCategoryBreadcrumb } from '@data/categories'
-import { getAvailableFilters, getFilteredListings } from '@data/listings'
+import { ActiveFilters } from "@components/catalog/activeFilters"
+import { FilterSidebar } from "@components/catalog/filterSidebar"
+import { Pagination } from "@components/catalog/pagination"
+import { SortDropdown } from "@components/catalog/sortDropdown"
+import { Breadcrumbs } from "@components/ui/breadcrumbs"
+import { getCategoryBySlug, getCategoryBreadcrumb } from "@data/categories"
+import { getAvailableFilters, getFilteredListings } from "@data/listings"
 import {
   breadcrumbJsonLd,
   collectionJsonLd,
   safeJsonLd,
-} from '@lib/seo/structuredData'
-import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
-import { SITE_URL } from '@/config'
-import type { CollectionPageProps } from '@app-types/ui/navigation'
-import { CatalogPageLayout } from '@components/catalog/catalogPageLayout'
-import { ShopHero } from '@components/catalog/shopHero'
-import { parseCatalogParams } from '@lib/format/filters'
+} from "@lib/seo/structuredData"
+import type { Metadata } from "next"
+import { notFound } from "next/navigation"
+import { SITE_URL } from "@/config"
+import type { CollectionPageProps } from "@app-types/ui/navigation"
+import { CatalogPageLayout } from "@components/catalog/catalogPageLayout"
+import { ShopHero } from "@components/catalog/shopHero"
+import { parseCatalogParams } from "@lib/format/filters"
 
 export async function generateMetadata({
   params,
@@ -24,7 +24,7 @@ export async function generateMetadata({
   const { slug } = await params
   const category = await getCategoryBySlug(slug)
 
-  if (!category) return { title: 'Category Not Found | Pedie' }
+  if (!category) return { title: "Category Not Found | Pedie" }
 
   return {
     title: category.name,
@@ -77,12 +77,12 @@ export default async function CollectionPage({
         dangerouslySetInnerHTML={{
           __html: safeJsonLd(
             breadcrumbJsonLd([
-              { name: 'Shop', url: `${SITE_URL}/shop` },
+              { name: "Shop", url: `${SITE_URL}/shop` },
               ...breadcrumbTrail.map(seg => ({
                 name: seg.name,
                 url: `${SITE_URL}/shop/${seg.slug}`,
               })),
-            ])
+            ]),
           ),
         }}
       />
@@ -90,7 +90,7 @@ export default async function CollectionPage({
       <div className='w-full pedie-container'>
         <Breadcrumbs
           segments={[
-            { name: 'Shop', href: '/shop' },
+            { name: "Shop", href: "/shop" },
             ...breadcrumbTrail.map(seg => ({
               name: seg.name,
               href: `/shop/${seg.slug}`,

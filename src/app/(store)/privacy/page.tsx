@@ -1,9 +1,9 @@
-import type { Metadata } from 'next'
+import type { Metadata } from "next"
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy',
+  title: "Privacy Policy",
   description:
-    'Pedie Tech privacy policy — how we collect, use, and protect your data.',
+    "Pedie Tech privacy policy — how we collect, use, and protect your data.",
 }
 
 export default function PrivacyPage() {

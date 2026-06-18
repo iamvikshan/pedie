@@ -1,18 +1,18 @@
-import * as React from 'react'
+import * as React from "react"
 
 export type SpinnerProps = {
-  size?: 'sm' | 'md' | 'lg'
+  size?: "sm" | "md" | "lg"
 } & React.HTMLAttributes<HTMLSpanElement>
 
 export function Spinner({
-  size = 'md',
-  className = '',
+  size = "md",
+  className = "",
   ...props
 }: SpinnerProps) {
   const sizes = {
-    sm: 'h-4 w-4',
-    md: 'h-5 w-5',
-    lg: 'h-8 w-8',
+    sm: "h-4 w-4",
+    md: "h-5 w-5",
+    lg: "h-8 w-8",
   }
 
   return (

@@ -1,8 +1,8 @@
-import React from 'react'
-import type { Profile } from '@app-types/user'
-import { DashboardActionCard } from '@/components/account/ActionCard'
-import { Button } from '@components/ui/button'
-import { TbMapPin } from 'react-icons/tb'
+import React from "react"
+import type { Profile } from "@app-types/crm"
+import { DashboardActionCard } from "@/components/account/ActionCard"
+import { Button } from "@components/ui/button"
+import { TbMapPin } from "react-icons/tb"
 
 type DashboardShippingAddressProps = {
   profile: Profile | null
@@ -19,12 +19,7 @@ export function DashboardShippingAddress({
     country?: string
   } | null
 
-  const hasAddress =
-    parsedAddress &&
-    (parsedAddress.street ||
-      parsedAddress.city ||
-      parsedAddress.county ||
-      parsedAddress.country)
+  const hasAddress = parsedAddress?.country
 
   const formattedAddress = hasAddress
     ? [
@@ -35,7 +30,7 @@ export function DashboardShippingAddress({
         parsedAddress.country,
       ]
         .filter(Boolean)
-        .join(', ')
+        .join(", ")
     : null
 
   return (

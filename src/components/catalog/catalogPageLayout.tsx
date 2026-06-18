@@ -1,15 +1,15 @@
-'use client'
+"use client"
 
-import { useState, useEffect, useRef, useCallback } from 'react'
-import { TbFilter, TbLoader2 } from 'react-icons/tb'
-import { Button } from '@components/ui/button'
-import { GlassDrawer } from '@components/ui/glassDrawer'
-import { CatalogGrid } from '@components/catalog/catalogGrid'
-import { fetchMoreListingsAction } from '@lib/actions/listings'
+import { useState, useEffect, useRef, useCallback } from "react"
+import { TbFilter, TbLoader2 } from "react-icons/tb"
+import { Button } from "@components/ui/button"
+import { GlassDrawer } from "@components/ui/glassDrawer"
+import { CatalogGrid } from "@components/catalog/catalogGrid"
+import { fetchMoreListingsAction } from "@lib/actions/listings"
 
-import type { Listing } from '@app-types/product'
-import type { ListingFilters, SortOption } from '@app-types/ui/filters'
-import { useFilterStore } from '@/store/filterStore'
+import type { Listing } from "@app-types/inventory"
+import type { ListingFilters, SortOption } from "@app-types/ui/filters"
+import { useFilterStore } from "@/store/filterStore"
 
 function dedupeListings(listings: Listing[]) {
   const seen = new Set<string>()
@@ -55,7 +55,7 @@ export function CatalogPageLayout({
     useState(initialListings)
 
   const [listings, setListings] = useState<Listing[]>(() =>
-    dedupeListings(initialListings)
+    dedupeListings(initialListings),
   )
   const [isInfinite, setIsInfinite] = useState(false)
   const [page, setPage] = useState(1)
@@ -84,15 +84,15 @@ export function CatalogPageLayout({
         categorySlug,
         currentFilters,
         currentSort,
-        nextPage
+        nextPage,
       )
-      if (res.data && res.data.length > 0) {
+      if (res.data.length > 0) {
         // Use the functional state update pattern to avoid dependency issues
         setListings(prev => dedupeListings([...prev, ...res.data]))
         setPage(nextPage)
       }
     } catch (error) {
-      console.error('Failed to load more listings:', error)
+      console.error("Failed to load more listings:", error)
     } finally {
       setLoading(false)
     }
@@ -106,10 +106,10 @@ export function CatalogPageLayout({
       entries => {
         const entry = entries[0]
         if (entry?.isIntersecting) {
-          loadMore()
+          void loadMore()
         }
       },
-      { threshold: 0.1, rootMargin: '150px' }
+      { threshold: 0.1, rootMargin: "150px" },
     )
 
     const currentSentinel = observerRef.current
@@ -144,7 +144,7 @@ export function CatalogPageLayout({
             </Button>
 
             <h2 className='select-none whitespace-nowrap text-sm font-semibold text-ink-muted'>
-              {resultsCount} {resultsCount === 1 ? 'Result' : 'Results'}
+              {resultsCount} {resultsCount === 1 ? "Result" : "Results"}
             </h2>
           </div>
           <div className='flex-1'>{activeFilters}</div>
@@ -158,8 +158,8 @@ export function CatalogPageLayout({
         <div
           className={`transition-all duration-300 ease-out ${
             isFiltering
-              ? 'opacity-50 pointer-events-none blur-[2px] scale-[0.99]'
-              : 'opacity-100 scale-100'
+              ? "opacity-50 pointer-events-none blur-[2px] scale-[0.99]"
+              : "opacity-100 scale-100"
           }`}
         >
           <CatalogGrid items={listings} />
@@ -181,7 +181,7 @@ export function CatalogPageLayout({
               type='button'
               onClick={() => {
                 setIsInfinite(true)
-                loadMore()
+                void loadMore()
               }}
               className='mt-2 text-xs font-medium text-ink-muted/70 transition-colors hover:text-ink hover:underline focus-visible:outline-none'
             >

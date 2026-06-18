@@ -1,7 +1,7 @@
-import { CatalogCarousel } from '@/components/catalog/catalogCarousel'
-import { getCategoryBySlug } from '@data/categories'
-import { getProductFamiliesByCategory } from '@data/products'
-import { Section } from '@components/ui/section'
+import { CatalogCarousel } from "@/components/catalog/catalogCarousel"
+import { getCategoryBySlug } from "@data/categories"
+import { getProductFamiliesByCategory } from "@data/products"
+import { Section } from "@components/ui/section"
 
 type CategoryShowcaseProps = {
   categorySlug: string

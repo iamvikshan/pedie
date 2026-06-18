@@ -1,7 +1,7 @@
-'use client'
+"use client"
 
-import { useState } from 'react'
-import { motion, AnimatePresence } from 'motion/react'
+import { useState } from "react"
+import { motion, AnimatePresence } from "motion/react"
 import {
   TbBraces,
   TbChevronDown,
@@ -9,12 +9,12 @@ import {
   TbCloudUpload,
   TbAlertTriangle,
   TbCheck,
-} from 'react-icons/tb'
-import { GlassModal } from '@/components/ui/glassModal'
-import { Textarea } from '@/components/ui/inputs/textarea'
-import { Button } from '@/components/ui/button'
-import { executePimAction } from '@/lib/actions/pim'
-import { useAdminOverlay } from '@/hooks/useAdminOverlay'
+} from "react-icons/tb"
+import { GlassModal } from "@/components/ui/glassModal"
+import { Textarea } from "@/components/ui/inputs/textarea"
+import { Button } from "@/components/ui/button"
+import { executePimAction } from "@/lib/actions/pim"
+import { useAdminOverlay } from "@/hooks/useAdminOverlay"
 
 type ImportLog = {
   index: number
@@ -35,60 +35,60 @@ type ImportItem = {
 
 const SAMPLE_TEMPLATE = [
   {
-    action: 'upsert_brand',
-    name: 'Apple',
-    slug: 'apple',
-    logo: 'brands/apple.webp',
-    website: 'https://www.apple.com',
+    action: "upsert_brand",
+    name: "Apple",
+    slug: "apple",
+    logo: "brands/apple.webp",
+    website: "https://www.apple.com",
     sort_order: 0,
   },
   {
-    action: 'upsert_category',
-    name: 'Smartphones',
-    slug: 'smartphones',
-    description: 'Premium refurbished smartphones',
+    action: "upsert_category",
+    name: "Smartphones",
+    slug: "smartphones",
+    description: "Premium refurbished smartphones",
     parent_slug: null,
     sort_order: 1,
   },
   {
-    action: 'upsert_product',
-    name: 'iPhone 15 Pro',
-    slug: 'iphone-15-pro',
-    brand_slug: 'apple',
-    category_slugs: ['smartphones'],
-    description: 'Refurbished iPhone 15 Pro',
+    action: "upsert_product",
+    name: "iPhone 15 Pro",
+    slug: "iphone-15-pro",
+    brand_slug: "apple",
+    category_slugs: ["smartphones"],
+    description: "Refurbished iPhone 15 Pro",
     specs: {
-      display: '6.1-inch Super Retina XDR',
-      chip: 'A17 Pro',
+      display: "6.1-inch Super Retina XDR",
+      chip: "A17 Pro",
     },
     image: null,
   },
   {
-    action: 'upsert_listing',
-    product_slug: 'iphone-15-pro',
+    action: "upsert_listing",
+    product_slug: "iphone-15-pro",
     sku: null,
-    condition: 'premium',
-    color: 'Natural Titanium',
-    color_family: 'Titanium',
-    storage: '128GB',
+    condition: "premium",
+    color: "Natural Titanium",
+    color_family: "Titanium",
+    storage: "128GB",
     battery_health: 95,
     landed_cost: 110000,
     retail_price: 135000,
     quantity: 1,
-    listing_type: 'standard',
-    status: 'draft',
-    images: ['https://images.unsplash.com/photo-1695048133142-1a20484d2569'],
-    ingest_mode: 'hotlink',
+    listing_type: "standard",
+    status: "draft",
+    images: ["https://images.unsplash.com/photo-1695048133142-1a20484d2569"],
+    ingest_mode: "hotlink",
   },
 ]
 
 export function UniversalImporter() {
   const { newType, closeOverlay } = useAdminOverlay()
-  const isOpen = newType === 'pim-import'
+  const isOpen = newType === "pim-import"
   const onClose = () => {
-    closeOverlay('new')
+    closeOverlay("new")
   }
-  const [jsonPayload, setJsonPayload] = useState('')
+  const [jsonPayload, setJsonPayload] = useState("")
   const [isProcessing, setIsProcessing] = useState(false)
   const [progress, setProgress] = useState({ current: 0, total: 0 })
   const [logs, setLogs] = useState<ImportLog[]>([])
@@ -121,12 +121,12 @@ export function UniversalImporter() {
         const rawProductSlug = item?.product_slug
         const rawIdentifier = item?.identifier
 
-        const actionName = typeof rawAction === 'string' ? rawAction : 'unknown'
+        const actionName = typeof rawAction === "string" ? rawAction : "unknown"
         const identifier =
-          (typeof rawSlug === 'string' ? rawSlug : null) ??
-          (typeof rawSku === 'string' ? rawSku : null) ??
-          (typeof rawProductSlug === 'string' ? rawProductSlug : null) ??
-          (typeof rawIdentifier === 'string' ? rawIdentifier : null) ??
+          (typeof rawSlug === "string" ? rawSlug : null) ??
+          (typeof rawSku === "string" ? rawSku : null) ??
+          (typeof rawProductSlug === "string" ? rawProductSlug : null) ??
+          (typeof rawIdentifier === "string" ? rawIdentifier : null) ??
           `index-${i.toString()}`
 
         try {
@@ -150,7 +150,7 @@ export function UniversalImporter() {
                 action: actionName,
                 identifier,
                 success: false,
-                error: result.error ?? 'Execution failed',
+                error: result.error ?? "Execution failed",
               },
             ])
           }
@@ -162,7 +162,7 @@ export function UniversalImporter() {
               action: actionName,
               identifier,
               success: false,
-              error: e instanceof Error ? e.message : 'Unknown runtime failure',
+              error: e instanceof Error ? e.message : "Unknown runtime failure",
             },
           ])
         }
@@ -173,7 +173,7 @@ export function UniversalImporter() {
       setErrorMsg(
         e instanceof Error
           ? `JSON Compilation Syntax Error: ${e.message}`
-          : 'Invalid JSON payload structure'
+          : "Invalid JSON payload structure",
       )
     } finally {
       setIsProcessing(false)
@@ -217,7 +217,7 @@ export function UniversalImporter() {
             >
               <TbCloudUpload className='h-4 w-4' />
               <span>
-                {isProcessing ? 'Processing Batch...' : 'Execute Import'}
+                {isProcessing ? "Processing Batch..." : "Execute Import"}
               </span>
             </Button>
           </div>
@@ -292,7 +292,7 @@ export function UniversalImporter() {
                 animate={{
                   width: `${(progress.total > 0 ? (progress.current / progress.total) * 100 : 0).toString()}%`,
                 }}
-                transition={{ duration: 0.15, ease: 'easeOut' }}
+                transition={{ duration: 0.15, ease: "easeOut" }}
               />
             </div>
 
@@ -323,7 +323,7 @@ export function UniversalImporter() {
               {showLogs && logs.length > 0 && (
                 <motion.div
                   initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
+                  animate={{ opacity: 1, height: "auto" }}
                   exit={{ opacity: 0, height: 0 }}
                   className='overflow-hidden'
                 >
@@ -333,8 +333,8 @@ export function UniversalImporter() {
                         key={index}
                         className={`flex items-start gap-3 p-2 rounded-lg border ${
                           log.success
-                            ? 'bg-success-bg/10 border-success/20 text-success'
-                            : 'bg-error-bg/10 border-error/20 text-error'
+                            ? "bg-success-bg/10 border-success/20 text-success"
+                            : "bg-error-bg/10 border-error/20 text-error"
                         }`}
                       >
                         {log.success ? (
@@ -345,7 +345,7 @@ export function UniversalImporter() {
                         <div className='flex-1'>
                           <span className='font-bold'>
                             [{log.action.toUpperCase()}]
-                          </span>{' '}
+                          </span>{" "}
                           <span className='text-ink-muted'>
                             {log.identifier}
                           </span>

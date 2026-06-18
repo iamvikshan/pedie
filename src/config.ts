@@ -17,17 +17,17 @@ export const SHIPPING_DAYS_MAX = 14
 
 // ── Google Sheets sync ────────────────────────────────────────────
 export const SHEETS_TAB = {
-  listings: 'Listings',
-  brands: 'Brands',
-  categories: 'Categories',
-  products: 'Products',
-  promotions: 'Promotions',
+  listings: "Listings",
+  brands: "Brands",
+  categories: "Categories",
+  products: "Products",
+  promotions: "Promotions",
 } as const
 
 // ── Site metadata (non-secret) ────────────────────────────────────
-export const SITE_NAME = 'Pedie'
+export const SITE_NAME = "Pedie"
 export const SITE_DESCRIPTION =
-  'Quality refurbished electronics in Kenya — phones, laptops & tablets with warranty.'
+  "Quality refurbished electronics in Kenya — phones, laptops & tablets with warranty."
 /**
  * Determines the site URL based on the current environment.
  * - Development: http://localhost:3000
@@ -35,18 +35,18 @@ export const SITE_DESCRIPTION =
  * - Production: https://pedie.tech (HTTPS)
  */
 export function getSiteUrl(): string {
-  if (typeof window !== 'undefined') {
+  if (typeof window !== "undefined") {
     const { hostname, origin } = window.location
-    if (hostname === 'localhost' || hostname === '127.0.0.1') {
+    if (hostname === "localhost" || hostname === "127.0.0.1") {
       return origin
     }
     if (
-      hostname.endsWith('.vercel.app') &&
-      !hostname.startsWith('pedie-store-')
+      hostname.endsWith(".vercel.app") &&
+      !hostname.startsWith("pedie-store-")
     ) {
       return origin
     }
-    return 'https://pedie.tech'
+    return "https://pedie.tech"
   }
 
   const nextVercelEnv = process.env.NEXT_PUBLIC_VERCEL_ENV
@@ -54,49 +54,49 @@ export function getSiteUrl(): string {
   const nodeEnv = process.env.NODE_ENV
 
   const getFirstNonEmpty = (...values: (string | undefined)[]) =>
-    values.find(v => v !== undefined && v !== '')
+    values.find(v => v !== undefined && v !== "")
 
   const env =
-    getFirstNonEmpty(nextVercelEnv, vercelEnv, nodeEnv) ?? 'production'
+    getFirstNonEmpty(nextVercelEnv, vercelEnv, nodeEnv) ?? "production"
   const vercelUrl = getFirstNonEmpty(
     process.env.NEXT_PUBLIC_VERCEL_URL,
-    process.env.VERCEL_URL
+    process.env.VERCEL_URL,
   )
 
-  if (env === 'development' || nodeEnv === 'development' || env === 'test') {
-    return 'http://localhost:3000'
+  if (env === "development" || nodeEnv === "development" || env === "test") {
+    return "http://localhost:3000"
   }
 
-  if (env === 'preview' && vercelUrl) {
+  if (env === "preview" && vercelUrl) {
     return `https://${vercelUrl}`
   }
 
-  return 'https://pedie.tech'
+  return "https://pedie.tech"
 }
 
 export const SITE_URL = getSiteUrl()
-export const CDN_URL = 'https://pub-bd1bef38dfaf49c7933fb48fa7e556c1.r2.dev'
+export const CDN_URL = "https://pub-bd1bef38dfaf49c7933fb48fa7e556c1.r2.dev"
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
 if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error(
-    'Critical: Missing required NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY environment variables.'
+    "Critical: Missing required NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY environment variables.",
   )
 }
 
 export const SUPABASE_URL = supabaseUrl
 export const SUPABASE_ANON_KEY = supabaseAnonKey
-export const SUPPORT_EMAIL = 'pedietech@gmail.com'
-export const URGENCY_TEXT = 'Selling fast — limited stock!'
-export const WHATSAPP_NUMBER = '+254799020421'
+export const SUPPORT_EMAIL = "pedietech@gmail.com"
+export const URGENCY_TEXT = "Selling fast — limited stock!"
+export const WHATSAPP_NUMBER = "+254799020421"
 
 export const URLS = {
   social: {
-    x: 'https://x.com/thepedie',
-    youtube: 'https://youtube.com/@thepedie',
-    instagram: 'https://instagram.com/thepedie',
-    whatsapp: 'https://whatsapp.com/channel/0029Vb7XcLqId7nJV5ztVs2C',
-    tiktok: 'https://tiktok.com/@thepedie',
+    x: "https://x.com/thepedie",
+    youtube: "https://youtube.com/@thepedie",
+    instagram: "https://instagram.com/thepedie",
+    whatsapp: "https://whatsapp.com/channel/0029Vb7XcLqId7nJV5ztVs2C",
+    tiktok: "https://tiktok.com/@thepedie",
   },
 } as const

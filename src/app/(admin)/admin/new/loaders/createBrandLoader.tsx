@@ -1,4 +1,4 @@
-import { CreateBrandClient } from './createBrandClient'
+import { CreateBrandClient } from "./createBrandClient"
 
 export function CreateBrandLoader() {
   return <CreateBrandClient />

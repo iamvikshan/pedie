@@ -1,8 +1,8 @@
-import type { BagStore } from '@app-types/ui/store'
-import { calculateDeposit } from '@/lib/pricing'
-import { useSyncExternalStore } from 'react'
-import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import type { BagStore } from "@app-types/ui/store"
+import { calculateDeposit } from "@/lib/pricing"
+import { useSyncExternalStore } from "react"
+import { create } from "zustand"
+import { persist } from "zustand/middleware"
 
 export const useBagStore = create<BagStore>()(
   persist(
@@ -14,10 +14,10 @@ export const useBagStore = create<BagStore>()(
       closeBag: () => set({ isOpen: false }),
 
       addListing: listing => {
-        if (listing.status === 'sold' || listing.status === 'reserved') return
+        if (listing.status === "sold" || listing.status === "reserved") return
         if (
-          listing.listing_type === 'referral' ||
-          listing.listing_type === 'affiliate'
+          listing.listing_type === "referral" ||
+          listing.listing_type === "affiliate"
         )
           return
 
@@ -42,26 +42,26 @@ export const useBagStore = create<BagStore>()(
 
       getDepositTotal: () =>
         get()
-          .items.filter(item => item.listing_type === 'preorder')
+          .items.filter(item => item.listing_type === "preorder")
           .reduce(
             (sum, item) => sum + calculateDeposit(item.checkout_price),
-            0
+            0,
           ),
 
       getItemCount: () => get().items.length,
     }),
     {
-      name: 'pedie-bag',
+      name: "pedie-bag",
       skipHydration: true,
       partialize: state => ({ items: state.items }),
-    }
-  )
+    },
+  ),
 )
 
 export function useHasHydrated() {
   return useSyncExternalStore(
     callback => useBagStore.persist.onFinishHydration(callback),
     () => useBagStore.persist.hasHydrated(),
-    () => false
+    () => false,
   )
 }

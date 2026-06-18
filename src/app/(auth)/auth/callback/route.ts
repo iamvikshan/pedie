@@ -1,16 +1,16 @@
-import { sendWelcomeEmail } from '@lib/email/send'
-import { createClient } from '@lib/supabase/server'
-import { NextResponse } from 'next/server'
+import { sendWelcomeEmail } from "@lib/email/send"
+import { createClient } from "@lib/supabase/server"
+import { NextResponse } from "next/server"
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
-  const code = searchParams.get('code')
-  const rawNext = searchParams.get('next') ?? '/account'
+  const code = searchParams.get("code")
+  const rawNext = searchParams.get("next") ?? "/account"
   // Validate redirect to prevent open-redirect attacks
   const next =
-    rawNext && rawNext.startsWith('/') && !rawNext.startsWith('//')
+    rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//")
       ? rawNext
-      : '/account'
+      : "/account"
 
   if (code) {
     const supabase = await createClient()
@@ -25,9 +25,9 @@ export async function GET(request: Request) {
         let profile = null
         for (let i = 0; i < 5; i++) {
           const { data } = await supabase
-            .from('profiles')
-            .select('id')
-            .eq('id', user.id)
+            .from("profiles")
+            .select("id")
+            .eq("id", user.id)
             .maybeSingle()
 
           if (data) {
@@ -42,7 +42,7 @@ export async function GET(request: Request) {
         if (!profile) {
           console.error(`Profile not created by trigger for user ${user.id}`)
           return NextResponse.redirect(
-            `${origin}/auth?error=profile_creation_failed`
+            `${origin}/auth?error=profile_creation_failed`,
           )
         }
 
@@ -54,13 +54,13 @@ export async function GET(request: Request) {
           const userName =
             user.user_metadata?.first_name ||
             user.user_metadata?.given_name ||
-            'there'
+            "there"
           sendWelcomeEmail(user.email, userName).catch(console.error)
         }
       }
 
-      const forwardedHost = request.headers.get('x-forwarded-host')
-      const isLocalEnv = process.env.NODE_ENV === 'development'
+      const forwardedHost = request.headers.get("x-forwarded-host")
+      const isLocalEnv = process.env.NODE_ENV === "development"
       if (isLocalEnv) {
         return NextResponse.redirect(`${origin}${next}`)
       } else if (forwardedHost) {

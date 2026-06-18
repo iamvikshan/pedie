@@ -1,9 +1,9 @@
-import { AdminPageHeader } from '@/components/admin/layout/adminPageLayout'
-import { TbReceipt } from 'react-icons/tb'
+import { AdminPageHeader } from "@/components/admin/layout/adminPageLayout"
+import { TbReceipt } from "react-icons/tb"
 
 export const metadata = {
-  title: 'Transactions | Admin',
-  description: 'Manage platform payment ledger and transaction records.',
+  title: "Transactions | Admin",
+  description: "Manage platform payment ledger and transaction records.",
 }
 
 export default function AdminTransactionsPage() {
@@ -12,8 +12,8 @@ export default function AdminTransactionsPage() {
       <AdminPageHeader
         title='Transactions'
         breadcrumbs={[
-          { label: 'Admin', href: '/admin' },
-          { label: 'Transactions' },
+          { label: "Admin", href: "/admin" },
+          { label: "Transactions" },
         ]}
       />
       <div className='flex min-h-[400px] flex-col items-center justify-center rounded-lg border border-border bg-surface p-6 text-center shadow-sm'>

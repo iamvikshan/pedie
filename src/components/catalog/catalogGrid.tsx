@@ -1,10 +1,10 @@
-import type { Listing, ProductFamily } from '@app-types/product'
-import type { PromiseData } from '@/lib/data/promises'
-import { EmptyState } from '@components/ui/emptyState'
-import { CatalogCard } from '@/components/catalog/catalogCard'
-import { PromiseCard } from '@components/catalog/promiseCard'
-import { promises } from '@/lib/data/promises'
-import { TbSearch } from 'react-icons/tb'
+import type { Listing, ProductFamily } from "@app-types/inventory"
+import type { PromiseData } from "@/lib/data/promises"
+import { EmptyState } from "@components/ui/emptyState"
+import { CatalogCard } from "@/components/catalog/catalogCard"
+import { PromiseCard } from "@components/catalog/promiseCard"
+import { promises } from "@/lib/data/promises"
+import { TbSearch } from "react-icons/tb"
 
 export type CatalogGridProps = {
   /** List of items to display – either product listings or product families */
@@ -22,13 +22,13 @@ export type CatalogGridProps = {
  * "promise" entries render a {@link PromiseCard}, while "item" entries render a {@link CatalogCard}.
  */
 export type RenderedEntryPromise = {
-  type: 'promise'
+  type: "promise"
   key: string
   data: PromiseData
 }
 
 export type RenderedEntryItem = {
-  type: 'item'
+  type: "item"
   key: string
   data: Listing | ProductFamily
 }
@@ -41,11 +41,11 @@ export function CatalogGrid({
   emptyDescription,
   showPromises = true,
 }: CatalogGridProps) {
-  if (!items || items.length === 0) {
+  if (items.length === 0) {
     return (
       <EmptyState
         icon={TbSearch}
-        title={emptyTitle ?? 'No items found'}
+        title={emptyTitle ?? "No items found"}
         description={
           emptyDescription ??
           "We couldn't find any items matching your current filters. Try adjusting your search."
@@ -62,7 +62,7 @@ export function CatalogGrid({
   function seedFromItems(list: (Listing | ProductFamily)[]): number {
     let h = 0
     for (const item of list) {
-      const id = 'representative' in item ? item.product.id : item.id
+      const id = "representative" in item ? item.product.id : item.id
       for (let i = 0; i < id.length; i++) {
         h = (h * 31 + id.charCodeAt(i)) | 0
       }
@@ -113,8 +113,8 @@ export function CatalogGrid({
         const currentPromise = shuffled[promiseIdx]
         if (currentPromise) {
           renderedItems.push({
-            type: 'promise',
-            key: `promise-${promiseIdx}-${currentPromise.id}`,
+            type: "promise",
+            key: `promise-${promiseIdx.toString()}-${currentPromise.id}`,
             data: currentPromise,
           })
         }
@@ -126,17 +126,17 @@ export function CatalogGrid({
 
       const item = items[itemIdx]
       if (item) {
-        const key = 'representative' in item ? item.product.id : item.id
-        renderedItems.push({ type: 'item', key: `item-${key}`, data: item })
+        const key = "representative" in item ? item.product.id : item.id
+        renderedItems.push({ type: "item", key: `item-${key}`, data: item })
       }
       itemIdx++
       flatIdx++
     }
   } else {
     for (const item of items) {
-      const key = 'representative' in item ? item.product.id : item.id
+      const key = "representative" in item ? item.product.id : item.id
       renderedItems.push({
-        type: 'item',
+        type: "item",
         key: `item-${key}`,
         data: item,
       })
@@ -146,7 +146,7 @@ export function CatalogGrid({
   return (
     <div className='grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6'>
       {renderedItems.map((entry, index) => {
-        if (entry.type === 'promise') {
+        if (entry.type === "promise") {
           return (
             <div key={entry.key} className='col-span-2 md:col-span-1'>
               <PromiseCard promise={entry.data} />

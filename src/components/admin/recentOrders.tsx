@@ -1,24 +1,24 @@
-import { Badge } from '@components/ui/badge'
-import { formatKes } from '@/lib/pricing'
-import { formatDate } from '@/lib/format/date'
-import { formatUserName } from '@lib/utils/user'
-import Link from 'next/link'
-import type { OrderRow } from '@app-types/ui/admin'
+import { Badge } from "@components/ui/badge"
+import { formatKes } from "@/lib/pricing"
+import { formatDate } from "@/lib/format/date"
+import { formatUserName } from "@lib/utils/user"
+import Link from "next/link"
+import type { AdminOrderRow } from "@app-types/crm"
 
 type RecentOrdersProps = {
-  orders: OrderRow[]
+  orders: AdminOrderRow[]
 }
 
 const statusVariants: Record<
   string,
-  'success' | 'error' | 'warning' | 'info' | 'default'
+  "success" | "error" | "warning" | "info" | "default"
 > = {
-  pending: 'warning',
-  confirmed: 'info',
-  processing: 'info',
-  shipped: 'info',
-  delivered: 'success',
-  cancelled: 'error',
+  pending: "warning",
+  confirmed: "info",
+  processing: "info",
+  shipped: "info",
+  delivered: "success",
+  cancelled: "error",
 }
 
 export function RecentOrders({ orders }: RecentOrdersProps) {
@@ -41,18 +41,18 @@ export function RecentOrders({ orders }: RecentOrdersProps) {
             </thead>
             <tbody>
               {orders.map(order => {
-                const id = order.id || 'unknown'
-                const status = order.status || 'pending'
+                const id = order.id || "unknown"
+                const status = order.status || "pending"
                 const profile = order.profile
                 const customerName = formatUserName(
                   profile?.first_name,
                   profile?.last_name,
-                  'Unknown'
+                  "Unknown",
                 )
                 const total = order.total_kes || 0
                 const date = order.created_at
                   ? formatDate(order.created_at)
-                  : '—'
+                  : "—"
 
                 return (
                   <tr key={id} className='border-b border-border last:border-0'>
@@ -67,7 +67,7 @@ export function RecentOrders({ orders }: RecentOrdersProps) {
                     <td className='py-2 text-ink'>{customerName}</td>
                     <td className='py-2'>
                       <Badge
-                        variant={statusVariants[status] ?? 'default'}
+                        variant={statusVariants[status] ?? "default"}
                         size='sm'
                       >
                         {status}

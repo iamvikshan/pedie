@@ -1,9 +1,9 @@
-import React from 'react'
-import type { Profile } from '@app-types/user'
-import { Identicon } from '@components/ui/identicon'
-import { ProfileStatCard } from '@components/ui/profileStatCard'
-import { formatUserName, getUserSeed, formatMemberSince } from '@lib/utils/user'
-import { RoleBadge } from '@/components/account/RoleBadge'
+import React from "react"
+import type { Profile } from "@app-types/crm"
+import { Identicon } from "@components/ui/identicon"
+import { ProfileStatCard } from "@components/ui/profileStatCard"
+import { formatUserName, getUserSeed, formatMemberSince } from "@lib/utils/user"
+import { RoleBadge } from "@/components/account/RoleBadge"
 
 type DashboardMobileProfileProps = {
   profile: Profile | null
@@ -25,7 +25,7 @@ export function DashboardMobileProfile({
   const firstImpactRow =
     impactData && Array.isArray(impactData) ? impactData[0] : null
   const devicesRefurbished = firstImpactRow?.devices_refurbished ?? 0
-  const totalSavedKes = Number(firstImpactRow?.total_saved_kes ?? 0)
+  const totalSavedKes = firstImpactRow?.total_saved_kes ?? 0
 
   return (
     <div className='flex flex-col md:hidden w-full mb-4'>
@@ -42,11 +42,11 @@ export function DashboardMobileProfile({
             <RoleBadge role={profile.role} theme='light' />
           ) : undefined
         }
-        leftStat={{ label: 'REFURBISHED', value: devicesRefurbished }}
+        leftStat={{ label: "REFURBISHED", value: devicesRefurbished }}
         rightStat={{
-          label: 'SAVED',
+          label: "SAVED",
           value: `KES ${totalSavedKes.toLocaleString()}`,
-          valueClass: 'text-primary',
+          valueClass: "text-primary",
         }}
       />
     </div>

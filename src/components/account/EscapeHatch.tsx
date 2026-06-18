@@ -1,8 +1,8 @@
-'use client'
+"use client"
 
-import Link from 'next/link'
-import { TbArrowLeft } from 'react-icons/tb'
-import { GlassDock, DockItem } from '@components/ui/glassDock'
+import Link from "next/link"
+import { TbArrowLeft } from "react-icons/tb"
+import { GlassDock, DockItem } from "@components/ui/glassDock"
 
 export function SpatialEscapeHatch() {
   return (

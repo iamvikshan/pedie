@@ -1,13 +1,13 @@
-'use client'
+"use client"
 
-import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
-import { useSourcingStore } from '@/store/sourcingStore'
-import { commitStagedListingsAction } from '@lib/actions/sourcing'
-import { Button } from '@components/ui/button'
-import { Badge } from '@components/ui/badge'
-import { formatKes } from '@lib/pricing'
-import { sanitizeUrl } from '@lib/utils/url'
+import { useState, useTransition } from "react"
+import { useRouter } from "next/navigation"
+import { useSourcingStore } from "@/store/sourcingStore"
+import { commitStagedListingsAction } from "@lib/actions/sourcing"
+import { Button } from "@components/ui/button"
+import { Badge } from "@components/ui/badge"
+import { formatKes } from "@lib/pricing"
+import { sanitizeUrl } from "@lib/utils/url"
 import {
   TbArrowLeft,
   TbDeviceFloppy,
@@ -15,11 +15,11 @@ import {
   TbTrash,
   TbSearch,
   TbAlertTriangle,
-} from 'react-icons/tb'
+} from "react-icons/tb"
 
 function getExpectedMargin(source: string): number {
   const src = source.toLowerCase()
-  if (src === 'jiji' || src === 'manual') {
+  if (src === "jiji" || src === "manual") {
     const markup = 1.075
     return ((markup - 1) / markup) * 100 // ~6.98%
   }
@@ -43,18 +43,18 @@ export default function StagingDashboardClient() {
         const result = await commitStagedListingsAction(stagedListings)
         if (result.success) {
           clearStaging()
-          router.push('/admin/listings?view=triage')
+          router.push("/admin/listings?view=triage")
           router.refresh()
         } else {
           setError(
-            result.error ?? 'Failed to commit staged listings to database.'
+            result.error ?? "Failed to commit staged listings to database.",
           )
         }
       } catch (err) {
         setError(
           err instanceof Error
             ? err.message
-            : 'Failed to commit staged listings to database.'
+            : "Failed to commit staged listings to database.",
         )
       }
     })
@@ -62,11 +62,11 @@ export default function StagingDashboardClient() {
 
   const handleDiscardAll = () => {
     const confirmDiscard = window.confirm(
-      'Are you sure you want to discard all pending items in staging?'
+      "Are you sure you want to discard all pending items in staging?",
     )
     if (confirmDiscard) {
       clearStaging()
-      router.push('/admin/listings')
+      router.push("/admin/listings")
       router.refresh()
     }
   }
@@ -91,7 +91,7 @@ export default function StagingDashboardClient() {
         <Button
           variant='premium'
           onClick={() => {
-            router.push('/admin/listings')
+            router.push("/admin/listings")
           }}
         >
           Return to Listings
@@ -109,7 +109,7 @@ export default function StagingDashboardClient() {
             variant='ghost'
             size='icon'
             onClick={() => {
-              router.push('/admin/listings')
+              router.push("/admin/listings")
             }}
             className='text-ink-muted hover:text-ink'
             aria-label='Return to listings'
@@ -142,7 +142,7 @@ export default function StagingDashboardClient() {
           <Button
             variant='premium'
             onClick={handleCommit}
-            status={isPending ? 'loading' : 'idle'}
+            status={isPending ? "loading" : "idle"}
             loadingText='Committing...'
             className='gap-2'
           >
@@ -224,8 +224,8 @@ export default function StagingDashboardClient() {
                     Variant
                   </span>
                   <span className='font-medium text-ink capitalize'>
-                    {listing.color_family ?? listing.color ?? 'No Color'} /{' '}
-                    {listing.storage ?? '?'}
+                    {listing.color_family ?? listing.color ?? "No Color"} /{" "}
+                    {listing.storage ?? "?"}
                   </span>
                 </div>
                 <div className='flex flex-col rounded-xl bg-surface-variant/50 p-2.5'>
@@ -271,8 +271,8 @@ export default function StagingDashboardClient() {
                   <Badge
                     variant={
                       margin >= getExpectedMargin(listing.source) - 0.5
-                        ? 'success'
-                        : 'warning'
+                        ? "success"
+                        : "warning"
                     }
                     size='sm'
                   >

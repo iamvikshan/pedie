@@ -1,12 +1,12 @@
-'use client'
+"use client"
 
-import React from 'react'
-import { formatKes } from '@/lib/pricing'
-import type { Listing } from '@app-types/product'
-import { Swatch } from '@/components/ui/inputs/swatch'
-import { Radio } from '@/components/ui/inputs/radio'
+import React from "react"
+import { formatKes } from "@/lib/pricing"
+import type { Listing } from "@app-types/inventory"
+import { Swatch } from "@/components/ui/inputs/swatch"
+import { Radio } from "@/components/ui/inputs/radio"
 
-type VariantDimension = 'storage' | 'color' | 'condition'
+type VariantDimension = "storage" | "color" | "condition"
 
 type VariantSelectorProps = {
   listings: Listing[]
@@ -21,15 +21,15 @@ export function findBestMatch(
   listings: Listing[],
   current: Listing,
   dimension: VariantDimension,
-  value: string
+  value: string,
 ): Listing {
   const available = listings.filter(
-    l => l.status !== 'sold' && l.status !== 'reserved'
+    l => l.status !== "sold" && l.status !== "reserved",
   )
   if (available.length === 0) return current
 
   const matchingValue = available.filter(
-    l => l[dimension as keyof Listing] === value
+    l => l[dimension as keyof Listing] === value,
   )
   if (matchingValue.length === 0) return current
 
@@ -38,9 +38,9 @@ export function findBestMatch(
 
   for (const listing of matchingValue) {
     let score = 0
-    if (listing.storage === current.storage && dimension !== 'storage') score++
-    if (listing.color === current.color && dimension !== 'color') score++
-    if (listing.condition === current.condition && dimension !== 'condition')
+    if (listing.storage === current.storage && dimension !== "storage") score++
+    if (listing.color === current.color && dimension !== "color") score++
+    if (listing.condition === current.condition && dimension !== "condition")
       score++
 
     if (score > bestScore) {
@@ -57,7 +57,7 @@ export function findBestMatch(
   }
 
   const sorted = [...bestMatches].sort(
-    (a, b) => a.checkout_price - b.checkout_price
+    (a, b) => a.checkout_price - b.checkout_price,
   )
   return sorted[0] ?? current
 }
@@ -69,17 +69,17 @@ export default function VariantSelector({
   disabled = false,
 }: VariantSelectorProps) {
   const availableListings = listings.filter(
-    l => l.status !== 'sold' && l.status !== 'reserved'
+    l => l.status !== "sold" && l.status !== "reserved",
   )
 
   const storages = Array.from(
-    new Set(availableListings.map(l => l.storage).filter(Boolean))
+    new Set(availableListings.map(l => l.storage).filter(Boolean)),
   ) as string[]
   const colors = Array.from(
-    new Set(availableListings.map(l => l.color).filter(Boolean))
+    new Set(availableListings.map(l => l.color).filter(Boolean)),
   ) as string[]
   const conditions = Array.from(
-    new Set(availableListings.map(l => l.condition).filter(Boolean))
+    new Set(availableListings.map(l => l.condition).filter(Boolean)),
   )
 
   const handleSelect = (dimension: VariantDimension, value: string) => {
@@ -88,7 +88,7 @@ export default function VariantSelector({
       availableListings,
       selectedListing,
       dimension,
-      value
+      value,
     )
     if (bestMatch.id !== selectedListing.id) {
       onSelect(bestMatch)
@@ -118,16 +118,16 @@ export default function VariantSelector({
                   value={storage}
                   checked={isSelected}
                   onChange={() => {
-                    handleSelect('storage', storage)
+                    handleSelect("storage", storage)
                   }}
                   disabled={disabled}
-                  containerClassName={`cursor-pointer ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  containerClassName={`cursor-pointer ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
                 >
                   <div
                     className={`flex h-11 items-center justify-center px-5 rounded-2xl text-sm transition-all duration-200 active:scale-95 ${
                       isSelected
-                        ? 'border-2 border-primary bg-primary/5 text-primary font-bold shadow-sm'
-                        : 'border-2 border-border bg-surface-variant/30 text-ink font-semibold hover:border-ink/30 hover:bg-surface'
+                        ? "border-2 border-primary bg-primary/5 text-primary font-bold shadow-sm"
+                        : "border-2 border-border bg-surface-variant/30 text-ink font-semibold hover:border-ink/30 hover:bg-surface"
                     }`}
                   >
                     {storage}
@@ -154,9 +154,9 @@ export default function VariantSelector({
             {colors.map(color => {
               const isSelected = selectedListing.color === color
               const matchingListing = availableListings.find(
-                l => l.color === color
+                l => l.color === color,
               )
-              const hex = matchingListing?.color_hex ?? '#cccccc' // Fallback gray
+              const hex = matchingListing?.color_hex ?? "#cccccc" // Fallback gray
 
               return (
                 <Swatch
@@ -166,7 +166,7 @@ export default function VariantSelector({
                   hex={hex}
                   checked={isSelected}
                   onChange={() => {
-                    handleSelect('color', color)
+                    handleSelect("color", color)
                   }}
                   disabled={disabled}
                   aria-label={`Select color ${color}`}
@@ -193,8 +193,8 @@ export default function VariantSelector({
             const bestMatch = findBestMatch(
               availableListings,
               selectedListing,
-              'condition',
-              condition
+              "condition",
+              condition,
             )
             const conditionPrice = bestMatch.checkout_price
 
@@ -205,26 +205,26 @@ export default function VariantSelector({
                 value={condition}
                 checked={isSelected}
                 onChange={() => {
-                  handleSelect('condition', condition)
+                  handleSelect("condition", condition)
                 }}
                 disabled={disabled}
-                containerClassName={`cursor-pointer ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                containerClassName={`cursor-pointer ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
               >
                 <div
                   className={`flex flex-col items-start justify-center px-3 py-2 rounded-2xl transition-all duration-200 ease-out active:scale-95 ${
                     isSelected
-                      ? 'border-2 border-primary bg-primary/5 shadow-sm'
-                      : 'border-2 border-border bg-surface-variant/30 hover:border-ink/30 hover:bg-surface'
+                      ? "border-2 border-primary bg-primary/5 shadow-sm"
+                      : "border-2 border-border bg-surface-variant/30 hover:border-ink/30 hover:bg-surface"
                   }`}
                 >
                   <span
-                    className={`text-sm capitalize ${isSelected ? 'font-bold text-primary' : 'font-semibold text-ink'}`}
+                    className={`text-sm capitalize ${isSelected ? "font-bold text-primary" : "font-semibold text-ink"}`}
                   >
                     {condition}
                   </span>
                   {conditionPrice > 0 && (
                     <span
-                      className={`text-[11px] font-mono tracking-tight leading-none mt-0.5 ${isSelected ? 'text-primary' : 'text-ink-muted'}`}
+                      className={`text-[11px] font-mono tracking-tight leading-none mt-0.5 ${isSelected ? "text-primary" : "text-ink-muted"}`}
                     >
                       {formatKes(conditionPrice)}
                     </span>

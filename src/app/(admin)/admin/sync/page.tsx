@@ -1,7 +1,7 @@
-import { SyncLog } from '@components/admin/syncLog'
-import { SyncStatus } from '@components/admin/syncStatus'
-import { getSyncHistory } from '@data/admin'
-import { AdminPageHeader } from '@/components/admin/layout/adminPageLayout'
+import { SyncLog } from "@components/admin/syncLog"
+import { SyncStatus } from "@components/admin/syncStatus"
+import { getSyncHistory } from "@data/admin"
+import { AdminPageHeader } from "@/components/admin/layout/adminPageLayout"
 
 export default async function AdminSyncPage() {
   const history = await getSyncHistory()
@@ -13,7 +13,7 @@ export default async function AdminSyncPage() {
       triggered_by: log.triggered_by,
       status: log.status,
       rows_synced:
-        typeof details.rows_synced === 'number' ? details.rows_synced : null,
+        typeof details.rows_synced === "number" ? details.rows_synced : null,
       errors: log.errors,
       started_at: log.created_at || new Date().toISOString(),
       completed_at: log.created_at,
@@ -24,7 +24,7 @@ export default async function AdminSyncPage() {
     <div className='space-y-6'>
       <AdminPageHeader
         title='Google Sheets Sync'
-        breadcrumbs={[{ label: 'Admin', href: '/admin' }, { label: 'Sync' }]}
+        breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: "Sync" }]}
       />
       <SyncStatus />
       <div>

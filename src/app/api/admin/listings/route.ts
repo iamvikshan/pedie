@@ -1,14 +1,18 @@
-import { requireAdmin } from '@lib/auth/adminGuard'
+import { requireAdmin } from "@lib/auth/adminGuard"
 import {
   createListing,
   getAdminListings,
   listingCreateSchema,
-} from '@data/admin'
-import { logAdminEvent } from '@lib/data/audit'
-import { NextResponse } from 'next/server'
+} from "@data/admin"
+import { logAdminEvent } from "@lib/data/audit"
+import { NextResponse } from "next/server"
 
-import type { AdminListingFilters } from '@app-types/ui/admin'
-import type { Database } from '@app-types/database'
+import type { AdminListingFilters } from "@app-types/ui/admin"
+import type {
+  ConditionGrade,
+  ListingStatus,
+  ListingType,
+} from "@app-types/inventory"
 
 export async function GET(request: Request) {
   try {
@@ -16,34 +20,31 @@ export async function GET(request: Request) {
     if (guard instanceof NextResponse) return guard
 
     const { searchParams } = new URL(request.url)
-    const rawPage = searchParams.get('page')
-      ? Number(searchParams.get('page'))
+    const rawPage = searchParams.get("page")
+      ? Number(searchParams.get("page"))
       : undefined
 
     const page =
       rawPage !== undefined && Number.isFinite(rawPage)
         ? Math.max(1, Math.floor(rawPage))
         : undefined
-    const limit = searchParams.get('limit')
-      ? Math.min(Number(searchParams.get('limit')) || 20, 100)
+    const limit = searchParams.get("limit")
+      ? Math.min(Number(searchParams.get("limit")) || 20, 100)
       : undefined
-    const status = searchParams.get('status') ?? undefined
-    const condition = searchParams.get('condition') ?? undefined
-    const search = searchParams.get('search') ?? undefined
-    const categoryId = searchParams.get('categoryId') ?? undefined
+    const status = searchParams.get("status") ?? undefined
+    const condition = searchParams.get("condition") ?? undefined
+    const search = searchParams.get("search") ?? undefined
+    const categoryId = searchParams.get("categoryId") ?? undefined
 
     const filters: AdminListingFilters = {
       ...(page !== undefined ? { page } : {}),
       ...(limit !== undefined ? { limit } : {}),
       ...(search ? { search } : {}),
       ...(categoryId ? { categoryId } : {}),
-      ...(status
-        ? { status: status as Database['public']['Enums']['listing_status'] }
-        : {}),
+      ...(status ? { status: status as ListingStatus } : {}),
       ...(condition
         ? {
-            condition:
-              condition as Database['public']['Enums']['condition_grade'],
+            condition: condition as ConditionGrade,
           }
         : {}),
     }
@@ -52,8 +53,8 @@ export async function GET(request: Request) {
     return NextResponse.json(result)
   } catch {
     return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
+      { error: "Internal server error" },
+      { status: 500 },
     )
   }
 }
@@ -62,7 +63,7 @@ type CreateRequestBody = {
   product_id?: string
   storage?: string | null
   color?: string | null
-  condition?: Database['public']['Enums']['condition_grade']
+  condition?: ConditionGrade
   battery_health?: number | null
   retail_price?: number
   sale_price?: number | null
@@ -70,8 +71,8 @@ type CreateRequestBody = {
   msrp?: number | null
   images?: string[] | null
   featured_override?: boolean | null
-  status?: Database['public']['Enums']['listing_status']
-  listing_type?: Database['public']['Enums']['listing_type']
+  status?: ListingStatus
+  listing_type?: ListingType
   source?: string | null
   source_url?: string | null
   includes?: string[] | null
@@ -111,9 +112,9 @@ export async function POST(request: Request) {
     }
 
     // Convert notes from scalar string to string[] for DB
-    if (typeof allowed.notes === 'string' && allowed.notes.trim()) {
+    if (typeof allowed.notes === "string" && allowed.notes.trim()) {
       allowed.notes = allowed.notes
-        .split('\n')
+        .split("\n")
         .map((n: string) => n.trim())
         .filter(Boolean)
     } else if (!Array.isArray(allowed.notes)) {
@@ -123,30 +124,30 @@ export async function POST(request: Request) {
     const parsed = listingCreateSchema.safeParse(allowed)
     if (!parsed.success) {
       return NextResponse.json(
-        { error: 'Invalid listing data' },
-        { status: 400 }
+        { error: "Invalid listing data" },
+        { status: 400 },
       )
     }
 
     const listing = await createListing(parsed.data)
 
-    logAdminEvent(user.id, 'create', 'listing', listing.id as string)
+    logAdminEvent(user.id, "create", "listing", listing.id as string)
 
     // Fire-and-forget: sync to sheets
-    import('@lib/sheets/sync')
+    import("@lib/sheets/sync")
       .then(({ syncToSheets }) =>
-        syncToSheets({ mode: 'additive', source: 'admin' })
+        syncToSheets({ mode: "additive", source: "admin" }),
       )
       .catch((err: unknown) => {
-        console.error('Post-mutation sheets sync failed:', err)
+        console.error("Post-mutation sheets sync failed:", err)
       })
 
     return NextResponse.json(listing, { status: 201 })
   } catch (error) {
-    console.error('Failed to create listing:', error)
+    console.error("Failed to create listing:", error)
     return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
+      { error: "Internal server error" },
+      { status: 500 },
     )
   }
 }

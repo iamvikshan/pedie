@@ -1,4 +1,4 @@
-import type { Listing } from '@app-types/product'
+import type { Listing } from "@app-types/inventory"
 
 /**
  * Listing type priority — lower number = higher priority.
@@ -24,7 +24,7 @@ export const LISTING_TYPE_PRIORITY: Record<string, number> = {
  */
 export function selectRepresentative(listings: Listing[]): Listing | null {
   const available = listings.filter(
-    l => l.status !== 'sold' && l.status !== 'reserved'
+    l => l.status !== "sold" && l.status !== "reserved",
   )
   if (available.length === 0) return null
 
@@ -35,13 +35,12 @@ export function selectRepresentative(listings: Listing[]): Listing | null {
   }
 
   const winningTier = available.filter(
-    l => (LISTING_TYPE_PRIORITY[l.listing_type] ?? 99) === bestPriority
+    l => (LISTING_TYPE_PRIORITY[l.listing_type] ?? 99) === bestPriority,
   )
 
-  const effectivePrice = (l: Listing) =>
-    l.checkout_price ?? l.sale_price ?? l.retail_price
+  const effectivePrice = (l: Listing) => l.checkout_price
   return winningTier.reduce((best, current) =>
-    effectivePrice(current) < effectivePrice(best) ? current : best
+    effectivePrice(current) < effectivePrice(best) ? current : best,
   )
 }
 
@@ -51,29 +50,28 @@ export function selectRepresentative(listings: Listing[]): Listing | null {
  */
 export function findBetterDeal(
   currentListing: Listing,
-  allListings: Listing[]
+  allListings: Listing[],
 ): Listing | null {
-  if (currentListing.listing_type !== 'standard') return null
+  if (currentListing.listing_type !== "standard") return null
 
-  const effectivePrice = (l: Listing) =>
-    l.checkout_price ?? l.sale_price ?? l.retail_price
+  const effectivePrice = (l: Listing) => l.checkout_price
   const currentPrice = effectivePrice(currentListing)
 
   const candidates = allListings.filter(
     l =>
       l.id !== currentListing.id &&
-      l.listing_type !== 'standard' &&
-      l.status !== 'sold' &&
-      l.status !== 'reserved' &&
+      l.listing_type !== "standard" &&
+      l.status !== "sold" &&
+      l.status !== "reserved" &&
       l.storage === currentListing.storage &&
       l.color === currentListing.color &&
       l.condition === currentListing.condition &&
-      effectivePrice(l) < currentPrice
+      effectivePrice(l) < currentPrice,
   )
 
   if (candidates.length === 0) return null
 
   return candidates.reduce((best, current) =>
-    effectivePrice(current) < effectivePrice(best) ? current : best
+    effectivePrice(current) < effectivePrice(best) ? current : best,
   )
 }

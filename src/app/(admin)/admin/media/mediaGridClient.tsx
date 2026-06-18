@@ -1,33 +1,33 @@
-'use client'
+"use client"
 
-import React, { useTransition } from 'react'
-import { useRouter, useSearchParams, usePathname } from 'next/navigation'
-import type { CatalogAsset } from './columns'
-import { mediaColumns } from './columns'
-import { AdminPagination } from '@/components/admin/adminPagination'
-import { useGridSearch } from '@/hooks/useGridSearch'
-import { useGridSelection } from '@/hooks/useGridSelection'
-import { GridSearchInput } from '@/components/ui/inputs/gridSearchInput'
-import { DataTable } from '@components/admin/dataTable'
-import { GridBulkActionDock } from '@/components/admin/layout/gridBulkActionDock'
+import React, { useTransition } from "react"
+import { useRouter, useSearchParams, usePathname } from "next/navigation"
+import type { CatalogAsset } from "./columns"
+import { mediaColumns } from "./columns"
+import { AdminPagination } from "@/components/admin/adminPagination"
+import { useGridSearch } from "@/hooks/useGridSearch"
+import { useGridSelection } from "@/hooks/useGridSelection"
+import { GridSearchInput } from "@/components/ui/inputs/gridSearchInput"
+import { DataTable } from "@components/admin/dataTable"
+import { GridBulkActionDock } from "@/components/admin/layout/gridBulkActionDock"
 import {
   TbDownload,
   TbTrash,
   TbLayoutGrid,
   TbList,
   TbPhoto,
-} from 'react-icons/tb'
-import { exportToCsv } from '@/lib/utils/export'
-import { useToastStore } from '@/store/toastStore'
-import { Button } from '@/components/ui/button'
-import { AssetCard } from '@/components/admin/media/assetCard'
-import { EmptyState } from '@/components/ui/emptyState'
-import { deleteMediaAction } from '@/lib/actions/media'
-import Link from 'next/link'
+} from "react-icons/tb"
+import { exportToCsv } from "@/lib/utils/export"
+import { useToastStore } from "@/store/toastStore"
+import { Button } from "@/components/ui/button"
+import { AssetCard } from "@/components/admin/media/assetCard"
+import { EmptyState } from "@/components/ui/emptyState"
+import { deleteMediaAction } from "@/lib/actions/media"
+import Link from "next/link"
 import {
   AdminTableCard,
   AdminTableToolbar,
-} from '@/components/admin/layout/adminPageLayout'
+} from "@/components/admin/layout/adminPageLayout"
 
 type MediaGridClientProps = {
   data: CatalogAsset[]
@@ -35,7 +35,7 @@ type MediaGridClientProps = {
   totalPages: number
   perPage: number
   searchValue: string
-  layout: 'grid' | 'table'
+  layout: "grid" | "table"
 }
 
 export function MediaGridClient({
@@ -66,20 +66,20 @@ export function MediaGridClient({
 
     exportToCsv(
       items,
-      ['Image Path', 'Entity Type', 'Consumer Count', 'Consumers'],
+      ["Image Path", "Entity Type", "Consumer Count", "Consumers"],
       item => [
         item.image_path,
-        item.entity_type || '',
+        item.entity_type || "",
         item.consumer_count || 0,
-        item.consumers?.join(', ') || '',
+        item.consumers?.join(", ") || "",
       ],
-      `media_export_${Date.now()}.csv`
+      `media_export_${Date.now()}.csv`,
     )
 
     addToast({
-      title: 'Export Completed',
+      title: "Export Completed",
       description: `Successfully exported ${items.length} media assets to CSV.`,
-      type: 'success',
+      type: "success",
     })
   }
 
@@ -88,33 +88,33 @@ export function MediaGridClient({
 
     if (
       !confirm(
-        `Are you sure you want to delete the ${items.length} selected assets? This will decouple them globally.`
+        `Are you sure you want to delete the ${items.length} selected assets? This will decouple them globally.`,
       )
     ) {
       return
     }
 
     const results = await Promise.allSettled(
-      items.map(item => deleteMediaAction(item.image_path))
+      items.map(item => deleteMediaAction(item.image_path)),
     )
-    const successCount = results.filter(r => r.status === 'fulfilled').length
-    const failCount = results.filter(r => r.status === 'rejected').length
+    const successCount = results.filter(r => r.status === "fulfilled").length
+    const failCount = results.filter(r => r.status === "rejected").length
 
     if (failCount > 0) {
       console.error(
-        'Some media deletions failed:',
-        results.filter(r => r.status === 'rejected')
+        "Some media deletions failed:",
+        results.filter(r => r.status === "rejected"),
       )
       addToast({
-        title: 'Bulk Delete Partial',
+        title: "Bulk Delete Partial",
         description: `Deleted: ${successCount}, Failed: ${failCount}`,
-        type: 'warning',
+        type: "warning",
       })
     } else {
       addToast({
-        title: 'Bulk Delete Successful',
+        title: "Bulk Delete Successful",
         description: `Successfully deleted ${successCount} media assets.`,
-        type: 'success',
+        type: "success",
       })
     }
 
@@ -127,9 +127,9 @@ export function MediaGridClient({
   }
 
   // Build URLs for layout toggle links to preserve other search parameters
-  const getLayoutUrl = (newLayout: 'grid' | 'table') => {
+  const getLayoutUrl = (newLayout: "grid" | "table") => {
     const params = new URLSearchParams(searchParams.toString())
-    params.set('layout', newLayout)
+    params.set("layout", newLayout)
     return `${pathname}?${params.toString()}`
   }
 
@@ -149,22 +149,22 @@ export function MediaGridClient({
             <div className='flex items-center gap-2'>
               {/* Layout Toggle Button Group */}
               <Link
-                href={getLayoutUrl('grid')}
+                href={getLayoutUrl("grid")}
                 className={`p-2 rounded-xl border transition-all ${
-                  layout === 'grid'
-                    ? 'bg-primary/10 border-primary/20 text-primary'
-                    : 'border-border/50 bg-surface hover:bg-surface-variant/30 text-ink-muted'
+                  layout === "grid"
+                    ? "bg-primary/10 border-primary/20 text-primary"
+                    : "border-border/50 bg-surface hover:bg-surface-variant/30 text-ink-muted"
                 }`}
                 title='Grid View'
               >
                 <TbLayoutGrid className='h-4 w-4' />
               </Link>
               <Link
-                href={getLayoutUrl('table')}
+                href={getLayoutUrl("table")}
                 className={`p-2 rounded-xl border transition-all ${
-                  layout === 'table'
-                    ? 'bg-primary/10 border-primary/20 text-primary'
-                    : 'border-border/50 bg-surface hover:bg-surface-variant/30 text-ink-muted'
+                  layout === "table"
+                    ? "bg-primary/10 border-primary/20 text-primary"
+                    : "border-border/50 bg-surface hover:bg-surface-variant/30 text-ink-muted"
                 }`}
                 title='Table View'
               >
@@ -187,7 +187,7 @@ export function MediaGridClient({
           <div className='p-8'>
             <EmptyState icon={TbPhoto} title='No Media Found' />
           </div>
-        ) : layout === 'grid' ? (
+        ) : layout === "grid" ? (
           <div className='p-6'>
             <div className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6'>
               {data.map((asset, index) => (
@@ -217,12 +217,12 @@ export function MediaGridClient({
         selectedItems={selectedRows}
         onClear={clearSelection}
         actions={[
-          { label: 'Export', icon: TbDownload, onClick: handleExport },
+          { label: "Export", icon: TbDownload, onClick: handleExport },
           {
-            label: 'Delete',
+            label: "Delete",
             icon: TbTrash,
             onClick: handleDelete,
-            variant: 'danger',
+            variant: "danger",
           },
         ]}
       />

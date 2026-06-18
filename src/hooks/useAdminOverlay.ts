@@ -1,7 +1,7 @@
-'use client'
+"use client"
 
-import { useSearchParams, usePathname } from 'next/navigation'
-import { useCallback } from 'react'
+import { useSearchParams, usePathname } from "next/navigation"
+import { useCallback } from "react"
 
 /**
  * Hook for URL-driven admin overlay states.
@@ -13,65 +13,65 @@ export function useAdminOverlay() {
   const searchParams = useSearchParams()
 
   const updateUrl = useCallback(
-    (params: URLSearchParams, action: 'push' | 'replace' = 'push') => {
+    (params: URLSearchParams, action: "push" | "replace" = "push") => {
       const queryString = params.toString()
       const url = queryString ? `?${queryString}` : pathname
 
-      if (action === 'push') {
-        window.history.pushState(null, '', url)
+      if (action === "push") {
+        window.history.pushState(null, "", url)
       } else {
-        window.history.replaceState(null, '', url)
+        window.history.replaceState(null, "", url)
       }
 
-      window.dispatchEvent(new PopStateEvent('popstate'))
+      window.dispatchEvent(new PopStateEvent("popstate"))
     },
-    [pathname]
+    [pathname],
   )
 
   const openNew = useCallback(
     (type: string) => {
       const params = new URLSearchParams(window.location.search)
-      params.set('new', type)
-      params.delete('edit')
-      updateUrl(params, 'push')
+      params.set("new", type)
+      params.delete("edit")
+      updateUrl(params, "push")
     },
-    [updateUrl]
+    [updateUrl],
   )
 
   const openEdit = useCallback(
     (id: string) => {
       const params = new URLSearchParams(window.location.search)
-      params.set('edit', id)
-      params.delete('new')
-      updateUrl(params, 'push')
+      params.set("edit", id)
+      params.delete("new")
+      updateUrl(params, "push")
     },
-    [updateUrl]
+    [updateUrl],
   )
 
   const openFilters = useCallback(() => {
     const params = new URLSearchParams(window.location.search)
-    params.set('filters', 'open')
-    updateUrl(params, 'push')
+    params.set("filters", "open")
+    updateUrl(params, "push")
   }, [updateUrl])
 
   const closeOverlay = useCallback(
-    (key: 'new' | 'edit' | 'filters' | 'all') => {
+    (key: "new" | "edit" | "filters" | "all") => {
       const params = new URLSearchParams(window.location.search)
-      if (key === 'all') {
-        params.delete('new')
-        params.delete('edit')
-        params.delete('filters')
+      if (key === "all") {
+        params.delete("new")
+        params.delete("edit")
+        params.delete("filters")
       } else {
         params.delete(key)
       }
-      updateUrl(params, 'push')
+      updateUrl(params, "push")
     },
-    [updateUrl]
+    [updateUrl],
   )
 
-  const newType = searchParams.get('new')
-  const editId = searchParams.get('edit')
-  const filtersOpen = searchParams.get('filters') === 'open'
+  const newType = searchParams.get("new")
+  const editId = searchParams.get("edit")
+  const filtersOpen = searchParams.get("filters") === "open"
 
   return {
     newType,

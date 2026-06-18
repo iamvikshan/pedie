@@ -1,27 +1,27 @@
-'use client'
+"use client"
 
-import { motion } from 'motion/react'
+import { motion } from "motion/react"
 import {
   TbCircleCheck,
   TbRefresh,
   TbShieldCheck,
   TbTruck,
   TbLock,
-} from 'react-icons/tb'
+} from "react-icons/tb"
 
 // Brand color constants for payment badges
-const MPESA_COLOR = '#52B44B'
-const PAYPAL_COLOR = '#00457C'
+const MPESA_COLOR = "#52B44B"
+const PAYPAL_COLOR = "#00457C"
 // 10% opaque background equivalents (rgba)
-const MPESA_BG = 'rgba(82,180,75,0.1)'
-const PAYPAL_BG = 'rgba(0,69,124,0.1)'
+const MPESA_BG = "rgba(82,180,75,0.1)"
+const PAYPAL_BG = "rgba(0,69,124,0.1)"
 
 // 1. 100% Truthful, highly specific copy.
 const BADGES = [
-  { title: '3-Month Warranty', icon: TbShieldCheck },
-  { title: 'Free Nairobi Delivery', icon: TbTruck },
-  { title: '50-Point Inspection', icon: TbCircleCheck },
-  { title: '7-Day Returns', icon: TbRefresh },
+  { title: "3-Month Warranty", icon: TbShieldCheck },
+  { title: "Free Nairobi Delivery", icon: TbTruck },
+  { title: "50-Point Inspection", icon: TbCircleCheck },
+  { title: "7-Day Returns", icon: TbRefresh },
 ]
 
 export function TrustBadges() {

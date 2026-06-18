@@ -1,12 +1,12 @@
-'use client'
+"use client"
 
-import type { ActiveFiltersProps } from '@app-types/ui/components'
-import { Badge } from '@components/ui/badge'
-import { Button } from '@components/ui/button'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { useTransition } from 'react'
-import { TbX } from 'react-icons/tb'
-import { updateFilterParams } from '@lib/format/filters'
+import type { ActiveFiltersProps } from "@app-types/ui/components"
+import { Badge } from "@components/ui/badge"
+import { Button } from "@components/ui/button"
+import { useRouter, useSearchParams } from "next/navigation"
+import { useTransition } from "react"
+import { TbX } from "react-icons/tb"
+import { updateFilterParams } from "@lib/format/filters"
 
 export function ActiveFilters({
   currentFilters,
@@ -18,7 +18,7 @@ export function ActiveFilters({
   const [isPending, startTransition] = useTransition()
 
   const hasFilters = Object.values(currentFilters).some(v =>
-    Array.isArray(v) ? v.length > 0 : Boolean(v)
+    Array.isArray(v) ? v.length > 0 : Boolean(v),
   )
 
   if (!hasFilters) return null
@@ -28,21 +28,21 @@ export function ActiveFilters({
     let params = new URLSearchParams(searchParams.toString())
 
     if (valueToRemove) {
-      const currentValues = params.get(key)?.split(',') || []
+      const currentValues = params.get(key)?.split(",") ?? []
       const newValues = currentValues.filter(v => v !== valueToRemove)
       params = updateFilterParams(params, key, newValues)
     } else {
       params = updateFilterParams(params, key, null)
     }
 
-    const basePath = categorySlug ? `/shop/${categorySlug}` : '/shop'
+    const basePath = categorySlug ? `/shop/${categorySlug}` : "/shop"
     startTransition(() => {
       router.push(`${basePath}?${params.toString()}`, { scroll: false })
     })
   }
 
   const clearAll = () => {
-    const basePath = categorySlug ? `/shop/${categorySlug}` : '/shop'
+    const basePath = categorySlug ? `/shop/${categorySlug}` : "/shop"
     startTransition(() => {
       router.push(basePath, { scroll: false })
     })
@@ -55,7 +55,7 @@ export function ActiveFilters({
       key={`${key}-${value}`}
       variant='default'
       size='lg'
-      className={`gap-1 border border-border bg-surface text-sm font-semibold shadow-sm transition-opacity ${isPending ? 'opacity-50' : 'opacity-100'}`}
+      className={`gap-1 border border-border bg-surface text-sm font-semibold shadow-sm transition-opacity ${isPending ? "opacity-50" : "opacity-100"}`}
     >
       <span>{label}</span>
       <Button
@@ -78,13 +78,13 @@ export function ActiveFilters({
     key: string,
     value: string,
     label: string,
-    imageUrl: string | null
+    imageUrl: string | null,
   ) => (
     <Badge
       key={`${key}-${value}`}
       variant='default'
       size='lg'
-      className={`gap-2 border border-border bg-surface text-sm font-semibold shadow-sm transition-opacity ${isPending ? 'opacity-50' : 'opacity-100'}`}
+      className={`gap-2 border border-border bg-surface text-sm font-semibold shadow-sm transition-opacity ${isPending ? "opacity-50" : "opacity-100"}`}
     >
       {imageUrl && (
         /* eslint-disable-next-line @next/next/no-img-element */
@@ -115,42 +115,40 @@ export function ActiveFilters({
     <div className='flex flex-wrap items-center gap-2.5'>
       {/* Categories (Rich) */}
       {currentFilters.category?.map(categorySlug => {
-        const catData = availableFilters.categories?.find(
-          c => c.slug === categorySlug
+        const catData = availableFilters.category.find(
+          c => c.slug === categorySlug,
         )
         return renderRichBadge(
-          'category',
+          "category",
           categorySlug,
-          catData?.name || categorySlug,
-          catData?.image || null
+          catData?.name ?? categorySlug,
+          catData?.image ?? null,
         )
       })}
 
       {/* Brands (Rich) */}
       {currentFilters.brand?.map(brandSlug => {
-        const brandData = availableFilters.brands?.find(
-          b => b.slug === brandSlug
-        )
+        const brandData = availableFilters.brand.find(b => b.slug === brandSlug)
         return renderRichBadge(
-          'brand',
+          "brand",
           brandSlug,
-          brandData?.name || brandSlug,
-          brandData?.logo || null
+          brandData?.name ?? brandSlug,
+          brandData?.logo ?? null,
         )
       })}
       {/* Standard Text Badges */}
       {currentFilters.condition?.map(condition =>
         renderTextBadge(
-          'condition',
+          "condition",
           condition,
-          condition.charAt(0).toUpperCase() + condition.slice(1)
-        )
+          condition.charAt(0).toUpperCase() + condition.slice(1),
+        ),
       )}
       {currentFilters.storage?.map(storage =>
-        renderTextBadge('storage', storage, storage)
+        renderTextBadge("storage", storage, storage),
       )}
-      {currentFilters.color?.map(color =>
-        renderTextBadge('color', color, color)
+      {currentFilters.color_family?.map(color =>
+        renderTextBadge("color_family", color, color),
       )}
 
       {/* Price Slider Badge */}
@@ -159,16 +157,16 @@ export function ActiveFilters({
         <Badge
           variant='default'
           size='lg'
-          className={`gap-1 border border-border bg-surface text-sm font-semibold shadow-sm transition-opacity ${isPending ? 'opacity-50' : 'opacity-100'}`}
+          className={`gap-1 border border-border bg-surface text-sm font-semibold shadow-sm transition-opacity ${isPending ? "opacity-50" : "opacity-100"}`}
         >
           <span>
             {currentFilters.priceMin
               ? `KES ${currentFilters.priceMin.toLocaleString()}`
-              : '0'}
-            {' - '}
+              : "0"}
+            {" - "}
             {currentFilters.priceMax
               ? `KES ${currentFilters.priceMax.toLocaleString()}`
-              : 'Any'}
+              : "Any"}
           </span>
           <Button
             type='button'
@@ -176,10 +174,10 @@ export function ActiveFilters({
             size='icon'
             onClick={() => {
               let params = new URLSearchParams(searchParams.toString())
-              params = updateFilterParams(params, 'priceMin', null)
-              params = updateFilterParams(params, 'priceMax', null)
+              params = updateFilterParams(params, "priceMin", null)
+              params = updateFilterParams(params, "priceMax", null)
 
-              const basePath = categorySlug ? `/shop/${categorySlug}` : '/shop'
+              const basePath = categorySlug ? `/shop/${categorySlug}` : "/shop"
               startTransition(() => {
                 router.push(`${basePath}?${params.toString()}`, {
                   scroll: false,

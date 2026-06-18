@@ -1,23 +1,23 @@
-'use client'
+"use client"
 
-import { Alert } from '@components/ui/alert'
-import { Button } from '@components/ui/button'
-import { GoogleIcon } from '@components/ui/googleIcon'
-import { Input } from '@/components/ui/inputs/input'
-import { createClient } from '@lib/supabase/client'
-import { getSiteUrl } from '@/config'
-import { useState } from 'react'
-import { Turnstile } from '@marsidev/react-turnstile'
+import { Alert } from "@components/ui/alert"
+import { Button } from "@components/ui/button"
+import { GoogleIcon } from "@components/ui/googleIcon"
+import { Input } from "@/components/ui/inputs/input"
+import { createClient } from "@lib/supabase/client"
+import { getSiteUrl } from "@/config"
+import { useState } from "react"
+import { Turnstile } from "@marsidev/react-turnstile"
 
 type SignUpFormProps = {
   redirectTo?: string | undefined
 }
 
 export function SignUpForm({ redirectTo }: SignUpFormProps) {
-  const [firstName, setFirstName] = useState('')
-  const [lastName, setLastName] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
+  const [firstName, setFirstName] = useState("")
+  const [lastName, setLastName] = useState("")
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
@@ -38,16 +38,16 @@ export function SignUpForm({ redirectTo }: SignUpFormProps) {
           first_name: firstName.trim(),
           last_name: lastName.trim(),
         },
-        emailRedirectTo: `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(redirectTo || '/')}`,
+        emailRedirectTo: `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(redirectTo || "/")}`,
         ...(captchaToken ? { captchaToken } : {}),
       },
     })
 
     if (error) {
       // Handle account linking scenario
-      if (error.message.includes('already registered')) {
+      if (error.message.includes("already registered")) {
         setError(
-          'An account with this email already exists. Try signing in instead, or use Google if you signed up with Google.'
+          "An account with this email already exists. Try signing in instead, or use Google if you signed up with Google.",
         )
       } else {
         setError(error.message)
@@ -65,9 +65,9 @@ export function SignUpForm({ redirectTo }: SignUpFormProps) {
     setLoading(true)
     const supabase = createClient()
     const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
+      provider: "google",
       options: {
-        redirectTo: `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(redirectTo || '/')}`,
+        redirectTo: `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(redirectTo || "/")}`,
       },
     })
 
@@ -85,7 +85,7 @@ export function SignUpForm({ redirectTo }: SignUpFormProps) {
       >
         <h2 className='text-lg font-semibold text-ink'>Check your email</h2>
         <p className='mt-2 text-sm text-ink-muted'>
-          We&apos;ve sent a confirmation link to{' '}
+          We&apos;ve sent a confirmation link to{" "}
           <strong className='text-ink'>{email}</strong>. Click the link to
           activate your account.
         </p>
@@ -97,7 +97,9 @@ export function SignUpForm({ redirectTo }: SignUpFormProps) {
     <div className='space-y-6'>
       {/* Google Sign Up */}
       <Button
-        onClick={handleGoogleSignIn}
+        onClick={() => {
+          void handleGoogleSignIn()
+        }}
         disabled={loading}
         variant='secondary'
         size='lg'
@@ -114,7 +116,12 @@ export function SignUpForm({ redirectTo }: SignUpFormProps) {
       </div>
 
       {/* Email Sign Up */}
-      <form onSubmit={handleSignUp} className='space-y-4'>
+      <form
+        onSubmit={e => {
+          void handleSignUp(e)
+        }}
+        className='space-y-4'
+      >
         <div className='grid grid-cols-2 gap-4'>
           <div>
             <label
@@ -221,7 +228,7 @@ export function SignUpForm({ redirectTo }: SignUpFormProps) {
           className='w-full'
           disabled={loading || (!!turnstileSiteKey && !captchaToken)}
         >
-          {loading ? 'Creating account...' : 'Create Account'}
+          {loading ? "Creating account..." : "Create Account"}
         </Button>
       </form>
     </div>

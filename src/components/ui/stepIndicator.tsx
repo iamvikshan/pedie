@@ -1,4 +1,4 @@
-import { TbCheck } from 'react-icons/tb'
+import { TbCheck } from "react-icons/tb"
 
 export type Step = {
   key: string
@@ -14,7 +14,7 @@ type StepIndicatorProps = {
 export function StepIndicator({
   steps,
   currentIndex,
-  className = '',
+  className = "",
 }: StepIndicatorProps) {
   return (
     <div className={`flex items-center justify-between ${className}`}>
@@ -24,8 +24,8 @@ export function StepIndicator({
             <div
               className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium ${
                 index <= currentIndex
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-border text-ink-muted'
+                  ? "bg-primary text-on-primary"
+                  : "bg-border text-ink-muted"
               }`}
             >
               {index < currentIndex ? (
@@ -37,8 +37,8 @@ export function StepIndicator({
             <span
               className={`mt-1 text-xs ${
                 index <= currentIndex
-                  ? 'text-ink font-medium'
-                  : 'text-ink-muted'
+                  ? "text-ink font-medium"
+                  : "text-ink-muted"
               }`}
             >
               {step.label}
@@ -47,7 +47,7 @@ export function StepIndicator({
           {index < steps.length - 1 && (
             <div
               className={`mx-1 h-px flex-1 ${
-                index < currentIndex ? 'bg-primary' : 'bg-border'
+                index < currentIndex ? "bg-primary" : "bg-border"
               }`}
             />
           )}

@@ -1,17 +1,17 @@
-'use client'
+"use client"
 
-import type { ReferralCtaProps } from '@app-types/ui/components'
-import { WHATSAPP_NUMBER } from '@/config'
-import { TbBrandWhatsapp } from 'react-icons/tb'
-import { Button } from '@components/ui/button'
+import type { ReferralCtaProps } from "@app-types/ui/components"
+import { WHATSAPP_NUMBER } from "@/config"
+import { TbBrandWhatsapp } from "react-icons/tb"
+import { Button } from "@components/ui/button"
 
 export function ReferralCta({ listing, siteUrl }: ReferralCtaProps) {
   const { product } = listing
-  const name = product?.name || ''
-  const storage = listing.storage || ''
-  const color = listing.color || ''
-  const condition = listing.condition ? listing.condition.replace('_', ' ') : ''
-  const sku = listing.sku || ''
+  const name = product?.name || ""
+  const storage = listing.storage || ""
+  const color = listing.color || ""
+  const condition = listing.condition ? listing.condition.replace("_", " ") : ""
+  const sku = listing.sku || ""
 
   const listingUrl = `${siteUrl}/products/${product.slug}?sku=${sku}`
 
@@ -23,8 +23,8 @@ Product Link: ${listingUrl}`
   const message = encodeURIComponent(greetingMessage.trim())
 
   // Strip the + from the number for wa.me URL
-  const phoneNumber = (WHATSAPP_NUMBER || '').replace('+', '')
-  const url = phoneNumber ? `https://wa.me/${phoneNumber}?text=${message}` : '#'
+  const phoneNumber = (WHATSAPP_NUMBER || "").replace("+", "")
+  const url = phoneNumber ? `https://wa.me/${phoneNumber}?text=${message}` : "#"
 
   return (
     <Button

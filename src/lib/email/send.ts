@@ -1,12 +1,12 @@
-import { resend, isEmailConfigured } from './client'
-import { WelcomeEmail } from '../../emails/WelcomeEmail'
-import { OrderConfirmationEmail } from '../../emails/OrderConfirmationEmail'
-import { PaymentConfirmationEmail } from '../../emails/PaymentConfirmationEmail'
-import { ShippingUpdateEmail } from '../../emails/ShippingUpdateEmail'
-import { DeliveryConfirmationEmail } from '../../emails/DeliveryConfirmationEmail'
-import { OrderCancelledEmail } from '../../emails/OrderCancelledEmail'
-import { RefundConfirmationEmail } from '../../emails/RefundConfirmationEmail'
-import React from 'react'
+import { resend, isEmailConfigured } from "./client"
+import { WelcomeEmail } from "../../emails/WelcomeEmail"
+import { OrderConfirmationEmail } from "../../emails/OrderConfirmationEmail"
+import { PaymentConfirmationEmail } from "../../emails/PaymentConfirmationEmail"
+import { ShippingUpdateEmail } from "../../emails/ShippingUpdateEmail"
+import { DeliveryConfirmationEmail } from "../../emails/DeliveryConfirmationEmail"
+import { OrderCancelledEmail } from "../../emails/OrderCancelledEmail"
+import { RefundConfirmationEmail } from "../../emails/RefundConfirmationEmail"
+import React from "react"
 
 export type OrderConfirmationData = {
   userName: string
@@ -51,7 +51,7 @@ export type RefundConfirmationData = {
 export const SENDER_EMAIL = process.env.SENDER_EMAIL
 
 if (!SENDER_EMAIL) {
-  console.warn('SENDER_EMAIL is not set. Email functionality will be disabled.')
+  console.warn("SENDER_EMAIL is not set. Email functionality will be disabled.")
 }
 
 /**
@@ -97,11 +97,11 @@ async function sendProjectEmail({
  */
 export async function sendWelcomeEmail(
   email: string,
-  userName: string
+  userName: string,
 ): Promise<void> {
   await sendProjectEmail({
     to: email,
-    subject: 'Access granted. Welcome to Pedie.',
+    subject: "Access granted. Welcome to Pedie.",
     react: React.createElement(WelcomeEmail, { userName }),
   })
 }
@@ -111,7 +111,7 @@ export async function sendWelcomeEmail(
  */
 export async function sendOrderConfirmation(
   email: string,
-  data: OrderConfirmationData
+  data: OrderConfirmationData,
 ): Promise<void> {
   await sendProjectEmail({
     to: email,
@@ -130,7 +130,7 @@ export async function sendOrderConfirmation(
  */
 export async function sendPaymentConfirmation(
   email: string,
-  data: PaymentConfirmationData
+  data: PaymentConfirmationData,
 ): Promise<void> {
   await sendProjectEmail({
     to: email,
@@ -150,7 +150,7 @@ export async function sendPaymentConfirmation(
  */
 export async function sendShippingUpdate(
   email: string,
-  data: ShippingUpdateData
+  data: ShippingUpdateData,
 ): Promise<void> {
   const subject = data.trackingInfo
     ? `Your order ${data.orderId} has shipped — ${data.trackingInfo}`
@@ -173,7 +173,7 @@ export async function sendShippingUpdate(
  */
 export async function sendDeliveryConfirmation(
   email: string,
-  data: DeliveryConfirmationData
+  data: DeliveryConfirmationData,
 ): Promise<void> {
   await sendProjectEmail({
     to: email,
@@ -190,7 +190,7 @@ export async function sendDeliveryConfirmation(
  */
 export async function sendOrderCancelled(
   email: string,
-  data: OrderCancelledData
+  data: OrderCancelledData,
 ): Promise<void> {
   await sendProjectEmail({
     to: email,
@@ -208,7 +208,7 @@ export async function sendOrderCancelled(
  */
 export async function sendRefundConfirmation(
   email: string,
-  data: RefundConfirmationData
+  data: RefundConfirmationData,
 ): Promise<void> {
   await sendProjectEmail({
     to: email,

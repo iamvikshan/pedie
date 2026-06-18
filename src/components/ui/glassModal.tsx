@@ -1,16 +1,16 @@
-'use client'
+"use client"
 
-import { createPortal } from 'react-dom'
-import { AnimatePresence, motion } from 'motion/react'
-import { TbX } from 'react-icons/tb'
-import { useDismiss } from '@/hooks/useDismiss'
-import { Overlay } from '@/components/ui/overlay'
-import { springTransition } from '@lib/motion'
+import { createPortal } from "react-dom"
+import { AnimatePresence, motion } from "motion/react"
+import { TbX } from "react-icons/tb"
+import { useDismiss } from "@/hooks/useDismiss"
+import { Overlay } from "@/components/ui/overlay"
+import { springTransition } from "@lib/motion"
 
 type GlassModalProps = {
   isOpen: boolean
   onClose: () => void
-  size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl'
+  size?: "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl"
   title?: React.ReactNode
   children: React.ReactNode
   footer?: React.ReactNode
@@ -22,7 +22,7 @@ type GlassModalProps = {
 export function GlassModal({
   isOpen,
   onClose,
-  size = '2xl',
+  size = "2xl",
   title,
   children,
   footer,
@@ -32,14 +32,14 @@ export function GlassModal({
   if (!mounted) return null
 
   const sizeClasses = {
-    sm: 'max-w-sm',
-    md: 'max-w-md',
-    lg: 'max-w-lg',
-    xl: 'max-w-xl',
-    '2xl': 'max-w-2xl',
-    '3xl': 'max-w-3xl',
-    '4xl': 'max-w-4xl',
-    '5xl': 'max-w-5xl',
+    sm: "max-w-sm",
+    md: "max-w-md",
+    lg: "max-w-lg",
+    xl: "max-w-xl",
+    "2xl": "max-w-2xl",
+    "3xl": "max-w-3xl",
+    "4xl": "max-w-4xl",
+    "5xl": "max-w-5xl",
   }
 
   return createPortal(
@@ -97,6 +97,6 @@ export function GlassModal({
         )}
       </AnimatePresence>
     </>,
-    document.body
+    document.body,
   )
 }

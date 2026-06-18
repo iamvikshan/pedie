@@ -5,7 +5,7 @@ export function PopularCategoriesSkeleton() {
       role='status'
       aria-label='Loading categories...'
     >
-      {' '}
+      {" "}
       {/* 1. THE HEADER ROW SKELETON */}
       <div className='mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between'>
         {/* Fake Title */}

@@ -1,8 +1,8 @@
-import { Header } from '@components/layout/header'
-import { Footer } from '@components/layout/footer'
-import { BagDrawer } from '@components/bag/bagDrawer'
-import { Toaster } from '@components/ui/toaster'
-import { BetaWarning } from '@components/layout/betaWarning'
+import { Header } from "@components/layout/header"
+import { Footer } from "@components/layout/footer"
+import { BagDrawer } from "@components/bag/bagDrawer"
+import { Toaster } from "@components/ui/toaster"
+import { BetaWarning } from "@components/layout/betaWarning"
 
 export default function StoreLayout({
   children,

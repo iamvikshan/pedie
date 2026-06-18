@@ -1,8 +1,8 @@
-import { AdminWorkspaceShell } from '@components/admin/layout/adminWorkspaceShell'
-import { requireAuth, getProfile } from '@lib/auth'
-import { getUserRole } from '@lib/auth/admin'
-import { isStaffRole } from '@lib/auth/roles'
-import { redirect } from 'next/navigation'
+import { AdminWorkspaceShell } from "@components/admin/layout/adminWorkspaceShell"
+import { requireAuth, getProfile } from "@lib/auth"
+import { getUserRole } from "@lib/auth/admin"
+import { isStaffRole } from "@lib/auth/roles"
+import { redirect } from "next/navigation"
 
 export default async function AdminLayout({
   children,
@@ -13,11 +13,11 @@ export default async function AdminLayout({
   const role = await getUserRole(user.id)
 
   if (!role || !isStaffRole(role)) {
-    redirect('/')
+    redirect("/")
   }
 
   const profile = await getProfile()
-  if (!profile) redirect('/')
+  if (!profile) redirect("/")
 
   return (
     <div className='h-screen w-full overflow-hidden bg-background text-ink'>
