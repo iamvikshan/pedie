@@ -1,75 +1,73 @@
-import { SheetRow } from '@app-types/sheets'
+import { SheetRow } from "@app-types/sourcing"
 export const HEADER_MAP: Record<string, string> = {
-  sku: 'sku',
-  brand: 'brand',
-  model: 'model',
-  category: 'category',
-  'condition grade': 'condition_grade',
-  storage: 'storage',
-  color: 'color',
-  'color family': 'color_family',
-  ram: 'ram',
-  'battery health': 'battery_health',
-  'cost (kes)': 'cost_kes',
-  'local price (kes)': 'local_price_kes',
-  'price (kes)': 'price_kes',
-  'sale price (kes)': 'sale_price_kes',
-  notes: 'notes',
-  includes: 'includes',
-  images: 'images',
-  source: 'source',
-  'source url': 'source_url',
-  status: 'status',
-  'listing type': 'listing_type',
-  'admin notes': 'admin_notes',
+  sku: "sku",
+  brand: "brand",
+  model: "model",
+  category: "category",
+  "condition grade": "condition_grade",
+  storage: "storage",
+  color: "color",
+  "color family": "color_family",
+  ram: "ram",
+  "battery health": "battery_health",
+  "cost (kes)": "cost_kes",
+  "local price (kes)": "local_price_kes",
+  "price (kes)": "price_kes",
+  "sale price (kes)": "sale_price_kes",
+  notes: "notes",
+  includes: "includes",
+  images: "images",
+  source: "source",
+  "source url": "source_url",
+  status: "status",
+  "listing type": "listing_type",
+  "admin notes": "admin_notes",
 
   // Backward compat: also accept snake_case headers
-  condition_grade: 'condition_grade',
-  color_family: 'color_family',
-  battery_health: 'battery_health',
-  cost_kes: 'cost_kes',
-  local_price_kes: 'local_price_kes',
-  price_kes: 'price_kes',
-  sale_price_kes: 'sale_price_kes',
-  source_url: 'source_url',
-  listing_type: 'listing_type',
-  admin_notes: 'admin_notes',
+  condition_grade: "condition_grade",
+  color_family: "color_family",
+  battery_health: "battery_health",
+  cost_kes: "cost_kes",
+  local_price_kes: "local_price_kes",
+  price_kes: "price_kes",
+  sale_price_kes: "sale_price_kes",
+  source_url: "source_url",
+  listing_type: "listing_type",
+  admin_notes: "admin_notes",
 }
 
 export function cleanNumericString(value: string): string {
-  if (value == null) return ''
-  if (typeof value !== 'string') value = String(value)
   // Detect negative: find a minus sign before the first digit
   const firstDigitIndex = value.search(/\d/)
   const hasNegative =
     firstDigitIndex > -1
-      ? value.slice(0, firstDigitIndex).includes('-')
-      : value.includes('-')
+      ? value.slice(0, firstDigitIndex).includes("-")
+      : value.includes("-")
   // Strip everything except digits and dots
-  const raw = value.replace(/[^0-9.]/g, '')
+  const raw = value.replace(/[^0-9.]/g, "")
   // Keep only the first decimal point
-  const firstDot = raw.indexOf('.')
+  const firstDot = raw.indexOf(".")
   const digits =
     firstDot === -1
       ? raw
-      : raw.slice(0, firstDot + 1) + raw.slice(firstDot + 1).replace(/\./g, '')
+      : raw.slice(0, firstDot + 1) + raw.slice(firstDot + 1).replace(/\./g, "")
   // Return empty string for invalid results
-  if (!digits || digits === '.') return ''
+  if (!digits || digits === ".") return ""
   return hasNegative ? `-${digits}` : digits
 }
 
 export function parseSheetRow(
   row: string[],
-  headers: string[]
+  headers: string[],
 ): SheetRow | null {
-  if (!row || row.length === 0) return null
+  if (row.length === 0) return null
 
   const data: Record<string, string> = {}
   headers.forEach((header, index) => {
     const key =
       HEADER_MAP[header.toLowerCase().trim()] ??
-      header.toLowerCase().trim().replace(/\s+/g, '_')
-    data[key] = row[index]?.trim() || ''
+      header.toLowerCase().trim().replace(/\s+/g, "_")
+    data[key] = row[index]?.trim() ?? ""
   })
 
   // We strictly require the conceptual product identifiers
@@ -79,7 +77,10 @@ export function parseSheetRow(
     brand: data.brand,
     model: data.model,
     category: data.category,
-    condition_grade: data.condition_grade || 'good',
+    condition_grade:
+      data.condition_grade && data.condition_grade !== ""
+        ? data.condition_grade
+        : "good",
   }
 
   if (data.sku) result.sku = data.sku

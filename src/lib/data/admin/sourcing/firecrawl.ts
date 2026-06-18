@@ -7,65 +7,65 @@ export type ExtractionTelemetry = {
 }
 
 export const FIRE_CRAWL_SCHEMA = {
-  type: 'object',
+  type: "object",
   properties: {
     listings: {
-      type: 'array',
+      type: "array",
       items: {
-        type: 'object',
+        type: "object",
         properties: {
-          title: { type: 'string' },
-          raw_condition: { type: 'string' },
+          title: { type: "string" },
+          raw_condition: { type: "string" },
           price_usd: {
-            type: 'number',
+            type: "number",
             description:
-              'Numeric price in USD. Extract exactly for international sites (Swappa, BackMarket, Reebelo, MPB). For Kenyan sites (Jiji), explicitly set to 0. NO currency math.',
+              "Numeric price in USD. Extract exactly for international sites (Swappa, BackMarket, Reebelo, MPB). For Kenyan sites (Jiji), explicitly set to 0. NO currency math.",
           },
           price_kes: {
-            type: 'number',
+            type: "number",
             description:
-              'Numeric price in KES. Extract exactly for Kenyan marketplaces (Jiji). For international sites, explicitly set to 0. NO currency math.',
+              "Numeric price in KES. Extract exactly for Kenyan marketplaces (Jiji). For international sites, explicitly set to 0. NO currency math.",
           },
-          source_url: { type: 'string' },
+          source_url: { type: "string" },
           attributes: {
-            type: 'object',
+            type: "object",
             properties: {
               storage: {
-                type: 'string',
+                type: "string",
                 description:
-                  'The storage capacity of the device (e.g., 128GB, 256GB).',
+                  "The storage capacity of the device (e.g., 128GB, 256GB).",
               },
               color: {
-                type: 'string',
+                type: "string",
                 description:
-                  'The color name of the device (e.g., Space Gray, Titanium, Silver).',
+                  "The color name of the device (e.g., Space Gray, Titanium, Silver).",
               },
               carrier: {
-                type: 'string',
+                type: "string",
                 description:
-                  'The network carrier status (e.g., Unlocked, AT&T).',
+                  "The network carrier status (e.g., Unlocked, AT&T).",
               },
               battery_health: {
-                type: 'integer',
-                description: 'The battery health percentage if available.',
+                type: "integer",
+                description: "The battery health percentage if available.",
               },
             },
             description:
-              'Optional category-specific key-value attribute details. Extract available specifications. For phones: battery_health, storage, carrier, color. For cameras: shutter_count, lens_mount, color. For laptops: ram, processor, color.',
-            additionalProperties: { type: 'string' },
+              "Optional category-specific key-value attribute details. Extract available specifications. For phones: battery_health, storage, carrier, color. For cameras: shutter_count, lens_mount, color. For laptops: ram, processor, color.",
+            additionalProperties: { type: "string" },
           },
         },
         required: [
-          'title',
-          'raw_condition',
-          'price_usd',
-          'price_kes',
-          'source_url',
+          "title",
+          "raw_condition",
+          "price_usd",
+          "price_kes",
+          "source_url",
         ],
       },
     },
   },
-  required: ['listings'],
+  required: ["listings"],
 }
 
 export async function firecrawlExtractor(target: {
@@ -92,7 +92,7 @@ export async function firecrawlExtractor(target: {
     return {
       success: false,
       error:
-        'Missing FIRECRAWL_API_KEY environment variable. Sourcing pipeline cannot run.',
+        "Missing FIRECRAWL_API_KEY environment variable. Sourcing pipeline cannot run.",
       telemetry,
     }
   }
@@ -104,12 +104,12 @@ export async function firecrawlExtractor(target: {
 
   try {
     const firecrawlResponse = await fetch(
-      'https://api.firecrawl.dev/v2/scrape',
+      "https://api.firecrawl.dev/v2/scrape",
       {
-        method: 'POST',
+        method: "POST",
         headers: {
           Authorization: `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         signal: controller.signal,
         body: JSON.stringify({
@@ -117,13 +117,13 @@ export async function firecrawlExtractor(target: {
           onlyMainContent: true,
           formats: [
             {
-              type: 'json',
+              type: "json",
               schema: FIRE_CRAWL_SCHEMA,
               prompt,
             },
           ],
         }),
-      }
+      },
     )
 
     clearTimeout(timeoutId)
@@ -146,7 +146,7 @@ export async function firecrawlExtractor(target: {
     if (!scrapeResult.success || !listings || !Array.isArray(listings)) {
       return {
         success: false,
-        error: 'Extraction failed or returned an invalid set of listings',
+        error: "Extraction failed or returned an invalid set of listings",
         telemetry,
       }
     }
@@ -161,12 +161,12 @@ export async function firecrawlExtractor(target: {
   } catch (error) {
     clearTimeout(timeoutId)
     const isTimeout =
-      error instanceof DOMException && error.name === 'AbortError'
+      error instanceof DOMException && error.name === "AbortError"
     const errorMessage = isTimeout
-      ? 'Firecrawl API request timed out after 2 minutes'
+      ? "Firecrawl API request timed out after 2 minutes"
       : error instanceof Error
         ? error.message
-        : 'Unknown network failure'
+        : "Unknown network failure"
     return {
       success: false,
       error: errorMessage,

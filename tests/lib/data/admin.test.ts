@@ -1,14 +1,16 @@
-import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import { beforeEach, describe, expect, mock, test, beforeAll } from "bun:test"
 
 // ── Mocks ──────────────────────────────────────────────────────────────────
 
 const mockFrom = mock(() => ({}))
 
-await mock.module('@lib/supabase/admin', () => ({
-  createAdminClient: mock(() => ({
-    from: mockFrom,
-  })),
-}))
+beforeAll(async () => {
+  await mock.module("@lib/supabase/admin", () => ({
+    createAdminClient: mock(() => ({
+      from: mockFrom,
+    })),
+  }))
+})
 
 // Import AFTER mocking
 const {
@@ -36,12 +38,12 @@ const {
   exportNewsletterCSV,
   getSyncHistory,
   logSyncResult,
-} = await import('@data/admin')
+} = await import("@data/admin")
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
 function chainMock(
-  overrides: Record<string, unknown> = {}
+  overrides: Record<string, unknown> = {},
 ): Record<string, unknown> {
   const base: Record<string, unknown> = {
     select: mock(function (this: Record<string, unknown>) {
@@ -101,9 +103,9 @@ function chainMock(
 
   // Make chainable - every method that isn't overridden returns base
   for (const key of Object.keys(base)) {
-    if (key === 'then' || key === 'single') continue
+    if (key === "then" || key === "single") continue
     const original = base[key] as (...args: unknown[]) => unknown
-    if (typeof original === 'function' && !overrides[key]) {
+    if (typeof original === "function" && !overrides[key]) {
       base[key] = mock((...args: unknown[]) => {
         original(...args)
         return base
@@ -115,12 +117,12 @@ function chainMock(
 }
 
 function createMockOrder(
-  overrides: Record<string, unknown> = {}
+  overrides: Record<string, unknown> = {},
 ): Record<string, unknown> {
   return {
-    id: '11111111-1111-4111-8111-111111111111',
-    user_id: '22222222-2222-4222-8222-222222222222',
-    status: 'pending',
+    id: "11111111-1111-4111-8111-111111111111",
+    user_id: "22222222-2222-4222-8222-222222222222",
+    status: "pending",
     subtotal_kes: 10000,
     total_kes: 10000,
     balance_due_kes: null,
@@ -128,22 +130,22 @@ function createMockOrder(
     shipping_fee_kes: null,
     shipping_zone_id: null,
     shipping_address: {
-      full_name: 'John Doe',
-      phone: '0712345678',
-      street: 'Kijabe St',
-      city: 'Nairobi',
-      county: 'Nairobi',
-      country: 'Kenya',
+      full_name: "John Doe",
+      phone: "0712345678",
+      street: "Kijabe St",
+      city: "Nairobi",
+      county: "Nairobi",
+      country: "Kenya",
       notes: null,
     },
-    payment_method: 'mpesa',
+    payment_method: "mpesa",
     notes: null,
     tracking_info: null,
-    created_at: '2026-06-16T00:00:00Z',
-    updated_at: '2026-06-16T00:00:00Z',
+    created_at: "2026-06-16T00:00:00Z",
+    updated_at: "2026-06-16T00:00:00Z",
     profile: {
-      first_name: 'John',
-      last_name: 'Doe',
+      first_name: "John",
+      last_name: "Doe",
     },
     ...overrides,
   }
@@ -151,15 +153,15 @@ function createMockOrder(
 
 // ── Tests ──────────────────────────────────────────────────────────────────
 
-describe('admin data layer', () => {
+describe("admin data layer", () => {
   beforeEach(() => {
     mockFrom.mockReset()
   })
 
   // ── Dashboard Stats ────────────────────────────────────────────────────
 
-  describe('getAdminDashboardStats', () => {
-    test('returns correct stats', async () => {
+  describe("getAdminDashboardStats", () => {
+    test("returns correct stats", async () => {
       let callIndex = 0
       mockFrom.mockImplementation(() => {
         callIndex++
@@ -173,7 +175,7 @@ describe('admin data layer', () => {
                   { total_kes: 20000, shipping_fee_kes: 1000 },
                 ],
                 error: null,
-              })
+              }),
             ),
           })
         }
@@ -184,7 +186,7 @@ describe('admin data layer', () => {
               Promise.resolve({
                 count: 5,
                 error: null,
-              })
+              }),
             ),
           })
         }
@@ -195,7 +197,7 @@ describe('admin data layer', () => {
               Promise.resolve({
                 count: 5,
                 error: null,
-              })
+              }),
             ),
           })
         }
@@ -206,7 +208,7 @@ describe('admin data layer', () => {
               Promise.resolve({
                 count: 5,
                 error: null,
-              })
+              }),
             ),
           })
         }
@@ -217,7 +219,7 @@ describe('admin data layer', () => {
               Promise.resolve({
                 data: [{ gross_margin_pct: 50 }],
                 error: null,
-              })
+              }),
             ),
           })
         }
@@ -225,15 +227,15 @@ describe('admin data layer', () => {
       })
 
       const stats = await getAdminDashboardStats()
-      expect(stats).toHaveProperty('totalRevenue')
-      expect(stats).toHaveProperty('ordersToday')
-      expect(stats).toHaveProperty('pendingOrders')
-      expect(stats).toHaveProperty('activeListings')
-      expect(stats).toHaveProperty('totalCustomers')
-      expect(stats).toHaveProperty('preOrderVolume')
-      expect(stats).toHaveProperty('averageMargin')
-      expect(stats).toHaveProperty('deliveryFees')
-      expect(typeof stats.totalRevenue).toBe('number')
+      expect(stats).toHaveProperty("totalRevenue")
+      expect(stats).toHaveProperty("ordersToday")
+      expect(stats).toHaveProperty("pendingOrders")
+      expect(stats).toHaveProperty("activeListings")
+      expect(stats).toHaveProperty("totalCustomers")
+      expect(stats).toHaveProperty("preOrderVolume")
+      expect(stats).toHaveProperty("averageMargin")
+      expect(stats).toHaveProperty("deliveryFees")
+      expect(typeof stats.totalRevenue).toBe("number")
       expect(stats.totalRevenue).toBe(30000)
       expect(stats.deliveryFees).toBe(1500)
       expect(stats.preOrderVolume).toBe(5)
@@ -243,10 +245,10 @@ describe('admin data layer', () => {
 
   // ── Revenue Data ───────────────────────────────────────────────────────
 
-  describe('getRevenueData', () => {
-    test('returns array of date-revenue pairs', async () => {
+  describe("getRevenueData", () => {
+    test("returns array of date-revenue pairs", async () => {
       // Use today's date for the mock data so it falls within the range
-      const today = new Date().toISOString().split('T')[0] ?? ''
+      const today = new Date().toISOString().split("T")[0] ?? ""
       mockFrom.mockReturnValue(
         chainMock({
           order: mock(() =>
@@ -256,17 +258,17 @@ describe('admin data layer', () => {
                 { total_kes: 3000, created_at: `${today}T15:00:00Z` },
               ],
               error: null,
-            })
+            }),
           ),
-        })
+        }),
       )
 
       const data = await getRevenueData(7)
       expect(Array.isArray(data)).toBe(true)
       expect(data.length).toBe(7)
       data.forEach(point => {
-        expect(point).toHaveProperty('date')
-        expect(point).toHaveProperty('revenue')
+        expect(point).toHaveProperty("date")
+        expect(point).toHaveProperty("revenue")
       })
       // The last entry should have the sum of both orders
       const todayEntry = data.find(p => p.date === today)
@@ -276,18 +278,18 @@ describe('admin data layer', () => {
 
   // ── Admin Orders ───────────────────────────────────────────────────────
 
-  describe('getAdminOrders', () => {
-    test('returns paginated orders', async () => {
+  describe("getAdminOrders", () => {
+    test("returns paginated orders", async () => {
       const mockOrders = [
         createMockOrder({
-          id: '11111111-1111-4111-8111-111111111111',
+          id: "11111111-1111-4111-8111-111111111111",
           total_kes: 10000,
-          status: 'pending',
+          status: "pending",
         }),
         createMockOrder({
-          id: '22222222-2222-4222-8222-222222222222',
+          id: "22222222-2222-4222-8222-222222222222",
           total_kes: 20000,
-          status: 'confirmed',
+          status: "confirmed",
         }),
       ]
 
@@ -298,9 +300,9 @@ describe('admin data layer', () => {
               data: mockOrders,
               count: 2,
               error: null,
-            })
+            }),
           ),
-        })
+        }),
       )
 
       const result = await getAdminOrders({ page: 1, limit: 10 })
@@ -310,17 +312,17 @@ describe('admin data layer', () => {
       expect(result.totalPages).toBe(1)
     })
 
-    test('returns empty on error', async () => {
+    test("returns empty on error", async () => {
       mockFrom.mockReturnValue(
         chainMock({
           range: mock(() =>
             Promise.resolve({
               data: null,
               count: null,
-              error: { message: 'fail' },
-            })
+              error: { message: "fail" },
+            }),
           ),
-        })
+        }),
       )
 
       const result = await getAdminOrders()
@@ -331,18 +333,18 @@ describe('admin data layer', () => {
 
   // ── Admin Listings ─────────────────────────────────────────────────────
 
-  describe('getAdminListings', () => {
-    test('returns paginated listings', async () => {
+  describe("getAdminListings", () => {
+    test("returns paginated listings", async () => {
       mockFrom.mockReturnValue(
         chainMock({
           range: mock(() =>
             Promise.resolve({
-              data: [{ id: 'l1', listing_id: 'PD-001' }],
+              data: [{ id: "l1", listing_id: "PD-001" }],
               count: 1,
               error: null,
-            })
+            }),
           ),
-        })
+        }),
       )
 
       const result = await getAdminListings({ page: 1, limit: 10 })
@@ -351,11 +353,11 @@ describe('admin data layer', () => {
     })
   })
 
-  describe('createListing', () => {
-    test('creates and returns listing', async () => {
+  describe("createListing", () => {
+    test("creates and returns listing", async () => {
       const newListing = {
-        id: 'l1',
-        listing_id: 'PD-NEW',
+        id: "l1",
+        listing_id: "PD-NEW",
         price_kes: 50000,
       }
 
@@ -365,41 +367,41 @@ describe('admin data layer', () => {
             data: newListing,
             error: null,
           })),
-        })
+        }),
       )
 
       const result = await createListing({
-        listing_id: 'PD-NEW',
+        listing_id: "PD-NEW",
         price_kes: 50000,
-        product_id: 'p1',
+        product_id: "p1",
       })
       expect(result).toEqual(newListing)
     })
 
-    test('throws on error', async () => {
+    test("throws on error", async () => {
       mockFrom.mockReturnValue(
         chainMock({
           single: mock(() => ({
             data: null,
-            error: { message: 'insert failed' },
+            error: { message: "insert failed" },
           })),
-        })
+        }),
       )
 
       let err: Error | null = null
       try {
-        await createListing({ listing_id: 'PD-FAIL' })
+        await createListing({ listing_id: "PD-FAIL" })
       } catch (e) {
         err = e as Error
       }
       expect(err).not.toBeNull()
-      expect(err?.message).toContain('Failed to create listing')
+      expect(err?.message).toContain("Failed to create listing")
     })
   })
 
-  describe('updateListing', () => {
-    test('updates and returns listing', async () => {
-      const updated = { id: 'l1', price_kes: 60000 }
+  describe("updateListing", () => {
+    test("updates and returns listing", async () => {
+      const updated = { id: "l1", price_kes: 60000 }
 
       mockFrom.mockReturnValue(
         chainMock({
@@ -407,60 +409,60 @@ describe('admin data layer', () => {
             data: updated,
             error: null,
           })),
-        })
+        }),
       )
 
-      const result = await updateListing('l1', { price_kes: 60000 })
+      const result = await updateListing("l1", { price_kes: 60000 })
       expect(result).toEqual(updated)
     })
   })
 
-  describe('deleteListing', () => {
-    test('returns true on success', async () => {
+  describe("deleteListing", () => {
+    test("returns true on success", async () => {
       mockFrom.mockReturnValue(
         chainMock({
           eq: mock(() => Promise.resolve({ error: null })),
-        })
+        }),
       )
 
-      const result = await deleteListing('l1')
+      const result = await deleteListing("l1")
       expect(result).toBe(true)
     })
 
-    test('throws on error', async () => {
+    test("throws on error", async () => {
       mockFrom.mockReturnValue(
         chainMock({
           eq: mock(() =>
-            Promise.resolve({ error: { message: 'delete failed' } })
+            Promise.resolve({ error: { message: "delete failed" } }),
           ),
-        })
+        }),
       )
 
       let err: Error | null = null
       try {
-        await deleteListing('l1')
+        await deleteListing("l1")
       } catch (e) {
         err = e as Error
       }
       expect(err).not.toBeNull()
-      expect(err?.message).toContain('Failed to delete listing')
+      expect(err?.message).toContain("Failed to delete listing")
     })
   })
 
   // ── Admin Products ─────────────────────────────────────────────────────
 
-  describe('getAdminProducts', () => {
-    test('returns paginated products', async () => {
+  describe("getAdminProducts", () => {
+    test("returns paginated products", async () => {
       mockFrom.mockReturnValue(
         chainMock({
           range: mock(() =>
             Promise.resolve({
-              data: [{ id: 'p1', brand: 'Apple', model: 'iPhone 15' }],
+              data: [{ id: "p1", brand: "Apple", model: "iPhone 15" }],
               count: 1,
               error: null,
-            })
+            }),
           ),
-        })
+        }),
       )
 
       const result = await getAdminProducts({ page: 1, limit: 10 })
@@ -469,9 +471,9 @@ describe('admin data layer', () => {
     })
   })
 
-  describe('createProduct', () => {
-    test('creates and returns product', async () => {
-      const newProduct = { id: 'p1', brand: 'Apple', model: 'iPhone 15' }
+  describe("createProduct", () => {
+    test("creates and returns product", async () => {
+      const newProduct = { id: "p1", brand: "Apple", model: "iPhone 15" }
 
       mockFrom.mockReturnValue(
         chainMock({
@@ -479,21 +481,21 @@ describe('admin data layer', () => {
             data: newProduct,
             error: null,
           })),
-        })
+        }),
       )
 
       const result = await createProduct({
-        brand: 'Apple',
-        model: 'iPhone 15',
-        slug: 'apple-iphone-15',
+        brand: "Apple",
+        model: "iPhone 15",
+        slug: "apple-iphone-15",
       })
       expect(result).toEqual(newProduct)
     })
   })
 
-  describe('updateProduct', () => {
-    test('updates and returns product', async () => {
-      const updated = { id: 'p1', brand: 'Apple', model: 'iPhone 15 Pro' }
+  describe("updateProduct", () => {
+    test("updates and returns product", async () => {
+      const updated = { id: "p1", brand: "Apple", model: "iPhone 15 Pro" }
 
       mockFrom.mockReturnValue(
         chainMock({
@@ -501,53 +503,53 @@ describe('admin data layer', () => {
             data: updated,
             error: null,
           })),
-        })
+        }),
       )
 
-      const result = await updateProduct('p1', { model: 'iPhone 15 Pro' })
+      const result = await updateProduct("p1", { model: "iPhone 15 Pro" })
       expect(result).toEqual(updated)
     })
   })
 
-  describe('deleteProduct', () => {
-    test('returns true on success', async () => {
+  describe("deleteProduct", () => {
+    test("returns true on success", async () => {
       mockFrom.mockReturnValue(
         chainMock({
           eq: mock(() => Promise.resolve({ error: null })),
-        })
+        }),
       )
 
-      const result = await deleteProduct('p1')
+      const result = await deleteProduct("p1")
       expect(result).toBe(true)
     })
   })
 
   // ── Categories ─────────────────────────────────────────────────────────
 
-  describe('getAdminCategories', () => {
-    test('returns categories array', async () => {
+  describe("getAdminCategories", () => {
+    test("returns categories array", async () => {
       const categories = [
-        { id: 'c1', name: 'Phones', slug: 'phones' },
-        { id: 'c2', name: 'Tablets', slug: 'tablets' },
+        { id: "c1", name: "Phones", slug: "phones" },
+        { id: "c2", name: "Tablets", slug: "tablets" },
       ]
 
       mockFrom.mockReturnValue(
         chainMock({
           order: mock(() => Promise.resolve({ data: categories, error: null })),
-        })
+        }),
       )
 
       const result = await getAdminCategories()
       expect(result).toHaveLength(2)
     })
 
-    test('returns empty on error', async () => {
+    test("returns empty on error", async () => {
       mockFrom.mockReturnValue(
         chainMock({
           order: mock(() =>
-            Promise.resolve({ data: null, error: { message: 'fail' } })
+            Promise.resolve({ data: null, error: { message: "fail" } }),
           ),
-        })
+        }),
       )
 
       const result = await getAdminCategories()
@@ -555,9 +557,9 @@ describe('admin data layer', () => {
     })
   })
 
-  describe('createCategory', () => {
-    test('creates and returns category', async () => {
-      const newCat = { id: 'c1', name: 'Laptops', slug: 'laptops' }
+  describe("createCategory", () => {
+    test("creates and returns category", async () => {
+      const newCat = { id: "c1", name: "Laptops", slug: "laptops" }
 
       mockFrom.mockReturnValue(
         chainMock({
@@ -565,20 +567,20 @@ describe('admin data layer', () => {
             data: newCat,
             error: null,
           })),
-        })
+        }),
       )
 
       const result = await createCategory({
-        name: 'Laptops',
-        slug: 'laptops',
+        name: "Laptops",
+        slug: "laptops",
       })
       expect(result).toEqual(newCat)
     })
   })
 
-  describe('updateCategory', () => {
-    test('updates and returns category', async () => {
-      const updated = { id: 'c1', name: 'Laptops Updated' }
+  describe("updateCategory", () => {
+    test("updates and returns category", async () => {
+      const updated = { id: "c1", name: "Laptops Updated" }
 
       mockFrom.mockReturnValue(
         chainMock({
@@ -586,41 +588,41 @@ describe('admin data layer', () => {
             data: updated,
             error: null,
           })),
-        })
+        }),
       )
 
-      const result = await updateCategory('c1', { name: 'Laptops Updated' })
+      const result = await updateCategory("c1", { name: "Laptops Updated" })
       expect(result).toEqual(updated)
     })
   })
 
-  describe('deleteCategory', () => {
-    test('returns true on success', async () => {
+  describe("deleteCategory", () => {
+    test("returns true on success", async () => {
       mockFrom.mockReturnValue(
         chainMock({
           eq: mock(() => Promise.resolve({ error: null })),
-        })
+        }),
       )
 
-      const result = await deleteCategory('c1')
+      const result = await deleteCategory("c1")
       expect(result).toBe(true)
     })
   })
 
   // ── Customers ──────────────────────────────────────────────────────────
 
-  describe('getAdminCustomers', () => {
-    test('returns paginated customers', async () => {
+  describe("getAdminCustomers", () => {
+    test("returns paginated customers", async () => {
       mockFrom.mockReturnValue(
         chainMock({
           range: mock(() =>
             Promise.resolve({
-              data: [{ id: 'u1', full_name: 'John' }],
+              data: [{ id: "u1", full_name: "John" }],
               count: 1,
               error: null,
-            })
+            }),
           ),
-        })
+        }),
       )
 
       const result = await getAdminCustomers({ page: 1, limit: 10 })
@@ -629,15 +631,15 @@ describe('admin data layer', () => {
     })
   })
 
-  describe('getAdminCustomerDetail', () => {
-    test('returns profile and orders', async () => {
+  describe("getAdminCustomerDetail", () => {
+    test("returns profile and orders", async () => {
       let callIndex = 0
       mockFrom.mockImplementation(() => {
         callIndex++
         if (callIndex === 1) {
           return chainMock({
             single: mock(() => ({
-              data: { id: 'u1', first_name: 'John', last_name: 'Doe' },
+              data: { id: "u1", first_name: "John", last_name: "Doe" },
               error: null,
             })),
           })
@@ -645,36 +647,36 @@ describe('admin data layer', () => {
         return chainMock({
           order: mock(() =>
             Promise.resolve({
-              data: [{ id: 'o1', status: 'pending' }],
+              data: [{ id: "o1", status: "pending" }],
               error: null,
-            })
+            }),
           ),
         })
       })
 
-      const result = await getAdminCustomerDetail('u1')
+      const result = await getAdminCustomerDetail("u1")
       expect(result.profile).toBeTruthy()
       expect(Array.isArray(result.orders)).toBe(true)
     })
   })
 
-  describe('updateUserRole', () => {
-    test('updates and returns profile', async () => {
+  describe("updateUserRole", () => {
+    test("updates and returns profile", async () => {
       const updated = {
-        id: 'u1',
-        role: 'admin' as const,
-        first_name: 'John',
-        last_name: 'Doe',
+        id: "u1",
+        role: "admin" as const,
+        first_name: "John",
+        last_name: "Doe",
         phone: null,
         avatar_url: null,
         banner_url: null,
         address: null,
         is_active: true,
         last_login_at: null,
-        created_at: '2025-01-01',
-        updated_at: '2025-01-01',
+        created_at: "2025-01-01",
+        updated_at: "2025-01-01",
         identicon_url: null,
-        email: 'john@example.com',
+        email: "john@example.com",
       }
 
       mockFrom.mockReturnValue(
@@ -683,48 +685,48 @@ describe('admin data layer', () => {
             data: updated,
             error: null,
           })),
-        })
+        }),
       )
 
-      const result = await updateUserRole('u1', 'admin')
+      const result = await updateUserRole("u1", "admin")
       expect(result).toEqual(updated)
     })
 
-    test('throws on error', async () => {
+    test("throws on error", async () => {
       mockFrom.mockReturnValue(
         chainMock({
           single: mock(() => ({
             data: null,
-            error: { message: 'update failed' },
+            error: { message: "update failed" },
           })),
-        })
+        }),
       )
 
       let err: Error | null = null
       try {
-        await updateUserRole('u1', 'admin')
+        await updateUserRole("u1", "admin")
       } catch (e) {
         err = e as Error
       }
       expect(err).not.toBeNull()
-      expect(err?.message).toContain('Failed to update user role')
+      expect(err?.message).toContain("Failed to update user role")
     })
   })
 
   // ── Reviews ────────────────────────────────────────────────────────────
 
-  describe('getAdminReviews', () => {
-    test('returns paginated reviews', async () => {
+  describe("getAdminReviews", () => {
+    test("returns paginated reviews", async () => {
       mockFrom.mockReturnValue(
         chainMock({
           range: mock(() =>
             Promise.resolve({
-              data: [{ id: 'r1', rating: 5 }],
+              data: [{ id: "r1", rating: 5 }],
               count: 1,
               error: null,
-            })
+            }),
           ),
-        })
+        }),
       )
 
       const result = await getAdminReviews({ page: 1, limit: 10 })
@@ -733,33 +735,33 @@ describe('admin data layer', () => {
     })
   })
 
-  describe('deleteReview', () => {
-    test('returns true on success', async () => {
+  describe("deleteReview", () => {
+    test("returns true on success", async () => {
       mockFrom.mockReturnValue(
         chainMock({
           eq: mock(() => Promise.resolve({ error: null })),
-        })
+        }),
       )
 
-      const result = await deleteReview('r1')
+      const result = await deleteReview("r1")
       expect(result).toBe(true)
     })
   })
 
   // ── Newsletter ─────────────────────────────────────────────────────────
 
-  describe('getNewsletterSubscribers', () => {
-    test('returns paginated subscribers', async () => {
+  describe("getNewsletterSubscribers", () => {
+    test("returns paginated subscribers", async () => {
       mockFrom.mockReturnValue(
         chainMock({
           range: mock(() =>
             Promise.resolve({
-              data: [{ id: 's1', email: 'test@test.com' }],
+              data: [{ id: "s1", email: "test@test.com" }],
               count: 1,
               error: null,
-            })
+            }),
           ),
-        })
+        }),
       )
 
       const result = await getNewsletterSubscribers({ page: 1, limit: 10 })
@@ -768,74 +770,74 @@ describe('admin data layer', () => {
     })
   })
 
-  describe('exportNewsletterCSV', () => {
-    test('returns CSV string with headers', async () => {
+  describe("exportNewsletterCSV", () => {
+    test("returns CSV string with headers", async () => {
       mockFrom.mockReturnValue(
         chainMock({
           order: mock(() =>
             Promise.resolve({
               data: [
-                { email: 'a@test.com', created_at: '2025-01-01' },
-                { email: 'b@test.com', created_at: '2025-01-02' },
+                { email: "a@test.com", created_at: "2025-01-01" },
+                { email: "b@test.com", created_at: "2025-01-02" },
               ],
               error: null,
-            })
+            }),
           ),
-        })
+        }),
       )
 
       const csv = await exportNewsletterCSV()
-      expect(csv).toContain('email,created_at')
-      expect(csv).toContain('a@test.com')
-      expect(csv).toContain('b@test.com')
+      expect(csv).toContain("email,created_at")
+      expect(csv).toContain("a@test.com")
+      expect(csv).toContain("b@test.com")
     })
 
-    test('returns headers only on error', async () => {
+    test("returns headers only on error", async () => {
       mockFrom.mockReturnValue(
         chainMock({
           order: mock(() =>
             Promise.resolve({
               data: null,
-              error: { message: 'fail' },
-            })
+              error: { message: "fail" },
+            }),
           ),
-        })
+        }),
       )
 
       const csv = await exportNewsletterCSV()
-      expect(csv).toBe('email,created_at')
+      expect(csv).toBe("email,created_at")
     })
   })
 
   // ── Sync Log ───────────────────────────────────────────────────────────
 
-  describe('getSyncHistory', () => {
-    test('returns sync log entries', async () => {
+  describe("getSyncHistory", () => {
+    test("returns sync log entries", async () => {
       mockFrom.mockReturnValue(
         chainMock({
           limit: mock(() =>
             Promise.resolve({
-              data: [{ id: 'sl1', status: 'completed' }],
+              data: [{ id: "sl1", status: "completed" }],
               error: null,
-            })
+            }),
           ),
-        })
+        }),
       )
 
       const result = await getSyncHistory(10)
       expect(result).toHaveLength(1)
     })
 
-    test('returns empty on error', async () => {
+    test("returns empty on error", async () => {
       mockFrom.mockReturnValue(
         chainMock({
           limit: mock(() =>
             Promise.resolve({
               data: null,
-              error: { message: 'fail' },
-            })
+              error: { message: "fail" },
+            }),
           ),
-        })
+        }),
       )
 
       const result = await getSyncHistory()
@@ -843,18 +845,18 @@ describe('admin data layer', () => {
     })
   })
 
-  describe('logSyncResult', () => {
-    test('logs and returns sync result', async () => {
+  describe("logSyncResult", () => {
+    test("logs and returns sync result", async () => {
       const logEntry = {
-        id: 'sl1',
-        action: 'sync',
-        entity_type: 'sheets',
+        id: "sl1",
+        action: "sync",
+        entity_type: "sheets",
         entity_id: null,
-        triggered_by: 'admin',
-        status: 'completed',
+        triggered_by: "admin",
+        status: "completed",
         details: { rows_synced: 50 },
         errors: [],
-        created_at: '2025-06-15T10:00:00Z',
+        created_at: "2025-06-15T10:00:00Z",
       }
 
       mockFrom.mockReturnValue(
@@ -863,39 +865,39 @@ describe('admin data layer', () => {
             data: logEntry,
             error: null,
           })),
-        })
+        }),
       )
 
       const result = await logSyncResult({
-        triggered_by: 'admin',
-        status: 'completed',
+        triggered_by: "admin",
+        status: "completed",
         rows_synced: 50,
       })
       expect(result).toEqual(logEntry)
     })
 
-    test('throws on error', async () => {
+    test("throws on error", async () => {
       mockFrom.mockReturnValue(
         chainMock({
           single: mock(() => ({
             data: null,
-            error: { message: 'log failed' },
+            error: { message: "log failed" },
           })),
-        })
+        }),
       )
 
       let err: Error | null = null
       try {
         await logSyncResult({
-          triggered_by: 'admin',
-          status: 'failed',
+          triggered_by: "admin",
+          status: "failed",
           rows_synced: 0,
         })
       } catch (e) {
         err = e as Error
       }
       expect(err).not.toBeNull()
-      expect(err?.message).toContain('Failed to log sync result')
+      expect(err?.message).toContain("Failed to log sync result")
     })
   })
 })

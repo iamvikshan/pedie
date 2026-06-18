@@ -4,18 +4,18 @@ import type {
   PaginatedResult,
   PaginationParams,
   SortOption,
-} from '@app-types/ui/filters'
-import type { ConditionGrade, Listing } from '@app-types/product'
-import { listingWithProductSchema } from '@app-types/schemas'
-import { getCategoryAndDescendantIds } from '@data/categories'
-import { createClient } from '@lib/supabase/server'
-import { cache } from 'react'
-import { z } from 'zod'
+} from "@app-types/ui/filters"
+import type { ConditionGrade, Listing } from "@app-types/inventory"
+import { listingWithProductSchema } from "@app-types/inventory"
+import { getCategoryAndDescendantIds } from "@data/categories"
+import { createClient } from "@lib/supabase/server"
+import { cache } from "react"
+import { z } from "zod"
 
-const LISTING_SELECT = '*, product:products!inner(*, brand:brands!inner(*))'
+const LISTING_SELECT = "*, product:products!inner(*, brand:brands!inner(*))"
 
 function emptyPaginatedResult<T>(
-  pagination: PaginationParams
+  pagination: PaginationParams,
 ): PaginatedResult<T> {
   return {
     data: [],
@@ -30,7 +30,7 @@ export async function getFilteredListings(
   categorySlug: string | null,
   filters: ListingFilters,
   sort: SortOption,
-  pagination: PaginationParams
+  pagination: PaginationParams,
 ): Promise<PaginatedResult<Listing>> {
   const supabase = await createClient()
 
@@ -52,8 +52,8 @@ export async function getFilteredListings(
     ...(filters.storage && filters.storage.length > 0
       ? { p_filter_storages: filters.storage }
       : {}),
-    ...(filters.color && filters.color.length > 0
-      ? { p_filter_colors: filters.color }
+    ...(filters.color_family && filters.color_family.length > 0
+      ? { p_filter_colors: filters.color_family }
       : {}),
     ...(filters.priceMin !== undefined
       ? { p_price_min: filters.priceMin }
@@ -64,10 +64,10 @@ export async function getFilteredListings(
     p_sort: sort,
   }
 
-  const { data, error } = await supabase.rpc('get_filtered_listings_json', args)
+  const { data, error } = await supabase.rpc("get_filtered_listings_json", args)
 
   if (error) {
-    console.error('Error invoking get_filtered_listings_json RPC:', error)
+    console.error("Error invoking get_filtered_listings_json RPC:", error)
     return emptyPaginatedResult(pagination)
   }
 
@@ -84,20 +84,20 @@ export async function getFilteredListings(
       totalPages: Math.ceil(total / pagination.perPage),
     }
   } catch (err) {
-    console.error('Schema validation error inside getFilteredListings:', err)
+    console.error("Schema validation error inside getFilteredListings:", err)
     return emptyPaginatedResult(pagination)
   }
 }
 
 export async function getListingById(
-  listingId: string
+  listingId: string,
 ): Promise<Listing | null> {
   const supabase = await createClient()
 
   const { data, error } = await supabase
-    .from('listings')
+    .from("listings")
     .select(LISTING_SELECT)
-    .eq('id', listingId)
+    .eq("id", listingId)
     .single()
 
   try {
@@ -110,21 +110,21 @@ export async function getListingById(
   } catch (err) {
     console.error(
       `Schema validation error inside getListingById for ${listingId}:`,
-      err
+      err,
     )
     return null
   }
 }
 
 export const getListingBySku = cache(async function getListingBySku(
-  sku: string
+  sku: string,
 ): Promise<Listing | null> {
   const supabase = await createClient()
 
   const { data, error } = await supabase
-    .from('listings')
+    .from("listings")
     .select(LISTING_SELECT)
-    .eq('sku', sku)
+    .eq("sku", sku)
     .single()
 
   try {
@@ -137,7 +137,7 @@ export const getListingBySku = cache(async function getListingBySku(
   } catch (err) {
     console.error(
       `Schema validation error inside getListingBySku for SKU ${sku}:`,
-      err
+      err,
     )
     return null
   }
@@ -146,44 +146,44 @@ export const getListingBySku = cache(async function getListingBySku(
 export async function getSimilarListings(
   productId: string,
   excludeListingId: string,
-  limit = 4
+  limit = 4,
 ): Promise<Listing[]> {
   const supabase = await createClient()
 
   const { data, error } = await supabase
-    .from('listings')
+    .from("listings")
     .select(LISTING_SELECT)
-    .eq('product_id', productId)
-    .neq('id', excludeListingId)
-    .eq('status', 'active')
-    .eq('product.is_active', true)
-    .eq('product.brand.is_active', true)
-    .order('created_at', { ascending: false })
+    .eq("product_id", productId)
+    .neq("id", excludeListingId)
+    .eq("status", "active")
+    .eq("product.is_active", true)
+    .eq("product.brand.is_active", true)
+    .order("created_at", { ascending: false })
     .limit(limit)
 
   try {
     if (error) {
-      console.error('Error fetching similar listings:', error)
+      console.error("Error fetching similar listings:", error)
       return []
     }
 
     return z.array(listingWithProductSchema).parse(data)
   } catch (err) {
-    console.error('Schema validation error inside getSimilarListings:', err)
+    console.error("Schema validation error inside getSimilarListings:", err)
     return []
   }
 }
 
 export async function getAvailableFilters(
-  categorySlug: string | null
+  categorySlug: string | null,
 ): Promise<AvailableFilters> {
   const emptyFilters: AvailableFilters = {
-    conditions: [],
-    storages: [],
-    colors: [],
-    brands: [],
+    condition: [],
+    storage: [],
+    color_family: [],
+    brand: [],
     priceRange: { min: 0, max: 0 },
-    categories: [],
+    category: [],
   }
 
   const supabase = await createClient()
@@ -191,15 +191,15 @@ export async function getAvailableFilters(
 
   if (categorySlug) {
     const { data: categoryData, error: categoryError } = await supabase
-      .from('categories')
-      .select('id')
-      .eq('slug', categorySlug)
+      .from("categories")
+      .select("id")
+      .eq("slug", categorySlug)
       .single()
 
     if (categoryError) {
       console.error(
         `Error fetching category by slug ${categorySlug}:`,
-        categoryError
+        categoryError,
       )
       return emptyFilters
     }
@@ -207,42 +207,43 @@ export async function getAvailableFilters(
     const descendantIds = await getCategoryAndDescendantIds(categoryData.id)
 
     const { data: junctionData } = await supabase
-      .from('product_categories')
-      .select('product_id')
-      .in('category_id', descendantIds)
+      .from("product_categories")
+      .select("product_id")
+      .in("category_id", descendantIds)
 
     productIds = (junctionData ?? []).map(j => j.product_id)
   }
 
   // V2.1: We added 'logo' to the brand inner join
   let listingsQuery = supabase
-    .from('listings')
+    .from("listings")
     .select(
-      'storage, color_family, condition, checkout_price, product:products!inner(brand:brands!inner(name, slug, logo, is_active), is_active)'
+      "storage, color_family, condition, checkout_price, product:products!inner(brand:brands!inner(name, slug, logo, is_active), is_active)",
     )
-    .eq('status', 'active')
-    .eq('product.is_active', true)
-    .eq('product.brand.is_active', true)
+    .eq("status", "active")
+    .eq("product.is_active", true)
+    .eq("product.brand.is_active", true)
 
   // V2.1: We added 'image' to the category inner join
   let categoryCountQuery = supabase
-    .from('product_categories')
+    .from("product_categories")
     .select(
-      'category_id, category:categories!inner(name, slug, image, is_active), product:products!inner(is_active, brand:brands!inner(is_active))'
+      "category_id, category:categories!inner(name, slug, image, is_active), product:products!inner(is_active, brand:brands!inner(is_active))",
     )
-    .eq('category.is_active', true)
-    .eq('product.is_active', true)
-    .eq('product.brand.is_active', true)
+    .eq("category.is_active", true)
+    .eq("product.is_active", true)
+    .eq("product.brand.is_active", true)
 
   if (productIds) {
     if (productIds.length === 0) return emptyFilters
-    listingsQuery = listingsQuery.in('product_id', productIds)
-    categoryCountQuery = categoryCountQuery.in('product_id', productIds)
+    listingsQuery = listingsQuery.in("product_id", productIds)
+    categoryCountQuery = categoryCountQuery.in("product_id", productIds)
   }
 
-  const [listingsRes, catCountRes] = await Promise.all([
+  const [listingsRes, catCountRes, colorDictRes] = await Promise.all([
     listingsQuery,
     categoryCountQuery,
+    supabase.from("color_dictionary").select("name_key, hex_code"),
   ])
 
   if (listingsRes.error) return emptyFilters
@@ -263,9 +264,16 @@ export async function getAvailableFilters(
   const storages = [
     ...new Set(listingData.map(l => l.storage).filter(Boolean)),
   ] as string[]
-  const colors = [
-    ...new Set(listingData.map(l => l.color_family).filter(Boolean)),
-  ] as string[]
+
+  const activeNames = new Set(
+    listingData.map(l => l.color_family).filter(Boolean),
+  )
+  const color_family = (colorDictRes.data ?? [])
+    .filter(c => activeNames.has(c.name_key))
+    .map(c => ({
+      name_key: c.name_key,
+      hex_code: c.hex_code,
+    }))
 
   // V2.1: Map deduplicated Rich Brand Objects instead of just strings
   const brandMap = new Map<
@@ -312,16 +320,16 @@ export async function getAvailableFilters(
     }
   }
   const categories = [...categoryCounts.values()].sort(
-    (a, b) => b.count - a.count
+    (a, b) => b.count - a.count,
   )
 
   return {
-    conditions,
-    storages,
-    colors,
-    brands,
+    condition: conditions,
+    storage: storages,
+    color_family,
+    brand: brands,
     priceRange: { min, max },
-    categories,
+    category: categories,
   }
 }
 
@@ -337,13 +345,13 @@ export async function getPromotionListings(limit?: number): Promise<Listing[]> {
   const supabase = await createClient()
 
   let query = supabase
-    .from('listings')
+    .from("listings")
     .select(LISTING_SELECT)
-    .eq('status', 'active')
-    .eq('product.is_active', true)
-    .eq('product.brand.is_active', true)
-    .eq('is_sale', true)
-    .order('discount_pct', { ascending: false })
+    .eq("status", "active")
+    .eq("product.is_active", true)
+    .eq("product.brand.is_active", true)
+    .eq("is_sale", true)
+    .order("discount_pct", { ascending: false })
 
   if (limit) {
     query = query.limit(limit)
@@ -353,13 +361,13 @@ export async function getPromotionListings(limit?: number): Promise<Listing[]> {
 
   try {
     if (error) {
-      console.error('Error fetching promotion listings:', error)
+      console.error("Error fetching promotion listings:", error)
       return []
     }
 
     return z.array(listingWithProductSchema).parse(data)
   } catch (err) {
-    console.error('Schema validation error inside getPromotionListings:', err)
+    console.error("Schema validation error inside getPromotionListings:", err)
     return []
   }
 }
@@ -372,26 +380,26 @@ export async function getHotPromotionListings(limit = 20): Promise<Listing[]> {
   const supabase = await createClient()
 
   const { data, error } = await supabase
-    .from('listings')
+    .from("listings")
     .select(LISTING_SELECT)
-    .eq('status', 'active')
-    .eq('product.is_active', true)
-    .eq('product.brand.is_active', true)
-    .eq('featured_deal', true)
-    .order('discount_pct', { ascending: false })
+    .eq("status", "active")
+    .eq("product.is_active", true)
+    .eq("product.brand.is_active", true)
+    .eq("featured_deal", true)
+    .order("discount_pct", { ascending: false })
     .limit(limit)
 
   try {
     if (error) {
-      console.error('Error fetching hot listings:', error)
+      console.error("Error fetching hot listings:", error)
       return []
     }
 
     return z.array(listingWithProductSchema).parse(data)
   } catch (err) {
     console.error(
-      'Schema validation error inside getHotPromotionListings:',
-      err
+      "Schema validation error inside getHotPromotionListings:",
+      err,
     )
     return []
   }
@@ -406,14 +414,14 @@ export async function getActivePromotions() {
   const now = new Date().toISOString()
 
   const { data, error } = await supabase
-    .from('promotions')
-    .select('*')
-    .eq('is_active', true)
-    .lte('starts_at', now)
-    .gt('ends_at', now)
+    .from("promotions")
+    .select("*")
+    .eq("is_active", true)
+    .lte("starts_at", now)
+    .gt("ends_at", now)
 
   if (error) {
-    console.error('Error fetching active time-bound promotions:', error)
+    console.error("Error fetching active time-bound promotions:", error)
     return []
   }
 

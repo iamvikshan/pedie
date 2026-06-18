@@ -1,15 +1,18 @@
-import { z } from 'zod'
-import type { Database } from '@app-types/database'
-import { createAdminClient } from '@lib/supabase/admin'
-import type { OrderRow, AdminPaginatedResult } from '@app-types/ui/admin'
+import { z } from "zod"
+import { createAdminClient } from "@lib/supabase/admin"
+import type { AdminPaginatedResult } from "@app-types/ui/admin"
 import {
   orderRowSchema,
   adminOrderRowSchema,
   orderItemRowSchema,
-  jsonSchema,
-} from '../../../../types/schemas'
-
-type OrderStatus = Database['public']['Enums']['order_status']
+} from "@app-types/crm"
+import type {
+  OrderStatus,
+  OrderRow,
+  AdminOrderRow,
+  OrderItemRow,
+  Profile,
+} from "@app-types/crm"
 
 export type AdminOrderFilters = {
   status?: string | undefined
@@ -19,8 +22,8 @@ export type AdminOrderFilters = {
 }
 
 export async function getAdminOrders(
-  filters: AdminOrderFilters = {}
-): Promise<AdminPaginatedResult<OrderRow>> {
+  filters: AdminOrderFilters = {},
+): Promise<AdminPaginatedResult<AdminOrderRow>> {
   const supabase = createAdminClient()
   const page = filters.page ?? 1
   const limit = filters.limit ?? 10
@@ -28,16 +31,16 @@ export async function getAdminOrders(
   const to = from + limit - 1
 
   let query = supabase
-    .from('orders')
-    .select('*, profile:profiles(first_name, last_name)', { count: 'exact' })
-    .order('created_at', { ascending: false })
+    .from("orders")
+    .select("*, profile:profiles(first_name, last_name)", { count: "exact" })
+    .order("created_at", { ascending: false })
 
   if (filters.status) {
-    query = query.eq('status', filters.status as OrderStatus)
+    query = query.eq("status", filters.status as OrderStatus)
   }
 
   if (filters.search) {
-    const sanitized = filters.search.replace(/[^a-zA-Z0-9\s@._-]/g, '')
+    const sanitized = filters.search.replace(/[^a-zA-Z0-9\s@._-]/g, "")
     // V2.1 Fix: payment_ref moved to transactions table, so we just search by Order ID
     query = query.or(`id.ilike.%${sanitized}%`)
   }
@@ -47,7 +50,7 @@ export async function getAdminOrders(
   const { data, count, error } = await query
 
   if (error) {
-    console.error('Error fetching admin orders:', error)
+    console.error("Error fetching admin orders:", error)
     return { data: [], total: 0, page, perPage: limit, totalPages: 0 }
   }
 
@@ -57,12 +60,12 @@ export async function getAdminOrders(
   try {
     validatedData = z.array(adminOrderRowSchema).parse(data)
   } catch (err) {
-    console.error('Validation error in getAdminOrders:', err)
+    console.error("Validation error in getAdminOrders:", err)
     throw err
   }
 
   return {
-    data: validatedData as unknown as OrderRow[],
+    data: validatedData as unknown as AdminOrderRow[],
     total,
     page,
     perPage: limit,
@@ -70,9 +73,9 @@ export async function getAdminOrders(
   }
 }
 
-type DBOrder = Database['public']['Tables']['orders']['Row']
-type DBOrderItem = Database['public']['Tables']['order_items']['Row']
-type DBProfile = Database['public']['Tables']['profiles']['Row']
+type DBOrder = OrderRow
+type DBOrderItem = OrderItemRow
+type DBProfile = Profile
 
 const adminOrderUpdateResultSchema = orderRowSchema.extend({
   profile: z
@@ -86,19 +89,19 @@ const adminOrderUpdateResultSchema = orderRowSchema.extend({
 
 export async function updateOrder(
   id: string,
-  data: Database['public']['Tables']['orders']['Update']
+  data: Partial<OrderRow>,
 ): Promise<
   DBOrder & {
-    profile: Pick<DBProfile, 'first_name' | 'last_name' | 'phone'> | null
+    profile: Pick<DBProfile, "first_name" | "last_name" | "phone"> | null
   }
 > {
   const supabase = createAdminClient()
 
   const { data: order, error } = await supabase
-    .from('orders')
+    .from("orders")
     .update({ ...data, updated_at: new Date().toISOString() })
-    .eq('id', id)
-    .select('*, profile:profiles(first_name, last_name, phone)')
+    .eq("id", id)
+    .select("*, profile:profiles(first_name, last_name, phone)")
     .single()
 
   if (error) {
@@ -108,13 +111,13 @@ export async function updateOrder(
   try {
     return adminOrderUpdateResultSchema.parse(order)
   } catch (err) {
-    console.error('Validation error in updateOrder:', err)
+    console.error("Validation error in updateOrder:", err)
     throw err
   }
 }
 
 const adminProfileSchema = z.object({
-  address: jsonSchema.nullable(),
+  address: z.any().nullable(),
   avatar_url: z.string().nullable(),
   banner_url: z.string().nullable(),
   created_at: z.string().nullable(),
@@ -126,7 +129,7 @@ const adminProfileSchema = z.object({
   last_login_at: z.string().nullable(),
   last_name: z.string().nullable(),
   phone: z.string().nullable(),
-  role: z.enum(['customer', 'admin', 'editor', 'support'] as const),
+  role: z.enum(["customer", "admin", "editor", "support"] as const),
   updated_at: z.string().nullable(),
 })
 
@@ -166,9 +169,9 @@ export async function getAdminOrderDetail(id: string): Promise<{
   const supabase = createAdminClient()
 
   const { data: order } = await supabase
-    .from('orders')
-    .select('*')
-    .eq('id', id)
+    .from("orders")
+    .select("*")
+    .eq("id", id)
     .single()
 
   if (!order) {
@@ -176,16 +179,16 @@ export async function getAdminOrderDetail(id: string): Promise<{
   }
 
   const { data: items } = await supabase
-    .from('order_items')
+    .from("order_items")
     .select(
-      '*, listing:listings(sku, product:products(name, brand:brands(name)))'
+      "*, listing:listings(sku, product:products(name, brand:brands(name)))",
     )
-    .eq('order_id', id)
+    .eq("order_id", id)
 
   const { data: customer } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('id', order.user_id)
+    .from("profiles")
+    .select("*")
+    .eq("id", order.user_id)
     .single()
 
   // Inferred directly from schema to eliminate double maintenance redundancy
@@ -200,7 +203,7 @@ export async function getAdminOrderDetail(id: string): Promise<{
     validatedItems = z.array(adminOrderDetailItemSchema).parse(items ?? [])
     validatedCustomer = customer ? adminProfileSchema.parse(customer) : null
   } catch (err) {
-    console.error('Validation error in getAdminOrderDetail:', err)
+    console.error("Validation error in getAdminOrderDetail:", err)
     throw err
   }
 

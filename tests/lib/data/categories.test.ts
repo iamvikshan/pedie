@@ -1,9 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { describe, expect, mock, test } from 'bun:test'
+import { describe, expect, mock, test, beforeAll } from "bun:test"
 import {
   getCategories,
   getCategoryBySlug,
-} from '../../../src/lib/data/categories'
+} from "../../../src/lib/data/categories"
 
 // Mock the server client
 const createMockQueryBuilder = (data: any, error: any = null) => {
@@ -24,32 +24,34 @@ const createMockQueryBuilder = (data: any, error: any = null) => {
   return builder
 }
 
-mock.module('@lib/supabase/server', () => ({
-  createClient: mock(() =>
-    Promise.resolve({
-      from: mock(table => {
-        if (table === 'categories') {
-          return createMockQueryBuilder([
-            { id: '1', name: 'Phones', slug: 'phones' },
-          ])
-        }
-        return createMockQueryBuilder([])
+beforeAll(async () => {
+  await mock.module("@lib/supabase/server", () => ({
+    createClient: mock(() =>
+      Promise.resolve({
+        from: mock(table => {
+          if (table === "categories") {
+            return createMockQueryBuilder([
+              { id: "1", name: "Phones", slug: "phones" },
+            ])
+          }
+          return createMockQueryBuilder([])
+        }),
       }),
-    })
-  ),
-}))
+    ),
+  }))
+})
 
-describe('Categories Data Functions', () => {
-  test('getCategories returns an array of categories', async () => {
+describe("Categories Data Functions", () => {
+  test("getCategories returns an array of categories", async () => {
     const categories = await getCategories()
     expect(Array.isArray(categories)).toBe(true)
     expect(categories.length).toBe(1)
-    expect(categories[0]?.name).toBe('Phones')
+    expect(categories[0]?.name).toBe("Phones")
   })
 
-  test('getCategoryBySlug returns a category', async () => {
-    const category = await getCategoryBySlug('phones')
+  test("getCategoryBySlug returns a category", async () => {
+    const category = await getCategoryBySlug("phones")
     expect(category).not.toBeNull()
-    expect(category?.name).toBe('Phones')
+    expect(category?.name).toBe("Phones")
   })
 })

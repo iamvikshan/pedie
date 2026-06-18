@@ -1,55 +1,55 @@
 export const featuredReviews = [
   {
-    id: '1',
-    author: 'David K.',
-    product: 'iPhone 14 Pro Max',
-    condition: 'Excellent',
+    id: "1",
+    author: "David K.",
+    product: "iPhone 14 Pro Max",
+    condition: "Excellent",
     content:
       "Honestly couldn't tell this wasn't brand new. The 50-point inspection is no joke. Battery health was at 98% and delivery to Nairobi took exactly one day.",
   },
   {
-    id: '2',
-    author: 'Sarah M.',
-    product: 'MacBook Air M2',
-    condition: 'Premium',
+    id: "2",
+    author: "Sarah M.",
+    product: "MacBook Air M2",
+    condition: "Premium",
     content:
       "I was skeptical about buying refurbished laptops online, but Pedie's 3-month warranty gave me peace of mind. Not a single scratch. Saved over 40k KES.",
   },
   {
-    id: '3',
-    author: 'Brian O.',
-    product: 'Samsung Galaxy S23 Ultra',
-    condition: 'Good',
+    id: "3",
+    author: "Brian O.",
+    product: "Samsung Galaxy S23 Ultra",
+    condition: "Good",
     content:
       "Got the 'Good' condition to save some cash. A few tiny scuffs on the bezel, but I put a case on it immediately anyway. The screen is flawless and it runs perfectly.",
   },
 ] as const
 
-import type { Database } from '@app-types/database'
-import type { PaginatedResult, PaginationParams } from '@app-types/ui/filters'
-import type { ReviewStats } from '@app-types/ui/components'
-import { createClient } from '@lib/supabase/server'
+import type { Database } from "@app-types/supabase"
+import type { PaginatedResult, PaginationParams } from "@app-types/ui/filters"
+import type { ReviewStats } from "@app-types/ui/components"
+import { createClient } from "@lib/supabase/server"
 
 export async function getProductReviews(
   productId: string,
-  pagination: PaginationParams
-): Promise<PaginatedResult<Database['public']['Tables']['reviews']['Row']>> {
+  pagination: PaginationParams,
+): Promise<PaginatedResult<Database["public"]["Tables"]["reviews"]["Row"]>> {
   const supabase = await createClient()
 
   const from = (pagination.page - 1) * pagination.perPage
   const to = from + pagination.perPage - 1
 
   const query = supabase
-    .from('reviews')
-    .select('*')
-    .eq('product_id', productId)
-    .order('created_at', { ascending: false })
+    .from("reviews")
+    .select("*")
+    .eq("product_id", productId)
+    .order("created_at", { ascending: false })
     .range(from, to)
 
   const { data, error } = await query
 
   if (error) {
-    console.error('Error fetching reviews:', error)
+    console.error("Error fetching reviews:", error)
     return {
       data: [],
       total: 0,
@@ -61,9 +61,9 @@ export async function getProductReviews(
 
   // Count query
   const { count } = (await supabase
-    .from('reviews')
-    .select('*', { count: 'exact' as const, head: true })
-    .eq('product_id', productId)) as unknown as { count: number | null }
+    .from("reviews")
+    .select("*", { count: "exact" as const, head: true })
+    .eq("product_id", productId)) as unknown as { count: number | null }
 
   const total = count ?? 0
 
@@ -86,12 +86,12 @@ export async function getReviewStats(productId: string): Promise<ReviewStats> {
   const supabase = await createClient()
 
   const { data, error } = await supabase
-    .from('reviews')
-    .select('rating')
-    .eq('product_id', productId)
+    .from("reviews")
+    .select("rating")
+    .eq("product_id", productId)
 
   if (error || !data) {
-    console.error('Error fetching review stats:', error)
+    console.error("Error fetching review stats:", error)
     return emptyStats
   }
 

@@ -3,8 +3,8 @@
  */
 function fullyDecodeURI(str: string): string {
   let decoded = str
-  let previous = ''
-  while (decoded !== previous && decoded.includes('%')) {
+  let previous = ""
+  while (decoded !== previous && decoded.includes("%")) {
     previous = decoded
     try {
       decoded = decodeURIComponent(decoded)
@@ -22,11 +22,11 @@ function fullyDecodeURI(str: string): string {
  */
 function base64urlDecode(str: string): string {
   const decoded = fullyDecodeURI(str)
-  const normalized = decoded.replace(/ /g, '+')
-  let base64 = normalized.replace(/-/g, '+').replace(/_/g, '/')
-  base64 = base64.replace(/[^A-Za-z0-9+/]/g, '')
+  const normalized = decoded.replace(/ /g, "+")
+  let base64 = normalized.replace(/-/g, "+").replace(/_/g, "/")
+  base64 = base64.replace(/[^A-Za-z0-9+/]/g, "")
   while (base64.length % 4) {
-    base64 += '='
+    base64 += "="
   }
   const binary = atob(base64)
   const bytes = new Uint8Array(binary.length)
@@ -42,11 +42,11 @@ function base64urlDecode(str: string): string {
  */
 function base64urlEncode(str: string): string {
   const bytes = new TextEncoder().encode(str)
-  let binary = ''
+  let binary = ""
   for (let i = 0; i < bytes.byteLength; i++) {
     binary += String.fromCharCode(bytes[i] ?? 0)
   }
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
 }
 
 /**
@@ -56,9 +56,9 @@ function base64urlEncode(str: string): string {
 export function sanitizeSessionCookie(value: string): string {
   try {
     const decodedValue = fullyDecodeURI(value)
-    if (!decodedValue?.startsWith('base64-')) return value
+    if (!decodedValue?.startsWith("base64-")) return value
 
-    const base64Part = decodedValue.replace('base64-', '')
+    const base64Part = decodedValue.replace("base64-", "")
     const decodedStr = base64urlDecode(base64Part)
     const session = JSON.parse(decodedStr)
 
@@ -73,7 +73,7 @@ export function sanitizeSessionCookie(value: string): string {
     const finalString = `base64-${base64urlEncode(JSON.stringify(session))}`
     return finalString
   } catch (error) {
-    console.error('[Cookie Strip Error]: Failed to sanitize session', error)
+    console.error("[Cookie Strip Error]: Failed to sanitize session", error)
     return value
   }
 }
@@ -83,7 +83,7 @@ export function sanitizeSessionCookie(value: string): string {
  * Strips characters that have syntactic meaning in PostgREST and escapes standard SQL wildcards.
  */
 export function sanitizeForPostgrest(query: string): string {
-  const stripped = query.replace(/[(),.:]/g, '')
-  const escapedBackslashes = stripped.replace(/\\/g, '\\\\')
-  return escapedBackslashes.replace(/%/g, '\\%').replace(/_/g, '\\_')
+  const stripped = query.replace(/[(),.:]/g, "")
+  const escapedBackslashes = stripped.replace(/\\/g, "\\\\")
+  return escapedBackslashes.replace(/%/g, "\\%").replace(/_/g, "\\_")
 }

@@ -1,6 +1,6 @@
-import type { Database } from '@app-types/database'
-import { createBrowserClient } from '@supabase/ssr'
-import { sanitizeSessionCookie } from './utils'
+import type { Database } from "@app-types/supabase"
+import { createBrowserClient } from "@supabase/ssr"
+import { sanitizeSessionCookie } from "./utils"
 
 export function createClient() {
   return createBrowserClient<Database>(
@@ -9,10 +9,10 @@ export function createClient() {
     {
       cookies: {
         get(name) {
-          if (typeof document === 'undefined') return undefined
+          if (typeof document === "undefined") return undefined
           const value = `; ${document.cookie}`
           const parts = value.split(`; ${name}=`)
-          if (parts.length === 2) return parts.pop()?.split(';').shift()
+          if (parts.length === 2) return parts.pop()?.split(";").shift()
           return undefined
         },
         set(name, value, options) {
@@ -29,7 +29,7 @@ export function createClient() {
             if (options.sameSite) cookieStr += `; SameSite=${options.sameSite}`
           }
 
-          if (typeof document !== 'undefined') {
+          if (typeof document !== "undefined") {
             document.cookie = cookieStr
           }
         },
@@ -39,11 +39,11 @@ export function createClient() {
             if (options.domain) cookieStr += `; Domain=${options.domain}`
             if (options.path) cookieStr += `; Path=${options.path}`
           }
-          if (typeof document !== 'undefined') {
+          if (typeof document !== "undefined") {
             document.cookie = cookieStr
           }
         },
       },
-    }
+    },
   )
 }

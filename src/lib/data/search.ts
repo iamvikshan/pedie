@@ -4,11 +4,11 @@ import type {
   PaginatedResult,
   PaginationParams,
   SortOption,
-} from '@app-types/ui/filters'
-import type { ConditionGrade, Listing } from '@app-types/product'
-import { listingWithProductSchema } from '@app-types/schemas'
-import { createClient } from '@lib/supabase/server'
-import { z } from 'zod'
+} from "@app-types/ui/filters"
+import type { ConditionGrade, Listing } from "@app-types/inventory"
+import { listingWithProductSchema } from "@app-types/inventory"
+import { createClient } from "@lib/supabase/server"
+import { z } from "zod"
 
 const DEFAULT_PAGINATION: PaginationParams = { page: 1, perPage: 20 }
 
@@ -19,13 +19,13 @@ const DEFAULT_PAGINATION: PaginationParams = { page: 1, perPage: 20 }
  */
 const MAX_FTS_CANDIDATES = 100
 
-const LISTING_WITH_PRODUCT_SELECT = '*, product:products(*, brand:brands(*))'
+const LISTING_WITH_PRODUCT_SELECT = "*, product:products(*, brand:brands(*))"
 
 export async function searchListings(
   query: string,
   filters: ListingFilters = {},
-  sort: SortOption = 'newest',
-  pagination: PaginationParams = DEFAULT_PAGINATION
+  sort: SortOption = "newest",
+  pagination: PaginationParams = DEFAULT_PAGINATION,
 ): Promise<PaginatedResult<Listing>> {
   const pag = pagination
 
@@ -33,13 +33,13 @@ export async function searchListings(
 
   // Step 1: Search products using FTS
   const { data: matchedProducts, error: searchError } = await supabase
-    .from('products')
-    .select('id')
-    .textSearch('fts', query, { type: 'websearch' })
+    .from("products")
+    .select("id")
+    .textSearch("fts", query, { type: "websearch" })
     .limit(MAX_FTS_CANDIDATES)
 
   if (searchError) {
-    console.error('Error searching products:', searchError)
+    console.error("Error searching products:", searchError)
     return {
       data: [],
       total: 0,
@@ -50,7 +50,7 @@ export async function searchListings(
   }
 
   let productIds = (matchedProducts as unknown as { id: string }[]).map(
-    p => p.id
+    p => p.id,
   )
 
   if (productIds.length === 0) {
@@ -66,9 +66,9 @@ export async function searchListings(
   // Step 2: Resolve brand filter to product IDs if needed
   if (filters.brand && filters.brand.length > 0) {
     const { data: brandData } = await supabase
-      .from('brands')
-      .select('id')
-      .in('slug', filters.brand)
+      .from("brands")
+      .select("id")
+      .in("slug", filters.brand)
 
     const brandIds = (brandData ?? []).map(b => b.id)
 
@@ -83,9 +83,9 @@ export async function searchListings(
     }
 
     const { data: brandProducts } = await supabase
-      .from('products')
-      .select('id')
-      .in('brand_id', brandIds)
+      .from("products")
+      .select("id")
+      .in("brand_id", brandIds)
 
     const brandProductIds = new Set((brandProducts ?? []).map(p => p.id))
 
@@ -104,38 +104,38 @@ export async function searchListings(
 
   // Step 3: Fetch listings for matched products
   let listingQuery = supabase
-    .from('listings')
+    .from("listings")
     .select(LISTING_WITH_PRODUCT_SELECT)
-    .eq('status', 'active')
-    .in('product_id', productIds)
+    .eq("status", "active")
+    .in("product_id", productIds)
 
   // Apply optional filters
   if (filters.condition && filters.condition.length > 0) {
-    listingQuery = listingQuery.in('condition', filters.condition)
+    listingQuery = listingQuery.in("condition", filters.condition)
   }
   if (filters.storage && filters.storage.length > 0) {
-    listingQuery = listingQuery.in('storage', filters.storage)
+    listingQuery = listingQuery.in("storage", filters.storage)
   }
-  if (filters.color && filters.color.length > 0) {
-    listingQuery = listingQuery.in('color', filters.color)
+  if (filters.color_family && filters.color_family.length > 0) {
+    listingQuery = listingQuery.in("color_family", filters.color_family)
   }
   if (filters.priceMin !== undefined) {
-    listingQuery = listingQuery.gte('retail_price', filters.priceMin)
+    listingQuery = listingQuery.gte("retail_price", filters.priceMin)
   }
   if (filters.priceMax !== undefined) {
-    listingQuery = listingQuery.lte('retail_price', filters.priceMax)
+    listingQuery = listingQuery.lte("retail_price", filters.priceMax)
   }
 
   // Apply sort
   switch (sort) {
-    case 'price-asc':
-      listingQuery = listingQuery.order('retail_price', { ascending: true })
+    case "price-asc":
+      listingQuery = listingQuery.order("retail_price", { ascending: true })
       break
-    case 'price-desc':
-      listingQuery = listingQuery.order('retail_price', { ascending: false })
+    case "price-desc":
+      listingQuery = listingQuery.order("retail_price", { ascending: false })
       break
     default:
-      listingQuery = listingQuery.order('created_at', { ascending: false })
+      listingQuery = listingQuery.order("created_at", { ascending: false })
       break
   }
 
@@ -147,7 +147,7 @@ export async function searchListings(
   const { data, error } = await listingQuery
 
   if (error) {
-    console.error('Error fetching search listings:', error)
+    console.error("Error fetching search listings:", error)
     return {
       data: [],
       total: 0,
@@ -162,25 +162,25 @@ export async function searchListings(
 
     // Count query
     let countQuery = supabase
-      .from('listings')
-      .select('id', { count: 'exact' as const, head: true })
-      .eq('status', 'active')
-      .in('product_id', productIds)
+      .from("listings")
+      .select("id", { count: "exact" as const, head: true })
+      .eq("status", "active")
+      .in("product_id", productIds)
 
     if (filters.condition && filters.condition.length > 0) {
-      countQuery = countQuery.in('condition', filters.condition)
+      countQuery = countQuery.in("condition", filters.condition)
     }
     if (filters.storage && filters.storage.length > 0) {
-      countQuery = countQuery.in('storage', filters.storage)
+      countQuery = countQuery.in("storage", filters.storage)
     }
-    if (filters.color && filters.color.length > 0) {
-      countQuery = countQuery.in('color', filters.color)
+    if (filters.color_family && filters.color_family.length > 0) {
+      countQuery = countQuery.in("color_family", filters.color_family)
     }
     if (filters.priceMin !== undefined) {
-      countQuery = countQuery.gte('retail_price', filters.priceMin)
+      countQuery = countQuery.gte("retail_price", filters.priceMin)
     }
     if (filters.priceMax !== undefined) {
-      countQuery = countQuery.lte('retail_price', filters.priceMax)
+      countQuery = countQuery.lte("retail_price", filters.priceMax)
     }
 
     const { count, error: countError } = (await countQuery) as unknown as {
@@ -188,7 +188,7 @@ export async function searchListings(
       error?: { message: string } | null
     }
     if (countError) {
-      console.error('Error fetching search count:', countError.message)
+      console.error("Error fetching search count:", countError.message)
     }
     const safePerPage = Math.max(1, pag.perPage)
 
@@ -208,7 +208,7 @@ export async function searchListings(
       totalPages: Math.ceil(total / safePerPage),
     }
   } catch (err) {
-    console.error('Schema validation error inside searchListings:', err)
+    console.error("Schema validation error inside searchListings:", err)
     return {
       data: [],
       total: 0,
@@ -229,15 +229,15 @@ export type SearchSuggestion = {
 
 export async function getSearchSuggestions(
   query: string,
-  limit = 8
+  limit = 8,
 ): Promise<SearchSuggestion[]> {
   if (!query.trim()) return []
   const supabase = await createClient()
 
   const { data, error } = await supabase
-    .from('products')
-    .select('name, slug, brand:brands(name)')
-    .textSearch('fts', query, { type: 'websearch' })
+    .from("products")
+    .select("name, slug, brand:brands(name)")
+    .textSearch("fts", query, { type: "websearch" })
     .limit(limit)
 
   if (error) return []
@@ -247,43 +247,47 @@ export async function getSearchSuggestions(
       name: p.name,
       slug: p.slug,
       brandName: p.brand?.name ?? undefined,
-    })
+    }),
   )
 }
 
 export async function getAvailableFilters(
-  query: string
+  query: string,
 ): Promise<AvailableFilters> {
   const supabase = await createClient()
   const empty: AvailableFilters = {
-    conditions: [],
-    storages: [],
-    colors: [],
-    brands: [],
+    condition: [],
+    storage: [],
+    color_family: [],
+    brand: [],
     priceRange: { min: 0, max: 0 },
-    categories: [],
+    category: [],
   }
 
   // Get product IDs matching query
   const { data: matched } = await supabase
-    .from('products')
-    .select('id')
-    .textSearch('fts', query, { type: 'websearch' })
+    .from("products")
+    .select("id")
+    .textSearch("fts", query, { type: "websearch" })
     .limit(MAX_FTS_CANDIDATES)
 
   if (!matched || matched.length === 0) return empty
 
   const ids = matched.map((p: { id: string }) => p.id)
 
-  // Fetch distinct values from available listings
-  const { data: listings } = await supabase
-    .from('listings')
-    .select(
-      'condition, storage, color, retail_price, product:products(brand:brands(name, slug, logo))'
-    )
-    .eq('status', 'active')
-    .in('product_id', ids)
+  // Fetch distinct values from available listings and color_dictionary
+  const [listingsRes, colorDictRes] = await Promise.all([
+    supabase
+      .from("listings")
+      .select(
+        "condition, storage, color_family, retail_price, product:products(brand:brands(name, slug, logo))",
+      )
+      .eq("status", "active")
+      .in("product_id", ids),
+    supabase.from("color_dictionary").select("name_key, hex_code"),
+  ])
 
+  const listings = listingsRes.data
   if (!listings || listings.length === 0) return empty
 
   const conditions = new Set<string>()
@@ -299,7 +303,7 @@ export async function getAvailableFilters(
   for (const l of listings as {
     condition: string | null
     storage: string | null
-    color: string | null
+    color_family: string | null
     retail_price: number | null
     product: {
       brand: { name: string; slug: string; logo: string | null } | null
@@ -307,7 +311,7 @@ export async function getAvailableFilters(
   }[]) {
     if (l.condition) conditions.add(l.condition)
     if (l.storage) storages.add(l.storage)
-    if (l.color) colors.add(l.color)
+    if (l.color_family) colors.add(l.color_family)
     if (l.product?.brand?.slug) {
       brandMap.set(l.product.brand.slug, {
         name: l.product.brand.name,
@@ -315,18 +319,25 @@ export async function getAvailableFilters(
         logo: l.product.brand.logo ?? null,
       })
     }
-    if (typeof l.retail_price === 'number') {
+    if (typeof l.retail_price === "number") {
       min = Math.min(min, l.retail_price)
       max = Math.max(max, l.retail_price)
     }
   }
 
+  const color_family = (colorDictRes.data ?? [])
+    .filter(c => colors.has(c.name_key))
+    .map(c => ({
+      name_key: c.name_key,
+      hex_code: c.hex_code,
+    }))
+
   return {
-    conditions: [...conditions] as ConditionGrade[],
-    storages: [...storages],
-    colors: [...colors],
-    brands: Array.from(brandMap.values()),
+    condition: [...conditions] as ConditionGrade[],
+    storage: [...storages],
+    color_family,
+    brand: Array.from(brandMap.values()),
     priceRange: { min: min === Infinity ? 0 : min, max },
-    categories: [],
+    category: [],
   }
 }
