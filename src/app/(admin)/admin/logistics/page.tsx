@@ -1,4 +1,4 @@
-import { TbInfoCircle } from 'react-icons/tb'
+import { TbInfoCircle } from "react-icons/tb"
 
 export default function LogisticsStubPage() {
   return (

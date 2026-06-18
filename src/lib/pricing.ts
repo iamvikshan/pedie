@@ -1,10 +1,10 @@
-import type { DBListingPricing, PricingUI } from '@app-types/pricing'
+import type { DBListingPricing, PricingUI } from "@app-types/inventory"
 import {
   DEPOSIT_RATE_HIGH,
   DEPOSIT_RATE_LOW,
   DEPOSIT_THRESHOLD_KES,
   KES_USD_RATE,
-} from '@/config'
+} from "@/config"
 
 /** Convert USD to KES, rounded to the nearest integer. */
 export function usdToKes(usd: number): number {
@@ -14,7 +14,7 @@ export function usdToKes(usd: number): number {
 /** Convert KES to USD as a fixed-2-decimal string. Safe against bad input. */
 export function kesToUsd(kes: number, rate: number = KES_USD_RATE): string {
   if (!Number.isFinite(kes) || !Number.isFinite(rate) || rate <= 0) {
-    return '0.00'
+    return "0.00"
   }
   return (kes / rate).toFixed(2)
 }
@@ -28,7 +28,7 @@ export function calculateDeposit(priceKes: number): number {
 
 /** Format a KES amount as a localized display string. */
 export function formatKes(amount: number): string {
-  return `KES ${amount.toLocaleString('en-KE')}`
+  return `KES ${amount.toLocaleString("en-KE")}`
 }
 /**
  * Reads the undeniable truths from the Supabase V2.1 DB and
@@ -51,8 +51,8 @@ export function getDisplayPricing(dbData: DBListingPricing): PricingUI {
     return {
       displayPrice,
       strikethroughPrice: retail_price,
-      badgeText: 'Flash Sale',
-      badgeType: 'flash_sale',
+      badgeText: "Flash Sale",
+      badgeType: "flash_sale",
     }
   }
 
@@ -62,7 +62,7 @@ export function getDisplayPricing(dbData: DBListingPricing): PricingUI {
       displayPrice,
       strikethroughPrice: retail_price,
       badgeText: `-${discount_pct.toString()}%`,
-      badgeType: 'deal',
+      badgeType: "deal",
     }
   }
 
@@ -72,7 +72,7 @@ export function getDisplayPricing(dbData: DBListingPricing): PricingUI {
       displayPrice,
       strikethroughPrice: msrp,
       badgeText: `-${save_w_pedie_pct.toString()}%`,
-      badgeType: 'savings',
+      badgeType: "savings",
     }
   }
 

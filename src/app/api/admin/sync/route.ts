@@ -1,13 +1,13 @@
-import { requireAdmin } from '@lib/auth/adminGuard'
-import { getSyncHistory, logSyncResult } from '@data/admin'
-import { NextResponse } from 'next/server'
-import { z } from 'zod'
+import { requireAdmin } from "@lib/auth/adminGuard"
+import { getSyncHistory, logSyncResult } from "@data/admin"
+import { NextResponse } from "next/server"
+import { z } from "zod"
 
 const syncPayloadSchema = z.object({
   direction: z
-    .enum(['pull', 'push', 'both'] as const)
+    .enum(["pull", "push", "both"] as const)
     .optional()
-    .default('pull'),
+    .default("pull"),
 })
 
 export async function GET() {
@@ -18,10 +18,10 @@ export async function GET() {
     const history = await getSyncHistory()
     return NextResponse.json(history)
   } catch (error) {
-    console.error('Failed to fetch sync history:', error)
+    console.error("Failed to fetch sync history:", error)
     return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
+      { error: "Internal server error" },
+      { status: 500 },
     )
   }
 }
@@ -32,7 +32,7 @@ export async function POST(request: Request) {
     if (guard instanceof NextResponse) return guard
     const user = guard
 
-    let direction: 'pull' | 'push' | 'both' = 'pull'
+    let direction: "pull" | "push" | "both" = "pull"
     try {
       const body = (await request.json()) as unknown
       const parsed = syncPayloadSchema.parse(body)
@@ -41,19 +41,19 @@ export async function POST(request: Request) {
       // No body or invalid JSON — default to 'pull'
     }
 
-    const { syncFromSheets, syncToSheets } = await import('@lib/sheets/sync')
+    const { syncFromSheets, syncToSheets } = await import("@lib/sheets/sync")
     const startedAt = new Date().toISOString()
 
     try {
       let pullReport = null
       let pushReport = null
 
-      if (direction === 'pull' || direction === 'both') {
-        pullReport = await syncFromSheets('admin')
+      if (direction === "pull" || direction === "both") {
+        pullReport = await syncFromSheets("admin")
       }
 
-      if (direction === 'push' || direction === 'both') {
-        pushReport = await syncToSheets({ mode: 'additive', source: 'admin' })
+      if (direction === "push" || direction === "both") {
+        pushReport = await syncToSheets({ mode: "additive", source: "admin" })
       }
 
       const totalRows =
@@ -64,23 +64,23 @@ export async function POST(request: Request) {
       try {
         await logSyncResult({
           triggered_by: user.id,
-          status: totalErrors > 0 ? 'partial' : 'success',
+          status: totalErrors > 0 ? "partial" : "success",
           rows_synced: totalRows,
           ...(totalErrors > 0
             ? {
                 errors: [
                   ...(pullReport?.details ?? []).filter(
-                    (d): d is string => typeof d === 'string'
+                    (d): d is string => typeof d === "string",
                   ),
                   ...(pushReport?.details ?? []).filter(
-                    (d): d is string => typeof d === 'string'
+                    (d): d is string => typeof d === "string",
                   ),
                 ],
               }
             : {}),
         })
       } catch (logError) {
-        console.error('Failed to log sync result:', logError)
+        console.error("Failed to log sync result:", logError)
       }
 
       return NextResponse.json({
@@ -97,23 +97,23 @@ export async function POST(request: Request) {
       try {
         await logSyncResult({
           triggered_by: user.id,
-          status: 'error',
+          status: "error",
           rows_synced: 0,
           errors: [errorMessage] as string[],
         })
       } catch (logError) {
-        console.error('Failed to log sync error:', logError)
+        console.error("Failed to log sync error:", logError)
       }
 
       return NextResponse.json(
-        { error: 'Sync failed', details: errorMessage },
-        { status: 500 }
+        { error: "Sync failed", details: errorMessage },
+        { status: 500 },
       )
     }
   } catch {
     return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
+      { error: "Internal server error" },
+      { status: 500 },
     )
   }
 }

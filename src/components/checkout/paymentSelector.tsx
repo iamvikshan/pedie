@@ -1,6 +1,6 @@
-'use client'
+"use client"
 
-import type { PaymentSelectorProps } from '@app-types/ui/checkout'
+import type { PaymentSelectorProps } from "@app-types/ui/checkout"
 
 export function PaymentSelector({ selected, onSelect }: PaymentSelectorProps) {
   return (
@@ -10,12 +10,12 @@ export function PaymentSelector({ selected, onSelect }: PaymentSelectorProps) {
       <button
         type='button'
         onClick={() => {
-          onSelect('mpesa')
+          onSelect("mpesa")
         }}
         className={`flex w-full items-center gap-4 rounded-lg border p-4 text-left transition-colors ${
-          selected === 'mpesa'
-            ? 'border-primary bg-primary/10'
-            : 'border-border bg-surface-variant hover:border-ink-muted'
+          selected === "mpesa"
+            ? "border-primary bg-primary/10"
+            : "border-border bg-surface-variant hover:border-ink-muted"
         }`}
       >
         <div className='flex h-10 w-10 items-center justify-center rounded-full bg-success text-on-primary text-sm font-bold'>
@@ -27,7 +27,7 @@ export function PaymentSelector({ selected, onSelect }: PaymentSelectorProps) {
             Pay via STK Push to your phone
           </p>
         </div>
-        {selected === 'mpesa' && (
+        {selected === "mpesa" && (
           <svg
             className='ml-auto h-5 w-5 text-primary'
             fill='currentColor'
@@ -46,12 +46,12 @@ export function PaymentSelector({ selected, onSelect }: PaymentSelectorProps) {
       <button
         type='button'
         onClick={() => {
-          onSelect('paypal')
+          onSelect("paypal")
         }}
         className={`flex w-full items-center gap-4 rounded-lg border p-4 text-left transition-colors ${
-          selected === 'paypal'
-            ? 'border-primary bg-primary/10'
-            : 'border-border bg-surface-variant hover:border-ink-muted'
+          selected === "paypal"
+            ? "border-primary bg-primary/10"
+            : "border-border bg-surface-variant hover:border-ink-muted"
         }`}
       >
         <div className='flex h-10 w-10 items-center justify-center rounded-full bg-info text-on-primary text-sm font-bold'>
@@ -61,7 +61,7 @@ export function PaymentSelector({ selected, onSelect }: PaymentSelectorProps) {
           <p className='font-medium text-ink'>PayPal</p>
           <p className='text-sm text-ink-muted'>Pay with your PayPal account</p>
         </div>
-        {selected === 'paypal' && (
+        {selected === "paypal" && (
           <svg
             className='ml-auto h-5 w-5 text-primary'
             fill='currentColor'

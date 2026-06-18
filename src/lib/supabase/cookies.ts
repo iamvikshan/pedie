@@ -1,5 +1,5 @@
-import type { CookieOptions } from '@supabase/ssr'
-import { sanitizeSessionCookie } from './utils'
+import type { CookieOptions } from "@supabase/ssr"
+import { sanitizeSessionCookie } from "./utils"
 
 export type CookieItem = {
   name: string
@@ -18,10 +18,10 @@ export function processSupabaseCookies(cookiesToSet: CookieItem[]): {
   cookieUpdates: ProcessedCookieUpdate[]
   otherCookies: CookieItem[]
 } {
-  const authCookies = cookiesToSet.filter(c => c.name.includes('-auth-token'))
-  const otherCookies = cookiesToSet.filter(c => !c.name.includes('-auth-token'))
+  const authCookies = cookiesToSet.filter(c => c.name.includes("-auth-token"))
+  const otherCookies = cookiesToSet.filter(c => !c.name.includes("-auth-token"))
 
-  const validAuthCookies = authCookies.filter(c => c.value !== '')
+  const validAuthCookies = authCookies.filter(c => c.value !== "")
   const cookieUpdates: ProcessedCookieUpdate[] = []
 
   if (validAuthCookies.length > 1) {
@@ -33,13 +33,13 @@ export function processSupabaseCookies(cookiesToSet: CookieItem[]): {
       const bIdx = bMatch?.[1] ? parseInt(bMatch[1], 10) : 0
       return aIdx - bIdx
     })
-    const fullValue = validAuthCookies.map(c => c.value).join('')
+    const fullValue = validAuthCookies.map(c => c.value).join("")
 
     // 2. Sanitize
     const cleanValue = sanitizeSessionCookie(fullValue)
     const firstCookie = validAuthCookies[0]
     if (firstCookie) {
-      const baseName = firstCookie.name.replace(/\.\d+$/, '')
+      const baseName = firstCookie.name.replace(/\.\d+$/, "")
 
       // 3. Save the single optimal cookie
       cookieUpdates.push({
@@ -53,7 +53,7 @@ export function processSupabaseCookies(cookiesToSet: CookieItem[]): {
         if (c.name !== baseName) {
           cookieUpdates.push({
             name: c.name,
-            value: '',
+            value: "",
             options: { ...c.options, maxAge: 0 },
             remove: true,
           })
@@ -64,7 +64,7 @@ export function processSupabaseCookies(cookiesToSet: CookieItem[]): {
     const firstCookie = validAuthCookies[0]
     if (firstCookie) {
       const cleanValue = sanitizeSessionCookie(firstCookie.value)
-      const baseName = firstCookie.name.replace(/\.\d+$/, '')
+      const baseName = firstCookie.name.replace(/\.\d+$/, "")
 
       cookieUpdates.push({
         name: baseName,
@@ -75,7 +75,7 @@ export function processSupabaseCookies(cookiesToSet: CookieItem[]): {
       if (firstCookie.name !== baseName) {
         cookieUpdates.push({
           name: firstCookie.name,
-          value: '',
+          value: "",
           options: { ...firstCookie.options, maxAge: 0 },
           remove: true,
         })
@@ -86,7 +86,7 @@ export function processSupabaseCookies(cookiesToSet: CookieItem[]): {
     authCookies.forEach(c => {
       cookieUpdates.push({
         name: c.name,
-        value: '',
+        value: "",
         options: { ...c.options, maxAge: 0 },
         remove: true,
       })

@@ -1,10 +1,10 @@
-import React from 'react'
-import type { Profile } from '@app-types/user'
-import { Identicon } from '@components/ui/identicon'
-import { formatUserName, getUserSeed, formatMemberSince } from '@lib/utils/user'
-import { RoleBadge } from '@/components/account/RoleBadge'
-import { HeroShell } from '@components/ui/heroShell'
-import { HeroPattern } from '@components/ui/heroPattern'
+import React from "react"
+import type { Profile } from "@app-types/crm"
+import { Identicon } from "@components/ui/identicon"
+import { formatUserName, getUserSeed, formatMemberSince } from "@lib/utils/user"
+import { RoleBadge } from "@/components/account/RoleBadge"
+import { HeroShell } from "@components/ui/heroShell"
+import { HeroPattern } from "@components/ui/heroPattern"
 
 type DashboardHeroProps = {
   profile: Profile | null

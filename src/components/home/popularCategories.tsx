@@ -1,9 +1,9 @@
-import { getTopLevelCategories } from '@data/categories'
-import Image from 'next/image'
-import Link from 'next/link'
-import { Button } from '@components/ui/button'
-import { TbArrowRight } from 'react-icons/tb'
-import { getCdnUrl } from '@/lib/utils/asset'
+import { getTopLevelCategories } from "@data/categories"
+import Image from "next/image"
+import Link from "next/link"
+import { Button } from "@components/ui/button"
+import { TbArrowRight } from "react-icons/tb"
+import { getCdnUrl } from "@/lib/utils/asset"
 
 export async function PopularCategories() {
   const categories = await getTopLevelCategories()

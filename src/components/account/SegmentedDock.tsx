@@ -1,17 +1,17 @@
-'use client'
+"use client"
 
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { useEffect, useRef, useState } from "react"
 import {
   TbLayoutDashboard,
   TbPackage,
   TbCreditCard,
   TbSettings,
-} from 'react-icons/tb'
-import { AnimatePresence, motion } from 'motion/react'
-import { GlassDock, DockItem } from '@components/ui/glassDock'
-import { useBagStore, useHasHydrated } from '@lib/bag/store'
+} from "react-icons/tb"
+import { AnimatePresence, motion } from "motion/react"
+import { GlassDock, DockItem } from "@components/ui/glassDock"
+import { useBagStore, useHasHydrated } from "@lib/bag/store"
 
 export function SegmentedDock() {
   const pathname = usePathname()
@@ -48,15 +48,15 @@ export function SegmentedDock() {
   }, [])
 
   const navItems = [
-    { href: '/account', label: 'Dashboard', icon: TbLayoutDashboard },
-    { href: '/account/orders', label: 'Orders', icon: TbPackage },
+    { href: "/account", label: "Dashboard", icon: TbLayoutDashboard },
+    { href: "/account/orders", label: "Orders", icon: TbPackage },
     {
-      href: '/account/checkout',
-      label: 'Checkout',
+      href: "/account/checkout",
+      label: "Checkout",
       icon: TbCreditCard,
       showBadge: true,
     },
-    { href: '/account/settings', label: 'Settings', icon: TbSettings },
+    { href: "/account/settings", label: "Settings", icon: TbSettings },
   ]
 
   const desktopVariants = {
@@ -91,7 +91,7 @@ export function SegmentedDock() {
                 {isActive && (
                   <motion.span
                     initial={{ opacity: 0, width: 0 }}
-                    animate={{ opacity: 1, width: 'auto' }}
+                    animate={{ opacity: 1, width: "auto" }}
                     exit={{ opacity: 0, width: 0 }}
                     transition={{ duration: 0.3 }}
                     className='overflow-hidden whitespace-nowrap text-xs font-semibold'
@@ -104,8 +104,8 @@ export function SegmentedDock() {
 
             const itemClassName = `transition-all duration-300 flex items-center ${
               isActive
-                ? 'bg-ink text-surface px-4 rounded-full w-auto gap-2'
-                : 'w-10 justify-center'
+                ? "bg-ink text-surface px-4 rounded-full w-auto gap-2"
+                : "w-10 justify-center"
             }`
 
             return (
@@ -128,12 +128,12 @@ export function SegmentedDock() {
       <GlassDock
         variant='default'
         variants={desktopVariants}
-        animate={isExpanded ? 'expanded' : 'collapsed'}
-        transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+        animate={isExpanded ? "expanded" : "collapsed"}
+        transition={{ type: "spring", stiffness: 300, damping: 30 }}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
         className={`hidden md:flex fixed left-6 top-1/2 -translate-y-1/2 flex-col gap-3 py-4 z-50 rounded-3xl ${
-          isExpanded ? 'items-start px-4' : 'items-center px-3'
+          isExpanded ? "items-start px-4" : "items-center px-3"
         }`}
       >
         {navItems.map(item => {
@@ -155,7 +155,7 @@ export function SegmentedDock() {
                 initial={{ opacity: 0, width: 0 }}
                 animate={{
                   opacity: isExpanded ? 1 : 0,
-                  width: isExpanded ? 'auto' : 0,
+                  width: isExpanded ? "auto" : 0,
                 }}
                 transition={{ duration: 0.2 }}
                 className='hidden md:inline-block overflow-hidden whitespace-nowrap text-sm font-medium'
@@ -166,11 +166,11 @@ export function SegmentedDock() {
           )
 
           const itemClassName = `md:transition-all md:duration-300 ${
-            isActive ? 'bg-ink text-surface rounded-xl' : ''
+            isActive ? "bg-ink text-surface rounded-xl" : ""
           } ${
             isExpanded
-              ? 'md:w-full md:justify-start md:px-3 md:gap-3'
-              : 'md:w-8 md:justify-center md:px-0 md:gap-0'
+              ? "md:w-full md:justify-start md:px-3 md:gap-3"
+              : "md:w-8 md:justify-center md:px-0 md:gap-0"
           }`
 
           return (

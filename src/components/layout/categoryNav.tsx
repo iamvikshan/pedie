@@ -1,10 +1,10 @@
-'use client'
+"use client"
 
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
-import { useState, useRef } from 'react'
-import { Category, CategoryWithChildren } from '@app-types/product'
-import { MegaMenu } from './megaMenu'
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { useState, useRef } from "react"
+import { Category, CategoryWithChildren } from "@app-types/inventory"
+import { MegaMenu } from "./megaMenu"
 
 export function CategoryNav({
   categories,
@@ -50,8 +50,8 @@ export function CategoryNav({
               href={href}
               className={`relative z-10 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-colors duration-200 ${
                 isActive || isHovered
-                  ? 'text-primary'
-                  : 'text-ink hover:text-ink-muted'
+                  ? "text-primary"
+                  : "text-ink hover:text-ink-muted"
               }`}
               onMouseEnter={() => {
                 handleMouseEnter(cat.slug)

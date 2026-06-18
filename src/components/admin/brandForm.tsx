@@ -1,16 +1,18 @@
-'use client'
+"use client"
 
-import { Alert } from '@components/ui/alert'
-import { Button } from '@components/ui/button'
-import { Input } from '@/components/ui/inputs/input'
-import { slugify } from '@lib/slug'
-import { useState } from 'react'
-import type { BrandFormProps, BrandDataForm } from '@app-types/ui/components'
+import { Alert } from "@components/ui/alert"
+import { Button } from "@components/ui/button"
+import { Input } from "@/components/ui/inputs/input"
+import { slugify } from "@lib/slug"
+import { useState } from "react"
+import type { BrandFormProps, BrandDataForm } from "@app-types/ui/components"
+
+import { brandCreateSchema } from "@app-types/inventory"
 
 export function BrandForm({
   initialData,
   onSubmit,
-  mode = 'create',
+  mode = "create",
   formId,
   hideSubmitButton = false,
 }: BrandFormProps) {
@@ -23,10 +25,10 @@ export function BrandForm({
     website: string
     sort_order: string | number
   }>({
-    name: initialData?.name ?? '',
-    slug: initialData?.slug ?? '',
-    logo: initialData?.logo ?? '',
-    website: initialData?.website ?? '',
+    name: initialData?.name ?? "",
+    slug: initialData?.slug ?? "",
+    logo: initialData?.logo ?? "",
+    website: initialData?.website ?? "",
     sort_order: initialData?.sort_order ?? 0,
   })
 
@@ -37,7 +39,7 @@ export function BrandForm({
         ...prev,
         [name]: value,
       }
-      if (name === 'name' && !initialData?.id) {
+      if (name === "name" && !initialData?.id) {
         updated.slug = slugify(value)
       }
       return updated
@@ -50,17 +52,36 @@ export function BrandForm({
       setLoading(true)
       setError(null)
       try {
-        const data: BrandDataForm = {
+        const payload = {
           name: formData.name,
           slug: formData.slug || slugify(formData.name),
           logo: formData.logo || null,
           website: formData.website || null,
           sort_order: Number(formData.sort_order),
         }
+
+        const validation = brandCreateSchema.safeParse(payload)
+        if (!validation.success) {
+          setError(
+            validation.error.issues
+              .map(issue => `${issue.path.join(".")}: ${issue.message}`)
+              .join(", "),
+          )
+          setLoading(false)
+          return
+        }
+
+        const data: BrandDataForm = {
+          ...validation.data,
+          ...(initialData?.id ? { id: initialData.id } : {}),
+          ...(initialData?.is_active !== undefined
+            ? { is_active: initialData.is_active }
+            : {}),
+        }
         await onSubmit(data)
-      } catch (err) {
+      } catch (err: unknown) {
         setError(
-          err instanceof Error ? err.message : 'An unexpected error occurred'
+          err instanceof Error ? err.message : "An unexpected error occurred",
         )
       } finally {
         setLoading(false)
@@ -164,10 +185,10 @@ export function BrandForm({
       {!hideSubmitButton && (
         <Button type='submit' variant='premium' size='md' disabled={loading}>
           {loading
-            ? 'Saving...'
-            : mode === 'edit'
-              ? 'Update Brand'
-              : 'Create Brand'}
+            ? "Saving..."
+            : mode === "edit"
+              ? "Update Brand"
+              : "Create Brand"}
         </Button>
       )}
     </form>

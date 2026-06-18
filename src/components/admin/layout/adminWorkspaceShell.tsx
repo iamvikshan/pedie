@@ -1,23 +1,20 @@
-'use client'
+"use client"
 
-import React, { useState } from 'react'
-import { TbSearch, TbLayoutSidebarRightCollapse } from 'react-icons/tb'
-import { AdminSidebar } from '@components/admin/sidebar'
-import { AdminCommandPalette } from '@components/admin/commandPalette'
-import { ThemeToggle } from '@components/ui/themeToggle'
-import { AdminUserMenuDropdown } from './adminUserMenuDropdown'
-import { PimTrigger } from '@components/admin/pim/pimTrigger'
-import { UniversalImporter } from '@components/admin/pim/universalImporter'
-import type { UserRole } from '@lib/auth/roles'
-import type { Database } from '@app-types/database'
-import { Logo } from '@/components/ui/logo'
-
-type ProfileRow = Database['public']['Tables']['profiles']['Row']
+import React, { useState } from "react"
+import { TbSearch, TbLayoutSidebarRightCollapse } from "react-icons/tb"
+import { AdminSidebar } from "@components/admin/sidebar"
+import { AdminCommandPalette } from "@components/admin/commandPalette"
+import { ThemeToggle } from "@components/ui/themeToggle"
+import { AdminUserMenuDropdown } from "./adminUserMenuDropdown"
+import { PimTrigger } from "@components/admin/pim/pimTrigger"
+import { UniversalImporter } from "@components/admin/pim/universalImporter"
+import { Logo } from "@/components/ui/logo"
+import type { Profile, UserRole } from "@app-types/crm"
 
 type AdminWorkspaceShellProps = {
   children: React.ReactNode
   role: UserRole
-  profile: ProfileRow
+  profile: Profile
 }
 
 export function AdminWorkspaceShell({
@@ -29,8 +26,8 @@ export function AdminWorkspaceShell({
 
   // Dispatches synthetic keyboard event to open Command Palette cleanly
   const openCommandPalette = () => {
-    const event = new KeyboardEvent('keydown', {
-      key: 'k',
+    const event = new KeyboardEvent("keydown", {
+      key: "k",
       ctrlKey: true,
       bubbles: true,
       cancelable: true,
@@ -47,7 +44,7 @@ export function AdminWorkspaceShell({
         {/* Zone 1: Sidebar */}
         <aside
           className={`flex flex-col border-r border-border bg-surface transition-all duration-200 shrink-0 ${
-            collapsed ? 'w-16' : 'w-60'
+            collapsed ? "w-16" : "w-60"
           } hidden md:flex z-10`}
         >
           {/* Logo Matrix */}
@@ -72,16 +69,16 @@ export function AdminWorkspaceShell({
                 setCollapsed(!collapsed)
               }}
               className={`flex items-center h-10 rounded-lg text-sm text-ink-muted hover:bg-surface-variant/50 hover:text-ink transition-colors ${
-                collapsed ? 'justify-center' : 'gap-3 px-3'
+                collapsed ? "justify-center" : "gap-3 px-3"
               }`}
             >
               <TbLayoutSidebarRightCollapse
-                className={`size-5 shrink-0 transition-transform ${collapsed ? 'rotate-180' : ''}`}
+                className={`size-5 shrink-0 transition-transform ${collapsed ? "rotate-180" : ""}`}
               />
               {!collapsed && <span>Collapse</span>}
             </button>
             <div
-              className={`flex items-center ${collapsed ? 'justify-center' : 'px-1'}`}
+              className={`flex items-center ${collapsed ? "justify-center" : "px-1"}`}
             >
               <AdminUserMenuDropdown profile={profile} />
             </div>

@@ -1,21 +1,22 @@
-'use client'
+"use client"
 
-import { Alert } from '@components/ui/alert'
-import { Button } from '@components/ui/button'
-import { Input } from '@/components/ui/inputs/input'
-import { Dropdown } from '@/components/ui/inputs/dropdown'
-import { useState, useEffect } from 'react'
-import { Textarea } from '@/components/ui/inputs/textarea'
+import { Alert } from "@components/ui/alert"
+import { Button } from "@components/ui/button"
+import { Input } from "@/components/ui/inputs/input"
+import { Dropdown } from "@/components/ui/inputs/dropdown"
+import { useState, useEffect } from "react"
+import { Textarea } from "@/components/ui/inputs/textarea"
 
 import type {
   ListingFormProps,
   ListingDataForm,
-} from '@app-types/ui/components'
+} from "@app-types/ui/components"
+import { listingCreateSchema } from "@app-types/inventory"
 import {
   conditionGrades,
   listingStatuses,
   listingTypes,
-} from '@data/admin/inventory'
+} from "@data/admin/inventory"
 
 const CONDITIONS = conditionGrades
 const STATUSES = listingStatuses
@@ -25,35 +26,35 @@ export function ListingForm({
   initialData,
   products,
   onSubmit,
-  mode = 'create',
+  mode = "create",
   formId,
   hideSubmitButton = false,
 }: ListingFormProps) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [formData, setFormData] = useState({
-    product_id: initialData?.product_id ?? '',
-    storage: initialData?.storage ?? '',
-    color: initialData?.color ?? '',
-    condition: initialData?.condition ?? 'good',
-    battery_health: initialData?.battery_health ?? '',
-    retail_price: initialData?.retail_price ?? '',
-    sale_price: initialData?.sale_price ?? '',
-    landed_cost: initialData?.landed_cost ?? '',
-    msrp: initialData?.msrp ?? '',
-    status: initialData?.status ?? 'active',
-    listing_type: initialData?.listing_type ?? 'standard',
+    product_id: initialData?.product_id ?? "",
+    storage: initialData?.storage ?? "",
+    color: initialData?.color ?? "",
+    condition: initialData?.condition ?? "good",
+    battery_health: initialData?.battery_health ?? "",
+    retail_price: initialData?.retail_price ?? "",
+    sale_price: initialData?.sale_price ?? "",
+    landed_cost: initialData?.landed_cost ?? "",
+    msrp: initialData?.msrp ?? "",
+    status: initialData?.status ?? "active",
+    listing_type: initialData?.listing_type ?? "standard",
     quantity:
-      initialData?.quantity != null ? String(initialData.quantity) : '1',
-    source: initialData?.source ?? '',
-    source_url: initialData?.source_url ?? '',
+      initialData?.quantity != null ? String(initialData.quantity) : "1",
+    source: initialData?.source ?? "",
+    source_url: initialData?.source_url ?? "",
     includes: Array.isArray(initialData?.includes)
-      ? initialData.includes.join('\n')
-      : '',
+      ? initialData.includes.join("\n")
+      : "",
     notes: Array.isArray(initialData?.notes)
-      ? initialData.notes.join('\n')
-      : '',
-    admin_notes: initialData?.admin_notes ?? '',
+      ? initialData.notes.join("\n")
+      : "",
+    admin_notes: initialData?.admin_notes ?? "",
   })
 
   const [previewData, setPreviewData] = useState<{
@@ -77,9 +78,9 @@ export function ListingForm({
         }
 
         try {
-          const res = await fetch('/api/admin/listings/preview', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+          const res = await fetch("/api/admin/listings/preview", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               retail_price: formData.retail_price,
               sale_price: formData.sale_price,
@@ -101,10 +102,10 @@ export function ListingForm({
             setPreviewData(data)
           }
         } catch (err) {
-          if (err instanceof Error && err.name === 'AbortError') {
+          if (err instanceof Error && err.name === "AbortError") {
             return
           }
-          console.error('Error fetching pricing preview:', err)
+          console.error("Error fetching pricing preview:", err)
         }
       }
       void fetchPreview()
@@ -124,13 +125,13 @@ export function ListingForm({
   const handleChange = (
     e: React.ChangeEvent<
       HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-    >
+    >,
   ) => {
     const { name, value, type } = e.target
     setFormData(prev => ({
       ...prev,
       [name]:
-        type === 'checkbox' ? (e.target as HTMLInputElement).checked : value,
+        type === "checkbox" ? (e.target as HTMLInputElement).checked : value,
     }))
   }
 
@@ -141,43 +142,63 @@ export function ListingForm({
     try {
       const retailPrice = Number(formData.retail_price)
       if (isNaN(retailPrice) || retailPrice < 0) {
-        throw new Error('Price must be a valid non-negative number')
+        throw new Error("Price must be a valid non-negative number")
       }
 
-      const data: ListingDataForm = {
+      const payload = {
         product_id: formData.product_id,
         storage: formData.storage || null,
         color: formData.color || null,
         condition: formData.condition,
         battery_health:
-          formData.battery_health !== ''
+          formData.battery_health !== ""
             ? Number(formData.battery_health)
             : null,
         retail_price: retailPrice,
         sale_price:
-          formData.sale_price !== '' ? Number(formData.sale_price) : null,
+          formData.sale_price !== "" ? Number(formData.sale_price) : null,
         landed_cost:
-          formData.landed_cost !== '' ? Number(formData.landed_cost) : null,
-        msrp: formData.msrp !== '' ? Number(formData.msrp) : null,
+          formData.landed_cost !== "" ? Number(formData.landed_cost) : null,
+        msrp: formData.msrp !== "" ? Number(formData.msrp) : null,
         status: formData.status,
         listing_type: formData.listing_type,
-        quantity: formData.quantity !== '' ? Number(formData.quantity) : 1,
+        quantity: formData.quantity !== "" ? Number(formData.quantity) : 1,
         source: formData.source || null,
         source_url: formData.source_url || null,
         includes: formData.includes
-          .split('\n')
+          .split("\n")
           .map(item => item.trim())
           .filter(Boolean),
         notes: formData.notes
-          .split('\n')
+          .split("\n")
           .map(note => note.trim())
           .filter(Boolean),
         admin_notes: formData.admin_notes || null,
+        sku: initialData?.sku ?? "PENDING_GENERATION",
+      }
+
+      const validation = listingCreateSchema.safeParse(payload)
+      if (!validation.success) {
+        setError(
+          validation.error.issues
+            .map(issue => `${issue.path.join(".")}: ${issue.message}`)
+            .join(", "),
+        )
+        setLoading(false)
+        return
+      }
+
+      const data: ListingDataForm = {
+        ...validation.data,
+        ...(initialData?.id ? { id: initialData.id } : {}),
+        ...(initialData?.sku ? { sku: initialData.sku } : {}),
+        includes: validation.data.includes,
+        notes: validation.data.notes,
       }
       await onSubmit(data)
-    } catch (err) {
+    } catch (err: unknown) {
       setError(
-        err instanceof Error ? err.message : 'An unexpected error occurred'
+        err instanceof Error ? err.message : "An unexpected error occurred",
       )
     } finally {
       setLoading(false)
@@ -217,7 +238,7 @@ export function ListingForm({
               options={products.map(p => ({ label: p.name, value: p.id }))}
               placeholder='Select a product'
               required
-              disabled={mode === 'edit'}
+              disabled={mode === "edit"}
             />
           </div>
 
@@ -270,17 +291,17 @@ export function ListingForm({
                 setFormData(prev => ({
                   ...prev,
                   condition: value as
-                    | 'acceptable'
-                    | 'good'
-                    | 'excellent'
-                    | 'premium'
-                    | 'new'
-                    | 'for_parts',
+                    | "acceptable"
+                    | "good"
+                    | "excellent"
+                    | "premium"
+                    | "new"
+                    | "for_parts",
                 }))
               }}
               options={CONDITIONS.map(c => ({
                 label: c
-                  .replace('_', ' ')
+                  .replace("_", " ")
                   .replace(/\b\w/g, l => l.toUpperCase()),
                 value: c,
               }))}
@@ -396,8 +417,8 @@ export function ListingForm({
                 <span
                   className={`font-mono text-xs px-3 py-1 rounded-full font-semibold border ${
                     previewData.gross_margin_pct >= 15
-                      ? 'bg-success/10 text-success border-success/20'
-                      : 'bg-error/10 text-error border-error/20'
+                      ? "bg-success/10 text-success border-success/20"
+                      : "bg-error/10 text-error border-error/20"
                   }`}
                 >
                   {previewData.gross_margin_pct.toFixed(2)}% Gross Margin
@@ -412,33 +433,33 @@ export function ListingForm({
             {previewData && (
               <div className='grid grid-cols-2 gap-2 pt-2 border-t border-border/20 text-xs text-ink-muted animate-in fade-in duration-200'>
                 <div>
-                  Rounded Retail:{' '}
+                  Rounded Retail:{" "}
                   <span className='font-mono font-medium text-ink'>
-                    KES {previewData.retail_price?.toLocaleString() ?? '-'}
+                    KES {previewData.retail_price?.toLocaleString() ?? "-"}
                   </span>
                 </div>
                 <div>
-                  Rounded Sale:{' '}
+                  Rounded Sale:{" "}
                   <span className='font-mono font-medium text-ink'>
-                    KES {previewData.sale_price?.toLocaleString() ?? '-'}
+                    KES {previewData.sale_price?.toLocaleString() ?? "-"}
                   </span>
                 </div>
                 <div>
-                  Checkout Price:{' '}
+                  Checkout Price:{" "}
                   <span className='font-mono font-medium text-ink'>
-                    KES {previewData.checkout_price?.toLocaleString() ?? '-'}
+                    KES {previewData.checkout_price?.toLocaleString() ?? "-"}
                   </span>
                 </div>
                 <div>
-                  Discount:{' '}
+                  Discount:{" "}
                   <span className='font-mono font-medium text-ink'>
                     {previewData.is_sale
-                      ? String(previewData.discount_pct) + '%'
-                      : 'None'}
+                      ? String(previewData.discount_pct) + "%"
+                      : "None"}
                   </span>
                 </div>
                 <div className='col-span-2'>
-                  Save with Pedie vs MSRP:{' '}
+                  Save with Pedie vs MSRP:{" "}
                   <span className='font-mono font-medium text-ink'>
                     {previewData.save_w_pedie_pct}%
                   </span>
@@ -469,12 +490,12 @@ export function ListingForm({
                   setFormData(prev => ({
                     ...prev,
                     status: value as
-                      | 'draft'
-                      | 'active'
-                      | 'reserved'
-                      | 'sold'
-                      | 'returned'
-                      | 'archived',
+                      | "draft"
+                      | "active"
+                      | "reserved"
+                      | "sold"
+                      | "returned"
+                      | "archived",
                   }))
                 }}
                 options={STATUSES.map(s => ({
@@ -518,10 +539,10 @@ export function ListingForm({
                 setFormData(prev => ({
                   ...prev,
                   listing_type: value as
-                    | 'standard'
-                    | 'preorder'
-                    | 'affiliate'
-                    | 'referral',
+                    | "standard"
+                    | "preorder"
+                    | "affiliate"
+                    | "referral",
                 }))
               }}
               options={LISTING_TYPES.map(t => ({
@@ -636,10 +657,10 @@ export function ListingForm({
         <div className='flex justify-end pt-4'>
           <Button type='submit' variant='premium' size='md' disabled={loading}>
             {loading
-              ? 'Saving...'
-              : mode === 'edit'
-                ? 'Update Listing'
-                : 'Create Listing'}
+              ? "Saving..."
+              : mode === "edit"
+                ? "Update Listing"
+                : "Create Listing"}
           </Button>
         </div>
       )}

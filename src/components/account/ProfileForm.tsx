@@ -1,11 +1,11 @@
-'use client'
+"use client"
 
-import { Alert } from '@components/ui/alert'
-import { Button } from '@components/ui/button'
-import { Input } from '@/components/ui/inputs/input'
-import { createClient } from '@lib/supabase/client'
-import type { Json } from '@app-types/database'
-import { useState } from 'react'
+import { Alert } from "@components/ui/alert"
+import { Button } from "@components/ui/button"
+import { Input } from "@/components/ui/inputs/input"
+import { createClient } from "@lib/supabase/client"
+import type { Json } from "@app-types/supabase"
+import { useState } from "react"
 
 type ProfileFormProps = {
   initialData: {
@@ -27,14 +27,14 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
   const [firstName, setFirstName] = useState(initialData.firstName)
   const [lastName, setLastName] = useState(initialData.lastName)
   const [phone, setPhone] = useState(initialData.phone)
-  const [street, setStreet] = useState(address.street || '')
-  const [city, setCity] = useState(address.city || '')
-  const [county, setCounty] = useState(address.county || '')
-  const [postalCode, setPostalCode] = useState(address.postal_code || '')
-  const [country, setCountry] = useState(address.country || 'Kenya')
+  const [street, setStreet] = useState(address.street || "")
+  const [city, setCity] = useState(address.city || "")
+  const [county, setCounty] = useState(address.county || "")
+  const [postalCode, setPostalCode] = useState(address.postal_code || "")
+  const [country, setCountry] = useState(address.country || "Kenya")
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<{
-    type: 'success' | 'error'
+    type: "success" | "error"
     text: string
   } | null>(null)
 
@@ -47,25 +47,25 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
     const trimmedPhone = phone.trim()
 
     if (!trimmedFirstName) {
-      setMessage({ type: 'error', text: 'First name is required' })
+      setMessage({ type: "error", text: "First name is required" })
       return
     }
 
     if (!trimmedLastName) {
-      setMessage({ type: 'error', text: 'Last name is required' })
+      setMessage({ type: "error", text: "Last name is required" })
       return
     }
 
     const phoneRegex = /^\+?[\d\s-]+$/
     if (trimmedPhone && !phoneRegex.test(trimmedPhone)) {
-      setMessage({ type: 'error', text: 'Please enter a valid phone number' })
+      setMessage({ type: "error", text: "Please enter a valid phone number" })
       return
     }
-    const digitCount = trimmedPhone.replace(/\D/g, '').length
+    const digitCount = trimmedPhone.replace(/\D/g, "").length
     if (trimmedPhone && (digitCount < 9 || digitCount > 15)) {
       setMessage({
-        type: 'error',
-        text: 'Phone number must contain 9-15 digits',
+        type: "error",
+        text: "Phone number must contain 9-15 digits",
       })
       return
     }
@@ -78,7 +78,7 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
       } = await supabase.auth.getUser()
 
       if (!user) {
-        setMessage({ type: 'error', text: 'Not authenticated' })
+        setMessage({ type: "error", text: "Not authenticated" })
         return
       }
 
@@ -91,35 +91,40 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
       }
 
       const { data, error } = await supabase
-        .from('profiles')
+        .from("profiles")
         .update({
           first_name: trimmedFirstName,
           last_name: trimmedLastName,
           phone: trimmedPhone,
           address: addressVal,
         })
-        .eq('id', user.id)
+        .eq("id", user.id)
         .select()
 
       if (error) {
-        setMessage({ type: 'error', text: error.message })
+        setMessage({ type: "error", text: error.message })
       } else if (!data || data.length === 0) {
         setMessage({
-          type: 'error',
-          text: 'Profile record not found.',
+          type: "error",
+          text: "Profile record not found.",
         })
       } else {
-        setMessage({ type: 'success', text: 'Profile updated successfully!' })
+        setMessage({ type: "success", text: "Profile updated successfully!" })
       }
     } catch {
-      setMessage({ type: 'error', text: 'Failed to update profile' })
+      setMessage({ type: "error", text: "Failed to update profile" })
     } finally {
       setSaving(false)
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className='space-y-4'>
+    <form
+      onSubmit={e => {
+        void handleSubmit(e)
+      }}
+      className='space-y-4'
+    >
       {message && <Alert variant={message.type}>{message.text}</Alert>}
 
       <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
@@ -269,7 +274,7 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
       </div>
 
       <Button type='submit' variant='premium' disabled={saving}>
-        {saving ? 'Saving...' : 'Save Changes'}
+        {saving ? "Saving..." : "Save Changes"}
       </Button>
     </form>
   )

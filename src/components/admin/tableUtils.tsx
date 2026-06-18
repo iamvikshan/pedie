@@ -1,5 +1,5 @@
-import { type ColumnDef } from '@tanstack/react-table'
-import { Checkbox } from '@/components/ui/inputs/checkbox'
+import { type ColumnDef } from "@tanstack/react-table"
+import { Checkbox } from "@/components/ui/inputs/checkbox"
 
 /**
  * Creates a standard selection ColumnDef wired with our custom Checkbox primitive
@@ -7,7 +7,7 @@ import { Checkbox } from '@/components/ui/inputs/checkbox'
  */
 export function createSelectColumn<T>(): ColumnDef<T> {
   return {
-    id: 'select',
+    id: "select",
     header: ({ table }) => (
       <Checkbox
         checked={table.getIsAllPageRowsSelected()}

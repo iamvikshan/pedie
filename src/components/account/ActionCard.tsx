@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import { CardShell } from '@components/ui/cardShell'
+import type { ReactNode } from "react"
+import { CardShell } from "@components/ui/cardShell"
 
 export type DashboardActionCardProps = {
   icon: ReactNode
@@ -12,11 +12,11 @@ export type DashboardActionCardProps = {
 
 export function DashboardActionCard({
   icon,
-  iconContainerClass = '',
+  iconContainerClass = "",
   title,
   children,
   action,
-  className = '',
+  className = "",
 }: DashboardActionCardProps) {
   return (
     <CardShell

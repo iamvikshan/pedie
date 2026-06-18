@@ -1,6 +1,6 @@
-import { getAdminReviews } from '@data/admin'
-import { ReviewsGridClient } from './reviewsGridClient'
-import { AdminPageHeader } from '@/components/admin/layout/adminPageLayout'
+import { getAdminReviews } from "@data/admin"
+import { ReviewsGridClient } from "./reviewsGridClient"
+import { AdminPageHeader } from "@/components/admin/layout/adminPageLayout"
 
 export default async function AdminReviewsPage({
   searchParams,
@@ -11,10 +11,10 @@ export default async function AdminReviewsPage({
   const page = Math.max(1, Math.floor(Number(params.page) || 1))
   const limit = Math.max(
     1,
-    Math.min(100, Math.floor(Number(params.limit) || 10))
+    Math.min(100, Math.floor(Number(params.limit) || 10)),
   )
   const ratingParam =
-    typeof params.rating === 'string' ? params.rating : undefined
+    typeof params.rating === "string" ? params.rating : undefined
   const rawRating = ratingParam ? Number(ratingParam) : undefined
   const rating =
     rawRating !== undefined &&
@@ -25,7 +25,7 @@ export default async function AdminReviewsPage({
       ? rawRating
       : undefined
 
-  const search = typeof params.search === 'string' ? params.search : undefined
+  const search = typeof params.search === "string" ? params.search : undefined
 
   const result = await getAdminReviews({ rating, page, limit, search })
 
@@ -33,15 +33,15 @@ export default async function AdminReviewsPage({
     <div className='space-y-4'>
       <AdminPageHeader
         title='Reviews'
-        breadcrumbs={[{ label: 'Admin', href: '/admin' }, { label: 'Reviews' }]}
+        breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: "Reviews" }]}
       />
       <ReviewsGridClient
         data={result.data}
         currentPage={result.page}
         totalPages={result.totalPages}
         perPage={limit}
-        searchValue={search ?? ''}
-        ratingValue={ratingParam ?? ''}
+        searchValue={search ?? ""}
+        ratingValue={ratingParam ?? ""}
       />
     </div>
   )

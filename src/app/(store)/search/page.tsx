@@ -1,22 +1,22 @@
-import { ActiveFilters } from '@components/catalog/activeFilters'
-import { FilterSidebar } from '@components/catalog/filterSidebar'
-import { Pagination } from '@components/catalog/pagination'
-import { SortDropdown } from '@components/catalog/sortDropdown'
-import { CatalogPageLayout } from '@components/catalog/catalogPageLayout'
-import { ShopHero } from '@components/catalog/shopHero'
-import { getAvailableFilters, searchListings } from '@data/search'
-import { parseCatalogParams } from '@lib/format/filters'
-import type { SearchPageProps } from '@app-types/ui/navigation'
-import type { Metadata } from 'next'
+import { ActiveFilters } from "@components/catalog/activeFilters"
+import { FilterSidebar } from "@components/catalog/filterSidebar"
+import { Pagination } from "@components/catalog/pagination"
+import { SortDropdown } from "@components/catalog/sortDropdown"
+import { CatalogPageLayout } from "@components/catalog/catalogPageLayout"
+import { ShopHero } from "@components/catalog/shopHero"
+import { getAvailableFilters, searchListings } from "@data/search"
+import { parseCatalogParams } from "@lib/format/filters"
+import type { SearchPageProps } from "@app-types/ui/navigation"
+import type { Metadata } from "next"
 
 export async function generateMetadata({
   searchParams,
 }: SearchPageProps): Promise<Metadata> {
   const search = await searchParams
-  const query = (Array.isArray(search.q) ? search.q[0] : search.q) || ''
+  const query = (Array.isArray(search.q) ? search.q[0] : search.q) || ""
 
   return {
-    title: query ? `Search: ${query} | Pedie` : 'Search | Pedie',
+    title: query ? `Search: ${query} | Pedie` : "Search | Pedie",
   }
 }
 
@@ -25,7 +25,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const query =
     (Array.isArray(resolvedSearchParams.q)
       ? resolvedSearchParams.q[0]
-      : resolvedSearchParams.q) || ''
+      : resolvedSearchParams.q) || ""
 
   // 1. EARLY RETURN: Empty State (No query provided)
   if (!query) {

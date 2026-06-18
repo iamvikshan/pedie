@@ -1,18 +1,18 @@
-import { Breadcrumbs } from '@components/ui/breadcrumbs'
-import Script from 'next/script'
-import ProductDetailClient from '@components/listing/productDetailClient'
-import { ProductDeepDive } from '@components/listing/productDeepDive'
-import { SimilarListings } from '@components/listing/similarListings'
-import { CustomerReviews } from '@components/listing/customerReviews'
+import { Breadcrumbs } from "@components/ui/breadcrumbs"
+import Script from "next/script"
+import ProductDetailClient from "@components/listing/productDetailClient"
+import { ProductDeepDive } from "@components/listing/productDeepDive"
+import { SimilarListings } from "@components/listing/similarListings"
+import { CustomerReviews } from "@components/listing/customerReviews"
 import {
   productJsonLd,
   breadcrumbJsonLd,
   safeJsonLd,
-} from '@lib/seo/structuredData'
-import { SITE_URL } from '@/config'
+} from "@lib/seo/structuredData"
+import { SITE_URL } from "@/config"
 
-import type { Listing } from '@app-types/product'
-import type { ProductPageLayoutProps } from '@app-types/ui/components'
+import type { Listing } from "@app-types/inventory"
+import type { ProductPageLayoutProps } from "@app-types/ui/components"
 
 export function ProductPageLayout({
   product,
@@ -57,9 +57,9 @@ export function ProductPageLayout({
         dangerouslySetInnerHTML={{
           __html: safeJsonLd(
             breadcrumbJsonLd([
-              { name: 'Shop', url: `${SITE_URL}/shop` },
+              { name: "Shop", url: `${SITE_URL}/shop` },
               {
-                name: primaryCategory?.name || 'Products',
+                name: primaryCategory?.name ?? "Products",
                 url: primaryCategory?.slug
                   ? `${SITE_URL}/shop/${primaryCategory.slug}`
                   : `${SITE_URL}/shop`,
@@ -68,7 +68,7 @@ export function ProductPageLayout({
                 name: productName,
                 url: `${SITE_URL}/products/${product.slug}?sku=${initialListing.sku}`,
               },
-            ])
+            ]),
           ),
         }}
       />

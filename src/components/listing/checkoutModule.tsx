@@ -1,12 +1,12 @@
-'use client'
+"use client"
 
-import Image from 'next/image'
-import { getDisplayPricing } from '@/lib/pricing'
-import { PriceDisplay } from '@components/ui/priceDisplay'
-import { AddToBag } from '@components/listing/addToBag'
-import type { CheckoutModuleProps } from '@app-types/ui/components'
-import { IncludesList } from './includesList'
-import { resolveItemImages } from '@/lib/utils/asset'
+import Image from "next/image"
+import { getDisplayPricing } from "@/lib/pricing"
+import { PriceDisplay } from "@components/ui/priceDisplay"
+import { AddToBag } from "@components/listing/addToBag"
+import type { CheckoutModuleProps } from "@app-types/ui/components"
+import { IncludesList } from "./includesList"
+import { resolveItemImages } from "@/lib/utils/asset"
 
 export function CheckoutModule({
   layout,
@@ -22,7 +22,7 @@ export function CheckoutModule({
   // ==========================================
   // STATE A: The In-Page Buy Box (Desktop Only)
   // ==========================================
-  if (layout === 'card') {
+  if (layout === "card") {
     return (
       <div className='flex flex-col bg-surface p-5 md:p-6 rounded-2xl md:rounded-3xl border border-border shadow-sm gap-5 md:gap-6'>
         <div className='hidden md:flex flex-col gap-2'>
@@ -97,10 +97,10 @@ export function CheckoutModule({
           {stickyPricing.badgeText && (
             <span
               className={`text-[10px] md:text-xs font-bold uppercase tracking-widest mt-0.5 ${
-                stickyPricing.badgeType === 'flash_sale' ||
-                stickyPricing.badgeType === 'deal'
-                  ? 'text-error'
-                  : 'text-success'
+                stickyPricing.badgeType === "flash_sale" ||
+                stickyPricing.badgeType === "deal"
+                  ? "text-error"
+                  : "text-success"
               }`}
             >
               {stickyPricing.badgeText}

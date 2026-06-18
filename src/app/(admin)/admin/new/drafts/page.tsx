@@ -1,9 +1,9 @@
-import StagingDashboardClient from './client'
+import StagingDashboardClient from "./client"
 
 export const metadata = {
-  title: 'Staging Area | Admin',
+  title: "Staging Area | Admin",
   description:
-    'Review and validate imported inventory listings prior to database commit.',
+    "Review and validate imported inventory listings prior to database commit.",
 }
 
 export default function StagingDashboardPage() {

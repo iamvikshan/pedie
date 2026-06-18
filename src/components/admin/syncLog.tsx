@@ -1,4 +1,4 @@
-import { Badge } from '@components/ui/badge'
+import { Badge } from "@components/ui/badge"
 
 type SyncLogEntry = {
   id: string
@@ -16,15 +16,15 @@ type SyncLogProps = {
 
 const statusVariants: Record<
   string,
-  'success' | 'warning' | 'error' | 'default'
+  "success" | "warning" | "error" | "default"
 > = {
-  success: 'success',
-  partial: 'warning',
-  error: 'error',
+  success: "success",
+  partial: "warning",
+  error: "error",
 }
 
 function formatDuration(startedAt: string, completedAt: string | null): string {
-  if (!completedAt) return '—'
+  if (!completedAt) return "—"
   const start = new Date(startedAt).getTime()
   const end = new Date(completedAt).getTime()
   const seconds = Math.round((end - start) / 1000)
@@ -37,13 +37,13 @@ function countErrors(errors: unknown): number {
   return 0
 }
 
-const dateFormatter = new Intl.DateTimeFormat('en-KE', {
-  timeZone: 'Africa/Nairobi',
-  year: 'numeric',
-  month: 'short',
-  day: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
+const dateFormatter = new Intl.DateTimeFormat("en-KE", {
+  timeZone: "Africa/Nairobi",
+  year: "numeric",
+  month: "short",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
 })
 
 export function SyncLog({ logs }: SyncLogProps) {
@@ -80,7 +80,7 @@ export function SyncLog({ logs }: SyncLogProps) {
               </td>
               <td className='px-4 py-3'>
                 <Badge
-                  variant={statusVariants[log.status] ?? 'default'}
+                  variant={statusVariants[log.status] ?? "default"}
                   size='sm'
                   className='capitalize'
                 >

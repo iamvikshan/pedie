@@ -1,10 +1,10 @@
-'use client'
+"use client"
 
-import { AnimatePresence, motion } from 'motion/react'
-import { TbCheck, TbInfoCircle, TbAlertTriangle, TbX } from 'react-icons/tb'
-import { useToastStore } from '@/store/toastStore'
-import type { ToastType } from '@app-types/ui/store'
-import { springTransition } from '@lib/motion'
+import { AnimatePresence, motion } from "motion/react"
+import { TbCheck, TbInfoCircle, TbAlertTriangle, TbX } from "react-icons/tb"
+import { useToastStore } from "@/store/toastStore"
+import type { ToastType } from "@app-types/ui/store"
+import { springTransition } from "@lib/motion"
 
 const iconMap: Record<ToastType, React.ReactNode> = {
   success: <TbCheck className='h-5 w-5 text-success' />,
@@ -35,7 +35,7 @@ export function Toaster() {
             className='glass pointer-events-auto relative flex w-full items-start gap-4 rounded-2xl p-4 shadow-xl'
           >
             <div className='flex shrink-0 items-center justify-center pt-0.5'>
-              {iconMap[toast.type ?? 'info']}
+              {iconMap[toast.type ?? "info"]}
             </div>
 
             <div className='flex flex-1 flex-col'>

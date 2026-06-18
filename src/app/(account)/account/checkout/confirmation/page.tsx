@@ -1,4 +1,4 @@
-import { Button } from '@components/ui/button'
+import { Button } from "@components/ui/button"
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -6,15 +6,23 @@ const UUID_PATTERN =
 export default async function ConfirmationPage({
   searchParams,
 }: {
-  searchParams: Promise<{
-    orderId?: string
-    paypalId?: string
-    receipt?: string
-  }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
-  const { orderId: rawOrderId, paypalId, receipt } = await searchParams
+  const params = await searchParams
+  const orderIdParam = Array.isArray(params.orderId)
+    ? params.orderId[0]
+    : params.orderId
+  const paypalIdParam = Array.isArray(params.paypalId)
+    ? params.paypalId[0]
+    : params.paypalId
+  const receiptParam = Array.isArray(params.receipt)
+    ? params.receipt[0]
+    : params.receipt
+
   const orderId =
-    rawOrderId && UUID_PATTERN.test(rawOrderId) ? rawOrderId : null
+    orderIdParam && UUID_PATTERN.test(orderIdParam) ? orderIdParam : null
+  const paypalId = typeof paypalIdParam === "string" ? paypalIdParam : undefined
+  const receipt = typeof receiptParam === "string" ? receiptParam : undefined
 
   return (
     <div className='mx-auto max-w-2xl px-4 py-16 text-center'>
@@ -49,7 +57,7 @@ export default async function ConfirmationPage({
 
       {(paypalId || receipt) && (
         <p className='mt-2 text-sm text-ink-muted'>
-          Payment Reference:{' '}
+          Payment Reference:{" "}
           <span className='font-mono text-ink'>{paypalId || receipt}</span>
         </p>
       )}

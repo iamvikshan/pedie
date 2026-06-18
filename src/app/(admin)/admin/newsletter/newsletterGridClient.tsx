@@ -1,22 +1,22 @@
-'use client'
+"use client"
 
-import React from 'react'
-import type { SubscriberRow } from '@app-types/ui/admin'
-import { newsletterColumns } from './columns'
-import { AdminPagination } from '@/components/admin/adminPagination'
-import { useGridSearch } from '@/hooks/useGridSearch'
-import { useGridSelection } from '@/hooks/useGridSelection'
-import { GridSearchInput } from '@/components/ui/inputs/gridSearchInput'
-import { DataTable } from '@components/admin/dataTable'
-import { GridBulkActionDock } from '@/components/admin/layout/gridBulkActionDock'
-import { TbDownload } from 'react-icons/tb'
-import { exportToCsv } from '@/lib/utils/export'
-import { useToastStore } from '@/store/toastStore'
-import { Button } from '@/components/ui/button'
+import React from "react"
+import type { SubscriberRow } from "@app-types/ui/admin"
+import { newsletterColumns } from "./columns"
+import { AdminPagination } from "@/components/admin/adminPagination"
+import { useGridSearch } from "@/hooks/useGridSearch"
+import { useGridSelection } from "@/hooks/useGridSelection"
+import { GridSearchInput } from "@/components/ui/inputs/gridSearchInput"
+import { DataTable } from "@components/admin/dataTable"
+import { GridBulkActionDock } from "@/components/admin/layout/gridBulkActionDock"
+import { TbDownload } from "react-icons/tb"
+import { exportToCsv } from "@/lib/utils/export"
+import { useToastStore } from "@/store/toastStore"
+import { Button } from "@/components/ui/button"
 import {
   AdminTableCard,
   AdminTableToolbar,
-} from '@/components/admin/layout/adminPageLayout'
+} from "@/components/admin/layout/adminPageLayout"
 
 type NewsletterGridClientProps = {
   data: SubscriberRow[]
@@ -49,22 +49,22 @@ export function NewsletterGridClient({
 
     exportToCsv(
       items,
-      ['Email', 'Subscribed At'],
+      ["Email", "Subscribed At"],
       item => [
         item.email,
         item.created_at
-          ? new Date(item.created_at).toLocaleString('en-KE', {
-              timeZone: 'Africa/Nairobi',
+          ? new Date(item.created_at).toLocaleString("en-KE", {
+              timeZone: "Africa/Nairobi",
             })
-          : '',
+          : "",
       ],
-      `newsletter_subscribers_export_${Date.now()}.csv`
+      `newsletter_subscribers_export_${Date.now()}.csv`,
     )
 
     addToast({
-      title: 'Export Completed',
+      title: "Export Completed",
       description: `Successfully exported ${items.length} subscribers to CSV.`,
-      type: 'success',
+      type: "success",
     })
   }
 
@@ -112,7 +112,7 @@ export function NewsletterGridClient({
       <GridBulkActionDock
         selectedItems={selectedRows}
         onClear={clearSelection}
-        actions={[{ label: 'Export', icon: TbDownload, onClick: handleExport }]}
+        actions={[{ label: "Export", icon: TbDownload, onClick: handleExport }]}
       />
     </div>
   )

@@ -1,91 +1,94 @@
-import { describe, expect, test } from 'bun:test'
-import type { AvailableFilters, ListingFilters } from '@app-types/ui/filters'
-import { FilterSidebar } from '@components/catalog/filterSidebar'
-import { mockNextNavigation, render, screen } from '../../utils'
+import { describe, expect, test } from "bun:test"
+import type { AvailableFilters, ListingFilters } from "@app-types/ui/filters"
+import { FilterSidebar } from "@components/catalog/filterSidebar"
+import { mockNextNavigation, render, screen } from "../../utils"
 
 const filterSidebarSrc = await Bun.file(
-  'src/components/catalog/filterSidebar.tsx'
+  "src/components/catalog/filterSidebar.tsx",
 ).text()
 
-mockNextNavigation({ pathname: '/shop/smartphones' })
+mockNextNavigation({ pathname: "/shop/smartphones" })
 
 const mockAvailableFilters: AvailableFilters = {
-  conditions: ['excellent', 'good'],
-  brands: [
-    { name: 'Apple', slug: 'apple', logo: null },
-    { name: 'Samsung', slug: 'samsung', logo: null },
+  condition: ["excellent", "good"],
+  brand: [
+    { name: "Apple", slug: "apple", logo: null },
+    { name: "Samsung", slug: "samsung", logo: null },
   ],
-  storages: ['128GB', '256GB'],
-  colors: ['Black', 'White'],
+  storage: ["128GB", "256GB"],
+  color_family: [
+    { name_key: "black", hex_code: "#000000" },
+    { name_key: "white", hex_code: "#ffffff" },
+  ],
   priceRange: { min: 10000, max: 100000 },
-  categories: [],
+  category: [],
 }
 
-describe('FilterSidebar', () => {
-  test('renders condition filter options', () => {
+describe("FilterSidebar", () => {
+  test("renders condition filter options", () => {
     const currentFilters: ListingFilters = {}
     render(
       <FilterSidebar
         availableFilters={mockAvailableFilters}
         currentFilters={currentFilters}
         categorySlug='smartphones'
-      />
+      />,
     )
 
-    expect(screen.getByText('Condition')).toBeInTheDocument()
-    expect(screen.getByText('excellent')).toBeInTheDocument()
-    expect(screen.getByText('good')).toBeInTheDocument()
+    expect(screen.getByText("Condition")).toBeInTheDocument()
+    expect(screen.getByText("excellent")).toBeInTheDocument()
+    expect(screen.getByText("good")).toBeInTheDocument()
   })
 
-  test('renders brand/storage/color accordion headers from available filters', () => {
+  test("renders brand/storage/color accordion headers from available filters", () => {
     const currentFilters: ListingFilters = {}
     render(
       <FilterSidebar
         availableFilters={mockAvailableFilters}
         currentFilters={currentFilters}
         categorySlug='smartphones'
-      />
+      />,
     )
 
     // Brand section starts expanded — labels visible
-    expect(screen.getByText('Brand')).toBeInTheDocument()
-    expect(screen.getByText('Apple')).toBeInTheDocument()
-    expect(screen.getByText('Samsung')).toBeInTheDocument()
+    expect(screen.getByText("Brand")).toBeInTheDocument()
+    expect(screen.getByText("Apple")).toBeInTheDocument()
+    expect(screen.getByText("Samsung")).toBeInTheDocument()
 
     // Storage and Color accordion headers are visible even when their content is collapsed
-    expect(screen.getByText('Storage')).toBeInTheDocument()
-    expect(screen.getByText('Color')).toBeInTheDocument()
+    expect(screen.getByText("Storage")).toBeInTheDocument()
+    expect(screen.getByText("Color")).toBeInTheDocument()
   })
 
-  test('shows correct checked state from current filters', () => {
+  test("shows correct checked state from current filters", () => {
     const currentFilters: ListingFilters = {
-      condition: ['excellent'],
-      brand: ['apple'],
+      condition: ["excellent"],
+      brand: ["apple"],
     }
     render(
       <FilterSidebar
         availableFilters={mockAvailableFilters}
         currentFilters={currentFilters}
         categorySlug='smartphones'
-      />
+      />,
     )
 
-    const checkboxes = screen.getAllByRole('checkbox')
+    const checkboxes = screen.getAllByRole("checkbox")
     const checked = checkboxes.filter(cb => (cb as HTMLInputElement).checked)
     expect(checked.length).toBe(2)
   })
 
-  test('FilterSidebar with empty categorySlug navigates to /shop', () => {
-    expect(filterSidebarSrc).toContain('categorySlug ? `/shop/${categorySlug}`')
+  test("FilterSidebar with empty categorySlug navigates to /shop", () => {
+    expect(filterSidebarSrc).toContain("categorySlug ? `/shop/${categorySlug}`")
     expect(filterSidebarSrc).toContain("'/shop'")
   })
 
-  test('renders category filter accordion header when categories are available', () => {
+  test("renders category filter accordion header when categories are available", () => {
     const filtersWithCategories: AvailableFilters = {
       ...mockAvailableFilters,
-      categories: [
-        { name: 'Smartphones', slug: 'smartphones', count: 18, image: null },
-        { name: 'Laptops', slug: 'laptops', count: 5, image: null },
+      category: [
+        { name: "Smartphones", slug: "smartphones", count: 18, image: null },
+        { name: "Laptops", slug: "laptops", count: 5, image: null },
       ],
     }
     render(
@@ -93,14 +96,14 @@ describe('FilterSidebar', () => {
         availableFilters={filtersWithCategories}
         currentFilters={{}}
         categorySlug=''
-      />
+      />,
     )
     // Category accordion header is always rendered; children are only visible when expanded
-    expect(screen.getByText('Category')).toBeInTheDocument()
+    expect(screen.getByText("Category")).toBeInTheDocument()
   })
 
-  test('source has category filter section', () => {
-    expect(filterSidebarSrc).toContain('availableFilters.categories')
-    expect(filterSidebarSrc).toContain('handleCheckboxChange')
+  test("source has category filter section", () => {
+    expect(filterSidebarSrc).toContain("availableFilters.categories")
+    expect(filterSidebarSrc).toContain("handleCheckboxChange")
   })
 })

@@ -1,7 +1,7 @@
-import * as React from 'react'
-import { useEffect, useRef } from 'react'
+import * as React from "react"
+import { useEffect, useRef } from "react"
 
-export type LogStatus = 'info' | 'success' | 'warning' | 'error'
+export type LogStatus = "info" | "success" | "warning" | "error"
 
 export type TerminalLog = {
   id: string
@@ -19,26 +19,26 @@ export type TelemetryTerminalProps = {
 }
 
 const statusColors: Record<LogStatus, string> = {
-  info: 'text-info',
-  success: 'text-success',
-  warning: 'text-warning',
-  error: 'text-error',
+  info: "text-info",
+  success: "text-success",
+  warning: "text-warning",
+  error: "text-error",
 }
 
 export function TelemetryTerminal({
   logs,
   isProcessing = false,
-  className = '',
+  className = "",
 }: TelemetryTerminalProps) {
   const bottomRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" })
   }, [logs])
 
   return (
     <div
-      className={`flex flex-col overflow-hidden rounded-2xl border border-border/20 bg-[#0f1117] shadow-inner ${className || ''}`}
+      className={`flex flex-col overflow-hidden rounded-2xl border border-border/20 bg-[#0f1117] shadow-inner ${className || ""}`}
     >
       {/* Terminal Header */}
       <div className='flex items-center justify-between border-b border-border/10 px-4 py-3'>
@@ -81,8 +81,8 @@ export function TelemetryTerminal({
                   {(() => {
                     const parts = new Date(log.timestamp)
                       .toISOString()
-                      .split('T')
-                    const timePart = parts[1] ?? ''
+                      .split("T")
+                    const timePart = parts[1] ?? ""
                     return timePart.slice(0, 12)
                   })()}
                   ]

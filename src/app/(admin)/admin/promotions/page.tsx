@@ -1,9 +1,9 @@
-import { AdminPageHeader } from '@/components/admin/layout/adminPageLayout'
-import { TbInfoCircle } from 'react-icons/tb'
+import { AdminPageHeader } from "@/components/admin/layout/adminPageLayout"
+import { TbInfoCircle } from "react-icons/tb"
 
 export const metadata = {
-  title: 'Promotions | Admin',
-  description: 'Manage marketing campaigns and promotion overrides.',
+  title: "Promotions | Admin",
+  description: "Manage marketing campaigns and promotion overrides.",
 }
 
 export default function AdminPromotionsPage() {
@@ -12,8 +12,8 @@ export default function AdminPromotionsPage() {
       <AdminPageHeader
         title='Promotions'
         breadcrumbs={[
-          { label: 'Admin', href: '/admin' },
-          { label: 'Promotions' },
+          { label: "Admin", href: "/admin" },
+          { label: "Promotions" },
         ]}
       />
       <div className='flex min-h-[400px] flex-col items-center justify-center rounded-lg border border-border bg-surface p-6 text-center shadow-sm'>

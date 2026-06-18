@@ -1,9 +1,9 @@
-import { AdminPageHeader } from '@/components/admin/layout/adminPageLayout'
-import { TbFileImport } from 'react-icons/tb'
+import { AdminPageHeader } from "@/components/admin/layout/adminPageLayout"
+import { TbFileImport } from "react-icons/tb"
 
 export const metadata = {
-  title: 'Import Metadata | Admin',
-  description: 'Track sheet and scraper imports.',
+  title: "Import Metadata | Admin",
+  description: "Track sheet and scraper imports.",
 }
 
 export default function AdminImportMetadataPage() {
@@ -12,8 +12,8 @@ export default function AdminImportMetadataPage() {
       <AdminPageHeader
         title='Import Metadata'
         breadcrumbs={[
-          { label: 'Admin', href: '/admin' },
-          { label: 'Import Metadata' },
+          { label: "Admin", href: "/admin" },
+          { label: "Import Metadata" },
         ]}
       />
       <div className='flex min-h-[400px] flex-col items-center justify-center rounded-lg border border-border bg-surface p-6 text-center shadow-sm'>

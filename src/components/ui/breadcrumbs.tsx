@@ -1,5 +1,5 @@
-import Link from 'next/link'
-import { TbChevronRight, TbShoppingBag } from 'react-icons/tb'
+import Link from "next/link"
+import { TbChevronRight, TbShoppingBag } from "react-icons/tb"
 
 export type BreadcrumbSegment = {
   name: string
@@ -14,8 +14,8 @@ type BreadcrumbsProps = {
 
 export function Breadcrumbs({
   segments,
-  rootName = 'Shop',
-  rootHref = '/shop',
+  rootName = "Shop",
+  rootHref = "/shop",
 }: BreadcrumbsProps) {
   const hasSegments = segments.length > 0
 

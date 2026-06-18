@@ -1,10 +1,10 @@
-'use client'
+"use client"
 
-import { ThemeToggle } from '@components/ui/themeToggle'
-import { useBagStore } from '@lib/bag/store'
-import { Button } from '@components/ui/button'
-import { TbArrowsExchange, TbShoppingBag, TbTool } from 'react-icons/tb'
-import { UserEntryLink } from '@components/auth/userEntryLink'
+import { ThemeToggle } from "@components/ui/themeToggle"
+import { useBagStore } from "@lib/bag/store"
+import { Button } from "@components/ui/button"
+import { TbArrowsExchange, TbShoppingBag, TbTool } from "react-icons/tb"
+import { UserEntryLink } from "@components/auth/userEntryLink"
 
 export function HeaderActions() {
   const itemCount = useBagStore(s => s.getItemCount())
@@ -54,7 +54,7 @@ export function HeaderActions() {
         <TbShoppingBag className='h-5 w-5' />
         {itemCount > 0 && (
           <span className='absolute top-0 right-1 flex min-w-[18px] h-[18px] items-center justify-center rounded-full bg-primary text-[10px] font-bold text-surface shadow-sm z-10'>
-            {itemCount > 99 ? '99+' : itemCount}
+            {itemCount > 99 ? "99+" : itemCount}
           </span>
         )}
         <span className='hidden lg:inline text-[10px] font-medium leading-tight mt-0.5'>

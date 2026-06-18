@@ -1,16 +1,16 @@
-import { formatKes } from '@/lib/pricing'
-import { requireAuth } from '@lib/auth'
-import { getOrdersByUser } from '@data/orders'
-import Link from 'next/link'
-import { Button } from '@components/ui/button'
+import { formatKes } from "@/lib/pricing"
+import { requireAuth } from "@lib/auth"
+import { getOrdersByUser } from "@data/orders"
+import Link from "next/link"
+import { Button } from "@components/ui/button"
 
 const STATUS_COLORS: Record<string, string> = {
-  pending: 'bg-warning-bg text-warning',
-  confirmed: 'bg-info-bg text-info',
-  processing: 'bg-badge-premium/10 text-badge-premium',
-  shipped: 'bg-info-bg text-info',
-  delivered: 'bg-success-bg text-success',
-  cancelled: 'bg-error-bg text-error',
+  pending: "bg-warning-bg text-warning",
+  confirmed: "bg-info-bg text-info",
+  processing: "bg-badge-premium/10 text-badge-premium",
+  shipped: "bg-info-bg text-info",
+  delivered: "bg-success-bg text-success",
+  cancelled: "bg-error-bg text-error",
 }
 
 export default async function OrdersListPage() {
@@ -44,7 +44,7 @@ export default async function OrdersListPage() {
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                       STATUS_COLORS[order.status] ??
-                      'bg-ink-muted/10 text-ink-muted'
+                      "bg-ink-muted/10 text-ink-muted"
                     }`}
                   >
                     {order.status}
@@ -61,12 +61,12 @@ export default async function OrdersListPage() {
               </div>
               <p className='mt-1 text-xs text-ink-muted'>
                 {order.created_at
-                  ? new Date(order.created_at).toLocaleDateString('en-KE', {
-                      year: 'numeric',
-                      month: 'short',
-                      day: 'numeric',
+                  ? new Date(order.created_at).toLocaleDateString("en-KE", {
+                      year: "numeric",
+                      month: "short",
+                      day: "numeric",
                     })
-                  : 'N/A'}
+                  : "N/A"}
               </p>
             </Link>
           ))}

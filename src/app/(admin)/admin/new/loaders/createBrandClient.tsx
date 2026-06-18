@@ -1,23 +1,23 @@
-'use client'
+"use client"
 
-import { useRouter } from 'next/navigation'
-import { useToastStore } from '@/store/toastStore'
-import { BrandForm } from '@components/admin/brandForm'
-import type { BrandDataForm } from '@app-types/ui/components'
+import { useRouter } from "next/navigation"
+import { useToastStore } from "@/store/toastStore"
+import { BrandForm } from "@components/admin/brandForm"
+import type { BrandDataForm } from "@app-types/ui/components"
 
 export function CreateBrandClient() {
   const router = useRouter()
   const addToast = useToastStore(s => s.addToast)
 
   const handleFormSubmit = async (formData: BrandDataForm) => {
-    const res = await fetch('/api/admin/brands', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+    const res = await fetch("/api/admin/brands", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(formData),
     })
 
     if (!res.ok) {
-      let message = 'Failed to create brand'
+      let message = "Failed to create brand"
       try {
         const err = (await res.json()) as { error?: string }
         message = err.error ?? message
@@ -26,12 +26,12 @@ export function CreateBrandClient() {
     }
 
     addToast({
-      title: 'Brand Created',
-      description: 'The brand was successfully created.',
-      type: 'success',
+      title: "Brand Created",
+      description: "The brand was successfully created.",
+      type: "success",
     })
 
-    router.push('/admin/brands')
+    router.push("/admin/brands")
     router.refresh()
   }
 

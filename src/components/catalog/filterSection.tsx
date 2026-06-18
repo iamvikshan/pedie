@@ -1,8 +1,8 @@
-'use client'
+"use client"
 
-import { useState } from 'react'
-import { TbChevronDown } from 'react-icons/tb'
-import { AnimatePresence, motion } from 'motion/react'
+import { useState } from "react"
+import { TbChevronDown } from "react-icons/tb"
+import { AnimatePresence, motion } from "motion/react"
 
 type FilterSectionProps = {
   title: string
@@ -30,7 +30,7 @@ export function FilterSection({
         <span className='text-sm'>{title}</span>
         <TbChevronDown
           className={`h-4 w-4 text-ink-muted transition-transform duration-300 ${
-            isOpen ? 'rotate-180 text-primary' : ''
+            isOpen ? "rotate-180 text-primary" : ""
           }`}
         />
       </button>
@@ -38,9 +38,9 @@ export function FilterSection({
         {isOpen && (
           <motion.div
             initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
+            animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2, ease: 'easeInOut' }}
+            transition={{ duration: 0.2, ease: "easeInOut" }}
             className='overflow-hidden'
           >
             {/* The children prop is where we will inject our checkboxes/swatches */}

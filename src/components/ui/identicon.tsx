@@ -1,4 +1,4 @@
-import React from 'react'
+import React from "react"
 
 type IdenticonProps = {
   seed: string
@@ -6,7 +6,7 @@ type IdenticonProps = {
   className?: string
 }
 
-export function Identicon({ seed, size = 40, className = '' }: IdenticonProps) {
+export function Identicon({ seed, size = 40, className = "" }: IdenticonProps) {
   // Simple deterministic hash of the seed string
   let hash = 0
   for (let i = 0; i < seed.length; i++) {
@@ -27,7 +27,7 @@ export function Identicon({ seed, size = 40, className = '' }: IdenticonProps) {
 
   // Map to 5x5 grid
   const cells: boolean[][] = Array.from({ length: 5 }, () =>
-    Array(5).fill(false)
+    Array(5).fill(false),
   )
   for (let row = 0; row < 5; row++) {
     for (let col = 0; col < 3; col++) {
@@ -63,7 +63,7 @@ export function Identicon({ seed, size = 40, className = '' }: IdenticonProps) {
               fill={color}
             />
           )
-        })
+        }),
       )}
     </svg>
   )

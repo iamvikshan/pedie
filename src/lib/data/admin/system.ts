@@ -1,12 +1,12 @@
-import { createAdminClient } from '@lib/supabase/admin'
-import type { Database, Json } from '@app-types/database'
-import type { AdminPaginatedResult } from '@app-types/ui/admin'
-import type { SubscriberRow } from '@app-types/ui/admin'
+import { createAdminClient } from "@lib/supabase/admin"
+import type { Database, Json } from "@app-types/supabase"
+import type { AdminPaginatedResult } from "@app-types/ui/admin"
+import type { SubscriberRow } from "@app-types/ui/admin"
 
-type AdminLog = Database['public']['Tables']['admin_log']['Row']
+type AdminLog = Database["public"]["Tables"]["admin_log"]["Row"]
 
 export async function getNewsletterSubscribers(
-  filters: { page?: number; limit?: number; search?: string | undefined } = {}
+  filters: { page?: number; limit?: number; search?: string | undefined } = {},
 ): Promise<AdminPaginatedResult<SubscriberRow>> {
   const supabase = createAdminClient()
   const page = filters.page ?? 1
@@ -15,13 +15,13 @@ export async function getNewsletterSubscribers(
   const to = from + limit - 1
 
   let query = supabase
-    .from('newsletter_subscribers')
-    .select('*', { count: 'exact' })
-    .order('created_at', { ascending: false })
+    .from("newsletter_subscribers")
+    .select("*", { count: "exact" })
+    .order("created_at", { ascending: false })
 
   if (filters.search) {
-    const sanitized = filters.search.replace(/[^a-zA-Z0-9\s@._-]/g, '')
-    query = query.ilike('email', `%${sanitized}%`)
+    const sanitized = filters.search.replace(/[^a-zA-Z0-9\s@._-]/g, "")
+    query = query.ilike("email", `%${sanitized}%`)
   }
 
   query = query.range(from, to)
@@ -29,7 +29,7 @@ export async function getNewsletterSubscribers(
   const { data, count, error } = await query
 
   if (error) {
-    console.error('Error fetching newsletter subscribers:', error)
+    console.error("Error fetching newsletter subscribers:", error)
     return { data: [], total: 0, page, perPage: limit, totalPages: 0 }
   }
 
@@ -47,17 +47,17 @@ export async function exportNewsletterCSV(): Promise<string> {
   const supabase = createAdminClient()
 
   const { data, error } = await supabase
-    .from('newsletter_subscribers')
-    .select('email, created_at')
-    .order('created_at', { ascending: false })
+    .from("newsletter_subscribers")
+    .select("email, created_at")
+    .order("created_at", { ascending: false })
 
   if (error) {
-    console.error('Error exporting newsletter:', error)
-    return 'email,created_at'
+    console.error("Error exporting newsletter:", error)
+    return "email,created_at"
   }
 
   const escapeCsvField = (val: unknown): string => {
-    const str = String(val ?? '')
+    const str = String(val ?? "")
     if (/[,"\n\r]/.test(str)) {
       return `"${str.replace(/"/g, '""')}"`
     }
@@ -65,22 +65,22 @@ export async function exportNewsletterCSV(): Promise<string> {
   }
   const rows = (data ?? []).map(
     (s: { email: string; created_at: string | null }) =>
-      `${escapeCsvField(s.email)},${escapeCsvField(s.created_at)}`
+      `${escapeCsvField(s.email)},${escapeCsvField(s.created_at)}`,
   )
-  return ['email,created_at', ...rows].join('\n')
+  return ["email,created_at", ...rows].join("\n")
 }
 
 export async function getSyncHistory(limit = 20): Promise<AdminLog[]> {
   const supabase = createAdminClient()
 
   const { data, error } = await supabase
-    .from('admin_log')
-    .select('*')
-    .order('created_at', { ascending: false })
+    .from("admin_log")
+    .select("*")
+    .order("created_at", { ascending: false })
     .limit(limit)
 
   if (error) {
-    console.error('Error fetching sync history:', error)
+    console.error("Error fetching sync history:", error)
     return []
   }
 
@@ -96,12 +96,12 @@ export async function logSyncResult(input: {
   const supabase = createAdminClient()
 
   const { data, error } = await supabase
-    .from('admin_log')
+    .from("admin_log")
     .insert({
       triggered_by: input.triggered_by,
       status: input.status,
-      action: 'sync',
-      entity_type: 'sheets',
+      action: "sync",
+      entity_type: "sheets",
       details: { rows_synced: input.rows_synced },
       errors: input.errors ?? [],
     })

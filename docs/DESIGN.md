@@ -1,126 +1,169 @@
 ---
 name: Pedie 2.0
 colors:
-  primary: '#22c55e'
-  background: '#f5f5f7'
-  surface: '#ffffff'
-  surface-variant: '#e8e8ed'
-  surface-sunken: '#f5f5f7'
-  border: '#e2e8f0'
-  ink: '#1d1d1f'
-  ink-muted: '#86868b'
-  error: '#ef4444'
-  success: '#16a34a'
-  warning: '#f59e0b'
-  info: '#3b82f6'
-  badge-new: '#0d9488'
-  badge-premium: '#7c3aed'
-  badge-excellent: '#22c55e'
-  badge-good: '#0284c7'
-  badge-acceptable: '#d97706'
-  badge-for-parts: '#64748b'
+  primary: "#22c55e"
+  background: "#f5f5f7"
+  surface: "#ffffff"
+  surface-variant: "#e8e8ed"
+  surface-sunken: "#f5f5f7"
+  border: "#e2e8f0"
+  ink: "#1d1d1f"
+  ink-muted: "#86868b"
+  error: "#ef4444"
+  success: "#16a34a"
+  warning: "#f59e0b"
+  info: "#3b82f6"
+  badge-new: "#0d9488"
+  badge-premium: "#7c3aed"
+  badge-excellent: "#22c55e"
+  badge-good: "#0284c7"
+  badge-acceptable: "#d97706"
+  badge-for-parts: "#64748b"
 typography:
-  heading: 'Plus Jakarta Sans'
-  body-md: 'Inter'
+  heading: "Plus Jakarta Sans"
+  body-md: "Inter"
 rounded:
-  xl: '12px'
-  2xl: '16px'
-  3xl: '24px'
-  4xl: '40px' # For massive layout blocks (Newsletter, Hero)  full: '9999px'
+  xl: "12px"
+  2xl: "16px"
+  3xl: "24px"
+  4xl: "40px"
+  full: "9999px"
 spacing:
-  component-gap: '16px'
-  component-gap-lg: '24px'
-  section-gap: '40px' # Tighter e-commerce flow (gap-10)
-  section-gap-lg: '64px' # Tighter e-commerce flow (gap-16)
+  component-gap: "16px"
+  component-gap-lg: "24px"
+  section-gap: "40px"
+  section-gap-lg: "64px"
 ---
 
-# Pedie 2.0 Design System
+# Pedie 2.0 Design System Specification
 
-> [!WARNING]
-> All legacy `pedie-` prefixed color classes (e.g., `pedie-primary`, `pedie-muted`, `pedie-dark`) are deprecated, forbidden, and must not be used. Use semantic tokens (e.g., `primary`, `ink-muted`, `surface`, `ink`) to support proper light and dark mode resolution.
+This specification governs the visual execution, spacing tokens, and structural
+layout rules for `pedie.tech` storefront and administrative workspaces.
 
-Design language and visual execution reference for [pedie.tech](https://pedie.tech) — a premium refurbished electronics e-commerce store.
+All custom visual styles and variables are resolved semantically using `@theme`
+and `@utility` directives inside `src/app/globals.css`. Legacy `pedie-` prefixed
+color strings are forbidden.
 
-**Core Aesthetic:** High-end retail. Clean, hardware-focused, high-contrast, leveraging the "High-End Retail Inversion" (dark slate anchors) and "Vibrancy" (liquid glass) to feel native and premium.
+---
 
-## 1. Spatial Rhythm & The Funnel
+## 1. Spatial Rhythm & Layout Gaps
 
-Pedie 2.0 uses tightened vertical spacing to create an unbroken e-commerce pull, combined with "Pattern Interrupts" to prevent banner blindness.
+We enforce highly structured vertical spacing to maintain continuous shopper
+interaction while preventing visual blindness through layout interrupts.
 
-- **Global Section Spacing:** Major page sections are stacked using `gap-10 md:gap-16` to ensure the next carousel is always peeking above the fold.
-- **Pattern Interrupts:** Never show more than 2 or 3 standard carousels in a row. Break them up with massive, asymmetrical, text-heavy blocks (e.g., The Pedie Promise Bento Box, The Newsletter Visual Stopper).
-- **Component Gap:** Flex and grid layouts containing product cards or categories use `gap-4` or `gap-6`.
+- **Vertical Section Spacing**: Core landing and shop page segments are stacked
+  using `gap-10 md:gap-16` to ensure subsequent carousels or cards peek above
+  the fold.
+- **Pattern Interrupts**: Maximize shopper attention by inserting asymmetrical
+  layout blocks (e.g. multi-column Bento grids, marketing promise cards) after
+  every two to three consecutive standard horizontal item carousels.
+- **Component Layouts**: Grids or flex containers housing product or category
+  cards must use standard `gap-4` or `gap-6` tokens.
 
-## 2. Corner Radius (The "Squircle")
+---
 
-Pedie avoids sharp corners to mimic the hardware it sells. Radii are pushed higher than standard web layouts to feel like a native mobile app.
+## 2. Radii & Shape Language (The Squircle)
 
-- **Massive Layout Blocks (Newsletter, Hero):** `rounded-4xl` (40px)
-- **Inner Elements (Images inside cards, Form inputs):** `rounded-2xl` (16px)
-- **Pill Elements (Badges, CTA Buttons):** `rounded-full`
+Layout blocks mimic premium consumer device hardware using generous, soft
+squircles instead of sharp borders.
 
-**Nesting Rule:** An inner element must always have a smaller border-radius than its parent container to prevent awkward clipping.
+- **Major Sections & Bento Hero Containers**: `rounded-4xl` (40px)
+- **Product Cards, Modals, & Drawers**: `rounded-3xl` (24px)
+- **Card Images & Input Form Elements**: `rounded-2xl` (16px)
+- **Interactive Badges & CTA Pills**: `rounded-full`
 
-## 3. Liquid Glass (Vibrancy)
+### Radius Nesting Rule
 
-Pedie uses a custom `@utility glass` to achieve Apple-like vibrancy. This combines high background blur (`24px`) with background saturation (`150%`) and a 1px specular highlight border.
+To prevent awkward pixel gaps and overlap, inner nested children must always use
+a smaller border radius than their parent container:
+$$\text{Radius}_{\text{inner}} \le \text{Radius}_{\text{parent}} - \text{Padding}$$
 
-| Utility Class    | Usage                                                       |
-| :--------------- | :---------------------------------------------------------- |
-| `.glass`         | Primary glassmorphism surfaces (dropdowns, floating cards). |
-| `.glass-depth`   | Top navigation header. Casts a heavy drop shadow.           |
-| `.glass-search`  | Sunken search inputs. Casts an inset shadow.                |
-| `.glass-footer`  | Footer wrapper. Casts a subtle green upwards glow.          |
-| `.glass-inverse` | Dark translucent theme-agnostic overlay surface.            |
+---
 
-**Accessibility Rule:** Text placed on top of `.glass` components must ALWAYS use `text-ink` (or adaptive theme variables) to meet WCAG AA contrast minimum. Floating overlays or docks using `.glass-inverse` (with hardcoded white text) must ONLY be rendered on top of explicitly dark parent backdrops (e.g. hero banners). For general storefront viewport overlays, the theme-adaptive `.glass` (default variant) must be used to ensure readability.
+## 3. Liquid Glass Specification
+
+We employ translucency to generate depth and high-end retail vibrancy. All
+glassmorphic elements are built using semantic utilities:
+
+| Class            | Backdrop Blur | Backdrop Saturation | Highlight Border         | Shadows / Glows                           |
+| :--------------- | :------------ | :------------------ | :----------------------- | :---------------------------------------- |
+| `.glass`         | `24px`        | `150%`              | `1px` specular highlight | Standard drop shadow                      |
+| `.glass-depth`   | `24px`        | `150%`              | `1px` specular highlight | Heavy dropdown shadow (Navigation header) |
+| `.glass-search`  | `12px`        | `100%`              | `1px` highlight border   | Inset shadow (Sunken inputs)              |
+| `.glass-footer`  | `16px`        | `100%`              | `1px` specular highlight | Green upward ambient glow                 |
+| `.glass-inverse` | `24px`        | `120%`              | `1px` highlight border   | Dark translucent overlay                  |
+
+### Accessibility Constraint
+
+Text overlaid on `.glass` panels must use high-contrast theme-adaptive
+`text-ink` colors. The hardcoded dark translucent panel `.glass-inverse` is
+reserved exclusively for placement over dark parent backdrops (such as device
+hero banners).
+
+---
 
 ## 4. Typography
 
-Pedie 2.0 uses a dual-font architecture for premium contrast.
+We enforce a strict dual-font layout hierarchy:
 
-- **Headings (Display):** Plus Jakarta Sans (`var(--font-heading)`). Used for `font-extrabold` and `font-bold` marketing copy (`text-3xl` to `text-5xl`).
-- **Body:** Inter (`var(--font-sans)`). Highly readable at `text-sm` and `text-base` using `text-ink`.
-- **Numerals:** Prices, timers, and SKU numbers must use `font-mono` for tabular alignment.
+- **Display & Headings**: Plus Jakarta Sans (`var(--font-heading)`). Restricted
+  to bold or extra-bold marketing and section labels (`text-2xl` to `text-5xl`).
+- **Body & Controls**: Inter (`var(--font-sans)`). Standardized for product
+  titles, descriptive body blocks, and menus at `text-sm` and `text-base` using
+  `text-ink` or `text-ink-muted`.
+- **Numerical Alignments**: Price tags, stock numbers, countdown clocks, and
+  SKUs must use monospace styling (`font-mono`) to guarantee proper tabular
+  digit alignment.
 
-## 5. UI Primitives & Component Architecture
+---
+
+## 5. UI Primitives & Card Mechanics
 
 ### The Stateful Button
 
-Buttons are polymorphic state machines (`<Button href="..." status="loading">`).
+Interactions utilize a polymorphic component supporting physical state scaling:
 
-- **Variants:** `primary` (Green), `premium` (Dark Slate), `inverse` (White on Dark), `secondary` (Chunky Border), `ghost`.
-- **Physics:** All buttons feature a physical press state (`active:scale-95`) and seamless `AnimatePresence` morphing for loading/success states.
+- **Visual Styles**: `primary` (Green), `premium` (Dark Slate), `inverse` (White
+  on Dark), `secondary` (Bordered outline), and `ghost`.
+- **Physical Feel**: All buttons must execute micro-scale indentation upon
+  active clicks (`active:scale-95`).
 
-### Product & Category Cards
+### Product Card Hover Physics
 
-- **Visuals:** `bg-surface`, `rounded-3xl`, with `border border-border/50`.
-- **Image Floating:** Images must use `object-contain p-4` (or similar padding). Instead of filling the card, the transparent device PNG floats _inside_ a frosted inner box (`bg-surface-variant/30`).
-- **Hover Physics:** Cards lift (`hover:-translate-y-1`), borders darken, text turns primary, and the floating image zooms (`group-hover:scale-110`).
+Product card elements must execute coordinated micro-interactions on hover:
 
-### The Global Cart Drawer
+- Card raises slightly along the Y-axis (`hover:-translate-y-1`).
+- Container borders darken and titles shift to the primary color.
+- Device images nested inside frosted child boxes scale up
+  (`group-hover:scale-110`).
 
-Pedie does not use a standalone `/cart` page. The cart is a global `<CartDrawer />` injected at the layout level that slides in from the right, preventing users from losing their place in the shopping funnel.
+---
 
-## 6. Responsive Container
+## 6. Layout Container Widths
 
-The `.pedie-container` utility strictly enforces maximum widths and padding. Defined as a custom Tailwind utility in `globals.css`.
+The `.pedie-container` utility standardizes viewport constraints across the
+application:
 
-- **Mobile:** 20px outer padding (px-5).
-- **Tablet (md):** 32px outer padding (px-8).
-- **Desktop (lg):** `max-width: 1024px`, centered.
-- **Ultrawide (xl):** `max-width: 1280px`, centered.
+- **Mobile Viewports**: 20px padding (`px-5`).
+- **Tablet Viewports (md)**: 32px padding (`px-8`).
+- **Desktop Viewports (lg)**: Centered container capped at `1024px` max-width.
+- **Ultrawide Viewports (xl)**: Centered container capped at `1280px` max-width.
 
-## 7. View-Specific Implementation Rules
+---
 
-While sharing a unified visual language (e.g. `rounded-3xl` corner radii and typography), the Storefront and Admin Workspace apply specific tokens differently to balance data density against consumer engagement:
+## 7. Viewport Standard Boundaries
 
-### 7.1 Consumer Storefront Standard
+We enforce distinct design boundaries between consumer-facing pages and
+professional back-office grids:
 
-- **Liquid Glass:** Prominent use of `.glass` (backdrop blur, specular highlights) on primary interactive cards, headers, and collections to establish premium vibrancy.
-- **Dynamic Physics:** Micro-animations, hover scaling (`hover:-translate-y-1`), and active page transitions are fully enabled.
+### Consumer Storefront
 
-### 7.2 Admin Workspace Standard
+Optimized for emotional purchase decisions. Prioritizes Liquid Glass specular
+overlays, micro-animations, active physics, and soft card depth.
 
-- **Opaque Panels:** Standard page layouts and data grids are rendered on solid, opaque backgrounds (`bg-surface`) with no backdrop blur, ensuring high readability for dense tables.
-- **Overlay Exceptions:** Glassmorphism (`.glass`) is reserved strictly for ephemeral overlays, floating docks, and popovers (such as `<GlassModal>` and `<GlassDrawer>`).
+### Admin Workspace
+
+Optimized for speed and rapid data density. Standard layouts, tables, and lists
+are rendered on solid, opaque panels (`bg-surface`) to guarantee high-density
+data readability. Backdrop blur and `.glass` highlights are reserved strictly
+for temporary modals, menus, and drawer sheets.

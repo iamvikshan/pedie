@@ -1,4 +1,4 @@
-import * as React from 'react'
+import * as React from "react"
 
 export type EmptyStateProps = {
   icon: React.ComponentType<{ className?: string }>
@@ -10,7 +10,7 @@ export function EmptyState({
   icon: Icon,
   title,
   description,
-  className = '',
+  className = "",
   children,
   ...props
 }: EmptyStateProps) {

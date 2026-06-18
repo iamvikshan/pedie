@@ -1,7 +1,7 @@
-'use client'
+"use client"
 
-import { useRouter, useSearchParams } from 'next/navigation'
-import { AnimatedTabSlider } from '@components/ui/animatedTabSlider'
+import { useRouter, useSearchParams } from "next/navigation"
+import { AnimatedTabSlider } from "@components/ui/animatedTabSlider"
 
 type ListingsViewControllerProps = {
   currentView: string
@@ -14,15 +14,15 @@ export function ListingsViewController({
   const searchParams = useSearchParams()
 
   const tabs = [
-    { id: 'active', label: 'Active' },
-    { id: 'triage', label: 'Inbox' },
-    { id: 'archived', label: 'Archived' },
+    { id: "active", label: "Active" },
+    { id: "triage", label: "Inbox" },
+    { id: "archived", label: "Archived" },
   ]
 
   const handleTabChange = (id: string) => {
     const params = new URLSearchParams(searchParams.toString())
-    params.set('view', id)
-    params.delete('page') // Always reset pagination when changing views
+    params.set("view", id)
+    params.delete("page") // Always reset pagination when changing views
 
     router.push(`/admin/listings?${params.toString()}`)
   }

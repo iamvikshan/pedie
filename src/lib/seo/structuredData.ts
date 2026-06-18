@@ -1,6 +1,6 @@
-import type { Category, Listing } from '@app-types/product'
-import { SITE_NAME, SITE_URL, URLS } from '@/config'
-import { resolveItemImages } from '@/lib/utils/asset'
+import { SITE_NAME, SITE_URL, URLS } from "@/config"
+import { resolveItemImages } from "@/lib/utils/asset"
+import type { Category, Listing } from "@app-types/inventory"
 
 /**
  * Safely serialize a JSON-LD object for embedding in a <script> tag.
@@ -8,15 +8,15 @@ import { resolveItemImages } from '@/lib/utils/asset'
  */
 export function safeJsonLd(data: Record<string, unknown>): string {
   return JSON.stringify(data)
-    .replace(/</g, '\\u003c')
-    .replace(/>/g, '\\u003e')
-    .replace(/&/g, '\\u0026')
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026")
 }
 
 export function productJsonLd(listing: Listing) {
   return {
-    '@context': 'https://schema.org' as const,
-    '@type': 'Product' as const,
+    "@context": "https://schema.org" as const,
+    "@type": "Product" as const,
     name: listing.product.name,
     description:
       listing.product.description ??
@@ -24,41 +24,41 @@ export function productJsonLd(listing: Listing) {
     image: resolveItemImages(listing, listing.product)[0] ?? undefined,
     sku: listing.sku,
     brand: {
-      '@type': 'Brand' as const,
+      "@type": "Brand" as const,
       name: listing.product.brand.name,
     },
     offers: {
-      '@type': 'Offer' as const,
+      "@type": "Offer" as const,
       url: `${SITE_URL}/products/${listing.product.slug}?sku=${listing.sku}`,
-      priceCurrency: 'KES',
+      priceCurrency: "KES",
       price: listing.checkout_price,
       availability:
-        listing.status === 'active'
-          ? 'https://schema.org/InStock'
-          : 'https://schema.org/OutOfStock',
+        listing.status === "active"
+          ? "https://schema.org/InStock"
+          : "https://schema.org/OutOfStock",
       itemCondition:
-        listing.condition === 'new'
-          ? 'https://schema.org/NewCondition'
-          : listing.condition === 'premium' || listing.condition === 'excellent'
-            ? 'https://schema.org/RefurbishedCondition'
-            : 'https://schema.org/UsedCondition',
+        listing.condition === "new"
+          ? "https://schema.org/NewCondition"
+          : listing.condition === "premium" || listing.condition === "excellent"
+            ? "https://schema.org/RefurbishedCondition"
+            : "https://schema.org/UsedCondition",
     },
   }
 }
 
 export function organizationJsonLd() {
   return {
-    '@context': 'https://schema.org' as const,
-    '@type': 'Organization' as const,
+    "@context": "https://schema.org" as const,
+    "@type": "Organization" as const,
     name: SITE_NAME,
     url: SITE_URL,
     logo: `${SITE_URL}/logo.png`,
     description:
-      'Quality refurbished electronics in Kenya. Every device tested, graded, and backed by a 3-month warranty.',
+      "Quality refurbished electronics in Kenya. Every device tested, graded, and backed by a 3-month warranty.",
     contactPoint: {
-      '@type': 'ContactPoint' as const,
-      contactType: 'customer service',
-      availableLanguage: ['English', 'Swahili'],
+      "@type": "ContactPoint" as const,
+      contactType: "customer service",
+      availableLanguage: ["English", "Swahili"],
     },
     sameAs: Object.values(URLS.social),
   }
@@ -66,10 +66,10 @@ export function organizationJsonLd() {
 
 export function breadcrumbJsonLd(items: { name: string; url: string }[]) {
   return {
-    '@context': 'https://schema.org' as const,
-    '@type': 'BreadcrumbList' as const,
+    "@context": "https://schema.org" as const,
+    "@type": "BreadcrumbList" as const,
     itemListElement: items.map((item, index) => ({
-      '@type': 'ListItem' as const,
+      "@type": "ListItem" as const,
       position: index + 1,
       name: item.name,
       item: item.url,
@@ -79,15 +79,15 @@ export function breadcrumbJsonLd(items: { name: string; url: string }[]) {
 
 export function collectionJsonLd(category: Category, listingCount: number) {
   return {
-    '@context': 'https://schema.org' as const,
-    '@type': 'CollectionPage' as const,
+    "@context": "https://schema.org" as const,
+    "@type": "CollectionPage" as const,
     name: category.name,
     description:
       category.description ?? `Browse ${category.name} at ${SITE_NAME}`,
     url: `${SITE_URL}/shop/${category.slug}`,
     numberOfItems: listingCount,
     isPartOf: {
-      '@type': 'WebSite' as const,
+      "@type": "WebSite" as const,
       name: SITE_NAME,
       url: SITE_URL,
     },

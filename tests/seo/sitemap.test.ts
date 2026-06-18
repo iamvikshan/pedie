@@ -1,18 +1,18 @@
-import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import { beforeEach, describe, expect, mock, test, beforeAll } from "bun:test"
 
 // Mock @lib/supabase/admin before importing sitemap
 const mockSelect = mock(() =>
-  Promise.resolve({ data: [], error: null })
+  Promise.resolve({ data: [], error: null }),
 ) as ReturnType<typeof mock>
 const mockEq = mock(() =>
-  Promise.resolve({ data: [], error: null })
+  Promise.resolve({ data: [], error: null }),
 ) as ReturnType<typeof mock>
 
 const mockFrom = mock((table: string) => {
-  if (table === 'categories') {
+  if (table === "categories") {
     return { select: mockSelect }
   }
-  if (table === 'listings') {
+  if (table === "listings") {
     return {
       select: () => ({
         eq: mockEq,
@@ -22,16 +22,18 @@ const mockFrom = mock((table: string) => {
   return { select: mockSelect }
 })
 
-mock.module('@lib/supabase/admin', () => ({
-  createAdminClient: () => ({
-    from: mockFrom,
-  }),
-}))
+beforeAll(async () => {
+  await mock.module("@lib/supabase/admin", () => ({
+    createAdminClient: () => ({
+      from: mockFrom,
+    }),
+  }))
+})
 
 // Now import sitemap after mocking
-const { default: sitemap } = await import('@/app/sitemap')
+const { default: sitemap } = await import("@/app/sitemap")
 
-describe('sitemap', () => {
+describe("sitemap", () => {
   beforeEach(() => {
     mockSelect.mockReset()
     mockEq.mockReset()
@@ -39,14 +41,14 @@ describe('sitemap', () => {
 
     // Default: return empty data
     mockSelect.mockImplementation(() =>
-      Promise.resolve({ data: [], error: null })
+      Promise.resolve({ data: [], error: null }),
     )
     mockEq.mockImplementation(() => Promise.resolve({ data: [], error: null }))
     mockFrom.mockImplementation((table: string) => {
-      if (table === 'categories') {
+      if (table === "categories") {
         return { select: mockSelect }
       }
-      if (table === 'listings') {
+      if (table === "listings") {
         return {
           select: () => ({
             eq: mockEq,
@@ -57,28 +59,28 @@ describe('sitemap', () => {
     })
   })
 
-  test('includes static pages', async () => {
+  test("includes static pages", async () => {
     const result = await sitemap()
     const urls = result.map(entry => entry.url)
-    expect(urls).toContain('https://pedie.tech')
-    expect(urls).toContain('https://pedie.tech/search')
+    expect(urls).toContain("https://pedie.tech")
+    expect(urls).toContain("https://pedie.tech/search")
   })
 
-  test('maps categories correctly', async () => {
+  test("maps categories correctly", async () => {
     mockSelect.mockImplementation(() =>
       Promise.resolve({
         data: [
-          { slug: 'smartphones', updated_at: '2025-06-01T00:00:00Z' },
-          { slug: 'laptops', updated_at: '2025-06-01T00:00:00Z' },
+          { slug: "smartphones", updated_at: "2025-06-01T00:00:00Z" },
+          { slug: "laptops", updated_at: "2025-06-01T00:00:00Z" },
         ],
         error: null,
-      })
+      }),
     )
     mockFrom.mockImplementation((table: string) => {
-      if (table === 'categories') {
+      if (table === "categories") {
         return { select: mockSelect }
       }
-      if (table === 'listings') {
+      if (table === "listings") {
         return {
           select: () => ({
             eq: mockEq,
@@ -90,33 +92,33 @@ describe('sitemap', () => {
 
     const result = await sitemap()
     const urls = result.map(entry => entry.url)
-    expect(urls).toContain('https://pedie.tech/shop/smartphones')
-    expect(urls).toContain('https://pedie.tech/shop/laptops')
+    expect(urls).toContain("https://pedie.tech/shop/smartphones")
+    expect(urls).toContain("https://pedie.tech/shop/laptops")
   })
 
-  test('maps listings correctly', async () => {
+  test("maps listings correctly", async () => {
     mockEq.mockImplementation(() =>
       Promise.resolve({
         data: [
           {
-            sku: 'PD-ABC12',
-            updated_at: '2025-06-01T00:00:00Z',
-            product: { slug: 'apple-iphone-13' },
+            sku: "PD-ABC12",
+            updated_at: "2025-06-01T00:00:00Z",
+            product: { slug: "apple-iphone-13" },
           },
           {
-            sku: 'PD-DEF34',
-            updated_at: '2025-06-01T00:00:00Z',
-            product: { slug: 'samsung-galaxy-s22' },
+            sku: "PD-DEF34",
+            updated_at: "2025-06-01T00:00:00Z",
+            product: { slug: "samsung-galaxy-s22" },
           },
         ],
         error: null,
-      })
+      }),
     )
     mockFrom.mockImplementation((table: string) => {
-      if (table === 'categories') {
+      if (table === "categories") {
         return { select: mockSelect }
       }
-      if (table === 'listings') {
+      if (table === "listings") {
         return {
           select: () => ({
             eq: mockEq,
@@ -129,33 +131,33 @@ describe('sitemap', () => {
     const result = await sitemap()
     const urls = result.map(entry => entry.url)
     expect(urls).toContain(
-      'https://pedie.tech/products/apple-iphone-13?sku=PD-ABC12'
+      "https://pedie.tech/products/apple-iphone-13?sku=PD-ABC12",
     )
     expect(urls).toContain(
-      'https://pedie.tech/products/samsung-galaxy-s22?sku=PD-DEF34'
+      "https://pedie.tech/products/samsung-galaxy-s22?sku=PD-DEF34",
     )
   })
 
-  test('handles empty data gracefully', async () => {
+  test("handles empty data gracefully", async () => {
     const result = await sitemap()
     // Should still have static pages
     expect(result.length).toBeGreaterThanOrEqual(2)
     const urls = result.map(entry => entry.url)
-    expect(urls).toContain('https://pedie.tech')
+    expect(urls).toContain("https://pedie.tech")
   })
 
-  test('handles null data gracefully', async () => {
+  test("handles null data gracefully", async () => {
     mockSelect.mockImplementation(() =>
-      Promise.resolve({ data: null, error: null })
+      Promise.resolve({ data: null, error: null }),
     )
     mockEq.mockImplementation(() =>
-      Promise.resolve({ data: null, error: null })
+      Promise.resolve({ data: null, error: null }),
     )
     mockFrom.mockImplementation((table: string) => {
-      if (table === 'categories') {
+      if (table === "categories") {
         return { select: mockSelect }
       }
-      if (table === 'listings') {
+      if (table === "listings") {
         return {
           select: () => ({
             eq: mockEq,
@@ -169,26 +171,26 @@ describe('sitemap', () => {
     expect(result.length).toBeGreaterThanOrEqual(2)
   })
 
-  test('static pages have correct priorities', async () => {
+  test("static pages have correct priorities", async () => {
     const result = await sitemap()
-    const homePage = result.find(e => e.url === 'https://pedie.tech')
-    const searchPage = result.find(e => e.url === 'https://pedie.tech/search')
+    const homePage = result.find(e => e.url === "https://pedie.tech")
+    const searchPage = result.find(e => e.url === "https://pedie.tech/search")
     expect(homePage?.priority).toBe(1)
     expect(searchPage?.priority).toBe(0.8)
   })
 
-  test('category pages have correct priority', async () => {
+  test("category pages have correct priority", async () => {
     mockSelect.mockImplementation(() =>
       Promise.resolve({
-        data: [{ slug: 'smartphones', updated_at: '2025-06-01T00:00:00Z' }],
+        data: [{ slug: "smartphones", updated_at: "2025-06-01T00:00:00Z" }],
         error: null,
-      })
+      }),
     )
     mockFrom.mockImplementation((table: string) => {
-      if (table === 'categories') {
+      if (table === "categories") {
         return { select: mockSelect }
       }
-      if (table === 'listings') {
+      if (table === "listings") {
         return {
           select: () => ({
             eq: mockEq,
@@ -200,7 +202,7 @@ describe('sitemap', () => {
 
     const result = await sitemap()
     const catPage = result.find(
-      e => e.url === 'https://pedie.tech/shop/smartphones'
+      e => e.url === "https://pedie.tech/shop/smartphones",
     )
     expect(catPage?.priority).toBe(0.9)
   })

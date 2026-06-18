@@ -1,7 +1,7 @@
-import type { Database } from '@app-types/database'
-import { createServerClient } from '@supabase/ssr'
-import { cookies } from 'next/headers'
-import { processSupabaseCookies } from './cookies'
+import type { Database } from "@app-types/supabase"
+import { createServerClient } from "@supabase/ssr"
+import { cookies } from "next/headers"
+import { processSupabaseCookies } from "./cookies"
 
 export async function createClient() {
   const cookieStore = await cookies()
@@ -27,10 +27,10 @@ export async function createClient() {
               cookieStore.set(name, value, options)
             })
           } catch (error) {
-            console.error('[Supabase setAll Error]:', error)
+            console.error("[Supabase setAll Error]:", error)
           }
         },
       },
-    }
+    },
   )
 }

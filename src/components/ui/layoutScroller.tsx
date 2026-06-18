@@ -1,11 +1,11 @@
-import { forwardRef, type HTMLAttributes, type ReactNode } from 'react'
+import { forwardRef, type HTMLAttributes, type ReactNode } from "react"
 
 type LayoutScrollerProps = {
   children: ReactNode
 } & HTMLAttributes<HTMLDivElement>
 
 export const LayoutScroller = forwardRef<HTMLDivElement, LayoutScrollerProps>(
-  ({ children, className = '', ...props }, ref) => {
+  ({ children, className = "", ...props }, ref) => {
     return (
       <div
         ref={ref}
@@ -15,7 +15,7 @@ export const LayoutScroller = forwardRef<HTMLDivElement, LayoutScrollerProps>(
         {children}
       </div>
     )
-  }
+  },
 )
 
-LayoutScroller.displayName = 'LayoutScroller'
+LayoutScroller.displayName = "LayoutScroller"

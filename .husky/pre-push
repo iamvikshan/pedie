@@ -1,0 +1,34 @@
+#!/usr/bin/env sh
+
+# Stop script on error
+set -e
+
+COLOR_RED="\033[31m"
+COLOR_YELLOW="\033[33m"
+COLOR_RESET="\033[0m"
+
+printf "Checking local database schema against migration history...\n"
+
+# Verify Supabase is running locally
+if ! docker ps --format '{{.Names}}' | grep -q 'supabase_db_'; then
+    printf "${COLOR_YELLOW}Warning: Local Supabase container is not running.${COLOR_RESET}\n"
+    printf "Skipping database diff check. Please start it using 'supabase start'.\n\n"
+    exit 0
+fi
+
+# Generate SQL diff of local container changes not captured in migrations.
+# If changes are found, supabase db diff prints the SQL and exits.
+SCHEMA_DIFF=$(supabase db diff --local 2>/dev/null || true)
+
+if [ -n "$SCHEMA_DIFF" ] && [ "$SCHEMA_DIFF" != "No schema changes found" ]; then
+    printf "${COLOR_RED}ERROR: You have un-migrated database schema changes in your local environment!${COLOR_RESET}\n"
+    printf "Please generate a new migration file before pushing code to the remote repository.\n\n"
+    printf "To save your changes, run:\n"
+    printf "  supabase db diff -f <migration_description_name>\n\n"
+    printf "To discard your local container changes and revert to migrations, run:\n"
+    printf "  supabase db reset\n\n"
+    exit 1
+fi
+
+printf "Database migrations are in sync. Proceeding with Git push.\n"
+exit 0

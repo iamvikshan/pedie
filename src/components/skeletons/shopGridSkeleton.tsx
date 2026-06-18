@@ -1,4 +1,4 @@
-import { ProductCardSkeleton } from './productCardSkeleton'
+import { ProductCardSkeleton } from "./productCardSkeleton"
 
 export function CatalogGridSkeleton({ count = 12 }: { count?: number }) {
   return (

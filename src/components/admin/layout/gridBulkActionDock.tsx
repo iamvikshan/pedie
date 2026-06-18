@@ -1,13 +1,13 @@
-import React from 'react'
-import { GlassDock, DockItem } from '@/components/ui/glassDock'
-import { TbX } from 'react-icons/tb'
-import type { IconType } from 'react-icons'
+import React from "react"
+import { GlassDock, DockItem } from "@/components/ui/glassDock"
+import { TbX } from "react-icons/tb"
+import type { IconType } from "react-icons"
 
 export type BulkAction<T> = {
   label: string
   icon: IconType
   onClick: (items: T[]) => void | Promise<void>
-  variant?: 'default' | 'danger'
+  variant?: "default" | "danger"
 }
 
 type GridBulkActionDockProps<T> = {
@@ -37,17 +37,19 @@ export function GridBulkActionDock<T>({
         <div className='w-px h-4 bg-border mx-1' />
 
         {actions.map((action, idx) => {
-          const isDanger = action.variant === 'danger'
+          const isDanger = action.variant === "danger"
           const itemTextClass = isDanger
-            ? 'text-error hover:text-error/80'
-            : 'text-ink-muted hover:text-ink'
+            ? "text-error hover:text-error/80"
+            : "text-ink-muted hover:text-ink"
 
           return (
             <DockItem
               key={idx}
               as='button'
               variant='default'
-              onClick={() => action.onClick(selectedItems)}
+              onClick={() => {
+                void action.onClick(selectedItems)
+              }}
               className={`gap-2 w-auto px-3 flex items-center ${itemTextClass}`}
             >
               <action.icon className='size-4' /> {action.label}

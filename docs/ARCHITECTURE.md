@@ -1,122 +1,136 @@
-# Architecture & Engineering Standards
+# Pedie System Architecture & Engineering Standards
 
-**Project:** pedie.tech
-**Core Objective:** A high-performance, SEO-optimized, and type-safe e-commerce platform for premium refurbished electronics in Kenya.
-
----
-
-## 1. Core Stack
-
-| Layer               | Technology                    | Purpose                                                                           |
-| :------------------ | :---------------------------- | :-------------------------------------------------------------------------------- | --- | ----------- | ------------------ | ------------------------------------------------------------------------------ |
-| **Framework**       | Next.js ≥ 16.2.6 (App Router) | Server-first rendering, routing, and streaming.                                   |
-| **Runtime / PM**    | Bun ≥ 1.3.14                  | Execution, package management, and native test runner.                            |
-| **Language**        | TypeScript ≥ 7.\*             | Strict end-to-end type safety.                                                    |
-| **Database / Auth** | Supabase                      | PostgreSQL source of truth, RLS security, and SSR auth.                           |
-| **Scraping / LLM**  | Firecrawl (v2 REST API)       | Automated inventory discovery, Cloudflare bypass, and structured JSON extraction. |     | **Styling** | Tailwind CSS ≥ 4.3 | Utility-first styling via `@theme` variables (See [`DESIGN.md`](./DESIGN.md)). |
-| **State**           | Zustand ≥ 5.0.13              | Client-side cart and ephemeral UI state management.                               |
+This document describes the architectural patterns and data flow boundaries
+governing `pedie.tech`.
 
 ---
 
-## 2. Directory Structure & Path Aliases
+## 1. Directory Structure Boundaries
 
-Strict separation of concerns is enforced via absolute path imports.
+Strict separation of concerns is enforced via absolute path import constraints.
 
-| Alias            | Target              | Rules & Usage                                                                                  |
-| :--------------- | :------------------ | :--------------------------------------------------------------------------------------------- |
-| `@/*`            | `src/*`             | General src access (use sparingly, prefer deeper aliases).                                     |
-| `@app-types/*`   | `types/*`           | Shared TypeScript interfaces. Never scatter types in `src/`.                                   |
-| `@components/*`  | `src/components/*`  | UI elements. Grouped by domain (e.g., `/home`, `/layout`, `/ui`).                              |
-| `@lib/*`         | `src/lib/*`         | **Single shared-code tree.** Sub-barrels per domain (`pricing`, `format`, `products`, `auth`). |
-| `@data/*`        | `src/lib/data/*`    | **Server fetchers ONLY.** Supabase queries live here. No JSON.                                 |
-| _None_           | `src/data/`         | Static, editor-owned JSON or TS maps (e.g., `hero.json`, `brands.json`).                       |
-| ~~`@helpers/*`~~ | ~~`src/helpers/*`~~ | **DEPRECATED.** Migrate to `@lib/*`.                                                           |
-| ~~`@utils/*`~~   | ~~`src/utils/*`~~   | **DEPRECATED.** Migrate to `@lib/*`.                                                           |
-
-### Route Groups (`src/app`)
-
-- `(store)`: Public-facing e-commerce routes (`/shop`, `/deals`, `/products/[slug]`).
-- `(auth)`: Login, registration, and password recovery.
-- `(account)`: Protected user dashboard, order history.
-- `(admin)`: Protected internal operations.
+| Alias           | Target Directory   | Rules & Usage                                                            |
+| :-------------- | :----------------- | :----------------------------------------------------------------------- |
+| `@app-types/*`  | `types/*`          | Shared compiled types and domain schemas. Never scatter types in `src/`. |
+| `@components/*` | `src/components/*` | UI elements. Organized by feature or scope.                              |
+| `@lib/*`        | `src/lib/*`        | Single shared utility and helper tree. Sub-barrels grouped by domain.    |
+| `@data/*`       | `src/lib/data/*`   | **Server-side data fetchers only.** Contains raw Supabase queries.       |
+| _None_          | `src/data/`        | Static, compiler-owned typed JSON maps (e.g. `brands.json`).             |
 
 ---
 
-## 3. Rendering Strategy & UI Patterns
+## 2. Rendering Patterns
 
-Pedie defaults to **Server Components** for maximum performance and SEO. We use specific architectural patterns to bridge interactive UI with server data.
+We default to React Server Components (RSC) for maximum performance and SEO.
+Interactive elements are integrated using two strict paradigms:
 
-- **Client Components (`"use client"`):** Only use for browser-only state (`useState`, Zustand), lifecycle effects (`useEffect`), or heavy interactivity.
-- **Client-Server Wrapper Pattern:** Never mark a data-fetching component as a Client Component just to add tabs or accordions. Instead, fetch data in a Server Component and pass the rendered elements as `children` to a Client Component wrapper (e.g., `TechEssentialsTabs` wrapping `CategoryShowcase`).
-- **Global Overlay Architecture:** Ephemeral purchasing flows (like the Cart) do not get dedicated `/routes`. They are built as sliding Drawers or Sheets injected at the `layout.tsx` level and triggered via global Zustand state.
-- **Animations:** Wrap motion-only animations in thin client children (e.g., `<MotionFadeIn>`). Do not make the parent a client component.
-- **Suspense & Error Boundaries:**
-  - Wrap actual async data-fetching sections in `<Suspense>`.
-  - Use `<ErrorBoundary>` strictly around dynamic data sections. Static sections do not need error boundaries.
+### 2.1 The Client-Server Wrapper Pattern
 
----
+Never tag a data-fetching component with `"use client"` just to add interactive
+filters or tabs. Instead, fetch data in a parent Server Component and pass the
+resulting elements as `children` or `props` to a Client Component wrapper:
 
-## 4. Data Flow & Database Mutations
-
-**Supabase is the strict source of truth.**
-
-### Fetching & Logic
-
-- **Parallelization:** Multiple independent Supabase calls in a single function MUST run via `Promise.all`. Sequential `await`s are considered a bug unless a step strictly depends on the previous step's output.
-- **Pricing Logic (The "Airlock" Exception):** Standard storefront commerce pricing and discount calculations are performed exclusively at the database layer via PostgreSQL triggers (Fat DB architecture) and read via `effective_price_kes`. However, there is one strict exception: the Sourcing/Scraping Pipeline must compute initial markups locally on the client. Unverified AI-scraped raw data is held strictly in browser memory (Zustand Staging Area) as an "Airlock" buffer. Ingestion calculations occur locally, and data is only written to the Postgres database as a `draft` after explicit human triage and approval, avoiding database pollution.
-- **Database Architecture:** The architecture is documented in [`docs/DATABASE.md`](./DATABASE.md). Always refer to it before making assumptions about schema or relationships.
-
-### Inventory Ingestion & Triage
-
-- **Legacy Sync Deprecation:** The initial Google Sheets synchronization (`bun syncsheets`) is deprecated. All catalog and inventory management is being migrated to native Admin UI controls.
-- **Automated Sourcing:** Web scraping and product hunting are executed on-demand via Next.js Server Actions using direct HTTP `fetch` calls to the Firecrawl v2 REST API (avoiding the Mendable SDK to reduce bundle overhead). No external background workers (such as Celery, BullMQ, or GitHub Actions queues) are permitted, maintaining Next-native synchronous simplicity.
-
-### Migrations & Schema Changes
-
-Never change the schema via the Supabase UI or code without a migration.
-
-1. Perform proper live database auditing (triggers, relationships, and constraints) to ensure no stale or destructive actions are blindly applied.
-2. Generate a tested SQL migration in `supabase/migrations/` (named `YYYYMMDDHHMMSS_description.sql` using UTC timestamps).
-3. If conflicts or issues arise during auditing, write the migration file but do not execute it; report it immediately in `REPORT.md`.
-4. Apply the migration using the Supabase CLI binary: `bunx supabase db push` (never use Supabase MCP or raw SQL execution to apply migrations, to ensure local UTC timestamps are preserved).
-5. Regenerate TypeScript types:
-   `bunx supabase gen types typescript --project-id "opygpszamajcdujoslob" --schema public > types/database.ts`
-6. _(Legacy)_ Run `bun syncsheets` (`scripts/sheets.ts`) to synchronize the Google Sheets backend until fully deprecated.
-
----
-
-## 5. Quality Assurance & Testing
-
-We rely on Bun's native toolkit. `node/npx/npm` commands are strictly prohibited.
-
-### Quality Gates
-
-```bash
-bun run f      # Formats git-changed files only. NEVER run bun f:all.
-bun check      # Runs ESLint + tsgo --noEmit.
-bun test       # Executes the test suite.
-bun run build  # Validates production build.
-
-
+```tsx
+// Server Component (RSC)
+export default async function CatalogPage() {
+  const listings = await fetchCatalogData()
+  return (
+    <InteractiveFilterWrapper>
+      <ListingGrid items={listings} />
+    </InteractiveFilterWrapper>
+  )
+}
 ```
 
-### Testing Paradigms (`tests/`)
+### 2.2 Global Overlay Architecture
 
-| Category            | Approach                                                                                                       |
-| ------------------- | -------------------------------------------------------------------------------------------------------------- |
-| **DOM Tests**       | `@testing-library/react` with `happy-dom`. Use `render()`, `screen`, and `@testing-library/jest-dom` matchers. |
-| **Source-Analysis** | `readFileSync` for config, CSS, imports, and architectural validation.                                         |
-| **Logic/Mocks**     | `mock.module()` for business logic, data fetching, and utilities (No DOM needed).                              |
+Ephemeral checkout flows, shopping carts, and global navigation docks are never
+given standalone `/routes`. They are built as sliding sheets or modals injected
+at the root `layout.tsx` level and triggered globally using Zustand client
+state. This keeps the consumer shopping funnel unbroken.
+
+### 2.3 Animation Nesting
+
+Keep parent layouts clean of client-side animation libraries (Framer Motion,
+etc.). Wrap individual layout blocks in small client animation components (e.g.
+`<MotionFadeIn>`) rather than making the layout itself a Client Component.
 
 ---
 
-## 6. Conventions
+## 3. Data Flow & Ingestion Boundaries
 
-- **File Naming:**
-- Files, modules, components: `camelCase` (e.g., `productCard.tsx`).
-- Exported classes/types: `PascalCase`.
-- Constants: `UPPER_SNAKE_CASE`.
+### 3.1 Parallelization Constraint
 
-- **Styling Architecture (Tailwind v4):** All custom tokens (colors, fonts, radii) and utility classes (e.g., `.glass`, `.pedie-container`) are defined exclusively in `src/app/globals.css` using `@theme` and `@utility` directives. There is no `tailwind.config.ts`.
-- **Documentation:** Use JSDoc for describing current behavior. Do not document historical phase changes.
-- **Deprecations:** Breaking changes are acceptable. Remove dead code immediately rather than adding backward-compatibility layers.
+Multiple independent Supabase queries executing inside a single function must be
+wrapped in `Promise.all`. Sequential `await` statements are considered a bug
+unless a strict data dependency exists.
+
+### 3.2 The Sourcing "Airlock" Exception
+
+All storefront commerce calculations must occur at the PostgreSQL layer via
+triggers, saving `effective_price_kes` directly.
+
+The Sourcing Pipeline features the sole exception: Sourcing markup calculations
+are computed in-memory on the client within Next.js Server Actions. Unverified
+listings scraped from external sources are held strictly in a transient
+in-memory buffer (the "Airlock") and inserted into the `listings` database table
+under `status: 'draft'`. They are routed to the Admin Triage UI for human review
+before publishing, preventing database corruption from raw scraper inputs.
+
+### 3.3 Automated Ingestion
+
+External background queues, cron jobs, or workers (Celery, Redis, BullMQ) are
+forbidden. All product searching and ingestion occurs synchronously within
+Next.js Server Actions using standard HTTPS requests to the Firecrawl REST API.
+
+---
+
+## 4. Database-First Migration & Type Compilation
+
+Database changes are applied bottom-up from PostgreSQL to the client-side
+compiler:
+
+```mermaid
+flowchart LR
+    A["supabase/migrations/"] -->|" supabase db push"| B["Live DB Schema"]
+    B -->|"bun db:types (gen types)"| C["types/supabase.ts"]
+    C -->|"bun db:types (supazod)"| D["types/supazod.ts"]
+    D -->|"TypeScript compiler verification"| E["Domain payload types"]
+```
+
+1. Create a UTC-stamped migration file in `supabase/migrations/`.
+2. Proactively audit live foreign keys and triggers to avoid destructive
+   regressions.
+3. Push migrations exclusively via ` supabase db push` to preserve UTC timestamp
+   order locally.
+4. Regenerate base TypeScript types and Zod schemas via `bun db:types`.
+5. Compose joined or specialized API validation schemas in domain files
+   (`types/inventory.ts`, etc.) using `.pick()`, `.omit()`, or `.extend()` on
+   base schemas. Never declare raw database columns manually in code.
+
+---
+
+## 5. Typing & Interface Coupling Boundaries ("Fat DB, Dumb UI")
+
+We enforce strict domain-driven interface separation between the raw database
+schema and the UI layer to maintain a zero-cost clean architectural boundary:
+
+1. **No Frankenstein/Inline Types:** Never define custom, transient inline
+   object shapes (`{ name: string; id: string }`) inside UI components or API
+   responses. All UI types must be cleanly composed using TypeScript utility
+   types (e.g., `Pick<>`, `Omit<>`, `Partial<>`) over compiled domain schemas.
+2. **No Aliasing for Translation:** Never use import aliasing
+   (`import { OrderRow as CRMOrderRow }`) to hide domain translation or resolve
+   naming collisions. If a naming collision exists, refactor the types or file
+   structure to enforce clear domain isolation.
+3. **No Raw Database Couplings:** UI files (`src/components/`, `types/ui/`) and
+   consumer-facing API routes must never import or couple directly to
+   `Database['public']`. All shared storefront and admin interfaces must derive
+   from centralized domain Zod schemas.
+4. **Strict I/O Validation:** All data mutation entry-points, form submissions,
+   and API payloads must be fully validated at runtime using
+   `<Schema>.safeParse()`.
+5. **No Compiler Bypassing:** The use of `any`, `as unknown`, `@ts-ignore`, and
+   `@ts-expect-error` is strictly prohibited. Schema misalignments must be
+   resolved structurally at the domain type level rather than bypassed using
+   compiler directives.

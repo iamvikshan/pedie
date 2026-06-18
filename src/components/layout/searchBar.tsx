@@ -1,10 +1,10 @@
-'use client'
+"use client"
 
-import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { TbSearch, TbLoader2 } from 'react-icons/tb'
-import { useDebouncedCallback } from 'use-debounce'
-import { GlassPopout } from '@components/ui/glassPopout'
+import { useRouter } from "next/navigation"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { TbSearch, TbLoader2 } from "react-icons/tb"
+import { useDebouncedCallback } from "use-debounce"
+import { GlassPopout } from "@components/ui/glassPopout"
 
 type SearchBarProps = {
   defaultExpanded?: boolean
@@ -20,7 +20,7 @@ type Suggestion = {
 
 export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
   const [isExpanded, setIsExpanded] = useState(defaultExpanded)
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState("")
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [showDropdown, setShowDropdown] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
@@ -41,7 +41,7 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
 
     try {
       const res = await fetch(
-        `/api/search/suggestions?q=${encodeURIComponent(q)}`
+        `/api/search/suggestions?q=${encodeURIComponent(q)}`,
       )
       if (res.ok) {
         const data: Suggestion[] = await res.json()
@@ -70,7 +70,7 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
         router.push(`/search?q=${encodeURIComponent(trimmed)}`)
       }
     },
-    [router]
+    [router],
   )
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -88,33 +88,33 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
       setIsLoading(false)
     }
 
-    fetchSuggestions(value)
+    void fetchSuggestions(value)
   }
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (!showDropdown || suggestions.length === 0) return
 
     switch (e.key) {
-      case 'ArrowDown':
+      case "ArrowDown":
         e.preventDefault()
         setActiveIndex(prev => (prev < suggestions.length - 1 ? prev + 1 : 0))
         break
-      case 'ArrowUp':
+      case "ArrowUp":
         e.preventDefault()
         setActiveIndex(prev => (prev > 0 ? prev - 1 : suggestions.length - 1))
         break
-      case 'Enter':
+      case "Enter":
         e.preventDefault()
         if (activeIndex >= 0 && activeIndex < suggestions.length) {
           const s = suggestions[activeIndex]
           if (s) {
-            navigateToSearch([s.brandName, s.name].filter(Boolean).join(' '))
+            navigateToSearch([s.brandName, s.name].filter(Boolean).join(" "))
           }
         } else {
           navigateToSearch(query)
         }
         break
-      case 'Escape':
+      case "Escape":
         setShowDropdown(false)
         setActiveIndex(-1)
         break
@@ -124,7 +124,7 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
   useEffect(() => {
     if (activeIndex >= 0 && dropdownRef.current) {
       const item = dropdownRef.current.children[activeIndex] as HTMLElement
-      item?.scrollIntoView({ block: 'nearest' })
+      item?.scrollIntoView({ block: "nearest" })
     }
   }, [activeIndex])
 
@@ -139,10 +139,10 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
 
   const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
     const relatedTarget = e.relatedTarget as HTMLElement | null
-    if (relatedTarget?.closest('form') === e.currentTarget.closest('form')) {
+    if (relatedTarget?.closest("form") === e.currentTarget.closest("form")) {
       return
     }
-    if (relatedTarget?.closest('[data-suggestions]')) {
+    if (relatedTarget?.closest("[data-suggestions]")) {
       return
     }
     if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current)
@@ -155,15 +155,15 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
   return (
     // 2. The Z-Index Trick: Boost this container above the global overlay when active
     <div
-      className={`relative flex w-full items-center transition-all ${showDropdown ? 'z-50' : ''}`}
+      className={`relative flex w-full items-center transition-all ${showDropdown ? "z-50" : ""}`}
     >
       <form
         onSubmit={handleSubmit}
         onClick={handleFormClick}
         // 3. Ensuring the search bar itself looks grounded and premium
         className={`flex cursor-text items-center overflow-hidden rounded-full glass-search transition-all duration-300 ${
-          isExpanded ? 'w-full' : 'w-10 lg:w-full lg:max-w-lg'
-        } ${showDropdown ? 'ring-2 ring-primary/50 shadow-lg' : ''}`}
+          isExpanded ? "w-full" : "w-10 lg:w-full lg:max-w-lg"
+        } ${showDropdown ? "ring-2 ring-primary/50 shadow-lg" : ""}`}
       >
         <button
           type='submit'
@@ -198,7 +198,7 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
           onKeyDown={handleKeyDown}
           onBlur={handleBlur}
           className={`h-10 w-full bg-transparent pr-2 text-sm text-ink placeholder:text-ink-muted focus:outline-none ${
-            isExpanded ? 'opacity-100' : 'sr-only lg:not-sr-only lg:opacity-100'
+            isExpanded ? "opacity-100" : "sr-only lg:not-sr-only lg:opacity-100"
           }`}
           tabIndex={0}
         />
@@ -229,13 +229,13 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
               aria-selected={i === activeIndex}
               className={`flex cursor-pointer items-center justify-between rounded-xl px-4 py-3 text-sm transition-colors ${
                 i === activeIndex
-                  ? 'bg-primary text-surface shadow-sm'
-                  : 'text-ink hover:bg-surface-variant'
+                  ? "bg-primary text-surface shadow-sm"
+                  : "text-ink hover:bg-surface-variant"
               }`}
               onMouseDown={e => {
                 e.preventDefault()
                 navigateToSearch(
-                  [s.brandName, s.name].filter(Boolean).join(' ')
+                  [s.brandName, s.name].filter(Boolean).join(" "),
                 )
               }}
               onMouseEnter={() => {
@@ -243,13 +243,13 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
               }}
             >
               <span
-                className={`font-semibold ${i === activeIndex ? 'text-surface' : ''}`}
+                className={`font-semibold ${i === activeIndex ? "text-surface" : ""}`}
               >
-                {[s.brandName, s.name].filter(Boolean).join(' ')}
+                {[s.brandName, s.name].filter(Boolean).join(" ")}
               </span>
               {s.category && (
                 <span
-                  className={`text-xs capitalize tracking-wide ${i === activeIndex ? 'text-surface/90 font-medium' : 'text-ink-muted font-bold'}`}
+                  className={`text-xs capitalize tracking-wide ${i === activeIndex ? "text-surface/90 font-medium" : "text-ink-muted font-bold"}`}
                 >
                   {s.category}
                 </span>

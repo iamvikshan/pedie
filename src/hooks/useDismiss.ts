@@ -1,7 +1,7 @@
-'use client'
+"use client"
 
-import { useEffect, useState, type RefObject } from 'react'
-import { useClickOutside } from '@/hooks/useClickOutside'
+import { useEffect, useState, type RefObject } from "react"
+import { useClickOutside } from "@/hooks/useClickOutside"
 
 type UseDismissOptions = {
   isOpen: boolean
@@ -41,11 +41,11 @@ export function useDismiss({
   useEffect(() => {
     if (!escapeKey) return
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) onClose()
+      if (e.key === "Escape" && isOpen) onClose()
     }
-    window.addEventListener('keydown', handler)
+    window.addEventListener("keydown", handler)
     return () => {
-      window.removeEventListener('keydown', handler)
+      window.removeEventListener("keydown", handler)
     }
   }, [isOpen, onClose, escapeKey])
 
@@ -64,12 +64,12 @@ export function useDismiss({
     }
 
     win.__pedieScrollLockCount__ = currentCount + 1
-    document.body.style.overflow = 'hidden'
+    document.body.style.overflow = "hidden"
 
     return () => {
       const remaining = (win.__pedieScrollLockCount__ ?? 1) - 1
       if (remaining <= 0) {
-        document.body.style.overflow = win.__pedieOriginalOverflow__ ?? ''
+        document.body.style.overflow = win.__pedieOriginalOverflow__ ?? ""
         delete win.__pedieScrollLockCount__
         delete win.__pedieOriginalOverflow__
       } else {
@@ -82,7 +82,7 @@ export function useDismiss({
   useClickOutside(
     containerRef ?? { current: null },
     onClose,
-    !!containerRef && isOpen
+    !!containerRef && isOpen,
   )
 
   return { mounted }

@@ -1,8 +1,8 @@
-'use client'
+"use client"
 
-import { useState, Children, isValidElement, type ReactElement } from 'react'
-import type { TechEssentialsTabsProps } from '@app-types/ui/components'
-import { Section } from '@components/ui/section'
+import { useState, Children, isValidElement, type ReactElement } from "react"
+import type { TechEssentialsTabsProps } from "@app-types/ui/components"
+import { Section } from "@components/ui/section"
 
 export function TechEssentialsTabs({
   categories,
@@ -12,7 +12,7 @@ export function TechEssentialsTabs({
 
   const activeTab = categories.some(c => c.slug === selectedTab)
     ? selectedTab
-    : (categories[0]?.slug ?? '')
+    : (categories[0]?.slug ?? "")
 
   // 1. Extract the Custom Title UI
   const TitleUI = (
@@ -32,8 +32,8 @@ export function TechEssentialsTabs({
           }}
           className={`whitespace-nowrap px-6 py-2.5 rounded-full text-sm font-bold transition-all active:scale-95 ${
             activeTab === cat.slug
-              ? 'bg-ink text-surface shadow-md'
-              : 'bg-surface-variant text-ink-muted hover:bg-surface-variant/80 hover:text-ink'
+              ? "bg-ink text-surface shadow-md"
+              : "bg-surface-variant text-ink-muted hover:bg-surface-variant/80 hover:text-ink"
           }`}
         >
           {cat.name}
@@ -51,17 +51,17 @@ export function TechEssentialsTabs({
       <div className='w-full'>
         {Children.map(children, child => {
           if (isValidElement(child)) {
-            const element = child as ReactElement<{ 'data-category'?: string }>
-            const dataCategory = element.props['data-category']
+            const element = child as ReactElement<{ "data-category"?: string }>
+            const dataCategory = element.props["data-category"]
 
-            if (typeof dataCategory === 'string') {
-              const isVisible = activeTab !== '' && dataCategory === activeTab
+            if (typeof dataCategory === "string") {
+              const isVisible = activeTab !== "" && dataCategory === activeTab
               return (
                 <div
                   className={
                     isVisible
-                      ? 'block animate-in fade-in duration-500'
-                      : 'hidden'
+                      ? "block animate-in fade-in duration-500"
+                      : "hidden"
                   }
                 >
                   {child}

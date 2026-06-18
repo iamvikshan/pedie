@@ -1,8 +1,8 @@
-'use client'
+"use client"
 
-import { useTransition } from 'react'
-import { useRouter } from 'next/navigation'
-import { renameMediaAction } from '@/lib/actions/media'
+import { useTransition } from "react"
+import { useRouter } from "next/navigation"
+import { renameMediaAction } from "@/lib/actions/media"
 
 type RenameButtonProps = {
   oldKey: string
@@ -20,23 +20,23 @@ export function RenameButton({
 
   // Helper to extract the filename without extension
   const getFilenameWithoutExtension = (key: string) => {
-    const parts = key.split('/')
-    const filename = parts[parts.length - 1] || ''
-    return filename.replace(/\.[^/.]+$/, '')
+    const parts = key.split("/")
+    const filename = parts[parts.length - 1] || ""
+    return filename.replace(/\.[^/.]+$/, "")
   }
 
   const handleRename = () => {
     const currentName = getFilenameWithoutExtension(oldKey)
     const newName = prompt(
-      'Enter a new filename (without extension):',
-      currentName
+      "Enter a new filename (without extension):",
+      currentName,
     )
 
     if (newName === null) return // User cancelled
 
     const trimmedName = newName.trim()
     if (!trimmedName) {
-      alert('Filename cannot be empty')
+      alert("Filename cannot be empty")
       return
     }
 
@@ -44,17 +44,17 @@ export function RenameButton({
       return // No change
     }
 
-    const parts = oldKey.split('/')
-    const baseDir = parts.slice(0, -1).join('/')
+    const parts = oldKey.split("/")
+    const baseDir = parts.slice(0, -1).join("/")
     const cleanName = trimmedName
-      .replace(/\.[^/.]+$/, '') // remove extension if entered
+      .replace(/\.[^/.]+$/, "") // remove extension if entered
       .toLowerCase()
-      .replace(/\s+/g, '-')
-      .replace(/[^a-z0-9-_]/g, '') // sanitize characters
+      .replace(/\s+/g, "-")
+      .replace(/[^a-z0-9-_]/g, "") // sanitize characters
 
     if (!cleanName) {
       alert(
-        'Filename must contain at least one letter, number, dash, or underscore'
+        "Filename must contain at least one letter, number, dash, or underscore",
       )
       return
     }
@@ -66,10 +66,10 @@ export function RenameButton({
     startTransition(async () => {
       try {
         const formData = new FormData()
-        formData.append('oldKey', oldKey)
-        formData.append('newKey', newKey)
-        formData.append('entityType', entityType)
-        formData.append('identifier', identifier)
+        formData.append("oldKey", oldKey)
+        formData.append("newKey", newKey)
+        formData.append("entityType", entityType)
+        formData.append("identifier", identifier)
 
         const result = await renameMediaAction(formData)
         if (result?.success) {
@@ -79,7 +79,7 @@ export function RenameButton({
         const message =
           err instanceof Error
             ? err.message
-            : 'An error occurred while renaming the asset'
+            : "An error occurred while renaming the asset"
         alert(message)
       }
     })
@@ -91,7 +91,7 @@ export function RenameButton({
       disabled={isPending}
       className='text-xs text-primary hover:text-primary-hover font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
     >
-      {isPending ? 'Renaming...' : 'Rename'}
+      {isPending ? "Renaming..." : "Rename"}
     </button>
   )
 }

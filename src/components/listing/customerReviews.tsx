@@ -1,9 +1,7 @@
-import React from 'react'
-import { TbStarFilled, TbStar, TbCircleCheck } from 'react-icons/tb'
-import type { Database } from '@app-types/database'
-import type { ReviewStats } from '@app-types/ui/components'
-
-type Review = Database['public']['Tables']['reviews']['Row']
+import React from "react"
+import { TbStarFilled, TbStar, TbCircleCheck } from "react-icons/tb"
+import type { ReviewStats } from "@app-types/ui/components"
+import type { ReviewRow as Review } from "@app-types/crm"
 
 type CustomerReviewsProps = {
   reviews: Review[]
@@ -62,13 +60,13 @@ function ReviewHistogram({ stats }: { stats: ReviewStats }) {
 
 function ReviewCard({ review }: { review: Review }) {
   const date = review.created_at
-    ? new Date(review.created_at).toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-        timeZone: 'UTC',
+    ? new Date(review.created_at).toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        timeZone: "UTC",
       })
-    : ''
+    : ""
 
   return (
     <div className='border-b border-border/40 py-6 last:border-b-0 flex flex-col gap-3'>
@@ -131,8 +129,8 @@ export function CustomerReviews({
           </span>
           <StarRating rating={stats.averageRating} />
           <span className='text-sm font-bold text-ink-muted mt-3'>
-            Based on {totalReviews} global{' '}
-            {totalReviews === 1 ? 'rating' : 'ratings'}
+            Based on {totalReviews} global{" "}
+            {totalReviews === 1 ? "rating" : "ratings"}
           </span>
         </div>
 

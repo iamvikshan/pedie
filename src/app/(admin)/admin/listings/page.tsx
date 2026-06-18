@@ -1,10 +1,10 @@
-import { getAdminListings } from '@data/admin/inventory'
-import { ListingsGridClient } from './listingsGridClient'
-import { AdminPageHeader } from '@/components/admin/layout/adminPageLayout'
-import { createAdminClient } from '@lib/supabase/admin'
+import { getAdminListings } from "@data/admin/inventory"
+import { ListingsGridClient } from "./listingsGridClient"
+import { AdminPageHeader } from "@/components/admin/layout/adminPageLayout"
+import { createAdminClient } from "@lib/supabase/admin"
 
-import type { AdminListingFilters } from '@app-types/ui/admin'
-import type { Database } from '@app-types/database'
+import type { AdminListingFilters } from "@app-types/ui/admin"
+import type { ListingStatus, ConditionGrade } from "@app-types/inventory"
 
 export default async function AdminListingsPage({
   searchParams,
@@ -12,29 +12,37 @@ export default async function AdminListingsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const params = await searchParams
-  const page = Number(params.page) || 1
-  const limit = Number(params.limit) || 10
-  const search = typeof params.search === 'string' ? params.search : ''
-  const view = typeof params.view === 'string' ? params.view : 'active'
+  const pageParam = Array.isArray(params.page) ? params.page[0] : params.page
+  const page = Number(pageParam) || 1
+  const limitParam = Array.isArray(params.limit)
+    ? params.limit[0]
+    : params.limit
+  const limit = Number(limitParam) || 10
+  const searchParam = Array.isArray(params.search)
+    ? params.search[0]
+    : params.search
+  const search = typeof searchParam === "string" ? searchParam : ""
+  const viewParam = Array.isArray(params.view) ? params.view[0] : params.view
+  const view = typeof viewParam === "string" ? viewParam : "active"
+  const conditionParam = Array.isArray(params.condition)
+    ? params.condition[0]
+    : params.condition
   const condition =
-    typeof params.condition === 'string' ? params.condition : undefined
+    typeof conditionParam === "string" ? conditionParam : undefined
 
   let status: string | undefined = undefined
-  if (view === 'triage') status = 'draft'
-  else if (view === 'active') status = 'active'
-  else if (view === 'archived') status = 'archived'
+  if (view === "triage") status = "draft"
+  else if (view === "active") status = "active"
+  else if (view === "archived") status = "archived"
 
   const filters: AdminListingFilters = {
     page,
     limit,
     ...(search ? { search } : {}),
-    ...(status
-      ? { status: status as Database['public']['Enums']['listing_status'] }
-      : {}),
+    ...(status ? { status: status as ListingStatus } : {}),
     ...(condition
       ? {
-          condition:
-            condition as Database['public']['Enums']['condition_grade'],
+          condition: condition as ConditionGrade,
         }
       : {}),
   }
@@ -43,18 +51,15 @@ export default async function AdminListingsPage({
   const [result, productsResult] = await Promise.all([
     getAdminListings(filters),
     supabase
-      .from('products')
-      .select('id, name, brand_id, slug, brand:brands(slug)')
-      .order('name'),
+      .from("products")
+      .select("id, name, brand_id, slug, brand:brands(slug)")
+      .order("name"),
   ])
 
   const products = (productsResult.data ?? []).map(p => {
-    const brandData = p.brand as unknown as
-      | { slug: string }
-      | { slug: string }[]
-      | null
+    const brandData = p.brand
     const brandSlug =
-      (Array.isArray(brandData) ? brandData[0]?.slug : brandData?.slug) || ''
+      (Array.isArray(brandData) ? brandData[0]?.slug : brandData?.slug) ?? ""
     return {
       id: p.id,
       name: p.name,
@@ -69,8 +74,8 @@ export default async function AdminListingsPage({
       <AdminPageHeader
         title='Listings'
         breadcrumbs={[
-          { label: 'Admin', href: '/admin' },
-          { label: 'Listings' },
+          { label: "Admin", href: "/admin" },
+          { label: "Listings" },
         ]}
       />
       <ListingsGridClient

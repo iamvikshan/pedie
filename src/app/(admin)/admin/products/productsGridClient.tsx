@@ -1,29 +1,29 @@
-'use client'
+"use client"
 
-import { useRouter } from 'next/navigation'
-import React, { useCallback, useState, useEffect } from 'react'
-import { productColumns } from './columns'
-import type { AdminProductGridRow } from '@data/admin'
-import { AdminPagination } from '@/components/admin/adminPagination'
-import { TbDownload, TbTrash } from 'react-icons/tb'
-import { useGridSearch } from '@/hooks/useGridSearch'
-import { GridSearchInput } from '@/components/ui/inputs/gridSearchInput'
-import { DataTable } from '@components/admin/dataTable'
-import { useToastStore } from '@/store/toastStore'
-import { Button } from '@components/ui/button'
-import { exportToCsv } from '@/lib/utils/export'
-import { useGridSelection } from '@/hooks/useGridSelection'
-import { GridBulkActionDock } from '@/components/admin/layout/gridBulkActionDock'
+import { useRouter } from "next/navigation"
+import React, { useCallback, useState, useEffect } from "react"
+import { productColumns } from "./columns"
+import type { AdminProductGridRow } from "@data/admin"
+import { AdminPagination } from "@/components/admin/adminPagination"
+import { TbDownload, TbTrash } from "react-icons/tb"
+import { useGridSearch } from "@/hooks/useGridSearch"
+import { GridSearchInput } from "@/components/ui/inputs/gridSearchInput"
+import { DataTable } from "@components/admin/dataTable"
+import { useToastStore } from "@/store/toastStore"
+import { Button } from "@components/ui/button"
+import { exportToCsv } from "@/lib/utils/export"
+import { useGridSelection } from "@/hooks/useGridSelection"
+import { GridBulkActionDock } from "@/components/admin/layout/gridBulkActionDock"
 import {
   AdminTableCard,
   AdminTableToolbar,
-} from '@/components/admin/layout/adminPageLayout'
-import { useAdminOverlay } from '@/hooks/useAdminOverlay'
-import { GlassModal } from '@/components/ui/glassModal'
-import { ProductForm } from '@components/admin/productForm'
-import type { Brand, Category } from '@app-types/product'
-import type { ProductDataForm } from '@app-types/ui/components'
-import { z } from 'zod'
+} from "@/components/admin/layout/adminPageLayout"
+import { useAdminOverlay } from "@/hooks/useAdminOverlay"
+import { GlassModal } from "@/components/ui/glassModal"
+import { ProductForm } from "@components/admin/productForm"
+import type { Brand, Category } from "@app-types/inventory"
+import type { ProductDataForm } from "@app-types/ui/components"
+import { z } from "zod"
 
 const errorSchema = z.object({
   error: z.string().optional(),
@@ -36,7 +36,7 @@ type ProductsGridClientProps = {
   perPage: number
   searchValue: string
   brands: Brand[]
-  categories: Pick<Category, 'id' | 'name' | 'slug'>[]
+  categories: Pick<Category, "id" | "name" | "slug">[]
 }
 
 export function ProductsGridClient({
@@ -74,7 +74,7 @@ export function ProductsGridClient({
       setLoadingProduct(true)
       try {
         const res = await fetch(`/api/admin/products/${editId}`)
-        if (!res.ok) throw new Error('Failed to fetch product')
+        if (!res.ok) throw new Error("Failed to fetch product")
         const fullProduct = (await res.json()) as ProductDataForm
         if (active) {
           setEditProductData(fullProduct)
@@ -82,11 +82,11 @@ export function ProductsGridClient({
       } catch (err) {
         console.error(err)
         addToast({
-          title: 'Error Loading Product',
-          description: 'Could not load details for the selected product.',
-          type: 'error',
+          title: "Error Loading Product",
+          description: "Could not load details for the selected product.",
+          type: "error",
         })
-        closeOverlay('edit')
+        closeOverlay("edit")
       } finally {
         if (active) {
           setLoadingProduct(false)
@@ -106,7 +106,7 @@ export function ProductsGridClient({
         openEdit(product.id)
       }
     },
-    [openEdit]
+    [openEdit],
   )
 
   const handleExport = (items: AdminProductGridRow[]) => {
@@ -115,30 +115,30 @@ export function ProductsGridClient({
     exportToCsv(
       items,
       [
-        'Product ID',
-        'Name',
-        'Slug',
-        'Brand',
-        'Min Price (KES)',
-        'Max Price (KES)',
-        'Active Listings',
+        "Product ID",
+        "Name",
+        "Slug",
+        "Brand",
+        "Min Price (KES)",
+        "Max Price (KES)",
+        "Active Listings",
       ],
       item => [
-        item.id ?? '',
-        item.name ?? '',
-        item.slug ?? '',
-        item.brand_name ?? '',
+        item.id ?? "",
+        item.name ?? "",
+        item.slug ?? "",
+        item.brand_name ?? "",
         item.min_price ?? 0,
         item.max_price ?? 0,
         item.active_listings ?? 0,
       ],
-      `products_export_${Date.now().toString()}.csv`
+      `products_export_${Date.now().toString()}.csv`,
     )
 
     addToast({
-      title: 'Export Completed',
+      title: "Export Completed",
       description: `Successfully exported ${items.length.toString()} products to CSV.`,
-      type: 'success',
+      type: "success",
     })
   }
 
@@ -149,7 +149,7 @@ export function ProductsGridClient({
 
     if (
       !confirm(
-        `Are you sure you want to delete the ${ids.length.toString()} selected products?`
+        `Are you sure you want to delete the ${ids.length.toString()} selected products?`,
       )
     ) {
       return
@@ -157,7 +157,7 @@ export function ProductsGridClient({
 
     try {
       const responses = await Promise.all(
-        ids.map(id => fetch(`/api/admin/products/${id}`, { method: 'DELETE' }))
+        ids.map(id => fetch(`/api/admin/products/${id}`, { method: "DELETE" })),
       )
       const failed = responses.filter(r => !r.ok)
       if (failed.length > 0) {
@@ -165,35 +165,35 @@ export function ProductsGridClient({
       }
 
       addToast({
-        title: 'Bulk Action Successful',
+        title: "Bulk Action Successful",
         description: `Successfully deleted ${ids.length.toString()} products.`,
-        type: 'success',
+        type: "success",
       })
       clearSelection()
       router.refresh()
     } catch (err) {
-      console.error('Failed to delete products:', err)
+      console.error("Failed to delete products:", err)
       addToast({
-        title: 'Bulk Action Failed',
-        description: 'An error occurred during deletion.',
-        type: 'error',
+        title: "Bulk Action Failed",
+        description: "An error occurred during deletion.",
+        type: "error",
       })
     }
   }
 
   const handleFormSubmit = async (formData: ProductDataForm) => {
     const isEdit = !!editId
-    const url = isEdit ? `/api/admin/products/${editId}` : '/api/admin/products'
-    const method = isEdit ? 'PUT' : 'POST'
+    const url = isEdit ? `/api/admin/products/${editId}` : "/api/admin/products"
+    const method = isEdit ? "PUT" : "POST"
 
     const res = await fetch(url, {
       method,
-      headers: { 'Content-Type': 'application/json' },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(formData),
     })
 
     if (!res.ok) {
-      let message = `Failed to ${isEdit ? 'update' : 'create'} product`
+      let message = `Failed to ${isEdit ? "update" : "create"} product`
       try {
         const parsed = errorSchema.parse(await res.json())
         message = parsed.error ?? message
@@ -202,14 +202,14 @@ export function ProductsGridClient({
     }
 
     addToast({
-      title: isEdit ? 'Product Updated' : 'Product Created',
+      title: isEdit ? "Product Updated" : "Product Created",
       description: isEdit
-        ? 'Product details have been saved.'
-        : 'The product was successfully added to the catalog.',
-      type: 'success',
+        ? "Product details have been saved."
+        : "The product was successfully added to the catalog.",
+      type: "success",
     })
 
-    closeOverlay(isEdit ? 'edit' : 'new')
+    closeOverlay(isEdit ? "edit" : "new")
     router.refresh()
   }
 
@@ -270,12 +270,12 @@ export function ProductsGridClient({
         selectedItems={selectedRows}
         onClear={clearSelection}
         actions={[
-          { label: 'Export', icon: TbDownload, onClick: handleExport },
+          { label: "Export", icon: TbDownload, onClick: handleExport },
           {
-            label: 'Delete',
+            label: "Delete",
             icon: TbTrash,
             onClick: handleDelete,
-            variant: 'danger',
+            variant: "danger",
           },
         ]}
       />
@@ -284,7 +284,7 @@ export function ProductsGridClient({
       <GlassModal
         isOpen={!!editId}
         onClose={() => {
-          closeOverlay('edit')
+          closeOverlay("edit")
           setEditProductData(undefined)
         }}
         size='2xl'
@@ -294,7 +294,7 @@ export function ProductsGridClient({
             <button
               type='button'
               onClick={() => {
-                closeOverlay('edit')
+                closeOverlay("edit")
                 setEditProductData(undefined)
               }}
               disabled={loadingProduct}
@@ -308,7 +308,7 @@ export function ProductsGridClient({
               disabled={loadingProduct}
               className='h-10 px-5 rounded-xl text-sm font-bold bg-primary text-on-primary hover:bg-primary/95 transition-colors disabled:opacity-50 flex items-center justify-center cursor-pointer'
             >
-              {loadingProduct ? 'Processing...' : 'Save Changes'}
+              {loadingProduct ? "Processing..." : "Save Changes"}
             </button>
           </div>
         }

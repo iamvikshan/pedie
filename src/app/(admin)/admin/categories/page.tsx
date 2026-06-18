@@ -1,6 +1,6 @@
-import { getAdminCategories } from '@data/admin'
-import { CategoriesClient } from './client'
-import { AdminPageHeader } from '@/components/admin/layout/adminPageLayout'
+import { getAdminCategories } from "@data/admin"
+import { CategoriesClient } from "./client"
+import { AdminPageHeader } from "@/components/admin/layout/adminPageLayout"
 
 export default async function AdminCategoriesPage() {
   const categories = await getAdminCategories()
@@ -10,8 +10,8 @@ export default async function AdminCategoriesPage() {
       <AdminPageHeader
         title='Categories'
         breadcrumbs={[
-          { label: 'Admin', href: '/admin' },
-          { label: 'Categories' },
+          { label: "Admin", href: "/admin" },
+          { label: "Categories" },
         ]}
       />
       <CategoriesClient categories={categories} />

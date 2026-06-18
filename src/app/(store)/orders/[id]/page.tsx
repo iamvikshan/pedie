@@ -1,10 +1,10 @@
-import { OrderItemsList } from '@components/orders/orderItems'
-import { OrderStatusTimeline } from '@components/orders/statusTimeline'
-import { formatKes } from '@/lib/pricing'
-import { requireAuth } from '@lib/auth'
-import { getOrderById, getTransactionForOrder } from '@data/orders'
-import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { OrderItemsList } from "@components/orders/orderItems"
+import { OrderStatusTimeline } from "@components/orders/statusTimeline"
+import { formatKes } from "@/lib/pricing"
+import { requireAuth } from "@lib/auth"
+import { getOrderById, getTransactionForOrder } from "@data/orders"
+import Link from "next/link"
+import { notFound } from "next/navigation"
 
 export default async function OrderPage({
   params,
@@ -53,18 +53,18 @@ export default async function OrderPage({
             <span className='text-ink-muted'>Date</span>
             <p className='text-ink'>
               {order.created_at
-                ? new Date(order.created_at).toLocaleDateString('en-KE', {
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric',
+                ? new Date(order.created_at).toLocaleDateString("en-KE", {
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
                   })
-                : 'N/A'}
+                : "N/A"}
             </p>
           </div>
           <div>
             <span className='text-ink-muted'>Payment</span>
             <p className='text-ink capitalize'>
-              {order.payment_method || 'N/A'}
+              {order.payment_method || "N/A"}
             </p>
           </div>
           {/* V2.1: Pull reference from the transaction ledger, preferring receipt_number */}
@@ -82,7 +82,7 @@ export default async function OrderPage({
       </div>
 
       {/* Status Timeline */}
-      <OrderStatusTimeline status={order.status || 'pending'} />
+      <OrderStatusTimeline status={order.status || "pending"} />
 
       {/* Items */}
       <OrderItemsList items={order.items} />
@@ -129,7 +129,7 @@ export default async function OrderPage({
             {shipping.full_name}
             <br />
             {shipping.city}
-            {shipping.county ? `, ${shipping.county}` : ''}
+            {shipping.county ? `, ${shipping.county}` : ""}
           </p>
         </div>
       )}

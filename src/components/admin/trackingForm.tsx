@@ -1,9 +1,9 @@
-'use client'
+"use client"
 
-import { Button } from '@components/ui/button'
-import { Input } from '@/components/ui/inputs/input'
-import { useState } from 'react'
-import { Textarea } from '@/components/ui/inputs/textarea'
+import { Button } from "@components/ui/button"
+import { Input } from "@/components/ui/inputs/input"
+import { useState } from "react"
+import { Textarea } from "@/components/ui/inputs/textarea"
 
 type TrackingFormProps = {
   orderId: string
@@ -11,7 +11,7 @@ type TrackingFormProps = {
   initialNotes?: string | null
   onTrackingChanged?: (
     trackingInfo: Record<string, string>,
-    notes: string
+    notes: string,
   ) => void
 }
 
@@ -21,14 +21,14 @@ export function TrackingForm({
   initialNotes,
   onTrackingChanged,
 }: TrackingFormProps) {
-  const [carrier, setCarrier] = useState(initialTracking?.carrier ?? '')
+  const [carrier, setCarrier] = useState(initialTracking?.carrier ?? "")
   const [trackingNumber, setTrackingNumber] = useState(
-    initialTracking?.tracking_number ?? ''
+    initialTracking?.tracking_number ?? "",
   )
   const [estimatedDelivery, setEstimatedDelivery] = useState(
-    initialTracking?.estimated_delivery ?? ''
+    initialTracking?.estimated_delivery ?? "",
   )
-  const [notes, setNotes] = useState(initialNotes ?? '')
+  const [notes, setNotes] = useState(initialNotes ?? "")
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [isError, setIsError] = useState(false)
@@ -46,8 +46,8 @@ export function TrackingForm({
       if (estimatedDelivery) trackingInfo.estimated_delivery = estimatedDelivery
 
       const res = await fetch(`/api/admin/orders/${orderId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           tracking_info: trackingInfo,
           notes: notes || undefined,
@@ -55,7 +55,7 @@ export function TrackingForm({
       })
 
       if (!res.ok) {
-        let errorMessage = 'Failed to update tracking'
+        let errorMessage = "Failed to update tracking"
         try {
           const data = await res.json()
           errorMessage = data.error ?? errorMessage
@@ -65,14 +65,14 @@ export function TrackingForm({
         throw new Error(errorMessage)
       }
 
-      setMessage('Tracking information saved')
+      setMessage("Tracking information saved")
       if (onTrackingChanged) {
         onTrackingChanged(trackingInfo, notes)
       }
     } catch (error) {
       setIsError(true)
       setMessage(
-        error instanceof Error ? error.message : 'Failed to update tracking'
+        error instanceof Error ? error.message : "Failed to update tracking",
       )
     } finally {
       setLoading(false)
@@ -81,7 +81,9 @@ export function TrackingForm({
 
   return (
     <form
-      onSubmit={handleSubmit}
+      onSubmit={e => {
+        void handleSubmit(e)
+      }}
       className='rounded-lg border border-border bg-surface-variant p-4'
     >
       <h3 className='mb-3 font-medium text-ink'>Tracking Information</h3>
@@ -152,10 +154,10 @@ export function TrackingForm({
           />
         </div>
         <Button type='submit' disabled={loading} variant='premium'>
-          {loading ? 'Saving…' : 'Save Tracking'}
+          {loading ? "Saving…" : "Save Tracking"}
         </Button>
         {message && (
-          <p className={`text-sm ${isError ? 'text-error' : 'text-success'}`}>
+          <p className={`text-sm ${isError ? "text-error" : "text-success"}`}>
             {message}
           </p>
         )}

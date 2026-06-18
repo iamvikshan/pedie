@@ -1,11 +1,11 @@
-import { forwardRef, type InputHTMLAttributes } from 'react'
+import { forwardRef, type InputHTMLAttributes } from "react"
 
 export type RadioProps = {
   containerClassName?: string
 } & InputHTMLAttributes<HTMLInputElement>
 
 export const Radio = forwardRef<HTMLInputElement, RadioProps>(
-  ({ children, className = '', containerClassName = '', ...props }, ref) => {
+  ({ children, className = "", containerClassName = "", ...props }, ref) => {
     return (
       <label
         className={`relative flex cursor-pointer items-center justify-center ${containerClassName}`}
@@ -22,7 +22,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(
         )}
       </label>
     )
-  }
+  },
 )
 
-Radio.displayName = 'Radio'
+Radio.displayName = "Radio"

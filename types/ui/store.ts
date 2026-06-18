@@ -1,4 +1,4 @@
-import type { Listing } from '../product'
+import type { Listing } from "../inventory"
 
 // Bag Zustand Store
 export type BagStore = {
@@ -16,7 +16,7 @@ export type BagStore = {
 }
 
 // Toast Zustand Store
-export type ToastType = 'success' | 'error' | 'info' | 'warning'
+export type ToastType = "success" | "error" | "info" | "warning"
 
 export type Toast = {
   id: string
@@ -28,6 +28,6 @@ export type Toast = {
 
 export type ToastState = {
   toasts: Toast[]
-  addToast: (toast: Omit<Toast, 'id'>) => void
+  addToast: (toast: Omit<Toast, "id">) => void
   dismissToast: (id: string) => void
 }

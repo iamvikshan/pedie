@@ -1,21 +1,21 @@
-'use client'
+"use client"
 
-import * as React from 'react'
-import { TbCheck, TbLoader2, TbX } from 'react-icons/tb'
-import Link from 'next/link'
+import * as React from "react"
+import { TbCheck, TbLoader2, TbX } from "react-icons/tb"
+import Link from "next/link"
 
 type BaseButtonProps = {
   variant?:
-    | 'premium'
-    | 'primary'
-    | 'secondary'
-    | 'outline'
-    | 'ghost'
-    | 'inverse'
-    | 'danger'
-    | 'glass'
-  size?: 'sm' | 'md' | 'lg' | 'icon'
-  status?: 'idle' | 'loading' | 'success' | 'error'
+    | "premium"
+    | "primary"
+    | "secondary"
+    | "outline"
+    | "ghost"
+    | "inverse"
+    | "danger"
+    | "glass"
+  size?: "sm" | "md" | "lg" | "icon"
+  status?: "idle" | "loading" | "success" | "error"
   loadingText?: string
   successText?: string
   errorText?: string
@@ -25,9 +25,9 @@ type BaseButtonProps = {
   onClick?: React.MouseEventHandler<HTMLElement>
   leadingIcon?: React.ReactNode
   trailingIcon?: React.ReactNode
-  justify?: 'center' | 'start' | 'end'
-  direction?: 'row' | 'col'
-  shape?: 'full' | 'rounded' | 'square'
+  justify?: "center" | "start" | "end"
+  direction?: "row" | "col"
+  shape?: "full" | "rounded" | "square"
   isActive?: boolean
 }
 
@@ -50,107 +50,107 @@ export const Button = React.forwardRef<
 >(
   (
     {
-      className = '',
-      variant = 'primary',
-      size = 'md',
+      className = "",
+      variant = "primary",
+      size = "md",
       status,
       loadingText,
-      successText = 'Done',
-      errorText = 'Error',
+      successText = "Done",
+      errorText = "Error",
       href,
       children,
       disabled,
       onClick,
       leadingIcon,
       trailingIcon,
-      justify = 'center',
-      direction = 'row',
-      shape = 'full',
+      justify = "center",
+      direction = "row",
+      shape = "full",
       isActive = false,
       ...props
     },
-    ref
+    ref,
   ) => {
     const hasWidthClass = /\bw-\S+/.test(className)
 
     const baseStyles =
-      'group relative inline-flex items-center font-bold transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 overflow-hidden whitespace-nowrap'
+      "group relative inline-flex items-center font-bold transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 overflow-hidden whitespace-nowrap"
 
     const justifyStyles = {
-      center: 'justify-center',
-      start: 'justify-start',
-      end: 'justify-end',
+      center: "justify-center",
+      start: "justify-start",
+      end: "justify-end",
     }[justify]
 
     const directionStyles = {
-      row: 'flex-row',
-      col: 'flex-col',
+      row: "flex-row",
+      col: "flex-col",
     }[direction]
 
     const disabledStyles =
-      'pointer-events-none cursor-not-allowed opacity-50 shadow-none'
+      "pointer-events-none cursor-not-allowed opacity-50 shadow-none"
 
     const variants = {
       premium:
-        'bg-ink text-surface shadow-md hover:bg-ink/90 hover:shadow-lg border border-transparent',
+        "bg-ink text-surface shadow-md hover:bg-ink/90 hover:shadow-lg border border-transparent",
       primary:
-        'bg-primary text-on-primary shadow-md hover:bg-primary/90 hover:shadow-lg border border-transparent',
+        "bg-primary text-on-primary shadow-md hover:bg-primary/90 hover:shadow-lg border border-transparent",
       secondary:
-        'bg-surface text-ink border border-border hover:bg-surface-variant',
+        "bg-surface text-ink border border-border hover:bg-surface-variant",
       outline:
-        'bg-transparent text-primary border-2 border-primary hover:bg-primary hover:text-on-primary',
-      ghost: 'bg-transparent text-ink hover:bg-surface-variant',
-      inverse: 'bg-surface text-ink shadow-lg hover:bg-surface-variant',
+        "bg-transparent text-primary border-2 border-primary hover:bg-primary hover:text-on-primary",
+      ghost: "bg-transparent text-ink hover:bg-surface-variant",
+      inverse: "bg-surface text-ink shadow-lg hover:bg-surface-variant",
       danger:
-        'bg-error text-surface shadow-md hover:bg-error/90 border border-transparent',
+        "bg-error text-surface shadow-md hover:bg-error/90 border border-transparent",
       glass:
-        'glass text-ink-muted hover:bg-surface-variant/50 hover:text-ink hover:shadow-lg',
+        "glass text-ink-muted hover:bg-surface-variant/50 hover:text-ink hover:shadow-lg",
     }
 
     const activeVariants = isActive
       ? {
-          premium: '',
-          primary: '',
+          premium: "",
+          primary: "",
           secondary:
-            '!bg-primary/10 !border-primary/20 !text-primary hover:!bg-primary/20',
-          outline: '!bg-primary !text-on-primary',
-          ghost: '!bg-surface-variant !text-primary',
-          inverse: '',
-          danger: '',
-          glass: '',
-        }[variant] || ''
-      : ''
+            "!bg-primary/10 !border-primary/20 !text-primary hover:!bg-primary/20",
+          outline: "!bg-primary !text-on-primary",
+          ghost: "!bg-surface-variant !text-primary",
+          inverse: "",
+          danger: "",
+          glass: "",
+        }[variant] || ""
+      : ""
 
     const sizes = {
-      sm: 'h-9 px-4 text-xs',
-      md: 'h-11 px-6 text-sm',
-      lg: 'h-14 px-8 text-base',
-      icon: 'h-10 w-10 shrink-0',
+      sm: "h-9 px-4 text-xs",
+      md: "h-11 px-6 text-sm",
+      lg: "h-14 px-8 text-base",
+      icon: "h-10 w-10 shrink-0",
     }
 
     const shapes = {
-      full: 'rounded-full',
-      rounded: 'rounded-xl',
-      square: 'rounded-none',
+      full: "rounded-full",
+      rounded: "rounded-xl",
+      square: "rounded-none",
     }
 
-    const isErrorState = status === 'error'
+    const isErrorState = status === "error"
     const errorOverride = isErrorState
-      ? '!bg-error !text-on-primary !border-error'
-      : ''
+      ? "!bg-error !text-on-primary !border-error"
+      : ""
 
     const isExplicitlyDisabled = disabled ?? false
     const isDisabled =
-      isExplicitlyDisabled || status === 'loading' || status === 'success'
+      isExplicitlyDisabled || status === "loading" || status === "success"
 
-    const combinedClassName = `${baseStyles} ${directionStyles} ${justifyStyles} ${hasWidthClass ? '' : 'w-fit'} ${variants[variant]} ${activeVariants} ${sizes[size]} ${shapes[shape]} ${errorOverride} ${isDisabled ? disabledStyles : ''} ${className}`
+    const combinedClassName = `${baseStyles} ${directionStyles} ${justifyStyles} ${hasWidthClass ? "" : "w-fit"} ${variants[variant]} ${activeVariants} ${sizes[size]} ${shapes[shape]} ${errorOverride} ${isDisabled ? disabledStyles : ""} ${className}`
 
-    const isIdle = !status || status === 'idle'
+    const isIdle = !status || status === "idle"
 
     const innerContent = (
       <span className='relative grid place-items-center w-full'>
         <span
-          className={`col-start-1 row-start-1 flex ${directionStyles} items-center ${justifyStyles} gap-2 transition-opacity duration-200 ${isIdle ? 'opacity-100' : 'opacity-0 invisible'}`}
+          className={`col-start-1 row-start-1 flex ${directionStyles} items-center ${justifyStyles} gap-2 transition-opacity duration-200 ${isIdle ? "opacity-100" : "opacity-0 invisible"}`}
         >
           {leadingIcon && <span className='shrink-0'>{leadingIcon}</span>}
           {children}
@@ -158,21 +158,21 @@ export const Button = React.forwardRef<
         </span>
 
         <span
-          className={`col-start-1 row-start-1 flex items-center justify-center gap-2 transition-opacity duration-200 ${!isIdle ? 'opacity-100' : 'opacity-0 invisible'}`}
+          className={`col-start-1 row-start-1 flex items-center justify-center gap-2 transition-opacity duration-200 ${!isIdle ? "opacity-100" : "opacity-0 invisible"}`}
         >
-          {status === 'loading' && (
+          {status === "loading" && (
             <>
               <TbLoader2 className='h-5 w-5 animate-spin' />
               {loadingText && <span>{loadingText}</span>}
             </>
           )}
-          {status === 'success' && (
+          {status === "success" && (
             <>
               <TbCheck className='h-5 w-5' />
               {successText && <span>{successText}</span>}
             </>
           )}
-          {status === 'error' && (
+          {status === "error" && (
             <>
               <TbX className='h-5 w-5' />
               {errorText && <span>{errorText}</span>}
@@ -202,7 +202,7 @@ export const Button = React.forwardRef<
           {...(isDisabled ? { tabIndex: -1 } : {})}
           {...(props as unknown as Omit<
             React.ComponentPropsWithoutRef<typeof Link>,
-            'href'
+            "href"
           >)}
         >
           {innerContent}
@@ -221,7 +221,7 @@ export const Button = React.forwardRef<
         {innerContent}
       </button>
     )
-  }
+  },
 )
 
-Button.displayName = 'Button'
+Button.displayName = "Button"

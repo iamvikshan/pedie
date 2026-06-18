@@ -1,6 +1,6 @@
-'use client'
+"use client"
 
-import { useEffect, type RefObject } from 'react'
+import { useEffect, type RefObject } from "react"
 
 /**
  * Calls `onClickOutside` when a mousedown event occurs outside
@@ -10,7 +10,7 @@ import { useEffect, type RefObject } from 'react'
 export function useClickOutside(
   ref: RefObject<HTMLElement | null>,
   onClickOutside: () => void,
-  enabled = true
+  enabled = true,
 ) {
   useEffect(() => {
     if (!enabled) return
@@ -23,9 +23,9 @@ export function useClickOutside(
       }
     }
 
-    document.addEventListener('mousedown', handler)
+    document.addEventListener("mousedown", handler)
     return () => {
-      document.removeEventListener('mousedown', handler)
+      document.removeEventListener("mousedown", handler)
     }
   }, [ref, onClickOutside, enabled])
 }

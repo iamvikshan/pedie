@@ -1,8 +1,8 @@
-'use client'
+"use client"
 
-import { TbArrowRight } from 'react-icons/tb'
-import { useNewsletter } from '@/hooks/useNewsletter'
-import { Button } from '@components/ui/button'
+import { TbArrowRight } from "react-icons/tb"
+import { useNewsletter } from "@/hooks/useNewsletter"
+import { Button } from "@components/ui/button"
 
 export function FooterNewsletter() {
   const { email, setEmail, status, subscribe } = useNewsletter()
@@ -21,7 +21,9 @@ export function FooterNewsletter() {
       </div>
 
       <form
-        onSubmit={subscribe}
+        onSubmit={e => {
+          void subscribe(e)
+        }}
         className='group relative flex w-full max-w-md items-center overflow-hidden rounded-full border border-border bg-surface shadow-sm transition-all hover:border-border/80 focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/20'
       >
         <label htmlFor='footer-newsletter-email' className='sr-only'>
@@ -37,7 +39,7 @@ export function FooterNewsletter() {
           placeholder='Enter your email address'
           className='h-12 flex-1 bg-transparent pl-5 pr-32 text-sm text-ink placeholder:text-ink-muted focus:outline-none'
           required
-          disabled={status === 'loading' || status === 'success'}
+          disabled={status === "loading" || status === "success"}
         />
 
         <div className='absolute bottom-1.5 right-1.5 top-1.5'>

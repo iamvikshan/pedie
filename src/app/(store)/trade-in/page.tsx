@@ -1,9 +1,9 @@
-import { TbArrowsExchange } from 'react-icons/tb'
+import { TbArrowsExchange } from "react-icons/tb"
 
 export const metadata = {
-  title: 'Trade In — Pedie',
+  title: "Trade In — Pedie",
   description:
-    'Trade in your old devices for credit towards refurbished tech. Coming soon to Pedie.',
+    "Trade in your old devices for credit towards refurbished tech. Coming soon to Pedie.",
 }
 
 export default function TradeInPage() {

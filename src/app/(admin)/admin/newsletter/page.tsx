@@ -1,6 +1,6 @@
-import { getNewsletterSubscribers } from '@data/admin'
-import { NewsletterGridClient } from './newsletterGridClient'
-import { AdminPageHeader } from '@/components/admin/layout/adminPageLayout'
+import { getNewsletterSubscribers } from "@data/admin"
+import { NewsletterGridClient } from "./newsletterGridClient"
+import { AdminPageHeader } from "@/components/admin/layout/adminPageLayout"
 
 export default async function AdminNewsletterPage({
   searchParams,
@@ -11,9 +11,9 @@ export default async function AdminNewsletterPage({
   const page = Math.max(1, Math.floor(Number(params.page) || 1))
   const limit = Math.max(
     1,
-    Math.min(100, Math.floor(Number(params.limit) || 10))
+    Math.min(100, Math.floor(Number(params.limit) || 10)),
   )
-  const search = typeof params.search === 'string' ? params.search : undefined
+  const search = typeof params.search === "string" ? params.search : undefined
 
   const result = await getNewsletterSubscribers({ page, limit, search })
 
@@ -22,8 +22,8 @@ export default async function AdminNewsletterPage({
       <AdminPageHeader
         title='Newsletter Subscribers'
         breadcrumbs={[
-          { label: 'Admin', href: '/admin' },
-          { label: 'Newsletter' },
+          { label: "Admin", href: "/admin" },
+          { label: "Newsletter" },
         ]}
       />
       <NewsletterGridClient
@@ -31,7 +31,7 @@ export default async function AdminNewsletterPage({
         currentPage={result.page}
         totalPages={result.totalPages}
         perPage={limit}
-        searchValue={search ?? ''}
+        searchValue={search ?? ""}
       />
     </div>
   )

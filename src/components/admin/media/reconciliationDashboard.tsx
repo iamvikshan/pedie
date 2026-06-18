@@ -1,16 +1,16 @@
-'use client'
+"use client"
 
-import { useState, useTransition } from 'react'
+import { useState, useTransition } from "react"
 import {
   runMediaAuditAction,
   deleteOrphansAction,
-} from '@/lib/actions/reconciliation'
-import { type R2AssetMetadata } from '@/lib/utils/r2-edge'
-import { EmptyState } from '@/components/ui/emptyState'
-import { DataTable } from '@/components/admin/dataTable'
-import { getMaintenanceColumns } from '@/app/(admin)/admin/media/maintenanceColumns'
-import { TbCircleCheck, TbPhoto, TbRefresh, TbTrash } from 'react-icons/tb'
-import { Button } from '@/components/ui/button'
+} from "@/lib/actions/reconciliation"
+import { type R2AssetMetadata } from "@/lib/utils/r2-edge"
+import { EmptyState } from "@/components/ui/emptyState"
+import { DataTable } from "@/components/admin/dataTable"
+import { getMaintenanceColumns } from "@/app/(admin)/admin/media/maintenanceColumns"
+import { TbCircleCheck, TbPhoto, TbRefresh, TbTrash } from "react-icons/tb"
+import { Button } from "@/components/ui/button"
 
 export function ReconciliationDashboard() {
   const [orphans, setOrphans] = useState<R2AssetMetadata[]>([])
@@ -31,7 +31,7 @@ export function ReconciliationDashboard() {
         const message =
           err instanceof Error
             ? err.message
-            : 'An error occurred during media audit'
+            : "An error occurred during media audit"
         alert(message)
       }
     })
@@ -44,11 +44,11 @@ export function ReconciliationDashboard() {
         setOrphans(prev => prev.filter(item => item.key !== key))
         setRowSelection({})
       } else {
-        alert('Failed to delete asset')
+        alert("Failed to delete asset")
       }
     } catch (err: unknown) {
       const message =
-        err instanceof Error ? err.message : 'Failed to delete asset'
+        err instanceof Error ? err.message : "Failed to delete asset"
       alert(message)
     }
   }
@@ -57,13 +57,13 @@ export function ReconciliationDashboard() {
   const selectedKeys = Object.keys(rowSelection)
     .filter(indexStr => rowSelection[indexStr])
     .map(indexStr => orphans[Number(indexStr)]?.key)
-    .filter((key): key is string => typeof key === 'string')
+    .filter((key): key is string => typeof key === "string")
 
   const handleDeleteSelected = () => {
     if (selectedKeys.length === 0) return
     if (
       !confirm(
-        `Are you sure you want to delete the ${selectedKeys.length} selected orphaned assets?`
+        `Are you sure you want to delete the ${selectedKeys.length} selected orphaned assets?`,
       )
     ) {
       return
@@ -74,7 +74,7 @@ export function ReconciliationDashboard() {
         const result = await deleteOrphansAction(selectedKeys)
         if (result.success) {
           setOrphans(prev =>
-            prev.filter(item => !selectedKeys.includes(item.key))
+            prev.filter(item => !selectedKeys.includes(item.key)),
           )
           setRowSelection({})
         }
@@ -82,7 +82,7 @@ export function ReconciliationDashboard() {
         const message =
           err instanceof Error
             ? err.message
-            : 'Failed to delete selected assets'
+            : "Failed to delete selected assets"
         alert(message)
       }
     })
@@ -101,7 +101,7 @@ export function ReconciliationDashboard() {
           <p className='text-xs text-ink-muted'>
             {lastRun
               ? `Last audited: ${lastRun.toLocaleTimeString()} (${orphans.length} orphans found)`
-              : 'Audit not run in this session. Run an audit to hunt for orphaned media assets.'}
+              : "Audit not run in this session. Run an audit to hunt for orphaned media assets."}
           </p>
         </div>
         <div className='flex items-center gap-3'>
@@ -112,9 +112,9 @@ export function ReconciliationDashboard() {
             className='gap-2 shrink-0'
           >
             <TbRefresh
-              className={`h-4 w-4 ${isAuditing ? 'animate-spin' : ''}`}
+              className={`h-4 w-4 ${isAuditing ? "animate-spin" : ""}`}
             />
-            {isAuditing ? 'Auditing R2...' : 'Run System Audit'}
+            {isAuditing ? "Auditing R2..." : "Run System Audit"}
           </Button>
         </div>
       </div>
@@ -154,7 +154,7 @@ export function ReconciliationDashboard() {
                 className='border-error text-error hover:bg-error/10 gap-2 py-1 px-3 text-xs'
               >
                 <TbTrash className='h-3.5 w-3.5' />
-                {isDeleting ? 'Deleting...' : 'Delete Selected'}
+                {isDeleting ? "Deleting..." : "Delete Selected"}
               </Button>
             </div>
           )}

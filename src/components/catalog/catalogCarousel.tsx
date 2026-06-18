@@ -1,11 +1,11 @@
-'use client'
+"use client"
 
-import { forwardRef, type HTMLAttributes } from 'react'
-import type { Listing, ProductFamily } from '@app-types/product'
-import { LayoutScroller } from '@components/ui/layoutScroller'
-import { CatalogCard } from '@/components/catalog/catalogCard'
-import { motion } from 'motion/react'
-import { staggerItem } from '@lib/motion'
+import { forwardRef, type HTMLAttributes } from "react"
+import type { Listing, ProductFamily } from "@app-types/inventory"
+import { LayoutScroller } from "@components/ui/layoutScroller"
+import { CatalogCard } from "@/components/catalog/catalogCard"
+import { motion } from "motion/react"
+import { staggerItem } from "@lib/motion"
 
 export type CatalogCarouselProps = {
   items: (Listing | ProductFamily)[]
@@ -13,12 +13,12 @@ export type CatalogCarouselProps = {
 
 export const CatalogCarousel = forwardRef<HTMLDivElement, CatalogCarouselProps>(
   ({ items, ...props }, ref) => {
-    if (!items || items.length === 0) return null
+    if (items.length === 0) return null
 
     return (
       <LayoutScroller ref={ref} {...props}>
         {items.map(item => {
-          const key = 'representative' in item ? item.product.id : item.id
+          const key = "representative" in item ? item.product.id : item.id
 
           return (
             <motion.div
@@ -32,7 +32,7 @@ export const CatalogCarousel = forwardRef<HTMLDivElement, CatalogCarouselProps>(
         })}
       </LayoutScroller>
     )
-  }
+  },
 )
 
-CatalogCarousel.displayName = 'CatalogCarousel'
+CatalogCarousel.displayName = "CatalogCarousel"

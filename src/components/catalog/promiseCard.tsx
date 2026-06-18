@@ -1,13 +1,13 @@
-import type { PromiseData } from '@/lib/data/promises'
-import { Button } from '@components/ui/button'
-import { CardShell } from '@components/ui/cardShell'
+import type { PromiseData } from "@/lib/data/promises"
+import { Button } from "@components/ui/button"
+import { CardShell } from "@components/ui/cardShell"
 import {
   TbShieldCheck,
   TbTruck,
   TbAward,
   TbArrowsExchange,
   TbTool,
-} from 'react-icons/tb'
+} from "react-icons/tb"
 
 type PromiseCardProps = {
   promise: PromiseData

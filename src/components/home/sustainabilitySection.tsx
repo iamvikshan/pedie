@@ -1,16 +1,16 @@
-'use client'
+"use client"
 
-import { fadeInUp } from '@lib/motion'
-import { motion, useInView } from 'motion/react'
-import type { ComponentType } from 'react'
-import { useEffect, useRef, useState } from 'react'
-import { TbLeaf, TbRecycle, TbShieldCheck } from 'react-icons/tb'
-import { Button } from '@components/ui/button'
+import { fadeInUp } from "@lib/motion"
+import { motion, useInView } from "motion/react"
+import type { ComponentType } from "react"
+import { useEffect, useRef, useState } from "react"
+import { TbLeaf, TbRecycle, TbShieldCheck } from "react-icons/tb"
+import { Button } from "@components/ui/button"
 
 export const SUSTAINABILITY_STATS = [
-  { label: 'Devices Saved', value: 1000, suffix: '+', icon: 'TbRecycle' },
-  { label: 'Average Savings', value: 40, suffix: '%', icon: 'TbLeaf' },
-  { label: 'Warranty', value: 3, suffix: '-Month', icon: 'TbShieldCheck' },
+  { label: "Devices Saved", value: 1000, suffix: "+", icon: "TbRecycle" },
+  { label: "Average Savings", value: 40, suffix: "%", icon: "TbLeaf" },
+  { label: "Warranty", value: 3, suffix: "-Month", icon: "TbShieldCheck" },
 ] as const
 
 const ICON_MAP: Record<string, ComponentType<{ className?: string }>> = {

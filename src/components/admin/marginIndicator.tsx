@@ -1,4 +1,4 @@
-import { Badge } from '@components/ui/badge'
+import { Badge } from "@components/ui/badge"
 
 type MarginIndicatorProps = {
   pediePriceKes: number
@@ -17,23 +17,23 @@ export function MarginIndicator({
   const percentDiff = Math.round((diff / competitorPriceKes) * 100)
   const absPct = Math.abs(percentDiff)
 
-  let variant: 'success' | 'error' | 'warning'
+  let variant: "success" | "error" | "warning"
   let label: string
 
   if (absPct <= 5) {
-    variant = 'warning'
-    label = 'Close'
+    variant = "warning"
+    label = "Close"
   } else if (diff > 0) {
-    variant = 'success'
-    label = 'Cheaper'
+    variant = "success"
+    label = "Cheaper"
   } else {
-    variant = 'error'
-    label = 'Higher'
+    variant = "error"
+    label = "Higher"
   }
 
   return (
     <Badge variant={variant} size='sm'>
-      {diff > 0 ? '-' : '+'}
+      {diff > 0 ? "-" : "+"}
       {absPct}% {label}
     </Badge>
   )

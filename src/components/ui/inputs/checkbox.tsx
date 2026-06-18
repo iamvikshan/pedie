@@ -1,5 +1,5 @@
-import { forwardRef, type InputHTMLAttributes } from 'react'
-import { TbCheck, TbLoader2 } from 'react-icons/tb'
+import { forwardRef, type InputHTMLAttributes } from "react"
+import { TbCheck, TbLoader2 } from "react-icons/tb"
 
 export type CheckboxProps = {
   isLoading?: boolean
@@ -11,13 +11,13 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
   (
     {
       children,
-      className = '',
-      boxClassName = '',
+      className = "",
+      boxClassName = "",
       boxStyle,
       isLoading,
       ...props
     },
-    ref
+    ref,
   ) => {
     return (
       <label
@@ -49,7 +49,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
         )}
       </label>
     )
-  }
+  },
 )
 
-Checkbox.displayName = 'Checkbox'
+Checkbox.displayName = "Checkbox"

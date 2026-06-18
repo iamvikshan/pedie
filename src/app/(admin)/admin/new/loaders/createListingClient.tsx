@@ -1,11 +1,11 @@
-'use client'
+"use client"
 
-import { useRouter } from 'next/navigation'
-import { useToastStore } from '@/store/toastStore'
-import { ListingForm } from '@components/admin/listingForm'
-import type { ListingDataForm } from '@app-types/ui/components'
+import { useRouter } from "next/navigation"
+import { useToastStore } from "@/store/toastStore"
+import { ListingForm } from "@components/admin/listingForm"
+import type { ListingDataForm } from "@app-types/ui/components"
 
-import type { ProductForListing } from '@data/admin/inventory'
+import type { ProductForListing } from "@data/admin/inventory"
 
 type CreateListingClientProps = {
   products: ProductForListing[]
@@ -16,14 +16,14 @@ export function CreateListingClient({ products }: CreateListingClientProps) {
   const addToast = useToastStore(s => s.addToast)
 
   const handleFormSubmit = async (formData: ListingDataForm) => {
-    const res = await fetch('/api/admin/listings', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+    const res = await fetch("/api/admin/listings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(formData),
     })
 
     if (!res.ok) {
-      let message = 'Failed to create listing'
+      let message = "Failed to create listing"
       try {
         const err = (await res.json()) as { error?: string }
         message = err.error ?? message
@@ -32,12 +32,12 @@ export function CreateListingClient({ products }: CreateListingClientProps) {
     }
 
     addToast({
-      title: 'Listing Created',
-      description: 'The listing was successfully created.',
-      type: 'success',
+      title: "Listing Created",
+      description: "The listing was successfully created.",
+      type: "success",
     })
 
-    router.push('/admin/listings')
+    router.push("/admin/listings")
     router.refresh()
   }
 

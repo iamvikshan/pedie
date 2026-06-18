@@ -1,5 +1,5 @@
-import Link from 'next/link'
-import type { ReactNode } from 'react'
+import Link from "next/link"
+import type { ReactNode } from "react"
 
 export type ListTileProps = {
   href?: string
@@ -8,7 +8,7 @@ export type ListTileProps = {
   subtitle?: ReactNode
   trailing?: ReactNode
   className?: string
-  alignItems?: 'center' | 'start'
+  alignItems?: "center" | "start"
   interactive?: boolean
 }
 
@@ -18,17 +18,17 @@ export function ListTile({
   title,
   subtitle,
   trailing,
-  className = '',
-  alignItems = 'center',
+  className = "",
+  alignItems = "center",
   interactive = false,
 }: ListTileProps) {
   const alignmentClass =
-    alignItems === 'center' ? 'items-center' : 'items-start'
+    alignItems === "center" ? "items-center" : "items-start"
   const baseClassName = `flex flex-row gap-4 ${alignmentClass} w-full`
   const interactiveClassName =
     interactive || href
-      ? 'hover:bg-surface-variant/50 transition-colors cursor-pointer'
-      : ''
+      ? "hover:bg-surface-variant/50 transition-colors cursor-pointer"
+      : ""
   const combinedClassName =
     `${baseClassName} ${interactiveClassName} ${className}`.trim()
 

@@ -1,9 +1,9 @@
-'use client'
+"use client"
 
-import { useState, useTransition, useRef } from 'react'
-import { useDebouncedCallback } from 'use-debounce'
-import { searchEntitiesAction } from '@/lib/actions/media'
-import { Input } from '@/components/ui/inputs/input'
+import { useState, useTransition, useRef } from "react"
+import { useDebouncedCallback } from "use-debounce"
+import { searchEntitiesAction } from "@/lib/actions/media"
+import { Input } from "@/components/ui/inputs/input"
 import {
   TbSearch,
   TbTags,
@@ -11,10 +11,10 @@ import {
   TbLoader2,
   TbBookmark,
   TbFolder,
-} from 'react-icons/tb'
+} from "react-icons/tb"
 
 export type SelectedEntity = {
-  type: 'product' | 'listing' | 'brand' | 'category'
+  type: "product" | "listing" | "brand" | "category"
   identifier: string // slug or SKU
   label: string
 }
@@ -26,7 +26,7 @@ type SmartUploaderProps = {
 
 type SearchResult = {
   entity_id: string
-  entity_type: 'product' | 'listing' | 'brand' | 'category'
+  entity_type: "product" | "listing" | "brand" | "category"
   title: string
   subtitle: string
   image_path: string | null
@@ -36,11 +36,11 @@ export function SmartUploader({
   onSelect,
   selectedEntity,
 }: SmartUploaderProps) {
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState("")
   const [isPending, startTransition] = useTransition()
   const [results, setResults] = useState<SearchResult[]>([])
   const [isOpen, setIsOpen] = useState(false)
-  const latestQueryRef = useRef('')
+  const latestQueryRef = useRef("")
 
   const debouncedSearch = useDebouncedCallback((searchQuery: string) => {
     if (!searchQuery.trim() || searchQuery.trim().length < 2) {
@@ -55,7 +55,7 @@ export function SmartUploader({
         setResults(res)
         setIsOpen(true)
       } catch (err) {
-        console.error('Search failed:', err)
+        console.error("Search failed:", err)
       }
     })
   }, 300)
@@ -68,27 +68,27 @@ export function SmartUploader({
   }
 
   const handleSelect = (
-    type: 'product' | 'listing' | 'brand' | 'category',
+    type: "product" | "listing" | "brand" | "category",
     identifier: string,
-    label: string
+    label: string,
   ) => {
     onSelect({ type, identifier, label })
     setIsOpen(false)
-    setQuery('')
+    setQuery("")
   }
 
   const handleClear = () => {
     onSelect(null)
-    setQuery('')
+    setQuery("")
     setResults([])
   }
 
   const hasResults = results.length > 0
 
-  const brands = results.filter(r => r.entity_type === 'brand')
-  const categories = results.filter(r => r.entity_type === 'category')
-  const products = results.filter(r => r.entity_type === 'product')
-  const listings = results.filter(r => r.entity_type === 'listing')
+  const brands = results.filter(r => r.entity_type === "brand")
+  const categories = results.filter(r => r.entity_type === "category")
+  const products = results.filter(r => r.entity_type === "product")
+  const listings = results.filter(r => r.entity_type === "listing")
 
   return (
     <div className='relative w-full space-y-2'>
@@ -100,11 +100,11 @@ export function SmartUploader({
         <div className='flex items-center justify-between rounded-2xl border border-primary/20 bg-primary/5 p-4 transition-all'>
           <div className='flex items-center gap-3'>
             <div className='flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary'>
-              {selectedEntity.type === 'product' ? (
+              {selectedEntity.type === "product" ? (
                 <TbPackage className='h-4 w-4' />
-              ) : selectedEntity.type === 'listing' ? (
+              ) : selectedEntity.type === "listing" ? (
                 <TbTags className='h-4 w-4' />
-              ) : selectedEntity.type === 'brand' ? (
+              ) : selectedEntity.type === "brand" ? (
                 <TbBookmark className='h-4 w-4' />
               ) : (
                 <TbFolder className='h-4 w-4' />
@@ -115,7 +115,7 @@ export function SmartUploader({
                 Selected {selectedEntity.type}
               </p>
               <p className='text-sm font-bold text-ink'>
-                {selectedEntity.label}{' '}
+                {selectedEntity.label}{" "}
                 <span className='text-xs font-mono text-ink-muted'>
                   ({selectedEntity.identifier})
                 </span>
@@ -177,7 +177,7 @@ export function SmartUploader({
                         key={b.entity_id}
                         type='button'
                         onClick={() => {
-                          handleSelect('brand', b.subtitle, b.title)
+                          handleSelect("brand", b.subtitle, b.title)
                         }}
                         className='flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-bold text-ink hover:bg-surface-variant transition-colors'
                       >
@@ -201,7 +201,7 @@ export function SmartUploader({
                         key={c.entity_id}
                         type='button'
                         onClick={() => {
-                          handleSelect('category', c.subtitle, c.title)
+                          handleSelect("category", c.subtitle, c.title)
                         }}
                         className='flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-bold text-ink hover:bg-surface-variant transition-colors'
                       >
@@ -225,7 +225,7 @@ export function SmartUploader({
                         key={p.entity_id}
                         type='button'
                         onClick={() => {
-                          handleSelect('product', p.subtitle, p.title)
+                          handleSelect("product", p.subtitle, p.title)
                         }}
                         className='flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-bold text-ink hover:bg-surface-variant transition-colors'
                       >
@@ -249,13 +249,13 @@ export function SmartUploader({
                         key={l.entity_id}
                         type='button'
                         onClick={() => {
-                          handleSelect('listing', l.title, l.title)
+                          handleSelect("listing", l.title, l.title)
                         }}
                         className='flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-bold text-ink hover:bg-surface-variant transition-colors'
                       >
                         <TbTags className='h-4 w-4 text-ink-muted' />
                         <span className='flex-1 truncate'>
-                          {l.title}{' '}
+                          {l.title}{" "}
                           {l.subtitle && (
                             <span className='text-[10px] font-normal text-ink-muted'>
                               - {l.subtitle}

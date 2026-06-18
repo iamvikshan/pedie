@@ -1,16 +1,16 @@
-'use client'
+"use client"
 
-import { createPortal } from 'react-dom'
-import { AnimatePresence, motion } from 'motion/react'
-import { TbX } from 'react-icons/tb'
-import { useDismiss } from '@/hooks/useDismiss'
-import { Overlay } from '@/components/ui/overlay'
-import { springTransition } from '@lib/motion'
+import { createPortal } from "react-dom"
+import { AnimatePresence, motion } from "motion/react"
+import { TbX } from "react-icons/tb"
+import { useDismiss } from "@/hooks/useDismiss"
+import { Overlay } from "@/components/ui/overlay"
+import { springTransition } from "@lib/motion"
 
 type GlassDrawerProps = {
   isOpen: boolean
   onClose: () => void
-  side?: 'left' | 'right' | 'bottom'
+  side?: "left" | "right" | "bottom"
   header?: React.ReactNode
   footer?: React.ReactNode
   children: React.ReactNode
@@ -22,7 +22,7 @@ type GlassDrawerProps = {
 export function GlassDrawer({
   isOpen,
   onClose,
-  side = 'right',
+  side = "right",
   header,
   footer,
   children,
@@ -32,17 +32,17 @@ export function GlassDrawer({
   if (!mounted) return null
 
   const slideVariants = {
-    right: { initial: { x: '100%' }, animate: { x: 0 }, exit: { x: '100%' } },
-    left: { initial: { x: '-100%' }, animate: { x: 0 }, exit: { x: '-100%' } },
-    bottom: { initial: { y: '100%' }, animate: { y: 0 }, exit: { y: '100%' } },
+    right: { initial: { x: "100%" }, animate: { x: 0 }, exit: { x: "100%" } },
+    left: { initial: { x: "-100%" }, animate: { x: 0 }, exit: { x: "-100%" } },
+    bottom: { initial: { y: "100%" }, animate: { y: 0 }, exit: { y: "100%" } },
   }
 
   const layoutClasses = {
     right:
-      'fixed bottom-0 right-0 top-0 w-full max-w-md border-l border-border/50 rounded-l-3xl shadow-2xl',
-    left: 'fixed bottom-0 left-0 top-0 w-full max-w-md border-r border-border/50 rounded-r-3xl shadow-2xl',
+      "fixed bottom-0 right-0 top-0 w-full max-w-md border-l border-border/50 rounded-l-3xl shadow-2xl",
+    left: "fixed bottom-0 left-0 top-0 w-full max-w-md border-r border-border/50 rounded-r-3xl shadow-2xl",
     bottom:
-      'fixed bottom-0 left-0 right-0 max-h-[95vh] w-full border-t border-border/50 rounded-t-3xl shadow-2xl',
+      "fixed bottom-0 left-0 right-0 max-h-[95vh] w-full border-t border-border/50 rounded-t-3xl shadow-2xl",
   }
 
   return createPortal(
@@ -87,6 +87,6 @@ export function GlassDrawer({
         )}
       </AnimatePresence>
     </>,
-    document.body
+    document.body,
   )
 }

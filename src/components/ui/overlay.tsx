@@ -1,6 +1,6 @@
-'use client'
+"use client"
 
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion } from "motion/react"
 
 type OverlayProps = {
   isOpen: boolean
@@ -11,7 +11,7 @@ type OverlayProps = {
 /**
  * Shared translucent blur backdrop overlay component.
  */
-export function Overlay({ isOpen, onClick, zIndex = 'z-[70]' }: OverlayProps) {
+export function Overlay({ isOpen, onClick, zIndex = "z-[70]" }: OverlayProps) {
   return (
     <AnimatePresence>
       {isOpen && (

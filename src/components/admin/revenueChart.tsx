@@ -1,6 +1,6 @@
-'use client'
+"use client"
 
-import type { RevenueDataPoint } from '@data/admin'
+import type { RevenueDataPoint } from "@data/admin"
 import {
   Area,
   AreaChart,
@@ -9,7 +9,7 @@ import {
   Tooltip,
   XAxis,
   YAxis,
-} from 'recharts'
+} from "recharts"
 
 type RevenueChartProps = {
   data: RevenueDataPoint[]
@@ -28,10 +28,10 @@ export function RevenueChart({ data }: RevenueChartProps) {
             <XAxis
               dataKey='date'
               tickFormatter={v =>
-                new Date(v).toLocaleDateString('en-KE', {
-                  timeZone: 'Africa/Nairobi',
-                  month: 'numeric',
-                  day: 'numeric',
+                new Date(v).toLocaleDateString("en-KE", {
+                  timeZone: "Africa/Nairobi",
+                  month: "numeric",
+                  day: "numeric",
                 })
               }
               fontSize={12}
@@ -43,7 +43,7 @@ export function RevenueChart({ data }: RevenueChartProps) {
             <Tooltip
               formatter={value => [
                 `KES ${Number(value).toLocaleString()}`,
-                'Revenue',
+                "Revenue",
               ]}
               labelFormatter={label => `Date: ${label}`}
             />

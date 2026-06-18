@@ -1,19 +1,19 @@
-'use client'
+"use client"
 
-import type { HotDealsProps } from '@app-types/ui/components'
-import { CatalogCarousel } from '@/components/catalog/catalogCarousel'
-import { staggerContainer } from '@lib/motion'
-import { motion } from 'motion/react'
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { TbFlame } from 'react-icons/tb'
+import type { HotDealsProps } from "@app-types/ui/components"
+import { CatalogCarousel } from "@/components/catalog/catalogCarousel"
+import { staggerContainer } from "@lib/motion"
+import { motion } from "motion/react"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { TbFlame } from "react-icons/tb"
 
-import { Section } from '@components/ui/section'
+import { Section } from "@components/ui/section"
 
 export function HotDeals({ listings }: HotDealsProps) {
   const [timeLeft, setTimeLeft] = useState({
-    hours: '00',
-    minutes: '00',
-    seconds: '00',
+    hours: "00",
+    minutes: "00",
+    seconds: "00",
   })
   const scrollRef = useRef<HTMLDivElement>(null)
   const [isHovered, setIsHovered] = useState(false)
@@ -30,13 +30,13 @@ export function HotDeals({ listings }: HotDealsProps) {
         setTimeLeft({
           hours: Math.floor((diff / (1000 * 60 * 60)) % 24)
             .toString()
-            .padStart(2, '0'),
+            .padStart(2, "0"),
           minutes: Math.floor((diff / 1000 / 60) % 60)
             .toString()
-            .padStart(2, '0'),
+            .padStart(2, "0"),
           seconds: Math.floor((diff / 1000) % 60)
             .toString()
-            .padStart(2, '0'),
+            .padStart(2, "0"),
         })
       }
     }
@@ -55,9 +55,9 @@ export function HotDeals({ listings }: HotDealsProps) {
     const interval = setInterval(() => {
       const maxScroll = el.scrollWidth - el.clientWidth
       if (el.scrollLeft >= maxScroll) {
-        el.scrollTo({ left: 0, behavior: 'smooth' })
+        el.scrollTo({ left: 0, behavior: "smooth" })
       } else {
-        el.scrollBy({ left: 300, behavior: 'smooth' })
+        el.scrollBy({ left: 300, behavior: "smooth" })
       }
     }, 5000)
     return () => {

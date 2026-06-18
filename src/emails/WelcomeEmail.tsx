@@ -1,4 +1,4 @@
-import React from 'react'
+import React from "react"
 import {
   Html,
   Head,
@@ -8,8 +8,8 @@ import {
   Button,
   Tailwind,
   Preview,
-} from 'react-email'
-import { SITE_URL } from '@/config'
+} from "react-email"
+import { SITE_URL } from "@/config"
 
 type WelcomeEmailProps = {
   userName: string

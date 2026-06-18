@@ -1,10 +1,10 @@
-import { CatalogCard } from '@/components/catalog/catalogCard'
-import { getPromotionListings } from '@data/listings'
-import type { Metadata } from 'next'
+import { CatalogCard } from "@/components/catalog/catalogCard"
+import { getPromotionListings } from "@data/listings"
+import type { Metadata } from "next"
 
 export const metadata: Metadata = {
-  title: 'Deals | Pedie',
-  description: 'Shop the best deals on refurbished electronics in Kenya.',
+  title: "Deals | Pedie",
+  description: "Shop the best deals on refurbished electronics in Kenya.",
 }
 
 export default async function DealsPage() {

@@ -1,8 +1,8 @@
-import React, { ReactNode } from 'react'
+import React, { ReactNode } from "react"
 
 export function HeroShell({
   children,
-  className = '',
+  className = "",
   background,
 }: {
   children: ReactNode

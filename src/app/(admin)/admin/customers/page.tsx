@@ -1,8 +1,8 @@
-import { getAdminCustomers } from '@data/admin'
-import { CustomersGridClient } from './customersGridClient'
-import type { AdminCustomerFilters } from '@app-types/ui/admin'
-import type { Database } from '@app-types/database'
-import { AdminPageHeader } from '@/components/admin/layout/adminPageLayout'
+import { getAdminCustomers } from "@data/admin"
+import { CustomersGridClient } from "./customersGridClient"
+import type { AdminCustomerFilters } from "@app-types/ui/admin"
+import type { UserRole } from "@app-types/crm"
+import { AdminPageHeader } from "@/components/admin/layout/adminPageLayout"
 
 export default async function AdminCustomersPage({
   searchParams,
@@ -10,19 +10,24 @@ export default async function AdminCustomersPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const params = await searchParams
-  const page = Math.max(1, Math.floor(Number(params.page) || 1))
-  const limit = Math.max(
-    1,
-    Math.min(100, Math.floor(Number(params.limit) || 20))
-  )
-  const search = typeof params.search === 'string' ? params.search : undefined
-  const role = typeof params.role === 'string' ? params.role : undefined
+  const pageParam = Array.isArray(params.page) ? params.page[0] : params.page
+  const page = Math.max(1, Math.floor(Number(pageParam) || 1))
+  const limitParam = Array.isArray(params.limit)
+    ? params.limit[0]
+    : params.limit
+  const limit = Math.max(1, Math.min(100, Math.floor(Number(limitParam) || 20)))
+  const searchParam = Array.isArray(params.search)
+    ? params.search[0]
+    : params.search
+  const search = typeof searchParam === "string" ? searchParam : undefined
+  const roleParam = Array.isArray(params.role) ? params.role[0] : params.role
+  const role = typeof roleParam === "string" ? roleParam : undefined
 
   const filters: AdminCustomerFilters = {
     page,
     limit,
     ...(search ? { search } : {}),
-    ...(role ? { role: role as Database['public']['Enums']['user_role'] } : {}),
+    ...(role ? { role: role as UserRole } : {}),
   }
 
   const result = await getAdminCustomers(filters)
@@ -32,8 +37,8 @@ export default async function AdminCustomersPage({
       <AdminPageHeader
         title='Customers'
         breadcrumbs={[
-          { label: 'Admin', href: '/admin' },
-          { label: 'Customers' },
+          { label: "Admin", href: "/admin" },
+          { label: "Customers" },
         ]}
       />
       <CustomersGridClient
@@ -41,7 +46,7 @@ export default async function AdminCustomersPage({
         currentPage={result.page}
         totalPages={result.totalPages}
         perPage={limit}
-        searchValue={search ?? ''}
+        searchValue={search ?? ""}
       />
     </div>
   )

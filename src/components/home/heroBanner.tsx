@@ -1,24 +1,24 @@
-'use client'
+"use client"
 
-import { AnimatePresence, motion, type PanInfo } from 'motion/react'
-import Image from 'next/image'
-import { Button } from '@components/ui/button'
-import { useCallback, useEffect, useState } from 'react'
+import { AnimatePresence, motion, type PanInfo } from "motion/react"
+import Image from "next/image"
+import { Button } from "@components/ui/button"
+import { useCallback, useEffect, useState } from "react"
 import {
   TbArrowRight,
   TbChevronLeft,
   TbChevronRight,
   TbPlayerPauseFilled,
   TbPlayerPlayFilled,
-} from 'react-icons/tb'
-import heroSlides from '@/lib/data/hero.json'
-import { GlassDock, DockItem } from '@components/ui/glassDock'
+} from "react-icons/tb"
+import heroSlides from "@/lib/data/hero.json"
+import { GlassDock, DockItem } from "@components/ui/glassDock"
 
 // Exported constant so it respects UPPER_SNAKE_CASE if needed elsewhere,
 // though typical Framer variants are usually camelCase. We'll leave as is.
 export const slideVariants = {
   enter: (direction: number) => ({
-    x: direction > 0 ? '10%' : '-10%',
+    x: direction > 0 ? "10%" : "-10%",
     opacity: 0,
     scale: 1.02,
   }),
@@ -28,7 +28,7 @@ export const slideVariants = {
     scale: 1,
   },
   exit: (direction: number) => ({
-    x: direction > 0 ? '-10%' : '10%',
+    x: direction > 0 ? "-10%" : "10%",
     opacity: 0,
     scale: 0.98,
   }),
@@ -61,19 +61,19 @@ export function HeroBanner() {
     }
   }, [isPaused, hasSlides])
 
-  const handleChevronClick = useCallback((dir: 'prev' | 'next') => {
-    setDirection(dir === 'next' ? 1 : -1)
+  const handleChevronClick = useCallback((dir: "prev" | "next") => {
+    setDirection(dir === "next" ? 1 : -1)
     setCurrentSlide(prev =>
-      dir === 'prev'
+      dir === "prev"
         ? (prev - 1 + heroSlides.length) % heroSlides.length
-        : (prev + 1) % heroSlides.length
+        : (prev + 1) % heroSlides.length,
     )
   }, [])
 
   // Framer Motion Drag Handler
   const handleDragEnd = (
     e: MouseEvent | TouchEvent | PointerEvent,
-    info: PanInfo
+    info: PanInfo,
   ) => {
     // Determine intent via offset distance or swipe velocity
     const isSwipeLeft =
@@ -82,9 +82,9 @@ export function HeroBanner() {
       info.offset.x > SWIPE_THRESHOLD || info.velocity.x > 500
 
     if (isSwipeLeft) {
-      handleChevronClick('next')
+      handleChevronClick("next")
     } else if (isSwipeRight) {
-      handleChevronClick('prev')
+      handleChevronClick("prev")
     }
   }
 
@@ -201,7 +201,7 @@ export function HeroBanner() {
         <DockItem
           variant='inverse'
           onClick={() => {
-            handleChevronClick('prev')
+            handleChevronClick("prev")
           }}
           aria-label='Previous slide'
         >
@@ -219,8 +219,8 @@ export function HeroBanner() {
               }}
               className={`h-1.5 rounded-full transition-all duration-300 ${
                 index === safeIndex
-                  ? 'w-4 md:w-6 bg-white'
-                  : 'w-1.5 md:w-1.5 bg-white/40 hover:bg-white/60'
+                  ? "w-4 md:w-6 bg-white"
+                  : "w-1.5 md:w-1.5 bg-white/40 hover:bg-white/60"
               }`}
               aria-label={`Go to slide ${index + 1}`}
             />
@@ -232,7 +232,7 @@ export function HeroBanner() {
           onClick={() => {
             setIsManuallyPaused(p => !p)
           }}
-          aria-label={isManuallyPaused ? 'Resume' : 'Pause'}
+          aria-label={isManuallyPaused ? "Resume" : "Pause"}
         >
           {isManuallyPaused ? (
             <TbPlayerPlayFilled className='h-4 w-4' />
@@ -244,7 +244,7 @@ export function HeroBanner() {
         <DockItem
           variant='inverse'
           onClick={() => {
-            handleChevronClick('next')
+            handleChevronClick("next")
           }}
           aria-label='Next slide'
         >

@@ -1,18 +1,17 @@
-import type { ConditionGrade } from '@app-types/product'
+import type { Brand, Category, ConditionGrade, ListingRow } from "../inventory"
+import type { PublicColorDictionaryRow } from "../supazod"
 
-// 'best-selling' intentionally omitted — requires sales data aggregation (deferred to Phase 6: Admin Dashboard)
-export type SortOption = 'newest' | 'price-asc' | 'price-desc'
+// 'best-selling' intentionally omitted — requires sales data aggregation (deferred to Phase 6)
+export type SortOption = "newest" | "price-asc" | "price-desc"
 
 export type ListingFilters = {
   condition?: ConditionGrade[]
-  storage?: string[]
-  color?: string[] // Note: fetcher correctly maps this to `color_family` in the DB!
-  brand?: string[]
+  storage?: NonNullable<ListingRow["storage"]>[]
+  color_family?: PublicColorDictionaryRow["name_key"][]
+  brand?: Brand["slug"][]
+  category?: Category["slug"][]
   priceMin?: number
   priceMax?: number
-  category?: string[]
-
-  // V2.1 Upgrade: Allow users to filter the catalog by computed deal states!
   onSaleOnly?: boolean
 }
 
@@ -30,15 +29,10 @@ export type PaginatedResult<T> = {
 }
 
 export type AvailableFilters = {
-  conditions: ConditionGrade[]
-  storages: string[]
-  colors: string[]
-  brands: { name: string; slug: string; logo: string | null }[]
-  categories: {
-    name: string
-    slug: string
-    image: string | null
-    count: number
-  }[]
+  condition: ConditionGrade[]
+  storage: NonNullable<ListingRow["storage"]>[]
+  color_family: Pick<PublicColorDictionaryRow, "name_key" | "hex_code">[]
+  brand: Pick<Brand, "name" | "slug" | "logo">[]
+  category: (Pick<Category, "name" | "slug" | "image"> & { count: number })[]
   priceRange: { min: number; max: number }
 }

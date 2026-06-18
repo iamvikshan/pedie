@@ -1,0 +1,32 @@
+name: Verify Database Migrations
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/config.toml"
+
+jobs:
+  test-migrations:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Codebase
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Spin up Local Supabase Stack
+        # Running 'supabase start' automatically applies all migrations
+        # and verifies they compile without SQL/syntax errors
+        run: supabase start
+
+      - name: Output Status
+        run: |
+          echo "All migration files verified and applied successfully on Docker runner."
+          supabase db status

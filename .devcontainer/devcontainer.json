@@ -28,7 +28,6 @@
       },
       "extensions": [
         "dbaeumer.vscode-eslint",
-        "esbenp.prettier-vscode",
         "oven.bun-vscode",
         "ms-azuretools.vscode-docker",
         "WakaTime.vscode-wakatime",
@@ -39,10 +38,13 @@
         "tamasfe.even-better-toml",
         "Supabase.vscode-supabase-extension",
         "Bito.Bito",
-        "Codium.codium"
+        "Codium.codium",
+        "TypeScriptTeam.native-preview",
+        "eamodio.gitlens",
+        "oxc.oxc-vscode"
       ]
     }
   },
   "remoteUser": "root",
-  "postCreateCommand": "bun i && bun bs --default"
+  "postCreateCommand": "bun i -g supabase && bun i && bun bs --default"
 }

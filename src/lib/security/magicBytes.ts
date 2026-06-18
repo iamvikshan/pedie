@@ -3,10 +3,10 @@
  * Used to validate file content matches claimed MIME type.
  */
 const SIGNATURES: { mime: string; bytes: number[] }[] = [
-  { mime: 'image/jpeg', bytes: [0xff, 0xd8, 0xff] },
-  { mime: 'image/png', bytes: [0x89, 0x50, 0x4e, 0x47] },
-  { mime: 'image/gif', bytes: [0x47, 0x49, 0x46, 0x38] },
-  { mime: 'image/webp', bytes: [0x52, 0x49, 0x46, 0x46] }, // RIFF header (WebP starts with RIFF....WEBP)
+  { mime: "image/jpeg", bytes: [0xff, 0xd8, 0xff] },
+  { mime: "image/png", bytes: [0x89, 0x50, 0x4e, 0x47] },
+  { mime: "image/gif", bytes: [0x47, 0x49, 0x46, 0x38] },
+  { mime: "image/webp", bytes: [0x52, 0x49, 0x46, 0x46] }, // RIFF header (WebP starts with RIFF....WEBP)
 ]
 
 /**
@@ -18,14 +18,14 @@ export function detectMimeType(buffer: Buffer | Uint8Array): string | null {
 
   for (const sig of SIGNATURES) {
     if (sig.bytes.every((byte, i) => buffer[i] === byte)) {
-      if (sig.mime === 'image/webp') {
+      if (sig.mime === "image/webp") {
         const webpMark = String.fromCharCode(
           buffer[8] ?? 0,
           buffer[9] ?? 0,
           buffer[10] ?? 0,
-          buffer[11] ?? 0
+          buffer[11] ?? 0,
         )
-        if (webpMark !== 'WEBP') continue
+        if (webpMark !== "WEBP") continue
       }
       return sig.mime
     }
@@ -39,7 +39,7 @@ export function detectMimeType(buffer: Buffer | Uint8Array): string | null {
  */
 export function validateMagicBytes(
   buffer: Buffer | Uint8Array,
-  claimedMime: string
+  claimedMime: string,
 ): boolean {
   const detected = detectMimeType(buffer)
   if (!detected) return false

@@ -1,6 +1,6 @@
-import { formatKes } from '@/lib/pricing'
-import type { AdminDashboardStats } from '@data/admin'
-import type { IconType } from 'react-icons'
+import { formatKes } from "@/lib/pricing"
+import type { AdminDashboardStats } from "@data/admin"
+import type { IconType } from "react-icons"
 import {
   TbClockHour4,
   TbCoins,
@@ -10,7 +10,7 @@ import {
   TbTags,
   TbTruckDelivery,
   TbUsers,
-} from 'react-icons/tb'
+} from "react-icons/tb"
 
 type KpiCardsProps = {
   stats: AdminDashboardStats
@@ -23,50 +23,50 @@ const kpiConfig: {
   format: (v: number) => string
 }[] = [
   {
-    key: 'totalRevenue',
-    label: 'Total Revenue',
+    key: "totalRevenue",
+    label: "Total Revenue",
     icon: TbCoins,
     format: (v: number) => formatKes(v),
   },
   {
-    key: 'ordersToday',
-    label: 'Orders Today',
+    key: "ordersToday",
+    label: "Orders Today",
     icon: TbPackage,
     format: (v: number) => v.toString(),
   },
   {
-    key: 'pendingOrders',
-    label: 'Pending Orders',
+    key: "pendingOrders",
+    label: "Pending Orders",
     icon: TbClockHour4,
     format: (v: number) => v.toString(),
   },
   {
-    key: 'activeListings',
-    label: 'Active Listings',
+    key: "activeListings",
+    label: "Active Listings",
     icon: TbTags,
     format: (v: number) => v.toString(),
   },
   {
-    key: 'totalCustomers',
-    label: 'Total Customers',
+    key: "totalCustomers",
+    label: "Total Customers",
     icon: TbUsers,
     format: (v: number) => v.toString(),
   },
   {
-    key: 'preOrderVolume',
-    label: 'Pre-orders Count',
+    key: "preOrderVolume",
+    label: "Pre-orders Count",
     icon: TbHourglass,
     format: (v: number) => v.toString(),
   },
   {
-    key: 'averageMargin',
-    label: 'Average Margin',
+    key: "averageMargin",
+    label: "Average Margin",
     icon: TbPercentage,
     format: (v: number) => `${v.toFixed(1)}%`,
   },
   {
-    key: 'deliveryFees',
-    label: 'Delivery Fees',
+    key: "deliveryFees",
+    label: "Delivery Fees",
     icon: TbTruckDelivery,
     format: (v: number) => formatKes(v),
   },

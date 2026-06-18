@@ -1,11 +1,11 @@
-'use client'
+"use client"
 
-import { useBagStore, useHasHydrated } from '@lib/bag/store'
-import { BagItem } from '@components/bag/bagItem'
-import { BagSummary } from '@components/bag/bagSummary'
-import { Button } from '@components/ui/button'
-import { TbShoppingBag, TbGhost2 } from 'react-icons/tb'
-import { GlassDrawer } from '@components/ui/glassDrawer'
+import { useBagStore, useHasHydrated } from "@lib/bag/store"
+import { BagItem } from "@components/bag/bagItem"
+import { BagSummary } from "@components/bag/bagSummary"
+import { Button } from "@components/ui/button"
+import { TbShoppingBag, TbGhost2 } from "react-icons/tb"
+import { GlassDrawer } from "@components/ui/glassDrawer"
 
 export function BagDrawer() {
   const { items, isOpen, closeBag } = useBagStore()

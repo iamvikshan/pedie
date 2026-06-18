@@ -1,18 +1,18 @@
-'use client'
+"use client"
 
-import { useAuth } from '@components/auth/authProvider'
-import { CheckoutSteps } from '@components/checkout/checkoutSteps'
-import { MpesaPayment } from '@components/checkout/mpesaPayment'
-import type { PaymentMethod, ShippingData } from '@app-types/ui/checkout'
-import { PaymentSelector } from '@components/checkout/paymentSelector'
-import { PaypalPayment } from '@components/checkout/paypalPayment'
-import { ShippingForm } from '@components/checkout/shippingForm'
-import { Alert } from '@components/ui/alert'
-import { Button } from '@components/ui/button'
-import { formatKes } from '@/lib/pricing'
-import { useBagStore } from '@lib/bag/store'
-import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useState } from 'react'
+import { useAuth } from "@components/auth/authProvider"
+import { CheckoutSteps } from "@components/checkout/checkoutSteps"
+import { MpesaPayment } from "@components/checkout/mpesaPayment"
+import type { PaymentMethod, ShippingAddress } from "@app-types/crm"
+import { PaymentSelector } from "@components/checkout/paymentSelector"
+import { PaypalPayment } from "@components/checkout/paypalPayment"
+import { ShippingForm } from "@components/checkout/shippingForm"
+import { Alert } from "@components/ui/alert"
+import { Button } from "@components/ui/button"
+import { formatKes } from "@/lib/pricing"
+import { useBagStore } from "@lib/bag/store"
+import { useRouter } from "next/navigation"
+import { useCallback, useEffect, useState } from "react"
 
 const SHIPPING_FEE = 0 // Free shipping for now
 
@@ -25,15 +25,15 @@ export default function CheckoutPage() {
   const clearBag = useBagStore(s => s.clearBag)
 
   const [step, setStep] = useState(1)
-  const [shipping, setShipping] = useState<ShippingData | null>(null)
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('mpesa')
+  const [shipping, setShipping] = useState<ShippingAddress | null>(null)
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("mpesa")
   const [orderId, setOrderId] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!loading && !user) {
-      router.push('/auth?next=/account/checkout')
+      router.push("/auth?next=/account/checkout")
     }
   }, [user, loading, router])
 
@@ -41,7 +41,7 @@ export default function CheckoutPage() {
   const depositTotal = getDepositTotal()
   const total = subtotal + SHIPPING_FEE
 
-  const handleShippingSubmit = useCallback((data: ShippingData) => {
+  const handleShippingSubmit = useCallback((data: ShippingAddress) => {
     setShipping(data)
     setStep(2)
   }, [])
@@ -57,9 +57,9 @@ export default function CheckoutPage() {
         quantity: 1,
       }))
 
-      const res = await fetch('/api/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           items: orderItems,
           shippingAddress: shipping,
@@ -68,12 +68,12 @@ export default function CheckoutPage() {
       })
 
       const data = (await res.json()) as { error?: string; orderId?: string }
-      if (!res.ok) throw new Error(data.error ?? 'Failed to create order')
+      if (!res.ok) throw new Error(data.error ?? "Failed to create order")
 
       setOrderId(data.orderId ?? null)
       setStep(3)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create order')
+      setError(err instanceof Error ? err.message : "Failed to create order")
     } finally {
       setIsSubmitting(false)
     }
@@ -82,19 +82,19 @@ export default function CheckoutPage() {
   const handlePaymentSuccess = useCallback(
     (receipt: string) => {
       if (!orderId) {
-        console.error('Payment succeeded but orderId is missing')
-        setError('Order reference is missing. Please contact support.')
+        console.error("Payment succeeded but orderId is missing")
+        setError("Order reference is missing. Please contact support.")
         return
       }
       router.push(
-        `/account/checkout/confirmation?orderId=${orderId}&receipt=${encodeURIComponent(receipt)}`
+        `/account/checkout/confirmation?orderId=${orderId}&receipt=${encodeURIComponent(receipt)}`,
       )
       // Clear bag after navigation is initiated - React won't re-render before navigation
       setTimeout(() => {
         clearBag()
       }, 100)
     },
-    [clearBag, router, orderId]
+    [clearBag, router, orderId],
   )
 
   const handlePaymentError = useCallback((msg: string) => {
@@ -130,7 +130,7 @@ export default function CheckoutPage() {
           variant='secondary'
           className='mt-6'
           onClick={() => {
-            router.push('/shop')
+            router.push("/shop")
           }}
         >
           Browse Products
@@ -167,7 +167,7 @@ export default function CheckoutPage() {
       {/* Order Summary Sidebar */}
       <div className='mb-8 rounded-lg border border-border bg-surface-variant p-4'>
         <h3 className='text-sm font-medium text-ink-muted mb-2'>
-          Order Summary ({items.length} {items.length === 1 ? 'item' : 'items'})
+          Order Summary ({items.length} {items.length === 1 ? "item" : "items"})
         </h3>
         <div className='space-y-1 text-sm'>
           <div className='flex justify-between text-ink'>
@@ -226,7 +226,7 @@ export default function CheckoutPage() {
               }
               disabled={isSubmitting}
             >
-              {isSubmitting ? 'Creating Order...' : 'Continue to Payment'}
+              {isSubmitting ? "Creating Order..." : "Continue to Payment"}
             </Button>
           </div>
         </div>
@@ -237,15 +237,15 @@ export default function CheckoutPage() {
         <div className='space-y-6'>
           <div className='rounded-lg border border-border bg-surface-variant p-4'>
             <p className='text-sm text-ink-muted'>
-              Order{' '}
+              Order{" "}
               <span className='font-mono text-ink'>
                 {orderId.slice(0, 8)}...
-              </span>{' '}
+              </span>{" "}
               created. Complete your deposit payment below.
             </p>
           </div>
 
-          {paymentMethod === 'mpesa' ? (
+          {paymentMethod === "mpesa" ? (
             <MpesaPayment
               amount={depositTotal}
               orderId={orderId}

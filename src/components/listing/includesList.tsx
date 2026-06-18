@@ -1,4 +1,4 @@
-import { TbPackage, TbTruckDelivery, TbShieldCheck } from 'react-icons/tb'
+import { TbPackage, TbTruckDelivery, TbShieldCheck } from "react-icons/tb"
 
 type IncludesListProps = {
   includes: string[] | null
@@ -11,11 +11,11 @@ export function IncludesList({ includes, warrantyMonths }: IncludesListProps) {
     {
       icon: <TbShieldCheck className='h-4 w-4 text-primary' />,
       text:
-        warrantyMonths > 0 ? `${warrantyMonths}-Month Warranty` : 'No Warranty',
+        warrantyMonths > 0 ? `${warrantyMonths}-Month Warranty` : "No Warranty",
     },
     {
       icon: <TbTruckDelivery className='h-4 w-4 text-primary' />,
-      text: 'Free Delivery',
+      text: "Free Delivery",
     },
   ]
 

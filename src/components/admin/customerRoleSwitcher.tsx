@@ -1,9 +1,9 @@
-'use client'
+"use client"
 
-import { Button } from '@components/ui/button'
-import { Dropdown } from '@/components/ui/inputs/dropdown'
-import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { Button } from "@components/ui/button"
+import { Dropdown } from "@/components/ui/inputs/dropdown"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
 
 type CustomerRoleSwitcherProps = {
   customerId: string
@@ -21,14 +21,14 @@ export function CustomerRoleSwitcher({
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState<{
     text: string
-    type: 'success' | 'error'
+    type: "success" | "error"
   } | null>(null)
 
   async function handleSubmit() {
     if (role === currentRole) return
 
     const confirmed = confirm(
-      `Change user role from "${currentRole}" to "${role}"?`
+      `Change user role from "${currentRole}" to "${role}"?`,
     )
     if (!confirmed) return
 
@@ -37,23 +37,23 @@ export function CustomerRoleSwitcher({
 
     try {
       const res = await fetch(`/api/admin/customers/${customerId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ role }),
       })
 
       if (!res.ok) {
-        let message = 'Failed to update role'
+        let message = "Failed to update role"
         try {
           const data = await res.json()
-          message = data.error ?? 'Failed to update role'
+          message = data.error ?? "Failed to update role"
         } catch {
           // Response was not JSON
         }
         throw new Error(message)
       }
 
-      setMessage({ text: 'Role updated successfully', type: 'success' })
+      setMessage({ text: "Role updated successfully", type: "success" })
       if (onRoleChanged) {
         onRoleChanged(role)
       } else {
@@ -61,8 +61,8 @@ export function CustomerRoleSwitcher({
       }
     } catch (error) {
       setMessage({
-        text: error instanceof Error ? error.message : 'Failed to update role',
-        type: 'error',
+        text: error instanceof Error ? error.message : "Failed to update role",
+        type: "error",
       })
     } finally {
       setLoading(false)
@@ -78,25 +78,27 @@ export function CustomerRoleSwitcher({
           onChange={setRole}
           disabled={loading}
           options={[
-            { label: 'Customer', value: 'customer' },
-            { label: 'Support', value: 'support' },
-            { label: 'Editor', value: 'editor' },
-            { label: 'Admin', value: 'admin' },
+            { label: "Customer", value: "customer" },
+            { label: "Support", value: "support" },
+            { label: "Editor", value: "editor" },
+            { label: "Admin", value: "admin" },
           ]}
           className='w-48'
         />
         <Button
           type='button'
-          onClick={handleSubmit}
+          onClick={() => {
+            void handleSubmit()
+          }}
           disabled={loading || role === currentRole}
           variant='premium'
         >
-          {loading ? 'Updating…' : 'Update Role'}
+          {loading ? "Updating…" : "Update Role"}
         </Button>
       </div>
       {message && (
         <p
-          className={`mt-2 text-sm ${message.type === 'success' ? 'text-success' : 'text-error'}`}
+          className={`mt-2 text-sm ${message.type === "success" ? "text-success" : "text-error"}`}
         >
           {message.text}
         </p>

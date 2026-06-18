@@ -1,16 +1,16 @@
-'use client'
+"use client"
 
-import { useState, useTransition, useRef } from 'react'
-import { useRouter } from 'next/navigation'
-import { Button } from '@components/ui/button'
+import { useState, useTransition, useRef } from "react"
+import { useRouter } from "next/navigation"
+import { Button } from "@components/ui/button"
 import {
   SmartUploader,
   type SelectedEntity,
-} from '@/components/admin/media/smartUploader'
-import { uploadMediaAction } from '@/lib/actions/media'
-import { TbCloudUpload, TbAlertCircle, TbCircleCheck } from 'react-icons/tb'
-import { Input } from '@/components/ui/inputs/input'
-import { useToastStore } from '@/store/toastStore'
+} from "@/components/admin/media/smartUploader"
+import { uploadMediaAction } from "@/lib/actions/media"
+import { TbCloudUpload, TbAlertCircle, TbCircleCheck } from "react-icons/tb"
+import { Input } from "@/components/ui/inputs/input"
+import { useToastStore } from "@/store/toastStore"
 
 export function MediaClient() {
   const router = useRouter()
@@ -19,55 +19,55 @@ export function MediaClient() {
 
   const [error, setError] = useState<string | null>(null)
   const [successLogs, setSuccessLogs] = useState<string[]>([])
-  const [uploadStatusMsg, setUploadStatusMsg] = useState<string>('')
+  const [uploadStatusMsg, setUploadStatusMsg] = useState<string>("")
 
   const [selectedEntity, setSelectedEntity] = useState<SelectedEntity | null>(
-    null
+    null,
   )
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const [hotlinkUrl, setHotlinkUrl] = useState('')
+  const [hotlinkUrl, setHotlinkUrl] = useState("")
   const [selectedFiles, setSelectedFiles] = useState<File[]>([])
 
   const handleManualUpload = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setError(null)
     setSuccessLogs([])
-    setUploadStatusMsg('')
+    setUploadStatusMsg("")
 
     const hasFiles = selectedFiles.length > 0
     const hasHotlink = !!hotlinkUrl.trim()
 
     if (!hasFiles && !hasHotlink) {
-      setError('Please select one or more files or paste a hotlink URL.')
+      setError("Please select one or more files or paste a hotlink URL.")
       return
     }
 
     if (hasFiles && hasHotlink) {
-      setError('Please provide EITHER files OR a hotlink URL, not both.')
+      setError("Please provide EITHER files OR a hotlink URL, not both.")
       return
     }
 
     if (!selectedEntity) {
-      setError('Please select a target entity from the autocomplete.')
+      setError("Please select a target entity from the autocomplete.")
       return
     }
 
     startTransition(async () => {
       try {
         if (hasHotlink) {
-          setUploadStatusMsg('Saving hotlink URL...')
+          setUploadStatusMsg("Saving hotlink URL...")
           const formData = new FormData()
-          formData.append('hotlinkUrl', hotlinkUrl.trim())
-          formData.append('entityType', selectedEntity.type)
+          formData.append("hotlinkUrl", hotlinkUrl.trim())
+          formData.append("entityType", selectedEntity.type)
           formData.append(
-            'identifier',
-            selectedEntity.identifier.trim().toLowerCase()
+            "identifier",
+            selectedEntity.identifier.trim().toLowerCase(),
           )
 
           const res = await uploadMediaAction(formData)
           if (res.success && res.path) {
             setSuccessLogs([`Saved hotlink URL: ${res.path}`])
-            setHotlinkUrl('')
+            setHotlinkUrl("")
             setSelectedEntity(null)
             router.refresh()
           } else if (!res.success) {
@@ -84,15 +84,15 @@ export function MediaClient() {
             const file = selectedFiles[i]
             if (!file) continue
             setUploadStatusMsg(
-              `Uploading file ${i + 1} of ${selectedFiles.length}: ${file.name}...`
+              `Uploading file ${i + 1} of ${selectedFiles.length}: ${file.name}...`,
             )
 
             const formData = new FormData()
-            formData.append('file', file)
-            formData.append('entityType', selectedEntity.type)
+            formData.append("file", file)
+            formData.append("entityType", selectedEntity.type)
             formData.append(
-              'identifier',
-              selectedEntity.identifier.trim().toLowerCase()
+              "identifier",
+              selectedEntity.identifier.trim().toLowerCase(),
             )
 
             try {
@@ -101,7 +101,7 @@ export function MediaClient() {
                 successCount++
                 logs.push(`Successfully uploaded: ${file.name} -> ${res.path}`)
               } else {
-                if (res.error === 'DUPLICATE_ERROR') {
+                if (res.error === "DUPLICATE_ERROR") {
                   skipCount++
                   logs.push(`Skipped duplicate: ${file.name}`)
                 } else {
@@ -111,21 +111,21 @@ export function MediaClient() {
               }
             } catch (err) {
               const errMsg =
-                err instanceof Error ? err.message : 'Upload failed'
+                err instanceof Error ? err.message : "Upload failed"
               failCount++
               logs.push(`Failed to upload ${file.name}: ${errMsg}`)
             }
           }
 
           setSuccessLogs(logs)
-          setUploadStatusMsg('')
+          setUploadStatusMsg("")
           setSelectedFiles([])
-          if (fileInputRef.current) fileInputRef.current.value = ''
+          if (fileInputRef.current) fileInputRef.current.value = ""
 
           addToast({
-            title: 'Upload Run Complete',
+            title: "Upload Run Complete",
             description: `Uploaded: ${successCount}, Duplicates Skipped: ${skipCount}, Failed: ${failCount}`,
-            type: failCount > 0 ? 'warning' : 'success',
+            type: failCount > 0 ? "warning" : "success",
           })
 
           if (successCount > 0) {
@@ -134,7 +134,7 @@ export function MediaClient() {
           }
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Upload failed')
+        setError(err instanceof Error ? err.message : "Upload failed")
       }
     })
   }
@@ -176,7 +176,12 @@ export function MediaClient() {
             </div>
           </div>
 
-          <form onSubmit={handleManualUpload} className='flex flex-col gap-5'>
+          <form
+            onSubmit={e => {
+              void handleManualUpload(e)
+            }}
+            className='flex flex-col gap-5'
+          >
             {/* Relational Autocomplete targets both Products and Listings */}
             <SmartUploader
               selectedEntity={selectedEntity}
@@ -191,8 +196,8 @@ export function MediaClient() {
               <div
                 className={`relative flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 transition-all ${
                   selectedEntity && !hotlinkUrl.trim()
-                    ? 'border-border/80 bg-surface-variant/30 hover:bg-surface-variant/50 cursor-pointer'
-                    : 'border-border/40 bg-surface-variant/10 cursor-not-allowed opacity-50'
+                    ? "border-border/80 bg-surface-variant/30 hover:bg-surface-variant/50 cursor-pointer"
+                    : "border-border/40 bg-surface-variant/10 cursor-not-allowed opacity-50"
                 }`}
               >
                 <input
@@ -203,22 +208,22 @@ export function MediaClient() {
                   onChange={handleFileChange}
                   className={`absolute inset-0 w-full h-full opacity-0 ${
                     selectedEntity && !hotlinkUrl.trim()
-                      ? 'cursor-pointer'
-                      : 'cursor-not-allowed'
+                      ? "cursor-pointer"
+                      : "cursor-not-allowed"
                   }`}
                   disabled={!selectedEntity || !!hotlinkUrl.trim()}
                 />
                 <TbCloudUpload
-                  className={`h-8 w-8 mb-2 ${selectedEntity && !hotlinkUrl.trim() ? 'text-ink-muted/50' : 'text-ink-muted/20'}`}
+                  className={`h-8 w-8 mb-2 ${selectedEntity && !hotlinkUrl.trim() ? "text-ink-muted/50" : "text-ink-muted/20"}`}
                 />
                 <p className='text-xs font-bold text-ink-muted text-center'>
                   {hasFilesSelected
                     ? `${selectedFiles.length} file(s) selected`
                     : selectedEntity
                       ? hotlinkUrl.trim()
-                        ? 'Local upload disabled (hotlink URL provided)'
-                        : 'Drag and drop or click to choose multiple files'
-                      : 'Please select a target entity first'}
+                        ? "Local upload disabled (hotlink URL provided)"
+                        : "Drag and drop or click to choose multiple files"
+                      : "Please select a target entity first"}
                 </p>
                 {hasFilesSelected && (
                   <div className='mt-2 max-h-24 overflow-y-auto w-full max-w-md bg-surface border border-border rounded-lg p-2 text-[10px] text-ink-muted font-mono space-y-0.5'>
@@ -245,8 +250,8 @@ export function MediaClient() {
                 name='hotlinkUrl'
                 placeholder={
                   hasFilesSelected
-                    ? 'Hotlink disabled (local file(s) selected)'
-                    : 'https://swappa.com/images/...'
+                    ? "Hotlink disabled (local file(s) selected)"
+                    : "https://swappa.com/images/..."
                 }
                 value={hotlinkUrl}
                 onChange={e => {
@@ -292,17 +297,17 @@ export function MediaClient() {
               type='submit'
               variant='premium'
               className='mt-4 w-full'
-              status={isPending ? 'loading' : 'idle'}
+              status={isPending ? "loading" : "idle"}
               loadingText={
                 hotlinkUrl.trim()
-                  ? 'Saving Hotlink...'
-                  : 'Processing Bulk Pipeline...'
+                  ? "Saving Hotlink..."
+                  : "Processing Bulk Pipeline..."
               }
               disabled={!selectedEntity}
             >
               {hotlinkUrl.trim()
-                ? 'Save Hotlink URL'
-                : `Upload ${selectedFiles.length > 0 ? `${selectedFiles.length} file(s)` : ''}`}
+                ? "Save Hotlink URL"
+                : `Upload ${selectedFiles.length > 0 ? `${selectedFiles.length} file(s)` : ""}`}
             </Button>
           </form>
         </section>

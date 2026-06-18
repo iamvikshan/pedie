@@ -1,6 +1,6 @@
-import React from 'react'
-import type { ReactNode } from 'react'
-import { CardShell } from '@/components/ui/cardShell'
+import React from "react"
+import type { ReactNode } from "react"
+import { CardShell } from "@/components/ui/cardShell"
 
 export type StatItem = {
   label: string
@@ -25,7 +25,7 @@ export function ProfileStatCard({
   badge,
   leftStat,
   rightStat,
-  className = '',
+  className = "",
 }: ProfileStatCardProps) {
   return (
     <CardShell
@@ -49,7 +49,7 @@ export function ProfileStatCard({
             {leftStat.label}
           </span>
           <span
-            className={`text-3xl font-black font-mono ${leftStat.valueClass || 'text-ink'}`}
+            className={`text-3xl font-black font-mono ${leftStat.valueClass || "text-ink"}`}
           >
             {leftStat.value}
           </span>
@@ -61,7 +61,7 @@ export function ProfileStatCard({
             {rightStat.label}
           </span>
           <span
-            className={`text-3xl font-black font-mono ${rightStat.valueClass || 'text-ink'}`}
+            className={`text-3xl font-black font-mono ${rightStat.valueClass || "text-ink"}`}
           >
             {rightStat.value}
           </span>

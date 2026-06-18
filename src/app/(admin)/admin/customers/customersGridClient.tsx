@@ -1,30 +1,30 @@
-'use client'
+"use client"
 
-import React, { useCallback, useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { AdminPagination } from '@/components/admin/adminPagination'
-import { Button } from '@/components/ui/button'
-import { useToastStore } from '@/store/toastStore'
+import React, { useCallback, useState, useEffect } from "react"
+import { useRouter } from "next/navigation"
+import { AdminPagination } from "@/components/admin/adminPagination"
+import { Button } from "@/components/ui/button"
+import { useToastStore } from "@/store/toastStore"
 
-import { TbDownload } from 'react-icons/tb'
+import { TbDownload } from "react-icons/tb"
 
-import { customerColumns } from './columns'
-import type { CustomerRow } from '@app-types/ui/admin'
-import { useGridSearch } from '@/hooks/useGridSearch'
-import { GridSearchInput } from '@/components/ui/inputs/gridSearchInput'
-import { DataTable } from '@components/admin/dataTable'
-import { exportToCsv } from '@/lib/utils/export'
-import { useGridSelection } from '@/hooks/useGridSelection'
-import { GridBulkActionDock } from '@/components/admin/layout/gridBulkActionDock'
+import { customerColumns } from "./columns"
+import type { Profile } from "@app-types/crm"
+import { useGridSearch } from "@/hooks/useGridSearch"
+import { GridSearchInput } from "@/components/ui/inputs/gridSearchInput"
+import { DataTable } from "@components/admin/dataTable"
+import { exportToCsv } from "@/lib/utils/export"
+import { useGridSelection } from "@/hooks/useGridSelection"
+import { GridBulkActionDock } from "@/components/admin/layout/gridBulkActionDock"
 import {
   AdminTableCard,
   AdminTableToolbar,
-} from '@/components/admin/layout/adminPageLayout'
-import { useAdminOverlay } from '@/hooks/useAdminOverlay'
-import { GlassDrawer } from '@/components/ui/glassDrawer'
-import { CustomerRoleSwitcher } from '@/components/admin/customerRoleSwitcher'
-import { formatKes } from '@/lib/pricing'
-import { formatUserName } from '@/lib/utils/user'
+} from "@/components/admin/layout/adminPageLayout"
+import { useAdminOverlay } from "@/hooks/useAdminOverlay"
+import { GlassDrawer } from "@/components/ui/glassDrawer"
+import { CustomerRoleSwitcher } from "@/components/admin/customerRoleSwitcher"
+import { formatKes } from "@/lib/pricing"
+import { formatUserName } from "@/lib/utils/user"
 
 type CustomerDetail = {
   profile: {
@@ -45,7 +45,7 @@ type CustomerDetail = {
 }
 
 type CustomersGridClientProps = {
-  data: CustomerRow[]
+  data: Profile[]
   currentPage: number
   totalPages: number
   perPage: number
@@ -85,7 +85,7 @@ export function CustomersGridClient({
       setLoadingCustomer(true)
       try {
         const res = await fetch(`/api/admin/customers/${editId}`)
-        if (!res.ok) throw new Error('Failed to fetch customer details')
+        if (!res.ok) throw new Error("Failed to fetch customer details")
         const fullCustomer = await res.json()
         if (active) {
           setEditCustomerData(fullCustomer)
@@ -93,11 +93,11 @@ export function CustomersGridClient({
       } catch (err) {
         console.error(err)
         addToast({
-          title: 'Error Loading Customer',
-          description: 'Could not load details for the selected customer.',
-          type: 'error',
+          title: "Error Loading Customer",
+          description: "Could not load details for the selected customer.",
+          type: "error",
         })
-        closeOverlay('edit')
+        closeOverlay("edit")
       } finally {
         if (active) {
           setLoadingCustomer(false)
@@ -105,42 +105,42 @@ export function CustomersGridClient({
       }
     }
 
-    fetchCustomer()
+    void fetchCustomer()
     return () => {
       active = false
     }
   }, [editId, closeOverlay, addToast])
 
   const handleRowDoubleClick = useCallback(
-    (item: CustomerRow) => {
+    (item: Profile) => {
       if (item.id) {
         openEdit(item.id)
       }
     },
-    [openEdit]
+    [openEdit],
   )
 
-  const handleExport = (items: CustomerRow[]) => {
+  const handleExport = (items: Profile[]) => {
     if (items.length === 0) return
 
     exportToCsv(
       items,
-      ['User ID', 'Name', 'Email', 'Role', 'Phone', 'Joined'],
+      ["User ID", "Name", "Email", "Role", "Phone", "Joined"],
       item => [
         item.id,
-        `${item.first_name || ''} ${item.last_name || ''}`.trim(),
-        item.email || '',
-        item.role || '',
-        (item.phone as string | null) || '',
-        item.created_at || '',
+        `${item.first_name || ""} ${item.last_name || ""}`.trim(),
+        item.email || "",
+        item.role || "",
+        item.phone || "",
+        item.created_at || "",
       ],
-      `customers_export_${Date.now()}.csv`
+      `customers_export_${Date.now()}.csv`,
     )
 
     addToast({
-      title: 'Export Completed',
+      title: "Export Completed",
       description: `Successfully exported ${items.length} customers to CSV.`,
-      type: 'success',
+      type: "success",
     })
   }
 
@@ -191,14 +191,14 @@ export function CustomersGridClient({
       <GridBulkActionDock
         selectedItems={selectedRows}
         onClear={clearSelection}
-        actions={[{ label: 'Export', icon: TbDownload, onClick: handleExport }]}
+        actions={[{ label: "Export", icon: TbDownload, onClick: handleExport }]}
       />
 
       {/* Glass Drawer for Customer Operations */}
       <GlassDrawer
         isOpen={!!editId}
         onClose={() => {
-          closeOverlay('edit')
+          closeOverlay("edit")
           setEditCustomerData(undefined)
         }}
         side='right'
@@ -212,9 +212,9 @@ export function CustomersGridClient({
                 ? formatUserName(
                     editCustomerData.profile.first_name,
                     editCustomerData.profile.last_name,
-                    'Unknown'
+                    "Unknown",
                   )
-                : 'Loading Customer...'}
+                : "Loading Customer..."}
             </h2>
           </div>
         }
@@ -238,26 +238,26 @@ export function CustomersGridClient({
                     {formatUserName(
                       editCustomerData.profile.first_name,
                       editCustomerData.profile.last_name,
-                      'Unknown'
+                      "Unknown",
                     )}
                   </dd>
                 </div>
                 <div className='flex justify-between items-center border-b border-border/10 pb-2'>
                   <dt className='text-ink-muted'>Email Address</dt>
                   <dd className='text-ink font-mono text-xs'>
-                    {editCustomerData.profile.email ?? '—'}
+                    {editCustomerData.profile.email ?? "—"}
                   </dd>
                 </div>
                 <div className='flex justify-between items-center border-b border-border/10 pb-2'>
                   <dt className='text-ink-muted'>Phone Number</dt>
                   <dd className='text-ink font-mono text-xs'>
-                    {editCustomerData.profile.phone ?? '—'}
+                    {editCustomerData.profile.phone ?? "—"}
                   </dd>
                 </div>
                 <div className='flex justify-between items-center border-b border-border/10 pb-2'>
                   <dt className='text-ink-muted'>Account Role</dt>
                   <dd className='capitalize text-ink font-semibold'>
-                    {editCustomerData.profile.role ?? 'customer'}
+                    {editCustomerData.profile.role ?? "customer"}
                   </dd>
                 </div>
                 <div className='flex justify-between items-center'>
@@ -265,11 +265,11 @@ export function CustomersGridClient({
                   <dd className='text-ink'>
                     {editCustomerData.profile.created_at
                       ? new Date(
-                          editCustomerData.profile.created_at
-                        ).toLocaleDateString('en-KE', {
-                          timeZone: 'Africa/Nairobi',
+                          editCustomerData.profile.created_at,
+                        ).toLocaleDateString("en-KE", {
+                          timeZone: "Africa/Nairobi",
                         })
-                      : '—'}
+                      : "—"}
                   </dd>
                 </div>
               </dl>
@@ -278,12 +278,12 @@ export function CustomersGridClient({
             {/* Role Switcher */}
             <CustomerRoleSwitcher
               customerId={editCustomerData.profile.id}
-              currentRole={editCustomerData.profile.role ?? 'customer'}
+              currentRole={editCustomerData.profile.role ?? "customer"}
               onRoleChanged={newRole => {
                 setEditCustomerData(prev =>
                   prev
                     ? { ...prev, profile: { ...prev.profile, role: newRole } }
-                    : undefined
+                    : undefined,
                 )
                 router.refresh()
               }}
@@ -331,14 +331,14 @@ export function CustomersGridClient({
                           <td className='py-2 capitalize font-semibold'>
                             <span
                               className={
-                                order.status === 'delivered'
-                                  ? 'text-success'
-                                  : order.status === 'cancelled'
-                                    ? 'text-error'
-                                    : 'text-primary'
+                                order.status === "delivered"
+                                  ? "text-success"
+                                  : order.status === "cancelled"
+                                    ? "text-error"
+                                    : "text-primary"
                               }
                             >
-                              {order.status ?? 'pending'}
+                              {order.status ?? "pending"}
                             </span>
                           </td>
                           <td className='py-2 text-right font-semibold text-ink'>
@@ -347,12 +347,12 @@ export function CustomersGridClient({
                           <td className='py-2 text-right text-ink-muted font-mono'>
                             {order.created_at
                               ? new Date(order.created_at).toLocaleDateString(
-                                  'en-KE',
+                                  "en-KE",
                                   {
-                                    timeZone: 'Africa/Nairobi',
-                                  }
+                                    timeZone: "Africa/Nairobi",
+                                  },
                                 )
-                              : '—'}
+                              : "—"}
                           </td>
                         </tr>
                       ))}

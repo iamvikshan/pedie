@@ -1,8 +1,8 @@
-'use client'
+"use client"
 
-import { Button } from '@/components/ui/button'
-import { TbRadar } from 'react-icons/tb'
-import { useAdminOverlay } from '@/hooks/useAdminOverlay'
+import { Button } from "@/components/ui/button"
+import { TbRadar } from "react-icons/tb"
+import { useAdminOverlay } from "@/hooks/useAdminOverlay"
 
 export function SourcingTrigger() {
   const { openNew } = useAdminOverlay()
@@ -10,7 +10,7 @@ export function SourcingTrigger() {
   return (
     <Button
       onClick={() => {
-        openNew('sourcing-hunt')
+        openNew("sourcing-hunt")
       }}
       variant='premium'
       size='sm'

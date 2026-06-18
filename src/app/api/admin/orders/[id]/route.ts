@@ -1,37 +1,30 @@
-import { requireAdmin } from '@lib/auth/adminGuard'
-import { getAdminOrderDetail, updateOrder } from '@data/admin'
-import type { Database, Json } from '@app-types/database'
-import { formatUserName } from '@lib/utils/user'
-import { logAdminEvent } from '@lib/data/audit'
+import type { OrderRow } from "@app-types/crm"
+import type { Json } from "@app-types/supazod"
+import { getAdminOrderDetail, updateOrder } from "@data/admin"
+import { requireAdmin } from "@lib/auth/adminGuard"
+import { logAdminEvent } from "@lib/data/audit"
 import {
   sendDeliveryConfirmation,
   sendOrderCancelled,
   sendRefundConfirmation,
   sendShippingUpdate,
-} from '@lib/email/send'
-import { createAdminClient } from '@lib/supabase/admin'
-import { NextResponse } from 'next/server'
-import { z } from 'zod'
+} from "@lib/email/send"
+import { createAdminClient } from "@lib/supabase/admin"
+import { formatUserName } from "@lib/utils/user"
+import { NextResponse } from "next/server"
+import { z } from "zod"
+
+import { publicOrderStatusSchema } from "@app-types/supazod"
 
 const orderUpdatePayloadSchema = z.object({
-  status: z
-    .enum([
-      'pending',
-      'confirmed',
-      'processing',
-      'shipped',
-      'delivered',
-      'cancelled',
-      'refunded',
-    ] as const)
-    .optional(),
+  status: publicOrderStatusSchema.optional(),
   tracking_info: z.record(z.string(), z.any()).nullable().optional(),
   notes: z.string().nullable().optional(),
 })
 
 export async function GET(
   _request: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const guard = await requireAdmin()
@@ -41,21 +34,21 @@ export async function GET(
     const detail = await getAdminOrderDetail(id)
 
     if (!detail.order) {
-      return NextResponse.json({ error: 'Not found' }, { status: 404 })
+      return NextResponse.json({ error: "Not found" }, { status: 404 })
     }
 
     return NextResponse.json(detail)
   } catch {
     return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
+      { error: "Internal server error" },
+      { status: 500 },
     )
   }
 }
 
 export async function PUT(
   request: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const guard = await requireAdmin()
@@ -73,19 +66,19 @@ export async function PUT(
         return NextResponse.json(
           {
             error: err.issues
-              .map(issue => `${issue.path.join('.')}: ${issue.message}`)
-              .join(', '),
+              .map(issue => `${issue.path.join(".")}: ${issue.message}`)
+              .join(", "),
           },
-          { status: 400 }
+          { status: 400 },
         )
       }
       return NextResponse.json(
-        { error: 'Invalid request body' },
-        { status: 400 }
+        { error: "Invalid request body" },
+        { status: 400 },
       )
     }
 
-    const updateData: Database['public']['Tables']['orders']['Update'] = {}
+    const updateData: Partial<OrderRow> = {}
     if (parsed.status !== undefined) updateData.status = parsed.status
     if (parsed.tracking_info !== undefined)
       updateData.tracking_info = parsed.tracking_info as Json
@@ -93,8 +86,8 @@ export async function PUT(
 
     if (Object.keys(updateData).length === 0) {
       return NextResponse.json(
-        { error: 'No valid update fields provided' },
-        { status: 400 }
+        { error: "No valid update fields provided" },
+        { status: 400 },
       )
     }
 
@@ -105,7 +98,7 @@ export async function PUT(
       void sendStatusEmail(id, parsed.status, order)
     }
 
-    logAdminEvent(user.id, 'update', 'order', id, {
+    logAdminEvent(user.id, "update", "order", id, {
       status: parsed.status,
       tracking_info: parsed.tracking_info,
       notes: parsed.notes,
@@ -113,10 +106,10 @@ export async function PUT(
 
     return NextResponse.json(order)
   } catch (error) {
-    console.error('Failed to update order:', error)
+    console.error("Failed to update order:", error)
     return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
+      { error: "Internal server error" },
+      { status: 500 },
     )
   }
 }
@@ -124,15 +117,15 @@ export async function PUT(
 async function sendStatusEmail(
   orderId: string,
   status: string,
-  order: Database['public']['Tables']['orders']['Row']
+  order: OrderRow,
 ) {
   try {
     const supabase = createAdminClient()
     const userId = order.user_id
     const { data: profile } = await supabase
-      .from('profiles')
-      .select('first_name, last_name')
-      .eq('id', userId)
+      .from("profiles")
+      .select("first_name, last_name")
+      .eq("id", userId)
       .single()
 
     // Look up user email from auth.users via admin client
@@ -146,11 +139,11 @@ async function sendStatusEmail(
     const userName = formatUserName(
       profile?.first_name,
       profile?.last_name,
-      'Customer'
+      "Customer",
     )
     const trackingInfo = order.tracking_info as Record<string, string> | null
 
-    if (status === 'shipped') {
+    if (status === "shipped") {
       const shippingData = {
         userName,
         orderId,
@@ -160,19 +153,19 @@ async function sendStatusEmail(
         ...(trackingInfo?.carrier ? { carrier: trackingInfo.carrier } : {}),
       }
       await sendShippingUpdate(email, shippingData)
-    } else if (status === 'delivered') {
+    } else if (status === "delivered") {
       await sendDeliveryConfirmation(email, { userName, orderId })
-    } else if (status === 'cancelled') {
+    } else if (status === "cancelled") {
       const cancelData = {
         userName,
         orderId,
         ...(order.notes ? { reason: order.notes } : {}),
       }
       await sendOrderCancelled(email, cancelData)
-    } else if (status === 'refunded') {
+    } else if (status === "refunded") {
       await sendRefundConfirmation(email, { userName, orderId })
     }
   } catch (error) {
-    console.error('Failed to send status email:', error)
+    console.error("Failed to send status email:", error)
   }
 }

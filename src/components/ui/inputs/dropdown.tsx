@@ -1,8 +1,8 @@
-'use client'
+"use client"
 
-import { useState, useRef } from 'react'
-import { useDismiss } from '@/hooks/useDismiss'
-import { TbChevronDown, TbCheck } from 'react-icons/tb'
+import { useState, useRef } from "react"
+import { useDismiss } from "@/hooks/useDismiss"
+import { TbChevronDown, TbCheck } from "react-icons/tb"
 
 export type DropdownOption = {
   label: string
@@ -24,10 +24,10 @@ export type DropdownProps = {
 export function Dropdown({
   options,
   value,
-  defaultValue = '',
+  defaultValue = "",
   onChange,
-  placeholder = 'Select an option...',
-  className = '',
+  placeholder = "Select an option...",
+  className = "",
   name,
   required,
   disabled,
@@ -80,11 +80,11 @@ export function Dropdown({
         aria-haspopup='listbox'
         aria-expanded={isOpen}
       >
-        <span className={activeOption ? 'text-ink' : 'text-ink-muted'}>
+        <span className={activeOption ? "text-ink" : "text-ink-muted"}>
           {activeOption ? activeOption.label : placeholder}
         </span>
         <TbChevronDown
-          className={`h-4 w-4 text-ink-muted transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+          className={`h-4 w-4 text-ink-muted transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
         />
       </button>
 
@@ -104,8 +104,8 @@ export function Dropdown({
                   }}
                   className={`flex w-full items-center justify-between rounded-3xl px-3 py-2 text-left text-sm transition-all duration-200 ${
                     isSelected
-                      ? 'bg-primary/10 font-bold text-primary'
-                      : 'text-ink hover:bg-surface-variant/50'
+                      ? "bg-primary/10 font-bold text-primary"
+                      : "text-ink hover:bg-surface-variant/50"
                   }`}
                 >
                   <span className='truncate'>{option.label}</span>

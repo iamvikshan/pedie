@@ -1,14 +1,14 @@
-'use client'
+"use client"
 
-import type { ColumnDef } from '@tanstack/react-table'
-import Image from 'next/image'
-import { Badge } from '@/components/ui/badge'
-import { getCdnUrl } from '@/lib/utils/asset'
-import { RenameButton } from '@/components/admin/media/renameButton'
-import { useTransition } from 'react'
-import { useRouter } from 'next/navigation'
-import { deleteMediaAction } from '@/lib/actions/media'
-import { createSelectColumn } from '@/components/admin/tableUtils'
+import type { ColumnDef } from "@tanstack/react-table"
+import Image from "next/image"
+import { Badge } from "@/components/ui/badge"
+import { getCdnUrl } from "@/lib/utils/asset"
+import { RenameButton } from "@/components/admin/media/renameButton"
+import { useTransition } from "react"
+import { useRouter } from "next/navigation"
+import { deleteMediaAction } from "@/lib/actions/media"
+import { createSelectColumn } from "@/components/admin/tableUtils"
 
 const DeleteCellButton = ({ asset }: { asset: CatalogAsset }) => {
   const router = useRouter()
@@ -17,8 +17,8 @@ const DeleteCellButton = ({ asset }: { asset: CatalogAsset }) => {
   const handleDelete = () => {
     const consumersStr =
       asset.consumers && asset.consumers.length > 0
-        ? `referenced by: ${asset.consumers.join(', ')}`
-        : 'with no active references'
+        ? `referenced by: ${asset.consumers.join(", ")}`
+        : "with no active references"
     const message = `Are you sure you want to delete this asset? This will decouple it globally. Currently ${consumersStr}.`
     if (!confirm(message)) return
 
@@ -32,7 +32,7 @@ const DeleteCellButton = ({ asset }: { asset: CatalogAsset }) => {
         const msg =
           err instanceof Error
             ? err.message
-            : 'An error occurred during deletion'
+            : "An error occurred during deletion"
         alert(msg)
       }
     })
@@ -44,7 +44,7 @@ const DeleteCellButton = ({ asset }: { asset: CatalogAsset }) => {
       disabled={isPending}
       className='text-[10px] text-error hover:text-error/80 font-medium transition-colors disabled:opacity-50'
     >
-      {isPending ? 'Deleting...' : 'Delete'}
+      {isPending ? "Deleting..." : "Delete"}
     </button>
   )
 }
@@ -59,12 +59,12 @@ export type CatalogAsset = {
 export const mediaColumns: ColumnDef<CatalogAsset>[] = [
   createSelectColumn<CatalogAsset>(),
   {
-    id: 'thumbnail',
-    header: 'Image',
+    id: "thumbnail",
+    header: "Image",
     cell: ({ row }) => {
       const asset = row.original
       const absoluteUrl = getCdnUrl(asset.image_path)
-      const filename = asset.image_path.split('/').pop() || asset.image_path
+      const filename = asset.image_path.split("/").pop() || asset.image_path
       return (
         <a
           href={absoluteUrl}
@@ -84,11 +84,11 @@ export const mediaColumns: ColumnDef<CatalogAsset>[] = [
     },
   },
   {
-    id: 'filename',
-    header: 'File Name',
+    id: "filename",
+    header: "File Name",
     cell: ({ row }) => {
       const filename =
-        row.original.image_path.split('/').pop() || row.original.image_path
+        row.original.image_path.split("/").pop() || row.original.image_path
       return (
         <span
           className='font-semibold text-xs text-ink truncate max-w-[180px] block'
@@ -100,8 +100,8 @@ export const mediaColumns: ColumnDef<CatalogAsset>[] = [
     },
   },
   {
-    accessorKey: 'image_path',
-    header: 'Path',
+    accessorKey: "image_path",
+    header: "Path",
     cell: ({ row }) => {
       return (
         <span
@@ -114,28 +114,28 @@ export const mediaColumns: ColumnDef<CatalogAsset>[] = [
     },
   },
   {
-    accessorKey: 'entity_type',
-    header: 'Type',
+    accessorKey: "entity_type",
+    header: "Type",
     cell: ({ row }) => {
       const entityType = row.original.entity_type
-      let variant: 'premium' | 'info' | 'default' | 'warning' = 'default'
-      let label = 'Asset'
+      let variant: "premium" | "info" | "default" | "warning" = "default"
+      let label = "Asset"
 
-      if (entityType === 'product') {
-        variant = 'premium'
-        label = 'Product'
-      } else if (entityType === 'listing') {
-        variant = 'info'
-        label = 'Listing'
-      } else if (entityType === 'brand') {
-        variant = 'default'
-        label = 'Brand'
-      } else if (entityType === 'category') {
-        variant = 'warning'
-        label = 'Category'
-      } else if (entityType === 'external') {
-        variant = 'warning'
-        label = 'External'
+      if (entityType === "product") {
+        variant = "premium"
+        label = "Product"
+      } else if (entityType === "listing") {
+        variant = "info"
+        label = "Listing"
+      } else if (entityType === "brand") {
+        variant = "default"
+        label = "Brand"
+      } else if (entityType === "category") {
+        variant = "warning"
+        label = "Category"
+      } else if (entityType === "external") {
+        variant = "warning"
+        label = "External"
       }
 
       return (
@@ -150,21 +150,21 @@ export const mediaColumns: ColumnDef<CatalogAsset>[] = [
     },
   },
   {
-    id: 'used_by',
-    header: 'Used By',
+    id: "used_by",
+    header: "Used By",
     cell: ({ row }) => {
       const asset = row.original
       const count = asset.consumer_count
-      const list = asset.consumers?.join(', ') || 'No references'
+      const list = asset.consumers?.join(", ") || "No references"
       return (
         <span className='text-xs font-medium text-ink-muted' title={list}>
-          Used by {count} {count === 1 ? 'entity' : 'entities'}
+          Used by {count} {count === 1 ? "entity" : "entities"}
         </span>
       )
     },
   },
   {
-    id: 'actions',
+    id: "actions",
     header: () => <div className='text-right'>Actions</div>,
     cell: ({ row }) => {
       const asset = row.original

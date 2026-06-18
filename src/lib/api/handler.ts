@@ -1,8 +1,8 @@
-import { NextResponse } from 'next/server'
+import { NextResponse } from "next/server"
 
 type RouteHandler = (
   request: Request,
-  context?: unknown
+  context?: unknown,
 ) => Promise<NextResponse>
 
 /**
@@ -19,7 +19,7 @@ type RouteHandler = (
  */
 export function withApiHandler(
   handler: RouteHandler,
-  label?: string
+  label?: string,
 ): RouteHandler {
   return async (request: Request, context?: unknown) => {
     try {
@@ -28,8 +28,8 @@ export function withApiHandler(
       const tag = label || new URL(request.url).pathname
       console.error(`API error [${tag}]:`, error)
       return NextResponse.json(
-        { error: 'Internal server error' },
-        { status: 500 }
+        { error: "Internal server error" },
+        { status: 500 },
       )
     }
   }

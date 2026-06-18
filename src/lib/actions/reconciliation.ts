@@ -1,12 +1,12 @@
-'use server'
+"use server"
 
-import { createClient } from '@/lib/supabase/server'
-import { requireAdminAction } from '@/lib/auth/adminActionGuard'
+import { createClient } from "@/lib/supabase/server"
+import { requireAdminAction } from "@/lib/auth/adminActionGuard"
 import {
   listAssets,
   deleteAsset,
   type R2AssetMetadata,
-} from '@/lib/utils/r2-edge'
+} from "@/lib/utils/r2-edge"
 
 /**
  * Executes a two-pass audit comparing physical R2 inventory to database image references.
@@ -18,11 +18,11 @@ export async function runMediaAuditAction(): Promise<R2AssetMetadata[]> {
 
   // 2. Pass 1: Fetch active database media references
   const supabase = await createClient()
-  const { data: dbPaths, error } = await supabase.rpc('get_active_media_paths')
+  const { data: dbPaths, error } = await supabase.rpc("get_active_media_paths")
 
   if (error) {
     throw new Error(
-      `Database error fetching active media paths: ${error.message}`
+      `Database error fetching active media paths: ${error.message}`,
     )
   }
 
@@ -48,7 +48,7 @@ export async function runMediaAuditAction(): Promise<R2AssetMetadata[]> {
  * Deletes a batch of orphaned assets from Cloudflare R2.
  */
 export async function deleteOrphansAction(
-  keys: string[]
+  keys: string[],
 ): Promise<{ success: boolean }> {
   // 1. Authenticate action
   await requireAdminAction()

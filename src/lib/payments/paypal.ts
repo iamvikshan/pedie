@@ -3,13 +3,13 @@
  * Server-side only — uses client secret
  */
 
-import { kesToUsd } from '@/lib/pricing'
+import { kesToUsd } from "@/lib/pricing"
 
 // Re-export for callers that need the conversion
 export { kesToUsd }
 
 const PAYPAL_BASE =
-  process.env.PAYPAL_API_URL || 'https://api-m.sandbox.paypal.com'
+  process.env.PAYPAL_API_URL || "https://api-m.sandbox.paypal.com"
 
 const PAYPAL_ORDER_ID_PATTERN = /^[A-Za-z0-9_-]+$/
 
@@ -19,17 +19,17 @@ export async function getPayPalAccessToken(): Promise<string> {
   const clientSecret = process.env.PAYPAL_CLIENT_SECRET
 
   if (!clientId || !clientSecret) {
-    throw new Error('PayPal client ID/secret not configured')
+    throw new Error("PayPal client ID/secret not configured")
   }
 
-  const auth = Buffer.from(`${clientId}:${clientSecret}`).toString('base64')
+  const auth = Buffer.from(`${clientId}:${clientSecret}`).toString("base64")
   const res = await fetch(`${PAYPAL_BASE}/v1/oauth2/token`, {
-    method: 'POST',
+    method: "POST",
     headers: {
       Authorization: `Basic ${auth}`,
-      'Content-Type': 'application/x-www-form-urlencoded',
+      "Content-Type": "application/x-www-form-urlencoded",
     },
-    body: 'grant_type=client_credentials',
+    body: "grant_type=client_credentials",
   })
 
   if (!res.ok) {
@@ -55,25 +55,25 @@ export type PayPalOrder = {
 
 /** Create a PayPal checkout order */
 export async function createPayPalOrder(
-  req: CreateOrderRequest
+  req: CreateOrderRequest,
 ): Promise<PayPalOrder> {
   const token = await getPayPalAccessToken()
   const amountUsd = kesToUsd(req.amountKes)
 
   const res = await fetch(`${PAYPAL_BASE}/v2/checkout/orders`, {
-    method: 'POST',
+    method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
+      "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      intent: 'CAPTURE',
+      intent: "CAPTURE",
       purchase_units: [
         {
           reference_id: req.orderId,
           description: req.description || `Pedie Tech Order ${req.orderId}`,
           amount: {
-            currency_code: 'USD',
+            currency_code: "USD",
             value: amountUsd,
           },
         },
@@ -81,11 +81,11 @@ export async function createPayPalOrder(
       payment_source: {
         paypal: {
           experience_context: {
-            brand_name: 'Pedie Tech',
-            landing_page: 'NO_PREFERENCE',
-            user_action: 'PAY_NOW',
-            return_url: `${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/api/payments/paypal/capture`,
-            cancel_url: `${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/account/checkout?cancelled=true`,
+            brand_name: "Pedie Tech",
+            landing_page: "NO_PREFERENCE",
+            user_action: "PAY_NOW",
+            return_url: `${process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"}/api/payments/paypal/capture`,
+            cancel_url: `${process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"}/account/checkout?cancelled=true`,
           },
         },
       },
@@ -117,10 +117,10 @@ export type CaptureResult = {
 
 /** Capture a PayPal order after user approval */
 export async function capturePayPalPayment(
-  paypalOrderId: string
+  paypalOrderId: string,
 ): Promise<CaptureResult> {
   if (!PAYPAL_ORDER_ID_PATTERN.test(paypalOrderId)) {
-    throw new Error('Invalid PayPal order ID format')
+    throw new Error("Invalid PayPal order ID format")
   }
 
   const token = await getPayPalAccessToken()
@@ -128,12 +128,12 @@ export async function capturePayPalPayment(
   const res = await fetch(
     `${PAYPAL_BASE}/v2/checkout/orders/${paypalOrderId}/capture`,
     {
-      method: 'POST',
+      method: "POST",
       headers: {
         Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
       },
-    }
+    },
   )
 
   if (!res.ok) {
@@ -146,10 +146,10 @@ export async function capturePayPalPayment(
 
 /** Get PayPal order status without capturing */
 export async function getPayPalOrderStatus(
-  paypalOrderId: string
+  paypalOrderId: string,
 ): Promise<{ id: string; status: string }> {
   if (!PAYPAL_ORDER_ID_PATTERN.test(paypalOrderId)) {
-    throw new Error('Invalid PayPal order ID format')
+    throw new Error("Invalid PayPal order ID format")
   }
 
   const token = await getPayPalAccessToken()
@@ -160,7 +160,7 @@ export async function getPayPalOrderStatus(
       headers: {
         Authorization: `Bearer ${token}`,
       },
-    }
+    },
   )
 
   if (!res.ok) {
@@ -172,6 +172,6 @@ export async function getPayPalOrderStatus(
 
 /** Get the approval URL from a PayPal order */
 export function getApprovalUrl(order: PayPalOrder): string | null {
-  const approveLink = order.links.find(l => l.rel === 'approve')
+  const approveLink = order.links.find(l => l.rel === "approve")
   return approveLink?.href ?? null
 }

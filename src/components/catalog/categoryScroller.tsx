@@ -1,5 +1,5 @@
-import { getProductFamiliesByCategory } from '@data/products'
-import { CatalogCarousel } from '@/components/catalog/catalogCarousel'
+import { getProductFamiliesByCategory } from "@data/products"
+import { CatalogCarousel } from "@/components/catalog/catalogCarousel"
 
 type CategoryScrollerProps = {
   categorySlug: string

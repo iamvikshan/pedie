@@ -1,7 +1,7 @@
-'use client'
+"use client"
 
-import { Alert } from '@components/ui/alert'
-import { useState } from 'react'
+import { Alert } from "@components/ui/alert"
+import { useState } from "react"
 
 export function SyncStatus() {
   const [loading, setLoading] = useState(false)
@@ -20,8 +20,8 @@ export function SyncStatus() {
       const timeout = setTimeout(() => {
         controller.abort()
       }, 10000)
-      const res = await fetch('/api/admin/sync', {
-        method: 'POST',
+      const res = await fetch("/api/admin/sync", {
+        method: "POST",
         signal: controller.signal,
       })
       clearTimeout(timeout)
@@ -29,22 +29,22 @@ export function SyncStatus() {
       try {
         data = await res.json()
       } catch {
-        setResult({ error: 'Invalid response from server' })
+        setResult({ error: "Invalid response from server" })
         return
       }
 
       if (!res.ok) {
-        setResult({ error: data.error ?? 'Sync failed' })
+        setResult({ error: data.error ?? "Sync failed" })
       } else {
         setResult({ success: true, report: data.report })
       }
     } catch (error) {
       const isAbort =
-        error instanceof DOMException && error.name === 'AbortError'
+        error instanceof DOMException && error.name === "AbortError"
       setResult({
         error: isAbort
-          ? 'Request timed out'
-          : 'Failed to connect to sync service',
+          ? "Request timed out"
+          : "Failed to connect to sync service",
       })
     } finally {
       setLoading(false)
@@ -62,11 +62,13 @@ export function SyncStatus() {
         </div>
         <button
           type='button'
-          onClick={handleSync}
+          onClick={() => {
+            void handleSync()
+          }}
           disabled={loading}
           className='rounded bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:opacity-90 disabled:opacity-50'
         >
-          {loading ? 'Syncing…' : 'Sync Now'}
+          {loading ? "Syncing…" : "Sync Now"}
         </button>
       </div>
 
@@ -76,7 +78,7 @@ export function SyncStatus() {
             <Alert variant='error'>{result.error}</Alert>
           ) : result.report ? (
             <Alert variant='success'>
-              Sync completed: {result.report.created} created,{' '}
+              Sync completed: {result.report.created} created,{" "}
               {result.report.updated} updated, {result.report.errors} errors
             </Alert>
           ) : null}

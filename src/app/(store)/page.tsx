@@ -1,16 +1,16 @@
-import { Suspense } from 'react'
-import { HeroBanner } from '@components/home/heroBanner'
-import { TrustBadges } from '@components/home/trustBadges'
-import { PopularCategories } from '@components/home/popularCategories'
-import { PopularCategoriesSkeleton } from '@components/skeletons/popularCategoriesSkeleton'
-import { HotDealsServer } from '@components/home/hotDealsServer'
-import { CustomerFavoritesServer } from '@components/home/customerFavoritesServer'
-import { ProductCarouselSkeleton } from '@components/skeletons/productCarouselSkeleton'
-import { CategoryShowcaseDynamic } from '@components/home/categoryShowcaseDynamic'
-import { SustainabilitySection } from '@components/home/sustainabilitySection'
-import { ErrorBoundary } from '@components/ui/errorBoundary'
-import { PediePromise } from '@components/home/pediePromise'
-import { HeroBannerSkeleton } from '@components/skeletons/heroBannerSkeleton'
+import { Suspense } from "react"
+import { HeroBanner } from "@components/home/heroBanner"
+import { TrustBadges } from "@components/home/trustBadges"
+import { PopularCategories } from "@components/home/popularCategories"
+import { PopularCategoriesSkeleton } from "@components/skeletons/popularCategoriesSkeleton"
+import { HotDealsServer } from "@components/home/hotDealsServer"
+import { CustomerFavoritesServer } from "@components/home/customerFavoritesServer"
+import { ProductCarouselSkeleton } from "@components/skeletons/productCarouselSkeleton"
+import { CategoryShowcaseDynamic } from "@components/home/categoryShowcaseDynamic"
+import { SustainabilitySection } from "@components/home/sustainabilitySection"
+import { ErrorBoundary } from "@components/ui/errorBoundary"
+import { PediePromise } from "@components/home/pediePromise"
+import { HeroBannerSkeleton } from "@components/skeletons/heroBannerSkeleton"
 export default function Home() {
   return (
     <div className='flex flex-col gap-8 md:gap-12'>

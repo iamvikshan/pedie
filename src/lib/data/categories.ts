@@ -1,31 +1,31 @@
-import type { Category, CategoryWithChildren } from '@app-types/product'
-import { createClient } from '@lib/supabase/server'
+import type { Category, CategoryWithChildren } from "@app-types/inventory"
+import { createClient } from "@lib/supabase/server"
 
 export async function getCategories(): Promise<Category[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
-    .from('categories')
-    .select('*')
-    .eq('is_active', true)
-    .order('sort_order', { ascending: true })
+    .from("categories")
+    .select("*")
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true })
 
   if (error) {
-    console.error('Error fetching categories:', error)
+    console.error("Error fetching categories:", error)
     return []
   }
 
-  return data ?? []
+  return data
 }
 
 export async function getCategoryBySlug(
-  slug: string
+  slug: string,
 ): Promise<Category | null> {
   const supabase = await createClient()
   const { data, error } = await supabase
-    .from('categories')
-    .select('*')
-    .eq('slug', slug)
-    .eq('is_active', true)
+    .from("categories")
+    .select("*")
+    .eq("slug", slug)
+    .eq("is_active", true)
     .single()
 
   if (error) {
@@ -44,29 +44,29 @@ export async function getTopLevelCategories(): Promise<Category[]> {
   const supabase = await createClient()
 
   const { data: electronics, error: elError } = await supabase
-    .from('categories')
-    .select('id')
-    .eq('slug', 'electronics')
+    .from("categories")
+    .select("id")
+    .eq("slug", "electronics")
     .single()
 
-  if (elError || !electronics) {
-    console.error('Error fetching electronics root:', elError)
+  if (elError) {
+    console.error("Error fetching electronics root:", elError)
     return []
   }
 
   const { data, error } = await supabase
-    .from('categories')
-    .select('*')
-    .eq('parent_id', electronics.id)
-    .eq('is_active', true)
-    .order('sort_order', { ascending: true })
+    .from("categories")
+    .select("*")
+    .eq("parent_id", electronics.id)
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true })
 
   if (error) {
-    console.error('Error fetching top-level categories:', error)
+    console.error("Error fetching top-level categories:", error)
     return []
   }
 
-  return data ?? []
+  return data
 }
 
 /**
@@ -78,14 +78,14 @@ export async function getCategoryTree(): Promise<CategoryWithChildren[]> {
   const byParent = new Map<string | null, Category[]>()
 
   for (const cat of all) {
-    const key = cat.parent_id ?? '__root__'
+    const key = cat.parent_id ?? "__root__"
     const group = byParent.get(key) ?? []
     group.push(cat)
     byParent.set(key, group)
   }
 
   function buildTree(parentId: string | null): CategoryWithChildren[] {
-    const key = parentId ?? '__root__'
+    const key = parentId ?? "__root__"
     const children = byParent.get(key) ?? []
     return children.map(cat => ({
       ...cat,
@@ -100,27 +100,27 @@ export async function getCategoryTree(): Promise<CategoryWithChildren[]> {
  * Returns a single category by slug with its direct children.
  */
 export async function getCategoryWithChildren(
-  slug: string
+  slug: string,
 ): Promise<CategoryWithChildren | null> {
   const supabase = await createClient()
 
   const { data: category, error: catError } = await supabase
-    .from('categories')
-    .select('*')
-    .eq('slug', slug)
+    .from("categories")
+    .select("*")
+    .eq("slug", slug)
     .single()
 
-  if (catError || !category) {
+  if (catError) {
     console.error(`Error fetching category ${slug}:`, catError)
     return null
   }
 
   const { data: children, error } = await supabase
-    .from('categories')
-    .select('*')
-    .eq('parent_id', category.id)
-    .eq('is_active', true)
-    .order('sort_order', { ascending: true })
+    .from("categories")
+    .select("*")
+    .eq("parent_id", category.id)
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true })
 
   if (error) {
     console.error(`Error fetching children of ${slug}:`, error)
@@ -129,7 +129,7 @@ export async function getCategoryWithChildren(
 
   return {
     ...category,
-    children: children ?? [],
+    children,
   }
 }
 
@@ -138,7 +138,7 @@ export async function getCategoryWithChildren(
  * Example: for "earphones" → [{name:"Electronics",slug:"electronics"}, {name:"Audio",slug:"audio"}, {name:"Earphones",slug:"earphones"}]
  */
 export async function getCategoryBreadcrumb(
-  slug: string
+  slug: string,
 ): Promise<{ name: string; slug: string }[]> {
   const all = await getCategories()
   const byId = new Map<string, Category>()
@@ -167,21 +167,21 @@ export async function getCategoryBreadcrumb(
 }
 
 export async function getPrimaryCategoryForProduct(
-  productId: string
+  productId: string,
 ): Promise<Category | null> {
   const supabase = await createClient()
 
   const { data, error } = await supabase
-    .from('product_categories')
-    .select('category:categories(*)')
-    .eq('product_id', productId)
-    .eq('is_primary', true)
+    .from("product_categories")
+    .select("category:categories(*)")
+    .eq("product_id", productId)
+    .eq("is_primary", true)
     .single()
 
-  if (error || !data) {
+  if (error) {
     console.error(
       `Error fetching primary category for product ${productId}:`,
-      error
+      error,
     )
     return null
   }
@@ -194,7 +194,7 @@ export async function getPrimaryCategoryForProduct(
  * Useful for querying products in a parent category and all subcategories.
  */
 export async function getCategoryAndDescendantIds(
-  categoryId: string
+  categoryId: string,
 ): Promise<string[]> {
   const all = await getCategories()
   const byParent = new Map<string, Category[]>()
@@ -212,7 +212,8 @@ export async function getCategoryAndDescendantIds(
   const visited = new Set<string>([categoryId])
 
   while (queue.length > 0) {
-    const parentId = queue.shift()!
+    const parentId = queue.shift()
+    if (!parentId) continue
     const children = byParent.get(parentId) ?? []
     for (const child of children) {
       if (visited.has(child.id)) continue
@@ -244,14 +245,14 @@ export async function getHeaderNavigationTree(): Promise<
 
   // Fetch only the direct active children of the top-level categories
   const { data: children, error } = await supabase
-    .from('categories')
-    .select('*')
-    .in('parent_id', topCategoryIds)
-    .eq('is_active', true)
-    .order('sort_order', { ascending: true })
+    .from("categories")
+    .select("*")
+    .in("parent_id", topCategoryIds)
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true })
 
   if (error) {
-    console.error('Error fetching header subcategories:', error)
+    console.error("Error fetching header subcategories:", error)
     return topCategories.map(cat => ({ ...cat, children: [] }))
   }
 
@@ -260,7 +261,7 @@ export async function getHeaderNavigationTree(): Promise<
   for (const child of children as Category[]) {
     if (!child.parent_id) continue
 
-    const siblings = childrenByParent.get(child.parent_id) || []
+    const siblings = childrenByParent.get(child.parent_id) ?? []
     if (siblings.length < 9) {
       // The magic truncation!
       siblings.push(child)
@@ -271,6 +272,6 @@ export async function getHeaderNavigationTree(): Promise<
   // Attach the limited children to the top-level categories
   return topCategories.map(cat => ({
     ...cat,
-    children: childrenByParent.get(cat.id) || [],
+    children: childrenByParent.get(cat.id) ?? [],
   }))
 }

@@ -1,4 +1,4 @@
-import { AwsClient } from 'aws4fetch'
+import { AwsClient } from "aws4fetch"
 
 export type R2AssetMetadata = {
   key: string
@@ -20,20 +20,20 @@ export async function getR2EdgeClient(): Promise<AwsClient> {
     const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY
 
     if (!accountId) {
-      throw new Error('Missing R2_ACCOUNT_ID environment variable')
+      throw new Error("Missing R2_ACCOUNT_ID environment variable")
     }
     if (!accessKeyId) {
-      throw new Error('Missing R2_ACCESS_KEY_ID environment variable')
+      throw new Error("Missing R2_ACCESS_KEY_ID environment variable")
     }
     if (!secretAccessKey) {
-      throw new Error('Missing R2_SECRET_ACCESS_KEY environment variable')
+      throw new Error("Missing R2_SECRET_ACCESS_KEY environment variable")
     }
 
     clientInstance = new AwsClient({
       accessKeyId,
       secretAccessKey,
-      service: 's3',
-      region: 'auto',
+      service: "s3",
+      region: "auto",
     })
     return clientInstance
   })()
@@ -47,29 +47,29 @@ export async function getR2EdgeClient(): Promise<AwsClient> {
 }
 
 function getBucketName(): string {
-  return process.env.R2_BUCKET_NAME || 'pedie-stuff'
+  return process.env.R2_BUCKET_NAME || "pedie-stuff"
 }
 
 function getEndpointUrl(key: string): string {
   const accountId = process.env.R2_ACCOUNT_ID
   const bucket = getBucketName()
-  const encodedKey = key.split('/').map(encodeURIComponent).join('/')
+  const encodedKey = key.split("/").map(encodeURIComponent).join("/")
   return `https://${accountId}.r2.cloudflarestorage.com/${bucket}/${encodedKey}`
 }
 
 export async function uploadAsset(
   key: string,
   body: ArrayBuffer | Uint8Array | string | ReadableStream,
-  contentType: string
+  contentType: string,
 ): Promise<void> {
   const client = await getR2EdgeClient()
   const url = getEndpointUrl(key)
 
   const res = await client.fetch(url, {
-    method: 'PUT',
+    method: "PUT",
     headers: {
-      'Content-Type': contentType,
-      'x-amz-content-sha256': 'UNSIGNED-PAYLOAD',
+      "Content-Type": contentType,
+      "x-amz-content-sha256": "UNSIGNED-PAYLOAD",
     },
     body: body as unknown as BodyInit,
   })
@@ -84,7 +84,7 @@ export async function deleteAsset(key: string): Promise<void> {
   const url = getEndpointUrl(key)
 
   const res = await client.fetch(url, {
-    method: 'DELETE',
+    method: "DELETE",
   })
 
   if (!res.ok) {
@@ -94,17 +94,17 @@ export async function deleteAsset(key: string): Promise<void> {
 
 export async function copyAsset(
   sourceKey: string,
-  destinationKey: string
+  destinationKey: string,
 ): Promise<void> {
   const client = await getR2EdgeClient()
   const url = getEndpointUrl(destinationKey)
   const bucket = getBucketName()
-  const copySource = `/${bucket}/${sourceKey.split('/').map(encodeURIComponent).join('/')}`
+  const copySource = `/${bucket}/${sourceKey.split("/").map(encodeURIComponent).join("/")}`
 
   const res = await client.fetch(url, {
-    method: 'PUT',
+    method: "PUT",
     headers: {
-      'x-amz-copy-source': copySource,
+      "x-amz-copy-source": copySource,
     },
   })
 
@@ -122,48 +122,48 @@ export async function listAssets(prefix?: string): Promise<R2AssetMetadata[]> {
   let continuationToken: string | null = null
 
   while (isTruncated) {
-    const queryParams = new URLSearchParams({ 'list-type': '2' })
+    const queryParams = new URLSearchParams({ "list-type": "2" })
     if (prefix) {
-      queryParams.append('prefix', prefix)
+      queryParams.append("prefix", prefix)
     }
     if (continuationToken) {
-      queryParams.append('continuation-token', continuationToken)
+      queryParams.append("continuation-token", continuationToken)
     }
     const url = `https://${accountId}.r2.cloudflarestorage.com/${bucket}?${queryParams.toString()}`
 
     const res = await client.fetch(url, {
-      method: 'GET',
+      method: "GET",
     })
 
     if (!res.ok) {
       throw new Error(
-        `Failed to list assets: ${res.status} ${await res.text()}`
+        `Failed to list assets: ${res.status} ${await res.text()}`,
       )
     }
 
     const xmlText = await res.text()
     const contentsMatches = xmlText.matchAll(
-      /<Contents>([\s\S]*?)<\/Contents>/g
+      /<Contents>([\s\S]*?)<\/Contents>/g,
     )
 
     for (const match of contentsMatches) {
       const contentBlock = match[1]
       if (!contentBlock) continue
-      const key = /<Key>(.*?)<\/Key>/.exec(contentBlock)?.[1] || ''
+      const key = /<Key>(.*?)<\/Key>/.exec(contentBlock)?.[1] || ""
       const size = Number(/<Size>(.*?)<\/Size>/.exec(contentBlock)?.[1] || 0)
       const etag = (
-        /<ETag>(.*?)<\/ETag>/.exec(contentBlock)?.[1] || ''
-      ).replace(/"/g, '')
+        /<ETag>(.*?)<\/ETag>/.exec(contentBlock)?.[1] || ""
+      ).replace(/"/g, "")
       const lastModified =
-        /<LastModified>(.*?)<\/LastModified>/.exec(contentBlock)?.[1] || ''
+        /<LastModified>(.*?)<\/LastModified>/.exec(contentBlock)?.[1] || ""
       results.push({ key, size, etag, lastModified })
     }
 
-    isTruncated = xmlText.includes('<IsTruncated>true</IsTruncated>')
+    isTruncated = xmlText.includes("<IsTruncated>true</IsTruncated>")
     if (isTruncated) {
       continuationToken =
         /<NextContinuationToken>(.*?)<\/NextContinuationToken>/.exec(
-          xmlText
+          xmlText,
         )?.[1] || null
       if (!continuationToken) {
         isTruncated = false

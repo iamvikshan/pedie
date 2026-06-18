@@ -1,18 +1,18 @@
-'use client'
+"use client"
 
-import { Alert } from '@components/ui/alert'
-import { Button } from '@components/ui/button'
-import { Dropdown } from '@/components/ui/inputs/dropdown'
-import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { Alert } from "@components/ui/alert"
+import { Button } from "@components/ui/button"
+import { Dropdown } from "@/components/ui/inputs/dropdown"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
 
 const ORDER_STATUSES = [
-  'pending',
-  'confirmed',
-  'processing',
-  'shipped',
-  'delivered',
-  'cancelled',
+  "pending",
+  "confirmed",
+  "processing",
+  "shipped",
+  "delivered",
+  "cancelled",
 ] as const
 
 type OrderStatusUpdaterProps = {
@@ -31,14 +31,14 @@ export function OrderStatusUpdater({
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState<{
     text: string
-    type: 'success' | 'error'
+    type: "success" | "error"
   } | null>(null)
 
   async function handleSubmit() {
     if (status === currentStatus) return
 
     const confirmed = confirm(
-      `Change order status from "${currentStatus}" to "${status}"?`
+      `Change order status from "${currentStatus}" to "${status}"?`,
     )
     if (!confirmed) return
 
@@ -47,17 +47,17 @@ export function OrderStatusUpdater({
 
     try {
       const res = await fetch(`/api/admin/orders/${orderId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status }),
       })
 
       if (!res.ok) {
         const data = await res.json()
-        throw new Error(data.error ?? 'Failed to update status')
+        throw new Error(data.error ?? "Failed to update status")
       }
 
-      setMessage({ text: 'Status updated successfully', type: 'success' })
+      setMessage({ text: "Status updated successfully", type: "success" })
       if (onStatusChanged) {
         onStatusChanged(status)
       } else {
@@ -66,8 +66,8 @@ export function OrderStatusUpdater({
     } catch (error) {
       setMessage({
         text:
-          error instanceof Error ? error.message : 'Failed to update status',
-        type: 'error',
+          error instanceof Error ? error.message : "Failed to update status",
+        type: "error",
       })
     } finally {
       setLoading(false)
@@ -92,10 +92,12 @@ export function OrderStatusUpdater({
           type='button'
           variant='premium'
           size='sm'
-          onClick={handleSubmit}
+          onClick={() => {
+            void handleSubmit()
+          }}
           disabled={loading || status === currentStatus}
         >
-          {loading ? 'Updating...' : 'Update'}
+          {loading ? "Updating..." : "Update"}
         </Button>
       </div>
       {message && (

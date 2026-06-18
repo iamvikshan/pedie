@@ -1,7 +1,7 @@
-'use client'
+"use client"
 
-import type { DataTablePaginationProps } from '@app-types/ui/components'
-import { Button } from '@components/ui/button'
+import type { DataTablePaginationProps } from "@app-types/ui/components"
+import { Button } from "@components/ui/button"
 
 const perPageOptions = [10, 20, 50]
 

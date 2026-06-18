@@ -1,18 +1,18 @@
-import { createAdminClient } from '@/lib/supabase/admin'
-import type { Metadata } from 'next'
-import { Button } from '@components/ui/button'
-import { TbPlus } from 'react-icons/tb'
-import { redirect } from 'next/navigation'
-import { MediaViewController } from '@/components/admin/media/mediaViewController'
-import { ReconciliationDashboard } from '@/components/admin/media/reconciliationDashboard'
-import { PimTrigger } from '@components/admin/pim/pimTrigger'
-import { AdminPageHeader } from '@/components/admin/layout/adminPageLayout'
-import { MediaGridClient } from './mediaGridClient'
+import { createAdminClient } from "@/lib/supabase/admin"
+import type { Metadata } from "next"
+import { Button } from "@components/ui/button"
+import { TbPlus } from "react-icons/tb"
+import { redirect } from "next/navigation"
+import { MediaViewController } from "@/components/admin/media/mediaViewController"
+import { ReconciliationDashboard } from "@/components/admin/media/reconciliationDashboard"
+import { PimTrigger } from "@components/admin/pim/pimTrigger"
+import { AdminPageHeader } from "@/components/admin/layout/adminPageLayout"
+import { MediaGridClient } from "./mediaGridClient"
 
 export const metadata: Metadata = {
-  title: 'Media Gallery | Admin | Pedie',
+  title: "Media Gallery | Admin | Pedie",
   description:
-    'Manage Cloudflare R2 media gallery assets and upload new media.',
+    "Manage Cloudflare R2 media gallery assets and upload new media.",
 }
 
 type PageProps = {
@@ -23,23 +23,23 @@ export default async function MediaPage({ searchParams }: PageProps) {
   const params = await searchParams
   const pageInt = Math.floor(Number(params.page) || 1)
   const limitInt = Math.floor(Number(params.limit) || 20)
-  const search = typeof params.search === 'string' ? params.search : ''
+  const search = typeof params.search === "string" ? params.search : ""
 
-  let rawView = typeof params.view === 'string' ? params.view : 'catalog'
-  let layout = typeof params.layout === 'string' ? params.layout : 'grid'
+  let rawView = typeof params.view === "string" ? params.view : "catalog"
+  let layout = typeof params.layout === "string" ? params.layout : "grid"
 
   // Normalize legacy parameters
-  if (rawView === 'gallery') {
-    rawView = 'catalog'
-    layout = 'grid'
-  } else if (rawView === 'table') {
-    rawView = 'catalog'
-    layout = 'table'
+  if (rawView === "gallery") {
+    rawView = "catalog"
+    layout = "grid"
+  } else if (rawView === "table") {
+    rawView = "catalog"
+    layout = "table"
   }
 
-  const view = ['catalog', 'maintenance'].includes(rawView)
+  const view = ["catalog", "maintenance"].includes(rawView)
     ? rawView
-    : 'catalog'
+    : "catalog"
 
   const currentPage = Math.max(1, pageInt)
   const perPage = Math.max(1, Math.min(100, limitInt))
@@ -47,7 +47,7 @@ export default async function MediaPage({ searchParams }: PageProps) {
   const supabase = createAdminClient()
 
   // Fetch paginated assets directly from database via the search RPC
-  const { data, error } = await supabase.rpc('get_deduplicated_media_assets', {
+  const { data, error } = await supabase.rpc("get_deduplicated_media_assets", {
     p_search_term: search,
     p_limit: perPage,
     p_offset: (currentPage - 1) * perPage,
@@ -64,10 +64,10 @@ export default async function MediaPage({ searchParams }: PageProps) {
 
   // Handle pagination clamping using redirect to preserve searchParams
   if (currentPage > totalPages) {
-    const layoutQuery = view !== 'maintenance' ? `&layout=${layout}` : ''
-    const searchQuery = search ? `&search=${encodeURIComponent(search)}` : ''
+    const layoutQuery = view !== "maintenance" ? `&layout=${layout}` : ""
+    const searchQuery = search ? `&search=${encodeURIComponent(search)}` : ""
     redirect(
-      `/admin/media?page=${totalPages}&limit=${perPage}&view=${view}${layoutQuery}${searchQuery}`
+      `/admin/media?page=${totalPages}&limit=${perPage}&view=${view}${layoutQuery}${searchQuery}`,
     )
   }
 
@@ -75,13 +75,13 @@ export default async function MediaPage({ searchParams }: PageProps) {
     <div className='space-y-4'>
       <AdminPageHeader
         title='Media'
-        breadcrumbs={[{ label: 'Admin', href: '/admin' }, { label: 'Media' }]}
+        breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: "Media" }]}
       />
 
       <div className='flex items-center justify-between border-b border-border/40 pb-4 mb-4'>
         <div className='flex items-center gap-6'>
           <MediaViewController currentView={view} />
-          {view === 'catalog' && (
+          {view === "catalog" && (
             <p className='text-xs text-ink-muted hidden sm:block'>
               {totalCount} total assets
             </p>
@@ -101,14 +101,14 @@ export default async function MediaPage({ searchParams }: PageProps) {
         </div>
       </div>
 
-      {view === 'catalog' ? (
+      {view === "catalog" ? (
         <MediaGridClient
           data={assets}
           currentPage={currentPage}
           totalPages={totalPages}
           perPage={perPage}
           searchValue={search}
-          layout={layout === 'table' ? 'table' : 'grid'}
+          layout={layout === "table" ? "table" : "grid"}
         />
       ) : (
         <ReconciliationDashboard />

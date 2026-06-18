@@ -1,29 +1,29 @@
-'use client'
+"use client"
 
-import { useState, useEffect, useRef } from 'react'
-import { createPortal } from 'react-dom'
-import { TbShieldCheck, TbBattery4 } from 'react-icons/tb'
+import { useState, useEffect, useRef } from "react"
+import { createPortal } from "react-dom"
+import { TbShieldCheck, TbBattery4 } from "react-icons/tb"
 
-import type { Listing, ConditionGrade } from '@app-types/product'
-import type { ProductDetailClientProps } from '@app-types/ui/components'
+import type { Listing, ConditionGrade } from "@app-types/inventory"
+import type { ProductDetailClientProps } from "@app-types/ui/components"
 
-import { ImageGallery } from '@components/listing/imageGallery'
-import VariantSelector from '@components/listing/variantSelector'
-import { CheckoutModule } from './checkoutModule'
-import { Notes } from '@components/listing/conditionNotes' // <-- Re-added
-import { resolveItemImages } from '@/lib/utils/asset'
+import { ImageGallery } from "@components/listing/imageGallery"
+import VariantSelector from "@components/listing/variantSelector"
+import { CheckoutModule } from "./checkoutModule"
+import { Notes } from "@components/listing/conditionNotes" // <-- Re-added
+import { resolveItemImages } from "@/lib/utils/asset"
 
 function getWarrantyMonths(condition: ConditionGrade): number {
   switch (condition) {
-    case 'new':
+    case "new":
       return 12
-    case 'premium':
-    case 'excellent':
+    case "premium":
+    case "excellent":
       return 6
-    case 'good':
-    case 'acceptable':
+    case "good":
+    case "acceptable":
       return 3
-    case 'for_parts':
+    case "for_parts":
       return 0
     default:
       return 3
@@ -37,7 +37,7 @@ export default function ProductDetailClient({
   siteUrl,
 }: ProductDetailClientProps) {
   const [selectedListing, setSelectedListing] = useState<Listing>(
-    initialListing ?? family.representative
+    initialListing ?? family.representative,
   )
   const [showStickyBar, setShowStickyBar] = useState(false)
   const [isMounted, setIsMounted] = useState(false)
@@ -59,11 +59,11 @@ export default function ProductDetailClient({
     try {
       window.history.replaceState(
         null,
-        '',
-        `/products/${product.slug}?sku=${selectedListing.sku}`
+        "",
+        `/products/${product.slug}?sku=${selectedListing.sku}`,
       )
     } catch (error) {
-      console.error('Failed to update URL:', error)
+      console.error("Failed to update URL:", error)
     }
   }, [product.slug, selectedListing.sku])
 
@@ -78,7 +78,7 @@ export default function ProductDetailClient({
           setShowStickyBar(isPast)
         }
       },
-      { threshold: 0, rootMargin: '-100px 0px 0px 0px' }
+      { threshold: 0, rootMargin: "-100px 0px 0px 0px" },
     )
 
     if (buyBoxRef.current) observer.observe(buyBoxRef.current)
@@ -89,12 +89,12 @@ export default function ProductDetailClient({
 
   // Suppress Global Header when Desktop Sticky Bar is active
   useEffect(() => {
-    const event = new CustomEvent('pedie-sticky-bar', { detail: showStickyBar })
+    const event = new CustomEvent("pedie-sticky-bar", { detail: showStickyBar })
     window.dispatchEvent(event)
 
     return () => {
       window.dispatchEvent(
-        new CustomEvent('pedie-sticky-bar', { detail: false })
+        new CustomEvent("pedie-sticky-bar", { detail: false }),
       )
     }
   }, [showStickyBar])
@@ -117,18 +117,18 @@ export default function ProductDetailClient({
             /* Mobile: Always visible, docked at bottom */
             bottom-0 translate-y-0
             /* Desktop: Docked at top, visibility controlled by showStickyBar */
-            md:bottom-auto md:top-0 ${showStickyBar ? 'md:translate-y-0' : 'md:-translate-y-full'}
+            md:bottom-auto md:top-0 ${showStickyBar ? "md:translate-y-0" : "md:-translate-y-full"}
           `}
           >
             <CheckoutModule
               layout='bar'
               listing={listingWithProduct}
               warrantyMonths={warrantyMonths}
-              isPreorder={selectedListing.listing_type === 'preorder'}
+              isPreorder={selectedListing.listing_type === "preorder"}
               siteUrl={siteUrl}
             />
           </div>,
-          document.body
+          document.body,
         )}
 
       {/* MOBILE ONLY: Above-the-fold Title block */}
@@ -137,7 +137,7 @@ export default function ProductDetailClient({
           {product.brand.name} {product.name}
         </h1>
         <span className='text-sm font-semibold text-ink-muted capitalize'>
-          {selectedListing.storage} • {selectedListing.color} •{' '}
+          {selectedListing.storage} • {selectedListing.color} •{" "}
           {selectedListing.condition}
         </span>
       </div>
@@ -159,8 +159,8 @@ export default function ProductDetailClient({
               <span className='text-[10px] md:text-xs font-bold text-ink uppercase tracking-wider'>
                 {/* THE FIX: Dynamic Battery Database Value Re-added */}
                 {selectedListing.battery_health
-                  ? `Min ${selectedListing.battery_health}% Battery`
-                  : 'Min 80% Battery'}
+                  ? `Min ${selectedListing.battery_health.toString()}% Battery`
+                  : "Min 80% Battery"}
               </span>
             </div>
             <div className='flex items-center gap-1.5'>
@@ -180,7 +180,7 @@ export default function ProductDetailClient({
               layout='card'
               listing={listingWithProduct}
               warrantyMonths={warrantyMonths}
-              isPreorder={selectedListing.listing_type === 'preorder'}
+              isPreorder={selectedListing.listing_type === "preorder"}
               siteUrl={siteUrl}
             />
           </div>

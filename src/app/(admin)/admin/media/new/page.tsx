@@ -1,11 +1,11 @@
-import { MediaClient } from '../client'
-import type { Metadata } from 'next'
-import { Button } from '@components/ui/button'
-import { TbChevronLeft } from 'react-icons/tb'
+import { MediaClient } from "../client"
+import type { Metadata } from "next"
+import { Button } from "@components/ui/button"
+import { TbChevronLeft } from "react-icons/tb"
 
 export const metadata: Metadata = {
-  title: 'Upload Media | Admin | Pedie',
-  description: 'Upload new media files to Cloudflare R2.',
+  title: "Upload Media | Admin | Pedie",
+  description: "Upload new media files to Cloudflare R2.",
 }
 
 export default function NewMediaPage() {

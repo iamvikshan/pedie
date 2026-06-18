@@ -1,6 +1,6 @@
-import { create } from 'zustand'
-import type { ConditionGrade } from '@app-types/product'
-import { generateId } from '@/store/toastStore'
+import { create } from "zustand"
+import type { ConditionGrade } from "@app-types/inventory"
+import { generateId } from "@/store/toastStore"
 
 export type StagedListing = {
   id: string
@@ -23,7 +23,7 @@ export type StagedListing = {
 
 type SourcingState = {
   stagedListings: StagedListing[]
-  addListings: (listings: Omit<StagedListing, 'id'>[]) => void
+  addListings: (listings: Omit<StagedListing, "id">[]) => void
   removeListing: (id: string) => void
   updateListing: (id: string, updates: Partial<StagedListing>) => void
   clearStaging: () => void
@@ -50,7 +50,7 @@ export const useSourcingStore = create<SourcingState>(set => ({
   updateListing: (id, updates) => {
     set(state => ({
       stagedListings: state.stagedListings.map(l =>
-        l.id === id ? { ...l, ...updates } : l
+        l.id === id ? { ...l, ...updates } : l,
       ),
     }))
   },

@@ -1,14 +1,14 @@
-'use client'
+"use client"
 
-import { motion } from 'motion/react'
-import { Button } from '@components/ui/button'
-import { ListTile } from '@components/ui/listTile'
+import { motion } from "motion/react"
+import { Button } from "@components/ui/button"
+import { ListTile } from "@components/ui/listTile"
 import {
   TbArrowRight,
   TbPigMoney,
   TbShieldCheck,
   TbTestPipe,
-} from 'react-icons/tb'
+} from "react-icons/tb"
 
 export function PediePromise() {
   return (

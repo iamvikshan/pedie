@@ -1,13 +1,13 @@
-'use client'
+"use client"
 
-import type { ColumnDef } from '@tanstack/react-table'
-import type { CategoryRow } from '@app-types/ui/admin'
-import { useRouter } from 'next/navigation'
+import type { ColumnDef } from "@tanstack/react-table"
+import type { Category } from "@app-types/inventory"
+import { useRouter } from "next/navigation"
 
-import { Button } from '@components/ui/button'
-import { createSelectColumn } from '@/components/admin/tableUtils'
+import { Button } from "@components/ui/button"
+import { createSelectColumn } from "@/components/admin/tableUtils"
 
-const CategoryActionsCell = ({ category }: { category: CategoryRow }) => {
+const CategoryActionsCell = ({ category }: { category: Category }) => {
   const router = useRouter()
   return (
     <div className='flex gap-2'>
@@ -22,25 +22,27 @@ const CategoryActionsCell = ({ category }: { category: CategoryRow }) => {
         type='button'
         variant='ghost'
         className='text-sm text-error hover:underline'
-        onClick={async () => {
-          if (confirm('Delete this category?')) {
-            try {
-              const response = await fetch(
-                `/api/admin/categories/${category.id}`,
-                {
-                  method: 'DELETE',
+        onClick={() => {
+          void (async () => {
+            if (confirm("Delete this category?")) {
+              try {
+                const response = await fetch(
+                  `/api/admin/categories/${category.id}`,
+                  {
+                    method: "DELETE",
+                  },
+                )
+                if (response.ok) {
+                  router.refresh()
+                } else {
+                  alert("Failed to delete category")
                 }
-              )
-              if (response.ok) {
-                router.refresh()
-              } else {
-                alert('Failed to delete category')
+              } catch (error) {
+                console.error("Delete category failed:", error)
+                alert("Network error deleting category")
               }
-            } catch (error) {
-              console.error('Delete category failed:', error)
-              alert('Network error deleting category')
             }
-          }
+          })()
         }}
       >
         Delete
@@ -49,32 +51,32 @@ const CategoryActionsCell = ({ category }: { category: CategoryRow }) => {
   )
 }
 
-export const categoryColumns: ColumnDef<CategoryRow>[] = [
-  createSelectColumn<CategoryRow>(),
+export const categoryColumns: ColumnDef<Category>[] = [
+  createSelectColumn<Category>(),
   {
-    accessorKey: 'name',
-    header: 'Name',
+    accessorKey: "name",
+    header: "Name",
     cell: ({ row }) => (
-      <span className='font-medium'>{row.getValue('name')}</span>
+      <span className='font-medium'>{row.getValue("name")}</span>
     ),
   },
   {
-    accessorKey: 'slug',
-    header: 'Slug',
+    accessorKey: "slug",
+    header: "Slug",
     cell: ({ row }) => (
       <span className='font-mono text-xs text-ink-muted'>
-        {row.getValue('slug')}
+        {row.getValue("slug")}
       </span>
     ),
   },
   {
-    accessorKey: 'sort_order',
-    header: 'Sort Order',
-    cell: ({ row }) => row.getValue('sort_order') ?? '—',
+    accessorKey: "sort_order",
+    header: "Sort Order",
+    cell: ({ row }) => row.getValue("sort_order") ?? "—",
   },
   {
-    id: 'actions',
-    header: '',
+    id: "actions",
+    header: "",
     cell: ({ row }) => <CategoryActionsCell category={row.original} />,
     enableSorting: false,
   },

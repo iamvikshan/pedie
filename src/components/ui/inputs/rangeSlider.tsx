@@ -1,6 +1,6 @@
-'use client'
+"use client"
 
-import { useState } from 'react'
+import { useState } from "react"
 
 type RangeSliderProps = {
   min: number
@@ -72,7 +72,7 @@ export function RangeSlider({
   }
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') handleInputCommit()
+    if (e.key === "Enter") handleInputCommit()
   }
 
   // --- HANDLERS FOR DRAGGING THE THUMBS ---

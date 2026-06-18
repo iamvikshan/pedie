@@ -1,69 +1,77 @@
-'use client'
+"use client"
 
-import { Button } from '@components/ui/button'
-import { Input } from '@/components/ui/inputs/input'
-import { useState } from 'react'
-import { Textarea } from '@/components/ui/inputs/textarea'
+import { Button } from "@components/ui/button"
+import { Input } from "@/components/ui/inputs/input"
+import { useState } from "react"
+import { Textarea } from "@/components/ui/inputs/textarea"
 
-import type { ShippingData, ShippingFormProps } from '@app-types/ui/checkout'
+import type { ShippingFormProps } from "@app-types/ui/checkout"
+import type { ShippingAddress } from "@app-types/crm"
+
+import { shippingAddressSchema } from "@app-types/crm"
 
 /** Validate Kenyan phone: +254XXXXXXXXX, 07XXXXXXXX, or 01XXXXXXXX */
 export function validateKenyanPhone(phone: string): boolean {
-  const cleaned = phone.replace(/[\s-]/g, '')
+  const cleaned = phone.replace(/[\s-]/g, "")
   return /^(\+?254|0)(7|1)\d{8}$/.test(cleaned)
 }
 
 export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
-  const [form, setForm] = useState<ShippingData>({
-    full_name: initialData?.full_name ?? '',
-    phone: initialData?.phone ?? '',
-    street: initialData?.street ?? '',
-    city: initialData?.city ?? '',
-    county: initialData?.county ?? '',
-    postal_code: initialData?.postal_code ?? '',
-    notes: initialData?.notes ?? '',
-    country: initialData?.country ?? 'Kenya',
+  const [form, setForm] = useState<ShippingAddress>({
+    full_name: initialData?.full_name ?? "",
+    phone: initialData?.phone ?? "",
+    street: initialData?.street ?? "",
+    city: initialData?.city ?? "",
+    county: initialData?.county ?? "",
+    postal_code: initialData?.postal_code ?? "",
+    notes: initialData?.notes ?? "",
+    country: initialData?.country ?? "Kenya",
   })
   const [errors, setErrors] = useState<
-    Partial<Record<keyof ShippingData, string>>
+    Partial<Record<keyof ShippingAddress, string>>
   >({})
-
-  const validate = (): boolean => {
-    const newErrors: Partial<Record<keyof ShippingData, string>> = {}
-    if (!form.full_name.trim()) newErrors.full_name = 'Full name is required'
-    if (!form.phone.trim()) {
-      newErrors.phone = 'Phone number is required'
-    } else if (!validateKenyanPhone(form.phone)) {
-      newErrors.phone = 'Enter a valid Kenyan phone number (+254... or 07...)'
-    }
-    if (!form.street.trim()) newErrors.street = 'Address is required'
-    if (!form.city.trim()) newErrors.city = 'City is required'
-    if (!form.county.trim()) newErrors.county = 'County is required'
-    setErrors(newErrors)
-    return Object.keys(newErrors).length === 0
-  }
 
   const handleSubmit = (e: React.SyntheticEvent) => {
     e.preventDefault()
-    if (validate()) {
-      const trimmed: ShippingData = {
-        ...form,
-        full_name: form.full_name.trim(),
-        street: form.street.trim(),
-        city: form.city.trim(),
-        county: form.county.trim(),
-        postal_code: form.postal_code?.trim()
-          ? form.postal_code.trim()
-          : undefined,
-        notes: form.notes?.trim() ? form.notes.trim() : null,
-        country: form.country,
-      }
-      onSubmit(trimmed)
+    const trimmed: ShippingAddress = {
+      ...form,
+      full_name: form.full_name.trim(),
+      street: form.street.trim(),
+      city: form.city.trim(),
+      county: form.county.trim(),
+      postal_code: form.postal_code?.trim()
+        ? form.postal_code.trim()
+        : undefined,
+      notes: form.notes?.trim() ? form.notes.trim() : null,
+      country: form.country,
     }
+
+    const validation = shippingAddressSchema.safeParse(trimmed)
+    const newErrors: Partial<Record<keyof ShippingAddress, string>> = {}
+
+    if (!validation.success) {
+      validation.error.issues.forEach(issue => {
+        const path = issue.path[0] as keyof ShippingAddress | undefined
+        if (path) {
+          newErrors[path] = issue.message
+        }
+      })
+    }
+
+    if (!newErrors.phone && !validateKenyanPhone(trimmed.phone)) {
+      newErrors.phone = "Enter a valid Kenyan phone number (+254... or 07...)"
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors)
+      return
+    }
+
+    onSubmit(trimmed)
   }
 
-  const updateField = (field: keyof ShippingData, value: string) => {
-    setForm(prev => ({ ...prev, [field]: value }))
+  const updateField = (field: keyof ShippingAddress, value: string) => {
+    setForm((prev: ShippingAddress) => ({ ...prev, [field]: value }))
     if (errors[field]) setErrors(prev => ({ ...prev, [field]: undefined }))
   }
 
@@ -83,7 +91,7 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
           type='text'
           value={form.full_name}
           onChange={e => {
-            updateField('full_name', e.target.value)
+            updateField("full_name", e.target.value)
           }}
         />
         {errors.full_name && (
@@ -104,7 +112,7 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
           placeholder='+254 7XX XXX XXX'
           value={form.phone}
           onChange={e => {
-            updateField('phone', e.target.value)
+            updateField("phone", e.target.value)
           }}
         />
         {errors.phone && (
@@ -124,7 +132,7 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
           type='text'
           value={form.street}
           onChange={e => {
-            updateField('street', e.target.value)
+            updateField("street", e.target.value)
           }}
         />
         {errors.street && (
@@ -145,7 +153,7 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
             type='text'
             value={form.city}
             onChange={e => {
-              updateField('city', e.target.value)
+              updateField("city", e.target.value)
             }}
           />
           {errors.city && (
@@ -164,7 +172,7 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
             type='text'
             value={form.county}
             onChange={e => {
-              updateField('county', e.target.value)
+              updateField("county", e.target.value)
             }}
           />
           {errors.county && (
@@ -183,9 +191,9 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
         <Input
           id='postal_code'
           type='text'
-          value={form.postal_code ?? ''}
+          value={form.postal_code ?? ""}
           onChange={e => {
-            updateField('postal_code', e.target.value)
+            updateField("postal_code", e.target.value)
           }}
         />
       </div>
@@ -200,9 +208,9 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
         <Textarea
           id='notes'
           rows={3}
-          value={form.notes ?? ''}
+          value={form.notes ?? ""}
           onChange={e => {
-            updateField('notes', e.target.value)
+            updateField("notes", e.target.value)
           }}
           placeholder='Any special delivery instructions...'
           size='md'

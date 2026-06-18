@@ -1,28 +1,28 @@
-'use client'
+"use client"
 
-import { DataTable } from '@components/admin/dataTable'
-import { Alert } from '@components/ui/alert'
-import { Button } from '@components/ui/button'
-import type { ColumnDef } from '@tanstack/react-table'
-import { useRouter } from 'next/navigation'
-import { useState } from 'react'
-import { brandColumns } from './columns'
+import { DataTable } from "@components/admin/dataTable"
+import { Alert } from "@components/ui/alert"
+import { Button } from "@components/ui/button"
+import type { ColumnDef } from "@tanstack/react-table"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
+import { brandColumns } from "./columns"
 import {
   AdminTableCard,
   AdminTableToolbar,
-} from '@/components/admin/layout/adminPageLayout'
-import { useGridSelection } from '@/hooks/useGridSelection'
-import { GridBulkActionDock } from '@/components/admin/layout/gridBulkActionDock'
-import { GridSearchInput } from '@/components/ui/inputs/gridSearchInput'
-import { exportToCsv } from '@/lib/utils/export'
-import { useToastStore } from '@/store/toastStore'
-import { TbDownload, TbTrash } from 'react-icons/tb'
-import type { BrandRow } from '@data/admin'
-import { useAdminOverlay } from '@/hooks/useAdminOverlay'
-import { GlassModal } from '@/components/ui/glassModal'
-import { BrandForm } from '@components/admin/brandForm'
-import type { BrandDataForm } from '@app-types/ui/components'
-import { z } from 'zod'
+} from "@/components/admin/layout/adminPageLayout"
+import { useGridSelection } from "@/hooks/useGridSelection"
+import { GridBulkActionDock } from "@/components/admin/layout/gridBulkActionDock"
+import { GridSearchInput } from "@/components/ui/inputs/gridSearchInput"
+import { exportToCsv } from "@/lib/utils/export"
+import { useToastStore } from "@/store/toastStore"
+import { TbDownload, TbTrash } from "react-icons/tb"
+import type { BrandRow } from "@data/admin"
+import { useAdminOverlay } from "@/hooks/useAdminOverlay"
+import { GlassModal } from "@/components/ui/glassModal"
+import { BrandForm } from "@components/admin/brandForm"
+import type { BrandDataForm } from "@app-types/ui/components"
+import { z } from "zod"
 
 const errorSchema = z.object({
   error: z.string().optional(),
@@ -37,13 +37,13 @@ export function BrandsGridClient({ data }: BrandsGridClientProps) {
   const addToast = useToastStore(s => s.addToast)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [searchValue, setSearchValue] = useState('')
+  const [searchValue, setSearchValue] = useState("")
 
   const filteredBrands = data.filter(
     b =>
       b.name.toLowerCase().includes(searchValue.toLowerCase()) ||
       b.slug.toLowerCase().includes(searchValue.toLowerCase()) ||
-      (b.website?.toLowerCase().includes(searchValue.toLowerCase()) ?? false)
+      (b.website?.toLowerCase().includes(searchValue.toLowerCase()) ?? false),
   )
 
   const { rowSelection, setRowSelection, selectedRows, clearSelection } =
@@ -61,30 +61,30 @@ export function BrandsGridClient({ data }: BrandsGridClientProps) {
     exportToCsv(
       items,
       [
-        'Brand ID',
-        'Name',
-        'Slug',
-        'Logo URL',
-        'Website',
-        'Sort Order',
-        'Active',
+        "Brand ID",
+        "Name",
+        "Slug",
+        "Logo URL",
+        "Website",
+        "Sort Order",
+        "Active",
       ],
       item => [
         item.id,
         item.name,
         item.slug,
-        item.logo ?? '',
+        item.logo ?? "",
         item.website,
         item.sort_order,
-        item.is_active ? 'Yes' : 'No',
+        item.is_active ? "Yes" : "No",
       ],
-      `brands_export_${Date.now().toString()}.csv`
+      `brands_export_${Date.now().toString()}.csv`,
     )
 
     addToast({
-      title: 'Export Completed',
+      title: "Export Completed",
       description: `Successfully exported ${items.length.toString()} brands to CSV.`,
-      type: 'success',
+      type: "success",
     })
   }
 
@@ -93,7 +93,7 @@ export function BrandsGridClient({ data }: BrandsGridClientProps) {
 
     if (
       !confirm(
-        `Are you sure you want to delete the ${items.length.toString()} selected brands?`
+        `Are you sure you want to delete the ${items.length.toString()} selected brands?`,
       )
     ) {
       return
@@ -103,27 +103,27 @@ export function BrandsGridClient({ data }: BrandsGridClientProps) {
       await Promise.all(
         items.map(async item => {
           const res = await fetch(`/api/admin/brands/${item.id}`, {
-            method: 'DELETE',
+            method: "DELETE",
           })
           if (!res.ok) {
             throw new Error(`Failed to delete brand with ID: ${item.id}`)
           }
           return res
-        })
+        }),
       )
       addToast({
-        title: 'Bulk Action Successful',
+        title: "Bulk Action Successful",
         description: `Successfully deleted ${items.length.toString()} brands.`,
-        type: 'success',
+        type: "success",
       })
       setRowSelection({})
       router.refresh()
     } catch (err) {
-      console.error('Failed to delete brands:', err)
+      console.error("Failed to delete brands:", err)
       addToast({
-        title: 'Bulk Action Failed',
-        description: 'An error occurred during deletion.',
-        type: 'error',
+        title: "Bulk Action Failed",
+        description: "An error occurred during deletion.",
+        type: "error",
       })
     }
   }
@@ -132,18 +132,18 @@ export function BrandsGridClient({ data }: BrandsGridClientProps) {
     setIsLoading(true)
     setError(null)
     const isEdit = !!editId
-    const url = isEdit ? `/api/admin/brands/${editId}` : '/api/admin/brands'
-    const method = isEdit ? 'PUT' : 'POST'
+    const url = isEdit ? `/api/admin/brands/${editId}` : "/api/admin/brands"
+    const method = isEdit ? "PUT" : "POST"
 
     try {
       const res = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData),
       })
 
       if (!res.ok) {
-        let message = `Failed to ${isEdit ? 'update' : 'create'} brand`
+        let message = `Failed to ${isEdit ? "update" : "create"} brand`
         try {
           const parsed = errorSchema.parse(await res.json())
           message = parsed.error ?? message
@@ -155,18 +155,18 @@ export function BrandsGridClient({ data }: BrandsGridClientProps) {
       }
 
       addToast({
-        title: isEdit ? 'Brand Updated' : 'Brand Created',
+        title: isEdit ? "Brand Updated" : "Brand Created",
         description: isEdit
-          ? 'Brand details have been saved.'
-          : 'The brand was successfully created.',
-        type: 'success',
+          ? "Brand details have been saved."
+          : "The brand was successfully created.",
+        type: "success",
       })
 
-      closeOverlay(isEdit ? 'edit' : 'new')
+      closeOverlay(isEdit ? "edit" : "new")
       router.refresh()
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'An unexpected error occurred'
+        err instanceof Error ? err.message : "An unexpected error occurred",
       )
     } finally {
       setIsLoading(false)
@@ -222,12 +222,12 @@ export function BrandsGridClient({ data }: BrandsGridClientProps) {
         selectedItems={selectedRows}
         onClear={clearSelection}
         actions={[
-          { label: 'Export', icon: TbDownload, onClick: handleExport },
+          { label: "Export", icon: TbDownload, onClick: handleExport },
           {
-            label: 'Delete',
+            label: "Delete",
             icon: TbTrash,
             onClick: handleDelete,
-            variant: 'danger',
+            variant: "danger",
           },
         ]}
       />
@@ -236,7 +236,7 @@ export function BrandsGridClient({ data }: BrandsGridClientProps) {
       <GlassModal
         isOpen={!!editId}
         onClose={() => {
-          closeOverlay('edit')
+          closeOverlay("edit")
           setError(null)
         }}
         size='lg'
@@ -246,7 +246,7 @@ export function BrandsGridClient({ data }: BrandsGridClientProps) {
             <button
               type='button'
               onClick={() => {
-                closeOverlay('edit')
+                closeOverlay("edit")
                 setError(null)
               }}
               disabled={isLoading}
@@ -260,7 +260,7 @@ export function BrandsGridClient({ data }: BrandsGridClientProps) {
               disabled={isLoading}
               className='h-10 px-5 rounded-xl text-sm font-bold bg-primary text-on-primary hover:bg-primary/95 transition-colors disabled:opacity-50 flex items-center justify-center cursor-pointer'
             >
-              {isLoading ? 'Processing...' : 'Save Changes'}
+              {isLoading ? "Processing..." : "Save Changes"}
             </button>
           </div>
         }

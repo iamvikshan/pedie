@@ -1,30 +1,30 @@
-'use client'
+"use client"
 
-import { SignInForm } from '@components/auth/signinForm'
-import { SignUpForm } from '@components/auth/signupForm'
-import { Button } from '@components/ui/button'
-import { AnimatedTabSlider } from '@components/ui/animatedTabSlider'
-import { AnimatePresence, motion } from 'motion/react'
-import Image from 'next/image'
-import { useState } from 'react'
-import { TbArrowLeft } from 'react-icons/tb'
+import { SignInForm } from "@components/auth/signinForm"
+import { SignUpForm } from "@components/auth/signupForm"
+import { Button } from "@components/ui/button"
+import { AnimatedTabSlider } from "@components/ui/animatedTabSlider"
+import { AnimatePresence, motion } from "motion/react"
+import Image from "next/image"
+import { useState } from "react"
+import { TbArrowLeft } from "react-icons/tb"
 
 type AuthPortalProps = {
-  initialTab?: 'signin' | 'signup'
+  initialTab?: "signin" | "signup"
   redirectTo?: string
 }
 
 export function AuthPortal({
-  initialTab = 'signin',
+  initialTab = "signin",
   redirectTo,
 }: AuthPortalProps) {
-  const [activeTab, setActiveTab] = useState<'signin' | 'signup'>(initialTab)
+  const [activeTab, setActiveTab] = useState<"signin" | "signup">(initialTab)
 
-  const isSignIn = activeTab === 'signin'
+  const isSignIn = activeTab === "signin"
 
   const authTabs = [
-    { id: 'signin', label: 'Sign In' },
-    { id: 'signup', label: 'Sign Up' },
+    { id: "signin", label: "Sign In" },
+    { id: "signup", label: "Sign Up" },
   ]
 
   return (
@@ -46,12 +46,12 @@ export function AuthPortal({
           {/* Heading */}
           <div className='mb-8'>
             <h1 className='font-heading text-3xl font-extrabold tracking-tight text-ink'>
-              {isSignIn ? 'Welcome Back' : 'Create Account'}
+              {isSignIn ? "Welcome Back" : "Create Account"}
             </h1>
             <p className='mt-2 text-sm text-ink-muted'>
               {isSignIn
-                ? 'Sign in to access your premium refurbished gear'
-                : 'Join Pedie Tech for certified quality electronics'}
+                ? "Sign in to access your premium refurbished gear"
+                : "Join Pedie Tech for certified quality electronics"}
             </p>
           </div>
 
@@ -60,7 +60,7 @@ export function AuthPortal({
             options={authTabs}
             activeId={activeTab}
             onChange={id => {
-              setActiveTab(id as 'signin' | 'signup')
+              setActiveTab(id as "signin" | "signup")
             }}
             className='w-full mb-8'
           />
@@ -77,7 +77,7 @@ export function AuthPortal({
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: 20 }}
-                  transition={{ duration: 0.25, ease: 'easeInOut' }}
+                  transition={{ duration: 0.25, ease: "easeInOut" }}
                 >
                   <SignInForm redirectTo={redirectTo} />
                 </motion.div>
@@ -90,7 +90,7 @@ export function AuthPortal({
                   initial={{ opacity: 0, x: 20 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: -20 }}
-                  transition={{ duration: 0.25, ease: 'easeInOut' }}
+                  transition={{ duration: 0.25, ease: "easeInOut" }}
                 >
                   <SignUpForm redirectTo={redirectTo} />
                 </motion.div>

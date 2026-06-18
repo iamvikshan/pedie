@@ -1,10 +1,10 @@
 // Shared Framer Motion animation variants for the Pedie design system
 
-import type { Variants, Transition } from 'motion/react'
+import type { Variants, Transition } from "motion/react"
 
 // Standard spring transition used across overlays/panels
 export const springTransition: Transition = {
-  type: 'spring',
+  type: "spring",
   damping: 25,
   stiffness: 300,
 }

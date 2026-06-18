@@ -1,12 +1,12 @@
-import React from 'react'
-import type { OrderWithItemsAndMedia } from '@lib/data/orders'
-import { resolveItemImages } from '@lib/utils/asset'
-import Image from 'next/image'
-import { CardShell } from '@components/ui/cardShell'
-import { Button } from '@components/ui/button'
-import { Badge } from '@components/ui/badge'
-import { ListTile } from '@components/ui/listTile'
-import { TbMapPin, TbPackage } from 'react-icons/tb'
+import React from "react"
+import type { OrderWithItemsAndMedia } from "@lib/data/orders"
+import { resolveItemImages } from "@lib/utils/asset"
+import Image from "next/image"
+import { CardShell } from "@components/ui/cardShell"
+import { Button } from "@components/ui/button"
+import { Badge } from "@components/ui/badge"
+import { ListTile } from "@components/ui/listTile"
+import { TbMapPin, TbPackage } from "react-icons/tb"
 
 type DashboardRecentOrdersProps = {
   orders: OrderWithItemsAndMedia[]
@@ -30,8 +30,8 @@ export function DashboardRecentOrders({ orders }: DashboardRecentOrdersProps) {
       <div
         className={
           orders.length === 1
-            ? 'max-w-md'
-            : 'grid grid-cols-1 sm:grid-cols-2 gap-4'
+            ? "max-w-md"
+            : "grid grid-cols-1 sm:grid-cols-2 gap-4"
         }
       >
         {orders.length === 0 ? (
@@ -52,7 +52,7 @@ export function DashboardRecentOrders({ orders }: DashboardRecentOrdersProps) {
             const firstItem = order.order_items?.[0]
             const resolvedImages = resolveItemImages(
               firstItem?.listing,
-              firstItem?.listing?.product
+              firstItem?.listing?.product,
             )
             const imagePath = resolvedImages[0] || null
 
@@ -60,7 +60,7 @@ export function DashboardRecentOrders({ orders }: DashboardRecentOrdersProps) {
               <div className='relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-surface-variant/50 p-1'>
                 <Image
                   src={imagePath}
-                  alt={firstItem?.product_name || 'Order product'}
+                  alt={firstItem?.product_name || "Order product"}
                   fill
                   className='object-contain p-1'
                   sizes='48px'
@@ -87,8 +87,8 @@ export function DashboardRecentOrders({ orders }: DashboardRecentOrdersProps) {
                   <div className='flex items-center gap-3'>
                     <span className='text-xs text-ink-muted hidden sm:inline'>
                       {order.created_at
-                        ? new Date(order.created_at).toLocaleDateString('en-KE')
-                        : 'N/A'}
+                        ? new Date(order.created_at).toLocaleDateString("en-KE")
+                        : "N/A"}
                     </span>
                     <Badge variant='outline' className='capitalize'>
                       {order.status}

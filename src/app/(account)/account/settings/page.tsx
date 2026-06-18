@@ -1,5 +1,5 @@
-import { ProfileForm } from '@/components/account/ProfileForm'
-import { getProfile, requireAuth } from '@lib/auth'
+import { ProfileForm } from "@/components/account/ProfileForm"
+import { getProfile, requireAuth } from "@lib/auth"
 
 /**
  * @todo Add theme/appearance settings section.
@@ -18,9 +18,9 @@ export default async function SettingsPage() {
       <div className='rounded-lg border border-border bg-surface-variant p-6'>
         <ProfileForm
           initialData={{
-            firstName: profile?.first_name || '',
-            lastName: profile?.last_name || '',
-            phone: profile?.phone || '',
+            firstName: profile?.first_name || "",
+            lastName: profile?.last_name || "",
+            phone: profile?.phone || "",
             address: (profile?.address as {
               street?: string
               city?: string
@@ -28,11 +28,11 @@ export default async function SettingsPage() {
               postal_code?: string
               country?: string
             }) || {
-              street: '',
-              city: '',
-              county: '',
-              postal_code: '',
-              country: 'Kenya',
+              street: "",
+              city: "",
+              county: "",
+              postal_code: "",
+              country: "Kenya",
             },
           }}
         />

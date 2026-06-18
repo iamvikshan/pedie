@@ -1,6 +1,6 @@
-import { useState, useEffect, useTransition } from 'react'
-import { useRouter, useSearchParams, usePathname } from 'next/navigation'
-import { useDebounce } from 'use-debounce'
+import { useState, useEffect, useTransition } from "react"
+import { useRouter, useSearchParams, usePathname } from "next/navigation"
+import { useDebounce } from "use-debounce"
 
 type UseGridSearchOptions = {
   initialValue: string
@@ -14,7 +14,7 @@ type UseGridSearchOptions = {
  */
 export function useGridSearch({
   initialValue,
-  paramName = 'search',
+  paramName = "search",
   debounceMs = 300,
 }: UseGridSearchOptions) {
   const router = useRouter()
@@ -38,7 +38,7 @@ export function useGridSearch({
       } else {
         params.delete(paramName)
       }
-      params.set('page', '1')
+      params.set("page", "1")
       startTransition(() => {
         router.replace(`${pathname}?${params.toString()}`)
       })

@@ -1,47 +1,45 @@
-import type { Database } from '@app-types/database'
-import { createAdminClient } from '@lib/supabase/admin'
-import { z } from 'zod'
+import type { Database } from "@app-types/supabase"
+import { createAdminClient } from "@lib/supabase/admin"
+import { z } from "zod"
 import type {
   AdminPaginatedResult,
-  ListingRow as AdminListingGridRow,
+  AdminListingGridRow,
   ProductRow as AdminProductGridRow,
-} from '@app-types/ui/admin'
-export type { ProductRow as AdminProductGridRow } from '@app-types/ui/admin'
+} from "@app-types/ui/admin"
+import type { ListingStatus, ConditionGrade } from "@app-types/inventory"
+export type { ProductRow as AdminProductGridRow } from "@app-types/ui/admin"
 
-type ListingStatus = Database['public']['Enums']['listing_status']
-type ConditionGrade = Database['public']['Enums']['condition_grade']
-
-type ProductInsert = Database['public']['Tables']['products']['Insert']
-type ProductUpdate = Database['public']['Tables']['products']['Update']
-type ListingInsert = Database['public']['Tables']['listings']['Insert']
-type ListingUpdate = Database['public']['Tables']['listings']['Update']
-type CategoryInsert = Database['public']['Tables']['categories']['Insert']
-type CategoryUpdate = Database['public']['Tables']['categories']['Update']
-type CategoryRow = Database['public']['Tables']['categories']['Row']
-type BrandInsert = Database['public']['Tables']['brands']['Insert']
-type BrandUpdate = Database['public']['Tables']['brands']['Update']
+type ProductInsert = Database["public"]["Tables"]["products"]["Insert"]
+type ProductUpdate = Database["public"]["Tables"]["products"]["Update"]
+type ListingInsert = Database["public"]["Tables"]["listings"]["Insert"]
+type ListingUpdate = Database["public"]["Tables"]["listings"]["Update"]
+type CategoryInsert = Database["public"]["Tables"]["categories"]["Insert"]
+type CategoryUpdate = Database["public"]["Tables"]["categories"]["Update"]
+type CategoryRow = Database["public"]["Tables"]["categories"]["Row"]
+type BrandInsert = Database["public"]["Tables"]["brands"]["Insert"]
+type BrandUpdate = Database["public"]["Tables"]["brands"]["Update"]
 
 export const conditionGrades = [
-  'new',
-  'premium',
-  'excellent',
-  'good',
-  'acceptable',
-  'for_parts',
+  "new",
+  "premium",
+  "excellent",
+  "good",
+  "acceptable",
+  "for_parts",
 ] as const
 export const listingStatuses = [
-  'draft',
-  'active',
-  'reserved',
-  'sold',
-  'returned',
-  'archived',
+  "draft",
+  "active",
+  "reserved",
+  "sold",
+  "returned",
+  "archived",
 ] as const
 export const listingTypes = [
-  'standard',
-  'preorder',
-  'affiliate',
-  'referral',
+  "standard",
+  "preorder",
+  "affiliate",
+  "referral",
 ] as const
 
 // V2.1 ZOD SCHEMA FIXES
@@ -99,7 +97,7 @@ export const brandCreateSchema = z.object({
     .max(100)
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
       message:
-        'Slug must be lowercase alphanumeric characters and hyphens only',
+        "Slug must be lowercase alphanumeric characters and hyphens only",
     }),
   logo: z.string().nullish(),
   website: z
@@ -107,10 +105,10 @@ export const brandCreateSchema = z.object({
     .nullish()
     .refine(
       val =>
-        typeof val !== 'string' ||
-        val.startsWith('http://') ||
-        val.startsWith('https://'),
-      { message: 'Website URL must start with http:// or https://' }
+        typeof val !== "string" ||
+        val.startsWith("http://") ||
+        val.startsWith("https://"),
+      { message: "Website URL must start with http:// or https://" },
     ),
   sort_order: z.number().int().nonnegative().optional(),
 })
@@ -136,7 +134,7 @@ export type AdminProductFilters = {
 // ── Listings CRUD ──────────────────────────────────────────────────────────
 
 export async function getAdminListings(
-  filters: AdminListingFilters = {}
+  filters: AdminListingFilters = {},
 ): Promise<AdminPaginatedResult<AdminListingGridRow>> {
   const supabase = createAdminClient()
   const page = filters.page ?? 1
@@ -145,21 +143,18 @@ export async function getAdminListings(
   const to = from + limit - 1
 
   let query = supabase
-    .from('vw_admin_listings_grid')
-    .select(
-      'id, sku, product_name, product_image, product_slug, condition, color, color_family, storage, retail_price, landed_cost, gross_margin_pct, status, images, created_at, brand_name',
-      { count: 'exact' }
-    )
-    .order('created_at', { ascending: false })
+    .from("vw_admin_listings_grid")
+    .select("*", { count: "exact" })
+    .order("created_at", { ascending: false })
 
   if (filters.status)
-    query = query.eq('status', filters.status as ListingStatus)
+    query = query.eq("status", filters.status as ListingStatus)
   if (filters.condition)
-    query = query.eq('condition', filters.condition as ConditionGrade)
+    query = query.eq("condition", filters.condition as ConditionGrade)
   if (filters.search) {
-    const sanitized = filters.search.replace(/[^a-zA-Z0-9\s@._-]/g, '')
+    const sanitized = filters.search.replace(/[^a-zA-Z0-9\s@._-]/g, "")
     query = query.or(
-      `sku.ilike.%${sanitized}%,product_name.ilike.%${sanitized}%,brand_name.ilike.%${sanitized}%`
+      `sku.ilike.%${sanitized}%,product_name.ilike.%${sanitized}%,brand_name.ilike.%${sanitized}%`,
     )
   }
 
@@ -167,7 +162,7 @@ export async function getAdminListings(
   const { data, count, error } = await query
 
   if (error) {
-    console.error('Error fetching admin listings:', error)
+    console.error("Error fetching admin listings:", error)
     return { data: [], total: 0, page, perPage: limit, totalPages: 0 }
   }
 
@@ -182,13 +177,13 @@ export async function getAdminListings(
 }
 
 export async function getAdminListingById(
-  id: string
-): Promise<Database['public']['Tables']['listings']['Row'] | null> {
+  id: string,
+): Promise<Database["public"]["Tables"]["listings"]["Row"] | null> {
   const supabase = createAdminClient()
   const { data, error } = await supabase
-    .from('listings')
-    .select('*')
-    .eq('id', id)
+    .from("listings")
+    .select("*")
+    .eq("id", id)
     .single()
   if (error) {
     console.error(`Error fetching admin listing by ID ${id}:`, error)
@@ -198,11 +193,11 @@ export async function getAdminListingById(
 }
 
 export async function createListing(
-  data: Record<string, unknown>
+  data: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
   const supabase = createAdminClient()
   const { data: listing, error } = await supabase
-    .from('listings')
+    .from("listings")
     .insert(data as ListingInsert)
     .select()
     .single()
@@ -212,13 +207,13 @@ export async function createListing(
 
 export async function updateListing(
   id: string,
-  data: Record<string, unknown>
+  data: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
   const supabase = createAdminClient()
   const { data: listing, error } = await supabase
-    .from('listings')
+    .from("listings")
     .update(data as ListingUpdate)
-    .eq('id', id)
+    .eq("id", id)
     .select()
     .single()
   if (error) throw new Error(`Failed to update listing: ${error.message}`)
@@ -227,7 +222,7 @@ export async function updateListing(
 
 export async function deleteListing(id: string): Promise<boolean> {
   const supabase = createAdminClient()
-  const { error } = await supabase.from('listings').delete().eq('id', id)
+  const { error } = await supabase.from("listings").delete().eq("id", id)
   if (error) throw new Error(`Failed to delete listing: ${error.message}`)
   return true
 }
@@ -235,7 +230,7 @@ export async function deleteListing(id: string): Promise<boolean> {
 // ── Products CRUD ──────────────────────────────────────────────────────────
 
 export async function getAdminProducts(
-  filters: AdminProductFilters = {}
+  filters: AdminProductFilters = {},
 ): Promise<AdminPaginatedResult<AdminProductGridRow>> {
   const supabase = createAdminClient()
   const page = filters.page ?? 1
@@ -244,20 +239,20 @@ export async function getAdminProducts(
   const to = from + limit - 1
 
   let query = supabase
-    .from('vw_admin_products_grid')
-    .select('*', { count: 'exact' })
-    .order('created_at', { ascending: false })
+    .from("vw_admin_products_grid")
+    .select("*", { count: "exact" })
+    .order("created_at", { ascending: false })
 
   if (filters.search) {
-    const sanitized = filters.search.replace(/[^a-zA-Z0-9\s@._-]/g, '')
-    query = query.ilike('name', `%${sanitized}%`)
+    const sanitized = filters.search.replace(/[^a-zA-Z0-9\s@._-]/g, "")
+    query = query.ilike("name", `%${sanitized}%`)
   }
 
   query = query.range(from, to)
   const { data, count, error } = await query
 
   if (error) {
-    console.error('Error fetching admin products:', error)
+    console.error("Error fetching admin products:", error)
     return { data: [], total: 0, page, perPage: limit, totalPages: 0 }
   }
 
@@ -272,13 +267,13 @@ export async function getAdminProducts(
 }
 
 export async function getAdminProductById(
-  id: string
-): Promise<Database['public']['Tables']['products']['Row'] | null> {
+  id: string,
+): Promise<Database["public"]["Tables"]["products"]["Row"] | null> {
   const supabase = createAdminClient()
   const { data, error } = await supabase
-    .from('products')
-    .select('*')
-    .eq('id', id)
+    .from("products")
+    .select("*")
+    .eq("id", id)
     .single()
   if (error) {
     console.error(`Error fetching admin product by ID ${id}:`, error)
@@ -288,11 +283,11 @@ export async function getAdminProductById(
 }
 
 export async function createProduct(
-  data: Record<string, unknown>
+  data: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
   const supabase = createAdminClient()
   const { data: product, error } = await supabase
-    .from('products')
+    .from("products")
     .insert(data as ProductInsert)
     .select()
     .single()
@@ -302,13 +297,13 @@ export async function createProduct(
 
 export async function updateProduct(
   id: string,
-  data: Record<string, unknown>
+  data: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
   const supabase = createAdminClient()
   const { data: product, error } = await supabase
-    .from('products')
+    .from("products")
     .update(data as ProductUpdate)
-    .eq('id', id)
+    .eq("id", id)
     .select()
     .single()
   if (error) throw new Error(`Failed to update product: ${error.message}`)
@@ -317,7 +312,7 @@ export async function updateProduct(
 
 export async function deleteProduct(id: string): Promise<boolean> {
   const supabase = createAdminClient()
-  const { error } = await supabase.from('products').delete().eq('id', id)
+  const { error } = await supabase.from("products").delete().eq("id", id)
   if (error) throw new Error(`Failed to delete product: ${error.message}`)
   return true
 }
@@ -327,22 +322,22 @@ export async function deleteProduct(id: string): Promise<boolean> {
 export async function getAdminCategories(): Promise<CategoryRow[]> {
   const supabase = createAdminClient()
   const { data, error } = await supabase
-    .from('categories')
-    .select('*')
-    .order('sort_order', { ascending: true })
+    .from("categories")
+    .select("*")
+    .order("sort_order", { ascending: true })
   if (error) {
-    console.error('Error fetching categories:', error)
+    console.error("Error fetching categories:", error)
     return []
   }
   return data
 }
 
 export async function createCategory(
-  data: Record<string, unknown>
+  data: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
   const supabase = createAdminClient()
   const { data: category, error } = await supabase
-    .from('categories')
+    .from("categories")
     .insert(data as CategoryInsert)
     .select()
     .single()
@@ -352,13 +347,13 @@ export async function createCategory(
 
 export async function updateCategory(
   id: string,
-  data: Record<string, unknown>
+  data: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
   const supabase = createAdminClient()
   const { data: category, error } = await supabase
-    .from('categories')
+    .from("categories")
     .update(data as CategoryUpdate)
-    .eq('id', id)
+    .eq("id", id)
     .select()
     .single()
   if (error) throw new Error(`Failed to update category: ${error.message}`)
@@ -367,7 +362,7 @@ export async function updateCategory(
 
 export async function deleteCategory(id: string): Promise<boolean> {
   const supabase = createAdminClient()
-  const { error } = await supabase.from('categories').delete().eq('id', id)
+  const { error } = await supabase.from("categories").delete().eq("id", id)
   if (error) throw new Error(`Failed to delete category: ${error.message}`)
   return true
 }
@@ -379,13 +374,13 @@ export type ProductForListing = {
 }
 
 export async function getProductsForListing(
-  limit = 1000
+  limit = 1000,
 ): Promise<ProductForListing[]> {
   const result = await getAdminProducts({ limit })
   return result.data.map(p => ({
-    id: p.id ?? '',
-    name: p.name ?? '',
-    brand_id: p.brand_id ?? '',
+    id: p.id ?? "",
+    name: p.name ?? "",
+    brand_id: p.brand_id ?? "",
   }))
 }
 
@@ -399,13 +394,13 @@ export type SourcingProduct = {
 export async function getProductsForSourcing(): Promise<SourcingProduct[]> {
   const supabase = createAdminClient()
   const { data, error } = await supabase
-    .from('products')
-    .select('id, name, slug, brand:brands(slug)')
-    .eq('is_active', true)
-    .order('name', { ascending: true })
+    .from("products")
+    .select("id, name, slug, brand:brands(slug)")
+    .eq("is_active", true)
+    .order("name", { ascending: true })
 
   if (error) {
-    console.error('Error fetching products for sourcing:', error)
+    console.error("Error fetching products for sourcing:", error)
     return []
   }
 
@@ -415,7 +410,7 @@ export async function getProductsForSourcing(): Promise<SourcingProduct[]> {
       | { slug: string | null }[]
       | null
     const brandSlug =
-      (Array.isArray(brandData) ? brandData[0]?.slug : brandData?.slug) ?? ''
+      (Array.isArray(brandData) ? brandData[0]?.slug : brandData?.slug) ?? ""
     return {
       id: p.id,
       name: p.name,
@@ -425,27 +420,27 @@ export async function getProductsForSourcing(): Promise<SourcingProduct[]> {
   })
 }
 
-export type BrandRow = Database['public']['Tables']['brands']['Row']
+export type BrandRow = Database["public"]["Tables"]["brands"]["Row"]
 
 export async function getAdminBrands(): Promise<BrandRow[]> {
   const supabase = createAdminClient()
   const { data, error } = await supabase
-    .from('brands')
-    .select('*')
-    .order('sort_order', { ascending: true })
+    .from("brands")
+    .select("*")
+    .order("sort_order", { ascending: true })
   if (error) {
-    console.error('Error fetching brands:', error)
+    console.error("Error fetching brands:", error)
     return []
   }
   return data
 }
 
 export async function createBrand(
-  data: Record<string, unknown>
+  data: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
   const supabase = createAdminClient()
   const { data: brand, error } = await supabase
-    .from('brands')
+    .from("brands")
     .insert(data as BrandInsert)
     .select()
     .single()
@@ -455,13 +450,13 @@ export async function createBrand(
 
 export async function updateBrand(
   id: string,
-  data: Record<string, unknown>
+  data: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
   const supabase = createAdminClient()
   const { data: brand, error } = await supabase
-    .from('brands')
+    .from("brands")
     .update(data as BrandUpdate)
-    .eq('id', id)
+    .eq("id", id)
     .select()
     .single()
   if (error) throw new Error(`Failed to update brand: ${error.message}`)
@@ -470,7 +465,7 @@ export async function updateBrand(
 
 export async function deleteBrand(id: string): Promise<boolean> {
   const supabase = createAdminClient()
-  const { error } = await supabase.from('brands').delete().eq('id', id)
+  const { error } = await supabase.from("brands").delete().eq("id", id)
   if (error) throw new Error(`Failed to delete brand: ${error.message}`)
   return true
 }

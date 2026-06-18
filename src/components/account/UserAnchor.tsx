@@ -1,23 +1,21 @@
-'use client'
+"use client"
 
-import React, { useState, useRef } from 'react'
-import { useDismiss } from '@/hooks/useDismiss'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { motion, AnimatePresence } from 'motion/react'
-import { TbLogout, TbSettings } from 'react-icons/tb'
-import { createClient } from '@lib/supabase/client'
-import { Identicon } from '@components/ui/identicon'
-import { ThemeToggle } from '@components/ui/themeToggle'
-import { GlassDock } from '@components/ui/glassDock'
-import { springTransition } from '@lib/motion'
-import { useToastStore } from '@/store/toastStore'
-import type { Database } from '@app-types/database'
-
-type ProfileRow = Database['public']['Tables']['profiles']['Row']
+import React, { useState, useRef } from "react"
+import { useDismiss } from "@/hooks/useDismiss"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { motion, AnimatePresence } from "motion/react"
+import { TbLogout, TbSettings } from "react-icons/tb"
+import { createClient } from "@lib/supabase/client"
+import { Identicon } from "@components/ui/identicon"
+import { ThemeToggle } from "@components/ui/themeToggle"
+import { GlassDock } from "@components/ui/glassDock"
+import { springTransition } from "@lib/motion"
+import { useToastStore } from "@/store/toastStore"
+import type { Profile } from "@app-types/crm"
 
 export type UserDropdownMenuProps = {
-  profile: ProfileRow
+  profile: Profile
   onClose: () => void
 }
 
@@ -31,22 +29,22 @@ export function UserDropdownMenu({ profile, onClose }: UserDropdownMenuProps) {
       const { error } = await supabase.auth.signOut()
       if (error) throw error
       onClose()
-      router.push('/')
+      router.push("/")
       router.refresh()
     } catch (err) {
-      console.error('Sign-out failed:', err)
+      console.error("Sign-out failed:", err)
       addToast({
-        type: 'error',
-        title: 'Sign out failed',
+        type: "error",
+        title: "Sign out failed",
         description:
           err instanceof Error
             ? err.message
-            : 'Please check your connection and try again.',
+            : "Please check your connection and try again.",
       })
     }
   }
 
-  const seed = profile.id || profile.first_name || 'pedie'
+  const seed = profile.id
 
   return (
     <>
@@ -58,10 +56,10 @@ export function UserDropdownMenu({ profile, onClose }: UserDropdownMenuProps) {
         />
         <div className='flex flex-col min-w-0'>
           <span className='text-sm font-bold text-ink truncate'>
-            {profile.first_name || 'User'}
+            {profile.first_name ?? "User"}
           </span>
           <span className='text-xs text-ink-muted truncate'>
-            {profile.email || ''}
+            {profile.email ?? ""}
           </span>
         </div>
       </div>
@@ -77,7 +75,9 @@ export function UserDropdownMenu({ profile, onClose }: UserDropdownMenuProps) {
         <ThemeToggle variant='menuRow' />
         <div className='h-px bg-border/50 my-1 mx-2' />
         <button
-          onClick={handleSignOut}
+          onClick={() => {
+            void handleSignOut()
+          }}
           className='flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-error/10 text-error transition-colors text-sm font-medium w-full text-left'
         >
           <TbLogout className='h-4 w-4' /> Sign Out
@@ -88,7 +88,7 @@ export function UserDropdownMenu({ profile, onClose }: UserDropdownMenuProps) {
 }
 
 type SpatialUserAnchorProps = {
-  profile: ProfileRow
+  profile: Profile
 }
 
 export function SpatialUserAnchor({ profile }: SpatialUserAnchorProps) {
@@ -118,10 +118,7 @@ export function SpatialUserAnchor({ profile }: SpatialUserAnchorProps) {
           aria-label='User profile anchor'
           aria-expanded={isOpen}
         >
-          <Identicon
-            seed={profile.id || profile.first_name || 'pedie'}
-            size={32}
-          />
+          <Identicon seed={profile.id} size={32} />
         </button>
       </GlassDock>
 

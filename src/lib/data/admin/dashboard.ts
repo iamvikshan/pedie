@@ -1,4 +1,4 @@
-import { createAdminClient } from '@lib/supabase/admin'
+import { createAdminClient } from "@lib/supabase/admin"
 
 export type AdminDashboardStats = {
   totalRevenue: number
@@ -26,8 +26,8 @@ export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
     Date.UTC(
       eatNow.getUTCFullYear(),
       eatNow.getUTCMonth(),
-      eatNow.getUTCDate()
-    ) - eatOffset
+      eatNow.getUTCDate(),
+    ) - eatOffset,
   )
 
   const [
@@ -40,30 +40,30 @@ export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
     listingsMarginRes,
   ] = await Promise.all([
     supabase
-      .from('orders')
-      .select('total_kes, shipping_fee_kes')
-      .in('status', ['confirmed', 'processing', 'shipped', 'delivered']),
+      .from("orders")
+      .select("total_kes, shipping_fee_kes")
+      .in("status", ["confirmed", "processing", "shipped", "delivered"]),
     supabase
-      .from('orders')
-      .select('*', { count: 'exact', head: true })
-      .gte('created_at', todayStart.toISOString()),
+      .from("orders")
+      .select("*", { count: "exact", head: true })
+      .gte("created_at", todayStart.toISOString()),
     supabase
-      .from('orders')
-      .select('*', { count: 'exact', head: true })
-      .eq('status', 'pending'),
+      .from("orders")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "pending"),
     supabase
-      .from('listings')
-      .select('*', { count: 'exact', head: true })
-      .eq('status', 'active'),
+      .from("listings")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "active"),
     supabase
-      .from('profiles')
-      .select('*', { count: 'exact', head: true })
-      .eq('role', 'customer'),
+      .from("profiles")
+      .select("*", { count: "exact", head: true })
+      .eq("role", "customer"),
     supabase
-      .from('orders')
-      .select('*', { count: 'exact', head: true })
-      .gt('deposit_amount_kes', 0),
-    supabase.from('listings').select('gross_margin_pct').eq('status', 'active'),
+      .from("orders")
+      .select("*", { count: "exact", head: true })
+      .gt("deposit_amount_kes", 0),
+    supabase.from("listings").select("gross_margin_pct").eq("status", "active"),
   ])
 
   const totalRevenue =
@@ -107,24 +107,24 @@ export async function getRevenueData(days = 30): Promise<RevenueDataPoint[]> {
   startDate.setDate(startDate.getDate() - days)
 
   const { data: orders } = await supabase
-    .from('orders')
-    .select('total_kes, created_at')
-    .in('status', ['confirmed', 'processing', 'shipped', 'delivered'])
-    .gte('created_at', startDate.toISOString())
-    .order('created_at', { ascending: true })
+    .from("orders")
+    .select("total_kes, created_at")
+    .in("status", ["confirmed", "processing", "shipped", "delivered"])
+    .gte("created_at", startDate.toISOString())
+    .order("created_at", { ascending: true })
 
   const revenueMap = new Map<string, number>()
 
   for (let i = 0; i < days; i++) {
     const d = new Date()
     d.setDate(d.getDate() - (days - 1 - i))
-    const dateStr = d.toISOString().split('T')[0] ?? ''
+    const dateStr = d.toISOString().split("T")[0] ?? ""
     revenueMap.set(dateStr, 0)
   }
 
   for (const order of orders ?? []) {
     if (order.created_at) {
-      const dateStr = order.created_at.split('T')[0] ?? ''
+      const dateStr = order.created_at.split("T")[0] ?? ""
       revenueMap.set(dateStr, (revenueMap.get(dateStr) ?? 0) + order.total_kes)
     }
   }

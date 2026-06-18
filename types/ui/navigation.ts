@@ -1,4 +1,4 @@
-import type { CategoryWithChildren, Brand } from '../product'
+import type { CategoryWithChildren, Brand } from "../inventory"
 
 export type MegaMenuProps = {
   categories: CategoryWithChildren[]
@@ -25,7 +25,7 @@ export type SearchBarProps = {
 export type Suggestion = {
   id: string
   name: string
-  type: 'product' | 'brand' | 'category'
+  type: "product" | "brand" | "category"
   slug: string
 }
 

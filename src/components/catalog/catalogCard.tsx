@@ -1,11 +1,11 @@
-import type { Listing, ProductFamily } from '@app-types/product'
-import { Badge } from '@components/ui/badge'
-import { ProductCard } from '@components/ui/productCard'
-import { PriceDisplay } from '@components/ui/priceDisplay'
-import { getDisplayPricing } from '@lib/pricing'
-import { resolveItemImages } from '@/lib/utils/asset'
-import { sanitizeUrl } from '@/lib/utils/url'
-import { TbBrandWhatsapp, TbExternalLink, TbFlame } from 'react-icons/tb'
+import type { Listing, ProductFamily } from "@app-types/inventory"
+import { Badge } from "@components/ui/badge"
+import { ProductCard } from "@components/ui/productCard"
+import { PriceDisplay } from "@components/ui/priceDisplay"
+import { getDisplayPricing } from "@lib/pricing"
+import { resolveItemImages } from "@/lib/utils/asset"
+import { sanitizeUrl } from "@/lib/utils/url"
+import { TbBrandWhatsapp, TbExternalLink, TbFlame } from "react-icons/tb"
 
 export type CatalogCardProps = {
   item: Listing | ProductFamily
@@ -13,25 +13,25 @@ export type CatalogCardProps = {
 }
 
 export function CatalogCard({ item, priority }: CatalogCardProps) {
-  const isFamily = 'representative' in item
+  const isFamily = "representative" in item
   const listing = isFamily ? item.representative : item
   const product = isFamily ? item.product : item.product
 
-  if (!product || !listing) return null
+  if (!(product as unknown)) return null
 
   const ui = getDisplayPricing(listing)
 
   const productName = product.name
 
   // Prioritize specific SKU/listing image first, fallback to generic product image
-  const imageUrl = resolveItemImages(listing, product)[0] ?? ''
+  const imageUrl = resolveItemImages(listing, product)[0] ?? ""
 
   const safeSourceUrl = sanitizeUrl(listing.source_url)
 
   // Affiliate/Referral indicators (only for direct listings, families do not render outer partner links)
   const isAffiliate =
-    !isFamily && listing.listing_type === 'affiliate' && !!safeSourceUrl
-  const isReferral = !isFamily && listing.listing_type === 'referral'
+    !isFamily && listing.listing_type === "affiliate" && !!safeSourceUrl
+  const isReferral = !isFamily && listing.listing_type === "referral"
 
   const href = isAffiliate
     ? safeSourceUrl
@@ -65,7 +65,7 @@ export function CatalogCard({ item, priority }: CatalogCardProps) {
   )
 
   const topRight =
-    ui.badgeType === 'flash_sale' ? (
+    ui.badgeType === "flash_sale" ? (
       <Badge
         variant='discount'
         size='lg'
@@ -87,7 +87,7 @@ export function CatalogCard({ item, priority }: CatalogCardProps) {
       title={productName}
       badges={{ topLeft, topRight }}
       footer={<PriceDisplay variant='card' pricing={listing} />}
-      {...(isAffiliate ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+      {...(isAffiliate ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       {...(priority !== undefined ? { priority } : {})}
     />
   )

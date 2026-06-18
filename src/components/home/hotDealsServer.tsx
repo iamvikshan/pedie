@@ -1,5 +1,5 @@
-import { HotDeals } from '@components/home/hotDeals'
-import { getHotPromotionListings } from '@data/listings'
+import { HotDeals } from "@components/home/hotDeals"
+import { getHotPromotionListings } from "@data/listings"
 
 export async function HotDealsServer() {
   const listings = await getHotPromotionListings()

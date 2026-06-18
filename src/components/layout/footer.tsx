@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from "next/link"
 import {
   TbBrandInstagram,
   TbBrandTiktok,
@@ -6,57 +6,57 @@ import {
   TbBrandX,
   TbBrandYoutube,
   TbChevronDown,
-} from 'react-icons/tb'
-import { URLS } from '@/config'
-import { FooterNewsletter } from './footerNewsletter'
+} from "react-icons/tb"
+import { URLS } from "@/config"
+import { FooterNewsletter } from "./footerNewsletter"
 
 export const FOOTER_LINKS = [
   {
-    title: 'About Pedie',
+    title: "About Pedie",
     links: [
-      { label: 'About Us', href: '/about' },
-      { label: 'Our Story', href: '/story' },
-      { label: 'Blog', href: '/blog' },
-      { label: 'Sustainability', href: '/sustainability' },
-      { label: 'Careers', href: '/careers' },
+      { label: "About Us", href: "/about" },
+      { label: "Our Story", href: "/story" },
+      { label: "Blog", href: "/blog" },
+      { label: "Sustainability", href: "/sustainability" },
+      { label: "Careers", href: "/careers" },
     ],
   },
   {
-    title: 'Shop',
+    title: "Shop",
     links: [
-      { label: 'Smartphones', href: '/shop/smartphones' },
-      { label: 'Laptops', href: '/shop/laptops' },
-      { label: 'Tablets', href: '/shop/tablets' },
-      { label: 'Accessories', href: '/shop/accessories' },
-      { label: 'Deals', href: '/deals' },
+      { label: "Smartphones", href: "/shop/smartphones" },
+      { label: "Laptops", href: "/shop/laptops" },
+      { label: "Tablets", href: "/shop/tablets" },
+      { label: "Accessories", href: "/shop/accessories" },
+      { label: "Deals", href: "/deals" },
     ],
   },
   {
-    title: 'Help',
+    title: "Help",
     links: [
-      { label: 'Contact Us', href: '/contact' },
-      { label: 'FAQ', href: '/faq' },
-      { label: 'Shipping Info', href: '/shipping' },
-      { label: 'Returns & Warranty', href: '/returns' },
-      { label: 'Track Order', href: '/track' },
+      { label: "Contact Us", href: "/contact" },
+      { label: "FAQ", href: "/faq" },
+      { label: "Shipping Info", href: "/shipping" },
+      { label: "Returns & Warranty", href: "/returns" },
+      { label: "Track Order", href: "/track" },
     ],
   },
   {
-    title: 'Policies',
+    title: "Policies",
     links: [
-      { label: 'Privacy Policy', href: '/privacy' },
-      { label: 'Terms of Service', href: '/terms' },
-      { label: 'Cookie Policy', href: '/cookies' },
+      { label: "Privacy Policy", href: "/privacy" },
+      { label: "Terms of Service", href: "/terms" },
+      { label: "Cookie Policy", href: "/cookies" },
     ],
   },
 ] as const
 
 const SOCIAL_LINKS = [
-  { icon: TbBrandTiktok, href: URLS.social.tiktok, label: 'TikTok' },
-  { icon: TbBrandInstagram, href: URLS.social.instagram, label: 'Instagram' },
-  { icon: TbBrandX, href: URLS.social.x, label: 'X (Twitter)' },
-  { icon: TbBrandYoutube, href: URLS.social.youtube, label: 'YouTube' },
-  { icon: TbBrandWhatsapp, href: URLS.social.whatsapp, label: 'WhatsApp' },
+  { icon: TbBrandTiktok, href: URLS.social.tiktok, label: "TikTok" },
+  { icon: TbBrandInstagram, href: URLS.social.instagram, label: "Instagram" },
+  { icon: TbBrandX, href: URLS.social.x, label: "X (Twitter)" },
+  { icon: TbBrandYoutube, href: URLS.social.youtube, label: "YouTube" },
+  { icon: TbBrandWhatsapp, href: URLS.social.whatsapp, label: "WhatsApp" },
 ]
 
 export function Footer() {

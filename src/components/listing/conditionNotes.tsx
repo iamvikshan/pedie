@@ -1,4 +1,4 @@
-import { TbAlertCircle } from 'react-icons/tb'
+import { TbAlertCircle } from "react-icons/tb"
 
 type NotesProps = {
   notes: string[] | null

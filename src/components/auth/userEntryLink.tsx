@@ -1,13 +1,13 @@
-'use client'
+"use client"
 
-import React from 'react'
-import Link from 'next/link'
-import { TbUser } from 'react-icons/tb'
-import { useAuth } from '@components/auth/authProvider'
-import { Identicon } from '@components/ui/identicon'
+import React from "react"
+import Link from "next/link"
+import { TbUser } from "react-icons/tb"
+import { useAuth } from "@components/auth/authProvider"
+import { Identicon } from "@components/ui/identicon"
 
 type UserEntryLinkProps = {
-  variant: 'desktop' | 'mobile'
+  variant: "desktop" | "mobile"
   onClick?: () => void
 }
 
@@ -15,7 +15,7 @@ export function UserEntryLink({ variant, onClick }: UserEntryLinkProps) {
   const { user, loading, profile } = useAuth()
 
   if (loading) {
-    if (variant === 'desktop') {
+    if (variant === "desktop") {
       return (
         <div className='hidden lg:block h-8 w-8 rounded-full bg-surface-variant animate-pulse ml-2' />
       )
@@ -26,7 +26,7 @@ export function UserEntryLink({ variant, onClick }: UserEntryLinkProps) {
   }
 
   if (!user) {
-    if (variant === 'desktop') {
+    if (variant === "desktop") {
       return (
         <Link
           href='/auth'
@@ -55,9 +55,9 @@ export function UserEntryLink({ variant, onClick }: UserEntryLinkProps) {
   }
 
   const seed = profile?.first_name || user.id
-  const displayName = profile?.first_name || 'My Account'
+  const displayName = profile?.first_name || "My Account"
 
-  if (variant === 'desktop') {
+  if (variant === "desktop") {
     return (
       <Link
         href='/account'

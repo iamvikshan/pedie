@@ -1,21 +1,21 @@
-import React from 'react'
-import { Badge } from '@components/ui/badge'
-import { TbCrown, TbEdit, TbHeadset } from 'react-icons/tb'
+import React from "react"
+import { Badge } from "@components/ui/badge"
+import { TbCrown, TbEdit, TbHeadset } from "react-icons/tb"
 
 type RoleBadgeProps = {
   role?: string | null | undefined
-  theme?: 'dark' | 'light' | undefined
+  theme?: "dark" | "light" | undefined
 }
 
-export function RoleBadge({ role, theme = 'dark' }: RoleBadgeProps) {
+export function RoleBadge({ role, theme = "dark" }: RoleBadgeProps) {
   if (!role) return null
 
   const Icon =
-    role === 'admin'
+    role === "admin"
       ? TbCrown
-      : role === 'editor'
+      : role === "editor"
         ? TbEdit
-        : role === 'support'
+        : role === "support"
           ? TbHeadset
           : null
 
@@ -26,10 +26,10 @@ export function RoleBadge({ role, theme = 'dark' }: RoleBadgeProps) {
     </span>
   )
 
-  if (theme === 'dark') {
+  if (theme === "dark") {
     return (
       <Badge
-        variant={role === 'admin' ? 'premium' : 'default'}
+        variant={role === "admin" ? "premium" : "default"}
         className='bg-white/20 text-white border border-white/10 font-bold capitalize'
       >
         {content}
@@ -39,7 +39,7 @@ export function RoleBadge({ role, theme = 'dark' }: RoleBadgeProps) {
 
   return (
     <Badge
-      variant={role === 'admin' ? 'premium' : 'default'}
+      variant={role === "admin" ? "premium" : "default"}
       className='font-bold capitalize'
     >
       {content}

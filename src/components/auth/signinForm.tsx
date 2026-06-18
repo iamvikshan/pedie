@@ -1,14 +1,14 @@
-'use client'
+"use client"
 
-import { Alert } from '@components/ui/alert'
-import { Button } from '@components/ui/button'
-import { GoogleIcon } from '@components/ui/googleIcon'
-import { Input } from '@/components/ui/inputs/input'
-import { createClient } from '@lib/supabase/client'
-import { getSiteUrl } from '@/config'
-import { useRouter } from 'next/navigation'
-import { useState } from 'react'
-import { Turnstile } from '@marsidev/react-turnstile'
+import { Alert } from "@components/ui/alert"
+import { Button } from "@components/ui/button"
+import { GoogleIcon } from "@components/ui/googleIcon"
+import { Input } from "@/components/ui/inputs/input"
+import { createClient } from "@lib/supabase/client"
+import { getSiteUrl } from "@/config"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
+import { Turnstile } from "@marsidev/react-turnstile"
 
 type SignInFormProps = {
   redirectTo?: string | undefined
@@ -16,8 +16,8 @@ type SignInFormProps = {
 
 export function SignInForm({ redirectTo }: SignInFormProps) {
   const router = useRouter()
-  const [identifier, setIdentifier] = useState('')
-  const [password, setPassword] = useState('')
+  const [identifier, setIdentifier] = useState("")
+  const [password, setPassword] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [captchaToken, setCaptchaToken] = useState<string | null>(null)
@@ -33,9 +33,7 @@ export function SignInForm({ redirectTo }: SignInFormProps) {
       const { error } = await supabase.auth.signInWithPassword({
         email: identifier.trim(),
         password,
-        options: {
-          ...(captchaToken ? { captchaToken } : {}),
-        },
+        options: captchaToken ? { captchaToken } : {},
       })
 
       if (error) {
@@ -44,10 +42,10 @@ export function SignInForm({ redirectTo }: SignInFormProps) {
         return
       }
 
-      router.push(redirectTo || '/')
+      router.push(redirectTo || "/")
       router.refresh()
     } catch {
-      setError('Invalid email or password')
+      setError("Invalid email or password")
       setLoading(false)
     }
   }
@@ -55,9 +53,9 @@ export function SignInForm({ redirectTo }: SignInFormProps) {
   const handleGoogleSignIn = async () => {
     const supabase = createClient()
     const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
+      provider: "google",
       options: {
-        redirectTo: `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(redirectTo || '/')}`,
+        redirectTo: `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(redirectTo || "/")}`,
       },
     })
 
@@ -70,7 +68,9 @@ export function SignInForm({ redirectTo }: SignInFormProps) {
     <div className='space-y-6'>
       {/* Google Sign In */}
       <Button
-        onClick={handleGoogleSignIn}
+        onClick={() => {
+          void handleGoogleSignIn()
+        }}
         variant='secondary'
         size='lg'
         className='w-full gap-3'
@@ -86,7 +86,12 @@ export function SignInForm({ redirectTo }: SignInFormProps) {
       </div>
 
       {/* Email Sign In */}
-      <form onSubmit={handleEmailSignIn} className='space-y-4'>
+      <form
+        onSubmit={e => {
+          void handleEmailSignIn(e)
+        }}
+        className='space-y-4'
+      >
         <div>
           <label
             htmlFor='identifier'
@@ -153,7 +158,7 @@ export function SignInForm({ redirectTo }: SignInFormProps) {
           className='w-full'
           disabled={loading || (!!turnstileSiteKey && !captchaToken)}
         >
-          {loading ? 'Signing in...' : 'Sign In'}
+          {loading ? "Signing in..." : "Sign In"}
         </Button>
       </form>
     </div>

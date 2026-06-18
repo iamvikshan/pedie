@@ -1,10 +1,10 @@
-'use client'
+"use client"
 
-import { useRouter } from 'next/navigation'
-import { useToastStore } from '@/store/toastStore'
-import { CategoryForm } from '@components/admin/categoryForm'
-import type { Category } from '@app-types/product'
-import type { CategoryDataForm } from '@app-types/ui/components'
+import { useRouter } from "next/navigation"
+import { useToastStore } from "@/store/toastStore"
+import { CategoryForm } from "@components/admin/categoryForm"
+import type { Category } from "@app-types/inventory"
+import type { CategoryDataForm } from "@app-types/ui/components"
 
 type CreateCategoryClientProps = {
   categories: Category[]
@@ -17,14 +17,14 @@ export function CreateCategoryClient({
   const addToast = useToastStore(s => s.addToast)
 
   const handleFormSubmit = async (formData: CategoryDataForm) => {
-    const res = await fetch('/api/admin/categories', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+    const res = await fetch("/api/admin/categories", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(formData),
     })
 
     if (!res.ok) {
-      let message = 'Failed to create category'
+      let message = "Failed to create category"
       try {
         const err = (await res.json()) as { error?: string }
         message = err.error ?? message
@@ -33,12 +33,12 @@ export function CreateCategoryClient({
     }
 
     addToast({
-      title: 'Category Created',
-      description: 'The category was successfully created.',
-      type: 'success',
+      title: "Category Created",
+      description: "The category was successfully created.",
+      type: "success",
     })
 
-    router.push('/admin/categories')
+    router.push("/admin/categories")
     router.refresh()
   }
 

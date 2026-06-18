@@ -1,9 +1,9 @@
-import { AdminPageHeader } from '@/components/admin/layout/adminPageLayout'
-import { TbInfoCircle } from 'react-icons/tb'
+import { AdminPageHeader } from "@/components/admin/layout/adminPageLayout"
+import { TbInfoCircle } from "react-icons/tb"
 
 export const metadata = {
-  title: 'Delivery Zones | Admin',
-  description: 'Manage shipping zones and delivery fees.',
+  title: "Delivery Zones | Admin",
+  description: "Manage shipping zones and delivery fees.",
 }
 
 export default function AdminDeliveryZonesPage() {
@@ -12,8 +12,8 @@ export default function AdminDeliveryZonesPage() {
       <AdminPageHeader
         title='Delivery Zones'
         breadcrumbs={[
-          { label: 'Admin', href: '/admin' },
-          { label: 'Delivery Zones' },
+          { label: "Admin", href: "/admin" },
+          { label: "Delivery Zones" },
         ]}
       />
       <div className='flex min-h-[400px] flex-col items-center justify-center rounded-lg border border-border bg-surface p-6 text-center shadow-sm'>
