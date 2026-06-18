@@ -1,6 +1,6 @@
 {
   "name": "pedie-store",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "private": true,
   "scripts": {
     "dev": "bun clean && NEXT_TELEMETRY_DISABLED=1 REACT_EDITOR=code-insiders next dev --turbopack",

@@ -1,3 +1,15 @@
+## [1.14.0](https://github.com/iamvikshan/pedie/compare/v1.13.0...v1.14.0) (2026-06-18)
+
+### Features
+
+* standardize financial schemas and database triggers ([c60042f](https://github.com/iamvikshan/pedie/commit/c60042faf42574f393555fc9f243daa5b77e9b39))
+
+### Bug Fixes
+
+* enhance validation and formatting across components, schemas, and database functions ([7125993](https://github.com/iamvikshan/pedie/commit/7125993fa60f5832a6c99eaeb3a2fccce38042e4))
+* harden preview number checks and add tree guard to precommit ([08dc5a6](https://github.com/iamvikshan/pedie/commit/08dc5a6bfd5847f5cafab09ff14016c454c1d7b4))
+* resolve batch 2 security validation and database findings ([5befb4f](https://github.com/iamvikshan/pedie/commit/5befb4fe9a0be3aff3d7b84e3fd64c449c965946))
+
 ## [1.13.0](https://github.com/iamvikshan/pedie/compare/v1.12.0...v1.13.0) (2026-06-16)
 
 ### Features
