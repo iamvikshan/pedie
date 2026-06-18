@@ -1,59 +1,70 @@
-'use client'
+"use client"
 
-import { Alert } from '@components/ui/alert'
-import { Button } from '@components/ui/button'
-import { Input } from '@/components/ui/inputs/input'
-import { Dropdown } from '@/components/ui/inputs/dropdown'
-import { Textarea } from '@/components/ui/inputs/textarea'
-import { productSlug } from '@lib/slug'
-import { useState } from 'react'
+import { Alert } from "@components/ui/alert"
+import { Button } from "@components/ui/button"
+import { Input } from "@/components/ui/inputs/input"
+import { Dropdown } from "@/components/ui/inputs/dropdown"
+import { Textarea } from "@/components/ui/inputs/textarea"
+import { productSlug } from "@lib/slug"
+import { useState } from "react"
 
 import type {
   ProductFormProps,
   ProductDataForm,
-} from '@app-types/ui/components'
+} from "@app-types/ui/components"
+
+import { productCreateSchema } from "@app-types/inventory"
+
+function parseSpecValue(value: string): unknown {
+  const trimmed = value.trim()
+  try {
+    return JSON.parse(trimmed)
+  } catch {
+    return trimmed
+  }
+}
 
 export function ProductForm({
   initialData,
   brands,
   categories,
   onSubmit,
-  mode = 'create',
+  mode = "create",
   formId,
   hideSubmitButton = false,
 }: ProductFormProps) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [formData, setFormData] = useState({
-    brand_id: initialData?.brand_id ?? '',
-    name: initialData?.name ?? '',
-    slug: initialData?.slug ?? '',
-    category_id: initialData?.category_id ?? '',
-    description: initialData?.description ?? '',
-    image: initialData?.image ?? '',
+    brand_id: initialData?.brand_id ?? "",
+    name: initialData?.name ?? "",
+    slug: initialData?.slug ?? "",
+    category_id: initialData?.category_id ?? "",
+    description: initialData?.description ?? "",
+    image: initialData?.image ?? "",
   })
   const [specs, setSpecs] = useState<{ key: string; value: string }[]>(() => {
-    if (initialData?.specs && typeof initialData.specs === 'object') {
+    if (initialData?.specs && typeof initialData.specs === "object") {
       return Object.entries(initialData.specs).map(([k, v]) => ({
         key: k,
-        value: String(v ?? ''),
+        value: String(v),
       }))
     }
-    return [{ key: '', value: '' }]
+    return [{ key: "", value: "" }]
   })
 
   const handleChange = (
     e: React.ChangeEvent<
       HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-    >
+    >,
   ) => {
     const { name, value } = e.target
     setFormData(prev => {
       const updated = { ...prev, [name]: value }
       // Auto-generate slug when brand or name changes
-      if ((name === 'brand_id' || name === 'name') && !initialData?.id) {
-        const brandId = name === 'brand_id' ? value : prev.brand_id
-        const productName = name === 'name' ? value : prev.name
+      if ((name === "brand_id" || name === "name") && !initialData?.id) {
+        const brandId = name === "brand_id" ? value : prev.brand_id
+        const productName = name === "name" ? value : prev.name
         const brandName = brands.find(brand => brand.id === brandId)?.name
         if (brandName && productName) {
           updated.slug = productSlug(brandName, productName)
@@ -65,8 +76,8 @@ export function ProductForm({
 
   const handleSpecChange = (
     index: number,
-    field: 'key' | 'value',
-    value: string
+    field: "key" | "value",
+    value: string,
   ) => {
     setSpecs(prev => {
       const updated = [...prev]
@@ -79,40 +90,62 @@ export function ProductForm({
   }
 
   const addSpec = () => {
-    setSpecs(prev => [...prev, { key: '', value: '' }])
+    setSpecs(prev => [...prev, { key: "", value: "" }])
   }
   const removeSpec = (index: number) => {
     setSpecs(prev => prev.filter((_, i) => i !== index))
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault()
-    setLoading(true)
-    setError(null)
-    try {
-      const specsObj: Record<string, string> = {}
-      specs.forEach(item => {
-        if (item.key.trim() && item.value.trim()) {
-          specsObj[item.key.trim()] = item.value.trim()
+    void (async () => {
+      setLoading(true)
+      setError(null)
+      try {
+        const specsObj: Record<string, unknown> = {}
+        specs.forEach(item => {
+          if (item.key.trim() && item.value.trim()) {
+            specsObj[item.key.trim()] = parseSpecValue(item.value)
+          }
+        })
+        const payload = {
+          brand_id: formData.brand_id,
+          name: formData.name,
+          slug: formData.slug,
+          category_id: formData.category_id || null,
+          description: formData.description || null,
+          image: formData.image || null,
+          specs: Object.keys(specsObj).length > 0 ? specsObj : null,
         }
-      })
-      const data: ProductDataForm = {
-        brand_id: formData.brand_id,
-        name: formData.name,
-        slug: formData.slug,
-        category_id: formData.category_id || null,
-        description: formData.description || null,
-        image: formData.image || null,
-        specs: specsObj,
+
+        const validation = productCreateSchema.safeParse(payload)
+        if (!validation.success) {
+          setError(
+            validation.error.issues
+              .map(issue => `${issue.path.join(".")}: ${issue.message}`)
+              .join(", "),
+          )
+          setLoading(false)
+          return
+        }
+
+        const data: ProductDataForm = {
+          ...validation.data,
+          ...(initialData?.id ? { id: initialData.id } : {}),
+          ...(initialData?.is_active !== undefined
+            ? { is_active: initialData.is_active }
+            : {}),
+          category_id: formData.category_id || null,
+        }
+        await onSubmit(data)
+      } catch (err: unknown) {
+        setError(
+          err instanceof Error ? err.message : "An unexpected error occurred",
+        )
+      } finally {
+        setLoading(false)
       }
-      await onSubmit(data)
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'An unexpected error occurred'
-      )
-    } finally {
-      setLoading(false)
-    }
+    })()
   }
 
   return (
@@ -253,7 +286,7 @@ export function ProductForm({
               type='text'
               value={spec.key}
               onChange={e => {
-                handleSpecChange(index, 'key', e.target.value)
+                handleSpecChange(index, "key", e.target.value)
               }}
               placeholder='Spec (e.g. chip, os)'
               className='w-1/2'
@@ -262,7 +295,7 @@ export function ProductForm({
               type='text'
               value={spec.value}
               onChange={e => {
-                handleSpecChange(index, 'value', e.target.value)
+                handleSpecChange(index, "value", e.target.value)
               }}
               placeholder='Value (e.g. A17 Pro, iOS)'
               className='w-1/2'
@@ -297,10 +330,10 @@ export function ProductForm({
       {!hideSubmitButton && (
         <Button type='submit' variant='premium' size='md' disabled={loading}>
           {loading
-            ? 'Saving...'
-            : mode === 'edit'
-              ? 'Update Product'
-              : 'Create Product'}
+            ? "Saving..."
+            : mode === "edit"
+              ? "Update Product"
+              : "Create Product"}
         </Button>
       )}
     </form>

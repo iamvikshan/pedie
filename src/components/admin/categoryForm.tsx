@@ -1,21 +1,23 @@
-'use client'
+"use client"
 
-import { Alert } from '@components/ui/alert'
-import { Button } from '@components/ui/button'
-import { Input } from '@/components/ui/inputs/input'
-import { Dropdown } from '@/components/ui/inputs/dropdown'
-import { slugify } from '@lib/slug'
-import { useState } from 'react'
+import { Alert } from "@components/ui/alert"
+import { Button } from "@components/ui/button"
+import { Input } from "@/components/ui/inputs/input"
+import { Dropdown } from "@/components/ui/inputs/dropdown"
+import { slugify } from "@lib/slug"
+import { useState } from "react"
 import type {
   CategoryFormProps,
   CategoryDataForm,
-} from '@app-types/ui/components'
+} from "@app-types/ui/components"
+
+import { categoryCreateSchema } from "@app-types/inventory"
 
 export function CategoryForm({
   initialData,
   categories,
   onSubmit,
-  mode = 'create',
+  mode = "create",
   formId,
   hideSubmitButton = false,
 }: CategoryFormProps) {
@@ -25,24 +27,24 @@ export function CategoryForm({
     name: string
     slug: string
     parent_id: string
-    image_url: string
+    image: string
     sort_order: string | number
   }>({
-    name: initialData?.name ?? '',
-    slug: initialData?.slug ?? '',
-    parent_id: initialData?.parent_id ?? '',
-    image_url: initialData?.image_url ?? '',
+    name: initialData?.name ?? "",
+    slug: initialData?.slug ?? "",
+    parent_id: initialData?.parent_id ?? "",
+    image: initialData?.image ?? "",
     sort_order: initialData?.sort_order ?? 0,
   })
 
   const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => {
     const { name, value } = e.target
     setFormData(prev => {
       const updated = { ...prev, [name]: value }
       // Auto-generate slug when name changes (only for new categories)
-      if (name === 'name' && !initialData?.id) {
+      if (name === "name" && !initialData?.id) {
         updated.slug = slugify(value)
       }
       return updated
@@ -55,17 +57,39 @@ export function CategoryForm({
       setLoading(true)
       setError(null)
       try {
-        const data: CategoryDataForm = {
+        const payload = {
           name: formData.name,
           slug: formData.slug,
           parent_id: formData.parent_id || null,
-          image_url: formData.image_url || null,
+          image: formData.image || null,
           sort_order: Number(formData.sort_order),
         }
+
+        const validation = categoryCreateSchema.safeParse(payload)
+        if (!validation.success) {
+          setError(
+            validation.error.issues
+              .map(issue => `${issue.path.join(".")}: ${issue.message}`)
+              .join(", "),
+          )
+          setLoading(false)
+          return
+        }
+
+        const data: CategoryDataForm = {
+          ...validation.data,
+          ...(initialData?.id ? { id: initialData.id } : {}),
+          ...(initialData?.is_active !== undefined
+            ? { is_active: initialData.is_active }
+            : {}),
+          ...(initialData?.description !== undefined
+            ? { description: initialData.description }
+            : {}),
+        }
         await onSubmit(data)
-      } catch (err) {
+      } catch (err: unknown) {
         setError(
-          err instanceof Error ? err.message : 'An unexpected error occurred'
+          err instanceof Error ? err.message : "An unexpected error occurred",
         )
       } finally {
         setLoading(false)
@@ -135,19 +159,19 @@ export function CategoryForm({
         />
       </div>
 
-      {/* Image URL */}
+      {/* Image */}
       <div>
         <label
-          htmlFor='image_url'
+          htmlFor='image'
           className='mb-1 block text-sm font-medium text-ink'
         >
           Image URL
         </label>
         <Input
-          id='image_url'
-          name='image_url'
+          id='image'
+          name='image'
           type='text'
-          value={formData.image_url}
+          value={formData.image}
           onChange={handleChange}
           placeholder='https://...'
         />
@@ -174,10 +198,10 @@ export function CategoryForm({
       {!hideSubmitButton && (
         <Button type='submit' variant='premium' size='md' disabled={loading}>
           {loading
-            ? 'Saving...'
-            : mode === 'edit'
-              ? 'Update Category'
-              : 'Create Category'}
+            ? "Saving..."
+            : mode === "edit"
+              ? "Update Category"
+              : "Create Category"}
         </Button>
       )}
     </form>
