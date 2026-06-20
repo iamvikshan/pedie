@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation"
 import { useToastStore } from "@/store/toastStore"
-import { BrandForm } from "@components/admin/brand-form"
+import { BrandForm } from "@/app/(admin)/admin/_components/brand-form"
 import type { BrandDataForm } from "@app-types/ui/components"
 
 export function CreateBrandClient() {

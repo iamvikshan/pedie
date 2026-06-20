@@ -15,10 +15,7 @@
     "check": "oxlint . && tsgo --noEmit",
     "bs": "mkdir -p scripts && curl -sL https://raw.githubusercontent.com/iamvikshan/.github/main/scripts/bootstrap.sh > scripts/bootstrap.sh && chmod +x scripts/bootstrap.sh && scripts/bootstrap.sh",
     "upd": "apt update && apt upgrade -y && bun upgrade && bun add -g supabase@latest && bun update --latest && bun i && bun f",
-    "db:start": "bash scripts/supabase.sh start",
-    "db:sync": "bash scripts/supabase.sh sync",
-    "db:link": "bash scripts/supabase.sh link",
-    "db:types": "bash scripts/supabase.sh types"
+    "db": "bash scripts/supabase.sh"
   },
   "dependencies": {
     "@marsidev/react-turnstile": "^1.5.3",

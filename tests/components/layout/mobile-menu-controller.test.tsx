@@ -4,7 +4,7 @@ import {
   MobileMenuTrigger,
   MobileMenuRoot,
   useMobileMenuStore,
-} from "@/components/layout/mobile-menu-controller"
+} from "@/app/(store)/_components/mobile-menu-controller"
 import { render, screen, fireEvent } from "../../utils"
 
 // Mock the dynamic import so the test environment doesn't hang trying to lazy-load

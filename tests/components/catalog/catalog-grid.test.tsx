@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import type { Listing } from "@app-types/inventory"
-import { CatalogGrid } from "@components/catalog/catalog-grid"
+import { CatalogGrid } from "@/app/(store)/_components/catalog-grid"
 import React from "react"
 import { mockNextLink, mockNextImage, render, screen } from "../../utils"
 

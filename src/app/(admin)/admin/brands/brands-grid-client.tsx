@@ -1,6 +1,6 @@
 "use client"
 
-import { DataTable } from "@components/admin/data-table"
+import { DataTable } from "@/app/(admin)/admin/_components/data-table"
 import { Alert } from "@components/ui/alert"
 import { Button } from "@components/ui/button"
 import type { ColumnDef } from "@tanstack/react-table"
@@ -10,17 +10,17 @@ import { brandColumns } from "./columns"
 import {
   AdminTableCard,
   AdminTableToolbar,
-} from "@/components/admin/layout/admin-page-layout"
+} from "@/app/(admin)/admin/_components/admin-page-layout"
 import { useGridSelection } from "@/hooks/useGridSelection"
-import { GridBulkActionDock } from "@/components/admin/layout/grid-bulk-action-dock"
-import { GridSearchInput } from "@/components/ui/inputs/grid-search-input"
+import { GridBulkActionDock } from "@/app/(admin)/admin/_components/grid-bulk-action-dock"
+import { GridSearchInput } from "@/app/(admin)/admin/_components/grid-search-input"
 import { exportToCsv } from "@/lib/utils/export"
 import { useToastStore } from "@/store/toastStore"
 import { TbDownload, TbTrash } from "react-icons/tb"
 import type { BrandRow } from "@data/admin"
 import { useAdminOverlay } from "@/hooks/useAdminOverlay"
-import { GlassModal } from "@/components/ui/glass-modal"
-import { BrandForm } from "@components/admin/brand-form"
+import { GlassModal } from "@/app/(admin)/admin/_components/glass-modal"
+import { BrandForm } from "@/app/(admin)/admin/_components/brand-form"
 import type { BrandDataForm } from "@app-types/ui/components"
 import { z } from "zod"
 

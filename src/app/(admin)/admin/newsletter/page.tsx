@@ -1,6 +1,6 @@
 import { getNewsletterSubscribers } from "@data/admin"
 import { NewsletterGridClient } from "./newsletter-grid-client"
-import { AdminPageHeader } from "@/components/admin/layout/admin-page-layout"
+import { AdminPageHeader } from "@/app/(admin)/admin/_components/admin-page-layout"
 
 export default async function AdminNewsletterPage({
   searchParams,

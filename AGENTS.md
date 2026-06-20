@@ -44,10 +44,9 @@ investigate an unfamiliar subsystem and the answer is worth keeping:
 3. Update `wiki/index.md` if a new page was added or a description changed.
 4. Append a one-line entry to `wiki/log.md` with the prefix:
    `## [YYYY-MM-DD] ingest | <topic>`
-5. When updating `wiki/report.md` or `wiki/roadmap.md`, enforce a strict
-   254-line limit. If appending new data exceeds 254 lines, you must manually
-   evict the oldest entries into `.archive/report-archive.md` or
-   `.archive/roadmap-archive.md`.
+5. When updating `wiki/roadmap.md`, enforce a strict 254-line limit. If
+   appending new data exceeds 254 lines, you must manually evict the oldest
+   entries into `.archive/roadmap-archive.md`.
 
 ### Lint
 
@@ -61,6 +60,14 @@ Proactively check that documentation remains aligned with the codebase:
    between pages immediately.
 4. Append a one-line entry to `wiki/log.md` with the prefix:
    `## [YYYY-MM-DD] lint | <scope>`
+
+### Report
+
+Verbose execution progress and post-task validation summaries must NEVER be
+written to tracked wiki files. After completing an execution prompt, output your
+detailed progress summary strictly into an untracked `.gossip/TASK_REPORT.md`
+file. Tracked historical logging is restricted entirely to one-line entries in
+`wiki/log.md` and milestone updates in `wiki/roadmap.md`.
 
 ## Page conventions
 
@@ -95,7 +102,7 @@ formatting is executed via `bun run f` which runs `oxfmt --write .`. Combined
 linting and type checking is executed via `bun run check` which runs `oxlint`
 and `tsgo --noEmit`. Testing is run via `bun test` using happy-dom and React
 Testing Library. Production building is validated via `bun run build` which runs
-next build. Database types and Zod schemas are synced via `bun db:types` which
+next build. Database types and Zod schemas are synced via `bun db types` which
 calls local supabase commands.
 
 ### Path aliases
@@ -117,7 +124,7 @@ exclusively:
 ### File and folder conventions
 
 - Schema Migrations: UTC-stamped SQL files located in `supabase/migrations/` and
-  applied locally via `bun db:sync` or `supabase start`. Applying migrations
+  applied locally via `bun db sync` or `supabase start`. Applying migrations
   directly to remote environments via `supabase db push` is strictly forbidden.
 - Database TypeScript Types: Automatically compiled into `types/supabase.ts`.
 - Compiled Zod Schemas: Automatically compiled into `types/supazod.ts` from
@@ -134,9 +141,9 @@ exclusively:
 - Local Sandbox First: All database schema modifications, seed tasks, and
   migration tests must occur strictly against the local Supabase container
   stack. Never run raw SQL updates or modifications against the live production
-  database ref. Always boot the container stack (`bun db:start`), reset the
-  sandbox (`supabase db reset` or `bun db:sync`), compile types locally
-  (`bun db:types`). Pushing migrations to remote staging/production environments
+  database ref. Always boot the container stack (`bun db`), reset the sandbox
+  (`supabase db reset` or `bun db sync`), compile types locally
+  (`bun db types`). Pushing migrations to remote staging/production environments
   using `supabase db push` is strictly forbidden. Remote staging and production
   database migrations are applied exclusively via the Supabase GitHub App
   integration when code is merged to the main branch.
@@ -212,4 +219,4 @@ To run developer actions, execute these Bun commands:
 - Format the entire codebase: `bun run f`
 - Execute test suites: `bun test`
 - Build for production: `bun run build`
-- Synced Supabase types: `bun db:types`
+- Synced Supabase types: `bun db types`

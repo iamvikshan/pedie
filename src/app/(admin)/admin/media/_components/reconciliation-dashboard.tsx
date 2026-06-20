@@ -7,7 +7,7 @@ import {
 } from "@/lib/actions/reconciliation"
 import { type R2AssetMetadata } from "@/lib/utils/r2Edge"
 import { EmptyState } from "@/components/ui/empty-state"
-import { DataTable } from "@/components/admin/data-table"
+import { DataTable } from "@/app/(admin)/admin/_components/data-table"
 import { getMaintenanceColumns } from "@/app/(admin)/admin/media/maintenance-columns"
 import { TbCircleCheck, TbPhoto, TbRefresh, TbTrash } from "react-icons/tb"
 import { Button } from "@/components/ui/button"

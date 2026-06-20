@@ -11,9 +11,9 @@ alignment from PostgreSQL to client-side components:
 
 1. **Migration Creation**: Write a UTC-stamped SQL migration file under
    `supabase/migrations/`.
-2. **Local Sync**: Run `bun db:sync` or start the local container stack via
+2. **Local Sync**: Run `bun db sync` or start the local container stack via
    `supabase start` to update the sandbox schema.
-3. **Type Generation**: Run `bun db:types` to connect to the local instance,
+3. **Type Generation**: Run `bun db types` to connect to the local instance,
    compile Postgres schemas into TypeScript definitions in `types/supabase.ts`,
    and automatically output corresponding Zod validation models into
    `types/supazod.ts` using `supazod`.

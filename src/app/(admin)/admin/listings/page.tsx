@@ -1,6 +1,6 @@
 import { getAdminListings } from "@data/admin/inventory"
 import { ListingsGridClient } from "./listings-grid-client"
-import { AdminPageHeader } from "@/components/admin/layout/admin-page-layout"
+import { AdminPageHeader } from "@/app/(admin)/admin/_components/admin-page-layout"
 import { createAdminClient } from "@lib/supabase/admin"
 
 import type { AdminListingFilters } from "@app-types/ui/admin"

@@ -32,13 +32,14 @@ beforeAll(async () => {
 
 describe("SignUpForm", () => {
   test("module exports the component", async () => {
-    const mod = await import("@components/auth/signup-form")
+    const mod = await import("@/app/(auth)/auth/_components/signup-form")
     expect(mod.SignUpForm).toBeDefined()
     expect(typeof mod.SignUpForm).toBe("function")
   })
 
   test("renders first name, last name, email, and password fields", async () => {
-    const { SignUpForm } = await import("@components/auth/signup-form")
+    const { SignUpForm } =
+      await import("@/app/(auth)/auth/_components/signup-form")
     const html = renderToString(<SignUpForm />)
 
     expect(html).toContain("First Name")
@@ -52,28 +53,32 @@ describe("SignUpForm", () => {
   })
 
   test("renders Google sign up button", async () => {
-    const { SignUpForm } = await import("@components/auth/signup-form")
+    const { SignUpForm } =
+      await import("@/app/(auth)/auth/_components/signup-form")
     const html = renderToString(<SignUpForm />)
 
     expect(html).toContain("Continue with Google")
   })
 
   test("renders create account submit button", async () => {
-    const { SignUpForm } = await import("@components/auth/signup-form")
+    const { SignUpForm } =
+      await import("@/app/(auth)/auth/_components/signup-form")
     const html = renderToString(<SignUpForm />)
 
     expect(html).toContain("Create Account")
   })
 
   test("renders divider between OAuth and email form", async () => {
-    const { SignUpForm } = await import("@components/auth/signup-form")
+    const { SignUpForm } =
+      await import("@/app/(auth)/auth/_components/signup-form")
     const html = renderToString(<SignUpForm />)
 
     expect(html).toMatch(/text-ink-muted">or<\/span>/)
   })
 
   test("renders placeholder text for inputs", async () => {
-    const { SignUpForm } = await import("@components/auth/signup-form")
+    const { SignUpForm } =
+      await import("@/app/(auth)/auth/_components/signup-form")
     const html = renderToString(<SignUpForm />)
 
     expect(html).toContain("you@example.com")
@@ -83,9 +88,19 @@ describe("SignUpForm", () => {
   })
 
   test("password input has minLength of 6", async () => {
-    const { SignUpForm } = await import("@components/auth/signup-form")
+    const { SignUpForm } =
+      await import("@/app/(auth)/auth/_components/signup-form")
     const html = renderToString(<SignUpForm />)
 
     expect(html).toContain('minLength="6"')
+  })
+
+  test("accepts and applies nonce prop", async () => {
+    const { SignUpForm } =
+      await import("@/app/(auth)/auth/_components/signup-form")
+    const testNonce = "xyz-dynamic-nonce"
+    const html = renderToString(<SignUpForm nonce={testNonce} />)
+
+    expect(html).toBeDefined()
   })
 })

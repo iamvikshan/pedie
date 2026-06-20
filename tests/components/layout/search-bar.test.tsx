@@ -3,13 +3,13 @@ import { readFileSync } from "fs"
 import { resolve } from "path"
 
 const searchBarSource = readFileSync(
-  resolve("src/components/layout/search-bar.tsx"),
+  resolve("src/app/(store)/_components/search-bar.tsx"),
   "utf-8",
 )
 
 describe("SearchBar", () => {
   test("module exports the component", async () => {
-    const mod = await import("@components/layout/search-bar")
+    const mod = await import("@/app/(store)/_components/search-bar")
     expect(mod.SearchBar).toBeDefined()
     expect(typeof mod.SearchBar).toBe("function")
   })

@@ -1,7 +1,7 @@
 "use client"
 
 import { useRouter, useSearchParams } from "next/navigation"
-import { AnimatedTabSlider } from "@components/ui/animated-tab-slider"
+import { AnimatedTabSlider } from "@/components/ui/slider"
 
 type MediaViewControllerProps = {
   currentView: string

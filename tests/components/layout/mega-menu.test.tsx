@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import type { CategoryWithChildren } from "@app-types/inventory"
-import { MegaMenu } from "@components/layout/mega-menu"
+import { MegaMenu } from "@/app/(store)/_components/mega-menu"
 import React from "react"
 import { mockNextImage, mockNextLink, render, screen } from "../../utils"
 

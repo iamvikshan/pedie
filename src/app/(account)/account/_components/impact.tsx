@@ -1,4 +1,4 @@
-import { ProfileStatCard } from "@components/ui/profile-stat-card"
+import { ProfileStatCard } from "@/app/(account)/account/_components/profile-stat-card"
 import { TbLeaf } from "react-icons/tb"
 
 type DashboardImpactCardProps = {

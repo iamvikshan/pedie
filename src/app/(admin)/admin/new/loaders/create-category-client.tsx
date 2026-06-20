@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation"
 import { useToastStore } from "@/store/toastStore"
-import { CategoryForm } from "@components/admin/category-form"
+import { CategoryForm } from "@/app/(admin)/admin/_components/category-form"
 import type { Category } from "@app-types/inventory"
 import type { CategoryDataForm } from "@app-types/ui/components"
 

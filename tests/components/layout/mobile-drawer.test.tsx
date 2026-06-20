@@ -1,6 +1,6 @@
 import { describe, expect, mock, test, beforeAll } from "bun:test"
 import type { CategoryWithChildren } from "@app-types/inventory"
-import { MobileDrawer } from "@components/layout/mobile-drawer"
+import { MobileDrawer } from "@/app/(store)/_components/mobile-drawer"
 import {
   mockFramerMotion,
   mockNextImage,

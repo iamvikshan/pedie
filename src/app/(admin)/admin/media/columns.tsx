@@ -8,7 +8,7 @@ import { RenameButton } from "@/app/(admin)/admin/media/_components/rename-butto
 import { useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { deleteMediaAction } from "@/lib/actions/media"
-import { createSelectColumn } from "@/components/admin/table-utils"
+import { createSelectColumn } from "@/app/(admin)/admin/_components/table-utils"
 
 const DeleteCellButton = ({ asset }: { asset: CatalogAsset }) => {
   const router = useRouter()

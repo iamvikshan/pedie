@@ -21,8 +21,6 @@ inside the wiki directory.
 - **Wiki Sitemap**: Refer to [wiki/index.md](wiki/index.md) for the sitemap and
   indexing of all content pages (including Design System, Application
   Architecture, Database relational schemas, and Logistics processes).
-- **Project Progress**: Refer to [wiki/report.md](wiki/report.md) for the
-  chronological project status reports (max 254 lines).
 - **Workspace Roadmap**: Refer to [wiki/roadmap.md](wiki/roadmap.md) for active
   implementation phases and detours (max 254 lines).
 - **Directory Structure**: Refer to [wiki/tree.md](wiki/tree.md) for the tree of
@@ -67,5 +65,5 @@ bun run build
 Ensure Docker and the local Supabase container stack are running, then execute:
 
 ```bash
-bun db:types
+bun db types
 ```

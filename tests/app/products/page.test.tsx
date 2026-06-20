@@ -57,7 +57,7 @@ beforeAll(async () => {
 })
 
 beforeAll(async () => {
-  await mock.module("@components/ui/breadcrumbs", () => ({
+  await mock.module("@/app/(store)/_components/breadcrumbs", () => ({
     Breadcrumbs: ({
       segments,
     }: {

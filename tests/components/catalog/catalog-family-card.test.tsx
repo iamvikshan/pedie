@@ -6,7 +6,9 @@ import { mockNextImage, mockNextLink, render, screen } from "../../utils"
 mockNextLink()
 mockNextImage()
 
-const src = await Bun.file("src/components/catalog/catalog-card.tsx").text()
+const src = await Bun.file(
+  "src/app/(store)/_components/catalog-card.tsx",
+).text()
 
 const baseProduct = {
   id: "p1",
@@ -85,7 +87,7 @@ describe("ListingFamilyCard source", () => {
 
   test("uses ProductCard primitive + PriceDisplay card variant", () => {
     expect(src).toContain("ProductCard")
-    expect(src).toContain("@components/ui/product-card")
+    expect(src).toContain("@/app/(store)/_components/product-card")
     expect(src).toMatch(/PriceDisplay[\s\S]*variant=['"]card['"]/)
   })
 
@@ -100,13 +102,15 @@ describe("ListingFamilyCard source", () => {
 
 describe("CatalogCard DOM rendering (Family)", () => {
   test("renders product name", async () => {
-    const { CatalogCard } = await import("@/components/catalog/catalog-card")
+    const { CatalogCard } =
+      await import("@/app/(store)/_components/catalog-card")
     render(<CatalogCard item={baseFamily} />)
     expect(screen.getByText("iPhone 14 Pro")).toBeInTheDocument()
   })
 
   test("links to /products/[slug]?sku=[sku]", async () => {
-    const { CatalogCard } = await import("@/components/catalog/catalog-card")
+    const { CatalogCard } =
+      await import("@/app/(store)/_components/catalog-card")
     render(<CatalogCard item={baseFamily} />)
     const link = screen.getByRole("link", { name: /View iPhone 14 Pro/i })
     expect(link).toHaveAttribute(
@@ -116,7 +120,8 @@ describe("CatalogCard DOM rendering (Family)", () => {
   })
 
   test("renders formatted price", async () => {
-    const { CatalogCard } = await import("@/components/catalog/catalog-card")
+    const { CatalogCard } =
+      await import("@/app/(store)/_components/catalog-card")
     render(<CatalogCard item={baseFamily} />)
     expect(
       screen.getByText(formatKes(baseListing.retail_price)),
@@ -124,7 +129,8 @@ describe("CatalogCard DOM rendering (Family)", () => {
   })
 
   test("sale representative shows Flash Sale badge, discount pill, and strikethrough", async () => {
-    const { CatalogCard } = await import("@/components/catalog/catalog-card")
+    const { CatalogCard } =
+      await import("@/app/(store)/_components/catalog-card")
     render(
       <CatalogCard
         item={{

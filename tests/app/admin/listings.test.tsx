@@ -76,7 +76,8 @@ beforeAll(async () => {
 })
 
 // Import AFTER mocking
-const { ListingForm } = await import("@components/admin/listing-form")
+const { ListingForm } =
+  await import("@/app/(admin)/admin/_components/listing-form")
 const { activeListingColumns } =
   await import("@/app/(admin)/admin/listings/columns")
 

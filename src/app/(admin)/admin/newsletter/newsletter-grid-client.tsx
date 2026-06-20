@@ -3,12 +3,12 @@
 import React from "react"
 import type { SubscriberRow } from "@app-types/ui/admin"
 import { newsletterColumns } from "./columns"
-import { AdminPagination } from "@/components/admin/admin-pagination"
+import { AdminPagination } from "@/app/(admin)/admin/_components/admin-pagination"
 import { useGridSearch } from "@/hooks/useGridSearch"
 import { useGridSelection } from "@/hooks/useGridSelection"
-import { GridSearchInput } from "@/components/ui/inputs/grid-search-input"
-import { DataTable } from "@components/admin/data-table"
-import { GridBulkActionDock } from "@/components/admin/layout/grid-bulk-action-dock"
+import { GridSearchInput } from "@/app/(admin)/admin/_components/grid-search-input"
+import { DataTable } from "@/app/(admin)/admin/_components/data-table"
+import { GridBulkActionDock } from "@/app/(admin)/admin/_components/grid-bulk-action-dock"
 import { TbDownload } from "react-icons/tb"
 import { exportToCsv } from "@/lib/utils/export"
 import { useToastStore } from "@/store/toastStore"
@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button"
 import {
   AdminTableCard,
   AdminTableToolbar,
-} from "@/components/admin/layout/admin-page-layout"
+} from "@/app/(admin)/admin/_components/admin-page-layout"
 
 type NewsletterGridClientProps = {
   data: SubscriberRow[]

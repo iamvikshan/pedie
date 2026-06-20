@@ -1,4 +1,4 @@
-import { AdminPageHeader } from "@/components/admin/layout/admin-page-layout"
+import { AdminPageHeader } from "@/app/(admin)/admin/_components/admin-page-layout"
 import { TbInfoCircle } from "react-icons/tb"
 
 export const metadata = {

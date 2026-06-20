@@ -2,7 +2,7 @@ import { type ColumnDef } from "@tanstack/react-table"
 import Image from "next/image"
 import type { AdminProductGridRow } from "@data/admin"
 import { getCdnUrl } from "@/lib/utils/asset"
-import { createSelectColumn } from "@/components/admin/table-utils"
+import { createSelectColumn } from "@/app/(admin)/admin/_components/table-utils"
 
 export const productColumns: ColumnDef<AdminProductGridRow>[] = [
   createSelectColumn<AdminProductGridRow>(),

@@ -1,4 +1,4 @@
-import { Breadcrumbs } from "@components/ui/breadcrumbs"
+import { Breadcrumbs } from "@/app/(store)/_components/breadcrumbs"
 import Script from "next/script"
 import ProductDetailClient from "@/app/(store)/products/[slug]/_components/product-detail-client"
 import { ProductDeepDive } from "@/app/(store)/products/[slug]/_components/product-deep-dive"

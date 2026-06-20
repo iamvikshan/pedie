@@ -1,7 +1,7 @@
 "use client"
 
 import { Button } from "@components/ui/button"
-import { Input } from "@/components/ui/inputs/input"
+import { Input } from "@/components/ui/inputs/field"
 import { useState } from "react"
 import { Textarea } from "@/components/ui/inputs/textarea"
 

@@ -52,7 +52,8 @@ beforeAll(async () => {
 })
 
 // Import AFTER mocking
-const { CategoryForm } = await import("@components/admin/category-form")
+const { CategoryForm } =
+  await import("@/app/(admin)/admin/_components/category-form")
 const { categoryColumns } =
   await import("@/app/(admin)/admin/categories/columns")
 

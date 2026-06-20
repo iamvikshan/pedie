@@ -1,7 +1,7 @@
 import React from "react"
 import type { Profile } from "@app-types/crm"
 import { Identicon } from "@components/ui/identicon"
-import { ProfileStatCard } from "@components/ui/profile-stat-card"
+import { ProfileStatCard } from "@/app/(account)/account/_components/profile-stat-card"
 import { formatUserName, getUserSeed, formatMemberSince } from "@lib/utils/user"
 import { RoleBadge } from "@/app/(account)/account/_components/role-badge"
 

@@ -6,7 +6,9 @@ import { mockNextImage, mockNextLink, render, screen } from "../../utils"
 mockNextLink()
 mockNextImage()
 
-const src = await Bun.file("src/components/catalog/catalog-card.tsx").text()
+const src = await Bun.file(
+  "src/app/(store)/_components/catalog-card.tsx",
+).text()
 const baseListing: Listing = {
   id: "1",
   sku: "PD-12345",
@@ -75,7 +77,7 @@ describe("CatalogCard source", () => {
 
   test("uses the shared <ProductCard> primitive", () => {
     expect(src).toContain("ProductCard")
-    expect(src).toContain("@components/ui/product-card")
+    expect(src).toContain("@/app/(store)/_components/product-card")
   })
 
   test('uses <PriceDisplay variant="card"> for the footer', () => {
@@ -98,13 +100,15 @@ describe("CatalogCard source", () => {
 
 describe("CatalogCard DOM rendering (Listing)", () => {
   test("renders the product name", async () => {
-    const { CatalogCard } = await import("@/components/catalog/catalog-card")
+    const { CatalogCard } =
+      await import("@/app/(store)/_components/catalog-card")
     render(<CatalogCard item={baseListing} />)
     expect(screen.getByText("iPhone 14 Pro")).toBeInTheDocument()
   })
 
   test("renders formatted price", async () => {
-    const { CatalogCard } = await import("@/components/catalog/catalog-card")
+    const { CatalogCard } =
+      await import("@/app/(store)/_components/catalog-card")
     render(<CatalogCard item={baseListing} />)
     expect(
       screen.getByText(formatKes(baseListing.retail_price)),
@@ -112,7 +116,8 @@ describe("CatalogCard DOM rendering (Listing)", () => {
   })
 
   test("links to unified /products/[slug]?sku=[sku] for standard listings", async () => {
-    const { CatalogCard } = await import("@/components/catalog/catalog-card")
+    const { CatalogCard } =
+      await import("@/app/(store)/_components/catalog-card")
     render(<CatalogCard item={baseListing} />)
     const link = screen.getByRole("link", { name: /View iPhone 14 Pro/i })
     expect(link).toHaveAttribute(
@@ -122,7 +127,8 @@ describe("CatalogCard DOM rendering (Listing)", () => {
   })
 
   test("affiliate listing renders external link to source_url", async () => {
-    const { CatalogCard } = await import("@/components/catalog/catalog-card")
+    const { CatalogCard } =
+      await import("@/app/(store)/_components/catalog-card")
     render(
       <CatalogCard
         item={{
@@ -140,13 +146,15 @@ describe("CatalogCard DOM rendering (Listing)", () => {
   })
 
   test("referral listing shows WhatsApp referral badge", async () => {
-    const { CatalogCard } = await import("@/components/catalog/catalog-card")
+    const { CatalogCard } =
+      await import("@/app/(store)/_components/catalog-card")
     render(<CatalogCard item={{ ...baseListing, listing_type: "referral" }} />)
     expect(screen.getByText("Referral")).toBeInTheDocument()
   })
 
   test("featured deal listing shows Flash Sale and strikethrough original", async () => {
-    const { CatalogCard } = await import("@/components/catalog/catalog-card")
+    const { CatalogCard } =
+      await import("@/app/(store)/_components/catalog-card")
     render(
       <CatalogCard
         item={{
@@ -165,7 +173,8 @@ describe("CatalogCard DOM rendering (Listing)", () => {
   })
 
   test("standard sale listing shows discount pill and strikethrough original", async () => {
-    const { CatalogCard } = await import("@/components/catalog/catalog-card")
+    const { CatalogCard } =
+      await import("@/app/(store)/_components/catalog-card")
     render(
       <CatalogCard
         item={{
@@ -185,7 +194,8 @@ describe("CatalogCard DOM rendering (Listing)", () => {
   })
 
   test("returns null when product is missing", async () => {
-    const { CatalogCard } = await import("@/components/catalog/catalog-card")
+    const { CatalogCard } =
+      await import("@/app/(store)/_components/catalog-card")
     const listingNoProduct = {
       ...baseListing,
       product: undefined,

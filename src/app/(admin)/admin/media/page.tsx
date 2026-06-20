@@ -5,8 +5,8 @@ import { TbPlus } from "react-icons/tb"
 import { redirect } from "next/navigation"
 import { MediaViewController } from "@/app/(admin)/admin/media/_components/media-view-controller"
 import { ReconciliationDashboard } from "@/app/(admin)/admin/media/_components/reconciliation-dashboard"
-import { PimTrigger } from "@components/admin/pim/pim-trigger"
-import { AdminPageHeader } from "@/components/admin/layout/admin-page-layout"
+import { PimTrigger } from "@/app/(admin)/admin/_components/pim-trigger"
+import { AdminPageHeader } from "@/app/(admin)/admin/_components/admin-page-layout"
 import { MediaGridClient } from "./media-grid-client"
 
 export const metadata: Metadata = {

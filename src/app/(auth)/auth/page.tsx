@@ -1,6 +1,7 @@
-import { AuthPortal } from "@components/auth/auth-portal"
+import { AuthPortal } from "@/app/(auth)/auth/_components/auth-portal"
 import { getUser } from "@lib/auth"
 import type { Metadata } from "next"
+import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 
 export const metadata: Metadata = {
@@ -22,6 +23,9 @@ export default async function AuthPage({
   const { next, tab } = await searchParams
   const redirectTo = next || "/account"
   const initialTab = tab === "signup" ? "signup" : "signin"
+  const nonce = (await headers()).get("x-nonce") ?? undefined
 
-  return <AuthPortal initialTab={initialTab} redirectTo={redirectTo} />
+  return (
+    <AuthPortal initialTab={initialTab} redirectTo={redirectTo} nonce={nonce} />
+  )
 }

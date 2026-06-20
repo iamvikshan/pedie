@@ -3,14 +3,14 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { motion, AnimatePresence } from "motion/react"
-import { GlassModal } from "@/components/ui/glass-modal"
+import { GlassModal } from "@/app/(admin)/admin/_components/glass-modal"
 import { Button } from "@/components/ui/button"
 import { Dropdown } from "@/components/ui/inputs/dropdown"
-import { Input } from "@/components/ui/inputs/input"
+import { Input } from "@/components/ui/inputs/field"
 import {
   TelemetryTerminal,
   type TerminalLog,
-} from "@/components/ui/telemetry-terminal"
+} from "@/app/(admin)/admin/_components/telemetry-terminal"
 import { extractListingsAction } from "@/lib/actions/sourcing"
 import { useSourcingStore } from "@/store/sourcingStore"
 import { type SourcingProduct } from "@/lib/data/admin/inventory"

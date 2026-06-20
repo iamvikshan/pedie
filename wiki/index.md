@@ -11,8 +11,6 @@ wiki:
   summaries.
 - [log.md](log.md) - Chronological log of documentation ingestion, updates, and
   lint audits.
-- [report.md](report.md) - Active log of project milestones achieved, capped at
-  254 lines of code.
 - [roadmap.md](roadmap.md) - Active blueprint and phased roadmap for the system
   overhaul, capped at 254 lines of code.
 - [tree.md](tree.md) - Sitemap of all tracked files in the repository generated

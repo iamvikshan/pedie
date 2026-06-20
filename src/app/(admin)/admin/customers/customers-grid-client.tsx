@@ -2,7 +2,7 @@
 
 import React, { useCallback, useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
-import { AdminPagination } from "@/components/admin/admin-pagination"
+import { AdminPagination } from "@/app/(admin)/admin/_components/admin-pagination"
 import { Button } from "@/components/ui/button"
 import { useToastStore } from "@/store/toastStore"
 
@@ -11,15 +11,15 @@ import { TbDownload } from "react-icons/tb"
 import { customerColumns } from "./columns"
 import type { Profile } from "@app-types/crm"
 import { useGridSearch } from "@/hooks/useGridSearch"
-import { GridSearchInput } from "@/components/ui/inputs/grid-search-input"
-import { DataTable } from "@components/admin/data-table"
+import { GridSearchInput } from "@/app/(admin)/admin/_components/grid-search-input"
+import { DataTable } from "@/app/(admin)/admin/_components/data-table"
 import { exportToCsv } from "@/lib/utils/export"
 import { useGridSelection } from "@/hooks/useGridSelection"
-import { GridBulkActionDock } from "@/components/admin/layout/grid-bulk-action-dock"
+import { GridBulkActionDock } from "@/app/(admin)/admin/_components/grid-bulk-action-dock"
 import {
   AdminTableCard,
   AdminTableToolbar,
-} from "@/components/admin/layout/admin-page-layout"
+} from "@/app/(admin)/admin/_components/admin-page-layout"
 import { useAdminOverlay } from "@/hooks/useAdminOverlay"
 import { GlassDrawer } from "@/components/ui/glass-drawer"
 import { CustomerRoleSwitcher } from "@/app/(admin)/admin/customers/_components/customer-role-switcher"

@@ -3,13 +3,13 @@ import { readFileSync } from "fs"
 import { resolve } from "path"
 
 const src = readFileSync(
-  resolve("src/components/layout/category-nav.tsx"),
+  resolve("src/app/(store)/_components/category-nav.tsx"),
   "utf-8",
 )
 
 describe("CategoryNav", () => {
   test("module exports the component", async () => {
-    const mod = await import("@components/layout/category-nav")
+    const mod = await import("@/app/(store)/_components/category-nav")
     expect(mod.CategoryNav).toBeDefined()
     expect(typeof mod.CategoryNav).toBe("function")
   })
@@ -26,7 +26,7 @@ describe("CategoryNav", () => {
   })
 
   test("does not export a hardcoded CATEGORIES constant", async () => {
-    const mod = await import("@components/layout/category-nav")
+    const mod = await import("@/app/(store)/_components/category-nav")
     expect((mod as Record<string, unknown>).CATEGORIES).toBeUndefined()
   })
 

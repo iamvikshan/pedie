@@ -1,4 +1,4 @@
-import { AdminWorkspaceShell } from "@components/admin/layout/admin-workspace-shell"
+import { AdminWorkspaceShell } from "@/app/(admin)/admin/_components/admin-workspace-shell"
 import { requireAuth, getProfile } from "@lib/auth"
 import { getUserRole } from "@lib/auth/admin"
 import { isStaffRole } from "@lib/auth/roles"

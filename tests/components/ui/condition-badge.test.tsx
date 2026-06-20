@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { ConditionBadge } from "@components/ui/condition-badge"
+import { ConditionBadge } from "@/app/(store)/_components/condition-badge"
 import React from "react"
 import { render, screen } from "../../utils"
 

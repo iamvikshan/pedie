@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test"
 import type { AvailableFilters, ListingFilters } from "@app-types/ui/filters"
-import { FilterSidebar } from "@components/catalog/filter-sidebar"
+import { FilterSidebar } from "@/app/(store)/_components/filter-sidebar"
 import { mockNextNavigation, render, screen } from "../../utils"
 
 const filterSidebarSrc = await Bun.file(
-  "src/components/catalog/filter-sidebar.tsx",
+  "src/app/(store)/_components/filter-sidebar.tsx",
 ).text()
 
 mockNextNavigation({ pathname: "/shop/smartphones" })

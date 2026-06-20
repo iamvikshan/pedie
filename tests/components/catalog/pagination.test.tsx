@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { Pagination } from "@components/catalog/pagination"
+import { Pagination } from "@/app/(store)/_components/pagination"
 import React from "react"
 import { mockNextNavigation, render, screen } from "../../utils"
 

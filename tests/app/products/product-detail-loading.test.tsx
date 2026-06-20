@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 
 // Leverage top-level await and Bun's native file API
 const src = await Bun.file(
-  `${import.meta.dir}/../../../src/components/skeletons/product-page-skeleton.tsx`,
+  `${import.meta.dir}/../../../src/app/(store)/_components/product-page-skeleton.tsx`,
 ).text()
 describe("Product Detail Loading Page", () => {
   test("uses animate-pulse for loading animation", () => {

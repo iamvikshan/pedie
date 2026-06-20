@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation"
 import { useToastStore } from "@/store/toastStore"
-import { ListingForm } from "@components/admin/listing-form"
+import { ListingForm } from "@/app/(admin)/admin/_components/listing-form"
 import type { ListingDataForm } from "@app-types/ui/components"
 
 import type { ProductForListing } from "@data/admin/inventory"

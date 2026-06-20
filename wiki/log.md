@@ -3,6 +3,8 @@
 TL;DR: **Chronological log of documentation ingestion, updates, and lint
 audits.**
 
+## [2026-06-20] lint | straggler colocation and transition to ephemeral reporting
+
 ## [2026-06-20] ingest | wiki-assimilation
 
 Assimilated fragmented legacy documentation into the new structured root-level
@@ -10,8 +12,6 @@ Assimilated fragmented legacy documentation into the new structured root-level
 
 - Created sitemap catalog `wiki/index.md`.
 - Created operations log `wiki/log.md`.
-- Migrated legacy `REPORT.md` to `wiki/report.md` (evicted historical entries to
-  `.archive/report-archive.md` to stay under 254 lines).
 - Migrated legacy `docs/ROADMAP.md` to `wiki/roadmap.md` (evicted completed
   phases/detours to `.archive/roadmap-archive.md` to stay under 254 lines).
 - Migrated catalog systems to `wiki/catalog.md`.
@@ -29,4 +29,4 @@ Assimilated fragmented legacy documentation into the new structured root-level
 ## See also
 
 - [index.md](index.md) - Sitemap catalog of all wiki pages.
-- [report.md](report.md) - Engineering progress report.
+- [roadmap.md](roadmap.md) - Administrative overhaul roadmap.

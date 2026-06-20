@@ -3,8 +3,8 @@ import type { Profile } from "@app-types/crm"
 import { Identicon } from "@components/ui/identicon"
 import { formatUserName, getUserSeed, formatMemberSince } from "@lib/utils/user"
 import { RoleBadge } from "@/app/(account)/account/_components/role-badge"
-import { HeroShell } from "@components/ui/hero-shell"
-import { HeroPattern } from "@components/ui/hero-pattern"
+import { HeroShell } from "@/app/(account)/account/_components/hero-shell"
+import { HeroPattern } from "@/app/(account)/account/_components/hero-pattern"
 
 type DashboardHeroProps = {
   profile: Profile | null

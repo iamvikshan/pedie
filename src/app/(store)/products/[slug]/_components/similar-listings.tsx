@@ -1,6 +1,6 @@
 import type { SimilarListingsProps } from "@app-types/ui/components"
-import { CatalogCarousel } from "@/components/catalog/catalog-carousel"
-import { Section } from "@components/ui/section"
+import { CatalogCarousel } from "@/app/(store)/_components/catalog-carousel"
+import { Section } from "@/app/(store)/_components/section"
 
 export function SimilarListings({ listings }: SimilarListingsProps) {
   if (!listings || listings.length === 0) return null

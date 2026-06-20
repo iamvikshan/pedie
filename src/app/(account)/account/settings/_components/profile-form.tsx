@@ -2,7 +2,7 @@
 
 import { Alert } from "@components/ui/alert"
 import { Button } from "@components/ui/button"
-import { Input } from "@/components/ui/inputs/input"
+import { Input } from "@/components/ui/inputs/field"
 import { createClient } from "@lib/supabase/client"
 import type { Json } from "@app-types/supabase"
 import { useState } from "react"

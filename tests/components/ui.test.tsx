@@ -1,13 +1,12 @@
 import { describe, expect, test } from "bun:test"
 import React from "react"
 import { render, screen } from "../utils"
-import { Input } from "@components/ui/inputs/input"
-import { Select } from "@components/ui/inputs/select"
+import { Input } from "@/components/ui/inputs/field"
 import { Badge } from "@components/ui/badge"
 import { Alert } from "@components/ui/alert"
-import { Spinner } from "@components/ui/spinner"
+import { Spinner } from "@/app/(account)/account/_components/spinner"
 import { EmptyState } from "@components/ui/empty-state"
-import { GoogleIcon } from "@components/ui/google-icon"
+import { GoogleIcon } from "@/app/(auth)/auth/_components/google-icon"
 import { StepIndicator } from "@components/ui/step-indicator"
 
 // ---------------------------------------------------------------------------
@@ -66,82 +65,6 @@ describe("Input", () => {
     expect(el.className).toContain("border-border")
     expect(el.className).toContain("bg-surface-variant")
     expect(el.className).toContain("text-ink")
-  })
-})
-
-// ---------------------------------------------------------------------------
-// Select
-// ---------------------------------------------------------------------------
-describe("Select", () => {
-  test("renders without crashing", () => {
-    render(
-      <Select data-testid='select'>
-        <option>A</option>
-      </Select>,
-    )
-    expect(screen.getByTestId("select")).toBeInTheDocument()
-  })
-
-  test("applies default md size classes", () => {
-    render(
-      <Select data-testid='select'>
-        <option>A</option>
-      </Select>,
-    )
-    const el = screen.getByTestId("select")
-    expect(el.className).toContain("rounded-2xl")
-    expect(el.className).toContain("py-2")
-  })
-
-  test("applies sm size classes", () => {
-    render(
-      <Select size='sm' data-testid='select'>
-        <option>A</option>
-      </Select>,
-    )
-    const el = screen.getByTestId("select")
-    expect(el.className).toContain("rounded-2xl")
-    expect(el.className).toContain("py-1")
-  })
-
-  test("applies lg size classes", () => {
-    render(
-      <Select size='lg' data-testid='select'>
-        <option>A</option>
-      </Select>,
-    )
-    const el = screen.getByTestId("select")
-    expect(el.className).toContain("text-base")
-    expect(el.className).toContain("py-2.5")
-  })
-
-  test("passes through className prop", () => {
-    render(
-      <Select className='custom-class' data-testid='select'>
-        <option>A</option>
-      </Select>,
-    )
-    expect(screen.getByTestId("select").className).toContain("custom-class")
-  })
-
-  test("passes through HTML attributes", () => {
-    render(
-      <Select disabled data-testid='select'>
-        <option>A</option>
-      </Select>,
-    )
-    expect(screen.getByTestId("select")).toHaveProperty("disabled", true)
-  })
-
-  test("applies base styles", () => {
-    render(
-      <Select data-testid='select'>
-        <option>A</option>
-      </Select>,
-    )
-    const el = screen.getByTestId("select")
-    expect(el.className).toContain("appearance-none")
-    expect(el.className).toContain("bg-surface-variant")
   })
 })
 

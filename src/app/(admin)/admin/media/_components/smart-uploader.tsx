@@ -3,7 +3,7 @@
 import { useState, useTransition, useRef } from "react"
 import { useDebouncedCallback } from "use-debounce"
 import { searchEntitiesAction } from "@/lib/actions/media"
-import { Input } from "@/components/ui/inputs/input"
+import { Input } from "@/components/ui/inputs/field"
 import {
   TbSearch,
   TbTags,

@@ -9,7 +9,7 @@ const src = await file.text()
 describe("Collections Page", () => {
   test("uses Breadcrumbs component", () => {
     expect(src).toContain("<Breadcrumbs")
-    expect(src).toContain('from "@components/ui/breadcrumbs"')
+    expect(src).toContain('from "@/app/(store)/_components/breadcrumbs"')
   })
 
   test("structured data uses Shop instead of Home", () => {

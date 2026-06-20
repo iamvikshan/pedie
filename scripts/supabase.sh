@@ -48,11 +48,19 @@ ensure_linked() {
     fi
 }
 
+# Function: Clean up Docker resources
+prune_docker_cache() {
+    echo -e "${COLOR_INFO}Cleaning up unused Docker resources forcefully to save disk space...${COLOR_RESET}"
+    docker system prune -f
+    docker builder prune -a -f || true
+}
+
 # Function: Run data sync
 sync_data() {
     # Ensure containers are running
     echo -e "${COLOR_INFO}Ensuring local Supabase container stack is running...${COLOR_RESET}"
     supabase start
+    prune_docker_cache
 
     # Ensure linked to remote
     ensure_linked
@@ -119,6 +127,7 @@ start_stack() {
 
     echo -e "${COLOR_INFO}Starting local Supabase container stack...${COLOR_RESET}"
     supabase start
+    prune_docker_cache
 
     # Ensure linked to remote
     ensure_linked

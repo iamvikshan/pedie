@@ -3,8 +3,8 @@
 import React from "react"
 import { formatKes } from "@/lib/pricing"
 import type { Listing } from "@app-types/inventory"
-import { Swatch } from "@/components/ui/inputs/swatch"
-import { Radio } from "@/components/ui/inputs/radio"
+import { Swatch } from "@/app/(store)/_components/swatch"
+import { Radio } from "@/app/(store)/_components/radio"
 
 type VariantDimension = "storage" | "color" | "condition"
 

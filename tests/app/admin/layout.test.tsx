@@ -56,7 +56,7 @@ beforeAll(async () => {
 
 // Mock the sidebar as a simple component
 beforeAll(async () => {
-  await mock.module("@components/admin/sidebar", () => ({
+  await mock.module("@/app/(admin)/admin/_components/sidebar", () => ({
     AdminSidebar: mock(() =>
       React.createElement("nav", { "data-testid": "admin-sidebar" }, "Sidebar"),
     ),

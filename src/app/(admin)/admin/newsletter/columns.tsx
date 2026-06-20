@@ -1,6 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table"
 import type { SubscriberRow } from "@app-types/ui/admin"
-import { createSelectColumn } from "@/components/admin/table-utils"
+import { createSelectColumn } from "@/app/(admin)/admin/_components/table-utils"
 
 export const newsletterColumns: ColumnDef<SubscriberRow>[] = [
   createSelectColumn<SubscriberRow>(),

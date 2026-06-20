@@ -76,9 +76,11 @@ development:
   - _Strike 3: Form Integration & Specs Fix:_ Injecting `safeParse` validation
     into existing admin forms and deploying native `JSON.parse` fallbacks to
     protect JSONB `specs` integrity.
+- **Detour F: Straggler Co-Location & Ephemeral Reporting** [COMPLETED]  
+  Relocated remaining home and auth components and transitioned to untracked
+  task reports.
 
 ## See also
 
 - [index.md](index.md) - Sitemap catalog of all wiki pages.
-- [report.md](report.md) - Active log of project milestones achieved.
 - [database.md](database.md) - Relational architecture and schema information.

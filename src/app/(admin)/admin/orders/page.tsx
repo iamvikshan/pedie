@@ -1,6 +1,6 @@
 import { getAdminOrders } from "@data/admin"
 import { OrdersGridClient } from "./orders-grid-client"
-import { AdminPageHeader } from "@/components/admin/layout/admin-page-layout"
+import { AdminPageHeader } from "@/app/(admin)/admin/_components/admin-page-layout"
 
 import type { AdminOrderFilters } from "@app-types/ui/admin"
 import type { OrderStatus } from "@app-types/crm"
