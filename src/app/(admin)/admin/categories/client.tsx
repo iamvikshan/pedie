@@ -1,7 +1,7 @@
 "use client"
 
-import { CategoryForm } from "@components/admin/categoryForm"
-import { DataTable } from "@components/admin/dataTable"
+import { CategoryForm } from "@components/admin/category-form"
+import { DataTable } from "@components/admin/data-table"
 import { Alert } from "@components/ui/alert"
 import { Button } from "@components/ui/button"
 import type { ColumnDef } from "@tanstack/react-table"
@@ -11,17 +11,17 @@ import { categoryColumns } from "./columns"
 import {
   AdminTableCard,
   AdminTableToolbar,
-} from "@/components/admin/layout/adminPageLayout"
+} from "@/components/admin/layout/admin-page-layout"
 import { useGridSelection } from "@/hooks/useGridSelection"
-import { GridBulkActionDock } from "@/components/admin/layout/gridBulkActionDock"
-import { GridSearchInput } from "@/components/ui/inputs/gridSearchInput"
+import { GridBulkActionDock } from "@/components/admin/layout/grid-bulk-action-dock"
+import { GridSearchInput } from "@/components/ui/inputs/grid-search-input"
 import { exportToCsv } from "@/lib/utils/export"
 import { useToastStore } from "@/store/toastStore"
 import { TbDownload, TbTrash } from "react-icons/tb"
 import type { CategoriesClientProps } from "@app-types/ui/admin"
 import type { Category } from "@app-types/inventory"
 import { useAdminOverlay } from "@/hooks/useAdminOverlay"
-import { GlassModal } from "@/components/ui/glassModal"
+import { GlassModal } from "@/components/ui/glass-modal"
 import type { CategoryDataForm } from "@app-types/ui/components"
 import { z } from "zod"
 

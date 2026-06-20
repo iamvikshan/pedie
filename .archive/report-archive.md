@@ -22,30 +22,30 @@ JSON fields rather than flat string variables.
 ### Key Refactor Actions
 
 1. **Step 1: Schema-Driven Submit Interception**
-   - **Admin Brand Form (`src/components/admin/brandForm.tsx`)**: Intercepts
+   - **Admin Brand Form (`src/components/admin/brand-form.tsx`)**: Intercepts
      form submission by validating the payload against
      `brandCreateSchema.safeParse`. Validation failures block form submission,
      mapping errors directly to local React state fields for render, while
      success flows to the `onSubmit` handler using typed variables.
-   - **Admin Category Form (`src/components/admin/categoryForm.tsx`)**:
+   - **Admin Category Form (`src/components/admin/category-form.tsx`)**:
      Integrates the validation pipeline with `categoryCreateSchema.safeParse` to
      enforce structural and constraint validation on category titles,
      slugification, and structural hierarchies.
-   - **Admin Product Form (`src/components/admin/productForm.tsx`)**: Couples
+   - **Admin Product Form (`src/components/admin/product-form.tsx`)**: Couples
      product details to `productCreateSchema.safeParse`, ensuring consistent
      structure before propagation.
-   - **Admin Listing Form (`src/components/admin/listingForm.tsx`)**: Anchors
+   - **Admin Listing Form (`src/components/admin/listing-form.tsx`)**: Anchors
      listing creations and updates to `listingCreateSchema.safeParse` to
      guarantee accurate grades, status states, prices, margins, cost valuations,
      and quantities.
-   - **Checkout Shipping Form (`src/components/checkout/shippingForm.tsx`)**:
+   - **Checkout Shipping Form (`src/components/checkout/shipping-form.tsx`)**:
      Validates shipping, user-profile fields, and delivery directions against
      `shippingAddressSchema.safeParse` coupled with validation checks on Kenyan
      telephone structures, mapping failures back to distinct field error
      containers.
 
 2. **Step 2: JSONB Specifications Type Fix**
-   - **Product Form (`src/components/admin/productForm.tsx`)**: Implemented the
+   - **Product Form (`src/components/admin/product-form.tsx`)**: Implemented the
      robust `parseSpecValue` utility wrapper to parse specifications values from
      form fields before compilation into the submission payload:
      ```typescript
@@ -130,8 +130,8 @@ bypasses.
        Eliminated unnecessary spread expressions and index accesses inside
        filter constructs, declaring variables directly to align with explicit
        TypeScript parameters.
-     - **Admin Form Catch Blocks (`src/components/admin/brandForm.tsx`,
-       `categoryForm.tsx`, `productForm.tsx`, `listingForm.tsx`)**: Upgraded
+     - **Admin Form Catch Blocks (`src/components/admin/brand-form.tsx`,
+       `category-form.tsx`, `product-form.tsx`, `listing-form.tsx`)**: Upgraded
        error catch statements from implicit typed `any` to strict `err: unknown`
        type definitions, guarding accesses with `instanceof Error` checks to
        resolve all unsafe member and assignment warnings in React onSubmit

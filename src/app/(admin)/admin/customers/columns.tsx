@@ -1,6 +1,6 @@
 import { type ColumnDef } from "@tanstack/react-table"
 import type { Profile } from "@app-types/crm"
-import { createSelectColumn } from "@/components/admin/tableUtils"
+import { createSelectColumn } from "@/components/admin/table-utils"
 
 export const customerColumns: ColumnDef<Profile>[] = [
   createSelectColumn<Profile>(),

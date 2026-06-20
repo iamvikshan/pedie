@@ -6,7 +6,7 @@ import { formatUserName } from "@lib/utils/user"
 import { Button } from "@components/ui/button"
 import { useRouter } from "next/navigation"
 import { useToastStore } from "@/store/toastStore"
-import { createSelectColumn } from "@/components/admin/tableUtils"
+import { createSelectColumn } from "@/components/admin/table-utils"
 
 function renderStars(rating: number): string {
   const clamped = Math.max(0, Math.min(5, Math.round(rating)))

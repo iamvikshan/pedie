@@ -1,8 +1,8 @@
 import { getAdminCustomers } from "@data/admin"
-import { CustomersGridClient } from "./customersGridClient"
+import { CustomersGridClient } from "./customers-grid-client"
 import type { AdminCustomerFilters } from "@app-types/ui/admin"
 import type { UserRole } from "@app-types/crm"
-import { AdminPageHeader } from "@/components/admin/layout/adminPageLayout"
+import { AdminPageHeader } from "@/components/admin/layout/admin-page-layout"
 
 export default async function AdminCustomersPage({
   searchParams,

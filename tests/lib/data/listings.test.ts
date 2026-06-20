@@ -475,8 +475,8 @@ describe("Listings Data Functions", () => {
 
     test("getFilteredListings uses getCategoryAndDescendantIds for category filtering", () => {
       expect(listingsSrc).toContain("getCategoryAndDescendantIds")
-      expect(listingsSrc).toContain(".in('category_id', descendantIds)")
-      expect(listingsSrc).toContain(".from('product_categories')")
+      expect(listingsSrc).toContain('.in("category_id", descendantIds)')
+      expect(listingsSrc).toContain('.from("product_categories")')
     })
 
     test("getFilteredListings skips category filter when categorySlug is null", () => {
@@ -492,7 +492,7 @@ describe("Listings Data Functions", () => {
 
     test("getAvailableFilters uses getCategoryAndDescendantIds", () => {
       expect(listingsSrc).toContain(
-        "import { getCategoryAndDescendantIds } from '@data/categories'",
+        'import { getCategoryAndDescendantIds } from "@data/categories"',
       )
     })
 

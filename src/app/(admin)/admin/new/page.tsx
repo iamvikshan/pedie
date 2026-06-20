@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation"
 import { TbArrowLeft } from "react-icons/tb"
 import { Button } from "@components/ui/button"
-import { CreateProductLoader } from "./loaders/createProductLoader"
-import { CreateBrandLoader } from "./loaders/createBrandLoader"
-import { CreateCategoryLoader } from "./loaders/createCategoryLoader"
-import { CreateListingLoader } from "./loaders/createListingLoader"
+import { CreateProductLoader } from "./loaders/create-product-loader"
+import { CreateBrandLoader } from "./loaders/create-brand-loader"
+import { CreateCategoryLoader } from "./loaders/create-category-loader"
+import { CreateListingLoader } from "./loaders/create-listing-loader"
 
 type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>

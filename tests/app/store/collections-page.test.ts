@@ -9,12 +9,12 @@ const src = await file.text()
 describe("Collections Page", () => {
   test("uses Breadcrumbs component", () => {
     expect(src).toContain("<Breadcrumbs")
-    expect(src).toContain("from '@components/ui/breadcrumbs'")
+    expect(src).toContain('from "@components/ui/breadcrumbs"')
   })
 
   test("structured data uses Shop instead of Home", () => {
-    expect(src).toContain("name: 'Shop'")
-    expect(src).not.toContain("name: 'Home'")
+    expect(src).toContain('name: "Shop"')
+    expect(src).not.toContain('name: "Home"')
   })
 
   test("structured data breadcrumb URL points to /shop", () => {

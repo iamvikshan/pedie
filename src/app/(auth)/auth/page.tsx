@@ -1,4 +1,4 @@
-import { AuthPortal } from "@components/auth/authPortal"
+import { AuthPortal } from "@components/auth/auth-portal"
 import { getUser } from "@lib/auth"
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"

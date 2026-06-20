@@ -27,7 +27,7 @@ beforeAll(async () => {
 })
 
 beforeAll(async () => {
-  await mock.module("@components/auth/authProvider", () => ({
+  await mock.module("@components/auth/auth-provider", () => ({
     useAuth: () => mockUseAuth(),
     AuthProvider: ({ children }: { children: React.ReactNode }) =>
       React.createElement("div", null, children),
@@ -45,7 +45,7 @@ beforeAll(async () => {
 })
 
 beforeAll(async () => {
-  await mock.module("@components/checkout/checkoutSteps", () => ({
+  await mock.module("@components/checkout/checkout-steps", () => ({
     CheckoutSteps: mock(() =>
       React.createElement("div", { "data-testid": "checkout-steps" }),
     ),
@@ -53,7 +53,7 @@ beforeAll(async () => {
 })
 
 beforeAll(async () => {
-  await mock.module("@components/checkout/shippingForm", () => ({
+  await mock.module("@components/checkout/shipping-form", () => ({
     ShippingForm: mock(() =>
       React.createElement("div", { "data-testid": "shipping-form" }),
     ),
@@ -65,7 +65,7 @@ beforeAll(async () => {
 })
 
 beforeAll(async () => {
-  await mock.module("@components/checkout/paymentSelector", () => ({
+  await mock.module("@components/checkout/payment-selector", () => ({
     PaymentSelector: mock(() =>
       React.createElement("div", { "data-testid": "payment-selector" }),
     ),
@@ -73,7 +73,7 @@ beforeAll(async () => {
 })
 
 beforeAll(async () => {
-  await mock.module("@components/checkout/mpesaPayment", () => ({
+  await mock.module("@components/checkout/mpesa-payment", () => ({
     MpesaPayment: mock(() =>
       React.createElement("div", { "data-testid": "mpesa-payment" }),
     ),
@@ -81,7 +81,7 @@ beforeAll(async () => {
 })
 
 beforeAll(async () => {
-  await mock.module("@components/checkout/paypalPayment", () => ({
+  await mock.module("@components/checkout/paypal-payment", () => ({
     PaypalPayment: mock(() =>
       React.createElement("div", { "data-testid": "paypal-payment" }),
     ),

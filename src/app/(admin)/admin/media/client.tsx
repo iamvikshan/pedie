@@ -6,7 +6,7 @@ import { Button } from "@components/ui/button"
 import {
   SmartUploader,
   type SelectedEntity,
-} from "@/components/admin/media/smartUploader"
+} from "@/components/admin/media/smart-uploader"
 import { uploadMediaAction } from "@/lib/actions/media"
 import { TbCloudUpload, TbAlertCircle, TbCircleCheck } from "react-icons/tb"
 import { Input } from "@/components/ui/inputs/input"

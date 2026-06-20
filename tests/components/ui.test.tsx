@@ -6,9 +6,9 @@ import { Select } from "@components/ui/inputs/select"
 import { Badge } from "@components/ui/badge"
 import { Alert } from "@components/ui/alert"
 import { Spinner } from "@components/ui/spinner"
-import { EmptyState } from "@components/ui/emptyState"
-import { GoogleIcon } from "@components/ui/googleIcon"
-import { StepIndicator } from "@components/ui/stepIndicator"
+import { EmptyState } from "@components/ui/empty-state"
+import { GoogleIcon } from "@components/ui/google-icon"
+import { StepIndicator } from "@components/ui/step-indicator"
 
 // ---------------------------------------------------------------------------
 // Input

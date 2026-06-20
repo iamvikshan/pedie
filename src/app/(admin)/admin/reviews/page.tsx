@@ -1,6 +1,6 @@
 import { getAdminReviews } from "@data/admin"
-import { ReviewsGridClient } from "./reviewsGridClient"
-import { AdminPageHeader } from "@/components/admin/layout/adminPageLayout"
+import { ReviewsGridClient } from "./reviews-grid-client"
+import { AdminPageHeader } from "@/components/admin/layout/admin-page-layout"
 
 export default async function AdminReviewsPage({
   searchParams,

@@ -1,6 +1,6 @@
 import { getAdminBrands } from "@data/admin"
-import { BrandsGridClient } from "./brandsGridClient"
-import { AdminPageHeader } from "@/components/admin/layout/adminPageLayout"
+import { BrandsGridClient } from "./brands-grid-client"
+import { AdminPageHeader } from "@/components/admin/layout/admin-page-layout"
 
 export const metadata = {
   title: "Brands | Admin",

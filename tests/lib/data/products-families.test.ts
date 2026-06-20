@@ -29,12 +29,12 @@ describe("getProductFamiliesByCategory", () => {
 
   test("source looks up category by slug", () => {
     expect(src).toContain("categorySlug")
-    expect(src).toContain(".eq('slug', categorySlug)")
+    expect(src).toContain('.eq("slug", categorySlug)')
   })
 
   test("source filters out non-active listings", () => {
     // Multiple occurrences of this pattern expected
-    expect(src).toContain(".eq('status', 'active')")
+    expect(src).toContain('.eq("status", "active")')
   })
 })
 

@@ -72,7 +72,7 @@ beforeAll(async () => {
 })
 
 beforeAll(async () => {
-  await mock.module("@components/listing/imageGallery", () => ({
+  await mock.module("@components/listing/image-gallery", () => ({
     ImageGallery: ({ productName }: { productName: string }) =>
       React.createElement(
         "div",
@@ -111,7 +111,7 @@ beforeAll(async () => {
 })
 
 beforeAll(async () => {
-  await mock.module("@components/listing/similarListings", () => ({
+  await mock.module("@components/listing/similar-listings", () => ({
     SimilarListings: ({ listings }: { listings: Listing[] }) =>
       React.createElement(
         "div",
@@ -122,7 +122,7 @@ beforeAll(async () => {
 })
 
 beforeAll(async () => {
-  await mock.module("@components/listing/productDetailClient", () => ({
+  await mock.module("@components/listing/product-detail-client", () => ({
     default: ({
       family,
       product,
@@ -258,7 +258,7 @@ const { default: ProductPage, generateMetadata } =
 // Leverage top-level await and Bun's native file API
 const src = await Bun.file("src/app/(store)/products/[slug]/page.tsx").text()
 const clientSrc = await Bun.file(
-  "src/components/listing/productDetailClient.tsx",
+  "src/components/listing/product-detail-client.tsx",
 ).text()
 
 describe("Product Detail Page", () => {

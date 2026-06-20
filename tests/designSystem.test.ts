@@ -108,7 +108,7 @@ describe("Phase 3: Dead Code Elimination", () => {
     const googleSvgSnippet = ["M22", ".56 12", ".25"].join("")
     const violations: string[] = []
     for (const file of srcFiles()) {
-      if (file.endsWith("googleIcon.tsx")) continue
+      if (file.endsWith("google-icon.tsx")) continue
       const content = await Bun.file(file).text()
       if (content.includes(googleSvgSnippet)) {
         violations.push(file.replace(`${ROOT}/`, ""))

@@ -3,11 +3,11 @@ import type { Metadata } from "next"
 import { Button } from "@components/ui/button"
 import { TbPlus } from "react-icons/tb"
 import { redirect } from "next/navigation"
-import { MediaViewController } from "@/components/admin/media/mediaViewController"
-import { ReconciliationDashboard } from "@/components/admin/media/reconciliationDashboard"
-import { PimTrigger } from "@components/admin/pim/pimTrigger"
-import { AdminPageHeader } from "@/components/admin/layout/adminPageLayout"
-import { MediaGridClient } from "./mediaGridClient"
+import { MediaViewController } from "@/components/admin/media/media-view-controller"
+import { ReconciliationDashboard } from "@/components/admin/media/reconciliation-dashboard"
+import { PimTrigger } from "@components/admin/pim/pim-trigger"
+import { AdminPageHeader } from "@/components/admin/layout/admin-page-layout"
+import { MediaGridClient } from "./media-grid-client"
 
 export const metadata: Metadata = {
   title: "Media Gallery | Admin | Pedie",

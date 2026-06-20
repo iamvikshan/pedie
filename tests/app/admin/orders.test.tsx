@@ -103,8 +103,8 @@ beforeAll(async () => {
 // Import AFTER mocking
 const { orderColumns } = await import("@/app/(admin)/admin/orders/columns")
 const { OrderStatusUpdater } =
-  await import("@components/admin/orderStatusUpdater")
-const { TrackingForm } = await import("@components/admin/trackingForm")
+  await import("@components/admin/order-status-updater")
+const { TrackingForm } = await import("@components/admin/tracking-form")
 
 // ── Tests ──────────────────────────────────────────────────────────────────
 

@@ -1,5 +1,5 @@
 import { describe, expect, test, mock, beforeAll } from "bun:test"
-import { ThemeToggle } from "@components/ui/themeToggle"
+import { ThemeToggle } from "@components/ui/theme-toggle"
 import React from "react"
 import { render, screen } from "../../utils"
 

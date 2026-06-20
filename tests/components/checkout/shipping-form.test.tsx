@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { validateKenyanPhone } from "@components/checkout/shippingForm"
+import { validateKenyanPhone } from "@components/checkout/shipping-form"
 
 describe("ShippingForm", () => {
   describe("validateKenyanPhone", () => {

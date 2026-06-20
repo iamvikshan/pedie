@@ -1,13 +1,13 @@
-import { ActiveFilters } from "@components/catalog/activeFilters"
-import { FilterSidebar } from "@components/catalog/filterSidebar"
+import { ActiveFilters } from "@components/catalog/active-filters"
+import { FilterSidebar } from "@components/catalog/filter-sidebar"
 import { Pagination } from "@components/catalog/pagination"
-import { SortDropdown } from "@components/catalog/sortDropdown"
+import { SortDropdown } from "@components/catalog/sort-dropdown"
 import { Breadcrumbs } from "@components/ui/breadcrumbs"
 import { getAvailableFilters, getFilteredListings } from "@data/listings"
 import type { Metadata } from "next"
 import type { ShopPageProps } from "@app-types/ui/navigation"
-import { CatalogPageLayout } from "@components/catalog/catalogPageLayout"
-import { ShopHero } from "@components/catalog/shopHero"
+import { CatalogPageLayout } from "@components/catalog/catalog-page-layout"
+import { ShopHero } from "@components/catalog/shop-hero"
 import { parseCatalogParams } from "@lib/format/filters"
 
 export const metadata: Metadata = {

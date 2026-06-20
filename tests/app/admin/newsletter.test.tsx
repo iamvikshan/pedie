@@ -56,7 +56,7 @@ beforeAll(async () => {
 const { newsletterColumns } =
   await import("../../../src/app/(admin)/admin/newsletter/columns")
 const { NewsletterExportButton } =
-  await import("@components/admin/newsletterExportButton")
+  await import("@components/admin/newsletter-export-button")
 
 // ── Tests ──────────────────────────────────────────────────────────────────
 

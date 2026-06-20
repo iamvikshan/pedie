@@ -12,7 +12,7 @@ import { SHEETS_TAB } from "../../../src/config"
 const src = readFileSync(resolve("src/lib/sheets/sync.ts"), "utf-8")
 const productsSrc = readFileSync(resolve("src/lib/sheets/products.ts"), "utf-8")
 const parserSrc = readFileSync(resolve("src/lib/sheets/parser.ts"), "utf-8")
-const sheetsTypesSrc = readFileSync(resolve("types/sheets.ts"), "utf-8")
+const sheetsTypesSrc = readFileSync(resolve("types/sourcing.ts"), "utf-8")
 
 describe("cleanNumericString", () => {
   test("strips currency prefix and commas", () => {
@@ -489,13 +489,13 @@ describe("sync source analysis", () => {
   })
 
   test("uses active status instead of available", () => {
-    expect(src).not.toContain("'available'")
-    expect(src).toContain("'active'")
+    expect(src).not.toContain('"available"')
+    expect(src).toContain('"active"')
   })
 
   test("uses archived status instead of unlisted", () => {
-    expect(src).not.toContain("'unlisted'")
-    expect(src).toContain("'archived'")
+    expect(src).not.toContain('"unlisted"')
+    expect(src).toContain('"archived"')
   })
 
   test("does not reference listing_id text column", () => {
@@ -520,7 +520,7 @@ describe("sync source analysis", () => {
   })
 
   test("includes sku in listingHeaders", () => {
-    expect(src).toContain("'sku'")
+    expect(src).toContain('"sku"')
   })
 
   test("includes multi-tab export functions", () => {
@@ -551,11 +551,11 @@ describe("SHEETS_TAB config", () => {
 
 describe("human-readable headers round-trip", () => {
   test("listingHeaders in sync.ts use human-readable names", () => {
-    expect(src).toContain("'SKU'")
-    expect(src).toContain("'Brand'")
-    expect(src).toContain("'Price (KES)'")
-    expect(src).toContain("'Condition Grade'")
-    expect(src).toContain("'Admin Notes'")
+    expect(src).toContain('"SKU"')
+    expect(src).toContain('"Brand"')
+    expect(src).toContain('"Price (KES)"')
+    expect(src).toContain('"Condition Grade"')
+    expect(src).toContain('"Admin Notes"')
   })
 
   test("human-readable headers parse back to internal fields via HEADER_MAP", () => {
@@ -612,7 +612,7 @@ describe("SyncSource type", () => {
   })
 
   test("syncFromSheets accepts source parameter", () => {
-    expect(src).toContain("source: SyncSource = 'sheets'")
+    expect(src).toContain('source: SyncSource = "sheets"')
   })
 
   test("ExportOptions accepts source option", () => {

@@ -1,4 +1,4 @@
-import { ProfileForm } from "@/components/account/ProfileForm"
+import { ProfileForm } from "@/components/account/profile-form"
 import { getProfile, requireAuth } from "@lib/auth"
 
 /**

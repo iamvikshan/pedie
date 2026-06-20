@@ -1,10 +1,12 @@
 import { describe, expect, test } from "bun:test"
 
-const SOURCE = await Bun.file("src/components/home/categoryShowcase.tsx").text()
+const SOURCE = await Bun.file(
+  "src/components/home/category-showcase.tsx",
+).text()
 
 describe("CategoryShowcase", () => {
   test("module exports the component", async () => {
-    const mod = await import("@components/home/categoryShowcase")
+    const mod = await import("@components/home/category-showcase")
     expect(mod.CategoryShowcase).toBeDefined()
     expect(typeof mod.CategoryShowcase).toBe("function")
   })

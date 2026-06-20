@@ -1,15 +1,15 @@
 import Link from "next/link"
 import { Suspense } from "react"
 import { TbFlame, TbShoppingBag } from "react-icons/tb"
-import { MobileMenuTrigger } from "./mobileMenuController"
-import { SearchBar } from "./searchBar"
-import { HeaderScrollWrapper } from "./headerScroll"
-import { HeaderActions } from "./headerActions"
+import { MobileMenuTrigger } from "./mobile-menu-controller"
+import { SearchBar } from "./search-bar"
+import { HeaderScrollWrapper } from "./header-scroll"
+import { HeaderActions } from "./header-actions"
 import { Logo } from "@components/ui/logo"
 
-import { CategoryNavServer } from "./categoryNavServer"
-import { CategoryNavSkeleton } from "../skeletons/categoryNavSkeleton"
-import { MobileMenuServer } from "./mobileMenuServer"
+import { CategoryNavServer } from "./category-nav-server"
+import { CategoryNavSkeleton } from "../skeletons/category-nav-skeleton"
+import { MobileMenuServer } from "./mobile-menu-server"
 
 export function Header() {
   return (

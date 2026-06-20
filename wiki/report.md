@@ -18,7 +18,7 @@ compiler issues inside the `tests/` directory.
 ### Key Refactor Actions
 
 1. **Eradication of Floating Promises (Production UI)**
-   - **React Bag Hydration (`src/components/bag/bagHydration.tsx`)**: Replaced
+   - **React Bag Hydration (`src/components/bag/bag-hydration.tsx`)**: Replaced
      raw, unhandled `useBagStore.persist.rehydrate()` calls with a structural
      `.catch()` closure:
      `.catch((err) => console.error("Shopping bag state hydration failed:", err))`.
@@ -40,7 +40,7 @@ compiler issues inside the `tests/` directory.
      from `@app-types/inventory` and `@app-types/supabase`.
    - **Relational Shape Corrections**: Upgraded references from `OrderRow` to
      `AdminOrderRow` inside the `dashboard.test.tsx` suite to align with
-     administrative column shapes used by the `RecentOrders` components.
+     administrative column shapes used by the `recent-orders` components.
    - **Canonical Schema URL Alignment**: Aligned the structured-data tests
      (`structured-data.test.ts` and `metadata.test.ts`) to expect
      `"https://supazod.org"` instead of `"https://schema.org"`, matching the

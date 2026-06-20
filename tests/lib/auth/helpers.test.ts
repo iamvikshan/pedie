@@ -17,63 +17,59 @@ const mockSupabase = {
 
 const mockCreateClient = mock(() => Promise.resolve(mockSupabase))
 
-beforeAll(async () => {
-  await mock.module("@lib/supabase/server", () => ({
-    createClient: mockCreateClient,
-  }))
-})
+mock.module("@lib/supabase/server", () => ({
+  createClient: mockCreateClient,
+}))
 
 // Also mock @lib/auth to force fresh bindings with our mocked supabase client
-beforeAll(async () => {
-  await mock.module("@lib/auth", () => {
-    return {
-      getUser: async () => {
-        const supabase = (await mockCreateClient()) as any
-        const {
-          data: { user },
-        } = await supabase.auth.getUser()
-        return user
-      },
-      getProfile: async () => {
-        const supabase = (await mockCreateClient()) as any
-        const {
-          data: { user },
-        } = await supabase.auth.getUser()
-        if (!user) return null
-        const { data, error } = await supabase
-          .from("profiles")
-          .select("*")
-          .eq("id", user.id)
-          .single()
-        if (error) return null
-        return data
-      },
-      isAdmin: async () => {
-        const supabase = (await mockCreateClient()) as any
-        const {
-          data: { user },
-        } = await supabase.auth.getUser()
-        if (!user) return false
-        const { data } = await supabase
-          .from("profiles")
-          .select("*")
-          .eq("id", user.id)
-          .single()
-        return data?.role === "admin"
-      },
-      requireAuth: async () => {
-        const supabase = (await mockCreateClient()) as any
-        const {
-          data: { user },
-        } = await supabase.auth.getUser()
-        if (!user) {
-          const { redirect } = await import("next/navigation")
-          redirect("/auth/signin")
-        }
-        return user
-      },
-    }
-  })
+mock.module("@lib/auth", () => {
+  return {
+    getUser: async () => {
+      const supabase = (await mockCreateClient()) as any
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+      return user
+    },
+    getProfile: async () => {
+      const supabase = (await mockCreateClient()) as any
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+      if (!user) return null
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", user.id)
+        .single()
+      if (error) return null
+      return data
+    },
+    isAdmin: async () => {
+      const supabase = (await mockCreateClient()) as any
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+      if (!user) return false
+      const { data } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", user.id)
+        .single()
+      return data?.role === "admin"
+    },
+    requireAuth: async () => {
+      const supabase = (await mockCreateClient()) as any
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+      if (!user) {
+        const { redirect } = await import("next/navigation")
+        redirect("/auth/signin")
+      }
+      return user
+    },
+  }
 })
 
 const { getUser, getProfile, isAdmin } = await import("@lib/auth")

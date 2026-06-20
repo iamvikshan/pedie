@@ -4,7 +4,7 @@ import { getProductReviews, getReviewStats } from "@data/reviews"
 import { notFound } from "next/navigation"
 import type { Metadata } from "next"
 import { formatKes } from "@/lib/pricing"
-import { ProductPageLayout } from "@components/listing/productPageLayout"
+import { ProductPageLayout } from "@components/listing/product-page-layout"
 import type { ProductPageProps } from "@app-types/ui/navigation"
 import { resolveItemImages } from "@/lib/utils/asset"
 

@@ -6,7 +6,7 @@ import {
   listAssets,
   deleteAsset,
   type R2AssetMetadata,
-} from "@/lib/utils/r2-edge"
+} from "@/lib/utils/r2Edge"
 
 /**
  * Executes a two-pass audit comparing physical R2 inventory to database image references.

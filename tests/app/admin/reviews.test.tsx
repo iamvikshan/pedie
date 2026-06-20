@@ -70,7 +70,7 @@ describe("Admin Reviews", () => {
       expect(columnIds).toContain("user")
       expect(columnIds).toContain("rating")
       expect(columnIds).toContain("title")
-      expect(columnIds).toContain("comment")
+      expect(columnIds).toContain("body")
       expect(columnIds).toContain("created_at")
       expect(columnIds).toContain("actions")
     })

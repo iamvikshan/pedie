@@ -54,7 +54,7 @@ beforeAll(async () => {
 })
 
 // Import AFTER mocking
-const { ProductForm } = await import("@components/admin/productForm")
+const { ProductForm } = await import("@components/admin/product-form")
 const { productColumns } = await import("@/app/(admin)/admin/products/columns")
 
 // ── Tests ──────────────────────────────────────────────────────────────────

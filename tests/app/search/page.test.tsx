@@ -125,7 +125,7 @@ beforeAll(async () => {
 
 // Mock FilterSidebar (client component with hooks)
 beforeAll(async () => {
-  await mock.module("@components/search/filterSidebar", () => ({
+  await mock.module("@components/search/filter-sidebar", () => ({
     FilterSidebar: mock(({ query }: { filters: unknown; query: string }) =>
       React.createElement(
         "div",

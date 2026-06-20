@@ -194,6 +194,6 @@ describe("Products Data Functions", () => {
   })
 
   test("getRelatedListings uses active status filter", () => {
-    expect(SOURCE).toContain(".eq('status', 'active')")
+    expect(SOURCE).toContain('.eq("status", "active")')
   })
 })

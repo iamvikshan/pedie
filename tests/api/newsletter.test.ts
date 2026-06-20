@@ -3,19 +3,15 @@ import { describe, expect, mock, test, beforeEach, beforeAll } from "bun:test"
 const mockUpsert = mock()
 const mockFrom = mock(() => ({ upsert: mockUpsert }))
 
-beforeAll(async () => {
-  await mock.module("@lib/security/rateLimit", () => ({
-    createRateLimiter: () => ({
-      limit: async () => ({ success: true, limit: 10, remaining: 9, reset: 0 }),
-    }),
-  }))
+mock.module("@lib/security/rateLimit", () => ({
+  createRateLimiter: () => ({
+    limit: async () => ({ success: true, limit: 10, remaining: 9, reset: 0 }),
+  }),
+}))
 
-  beforeAll(async () => {
-    await mock.module("@lib/supabase/admin", () => ({
-      createAdminClient: () => ({ from: mockFrom }),
-    }))
-  })
-})
+mock.module("@lib/supabase/admin", () => ({
+  createAdminClient: () => ({ from: mockFrom }),
+}))
 
 const { POST } = await import("@/app/api/newsletter/route")
 

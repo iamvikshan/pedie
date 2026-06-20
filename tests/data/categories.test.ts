@@ -1,18 +1,18 @@
 import { describe, expect, test } from "bun:test"
 
 const categoriesSrc = await Bun.file("src/lib/data/categories.ts").text()
-const typesSrc = await Bun.file("types/product.ts").text()
+const typesSrc = await Bun.file("types/inventory.ts").text()
 
 // ---------------------------------------------------------------------------
 // Type definitions
 // ---------------------------------------------------------------------------
-describe("types/product.ts - category types", () => {
+describe("types/inventory.ts - category types", () => {
   test("CategoryWithChildren type is exported", () => {
     expect(typesSrc).toContain("export type CategoryWithChildren")
   })
 
   test("CategoryWithChildren includes children array", () => {
-    expect(typesSrc).toContain("children: Category[]")
+    expect(typesSrc).toContain("children: z.array")
   })
 })
 

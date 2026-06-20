@@ -4,7 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 import type { BrandRow } from "@data/admin"
 import { useRouter } from "next/navigation"
 import { Button } from "@components/ui/button"
-import { createSelectColumn } from "@/components/admin/tableUtils"
+import { createSelectColumn } from "@/components/admin/table-utils"
 
 const BrandActionsCell = ({ brand }: { brand: BrandRow }) => {
   const router = useRouter()

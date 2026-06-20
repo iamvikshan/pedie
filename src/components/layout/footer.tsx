@@ -8,7 +8,7 @@ import {
   TbChevronDown,
 } from "react-icons/tb"
 import { URLS } from "@/config"
-import { FooterNewsletter } from "./footerNewsletter"
+import { FooterNewsletter } from "./footer-newsletter"
 
 export const FOOTER_LINKS = [
   {

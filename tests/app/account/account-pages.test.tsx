@@ -105,7 +105,7 @@ beforeAll(async () => {
 
 // Mock order sub-components
 beforeAll(async () => {
-  await mock.module("@components/orders/statusTimeline", () => ({
+  await mock.module("@components/orders/status-timeline", () => ({
     OrderStatusTimeline: mock(({ status }: { status: string }) =>
       React.createElement("div", { "data-testid": "status-timeline" }, status),
     ),
@@ -113,7 +113,7 @@ beforeAll(async () => {
 })
 
 beforeAll(async () => {
-  await mock.module("@components/orders/orderItems", () => ({
+  await mock.module("@components/orders/order-items", () => ({
     OrderItemsList: mock(({ items }: { items: any[] }) =>
       React.createElement(
         "div",
@@ -142,7 +142,7 @@ const mockUseAuth = mock(() => ({
   profile: null,
 }))
 beforeAll(async () => {
-  await mock.module("@components/auth/authProvider", () => ({
+  await mock.module("@components/auth/auth-provider", () => ({
     useAuth: mockUseAuth,
   }))
 })

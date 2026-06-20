@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test"
 import type { AvailableFilters, ListingFilters } from "@app-types/ui/filters"
-import { FilterSidebar } from "@components/catalog/filterSidebar"
+import { FilterSidebar } from "@components/catalog/filter-sidebar"
 import { mockNextNavigation, render, screen } from "../../utils"
 
 const filterSidebarSrc = await Bun.file(
-  "src/components/catalog/filterSidebar.tsx",
+  "src/components/catalog/filter-sidebar.tsx",
 ).text()
 
 mockNextNavigation({ pathname: "/shop/smartphones" })
@@ -80,7 +80,7 @@ describe("FilterSidebar", () => {
 
   test("FilterSidebar with empty categorySlug navigates to /shop", () => {
     expect(filterSidebarSrc).toContain("categorySlug ? `/shop/${categorySlug}`")
-    expect(filterSidebarSrc).toContain("'/shop'")
+    expect(filterSidebarSrc).toContain('"/shop"')
   })
 
   test("renders category filter accordion header when categories are available", () => {
@@ -103,7 +103,7 @@ describe("FilterSidebar", () => {
   })
 
   test("source has category filter section", () => {
-    expect(filterSidebarSrc).toContain("availableFilters.categories")
+    expect(filterSidebarSrc).toContain("availableFilters.category")
     expect(filterSidebarSrc).toContain("handleCheckboxChange")
   })
 })

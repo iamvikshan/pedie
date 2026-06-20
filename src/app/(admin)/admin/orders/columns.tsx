@@ -2,7 +2,7 @@ import { formatKes } from "@/lib/pricing"
 import type { ColumnDef } from "@tanstack/react-table"
 import { formatUserName } from "@lib/utils/user"
 import Link from "next/link"
-import { createSelectColumn } from "@/components/admin/tableUtils"
+import { createSelectColumn } from "@/components/admin/table-utils"
 
 import type { AdminOrderRow } from "@app-types/crm"
 

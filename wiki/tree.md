@@ -240,7 +240,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |-- (admin)
 |   |   |   `-- admin
 |   |   |       |-- brands
-|   |   |       |   |-- brandsGridClient.tsx
+|   |   |       |   |-- brands-grid-client.tsx
 |   |   |       |   |-- columns.tsx
 |   |   |       |   `-- page.tsx
 |   |   |       |-- categories
@@ -251,7 +251,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |       |   `-- page.tsx
 |   |   |       |-- customers
 |   |   |       |   |-- columns.tsx
-|   |   |       |   |-- customersGridClient.tsx
+|   |   |       |   |-- customers-grid-client.tsx
 |   |   |       |   `-- page.tsx
 |   |   |       |-- delivery-zones
 |   |   |       |   `-- page.tsx
@@ -260,15 +260,15 @@ Below is the directory tree of tracked files in this repository:
 |   |   |       |-- layout.tsx
 |   |   |       |-- listings
 |   |   |       |   |-- columns.tsx
-|   |   |       |   |-- listingsGridClient.tsx
+|   |   |       |   |-- listings-grid-client.tsx
 |   |   |       |   `-- page.tsx
 |   |   |       |-- logistics
 |   |   |       |   `-- page.tsx
 |   |   |       |-- media
 |   |   |       |   |-- client.tsx
 |   |   |       |   |-- columns.tsx
-|   |   |       |   |-- maintenanceColumns.tsx
-|   |   |       |   |-- mediaGridClient.tsx
+|   |   |       |   |-- maintenance-columns.tsx
+|   |   |       |   |-- media-grid-client.tsx
 |   |   |       |   |-- new
 |   |   |       |   |   `-- page.tsx
 |   |   |       |   `-- page.tsx
@@ -277,34 +277,34 @@ Below is the directory tree of tracked files in this repository:
 |   |   |       |   |   |-- client.tsx
 |   |   |       |   |   `-- page.tsx
 |   |   |       |   |-- loaders
-|   |   |       |   |   |-- createBrandClient.tsx
-|   |   |       |   |   |-- createBrandLoader.tsx
-|   |   |       |   |   |-- createCategoryClient.tsx
-|   |   |       |   |   |-- createCategoryLoader.tsx
-|   |   |       |   |   |-- createListingClient.tsx
-|   |   |       |   |   |-- createListingLoader.tsx
-|   |   |       |   |   |-- createProductClient.tsx
-|   |   |       |   |   `-- createProductLoader.tsx
+|   |   |       |   |   |-- create-brand-client.tsx
+|   |   |       |   |   |-- create-brand-loader.tsx
+|   |   |       |   |   |-- create-category-client.tsx
+|   |   |       |   |   |-- create-category-loader.tsx
+|   |   |       |   |   |-- create-listing-client.tsx
+|   |   |       |   |   |-- create-listing-loader.tsx
+|   |   |       |   |   |-- create-product-client.tsx
+|   |   |       |   |   `-- create-product-loader.tsx
 |   |   |       |   `-- page.tsx
 |   |   |       |-- newsletter
 |   |   |       |   |-- columns.tsx
-|   |   |       |   |-- newsletterGridClient.tsx
+|   |   |       |   |-- newsletter-grid-client.tsx
 |   |   |       |   `-- page.tsx
 |   |   |       |-- orders
 |   |   |       |   |-- columns.tsx
-|   |   |       |   |-- ordersGridClient.tsx
+|   |   |       |   |-- orders-grid-client.tsx
 |   |   |       |   `-- page.tsx
 |   |   |       |-- page.tsx
 |   |   |       |-- products
 |   |   |       |   |-- columns.tsx
 |   |   |       |   |-- page.tsx
-|   |   |       |   `-- productsGridClient.tsx
+|   |   |       |   `-- products-grid-client.tsx
 |   |   |       |-- promotions
 |   |   |       |   `-- page.tsx
 |   |   |       |-- reviews
 |   |   |       |   |-- columns.tsx
 |   |   |       |   |-- page.tsx
-|   |   |       |   `-- reviewsGridClient.tsx
+|   |   |       |   `-- reviews-grid-client.tsx
 |   |   |       |-- suppliers
 |   |   |       |   `-- page.tsx
 |   |   |       |-- sync
@@ -424,184 +424,184 @@ Below is the directory tree of tracked files in this repository:
 |   |   `-- twitter-image.tsx
 |   |-- components
 |   |   |-- account
-|   |   |   |-- ActionCard.tsx
-|   |   |   |-- ActionsGrid.tsx
-|   |   |   |-- Client.tsx
-|   |   |   |-- EscapeHatch.tsx
-|   |   |   |-- Hero.tsx
-|   |   |   |-- ImpactCard.tsx
-|   |   |   |-- MobileProfile.tsx
-|   |   |   |-- ProfileForm.tsx
-|   |   |   |-- RecentOrders.tsx
-|   |   |   |-- RoleBadge.tsx
-|   |   |   |-- SegmentedDock.tsx
-|   |   |   |-- ShippingAddress.tsx
-|   |   |   `-- UserAnchor.tsx
+|   |   |   |-- action-card.tsx
+|   |   |   |-- actions-grid.tsx
+|   |   |   |-- client.tsx
+|   |   |   |-- escape-hatch.tsx
+|   |   |   |-- hero.tsx
+|   |   |   |-- impact-card.tsx
+|   |   |   |-- mobile-profile.tsx
+|   |   |   |-- profile-form.tsx
+|   |   |   |-- recent-orders.tsx
+|   |   |   |-- role-badge.tsx
+|   |   |   |-- segmented-dock.tsx
+|   |   |   |-- shipping-address.tsx
+|   |   |   `-- user-anchor.tsx
 |   |   |-- admin
-|   |   |   |-- adminPagination.tsx
-|   |   |   |-- brandForm.tsx
-|   |   |   |-- categoryForm.tsx
-|   |   |   |-- commandPalette.tsx
-|   |   |   |-- customerRoleSwitcher.tsx
-|   |   |   |-- dataTable.tsx
-|   |   |   |-- dataTablePagination.tsx
-|   |   |   |-- kpiCards.tsx
+|   |   |   |-- admin-pagination.tsx
+|   |   |   |-- brand-form.tsx
+|   |   |   |-- category-form.tsx
+|   |   |   |-- command-palette.tsx
+|   |   |   |-- customer-role-switcher.tsx
+|   |   |   |-- data-table-pagination.tsx
+|   |   |   |-- data-table.tsx
+|   |   |   |-- kpi-cards.tsx
 |   |   |   |-- layout
-|   |   |   |   |-- adminPageLayout.tsx
-|   |   |   |   |-- adminUserMenuDropdown.tsx
-|   |   |   |   |-- adminWorkspaceShell.tsx
-|   |   |   |   `-- gridBulkActionDock.tsx
-|   |   |   |-- listingForm.tsx
-|   |   |   |-- listingsViewController.tsx
-|   |   |   |-- marginIndicator.tsx
+|   |   |   |   |-- admin-page-layout.tsx
+|   |   |   |   |-- admin-user-menu-dropdown.tsx
+|   |   |   |   |-- admin-workspace-shell.tsx
+|   |   |   |   `-- grid-bulk-action-dock.tsx
+|   |   |   |-- listing-form.tsx
+|   |   |   |-- listings-view-controller.tsx
+|   |   |   |-- margin-indicator.tsx
 |   |   |   |-- media
-|   |   |   |   |-- assetCard.tsx
-|   |   |   |   |-- mediaViewController.tsx
-|   |   |   |   |-- reconciliationDashboard.tsx
-|   |   |   |   |-- renameButton.tsx
-|   |   |   |   `-- smartUploader.tsx
-|   |   |   |-- newsletterExportButton.tsx
-|   |   |   |-- orderStatusUpdater.tsx
+|   |   |   |   |-- asset-card.tsx
+|   |   |   |   |-- media-view-controller.tsx
+|   |   |   |   |-- reconciliation-dashboard.tsx
+|   |   |   |   |-- rename-button.tsx
+|   |   |   |   `-- smart-uploader.tsx
+|   |   |   |-- newsletter-export-button.tsx
+|   |   |   |-- order-status-updater.tsx
 |   |   |   |-- pim
-|   |   |   |   |-- pimTrigger.tsx
-|   |   |   |   |-- sourcingImporter.tsx
-|   |   |   |   |-- sourcingTrigger.tsx
-|   |   |   |   `-- universalImporter.tsx
-|   |   |   |-- productForm.tsx
-|   |   |   |-- recentOrders.tsx
-|   |   |   |-- revenueChart.tsx
+|   |   |   |   |-- pim-trigger.tsx
+|   |   |   |   |-- sourcing-importer.tsx
+|   |   |   |   |-- sourcing-trigger.tsx
+|   |   |   |   `-- universal-importer.tsx
+|   |   |   |-- product-form.tsx
+|   |   |   |-- recent-orders.tsx
+|   |   |   |-- revenue-chart.tsx
 |   |   |   |-- sidebar.tsx
-|   |   |   |-- syncLog.tsx
-|   |   |   |-- syncStatus.tsx
-|   |   |   |-- tableUtils.tsx
-|   |   |   `-- trackingForm.tsx
+|   |   |   |-- sync-log.tsx
+|   |   |   |-- sync-status.tsx
+|   |   |   |-- table-utils.tsx
+|   |   |   `-- tracking-form.tsx
 |   |   |-- auth
-|   |   |   |-- authPortal.tsx
-|   |   |   |-- authProvider.tsx
-|   |   |   |-- signinForm.tsx
-|   |   |   |-- signupForm.tsx
-|   |   |   `-- userEntryLink.tsx
+|   |   |   |-- auth-portal.tsx
+|   |   |   |-- auth-provider.tsx
+|   |   |   |-- signin-form.tsx
+|   |   |   |-- signup-form.tsx
+|   |   |   `-- user-entry-link.tsx
 |   |   |-- bag
-|   |   |   |-- bagDrawer.tsx
-|   |   |   |-- bagHydration.tsx
-|   |   |   |-- bagItem.tsx
-|   |   |   `-- bagSummary.tsx
+|   |   |   |-- bag-drawer.tsx
+|   |   |   |-- bag-hydration.tsx
+|   |   |   |-- bag-item.tsx
+|   |   |   `-- bag-summary.tsx
 |   |   |-- catalog
-|   |   |   |-- activeFilters.tsx
-|   |   |   |-- catalogCard.tsx
-|   |   |   |-- catalogCarousel.tsx
-|   |   |   |-- catalogGrid.tsx
-|   |   |   |-- catalogPageLayout.tsx
-|   |   |   |-- categoryScroller.tsx
-|   |   |   |-- filterSection.tsx
-|   |   |   |-- filterSidebar.tsx
+|   |   |   |-- active-filters.tsx
+|   |   |   |-- catalog-card.tsx
+|   |   |   |-- catalog-carousel.tsx
+|   |   |   |-- catalog-grid.tsx
+|   |   |   |-- catalog-page-layout.tsx
+|   |   |   |-- category-scroller.tsx
+|   |   |   |-- filter-section.tsx
+|   |   |   |-- filter-sidebar.tsx
 |   |   |   |-- pagination.tsx
-|   |   |   |-- promiseCard.tsx
-|   |   |   |-- shopHero.tsx
-|   |   |   `-- sortDropdown.tsx
+|   |   |   |-- promise-card.tsx
+|   |   |   |-- shop-hero.tsx
+|   |   |   `-- sort-dropdown.tsx
 |   |   |-- checkout
-|   |   |   |-- checkoutSteps.tsx
-|   |   |   |-- mpesaPayment.tsx
-|   |   |   |-- paymentSelector.tsx
-|   |   |   |-- paypalPayment.tsx
-|   |   |   `-- shippingForm.tsx
+|   |   |   |-- checkout-steps.tsx
+|   |   |   |-- mpesa-payment.tsx
+|   |   |   |-- payment-selector.tsx
+|   |   |   |-- paypal-payment.tsx
+|   |   |   `-- shipping-form.tsx
 |   |   |-- home
-|   |   |   |-- categoryShowcase.tsx
-|   |   |   |-- categoryShowcaseDynamic.tsx
-|   |   |   |-- customerFavorites.tsx
-|   |   |   |-- customerFavoritesServer.tsx
-|   |   |   |-- gradingExplainer.tsx
-|   |   |   |-- heroBanner.tsx
-|   |   |   |-- hotDeals.tsx
-|   |   |   |-- hotDealsServer.tsx
-|   |   |   |-- pediePromise.tsx
-|   |   |   |-- popularCategories.tsx
-|   |   |   |-- socialProof.tsx
-|   |   |   |-- sustainabilitySection.tsx
-|   |   |   |-- techEssentialsTabs.tsx
-|   |   |   `-- trustBadges.tsx
+|   |   |   |-- category-showcase-dynamic.tsx
+|   |   |   |-- category-showcase.tsx
+|   |   |   |-- customer-favorites-server.tsx
+|   |   |   |-- customer-favorites.tsx
+|   |   |   |-- grading-explainer.tsx
+|   |   |   |-- hero-banner.tsx
+|   |   |   |-- hot-deals-server.tsx
+|   |   |   |-- hot-deals.tsx
+|   |   |   |-- pedie-promise.tsx
+|   |   |   |-- popular-categories.tsx
+|   |   |   |-- social-proof.tsx
+|   |   |   |-- sustainability-section.tsx
+|   |   |   |-- tech-essentials-tabs.tsx
+|   |   |   `-- trust-badges.tsx
 |   |   |-- layout
-|   |   |   |-- betaWarning.tsx
-|   |   |   |-- categoryNav.tsx
-|   |   |   |-- categoryNavServer.tsx
+|   |   |   |-- beta-warning.tsx
+|   |   |   |-- category-nav-server.tsx
+|   |   |   |-- category-nav.tsx
+|   |   |   |-- footer-newsletter.tsx
 |   |   |   |-- footer.tsx
-|   |   |   |-- footerNewsletter.tsx
+|   |   |   |-- header-actions.tsx
+|   |   |   |-- header-scroll.tsx
 |   |   |   |-- header.tsx
-|   |   |   |-- headerActions.tsx
-|   |   |   |-- headerScroll.tsx
-|   |   |   |-- megaMenu.tsx
-|   |   |   |-- mobileDrawer.tsx
-|   |   |   |-- mobileMenuController.tsx
-|   |   |   |-- mobileMenuServer.tsx
-|   |   |   `-- searchBar.tsx
+|   |   |   |-- mega-menu.tsx
+|   |   |   |-- mobile-drawer.tsx
+|   |   |   |-- mobile-menu-controller.tsx
+|   |   |   |-- mobile-menu-server.tsx
+|   |   |   `-- search-bar.tsx
 |   |   |-- listing
-|   |   |   |-- addToBag.tsx
-|   |   |   |-- checkoutModule.tsx
-|   |   |   |-- conditionNotes.tsx
-|   |   |   |-- customerReviews.tsx
-|   |   |   |-- imageGallery.tsx
-|   |   |   |-- includesList.tsx
-|   |   |   |-- productDeepDive.tsx
-|   |   |   |-- productDetailClient.tsx
-|   |   |   |-- productPageLayout.tsx
-|   |   |   |-- referralCta.tsx
-|   |   |   |-- similarListings.tsx
-|   |   |   `-- variantSelector.tsx
+|   |   |   |-- add-to-bag.tsx
+|   |   |   |-- checkout-module.tsx
+|   |   |   |-- condition-notes.tsx
+|   |   |   |-- customer-reviews.tsx
+|   |   |   |-- image-gallery.tsx
+|   |   |   |-- includes-list.tsx
+|   |   |   |-- product-deep-dive.tsx
+|   |   |   |-- product-detail-client.tsx
+|   |   |   |-- product-page-layout.tsx
+|   |   |   |-- referral-cta.tsx
+|   |   |   |-- similar-listings.tsx
+|   |   |   `-- variant-selector.tsx
 |   |   |-- orders
-|   |   |   |-- orderItems.tsx
-|   |   |   `-- statusTimeline.tsx
+|   |   |   |-- order-items.tsx
+|   |   |   `-- status-timeline.tsx
 |   |   |-- skeletons
-|   |   |   |-- categoryNavSkeleton.tsx
-|   |   |   |-- heroBannerSkeleton.tsx
-|   |   |   |-- popularCategoriesSkeleton.tsx
-|   |   |   |-- productCardSkeleton.tsx
-|   |   |   |-- productCarouselSkeleton.tsx
-|   |   |   |-- productPageSkeleton.tsx
-|   |   |   |-- shopGridSkeleton.tsx
-|   |   |   |-- shopPageSkeleton.tsx
-|   |   |   `-- socialProofSkeleton.tsx
+|   |   |   |-- category-nav-skeleton.tsx
+|   |   |   |-- hero-banner-skeleton.tsx
+|   |   |   |-- popular-categories-skeleton.tsx
+|   |   |   |-- product-card-skeleton.tsx
+|   |   |   |-- product-carousel-skeleton.tsx
+|   |   |   |-- product-page-skeleton.tsx
+|   |   |   |-- shop-grid-skeleton.tsx
+|   |   |   |-- shop-page-skeleton.tsx
+|   |   |   `-- social-proof-skeleton.tsx
 |   |   `-- ui
 |   |       |-- alert.tsx
-|   |       |-- animatedTabSlider.tsx
+|   |       |-- animated-tab-slider.tsx
 |   |       |-- badge.tsx
 |   |       |-- breadcrumbs.tsx
 |   |       |-- button.tsx
-|   |       |-- cardShell.tsx
-|   |       |-- conditionBadge.tsx
-|   |       |-- emptyState.tsx
-|   |       |-- errorBoundary.tsx
-|   |       |-- glassDock.tsx
-|   |       |-- glassDrawer.tsx
-|   |       |-- glassModal.tsx
-|   |       |-- glassPopout.tsx
-|   |       |-- googleIcon.tsx
-|   |       |-- heroPattern.tsx
-|   |       |-- heroShell.tsx
+|   |       |-- card-shell.tsx
+|   |       |-- condition-badge.tsx
+|   |       |-- empty-state.tsx
+|   |       |-- error-boundary.tsx
+|   |       |-- glass-dock.tsx
+|   |       |-- glass-drawer.tsx
+|   |       |-- glass-modal.tsx
+|   |       |-- glass-popout.tsx
+|   |       |-- google-icon.tsx
+|   |       |-- hero-pattern.tsx
+|   |       |-- hero-shell.tsx
 |   |       |-- identicon.tsx
 |   |       |-- inputs
 |   |       |   |-- checkbox.tsx
 |   |       |   |-- dropdown.tsx
-|   |       |   |-- filterCheckbox.tsx
-|   |       |   |-- filterChip.tsx
-|   |       |   |-- gridSearchInput.tsx
+|   |       |   |-- filter-checkbox.tsx
+|   |       |   |-- filter-chip.tsx
+|   |       |   |-- grid-search-input.tsx
 |   |       |   |-- input.tsx
 |   |       |   |-- radio.tsx
-|   |       |   |-- rangeSlider.tsx
+|   |       |   |-- range-slider.tsx
 |   |       |   |-- select.tsx
 |   |       |   |-- swatch.tsx
 |   |       |   `-- textarea.tsx
-|   |       |-- layoutScroller.tsx
-|   |       |-- listTile.tsx
+|   |       |-- layout-scroller.tsx
+|   |       |-- list-tile.tsx
 |   |       |-- logo.tsx
 |   |       |-- overlay.tsx
-|   |       |-- priceDisplay.tsx
-|   |       |-- productCard.tsx
-|   |       |-- profileStatCard.tsx
+|   |       |-- price-display.tsx
+|   |       |-- product-card.tsx
+|   |       |-- profile-stat-card.tsx
 |   |       |-- section.tsx
 |   |       |-- spinner.tsx
-|   |       |-- stepIndicator.tsx
-|   |       |-- telemetryTerminal.tsx
-|   |       |-- themeToggle.tsx
+|   |       |-- step-indicator.tsx
+|   |       |-- telemetry-terminal.tsx
+|   |       |-- theme-toggle.tsx
 |   |       `-- toaster.tsx
 |   |-- config.ts
 |   |-- emails
@@ -704,7 +704,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   `-- utils
 |   |       |-- asset.ts
 |   |       |-- export.ts
-|   |       |-- r2-edge.ts
+|   |       |-- r2Edge.ts
 |   |       |-- url.ts
 |   |       `-- user.ts
 |   |-- proxy.ts
@@ -792,7 +792,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   `-- page.test.tsx
 |   |   |-- products
 |   |   |   |-- page.test.tsx
-|   |   |   `-- productDetailLoading.test.tsx
+|   |   |   `-- product-detail-loading.test.tsx
 |   |   |-- proxy.test.ts
 |   |   |-- search
 |   |   |   `-- page.test.tsx
@@ -815,14 +815,14 @@ Below is the directory tree of tracked files in this repository:
 |   |   |-- home
 |   |   |   `-- category-showcase.test.tsx
 |   |   |-- layout
-|   |   |   |-- categoryNav.test.tsx
-|   |   |   |-- megaMenu.test.tsx
-|   |   |   |-- mobileDrawer.tsx
-|   |   |   |-- mobileMenuController.tsx
-|   |   |   `-- searchBar.test.tsx
+|   |   |   |-- category-nav.test.tsx
+|   |   |   |-- mega-menu.test.tsx
+|   |   |   |-- mobile-drawer.test.tsx
+|   |   |   |-- mobile-menu-controller.test.tsx
+|   |   |   `-- search-bar.test.tsx
 |   |   |-- ui
-|   |   |   |-- conditionBadge.test.tsx
-|   |   |   |-- errorBoundary.test.tsx
+|   |   |   |-- condition-badge.test.tsx
+|   |   |   |-- error-boundary.test.tsx
 |   |   |   |-- inputs
 |   |   |   |   `-- select.test.tsx
 |   |   |   `-- theme-toggle.test.tsx
@@ -843,8 +843,8 @@ Below is the directory tree of tracked files in this repository:
 |   |   |-- api
 |   |   |   `-- handler.test.ts
 |   |   |-- auth
-|   |   |   |-- admin-guard.test.ts
 |   |   |   |-- admin.test.ts
+|   |   |   |-- adminGuard.test.ts
 |   |   |   `-- helpers.test.ts
 |   |   |-- bag
 |   |   |   `-- store.test.ts
@@ -867,8 +867,8 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   `-- paypal.test.ts
 |   |   |-- pricing.test.ts
 |   |   |-- security
-|   |   |   |-- magic-bytes.test.ts
-|   |   |   |-- rate-limit.test.ts
+|   |   |   |-- magicBytes.test.ts
+|   |   |   |-- rateLimit.test.ts
 |   |   |   `-- rls-role-protection.test.ts
 |   |   |-- sheets
 |   |   |   |-- parser.test.ts
@@ -879,7 +879,7 @@ Below is the directory tree of tracked files in this repository:
 |   |-- seo
 |   |   |-- metadata.test.ts
 |   |   |-- sitemap.test.ts
-|   |   `-- structured-data.test.ts
+|   |   `-- structuredData.test.ts
 |   |-- setup.ts
 |   `-- utils.tsx
 |-- tsconfig.json

@@ -367,7 +367,7 @@ describe("PUT /api/admin/orders/[id]", () => {
     })
     expect(res.status).toBe(400)
     const data = await res.json()
-    expect(data.error).toContain("expected one of")
+    expect(data.error).toContain("Invalid input")
   })
 
   test("returns 400 when tracking_info is an array", async () => {
