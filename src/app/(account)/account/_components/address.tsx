@@ -1,6 +1,6 @@
 import React from "react"
 import type { Profile } from "@app-types/crm"
-import { DashboardActionCard } from "@/components/account/action-card"
+import { DashboardActionCard } from "@/app/(account)/account/_components/action-card"
 import { Button } from "@components/ui/button"
 import { TbMapPin } from "react-icons/tb"
 

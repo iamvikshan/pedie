@@ -72,14 +72,17 @@ beforeAll(async () => {
 })
 
 beforeAll(async () => {
-  await mock.module("@components/listing/image-gallery", () => ({
-    ImageGallery: ({ productName }: { productName: string }) =>
-      React.createElement(
-        "div",
-        { "data-testid": "image-gallery" },
-        productName,
-      ),
-  }))
+  await mock.module(
+    "@/app/(store)/products/[slug]/_components/image-gallery",
+    () => ({
+      ImageGallery: ({ productName }: { productName: string }) =>
+        React.createElement(
+          "div",
+          { "data-testid": "image-gallery" },
+          productName,
+        ),
+    }),
+  )
 })
 
 beforeAll(async () => {
@@ -111,32 +114,42 @@ beforeAll(async () => {
 })
 
 beforeAll(async () => {
-  await mock.module("@components/listing/similar-listings", () => ({
-    SimilarListings: ({ listings }: { listings: Listing[] }) =>
-      React.createElement(
-        "div",
-        { "data-testid": "similar-listings" },
-        `Similar listings: ${listings.length.toString()}`,
-      ),
-  }))
+  await mock.module(
+    "@/app/(store)/products/[slug]/_components/similar-listings",
+    () => ({
+      SimilarListings: ({ listings }: { listings: Listing[] }) =>
+        React.createElement(
+          "div",
+          { "data-testid": "similar-listings" },
+          `Similar listings: ${listings.length.toString()}`,
+        ),
+    }),
+  )
 })
 
 beforeAll(async () => {
-  await mock.module("@components/listing/product-detail-client", () => ({
-    default: ({
-      family,
-      product,
-    }: {
-      family: ProductFamily
-      product: ProductWithBrand
-    }) =>
-      React.createElement(
-        "div",
-        { "data-testid": "product-detail-client" },
-        React.createElement("h1", {}, `${product.brand.name} ${product.name}`),
-        ` (${family.variantCount.toString()})`,
-      ),
-  }))
+  await mock.module(
+    "@/app/(store)/products/[slug]/_components/product-detail-client",
+    () => ({
+      default: ({
+        family,
+        product,
+      }: {
+        family: ProductFamily
+        product: ProductWithBrand
+      }) =>
+        React.createElement(
+          "div",
+          { "data-testid": "product-detail-client" },
+          React.createElement(
+            "h1",
+            {},
+            `${product.brand.name} ${product.name}`,
+          ),
+          ` (${family.variantCount.toString()})`,
+        ),
+    }),
+  )
 })
 
 const mockProduct: ProductWithBrand = {
@@ -258,7 +271,7 @@ const { default: ProductPage, generateMetadata } =
 // Leverage top-level await and Bun's native file API
 const src = await Bun.file("src/app/(store)/products/[slug]/page.tsx").text()
 const clientSrc = await Bun.file(
-  "src/components/listing/product-detail-client.tsx",
+  "src/app/(store)/products/[slug]/_components/product-detail-client.tsx",
 ).text()
 
 describe("Product Detail Page", () => {

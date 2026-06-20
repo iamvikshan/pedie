@@ -1,6 +1,6 @@
-import { KpiCards } from "@components/admin/kpi-cards"
-import { RecentOrders } from "@components/admin/recent-orders"
-import { RevenueChart } from "@components/admin/revenue-chart"
+import { KpiCards } from "@/app/(admin)/admin/_components/kpi-cards"
+import { RecentOrders } from "@/app/(admin)/admin/_components/recent-orders"
+import { RevenueChart } from "@/app/(admin)/admin/_components/revenue-chart"
 import {
   getAdminDashboardStats,
   getAdminOrders,

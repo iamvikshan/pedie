@@ -22,7 +22,7 @@ import {
 } from "@/components/admin/layout/admin-page-layout"
 import { useAdminOverlay } from "@/hooks/useAdminOverlay"
 import { GlassDrawer } from "@/components/ui/glass-drawer"
-import { CustomerRoleSwitcher } from "@/components/admin/customer-role-switcher"
+import { CustomerRoleSwitcher } from "@/app/(admin)/admin/customers/_components/customer-role-switcher"
 import { formatKes } from "@/lib/pricing"
 import { formatUserName } from "@/lib/utils/user"
 

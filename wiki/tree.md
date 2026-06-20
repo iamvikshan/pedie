@@ -225,7 +225,25 @@ Below is the directory tree of tracked files in this repository:
 |   |-- app
 |   |   |-- (account)
 |   |   |   `-- account
+|   |   |       |-- _components
+|   |   |       |   |-- action-card.tsx
+|   |   |       |   |-- actions-grid.tsx
+|   |   |       |   |-- address.tsx
+|   |   |       |   |-- back.tsx
+|   |   |       |   |-- client.tsx
+|   |   |       |   |-- dock.tsx
+|   |   |       |   |-- hero.tsx
+|   |   |       |   |-- impact.tsx
+|   |   |       |   |-- mobile-profile.tsx
+|   |   |       |   |-- recent-orders.tsx
+|   |   |       |   `-- role-badge.tsx
 |   |   |       |-- checkout
+|   |   |       |   |-- _components
+|   |   |       |   |   |-- checkout-steps.tsx
+|   |   |       |   |   |-- mpesa-payment.tsx
+|   |   |       |   |   |-- payment-selector.tsx
+|   |   |       |   |   |-- paypal-payment.tsx
+|   |   |       |   |   `-- shipping-form.tsx
 |   |   |       |   |-- confirmation
 |   |   |       |   |   `-- page.tsx
 |   |   |       |   `-- page.tsx
@@ -236,9 +254,15 @@ Below is the directory tree of tracked files in this repository:
 |   |   |       |   `-- page.tsx
 |   |   |       |-- page.tsx
 |   |   |       `-- settings
+|   |   |           |-- _components
+|   |   |           |   `-- profile-form.tsx
 |   |   |           `-- page.tsx
 |   |   |-- (admin)
 |   |   |   `-- admin
+|   |   |       |-- _components
+|   |   |       |   |-- kpi-cards.tsx
+|   |   |       |   |-- recent-orders.tsx
+|   |   |       |   `-- revenue-chart.tsx
 |   |   |       |-- brands
 |   |   |       |   |-- brands-grid-client.tsx
 |   |   |       |   |-- columns.tsx
@@ -250,6 +274,8 @@ Below is the directory tree of tracked files in this repository:
 |   |   |       |-- color-dictionary
 |   |   |       |   `-- page.tsx
 |   |   |       |-- customers
+|   |   |       |   |-- _components
+|   |   |       |   |   `-- customer-role-switcher.tsx
 |   |   |       |   |-- columns.tsx
 |   |   |       |   |-- customers-grid-client.tsx
 |   |   |       |   `-- page.tsx
@@ -259,12 +285,21 @@ Below is the directory tree of tracked files in this repository:
 |   |   |       |   `-- page.tsx
 |   |   |       |-- layout.tsx
 |   |   |       |-- listings
+|   |   |       |   |-- _components
+|   |   |       |   |   |-- sourcing-importer.tsx
+|   |   |       |   |   `-- sourcing-trigger.tsx
 |   |   |       |   |-- columns.tsx
 |   |   |       |   |-- listings-grid-client.tsx
 |   |   |       |   `-- page.tsx
 |   |   |       |-- logistics
 |   |   |       |   `-- page.tsx
 |   |   |       |-- media
+|   |   |       |   |-- _components
+|   |   |       |   |   |-- asset-card.tsx
+|   |   |       |   |   |-- media-view-controller.tsx
+|   |   |       |   |   |-- reconciliation-dashboard.tsx
+|   |   |       |   |   |-- rename-button.tsx
+|   |   |       |   |   `-- smart-uploader.tsx
 |   |   |       |   |-- client.tsx
 |   |   |       |   |-- columns.tsx
 |   |   |       |   |-- maintenance-columns.tsx
@@ -291,6 +326,9 @@ Below is the directory tree of tracked files in this repository:
 |   |   |       |   |-- newsletter-grid-client.tsx
 |   |   |       |   `-- page.tsx
 |   |   |       |-- orders
+|   |   |       |   |-- _components
+|   |   |       |   |   |-- order-status-updater.tsx
+|   |   |       |   |   `-- tracking-form.tsx
 |   |   |       |   |-- columns.tsx
 |   |   |       |   |-- orders-grid-client.tsx
 |   |   |       |   `-- page.tsx
@@ -308,6 +346,9 @@ Below is the directory tree of tracked files in this repository:
 |   |   |       |-- suppliers
 |   |   |       |   `-- page.tsx
 |   |   |       |-- sync
+|   |   |       |   |-- _components
+|   |   |       |   |   |-- sync-log.tsx
+|   |   |       |   |   `-- sync-status.tsx
 |   |   |       |   `-- page.tsx
 |   |   |       `-- transactions
 |   |   |           `-- page.tsx
@@ -329,6 +370,19 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   `-- page.tsx
 |   |   |   |-- products
 |   |   |   |   `-- [slug]
+|   |   |   |       |-- _components
+|   |   |   |       |   |-- add-to-bag.tsx
+|   |   |   |       |   |-- checkout-module.tsx
+|   |   |   |       |   |-- condition-notes.tsx
+|   |   |   |       |   |-- customer-reviews.tsx
+|   |   |   |       |   |-- image-gallery.tsx
+|   |   |   |       |   |-- includes-list.tsx
+|   |   |   |       |   |-- product-deep-dive.tsx
+|   |   |   |       |   |-- product-detail-client.tsx
+|   |   |   |       |   |-- product-page-layout.tsx
+|   |   |   |       |   |-- referral-cta.tsx
+|   |   |   |       |   |-- similar-listings.tsx
+|   |   |   |       |   `-- variant-selector.tsx
 |   |   |   |       |-- loading.tsx
 |   |   |   |       `-- page.tsx
 |   |   |   |-- quality
@@ -423,58 +477,25 @@ Below is the directory tree of tracked files in this repository:
 |   |   |-- sitemap.ts
 |   |   `-- twitter-image.tsx
 |   |-- components
-|   |   |-- account
-|   |   |   |-- action-card.tsx
-|   |   |   |-- actions-grid.tsx
-|   |   |   |-- client.tsx
-|   |   |   |-- escape-hatch.tsx
-|   |   |   |-- hero.tsx
-|   |   |   |-- impact-card.tsx
-|   |   |   |-- mobile-profile.tsx
-|   |   |   |-- profile-form.tsx
-|   |   |   |-- recent-orders.tsx
-|   |   |   |-- role-badge.tsx
-|   |   |   |-- segmented-dock.tsx
-|   |   |   |-- shipping-address.tsx
-|   |   |   `-- user-anchor.tsx
 |   |   |-- admin
 |   |   |   |-- admin-pagination.tsx
 |   |   |   |-- brand-form.tsx
 |   |   |   |-- category-form.tsx
 |   |   |   |-- command-palette.tsx
-|   |   |   |-- customer-role-switcher.tsx
 |   |   |   |-- data-table-pagination.tsx
 |   |   |   |-- data-table.tsx
-|   |   |   |-- kpi-cards.tsx
 |   |   |   |-- layout
 |   |   |   |   |-- admin-page-layout.tsx
 |   |   |   |   |-- admin-user-menu-dropdown.tsx
 |   |   |   |   |-- admin-workspace-shell.tsx
 |   |   |   |   `-- grid-bulk-action-dock.tsx
 |   |   |   |-- listing-form.tsx
-|   |   |   |-- listings-view-controller.tsx
-|   |   |   |-- margin-indicator.tsx
-|   |   |   |-- media
-|   |   |   |   |-- asset-card.tsx
-|   |   |   |   |-- media-view-controller.tsx
-|   |   |   |   |-- reconciliation-dashboard.tsx
-|   |   |   |   |-- rename-button.tsx
-|   |   |   |   `-- smart-uploader.tsx
-|   |   |   |-- newsletter-export-button.tsx
-|   |   |   |-- order-status-updater.tsx
 |   |   |   |-- pim
 |   |   |   |   |-- pim-trigger.tsx
-|   |   |   |   |-- sourcing-importer.tsx
-|   |   |   |   |-- sourcing-trigger.tsx
 |   |   |   |   `-- universal-importer.tsx
 |   |   |   |-- product-form.tsx
-|   |   |   |-- recent-orders.tsx
-|   |   |   |-- revenue-chart.tsx
 |   |   |   |-- sidebar.tsx
-|   |   |   |-- sync-log.tsx
-|   |   |   |-- sync-status.tsx
-|   |   |   |-- table-utils.tsx
-|   |   |   `-- tracking-form.tsx
+|   |   |   `-- table-utils.tsx
 |   |   |-- auth
 |   |   |   |-- auth-portal.tsx
 |   |   |   |-- auth-provider.tsx
@@ -499,12 +520,6 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |-- promise-card.tsx
 |   |   |   |-- shop-hero.tsx
 |   |   |   `-- sort-dropdown.tsx
-|   |   |-- checkout
-|   |   |   |-- checkout-steps.tsx
-|   |   |   |-- mpesa-payment.tsx
-|   |   |   |-- payment-selector.tsx
-|   |   |   |-- paypal-payment.tsx
-|   |   |   `-- shipping-form.tsx
 |   |   |-- home
 |   |   |   |-- category-showcase-dynamic.tsx
 |   |   |   |-- category-showcase.tsx
@@ -534,19 +549,6 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |-- mobile-menu-controller.tsx
 |   |   |   |-- mobile-menu-server.tsx
 |   |   |   `-- search-bar.tsx
-|   |   |-- listing
-|   |   |   |-- add-to-bag.tsx
-|   |   |   |-- checkout-module.tsx
-|   |   |   |-- condition-notes.tsx
-|   |   |   |-- customer-reviews.tsx
-|   |   |   |-- image-gallery.tsx
-|   |   |   |-- includes-list.tsx
-|   |   |   |-- product-deep-dive.tsx
-|   |   |   |-- product-detail-client.tsx
-|   |   |   |-- product-page-layout.tsx
-|   |   |   |-- referral-cta.tsx
-|   |   |   |-- similar-listings.tsx
-|   |   |   `-- variant-selector.tsx
 |   |   |-- orders
 |   |   |   |-- order-items.tsx
 |   |   |   `-- status-timeline.tsx
@@ -602,7 +604,8 @@ Below is the directory tree of tracked files in this repository:
 |   |       |-- step-indicator.tsx
 |   |       |-- telemetry-terminal.tsx
 |   |       |-- theme-toggle.tsx
-|   |       `-- toaster.tsx
+|   |       |-- toaster.tsx
+|   |       `-- user-anchor.tsx
 |   |-- config.ts
 |   |-- emails
 |   |   |-- DeliveryConfirmationEmail.tsx
@@ -911,5 +914,5 @@ Below is the directory tree of tracked files in this repository:
     |-- roadmap.md
     `-- tree.md
 
-204 directories, 703 files
+210 directories, 700 files
 ```

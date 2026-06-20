@@ -7,10 +7,10 @@ import { TbShieldCheck, TbBattery4 } from "react-icons/tb"
 import type { Listing, ConditionGrade } from "@app-types/inventory"
 import type { ProductDetailClientProps } from "@app-types/ui/components"
 
-import { ImageGallery } from "@components/listing/image-gallery"
-import VariantSelector from "@components/listing/variant-selector"
+import { ImageGallery } from "@/app/(store)/products/[slug]/_components/image-gallery"
+import VariantSelector from "@/app/(store)/products/[slug]/_components/variant-selector"
 import { CheckoutModule } from "./checkout-module"
-import { Notes } from "@components/listing/condition-notes" // <-- Re-added
+import { Notes } from "@/app/(store)/products/[slug]/_components/condition-notes" // <-- Re-added
 import { resolveItemImages } from "@/lib/utils/asset"
 
 function getWarrantyMonths(condition: ConditionGrade): number {

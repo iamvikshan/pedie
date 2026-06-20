@@ -1,9 +1,9 @@
 import { Breadcrumbs } from "@components/ui/breadcrumbs"
 import Script from "next/script"
-import ProductDetailClient from "@components/listing/product-detail-client"
-import { ProductDeepDive } from "@components/listing/product-deep-dive"
-import { SimilarListings } from "@components/listing/similar-listings"
-import { CustomerReviews } from "@components/listing/customer-reviews"
+import ProductDetailClient from "@/app/(store)/products/[slug]/_components/product-detail-client"
+import { ProductDeepDive } from "@/app/(store)/products/[slug]/_components/product-deep-dive"
+import { SimilarListings } from "@/app/(store)/products/[slug]/_components/similar-listings"
+import { CustomerReviews } from "@/app/(store)/products/[slug]/_components/customer-reviews"
 import {
   productJsonLd,
   breadcrumbJsonLd,

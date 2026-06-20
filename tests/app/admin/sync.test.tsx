@@ -38,8 +38,10 @@ beforeAll(async () => {
 })
 
 // Import AFTER mocking
-const { SyncStatus } = await import("@components/admin/sync-status")
-const { SyncLog } = await import("@components/admin/sync-log")
+const { SyncStatus } =
+  await import("@/app/(admin)/admin/sync/_components/sync-status")
+const { SyncLog } =
+  await import("@/app/(admin)/admin/sync/_components/sync-log")
 
 // ── Tests ──────────────────────────────────────────────────────────────────
 

@@ -1,7 +1,7 @@
 "use client"
 
 import type { AddToBagProps } from "@app-types/ui/components"
-import { ReferralCta } from "@components/listing/referral-cta"
+import { ReferralCta } from "@/app/(store)/products/[slug]/_components/referral-cta"
 import { Button } from "@components/ui/button"
 import { TbArrowRight } from "react-icons/tb"
 import { sanitizeUrl } from "@/lib/utils/url"

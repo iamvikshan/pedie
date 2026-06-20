@@ -55,8 +55,6 @@ beforeAll(async () => {
 // Import AFTER mocking
 const { newsletterColumns } =
   await import("../../../src/app/(admin)/admin/newsletter/columns")
-const { NewsletterExportButton } =
-  await import("@components/admin/newsletter-export-button")
 
 // ── Tests ──────────────────────────────────────────────────────────────────
 
@@ -73,15 +71,6 @@ describe("Admin Newsletter", () => {
 
     test("has correct number of columns", () => {
       expect(newsletterColumns.length).toBe(3)
-    })
-  })
-
-  describe("NewsletterExportButton", () => {
-    test("renders export CSV button", () => {
-      const html = renderToString(React.createElement(NewsletterExportButton))
-
-      expect(html).toContain("Export CSV")
-      expect(html).toContain("button")
     })
   })
 })

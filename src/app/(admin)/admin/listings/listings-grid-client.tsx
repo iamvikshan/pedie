@@ -29,8 +29,8 @@ import { useAdminOverlay } from "@/hooks/useAdminOverlay"
 import { GlassModal } from "@/components/ui/glass-modal"
 import { ListingForm } from "@components/admin/listing-form"
 import type { ListingDataForm } from "@app-types/ui/components"
-import { SourcingTrigger } from "@/components/admin/pim/sourcing-trigger"
-import { SourcingImporter } from "@/components/admin/pim/sourcing-importer"
+import { SourcingTrigger } from "@/app/(admin)/admin/listings/_components/sourcing-trigger"
+import { SourcingImporter } from "@/app/(admin)/admin/listings/_components/sourcing-importer"
 import { z } from "zod"
 
 const errorSchema = z.object({

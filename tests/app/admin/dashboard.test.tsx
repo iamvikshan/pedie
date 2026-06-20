@@ -94,8 +94,9 @@ beforeAll(async () => {
 
 // Import AFTER mocking
 const AdminDashboardPage = (await import("@/app/(admin)/admin/page")).default
-const { KpiCards } = await import("@components/admin/kpi-cards")
-const { RecentOrders } = await import("@components/admin/recent-orders")
+const { KpiCards } = await import("@/app/(admin)/admin/_components/kpi-cards")
+const { RecentOrders } =
+  await import("@/app/(admin)/admin/_components/recent-orders")
 
 // ── Tests ──────────────────────────────────────────────────────────────────
 

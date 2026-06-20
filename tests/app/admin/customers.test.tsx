@@ -71,7 +71,7 @@ beforeAll(async () => {
 const { customerColumns } =
   await import("@/app/(admin)/admin/customers/columns")
 const { CustomerRoleSwitcher } =
-  await import("@components/admin/customer-role-switcher")
+  await import("@/app/(admin)/admin/customers/_components/customer-role-switcher")
 
 // ── Tests ──────────────────────────────────────────────────────────────────
 

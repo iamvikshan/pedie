@@ -3,7 +3,7 @@
 import Image from "next/image"
 import { getDisplayPricing } from "@/lib/pricing"
 import { PriceDisplay } from "@components/ui/price-display"
-import { AddToBag } from "@components/listing/add-to-bag"
+import { AddToBag } from "@/app/(store)/products/[slug]/_components/add-to-bag"
 import type { CheckoutModuleProps } from "@app-types/ui/components"
 import { IncludesList } from "./includes-list"
 import { resolveItemImages } from "@/lib/utils/asset"

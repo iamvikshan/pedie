@@ -20,7 +20,7 @@ import {
 import { exportToCsv } from "@/lib/utils/export"
 import { useToastStore } from "@/store/toastStore"
 import { Button } from "@/components/ui/button"
-import { AssetCard } from "@/components/admin/media/asset-card"
+import { AssetCard } from "@/app/(admin)/admin/media/_components/asset-card"
 import { EmptyState } from "@/components/ui/empty-state"
 import { deleteMediaAction } from "@/lib/actions/media"
 import Link from "next/link"

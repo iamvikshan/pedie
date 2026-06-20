@@ -4,7 +4,7 @@ import React, { useState, useRef } from "react"
 import { useDismiss } from "@/hooks/useDismiss"
 import { motion, AnimatePresence } from "motion/react"
 import { Identicon } from "@components/ui/identicon"
-import { UserDropdownMenu } from "@/components/account/user-anchor"
+import { UserDropdownMenu } from "@/components/ui/user-anchor"
 import { springTransition } from "@lib/motion"
 import type { Profile } from "@app-types/crm"
 

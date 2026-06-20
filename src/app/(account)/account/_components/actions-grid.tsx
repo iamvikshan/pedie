@@ -1,5 +1,5 @@
 import React from "react"
-import { DashboardActionCard } from "@/components/account/action-card"
+import { DashboardActionCard } from "@/app/(account)/account/_components/action-card"
 import { Button } from "@components/ui/button"
 import { TbArrowsExchange, TbTool, TbLayoutDashboard } from "react-icons/tb"
 

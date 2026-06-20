@@ -1,7 +1,7 @@
 import { requireAuth, getProfile } from "@lib/auth"
-import { SpatialEscapeHatch } from "@/components/account/escape-hatch"
-import { SegmentedDock } from "@/components/account/segmented-dock"
-import { SpatialUserAnchor } from "@/components/account/user-anchor"
+import { SpatialEscapeHatch } from "@/app/(account)/account/_components/back"
+import { SegmentedDock } from "@/app/(account)/account/_components/dock"
+import { SpatialUserAnchor } from "@/components/ui/user-anchor"
 
 export default async function AccountLayout({
   children,
