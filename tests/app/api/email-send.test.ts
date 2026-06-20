@@ -61,8 +61,8 @@ describe("POST /api/email/send source analysis", () => {
   })
 
   describe("env config", () => {
-    test("checks process.env.SENDER_EMAIL", () => {
-      expect(routeSource).toContain("process.env.SENDER_EMAIL")
+    test("checks process.env.RESENT_SENDER_EMAIL", () => {
+      expect(routeSource).toContain("process.env.RESENT_SENDER_EMAIL")
     })
   })
 

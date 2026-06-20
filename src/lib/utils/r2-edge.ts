@@ -46,13 +46,9 @@ export async function getR2EdgeClient(): Promise<AwsClient> {
   }
 }
 
-function getBucketName(): string {
-  return process.env.R2_BUCKET_NAME || "pedie-stuff"
-}
-
 function getEndpointUrl(key: string): string {
   const accountId = process.env.R2_ACCOUNT_ID
-  const bucket = getBucketName()
+  const bucket = "pedie-stuff"
   const encodedKey = key.split("/").map(encodeURIComponent).join("/")
   return `https://${accountId}.r2.cloudflarestorage.com/${bucket}/${encodedKey}`
 }
@@ -98,7 +94,7 @@ export async function copyAsset(
 ): Promise<void> {
   const client = await getR2EdgeClient()
   const url = getEndpointUrl(destinationKey)
-  const bucket = getBucketName()
+  const bucket = "pedie-stuff"
   const copySource = `/${bucket}/${sourceKey.split("/").map(encodeURIComponent).join("/")}`
 
   const res = await client.fetch(url, {
@@ -116,7 +112,7 @@ export async function copyAsset(
 export async function listAssets(prefix?: string): Promise<R2AssetMetadata[]> {
   const client = await getR2EdgeClient()
   const accountId = process.env.R2_ACCOUNT_ID
-  const bucket = getBucketName()
+  const bucket = "pedie-stuff"
   const results: R2AssetMetadata[] = []
   let isTruncated = true
   let continuationToken: string | null = null

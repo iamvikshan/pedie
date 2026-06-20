@@ -33,6 +33,7 @@
     "*.jpg",
     "*.png",
     "*.webp",
-    "*.pptx"
+    "*.pptx",
+    "types/supazod.ts"
   ]
 }
