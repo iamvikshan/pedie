@@ -245,15 +245,18 @@ Below is the directory tree of tracked files in this repository:
 |   |   |       |   |   |-- mpesa-payment.tsx
 |   |   |       |   |   |-- payment-selector.tsx
 |   |   |       |   |   |-- paypal-payment.tsx
+|   |   |       |   |   |-- shipping-form.test.tsx
 |   |   |       |   |   `-- shipping-form.tsx
 |   |   |       |   |-- confirmation
 |   |   |       |   |   `-- page.tsx
+|   |   |       |   |-- page.test.tsx
 |   |   |       |   `-- page.tsx
 |   |   |       |-- layout.tsx
 |   |   |       |-- orders
 |   |   |       |   |-- [id]
 |   |   |       |   |   `-- page.tsx
 |   |   |       |   `-- page.tsx
+|   |   |       |-- page.test.tsx
 |   |   |       |-- page.tsx
 |   |   |       `-- settings
 |   |   |           |-- _components
@@ -291,6 +294,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |       |-- categories
 |   |   |       |   |-- client.tsx
 |   |   |       |   |-- columns.tsx
+|   |   |       |   |-- page.test.tsx
 |   |   |       |   `-- page.tsx
 |   |   |       |-- color-dictionary
 |   |   |       |   `-- page.tsx
@@ -299,11 +303,13 @@ Below is the directory tree of tracked files in this repository:
 |   |   |       |   |   `-- customer-role-switcher.tsx
 |   |   |       |   |-- columns.tsx
 |   |   |       |   |-- customers-grid-client.tsx
+|   |   |       |   |-- page.test.tsx
 |   |   |       |   `-- page.tsx
 |   |   |       |-- delivery-zones
 |   |   |       |   `-- page.tsx
 |   |   |       |-- import-metadata
 |   |   |       |   `-- page.tsx
+|   |   |       |-- layout.test.tsx
 |   |   |       |-- layout.tsx
 |   |   |       |-- listings
 |   |   |       |   |-- _components
@@ -311,6 +317,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |       |   |   `-- sourcing-trigger.tsx
 |   |   |       |   |-- columns.tsx
 |   |   |       |   |-- listings-grid-client.tsx
+|   |   |       |   |-- page.test.tsx
 |   |   |       |   `-- page.tsx
 |   |   |       |-- logistics
 |   |   |       |   `-- page.tsx
@@ -345,6 +352,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |       |-- newsletter
 |   |   |       |   |-- columns.tsx
 |   |   |       |   |-- newsletter-grid-client.tsx
+|   |   |       |   |-- page.test.tsx
 |   |   |       |   `-- page.tsx
 |   |   |       |-- orders
 |   |   |       |   |-- _components
@@ -352,16 +360,20 @@ Below is the directory tree of tracked files in this repository:
 |   |   |       |   |   `-- tracking-form.tsx
 |   |   |       |   |-- columns.tsx
 |   |   |       |   |-- orders-grid-client.tsx
+|   |   |       |   |-- page.test.tsx
 |   |   |       |   `-- page.tsx
+|   |   |       |-- page.test.tsx
 |   |   |       |-- page.tsx
 |   |   |       |-- products
 |   |   |       |   |-- columns.tsx
+|   |   |       |   |-- page.test.tsx
 |   |   |       |   |-- page.tsx
 |   |   |       |   `-- products-grid-client.tsx
 |   |   |       |-- promotions
 |   |   |       |   `-- page.tsx
 |   |   |       |-- reviews
 |   |   |       |   |-- columns.tsx
+|   |   |       |   |-- page.test.tsx
 |   |   |       |   |-- page.tsx
 |   |   |       |   `-- reviews-grid-client.tsx
 |   |   |       |-- suppliers
@@ -370,6 +382,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |       |   |-- _components
 |   |   |       |   |   |-- sync-log.tsx
 |   |   |       |   |   `-- sync-status.tsx
+|   |   |       |   |-- page.test.tsx
 |   |   |       |   `-- page.tsx
 |   |   |       `-- transactions
 |   |   |           `-- page.tsx
@@ -378,7 +391,9 @@ Below is the directory tree of tracked files in this repository:
 |   |   |       |-- _components
 |   |   |       |   |-- auth-portal.tsx
 |   |   |       |   |-- google-icon.tsx
+|   |   |       |   |-- signin-form.test.tsx
 |   |   |       |   |-- signin-form.tsx
+|   |   |       |   |-- signup-form.test.tsx
 |   |   |       |   `-- signup-form.tsx
 |   |   |       |-- callback
 |   |   |       |   `-- route.ts
@@ -391,22 +406,30 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |-- bag-summary.tsx
 |   |   |   |   |-- beta-warning.tsx
 |   |   |   |   |-- breadcrumbs.tsx
+|   |   |   |   |-- catalog-card.test.tsx
 |   |   |   |   |-- catalog-card.tsx
 |   |   |   |   |-- catalog-carousel.tsx
+|   |   |   |   |-- catalog-family-card.test.tsx
+|   |   |   |   |-- catalog-grid.test.tsx
 |   |   |   |   |-- catalog-grid.tsx
 |   |   |   |   |-- catalog-page-layout.tsx
 |   |   |   |   |-- category-nav-server.tsx
 |   |   |   |   |-- category-nav-skeleton.tsx
+|   |   |   |   |-- category-nav.test.tsx
 |   |   |   |   |-- category-nav.tsx
 |   |   |   |   |-- category-scroller.tsx
 |   |   |   |   |-- category-showcase-dynamic.tsx
+|   |   |   |   |-- category-showcase.test.tsx
 |   |   |   |   |-- category-showcase.tsx
+|   |   |   |   |-- condition-badge.test.tsx
 |   |   |   |   |-- condition-badge.tsx
 |   |   |   |   |-- customer-favorites-server.tsx
 |   |   |   |   |-- customer-favorites.tsx
+|   |   |   |   |-- error-boundary.test.tsx
 |   |   |   |   |-- error-boundary.tsx
 |   |   |   |   |-- filter-checkbox.tsx
 |   |   |   |   |-- filter-section.tsx
+|   |   |   |   |-- filter-sidebar.test.tsx
 |   |   |   |   |-- filter-sidebar.tsx
 |   |   |   |   |-- footer-newsletter.tsx
 |   |   |   |   |-- footer.tsx
@@ -420,10 +443,14 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |-- hot-deals-server.tsx
 |   |   |   |   |-- hot-deals.tsx
 |   |   |   |   |-- layout-scroller.tsx
+|   |   |   |   |-- mega-menu.test.tsx
 |   |   |   |   |-- mega-menu.tsx
+|   |   |   |   |-- mobile-drawer.test.tsx
 |   |   |   |   |-- mobile-drawer.tsx
+|   |   |   |   |-- mobile-menu-controller.test.tsx
 |   |   |   |   |-- mobile-menu-controller.tsx
 |   |   |   |   |-- mobile-menu-server.tsx
+|   |   |   |   |-- pagination.test.tsx
 |   |   |   |   |-- pagination.tsx
 |   |   |   |   |-- pedie-promise.tsx
 |   |   |   |   |-- popular-categories-skeleton.tsx
@@ -432,10 +459,12 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |-- product-card-skeleton.tsx
 |   |   |   |   |-- product-card.tsx
 |   |   |   |   |-- product-carousel-skeleton.tsx
+|   |   |   |   |-- product-page-skeleton.test.tsx
 |   |   |   |   |-- product-page-skeleton.tsx
 |   |   |   |   |-- promise-card.tsx
 |   |   |   |   |-- radio.tsx
 |   |   |   |   |-- range-slider.tsx
+|   |   |   |   |-- search-bar.test.tsx
 |   |   |   |   |-- search-bar.tsx
 |   |   |   |   |-- section.tsx
 |   |   |   |   |-- shop-grid-skeleton.tsx
@@ -451,14 +480,17 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |-- trust-badges.tsx
 |   |   |   |   `-- user-entry-link.tsx
 |   |   |   |-- deals
+|   |   |   |   |-- page.test.tsx
 |   |   |   |   `-- page.tsx
 |   |   |   |-- layout.tsx
 |   |   |   |-- loading.tsx
 |   |   |   |-- orders
 |   |   |   |   `-- [id]
 |   |   |   |       `-- page.tsx
+|   |   |   |-- page.test.tsx
 |   |   |   |-- page.tsx
 |   |   |   |-- privacy
+|   |   |   |   |-- page.test.tsx
 |   |   |   |   `-- page.tsx
 |   |   |   |-- products
 |   |   |   |   `-- [slug]
@@ -476,21 +508,27 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |       |   |-- similar-listings.tsx
 |   |   |   |       |   `-- variant-selector.tsx
 |   |   |   |       |-- loading.tsx
+|   |   |   |       |-- page.test.tsx
 |   |   |   |       `-- page.tsx
 |   |   |   |-- quality
 |   |   |   |   `-- page.tsx
 |   |   |   |-- repairs
+|   |   |   |   |-- page.test.ts
 |   |   |   |   `-- page.tsx
 |   |   |   |-- search
 |   |   |   |   |-- loading.tsx
+|   |   |   |   |-- page.test.tsx
 |   |   |   |   `-- page.tsx
 |   |   |   |-- shop
 |   |   |   |   |-- [slug]
 |   |   |   |   |   |-- loading.tsx
+|   |   |   |   |   |-- page.test.ts
 |   |   |   |   |   `-- page.tsx
 |   |   |   |   |-- loading.tsx
+|   |   |   |   |-- page.test.ts
 |   |   |   |   `-- page.tsx
 |   |   |   `-- trade-in
+|   |   |       |-- page.test.ts
 |   |   |       `-- page.tsx
 |   |   |-- _components
 |   |   |   `-- bag-hydration.tsx
@@ -503,41 +541,55 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |-- categories
 |   |   |   |   |   |-- [id]
 |   |   |   |   |   |   `-- route.ts
+|   |   |   |   |   |-- route.test.ts
 |   |   |   |   |   `-- route.ts
 |   |   |   |   |-- customers
 |   |   |   |   |   |-- [id]
 |   |   |   |   |   |   `-- route.ts
+|   |   |   |   |   |-- route.test.ts
 |   |   |   |   |   `-- route.ts
 |   |   |   |   |-- listings
 |   |   |   |   |   |-- [id]
 |   |   |   |   |   |   `-- route.ts
 |   |   |   |   |   |-- preview
 |   |   |   |   |   |   `-- route.ts
+|   |   |   |   |   |-- route.test.ts
 |   |   |   |   |   `-- route.ts
 |   |   |   |   |-- newsletter
 |   |   |   |   |   `-- route.ts
 |   |   |   |   |-- orders
 |   |   |   |   |   |-- [id]
 |   |   |   |   |   |   `-- route.ts
+|   |   |   |   |   |-- route.test.ts
 |   |   |   |   |   `-- route.ts
 |   |   |   |   |-- products
 |   |   |   |   |   |-- [id]
 |   |   |   |   |   |   `-- route.ts
-|   |   |   |   |   `-- route.ts
+|   |   |   |   |   |-- route.test.ts
+|   |   |   |   |   |-- route.ts
+|   |   |   |   |   `-- validation.test.ts
 |   |   |   |   |-- reviews
+|   |   |   |   |   |-- route.test.ts
 |   |   |   |   |   `-- route.ts
 |   |   |   |   |-- sync
+|   |   |   |   |   |-- route.test.ts
 |   |   |   |   |   `-- route.ts
 |   |   |   |   `-- upload
+|   |   |   |       |-- route.test.ts
 |   |   |   |       `-- route.ts
 |   |   |   |-- email
 |   |   |   |   `-- send
+|   |   |   |       |-- route.test.ts
 |   |   |   |       `-- route.ts
 |   |   |   |-- newsletter
+|   |   |   |   |-- route.test.ts
 |   |   |   |   `-- route.ts
 |   |   |   |-- orders
 |   |   |   |   |-- [id]
+|   |   |   |   |   |-- route.test.ts
 |   |   |   |   |   `-- route.ts
+|   |   |   |   |-- orders-auth.test.ts
+|   |   |   |   |-- orders-route.test.ts
 |   |   |   |   `-- route.ts
 |   |   |   |-- payments
 |   |   |   |   |-- mpesa
@@ -549,25 +601,32 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |       `-- route.ts
 |   |   |   |   `-- paypal
 |   |   |   |       |-- capture
+|   |   |   |       |   |-- route.test.ts
 |   |   |   |       |   `-- route.ts
 |   |   |   |       |-- create
+|   |   |   |       |   |-- route.test.ts
 |   |   |   |       |   `-- route.ts
 |   |   |   |       `-- status
 |   |   |   |           `-- route.ts
 |   |   |   |-- revalidate
+|   |   |   |   |-- route.test.ts
 |   |   |   |   `-- route.ts
 |   |   |   |-- search
 |   |   |   |   `-- suggestions
+|   |   |   |       |-- route.test.ts
 |   |   |   |       `-- route.ts
 |   |   |   `-- sync
 |   |   |       |-- export
 |   |   |       |   `-- route.ts
+|   |   |       |-- route.test.ts
 |   |   |       `-- route.ts
 |   |   |-- globals.css
+|   |   |-- globals.test.ts
 |   |   |-- icon.tsx
 |   |   |-- layout.tsx
 |   |   |-- opengraph-image.tsx
 |   |   |-- robots.ts
+|   |   |-- sitemap.test.ts
 |   |   |-- sitemap.ts
 |   |   `-- twitter-image.tsx
 |   |-- components
@@ -595,8 +654,11 @@ Below is the directory tree of tracked files in this repository:
 |   |       |-- overlay.tsx
 |   |       |-- slider.tsx
 |   |       |-- step-indicator.tsx
+|   |       |-- theme-toggle.test.tsx
 |   |       |-- theme-toggle.tsx
+|   |       |-- ui.test.tsx
 |   |       `-- user-anchor.tsx
+|   |-- config.test.ts
 |   |-- config.ts
 |   |-- emails
 |   |   |-- DeliveryConfirmationEmail.tsx
@@ -608,14 +670,18 @@ Below is the directory tree of tracked files in this repository:
 |   |   `-- WelcomeEmail.tsx
 |   |-- hooks
 |   |   |-- useAdminOverlay.ts
+|   |   |-- useClickOutside.test.ts
 |   |   |-- useClickOutside.ts
+|   |   |-- useDismiss.test.ts
 |   |   |-- useDismiss.ts
 |   |   |-- useGridSearch.ts
 |   |   |-- useGridSelection.ts
 |   |   |-- useNewsletter.ts
+|   |   |-- useScrollDirection.test.ts
 |   |   `-- useScrollDirection.ts
 |   |-- lib
 |   |   |-- actions
+|   |   |   |-- fetchMoreListingsAction.test.ts
 |   |   |   |-- listings.ts
 |   |   |   |-- media.ts
 |   |   |   |-- pim
@@ -625,17 +691,23 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |-- reconciliation.ts
 |   |   |   `-- sourcing.ts
 |   |   |-- api
+|   |   |   |-- handler.test.ts
 |   |   |   `-- handler.ts
 |   |   |-- auth
+|   |   |   |-- admin.test.ts
 |   |   |   |-- admin.ts
 |   |   |   |-- adminActionGuard.ts
+|   |   |   |-- adminGuard.test.ts
 |   |   |   |-- adminGuard.ts
+|   |   |   |-- helpers.test.ts
 |   |   |   |-- index.ts
 |   |   |   `-- roles.ts
 |   |   |-- bag
+|   |   |   |-- store.test.ts
 |   |   |   `-- store.ts
 |   |   |-- data
 |   |   |   |-- admin
+|   |   |   |   |-- admin.test.ts
 |   |   |   |   |-- customers.ts
 |   |   |   |   |-- dashboard.ts
 |   |   |   |   |-- index.ts
@@ -650,47 +722,72 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |   |-- reebelo.ts
 |   |   |   |   |   `-- swappa.ts
 |   |   |   |   `-- system.ts
+|   |   |   |-- audit.test.ts
 |   |   |   |-- audit.ts
+|   |   |   |-- brands.meta.test.ts
 |   |   |   |-- brands.ts
+|   |   |   |-- categories.meta.test.ts
+|   |   |   |-- categories.test.ts
 |   |   |   |-- categories.ts
+|   |   |   |-- hero-json.meta.test.ts
 |   |   |   |-- hero.json
+|   |   |   |-- listings.test.ts
 |   |   |   |-- listings.ts
+|   |   |   |-- orders.test.ts
 |   |   |   |-- orders.ts
+|   |   |   |-- products-families.test.ts
+|   |   |   |-- products.test.ts
 |   |   |   |-- products.ts
 |   |   |   |-- promises.ts
+|   |   |   |-- reviews.test.ts
 |   |   |   |-- reviews.ts
+|   |   |   |-- search.test.ts
 |   |   |   `-- search.ts
 |   |   |-- email
 |   |   |   |-- client.ts
 |   |   |   `-- send.ts
 |   |   |-- format
 |   |   |   |-- date.ts
+|   |   |   |-- filters.test.ts
 |   |   |   `-- filters.ts
+|   |   |-- motion.test.ts
 |   |   |-- motion.ts
 |   |   |-- payments
+|   |   |   |-- mpesa.test.ts
 |   |   |   |-- mpesa.ts
+|   |   |   |-- paypal.test.ts
 |   |   |   `-- paypal.ts
+|   |   |-- pricing.test.ts
 |   |   |-- pricing.ts
 |   |   |-- products
+|   |   |   |-- families.test.ts
 |   |   |   `-- index.ts
 |   |   |-- security
+|   |   |   |-- magicBytes.test.ts
 |   |   |   |-- magicBytes.ts
+|   |   |   |-- rateLimit.test.ts
 |   |   |   `-- rateLimit.ts
 |   |   |-- seo
+|   |   |   |-- metadata.test.ts
+|   |   |   |-- structuredData.test.ts
 |   |   |   `-- structuredData.ts
 |   |   |-- sheets
 |   |   |   |-- brands.ts
 |   |   |   |-- categories.ts
 |   |   |   |-- client.ts
 |   |   |   |-- index.ts
+|   |   |   |-- parser.test.ts
 |   |   |   |-- parser.ts
 |   |   |   |-- products.ts
 |   |   |   |-- promotions.ts
+|   |   |   |-- sync.test.ts
 |   |   |   `-- sync.ts
 |   |   |-- slug
-|   |   |   `-- index.ts
+|   |   |   |-- index.ts
+|   |   |   `-- slug.test.ts
 |   |   |-- supabase
 |   |   |   |-- admin.ts
+|   |   |   |-- client.test.ts
 |   |   |   |-- client.ts
 |   |   |   |-- cookies.ts
 |   |   |   |-- server.ts
@@ -701,6 +798,7 @@ Below is the directory tree of tracked files in this repository:
 |   |       |-- r2Edge.ts
 |   |       |-- url.ts
 |   |       `-- user.ts
+|   |-- proxy.test.ts
 |   |-- proxy.ts
 |   `-- store
 |       |-- filterStore.ts
@@ -733,145 +831,10 @@ Below is the directory tree of tracked files in this repository:
 |       |-- 20260616062800_add_images_to_vw_admin_listings_grid.sql
 |       |-- 20260616135932_listings_engine_overhaul.sql
 |       |-- 20260617083400_fix_financial_rounding_bounds.sql
-|       `-- 20260617101500_harden_admin_views_security.sql
+|       |-- 20260617101500_harden_admin_views_security.sql
+|       `-- rls-role-protection.test.ts
 |-- tests
-|   |-- api
-|   |   |-- newsletter.test.ts
-|   |   |-- revalidate.test.ts
-|   |   |-- search-suggestions.test.ts
-|   |   `-- sync.test.ts
-|   |-- app
-|   |   |-- (store)
-|   |   |   |-- deals
-|   |   |   |   `-- page.test.tsx
-|   |   |   |-- repairs
-|   |   |   |   `-- page.test.ts
-|   |   |   `-- trade-in
-|   |   |       `-- page.test.ts
-|   |   |-- account
-|   |   |   `-- account-pages.test.tsx
-|   |   |-- admin
-|   |   |   |-- categories.test.tsx
-|   |   |   |-- customers.test.tsx
-|   |   |   |-- dashboard.test.tsx
-|   |   |   |-- layout.test.tsx
-|   |   |   |-- listings.test.tsx
-|   |   |   |-- newsletter.test.tsx
-|   |   |   |-- orders.test.tsx
-|   |   |   |-- products.test.tsx
-|   |   |   |-- reviews.test.tsx
-|   |   |   `-- sync.test.tsx
-|   |   |-- api
-|   |   |   |-- admin
-|   |   |   |   |-- categories.test.ts
-|   |   |   |   |-- customers.test.ts
-|   |   |   |   |-- listings.test.ts
-|   |   |   |   |-- orders.test.ts
-|   |   |   |   |-- products.test.ts
-|   |   |   |   |-- reviews.test.ts
-|   |   |   |   |-- sync.test.ts
-|   |   |   |   |-- upload.test.ts
-|   |   |   |   `-- validation.test.ts
-|   |   |   |-- email-send.test.ts
-|   |   |   |-- orders-auth.test.ts
-|   |   |   |-- orders-id-auth.test.ts
-|   |   |   |-- orders-route.test.ts
-|   |   |   |-- paypal-capture.test.ts
-|   |   |   `-- paypal-create.test.ts
-|   |   |-- checkout
-|   |   |   `-- checkout-auth.test.tsx
-|   |   |-- globals.test.ts
-|   |   |-- homepage.test.tsx
-|   |   |-- privacy
-|   |   |   `-- page.test.tsx
-|   |   |-- products
-|   |   |   |-- page.test.tsx
-|   |   |   `-- product-detail-loading.test.tsx
-|   |   |-- proxy.test.ts
-|   |   |-- search
-|   |   |   `-- page.test.tsx
-|   |   `-- store
-|   |       |-- collections-page.test.ts
-|   |       `-- shop-page.test.ts
 |   |-- bunfig.toml
-|   |-- components
-|   |   |-- auth
-|   |   |   |-- signin-form.test.tsx
-|   |   |   `-- signup-form.test.tsx
-|   |   |-- catalog
-|   |   |   |-- catalog-card.test.tsx
-|   |   |   |-- catalog-family-card.test.tsx
-|   |   |   |-- catalog-grid.test.tsx
-|   |   |   |-- filter-sidebar.test.tsx
-|   |   |   `-- pagination.test.tsx
-|   |   |-- checkout
-|   |   |   `-- shipping-form.test.tsx
-|   |   |-- home
-|   |   |   `-- category-showcase.test.tsx
-|   |   |-- layout
-|   |   |   |-- category-nav.test.tsx
-|   |   |   |-- mega-menu.test.tsx
-|   |   |   |-- mobile-drawer.test.tsx
-|   |   |   |-- mobile-menu-controller.test.tsx
-|   |   |   `-- search-bar.test.tsx
-|   |   |-- ui
-|   |   |   |-- condition-badge.test.tsx
-|   |   |   |-- error-boundary.test.tsx
-|   |   |   `-- theme-toggle.test.tsx
-|   |   `-- ui.test.tsx
-|   |-- config.test.ts
-|   |-- data
-|   |   |-- brands.test.ts
-|   |   |-- categories.test.ts
-|   |   `-- hero-json.test.ts
-|   |-- designSystem.test.ts
-|   |-- hooks
-|   |   |-- useClickOutside.test.ts
-|   |   |-- useDismiss.test.ts
-|   |   `-- useScrollDirection.test.ts
-|   |-- lib
-|   |   |-- actions
-|   |   |   `-- fetchMoreListingsAction.test.ts
-|   |   |-- api
-|   |   |   `-- handler.test.ts
-|   |   |-- auth
-|   |   |   |-- admin.test.ts
-|   |   |   |-- adminGuard.test.ts
-|   |   |   `-- helpers.test.ts
-|   |   |-- bag
-|   |   |   `-- store.test.ts
-|   |   |-- data
-|   |   |   |-- admin.test.ts
-|   |   |   |-- audit.test.ts
-|   |   |   |-- categories.test.ts
-|   |   |   |-- families.test.ts
-|   |   |   |-- listings.test.ts
-|   |   |   |-- orders.test.ts
-|   |   |   |-- products-families.test.ts
-|   |   |   |-- products.test.ts
-|   |   |   |-- reviews.test.ts
-|   |   |   `-- search.test.ts
-|   |   |-- format
-|   |   |   `-- filters.test.ts
-|   |   |-- motion.test.ts
-|   |   |-- payments
-|   |   |   |-- mpesa.test.ts
-|   |   |   `-- paypal.test.ts
-|   |   |-- pricing.test.ts
-|   |   |-- security
-|   |   |   |-- magicBytes.test.ts
-|   |   |   |-- rateLimit.test.ts
-|   |   |   `-- rls-role-protection.test.ts
-|   |   |-- sheets
-|   |   |   |-- parser.test.ts
-|   |   |   `-- sync.test.ts
-|   |   |-- slug.test.ts
-|   |   `-- supabase
-|   |       `-- client.test.ts
-|   |-- seo
-|   |   |-- metadata.test.ts
-|   |   |-- sitemap.test.ts
-|   |   `-- structuredData.test.ts
 |   |-- setup.ts
 |   `-- utils.tsx
 |-- tsconfig.json
@@ -902,5 +865,5 @@ Below is the directory tree of tracked files in this repository:
     |-- roadmap.md
     `-- tree.md
 
-203 directories, 695 files
+167 directories, 694 files
 ```

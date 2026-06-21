@@ -30,20 +30,21 @@
       "@app-types/*": ["./types/*"],
       "@lib/*": ["./src/lib/*"],
       "@components/*": ["./src/components/*"],
-      "@data/*": ["./src/lib/data/*"]
+      "@data/*": ["./src/lib/data/*"],
+      "@tests/*": ["./tests/*"]
     }
   },
   "include": [
     "next-env.d.ts",
-    ".next/types/**/*.ts",
     "src/**/*.ts",
     "src/**/*.tsx",
     "types/**/*.ts",
     "types/**/*.d.ts",
     "tests/**/*.ts",
     "tests/**/*.tsx",
-    ".next/dev/types/**/*.ts",
-    "scripts/**/*.ts"
+    "scripts/**/*.ts",
+    "supabase/**/*.test.ts"
   ],
+
   "exclude": ["node_modules", "types/supabase.ts", "types/supazod.ts"]
 }
