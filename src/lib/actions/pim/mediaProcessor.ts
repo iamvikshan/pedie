@@ -1,4 +1,4 @@
-import { uploadAsset } from "@/lib/utils/r2-edge"
+import { uploadAsset } from "@/lib/utils/r2Edge"
 
 export type MediaProcessResult = {
   sourceUrl: string

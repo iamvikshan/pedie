@@ -74,6 +74,13 @@ deploy() {
   return 1
 }
 
+# Clean up unused docker resources to save space
+cleanup_docker() {
+  info "Cleaning up unused Docker resources forcefully to save disk space..."
+  docker system prune -f
+  docker builder prune -a -f || true
+}
+
 # Main
 main() {
   echo ""
@@ -86,6 +93,7 @@ main() {
   configure_env
   pull_images
   deploy
+  cleanup_docker
 
   echo ""
   info "Deployment complete!"

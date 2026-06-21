@@ -5,7 +5,7 @@ import type { Category } from "@app-types/inventory"
 import { useRouter } from "next/navigation"
 
 import { Button } from "@components/ui/button"
-import { createSelectColumn } from "@/components/admin/tableUtils"
+import { createSelectColumn } from "@/app/(admin)/admin/_components/table-utils"
 
 const CategoryActionsCell = ({ category }: { category: Category }) => {
   const router = useRouter()

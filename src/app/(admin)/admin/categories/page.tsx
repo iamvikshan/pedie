@@ -1,6 +1,6 @@
 import { getAdminCategories } from "@data/admin"
 import { CategoriesClient } from "./client"
-import { AdminPageHeader } from "@/components/admin/layout/adminPageLayout"
+import { AdminPageHeader } from "@/app/(admin)/admin/_components/admin-page-layout"
 
 export default async function AdminCategoriesPage() {
   const categories = await getAdminCategories()

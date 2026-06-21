@@ -1,7 +1,7 @@
-import { SyncLog } from "@components/admin/syncLog"
-import { SyncStatus } from "@components/admin/syncStatus"
+import { SyncLog } from "@/app/(admin)/admin/sync/_components/sync-log"
+import { SyncStatus } from "@/app/(admin)/admin/sync/_components/sync-status"
 import { getSyncHistory } from "@data/admin"
-import { AdminPageHeader } from "@/components/admin/layout/adminPageLayout"
+import { AdminPageHeader } from "@/app/(admin)/admin/_components/admin-page-layout"
 
 export default async function AdminSyncPage() {
   const history = await getSyncHistory()

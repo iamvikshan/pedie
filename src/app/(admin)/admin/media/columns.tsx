@@ -4,11 +4,11 @@ import type { ColumnDef } from "@tanstack/react-table"
 import Image from "next/image"
 import { Badge } from "@/components/ui/badge"
 import { getCdnUrl } from "@/lib/utils/asset"
-import { RenameButton } from "@/components/admin/media/renameButton"
+import { RenameButton } from "@/app/(admin)/admin/media/_components/rename-button"
 import { useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { deleteMediaAction } from "@/lib/actions/media"
-import { createSelectColumn } from "@/components/admin/tableUtils"
+import { createSelectColumn } from "@/app/(admin)/admin/_components/table-utils"
 
 const DeleteCellButton = ({ asset }: { asset: CatalogAsset }) => {
   const router = useRouter()

@@ -2,7 +2,7 @@ import { type ColumnDef } from "@tanstack/react-table"
 import Image from "next/image"
 import type { AdminListingGridRow } from "@app-types/ui/admin"
 import { resolveItemImages } from "@/lib/utils/asset"
-import { createSelectColumn } from "@/components/admin/tableUtils"
+import { createSelectColumn } from "@/app/(admin)/admin/_components/table-utils"
 
 export type { AdminListingGridRow }
 

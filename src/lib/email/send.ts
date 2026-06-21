@@ -48,10 +48,12 @@ export type RefundConfirmationData = {
   orderId: string
 }
 
-export const SENDER_EMAIL = process.env.SENDER_EMAIL
+export const RESEND_SENDER_EMAIL = process.env.RESEND_SENDER_EMAIL
 
-if (!SENDER_EMAIL) {
-  console.warn("SENDER_EMAIL is not set. Email functionality will be disabled.")
+if (!RESEND_SENDER_EMAIL || RESEND_SENDER_EMAIL.trim() === "") {
+  throw new Error(
+    "critical: missing required RESEND_SENDER_EMAIL environment variable.",
+  )
 }
 
 /**
@@ -72,13 +74,15 @@ async function sendProjectEmail({
       return
     }
 
-    if (!SENDER_EMAIL) {
-      console.warn(`SENDER_EMAIL is not set. Skipping email: "${subject}"`)
+    if (!RESEND_SENDER_EMAIL) {
+      console.warn(
+        `RESEND_SENDER_EMAIL is not set. Skipping email: "${subject}"`,
+      )
       return
     }
 
     const { error } = await resend.emails.send({
-      from: `Pedie Tech <${SENDER_EMAIL}>`,
+      from: `Pedie Tech <${RESEND_SENDER_EMAIL}>`,
       to,
       subject,
       react,

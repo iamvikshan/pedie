@@ -1,7 +1,7 @@
-import { ProductsGridClient } from "./productsGridClient"
+import { ProductsGridClient } from "./products-grid-client"
 import { getAdminProducts, getAdminCategories } from "@data/admin"
 import { getBrands } from "@lib/data/brands"
-import { AdminPageHeader } from "@/components/admin/layout/adminPageLayout"
+import { AdminPageHeader } from "@/app/(admin)/admin/_components/admin-page-layout"
 
 import type { AdminProductFilters } from "@app-types/ui/admin"
 

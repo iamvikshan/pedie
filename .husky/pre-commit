@@ -12,11 +12,17 @@ bunx lint-staged || exit 1
 bunx tsgo --noEmit || exit 1
 
 if command -v tree >/dev/null 2>&1; then
-  echo "generating tree"
-  tree src types supabase > docs/tree.txt
-  git add docs/tree.txt
+  echo "generating wiki/tree.md"
+  echo "# Project Directory Tree" > wiki/tree.md
+  echo "" >> wiki/tree.md
+  echo "Below is the directory tree of tracked files in this repository:" >> wiki/tree.md
+  echo "" >> wiki/tree.md
+  echo '```' >> wiki/tree.md
+  git ls-files | tree --fromfile >> wiki/tree.md
+  echo '```' >> wiki/tree.md
+  git add wiki/tree.md
 else
-  echo "tree command not found, skipping tree.txt generation"
+  echo "tree command not found, skipping tree.md generation"
 fi
 
 
