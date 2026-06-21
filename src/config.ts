@@ -100,3 +100,13 @@ export const URLS = {
     tiktok: "https://tiktok.com/@thepedie",
   },
 } as const
+
+function getR2BucketName(): string {
+  return "pedie-stuff"
+}
+
+const r2Bucket = getR2BucketName()
+if (!r2Bucket || r2Bucket.trim() === "") {
+  throw new Error("critical: cloudflare r2 bucket name is not configured.")
+}
+export const R2_BUCKET = r2Bucket

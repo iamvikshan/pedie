@@ -38,23 +38,27 @@ Action level. This guarantees that API responses, grid views, and page renders
 reflect a single, consistent source of pricing truth.
 
 The Postgres trigger `trg_compute_listing_pricing` runs on `listings` upon
-INSERT or UPDATE:
+INSERT or UPDATE, executing the following financial computations:
 
-1. **Sale Price Evaluation**:
-   - If `sale_price` is set: `effective_price = sale_price`,
-     `discount_pct = round((retail_price - sale_price) / retail_price * 100)`,
+1. **Psychological Pricing Rounding**:
+   - Both `retail_price` and `sale_price` (if set) are automatically rounded to
+     the nearest hundred KES and decremented by 1:
+     `ROUND(price / 100.0) * 100 - 1`.
+2. **Checkout Price & Discount**:
+   - If `sale_price` is set and greater than 0: `checkout_price` is set to the
+     rounded `sale_price`,
+     `discount_pct = ROUND(((retail_price - sale_price) / retail_price) * 100)`,
      and `is_sale = TRUE`.
-   - If `sale_price` is null: `effective_price = retail_price`,
+   - Otherwise: `checkout_price` is set to the rounded `retail_price`,
      `discount_pct = 0`, and `is_sale = FALSE`.
-2. **Pedie Savings Percentage**:
-   - If `msrp > effective_price`:
-     `save_w_pedie_pct = round((msrp - effective_price) / msrp * 100)`.
-   - Otherwise: `save_w_pedie_pct = 0`.
-3. **Featured Deal Triage**:
+3. **Pedie Savings & Gross Margin**:
+   - If `msrp` is set and greater than `checkout_price`:
+     `save_w_pedie_pct = ROUND(((msrp - checkout_price) / msrp) * 100)`.
+   - If `landed_cost` is set:
+     `gross_margin_pct = ((checkout_price - landed_cost) / checkout_price) * 100`.
+4. **Featured Deal Triage**:
    - If `featured_override` is not null: `featured_deal = featured_override`.
-   - If `featured_override` is null and `discount_pct >= 5`:
-     `featured_deal = TRUE`.
-   - Otherwise: `featured_deal = FALSE`.
+   - Otherwise: `featured_deal` is `TRUE` if `discount_pct >= 5`, else `FALSE`.
 
 ---
 

@@ -154,11 +154,11 @@ exclusively:
   or couple directly to `Database['public']`.
 - Storefront Pricing Trigger: All standard storefront pricing calculations must
   be executed at the database layer using Postgres triggers, writing
-  `effective_price_kes` directly to listings.
-- Sourcing Airlock: Scraped listings from external sources are held transiently
-  in-memory (the Airlock) during Server Actions. They are inserted as `draft`
-  listings for human triage, preventing unverified scraper inputs from polluting
-  active catalog tables.
+  `effective_price_kes` directly to Offer instances in the `listings` table.
+- Sourcing Airlock: Scraped Offer data from external sources are held
+  transiently in-memory (the Airlock) during Server Actions. They are inserted
+  as `draft` Offers for human triage, preventing unverified scraper inputs from
+  polluting active catalog tables.
 - Synchronous Actions: Ingestion and scraping actions run synchronously inside
   Next.js Server Actions using Firecrawl REST calls. External background queues,
   cron jobs, or tasks (like Celery or BullMQ) are strictly forbidden.

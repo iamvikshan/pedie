@@ -3,7 +3,7 @@
   "version": "1.14.0",
   "private": true,
   "scripts": {
-    "dev": "bun clean && NEXT_TELEMETRY_DISABLED=1 REACT_EDITOR=code-insiders next dev --turbopack",
+    "dev": "bun db dev-check && bun clean && NEXT_TELEMETRY_DISABLED=1 REACT_EDITOR=code-insiders next dev --turbopack",
     "build": "bun clean && NEXT_TELEMETRY_DISABLED=1 next build",
     "start": "NEXT_TELEMETRY_DISABLED=1 bun .next/standalone/server.js",
     "test": "bun test",
@@ -61,7 +61,7 @@
     "@typescript/native-preview": "^7.0.0-dev.20260620.1",
     "conventional-changelog-conventionalcommits": "^9.3.1",
     "husky": "^9.1.7",
-    "lint-staged": "^17.0.7",
+    "lint-staged": "^17.0.8",
     "oxfmt": "^0.55.0",
     "oxlint": "^1.70.0",
     "oxlint-tsgolint": "^0.23.0",

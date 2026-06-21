@@ -1,4 +1,5 @@
 import { AwsClient } from "aws4fetch"
+import { R2_BUCKET } from "@/config"
 
 export type R2AssetMetadata = {
   key: string
@@ -14,7 +15,7 @@ export async function getR2EdgeClient(): Promise<AwsClient> {
   if (clientInstance) return clientInstance
   if (clientPromise) return clientPromise
 
-  clientPromise = (async () => {
+  clientPromise = Promise.resolve().then(() => {
     const accountId = process.env.R2_ACCOUNT_ID
     const accessKeyId = process.env.R2_ACCESS_KEY_ID
     const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY
@@ -36,7 +37,7 @@ export async function getR2EdgeClient(): Promise<AwsClient> {
       region: "auto",
     })
     return clientInstance
-  })()
+  })
 
   try {
     return await clientPromise
@@ -48,7 +49,7 @@ export async function getR2EdgeClient(): Promise<AwsClient> {
 
 function getEndpointUrl(key: string): string {
   const accountId = process.env.R2_ACCOUNT_ID
-  const bucket = "pedie-stuff"
+  const bucket = R2_BUCKET
   const encodedKey = key.split("/").map(encodeURIComponent).join("/")
   return `https://${accountId}.r2.cloudflarestorage.com/${bucket}/${encodedKey}`
 }
@@ -94,7 +95,7 @@ export async function copyAsset(
 ): Promise<void> {
   const client = await getR2EdgeClient()
   const url = getEndpointUrl(destinationKey)
-  const bucket = "pedie-stuff"
+  const bucket = R2_BUCKET
   const copySource = `/${bucket}/${sourceKey.split("/").map(encodeURIComponent).join("/")}`
 
   const res = await client.fetch(url, {
@@ -112,7 +113,7 @@ export async function copyAsset(
 export async function listAssets(prefix?: string): Promise<R2AssetMetadata[]> {
   const client = await getR2EdgeClient()
   const accountId = process.env.R2_ACCOUNT_ID
-  const bucket = "pedie-stuff"
+  const bucket = R2_BUCKET
   const results: R2AssetMetadata[] = []
   let isTruncated = true
   let continuationToken: string | null = null
@@ -145,13 +146,13 @@ export async function listAssets(prefix?: string): Promise<R2AssetMetadata[]> {
     for (const match of contentsMatches) {
       const contentBlock = match[1]
       if (!contentBlock) continue
-      const key = /<Key>(.*?)<\/Key>/.exec(contentBlock)?.[1] || ""
-      const size = Number(/<Size>(.*?)<\/Size>/.exec(contentBlock)?.[1] || 0)
+      const key = /<Key>(.*?)<\/Key>/.exec(contentBlock)?.[1] ?? ""
+      const size = Number(/<Size>(.*?)<\/Size>/.exec(contentBlock)?.[1] ?? 0)
       const etag = (
-        /<ETag>(.*?)<\/ETag>/.exec(contentBlock)?.[1] || ""
+        /<ETag>(.*?)<\/ETag>/.exec(contentBlock)?.[1] ?? ""
       ).replace(/"/g, "")
       const lastModified =
-        /<LastModified>(.*?)<\/LastModified>/.exec(contentBlock)?.[1] || ""
+        /<LastModified>(.*?)<\/LastModified>/.exec(contentBlock)?.[1] ?? ""
       results.push({ key, size, etag, lastModified })
     }
 
@@ -160,7 +161,7 @@ export async function listAssets(prefix?: string): Promise<R2AssetMetadata[]> {
       continuationToken =
         /<NextContinuationToken>(.*?)<\/NextContinuationToken>/.exec(
           xmlText,
-        )?.[1] || null
+        )?.[1] ?? null
       if (!continuationToken) {
         isTruncated = false
       }

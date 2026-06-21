@@ -3,6 +3,8 @@
 TL;DR: **Chronological log of documentation ingestion, updates, and lint
 audits.**
 
+## [2026-06-21] ingest | .99 pricing rounding trigger
+
 ## [2026-06-20] lint | straggler colocation and transition to ephemeral reporting
 
 ## [2026-06-20] ingest | wiki-assimilation

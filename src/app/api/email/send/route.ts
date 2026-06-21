@@ -1,6 +1,6 @@
 import { getUser, isAdmin } from "@lib/auth"
 import { isEmailConfigured, sendRawEmail } from "@lib/email/client"
-import { RESENT_SENDER_EMAIL } from "@lib/email/send"
+import { RESEND_SENDER_EMAIL } from "@lib/email/send"
 import { createRateLimiter } from "@lib/security/rateLimit"
 import { NextResponse } from "next/server"
 import { z } from "zod"
@@ -60,10 +60,10 @@ export async function POST(request: Request) {
       )
     }
 
-    const from = RESENT_SENDER_EMAIL ?? process.env.RESENT_SENDER_EMAIL
+    const from = RESEND_SENDER_EMAIL ?? process.env.RESEND_SENDER_EMAIL
     if (!from) {
       return NextResponse.json(
-        { error: "RESENT_SENDER_EMAIL environment variable is not configured" },
+        { error: "RESEND_SENDER_EMAIL environment variable is not configured" },
         { status: 503 },
       )
     }

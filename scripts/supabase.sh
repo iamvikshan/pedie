@@ -52,7 +52,7 @@ ensure_linked() {
 prune_docker_cache() {
     echo -e "${COLOR_INFO}Cleaning up unused Docker resources forcefully to save disk space...${COLOR_RESET}"
     docker system prune -f
-    docker builder prune -a -f || true
+    docker builder prune -f || true
 }
 
 # Function: Run data sync
@@ -60,7 +60,6 @@ sync_data() {
     # Ensure containers are running
     echo -e "${COLOR_INFO}Ensuring local Supabase container stack is running...${COLOR_RESET}"
     supabase start
-    prune_docker_cache
 
     # Ensure linked to remote
     ensure_linked
@@ -116,6 +115,7 @@ EOF
     supabase db reset
 
     echo -e "${COLOR_SUCCESS}Replication completed! Your local sandbox is in perfect alignment.${COLOR_RESET}"
+    prune_docker_cache
 }
 
 # Function: Start local stack & update environment
@@ -127,7 +127,6 @@ start_stack() {
 
     echo -e "${COLOR_INFO}Starting local Supabase container stack...${COLOR_RESET}"
     supabase start
-    prune_docker_cache
 
     # Ensure linked to remote
     ensure_linked
@@ -162,6 +161,35 @@ SUPABASE_SERVICE_ROLE_KEY="${SECRET_KEY}"
 EOF
 
     echo -e "${COLOR_SUCCESS}.env.development has been successfully updated with active container credentials!${COLOR_RESET}"
+    prune_docker_cache
+}
+
+# Function: Check local Supabase stack status and update .env.development accordingly
+dev_check() {
+    if supabase status >/dev/null 2>&1; then
+        STATUS_ENV=$(supabase status -o env)
+        API_URL=$(echo "$STATUS_ENV" | grep -E "^API_URL=" | cut -d'=' -f2- | tr -d '"')
+        PUBLISHABLE_KEY=$(echo "$STATUS_ENV" | grep -E "^PUBLISHABLE_KEY=" | cut -d'=' -f2- | tr -d '"')
+        SECRET_KEY=$(echo "$STATUS_ENV" | grep -E "^SECRET_KEY=" | cut -d'=' -f2- | tr -d '"')
+        if [ -z "$PUBLISHABLE_KEY" ]; then
+            PUBLISHABLE_KEY=$(echo "$STATUS_ENV" | grep -E "^ANON_KEY=" | cut -d'=' -f2- | tr -d '"')
+        fi
+        if [ -z "$SECRET_KEY" ]; then
+            SECRET_KEY=$(echo "$STATUS_ENV" | grep -E "^SERVICE_ROLE_KEY=" | cut -d'=' -f2- | tr -d '"')
+        fi
+        cat <<EOF > .env.development
+# .env.development - dynamically generated local development configuration
+NEXT_PUBLIC_SUPABASE_URL="${API_URL}"
+NEXT_PUBLIC_SUPABASE_ANON_KEY="${PUBLISHABLE_KEY}"
+SUPABASE_SERVICE_ROLE_KEY="${SECRET_KEY}"
+EOF
+        echo -e "${COLOR_SUCCESS}local supabase active. .env.development updated.${COLOR_RESET}"
+    else
+        cat <<EOF > .env.development
+# .env.development - local supabase inactive. entirely omitting keys to trigger native fallback to .env / .env.local
+EOF
+        echo -e "${COLOR_WARN}local supabase inactive. .env.development cleared for remote fallback.${COLOR_RESET}"
+    fi
 }
 
 # Function: Generate database types and Zod schemas
@@ -195,8 +223,11 @@ case "$CMD" in
     "types")
         generate_types
         ;;
+    "dev-check")
+        dev_check
+        ;;
     *)
-        echo -e "${COLOR_ERROR}Usage: $0 [start [--sync | -s] | sync | link | types]${COLOR_RESET}"
+        echo -e "${COLOR_ERROR}Usage: $0 [start [--sync | -s] | sync | link | types | dev-check]${COLOR_RESET}"
         exit 1
         ;;
 esac
