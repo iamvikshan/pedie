@@ -103,7 +103,7 @@ Below is the directory tree of tracked files in this repository:
 |   `-- pre-push
 |-- .lintstagedrc.json
 |-- .oxfmtrc.json
-|-- .oxlintrc.json
+|-- .oxlintrc.jsonc
 |-- .vscode
 |   `-- settings.json
 |-- AGENTS.md

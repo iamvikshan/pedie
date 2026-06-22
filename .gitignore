@@ -1,9 +1,7 @@
 # dependencies
 node_modules/
-.pnp
-.pnp.*
-.yarn/*
 
+.devcontainer/.devpod-internal
 # next.js
 .next/
 out/
@@ -17,7 +15,6 @@ cache/
 
 # misc
 .DS_Store
-*.pem
 scripts/hooks/
 
 # debug

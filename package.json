@@ -14,7 +14,7 @@
     "lint:fix": "oxlint --fix .",
     "check": "oxlint . && tsgo --noEmit",
     "bs": "mkdir -p scripts && curl -sL https://raw.githubusercontent.com/iamvikshan/.github/main/scripts/bootstrap.sh > scripts/bootstrap.sh && chmod +x scripts/bootstrap.sh && scripts/bootstrap.sh",
-    "upd": "apt update && apt upgrade -y && bun upgrade && bun add -g supabase@latest && bun update --latest && bun i && bun f",
+    "upd": "sudo apt update && sudo apt upgrade -y && bun upgrade && bun update --latest && bun i && bun f",
     "db": "bash scripts/supabase.sh"
   },
   "dependencies": {
@@ -58,7 +58,7 @@
     "@types/node": "^26.0.0",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
-    "@typescript/native-preview": "^7.0.0-dev.20260620.1",
+    "@typescript/native-preview": "^7.0.0-dev.20260621.1",
     "conventional-changelog-conventionalcommits": "^9.3.1",
     "husky": "^9.1.7",
     "lint-staged": "^17.0.8",
