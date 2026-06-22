@@ -18,7 +18,7 @@ if command -v tree >/dev/null 2>&1; then
   echo "Below is the directory tree of tracked files in this repository:" >> wiki/tree.md
   echo "" >> wiki/tree.md
   echo '```' >> wiki/tree.md
-  git ls-files | tree --fromfile >> wiki/tree.md
+  git ls-files | grep -E -v '^(\.github/|\.devcontainer/|\.agents/|\.husky/|\.vscode/|\.qodo/|wiki/|\.gossip/|docs/|CHANGELOG\.md|AGENTS\.md|README\.md|release\.config|vercel\.json|\.ox|\.lint|\.git)' | tree --fromfile >> wiki/tree.md
   echo '```' >> wiki/tree.md
   git add wiki/tree.md
 else
