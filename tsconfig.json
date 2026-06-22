@@ -46,5 +46,5 @@
     "supabase/**/*.test.ts"
   ],
 
-  "exclude": ["node_modules", "types/supabase.ts", "types/supazod.ts"]
+  "exclude": ["node_modules"]
 }

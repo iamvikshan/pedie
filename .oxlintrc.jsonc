@@ -2,16 +2,16 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "options": {
     "typeAware": true,
-    "typeCheck": true
+    "typeCheck": true,
   },
   "plugins": ["import", "typescript", "unicorn", "react", "nextjs"],
   "env": {
-    "browser": true
+    "browser": true,
   },
   "settings": {
     "react": {
-      "version": "19.2.7"
-    }
+      "version": "19.2.7",
+    },
   },
   "ignorePatterns": [
     ".next/**",
@@ -20,9 +20,6 @@
     "next-env.d.ts",
     "scripts/**",
     ".agents/**",
-    "types/supabase.ts",
-    "types/supazod.ts",
-    "tests/**"
   ],
   "rules": {
     "typescript/no-explicit-any": "error",
@@ -53,9 +50,9 @@
       "error",
       {
         "argsIgnorePattern": "^_",
-        "varsIgnorePattern": "^_"
-      }
+        "varsIgnorePattern": "^_",
+      },
     ],
-    "unicorn/no-useless-spread": "warn"
-  }
+    "unicorn/no-useless-spread": "warn",
+  },
 }
