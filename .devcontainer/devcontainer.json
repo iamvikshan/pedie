@@ -1,12 +1,6 @@
 {
   "name": "Ubuntu + Bun + Docker",
-  "build": {
-    "dockerfile": "Dockerfile",
-    "args": {
-      "VARIANT": "24.04",
-      "USERNAME": "root"
-    }
-  },
+  "image": "ghcr.io/iamvikshan/devcontainer:latest",
   "features": {
     "ghcr.io/devcontainers/features/sshd:1": {
       "version": "latest"
