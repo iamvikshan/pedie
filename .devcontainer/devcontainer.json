@@ -46,5 +46,5 @@
     }
   },
   "remoteUser": "root",
-  "postCreateCommand": "bun i -g supabase && bun i && bun bs --default"
+  "postCreateCommand": "echo '\nalias supabase=\"bunx supabase\"' >> ~/.zshrc  && bun upd && bun bs --default"
 }
