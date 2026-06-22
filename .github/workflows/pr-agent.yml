@@ -1,0 +1,12 @@
+name: Code Review
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+  issue_comment:
+    types: [created]
+
+jobs:
+  review:
+    uses: iamvikshan/.github/.github/workflows/pr-agent.yml@main
+    secrets: inherit
