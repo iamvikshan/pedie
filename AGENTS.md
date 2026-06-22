@@ -157,7 +157,7 @@ exclusively:
   upon merging to the main branch.
 - **Schema Migrations:** UTC-stamped SQL files located in `supabase/migrations/`
   and applied locally when booting the stack (`bun db start`) or resetting it
-  (`supabase db reset`).
+  (`bunx supabase db reset`).
 - **Type Generation:** Database TypeScript definitions (`types/supabase.ts`) and
   compiled Zod schemas (`types/supazod.ts`) are automatically generated via
   `bun db types`.
