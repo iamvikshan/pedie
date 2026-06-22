@@ -232,7 +232,7 @@ exclusively:
   not comment out dead code.
 - **Blind Edits:** Never perform edits without auditing. Read files via
   `view_file` or perform directory swept searches before proposing code changes.
-- **the Boy Scout Rule:** You must fix pre-existing lint, type, or styling
+- **The Boy Scout Rule:** You must fix pre-existing lint, type, or styling
   errors inside any file you touch.
 - **Comment Slop:** Write JSDoc describing current behaviors only. Never write
   redundant comments or historical annotations.
