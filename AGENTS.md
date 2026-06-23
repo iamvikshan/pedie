@@ -210,6 +210,28 @@ exclusively:
 - **Test Utilities:** `tests/setup.ts` and `tests/utils.tsx` remain at the root
   of the project and should be imported using the `@tests/*` alias.
 
+### Workspace Migration
+
+To migrate the developer agent's state, permissions, credentials, and
+configuration between identical devcontainer environments (e.g., from one
+workspace clone to another), use the migration commands from within the
+workspace root.
+
+- **Archive Phase (Packaging)**: To bundle the Antigravity configuration, active
+  conversations, atlas parameters, and environment variables, execute:
+  ```bash
+  tar -czf migration.tar.gz -C ../.. \
+    root/.gemini/antigravity-cli \
+    root/.atlasrc \
+    workspaces/pedie/.env
+  ```
+- **Restore Phase (Unpacking & Cleanup)**: When the `migration.tar.gz` is
+  present in the new workspace root (e.g., `/workspaces/pedie`), restore the
+  state and delete the tarball by executing:
+  ```bash
+  tar -xzf migration.tar.gz -C ../.. && rm migration.tar.gz
+  ```
+
 ### Strict Anti-Patterns
 
 - **Linter Appeasement Panic:** Bypassing TypeScript checks or lint warnings via

@@ -65,7 +65,7 @@
     "oxfmt": "^0.56.0",
     "oxlint": "^1.71.0",
     "oxlint-tsgolint": "^0.23.0",
-    "react-email": "^6.6.3",
+    "react-email": "^6.6.4",
     "semantic-release": "^25.0.5",
     "supabase": "^2.107.0",
     "supazod": "^4.5.0",
