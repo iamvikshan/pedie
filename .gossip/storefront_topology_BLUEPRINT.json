@@ -1,0 +1,211 @@
+{
+  "pedie_storefront_current": {
+    "routing_mechanism": "Next.js 16 App Router using private grouping folders",
+    "base_directories": [
+      "src/app/(store)/",
+      "src/app/(auth)/",
+      "src/app/(account)/"
+    ],
+    "routes": {
+      "homepage": {
+        "path": "/",
+        "filesystem_path": "src/app/(store)/page.tsx",
+        "layout": "src/app/(store)/layout.tsx",
+        "purpose": "Renders standard promotions, featured deals, and category listings.",
+        "data_fetchers": [
+          "src/lib/data/listings.ts:get_filtered_listings_json",
+          "src/lib/data/categories.ts:get_category_tree"
+        ]
+      },
+      "deals": {
+        "path": "/deals",
+        "filesystem_path": "src/app/(store)/deals/page.tsx",
+        "purpose": "Displays active sales and discounted Offers.",
+        "data_fetchers": ["src/lib/data/listings.ts:get_filtered_listings_json"]
+      },
+      "search": {
+        "path": "/search",
+        "filesystem_path": "src/app/(store)/search/page.tsx",
+        "purpose": "Processes plain text catalog queries and displays matching Offers.",
+        "data_fetchers": ["src/lib/data/search.ts:search_catalog"]
+      },
+      "shop": {
+        "path": "/shop",
+        "filesystem_path": "src/app/(store)/shop/page.tsx",
+        "purpose": "Primary storefront shopping grid.",
+        "data_fetchers": [
+          "src/lib/data/listings.ts:get_filtered_listings_json",
+          "src/lib/data/categories.ts"
+        ]
+      },
+      "category_view": {
+        "path": "/shop/[slug]",
+        "filesystem_path": "src/app/(store)/shop/[slug]/page.tsx",
+        "purpose": "Displays products filtered by category slug.",
+        "data_fetchers": [
+          "src/lib/data/listings.ts:get_filtered_listings_json",
+          "src/lib/data/categories.ts:get_category_by_slug"
+        ]
+      },
+      "product_detail": {
+        "path": "/products/[slug]",
+        "filesystem_path": "src/app/(store)/products/[slug]/page.tsx",
+        "purpose": "Details product variant specifications and lists buyable Offers.",
+        "data_fetchers": [
+          "src/lib/data/products.ts:get_product_by_slug",
+          "src/lib/data/listings.ts:get_listings_by_product_id",
+          "src/lib/data/reviews.ts:get_product_reviews"
+        ]
+      },
+      "auth_portal": {
+        "path": "/auth",
+        "filesystem_path": "src/app/(auth)/auth/page.tsx",
+        "purpose": "Customer login and signup page.",
+        "data_fetchers": []
+      },
+      "auth_callback": {
+        "path": "/auth/callback",
+        "filesystem_path": "src/app/(auth)/auth/callback/route.ts",
+        "purpose": "Handles OAuth code exchanges and sets session cookies.",
+        "data_fetchers": []
+      },
+      "account_dashboard": {
+        "path": "/account",
+        "filesystem_path": "src/app/(account)/account/page.tsx",
+        "purpose": "Customer account dashboard showing profile overview.",
+        "data_fetchers": ["src/lib/data/orders.ts:get_customer_orders"]
+      },
+      "account_orders": {
+        "path": "/account/orders",
+        "filesystem_path": "src/app/(account)/account/orders/page.tsx",
+        "purpose": "Lists customer historic purchases.",
+        "data_fetchers": ["src/lib/data/orders.ts:get_customer_orders"]
+      },
+      "account_checkout": {
+        "path": "/account/checkout",
+        "filesystem_path": "src/app/(account)/account/checkout/page.tsx",
+        "purpose": "Renders shipping address, delivery zones, and payment method options.",
+        "data_fetchers": ["src/lib/data/orders.ts", "src/lib/data/listings.ts"]
+      },
+      "account_settings": {
+        "path": "/account/settings",
+        "filesystem_path": "src/app/(account)/account/settings/page.tsx",
+        "purpose": "Profile, address book, and security settings manager.",
+        "data_fetchers": []
+      },
+      "order_success": {
+        "path": "/orders/[id]",
+        "filesystem_path": "src/app/(store)/orders/[id]/page.tsx",
+        "purpose": "Checkout confirmation showing payment receipt and shipping status.",
+        "data_fetchers": ["src/lib/data/orders.ts:get_order_by_id"]
+      },
+      "static_pages": {
+        "privacy": "src/app/(store)/privacy/page.tsx",
+        "quality": "src/app/(store)/quality/page.tsx",
+        "repairs": "src/app/(store)/repairs/page.tsx",
+        "trade-in": "src/app/(store)/trade-in/page.tsx"
+      }
+    }
+  },
+  "evershop_storefront_target": {
+    "routing_mechanism": "Express Router + React Server SSR mapping URLs via url_rewrite index",
+    "base_directories": [
+      ".gossip/evershop/packages/evershop/src/modules/catalog/pages/frontStore/",
+      ".gossip/evershop/packages/evershop/src/modules/checkout/pages/frontStore/",
+      ".gossip/evershop/packages/evershop/src/modules/customer/pages/frontStore/",
+      ".gossip/evershop/packages/evershop/src/modules/cms/pages/frontStore/"
+    ],
+    "routes": {
+      "homepage": {
+        "module": "cms",
+        "frontstore_page": "homepage",
+        "mapped_url": "/",
+        "purpose": "Default landing page rendering widget instances and grids."
+      },
+      "catalog_search": {
+        "module": "catalog",
+        "frontstore_page": "catalogSearch",
+        "mapped_url": "/search",
+        "purpose": "Displays search queries matched via database query matching."
+      },
+      "category_view": {
+        "module": "catalog",
+        "frontstore_page": "categoryView",
+        "mapped_url": "/[url_key]",
+        "purpose": "Displays categorized product grids, resolved via url_rewrite mappings to target_path /catalog/category/view/id/[id]."
+      },
+      "product_view": {
+        "module": "catalog",
+        "frontstore_page": "productView",
+        "mapped_url": "/[url_key]",
+        "purpose": "Details product variant selections, resolved via url_rewrite to target_path /catalog/product/view/id/[id]."
+      },
+      "cart": {
+        "module": "checkout",
+        "frontstore_page": "cart",
+        "mapped_url": "/cart",
+        "purpose": "Shopping cart line-items view."
+      },
+      "checkout": {
+        "module": "checkout",
+        "frontstore_page": "checkout",
+        "mapped_url": "/checkout",
+        "purpose": "One-step checkout form collecting shipping address, method, and payment."
+      },
+      "checkout_success": {
+        "module": "checkout",
+        "frontstore_page": "checkoutSuccess",
+        "mapped_url": "/checkout/success",
+        "purpose": "Order receipt page displayed upon successful payment transaction."
+      },
+      "customer_login": {
+        "module": "customer",
+        "frontstore_page": "login",
+        "mapped_url": "/login",
+        "purpose": "Customer login screen."
+      },
+      "customer_register": {
+        "module": "customer",
+        "frontstore_page": "register",
+        "mapped_url": "/register",
+        "purpose": "Customer account registration form."
+      },
+      "reset_password": {
+        "module": "customer",
+        "frontstore_page": "resetPasswordPage",
+        "mapped_url": "/reset-password",
+        "purpose": "Handles recovery email form and password reset entries."
+      },
+      "customer_account": {
+        "module": "customer",
+        "frontstore_page": "account",
+        "mapped_url": "/account",
+        "purpose": "Customer personal portal overview."
+      },
+      "customer_orders": {
+        "module": "customer",
+        "frontstore_page": "orderList",
+        "mapped_url": "/account/orders",
+        "purpose": "Lists customer historic purchases."
+      },
+      "customer_order_view": {
+        "module": "customer",
+        "frontstore_page": "orderView",
+        "mapped_url": "/account/orders/[id]",
+        "purpose": "Displays shipment milestones and order transaction totals."
+      },
+      "order_tracking": {
+        "module": "customer",
+        "frontstore_page": "orderTracking",
+        "mapped_url": "/order-tracking",
+        "purpose": "Public tracking lookup form for non-logged-in customers."
+      },
+      "cms_page_view": {
+        "module": "cms",
+        "frontstore_page": "cmsPageView",
+        "mapped_url": "/[url_key]",
+        "purpose": "Renders static CMS content layouts resolved via url_rewrite target_path /cms/page/view/id/[id]."
+      }
+    }
+  }
+}
