@@ -70,8 +70,12 @@ async function runRestore(): Promise<void> {
   console.log("Starting workspace migration restore...")
 
   const accountId = process.env.R2_ACCOUNT_ID
-  if (!accountId) {
-    throw new Error("Missing R2_ACCOUNT_ID in environment.")
+  const accessKeyId = process.env.R2_ACCESS_KEY_ID
+  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY
+  if (!accountId || !accessKeyId || !secretAccessKey) {
+    throw new Error(
+      "Missing Cloudflare R2 credentials (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY) in environment.",
+    )
   }
 
   // Fetch the backup file from R2 using extended downloadAsset in r2Edge
