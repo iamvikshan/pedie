@@ -1,0 +1,123 @@
+import { uploadAsset, deleteAsset, downloadAsset } from "@/lib/utils/r2Edge"
+
+const BACKUP_KEY = "migration/pedie-developer-state.tar.gz"
+const TEMP_TAR_PATH = "/tmp/migration.tar.gz"
+
+async function runBackup(): Promise<void> {
+  console.log("Starting workspace migration backup...")
+
+  const accountId = process.env.R2_ACCOUNT_ID
+  const accessKeyId = process.env.R2_ACCESS_KEY_ID
+  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY
+  if (!accountId || !accessKeyId || !secretAccessKey) {
+    throw new Error(
+      "Missing Cloudflare R2 credentials (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY) in environment.",
+    )
+  }
+
+  // Delete previous backup in R2 to maintain single backup limit
+  try {
+    console.log(`Checking and deleting previous backup at: ${BACKUP_KEY}...`)
+    await deleteAsset(BACKUP_KEY)
+    console.log("Previous backup deleted from R2.")
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    console.log(`Note: Previous backup deletion skipped/not found: ${message}`)
+  }
+
+  // Create the ephemeral tarball backup using Bun.spawnSync (No Node child_process used)
+  console.log("Creating tarball archive...")
+  const tarPack = Bun.spawnSync([
+    "tar",
+    "-czf",
+    TEMP_TAR_PATH,
+    "-C",
+    "/",
+    "root/.gemini/antigravity-cli",
+    "root/.atlasrc",
+    "workspaces/pedie/.env",
+    "workspaces/pedie/.gossip",
+  ])
+
+  if (!tarPack.success) {
+    const errorMsg = tarPack.stderr
+      ? tarPack.stderr.toString()
+      : "Unknown tar packing error"
+    throw new Error(`Failed to create tarball archive: ${errorMsg}`)
+  }
+  console.log(`Tarball created successfully at ${TEMP_TAR_PATH}`)
+
+  // Upload tarball to Cloudflare R2 using Bun.file (No Node fs used)
+  console.log(`Uploading archive to R2 under key: ${BACKUP_KEY}...`)
+  try {
+    const file = Bun.file(TEMP_TAR_PATH)
+    const fileBuffer = await file.arrayBuffer()
+    await uploadAsset(BACKUP_KEY, fileBuffer, "application/gzip")
+    console.log("Archive uploaded to R2 successfully.")
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    throw new Error(`Failed to upload archive to R2: ${message}`)
+  } finally {
+    // Local cleanup using Bun native process spawn
+    Bun.spawnSync(["rm", "-f", TEMP_TAR_PATH])
+    console.log(`Cleaned up local file: ${TEMP_TAR_PATH}`)
+  }
+
+  console.log("Workspace migration backup completed successfully!")
+}
+
+async function runRestore(): Promise<void> {
+  console.log("Starting workspace migration restore...")
+
+  const accountId = process.env.R2_ACCOUNT_ID
+  if (!accountId) {
+    throw new Error("Missing R2_ACCOUNT_ID in environment.")
+  }
+
+  // Fetch the backup file from R2 using extended downloadAsset in r2Edge
+  console.log(`Downloading archive from R2 at key: ${BACKUP_KEY}...`)
+  try {
+    const arrayBuffer = await downloadAsset(BACKUP_KEY)
+    await Bun.write(TEMP_TAR_PATH, arrayBuffer)
+    console.log(`Archive downloaded successfully to ${TEMP_TAR_PATH}`)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    throw new Error(`Failed to download archive from R2: ${message}`)
+  }
+
+  // Extract the tarball locally using Bun.spawnSync (No Node child_process used)
+  console.log("Extracting archive...")
+  const tarUnpack = Bun.spawnSync(["tar", "-xzf", TEMP_TAR_PATH, "-C", "/"])
+  if (!tarUnpack.success) {
+    const errorMsg = tarUnpack.stderr
+      ? tarUnpack.stderr.toString()
+      : "Unknown tar unpacking error"
+    throw new Error(`Failed to extract tarball archive: ${errorMsg}`)
+  }
+  console.log("Archive extracted successfully.")
+
+  // Clean up temporary local tarball using Bun native spawn
+  Bun.spawnSync(["rm", "-f", TEMP_TAR_PATH])
+  console.log(`Cleaned up local file: ${TEMP_TAR_PATH}`)
+
+  console.log("Workspace migration restore completed successfully!")
+}
+
+async function main(): Promise<void> {
+  const args = process.argv.slice(2)
+  const cmd = args[0]
+
+  if (cmd === "backup") {
+    await runBackup()
+  } else if (cmd === "restore") {
+    await runRestore()
+  } else {
+    console.error("Usage: bun run scripts/migrate.ts <backup|restore>")
+    process.exit(1)
+  }
+}
+
+main().catch(error => {
+  console.error("Migration error:", error)
+  process.exit(1)
+})

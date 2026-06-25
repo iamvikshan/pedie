@@ -111,6 +111,7 @@ Below is the directory tree of tracked files in this repository:
 │       └── pedie-logo.svg
 ├── scripts
 │   ├── deploy.sh
+│   ├── migrate.ts
 │   ├── seed_test_order.ts
 │   ├── sheets.ts
 │   ├── supabase.sh
@@ -750,5 +751,5 @@ Below is the directory tree of tracked files in this repository:
         ├── navigation.ts
         └── store.ts
 
-143 directories, 603 files
+143 directories, 604 files
 ```
