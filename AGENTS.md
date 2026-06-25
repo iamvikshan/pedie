@@ -82,19 +82,17 @@ the `wiki/`.
 
 1. **Gossip Phase (Read-Only/Blueprint):** Brainstorming, architectural audits,
    and execution plans must be written strictly to
-   `.gossip/[task_name]_[PLAN|AUDIT|BLUEPRINT].md`.
+   `.gossip/[TASK_NAME]_[PLAN|AUDIT|BLUEPRINT].md`.
 2. **Execution Phase (Write/Validate):** Post-task validation summaries
    detailing modified files and test results must be written strictly to
-   `.gossip/[task_name]_REPORT.md`. The literal filename `TASK_REPORT.md` is
+   `.gossip/[TASK_NAME]_REPORT.md`. The literal filename `TASK_REPORT.md` is
    blacklisted.
 3. **Milestone Assessment (Roadmap):** Evaluate the completed
-   `.gossip/[task_name]_REPORT.md`. If the task introduces a new feature,
+   `.gossip/[TASK_NAME]_REPORT.md`. If the task introduces a new feature,
    completes an architectural shift, or resolves a major pipeline, synthesize
-   the report into a single descriptive sentence and append it to
-   `wiki/roadmap.md`. Bug fixes, refactors, and minor tweaks do not qualify.
-4. **Roadmap Eviction:** When updating `wiki/roadmap.md`, enforce a strict
-   254-line limit. If appending exceeds 254 lines, you must manually evict the
-   oldest entries into `.archive/roadmap-archive.md`.
+   the report into a detailed milestone entry and append it to
+   `wiki/roadmap.md`, which serves as a comprehensive living document. Bug
+   fixes, refactors, and minor tweaks do not qualify.
 
 ## Pedie quick reference
 
@@ -210,27 +208,20 @@ exclusively:
 - **Test Utilities:** `tests/setup.ts` and `tests/utils.tsx` remain at the root
   of the project and should be imported using the `@tests/*` alias.
 
-### Workspace Migration
+### Automation Skills
 
-To migrate the developer agent's state, permissions, credentials, and
-configuration between identical devcontainer environments (e.g., from one
-workspace clone to another), use the migration commands from within the
-workspace root.
+The workspace utilizes custom automation skills defined in `.agents/skills/`.
+The agent must execute these slash commands using the rules inside their
+respective configurations:
 
-- **Archive Phase (Packaging)**: To bundle the Antigravity configuration, active
-  conversations, atlas parameters, and environment variables, execute:
-  ```bash
-  tar -czf migration.tar.gz -C ../.. \
-    root/.gemini/antigravity-cli \
-    root/.atlasrc \
-    workspaces/pedie/.env
-  ```
-- **Restore Phase (Unpacking & Cleanup)**: When the `migration.tar.gz` is
-  present in the new workspace root (e.g., `/workspaces/pedie`), restore the
-  state and delete the tarball by executing:
-  ```bash
-  tar -xzf migration.tar.gz -C ../.. && rm migration.tar.gz
-  ```
+- `/migrate <backup|restore>`: Ephemerally packages configuration, credentials,
+  and logs, syncs state to Cloudflare R2, or restores it.
+- `/commit`: Automates atomic Git status auditing, conventional staging,
+  lowercase commits, linter/test checking, and GitHub PR creation.
+- `/scaffold <name>`: Generates Next.js/React UI components enforcing
+  Route-Level Co-Location (N >= 2 Rule) and Zod schema composition.
+- `/sitemap <pedie|evershop>`: Generates or updates the structural topology JSON
+  index for the targeted codebase.
 
 ### Strict Anti-Patterns
 
@@ -260,3 +251,16 @@ workspace root.
   redundant comments or historical annotations.
 - **Uppercase Git Metadata:** Commit messages and pull request titles must be
   written in strict lowercase (e.g., `fix: resolve rate limiter mock ordering`).
+
+### YAGNI and Speculative Coding
+
+- **No Speculative Engineering:** Never write helper functions, API parameters,
+  component states, hooks, or database columns "in case we need them later."
+  Build only the minimum code required for the current task.
+- **Primitive Reuse Rule:** You must reuse or extend existing UI primitives
+  located in `src/components/ui/` and shared layout blocks in
+  `src/app/(store)/_components/`. Writing custom elements with duplicate styling
+  instead of utilizing the design system is forbidden.
+- **Fetcher Extension Rule:** When data requirements change, extend existing
+  fetchers in `src/lib/data/` (`@data/*`) with optional parameters rather than
+  creating new query functions or duplicate fetch files.

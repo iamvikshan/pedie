@@ -3,6 +3,13 @@
 TL;DR: **Chronological log of documentation ingestion, updates, and lint
 audits.**
 
+## [2026-06-25] ingest | custom automation skills
+
+Designed and implemented custom developer workspace automation skills (/migrate,
+/commit, /scaffold, and /sitemap) in the .agents/skills/ directory. Created a
+Bun-native migration script for Cloudflare R2 backup/restore, and updated
+AGENTS.md guidelines.
+
 ## [2026-06-24] ingest | pedie 3.0 master execution roadmap
 
 Synthesized four `.gossip/` reconnaissance audits into a comprehensive 5-phase
