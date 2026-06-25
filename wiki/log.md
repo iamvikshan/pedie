@@ -3,6 +3,14 @@
 TL;DR: **Chronological log of documentation ingestion, updates, and lint
 audits.**
 
+## [2026-06-24] ingest | pedie 3.0 master execution roadmap
+
+Synthesized four `.gossip/` reconnaissance audits into a comprehensive 5-phase
+master roadmap at `wiki/roadmap.md`. Archived the legacy roadmap to
+`.archive/roadmap-archive.md`. Phases cover database schema migration, type
+alignment, admin control plane, storefront SEO JSON-LD, and hybrid cart/checkout
+pipeline.
+
 ## [2026-06-21] ingest | .99 pricing rounding trigger
 
 ## [2026-06-20] lint | straggler colocation and transition to ephemeral reporting

@@ -1,86 +1,670 @@
-# Administrative Overhaul Roadmap and Detour Log
+# Pedie 3.0 Master Execution Roadmap
 
-TL;DR: **The administrative workspace overhaul is divided into four master
-phases, supported by active and completed detour alignments for type
-boundaries.**
+**TL;DR**: This roadmap sequences the complete migration from the legacy Pedie
+architecture (flat `products`/`listings` model, client-only cart, flat JSON-LD)
+to the Pedie 3.0 Schema.org-compliant architecture (`ProductGroup` / `Product` /
+`Offer` hierarchy, database-backed cart, nested JSON-LD, EAV attribute engine).
+It synthesizes four reconnaissance audits into five executable phases with
+granular, atomic mini-phases.
 
-## Roadmap Phases
+## Source Audits
 
-The overhaul of the pedie.tech administrative area is planned in four master
-phases, designed to transition the POC interface to a high-density, performant,
-keyboard-navigable workspace:
+This roadmap was synthesized from four `.gossip/` blueprints produced during the
+Pedie 3.0 reconnaissance sprint:
 
-### Master Phase 1.0: The DOM Rebirth & Workspace Shell [COMPLETED]
-
-Consolidation of the legacy canvas migration to standard DOM and establishment
-of UI primitives:
-
-- **1.1 Layout Sandbox & Keyboard Navigation**
-- **1.2 Grid Data Pipelines & Search Hooks**
-- **1.3 The 4-Zone Shell & TanStack Migration**
-- **1.4 Context-Preserving Overlays & Modals**
-- **1.5 The Dynamic Create Page (DCP)**
-  - _Blocker 1.0:_ Link & Button Polymorphic Refactoring
-
-### Master Phase 2.0: The "Fat DB" UI Alignment [ACTIVE]
-
-Table-by-table vertical slices to eradicate dead weight, enforce Postgres math,
-and build 4-card semantic UI forms:
-
-- **2.1 The Listings Engine** [COMPLETED]
-- **2.2 The Products Engine** [NEXT]
-- **2.3 The Brands & Categories Engine** [PLANNED]
-- **2.4 The Orders & CRM Engine** [PLANNED]
-
-### Master Phase 3.0: Edge Infrastructure & Scaling [PLANNED]
-
-Hardening the infrastructure for high traffic:
-
-- **3.1 Upstash Redis Caching & Edge Rate Limiting**
-- **3.2 Background Job Processing**
-
-### Master Phase 4.0: The Customer UX Polish [PLANNED]
-
-Final polish before production scaling:
-
-- **4.1 Checkout Flow & Payment Gateway APIs**
-- **4.2 The User Account Dashboard**
-- **4.3 Mobile Layout Audits & Shifts**
+- [evershop_admin_topology_AUDIT.md](file:///workspaces/pedie/.gossip/evershop_admin_topology_AUDIT.md)
+  -- Admin route tree, component contracts, and data fetcher surface deltas.
+- [comprehensive_db_schema_AUDIT.md](file:///workspaces/pedie/.gossip/comprehensive_db_schema_AUDIT.md)
+  -- Live schema extraction, Schema.org normalization plan, RLS policies, views,
+  indexes, and pgvector integration.
+- [evershop_db_mechanics_AUDIT.md](file:///workspaces/pedie/.gossip/evershop_db_mechanics_AUDIT.md)
+  -- EverShop EAV engine teardown, cart/checkout persistence model, OMS
+  architecture, and coupon mechanics.
+- [storefront_seo_checkout_AUDIT.md](file:///workspaces/pedie/.gossip/storefront_seo_checkout_AUDIT.md)
+  -- Storefront routing strategy, JSON-LD injection plan, and hybrid
+  Zustand-to-database cart transition protocol.
 
 ---
 
-## Architectural Detours & System Blockers
+## Phase 1: Database Foundation and Schema Migration
 
-Historical sweeps and foundational fixes executed to unblock feature
-development:
+The entire system depends on the new relational graph. No application-layer work
+can begin until the database schema is stable, typed, and tested locally.
 
-- **Detour A: Strict Boundary Type Safety & Zod Checkpoints** [COMPLETED]  
-  Co-located Zod schemas, boundary validation, and dynamic inference.
-- **Detour B: Global Codebase Hardening** [COMPLETED]  
-  Null checks, safe fallbacks, and test suite strictness.
-- **Detour C: Unified React-Email Engine Migration** [COMPLETED]  
-  Consolidation of templates to the `react-email` engine.
-- **Detour D: The Supazod Compiler Break & Domain Rebuild** [ACTIVE]  
-  Transitioning to auto-generated Zod schemas, purging manual types, and
-  establishing strict domain validation boundaries.
-- **Detour E: The Brutal DRY & Sanity Refactor** [ACTIVE]  
-  Eradicating translation layers, pluralizations, and raw database couplings to
-  enforce a pure Supazod boundary:
-  - _Strike 1: Translation Purge & UI Decoupling:_ Shifting color mapping to the
-    DB (`color_dictionary` join), unifying pluralized catalog filters to
-    singular DB columns, and purging raw `Database['public']` context from
-    `types/ui/*`.
-  - _Strike 2: API & Fetcher Hardening:_ Eliminating inline Frankenstein schemas
-    in API routes and removing the "Silent Bypass" in data fetchers (forcing
-    validation errors to bubble up).
-  - _Strike 3: Form Integration & Specs Fix:_ Injecting `safeParse` validation
-    into existing admin forms and deploying native `JSON.parse` fallbacks to
-    protect JSONB `specs` integrity.
-- **Detour F: Straggler Co-Location & Ephemeral Reporting** [COMPLETED]  
-  Relocated remaining home and auth components and transitioned to untracked
-  task reports.
+### 1.1 Core Table Creation
+
+Create the new relational backbone. Every table below is defined in
+[comprehensive_db_schema_AUDIT.md, Section 2](file:///workspaces/pedie/.gossip/comprehensive_db_schema_AUDIT.md).
+
+- [ ] **1.1.1** Create `product_groups` table (Schema.org `ProductGroup`).
+      Columns: `id`, `brand_id` (FK -> `brands`), `name`, `slug` (unique),
+      `description`, `image`, `average_rating`, `review_count`, `is_active`,
+      `fts` (tsvector), `embedding` (vector(1536)), `created_at`, `updated_at`.
+- [ ] **1.1.2** Create `products` table (Schema.org `Product` / variant
+      template). Columns: `id`, `product_group_id` (FK -> `product_groups`, ON
+      DELETE CASCADE), `name`, `slug` (unique), `storage`, `color`, `color_hex`,
+      `is_active`, `created_at`, `updated_at`.
+- [ ] **1.1.3** Create `offers` table (Schema.org `Offer`, replacing
+      `listings`). Columns: `id`, `sku` (unique), `product_id` (FK ->
+      `products`, ON DELETE RESTRICT), `condition`, `battery_health`,
+      `landed_cost`, `retail_price`, `sale_price`, `checkout_price`,
+      `discount_pct`, `save_w_pedie_pct`, `is_sale`, `featured_deal`,
+      `featured_override`, `gross_margin_pct`, `images`, `quantity`, `status`
+      (offer_status enum), `offer_type` (offer_type enum), `admin_notes`,
+      `notes`, `includes`, `source`, `source_url`, `created_at`, `updated_at`.
+- [ ] **1.1.4** Create enum types: `offer_status` (`draft`, `active`,
+      `reserved`, `sold`, `returned`, `archived`), `offer_type` (`standard`,
+      `preorder`, `consignment`). Drop legacy enums `listing_status`,
+      `listing_type` after data migration.
+- [ ] **1.1.5** Create `product_group_categories` junction table (replacing
+      `product_categories`). Columns: `product_group_id` (FK), `category_id`
+      (FK), `is_primary`. Composite PK. Unique partial index enforcing one
+      primary category per group.
+- [ ] **1.1.6** Create `postal_addresses` table (Schema.org `PostalAddress`).
+      Columns: `id`, `person_id` (FK -> `profiles`, ON DELETE CASCADE,
+      nullable), `address_type`, `street_address`, `address_locality`,
+      `address_region`, `address_country`, `postal_code`, `is_default`,
+      `created_at`, `updated_at`.
+
+### 1.2 EAV Attribute Engine
+
+The relational attribute system replaces unstructured JSONB `specs` blobs.
+Modeled after EverShop's EAV architecture documented in
+[evershop_db_mechanics_AUDIT.md, Section 1](file:///workspaces/pedie/.gossip/evershop_db_mechanics_AUDIT.md).
+
+- [ ] **1.2.1** Create `attributes` table. Columns: `id`, `code` (unique),
+      `name`, `is_filterable`, `created_at`, `updated_at`.
+- [ ] **1.2.2** Create `attribute_options` table. Columns: `id`, `attribute_id`
+      (FK -> `attributes`, ON DELETE CASCADE), `option_value`. Unique composite
+      (`attribute_id`, `option_value`).
+- [ ] **1.2.3** Create `product_attribute_values` junction table. Columns: `id`,
+      `product_id` (FK -> `products`, ON DELETE CASCADE), `attribute_id` (FK),
+      `option_id` (FK, nullable), `text_value` (nullable). Unique composite
+      (`product_id`, `attribute_id`, `option_id`).
+- [ ] **1.2.4** Seed initial attribute definitions: `ram`, `processor`,
+      `screen_size`, `network_lock`, `connectivity`, `sim_type`.
+
+### 1.3 Cart and Checkout Tables
+
+Database-backed cart persistence for guest checkout support and server-side
+price validation. Architecture from
+[comprehensive_db_schema_AUDIT.md, Section 2.4](file:///workspaces/pedie/.gossip/comprehensive_db_schema_AUDIT.md)
+and
+[evershop_db_mechanics_AUDIT.md, Section 2](file:///workspaces/pedie/.gossip/evershop_db_mechanics_AUDIT.md).
+
+- [ ] **1.3.1** Create `carts` table. Columns: `id`, `sid` (session ID,
+      indexed), `person_id` (FK, nullable), `email`, `currency` (default `KES`),
+      `coupon_code`, `subtotal`, `discount_amount`, `grand_total`,
+      `shipping_zone_id` (FK -> `delivery_zones`), `shipping_method`,
+      `shipping_fee`, `shipping_address_id` (FK -> `cart_addresses`),
+      `billing_address_id` (FK -> `cart_addresses`), `status` (boolean),
+      `created_at`, `updated_at`.
+- [ ] **1.3.2** Create `cart_items` table. Columns: `id`, `cart_id` (FK ->
+      `carts`, ON DELETE CASCADE), `offer_id` (FK -> `offers`, ON DELETE
+      CASCADE), `qty`, `price`, `created_at`, `updated_at`. Unique composite
+      (`cart_id`, `offer_id`).
+- [ ] **1.3.3** Create `cart_addresses` table. Columns: `id`, `full_name`,
+      `telephone`, `street_address`, `address_locality`, `address_region`,
+      `postal_code`, `address_country`.
+
+### 1.4 Promotions and Coupons
+
+Replace the legacy SKU-scoped `promotions` table with a cart-level coupon
+engine. Reference:
+[comprehensive_db_schema_AUDIT.md, Section 2.5](file:///workspaces/pedie/.gossip/comprehensive_db_schema_AUDIT.md).
+
+- [ ] **1.4.1** Create `coupons` table. Columns: `id`, `code` (unique),
+      `status`, `discount_type` (`fixed` | `percentage`), `discount_amount`,
+      `free_shipping`, `used_count`, `max_uses`, `max_uses_per_customer`,
+      `starts_at`, `ends_at`, `created_at`, `updated_at`.
+- [ ] **1.4.2** Create `trg_increment_coupon_usage` trigger on `orders` INSERT
+      to auto-increment coupon usage counters.
+
+### 1.5 Order Model Extensions
+
+Extend the order model to support address snapshotting and future multi-shipment
+fulfillment. Reference:
+[evershop_db_mechanics_AUDIT.md, Section 3](file:///workspaces/pedie/.gossip/evershop_db_mechanics_AUDIT.md).
+
+- [ ] **1.5.1** Create `order_addresses` table (snapshot at checkout). Columns:
+      `id`, `order_id` (FK -> `orders`, ON DELETE CASCADE), `address_type`,
+      `full_name`, `telephone`, `street_address`, `address_locality`,
+      `address_region`, `postal_code`, `address_country`.
+- [ ] **1.5.2** Add `offer_snapshot` JSONB column to `order_items` to preserve
+      Offer state at purchase time.
+- [ ] **1.5.3** Remap `order_items.listing_sku` FK to `order_items.offer_sku`
+      referencing `offers.sku` with ON DELETE SET NULL.
+- [ ] **1.5.4** Add `coupon_code` column to `orders` table for coupon tracking.
+
+### 1.6 Data Migration
+
+Populate the new tables from legacy data. This is the critical non-reversible
+step.
+
+- [ ] **1.6.1** Migrate `products` rows into `product_groups` (1:1 copy of `id`,
+      `brand_id`, `name`, `slug`, `description`, `image`, `average_rating`,
+      `review_count`, `is_active`, `fts`, `created_at`, `updated_at`).
+- [ ] **1.6.2** Generate `products` (variant) rows from distinct (`product_id`,
+      `color`, `storage`) combinations in `listings`. Compute `slug` from parent
+      name + color + storage. Resolve `color_hex` from `color_dictionary` join.
+- [ ] **1.6.3** Migrate `listings` rows into `offers`, remapping
+      `listings.product_id` to the new `products.id` (variant) FK. Purge the
+      `color`, `color_family`, `color_hex`, `storage` columns (now on
+      `products`).
+- [ ] **1.6.4** Migrate `product_categories` into `product_group_categories`,
+      remapping `product_id` to `product_group_id`.
+- [ ] **1.6.5** Migrate `profiles.address` JSONB blobs into `postal_addresses`
+      rows where parseable.
+- [ ] **1.6.6** Migrate `import_metadata.listing_sku` references to
+      `import_metadata.offer_sku`.
+- [ ] **1.6.7** Deconstruct existing `products.specs` JSONB values into
+      `product_attribute_values` rows using the seeded attribute definitions.
+
+### 1.7 Triggers and Functions
+
+Port existing pricing triggers and install new validation triggers.
+
+- [ ] **1.7.1** Port `trg_compute_listing_pricing` to fire on the `offers` table
+      INSERT/UPDATE. Preserve all psychological pricing, margin, and featured
+      deal logic.
+- [ ] **1.7.2** Install `trg_validate_cart_item_stock` on `cart_items`
+      INSERT/UPDATE to enforce real-time stock validation. Reference:
+      [storefront_seo_checkout_AUDIT.md, Section 3.2.4](file:///workspaces/pedie/.gossip/storefront_seo_checkout_AUDIT.md).
+- [ ] **1.7.3** Install `recompute_cart_totals(p_cart_id)` function for
+      server-side cart total recalculation with coupon and shipping fee
+      integration.
+- [ ] **1.7.4** Port `trg_increment_coupon_usage` from the audit blueprint.
+- [ ] **1.7.5** Install `reduce_offer_stock_on_order` trigger on `order_items`
+      INSERT to auto-decrement `offers.quantity` (modeled after EverShop's
+      `reduce_product_stock_when_order_placed`).
+
+### 1.8 Views
+
+Create the server-side materialized views that eliminate N+1 join complexity
+from application-layer queries.
+
+- [ ] **1.8.1** Create `vw_storefront_offers` view (flattened active Offers with
+      Product, ProductGroup, Brand, and primary Category columns). Definition in
+      [comprehensive_db_schema_AUDIT.md, Section 3.3.1](file:///workspaces/pedie/.gossip/comprehensive_db_schema_AUDIT.md).
+- [ ] **1.8.2** Create `vw_admin_inventory_grid` view (ProductGroup-level
+      aggregate with variant count, total stock, min/max price). Definition in
+      [comprehensive_db_schema_AUDIT.md, Section 3.3.2](file:///workspaces/pedie/.gossip/comprehensive_db_schema_AUDIT.md).
+- [ ] **1.8.3** Create `vw_admin_products_grid` view (variant-level grid with
+      Offer count, total stock, min/max price, storage, color). Defined in
+      [evershop_admin_topology_AUDIT.md, Section 5.3](file:///workspaces/pedie/.gossip/evershop_admin_topology_AUDIT.md).
+- [ ] **1.8.4** Create `vw_admin_offers_grid` view (full Offer grid with Product
+      variant name, ProductGroup name, Brand, and Category columns).
+
+### 1.9 Indexes
+
+Install the performance indexes identified in the schema audit.
+
+- [ ] **1.9.1** FK indexes: `idx_products_product_group_id`,
+      `idx_offers_product_id`, `idx_postal_addresses_person_id`,
+      `idx_product_group_categories_cat`, `idx_reviews_product_group_id`,
+      `idx_cart_items_cart_id`, `idx_cart_items_offer_id`,
+      `idx_order_addresses_order_id`, `idx_product_attribute_values_prod`.
+- [ ] **1.9.2** Composite filter indexes: `idx_offers_active_filter` (status +
+      quantity WHERE active), `idx_postal_addresses_default` (person_id WHERE
+      is_default), `idx_orders_user_status`, `idx_offers_checkout_price` (WHERE
+      active), `idx_carts_sid`.
+- [ ] **1.9.3** Semantic search index: `idx_product_groups_embedding_hnsw` using
+      HNSW with `vector_cosine_ops`.
+- [ ] **1.9.4** Fuzzy text index: `idx_product_groups_name_trgm` using GiST with
+      `gist_trgm_ops`.
+
+### 1.10 Row-Level Security (RLS)
+
+Install RLS policies on all new tables.
+
+- [ ] **1.10.1** `product_groups`: Public read (WHERE `is_active = true`) +
+      Admin all.
+- [ ] **1.10.2** `products`: Public read (WHERE `is_active` AND parent group
+      `is_active`) + Admin all.
+- [ ] **1.10.3** `offers`: Public read (WHERE `active`, `quantity > 0`, and
+      parent chain active) + Admin all.
+- [ ] **1.10.4** `postal_addresses`: Owner access (WHERE
+      `auth.uid() = person_id`) + Admin all.
+- [ ] **1.10.5** `carts`, `cart_items`, `cart_addresses`: Session-based access
+      (WHERE `sid` matches header OR `auth.uid() = person_id`).
+- [ ] **1.10.6** `coupons`: Public read (WHERE `status = true` AND within date
+      range) + Admin all.
+
+### 1.11 Legacy Cleanup
+
+Drop legacy tables, columns, and enums after migration is verified.
+
+- [ ] **1.11.1** Drop `listings` table.
+- [ ] **1.11.2** Drop `product_categories` junction table.
+- [ ] **1.11.3** Drop `promotions` table.
+- [ ] **1.11.4** Drop legacy `products` table (data now in `product_groups`).
+- [ ] **1.11.5** Drop `listing_status`, `listing_type` enums.
+- [ ] **1.11.6** Drop `profiles.address` JSONB column.
+- [ ] **1.11.7** Drop `products.specs` JSONB column (data now in EAV tables).
+- [ ] **1.11.8** Drop legacy views: `vw_admin_products_grid`,
+      `vw_admin_listings_grid`.
+
+### 1.12 Type Regeneration
+
+- [ ] **1.12.1** Run `bun db types` to regenerate `types/supabase.ts` and
+      `types/supazod.ts` from the new schema.
+- [ ] **1.12.2** Verify generated types reflect all new tables, views, enums,
+      and functions.
+
+---
+
+## Phase 2: Data Fetcher and Type Alignment
+
+With the database stable and types regenerated, the application-layer type
+system and data access layer must be rewired.
+
+### 2.1 Domain Schema Refactoring
+
+Update Zod validation schemas in `types/` to compose from the new supazod
+output.
+
+- [ ] **2.1.1** Create `types/catalog.ts` with `ProductGroupRow`,
+      `ProductGroupWithBrand`, `ProductVariantRow`, `OfferRow`,
+      `OfferWithVariant`, `ProductGroupFamily` Zod schemas composed from
+      supazod.
+- [ ] **2.1.2** Update `types/inventory.ts` to re-export the new catalog
+      schemas. Deprecate and remove `ListingRow`, `ProductWithBrand`,
+      `ProductFamily` types.
+- [ ] **2.1.3** Create `types/cart.ts` with `CartRow`, `CartItemRow`,
+      `CartWithItems`, `CartAddressRow` Zod schemas.
+- [ ] **2.1.4** Update `types/crm.ts` with `PostalAddressRow` schema. Deprecate
+      the `ShippingAddress` interface that maps from the JSONB blob.
+- [ ] **2.1.5** Update `types/ui/store.ts` `BagStore` interface: items become
+      `{ offerId: string; qty: number }[]` instead of full Offer row snapshots.
+- [ ] **2.1.6** Audit and remove all remaining references to `Listing`,
+      `listing`, `listings` from the `types/` directory.
+
+### 2.2 Storefront Data Fetchers
+
+Refactor `src/lib/data/` fetchers to query the new views and tables. Follows the
+Fetcher Extension Rule: extend existing files, do not duplicate.
+
+- [ ] **2.2.1** Rename `src/lib/data/products.ts` to
+      `src/lib/data/product-groups.ts`. Refactor `getFamilyBySlug()` to
+      `getProductGroupFamily()` querying `product_groups` -> `products` ->
+      `offers` hierarchy. Reference:
+      [storefront_seo_checkout_AUDIT.md, Section 1.5](file:///workspaces/pedie/.gossip/storefront_seo_checkout_AUDIT.md).
+- [ ] **2.2.2** Rename `src/lib/data/listings.ts` to `src/lib/data/offers.ts`.
+      Replace all `listings` table references with `vw_storefront_offers` view
+      queries.
+- [ ] **2.2.3** Update `src/lib/data/categories.ts`: change `product_categories`
+      references to `product_group_categories`.
+- [ ] **2.2.4** Update `src/lib/data/reviews.ts`: change `product_id` FK to
+      `product_group_id` FK on the `reviews` table.
+- [ ] **2.2.5** Extend `src/lib/data/search.ts` with semantic search fallback
+      using the `match_product_groups` RPC when lexical results are below
+      threshold.
+- [ ] **2.2.6** Create `src/lib/data/cart.ts`: `getCart()`,
+      `getCartBySessionId()`, `getCartByUserId()` server-side read functions.
+
+### 2.3 Admin Data Fetchers
+
+Refactor `src/lib/data/admin/inventory.ts` to target new views and tables.
+Reference:
+[evershop_admin_topology_AUDIT.md, Section 5.2](file:///workspaces/pedie/.gossip/evershop_admin_topology_AUDIT.md).
+
+- [ ] **2.3.1** Replace `fetchAdminProducts()` with `fetchAdminProductGroups()`
+      querying `vw_admin_inventory_grid`.
+- [ ] **2.3.2** Replace `fetchAdminListings()` with `fetchAdminOffers()`
+      querying `vw_admin_offers_grid`.
+- [ ] **2.3.3** Add `fetchAdminProducts()` (new function) querying
+      `vw_admin_products_grid` for the variant-level grid.
+- [ ] **2.3.4** Add `fetchAdminProductGroupById()` querying `product_groups`
+      with joined Products and Offers.
+- [ ] **2.3.5** Rename `fetchAdminListingBySku()` to `fetchAdminOfferBySku()`.
+- [ ] **2.3.6** Add `fetchAdminAttributes()` and `fetchAdminCollections()`
+      fetchers for the new entity modules.
+- [ ] **2.3.7** Update `fetchDashboardStats()` to query the new views and
+      tables.
+
+### 2.4 Server Actions
+
+Create the cart and checkout Server Actions that bridge client interactions to
+database writes.
+
+- [ ] **2.4.1** Create `src/lib/actions/cart.ts`: `addToCart(offerId, qty)`,
+      `removeFromCart(cartItemId)`, `updateCartItemQty(cartItemId, qty)`,
+      `applyCoupon(code)`, `clearCart()`. All validate against DB before
+      writing.
+- [ ] **2.4.2** Create `src/lib/actions/checkout.ts`:
+      `createOrderFromCart(cartId)` with stock reservation, address
+      snapshotting, line item snapshotting, and cart finalization.
+- [ ] **2.4.3** Create `src/lib/session.ts`: `getOrCreateSessionId()` for guest
+      cart identification via HTTP-only `pedie-sid` cookie.
+- [ ] **2.4.4** Create `src/lib/actions/auth-cart.ts`: `mergeGuestCart(userId)`
+      for session-to-user cart merge on authentication. Reference:
+      [storefront_seo_checkout_AUDIT.md, Section 3.6](file:///workspaces/pedie/.gossip/storefront_seo_checkout_AUDIT.md).
+
+### 2.5 Utility Refactoring
+
+- [ ] **2.5.1** Update `src/lib/products.ts` `selectRepresentative()` to
+      `selectRepresentativeOffer()` operating on the new `Offer` type.
+- [ ] **2.5.2** Update `src/lib/utils/asset.ts` `resolveItemImages()` to accept
+      `Offer` + `Product` + `ProductGroup` instead of legacy types.
+- [ ] **2.5.3** Global find-and-replace: eradicate all application-level
+      references to the forbidden term `listing` / `listings`. Replace with
+      `offer` / `offers`.
+
+### 2.6 Validation Gate
+
+- [ ] **2.6.1** Run `bun run check` -- zero TypeScript errors, zero oxlint
+      errors and warnings in touched files.
+- [ ] **2.6.2** Run `bun test` -- all existing tests pass or are updated to
+      reference new entity names.
+
+---
+
+## Phase 3: The Admin Control Plane
+
+Build the Grid + Edit + New admin pattern for all Schema.org entities. Route
+tree and component contracts are defined in
+[evershop_admin_topology_AUDIT.md, Sections 3-4](file:///workspaces/pedie/.gossip/evershop_admin_topology_AUDIT.md).
+
+### 3.1 Shared Admin Components
+
+Build the reusable admin primitives that satisfy the N >= 2 sharing rule.
+
+- [ ] **3.1.1** Create `EntityEditorLayout` in `src/components/admin/`. Props:
+      `title`, `breadcrumbs`, `actions`, `sidebar?`, `children`. Server
+      Component shell wrapping Client Component tab panels.
+- [ ] **3.1.2** Create `FilterSidebar` in `src/components/admin/`. Client
+      Component managing URL search params for faceted filtering on grid pages.
+- [ ] **3.1.3** Create `RelatedEntitiesPanel` in `src/components/admin/`. Inline
+      table for child entities (Products under a ProductGroup, Offers under a
+      Product).
+- [ ] **3.1.4** Create `ActivityTimeline` in `src/components/admin/`. Server
+      Component for chronological event logs.
+
+### 3.2 ProductGroup Admin Module
+
+- [ ] **3.2.1** Rename `/admin/products` route to `/admin/product-groups`.
+      Update sidebar navigation, breadcrumbs, and all internal links.
+- [ ] **3.2.2** Refactor the grid page to query `vw_admin_inventory_grid`.
+      Display columns: group name, brand, variant count, total stock, price
+      range, status.
+- [ ] **3.2.3** Create `/admin/product-groups/new/page.tsx` with
+      `ProductGroupForm` component (name, slug, brand, description, image,
+      category assignment).
+- [ ] **3.2.4** Create `/admin/product-groups/[id]/page.tsx` using
+      `EntityEditorLayout` with tabs: General, SEO (meta title/description/URL
+      key), Variants Panel, Media Panel.
+- [ ] **3.2.5** Build `VariantsPanel` (`_components/variants-panel.tsx`): inline
+      table of child Products with quick-create form for new variants (storage,
+      color).
+
+### 3.3 Product (Variant) Admin Module
+
+- [ ] **3.3.1** Create `/admin/products` route (new, for variant-level
+      entities). Grid queries `vw_admin_products_grid`. Display columns: variant
+      name, parent group, storage, color, offer count, total stock, price range.
+- [ ] **3.3.2** Create `/admin/products/new/page.tsx` with ProductGroup selector
+      and variant fields (storage, color).
+- [ ] **3.3.3** Create `/admin/products/[id]/page.tsx` with tabs: General
+      (storage, color, color_hex), Attributes Panel (EAV editor), Offers Panel
+      (inline table of child Offers).
+- [ ] **3.3.4** Build `AttributesPanel` (`_components/attributes-panel.tsx`):
+      dynamic attribute assignment UI reading from `attributes` and
+      `attribute_options`, writing to `product_attribute_values`.
+
+### 3.4 Offer Admin Module
+
+- [ ] **3.4.1** Rename `/admin/listings` route to `/admin/offers`. Update all
+      sidebar navigation, breadcrumbs, and internal links.
+- [ ] **3.4.2** Refactor the grid to query `vw_admin_offers_grid`. Display
+      columns: SKU, variant name, group name, condition, checkout price,
+      quantity, status, margin.
+- [ ] **3.4.3** Migrate `offer-editor-sheet.tsx` from legacy listing fields to
+      the new Offer schema (Product FK instead of direct color/storage columns).
+- [ ] **3.4.4** Create `/admin/offers/[sku]/page.tsx` full-page detail view
+      using `EntityEditorLayout`.
+
+### 3.5 Category Admin Module Extension
+
+- [ ] **3.5.1** Create `/admin/categories/new/page.tsx` with `CategoryForm`.
+- [ ] **3.5.2** Create `/admin/categories/[id]/page.tsx` with tabs: General
+      (name, slug, parent, image), SEO (meta title, meta description, URL key),
+      Assigned ProductGroups (using `RelatedEntitiesPanel`).
+- [ ] **3.5.3** Update category assignment to use `product_group_categories`
+      junction table.
+
+### 3.6 New Entity Modules
+
+Build admin modules for entities that have no current admin UI.
+
+- [ ] **3.6.1** Build `/admin/attributes` module: Grid (all attributes), New
+      (create attribute + options), Edit (manage attribute options, toggle
+      `is_filterable`).
+- [ ] **3.6.2** Build `/admin/collections` module: Grid (all collections), New
+      (create collection), Edit (manage member ProductGroups via junction
+      table).
+- [ ] **3.6.3** Refactor `/admin/promotions` to `/admin/coupons`. Build Grid
+      (all coupons), New (coupon creation wizard with discount type, limits,
+      date range), Edit (coupon detail editor).
+
+### 3.7 Order and Customer Detail Routes
+
+- [ ] **3.7.1** Create `/admin/orders/[id]/page.tsx` with panels: Order Summary,
+      Line Items (with Offer snapshots), Shipment Panel (carrier, tracking),
+      Payment Panel (transaction history), Activity Timeline.
+- [ ] **3.7.2** Create `/admin/customers/[id]/page.tsx` with panels: Customer
+      Profile (contact info), Address Book (from `postal_addresses`), Order
+      History (past orders for this customer).
+
+### 3.8 Admin Validation Gate
+
+- [ ] **3.8.1** Run `bun run check` -- zero errors/warnings in all admin files.
+- [ ] **3.8.2** Run `bun test` -- all admin grid and form tests pass.
+- [ ] **3.8.3** Run `bun run build` -- production build passes cleanly.
+
+---
+
+## Phase 4: The Storefront and SEO JSON-LD Injection
+
+Rewire all public-facing routes to use the new data model and emit
+Schema.org-compliant structured data. Route strategy defined in
+[storefront_seo_checkout_AUDIT.md, Section 1](file:///workspaces/pedie/.gossip/storefront_seo_checkout_AUDIT.md).
+JSON-LD architecture defined in
+[storefront_seo_checkout_AUDIT.md, Section 2](file:///workspaces/pedie/.gossip/storefront_seo_checkout_AUDIT.md).
+
+### 4.1 SEO Module Refactoring
+
+- [ ] **4.1.1** Refactor `src/lib/seo/structuredData.ts`: replace
+      `productJsonLd()` with `productGroupJsonLd(group, variants)` emitting the
+      full `ProductGroup` -> `hasVariant[]` -> `Product` -> `offers[]` ->
+      `Offer` hierarchy.
+- [ ] **4.1.2** Add `websiteJsonLd()` emitting `WebSite` with `SearchAction` for
+      Google Sitelinks Searchbox.
+- [ ] **4.1.3** Standardize `mapConditionToSchemaOrg()`: `new` ->
+      `NewCondition`, `premium`/`excellent`/`good` -> `RefurbishedCondition`,
+      `acceptable` -> `UsedCondition`, `for_parts` -> `DamagedCondition`.
+- [ ] **4.1.4** Update `collectionJsonLd()` to accept `itemCount` from the
+      `vw_storefront_offers` query instead of raw offer counts.
+- [ ] **4.1.5** Add `ProductGroup.vpiID` property (`["storage", "color"]`) to
+      declare variant-defining axes in the JSON-LD output.
+
+### 4.2 Root Layout Updates
+
+- [ ] **4.2.1** Add `WebSite` JSON-LD block alongside the existing
+      `Organization` block in `src/app/layout.tsx`.
+
+### 4.3 Product Detail Page (PDP) Refactoring
+
+- [ ] **4.3.1** Refactor `src/app/(store)/products/[slug]/page.tsx`: change
+      `getFamilyBySlug(slug)` to `getProductGroupFamily(slug)`. The `[slug]`
+      parameter now resolves to `product_groups.slug`.
+- [ ] **4.3.2** Implement variant resolution via `?variant=[product-slug]` query
+      parameter. If absent, resolve to the variant with the lowest-priced active
+      Offer.
+- [ ] **4.3.3** Implement Offer deep-linking via `?sku=[offer-sku]` query
+      parameter.
+- [ ] **4.3.4** Refactor `ProductPageLayout` to render variant pickers (color
+      swatches, storage selectors) that update the URL via shallow routing
+      (`router.replace()` with `{ scroll: false }`).
+- [ ] **4.3.5** Inject `ProductGroup` JSON-LD via `productGroupJsonLd()` in the
+      PDP, replacing the legacy flat `Product` JSON-LD.
+- [ ] **4.3.6** Update `generateMetadata()` to use ProductGroup name and
+      aggregate pricing for Open Graph tags.
+- [ ] **4.3.7** Update `getRelatedListings()` calls to
+      `getRelatedProductGroupFamilies()`.
+
+### 4.4 Catalog Grid Refactoring
+
+- [ ] **4.4.1** Refactor `/shop/page.tsx` to query `vw_storefront_offers`.
+- [ ] **4.4.2** Refactor `/shop/[slug]/page.tsx` to query `vw_storefront_offers`
+      filtered by `product_group_categories`.
+- [ ] **4.4.3** Refactor `/deals/page.tsx` to query `vw_storefront_offers`
+      filtered by `is_sale = true`.
+- [ ] **4.4.4** Update all grid card components to accept the flattened view row
+      type instead of the legacy `Listing` type.
+- [ ] **4.4.5** Implement dynamic faceted filtering using EAV
+      `product_attribute_values` for non-core attributes (RAM, network lock).
+
+### 4.5 Homepage Refactoring
+
+- [ ] **4.5.1** Replace `get_filtered_listings_json` with `getFeaturedOffers()`
+      querying `vw_storefront_offers WHERE featured_deal = true`.
+- [ ] **4.5.2** Replace latest listings fetcher with `getLatestOffers()`
+      querying `vw_storefront_offers ORDER BY created_at DESC`.
+- [ ] **4.5.3** Preserve `getCategoryTree()` (unchanged).
+
+### 4.6 Search Refactoring
+
+- [ ] **4.6.1** Refactor `search_catalog` to use `product_groups.fts` tsvector
+      for lexical matches.
+- [ ] **4.6.2** Implement semantic fallback: when lexical results < threshold,
+      invoke `match_product_groups` RPC with pre-computed embedding vector.
+- [ ] **4.6.3** Merge and deduplicate results by `product_group_id`, then join
+      against `vw_storefront_offers` for the card grid.
+
+### 4.7 Storefront Validation Gate
+
+- [ ] **4.7.1** Run `bun run check` -- zero errors in all storefront files.
+- [ ] **4.7.2** Run `bun test` -- all storefront and SEO tests pass.
+- [ ] **4.7.3** Validate JSON-LD output using Google's Rich Results Test tool.
+- [ ] **4.7.4** Run `bun run build` -- production build passes cleanly.
+
+---
+
+## Phase 5: The Hybrid Cart and Checkout Pipeline
+
+Transition from the client-only Zustand bag to a hybrid optimistic-client /
+persistent-database cart with guest checkout support. Architecture defined in
+[storefront_seo_checkout_AUDIT.md, Section 3](file:///workspaces/pedie/.gossip/storefront_seo_checkout_AUDIT.md).
+
+### 5.1 Zustand Store Migration
+
+- [ ] **5.1.1** Refactor `src/lib/bag/store.ts`: change `items` from full Offer
+      row snapshots to `{ offerId: string; qty: number }[]`.
+- [ ] **5.1.2** Replace `addListing()` with `addOffer()` that calls the
+      `addToCart()` Server Action asynchronously and rolls back on failure.
+- [ ] **5.1.3** Replace `removeListing()` with `removeOffer()` calling
+      `removeFromCart()` Server Action.
+- [ ] **5.1.4** Replace `getTotal()` with a server-provided `cart.grand_total`.
+- [ ] **5.1.5** Preserve `isOpen`, `openBag()`, `closeBag()` as pure UI state
+      (unchanged).
+- [ ] **5.1.6** Remove `zustand/middleware/persist` localStorage persistence.
+      Cart persistence is now handled by the database via session cookies.
+
+### 5.2 Cart Route
+
+- [ ] **5.2.1** Create `src/app/(store)/cart/page.tsx` as a dedicated cart page.
+      Server-rendered from DB cart contents via `getCart()`.
+- [ ] **5.2.2** Build cart line-item UI: Offer image, variant name, condition
+      badge, checkout price, quantity adjuster, remove button.
+- [ ] **5.2.3** Build coupon code input with server-side validation via
+      `applyCoupon()` Server Action.
+- [ ] **5.2.4** Build cart summary sidebar: subtotal, discount, shipping fee,
+      grand total, "Proceed to Checkout" CTA.
+- [ ] **5.2.5** Preserve the bag sidebar drawer for quick-add UX, linking to
+      `/cart` for full editing.
+
+### 5.3 Checkout Route Migration
+
+- [ ] **5.3.1** Move `src/app/(account)/account/checkout/` to
+      `src/app/(store)/checkout/`. Remove the authentication gate -- guest
+      checkout is supported.
+- [ ] **5.3.2** Refactor the checkout page to read the active DB cart by session
+      ID or user ID instead of Zustand store.
+- [ ] **5.3.3** Refactor Step 1 (Shipping): pre-fill from `postal_addresses` for
+      authenticated users; write to `cart_addresses` for guests.
+- [ ] **5.3.4** Refactor Step 2 (Delivery Zone): server-validate the selected
+      zone, update `carts.shipping_zone_id`, recompute totals.
+- [ ] **5.3.5** Refactor Step 3 (Payment): reuse existing M-Pesa STK Push and
+      PayPal integrations.
+- [ ] **5.3.6** Implement `createOrderFromCart(cartId)` Server Action: validate
+      stock, reserve inventory, snapshot addresses, snapshot line items, create
+      `orders` row, finalize cart.
+- [ ] **5.3.7** Create `/checkout/success/page.tsx` for order confirmation,
+      replacing the current confirmation sub-route.
+
+### 5.4 Guest Session Management
+
+- [ ] **5.4.1** Implement `getOrCreateSessionId()` in `src/lib/session.ts` using
+      HTTP-only `pedie-sid` cookie with 30-day expiry.
+- [ ] **5.4.2** Implement `mergeGuestCart(userId)` in
+      `src/lib/actions/auth-cart.ts`. Call from the auth callback handler to
+      merge session-based carts into user-based carts on login.
+- [ ] **5.4.3** Add `pg_cron` job to purge abandoned carts older than 30 days.
+
+### 5.5 Checkout Validation Gate
+
+- [ ] **5.5.1** Run `bun run check` -- zero errors in all cart and checkout
+      files.
+- [ ] **5.5.2** Run `bun test` -- all cart, checkout, and order tests pass.
+- [ ] **5.5.3** End-to-end test: guest add-to-cart -> checkout -> order creation
+      -> payment -> confirmation flow.
+- [ ] **5.5.4** End-to-end test: authenticated user with pre-existing address
+      book -> express checkout flow.
+- [ ] **5.5.5** Run `bun run build` -- final production build passes cleanly.
+
+---
+
+## Post-Migration Housekeeping
+
+Tasks to execute after all five phases are complete and verified.
+
+- [ ] **H.1** Update `wiki/catalog.md` to document the new `ProductGroup` /
+      `Product` / `Offer` table mapping (currently references legacy `products`
+      / `listings`).
+- [ ] **H.2** Update `wiki/database.md` with the new trigger, view, RLS, and
+      index documentation.
+- [ ] **H.3** Update `wiki/architecture.md` with the new fetcher file names and
+      cart/checkout data flow boundaries.
+- [ ] **H.4** Update `wiki/logistics.md` with the new order address snapshotting
+      and stock reservation mechanics.
+- [ ] **H.5** Delete the `.gossip/evershop/` clone directory.
+- [ ] **H.6** Archive the four `.gossip/*_AUDIT.md` files and their
+      `*_REPORT.md` companions.
+- [ ] **H.7** Run a full `wiki/` lint pass to verify all file paths, function
+      names, and table references are current.
+
+---
+
+## Risk Register
+
+| Risk                                                           | Severity | Mitigation                                                                                                       |
+| :------------------------------------------------------------- | :------- | :--------------------------------------------------------------------------------------------------------------- |
+| Data loss during `products` -> `product_groups` migration      | Critical | Run migration in a transaction with rollback on failure. Test on local sandbox first.                            |
+| Pricing trigger disruption after `listings` -> `offers` rename | Critical | Port trigger and validate via `bunx supabase db reset` before merging.                                           |
+| Broken SEO rankings from URL changes                           | High     | Canonical URLs remain `/products/[slug]` -- unchanged. Only query parameters change.                             |
+| Cart sync race conditions                                      | Medium   | Database-level stock validation trigger prevents overselling. Optimistic UI rolls back on Server Action failure. |
+| Test suite churn (references to `listings` in mocks)           | Medium   | Global find-and-replace pass after Phase 2 type alignment.                                                       |
+| `import_metadata` FK breakage                                  | Medium   | Remap FK in the same migration transaction as the `offers` table creation.                                       |
+| Guest cart accumulation (abandoned carts)                      | Low      | `pg_cron` job purges carts older than 30 days.                                                                   |
+| Zustand hydration mismatch during SSR                          | Low      | Continue `skipHydration: true` pattern. Cart page is server-rendered from DB.                                    |
 
 ## See also
 
-- [index.md](index.md) - Sitemap catalog of all wiki pages.
-- [database.md](database.md) - Relational architecture and schema information.
+- [catalog.md](catalog.md) -- Schema.org vocabulary definitions and pricing
+  trigger documentation.
+- [database.md](database.md) -- Database sandbox constraints and migration
+  protocols.
+- [architecture.md](architecture.md) -- Directory boundaries and data flow
+  rules.
+- [logistics.md](logistics.md) -- Order lifecycle and payment ledger
+  documentation.
