@@ -170,3 +170,20 @@ export async function listAssets(prefix?: string): Promise<R2AssetMetadata[]> {
 
   return results
 }
+
+export async function downloadAsset(key: string): Promise<ArrayBuffer> {
+  const client = await getR2EdgeClient()
+  const url = getEndpointUrl(key)
+
+  const res = await client.fetch(url, {
+    method: "GET",
+  })
+
+  if (!res.ok) {
+    throw new Error(
+      `Failed to download asset: ${res.status} ${await res.text()}`,
+    )
+  }
+
+  return res.arrayBuffer()
+}

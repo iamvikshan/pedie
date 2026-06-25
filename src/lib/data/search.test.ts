@@ -1,3 +1,4 @@
+/* eslint-disable unicorn/no-thenable */
 import { beforeEach, describe, expect, mock, test, beforeAll } from "bun:test"
 import { readFileSync } from "fs"
 import { resolve } from "path"
@@ -23,15 +24,11 @@ const mockListings = [
     discount_pct: 0,
     save_w_pedie_pct: 0,
     featured_deal: true,
-    featured_override: null,
-    gross_margin_pct: null,
-    landed_cost: null,
     msrp: null,
     source: "swappa",
     source_url: null,
     images: null,
     includes: null,
-    admin_notes: null,
     quantity: 1,
     status: "active" as const,
     listing_type: "standard" as const,
@@ -50,9 +47,6 @@ const mockListings = [
       is_active: true,
       average_rating: null,
       review_count: 0,
-      created_at: "2025-06-01T00:00:00Z",
-      updated_at: "2025-06-01T00:00:00Z",
-      fts: null,
       brand: {
         id: "33333333-3333-4333-8333-333333333333",
         name: "Apple",
@@ -61,8 +55,6 @@ const mockListings = [
         website: null,
         is_active: true,
         sort_order: 1,
-        created_at: "2025-06-01T00:00:00Z",
-        updated_at: "2025-06-01T00:00:00Z",
       },
     },
   },

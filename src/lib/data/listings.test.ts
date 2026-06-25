@@ -1,4 +1,13 @@
-import { beforeEach, describe, expect, mock, test, beforeAll } from "bun:test"
+/* eslint-disable unicorn/no-thenable */
+import {
+  beforeEach,
+  describe,
+  expect,
+  mock,
+  test,
+  beforeAll,
+  afterAll,
+} from "bun:test"
 
 const listingsSrc = await Bun.file("src/lib/data/listings.ts").text()
 
@@ -22,15 +31,11 @@ const mockListings = [
     discount_pct: 0,
     save_w_pedie_pct: 0,
     featured_deal: true,
-    featured_override: null,
-    gross_margin_pct: null,
-    landed_cost: null,
     msrp: null,
     source: "swappa",
     source_url: null,
     images: null,
     includes: null,
-    admin_notes: null,
     quantity: 1,
     status: "active" as const,
     listing_type: "standard" as const,
@@ -49,9 +54,6 @@ const mockListings = [
       is_active: true,
       average_rating: null,
       review_count: 0,
-      created_at: "2025-06-01T00:00:00Z",
-      updated_at: "2025-06-01T00:00:00Z",
-      fts: null,
       brand: {
         id: "33333333-3333-4333-8333-333333333333",
         name: "Apple",
@@ -60,8 +62,6 @@ const mockListings = [
         website: null,
         is_active: true,
         sort_order: 1,
-        created_at: "2025-06-01T00:00:00Z",
-        updated_at: "2025-06-01T00:00:00Z",
       },
     },
   },
@@ -82,15 +82,11 @@ const mockListings = [
     discount_pct: 0,
     save_w_pedie_pct: 0,
     featured_deal: false,
-    featured_override: null,
-    gross_margin_pct: null,
-    landed_cost: null,
     msrp: null,
     source: "swappa",
     source_url: null,
     images: null,
     includes: null,
-    admin_notes: null,
     quantity: 1,
     status: "active" as const,
     listing_type: "standard" as const,
@@ -109,9 +105,6 @@ const mockListings = [
       is_active: true,
       average_rating: null,
       review_count: 0,
-      created_at: "2025-06-02T00:00:00Z",
-      updated_at: "2025-06-02T00:00:00Z",
-      fts: null,
       brand: {
         id: "33333333-3333-4333-8333-444444444444",
         name: "Samsung",
@@ -120,8 +113,6 @@ const mockListings = [
         website: null,
         is_active: true,
         sort_order: 2,
-        created_at: "2025-06-02T00:00:00Z",
-        updated_at: "2025-06-02T00:00:00Z",
       },
     },
   },
@@ -158,7 +149,7 @@ let rpcHandler: (fn: string, args: unknown) => unknown = () =>
     error: null,
   })
 
-beforeAll(async () => {
+beforeEach(async () => {
   await mock.module("@lib/supabase/server", () => ({
     createClient: mock(() =>
       Promise.resolve({
@@ -186,6 +177,17 @@ import {
 } from "./listings"
 
 describe("Listings Data Functions", () => {
+  beforeAll(() => {
+    ;(
+      globalThis as unknown as { __disableGetFilteredListingsMock: boolean }
+    ).__disableGetFilteredListingsMock = true
+  })
+
+  afterAll(() => {
+    delete (globalThis as unknown as Record<string, unknown>)
+      .__disableGetFilteredListingsMock
+  })
+
   describe("getFilteredListings", () => {
     beforeEach(() => {
       rpcHandler = () =>
@@ -324,7 +326,7 @@ describe("Listings Data Functions", () => {
         "11111111-1111-4111-8111-111111111111",
       )
       expect(listing).not.toBeNull()
-      expect(listing!.id).toBe("11111111-1111-4111-8111-111111111111")
+      expect(listing?.id).toBe("11111111-1111-4111-8111-111111111111")
     })
 
     test("returns null when not found", async () => {
@@ -344,7 +346,7 @@ describe("Listings Data Functions", () => {
     test("returns a listing by sku", async () => {
       const listing = await getListingBySku("L001")
       expect(listing).not.toBeNull()
-      expect(listing!.sku).toBe("L001")
+      expect(listing?.sku).toBe("L001")
     })
 
     test("returns null when sku is not found", async () => {
@@ -487,7 +489,7 @@ describe("Listings Data Functions", () => {
     test("getAvailableFilters accepts null categorySlug", () => {
       const signatures = listingsSrc.match(/categorySlug: string \| null/g)
       expect(signatures).not.toBeNull()
-      expect(signatures!.length).toBeGreaterThanOrEqual(2)
+      expect(signatures?.length).toBeGreaterThanOrEqual(2)
     })
 
     test("getAvailableFilters uses getCategoryAndDescendantIds", () => {

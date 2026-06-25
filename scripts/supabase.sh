@@ -191,7 +191,7 @@ EOF
         echo -e "${COLOR_SUCCESS}local supabase active. .env.development updated.${COLOR_RESET}"
     else
         cat <<EOF > .env.development
-# .env.development - local supabase inactive. entirely omitting keys to trigger native fallback to .env / .env.local
+# .env.development - local supabase inactive. entirely omitting keys to trigger native fallback to .env
 EOF
         echo -e "${COLOR_WARN}local supabase inactive. .env.development cleared for remote fallback.${COLOR_RESET}"
     fi

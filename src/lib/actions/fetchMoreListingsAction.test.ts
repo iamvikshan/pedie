@@ -2,18 +2,20 @@ import { describe, expect, mock, test, beforeAll } from "bun:test"
 import { CATALOG_PAGE_SIZE } from "@lib/format/filters"
 
 const getFilteredListings = mock(
-  async (
-    _categorySlug?: string | null,
-    _filters?: Record<string, unknown>,
-    _sort?: string,
-    _pagination?: { page: number; perPage: number },
-  ) => ({
-    data: [],
-    total: 0,
-    page: 2,
-    perPage: CATALOG_PAGE_SIZE,
-    totalPages: 0,
-  }),
+  (
+    categorySlug?: string | null,
+    filters?: Record<string, unknown>,
+    sort?: string,
+    pagination?: { page: number; perPage: number },
+  ) => {
+    return Promise.resolve({
+      data: [],
+      total: 0,
+      page: pagination?.page ?? 2,
+      perPage: pagination?.perPage ?? CATALOG_PAGE_SIZE,
+      totalPages: 0,
+    })
+  },
 )
 
 beforeAll(async () => {

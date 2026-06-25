@@ -4,6 +4,8 @@ Below is the directory tree of tracked files in this repository:
 
 ```
 .
+|-- .archive
+|   `-- roadmap-archive.md
 |-- .env.development
 |-- bucket
 |   |-- brands
@@ -111,6 +113,7 @@ Below is the directory tree of tracked files in this repository:
 |       `-- pedie-logo.svg
 |-- scripts
 |   |-- deploy.sh
+|   |-- migrate.ts
 |   |-- seed_test_order.ts
 |   |-- sheets.ts
 |   |-- supabase.sh
@@ -750,5 +753,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-143 directories, 603 files
+144 directories, 605 files
 ```
