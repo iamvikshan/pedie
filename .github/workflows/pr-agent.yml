@@ -9,10 +9,10 @@ on:
 jobs:
   review:
     if: github.event_name == 'pull_request' || github.event.issue.pull_request
-    uses: iamvikshan/.github/.github/workflows/pr-agent.yml@main
     permissions:
       contents: write
       pull-requests: write
       issues: write
+    uses: iamvikshan/.github/.github/workflows/pr-agent.yml@600a01cc1e2fb795d5457d2e747b0b942a3cbf04
     secrets:
-      GCP_CREDENTIALS: ${{ secrets.GCP_CREDENTIALS }}
+      GEMINI: ${{ secrets.GEMINI }}
