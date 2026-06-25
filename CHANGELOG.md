@@ -1,3 +1,9 @@
+## [1.15.0](https://github.com/iamvikshan/pedie/compare/v1.14.0...v1.15.0) (2026-06-25)
+
+### Features
+
+* workspace automation and roadmap integration ([#80](https://github.com/iamvikshan/pedie/issues/80)) ([f441a3e](https://github.com/iamvikshan/pedie/commit/f441a3e33de5ea9dc4b3cd301a127f602c94c820))
+
 ## [1.14.0](https://github.com/iamvikshan/pedie/compare/v1.13.0...v1.14.0) (2026-06-18)
 
 ### Features
