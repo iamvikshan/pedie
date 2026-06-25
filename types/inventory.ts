@@ -51,14 +51,37 @@ export type ListingType = z.infer<typeof publicListingTypeSchema>
 // 4. COMPOSITE RELATIONAL SCHEMAS
 // ============================================================================
 
-export const productWithBrandSchema = strictProductRowSchema.extend({
-  brand: publicBrandsRowSchema,
-  category: publicCategoriesRowSchema.nullable().optional(),
-})
+export const productWithBrandSchema = strictProductRowSchema
+  .omit({
+    created_at: true,
+    updated_at: true,
+    fts: true,
+  })
+  .extend({
+    brand: publicBrandsRowSchema.omit({
+      created_at: true,
+      updated_at: true,
+    }),
+    category: publicCategoriesRowSchema
+      .omit({
+        created_at: true,
+        updated_at: true,
+      })
+      .nullable()
+      .optional(),
+  })
 
-export const listingWithProductSchema = publicListingsRowSchema.extend({
-  product: productWithBrandSchema,
-})
+export const listingWithProductSchema = publicListingsRowSchema
+  .omit({
+    admin_notes: true,
+    featured_override: true,
+    gross_margin_pct: true,
+    landed_cost: true,
+  })
+  .extend({
+    color_hex: publicListingsRowSchema.shape.color_hex.optional(),
+    product: productWithBrandSchema,
+  })
 
 export const categoryWithChildrenSchema = publicCategoriesRowSchema.extend({
   children: z.array(publicCategoriesRowSchema),

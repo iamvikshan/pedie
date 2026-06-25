@@ -1,11 +1,37 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable unicorn/no-thenable */
 import { describe, expect, mock, test, beforeAll } from "bun:test"
 import { readFileSync } from "fs"
 import { resolve } from "path"
 
-// Mock the server client — must handle both categories and listings query patterns
-const createMockQueryBuilder = (data: any, error: any = null) => {
-  const builder: any = {
+type MockQueryBuilder = {
+  select: () => MockQueryBuilder
+  eq: () => MockQueryBuilder
+  neq: () => MockQueryBuilder
+  in: () => MockQueryBuilder
+  not: () => MockQueryBuilder
+  or: () => MockQueryBuilder
+  order: () => MockQueryBuilder
+  limit: () => MockQueryBuilder
+  single: () => Promise<{ data: unknown; error: unknown }>
+  maybeSingle: () => Promise<{ data: unknown; error: unknown }>
+  then: <TResult1 = { data: unknown; error: unknown }, TResult2 = never>(
+    onfulfilled?:
+      | ((value: {
+          data: unknown
+          error: unknown
+        }) => TResult1 | PromiseLike<TResult1>)
+      | null,
+    onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null,
+  ) => Promise<TResult1 | TResult2>
+}
+
+const createMockQueryBuilder = (
+  data: unknown,
+  error: unknown = null,
+): MockQueryBuilder => {
+  const dataArray = Array.isArray(data) ? data : [data]
+  const firstElement = dataArray[0]
+  const builder: MockQueryBuilder = {
     select: () => builder,
     eq: () => builder,
     neq: () => builder,
@@ -14,11 +40,20 @@ const createMockQueryBuilder = (data: any, error: any = null) => {
     or: () => builder,
     order: () => builder,
     limit: () => builder,
-    single: () =>
-      Promise.resolve({ data: Array.isArray(data) ? data[0] : data, error }),
-    maybeSingle: () =>
-      Promise.resolve({ data: Array.isArray(data) ? data[0] : data, error }),
-    then: (resolveFn: any) => Promise.resolve({ data, error }).then(resolveFn),
+    single: () => Promise.resolve({ data: firstElement, error }),
+    maybeSingle: () => Promise.resolve({ data: firstElement, error }),
+    then: <TResult1 = { data: unknown; error: unknown }, TResult2 = never>(
+      resolveFn?:
+        | ((value: {
+            data: unknown
+            error: unknown
+          }) => TResult1 | PromiseLike<TResult1>)
+        | null,
+      rejectFn?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null,
+    ) => {
+      const promise = Promise.resolve({ data, error })
+      return promise.then(resolveFn, rejectFn)
+    },
   }
   return builder
 }
@@ -33,22 +68,18 @@ beforeAll(async () => {
               { id: "cat-1", name: "Phones", slug: "phones", parent_id: null },
             ])
           }
-          // listings table
           const mockData = [
             {
               id: "11111111-1111-4111-8111-111111111111",
               sku: "L1",
               product_id: "22222222-2222-4222-8222-222222222222",
-              retail_price: 50000,
+              retail_price: 30000,
               sale_price: null,
-              checkout_price: 50000,
+              checkout_price: 30000,
               is_sale: false,
               discount_pct: 0,
               save_w_pedie_pct: 0,
               featured_deal: false,
-              featured_override: null,
-              gross_margin_pct: null,
-              landed_cost: null,
               msrp: null,
               quantity: 1,
               status: "active" as const,
@@ -59,7 +90,6 @@ beforeAll(async () => {
               images: null,
               includes: null,
               notes: null,
-              admin_notes: null,
               created_at: "2025-06-01T00:00:00Z",
               updated_at: "2025-06-01T00:00:00Z",
               color: "Black",
@@ -79,9 +109,6 @@ beforeAll(async () => {
                 is_active: true,
                 average_rating: null,
                 review_count: 0,
-                created_at: "2025-06-01T00:00:00Z",
-                updated_at: "2025-06-01T00:00:00Z",
-                fts: null,
                 brand: {
                   id: "33333333-3333-4333-8333-333333333333",
                   name: "Apple",
@@ -90,8 +117,6 @@ beforeAll(async () => {
                   website: null,
                   is_active: true,
                   sort_order: 1,
-                  created_at: "2025-06-01T00:00:00Z",
-                  updated_at: "2025-06-01T00:00:00Z",
                 },
               },
             },
@@ -106,9 +131,6 @@ beforeAll(async () => {
               discount_pct: 0,
               save_w_pedie_pct: 0,
               featured_deal: false,
-              featured_override: null,
-              gross_margin_pct: null,
-              landed_cost: null,
               msrp: null,
               quantity: 1,
               status: "active" as const,
@@ -119,7 +141,6 @@ beforeAll(async () => {
               images: null,
               includes: null,
               notes: null,
-              admin_notes: null,
               created_at: "2025-06-01T00:00:00Z",
               updated_at: "2025-06-01T00:00:00Z",
               color: "White",
@@ -139,9 +160,6 @@ beforeAll(async () => {
                 is_active: true,
                 average_rating: null,
                 review_count: 0,
-                created_at: "2025-06-01T00:00:00Z",
-                updated_at: "2025-06-01T00:00:00Z",
-                fts: null,
                 brand: {
                   id: "33333333-3333-4333-8333-444444444444",
                   name: "Samsung",
@@ -150,8 +168,6 @@ beforeAll(async () => {
                   website: null,
                   is_active: true,
                   sort_order: 2,
-                  created_at: "2025-06-01T00:00:00Z",
-                  updated_at: "2025-06-01T00:00:00Z",
                 },
               },
             },

@@ -5,7 +5,6 @@
     "types": ["bun"],
     "allowJs": false,
     // "checkJs": true,
-
     "skipLibCheck": true,
     "strict": true,
     "noUncheckedIndexedAccess": true,
@@ -15,7 +14,6 @@
     "noImplicitOverride": true,
     "allowUnreachableCode": false,
     "allowUnusedLabels": false,
-
     "noEmit": true,
     "esModuleInterop": true,
     "module": "esnext",
@@ -24,7 +22,11 @@
     "isolatedModules": true,
     "jsx": "react-jsx",
     "incremental": true,
-    "plugins": [{ "name": "next" }],
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
     "paths": {
       "@/*": ["./src/*"],
       "@app-types/*": ["./types/*"],
@@ -43,8 +45,9 @@
     "tests/**/*.ts",
     "tests/**/*.tsx",
     "scripts/**/*.ts",
-    "supabase/**/*.test.ts"
+    "supabase/**/*.test.ts",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
   ],
-
   "exclude": ["node_modules"]
 }

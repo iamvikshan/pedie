@@ -1,19 +1,40 @@
 import { describe, expect, mock, test, beforeAll } from "bun:test"
 import { CATALOG_PAGE_SIZE } from "@lib/format/filters"
 
+import { getFilteredListings as importedGetFilteredListings } from "../data/listings"
+
+const originalGetFilteredListings = importedGetFilteredListings
+
 const getFilteredListings = mock(
   async (
-    _categorySlug?: string | null,
-    _filters?: Record<string, unknown>,
-    _sort?: string,
-    _pagination?: { page: number; perPage: number },
-  ) => ({
-    data: [],
-    total: 0,
-    page: 2,
-    perPage: CATALOG_PAGE_SIZE,
-    totalPages: 0,
-  }),
+    categorySlug?: string | null,
+    filters?: Record<string, unknown>,
+    sort?: string,
+    pagination?: { page: number; perPage: number },
+  ) => {
+    if (
+      (globalThis as unknown as { __disableGetFilteredListingsMock?: boolean })
+        .__disableGetFilteredListingsMock
+    ) {
+      return originalGetFilteredListings(
+        categorySlug ?? null,
+        filters ?? {},
+        (sort as unknown as
+          | "newest"
+          | "price-asc"
+          | "price-desc"
+          | undefined) ?? "newest",
+        pagination ?? { page: 1, perPage: CATALOG_PAGE_SIZE },
+      )
+    }
+    return {
+      data: [],
+      total: 0,
+      page: 2,
+      perPage: CATALOG_PAGE_SIZE,
+      totalPages: 0,
+    }
+  },
 )
 
 beforeAll(async () => {
