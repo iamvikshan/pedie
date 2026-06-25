@@ -3,6 +3,8 @@
 TL;DR: **Chronological log of documentation ingestion, updates, and lint
 audits.**
 
+## [2026-06-25] lint | workspace migration and security audit
+
 ## [2026-06-25] ingest | custom automation skills
 
 Designed and implemented custom developer workspace automation skills (/migrate,

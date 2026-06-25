@@ -15,15 +15,15 @@ async function runBackup(): Promise<void> {
     )
   }
 
-  // Delete previous backup in R2 to maintain single backup limit
-  try {
-    console.log(`Checking and deleting previous backup at: ${BACKUP_KEY}...`)
-    await deleteAsset(BACKUP_KEY)
-    console.log("Previous backup deleted from R2.")
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-    console.log(`Note: Previous backup deletion skipped/not found: ${message}`)
-  }
+  // Overwrite the existing R2 key directly to ensure atomic backup rotation
+  const homeDir = process.env.HOME || "/root"
+  const workspaceDir = process.cwd()
+
+  const stripLeadingSlash = (p: string) => (p.startsWith("/") ? p.slice(1) : p)
+  const geminiPath = stripLeadingSlash(`${homeDir}/.gemini/antigravity-cli`)
+  const atlasPath = stripLeadingSlash(`${homeDir}/.atlasrc`)
+  const envPath = stripLeadingSlash(`${workspaceDir}/.env`)
+  const gossipPath = stripLeadingSlash(`${workspaceDir}/.gossip`)
 
   // Create the ephemeral tarball backup using Bun.spawnSync (No Node child_process used)
   console.log("Creating tarball archive...")
@@ -33,10 +33,10 @@ async function runBackup(): Promise<void> {
     TEMP_TAR_PATH,
     "-C",
     "/",
-    "root/.gemini/antigravity-cli",
-    "root/.atlasrc",
-    "workspaces/pedie/.env",
-    "workspaces/pedie/.gossip",
+    geminiPath,
+    atlasPath,
+    envPath,
+    gossipPath,
   ])
 
   if (!tarPack.success) {
@@ -89,20 +89,22 @@ async function runRestore(): Promise<void> {
     throw new Error(`Failed to download archive from R2: ${message}`)
   }
 
-  // Extract the tarball locally using Bun.spawnSync (No Node child_process used)
-  console.log("Extracting archive...")
-  const tarUnpack = Bun.spawnSync(["tar", "-xzf", TEMP_TAR_PATH, "-C", "/"])
-  if (!tarUnpack.success) {
-    const errorMsg = tarUnpack.stderr
-      ? tarUnpack.stderr.toString()
-      : "Unknown tar unpacking error"
-    throw new Error(`Failed to extract tarball archive: ${errorMsg}`)
+  try {
+    // Extract the tarball locally using Bun.spawnSync (No Node child_process used)
+    console.log("Extracting archive...")
+    const tarUnpack = Bun.spawnSync(["tar", "-xzf", TEMP_TAR_PATH, "-C", "/"])
+    if (!tarUnpack.success) {
+      const errorMsg = tarUnpack.stderr
+        ? tarUnpack.stderr.toString()
+        : "Unknown tar unpacking error"
+      throw new Error(`Failed to extract tarball archive: ${errorMsg}`)
+    }
+    console.log("Archive extracted successfully.")
+  } finally {
+    // Clean up temporary local tarball using Bun native spawn (guaranteed to execute)
+    Bun.spawnSync(["rm", "-f", TEMP_TAR_PATH])
+    console.log(`Cleaned up local file: ${TEMP_TAR_PATH}`)
   }
-  console.log("Archive extracted successfully.")
-
-  // Clean up temporary local tarball using Bun native spawn
-  Bun.spawnSync(["rm", "-f", TEMP_TAR_PATH])
-  console.log(`Cleaned up local file: ${TEMP_TAR_PATH}`)
 
   console.log("Workspace migration restore completed successfully!")
 }
