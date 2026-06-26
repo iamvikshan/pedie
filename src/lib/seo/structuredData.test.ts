@@ -133,9 +133,7 @@ describe("productJsonLd", () => {
   test("falls back to product images when listing has none", () => {
     const noImgListing = { ...mockListing, images: null }
     const result = productJsonLd(noImgListing)
-    expect(result.image).toBe(
-      "https://pub-bd1bef38dfaf49c7933fb48fa7e556c1.r2.dev/products/product1.jpg",
-    )
+    expect(result.image).toBe("https://stuff.pedie.tech/products/product1.jpg")
   })
 
   test("returns default fallback image when no images exist", () => {
@@ -146,7 +144,7 @@ describe("productJsonLd", () => {
     }
     const result = productJsonLd(noImgListing)
     expect(result.image).toBe(
-      "https://pub-bd1bef38dfaf49c7933fb48fa7e556c1.r2.dev/products/apple/default-0.webp",
+      "https://stuff.pedie.tech/products/apple/default-0.webp",
     )
   })
 

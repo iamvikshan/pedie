@@ -75,13 +75,13 @@ export function getSiteUrl(): string {
 }
 
 export const SITE_URL = getSiteUrl()
-export const CDN_URL = "https://pub-bd1bef38dfaf49c7933fb48fa7e556c1.r2.dev"
+export const CDN_URL = "https://stuff.pedie.tech"
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 
 if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error(
-    "Critical: Missing required NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY environment variables.",
+    "Critical: Missing required NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY environment variables.",
   )
 }
 
