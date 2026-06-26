@@ -4,8 +4,6 @@ Below is the directory tree of tracked files in this repository:
 
 ```
 .
-|-- .archive
-|   `-- roadmap-archive.md
 |-- .env.development
 |-- bucket
 |   |-- brands
@@ -753,5 +751,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-144 directories, 605 files
+143 directories, 604 files
 ```

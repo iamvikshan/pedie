@@ -12,15 +12,15 @@ granular, atomic mini-phases.
 This roadmap was synthesized from four `.gossip/` blueprints produced during the
 Pedie 3.0 reconnaissance sprint:
 
-- [evershop_admin_topology_AUDIT.md](file:///workspaces/pedie/.gossip/evershop_admin_topology_AUDIT.md)
+- [evershop_admin_topology_AUDIT.md](https://raw.githubusercontent.com/iamvikshan/pedie/8ee504b1dfa940acde5393e851aad8687fbb1b57/.gossip/evershop_admin_topology_AUDIT.md)
   -- Admin route tree, component contracts, and data fetcher surface deltas.
-- [comprehensive_db_schema_AUDIT.md](file:///workspaces/pedie/.gossip/comprehensive_db_schema_AUDIT.md)
+- [comprehensive_db_schema_AUDIT.md](https://raw.githubusercontent.com/iamvikshan/pedie/8ee504b1dfa940acde5393e851aad8687fbb1b57/.gossip/comprehensive_db_schema_AUDIT.md)
   -- Live schema extraction, Schema.org normalization plan, RLS policies, views,
   indexes, and pgvector integration.
-- [evershop_db_mechanics_AUDIT.md](file:///workspaces/pedie/.gossip/evershop_db_mechanics_AUDIT.md)
+- [evershop_db_mechanics_AUDIT.md](https://raw.githubusercontent.com/iamvikshan/pedie/8ee504b1dfa940acde5393e851aad8687fbb1b57/.gossip/evershop_db_mechanics_AUDIT.md)
   -- EverShop EAV engine teardown, cart/checkout persistence model, OMS
   architecture, and coupon mechanics.
-- [storefront_seo_checkout_AUDIT.md](file:///workspaces/pedie/.gossip/storefront_seo_checkout_AUDIT.md)
+- [storefront_seo_checkout_AUDIT.md](https://raw.githubusercontent.com/iamvikshan/pedie/8ee504b1dfa940acde5393e851aad8687fbb1b57/.gossip/storefront_seo_checkout_AUDIT.md)
   -- Storefront routing strategy, JSON-LD injection plan, and hybrid
   Zustand-to-database cart transition protocol.
 
@@ -31,40 +31,54 @@ Pedie 3.0 reconnaissance sprint:
 The entire system depends on the new relational graph. No application-layer work
 can begin until the database schema is stable, typed, and tested locally.
 
-### 1.1 Core Table Creation
+### 1.1 Foundation and Core Table Creation
 
-Create the new relational backbone. Every table below is defined in
-[comprehensive_db_schema_AUDIT.md, Section 2](file:///workspaces/pedie/.gossip/comprehensive_db_schema_AUDIT.md).
+Create the database extensions, global schemas, and base tables that establish
+the relational baseline.
 
-- [ ] **1.1.1** Create `product_groups` table (Schema.org `ProductGroup`).
-      Columns: `id`, `brand_id` (FK -> `brands`), `name`, `slug` (unique),
-      `description`, `image`, `average_rating`, `review_count`, `is_active`,
-      `fts` (tsvector), `embedding` (vector(1536)), `created_at`, `updated_at`.
-- [ ] **1.1.2** Create `products` table (Schema.org `Product` / variant
+- [x] **1.1.1** Enable required database extensions `vector` and `pg_trgm` in
+      schema `extensions`.
+- [x] **1.1.2** Create custom global enum `user_role` (`customer`, `admin`,
+      `editor`, `support`).
+- [x] **1.1.3** Implement global helper functions:
+      `set_current_timestamp_updated_at` (automatic modification trigger) and
+      `is_admin` (STABLE SECURITY DEFINER).
+- [x] **1.1.4** Create and configure the base tables: `profiles` (references
+      `auth.users`), `brands` (slug-unique), `categories` (nested parent-child
+      reference), and `product_groups` (Schema.org `ProductGroup` with strict
+      checks on ratings).
+- [x] **1.1.5** Attach automated `updated_at` trigger handlers to all base
+      dependency tables.
+- [x] **1.1.6** Apply spatial and fuzzy search indexes:
+      `idx_product_groups_embedding_hnsw` (HNSW cosine operations) and
+      `idx_product_groups_name_trgm` (trigram GiST), and nesting index
+      `idx_categories_parent_id`.
+- [x] **1.1.7** Enable Row Level Security (RLS) on all foundation tables,
+      granting selective owner access for users and global management overrides
+      for users with `admin` role.
+- [ ] **1.1.8** Create `products` table (Schema.org `Product` / variant
       template). Columns: `id`, `product_group_id` (FK -> `product_groups`, ON
       DELETE CASCADE), `name`, `slug` (unique), `storage`, `color`, `color_hex`,
       `is_active`, `created_at`, `updated_at`.
-- [ ] **1.1.3** Create `offers` table (Schema.org `Offer`, replacing
-      `listings`). Columns: `id`, `sku` (unique), `product_id` (FK ->
-      `products`, ON DELETE RESTRICT), `condition`, `battery_health`,
-      `landed_cost`, `retail_price`, `sale_price`, `checkout_price`,
-      `discount_pct`, `save_w_pedie_pct`, `is_sale`, `featured_deal`,
-      `featured_override`, `gross_margin_pct`, `images`, `quantity`, `status`
-      (offer_status enum), `offer_type` (offer_type enum), `admin_notes`,
-      `notes`, `includes`, `source`, `source_url`, `created_at`, `updated_at`.
-- [ ] **1.1.4** Create enum types: `offer_status` (`draft`, `active`,
+- [ ] **1.1.9** Create `offers` table (Schema.org `Offer`). Columns: `id`, `sku`
+      (unique), `product_id` (FK -> `products`, ON DELETE RESTRICT),
+      `condition`, `battery_health`, `landed_cost`, `retail_price`,
+      `sale_price`, `msrp`, `checkout_price`, `is_sale`, `featured_deal`,
+      `featured_override`, `images`, `quantity`, `status` (offer_status enum),
+      `offer_type` (offer_type enum), `admin_notes`, `notes`, `includes`,
+      `source`, `source_url`, `created_at`, `updated_at`.
+- [ ] **1.1.10** Create enum types: `offer_status` (`draft`, `active`,
       `reserved`, `sold`, `returned`, `archived`), `offer_type` (`standard`,
-      `preorder`, `consignment`). Drop legacy enums `listing_status`,
-      `listing_type` after data migration.
-- [ ] **1.1.5** Create `product_group_categories` junction table (replacing
-      `product_categories`). Columns: `product_group_id` (FK), `category_id`
-      (FK), `is_primary`. Composite PK. Unique partial index enforcing one
-      primary category per group.
-- [ ] **1.1.6** Create `postal_addresses` table (Schema.org `PostalAddress`).
-      Columns: `id`, `person_id` (FK -> `profiles`, ON DELETE CASCADE,
-      nullable), `address_type`, `street_address`, `address_locality`,
-      `address_region`, `address_country`, `postal_code`, `is_default`,
-      `created_at`, `updated_at`.
+      `preorder`, `consignment`).
+- [ ] **1.1.11** Create `product_group_categories` junction table. Columns:
+      `product_group_id` (FK), `category_id` (FK), `is_primary`. Composite PK.
+      Unique partial index enforcing one primary category per group.
+- [ ] **1.1.12** Create `postal_addresses` table (Schema.org `PostalAddress`)
+      customized for last-mile logistics landmarks. Columns: `id`, `person_id`
+      (FK), `address_type`, `recipient_name`, `recipient_phone`,
+      `alternative_phone`, `county`, `city_or_town`, `estate_or_suburb`,
+      `road_or_street`, `building_name`, `house_or_office_number`, `landmark`,
+      `is_default`, `created_at`, `updated_at`.
 
 ### 1.2 EAV Attribute Engine
 
@@ -138,27 +152,25 @@ fulfillment. Reference:
 
 ### 1.6 Data Migration
 
-Populate the new tables from legacy data. This is the critical non-reversible
-step.
+Populate the newly structured tables directly by importing, parsing, and
+transforming data from the legacy SQL data dump (`legacy_dump.sql`) into the
+clean-slate Schema.org schema.
 
-- [ ] **1.6.1** Migrate `products` rows into `product_groups` (1:1 copy of `id`,
-      `brand_id`, `name`, `slug`, `description`, `image`, `average_rating`,
-      `review_count`, `is_active`, `fts`, `created_at`, `updated_at`).
-- [ ] **1.6.2** Generate `products` (variant) rows from distinct (`product_id`,
-      `color`, `storage`) combinations in `listings`. Compute `slug` from parent
-      name + color + storage. Resolve `color_hex` from `color_dictionary` join.
-- [ ] **1.6.3** Migrate `listings` rows into `offers`, remapping
-      `listings.product_id` to the new `products.id` (variant) FK. Purge the
-      `color`, `color_family`, `color_hex`, `storage` columns (now on
-      `products`).
-- [ ] **1.6.4** Migrate `product_categories` into `product_group_categories`,
-      remapping `product_id` to `product_group_id`.
-- [ ] **1.6.5** Migrate `profiles.address` JSONB blobs into `postal_addresses`
-      rows where parseable.
-- [ ] **1.6.6** Migrate `import_metadata.listing_sku` references to
-      `import_metadata.offer_sku`.
-- [ ] **1.6.7** Deconstruct existing `products.specs` JSONB values into
-      `product_attribute_values` rows using the seeded attribute definitions.
+- [ ] **1.6.1** Import base entities (`brands`, `categories`, `profiles`) from
+      `legacy_dump.sql` directly.
+- [ ] **1.6.2** Parse legacy products from `legacy_dump.sql` and migrate them as
+      parent templates into `product_groups`.
+- [ ] **1.6.3** Generate concrete `products` (variants) from legacy distinct
+      product-variant combinations found in the dump, compiling unique slug
+      structures from parent name, color, and storage.
+- [ ] **1.6.4** Map legacy listings from `legacy_dump.sql` into the newly
+      created `offers` table, remapping parent IDs to correspond to variant
+      `products.id`.
+- [ ] **1.6.5** Migrate category assignments into `product_group_categories`.
+- [ ] **1.6.6** Parse and structure address fields from legacy profile blobs
+      directly into the customized `postal_addresses` table.
+- [ ] **1.6.7** Extract product attributes from unstructured legacy
+      specifications into the EAV engine schema.
 
 ### 1.7 Triggers and Functions
 
@@ -230,25 +242,11 @@ Install RLS policies on all new tables.
 - [ ] **1.10.6** `coupons`: Public read (WHERE `status = true` AND within date
       range) + Admin all.
 
-### 1.11 Legacy Cleanup
+### 1.11 Type Regeneration
 
-Drop legacy tables, columns, and enums after migration is verified.
-
-- [ ] **1.11.1** Drop `listings` table.
-- [ ] **1.11.2** Drop `product_categories` junction table.
-- [ ] **1.11.3** Drop `promotions` table.
-- [ ] **1.11.4** Drop legacy `products` table (data now in `product_groups`).
-- [ ] **1.11.5** Drop `listing_status`, `listing_type` enums.
-- [ ] **1.11.6** Drop `profiles.address` JSONB column.
-- [ ] **1.11.7** Drop `products.specs` JSONB column (data now in EAV tables).
-- [ ] **1.11.8** Drop legacy views: `vw_admin_products_grid`,
-      `vw_admin_listings_grid`.
-
-### 1.12 Type Regeneration
-
-- [ ] **1.12.1** Run `bun db types` to regenerate `types/supabase.ts` and
+- [ ] **1.11.1** Run `bun db types` to regenerate `types/supabase.ts` and
       `types/supazod.ts` from the new schema.
-- [ ] **1.12.2** Verify generated types reflect all new tables, views, enums,
+- [ ] **1.11.2** Verify generated types reflect all new tables, views, enums,
       and functions.
 
 ---

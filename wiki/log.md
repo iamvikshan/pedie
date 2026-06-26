@@ -3,6 +3,20 @@
 TL;DR: **Chronological log of documentation ingestion, updates, and lint
 audits.**
 
+## [2026-06-26] ingest | database core foundation completed
+
+Audited and verified the implemented Phase 1 base schema foundation in the
+pristine database environment. Logged exact constraints, triggers, indexes, and
+RLS policies in the execution report. Aligned the master execution roadmap in
+`wiki/roadmap.md` with current reality and clean-slate downstream consequences.
+
+## [2026-06-26] ingest | git publishing sub-command refactoring
+
+Refactored the monolithic git command into a modular architecture: /commit
+(local-only iterative flow), /publish (remote push and PR flow), and /flow (full
+classical end-to-end automation flow). Updated SKILL.md and AGENTS.md
+accordingly.
+
 ## [2026-06-25] lint | workspace migration and security audit
 
 ## [2026-06-25] ingest | custom automation skills
