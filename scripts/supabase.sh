@@ -161,8 +161,8 @@ start_stack() {
     cat <<EOF > .env.development
 # .env.development - Dynamically generated local development configuration
 NEXT_PUBLIC_SUPABASE_URL="${API_URL}"
-NEXT_PUBLIC_SUPABASE_ANON_KEY="${PUBLISHABLE_KEY}"
-SUPABASE_SERVICE_ROLE_KEY="${SECRET_KEY}"
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="${PUBLISHABLE_KEY}"
+SUPABASE_SECRET_KEY="${SECRET_KEY}"
 EOF
 
     echo -e "${COLOR_SUCCESS}.env.development has been successfully updated with active container credentials!${COLOR_RESET}"
@@ -185,8 +185,8 @@ dev_check() {
         cat <<EOF > .env.development
 # .env.development - dynamically generated local development configuration
 NEXT_PUBLIC_SUPABASE_URL="${API_URL}"
-NEXT_PUBLIC_SUPABASE_ANON_KEY="${PUBLISHABLE_KEY}"
-SUPABASE_SERVICE_ROLE_KEY="${SECRET_KEY}"
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="${PUBLISHABLE_KEY}"
+SUPABASE_SECRET_KEY="${SECRET_KEY}"
 EOF
         echo -e "${COLOR_SUCCESS}local supabase active. .env.development updated.${COLOR_RESET}"
     else

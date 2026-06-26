@@ -11,6 +11,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
+# Install Docker CLI/Engine and setup sudoless execution
+RUN curl -fsSL https://get.docker.com -o get-docker.sh \
+    && sh get-docker.sh \
+    && rm get-docker.sh \
+    && groupadd -f docker \
+    && usermod -aG docker ${USERNAME}
+
 # Symlink Bun and Node
 RUN if [ "${USERNAME}" != "root" ]; then \
     mv /root/.bun /home/${USERNAME}/.bun \
@@ -52,4 +59,4 @@ RUN curl -fsSL https://antigravity.google/cli/install.sh -o /tmp/install_agy.sh 
     && rm /tmp/install_agy.sh
 
 USER ${USERNAME}
-CMD ["/bin/zsh"]
+CMD ["/bin/zsh"

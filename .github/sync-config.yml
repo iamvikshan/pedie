@@ -1,6 +1,0 @@
-gitlab:
-  enabled: true
-  owner: vixshan
-
-github:
-  enabled: true

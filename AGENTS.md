@@ -214,10 +214,8 @@ The workspace utilizes custom automation skills defined in `.agents/skills/`.
 The agent must execute these slash commands using the rules inside their
 respective configurations:
 
-- `/migrate <backup|restore>`: Ephemerally packages configuration, credentials,
-  and logs, syncs state to Cloudflare R2, or restores it.
 - `/commit`: Automates atomic Git status auditing, conventional staging,
-  lowercase commits, linter/test checking, and GitHub PR creation.
+  commits, pre-commit hooks, and GitHub PR creation.
 - `/scaffold <name>`: Generates Next.js/React UI components enforcing
   Route-Level Co-Location (N >= 2 Rule) and Zod schema composition.
 - `/sitemap <pedie|evershop>`: Generates or updates the structural topology JSON

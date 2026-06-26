@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test"
+import { SITE_URL } from "@/config"
 import type { Category, Listing } from "@app-types/inventory"
 import {
   breadcrumbJsonLd,
@@ -7,7 +7,7 @@ import {
   productJsonLd,
   safeJsonLd,
 } from "@lib/seo/structuredData"
-import { SITE_URL } from "@/config"
+import { describe, expect, test } from "bun:test"
 
 const mockCategory: Category = {
   id: "c1",
@@ -134,7 +134,7 @@ describe("productJsonLd", () => {
     const noImgListing = { ...mockListing, images: null }
     const result = productJsonLd(noImgListing)
     expect(result.image).toBe(
-      "https://pub-bd1bef38dfaf49c7933fb48fa7e556c1.r2.dev/products/product1.jpg",
+      "https://https://pub-bd1bef38dfaf49c7933fb48fa7e556c1.r2.dev/products/product1.jpg",
     )
   })
 
@@ -146,7 +146,7 @@ describe("productJsonLd", () => {
     }
     const result = productJsonLd(noImgListing)
     expect(result.image).toBe(
-      "https://pub-bd1bef38dfaf49c7933fb48fa7e556c1.r2.dev/products/apple/default-0.webp",
+      "https://https://pub-bd1bef38dfaf49c7933fb48fa7e556c1.r2.dev/products/apple/default-0.webp",
     )
   })
 

@@ -1,4 +1,4 @@
-import { uploadAsset, deleteAsset, downloadAsset } from "@/lib/utils/r2Edge"
+import { downloadAsset, uploadAsset } from "@/lib/utils/r2Edge"
 
 const BACKUP_KEY = "migration/pedie-developer-state.tar.gz"
 const TEMP_TAR_PATH = "/tmp/migration.tar.gz"
@@ -20,7 +20,7 @@ async function runBackup(): Promise<void> {
   const workspaceDir = process.cwd()
 
   const stripLeadingSlash = (p: string) => (p.startsWith("/") ? p.slice(1) : p)
-  const geminiPath = stripLeadingSlash(`${homeDir}/.gemini/antigravity-cli`)
+  const geminiPath = stripLeadingSlash(`${homeDir}/.gemini`)
   const atlasPath = stripLeadingSlash(`${homeDir}/.atlasrc`)
   const envPath = stripLeadingSlash(`${workspaceDir}/.env`)
   const gossipPath = stripLeadingSlash(`${workspaceDir}/.gossip`)

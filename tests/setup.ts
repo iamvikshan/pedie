@@ -30,8 +30,8 @@ afterEach(() => {
 
 // ── Environment variables ──────────────────────────────────────────────────
 process.env.NEXT_PUBLIC_SUPABASE_URL = "https://test.supabase.co"
-process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "test-anon-key"
-process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key"
+process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "test-anon-key"
+process.env.SUPABASE_SECRET_KEY = "test-service-role-key"
 process.env.SYNC_API_KEY = "test-sync-api-key"
 process.env.GS_SPREADSHEET_ID = "test-spreadsheet-id"
 process.env.RESEND_SENDER_EMAIL = "noreply@pedie.com"
