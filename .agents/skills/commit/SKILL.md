@@ -1,33 +1,45 @@
 ---
 name: commit
-description: "Performs atomic git staging, checks out to a descriptive branch, commits with metadata grouping, verifies linters/tests, and opens a GitHub PR targeting main."
+description: "Intelligent local-only git workflow: contextual branch resolution, deep diff auditing, and atomic grouped commits. No network operations."
 metadata:
-  version: "1.0.0"
+  version: "1.0.2"
 ---
 
-# Atomic Commit and PR Skill
+# Advanced Local Commit Skill
 
-Automates repository staging, conventional grouping, testing validation, and remote PR submission.
+Automates local repository staging and atomic committing with strict contextual awareness. Strictly bounded to local operations—no pushing or PR generation.
 
 ## Command
 
-- `/commit`: Checks git tree status, groups modifications, prompts for branch purpose, commits, pushes, and opens a GitHub PR.
+- `/commit`: Evaluates local modifications, resolves branch context, logically groups changes, and commits them.
 
 ## Strict Operational Rules
 
-1. **Audit Phase**:
-   - Run `git status` and `git diff` to inspect modifications. Group changes by system domains (e.g. `catalog`, `db`, `checkout`, `ui`).
-2. **Branch Management**:
-   - Create and checkout to a new branch with a prefix matching the primary change domain: `feat/<name>`, `chore/<name>`, `patch/<name>`, `refactor/<name>`.
-   - **CRITICAL**: The branch name must NOT contain phase numbers or indicators (e.g., `feat/phase-1-setup` is PROHIBITED; use `feat/database-foundation`).
-3. **Atomic Grouping & Staging**:
-   - Stage files group-by-group.
-   - Commit messages must use lowercase metadata formatting: `prefix: description` (e.g., `feat: implement r2 backup migration script`). Emojis are strictly banned.
-4. **Zero-Bypass Verification**:
-   - Never use `--no-verify`. Linters and pre-commit hooks must run fully.
-5. **PR Submission**:
-   - Push to origin.
-   - Call the GitHub MCP `create_pull_request` tool to open a PR targeting `main`.
-   - The PR title and body must contain NO phase indicators (e.g., "feat: phase 2" is prohibited).
+1. **Context & Branch Resolution**:
+   - Run `git branch --show-current`. 
+   - Analyze the current branch. **Before creating any new branches**, explicitly ask the user if they want to commit to the *current* branch or checkout to a *new* one. (This allows the user to iteratively commit on an existing feature branch or build directly on `main`).
+   - If the user requests a new branch, create it using a strict domain prefix (`feat/`, `chore/`, `patch/`, `refactor/`).
+   - **CRITICAL**: Branch names must NOT contain phase numbers or indicators (e.g., `feat/phase-1-setup` is banned; use `feat/database-foundation`).
+
+2. **Deep Audit & Grouping**:
+   - Run `git status` and `git diff` to inspect modifications.
+   - Intelligently group un-staged and staged files by system domains or architectural layers (e.g., `api routes`, `database schema`, `ui components`).
+
+3. **Atomic Staging & Committing**:
+   - Stage files logically, group-by-group.
+   - Commit each group independently.
+   - Commit messages must use lowercase metadata formatting: `prefix: description` (e.g., `feat: implement r2 backup migration script`, `refactor: extract checkout types`).
+   - Emojis are strictly banned in commit messages.
+
+4. **Validation Integrity**:
+   - Never use `--no-verify`. Linters and local pre-commit hooks must autonomously run fully.
+   - If a hook fails during a commit, HALT the flow immediately and inform the user so they can fix the underlying code issue.
+
+5. **Strict Local Boundary**:
+   - STOP after committing. 
+   - Do NOT push to origin. Do NOT invoke any GitHub MCP tools. This skill is strictly for building local history.
+
 6. **Chat Reporting**:
-   - Output a summary of the branch name, commit logs, and the PR link directly in chat. Do not write a gossip report file for this task.
+   - Output a clean summary in the chat containing the current active branch and the list of new atomic commits just created. 
+   - Add a brief note reminding the user they can run `/publish` when they are ready to push and open a PR. 
+   - Do NOT write a report file.

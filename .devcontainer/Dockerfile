@@ -1,62 +1,44 @@
+# syntax=docker/dockerfile:1
 ARG VARIANT="24.04"
 FROM ubuntu:${VARIANT}
 
 ARG USERNAME=root
 ENV DEBIAN_FRONTEND=noninteractive
 
-# Install system essentials and Bun
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates curl zsh git sudo unzip xz-utils jq python3 btop ripgrep tree \
-    && curl -fsSL https://bun.sh/install | bash \
-    && apt-get clean \
+# 1. Install system essentials (with BuildKit apt caching for faster rebuilds)
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates curl zsh git sudo unzip xz-utils jq python3 btop tree tmux \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Docker CLI/Engine and setup sudoless execution
-RUN curl -fsSL https://get.docker.com -o get-docker.sh \
-    && sh get-docker.sh \
-    && rm get-docker.sh \
+# 2. Multi-stage Bun install: Instant copy
+COPY --from=oven/bun:latest /usr/local/bin/bun /usr/local/bin/bun
+RUN ln -s /usr/local/bin/bun /usr/local/bin/bunx \
+    && ln -s /usr/local/bin/bun /usr/local/bin/node
+
+# 3. Docker CLI/Engine installation
+RUN curl -fsSL https://get.docker.com | bash \
     && groupadd -f docker \
-    && usermod -aG docker ${USERNAME}
+    && if [ "${USERNAME}" != "root" ]; then usermod -aG docker "${USERNAME}"; fi
 
-# Symlink Bun and Node
-RUN if [ "${USERNAME}" != "root" ]; then \
-    mv /root/.bun /home/${USERNAME}/.bun \
-    && ln -s /home/${USERNAME}/.bun/bin/bun /usr/local/bin/bun \
-    && ln -s /home/${USERNAME}/.bun/bin/bunx /usr/local/bin/bunx \
-    && ln -s /home/${USERNAME}/.bun/bin/bun /usr/local/bin/node; \
-    else \
-    ln -s /root/.bun/bin/bun /usr/local/bin/bun \
-    && ln -s /root/.bun/bin/bunx /usr/local/bin/bunx \
-    && ln -s /root/.bun/bin/bun /usr/local/bin/node; \
-    fi
-
-# Configure ZSH and fetch remote setup script
-RUN if [ "${USERNAME}" != "root" ]; then \
-        usermod -s /bin/zsh "${USERNAME}"; \
-        HOME_DIR="/home/${USERNAME}"; \
-    else \
-        HOME_DIR="/root"; \
-    fi && \
-    mkdir -p "${HOME_DIR}" && \
-    git clone --depth=1 https://github.com/ohmyzsh/ohmyzsh.git "${HOME_DIR}/.oh-my-zsh" && \
-    git clone --depth=1 https://github.com/zsh-users/zsh-autosuggestions "${HOME_DIR}/.oh-my-zsh/custom/plugins/zsh-autosuggestions" && \
-    git clone --depth=1 https://github.com/zsh-users/zsh-syntax-highlighting "${HOME_DIR}/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting" && \
-    curl -fsSL https://raw.githubusercontent.com/iamvikshan/.github/refs/heads/main/scripts/universal.zshrc -o "${HOME_DIR}/.zshrc" && \
-    if [ "${USERNAME}" != "root" ]; then \
-        chown -R "${USERNAME}:${USERNAME}" "${HOME_DIR}"; \
-    fi
-
-# Bake Coderabbit CLI into the image safely and globalize it
-RUN curl -fsSL https://cli.coderabbit.ai/install.sh -o /tmp/install_coderabbit.sh \
-    && bash /tmp/install_coderabbit.sh \
+# 4. Consolidate custom CLIs into one layer and clean up temporary paths instantly
+RUN curl -fsSL https://cli.coderabbit.ai/install.sh | bash \
     && mv /root/.local/bin/coderabbit /usr/local/bin/coderabbit \
-    && rm /tmp/install_coderabbit.sh
-
-# Bake Antigravity CLI (agy) into the image safely and globalize it
-RUN curl -fsSL https://antigravity.google/cli/install.sh -o /tmp/install_agy.sh \
-    && bash /tmp/install_agy.sh \
+    && curl -fsSL https://antigravity.google/cli/install.sh | bash \
     && mv /root/.local/bin/agy /usr/local/bin/agy \
-    && rm /tmp/install_agy.sh
+    && rm -rf /root/.local /root/.cache
+
+# 5. Consolidated ZSH & Tmux setup
+RUN HOME_DIR=$(if [ "${USERNAME}" = "root" ]; then echo "/root"; else echo "/home/${USERNAME}"; fi) \
+    && if [ "${USERNAME}" != "root" ]; then usermod -s /bin/zsh "${USERNAME}"; fi \
+    && mkdir -p "${HOME_DIR}" \
+    && git clone --depth=1 https://github.com/ohmyzsh/ohmyzsh.git "${HOME_DIR}/.oh-my-zsh" \
+    && git clone --depth=1 https://github.com/zsh-users/zsh-autosuggestions "${HOME_DIR}/.oh-my-zsh/custom/plugins/zsh-autosuggestions" \
+    && git clone --depth=1 https://github.com/zsh-users/zsh-syntax-highlighting "${HOME_DIR}/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting" \
+    && curl -fsSL https://raw.githubusercontent.com/iamvikshan/.github/refs/heads/main/scripts/universal.zshrc -o "${HOME_DIR}/.zshrc" \
+    && echo 'set-option -g default-shell /bin/zsh' > "${HOME_DIR}/.tmux.conf" \
+    && if [ "${USERNAME}" != "root" ]; then chown -R "${USERNAME}:${USERNAME}" "${HOME_DIR}"; fi
 
 USER ${USERNAME}
-CMD ["/bin/zsh"
+CMD ["sleep", "infinity"]
