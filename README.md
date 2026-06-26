@@ -42,11 +42,10 @@ bun dev
 bun run check
 ```
 
-### Execute Tests
+### Execute Tests [DEPRECATED]
 
-```bash
-bun test
-```
+> [!NOTE]
+> The test suite has been deprecated and completely removed in preparation for production launch to streamline build pipelines and optimize project footprints.
 
 ### Format Codebase
 

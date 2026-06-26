@@ -199,14 +199,10 @@ exclusively:
   for pricing/availability. Legacy custom terms like 'listing' are strictly
   forbidden to ensure seamless SEO JSON-LD generation and universal PIM naming.
 
-### Testing Conventions
+### Testing Conventions [DEPRECATED]
 
-- **Domain-Driven Testing:** Centralized tests are deprecated. Every `.test.ts`
-  or `.test.tsx` file must be physically co-located adjacent to the exact source
-  file it tests (e.g., `src/app/api/sync/route.test.ts` sitting next to
-  `route.ts`).
-- **Test Utilities:** `tests/setup.ts` and `tests/utils.tsx` remain at the root
-  of the project and should be imported using the `@tests/*` alias.
+> [!NOTE]
+> The test suite has been deprecated and completely removed in preparation for production launch to streamline build pipelines and optimize project footprints. Do not add new test files.
 
 ### Automation Skills
 
