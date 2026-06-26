@@ -75,8 +75,7 @@ export function getSiteUrl(): string {
 }
 
 export const SITE_URL = getSiteUrl()
-export const CDN_URL =
-  "https://https://pub-bd1bef38dfaf49c7933fb48fa7e556c1.r2.dev"
+export const CDN_URL = "https://pub-bd1bef38dfaf49c7933fb48fa7e556c1.r2.dev"
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 

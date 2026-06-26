@@ -44,8 +44,9 @@ bun run check
 
 ### Execute Tests [DEPRECATED]
 
-> [!NOTE]
-> The test suite has been deprecated and completely removed in preparation for production launch to streamline build pipelines and optimize project footprints.
+> [!NOTE] The test suite has been deprecated and completely removed in
+> preparation for production launch to streamline build pipelines and optimize
+> project footprints.
 
 ### Format Codebase
 
