@@ -20,7 +20,7 @@ grading, inventory, and order fulfillment.
   and milestones.
 - `wiki/<topic>.md` — The content pages.
 
-If a page doesn't exist for the topic you need, that is a signal to ingest.
+If a page does not exist for the required topic, that is a signal to ingest.
 
 ## Operations
 
@@ -37,14 +37,14 @@ When answering a question that the wiki can resolve:
 
 ### Ingest
 
-When the user explains a non-obvious aspect of the codebase, or when you
-investigate an unfamiliar subsystem and the answer is worth keeping:
+When a non-obvious aspect of the codebase is explained, or when an unfamiliar
+subsystem is investigated and the answer is worth keeping:
 
-1. Discuss the key takeaways with the user inline.
+1. Discuss key takeaways with the user inline.
 2. Decide whether the knowledge belongs in an existing wiki page or warrants a
-   new one. Update or create the page in `wiki/` following the formatting
+   new one. Update or create the page in `wiki/` following formatting
    conventions.
-3. Update `wiki/index.md` if a new page was added or a description changed.
+3. Update `wiki/index.md` if a new page is added or a description is changed.
 4. Append a one-line entry to `wiki/log.md` with the prefix:
    `## [YYYY-MM-DD] ingest | <topic>`
 
@@ -56,7 +56,7 @@ Proactively check that documentation remains aligned with the codebase:
    resolve.
 2. Check that named functions, constants, or tables referenced in markdown pages
    actually exist in the code.
-3. Prune deprecated files, commented-out logic, and resolve contradictions
+3. Prune unused files, commented-out logic, and resolve contradictions
    immediately.
 4. Append a one-line entry to `wiki/log.md` with the prefix:
    `## [YYYY-MM-DD] lint | <scope>`
@@ -76,23 +76,23 @@ Every markdown file in `wiki/` must adhere to this exact structural format:
 
 ## Report
 
-All agent tasks operate under a strict state machine to prevent Git
-documentation churn. Verbose logs belong in `.gossip/`; milestones graduate to
-the `wiki/`.
+Output strictly ONE `.gossip/[TASK_NAME]_[PLAN|AUDIT|BLUEPRINT|REPORT].md` file
+per execution run, and only when needed, else, summarize it inline.
 
-1. **Gossip Phase (Read-Only/Blueprint):** Brainstorming, architectural audits,
-   and execution plans must be written strictly to
+1. **Gossip Phase (Read-Only):** Brainstorming, architectural audits, and
+   execution plans must be written strictly to
    `.gossip/[TASK_NAME]_[PLAN|AUDIT|BLUEPRINT].md`.
-2. **Execution Phase (Write/Validate):** Post-task validation summaries
-   detailing modified files and test results must be written strictly to
-   `.gossip/[TASK_NAME]_REPORT.md`. The literal filename `TASK_REPORT.md` is
-   blacklisted.
-3. **Milestone Assessment (Roadmap):** Evaluate the completed
-   `.gossip/[TASK_NAME]_REPORT.md`. If the task introduces a new feature,
-   completes an architectural shift, or resolves a major pipeline, synthesize
-   the report into a detailed milestone entry and append it to
-   `wiki/roadmap.md`, which serves as a comprehensive living document. Bug
-   fixes, refactors, and minor tweaks do not qualify.
+2. **Execution Phase (Write/Validate):** Post-task validation summaries must be
+   written strictly to `.gossip/[TASK_NAME]_REPORT.md`.
+3. **Trivial Changes Bypass:** Unless explicitly instructed, skip PLAN, AUDIT,
+   and BLUEPRINT generation for trivial fixes. Only generate a REPORT if the
+   trivial changes warrant a documented history; otherwise, report the execution
+   status directly.
+4. **Milestone Assessment (Roadmap):** Evaluate the completed REPORT. If the
+   task introduces a new feature, completes an architectural shift, or resolves
+   a major pipeline, serialize the report into a detailed milestone entry and
+   append it to `wiki/roadmap.md`. Bug fixes, refactors, and minor tweaks do not
+   qualify.
 
 ## Pedie quick reference
 
@@ -108,7 +108,7 @@ the `wiki/`.
 
 ### Environment and commands
 
-We use Bun as our runtime and package manager. Always invoke `bun` or `bunx`.
+Bun is the required runtime and package manager. Always invoke `bun` or `bunx`.
 Never invoke `npm`, `npx`, `yarn`, or `pnpm` under any circumstances.
 
 - Code formatting is executed via `bun run f` which runs `oxfmt --write .`.
@@ -125,7 +125,7 @@ Never invoke `npm`, `npx`, `yarn`, or `pnpm` under any circumstances.
 
 ### Path aliases
 
-We never use absolute file paths or deeply nested relative imports (e.g.
+Never use absolute file paths or deeply nested relative imports (e.g.
 `../../../../lib/`). Path mappings from `tsconfig.json` must be used
 exclusively:
 
@@ -193,20 +193,27 @@ exclusively:
   fetch functions must reside strictly inside `@lib/*` or `@data/*`. If similar
   logic is needed in a second location, refactor it into a reusable function in
   `@lib/*`.
-- **The Schema.org Standard:** We strictly use globally recognized Schema.org
-  e-commerce vocabulary at the database and application levels. We use
-  ProductGroup for parent templates, Product for sellable variants, and Offer
-  for pricing/availability. Legacy custom terms like 'listing' are strictly
-  forbidden to ensure seamless SEO JSON-LD generation and universal PIM naming.
+- **The Schema.org Standard:** Strictly use globally recognized Schema.org
+  e-commerce vocabulary at the database and application levels. Use ProductGroup
+  for parent templates, Product for sellable variants, and Offer for
+  pricing/availability. Legacy custom terms like 'listing' are strictly
+  forbidden.
 
 ### Testing Conventions
 
-- **Domain-Driven Testing:** Centralized tests are deprecated. Every `.test.ts`
+- **Mandatory Coverage:** Tests are mandatory for all new components, actions,
+  and logic.
+- **Domain-Driven Testing:** Centralized tests are prohibited. Every `.test.ts`
   or `.test.tsx` file must be physically co-located adjacent to the exact source
-  file it tests (e.g., `src/app/api/sync/route.test.ts` sitting next to
-  `route.ts`).
-- **Test Utilities:** `tests/setup.ts` and `tests/utils.tsx` remain at the root
-  of the project and should be imported using the `@tests/*` alias.
+  file it tests.
+- **Test Stack:** Execute testing via `bun test` using `happy-dom`,
+  `@testing-library/react`, and `@testing-library/user-event`.
+- **Server Components (RSC):** Test asynchronous React Server Components
+  directly via `render(await Component())`.
+- **Server Actions:** Isolate frontend UI tests from database logic by mocking
+  Server Actions using Bun's native `mock.module`.
+- **Test Utilities:** `tests/setup.ts` and `tests/utils.tsx` remain at the
+  project root; import them using the `@tests/*` alias.
 
 ### Automation Skills
 
@@ -214,8 +221,12 @@ The workspace utilizes custom automation skills defined in `.agents/skills/`.
 The agent must execute these slash commands using the rules inside their
 respective configurations:
 
-- `/commit`: Automates atomic Git status auditing, conventional staging,
-  commits, pre-commit hooks, and GitHub PR creation.
+- `/commit`: Local-only workflow for auditing, conventional staging, and atomic
+  committing.
+- `/publish`: Pushes the current branch to origin and creates a PR targeting
+  main.
+- `/flow`: The full end-to-end flow combining branching, committing, pushing,
+  and PR creation.
 - `/scaffold <name>`: Generates Next.js/React UI components enforcing
   Route-Level Co-Location (N >= 2 Rule) and Zod schema composition.
 - `/sitemap <pedie|evershop>`: Generates or updates the structural topology JSON
@@ -239,12 +250,12 @@ respective configurations:
   files, commit messages, reports, or agent responses.
 - **Package Downgrades:** Never downgrade dependencies. Refactor the code to
   resolve version conflicts rather than rolling back packages.
-- **Dead Code:** Delete unused files and deprecated logic layers immediately. Do
+- **Dead Code:** Delete unused files and inactive logic layers immediately. Do
   not comment out dead code.
 - **Blind Edits:** Never perform edits without auditing. Read files via
   `view_file` or perform directory swept searches before proposing code changes.
-- **The Boy Scout Rule:** You must fix pre-existing lint, type, or styling
-  errors inside any file you touch.
+- **The Boy Scout Rule:** Fix pre-existing lint, type, or styling errors inside
+  any touched file.
 - **Comment Slop:** Write JSDoc describing current behaviors only. Never write
   redundant comments or historical annotations.
 - **Uppercase Git Metadata:** Commit messages and pull request titles must be
@@ -253,10 +264,10 @@ respective configurations:
 ### YAGNI and Speculative Coding
 
 - **No Speculative Engineering:** Never write helper functions, API parameters,
-  component states, hooks, or database columns "in case we need them later."
-  Build only the minimum code required for the current task.
-- **Primitive Reuse Rule:** You must reuse or extend existing UI primitives
-  located in `src/components/ui/` and shared layout blocks in
+  component states, hooks, or database columns under the assumption they might
+  be needed later. Build only the minimum code required for the current task.
+- **Primitive Reuse Rule:** Reuse or extend existing UI primitives located in
+  `src/components/ui/` and shared layout blocks in
   `src/app/(store)/_components/`. Writing custom elements with duplicate styling
   instead of utilizing the design system is forbidden.
 - **Fetcher Extension Rule:** When data requirements change, extend existing
