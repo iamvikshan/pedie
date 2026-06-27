@@ -24,7 +24,6 @@
     "*.lock",
     "CHANGELOG.md",
     "plans/",
-    ".agents/",
     "temp/",
     "husky/_/",
     "*.tsbuildinfo",
