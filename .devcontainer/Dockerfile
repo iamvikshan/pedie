@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Inherit directly from your optimized ubuntu-bun image
-ARG BASE_TAG="latest"
+ARG BASE_TAG="24.04"
 FROM ghcr.io/iamvikshan/devcontainers/ubuntu-bun:${BASE_TAG}
 
 ARG USERNAME=root
