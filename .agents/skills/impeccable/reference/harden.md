@@ -1,4 +1,6 @@
-Designs that only work with perfect data aren't production-ready. Harden the interface against the inputs, errors, languages, and network conditions that real users will throw at it.
+Designs that only work with perfect data aren't production-ready. Harden the
+interface against the inputs, errors, languages, and network conditions that
+real users will throw at it.
 
 ## Assess Hardening Needs
 
@@ -28,7 +30,8 @@ Identify weaknesses and edge cases:
    - Number formats (1,000 vs 1.000)
    - Currency symbols
 
-**CRITICAL**: Designs that only work with perfect data aren't production-ready. Harden against reality.
+**CRITICAL**: Designs that only work with perfect data aren't production-ready.
+Harden against reality.
 
 ## Hardening Dimensions
 
@@ -111,7 +114,7 @@ padding-inline: 1rem; /* Not padding-left/right */
 border-inline-end: 1px solid; /* Not border-right */
 
 /* Or use dir attribute */
-[dir='rtl'] .arrow {
+[dir="rtl"] .arrow {
   transform: scaleX(-1);
 }
 ```
@@ -127,12 +130,12 @@ border-inline-end: 1px solid; /* Not border-right */
 
 ```javascript
 // ✅ Use Intl API for proper formatting
-new Intl.DateTimeFormat('en-US').format(date) // 1/15/2024
-new Intl.DateTimeFormat('de-DE').format(date) // 15.1.2024
+new Intl.DateTimeFormat("en-US").format(date) // 1/15/2024
+new Intl.DateTimeFormat("de-DE").format(date) // 15.1.2024
 
-new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
+new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
 }).format(1234.56) // $1,234.56
 ```
 
@@ -140,10 +143,10 @@ new Intl.NumberFormat('en-US', {
 
 ```javascript
 // ❌ Bad: Assumes English pluralization
-;`${count} item${count !== 1 ? 's' : ''}`
+;`${count} item${count !== 1 ? "s" : ""}`
 
 // ✅ Good: Use proper i18n library
-t('items', { count }) // Handles complex plural rules
+t("items", { count }) // Handles complex plural rules
 ```
 
 ### Error Handling
@@ -352,7 +355,8 @@ const throttledScroll = throttle(handleScroll, 100)
 - Visual regression tests
 - Accessibility tests (axe, WAVE)
 
-**IMPORTANT**: Hardening is about expecting the unexpected. Real users will do things you never imagined.
+**IMPORTANT**: Hardening is about expecting the unexpected. Real users will do
+things you never imagined.
 
 **NEVER**:
 
@@ -379,4 +383,5 @@ Test thoroughly with edge cases:
 - **Errors**: Force API errors, test all error states
 - **Empty**: Remove all data, test empty states
 
-When edge cases are covered, hand off to `$impeccable polish` for the final pass.
+When edge cases are covered, hand off to `$impeccable polish` for the final
+pass.

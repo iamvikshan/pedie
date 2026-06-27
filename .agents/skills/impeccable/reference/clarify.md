@@ -1,6 +1,9 @@
-> **Additional context needed**: audience technical level and users' mental state in context.
+> **Additional context needed**: audience technical level and users' mental
+> state in context.
 
-Find the unclear, confusing, or poorly written interface text and rewrite it. Vague copy creates support tickets and abandonment; specific copy gets users through the task.
+Find the unclear, confusing, or poorly written interface text and rewrite it.
+Vague copy creates support tickets and abandonment; specific copy gets users
+through the task.
 
 ---
 
@@ -19,11 +22,13 @@ Identify what makes the text unclear or ineffective:
 
 2. **Understand the context**:
    - Who's the audience? (Technical? General? First-time users?)
-   - What's the user's mental state? (Stressed during error? Confident during success?)
+   - What's the user's mental state? (Stressed during error? Confident during
+     success?)
    - What's the action? (What do we want users to do?)
    - What's the constraint? (Character limits? Space limitations?)
 
-**CRITICAL**: Clear copy helps users succeed. Unclear copy creates frustration, errors, and support tickets.
+**CRITICAL**: Clear copy helps users succeed. Unclear copy creates frustration,
+errors, and support tickets.
 
 ## Plan Copy Improvements
 
@@ -34,7 +39,8 @@ Create a strategy for clearer communication:
 - **Tone**: How should this feel? (Helpful? Apologetic? Encouraging?)
 - **Constraints**: Length limits, brand voice, localization considerations
 
-**IMPORTANT**: Good UX writing is invisible. Users should understand immediately without noticing the words.
+**IMPORTANT**: Good UX writing is invisible. Users should understand immediately
+without noticing the words.
 
 ## Improve Copy Systematically
 
@@ -42,11 +48,11 @@ Refine text across these common areas:
 
 ### Error Messages
 
-**Bad**: "Error 403: Forbidden"
-**Good**: "You don't have permission to view this page. Contact your admin for access."
+**Bad**: "Error 403: Forbidden" **Good**: "You don't have permission to view
+this page. Contact your admin for access."
 
-**Bad**: "Invalid input"
-**Good**: "Email addresses need an @ symbol. Try: name@example.com"
+**Bad**: "Invalid input" **Good**: "Email addresses need an @ symbol. Try:
+name@example.com"
 
 **Principles**:
 
@@ -58,11 +64,10 @@ Refine text across these common areas:
 
 ### Form Labels & Instructions
 
-**Bad**: "DOB (MM/DD/YYYY)"
-**Good**: "Date of birth" (with placeholder showing format)
+**Bad**: "DOB (MM/DD/YYYY)" **Good**: "Date of birth" (with placeholder showing
+format)
 
-**Bad**: "Enter value here"
-**Good**: "Your email address" or "Company name"
+**Bad**: "Enter value here" **Good**: "Your email address" or "Company name"
 
 **Principles**:
 
@@ -74,8 +79,8 @@ Refine text across these common areas:
 
 ### Button & CTA Text
 
-**Bad**: "Click here" | "Submit" | "OK"
-**Good**: "Create account" | "Save changes" | "Got it, thanks"
+**Bad**: "Click here" | "Submit" | "OK" **Good**: "Create account" | "Save
+changes" | "Got it, thanks"
 
 **Principles**:
 
@@ -86,8 +91,8 @@ Refine text across these common areas:
 
 ### Help Text & Tooltips
 
-**Bad**: "This is the username field"
-**Good**: "Choose a username. You can change this later in Settings."
+**Bad**: "This is the username field" **Good**: "Choose a username. You can
+change this later in Settings."
 
 **Principles**:
 
@@ -98,8 +103,8 @@ Refine text across these common areas:
 
 ### Empty States
 
-**Bad**: "No items"
-**Good**: "No projects yet. Create your first project to get started."
+**Bad**: "No items" **Good**: "No projects yet. Create your first project to get
+started."
 
 **Principles**:
 
@@ -109,8 +114,8 @@ Refine text across these common areas:
 
 ### Success Messages
 
-**Bad**: "Success"
-**Good**: "Settings saved! Your changes will take effect immediately."
+**Bad**: "Success" **Good**: "Settings saved! Your changes will take effect
+immediately."
 
 **Principles**:
 
@@ -121,8 +126,8 @@ Refine text across these common areas:
 
 ### Loading States
 
-**Bad**: "Loading..." (for 30+ seconds)
-**Good**: "Analyzing your data... this usually takes 30-60 seconds"
+**Bad**: "Loading..." (for 30+ seconds) **Good**: "Analyzing your data... this
+usually takes 30-60 seconds"
 
 **Principles**:
 
@@ -133,8 +138,8 @@ Refine text across these common areas:
 
 ### Confirmation Dialogs
 
-**Bad**: "Are you sure?"
-**Good**: "Delete 'Project Alpha'? This can't be undone."
+**Bad**: "Are you sure?" **Good**: "Delete 'Project Alpha'? This can't be
+undone."
 
 **Principles**:
 
@@ -145,8 +150,8 @@ Refine text across these common areas:
 
 ### Navigation & Wayfinding
 
-**Bad**: Generic labels like "Items" | "Things" | "Stuff"
-**Good**: Specific labels like "Your projects" | "Team members" | "Settings"
+**Bad**: Generic labels like "Items" | "Things" | "Stuff" **Good**: Specific
+labels like "Your projects" | "Team members" | "Settings"
 
 **Principles**:
 
@@ -189,4 +194,5 @@ Test that copy improvements work:
 - **Consistency**: Does it match terminology elsewhere?
 - **Tone**: Is it appropriate for the situation?
 
-When the copy reads cleanly, hand off to `$impeccable polish` for the final pass.
+When the copy reads cleanly, hand off to `$impeccable polish` for the final
+pass.

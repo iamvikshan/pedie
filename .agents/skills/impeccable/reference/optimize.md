@@ -1,4 +1,5 @@
-Performance is a feature. Identify the actual bottleneck for THIS interface, fix it, then measure. Don't optimize what isn't slow.
+Performance is a feature. Identify the actual bottleneck for THIS interface, fix
+it, then measure. Don't optimize what isn't slow.
 
 ## Assess Performance Issues
 
@@ -17,7 +18,8 @@ Understand current performance and identify problems:
    - How bad is it? (Perceivable? Annoying? Blocking?)
    - Who's affected? (All users? Mobile only? Slow connections?)
 
-**CRITICAL**: Measure before and after. Premature optimization wastes time. Optimize what actually matters.
+**CRITICAL**: Measure before and after. Premature optimization wastes time.
+Optimize what actually matters.
 
 ## Optimization Strategy
 
@@ -54,7 +56,7 @@ Create systematic improvement plan:
 
 ```javascript
 // Lazy load heavy component
-const HeavyChart = lazy(() => import('./HeavyChart'))
+const HeavyChart = lazy(() => import("./HeavyChart"))
 ```
 
 **Optimize CSS**:
@@ -74,8 +76,8 @@ const HeavyChart = lazy(() => import('./HeavyChart'))
 
 ```css
 @font-face {
-  font-family: 'CustomFont';
-  src: url('/fonts/custom.woff2') format('woff2');
+  font-family: "CustomFont";
+  src: url("/fonts/custom.woff2") format("woff2");
   font-display: swap; /* Show fallback immediately */
   unicode-range: U+0020-007F; /* Basic Latin only */
 }
@@ -117,10 +119,14 @@ elements.forEach((el, i) => {
 
 **Reduce Paint & Composite**:
 
-- Use `transform` and `opacity` for reliable movement, but allow blur, filters, masks, clip paths, shadows, and color shifts when they create meaningful polish
-- Avoid casual animation of layout-driving properties (`width`, `height`, `top`, `left`, margins)
+- Use `transform` and `opacity` for reliable movement, but allow blur, filters,
+  masks, clip paths, shadows, and color shifts when they create meaningful
+  polish
+- Avoid casual animation of layout-driving properties (`width`, `height`, `top`,
+  `left`, margins)
 - Use `will-change` sparingly for known expensive operations
-- Bound expensive paint areas for blur/filter/shadow effects (smaller and isolated is faster)
+- Bound expensive paint areas for blur/filter/shadow effects (smaller and
+  isolated is faster)
 
 ### Animation Performance
 
@@ -254,7 +260,8 @@ const observer = new IntersectionObserver(entries => {
 - Bundle size
 - Request count
 
-**IMPORTANT**: Measure on real devices with real network conditions. Desktop Chrome with fast connection isn't representative.
+**IMPORTANT**: Measure on real devices with real network conditions. Desktop
+Chrome with fast connection isn't representative.
 
 **NEVER**:
 
@@ -263,7 +270,8 @@ const observer = new IntersectionObserver(entries => {
 - Break functionality while optimizing
 - Use `will-change` everywhere (creates new layers, uses memory)
 - Lazy load above-fold content
-- Optimize micro-optimizations while ignoring major issues (optimize the biggest bottleneck first)
+- Optimize micro-optimizations while ignoring major issues (optimize the biggest
+  bottleneck first)
 - Forget about mobile performance (often slower devices, slower connections)
 
 ## Verify Improvements
@@ -277,4 +285,5 @@ Test that optimizations worked:
 - **No regressions**: Ensure functionality still works
 - **User perception**: Does it _feel_ faster?
 
-When the user-facing numbers move, hand off to `$impeccable polish` for the final pass.
+When the user-facing numbers move, hand off to `$impeccable polish` for the
+final pass.

@@ -1,14 +1,20 @@
-> **Additional context needed**: what's appropriate for the domain (playful vs professional vs quirky vs elegant).
+> **Additional context needed**: what's appropriate for the domain (playful vs
+> professional vs quirky vs elegant).
 
-Find the moments where personality and unexpected polish would turn a functional interface into one users remember and tell other people about. Add only where the moment earns it; delight everywhere reads as noise.
+Find the moments where personality and unexpected polish would turn a functional
+interface into one users remember and tell other people about. Add only where
+the moment earns it; delight everywhere reads as noise.
 
 ---
 
 ## Register
 
-Brand: delight can be distributed across copy voice, section transitions, discovery rewards, seasonal touches, personality across the whole surface.
+Brand: delight can be distributed across copy voice, section transitions,
+discovery rewards, seasonal touches, personality across the whole surface.
 
-Product: delight at specific moments, not pages. Completion, first-time actions, error recovery, milestone crossings. Reliability and consistency carry the rest of the experience; delight pushed everywhere reads as noise.
+Product: delight at specific moments, not pages. Completion, first-time actions,
+error recovery, milestone crossings. Reliability and consistency carry the rest
+of the experience; delight pushed everywhere reads as noise.
 
 ---
 
@@ -34,12 +40,16 @@ Identify where delight would enhance (not distract from) the experience:
 3. **Define delight strategy**:
    - **Subtle sophistication**: Refined micro-interactions (luxury brands)
    - **Playful personality**: Whimsical illustrations and copy (consumer apps)
-   - **Helpful surprises**: Anticipating needs before users ask (productivity tools)
+   - **Helpful surprises**: Anticipating needs before users ask (productivity
+     tools)
    - **Sensory richness**: Satisfying sounds, smooth animations (creative tools)
 
-If any of these are unclear from the codebase, STOP and use Codex's structured user-input/question tool when available; if unavailable, ask directly in chat to clarify what you cannot infer.
+If any of these are unclear from the codebase, STOP and use Codex's structured
+user-input/question tool when available; if unavailable, ask directly in chat to
+clarify what you cannot infer.
 
-**CRITICAL**: Delight should enhance usability, never obscure it. If users notice the delight more than accomplishing their goal, you've gone too far.
+**CRITICAL**: Delight should enhance usability, never obscure it. If users
+notice the delight more than accomplishing their goal, you've gone too far.
 
 ## Delight Principles
 
@@ -104,7 +114,8 @@ Add personality and joy through these methods:
 **Loading delight**:
 
 - Playful loading animations (not just spinners)
-- Personality in loading messages (write product-specific ones, not generic AI filler)
+- Personality in loading messages (write product-specific ones, not generic AI
+  filler)
 - Progress indication with encouraging messages
 - Skeleton screens with subtle animations
 
@@ -154,7 +165,8 @@ Add personality and joy through these methods:
 "Rescue me" (tooltip)
 ```
 
-**IMPORTANT**: Match copy personality to brand. Banks shouldn't be wacky, but they can be warm.
+**IMPORTANT**: Match copy personality to brand. Banks shouldn't be wacky, but
+they can be warm.
 
 ### Illustrations & Visual Personality
 
@@ -269,7 +281,10 @@ Loading messages: write ones specific to your product, not generic AI filler:
 - "Checking for updates since yesterday..."
 ```
 
-**WARNING**: Avoid cliched loading messages like "Herding pixels", "Teaching robots to dance", "Consulting the magic 8-ball", "Counting backwards from infinity". These are AI-slop copy, instantly recognizable as machine-generated. Write messages that are specific to what your product actually does.
+**WARNING**: Avoid cliched loading messages like "Herding pixels", "Teaching
+robots to dance", "Consulting the magic 8-ball", "Counting backwards from
+infinity". These are AI-slop copy, instantly recognizable as machine-generated.
+Write messages that are specific to what your product actually does.
 
 ### Celebration Moments
 
@@ -307,7 +322,8 @@ Loading messages: write ones specific to your product, not generic AI filler:
 - React Spring (spring physics)
 - Popmotion (animation primitives)
 
-**IMPORTANT**: File size matters. Compress images, optimize animations, lazy load delight features.
+**IMPORTANT**: File size matters. Compress images, optimize animations, lazy
+load delight features.
 
 **NEVER**:
 
@@ -331,4 +347,5 @@ Test that delight actually delights:
 - **Appropriate**: Matches brand and context
 - **Accessible**: Works with reduced motion, screen readers
 
-When the moments feel earned, hand off to `$impeccable polish` for the final pass.
+When the moments feel earned, hand off to `$impeccable polish` for the final
+pass.

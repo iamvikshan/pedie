@@ -1,12 +1,12 @@
-import { execSync } from 'child_process'
-import fs from 'fs'
-import path from 'path'
+import { execSync } from "child_process"
+import fs from "fs"
+import path from "path"
 
 function getModifiedFiles() {
   try {
-    const stdout = execSync('git status --porcelain', { encoding: 'utf8' })
+    const stdout = execSync("git status --porcelain", { encoding: "utf8" })
     const files = []
-    const lines = stdout.split('\n')
+    const lines = stdout.split("\n")
     for (const line of lines) {
       if (!line.trim()) continue
       const status = line.slice(0, 2)
@@ -14,10 +14,10 @@ function getModifiedFiles() {
 
       // Only process existing JS/TS files
       if (
-        (filePath.endsWith('.ts') ||
-          filePath.endsWith('.tsx') ||
-          filePath.endsWith('.js') ||
-          filePath.endsWith('.jsx')) &&
+        (filePath.endsWith(".ts") ||
+          filePath.endsWith(".tsx") ||
+          filePath.endsWith(".js") ||
+          filePath.endsWith(".jsx")) &&
         fs.existsSync(filePath)
       ) {
         files.push(filePath)
@@ -31,7 +31,7 @@ function getModifiedFiles() {
 
 function checkDensity(filePath) {
   try {
-    const content = fs.readFileSync(filePath, 'utf8')
+    const content = fs.readFileSync(filePath, "utf8")
     const lines = content.split(/\r?\n/)
     let totalLines = 0
     let commentLines = 0
@@ -45,7 +45,7 @@ function checkDensity(filePath) {
       totalLines++
 
       if (inJSDoc) {
-        if (trimmed.includes('*/')) {
+        if (trimmed.includes("*/")) {
           inJSDoc = false
         }
         continue
@@ -53,32 +53,32 @@ function checkDensity(filePath) {
 
       if (inBlockComment) {
         commentLines++
-        if (trimmed.includes('*/')) {
+        if (trimmed.includes("*/")) {
           inBlockComment = false
         }
         continue
       }
 
-      if (trimmed.startsWith('/**')) {
-        if (!trimmed.includes('*/')) {
+      if (trimmed.startsWith("/**")) {
+        if (!trimmed.includes("*/")) {
           inJSDoc = true
         }
         continue
       }
 
-      if (trimmed.startsWith('/*')) {
+      if (trimmed.startsWith("/*")) {
         commentLines++
-        if (!trimmed.includes('*/')) {
+        if (!trimmed.includes("*/")) {
           inBlockComment = true
         }
         continue
       }
 
-      if (trimmed.startsWith('//')) {
+      if (trimmed.startsWith("//")) {
         // Directive comments are exempt
         if (
           /^\/\/\s*(eslint-disable|@ts-|prettier-ignore|noinspection|NOLINT|nosec|nolint|istanbul)/.test(
-            trimmed
+            trimmed,
           )
         ) {
           continue
@@ -111,12 +111,12 @@ function main() {
     const result = checkDensity(file)
     if (result) {
       warnings.push(
-        `WARNING: ${result.fileName} has ${result.ratio}% comment density (${result.commentLines}/${result.totalLines} non-blank lines). Comments exceeding 30% often indicate AI slop -- restating what code obviously does. Remove comments that add no value beyond what the code communicates. JSDoc/docstrings for public APIs and directive comments are already excluded from this count.`
+        `WARNING: ${result.fileName} has ${result.ratio}% comment density (${result.commentLines}/${result.totalLines} non-blank lines). Comments exceeding 30% often indicate AI slop -- restating what code obviously does. Remove comments that add no value beyond what the code communicates. JSDoc/docstrings for public APIs and directive comments are already excluded from this count.`,
       )
     }
   }
   if (warnings.length > 0) {
-    console.log(warnings.join('\n\n'))
+    console.log(warnings.join("\n\n"))
   }
 }
 
