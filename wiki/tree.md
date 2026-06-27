@@ -709,7 +709,9 @@ Below is the directory tree of tracked files in this repository:
 |       |-- 20260626201835_phase_1_3_eav_engine.sql
 |       |-- 20260626205222_phase_1_3_1_auth_trigger.sql
 |       |-- 20260626205548_phase_1_4_cart_engine.sql
-|       `-- 20260626212525_phase_1_5_orders_promotions.sql
+|       |-- 20260626212525_phase_1_5_orders_promotions.sql
+|       |-- 20260627102104_phase_1_5_1_transactional_triggers.sql
+|       `-- 20260627105157_phase_1_6_flattened_views.sql
 |-- tests
 |   |-- bunfig.toml
 |   |-- setup.ts
@@ -731,5 +733,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-143 directories, 584 files
+143 directories, 586 files
 ```

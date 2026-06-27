@@ -3,6 +3,25 @@
 TL;DR: **Chronological log of documentation ingestion, updates, and lint
 audits.**
 
+## [2026-06-27] ingest | database flattened views completed
+
+Audited and validated the implemented Phase 1.6 database views
+`vw_storefront_offers` and `vw_admin_offers_grid`. Logged performance
+optimizations via bypass of RLS N+1 row evaluation for public storefront reads,
+and strict information security confining margins and sensitive landed cost
+metrics strictly to administrative permissions via caller-security base tables.
+Aligned the master execution roadmap in `wiki/roadmap.md` and finalized the
+database bootstrap milestone.
+
+## [2026-06-27] ingest | database transactional triggers completed
+
+Audited and validated the implemented Phase 1.5.1 database transactional
+triggers. Logged PL/pgSQL stock decrement and coupon usage tracking trigger
+definitions, noting how exclusive row-level locking via `SELECT ... FOR UPDATE`
+prevents concurrency double-sell race conditions. Blueprinted the Phase 1.6
+database views for high-performance storefront and admin querying. Aligned the
+master execution roadmap in `wiki/roadmap.md`.
+
 ## [2026-06-26] ingest | database orders engine migration completed
 
 Audited and validated the implemented Phase 1.5 database Promotions & Order

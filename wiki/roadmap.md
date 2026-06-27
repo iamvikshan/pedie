@@ -186,70 +186,69 @@ and
 
 Design and install the required atomic database transaction triggers.
 
-- [ ] **1.5.1.1** Implement `reduce_offer_stock_on_order_item_insert` trigger on
+- [x] **1.5.1.1** Implement `reduce_offer_stock_on_order_item_insert` trigger on
       `order_items` to safely decrement `offers.quantity` upon order insertion.
       Use `SELECT ... FOR UPDATE` locking to prevent concurrent overselling race
       conditions.
-- [ ] **1.5.1.2** Implement `increment_promotion_uses_on_order_insert` trigger
+- [x] **1.5.1.2** Implement `increment_promotion_uses_on_order_insert` trigger
       on `orders` to safely locking-select and increment
       `promotions.current_uses` upon successful checkout.
 
-### 1.6 Data Migration
+### 1.6 Flattened Views
+
+Create the server-side database views that eliminate N+1 join complexity and
+flatten catalog structures.
+
+- [x] **1.6.1** Create `vw_storefront_offers` view (flattened active Offers with
+      Product, ProductGroup, Brand, and primary Category columns) to resolve the
+      N+1 querying problem for the client storefront.
+- [x] **1.6.2** Create `vw_admin_offers_grid` view (comprehensive Offer grid
+      exposing administrative fields and dynamic `gross_margin_pct`
+      calculations).
+- [ ] **1.6.3** Create `vw_admin_inventory_grid` view (ProductGroup-level
+      aggregate with variant count, total stock, min/max price).
+- [ ] **1.6.4** Create `vw_admin_products_grid` view (variant-level grid with
+      Offer count, total stock, min/max price, storage, color).
+
+### 1.7 Data Migration
 
 Populate the newly structured tables directly by importing, parsing, and
 transforming data from the legacy SQL data dump (`legacy_dump.sql`) into the
 clean-slate Schema.org schema.
 
-- [ ] **1.6.1** Import base entities (`brands`, `categories`, `profiles`) from
+- [ ] **1.7.1** Import base entities (`brands`, `categories`, `profiles`) from
       `legacy_dump.sql` directly.
-- [ ] **1.6.2** Parse legacy products from `legacy_dump.sql` and migrate them as
+- [ ] **1.7.2** Parse legacy products from `legacy_dump.sql` and migrate them as
       parent templates into `product_groups`.
-- [ ] **1.6.3** Generate concrete `products` (variants) from legacy distinct
+- [ ] **1.7.3** Generate concrete `products` (variants) from legacy distinct
       product-variant combinations found in the dump, compiling unique slug
       structures from parent name, color, and storage.
-- [ ] **1.6.4** Map legacy listings from `legacy_dump.sql` into the newly
+- [ ] **1.7.4** Map legacy listings from `legacy_dump.sql` into the newly
       created `offers` table, remapping parent IDs to correspond to variant
       `products.id`.
-- [ ] **1.6.5** Migrate category assignments into `product_group_categories`.
-- [ ] **1.6.6** Parse and structure address fields from legacy profile blobs
+- [ ] **1.7.5** Migrate category assignments into `product_group_categories`.
+- [ ] **1.7.6** Parse and structure address fields from legacy profile blobs
       directly into the customized `postal_addresses` table.
-- [ ] **1.6.7** Extract product attributes from unstructured legacy
+- [ ] **1.7.7** Extract product attributes from unstructured legacy
       specifications into the EAV engine schema.
 
-### 1.7 Triggers and Functions
+### 1.8 Triggers and Functions
 
 Port existing pricing triggers and install new validation triggers.
 
-- [ ] **1.7.1** Port `trg_compute_listing_pricing` to fire on the `offers` table
+- [ ] **1.8.1** Port `trg_compute_listing_pricing` to fire on the `offers` table
       INSERT/UPDATE. Preserve all psychological pricing, margin, and featured
       deal logic.
-- [ ] **1.7.2** Install `trg_validate_cart_item_stock` on `cart_items`
+- [ ] **1.8.2** Install `trg_validate_cart_item_stock` on `cart_items`
       INSERT/UPDATE to enforce real-time stock validation. Reference:
       [storefront_seo_checkout_AUDIT.md, Section 3.2.4](file:///workspaces/pedie/.gossip/storefront_seo_checkout_AUDIT.md).
-- [ ] **1.7.3** Install `recompute_cart_totals(p_cart_id)` function for
+- [ ] **1.8.3** Install `recompute_cart_totals(p_cart_id)` function for
       server-side cart total recalculation with coupon and shipping fee
       integration.
-- [ ] **1.7.4** Port `trg_increment_coupon_usage` from the audit blueprint.
-- [ ] **1.7.5** Install `reduce_offer_stock_on_order` trigger on `order_items`
+- [ ] **1.8.4** Port `trg_increment_coupon_usage` from the audit blueprint.
+- [ ] **1.8.5** Install `reduce_offer_stock_on_order` trigger on `order_items`
       INSERT to auto-decrement `offers.quantity` (modeled after EverShop's
       `reduce_product_stock_when_order_placed`).
-
-### 1.8 Views
-
-Create the server-side materialized views that eliminate N+1 join complexity
-from application-layer queries.
-
-- [ ] **1.8.1** Create `vw_storefront_offers` view (flattened active Offers with
-      Product, ProductGroup, Brand, and primary Category columns). Definition in
-      [comprehensive_db_schema_AUDIT.md, Section 3.3.1](file:///workspaces/pedie/.gossip/comprehensive_db_schema_AUDIT.md).
-- [ ] **1.8.2** Create `vw_admin_inventory_grid` view (ProductGroup-level
-      aggregate with variant count, total stock, min/max price). Definition in
-      [comprehensive_db_schema_AUDIT.md, Section 3.3.2](file:///workspaces/pedie/.gossip/comprehensive_db_schema_AUDIT.md).
-- [ ] **1.8.3** Create `vw_admin_products_grid` view (variant-level grid with
-      Offer count, total stock, min/max price, storage, color). Defined in
-      [evershop_admin_topology_AUDIT.md, Section 5.3](file:///workspaces/pedie/.gossip/evershop_admin_topology_AUDIT.md).
-- [ ] **1.8.4** Create `vw_admin_offers_grid` view (full Offer grid with Product
-      variant name, ProductGroup name, Brand, and Category columns).
 
 ### 1.9 Indexes
 
