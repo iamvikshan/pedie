@@ -4,7 +4,8 @@
 
 -- 1. Compute storefront checkout price at the database layer.
 --    Mirrors the pricing contract in wiki/catalog.md: rounded sale/retail price
---    drives checkout_price and is_sale.
+--    drives checkout_price and is_sale, clamped to never exceed the source
+--    price so half-hundred boundaries (e.g. KES 1050) cannot overcharge.
 CREATE OR REPLACE FUNCTION public.compute_offer_checkout_price()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -15,10 +16,16 @@ DECLARE
     v_rounded_retail numeric;
     v_rounded_sale numeric;
 BEGIN
-    v_rounded_retail := GREATEST(ROUND(NEW.retail_price / 100.0) * 100 - 1, 0);
+    v_rounded_retail := LEAST(
+        GREATEST(ROUND(NEW.retail_price / 100.0) * 100 - 1, 0),
+        NEW.retail_price
+    );
 
     IF NEW.sale_price IS NOT NULL AND NEW.sale_price > 0 THEN
-        v_rounded_sale := GREATEST(ROUND(NEW.sale_price / 100.0) * 100 - 1, 0);
+        v_rounded_sale := LEAST(
+            GREATEST(ROUND(NEW.sale_price / 100.0) * 100 - 1, 0),
+            NEW.sale_price
+        );
         NEW.checkout_price := v_rounded_sale;
         NEW.is_sale := true;
     ELSE

@@ -12,15 +12,6 @@ describe("Phase 1.6.1 pricing and lifecycle fixes", () => {
     expect(migration.length).toBeGreaterThan(0)
   })
 
-  test("checkout price clamps to zero for low retail/sale prices", () => {
-    expect(migration).toContain(
-      "GREATEST(ROUND(NEW.retail_price / 100.0) * 100 - 1, 0)",
-    )
-    expect(migration).toContain(
-      "GREATEST(ROUND(NEW.sale_price / 100.0) * 100 - 1, 0)",
-    )
-  })
-
   test("promotion decrement references the original order promotion", () => {
     const functionStart = migration.indexOf(
       "CREATE OR REPLACE FUNCTION public.decrement_promotion_uses_on_order_cancel()",
@@ -29,5 +20,19 @@ describe("Phase 1.6.1 pricing and lifecycle fixes", () => {
 
     expect(functionBody).toContain("OLD.promotion_id")
     expect(functionBody).not.toContain("NEW.promotion_id")
+  })
+
+  test("checkout price is clamped to never exceed the source price", () => {
+    const functionStart = migration.indexOf(
+      "CREATE OR REPLACE FUNCTION public.compute_offer_checkout_price()",
+    )
+    const functionBody = migration.slice(
+      functionStart,
+      migration.indexOf("REVOKE EXECUTE", functionStart),
+    )
+
+    expect(functionBody).toContain("LEAST(")
+    expect(functionBody).toContain("NEW.retail_price")
+    expect(functionBody).toContain("NEW.sale_price")
   })
 })

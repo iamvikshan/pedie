@@ -3,6 +3,17 @@
 TL;DR: **Chronological log of documentation ingestion, updates, and lint
 audits.**
 
+## [2026-06-27] ingest | pricing boundary clamp and migration security tests
+
+Clamped the storefront checkout-price formula in
+`supabase/migrations/20260627120000_phase_1_6_1_pricing_and_lifecycle_fixes.sql`
+so half-hundred boundaries (e.g. KES 1050) can no longer round above the
+original retail or sale price. Updated `wiki/catalog.md` to document the
+`LEAST(..., source)` boundary guard. Added co-located static coverage for the
+security-critical foundation core and transactional trigger migrations,
+asserting privilege protection, RLS enablement, and promotion/stock guard
+patterns.
+
 ## [2026-06-27] ingest | database security & integrity hardening completed
 
 Audited and consolidated Phase 1.7 security hardening and database integrity
