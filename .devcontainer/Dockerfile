@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-ARG VARIANT="24.04"
+ARG VARIANT="26.04"
 FROM ubuntu:${VARIANT}
 
 ARG USERNAME=root
