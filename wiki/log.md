@@ -3,6 +3,31 @@
 TL;DR: **Chronological log of documentation ingestion, updates, and lint
 audits.**
 
+## [2026-06-26] ingest | database orders engine migration completed
+
+Audited and validated the implemented Phase 1.5 database Promotions & Order
+Engine. Logged Schema.org Order enum, promotions table structure (noting strict
+Admin-only RLS policy), and orders snapshot columns in the validation report.
+Blueprinted the Phase 1.5.1 Transactional Triggers with concurrency prevention
+locks. Aligned the master execution roadmap in `wiki/roadmap.md`.
+
+## [2026-06-26] ingest | database cart engine migration completed
+
+Audited and validated the implemented Phase 1.4 database-backed Cart Engine.
+Logged exact schemas, unique index constraints, performance indexing, and
+unified RLS session structures handling both authenticated and anonymous guest
+profiles in the validation report. Aligned the master execution roadmap in
+`wiki/roadmap.md` with completed realities and proposed downstream development
+sequence.
+
+## [2026-06-26] ingest | database eav engine migration completed
+
+Audited and validated the implemented Phase 1.3 Entity-Attribute-Value (EAV)
+engine. Logged exact constraints such as the unique constraint
+`UNIQUE (product_id, attribute_id)`, RLS security policies, and recursive
+performance overhead in the validation report. Aligned the master execution
+roadmap in `wiki/roadmap.md` with completed realities.
+
 ## [2026-06-26] ingest | database core foundation completed
 
 Audited and verified the implemented Phase 1 base schema foundation in the

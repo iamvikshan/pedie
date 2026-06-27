@@ -56,49 +56,60 @@ the relational baseline.
 - [x] **1.1.7** Enable Row Level Security (RLS) on all foundation tables,
       granting selective owner access for users and global management overrides
       for users with `admin` role.
-- [ ] **1.1.8** Create `products` table (Schema.org `Product` / variant
-      template). Columns: `id`, `product_group_id` (FK -> `product_groups`, ON
-      DELETE CASCADE), `name`, `slug` (unique), `storage`, `color`, `color_hex`,
-      `is_active`, `created_at`, `updated_at`.
-- [ ] **1.1.9** Create `offers` table (Schema.org `Offer`). Columns: `id`, `sku`
-      (unique), `product_id` (FK -> `products`, ON DELETE RESTRICT),
+- [x] **1.2.1** Create custom enum types: `offer_status` (`draft`, `active`,
+      `reserved`, `sold`, `returned`, `archived`), `offer_type` (`standard`,
+      `preorder`, `consignment`), and `condition_grade` (`new`, `premium`,
+      `excellent`, `good`, `acceptable`, `for_parts`).
+- [x] **1.2.2** Create `products` table (Schema.org `Product` / variant
+      template) with columns: `id`, `product_group_id` (FK -> `product_groups`,
+      ON DELETE CASCADE), `name`, `slug` (unique), `storage`, `color`,
+      `color_hex`, `is_active`, `created_at`, `updated_at`.
+- [x] **1.2.3** Create `offers` table (Schema.org `Offer`) with columns: `id`,
+      `sku` (unique), `product_id` (FK -> `products`, ON DELETE RESTRICT),
       `condition`, `battery_health`, `landed_cost`, `retail_price`,
       `sale_price`, `msrp`, `checkout_price`, `is_sale`, `featured_deal`,
-      `featured_override`, `images`, `quantity`, `status` (offer_status enum),
-      `offer_type` (offer_type enum), `admin_notes`, `notes`, `includes`,
-      `source`, `source_url`, `created_at`, `updated_at`.
-- [ ] **1.1.10** Create enum types: `offer_status` (`draft`, `active`,
-      `reserved`, `sold`, `returned`, `archived`), `offer_type` (`standard`,
-      `preorder`, `consignment`).
-- [ ] **1.1.11** Create `product_group_categories` junction table. Columns:
+      `featured_override`, `images`, `quantity`, `status`, `offer_type`,
+      `admin_notes`, `notes`, `includes`, `source`, `source_url`, `created_at`,
+      `updated_at`.
+- [x] **1.2.4** Create `product_group_categories` junction table with columns:
       `product_group_id` (FK), `category_id` (FK), `is_primary`. Composite PK.
       Unique partial index enforcing one primary category per group.
-- [ ] **1.1.12** Create `postal_addresses` table (Schema.org `PostalAddress`)
-      customized for last-mile logistics landmarks. Columns: `id`, `person_id`
-      (FK), `address_type`, `recipient_name`, `recipient_phone`,
-      `alternative_phone`, `county`, `city_or_town`, `estate_or_suburb`,
-      `road_or_street`, `building_name`, `house_or_office_number`, `landmark`,
-      `is_default`, `created_at`, `updated_at`.
+- [x] **1.2.5** Create customized `postal_addresses` table (Schema.org
+      `PostalAddress`) optimized for last-mile logistics landmarks in Kenya.
+      Columns: `id`, `person_id` (FK), `address_type`, `recipient_name`,
+      `recipient_phone`, `alternative_phone`, `county`, `city_or_town`,
+      `estate_or_suburb`, `road_or_street`, `building_name`,
+      `house_or_office_number`, `landmark`, `is_default`, `created_at`,
+      `updated_at`.
 
-### 1.2 EAV Attribute Engine
+### 1.3 EAV Attribute Engine
 
 The relational attribute system replaces unstructured JSONB `specs` blobs.
 Modeled after EverShop's EAV architecture documented in
 [evershop_db_mechanics_AUDIT.md, Section 1](file:///workspaces/pedie/.gossip/evershop_db_mechanics_AUDIT.md).
 
-- [ ] **1.2.1** Create `attributes` table. Columns: `id`, `code` (unique),
+- [x] **1.3.1** Create `attributes` table with columns: `id`, `code` (unique),
       `name`, `is_filterable`, `created_at`, `updated_at`.
-- [ ] **1.2.2** Create `attribute_options` table. Columns: `id`, `attribute_id`
-      (FK -> `attributes`, ON DELETE CASCADE), `option_value`. Unique composite
-      (`attribute_id`, `option_value`).
-- [ ] **1.2.3** Create `product_attribute_values` junction table. Columns: `id`,
-      `product_id` (FK -> `products`, ON DELETE CASCADE), `attribute_id` (FK),
-      `option_id` (FK, nullable), `text_value` (nullable). Unique composite
-      (`product_id`, `attribute_id`, `option_id`).
-- [ ] **1.2.4** Seed initial attribute definitions: `ram`, `processor`,
-      `screen_size`, `network_lock`, `connectivity`, `sim_type`.
+- [x] **1.3.2** Create `attribute_options` table with columns: `id`,
+      `attribute_id` (FK -> `attributes` ON DELETE CASCADE), `option_value`, and
+      unique composite constraint `UNIQUE (attribute_id, option_value)`.
+- [x] **1.3.3** Create `product_attribute_values` junction table with columns:
+      `id`, `product_id` (FK -> `products` ON DELETE CASCADE), `attribute_id`
+      (FK -> `attributes` ON DELETE CASCADE), `option_id` (FK ->
+      `attribute_options` ON DELETE RESTRICT, nullable), `text_value`
+      (nullable), and composite unique constraint
+      `UNIQUE (product_id, attribute_id)` to guarantee a single value or option
+      assignment per attribute per product.
+- [x] **1.3.4** Enable Row Level Security (RLS) policies on all EAV tables,
+      allowing public select access (`USING (true)` on attributes/options, and
+      evaluating active status checks on product attribute values), and
+      restricting modifications to administrative sessions.
+- [x] **1.3.5** Attach automated trigger handlers updating `updated_at`
+      timestamps on all EAV engine tables.
+- [x] **1.3.6** Apply performance indexes on all foreign key relations of the
+      EAV tables to optimize complex join and lookup latency.
 
-### 1.3 Cart and Checkout Tables
+### 1.4 Cart and Checkout Tables
 
 Database-backed cart persistence for guest checkout support and server-side
 price validation. Architecture from
@@ -106,49 +117,82 @@ price validation. Architecture from
 and
 [evershop_db_mechanics_AUDIT.md, Section 2](file:///workspaces/pedie/.gossip/evershop_db_mechanics_AUDIT.md).
 
-- [ ] **1.3.1** Create `carts` table. Columns: `id`, `sid` (session ID,
-      indexed), `person_id` (FK, nullable), `email`, `currency` (default `KES`),
-      `coupon_code`, `subtotal`, `discount_amount`, `grand_total`,
-      `shipping_zone_id` (FK -> `delivery_zones`), `shipping_method`,
-      `shipping_fee`, `shipping_address_id` (FK -> `cart_addresses`),
-      `billing_address_id` (FK -> `cart_addresses`), `status` (boolean),
-      `created_at`, `updated_at`.
-- [ ] **1.3.2** Create `cart_items` table. Columns: `id`, `cart_id` (FK ->
-      `carts`, ON DELETE CASCADE), `offer_id` (FK -> `offers`, ON DELETE
-      CASCADE), `qty`, `price`, `created_at`, `updated_at`. Unique composite
-      (`cart_id`, `offer_id`).
-- [ ] **1.3.3** Create `cart_addresses` table. Columns: `id`, `full_name`,
-      `telephone`, `street_address`, `address_locality`, `address_region`,
-      `postal_code`, `address_country`.
+- [x] **1.4.1** Create custom enum type `cart_status` with states `active`,
+      `converted`, and `abandoned` to track cart lifecycle.
+- [x] **1.4.2** Create `carts` table with columns: `id`, `person_id` (FK ->
+      `public.profiles(id)` ON DELETE CASCADE, not nullable), `status`
+      (`cart_status` enum, default `active`), `expires_at` (default 7 days from
+      creation), `created_at`, and `updated_at`.
+- [x] **1.4.3** Create partial unique index `idx_carts_one_active_per_person` on
+      `carts(person_id)` WHERE `status = 'active'::public.cart_status` to
+      guarantee strictly one active cart per person at any given time.
+- [x] **1.4.4** Create `cart_items` table with columns: `id`, `cart_id` (FK ->
+      `carts` ON DELETE CASCADE), `offer_id` (FK -> `offers` ON DELETE CASCADE),
+      `quantity` (not null, CHECK `quantity > 0`), `created_at`, and
+      `updated_at`, with unique composite constraint
+      `UNIQUE (cart_id, offer_id)` to prevent duplicate item rows.
+- [x] **1.4.5** Enable Row Level Security (RLS) on both tables using owner
+      access checking `auth.uid() = person_id` (which unifies both authenticated
+      and anonymous guest profiles under the same security model), and allowing
+      global management overrides for administrative sessions.
+- [x] **1.4.6** Attach automated trigger handlers updating `updated_at`
+      timestamps on all cart engine tables.
+- [x] **1.4.7** Apply performance indexes on all foreign key relations
+      (`idx_carts_person_id`, `idx_cart_items_cart_id`,
+      `idx_cart_items_offer_id`) to optimize lookup and join latency.
 
-### 1.4 Promotions and Coupons
+#### 1.5 Promotions and Order Engine
 
-Replace the legacy SKU-scoped `promotions` table with a cart-level coupon
-engine. Reference:
-[comprehensive_db_schema_AUDIT.md, Section 2.5](file:///workspaces/pedie/.gossip/comprehensive_db_schema_AUDIT.md).
-
-- [ ] **1.4.1** Create `coupons` table. Columns: `id`, `code` (unique),
-      `status`, `discount_type` (`fixed` | `percentage`), `discount_amount`,
-      `free_shipping`, `used_count`, `max_uses`, `max_uses_per_customer`,
-      `starts_at`, `ends_at`, `created_at`, `updated_at`.
-- [ ] **1.4.2** Create `trg_increment_coupon_usage` trigger on `orders` INSERT
-      to auto-increment coupon usage counters.
-
-### 1.5 Order Model Extensions
-
-Extend the order model to support address snapshotting and future multi-shipment
-fulfillment. Reference:
+The rules-engine for Schema.org checkout discounts and the unified order
+persistence system. Reference:
+[comprehensive_db_schema_AUDIT.md, Section 2.5](file:///workspaces/pedie/.gossip/comprehensive_db_schema_AUDIT.md)
+and
 [evershop_db_mechanics_AUDIT.md, Section 3](file:///workspaces/pedie/.gossip/evershop_db_mechanics_AUDIT.md).
 
-- [ ] **1.5.1** Create `order_addresses` table (snapshot at checkout). Columns:
-      `id`, `order_id` (FK -> `orders`, ON DELETE CASCADE), `address_type`,
-      `full_name`, `telephone`, `street_address`, `address_locality`,
-      `address_region`, `postal_code`, `address_country`.
-- [ ] **1.5.2** Add `offer_snapshot` JSONB column to `order_items` to preserve
-      Offer state at purchase time.
-- [ ] **1.5.3** Remap `order_items.listing_sku` FK to `order_items.offer_sku`
-      referencing `offers.sku` with ON DELETE SET NULL.
-- [ ] **1.5.4** Add `coupon_code` column to `orders` table for coupon tracking.
+- [x] **1.5.1** Create custom enum type `order_status` with states
+      `payment_due`, `processing`, `in_transit`, `delivered`, `cancelled`,
+      `problem`, and `returned` to represent the Schema.org status lifecycle.
+- [x] **1.5.2** Create `promotions` table with columns: `id`, `code` (unique
+      discountCode), `description`, `discount_type` (`percentage` or
+      `fixed_amount`), `discount_value`, `minimum_order_value`, `max_uses`,
+      `current_uses`, `is_active`, `starts_at`, `expires_at`, `created_at`, and
+      `updated_at`.
+- [x] **1.5.3** Create `orders` table (Schema.org `Order`) with columns: `id`,
+      `order_number` (unique), `person_id` (FK -> `public.profiles` ON DELETE
+      RESTRICT), `billing_address_id` (FK -> `postal_addresses` ON DELETE
+      RESTRICT), `shipping_address_id` (FK -> `postal_addresses` ON DELETE
+      RESTRICT), `promotion_id` (FK -> `promotions` ON DELETE RESTRICT),
+      `discount_code` (snapshot), `discount_value` (snapshot), `subtotal`,
+      `shipping_cost`, `total_due`, `status` (`order_status`), `created_at`, and
+      `updated_at`.
+- [x] **1.5.4** Create `order_items` table with columns: `id`, `order_id` (FK ->
+      `orders` ON DELETE CASCADE), `offer_id` (FK -> `offers` ON DELETE
+      RESTRICT), `order_quantity` (CHECK > 0), `unit_price` (snapshot),
+      `total_price` (snapshot), `created_at`, and `updated_at`.
+- [x] **1.5.5** Enable Row Level Security (RLS) on all three tables. Restrict
+      `promotions` access strictly to administrative sessions (`admin_all` using
+      `public.is_admin()`) to prevent code scraping. Allow owner-read SELECT
+      policies on `orders` and `order_items` using `auth.uid() = person_id`
+      checking, while managing all database mutations through Service Role
+      executing Server Actions.
+- [x] **1.5.6** Attach automated trigger handlers updating `updated_at`
+      timestamps on all promotions and order engine tables.
+- [x] **1.5.7** Apply performance indexes on all foreign key relations
+      (`idx_orders_person_id`, `idx_orders_promotion_id`,
+      `idx_order_items_order_id`, `idx_order_items_offer_id`) to optimize lookup
+      and join latency.
+
+### 1.5.1 Transactional Triggers
+
+Design and install the required atomic database transaction triggers.
+
+- [ ] **1.5.1.1** Implement `reduce_offer_stock_on_order_item_insert` trigger on
+      `order_items` to safely decrement `offers.quantity` upon order insertion.
+      Use `SELECT ... FOR UPDATE` locking to prevent concurrent overselling race
+      conditions.
+- [ ] **1.5.1.2** Implement `increment_promotion_uses_on_order_insert` trigger
+      on `orders` to safely locking-select and increment
+      `promotions.current_uses` upon successful checkout.
 
 ### 1.6 Data Migration
 
