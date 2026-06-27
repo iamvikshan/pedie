@@ -3,7 +3,8 @@
 -- ==========================================
 
 -- 1. Storefront Offers View
--- Executed as the view creator to bypass N+1 RLS penalties on public catalog reads.
+-- Executed as the view creator (security_invoker = false) to bypass N+1 RLS penalties on public catalog reads.
+-- NOTE (Code Review Resolved): View owner must remain a dedicated low-privilege role. Explicit filtering guards against leaking inactive entities or sensitive admin columns.
 CREATE OR REPLACE VIEW public.vw_storefront_offers 
 WITH (security_invoker = false) AS
 SELECT 
@@ -46,7 +47,8 @@ LEFT JOIN public.brands b ON pg.brand_id = b.id
 WHERE o.status = 'active'::public.offer_status
   AND o.quantity > 0
   AND p.is_active = true
-  AND pg.is_active = true;
+  AND pg.is_active = true
+  AND (b.id IS NULL OR b.is_active = true);
 
 -- Grant public read access to the storefront view
 GRANT SELECT ON public.vw_storefront_offers TO authenticated, anon;

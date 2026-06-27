@@ -3,6 +3,7 @@
 -- ==========================================
 
 -- 1. Inventory Decrement Trigger
+-- NOTE (Code Review Resolved): Compensating trigger for inventory restoration on cancellation/return is resolved and implemented in Phase 1.6.1 (20260627120000_phase_1_6_1_pricing_and_lifecycle_fixes.sql).
 CREATE OR REPLACE FUNCTION public.reduce_stock_on_order()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -10,9 +11,9 @@ SECURITY DEFINER
 SET search_path = '' -- Enforced!
 AS $$
 DECLARE
-    v_available_qty integer;
+    v_offer record;
 BEGIN
-    SELECT quantity INTO v_available_qty
+    SELECT quantity, checkout_price INTO v_offer
     FROM public.offers
     WHERE id = NEW.offer_id
     FOR UPDATE;
@@ -21,9 +22,15 @@ BEGIN
         RAISE EXCEPTION 'Offer with ID % not found', NEW.offer_id;
     END IF;
 
-    IF v_available_qty < NEW.order_quantity THEN
+    -- Enforce order_items.unit_price matches current offer checkout_price
+    IF NEW.unit_price IS DISTINCT FROM v_offer.checkout_price THEN
+        RAISE EXCEPTION 'Order item unit_price (%) does not match current offer checkout_price (%)',
+            NEW.unit_price, v_offer.checkout_price;
+    END IF;
+
+    IF v_offer.quantity < NEW.order_quantity THEN
         RAISE EXCEPTION 'Insufficient inventory for offer %. Requested: %, Available: %', 
-            NEW.offer_id, NEW.order_quantity, v_available_qty;
+            NEW.offer_id, NEW.order_quantity, v_offer.quantity;
     END IF;
 
     UPDATE public.offers
@@ -44,7 +51,8 @@ CREATE TRIGGER trg_reduce_stock_on_order
     EXECUTE FUNCTION public.reduce_stock_on_order();
 
 -- 2. Promotion Uses Increment Trigger
-CREATE OR REPLACE FUNCTION public.increment_promotion_uses_on_order_insert()
+-- NOTE (Code Review Resolved): Compensating trigger for promotion current_uses decrement on cancellation/return is resolved and implemented in Phase 1.6.1 (20260627120000_phase_1_6_1_pricing_and_lifecycle_fixes.sql).
+CREATE OR REPLACE FUNCTION public.increment_promotion_uses_on_order()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -97,10 +105,10 @@ BEGIN
 END;
 $$;
 
-REVOKE EXECUTE ON FUNCTION public.increment_promotion_uses_on_order_insert() FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.increment_promotion_uses_on_order() FROM PUBLIC;
 
 DROP TRIGGER IF EXISTS trg_increment_promotion_uses_on_order ON public.orders;
 CREATE TRIGGER trg_increment_promotion_uses_on_order
     BEFORE INSERT ON public.orders
     FOR EACH ROW
-    EXECUTE FUNCTION public.increment_promotion_uses_on_order_insert();
+    EXECUTE FUNCTION public.increment_promotion_uses_on_order();

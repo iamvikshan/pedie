@@ -73,7 +73,8 @@ the relational baseline.
       `sale_price`, `msrp`, `checkout_price`, `is_sale`, `featured_deal`,
       `featured_override`, `images`, `quantity`, `status`, `offer_type`,
       `admin_notes`, `notes`, `includes`, `source`, `source_url`, `created_at`,
-      `updated_at`.
+      `updated_at`. Enforce DB-layer `checkout_price` calculation via trigger
+      `trg_compute_offer_checkout_price` with zero-clamping (`Phase 1.6.1`).
 - [x] **1.2.4** Create `product_group_categories` junction table with columns:
       `product_group_id` (FK), `category_id` (FK), `is_primary`. Composite PK.
       Unique partial index enforcing one primary category per group.
@@ -151,7 +152,8 @@ and
       `idx_cart_items_offer_id`) to optimize lookup and join latency.
 - [x] **1.4.8** Secure and decompose cart and cart item RLS policies into
       granular `SELECT`, `INSERT`, `UPDATE`, and `DELETE` rules to support guest
-      anonymous tracking.
+      anonymous tracking, and install `trg_enforce_cart_status_transition` to
+      prevent self-service conversion manipulation.
 
 #### 1.5 Promotions and Order Engine
 
@@ -180,7 +182,10 @@ and
 - [x] **1.5.4** Create `order_items` table with columns: `id`, `order_id` (FK ->
       `orders` ON DELETE CASCADE), `offer_id` (FK -> `offers` ON DELETE
       RESTRICT), `order_quantity` (CHECK > 0), `unit_price` (snapshot),
-      `total_price` (snapshot), `created_at`, and `updated_at`.
+      `total_price` (snapshot), `created_at`, and `updated_at`. Enforce
+      composite unique constraint `UNIQUE (order_id, offer_id)`. (Note: breaking
+      changes to legacy query shapes are intentional per "Fat DB, Dumb UI"
+      roadmap).
 - [x] **1.5.5** Enable Row Level Security (RLS) on all three tables. Restrict
       `promotions` access strictly to administrative sessions (`admin_all` using
       `public.is_admin()`) to prevent code scraping. Allow owner-read SELECT
@@ -202,12 +207,17 @@ and
 Design and install the required atomic database transaction triggers.
 
 - [x] **1.5.1.1** Implement `reduce_stock_on_order` trigger on `order_items` to
-      safely decrement `offers.quantity` upon order insertion. Use
-      `SELECT ... FOR UPDATE` locking to prevent concurrent overselling race
-      conditions.
-- [x] **1.5.1.2** Implement `increment_promotion_uses_on_order_insert` trigger
-      on `orders` to safely locking-select and increment
-      `promotions.current_uses` upon successful checkout.
+      safely decrement `offers.quantity` upon order insertion while validating
+      that `order_items.unit_price` strictly matches `offers.checkout_price`.
+      Use `SELECT ... FOR UPDATE` locking to prevent concurrent overselling race
+      conditions. Compensating restoration trigger
+      `trg_restore_stock_on_order_cancel` handles cancellations/returns
+      (`Phase 1.6.1`).
+- [x] **1.5.1.2** Implement `increment_promotion_uses_on_order` trigger on
+      `orders` to safely locking-select and increment `promotions.current_uses`
+      upon successful checkout. Compensating reclamation trigger
+      `trg_decrement_promotion_uses_on_order_cancel` handles order cancellations
+      and returns (`Phase 1.6.1`).
 - [x] **1.5.1.3** Integrate strict promotion `minimum_order_value` validation
       inside transactional trigger logic, set strict `search_path = ''`, and
       revoke execution permissions from `PUBLIC`.
@@ -219,7 +229,10 @@ flatten catalog structures.
 
 - [x] **1.6.1** Create `vw_storefront_offers` view (flattened active Offers with
       Product, ProductGroup, Brand, and primary Category columns) to resolve the
-      N+1 querying problem for the client storefront.
+      N+1 querying problem for the client storefront. Enforce explicit active
+      status checks on `brands` (`b.is_active`) and mandate low-privilege view
+      ownership under `security_invoker = false` to prevent inactive entity
+      leaks.
 - [x] **1.6.2** Create `vw_admin_offers_grid` view (comprehensive Offer grid
       exposing administrative fields and dynamic `gross_margin_pct`
       calculations).

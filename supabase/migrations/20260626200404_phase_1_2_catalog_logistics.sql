@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS public.products (
 );
 
 -- 3. Offers (1.1.9)
+-- NOTE (Code Review Resolved): DB-layer pricing calculation trigger driving checkout_price (trg_compute_offer_checkout_price) is resolved and implemented in Phase 1.6.1 (20260627120000_phase_1_6_1_pricing_and_lifecycle_fixes.sql).
 CREATE TABLE IF NOT EXISTS public.offers (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     sku text NOT NULL UNIQUE,

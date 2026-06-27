@@ -53,6 +53,7 @@ CREATE TABLE IF NOT EXISTS public.orders (
 );
 
 -- 4. Order Items (Schema.org: OrderItem)
+-- NOTE (Code Review): Breaking changes to query shapes (Violation P1) are intentional per project strategy ("Fat DB, Dumb UI").
 CREATE TABLE IF NOT EXISTS public.order_items (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     order_id uuid NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
@@ -62,7 +63,8 @@ CREATE TABLE IF NOT EXISTS public.order_items (
     total_price numeric GENERATED ALWAYS AS (order_quantity * unit_price) STORED, -- Immutable snapshot of quantity * unit_price
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT check_order_items_total_price_non_negative CHECK (total_price >= 0)
+    CONSTRAINT check_order_items_total_price_non_negative CHECK (total_price >= 0),
+    CONSTRAINT uq_order_items_order_offer UNIQUE (order_id, offer_id)
 );
 
 -- 5. Attach Update Triggers

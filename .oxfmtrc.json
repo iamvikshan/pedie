@@ -33,6 +33,7 @@
     "*.png",
     "*.webp",
     "*.pptx",
-    "types/supazod.ts"
+    "types/supazod.ts",
+    ".agents/skills/impeccable/"
   ]
 }

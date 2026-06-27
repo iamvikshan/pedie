@@ -33,6 +33,29 @@ CREATE TABLE IF NOT EXISTS public.cart_items (
 );
 
 -- 4. Attach Update Triggers
+CREATE OR REPLACE FUNCTION public.enforce_cart_status_transition()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+    IF NOT public.is_admin() AND NEW.status IS DISTINCT FROM OLD.status THEN
+        IF NEW.status = 'converted'::public.cart_status THEN
+            RAISE EXCEPTION 'Self-service cart update cannot transition status to converted';
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.enforce_cart_status_transition() FROM PUBLIC;
+
+CREATE TRIGGER trg_enforce_cart_status_transition
+    BEFORE UPDATE ON public.carts
+    FOR EACH ROW
+    EXECUTE FUNCTION public.enforce_cart_status_transition();
+
 CREATE TRIGGER update_carts_updated_at BEFORE UPDATE ON public.carts FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
 CREATE TRIGGER update_cart_items_updated_at BEFORE UPDATE ON public.cart_items FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
 
