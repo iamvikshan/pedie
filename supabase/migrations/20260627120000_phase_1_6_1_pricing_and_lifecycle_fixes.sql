@@ -15,10 +15,10 @@ DECLARE
     v_rounded_retail numeric;
     v_rounded_sale numeric;
 BEGIN
-    v_rounded_retail := ROUND(NEW.retail_price / 100.0) * 100 - 1;
+    v_rounded_retail := GREATEST(ROUND(NEW.retail_price / 100.0) * 100 - 1, 0);
 
     IF NEW.sale_price IS NOT NULL AND NEW.sale_price > 0 THEN
-        v_rounded_sale := ROUND(NEW.sale_price / 100.0) * 100 - 1;
+        v_rounded_sale := GREATEST(ROUND(NEW.sale_price / 100.0) * 100 - 1, 0);
         NEW.checkout_price := v_rounded_sale;
         NEW.is_sale := true;
     ELSE
@@ -99,12 +99,12 @@ BEGIN
         RETURN NEW;
     END IF;
 
-    IF NEW.promotion_id IS NOT NULL
+    IF OLD.promotion_id IS NOT NULL
        AND NEW.status IN ('cancelled'::public.order_status, 'returned'::public.order_status) THEN
         UPDATE public.promotions
         SET current_uses = GREATEST(current_uses - 1, 0),
             updated_at = now()
-        WHERE id = NEW.promotion_id;
+        WHERE id = OLD.promotion_id;
     END IF;
 
     RETURN NEW;
