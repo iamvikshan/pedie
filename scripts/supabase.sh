@@ -51,8 +51,7 @@ ensure_linked() {
 # Function: Clean up Docker resources
 prune_docker_cache() {
     echo -e "${COLOR_INFO}Cleaning up unused Docker resources forcefully to save disk space...${COLOR_RESET}"
-    docker system prune -f
-    docker builder prune -f || true
+    docker system prune -a --volumes -f || true
 }
 
 # Function: Run data pull

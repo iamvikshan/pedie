@@ -704,32 +704,12 @@ Below is the directory tree of tracked files in this repository:
 |-- supabase
 |   |-- config.toml
 |   `-- migrations
-|       |-- 20260531061005_remote_schema.sql
-|       |-- 20260601000000_remove_google_avatar.sql
-|       |-- 20260602000000_seed_taxonomy_update.sql
-|       |-- 20260602215200_unified_search_rpc.sql
-|       |-- 20260603012000_append_listing_image_rpc.sql
-|       |-- 20260603081810_update_search_rpc_pagination.sql
-|       |-- 20260603083509_harden_search_rpc_null_filtering.sql
-|       |-- 20260603112556_rename_listing_image_rpc.sql
-|       |-- 20260603114354_get_active_media_paths_rpc.sql
-|       |-- 20260603122321_decouple_entity_image_rpc.sql
-|       |-- 20260603125144_global_media_architecture.sql
-|       |-- 20260603141310_revoke_authenticated_media_rpcs.sql
-|       |-- 20260603173000_harden_media_search_null_coalesce.sql
-|       |-- 20260603225325_drop_wishlist_table.sql
-|       |-- 20260604124649_add_profiles_customization_and_email.sql
-|       |-- 20260605132910_fat_db_checkout_and_snapshots.sql
-|       |-- 20260605135617_patch_lifetime_impact_condition.sql
-|       |-- 20260605164220_update_process_checkout_inventory.sql
-|       |-- 20260605171516_refactor_checkout_temp_table.sql
-|       |-- 20260605204523_harden_checkout_transaction_locking_and_security.sql
-|       |-- 20260608173651_admin_grid_views.sql
-|       |-- 20260616062800_add_images_to_vw_admin_listings_grid.sql
-|       |-- 20260616135932_listings_engine_overhaul.sql
-|       |-- 20260617083400_fix_financial_rounding_bounds.sql
-|       |-- 20260617101500_harden_admin_views_security.sql
-|       `-- rls-role-protection.test.ts
+|       |-- 20260626154121_phase_1_foundation.sql
+|       |-- 20260626200404_phase_1_2_catalog_logistics.sql
+|       |-- 20260626201835_phase_1_3_eav_engine.sql
+|       |-- 20260626205222_phase_1_3_1_auth_trigger.sql
+|       |-- 20260626205548_phase_1_4_cart_engine.sql
+|       `-- 20260626212525_phase_1_5_orders_promotions.sql
 |-- tests
 |   |-- bunfig.toml
 |   |-- setup.ts
@@ -751,5 +731,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-143 directories, 604 files
+143 directories, 584 files
 ```

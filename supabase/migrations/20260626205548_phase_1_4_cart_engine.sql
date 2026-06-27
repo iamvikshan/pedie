@@ -1,0 +1,72 @@
+-- ==========================================
+-- PHASE 1.4: HYBRID CART ENGINE
+-- ==========================================
+
+-- 1. Cart Status Enum
+CREATE TYPE public.cart_status AS ENUM ('active', 'converted', 'abandoned');
+
+-- 2. Carts Table
+CREATE TABLE IF NOT EXISTS public.carts (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    person_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    status public.cart_status DEFAULT 'active'::public.cart_status NOT NULL,
+    expires_at timestamp with time zone DEFAULT (now() + interval '7 days') NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+-- Enforce strictly one active cart per person
+CREATE UNIQUE INDEX idx_carts_one_active_per_person 
+ON public.carts (person_id) 
+WHERE (status = 'active'::public.cart_status);
+
+-- 3. Cart Items Table
+CREATE TABLE IF NOT EXISTS public.cart_items (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    cart_id uuid NOT NULL REFERENCES public.carts(id) ON DELETE CASCADE,
+    offer_id uuid NOT NULL REFERENCES public.offers(id) ON DELETE CASCADE,
+    quantity integer DEFAULT 1 NOT NULL CHECK (quantity > 0),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    -- Prevent duplicate offers in the same cart (frontend should increment quantity instead)
+    UNIQUE (cart_id, offer_id)
+);
+
+-- 4. Attach Update Triggers
+CREATE TRIGGER update_carts_updated_at BEFORE UPDATE ON public.carts FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+CREATE TRIGGER update_cart_items_updated_at BEFORE UPDATE ON public.cart_items FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+
+-- 5. Foreign Key Performance Indexes
+CREATE INDEX idx_carts_person_id ON public.carts(person_id);
+CREATE INDEX idx_cart_items_cart_id ON public.cart_items(cart_id);
+CREATE INDEX idx_cart_items_offer_id ON public.cart_items(offer_id);
+
+-- 6. Row Level Security (RLS)
+ALTER TABLE public.carts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.cart_items ENABLE ROW LEVEL SECURITY;
+
+-- Carts: Owners (including Anonymous via auth.uid) can read/update their own carts
+CREATE POLICY carts_owner_all ON public.carts 
+FOR ALL 
+USING (auth.uid() = person_id) 
+WITH CHECK (auth.uid() = person_id);
+
+-- Cart Items: Owners can read/update items if they own the parent cart
+CREATE POLICY cart_items_owner_all ON public.cart_items 
+FOR ALL 
+USING (
+    EXISTS (
+        SELECT 1 FROM public.carts c 
+        WHERE c.id = cart_id AND c.person_id = auth.uid()
+    )
+)
+WITH CHECK (
+    EXISTS (
+        SELECT 1 FROM public.carts c 
+        WHERE c.id = cart_id AND c.person_id = auth.uid()
+    )
+);
+
+-- Admin Overrides: Full access to all carts
+CREATE POLICY carts_admin_all ON public.carts FOR ALL TO public USING (public.is_admin()) WITH CHECK (public.is_admin());
+CREATE POLICY cart_items_admin_all ON public.cart_items FOR ALL TO public USING (public.is_admin()) WITH CHECK (public.is_admin());

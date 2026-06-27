@@ -1,0 +1,124 @@
+-- ==========================================
+-- PHASE 1.1: FOUNDATION & PRODUCT GROUPS
+-- ==========================================
+
+-- 1. Extensions
+CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA extensions;
+CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA extensions;
+
+-- 2. Global Enums
+CREATE TYPE public.user_role AS ENUM ('customer', 'admin', 'editor', 'support');
+
+-- 3. Global Functions
+-- Reusable timestamp trigger function
+CREATE OR REPLACE FUNCTION public.set_current_timestamp_updated_at()
+RETURNS TRIGGER AS $$
+BEGIN
+  NEW.updated_at = now();
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Admin auth helper
+CREATE OR REPLACE FUNCTION public.is_admin() 
+RETURNS boolean
+LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path TO ''
+AS $$
+BEGIN
+  RETURN EXISTS (
+    SELECT 1 FROM public.profiles
+    WHERE id = auth.uid() AND role = 'admin'
+  );
+END;
+$$;
+
+-- 4. Base Dependencies (Brands, Categories, Profiles)
+CREATE TABLE IF NOT EXISTS public.profiles (
+    id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    first_name text,
+    last_name text,
+    email text,
+    phone text,
+    avatar_url text,
+    role public.user_role DEFAULT 'customer'::public.user_role NOT NULL,
+    is_active boolean DEFAULT true NOT NULL,
+    last_login_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS public.brands (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    name text NOT NULL,
+    slug text NOT NULL UNIQUE,
+    logo text,
+    website text,
+    is_active boolean DEFAULT true NOT NULL,
+    sort_order integer DEFAULT 0 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS public.categories (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    name text NOT NULL,
+    slug text NOT NULL UNIQUE,
+    description text,
+    image text,
+    parent_id uuid REFERENCES public.categories(id) ON DELETE CASCADE,
+    is_active boolean DEFAULT true NOT NULL,
+    sort_order integer DEFAULT 0 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+-- 5. Product Groups (Strict Constraints Applied)
+CREATE TABLE IF NOT EXISTS public.product_groups (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    brand_id uuid NOT NULL REFERENCES public.brands(id) ON DELETE RESTRICT,
+    name text NOT NULL,
+    slug text NOT NULL UNIQUE,
+    description text,
+    image text,
+    average_rating numeric DEFAULT 0 NOT NULL CHECK (average_rating >= 0 AND average_rating <= 5),
+    review_count integer DEFAULT 0 NOT NULL CHECK (review_count >= 0),
+    is_active boolean DEFAULT true NOT NULL,
+    fts tsvector,
+    embedding extensions.vector(1536),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+-- 6. Attach Update Triggers
+CREATE TRIGGER update_profiles_updated_at BEFORE UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+CREATE TRIGGER update_brands_updated_at BEFORE UPDATE ON public.brands FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+CREATE TRIGGER update_categories_updated_at BEFORE UPDATE ON public.categories FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+CREATE TRIGGER update_product_groups_updated_at BEFORE UPDATE ON public.product_groups FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+
+-- 7. Indexes
+CREATE INDEX idx_product_groups_embedding_hnsw ON public.product_groups USING hnsw (embedding vector_cosine_ops);
+CREATE INDEX idx_product_groups_name_trgm ON public.product_groups USING gist (name gist_trgm_ops);
+CREATE INDEX idx_categories_parent_id ON public.categories (parent_id);
+
+-- 8. Row Level Security (RLS)
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.brands ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.product_groups ENABLE ROW LEVEL SECURITY;
+
+-- Profiles: Users can read/update their own; Admins do all
+CREATE POLICY profiles_owner_read ON public.profiles FOR SELECT TO authenticated USING (auth.uid() = id);
+CREATE POLICY profiles_owner_update ON public.profiles FOR UPDATE TO authenticated USING (auth.uid() = id) WITH CHECK (auth.uid() = id);
+CREATE POLICY profiles_admin_all ON public.profiles FOR ALL TO public USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+-- Brands & Categories: Public read active; Admins do all
+CREATE POLICY brands_public_read ON public.brands FOR SELECT TO public USING (is_active = true);
+CREATE POLICY brands_admin_all ON public.brands FOR ALL TO public USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+CREATE POLICY categories_public_read ON public.categories FOR SELECT TO public USING (is_active = true);
+CREATE POLICY categories_admin_all ON public.categories FOR ALL TO public USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+-- Product Groups: Public read active; Admins do all
+CREATE POLICY product_groups_public_read ON public.product_groups FOR SELECT TO public USING (is_active = true);
+CREATE POLICY product_groups_admin_all ON public.product_groups FOR ALL TO public USING (public.is_admin()) WITH CHECK (public.is_admin());
