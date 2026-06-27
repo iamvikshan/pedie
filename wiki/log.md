@@ -3,6 +3,17 @@
 TL;DR: **Chronological log of documentation ingestion, updates, and lint
 audits.**
 
+## [2026-06-27] ingest | database security & integrity hardening completed
+
+Audited and consolidated Phase 1.7 security hardening and database integrity
+rules directly into the first eight migration files (making them fully
+born-secure on execution). Revoked execution rights on SECURITY DEFINER triggers
+from `PUBLIC`, set explicit search paths (`search_path = ''`), split hybrid cart
+policies to support safe guest tracking under `TO public`, added strict CHECK
+constraints on the `promotions` rules engine, converted order/item totals to
+stored generated columns, and isolated admin views with explicit
+`public.is_admin()` constraints. Aligned `wiki/roadmap.md` and logging.
+
 ## [2026-06-27] ingest | database flattened views completed
 
 Audited and validated the implemented Phase 1.6 database views
@@ -16,7 +27,7 @@ database bootstrap milestone.
 ## [2026-06-27] ingest | database transactional triggers completed
 
 Audited and validated the implemented Phase 1.5.1 database transactional
-triggers. Logged PL/pgSQL stock decrement and coupon usage tracking trigger
+triggers. Logged PL/pgSQL stock decrement and promotion usage tracking trigger
 definitions, noting how exclusive row-level locking via `SELECT ... FOR UPDATE`
 prevents concurrency double-sell race conditions. Blueprinted the Phase 1.6
 database views for high-performance storefront and admin querying. Aligned the

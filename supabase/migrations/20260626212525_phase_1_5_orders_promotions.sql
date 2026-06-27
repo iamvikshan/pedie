@@ -27,7 +27,10 @@ CREATE TABLE IF NOT EXISTS public.promotions (
     starts_at timestamp with time zone DEFAULT now() NOT NULL,
     expires_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT check_promotions_percentage_limit CHECK (discount_type != 'percentage' OR discount_value <= 100),
+    CONSTRAINT check_promotions_date_order CHECK (expires_at IS NULL OR expires_at > starts_at),
+    CONSTRAINT check_promotions_usage_limit CHECK (max_uses IS NULL OR current_uses <= max_uses)
 );
 
 -- 3. Orders (Schema.org: Order)
@@ -39,13 +42,14 @@ CREATE TABLE IF NOT EXISTS public.orders (
     shipping_address_id uuid REFERENCES public.postal_addresses(id) ON DELETE RESTRICT,
     promotion_id uuid REFERENCES public.promotions(id) ON DELETE RESTRICT,
     discount_code text, -- Schema.org: discountCode (Snapshot)
-    discount_value numeric DEFAULT 0 CHECK (discount_value >= 0), -- Schema.org: discount (Snapshot)
+    discount_value numeric DEFAULT 0 NOT NULL CHECK (discount_value >= 0), -- Schema.org: discount (Snapshot)
     subtotal numeric NOT NULL CHECK (subtotal >= 0),
-    shipping_cost numeric DEFAULT 0 CHECK (shipping_cost >= 0),
-    total_due numeric NOT NULL CHECK (total_due >= 0), -- Schema.org: paymentDue
+    shipping_cost numeric DEFAULT 0 NOT NULL CHECK (shipping_cost >= 0),
+    total_due numeric GENERATED ALWAYS AS (subtotal + shipping_cost - discount_value) STORED NOT NULL, -- Schema.org: paymentDue
     status public.order_status DEFAULT 'payment_due'::public.order_status NOT NULL, -- Schema.org: orderStatus
     created_at timestamp with time zone DEFAULT now() NOT NULL, -- Schema.org: orderDate
-    updated_at timestamp with time zone DEFAULT now() NOT NULL
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT check_orders_total_due_non_negative CHECK (total_due >= 0)
 );
 
 -- 4. Order Items (Schema.org: OrderItem)
@@ -55,9 +59,10 @@ CREATE TABLE IF NOT EXISTS public.order_items (
     offer_id uuid NOT NULL REFERENCES public.offers(id) ON DELETE RESTRICT, -- Schema.org: orderedItem
     order_quantity integer NOT NULL CHECK (order_quantity > 0), -- Schema.org: orderQuantity
     unit_price numeric NOT NULL CHECK (unit_price >= 0), -- Immutable snapshot of price at checkout
-    total_price numeric NOT NULL CHECK (total_price >= 0), -- Immutable snapshot of quantity * unit_price
+    total_price numeric GENERATED ALWAYS AS (order_quantity * unit_price) STORED, -- Immutable snapshot of quantity * unit_price
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT check_order_items_total_price_non_negative CHECK (total_price >= 0)
 );
 
 -- 5. Attach Update Triggers
@@ -77,18 +82,18 @@ ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
 
 -- Promotions: STRICTLY ADMIN ONLY. Prevents public scraping of all valid discount codes.
-CREATE POLICY promotions_admin_all ON public.promotions FOR ALL TO public USING (public.is_admin()) WITH CHECK (public.is_admin());
+CREATE POLICY promotions_admin_all ON public.promotions FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 -- Orders: Owners can read their own orders. (No public update/insert, Server Actions handle creation via Service Role)
-CREATE POLICY orders_owner_read ON public.orders FOR SELECT USING (auth.uid() = person_id);
-CREATE POLICY orders_admin_all ON public.orders FOR ALL TO public USING (public.is_admin()) WITH CHECK (public.is_admin());
+CREATE POLICY orders_owner_read ON public.orders FOR SELECT TO authenticated USING (auth.uid() = person_id);
+CREATE POLICY orders_admin_all ON public.orders FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 -- Order Items: Owners can read items belonging to their orders.
-CREATE POLICY order_items_owner_read ON public.order_items FOR SELECT 
+CREATE POLICY order_items_owner_read ON public.order_items FOR SELECT TO authenticated 
 USING (
     EXISTS (
         SELECT 1 FROM public.orders o 
         WHERE o.id = order_id AND o.person_id = auth.uid()
     )
 );
-CREATE POLICY order_items_admin_all ON public.order_items FOR ALL TO public USING (public.is_admin()) WITH CHECK (public.is_admin());
+CREATE POLICY order_items_admin_all ON public.order_items FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());

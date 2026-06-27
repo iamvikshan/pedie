@@ -45,15 +45,30 @@ CREATE INDEX idx_cart_items_offer_id ON public.cart_items(offer_id);
 ALTER TABLE public.carts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.cart_items ENABLE ROW LEVEL SECURITY;
 
--- Carts: Owners (including Anonymous via auth.uid) can read/update their own carts
-CREATE POLICY carts_owner_all ON public.carts 
-FOR ALL 
-USING (auth.uid() = person_id) 
-WITH CHECK (auth.uid() = person_id);
+-- Carts: Owners (including Anonymous via auth.uid) can select/insert/update/delete their own carts
+CREATE POLICY carts_owner_select ON public.carts FOR SELECT TO public USING (auth.uid() = person_id);
+CREATE POLICY carts_owner_insert ON public.carts FOR INSERT TO public WITH CHECK (auth.uid() = person_id);
+CREATE POLICY carts_owner_update ON public.carts FOR UPDATE TO public USING (auth.uid() = person_id) WITH CHECK (auth.uid() = person_id);
+CREATE POLICY carts_owner_delete ON public.carts FOR DELETE TO public USING (auth.uid() = person_id);
 
--- Cart Items: Owners can read/update items if they own the parent cart
-CREATE POLICY cart_items_owner_all ON public.cart_items 
-FOR ALL 
+-- Cart Items: Owners can select/insert/update/delete items if they own the parent cart
+CREATE POLICY cart_items_owner_select ON public.cart_items FOR SELECT TO public 
+USING (
+    EXISTS (
+        SELECT 1 FROM public.carts c 
+        WHERE c.id = cart_id AND c.person_id = auth.uid()
+    )
+);
+
+CREATE POLICY cart_items_owner_insert ON public.cart_items FOR INSERT TO public 
+WITH CHECK (
+    EXISTS (
+        SELECT 1 FROM public.carts c 
+        WHERE c.id = cart_id AND c.person_id = auth.uid()
+    )
+);
+
+CREATE POLICY cart_items_owner_update ON public.cart_items FOR UPDATE TO public 
 USING (
     EXISTS (
         SELECT 1 FROM public.carts c 
@@ -67,6 +82,14 @@ WITH CHECK (
     )
 );
 
+CREATE POLICY cart_items_owner_delete ON public.cart_items FOR DELETE TO public 
+USING (
+    EXISTS (
+        SELECT 1 FROM public.carts c 
+        WHERE c.id = cart_id AND c.person_id = auth.uid()
+    )
+);
+
 -- Admin Overrides: Full access to all carts
-CREATE POLICY carts_admin_all ON public.carts FOR ALL TO public USING (public.is_admin()) WITH CHECK (public.is_admin());
-CREATE POLICY cart_items_admin_all ON public.cart_items FOR ALL TO public USING (public.is_admin()) WITH CHECK (public.is_admin());
+CREATE POLICY carts_admin_all ON public.carts FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+CREATE POLICY cart_items_admin_all ON public.cart_items FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());

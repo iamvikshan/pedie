@@ -704,10 +704,10 @@ Below is the directory tree of tracked files in this repository:
 |-- supabase
 |   |-- config.toml
 |   `-- migrations
-|       |-- 20260626154121_phase_1_foundation.sql
+|       |-- 20260626154121_phase_1_1_foundation_core.sql
 |       |-- 20260626200404_phase_1_2_catalog_logistics.sql
 |       |-- 20260626201835_phase_1_3_eav_engine.sql
-|       |-- 20260626205222_phase_1_3_1_auth_trigger.sql
+|       |-- 20260626205222_phase_1_3_1_auth_sync.sql
 |       |-- 20260626205548_phase_1_4_cart_engine.sql
 |       |-- 20260626212525_phase_1_5_orders_promotions.sql
 |       |-- 20260627102104_phase_1_5_1_transactional_triggers.sql

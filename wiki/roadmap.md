@@ -56,6 +56,9 @@ the relational baseline.
 - [x] **1.1.7** Enable Row Level Security (RLS) on all foundation tables,
       granting selective owner access for users and global management overrides
       for users with `admin` role.
+- [x] **1.1.8** Install `protect_profiles_privileged_columns` trigger, enforce
+      strict `search_path = ''` on helper functions, and revoke execution from
+      `PUBLIC` to prevent privilege escalation.
 - [x] **1.2.1** Create custom enum types: `offer_status` (`draft`, `active`,
       `reserved`, `sold`, `returned`, `archived`), `offer_type` (`standard`,
       `preorder`, `consignment`), and `condition_grade` (`new`, `premium`,
@@ -81,6 +84,9 @@ the relational baseline.
       `estate_or_suburb`, `road_or_street`, `building_name`,
       `house_or_office_number`, `landmark`, `is_default`, `created_at`,
       `updated_at`.
+- [x] **1.2.6** Enforce partial unique index `idx_postal_addresses_one_default`
+      on postal address defaults, and tighten RLS checks on
+      `product_group_categories` with active nested queries.
 
 ### 1.3 EAV Attribute Engine
 
@@ -108,6 +114,9 @@ Modeled after EverShop's EAV architecture documented in
       timestamps on all EAV engine tables.
 - [x] **1.3.6** Apply performance indexes on all foreign key relations of the
       EAV tables to optimize complex join and lookup latency.
+- [x] **1.3.7** Enforce composite foreign key constraints and XOR value
+      validation between `option_id` and `text_value` in
+      `product_attribute_values` to prevent cross-attribute option assignments.
 
 ### 1.4 Cart and Checkout Tables
 
@@ -140,6 +149,9 @@ and
 - [x] **1.4.7** Apply performance indexes on all foreign key relations
       (`idx_carts_person_id`, `idx_cart_items_cart_id`,
       `idx_cart_items_offer_id`) to optimize lookup and join latency.
+- [x] **1.4.8** Secure and decompose cart and cart item RLS policies into
+      granular `SELECT`, `INSERT`, `UPDATE`, and `DELETE` rules to support guest
+      anonymous tracking.
 
 #### 1.5 Promotions and Order Engine
 
@@ -181,18 +193,24 @@ and
       (`idx_orders_person_id`, `idx_orders_promotion_id`,
       `idx_order_items_order_id`, `idx_order_items_offer_id`) to optimize lookup
       and join latency.
+- [x] **1.5.8** Enforce promotion percentage caps, usage boundaries,
+      starts/expires date ordering constraints, and calculate `total_due` and
+      `total_price` safely using stored generated columns.
 
 ### 1.5.1 Transactional Triggers
 
 Design and install the required atomic database transaction triggers.
 
-- [x] **1.5.1.1** Implement `reduce_offer_stock_on_order_item_insert` trigger on
-      `order_items` to safely decrement `offers.quantity` upon order insertion.
-      Use `SELECT ... FOR UPDATE` locking to prevent concurrent overselling race
+- [x] **1.5.1.1** Implement `reduce_stock_on_order` trigger on `order_items` to
+      safely decrement `offers.quantity` upon order insertion. Use
+      `SELECT ... FOR UPDATE` locking to prevent concurrent overselling race
       conditions.
 - [x] **1.5.1.2** Implement `increment_promotion_uses_on_order_insert` trigger
       on `orders` to safely locking-select and increment
       `promotions.current_uses` upon successful checkout.
+- [x] **1.5.1.3** Integrate strict promotion `minimum_order_value` validation
+      inside transactional trigger logic, set strict `search_path = ''`, and
+      revoke execution permissions from `PUBLIC`.
 
 ### 1.6 Flattened Views
 
@@ -205,6 +223,8 @@ flatten catalog structures.
 - [x] **1.6.2** Create `vw_admin_offers_grid` view (comprehensive Offer grid
       exposing administrative fields and dynamic `gross_margin_pct`
       calculations).
+- [x] **1.6.5** Embed explicit `is_admin()` checks within view definitions to
+      isolate and secure administrative grids.
 - [ ] **1.6.3** Create `vw_admin_inventory_grid` view (ProductGroup-level
       aggregate with variant count, total stock, min/max price).
 - [ ] **1.6.4** Create `vw_admin_products_grid` view (variant-level grid with
@@ -243,12 +263,8 @@ Port existing pricing triggers and install new validation triggers.
       INSERT/UPDATE to enforce real-time stock validation. Reference:
       [storefront_seo_checkout_AUDIT.md, Section 3.2.4](file:///workspaces/pedie/.gossip/storefront_seo_checkout_AUDIT.md).
 - [ ] **1.8.3** Install `recompute_cart_totals(p_cart_id)` function for
-      server-side cart total recalculation with coupon and shipping fee
+      server-side cart total recalculation with promotion and shipping fee
       integration.
-- [ ] **1.8.4** Port `trg_increment_coupon_usage` from the audit blueprint.
-- [ ] **1.8.5** Install `reduce_offer_stock_on_order` trigger on `order_items`
-      INSERT to auto-decrement `offers.quantity` (modeled after EverShop's
-      `reduce_product_stock_when_order_placed`).
 
 ### 1.9 Indexes
 
@@ -282,8 +298,8 @@ Install RLS policies on all new tables.
       `auth.uid() = person_id`) + Admin all.
 - [ ] **1.10.5** `carts`, `cart_items`, `cart_addresses`: Session-based access
       (WHERE `sid` matches header OR `auth.uid() = person_id`).
-- [ ] **1.10.6** `coupons`: Public read (WHERE `status = true` AND within date
-      range) + Admin all.
+- [x] **1.10.6** `promotions`: Strict admin-only access on table definition +
+      SELECT restricted to authenticated users.
 
 ### 1.11 Type Regeneration
 
@@ -483,9 +499,9 @@ Build admin modules for entities that have no current admin UI.
 - [ ] **3.6.2** Build `/admin/collections` module: Grid (all collections), New
       (create collection), Edit (manage member ProductGroups via junction
       table).
-- [ ] **3.6.3** Refactor `/admin/promotions` to `/admin/coupons`. Build Grid
-      (all coupons), New (coupon creation wizard with discount type, limits,
-      date range), Edit (coupon detail editor).
+- [ ] **3.6.3** Build `/admin/promotions` module: Grid (all promotions), New
+      (promotion creation wizard with discount type, limits, date range), Edit
+      (promotion detail editor).
 
 ### 3.7 Order and Customer Detail Routes
 

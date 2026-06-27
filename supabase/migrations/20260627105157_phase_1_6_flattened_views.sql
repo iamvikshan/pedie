@@ -101,7 +101,8 @@ SELECT
 FROM public.offers o
 JOIN public.products p ON o.product_id = p.id
 JOIN public.product_groups pg ON p.product_group_id = pg.id
-LEFT JOIN public.brands b ON pg.brand_id = b.id;
+LEFT JOIN public.brands b ON pg.brand_id = b.id
+WHERE public.is_admin();
 
 -- Grant access ONLY to authenticated users (RLS will further restrict to admins)
 GRANT SELECT ON public.vw_admin_offers_grid TO authenticated;

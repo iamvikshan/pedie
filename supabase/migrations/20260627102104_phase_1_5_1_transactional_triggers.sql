@@ -3,10 +3,11 @@
 -- ==========================================
 
 -- 1. Inventory Decrement Trigger
-CREATE OR REPLACE FUNCTION public.reduce_offer_stock_on_order_item_insert()
+CREATE OR REPLACE FUNCTION public.reduce_stock_on_order()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
+SET search_path = '' -- Enforced!
 AS $$
 DECLARE
     v_available_qty integer;
@@ -34,16 +35,20 @@ BEGIN
 END;
 $$;
 
-CREATE TRIGGER trg_reduce_offer_stock_on_order_item_insert
+REVOKE EXECUTE ON FUNCTION public.reduce_stock_on_order() FROM PUBLIC;
+
+DROP TRIGGER IF EXISTS trg_reduce_stock_on_order ON public.order_items;
+CREATE TRIGGER trg_reduce_stock_on_order
     BEFORE INSERT ON public.order_items
     FOR EACH ROW
-    EXECUTE FUNCTION public.reduce_offer_stock_on_order_item_insert();
+    EXECUTE FUNCTION public.reduce_stock_on_order();
 
 -- 2. Promotion Uses Increment Trigger
 CREATE OR REPLACE FUNCTION public.increment_promotion_uses_on_order_insert()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
+SET search_path = '' -- Enforced!
 AS $$
 DECLARE
     v_promo record;
@@ -52,7 +57,7 @@ BEGIN
         RETURN NEW;
     END IF;
 
-    SELECT id, is_active, current_uses, max_uses, starts_at, expires_at
+    SELECT id, is_active, current_uses, max_uses, starts_at, expires_at, minimum_order_value
     INTO v_promo
     FROM public.promotions
     WHERE id = NEW.promotion_id
@@ -78,6 +83,11 @@ BEGIN
         RAISE EXCEPTION 'Promotion utilization limit has been reached';
     END IF;
 
+    IF NEW.subtotal < v_promo.minimum_order_value THEN
+        RAISE EXCEPTION 'Order subtotal (%) is below the minimum required order value (%) for this promotion',
+            NEW.subtotal, v_promo.minimum_order_value;
+    END IF;
+
     UPDATE public.promotions
     SET current_uses = current_uses + 1,
         updated_at = now()
@@ -87,7 +97,10 @@ BEGIN
 END;
 $$;
 
-CREATE TRIGGER trg_increment_promotion_uses_on_order_insert
+REVOKE EXECUTE ON FUNCTION public.increment_promotion_uses_on_order_insert() FROM PUBLIC;
+
+DROP TRIGGER IF EXISTS trg_increment_promotion_uses_on_order ON public.orders;
+CREATE TRIGGER trg_increment_promotion_uses_on_order
     BEFORE INSERT ON public.orders
     FOR EACH ROW
     EXECUTE FUNCTION public.increment_promotion_uses_on_order_insert();

@@ -33,7 +33,8 @@ awareness. Strictly bounded to local operations—no pushing or PR generation.
      (e.g., `feat/phase-1-setup` is banned; use `feat/database-foundation`).
 
 2. **Deep Audit & Grouping**:
-   - Run `git status` and `git diff` to inspect modifications.
+   - Run `git status`, `git diff`, and `git diff --cached` to inspect
+     modifications.
    - Intelligently group un-staged and staged files by system domains or
      architectural layers (e.g., `api routes`, `database schema`,
      `ui components`).

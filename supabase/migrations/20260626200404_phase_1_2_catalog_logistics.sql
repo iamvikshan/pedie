@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS public.offers (
     retail_price numeric NOT NULL CHECK (retail_price >= 0),
     sale_price numeric CHECK (sale_price >= 0),
     msrp numeric CHECK (msrp >= 0),
-    checkout_price numeric CHECK (checkout_price >= 0),
+    checkout_price numeric NOT NULL CHECK (checkout_price >= 0),
     is_sale boolean DEFAULT false NOT NULL,
     featured_deal boolean DEFAULT false NOT NULL,
     featured_override boolean,
@@ -66,7 +66,7 @@ WHERE (is_primary = true);
 -- 5. Postal Addresses (Localized for Kenya) (1.1.12)
 CREATE TABLE IF NOT EXISTS public.postal_addresses (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    person_id uuid REFERENCES public.profiles(id) ON DELETE CASCADE,
+    person_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
     address_type text CHECK (address_type IN ('billing', 'shipping', 'other')) DEFAULT 'shipping'::text NOT NULL,
     recipient_name text NOT NULL,
     recipient_phone text NOT NULL,
@@ -92,6 +92,11 @@ CREATE TRIGGER update_postal_addresses_updated_at BEFORE UPDATE ON public.postal
 CREATE INDEX idx_products_product_group_id ON public.products(product_group_id);
 CREATE INDEX idx_offers_product_id ON public.offers(product_id);
 CREATE INDEX idx_postal_addresses_person_id ON public.postal_addresses(person_id);
+
+-- Enforce single default address per type
+CREATE UNIQUE INDEX idx_postal_addresses_one_default 
+ON public.postal_addresses (person_id, address_type) 
+WHERE (is_default = true);
 
 -- 8. Row Level Security (RLS)
 ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
@@ -121,15 +126,24 @@ USING (
     )
 );
 
--- Product Group Categories: Public can read all junction mappings.
-CREATE POLICY pgc_public_read ON public.product_group_categories FOR SELECT TO public USING (true);
+-- Product Group Categories: Public can read junction mappings only for active product groups and categories.
+CREATE POLICY pgc_public_read ON public.product_group_categories FOR SELECT TO public 
+USING (
+    EXISTS (
+        SELECT 1 FROM public.product_groups pg
+        WHERE pg.id = product_group_id AND pg.is_active = true
+    ) AND EXISTS (
+        SELECT 1 FROM public.categories c
+        WHERE c.id = category_id AND c.is_active = true
+    )
+);
 
 -- Postal Addresses: Owners can read/write their own addresses.
 CREATE POLICY postal_addresses_owner_all ON public.postal_addresses FOR ALL TO authenticated 
 USING (auth.uid() = person_id) WITH CHECK (auth.uid() = person_id);
 
 -- Admin Overrides: Full access to all tables.
-CREATE POLICY products_admin_all ON public.products FOR ALL TO public USING (public.is_admin()) WITH CHECK (public.is_admin());
-CREATE POLICY offers_admin_all ON public.offers FOR ALL TO public USING (public.is_admin()) WITH CHECK (public.is_admin());
-CREATE POLICY pgc_admin_all ON public.product_group_categories FOR ALL TO public USING (public.is_admin()) WITH CHECK (public.is_admin());
-CREATE POLICY postal_addresses_admin_all ON public.postal_addresses FOR ALL TO public USING (public.is_admin()) WITH CHECK (public.is_admin());
+CREATE POLICY products_admin_all ON public.products FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+CREATE POLICY offers_admin_all ON public.offers FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+CREATE POLICY pgc_admin_all ON public.product_group_categories FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+CREATE POLICY postal_addresses_admin_all ON public.postal_addresses FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
