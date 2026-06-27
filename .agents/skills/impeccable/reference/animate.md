@@ -1,14 +1,20 @@
 > **Additional context needed**: performance constraints.
 
-Add motion that conveys state, gives feedback, and clarifies hierarchy. Cut motion that exists only for decoration. Animation fatigue is a real cost; spend the budget on the moments that need it.
+Add motion that conveys state, gives feedback, and clarifies hierarchy. Cut
+motion that exists only for decoration. Animation fatigue is a real cost; spend
+the budget on the moments that need it.
 
 ---
 
 ## Register
 
-Brand: orchestrated page-load sequences, staggered reveals, scroll-driven animation. Motion is part of the voice; one well-rehearsed entrance beats scattered micro-interactions.
+Brand: orchestrated page-load sequences, staggered reveals, scroll-driven
+animation. Motion is part of the voice; one well-rehearsed entrance beats
+scattered micro-interactions.
 
-Product: 150–250 ms on most transitions. Motion conveys state: feedback, reveal, loading, transitions between views. No page-load choreography; users are in a task and won't wait for it.
+Product: 150–250 ms on most transitions. Motion conveys state: feedback, reveal,
+loading, transitions between views. No page-load choreography; users are in a
+task and won't wait for it.
 
 ---
 
@@ -17,9 +23,12 @@ Product: 150–250 ms on most transitions. Motion conveys state: feedback, revea
 Analyze where motion would improve the experience:
 
 1. **Identify static areas**:
-   - **Missing feedback**: Actions without visual acknowledgment (button clicks, form submission, etc.)
-   - **Jarring transitions**: Instant state changes that feel abrupt (show/hide, page loads, route changes)
-   - **Unclear relationships**: Spatial or hierarchical relationships that aren't obvious
+   - **Missing feedback**: Actions without visual acknowledgment (button clicks,
+     form submission, etc.)
+   - **Jarring transitions**: Instant state changes that feel abrupt (show/hide,
+     page loads, route changes)
+   - **Unclear relationships**: Spatial or hierarchical relationships that
+     aren't obvious
    - **Lack of delight**: Functional but joyless interactions
    - **Missed guidance**: Opportunities to direct attention or explain behavior
 
@@ -29,20 +38,25 @@ Analyze where motion would improve the experience:
    - Who's the audience? (Motion-sensitive users? Power users who want speed?)
    - What matters most? (One hero animation vs many micro-interactions?)
 
-If any of these are unclear from the codebase, STOP and use Codex's structured user-input/question tool when available; if unavailable, ask directly in chat to clarify what you cannot infer.
+If any of these are unclear from the codebase, STOP and use Codex's structured
+user-input/question tool when available; if unavailable, ask directly in chat to
+clarify what you cannot infer.
 
-**CRITICAL**: Respect `prefers-reduced-motion`. Always provide non-animated alternatives for users who need them.
+**CRITICAL**: Respect `prefers-reduced-motion`. Always provide non-animated
+alternatives for users who need them.
 
 ## Plan Animation Strategy
 
 Create a purposeful animation plan:
 
-- **Hero moment**: What's the ONE signature animation? (Page load? Hero section? Key interaction?)
+- **Hero moment**: What's the ONE signature animation? (Page load? Hero section?
+  Key interaction?)
 - **Feedback layer**: Which interactions need acknowledgment?
 - **Transition layer**: Which state changes need smoothing?
 - **Delight layer**: Where can we surprise and delight?
 
-**IMPORTANT**: One well-orchestrated experience beats scattered animations everywhere. Focus on high-impact moments.
+**IMPORTANT**: One well-orchestrated experience beats scattered animations
+everywhere. Focus on high-impact moments.
 
 ## Implement Animations
 
@@ -50,8 +64,10 @@ Add motion systematically across these categories:
 
 ### Entrance Animations
 
-- **Page load choreography**: Stagger element reveals (100-150ms delays), fade + slide combinations
-- **Hero section**: Dramatic entrance for primary content (scale, parallax, or creative effects)
+- **Page load choreography**: Stagger element reveals (100-150ms delays), fade +
+  slide combinations
+- **Hero section**: Dramatic entrance for primary content (scale, parallax, or
+  creative effects)
 - **Content reveals**: Scroll-triggered animations using intersection observer
 - **Modal/drawer entry**: Smooth slide + fade, backdrop fade, focus management
 
@@ -81,12 +97,14 @@ Add motion systematically across these categories:
 - **Page transitions**: Crossfade between routes, shared element transitions
 - **Tab switching**: Slide indicator, content fade/slide
 - **Carousel/slider**: Smooth transforms, snap points, momentum
-- **Scroll effects**: Parallax layers, sticky headers with state changes, scroll progress indicators
+- **Scroll effects**: Parallax layers, sticky headers with state changes, scroll
+  progress indicators
 
 ### Feedback & Guidance
 
 - **Hover hints**: Tooltip fade-ins, cursor changes, element highlights
-- **Drag & drop**: Lift effect (shadow + scale), drop zone highlights, smooth repositioning
+- **Drag & drop**: Lift effect (shadow + scale), drop zone highlights, smooth
+  repositioning
 - **Copy/paste**: Brief highlight flash on paste, "copied" confirmation
 - **Focus flow**: Highlight path through form or workflow
 
@@ -95,7 +113,8 @@ Add motion systematically across these categories:
 - **Empty states**: Subtle floating animations on illustrations
 - **Completed actions**: Confetti, check mark flourish, success celebrations
 - **Easter eggs**: Hidden interactions for discovery
-- **Contextual animation**: Weather effects, time-of-day themes, seasonal touches
+- **Contextual animation**: Weather effects, time-of-day themes, seasonal
+  touches
 
 ## Technical Implementation
 
@@ -146,10 +165,14 @@ Use appropriate techniques for each animation:
 
 ### Performance
 
-- **Motion materials**: Use transform/opacity for reliable movement, but use blur, filters, masks, shadows, and color shifts when they materially improve the effect
-- **Layout safety**: Avoid casual animation of layout-driving properties (`width`, `height`, `top`, `left`, margins)
+- **Motion materials**: Use transform/opacity for reliable movement, but use
+  blur, filters, masks, shadows, and color shifts when they materially improve
+  the effect
+- **Layout safety**: Avoid casual animation of layout-driving properties
+  (`width`, `height`, `top`, `left`, margins)
 - **will-change**: Add sparingly for known expensive animations
-- **Bound expensive effects**: Keep blur/filter/shadow areas small or isolated, use `contain` where appropriate
+- **Bound expensive effects**: Keep blur/filter/shadow areas small or isolated,
+  use `contain` where appropriate
 - **Monitor FPS**: Ensure 60fps on target devices
 
 ### Accessibility
@@ -166,8 +189,10 @@ Use appropriate techniques for each animation:
 
 **NEVER**:
 
-- Use bounce or elastic easing curves; they feel dated and draw attention to the animation itself
-- Animate layout properties casually (`width`, `height`, `top`, `left`, margins) when transform, FLIP, or grid-based techniques would work
+- Use bounce or elastic easing curves; they feel dated and draw attention to the
+  animation itself
+- Animate layout properties casually (`width`, `height`, `top`, `left`, margins)
+  when transform, FLIP, or grid-based techniques would work
 - Use durations over 500ms for feedback (it feels laggy)
 - Animate without purpose (every animation needs a reason)
 - Ignore `prefers-reduced-motion` (this is an accessibility violation)
@@ -185,4 +210,5 @@ Test animations thoroughly:
 - **Doesn't block**: Users can interact during/after animations
 - **Adds value**: Makes interface clearer or more delightful
 
-When the motion clarifies state instead of decorating it, hand off to `$impeccable polish` for the final pass.
+When the motion clarifies state instead of decorating it, hand off to
+`$impeccable polish` for the final pass.

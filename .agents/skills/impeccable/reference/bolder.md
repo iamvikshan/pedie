@@ -1,12 +1,19 @@
-When asked for "bolder," AI defaults to the same tired tricks: cyan/purple gradients, glassmorphism, neon accents on dark backgrounds, gradient text on metrics. These are the opposite of bold. Reject them first, then increase visual impact and personality through stronger hierarchy, committed scale, and decisive type.
+When asked for "bolder," AI defaults to the same tired tricks: cyan/purple
+gradients, glassmorphism, neon accents on dark backgrounds, gradient text on
+metrics. These are the opposite of bold. Reject them first, then increase visual
+impact and personality through stronger hierarchy, committed scale, and decisive
+type.
 
 ---
 
 ## Register
 
-Brand: "bolder" means distinctive. Extreme scale, unexpected color, typographic risk, committed POV.
+Brand: "bolder" means distinctive. Extreme scale, unexpected color, typographic
+risk, committed POV.
 
-Product: "bolder" rarely means theatrics; those undermine trust. It means stronger hierarchy, clearer weight contrast, one sharper accent, more committed density. The amplification is in clarity, not drama.
+Product: "bolder" rarely means theatrics; those undermine trust. It means
+stronger hierarchy, clearer weight contrast, one sharper accent, more committed
+density. The amplification is in clarity, not drama.
 
 ---
 
@@ -28,22 +35,31 @@ Analyze what makes the design feel too safe or boring:
    - Who's the audience? (What will resonate?)
    - What are the constraints? (Brand guidelines, accessibility, performance)
 
-If any of these are unclear from the codebase, STOP and use Codex's structured user-input/question tool when available; if unavailable, ask directly in chat to clarify what you cannot infer.
+If any of these are unclear from the codebase, STOP and use Codex's structured
+user-input/question tool when available; if unavailable, ask directly in chat to
+clarify what you cannot infer.
 
-**CRITICAL**: "Bolder" doesn't mean chaotic or garish. It means distinctive, memorable, and confident. Think intentional drama, not random chaos.
+**CRITICAL**: "Bolder" doesn't mean chaotic or garish. It means distinctive,
+memorable, and confident. Think intentional drama, not random chaos.
 
-**WARNING - AI SLOP TRAP**: Review ALL the DON'T guidelines from the parent impeccable skill (already loaded in this context) before proceeding. Bold means distinctive, not "more effects."
+**WARNING - AI SLOP TRAP**: Review ALL the DON'T guidelines from the parent
+impeccable skill (already loaded in this context) before proceeding. Bold means
+distinctive, not "more effects."
 
 ## Plan Amplification
 
 Create a strategy to increase impact while maintaining coherence:
 
 - **Focal point**: What should be the hero moment? (Pick ONE, make it amazing)
-- **Personality direction**: Maximalist chaos? Elegant drama? Playful energy? Dark moody? Choose a lane.
-- **Risk budget**: How experimental can we be? Push boundaries within constraints.
-- **Hierarchy amplification**: Make big things BIGGER, small things smaller (increase contrast)
+- **Personality direction**: Maximalist chaos? Elegant drama? Playful energy?
+  Dark moody? Choose a lane.
+- **Risk budget**: How experimental can we be? Push boundaries within
+  constraints.
+- **Hierarchy amplification**: Make big things BIGGER, small things smaller
+  (increase contrast)
 
-**IMPORTANT**: Bold design must still be usable. Impact without function is just decoration.
+**IMPORTANT**: Bold design must still be usable. Impact without function is just
+decoration.
 
 ## Amplify the Design
 
@@ -51,49 +67,68 @@ Systematically increase impact across these dimensions:
 
 ### Typography Amplification
 
-- **Replace generic fonts**: Swap system fonts for distinctive choices (see the parent skill's typography guidelines and [typography.md](typography.md) for inspiration)
+- **Replace generic fonts**: Swap system fonts for distinctive choices (see the
+  parent skill's typography guidelines and [typography.md](typography.md) for
+  inspiration)
 - **Extreme scale**: Create dramatic size jumps (3x-5x differences, not 1.5x)
 - **Weight contrast**: Pair 900 weights with 200 weights, not 600 with 400
-- **Unexpected choices**: Variable fonts, display fonts for headlines, condensed/extended widths, monospace as intentional accent (not as lazy "dev tool" default)
+- **Unexpected choices**: Variable fonts, display fonts for headlines,
+  condensed/extended widths, monospace as intentional accent (not as lazy "dev
+  tool" default)
 
 ### Color Intensification
 
-- **Increase saturation**: Shift to more vibrant, energetic colors (but not neon)
-- **Bold palette**: Introduce unexpected color combinations. Avoid the purple-blue gradient AI slop
+- **Increase saturation**: Shift to more vibrant, energetic colors (but not
+  neon)
+- **Bold palette**: Introduce unexpected color combinations. Avoid the
+  purple-blue gradient AI slop
 - **Dominant color strategy**: Let one bold color own 60% of the design
 - **Sharp accents**: High-contrast accent colors that pop
-- **Tinted neutrals**: Replace pure grays with tinted grays that harmonize with your palette
-- **Rich gradients**: Intentional multi-stop gradients (not generic purple-to-blue)
+- **Tinted neutrals**: Replace pure grays with tinted grays that harmonize with
+  your palette
+- **Rich gradients**: Intentional multi-stop gradients (not generic
+  purple-to-blue)
 
 ### Spatial Drama
 
 - **Extreme scale jumps**: Make important elements 3-5x larger than surroundings
 - **Break the grid**: Let hero elements escape containers and cross boundaries
-- **Asymmetric layouts**: Replace centered, balanced layouts with tension-filled asymmetry
+- **Asymmetric layouts**: Replace centered, balanced layouts with tension-filled
+  asymmetry
 - **Generous space**: Use white space dramatically (100-200px gaps, not 20-40px)
 - **Overlap**: Layer elements intentionally for depth
 
 ### Visual Effects
 
-- **Dramatic shadows**: Large, soft shadows for elevation (but not generic drop shadows on rounded rectangles)
-- **Background treatments**: Mesh patterns, noise textures, geometric patterns, intentional gradients (not purple-to-blue)
-- **Texture & depth**: Grain, halftone, duotone, layered elements. NOT glassmorphism (it's overused AI slop)
-- **Borders & frames**: Thick borders, decorative frames, custom shapes (not rounded rectangles with colored border on one side)
-- **Custom elements**: Illustrative elements, custom icons, decorative details that reinforce brand
+- **Dramatic shadows**: Large, soft shadows for elevation (but not generic drop
+  shadows on rounded rectangles)
+- **Background treatments**: Mesh patterns, noise textures, geometric patterns,
+  intentional gradients (not purple-to-blue)
+- **Texture & depth**: Grain, halftone, duotone, layered elements. NOT
+  glassmorphism (it's overused AI slop)
+- **Borders & frames**: Thick borders, decorative frames, custom shapes (not
+  rounded rectangles with colored border on one side)
+- **Custom elements**: Illustrative elements, custom icons, decorative details
+  that reinforce brand
 
 ### Motion & Animation
 
-- **Entrance choreography**: Staggered, dramatic page load animations with 50-100ms delays
+- **Entrance choreography**: Staggered, dramatic page load animations with
+  50-100ms delays
 - **Scroll effects**: Parallax, reveal animations, scroll-triggered sequences
-- **Micro-interactions**: Satisfying hover effects, click feedback, state changes
-- **Transitions**: Smooth, noticeable transitions using ease-out-quart/quint/expo (not bounce or elastic, which cheapen the effect)
+- **Micro-interactions**: Satisfying hover effects, click feedback, state
+  changes
+- **Transitions**: Smooth, noticeable transitions using
+  ease-out-quart/quint/expo (not bounce or elastic, which cheapen the effect)
 
 ### Composition Boldness
 
 - **Hero moments**: Create clear focal points with dramatic treatment
-- **Diagonal flows**: Escape horizontal/vertical rigidity with diagonal arrangements
+- **Diagonal flows**: Escape horizontal/vertical rigidity with diagonal
+  arrangements
 - **Full-bleed elements**: Use full viewport width/height for impact
-- **Unexpected proportions**: Golden ratio? Throw it out. Try 70/30, 80/20 splits
+- **Unexpected proportions**: Golden ratio? Throw it out. Try 70/30, 80/20
+  splits
 
 **NEVER**:
 
@@ -108,13 +143,17 @@ Systematically increase impact across these dimensions:
 
 Ensure amplification maintains usability and coherence:
 
-- **NOT AI slop**: Does this look like every other AI-generated "bold" design? If yes, start over.
+- **NOT AI slop**: Does this look like every other AI-generated "bold" design?
+  If yes, start over.
 - **Still functional**: Can users accomplish tasks without distraction?
 - **Coherent**: Does everything feel intentional and unified?
 - **Memorable**: Will users remember this experience?
 - **Performant**: Do all these effects run smoothly?
 - **Accessible**: Does it still meet accessibility standards?
 
-**The test**: If you showed this to someone and said "AI made this bolder," would they believe you immediately? If yes, you've failed. Bold means distinctive, not "more AI effects."
+**The test**: If you showed this to someone and said "AI made this bolder,"
+would they believe you immediately? If yes, you've failed. Bold means
+distinctive, not "more AI effects."
 
-When the result feels right, hand off to `$impeccable polish` for the final pass.
+When the result feels right, hand off to `$impeccable polish` for the final
+pass.

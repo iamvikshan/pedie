@@ -25,40 +25,40 @@
  *   - null:             no CSP signals found; no patch needed.
  */
 
-import fs from 'node:fs'
-import path from 'node:path'
+import fs from "node:fs"
+import path from "node:path"
 
 const SKIP_DIRS = new Set([
-  'node_modules',
-  '.git',
-  '.next',
-  '.turbo',
-  '.svelte-kit',
-  '.nuxt',
-  '.astro',
-  'dist',
-  'build',
-  'out',
-  '.vercel',
+  "node_modules",
+  ".git",
+  ".next",
+  ".turbo",
+  ".svelte-kit",
+  ".nuxt",
+  ".astro",
+  "dist",
+  "build",
+  "out",
+  ".vercel",
 ])
 
 const SCAN_EXTS = new Set([
-  '.js',
-  '.mjs',
-  '.cjs',
-  '.ts',
-  '.mts',
-  '.cts',
-  '.tsx',
-  '.jsx',
+  ".js",
+  ".mjs",
+  ".cjs",
+  ".ts",
+  ".mts",
+  ".cts",
+  ".tsx",
+  ".jsx",
 ])
 const LAYOUT_EXTS = new Set([
-  '.tsx',
-  '.jsx',
-  '.astro',
-  '.vue',
-  '.svelte',
-  '.html',
+  ".tsx",
+  ".jsx",
+  ".astro",
+  ".vue",
+  ".svelte",
+  ".html",
 ])
 const MAX_DEPTH = 6
 const MAX_READ_BYTES = 64 * 1024
@@ -108,7 +108,7 @@ export function detectCsp(cwd = process.cwd()) {
     const ext = path.extname(absPath)
     const base = path.basename(absPath).toLowerCase()
     const isConfig = name =>
-      new RegExp('(^|/)' + name + '\\.config\\.').test(relPath)
+      new RegExp("(^|/)" + name + "\\.config\\.").test(relPath)
 
     // === append-arrays candidates ===
 
@@ -125,7 +125,7 @@ export function detectCsp(cwd = process.cwd()) {
     // SvelteKit kit.csp.directives
     if (
       SCAN_EXTS.has(ext) &&
-      isConfig('svelte') &&
+      isConfig("svelte") &&
       SVELTEKIT_CSP_SIGNALS.every(re => re.test(body))
     ) {
       hits.appendArrays.push(relPath)
@@ -135,7 +135,7 @@ export function detectCsp(cwd = process.cwd()) {
     // Nuxt nuxt-security module
     if (
       SCAN_EXTS.has(ext) &&
-      isConfig('nuxt') &&
+      isConfig("nuxt") &&
       NUXT_SECURITY_SIGNALS.every(re => re.test(body))
     ) {
       hits.appendArrays.push(relPath)
@@ -161,9 +161,9 @@ export function detectCsp(cwd = process.cwd()) {
     // === detect-only shapes ===
 
     if (
-      (base === 'middleware.ts' ||
-        base === 'middleware.js' ||
-        base === 'middleware.mjs') &&
+      (base === "middleware.ts" ||
+        base === "middleware.js" ||
+        base === "middleware.mjs") &&
       MIDDLEWARE_HINT.test(body)
     ) {
       hits.middleware.push(relPath)
@@ -178,16 +178,16 @@ export function detectCsp(cwd = process.cwd()) {
   // Structured patches are safer than string splices; runtime and HTML
   // injection patches are less reliable and v1 doesn't auto-apply them.
   if (hits.appendArrays.length > 0) {
-    return { shape: 'append-arrays', signals: hits.appendArrays }
+    return { shape: "append-arrays", signals: hits.appendArrays }
   }
   if (hits.appendString.length > 0) {
-    return { shape: 'append-string', signals: hits.appendString }
+    return { shape: "append-string", signals: hits.appendString }
   }
   if (hits.middleware.length > 0) {
-    return { shape: 'middleware', signals: hits.middleware }
+    return { shape: "middleware", signals: hits.middleware }
   }
   if (hits.metaTag.length > 0) {
-    return { shape: 'meta-tag', signals: hits.metaTag }
+    return { shape: "meta-tag", signals: hits.metaTag }
   }
   return { shape: null, signals: [] }
 }
@@ -213,11 +213,11 @@ function walk(root, dir, depth, visit) {
     if (!SCAN_EXTS.has(ext) && !LAYOUT_EXTS.has(ext)) continue
     let body
     try {
-      const fd = fs.openSync(abs, 'r')
+      const fd = fs.openSync(abs, "r")
       try {
         const buf = Buffer.alloc(MAX_READ_BYTES)
         const n = fs.readSync(fd, buf, 0, MAX_READ_BYTES, 0)
-        body = buf.slice(0, n).toString('utf-8')
+        body = buf.slice(0, n).toString("utf-8")
       } finally {
         fs.closeSync(fd)
       }
@@ -231,8 +231,8 @@ function walk(root, dir, depth, visit) {
 // CLI mode
 const _running = process.argv[1]
 if (
-  _running?.endsWith('detect-csp.mjs') ||
-  _running?.endsWith('detect-csp.mjs/')
+  _running?.endsWith("detect-csp.mjs") ||
+  _running?.endsWith("detect-csp.mjs/")
 ) {
   const result = detectCsp(process.cwd())
   console.log(JSON.stringify(result, null, 2))

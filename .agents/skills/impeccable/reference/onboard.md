@@ -1,6 +1,9 @@
-> **Additional context needed**: the "aha moment" you want users to reach, and users' experience level.
+> **Additional context needed**: the "aha moment" you want users to reach, and
+> users' experience level.
 
-Get users to first value as fast as possible. Onboarding's job is not to teach the product. Its job is to get people to the moment that proves the product is worth their time.
+Get users to first value as fast as possible. Onboarding's job is not to teach
+the product. Its job is to get people to the moment that proves the product is
+worth their time.
 
 ## Assess Onboarding Needs
 
@@ -23,7 +26,8 @@ Understand what users need to learn and why:
    - What's the key action we want them to take? (First project? First invite?)
    - How do we know onboarding worked? (Completion rate? Time to value?)
 
-**CRITICAL**: Onboarding should get users to value as quickly as possible, not teach everything possible.
+**CRITICAL**: Onboarding should get users to value as quickly as possible, not
+teach everything possible.
 
 ## Onboarding Principles
 
@@ -96,8 +100,7 @@ Create appropriate onboarding for the context:
 
 ### Feature Discovery & Adoption
 
-**Empty States**:
-Instead of blank space, show:
+**Empty States**: Instead of blank space, show:
 
 - What will appear here (description + screenshot/illustration)
 - Why it's valuable
@@ -152,7 +155,8 @@ Projects help you organize your work and collaborate with your team.
 **Best practices**:
 
 - Interactive over passive (let users click real buttons)
-- Focus on workflow, not features ("Create a project" not "This is the project button")
+- Focus on workflow, not features ("Create a project" not "This is the project
+  button")
 - Provide sample data so actions work
 
 ### Interactive Tutorials
@@ -213,8 +217,10 @@ Illustration or icon (not just text on blank page)
 **Empty state types**:
 
 - **First use**: Never used this feature (emphasize value, provide template)
-- **User cleared**: Intentionally deleted everything (light touch, easy to recreate)
-- **No results**: Search or filter returned nothing (suggest different query, clear filters)
+- **User cleared**: Intentionally deleted everything (light touch, easy to
+  recreate)
+- **No results**: Search or filter returned nothing (suggest different query,
+  clear filters)
 - **No permissions**: Can't access (explain why, how to get access)
 - **Error state**: Failed to load (explain what happened, retry option)
 
@@ -222,21 +228,21 @@ Illustration or icon (not just text on blank page)
 
 ### Technical approaches:
 
-**Tooltip libraries**: Tippy.js, Popper.js
-**Tour libraries**: Intro.js, Shepherd.js, React Joyride
-**Modal patterns**: Focus trap, backdrop, ESC to close
-**Progress tracking**: LocalStorage for "seen" states
-**Analytics**: Track completion, drop-off points
+**Tooltip libraries**: Tippy.js, Popper.js **Tour libraries**: Intro.js,
+Shepherd.js, React Joyride **Modal patterns**: Focus trap, backdrop, ESC to
+close **Progress tracking**: LocalStorage for "seen" states **Analytics**: Track
+completion, drop-off points
 
 **Storage patterns**:
 
 ```javascript
 // Track which onboarding steps user has seen
-localStorage.setItem('onboarding-completed', 'true')
-localStorage.setItem('feature-tooltip-seen-reports', 'true')
+localStorage.setItem("onboarding-completed", "true")
+localStorage.setItem("feature-tooltip-seen-reports", "true")
 ```
 
-**IMPORTANT**: Don't show same onboarding twice (annoying). Track completion and respect dismissals.
+**IMPORTANT**: Don't show same onboarding twice (annoying). Track completion and
+respect dismissals.
 
 **NEVER**:
 
@@ -256,8 +262,10 @@ Test with real users:
 - **Time to completion**: Can users complete onboarding quickly?
 - **Comprehension**: Do users understand after completing?
 - **Action**: Do users take desired next step?
-- **Skip rate**: Are too many users skipping? (Maybe it's too long or not valuable)
+- **Skip rate**: Are too many users skipping? (Maybe it's too long or not
+  valuable)
 - **Completion rate**: Are users completing? (If low, simplify)
 - **Time to value**: How long until users get first value?
 
-When users hit the aha moment fast and don't drop off, hand off to `$impeccable polish` for the final pass.
+When users hit the aha moment fast and don't drop off, hand off to
+`$impeccable polish` for the final pass.

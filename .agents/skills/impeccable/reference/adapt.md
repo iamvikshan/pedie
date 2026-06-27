@@ -1,6 +1,8 @@
 > **Additional context needed**: target platforms/devices and usage contexts.
 
-Adapt an existing design to a different context: another screen size, device, platform, or use case. The trap is treating adaptation as scaling. The job is rethinking the experience for the new context.
+Adapt an existing design to a different context: another screen size, device,
+platform, or use case. The trap is treating adaptation as scaling. The job is
+rethinking the experience for the new context.
 
 ---
 
@@ -24,9 +26,11 @@ Understand what needs adaptation and why:
 3. **Identify adaptation challenges**:
    - What won't fit? (Content, navigation, features)
    - What won't work? (Hover states on touch, tiny touch targets)
-   - What's inappropriate? (Desktop patterns on mobile, mobile patterns on desktop)
+   - What's inappropriate? (Desktop patterns on mobile, mobile patterns on
+     desktop)
 
-**CRITICAL**: Adaptation is rethinking the experience for the new context, not scaling pixels.
+**CRITICAL**: Adaptation is rethinking the experience for the new context, not
+scaling pixels.
 
 ## Plan Adaptation Strategy
 
@@ -177,7 +181,8 @@ Choose appropriate breakpoints:
 - Persistent side navigation on desktop
 - Breadcrumbs on smaller screens for context
 
-**IMPORTANT**: Test on real devices. Device emulation in DevTools is helpful but not perfect.
+**IMPORTANT**: Test on real devices. Device emulation in DevTools is helpful but
+not perfect.
 
 **NEVER**:
 
@@ -201,4 +206,5 @@ Test thoroughly across contexts:
 - **Edge cases**: Very small screens (320px), very large screens (4K)
 - **Slow connections**: Test on throttled network
 
-When the adaptation feels native to each context, hand off to `$impeccable polish` for the final pass.
+When the adaptation feels native to each context, hand off to
+`$impeccable polish` for the final pass.

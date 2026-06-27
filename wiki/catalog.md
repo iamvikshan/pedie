@@ -42,8 +42,9 @@ INSERT or UPDATE, executing the following financial computations:
 
 1. **Psychological Pricing Rounding**:
    - Both `retail_price` and `sale_price` (if set) are automatically rounded to
-     the nearest hundred KES and decremented by 1:
-     `ROUND(price / 100.0) * 100 - 1`.
+     the nearest hundred KES, decremented by 1, and clamped so the resulting
+     checkout value can never exceed the source price:
+     `LEAST(GREATEST(ROUND(price / 100.0) * 100 - 1, 0), price)`.
 2. **Checkout Price & Discount**:
    - If `sale_price` is set and greater than 0: `checkout_price` is set to the
      rounded `sale_price`,

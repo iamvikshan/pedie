@@ -3,6 +3,72 @@
 TL;DR: **Chronological log of documentation ingestion, updates, and lint
 audits.**
 
+## [2026-06-27] ingest | pricing boundary clamp and migration security tests
+
+Clamped the storefront checkout-price formula in
+`supabase/migrations/20260627120000_phase_1_6_1_pricing_and_lifecycle_fixes.sql`
+so half-hundred boundaries (e.g. KES 1050) can no longer round above the
+original retail or sale price. Updated `wiki/catalog.md` to document the
+`LEAST(..., source)` boundary guard. Added co-located static coverage for the
+security-critical foundation core and transactional trigger migrations,
+asserting privilege protection, RLS enablement, and promotion/stock guard
+patterns.
+
+## [2026-06-27] ingest | database security & integrity hardening completed
+
+Audited and consolidated Phase 1.7 security hardening and database integrity
+rules directly into the first eight migration files (making them fully
+born-secure on execution). Revoked execution rights on SECURITY DEFINER triggers
+from `PUBLIC`, set explicit search paths (`search_path = ''`), split hybrid cart
+policies to support safe guest tracking under `TO public`, added strict CHECK
+constraints on the `promotions` rules engine, converted order/item totals to
+stored generated columns, and isolated admin views with explicit
+`public.is_admin()` constraints. Aligned `wiki/roadmap.md` and logging.
+
+## [2026-06-27] ingest | database flattened views completed
+
+Audited and validated the implemented Phase 1.6 database views
+`vw_storefront_offers` and `vw_admin_offers_grid`. Logged performance
+optimizations via bypass of RLS N+1 row evaluation for public storefront reads,
+and strict information security confining margins and sensitive landed cost
+metrics strictly to administrative permissions via caller-security base tables.
+Aligned the master execution roadmap in `wiki/roadmap.md` and finalized the
+database bootstrap milestone.
+
+## [2026-06-27] ingest | database transactional triggers completed
+
+Audited and validated the implemented Phase 1.5.1 database transactional
+triggers. Logged PL/pgSQL stock decrement and promotion usage tracking trigger
+definitions, noting how exclusive row-level locking via `SELECT ... FOR UPDATE`
+prevents concurrency double-sell race conditions. Blueprinted the Phase 1.6
+database views for high-performance storefront and admin querying. Aligned the
+master execution roadmap in `wiki/roadmap.md`.
+
+## [2026-06-26] ingest | database orders engine migration completed
+
+Audited and validated the implemented Phase 1.5 database Promotions & Order
+Engine. Logged Schema.org Order enum, promotions table structure (noting strict
+Admin-only RLS policy), and orders snapshot columns in the validation report.
+Blueprinted the Phase 1.5.1 Transactional Triggers with concurrency prevention
+locks. Aligned the master execution roadmap in `wiki/roadmap.md`.
+
+## [2026-06-26] ingest | database cart engine migration completed
+
+Audited and validated the implemented Phase 1.4 database-backed Cart Engine.
+Logged exact schemas, unique index constraints, performance indexing, and
+unified RLS session structures handling both authenticated and anonymous guest
+profiles in the validation report. Aligned the master execution roadmap in
+`wiki/roadmap.md` with completed realities and proposed downstream development
+sequence.
+
+## [2026-06-26] ingest | database eav engine migration completed
+
+Audited and validated the implemented Phase 1.3 Entity-Attribute-Value (EAV)
+engine. Logged exact constraints such as the unique constraint
+`UNIQUE (product_id, attribute_id)`, RLS security policies, and recursive
+performance overhead in the validation report. Aligned the master execution
+roadmap in `wiki/roadmap.md` with completed realities.
+
 ## [2026-06-26] ingest | database core foundation completed
 
 Audited and verified the implemented Phase 1 base schema foundation in the
