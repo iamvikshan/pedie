@@ -33,6 +33,9 @@ CREATE TABLE IF NOT EXISTS public.cart_items (
 );
 
 -- 4. Attach Update Triggers
+-- Cart status transitions are restricted to administrators/system operations.
+-- Non-admin owners may mutate cart items and metadata, but they cannot change
+-- status themselves; `converted` and `abandoned` are system-managed outcomes.
 CREATE OR REPLACE FUNCTION public.enforce_cart_status_transition()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -41,9 +44,7 @@ SET search_path = ''
 AS $$
 BEGIN
     IF NOT public.is_admin() AND NEW.status IS DISTINCT FROM OLD.status THEN
-        IF NEW.status = 'converted'::public.cart_status THEN
-            RAISE EXCEPTION 'Self-service cart update cannot transition status to converted';
-        END IF;
+        RAISE EXCEPTION 'Cart status transitions are restricted to administrators';
     END IF;
     RETURN NEW;
 END;
