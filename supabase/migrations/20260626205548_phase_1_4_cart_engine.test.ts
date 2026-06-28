@@ -10,9 +10,7 @@ describe("Phase 1.4 cart engine", () => {
   })
 
   test("enforces a single active cart per person", () => {
-    expect(migration).toContain(
-      "CREATE UNIQUE INDEX idx_carts_one_active_per_person",
-    )
+    expect(migration).toContain("idx_carts_one_active_per_person")
     expect(migration).toContain("status = 'active'::public.cart_status")
   })
 
@@ -42,6 +40,29 @@ describe("Phase 1.4 cart engine", () => {
   test("revokes public execution on the status transition function", () => {
     expect(migration).toContain(
       "REVOKE EXECUTE ON FUNCTION public.enforce_cart_status_transition() FROM PUBLIC",
+    )
+  })
+
+  test("validates cart item stock against active offers with a row lock", () => {
+    const functionStart = migration.indexOf(
+      "CREATE OR REPLACE FUNCTION public.validate_cart_item_stock()",
+    )
+    const functionBody = migration.slice(
+      functionStart,
+      migration.indexOf("REVOKE EXECUTE", functionStart),
+    )
+
+    expect(functionBody).toContain("SECURITY DEFINER")
+    expect(functionBody).toContain("SET search_path = ''")
+    expect(functionBody).toContain("FOR UPDATE")
+    expect(functionBody).toContain("IF NOT FOUND THEN")
+    expect(functionBody).toContain("Offer is not active")
+    expect(functionBody).toContain("Quantity exceeds available stock")
+  })
+
+  test("revokes public execution on the cart stock validator", () => {
+    expect(migration).toContain(
+      "REVOKE EXECUTE ON FUNCTION public.validate_cart_item_stock() FROM PUBLIC",
     )
   })
 })

@@ -5,6 +5,7 @@
 -- 1. Storefront Offers View
 -- Executed as the view creator (security_invoker = false) to bypass N+1 RLS penalties on public catalog reads.
 -- NOTE (Code Review Resolved): View owner must remain a dedicated low-privilege role. Explicit filtering guards against leaking inactive entities or sensitive admin columns.
+DROP VIEW IF EXISTS public.vw_storefront_offers;
 CREATE OR REPLACE VIEW public.vw_storefront_offers 
 WITH (security_invoker = false) AS
 SELECT 
@@ -56,6 +57,7 @@ GRANT SELECT ON public.vw_storefront_offers TO authenticated, anon;
 
 -- 2. Administrative Offers Grid View
 -- Executed as invoker. Only admins will hit this, so RLS evaluation is acceptable.
+DROP VIEW IF EXISTS public.vw_admin_offers_grid;
 CREATE OR REPLACE VIEW public.vw_admin_offers_grid 
 WITH (security_invoker = true) AS
 SELECT 

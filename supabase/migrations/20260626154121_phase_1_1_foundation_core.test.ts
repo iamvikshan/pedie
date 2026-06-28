@@ -47,4 +47,21 @@ describe("Phase 1.1 foundation core security", () => {
       "REVOKE EXECUTE ON FUNCTION public.set_current_timestamp_updated_at() FROM PUBLIC",
     )
   })
+
+  test("gen_random_uuid_v7 produces RFC 9562 UUIDv7 values", () => {
+    expect(migration).toContain(
+      "CREATE OR REPLACE FUNCTION public.gen_random_uuid_v7()",
+    )
+    expect(migration).toContain("set_bit(v_bytes, 52, 1)")
+    expect(migration).toContain("set_bit(v_bytes, 53, 1)")
+    expect(migration).toContain("set_bit(v_bytes, 54, 1)")
+    expect(migration).toContain("set_bit(v_bytes, 55, 0)")
+    expect(migration).toContain("set_bit(v_bytes, 70, 0)")
+    expect(migration).toContain("set_bit(v_bytes, 71, 1)")
+    expect(migration).toContain(
+      "REVOKE EXECUTE ON FUNCTION public.gen_random_uuid_v7() FROM PUBLIC",
+    )
+    expect(migration).toContain("v_version <> '7'")
+    expect(migration).toContain("v_variant NOT IN ('8', '9', 'a', 'b')")
+  })
 })

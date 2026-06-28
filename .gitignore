@@ -47,3 +47,5 @@ scripts/bootstrap.sh
 # Supabase Local Dev
 supabase/seed.sql
 supabase/.temp/
+data/legacy/
+scripts/extract_legacy.ts
