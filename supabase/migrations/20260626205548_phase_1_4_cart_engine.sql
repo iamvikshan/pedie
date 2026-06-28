@@ -7,8 +7,9 @@ CREATE TYPE public.cart_status AS ENUM ('active', 'converted', 'abandoned');
 
 -- 2. Carts Table
 CREATE TABLE IF NOT EXISTS public.carts (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    person_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
+    person_id uuid REFERENCES public.profiles(id) ON DELETE CASCADE,
+    sid text UNIQUE,
     status public.cart_status DEFAULT 'active'::public.cart_status NOT NULL,
     expires_at timestamp with time zone DEFAULT (now() + interval '7 days') NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
@@ -22,7 +23,7 @@ WHERE (status = 'active'::public.cart_status);
 
 -- 3. Cart Items Table
 CREATE TABLE IF NOT EXISTS public.cart_items (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
     cart_id uuid NOT NULL REFERENCES public.carts(id) ON DELETE CASCADE,
     offer_id uuid NOT NULL REFERENCES public.offers(id) ON DELETE CASCADE,
     quantity integer DEFAULT 1 NOT NULL CHECK (quantity > 0),
@@ -117,3 +118,18 @@ USING (
 -- Admin Overrides: Full access to all carts
 CREATE POLICY carts_admin_all ON public.carts FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 CREATE POLICY cart_items_admin_all ON public.cart_items FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+CREATE INDEX IF NOT EXISTS idx_carts_sid ON public.carts (sid);
+
+CREATE OR REPLACE FUNCTION public.validate_cart_item_stock() RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER AS $$
+DECLARE
+    v_available_stock integer;
+    v_offer_status text;
+BEGIN
+    SELECT quantity, status INTO v_available_stock, v_offer_status FROM public.offers WHERE id = NEW.offer_id;
+    IF v_offer_status != 'active' THEN RAISE EXCEPTION 'Offer is not active'; END IF;
+    IF NEW.quantity > v_available_stock THEN RAISE EXCEPTION 'Quantity exceeds available stock'; END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE OR REPLACE TRIGGER trg_validate_cart_item_stock BEFORE INSERT OR UPDATE OF quantity, offer_id ON public.cart_items FOR EACH ROW EXECUTE FUNCTION public.validate_cart_item_stock();

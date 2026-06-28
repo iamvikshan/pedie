@@ -15,12 +15,12 @@ CREATE TYPE public.order_status AS ENUM (
 
 -- 2. Promotions (The Rules Engine for Schema.org discountCodes)
 CREATE TABLE IF NOT EXISTS public.promotions (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
     code text NOT NULL UNIQUE, -- Maps to Schema.org discountCode
-    description text,
+    description text DEFAULT ''::text NOT NULL,
     discount_type text CHECK (discount_type IN ('percentage', 'fixed_amount')) NOT NULL,
     discount_value numeric NOT NULL CHECK (discount_value > 0),
-    minimum_order_value numeric DEFAULT 0 CHECK (minimum_order_value >= 0),
+    minimum_order_value numeric DEFAULT 0 NOT NULL CHECK (minimum_order_value >= 0),
     max_uses integer,
     current_uses integer DEFAULT 0 NOT NULL CHECK (current_uses >= 0),
     is_active boolean DEFAULT true NOT NULL,
@@ -35,11 +35,11 @@ CREATE TABLE IF NOT EXISTS public.promotions (
 
 -- 3. Orders (Schema.org: Order)
 CREATE TABLE IF NOT EXISTS public.orders (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
     order_number text NOT NULL UNIQUE, -- Schema.org: orderNumber
     person_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT, -- Schema.org: customer
-    billing_address_id uuid REFERENCES public.postal_addresses(id) ON DELETE RESTRICT, -- Schema.org: billingAddress
-    shipping_address_id uuid REFERENCES public.postal_addresses(id) ON DELETE RESTRICT,
+    billing_address_id uuid NOT NULL REFERENCES public.postal_addresses(id) ON DELETE RESTRICT, -- Schema.org: billingAddress
+    shipping_address_id uuid NOT NULL REFERENCES public.postal_addresses(id) ON DELETE RESTRICT,
     promotion_id uuid REFERENCES public.promotions(id) ON DELETE RESTRICT,
     discount_code text, -- Schema.org: discountCode (Snapshot)
     discount_value numeric DEFAULT 0 NOT NULL CHECK (discount_value >= 0), -- Schema.org: discount (Snapshot)
@@ -55,7 +55,7 @@ CREATE TABLE IF NOT EXISTS public.orders (
 -- 4. Order Items (Schema.org: OrderItem)
 -- NOTE (Code Review): Breaking changes to query shapes (Violation P1) are intentional per project strategy ("Fat DB, Dumb UI").
 CREATE TABLE IF NOT EXISTS public.order_items (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
     order_id uuid NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
     offer_id uuid NOT NULL REFERENCES public.offers(id) ON DELETE RESTRICT, -- Schema.org: orderedItem
     order_quantity integer NOT NULL CHECK (order_quantity > 0), -- Schema.org: orderQuantity
@@ -99,3 +99,22 @@ USING (
     )
 );
 CREATE POLICY order_items_admin_all ON public.order_items FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+CREATE INDEX IF NOT EXISTS idx_orders_user_status ON public.orders (person_id, status);
+
+-- Add promotion_id to carts now that the promotions table has been successfully born
+ALTER TABLE public.carts ADD COLUMN IF NOT EXISTS promotion_id uuid REFERENCES public.promotions(id) ON DELETE SET NULL;
+
+CREATE OR REPLACE VIEW public.vw_cart_totals WITH (security_invoker = true) AS
+SELECT
+    c.id AS cart_id,
+    c.person_id,
+    c.sid,
+    c.promotion_id,
+    COALESCE(SUM(ci.quantity * o.checkout_price), 0) AS subtotal
+FROM public.carts c
+LEFT JOIN public.cart_items ci ON c.id = ci.cart_id
+LEFT JOIN public.offers o ON ci.offer_id = o.id
+GROUP BY c.id, c.person_id, c.sid, c.promotion_id;
+
+GRANT SELECT ON public.vw_cart_totals TO authenticated, anon;

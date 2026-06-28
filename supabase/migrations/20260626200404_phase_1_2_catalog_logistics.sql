@@ -14,18 +14,59 @@ CREATE TABLE IF NOT EXISTS public.products (
     product_group_id uuid NOT NULL REFERENCES public.product_groups(id) ON DELETE CASCADE,
     name text NOT NULL,
     slug text NOT NULL UNIQUE,
-    storage text,
-    color text,
-    color_hex text,
+    storage text DEFAULT 'N/A'::text NOT NULL,
+    color text DEFAULT 'N/A'::text NOT NULL,
+    color_hex text DEFAULT 'N/A'::text NOT NULL,
     is_active boolean DEFAULT true NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
+-- Generate variant slug automatically before insert or update of keys
+CREATE OR REPLACE FUNCTION public.generate_variant_slug()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+AS $$
+DECLARE
+    v_parent_slug text;
+    v_suffix text := '';
+    v_storage text;
+    v_color text;
+BEGIN
+    SELECT slug INTO v_parent_slug FROM public.product_groups WHERE id = NEW.product_group_id;
+    IF v_parent_slug IS NULL THEN
+        RAISE EXCEPTION 'Parent product_group with id % not found', NEW.product_group_id;
+    END IF;
+
+    IF NEW.storage IS NOT NULL AND trim(NEW.storage) <> '' AND upper(trim(NEW.storage)) <> 'N/A' THEN
+        v_storage := btrim(lower(regexp_replace(regexp_replace(trim(NEW.storage), '[^a-zA-Z0-9\s\-]', '', 'g'), '[\s\-]+', '-', 'g')), '-');
+        IF v_storage <> '' THEN
+            v_suffix := v_suffix || '-' || v_storage;
+        END IF;
+    END IF;
+
+    IF NEW.color IS NOT NULL AND trim(NEW.color) <> '' AND upper(trim(NEW.color)) <> 'N/A' THEN
+        v_color := btrim(lower(regexp_replace(regexp_replace(trim(NEW.color), '[^a-zA-Z0-9\s\-]', '', 'g'), '[\s\-]+', '-', 'g')), '-');
+        IF v_color <> '' THEN
+            v_suffix := v_suffix || '-' || v_color;
+        END IF;
+    END IF;
+
+    NEW.slug := v_parent_slug || v_suffix;
+    RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE TRIGGER trg_generate_variant_slug
+    BEFORE INSERT OR UPDATE OF color, storage, product_group_id ON public.products
+    FOR EACH ROW
+    EXECUTE FUNCTION public.generate_variant_slug();
+
 -- 3. Offers (1.1.9)
 -- NOTE (Code Review Resolved): DB-layer pricing calculation trigger driving checkout_price (trg_compute_offer_checkout_price) is resolved and implemented in Phase 1.6.1 (20260627120000_phase_1_6_1_pricing_and_lifecycle_fixes.sql).
 CREATE TABLE IF NOT EXISTS public.offers (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
     sku text NOT NULL UNIQUE,
     product_id uuid NOT NULL REFERENCES public.products(id) ON DELETE RESTRICT,
     condition public.condition_grade NOT NULL DEFAULT 'good'::public.condition_grade,
@@ -42,11 +83,11 @@ CREATE TABLE IF NOT EXISTS public.offers (
     quantity integer DEFAULT 1 NOT NULL CHECK (quantity >= 0),
     status public.offer_status DEFAULT 'draft'::public.offer_status NOT NULL,
     offer_type public.offer_type DEFAULT 'standard'::public.offer_type NOT NULL,
-    admin_notes text,
+    admin_notes text DEFAULT ''::text NOT NULL,
     notes text[] DEFAULT '{}'::text[] NOT NULL,
     includes text[] DEFAULT '{}'::text[] NOT NULL,
-    source text,
-    source_url text,
+    source text DEFAULT ''::text NOT NULL,
+    source_url text DEFAULT ''::text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
@@ -66,7 +107,7 @@ WHERE (is_primary = true);
 
 -- 5. Postal Addresses (Localized for Kenya) (1.1.12)
 CREATE TABLE IF NOT EXISTS public.postal_addresses (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
     person_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
     address_type text CHECK (address_type IN ('billing', 'shipping', 'other')) DEFAULT 'shipping'::text NOT NULL,
     recipient_name text NOT NULL,
@@ -75,7 +116,7 @@ CREATE TABLE IF NOT EXISTS public.postal_addresses (
     county text NOT NULL,
     city_or_town text NOT NULL,
     estate_or_suburb text NOT NULL,
-    road_or_street text,
+    road_or_street text DEFAULT ''::text NOT NULL,
     building_name text NOT NULL,
     house_or_office_number text NOT NULL,
     landmark text NOT NULL,
@@ -148,3 +189,59 @@ CREATE POLICY products_admin_all ON public.products FOR ALL TO authenticated USI
 CREATE POLICY offers_admin_all ON public.offers FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 CREATE POLICY pgc_admin_all ON public.product_group_categories FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 CREATE POLICY postal_addresses_admin_all ON public.postal_addresses FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+CREATE INDEX IF NOT EXISTS idx_offers_active_filter ON public.offers (status, quantity) WHERE status = 'active';
+CREATE INDEX IF NOT EXISTS idx_offers_checkout_price ON public.offers (checkout_price) WHERE status = 'active';
+CREATE INDEX IF NOT EXISTS idx_postal_addresses_default ON public.postal_addresses (person_id) WHERE is_default = true;
+
+-- 1. Product Group Level Inventory Grid (Phase 1.6.3 / Relocated)
+-- Exposes high-level catalog capital and variant spread.
+CREATE OR REPLACE VIEW public.vw_admin_inventory_grid 
+WITH (security_invoker = true) AS
+SELECT 
+    pg.id AS product_group_id,
+    pg.name AS group_name,
+    pg.slug AS group_slug,
+    pg.is_active,
+    COUNT(DISTINCT p.id)::integer AS total_variants,
+    COUNT(o.id)::integer AS total_offers,
+    COALESCE(SUM(o.quantity), 0)::integer AS total_physical_stock,
+    COALESCE(SUM(o.landed_cost * o.quantity), 0)::numeric AS total_capital_invested,
+    MIN(o.checkout_price)::numeric AS min_checkout_price,
+    MAX(o.checkout_price)::numeric AS max_checkout_price
+FROM public.product_groups pg
+LEFT JOIN public.products p ON pg.id = p.product_group_id
+LEFT JOIN public.offers o ON p.id = o.product_id
+WHERE public.is_admin() -- Query planner gatekeeper
+GROUP BY pg.id, pg.name, pg.slug, pg.is_active;
+
+-- Strip public visibility and restrict to authenticated
+REVOKE ALL ON public.vw_admin_inventory_grid FROM PUBLIC;
+GRANT SELECT ON public.vw_admin_inventory_grid TO authenticated;
+
+-- 2. Variant Level Products Grid (Phase 1.6.4 / Relocated)
+-- Exposes pricing boundaries and stock levels for specific variant templates.
+CREATE OR REPLACE VIEW public.vw_admin_products_grid 
+WITH (security_invoker = true) AS
+SELECT 
+    p.id AS product_id,
+    p.product_group_id,
+    pg.name AS group_name,
+    p.name AS variant_name,
+    p.slug AS variant_slug,
+    p.storage,
+    p.color,
+    p.is_active,
+    COUNT(o.id)::integer AS total_offers,
+    COALESCE(SUM(o.quantity), 0)::integer AS total_stock,
+    MIN(o.checkout_price)::numeric AS min_checkout_price,
+    MAX(o.checkout_price)::numeric AS max_checkout_price
+FROM public.products p
+JOIN public.product_groups pg ON p.product_group_id = pg.id
+LEFT JOIN public.offers o ON p.id = o.product_id
+WHERE public.is_admin() -- Query planner gatekeeper
+GROUP BY p.id, p.product_group_id, pg.name, p.name, p.slug, p.storage, p.color, p.is_active;
+
+-- Strip public visibility and restrict to authenticated
+REVOKE ALL ON public.vw_admin_products_grid FROM PUBLIC;
+GRANT SELECT ON public.vw_admin_products_grid TO authenticated;

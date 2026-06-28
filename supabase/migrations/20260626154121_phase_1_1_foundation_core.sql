@@ -5,11 +5,32 @@
 -- 1. Extensions
 CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA extensions;
 CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA extensions;
+CREATE EXTENSION IF NOT EXISTS ltree WITH SCHEMA extensions;
 
 -- 2. Global Enums
 CREATE TYPE public.user_role AS ENUM ('customer', 'admin', 'editor', 'support');
 
 -- 3. Global Functions
+-- PL/pgSQL UUIDv7 Generator (PostgreSQL 13-17 compliant)
+CREATE OR REPLACE FUNCTION public.gen_random_uuid_v7()
+RETURNS uuid AS $$
+BEGIN
+  RETURN encode(
+    set_bit(
+      set_bit(
+        overlay(
+          uuid_send(gen_random_uuid())
+          placing substring(int8send(floor(extract(epoch from clock_timestamp()) * 1000)::bigint) from 3)
+          from 1 for 6
+        ),
+        52, 1
+      ),
+      53, 1
+    ),
+    'hex')::uuid;
+END;
+$$ LANGUAGE plpgsql VOLATILE;
+
 -- Reusable timestamp trigger function
 CREATE OR REPLACE FUNCTION public.set_current_timestamp_updated_at()
 RETURNS TRIGGER AS $$
@@ -73,11 +94,11 @@ CREATE TABLE IF NOT EXISTS public.profiles (
 );
 
 CREATE TABLE IF NOT EXISTS public.brands (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
     name text NOT NULL,
     slug text NOT NULL UNIQUE,
-    logo text,
-    website text,
+    logo text NOT NULL DEFAULT '',
+    website text NOT NULL DEFAULT '',
     is_active boolean DEFAULT true NOT NULL,
     sort_order integer DEFAULT 0 NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
@@ -85,11 +106,11 @@ CREATE TABLE IF NOT EXISTS public.brands (
 );
 
 CREATE TABLE IF NOT EXISTS public.categories (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
     name text NOT NULL,
     slug text NOT NULL UNIQUE,
-    description text,
-    image text,
+    description text NOT NULL DEFAULT '',
+    image text NOT NULL DEFAULT '',
     parent_id uuid REFERENCES public.categories(id) ON DELETE CASCADE,
     is_active boolean DEFAULT true NOT NULL,
     sort_order integer DEFAULT 0 NOT NULL,
@@ -99,12 +120,12 @@ CREATE TABLE IF NOT EXISTS public.categories (
 
 -- 5. Product Groups (Strict Constraints Applied)
 CREATE TABLE IF NOT EXISTS public.product_groups (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
     brand_id uuid NOT NULL REFERENCES public.brands(id) ON DELETE RESTRICT,
     name text NOT NULL,
     slug text NOT NULL UNIQUE,
-    description text,
-    image text,
+    description text NOT NULL DEFAULT '',
+    image text NOT NULL DEFAULT '',
     average_rating numeric DEFAULT 0 NOT NULL CHECK (average_rating >= 0 AND average_rating <= 5),
     review_count integer DEFAULT 0 NOT NULL CHECK (review_count >= 0),
     is_active boolean DEFAULT true NOT NULL,

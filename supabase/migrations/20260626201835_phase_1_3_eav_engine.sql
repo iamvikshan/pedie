@@ -4,7 +4,7 @@
 
 -- 1. Attributes Table
 CREATE TABLE IF NOT EXISTS public.attributes (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
     code text NOT NULL UNIQUE,
     name text NOT NULL,
     is_filterable boolean DEFAULT false NOT NULL,
@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS public.attributes (
 
 -- 2. Attribute Options
 CREATE TABLE IF NOT EXISTS public.attribute_options (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
     attribute_id uuid NOT NULL REFERENCES public.attributes(id) ON DELETE CASCADE,
     option_value text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS public.attribute_options (
 
 -- 3. Product Attribute Values (Junction)
 CREATE TABLE IF NOT EXISTS public.product_attribute_values (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
     product_id uuid NOT NULL REFERENCES public.products(id) ON DELETE CASCADE,
     attribute_id uuid NOT NULL REFERENCES public.attributes(id) ON DELETE CASCADE,
     option_id uuid, -- Reference defined via composite foreign key below
