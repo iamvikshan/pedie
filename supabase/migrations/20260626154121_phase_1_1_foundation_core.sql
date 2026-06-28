@@ -1,18 +1,16 @@
 -- ==========================================
 -- PHASE 1.1: FOUNDATION & PRODUCT GROUPS
 -- ==========================================
--- NOTE: This phase targets a clean database. `CREATE TABLE IF NOT EXISTS` leaves
--- existing tables and legacy constraints untouched, so this phase is not intended
--- to backfill populated databases. Rollback scripts are omitted for this
--- breaking rewrite; restore from a pre-migration backup if reversal is needed.
-
 -- 1. Extensions
 CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA extensions;
 CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA extensions;
 CREATE EXTENSION IF NOT EXISTS ltree WITH SCHEMA extensions;
 
 -- 2. Global Enums
-CREATE TYPE public.user_role AS ENUM ('customer', 'admin', 'editor', 'support');
+DO $$ BEGIN
+    CREATE TYPE public.user_role AS ENUM ('customer', 'admin', 'editor', 'support');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 -- 3. Global Functions
 -- PL/pgSQL UUIDv7 Generator (PostgreSQL 13-17 compliant)
@@ -31,14 +29,14 @@ BEGIN
     placing substring(int8send(floor(extract(epoch from clock_timestamp()) * 1000)::bigint) from 3)
     from 1 for 6
   );
-  -- Set version bits 48-51 to 0111 (UUIDv7)
-  v_bytes := set_bit(v_bytes, 48, 0);
-  v_bytes := set_bit(v_bytes, 49, 0);
-  v_bytes := set_bit(v_bytes, 50, 1);
-  v_bytes := set_bit(v_bytes, 51, 1);
-  -- Set RFC 9562 variant bits 64-65 to 10
-  v_bytes := set_bit(v_bytes, 64, 1);
-  v_bytes := set_bit(v_bytes, 65, 0);
+  -- Set version bits to 0111 (UUIDv7) using LSB-first index mapping (byte 6 bits 4-7 correspond to offsets 52-55)
+  v_bytes := set_bit(v_bytes, 52, 1);
+  v_bytes := set_bit(v_bytes, 53, 1);
+  v_bytes := set_bit(v_bytes, 54, 1);
+  v_bytes := set_bit(v_bytes, 55, 0);
+  -- Set RFC 9562 variant bits to 10 using LSB-first index mapping (byte 8 bits 6-7 correspond to offsets 70-71)
+  v_bytes := set_bit(v_bytes, 70, 0);
+  v_bytes := set_bit(v_bytes, 71, 1);
   RETURN encode(v_bytes, 'hex')::uuid;
 END;
 $$;
@@ -85,7 +83,7 @@ BEGIN
   IF (OLD.role IS DISTINCT FROM NEW.role OR OLD.is_active IS DISTINCT FROM NEW.is_active) THEN
     IF NOT public.is_admin() THEN
       RAISE EXCEPTION 'You are not allowed to update privileged profile columns.';
-    END IF;
+    END if;
   END IF;
   RETURN NEW;
 END;
@@ -110,7 +108,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
 CREATE TABLE IF NOT EXISTS public.brands (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
     name text NOT NULL,
-    slug text NOT NULL UNIQUE,
+    slug text NOT NULL UNIQUE CHECK (slug <> ''),
     logo text NOT NULL DEFAULT '',
     website text NOT NULL DEFAULT '',
     is_active boolean DEFAULT true NOT NULL,
@@ -122,7 +120,7 @@ CREATE TABLE IF NOT EXISTS public.brands (
 CREATE TABLE IF NOT EXISTS public.categories (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
     name text NOT NULL,
-    slug text NOT NULL UNIQUE,
+    slug text NOT NULL UNIQUE CHECK (slug <> ''),
     description text NOT NULL DEFAULT '',
     image text NOT NULL DEFAULT '',
     parent_id uuid REFERENCES public.categories(id) ON DELETE CASCADE,
@@ -150,21 +148,29 @@ CREATE TABLE IF NOT EXISTS public.product_groups (
 );
 
 -- 6. Attach Update Triggers
+DROP TRIGGER IF EXISTS update_profiles_updated_at ON public.profiles;
 CREATE OR REPLACE TRIGGER update_profiles_updated_at BEFORE UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+
+DROP TRIGGER IF EXISTS update_brands_updated_at ON public.brands;
 CREATE OR REPLACE TRIGGER update_brands_updated_at BEFORE UPDATE ON public.brands FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+
+DROP TRIGGER IF EXISTS update_categories_updated_at ON public.categories;
 CREATE OR REPLACE TRIGGER update_categories_updated_at BEFORE UPDATE ON public.categories FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+
+DROP TRIGGER IF EXISTS update_product_groups_updated_at ON public.product_groups;
 CREATE OR REPLACE TRIGGER update_product_groups_updated_at BEFORE UPDATE ON public.product_groups FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
 
 -- Attach privilege protection trigger to profiles
+DROP TRIGGER IF EXISTS trg_protect_profiles_privileged_columns ON public.profiles;
 CREATE OR REPLACE TRIGGER trg_protect_profiles_privileged_columns
 BEFORE UPDATE ON public.profiles
 FOR EACH ROW
 EXECUTE FUNCTION public.protect_profiles_privileged_columns();
 
 -- 7. Indexes
-CREATE INDEX idx_product_groups_embedding_hnsw ON public.product_groups USING hnsw (embedding vector_cosine_ops);
-CREATE INDEX idx_product_groups_name_trgm ON public.product_groups USING gist (name gist_trgm_ops);
-CREATE INDEX idx_categories_parent_id ON public.categories (parent_id);
+CREATE INDEX IF NOT EXISTS idx_product_groups_embedding_hnsw ON public.product_groups USING hnsw (embedding vector_cosine_ops);
+CREATE INDEX IF NOT EXISTS idx_product_groups_name_trgm ON public.product_groups USING gist (name gist_trgm_ops);
+CREATE INDEX IF NOT EXISTS idx_categories_parent_id ON public.categories (parent_id);
 
 -- 8. Row Level Security (RLS)
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
@@ -173,19 +179,28 @@ ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.product_groups ENABLE ROW LEVEL SECURITY;
 
 -- Profiles: Users can read/update their own; Admins do all
+DROP POLICY IF EXISTS profiles_owner_read ON public.profiles;
 CREATE POLICY profiles_owner_read ON public.profiles FOR SELECT TO authenticated USING (auth.uid() = id);
+DROP POLICY IF EXISTS profiles_owner_update ON public.profiles;
 CREATE POLICY profiles_owner_update ON public.profiles FOR UPDATE TO authenticated USING (auth.uid() = id) WITH CHECK (auth.uid() = id);
+DROP POLICY IF EXISTS profiles_admin_all ON public.profiles;
 CREATE POLICY profiles_admin_all ON public.profiles FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 -- Brands & Categories: Public read active; Admins do all
+DROP POLICY IF EXISTS brands_public_read ON public.brands;
 CREATE POLICY brands_public_read ON public.brands FOR SELECT TO public USING (is_active = true);
+DROP POLICY IF EXISTS brands_admin_all ON public.brands;
 CREATE POLICY brands_admin_all ON public.brands FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
+DROP POLICY IF EXISTS categories_public_read ON public.categories;
 CREATE POLICY categories_public_read ON public.categories FOR SELECT TO public USING (is_active = true);
+DROP POLICY IF EXISTS categories_admin_all ON public.categories;
 CREATE POLICY categories_admin_all ON public.categories FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 -- Product Groups: Public read active; Admins do all
+DROP POLICY IF EXISTS product_groups_public_read ON public.product_groups;
 CREATE POLICY product_groups_public_read ON public.product_groups FOR SELECT TO public USING (is_active = true);
+DROP POLICY IF EXISTS product_groups_admin_all ON public.product_groups;
 CREATE POLICY product_groups_admin_all ON public.product_groups FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 -- 9. Self-test: verify gen_random_uuid_v7() produces RFC 9562 UUIDv7 values

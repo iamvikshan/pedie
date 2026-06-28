@@ -3,17 +3,27 @@
 -- ==========================================
 
 -- 1. Custom Types & Enums (1.1.10)
-CREATE TYPE public.offer_status AS ENUM ('draft', 'active', 'reserved', 'sold', 'returned', 'archived');
-CREATE TYPE public.offer_type AS ENUM ('standard', 'preorder', 'consignment');
--- Re-create condition_grade since legacy DB was wiped
-CREATE TYPE public.condition_grade AS ENUM ('new', 'premium', 'excellent', 'good', 'acceptable', 'for_parts');
+DO $$ BEGIN
+    CREATE TYPE public.offer_status AS ENUM ('draft', 'active', 'reserved', 'sold', 'returned', 'archived');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
+DO $$ BEGIN
+    CREATE TYPE public.offer_type AS ENUM ('standard', 'preorder', 'consignment');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
+DO $$ BEGIN
+    CREATE TYPE public.condition_grade AS ENUM ('new', 'premium', 'excellent', 'good', 'acceptable', 'for_parts');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 -- 2. Products (Variants) (1.1.8)
 CREATE TABLE IF NOT EXISTS public.products (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
     product_group_id uuid NOT NULL REFERENCES public.product_groups(id) ON DELETE CASCADE,
     name text NOT NULL,
-    slug text NOT NULL UNIQUE,
+    slug text NOT NULL UNIQUE CHECK (slug <> ''),
     storage text DEFAULT 'N/A'::text NOT NULL,
     color text DEFAULT 'N/A'::text NOT NULL,
     color_hex text DEFAULT 'N/A'::text NOT NULL,
@@ -69,20 +79,49 @@ SET search_path = ''
 AS $$
 DECLARE
     v_parent_slug text;
+    v_base_slug text;
+    v_final_slug text;
+    v_counter integer := 1;
 BEGIN
     SELECT slug INTO v_parent_slug FROM public.product_groups WHERE id = NEW.product_group_id;
     IF v_parent_slug IS NULL THEN
         RAISE EXCEPTION 'Parent product_group with id % not found', NEW.product_group_id;
     END IF;
 
-    NEW.slug := public.compute_variant_slug(v_parent_slug, NEW.storage, NEW.color);
+    v_base_slug := public.compute_variant_slug(v_parent_slug, NEW.storage, NEW.color);
+    v_final_slug := v_base_slug;
+
+    -- Sequential collision resolver loop
+    LOOP
+        IF NEW.id IS NOT NULL THEN
+            IF NOT EXISTS (
+                SELECT 1 FROM public.products 
+                WHERE slug = v_final_slug AND id IS DISTINCT FROM NEW.id
+            ) THEN
+                EXIT;
+            END IF;
+        ELSE
+            IF NOT EXISTS (
+                SELECT 1 FROM public.products 
+                WHERE slug = v_final_slug
+            ) THEN
+                EXIT;
+            END IF;
+        END IF;
+
+        v_final_slug := v_base_slug || '-' || v_counter;
+        v_counter := v_counter + 1;
+    END LOOP;
+
+    NEW.slug := v_final_slug;
     RETURN NEW;
 END;
 $$;
 REVOKE EXECUTE ON FUNCTION public.generate_variant_slug() FROM PUBLIC;
 
+DROP TRIGGER IF EXISTS trg_generate_variant_slug ON public.products;
 CREATE OR REPLACE TRIGGER trg_generate_variant_slug
-    BEFORE INSERT OR UPDATE OF color, storage, product_group_id ON public.products
+    BEFORE INSERT OR UPDATE OF color, storage, product_group_id, slug ON public.products
     FOR EACH ROW
     EXECUTE FUNCTION public.generate_variant_slug();
 
@@ -96,7 +135,7 @@ AS $$
 BEGIN
     IF OLD.slug IS DISTINCT FROM NEW.slug THEN
         UPDATE public.products
-        SET slug = public.compute_variant_slug(NEW.slug, storage, color)
+        SET slug = ''
         WHERE product_group_id = NEW.id;
     END IF;
     RETURN NEW;
@@ -104,6 +143,7 @@ END;
 $$;
 REVOKE EXECUTE ON FUNCTION public.cascade_variant_slug_on_group_update() FROM PUBLIC;
 
+DROP TRIGGER IF EXISTS trg_cascade_variant_slug_on_group_update ON public.product_groups;
 CREATE OR REPLACE TRIGGER trg_cascade_variant_slug_on_group_update
     AFTER UPDATE OF slug ON public.product_groups
     FOR EACH ROW
@@ -147,7 +187,7 @@ CREATE TABLE IF NOT EXISTS public.product_group_categories (
 );
 
 -- Enforce only one primary category per group
-CREATE UNIQUE INDEX idx_product_groups_one_primary 
+CREATE UNIQUE INDEX IF NOT EXISTS idx_product_groups_one_primary 
 ON public.product_group_categories (product_group_id) 
 WHERE (is_primary = true);
 
@@ -172,17 +212,20 @@ CREATE TABLE IF NOT EXISTS public.postal_addresses (
 );
 
 -- 6. Attach Update Triggers
+DROP TRIGGER IF EXISTS update_products_updated_at ON public.products;
 CREATE OR REPLACE TRIGGER update_products_updated_at BEFORE UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+DROP TRIGGER IF EXISTS update_offers_updated_at ON public.offers;
 CREATE OR REPLACE TRIGGER update_offers_updated_at BEFORE UPDATE ON public.offers FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+DROP TRIGGER IF EXISTS update_postal_addresses_updated_at ON public.postal_addresses;
 CREATE OR REPLACE TRIGGER update_postal_addresses_updated_at BEFORE UPDATE ON public.postal_addresses FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
 
 -- 7. Foreign Key Performance Indexes
-CREATE INDEX idx_products_product_group_id ON public.products(product_group_id);
-CREATE INDEX idx_offers_product_id ON public.offers(product_id);
-CREATE INDEX idx_postal_addresses_person_id ON public.postal_addresses(person_id);
+CREATE INDEX IF NOT EXISTS idx_products_product_group_id ON public.products(product_group_id);
+CREATE INDEX IF NOT EXISTS idx_offers_product_id ON public.offers(product_id);
+CREATE INDEX IF NOT EXISTS idx_postal_addresses_person_id ON public.postal_addresses(person_id);
 
 -- Enforce single default address per type
-CREATE UNIQUE INDEX idx_postal_addresses_one_default 
+CREATE UNIQUE INDEX IF NOT EXISTS idx_postal_addresses_one_default 
 ON public.postal_addresses (person_id, address_type) 
 WHERE (is_default = true);
 
@@ -193,6 +236,7 @@ ALTER TABLE public.product_group_categories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.postal_addresses ENABLE ROW LEVEL SECURITY;
 
 -- Products: Public can read active variants ONLY IF the parent product group is also active.
+DROP POLICY IF EXISTS products_public_read ON public.products;
 CREATE POLICY products_public_read ON public.products FOR SELECT TO public 
 USING (
     is_active = true 
@@ -203,6 +247,7 @@ USING (
 );
 
 -- Offers: Public can read active offers with stock, ONLY IF the parent variant and parent group are active.
+DROP POLICY IF EXISTS offers_public_read ON public.offers;
 CREATE POLICY offers_public_read ON public.offers FOR SELECT TO public 
 USING (
     status = 'active'::public.offer_status 
@@ -215,6 +260,7 @@ USING (
 );
 
 -- Product Group Categories: Public can read junction mappings only for active product groups and categories.
+DROP POLICY IF EXISTS pgc_public_read ON public.product_group_categories;
 CREATE POLICY pgc_public_read ON public.product_group_categories FOR SELECT TO public 
 USING (
     EXISTS (
@@ -227,13 +273,18 @@ USING (
 );
 
 -- Postal Addresses: Owners can read/write their own addresses.
+DROP POLICY IF EXISTS postal_addresses_owner_all ON public.postal_addresses;
 CREATE POLICY postal_addresses_owner_all ON public.postal_addresses FOR ALL TO authenticated 
 USING (auth.uid() = person_id) WITH CHECK (auth.uid() = person_id);
 
 -- Admin Overrides: Full access to all tables.
+DROP POLICY IF EXISTS products_admin_all ON public.products;
 CREATE POLICY products_admin_all ON public.products FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+DROP POLICY IF EXISTS offers_admin_all ON public.offers;
 CREATE POLICY offers_admin_all ON public.offers FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+DROP POLICY IF EXISTS pgc_admin_all ON public.product_group_categories;
 CREATE POLICY pgc_admin_all ON public.product_group_categories FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+DROP POLICY IF EXISTS postal_addresses_admin_all ON public.postal_addresses;
 CREATE POLICY postal_addresses_admin_all ON public.postal_addresses FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 CREATE INDEX IF NOT EXISTS idx_offers_active_filter ON public.offers (quantity) WHERE status = 'active';
@@ -242,6 +293,7 @@ CREATE INDEX IF NOT EXISTS idx_postal_addresses_default ON public.postal_address
 
 -- 1. Product Group Level Inventory Grid (Phase 1.6.3 / Relocated)
 -- Exposes high-level catalog capital and variant spread.
+DROP VIEW IF EXISTS public.vw_admin_inventory_grid;
 CREATE OR REPLACE VIEW public.vw_admin_inventory_grid 
 WITH (security_invoker = true) AS
 SELECT 
@@ -267,6 +319,7 @@ GRANT SELECT ON public.vw_admin_inventory_grid TO authenticated;
 
 -- 2. Variant Level Products Grid (Phase 1.6.4 / Relocated)
 -- Exposes pricing boundaries and stock levels for specific variant templates.
+DROP VIEW IF EXISTS public.vw_admin_products_grid;
 CREATE OR REPLACE VIEW public.vw_admin_products_grid 
 WITH (security_invoker = true) AS
 SELECT 

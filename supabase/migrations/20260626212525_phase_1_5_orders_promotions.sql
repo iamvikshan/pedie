@@ -3,15 +3,18 @@
 -- ==========================================
 
 -- 1. Schema.org Order Status Enum
-CREATE TYPE public.order_status AS ENUM (
-    'payment_due', 
-    'processing', 
-    'in_transit', 
-    'delivered', 
-    'cancelled', 
-    'problem', 
-    'returned'
-);
+DO $$ BEGIN
+    CREATE TYPE public.order_status AS ENUM (
+        'payment_due', 
+        'processing', 
+        'in_transit', 
+        'delivered', 
+        'cancelled', 
+        'problem', 
+        'returned'
+    );
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 -- 2. Promotions (The Rules Engine for Schema.org discountCodes)
 CREATE TABLE IF NOT EXISTS public.promotions (
@@ -68,15 +71,18 @@ CREATE TABLE IF NOT EXISTS public.order_items (
 );
 
 -- 5. Attach Update Triggers
+DROP TRIGGER IF EXISTS update_promotions_updated_at ON public.promotions;
 CREATE OR REPLACE TRIGGER update_promotions_updated_at BEFORE UPDATE ON public.promotions FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+DROP TRIGGER IF EXISTS update_orders_updated_at ON public.orders;
 CREATE OR REPLACE TRIGGER update_orders_updated_at BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+DROP TRIGGER IF EXISTS update_order_items_updated_at ON public.order_items;
 CREATE OR REPLACE TRIGGER update_order_items_updated_at BEFORE UPDATE ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
 
 -- 6. Foreign Key Performance Indexes
-CREATE INDEX idx_orders_person_id ON public.orders(person_id);
-CREATE INDEX idx_orders_promotion_id ON public.orders(promotion_id);
-CREATE INDEX idx_order_items_order_id ON public.order_items(order_id);
-CREATE INDEX idx_order_items_offer_id ON public.order_items(offer_id);
+CREATE INDEX IF NOT EXISTS idx_orders_person_id ON public.orders(person_id);
+CREATE INDEX IF NOT EXISTS idx_orders_promotion_id ON public.orders(promotion_id);
+CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON public.order_items(order_id);
+CREATE INDEX IF NOT EXISTS idx_order_items_offer_id ON public.order_items(offer_id);
 
 -- 7. Row Level Security (RLS)
 ALTER TABLE public.promotions ENABLE ROW LEVEL SECURITY;
@@ -84,13 +90,17 @@ ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
 
 -- Promotions: STRICTLY ADMIN ONLY. Prevents public scraping of all valid discount codes.
+DROP POLICY IF EXISTS promotions_admin_all ON public.promotions;
 CREATE POLICY promotions_admin_all ON public.promotions FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 -- Orders: Owners can read their own orders. (No public update/insert, Server Actions handle creation via Service Role)
+DROP POLICY IF EXISTS orders_owner_read ON public.orders;
 CREATE POLICY orders_owner_read ON public.orders FOR SELECT TO authenticated USING (auth.uid() = person_id);
+DROP POLICY IF EXISTS orders_admin_all ON public.orders;
 CREATE POLICY orders_admin_all ON public.orders FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 -- Order Items: Owners can read items belonging to their orders.
+DROP POLICY IF EXISTS order_items_owner_read ON public.order_items;
 CREATE POLICY order_items_owner_read ON public.order_items FOR SELECT TO authenticated 
 USING (
     EXISTS (
@@ -98,6 +108,7 @@ USING (
         WHERE o.id = order_id AND o.person_id = auth.uid()
     )
 );
+DROP POLICY IF EXISTS order_items_admin_all ON public.order_items;
 CREATE POLICY order_items_admin_all ON public.order_items FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 CREATE INDEX IF NOT EXISTS idx_orders_user_status ON public.orders (person_id, status);
@@ -105,6 +116,7 @@ CREATE INDEX IF NOT EXISTS idx_orders_user_status ON public.orders (person_id, s
 -- Add promotion_id to carts now that the promotions table has been successfully born
 ALTER TABLE public.carts ADD COLUMN IF NOT EXISTS promotion_id uuid REFERENCES public.promotions(id) ON DELETE SET NULL;
 
+DROP VIEW IF EXISTS public.vw_cart_totals;
 CREATE OR REPLACE VIEW public.vw_cart_totals WITH (security_invoker = true) AS
 SELECT
     c.id AS cart_id,

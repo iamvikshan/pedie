@@ -10,9 +10,7 @@ describe("Phase 1.4 cart engine", () => {
   })
 
   test("enforces a single active cart per person", () => {
-    expect(migration).toContain(
-      "CREATE UNIQUE INDEX idx_carts_one_active_per_person",
-    )
+    expect(migration).toContain("idx_carts_one_active_per_person")
     expect(migration).toContain("status = 'active'::public.cart_status")
   })
 

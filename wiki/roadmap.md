@@ -293,10 +293,11 @@ Port existing pricing triggers and install new validation triggers.
 
 Install the performance indexes identified in the schema audit.
 
-- [x] **1.9.1** Create composite filter indexes: _ `idx_offers_active_filter`
-      (status + quantity WHERE active = true) _ `idx_postal_addresses_default`
-      (person*id WHERE is_default = true) * `idx_orders_user_status` \_
-      `idx_offers_checkout_price` (WHERE active = true) \* `idx_carts_sid`
+- [x] **1.9.1** Create composite filter indexes: - `idx_offers_active_filter`
+      (quantity WHERE status = 'active') - `idx_postal_addresses_default`
+      (person_id WHERE is_default = true) - `idx_orders_user_status` (person_id,
+      status) - `idx_offers_checkout_price` (checkout_price WHERE status =
+      'active') - `idx_carts_sid` (sid)
 
 ### 1.10 Row-Level Security (RLS)
 

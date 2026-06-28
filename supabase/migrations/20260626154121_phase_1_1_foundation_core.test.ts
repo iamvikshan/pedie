@@ -52,12 +52,12 @@ describe("Phase 1.1 foundation core security", () => {
     expect(migration).toContain(
       "CREATE OR REPLACE FUNCTION public.gen_random_uuid_v7()",
     )
-    expect(migration).toContain("set_bit(v_bytes, 48, 0)")
-    expect(migration).toContain("set_bit(v_bytes, 49, 0)")
-    expect(migration).toContain("set_bit(v_bytes, 50, 1)")
-    expect(migration).toContain("set_bit(v_bytes, 51, 1)")
-    expect(migration).toContain("set_bit(v_bytes, 64, 1)")
-    expect(migration).toContain("set_bit(v_bytes, 65, 0)")
+    expect(migration).toContain("set_bit(v_bytes, 52, 1)")
+    expect(migration).toContain("set_bit(v_bytes, 53, 1)")
+    expect(migration).toContain("set_bit(v_bytes, 54, 1)")
+    expect(migration).toContain("set_bit(v_bytes, 55, 0)")
+    expect(migration).toContain("set_bit(v_bytes, 70, 0)")
+    expect(migration).toContain("set_bit(v_bytes, 71, 1)")
     expect(migration).toContain(
       "REVOKE EXECUTE ON FUNCTION public.gen_random_uuid_v7() FROM PUBLIC",
     )

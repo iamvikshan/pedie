@@ -47,9 +47,7 @@ describe("Phase 1.2 catalog and logistics", () => {
       "CREATE OR REPLACE FUNCTION public.cascade_variant_slug_on_group_update()",
     )
     expect(migration).toContain("AFTER UPDATE OF slug ON public.product_groups")
-    expect(migration).toContain(
-      "SET slug = public.compute_variant_slug(NEW.slug, storage, color)",
-    )
+    expect(migration).toContain("SET slug = ''")
   })
 
   test("counts only active offers in admin grids", () => {
