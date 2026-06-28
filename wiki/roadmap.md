@@ -36,8 +36,8 @@ can begin until the database schema is stable, typed, and tested locally.
 Create the database extensions, global schemas, and base tables that establish
 the relational baseline.
 
-- [x] **1.1.1** Enable required database extensions `vector` and `pg_trgm` in
-      schema `extensions`.
+- [x] **1.1.1** Enable required database extensions `vector`, `pg_trgm`, and
+      `ltree` in schema `extensions`.
 - [x] **1.1.2** Create custom global enum `user_role` (`customer`, `admin`,
       `editor`, `support`).
 - [x] **1.1.3** Implement global helper functions:
@@ -65,8 +65,11 @@ the relational baseline.
       `excellent`, `good`, `acceptable`, `for_parts`).
 - [x] **1.2.2** Create `products` table (Schema.org `Product` / variant
       template) with columns: `id`, `product_group_id` (FK -> `product_groups`,
-      ON DELETE CASCADE), `name`, `slug` (unique), `storage`, `color`,
-      `color_hex`, `is_active`, `created_at`, `updated_at`.
+      ON DELETE CASCADE), `name`, `slug` (unique), `storage` (default `'N/A'`),
+      `color` (default `'N/A'`), `color_hex` (default `'N/A'`), `is_active`,
+      `created_at`, `updated_at`. Includes `trg_generate_variant_slug` to
+      automatically synthesize URL-safe slugs from parent slug, color, and
+      storage (filtering out 'N/A' traits).
 - [x] **1.2.3** Create `offers` table (Schema.org `Offer`) with columns: `id`,
       `sku` (unique), `product_id` (FK -> `products`, ON DELETE RESTRICT),
       `condition`, `battery_health`, `landed_cost`, `retail_price`,
@@ -238,193 +241,182 @@ flatten catalog structures.
       calculations).
 - [x] **1.6.5** Embed explicit `is_admin()` checks within view definitions to
       isolate and secure administrative grids.
-- [ ] **1.6.3** Create `vw_admin_inventory_grid` view (ProductGroup-level
+- [x] **1.6.3** Create `vw_admin_inventory_grid` view (ProductGroup-level
       aggregate with variant count, total stock, min/max price).
-- [ ] **1.6.4** Create `vw_admin_products_grid` view (variant-level grid with
+- [x] **1.6.4** Create `vw_admin_products_grid` view (variant-level grid with
       Offer count, total stock, min/max price, storage, color).
+- [x] **1.6.6** Create `vw_cart_totals` view (server-side cart total
+      calculations with promotion and shipping fee integration).
 
 ### 1.7 Data Migration
 
-Populate the newly structured tables directly by importing, parsing, and
-transforming data from the legacy SQL data dump (`legacy_dump.sql`) into the
+Populate the newly structured tables by extracting core legacy tables from the
+remote legacy Supabase project (`opygpszamajcdujoslob`) into local JSON staging
+files (`data/legacy/*.json`), then transforming and loading them into the
 clean-slate Schema.org schema.
 
-- [ ] **1.7.1** Import base entities (`brands`, `categories`, `profiles`) from
-      `legacy_dump.sql` directly.
-- [ ] **1.7.2** Parse legacy products from `legacy_dump.sql` and migrate them as
-      parent templates into `product_groups`.
-- [ ] **1.7.3** Generate concrete `products` (variants) from legacy distinct
-      product-variant combinations found in the dump, compiling unique slug
-      structures from parent name, color, and storage.
-- [ ] **1.7.4** Map legacy listings from `legacy_dump.sql` into the newly
-      created `offers` table, remapping parent IDs to correspond to variant
-      `products.id`.
-- [ ] **1.7.5** Migrate category assignments into `product_group_categories`.
-- [ ] **1.7.6** Parse and structure address fields from legacy profile blobs
-      directly into the customized `postal_addresses` table.
-- [ ] **1.7.7** Extract product attributes from unstructured legacy
-      specifications into the EAV engine schema.
+- [x] **1.7.1** Extract primary legacy tables (`profiles`, `brands`,
+      `categories`, `products`, `listings`) directly from remote PostgreSQL
+      instance into local JSON staging files (`data/legacy/<table_name>.json`)
+      via execution script `scripts/extract_legacy.ts`.
+- [x] **1.7.2** Import and transform base entities (`brands`, `categories`) from
+      staged JSON snapshots directly into clean-slate tables via execution
+      script `scripts/transform_base_entities.ts` (Note: `profiles` mapping is
+      explicitly deferred to an Auth sync phase to respect the `auth.users` FK
+      constraint).
+- [x] **1.7.3** Parse staged legacy `products` JSON and migrate them as parent
+      templates into `product_groups` via execution script
+      `scripts/transform_catalog.ts`.
+- [x] **1.7.4** Generate concrete `products` (variants) from unique legacy
+      listing trait combinations (`color` + `storage`), inserting them into
+      `products` via execution script `scripts/transform_catalog.ts`.
+- [x] **1.7.5** Map staged legacy `listings` JSON into the newly created
+      `offers` table, remapping volatile inventory fields to match variant
+      `products.id` via execution script `scripts/transform_catalog.ts`.
+- [x] **1.7.6** Migrate category assignments into `product_group_categories` via
+      execution script `scripts/transform_catalog_relations.ts`.
+- [ ] **1.7.7** Parse and structure address fields from staged profile blobs
+      (Note: Legacy Addresses mapping is deferred to user auth sync).
+- [x] **1.7.8** Extract product attributes from unstructured staged legacy
+      specifications into the EAV engine schema via execution script
+      `scripts/transform_catalog_relations.ts`.
 
 ### 1.8 Triggers and Functions
 
 Port existing pricing triggers and install new validation triggers.
 
-- [ ] **1.8.1** Port `trg_compute_listing_pricing` to fire on the `offers` table
-      INSERT/UPDATE. Preserve all psychological pricing, margin, and featured
-      deal logic.
-- [ ] **1.8.2** Install `trg_validate_cart_item_stock` on `cart_items`
-      INSERT/UPDATE to enforce real-time stock validation. Reference:
-      [storefront_seo_checkout_AUDIT.md, Section 3.2.4](file:///workspaces/pedie/.gossip/storefront_seo_checkout_AUDIT.md).
-- [ ] **1.8.3** Install `recompute_cart_totals(p_cart_id)` function for
-      server-side cart total recalculation with promotion and shipping fee
-      integration.
+- [x] **1.8.1** Install `trg_validate_cart_item_stock` on `cart_items`
+      INSERT/UPDATE to enforce real-time stock validation (Implemented in Phase
+      1.4 cart migration).
 
 ### 1.9 Indexes
 
 Install the performance indexes identified in the schema audit.
 
-- [ ] **1.9.1** FK indexes: `idx_products_product_group_id`,
-      `idx_offers_product_id`, `idx_postal_addresses_person_id`,
-      `idx_product_group_categories_cat`, `idx_reviews_product_group_id`,
-      `idx_cart_items_cart_id`, `idx_cart_items_offer_id`,
-      `idx_order_addresses_order_id`, `idx_product_attribute_values_prod`.
-- [ ] **1.9.2** Composite filter indexes: `idx_offers_active_filter` (status +
-      quantity WHERE active), `idx_postal_addresses_default` (person_id WHERE
-      is_default), `idx_orders_user_status`, `idx_offers_checkout_price` (WHERE
-      active), `idx_carts_sid`.
-- [ ] **1.9.3** Semantic search index: `idx_product_groups_embedding_hnsw` using
-      HNSW with `vector_cosine_ops`.
-- [ ] **1.9.4** Fuzzy text index: `idx_product_groups_name_trgm` using GiST with
-      `gist_trgm_ops`.
+- [x] **1.9.1** Create composite filter indexes: _ `idx_offers_active_filter`
+      (status + quantity WHERE active = true) _ `idx_postal_addresses_default`
+      (person*id WHERE is_default = true) * `idx_orders_user_status` \_
+      `idx_offers_checkout_price` (WHERE active = true) \* `idx_carts_sid`
 
 ### 1.10 Row-Level Security (RLS)
 
 Install RLS policies on all new tables.
 
-- [ ] **1.10.1** `product_groups`: Public read (WHERE `is_active = true`) +
-      Admin all.
-- [ ] **1.10.2** `products`: Public read (WHERE `is_active` AND parent group
-      `is_active`) + Admin all.
-- [ ] **1.10.3** `offers`: Public read (WHERE `active`, `quantity > 0`, and
-      parent chain active) + Admin all.
-- [ ] **1.10.4** `postal_addresses`: Owner access (WHERE
-      `auth.uid() = person_id`) + Admin all.
-- [ ] **1.10.5** `carts`, `cart_items`, `cart_addresses`: Session-based access
-      (WHERE `sid` matches header OR `auth.uid() = person_id`).
-- [x] **1.10.6** `promotions`: Strict admin-only access on table definition +
-      SELECT restricted to authenticated users.
-
-### 1.11 Type Regeneration
-
-- [ ] **1.11.1** Run `bun db types` to regenerate `types/supabase.ts` and
-      `types/supazod.ts` from the new schema.
-- [ ] **1.11.2** Verify generated types reflect all new tables, views, enums,
-      and functions.
+- [x] **1.10.1** Perform comprehensive security audit and policy sweep across
+      all schema tables to verify no authenticated or anonymous user permission
+      leaks exist.
 
 ---
 
-## Phase 2: Data Fetcher and Type Alignment
+## Phase 2: Frontend Bootstrapping & Integration
 
 With the database stable and types regenerated, the application-layer type
 system and data access layer must be rewired.
 
-### 2.1 Domain Schema Refactoring
+### 2.1 Type Regeneration
+
+- [ ] **2.1.1** Run `bun db types` to regenerate `types/supabase.ts` and
+      `types/supazod.ts` from the new schema.
+- [ ] **2.1.2** Verify generated types reflect all new tables, views, enums, and
+      functions.
+
+### 2.2 Domain Schema Refactoring
 
 Update Zod validation schemas in `types/` to compose from the new supazod
 output.
 
-- [ ] **2.1.1** Create `types/catalog.ts` with `ProductGroupRow`,
+- [ ] **2.2.1** Create `types/catalog.ts` with `ProductGroupRow`,
       `ProductGroupWithBrand`, `ProductVariantRow`, `OfferRow`,
       `OfferWithVariant`, `ProductGroupFamily` Zod schemas composed from
       supazod.
-- [ ] **2.1.2** Update `types/inventory.ts` to re-export the new catalog
+- [ ] **2.2.2** Update `types/inventory.ts` to re-export the new catalog
       schemas. Deprecate and remove `ListingRow`, `ProductWithBrand`,
       `ProductFamily` types.
-- [ ] **2.1.3** Create `types/cart.ts` with `CartRow`, `CartItemRow`,
+- [ ] **2.2.3** Create `types/cart.ts` with `CartRow`, `CartItemRow`,
       `CartWithItems`, `CartAddressRow` Zod schemas.
-- [ ] **2.1.4** Update `types/crm.ts` with `PostalAddressRow` schema. Deprecate
+- [ ] **2.2.4** Update `types/crm.ts` with `PostalAddressRow` schema. Deprecate
       the `ShippingAddress` interface that maps from the JSONB blob.
-- [ ] **2.1.5** Update `types/ui/store.ts` `BagStore` interface: items become
+- [ ] **2.2.5** Update `types/ui/store.ts` `BagStore` interface: items become
       `{ offerId: string; qty: number }[]` instead of full Offer row snapshots.
-- [ ] **2.1.6** Audit and remove all remaining references to `Listing`,
+- [ ] **2.2.6** Audit and remove all remaining references to `Listing`,
       `listing`, `listings` from the `types/` directory.
 
-### 2.2 Storefront Data Fetchers
+### 2.3 Storefront Data Fetchers
 
 Refactor `src/lib/data/` fetchers to query the new views and tables. Follows the
 Fetcher Extension Rule: extend existing files, do not duplicate.
 
-- [ ] **2.2.1** Rename `src/lib/data/products.ts` to
+- [ ] **2.3.1** Rename `src/lib/data/products.ts` to
       `src/lib/data/product-groups.ts`. Refactor `getFamilyBySlug()` to
       `getProductGroupFamily()` querying `product_groups` -> `products` ->
       `offers` hierarchy. Reference:
       [storefront_seo_checkout_AUDIT.md, Section 1.5](file:///workspaces/pedie/.gossip/storefront_seo_checkout_AUDIT.md).
-- [ ] **2.2.2** Rename `src/lib/data/listings.ts` to `src/lib/data/offers.ts`.
+- [ ] **2.3.2** Rename `src/lib/data/listings.ts` to `src/lib/data/offers.ts`.
       Replace all `listings` table references with `vw_storefront_offers` view
       queries.
-- [ ] **2.2.3** Update `src/lib/data/categories.ts`: change `product_categories`
+- [ ] **2.3.3** Update `src/lib/data/categories.ts`: change `product_categories`
       references to `product_group_categories`.
-- [ ] **2.2.4** Update `src/lib/data/reviews.ts`: change `product_id` FK to
+- [ ] **2.3.4** Update `src/lib/data/reviews.ts`: change `product_id` FK to
       `product_group_id` FK on the `reviews` table.
-- [ ] **2.2.5** Extend `src/lib/data/search.ts` with semantic search fallback
+- [ ] **2.3.5** Extend `src/lib/data/search.ts` with semantic search fallback
       using the `match_product_groups` RPC when lexical results are below
       threshold.
-- [ ] **2.2.6** Create `src/lib/data/cart.ts`: `getCart()`,
+- [ ] **2.3.6** Create `src/lib/data/cart.ts`: `getCart()`,
       `getCartBySessionId()`, `getCartByUserId()` server-side read functions.
 
-### 2.3 Admin Data Fetchers
+### 2.4 Admin Data Fetchers
 
 Refactor `src/lib/data/admin/inventory.ts` to target new views and tables.
 Reference:
 [evershop_admin_topology_AUDIT.md, Section 5.2](file:///workspaces/pedie/.gossip/evershop_admin_topology_AUDIT.md).
 
-- [ ] **2.3.1** Replace `fetchAdminProducts()` with `fetchAdminProductGroups()`
+- [ ] **2.4.1** Replace `fetchAdminProducts()` with `fetchAdminProductGroups()`
       querying `vw_admin_inventory_grid`.
-- [ ] **2.3.2** Replace `fetchAdminListings()` with `fetchAdminOffers()`
+- [ ] **2.4.2** Replace `fetchAdminListings()` with `fetchAdminOffers()`
       querying `vw_admin_offers_grid`.
-- [ ] **2.3.3** Add `fetchAdminProducts()` (new function) querying
+- [ ] **2.4.3** Add `fetchAdminProducts()` (new function) querying
       `vw_admin_products_grid` for the variant-level grid.
-- [ ] **2.3.4** Add `fetchAdminProductGroupById()` querying `product_groups`
+- [ ] **2.4.4** Add `fetchAdminProductGroupById()` querying `product_groups`
       with joined Products and Offers.
-- [ ] **2.3.5** Rename `fetchAdminListingBySku()` to `fetchAdminOfferBySku()`.
-- [ ] **2.3.6** Add `fetchAdminAttributes()` and `fetchAdminCollections()`
+- [ ] **2.4.5** Rename `fetchAdminListingBySku()` to `fetchAdminOfferBySku()`.
+- [ ] **2.4.6** Add `fetchAdminAttributes()` and `fetchAdminCollections()`
       fetchers for the new entity modules.
-- [ ] **2.3.7** Update `fetchDashboardStats()` to query the new views and
+- [ ] **2.4.7** Update `fetchDashboardStats()` to query the new views and
       tables.
 
-### 2.4 Server Actions
+### 2.5 Server Actions
 
 Create the cart and checkout Server Actions that bridge client interactions to
 database writes.
 
-- [ ] **2.4.1** Create `src/lib/actions/cart.ts`: `addToCart(offerId, qty)`,
+- [ ] **2.5.1** Create `src/lib/actions/cart.ts`: `addToCart(offerId, qty)`,
       `removeFromCart(cartItemId)`, `updateCartItemQty(cartItemId, qty)`,
       `applyCoupon(code)`, `clearCart()`. All validate against DB before
       writing.
-- [ ] **2.4.2** Create `src/lib/actions/checkout.ts`:
+- [ ] **2.5.2** Create `src/lib/actions/checkout.ts`:
       `createOrderFromCart(cartId)` with stock reservation, address
       snapshotting, line item snapshotting, and cart finalization.
-- [ ] **2.4.3** Create `src/lib/session.ts`: `getOrCreateSessionId()` for guest
+- [ ] **2.5.3** Create `src/lib/session.ts`: `getOrCreateSessionId()` for guest
       cart identification via HTTP-only `pedie-sid` cookie.
-- [ ] **2.4.4** Create `src/lib/actions/auth-cart.ts`: `mergeGuestCart(userId)`
+- [ ] **2.5.4** Create `src/lib/actions/auth-cart.ts`: `mergeGuestCart(userId)`
       for session-to-user cart merge on authentication. Reference:
       [storefront_seo_checkout_AUDIT.md, Section 3.6](file:///workspaces/pedie/.gossip/storefront_seo_checkout_AUDIT.md).
 
-### 2.5 Utility Refactoring
+### 2.6 Utility Refactoring
 
-- [ ] **2.5.1** Update `src/lib/products.ts` `selectRepresentative()` to
+- [ ] **2.6.1** Update `src/lib/products.ts` `selectRepresentative()` to
       `selectRepresentativeOffer()` operating on the new `Offer` type.
-- [ ] **2.5.2** Update `src/lib/utils/asset.ts` `resolveItemImages()` to accept
+- [ ] **2.6.2** Update `src/lib/utils/asset.ts` `resolveItemImages()` to accept
       `Offer` + `Product` + `ProductGroup` instead of legacy types.
-- [ ] **2.5.3** Global find-and-replace: eradicate all application-level
+- [ ] **2.6.3** Global find-and-replace: eradicate all application-level
       references to the forbidden term `listing` / `listings`. Replace with
       `offer` / `offers`.
 
-### 2.6 Validation Gate
+### 2.7 Validation Gate
 
-- [ ] **2.6.1** Run `bun run check` -- zero TypeScript errors, zero oxlint
+- [ ] **2.7.1** Run `bun run check` -- zero TypeScript errors, zero oxlint
       errors and warnings in touched files.
-- [ ] **2.6.2** Run `bun test` -- all existing tests pass or are updated to
+- [ ] **2.7.2** Run `bun test` -- all existing tests pass or are updated to
       reference new entity names.
 
 ---
