@@ -68,9 +68,9 @@ CREATE TABLE IF NOT EXISTS public.order_items (
 );
 
 -- 5. Attach Update Triggers
-CREATE TRIGGER update_promotions_updated_at BEFORE UPDATE ON public.promotions FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
-CREATE TRIGGER update_orders_updated_at BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
-CREATE TRIGGER update_order_items_updated_at BEFORE UPDATE ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+CREATE OR REPLACE TRIGGER update_promotions_updated_at BEFORE UPDATE ON public.promotions FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+CREATE OR REPLACE TRIGGER update_orders_updated_at BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+CREATE OR REPLACE TRIGGER update_order_items_updated_at BEFORE UPDATE ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
 
 -- 6. Foreign Key Performance Indexes
 CREATE INDEX idx_orders_person_id ON public.orders(person_id);
@@ -109,12 +109,11 @@ CREATE OR REPLACE VIEW public.vw_cart_totals WITH (security_invoker = true) AS
 SELECT
     c.id AS cart_id,
     c.person_id,
-    c.sid,
-    c.promotion_id,
     COALESCE(SUM(ci.quantity * o.checkout_price), 0) AS subtotal
 FROM public.carts c
 LEFT JOIN public.cart_items ci ON c.id = ci.cart_id
 LEFT JOIN public.offers o ON ci.offer_id = o.id
-GROUP BY c.id, c.person_id, c.sid, c.promotion_id;
+GROUP BY c.id, c.person_id;
 
-GRANT SELECT ON public.vw_cart_totals TO authenticated, anon;
+REVOKE ALL ON public.vw_cart_totals FROM PUBLIC;
+GRANT SELECT ON public.vw_cart_totals TO authenticated;

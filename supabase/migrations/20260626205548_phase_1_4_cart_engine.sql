@@ -54,13 +54,13 @@ $$;
 
 REVOKE EXECUTE ON FUNCTION public.enforce_cart_status_transition() FROM PUBLIC;
 
-CREATE TRIGGER trg_enforce_cart_status_transition
+CREATE OR REPLACE TRIGGER trg_enforce_cart_status_transition
     BEFORE UPDATE ON public.carts
     FOR EACH ROW
     EXECUTE FUNCTION public.enforce_cart_status_transition();
 
-CREATE TRIGGER update_carts_updated_at BEFORE UPDATE ON public.carts FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
-CREATE TRIGGER update_cart_items_updated_at BEFORE UPDATE ON public.cart_items FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+CREATE OR REPLACE TRIGGER update_carts_updated_at BEFORE UPDATE ON public.carts FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+CREATE OR REPLACE TRIGGER update_cart_items_updated_at BEFORE UPDATE ON public.cart_items FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
 
 -- 5. Foreign Key Performance Indexes
 CREATE INDEX idx_carts_person_id ON public.carts(person_id);
@@ -157,15 +157,36 @@ CREATE POLICY cart_items_admin_all ON public.cart_items FOR ALL TO authenticated
 
 CREATE INDEX IF NOT EXISTS idx_carts_sid ON public.carts (sid);
 
-CREATE OR REPLACE FUNCTION public.validate_cart_item_stock() RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER AS $$
+CREATE OR REPLACE FUNCTION public.validate_cart_item_stock()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
 DECLARE
-    v_available_stock integer;
-    v_offer_status text;
+    v_offer record;
 BEGIN
-    SELECT quantity, status INTO v_available_stock, v_offer_status FROM public.offers WHERE id = NEW.offer_id;
-    IF v_offer_status != 'active' THEN RAISE EXCEPTION 'Offer is not active'; END IF;
-    IF NEW.quantity > v_available_stock THEN RAISE EXCEPTION 'Quantity exceeds available stock'; END IF;
+    SELECT quantity, status
+    INTO v_offer
+    FROM public.offers
+    WHERE id = NEW.offer_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Offer with ID % not found', NEW.offer_id;
+    END IF;
+
+    IF v_offer.status IS DISTINCT FROM 'active' THEN
+        RAISE EXCEPTION 'Offer is not active';
+    END IF;
+
+    IF NEW.quantity > v_offer.quantity THEN
+        RAISE EXCEPTION 'Quantity exceeds available stock';
+    END IF;
+
     RETURN NEW;
 END;
 $$;
+REVOKE EXECUTE ON FUNCTION public.validate_cart_item_stock() FROM PUBLIC;
+
 CREATE OR REPLACE TRIGGER trg_validate_cart_item_stock BEFORE INSERT OR UPDATE OF quantity, offer_id ON public.cart_items FOR EACH ROW EXECUTE FUNCTION public.validate_cart_item_stock();

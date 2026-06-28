@@ -1,6 +1,10 @@
 -- ==========================================
 -- PHASE 1.1: FOUNDATION & PRODUCT GROUPS
 -- ==========================================
+-- NOTE: This phase targets a clean database. `CREATE TABLE IF NOT EXISTS` leaves
+-- existing tables and legacy constraints untouched, so this phase is not intended
+-- to backfill populated databases. Rollback scripts are omitted for this
+-- breaking rewrite; restore from a pre-migration backup if reversal is needed.
 
 -- 1. Extensions
 CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA extensions;
@@ -13,23 +17,33 @@ CREATE TYPE public.user_role AS ENUM ('customer', 'admin', 'editor', 'support');
 -- 3. Global Functions
 -- PL/pgSQL UUIDv7 Generator (PostgreSQL 13-17 compliant)
 CREATE OR REPLACE FUNCTION public.gen_random_uuid_v7()
-RETURNS uuid AS $$
+RETURNS uuid
+LANGUAGE plpgsql
+VOLATILE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_bytes bytea;
 BEGIN
-  RETURN encode(
-    set_bit(
-      set_bit(
-        overlay(
-          uuid_send(gen_random_uuid())
-          placing substring(int8send(floor(extract(epoch from clock_timestamp()) * 1000)::bigint) from 3)
-          from 1 for 6
-        ),
-        50, 1
-      ),
-      51, 1
-    ),
-    'hex')::uuid;
+  v_bytes := overlay(
+    uuid_send(gen_random_uuid())
+    placing substring(int8send(floor(extract(epoch from clock_timestamp()) * 1000)::bigint) from 3)
+    from 1 for 6
+  );
+  -- Set version bits 48-51 to 0111 (UUIDv7)
+  v_bytes := set_bit(v_bytes, 48, 0);
+  v_bytes := set_bit(v_bytes, 49, 0);
+  v_bytes := set_bit(v_bytes, 50, 1);
+  v_bytes := set_bit(v_bytes, 51, 1);
+  -- Set RFC 9562 variant bits 64-65 to 10
+  v_bytes := set_bit(v_bytes, 64, 1);
+  v_bytes := set_bit(v_bytes, 65, 0);
+  RETURN encode(v_bytes, 'hex')::uuid;
 END;
-$$ LANGUAGE plpgsql VOLATILE;
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.gen_random_uuid_v7() FROM PUBLIC;
 
 -- Reusable timestamp trigger function
 CREATE OR REPLACE FUNCTION public.set_current_timestamp_updated_at()
@@ -123,7 +137,7 @@ CREATE TABLE IF NOT EXISTS public.product_groups (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
     brand_id uuid NOT NULL REFERENCES public.brands(id) ON DELETE RESTRICT,
     name text NOT NULL,
-    slug text NOT NULL UNIQUE,
+    slug text NOT NULL UNIQUE CHECK (slug <> ''),
     description text NOT NULL DEFAULT '',
     image text NOT NULL DEFAULT '',
     average_rating numeric DEFAULT 0 NOT NULL CHECK (average_rating >= 0 AND average_rating <= 5),
@@ -136,13 +150,13 @@ CREATE TABLE IF NOT EXISTS public.product_groups (
 );
 
 -- 6. Attach Update Triggers
-CREATE TRIGGER update_profiles_updated_at BEFORE UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
-CREATE TRIGGER update_brands_updated_at BEFORE UPDATE ON public.brands FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
-CREATE TRIGGER update_categories_updated_at BEFORE UPDATE ON public.categories FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
-CREATE TRIGGER update_product_groups_updated_at BEFORE UPDATE ON public.product_groups FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+CREATE OR REPLACE TRIGGER update_profiles_updated_at BEFORE UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+CREATE OR REPLACE TRIGGER update_brands_updated_at BEFORE UPDATE ON public.brands FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+CREATE OR REPLACE TRIGGER update_categories_updated_at BEFORE UPDATE ON public.categories FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+CREATE OR REPLACE TRIGGER update_product_groups_updated_at BEFORE UPDATE ON public.product_groups FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
 
 -- Attach privilege protection trigger to profiles
-CREATE TRIGGER trg_protect_profiles_privileged_columns
+CREATE OR REPLACE TRIGGER trg_protect_profiles_privileged_columns
 BEFORE UPDATE ON public.profiles
 FOR EACH ROW
 EXECUTE FUNCTION public.protect_profiles_privileged_columns();
@@ -173,3 +187,21 @@ CREATE POLICY categories_admin_all ON public.categories FOR ALL TO authenticated
 -- Product Groups: Public read active; Admins do all
 CREATE POLICY product_groups_public_read ON public.product_groups FOR SELECT TO public USING (is_active = true);
 CREATE POLICY product_groups_admin_all ON public.product_groups FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+-- 9. Self-test: verify gen_random_uuid_v7() produces RFC 9562 UUIDv7 values
+DO $$
+DECLARE
+    v_uuid uuid := public.gen_random_uuid_v7();
+    v_version text;
+    v_variant text;
+BEGIN
+    v_version := substring(v_uuid::text from 15 for 1);
+    IF v_version <> '7' THEN
+        RAISE EXCEPTION 'gen_random_uuid_v7() produced non-version-7 UUID: %', v_uuid;
+    END IF;
+    v_variant := substring(v_uuid::text from 20 for 1);
+    IF v_variant NOT IN ('8', '9', 'a', 'b') THEN
+        RAISE EXCEPTION 'gen_random_uuid_v7() produced UUID with invalid variant: %', v_uuid;
+    END IF;
+END;
+$$;

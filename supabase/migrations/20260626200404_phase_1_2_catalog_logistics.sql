@@ -10,7 +10,7 @@ CREATE TYPE public.condition_grade AS ENUM ('new', 'premium', 'excellent', 'good
 
 -- 2. Products (Variants) (1.1.8)
 CREATE TABLE IF NOT EXISTS public.products (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
     product_group_id uuid NOT NULL REFERENCES public.product_groups(id) ON DELETE CASCADE,
     name text NOT NULL,
     slug text NOT NULL UNIQUE,
@@ -23,45 +23,91 @@ CREATE TABLE IF NOT EXISTS public.products (
 );
 
 -- Generate variant slug automatically before insert or update of keys
-CREATE OR REPLACE FUNCTION public.generate_variant_slug()
-RETURNS trigger
+CREATE OR REPLACE FUNCTION public.compute_variant_slug(
+    p_parent_slug text,
+    p_storage text,
+    p_color text
+)
+RETURNS text
 LANGUAGE plpgsql
-SECURITY INVOKER
+SECURITY DEFINER
+SET search_path = ''
 AS $$
 DECLARE
-    v_parent_slug text;
     v_suffix text := '';
     v_storage text;
     v_color text;
+BEGIN
+    IF p_parent_slug IS NULL OR length(trim(p_parent_slug)) = 0 THEN
+        RAISE EXCEPTION 'Parent slug is required';
+    END IF;
+
+    IF p_storage IS NOT NULL AND trim(p_storage) <> '' AND upper(trim(p_storage)) <> 'N/A' THEN
+        v_storage := btrim(lower(regexp_replace(regexp_replace(trim(p_storage), '[^a-zA-Z0-9\s\-]', '', 'g'), '[\s\-]+', '-', 'g')), '-');
+        IF v_storage <> '' THEN
+            v_suffix := v_suffix || '-' || v_storage;
+        END IF;
+    END IF;
+
+    IF p_color IS NOT NULL AND trim(p_color) <> '' AND upper(trim(p_color)) <> 'N/A' THEN
+        v_color := btrim(lower(regexp_replace(regexp_replace(trim(p_color), '[^a-zA-Z0-9\s\-]', '', 'g'), '[\s\-]+', '-', 'g')), '-');
+        IF v_color <> '' THEN
+            v_suffix := v_suffix || '-' || v_color;
+        END IF;
+    END IF;
+
+    RETURN p_parent_slug || v_suffix;
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION public.compute_variant_slug(text, text, text) FROM PUBLIC;
+
+CREATE OR REPLACE FUNCTION public.generate_variant_slug()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_parent_slug text;
 BEGIN
     SELECT slug INTO v_parent_slug FROM public.product_groups WHERE id = NEW.product_group_id;
     IF v_parent_slug IS NULL THEN
         RAISE EXCEPTION 'Parent product_group with id % not found', NEW.product_group_id;
     END IF;
 
-    IF NEW.storage IS NOT NULL AND trim(NEW.storage) <> '' AND upper(trim(NEW.storage)) <> 'N/A' THEN
-        v_storage := btrim(lower(regexp_replace(regexp_replace(trim(NEW.storage), '[^a-zA-Z0-9\s\-]', '', 'g'), '[\s\-]+', '-', 'g')), '-');
-        IF v_storage <> '' THEN
-            v_suffix := v_suffix || '-' || v_storage;
-        END IF;
-    END IF;
-
-    IF NEW.color IS NOT NULL AND trim(NEW.color) <> '' AND upper(trim(NEW.color)) <> 'N/A' THEN
-        v_color := btrim(lower(regexp_replace(regexp_replace(trim(NEW.color), '[^a-zA-Z0-9\s\-]', '', 'g'), '[\s\-]+', '-', 'g')), '-');
-        IF v_color <> '' THEN
-            v_suffix := v_suffix || '-' || v_color;
-        END IF;
-    END IF;
-
-    NEW.slug := v_parent_slug || v_suffix;
+    NEW.slug := public.compute_variant_slug(v_parent_slug, NEW.storage, NEW.color);
     RETURN NEW;
 END;
 $$;
+REVOKE EXECUTE ON FUNCTION public.generate_variant_slug() FROM PUBLIC;
 
 CREATE OR REPLACE TRIGGER trg_generate_variant_slug
     BEFORE INSERT OR UPDATE OF color, storage, product_group_id ON public.products
     FOR EACH ROW
     EXECUTE FUNCTION public.generate_variant_slug();
+
+-- Cascade parent slug changes to variant slugs
+CREATE OR REPLACE FUNCTION public.cascade_variant_slug_on_group_update()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+    IF OLD.slug IS DISTINCT FROM NEW.slug THEN
+        UPDATE public.products
+        SET slug = public.compute_variant_slug(NEW.slug, storage, color)
+        WHERE product_group_id = NEW.id;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION public.cascade_variant_slug_on_group_update() FROM PUBLIC;
+
+CREATE OR REPLACE TRIGGER trg_cascade_variant_slug_on_group_update
+    AFTER UPDATE OF slug ON public.product_groups
+    FOR EACH ROW
+    EXECUTE FUNCTION public.cascade_variant_slug_on_group_update();
 
 -- 3. Offers (1.1.9)
 -- NOTE (Code Review Resolved): DB-layer pricing calculation trigger driving checkout_price (trg_compute_offer_checkout_price) is resolved and implemented in Phase 1.6.1 (20260627120000_phase_1_6_1_pricing_and_lifecycle_fixes.sql).
@@ -126,9 +172,9 @@ CREATE TABLE IF NOT EXISTS public.postal_addresses (
 );
 
 -- 6. Attach Update Triggers
-CREATE TRIGGER update_products_updated_at BEFORE UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
-CREATE TRIGGER update_offers_updated_at BEFORE UPDATE ON public.offers FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
-CREATE TRIGGER update_postal_addresses_updated_at BEFORE UPDATE ON public.postal_addresses FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+CREATE OR REPLACE TRIGGER update_products_updated_at BEFORE UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+CREATE OR REPLACE TRIGGER update_offers_updated_at BEFORE UPDATE ON public.offers FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+CREATE OR REPLACE TRIGGER update_postal_addresses_updated_at BEFORE UPDATE ON public.postal_addresses FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
 
 -- 7. Foreign Key Performance Indexes
 CREATE INDEX idx_products_product_group_id ON public.products(product_group_id);
@@ -190,7 +236,7 @@ CREATE POLICY offers_admin_all ON public.offers FOR ALL TO authenticated USING (
 CREATE POLICY pgc_admin_all ON public.product_group_categories FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 CREATE POLICY postal_addresses_admin_all ON public.postal_addresses FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
-CREATE INDEX IF NOT EXISTS idx_offers_active_filter ON public.offers (status, quantity) WHERE status = 'active';
+CREATE INDEX IF NOT EXISTS idx_offers_active_filter ON public.offers (quantity) WHERE status = 'active';
 CREATE INDEX IF NOT EXISTS idx_offers_checkout_price ON public.offers (checkout_price) WHERE status = 'active';
 CREATE INDEX IF NOT EXISTS idx_postal_addresses_default ON public.postal_addresses (person_id) WHERE is_default = true;
 
@@ -211,7 +257,7 @@ SELECT
     MAX(o.checkout_price)::numeric AS max_checkout_price
 FROM public.product_groups pg
 LEFT JOIN public.products p ON pg.id = p.product_group_id
-LEFT JOIN public.offers o ON p.id = o.product_id
+LEFT JOIN public.offers o ON p.id = o.product_id AND o.status = 'active'
 WHERE public.is_admin() -- Query planner gatekeeper
 GROUP BY pg.id, pg.name, pg.slug, pg.is_active;
 
@@ -238,7 +284,7 @@ SELECT
     MAX(o.checkout_price)::numeric AS max_checkout_price
 FROM public.products p
 JOIN public.product_groups pg ON p.product_group_id = pg.id
-LEFT JOIN public.offers o ON p.id = o.product_id
+LEFT JOIN public.offers o ON p.id = o.product_id AND o.status = 'active'
 WHERE public.is_admin() -- Query planner gatekeeper
 GROUP BY p.id, p.product_group_id, pg.name, p.name, p.slug, p.storage, p.color, p.is_active;
 
