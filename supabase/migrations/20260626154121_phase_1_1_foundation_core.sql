@@ -23,9 +23,9 @@ BEGIN
           placing substring(int8send(floor(extract(epoch from clock_timestamp()) * 1000)::bigint) from 3)
           from 1 for 6
         ),
-        52, 1
+        50, 1
       ),
-      53, 1
+      51, 1
     ),
     'hex')::uuid;
 END;

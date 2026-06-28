@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS public.carts (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
     person_id uuid REFERENCES public.profiles(id) ON DELETE CASCADE,
     sid text UNIQUE,
+    CONSTRAINT carts_owner_required CHECK (person_id IS NOT NULL OR sid IS NOT NULL),
     status public.cart_status DEFAULT 'active'::public.cart_status NOT NULL,
     expires_at timestamp with time zone DEFAULT (now() + interval '7 days') NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
@@ -70,18 +71,37 @@ CREATE INDEX idx_cart_items_offer_id ON public.cart_items(offer_id);
 ALTER TABLE public.carts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.cart_items ENABLE ROW LEVEL SECURITY;
 
--- Carts: Owners (including Anonymous via auth.uid) can select/insert/update/delete their own carts
-CREATE POLICY carts_owner_select ON public.carts FOR SELECT TO public USING (auth.uid() = person_id);
-CREATE POLICY carts_owner_insert ON public.carts FOR INSERT TO public WITH CHECK (auth.uid() = person_id);
-CREATE POLICY carts_owner_update ON public.carts FOR UPDATE TO public USING (auth.uid() = person_id) WITH CHECK (auth.uid() = person_id);
-CREATE POLICY carts_owner_delete ON public.carts FOR DELETE TO public USING (auth.uid() = person_id);
+-- Carts: Owners (including Anonymous via sid) can select/insert/update/delete their own carts
+CREATE POLICY carts_owner_select ON public.carts FOR SELECT TO public USING (
+    auth.uid() = person_id
+    OR (sid IS NOT NULL AND sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
+);
+CREATE POLICY carts_owner_insert ON public.carts FOR INSERT TO public WITH CHECK (
+    auth.uid() = person_id
+    OR (sid IS NOT NULL AND sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
+);
+CREATE POLICY carts_owner_update ON public.carts FOR UPDATE TO public USING (
+    auth.uid() = person_id
+    OR (sid IS NOT NULL AND sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
+) WITH CHECK (
+    auth.uid() = person_id
+    OR (sid IS NOT NULL AND sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
+);
+CREATE POLICY carts_owner_delete ON public.carts FOR DELETE TO public USING (
+    auth.uid() = person_id
+    OR (sid IS NOT NULL AND sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
+);
 
 -- Cart Items: Owners can select/insert/update/delete items if they own the parent cart
 CREATE POLICY cart_items_owner_select ON public.cart_items FOR SELECT TO public 
 USING (
     EXISTS (
         SELECT 1 FROM public.carts c 
-        WHERE c.id = cart_id AND c.person_id = auth.uid()
+        WHERE c.id = cart_id
+          AND (
+              c.person_id = auth.uid()
+              OR (c.sid IS NOT NULL AND c.sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
+          )
     )
 );
 
@@ -89,7 +109,11 @@ CREATE POLICY cart_items_owner_insert ON public.cart_items FOR INSERT TO public
 WITH CHECK (
     EXISTS (
         SELECT 1 FROM public.carts c 
-        WHERE c.id = cart_id AND c.person_id = auth.uid()
+        WHERE c.id = cart_id
+          AND (
+              c.person_id = auth.uid()
+              OR (c.sid IS NOT NULL AND c.sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
+          )
     )
 );
 
@@ -97,13 +121,21 @@ CREATE POLICY cart_items_owner_update ON public.cart_items FOR UPDATE TO public
 USING (
     EXISTS (
         SELECT 1 FROM public.carts c 
-        WHERE c.id = cart_id AND c.person_id = auth.uid()
+        WHERE c.id = cart_id
+          AND (
+              c.person_id = auth.uid()
+              OR (c.sid IS NOT NULL AND c.sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
+          )
     )
 )
 WITH CHECK (
     EXISTS (
         SELECT 1 FROM public.carts c 
-        WHERE c.id = cart_id AND c.person_id = auth.uid()
+        WHERE c.id = cart_id
+          AND (
+              c.person_id = auth.uid()
+              OR (c.sid IS NOT NULL AND c.sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
+          )
     )
 );
 
@@ -111,7 +143,11 @@ CREATE POLICY cart_items_owner_delete ON public.cart_items FOR DELETE TO public
 USING (
     EXISTS (
         SELECT 1 FROM public.carts c 
-        WHERE c.id = cart_id AND c.person_id = auth.uid()
+        WHERE c.id = cart_id
+          AND (
+              c.person_id = auth.uid()
+              OR (c.sid IS NOT NULL AND c.sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
+          )
     )
 );
 
