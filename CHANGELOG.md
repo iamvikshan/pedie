@@ -1,3 +1,5 @@
+## [2.0.0](https://github.com/iamvikshan/pedie/compare/v1.16.0...v2.0.0) (2026-06-28)
+
 ## [1.16.0](https://github.com/iamvikshan/pedie/compare/v1.15.0...v1.16.0) (2026-06-27)
 
 ## [1.15.0](https://github.com/iamvikshan/pedie/compare/v1.14.0...v1.15.0) (2026-06-25)
