@@ -1,3 +1,10 @@
+> [!IMPORTANT]
+>
+> We are intentionally shipping breaking changes, the app layer is no longer
+> source of truth, and no compatibility whatsoever is guaranteed. the
+> [wiki/roadmap.md](file:///workspaces/pedie/wiki/roadmap.md) and the supabase
+> folder are the only sources of truth for the current state of the system.
+
 # Pedie Core — Project Instructions for Agents
 
 This is the codebase for the refurbished electronics e-commerce platform built
