@@ -25,10 +25,12 @@ SELECT
 FROM public.offers o
 JOIN public.products p ON o.product_id = p.id
 JOIN public.product_groups pg ON p.product_group_id = pg.id
+JOIN public.brands b ON pg.brand_id = b.id
 WHERE o.status = 'active'::public.offer_status
   AND o.quantity > 0
   AND p.is_active = true
-  AND pg.is_active = true;
+  AND pg.is_active = true
+  AND b.is_active = true;
 
 -- Grant permissions for public grid view
 GRANT SELECT ON public.vw_storefront_offer_grid TO authenticated, anon;
