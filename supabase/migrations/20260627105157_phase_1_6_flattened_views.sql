@@ -190,12 +190,10 @@ DECLARE
     v_final_slug text;
     v_counter integer := 1;
 BEGIN
-    SELECT slug INTO v_parent_slug FROM public.product_groups WHERE id = NEW.product_group_id;
+    SELECT slug INTO v_parent_slug FROM public.product_groups WHERE id = NEW.product_group_id FOR UPDATE;
     IF v_parent_slug IS NULL THEN
         RAISE EXCEPTION 'Parent product_group with id % not found', NEW.product_group_id;
     END IF;
-
-    PERFORM 1 FROM public.product_groups WHERE id = NEW.product_group_id FOR UPDATE;
 
     v_base_slug := public.compute_variant_slug(v_parent_slug, NEW.storage, NEW.color);
     v_final_slug := v_base_slug;
