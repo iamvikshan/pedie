@@ -6,6 +6,8 @@ on:
     paths:
       - ".devcontainer/Dockerfile"
       - ".github/workflows/devcontainer.yml"
+  schedule:
+    - cron: "0 0 * * 1"
   workflow_dispatch:
 
 concurrency:

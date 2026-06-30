@@ -1,9 +1,13 @@
 > [!IMPORTANT]
 >
-> We are intentionally shipping breaking changes, the app layer is no longer
-> source of truth, and no compatibility whatsoever is guaranteed. the
-> [wiki/roadmap.md](file:///workspaces/pedie/wiki/roadmap.md) and the supabase
-> folder are the only sources of truth for the current state of the system.
+> We are intentionally shipping breaking changes. The app layer (specifically
+> the `src/` folder) is NOT a source of truth, and must be kept off and ignored
+> when making decisions. The
+> [wiki/roadmap.md](file:///workspaces/pedie/wiki/roadmap.md), the `supabase/`
+> folder, and the `types/` folder are the ONLY sources of truth for the current
+> state of the system. Since we are shipping breaking changes, global lints and
+> type checks (`bun run check`) are bypassed and not run, as compilation/lint
+> failures across un-migrated files are expected.
 
 # Pedie Core — Project Instructions for Agents
 
@@ -119,11 +123,8 @@ Bun is the required runtime and package manager. Always invoke `bun` or `bunx`.
 Never invoke `npm`, `npx`, `yarn`, or `pnpm` under any circumstances.
 
 - Code formatting is executed via `bun run f` which runs `oxfmt --write .`.
-- Combined linting and type checking is executed via `bun run check` which runs
-  `oxlint` and `tsgo --noEmit`. A build is never considered clean or a task
-  complete unless this check ensures `tsgo` reports 0 TypeScript errors,
-  `oxlint` reports 0 errors, and `oxlint` reports 0 warnings in the specific
-  files touched.
+- Combined linting and type checking (`bun run check`) is bypassed and not
+  executed during active migration phases where breaking changes are introduced.
 - Testing is run via `bun test` using happy-dom and React Testing Library.
 - Production building is validated via `bun run build` which runs next build,
   and must always pass after a milestone is complete.
@@ -166,12 +167,16 @@ exclusively:
 - **Type Generation:** Database TypeScript definitions (`types/supabase.ts`) and
   compiled Zod schemas (`types/supazod.ts`) are automatically generated via
   `bun db types`.
-- **Domain Validation Schemas:** Written in domain files (e.g.,
-  `types/inventory.ts`, `types/crm.ts`) using `.pick()`, `.omit()`, or
-  `.extend()` on top of compiled supazod schemas.
+- **Zero Aliasing:** Creating wrapper files or type aliases for database schemas
+  (e.g., `types/catalog.ts`) is strictly forbidden. The UI must import and use
+  the raw, auto-generated SupaZod types directly from `@app-types/supazod`.
+- **No Frankenstein Types:** Never pick database columns and pipe them with
+  ad-hoc UI validation constraints (e.g., `.extend()`). Type coercions (like
+  string-to-number) are solved exclusively at the type-generation pipeline
+  level, never in the UI folder.
 - **Storefront Pricing Trigger:** All standard storefront pricing calculations
   must be executed at the database layer using Postgres triggers, writing
-  `effective_price_kes` directly to Offer instances in the `listings` table.
+  `effective_price_kes` directly to Offer instances in the `offers` table.
 
 ### Application, Routing, and Domain Logic
 
@@ -184,10 +189,18 @@ exclusively:
   components in `src/components/`, utilities in `src/lib/`, and server-side data
   fetchers in `src/lib/data/`.
 - **Fat DB, Dumb UI:** Front-end components and client modules must remain
-  completely decoupled from raw database queries. All UI data must conform to
-  domain interfaces derived from Zod validation schemas. Raw database rows
-  retain snake_case in the UI. UI files and storefront routes must never import
-  or couple directly to `Database['public']`.
+  completely decoupled from raw database queries. All UI data must conform
+  directly to raw auto-generated SupaZod row types. Raw database rows retain
+  snake_case in the UI. UI files and storefront routes must never import or
+  couple directly to `Database['public']`.
+- **Flat UI Data Models:** Never extend database row types with nested
+  relational structures in the UI type definitions. UI components must accept
+  flat arrays of raw database rows. Tree construction must happen internally
+  within component memory or be explicitly provided by a database RPC returning
+  JSON.
+- **No UI-Side Enums:** Never define string literal unions or enums in the UI.
+  If a value is restricted to a set list, it must be defined as a Postgres ENUM
+  in the database, generated into SupaZod, and inferred by the frontend.
 - **Sourcing Airlock:** Scraped Offer data from external sources are held
   transiently in-memory during Server Actions. They are inserted as `draft`
   Offers for human triage, preventing unverified scraper inputs from polluting
