@@ -1,3 +1,4 @@
+// @deprecated - Defer to Phase 5 (EverShop 1:1 Port)
 import { z } from "zod"
 import type { OrderStatus, PaymentMethod, Subscriber, UserRole } from "../crm"
 import type {

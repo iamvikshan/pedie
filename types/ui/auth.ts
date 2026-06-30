@@ -1,9 +1,10 @@
+import { z } from "zod"
 import type { User } from "@supabase/supabase-js"
-import type { Profile } from "../crm"
+import { publicProfilesRowSchema } from "../supazod"
 
 export type AuthContextValue = {
   user: User | null
-  profile: Profile | null
+  profile: z.infer<typeof publicProfilesRowSchema> | null
   loading: boolean
   isAdmin: boolean
   signOut: () => Promise<void>
@@ -21,6 +22,6 @@ export type SignUpFormProps = {
 
 export type UserMenuProps = {
   user: User
-  profile: Profile | null
+  profile: z.infer<typeof publicProfilesRowSchema> | null
   onSignOut: () => Promise<void>
 }

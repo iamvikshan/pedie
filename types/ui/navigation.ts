@@ -1,15 +1,16 @@
-import type { CategoryWithChildren, Brand } from "../inventory"
+import { z } from "zod"
+import { publicBrandsRowSchema, publicCategoriesRowSchema } from "../supazod"
 
 export type MegaMenuProps = {
-  categories: CategoryWithChildren[]
-  brands: Brand[]
+  categories: z.infer<typeof publicCategoriesRowSchema>[]
+  brands: z.infer<typeof publicBrandsRowSchema>[]
 }
 
 export type MobileDrawerProps = {
   isOpen: boolean
   onClose: () => void
-  categories: CategoryWithChildren[]
-  brands: Brand[]
+  categories: z.infer<typeof publicCategoriesRowSchema>[]
+  brands: z.infer<typeof publicBrandsRowSchema>[]
 }
 
 export type MobileMenuState = {

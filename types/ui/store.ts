@@ -1,15 +1,16 @@
-import type { Listing } from "../inventory"
+import { z } from "zod"
+import { publicVwStorefrontCartItemsRowSchema } from "../supazod"
 
 // Bag Zustand Store
 export type BagStore = {
-  items: Listing[]
+  items: z.infer<typeof publicVwStorefrontCartItemsRowSchema>[]
   isOpen: boolean
   openBag: () => void
   closeBag: () => void
-  addListing: (listing: Listing) => void
-  removeListing: (listingId: string) => void
+  addOffer: (offerId: string, quantity?: number) => void
+  removeOffer: (offerId: string) => void
   clearBag: () => void
-  hasListing: (listingId: string) => boolean
+  hasOffer: (offerId: string) => boolean
   getTotal: () => number
   getDepositTotal: () => number
   getItemCount: () => number

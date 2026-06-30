@@ -1,16 +1,3 @@
-export type OrderConfirmationData = {
-  orderId: string
-  customerName: string
-  items: {
-    name: string
-    quantity: number
-    price: number
-    image?: string
-  }[]
-  total: number
-  paymentMethod: string
-}
-
 export type PaymentConfirmationData = {
   orderId: string
   customerName: string
