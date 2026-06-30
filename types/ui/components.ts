@@ -30,16 +30,20 @@ export const basePricePropsSchema = z
 
 export type BasePriceProps = z.infer<typeof basePricePropsSchema>
 
-export const cardVariantPropsSchema = basePricePropsSchema
-  .extend({
+export const cardVariantPropsSchema = z
+  .object({
+    pricing: publicOffersRowSchema,
+    className: z.string().optional(),
     variant: z.literal("card"),
   })
   .strict()
 
 export type CardVariantProps = z.infer<typeof cardVariantPropsSchema>
 
-export const detailVariantPropsSchema = basePricePropsSchema
-  .extend({
+export const detailVariantPropsSchema = z
+  .object({
+    pricing: publicOffersRowSchema,
+    className: z.string().optional(),
     variant: z.literal("detail"),
     isPreorder: z.boolean().optional(),
   })

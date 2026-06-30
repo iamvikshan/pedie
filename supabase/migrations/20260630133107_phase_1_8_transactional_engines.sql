@@ -106,6 +106,12 @@ BEGIN
         RAISE EXCEPTION 'Both p_user_id and p_session_id are required for merging';
     END IF;
 
+    -- Verify session matches HTTP header (if in HTTP context)
+    IF current_setting('request.headers', true) IS NOT NULL 
+       AND p_session_id IS DISTINCT FROM (current_setting('request.headers', true)::json->>'x-pedie-sid') THEN
+        RAISE EXCEPTION 'Unauthorized session merge';
+    END IF;
+
     -- 1. Find guest cart
     SELECT id INTO v_guest_cart_id
     FROM public.carts

@@ -22,8 +22,9 @@ export const postgrestNumeric = z.preprocess(
 export const postgrestInteger = z.preprocess(
   (val) => {
     if (typeof val === 'string') {
-      const parsed = parseInt(val, 10);
-      return isNaN(parsed) ? val : parsed;
+      if (val.trim() === '') return val;
+      const parsed = Number(val);
+      return Number.isSafeInteger(parsed) ? parsed : val;
     }
     return val;
   },
@@ -396,7 +397,7 @@ export const publicOffersRowSchema = z.object({
   condition: publicConditionGradeSchema,
   created_at: z.string(),
   featured_deal: z.boolean(),
-  featured_override: z.boolean().nullable(),
+  featured_override: z.boolean(),
   id: z.string(),
   images: z.array(z.string()),
   includes: z.array(z.string()),
@@ -423,7 +424,7 @@ export const publicOffersInsertSchema = z.object({
   condition: publicConditionGradeSchema.optional(),
   created_at: z.string().optional(),
   featured_deal: z.boolean().optional(),
-  featured_override: z.boolean().optional().nullable(),
+  featured_override: z.boolean().optional(),
   id: z.string().optional(),
   images: z.array(z.string()).optional(),
   includes: z.array(z.string()).optional(),
@@ -450,7 +451,7 @@ export const publicOffersUpdateSchema = z.object({
   condition: publicConditionGradeSchema.optional(),
   created_at: z.string().optional(),
   featured_deal: z.boolean().optional(),
-  featured_override: z.boolean().optional().nullable(),
+  featured_override: z.boolean().optional(),
   id: z.string().optional(),
   images: z.array(z.string()).optional(),
   includes: z.array(z.string()).optional(),
@@ -1438,7 +1439,7 @@ export const publicGetFilteredOffersReturnsSchema = z.array(
     featured_deal: z.boolean(),
     featured_override: z.boolean(),
     is_sale: z.boolean(),
-    msrp: postgrestNumeric,
+    msrp: postgrestNumeric.nullable(),
     offer_id: z.string(),
     offer_images: z.array(z.string()),
     offer_status: publicOfferStatusSchema,
@@ -1447,7 +1448,7 @@ export const publicGetFilteredOffersReturnsSchema = z.array(
     product_id: z.string(),
     product_name: z.string(),
     retail_price: postgrestNumeric,
-    sale_price: postgrestNumeric,
+    sale_price: postgrestNumeric.nullable(),
     sku: z.string(),
   }),
 );

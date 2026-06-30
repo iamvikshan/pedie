@@ -61,9 +61,10 @@ INSERT or UPDATE, executing `compute_offer_checkout_price()` (defined in
      `ROUND(((retail_price - checkout_price) / retail_price) * 100) >= 5`), else
      `FALSE`.
 
-_Note: Gross margin percentage is computed dynamically in the database views
-(specifically `vw_admin_offers_grid` using `((checkout_price - landed_cost) /
-checkout_price) * 100`) rather than being stored in the base table.
+\_Note: Gross margin percentage is computed dynamically in the database views
+(specifically `vw_admin_offers_grid` using
+`((checkout_price - landed_cost) / checkout_price) * 100`) rather than being
+stored in the base table.
 
 ---
 

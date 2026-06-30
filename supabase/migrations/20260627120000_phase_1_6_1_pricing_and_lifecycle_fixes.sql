@@ -34,8 +34,10 @@ BEGIN
         NEW.sale_price := NULL;
     END IF;
 
-    IF NEW.featured_override IS NOT NULL THEN
-        NEW.featured_deal := NEW.featured_override;
+    NEW.featured_override := COALESCE(NEW.featured_override, false);
+
+    IF NEW.featured_override = true THEN
+        NEW.featured_deal := true;
     ELSIF NEW.is_sale AND NEW.retail_price > 0 THEN
         NEW.featured_deal := ROUND(((NEW.retail_price - NEW.checkout_price) / NEW.retail_price) * 100) >= 5;
     ELSE

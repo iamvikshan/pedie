@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS public.offers (
     checkout_price numeric NOT NULL CHECK (checkout_price >= 0),
     is_sale boolean DEFAULT false NOT NULL,
     featured_deal boolean DEFAULT false NOT NULL,
-    featured_override boolean,
+    featured_override boolean DEFAULT false NOT NULL,
     images text[] DEFAULT '{}'::text[] NOT NULL,
     quantity integer DEFAULT 1 NOT NULL CHECK (quantity >= 0),
     status public.offer_status DEFAULT 'draft'::public.offer_status NOT NULL,
@@ -129,6 +129,7 @@ ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.offers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.product_group_categories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.postal_addresses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.color_dictionary ENABLE ROW LEVEL SECURITY;
 
 -- Products: Public can read active variants ONLY IF the parent product group is also active.
 DROP POLICY IF EXISTS products_public_read ON public.products;
@@ -172,6 +173,10 @@ DROP POLICY IF EXISTS postal_addresses_owner_all ON public.postal_addresses;
 CREATE POLICY postal_addresses_owner_all ON public.postal_addresses FOR ALL TO authenticated 
 USING (auth.uid() = person_id) WITH CHECK (auth.uid() = person_id);
 
+-- Color Dictionary: Public SELECT read access, Admin full controls.
+DROP POLICY IF EXISTS color_dictionary_public_read ON public.color_dictionary;
+CREATE POLICY color_dictionary_public_read ON public.color_dictionary FOR SELECT TO public USING (true);
+
 -- Admin Overrides: Full access to all tables.
 DROP POLICY IF EXISTS products_admin_all ON public.products;
 CREATE POLICY products_admin_all ON public.products FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
@@ -181,6 +186,8 @@ DROP POLICY IF EXISTS pgc_admin_all ON public.product_group_categories;
 CREATE POLICY pgc_admin_all ON public.product_group_categories FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 DROP POLICY IF EXISTS postal_addresses_admin_all ON public.postal_addresses;
 CREATE POLICY postal_addresses_admin_all ON public.postal_addresses FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+DROP POLICY IF EXISTS color_dictionary_admin_all ON public.color_dictionary;
+CREATE POLICY color_dictionary_admin_all ON public.color_dictionary FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 CREATE INDEX IF NOT EXISTS idx_offers_active_filter ON public.offers (quantity) WHERE status = 'active';
 CREATE INDEX IF NOT EXISTS idx_offers_checkout_price ON public.offers (checkout_price) WHERE status = 'active';

@@ -305,7 +305,7 @@ export type Database = {
           condition: Database["public"]["Enums"]["condition_grade"]
           created_at: string
           featured_deal: boolean
-          featured_override: boolean | null
+          featured_override: boolean
           id: string
           images: string[]
           includes: string[]
@@ -331,7 +331,7 @@ export type Database = {
           condition?: Database["public"]["Enums"]["condition_grade"]
           created_at?: string
           featured_deal?: boolean
-          featured_override?: boolean | null
+          featured_override?: boolean
           id?: string
           images?: string[]
           includes?: string[]
@@ -357,7 +357,7 @@ export type Database = {
           condition?: Database["public"]["Enums"]["condition_grade"]
           created_at?: string
           featured_deal?: boolean
-          featured_override?: boolean | null
+          featured_override?: boolean
           id?: string
           images?: string[]
           includes?: string[]
@@ -1536,3 +1536,4 @@ export const Constants = {
     },
   },
 } as const
+
