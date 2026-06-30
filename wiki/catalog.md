@@ -1,8 +1,8 @@
 # Catalog and Product Information Management
 
-TL;DR: **We strictly use globally recognized Schema.org e-commerce vocabulary at
-the database and application levels, defining templates as ProductGroup,
-sellable variants as Product, and pricing parameters as Offer.**
+**TL;DR**: We strictly use globally recognized Schema.org e-commerce vocabulary
+at the database and application levels, defining templates as ProductGroup,
+sellable variants as Product, and pricing/availability as Offer.
 
 ## Schema.org Standard
 
@@ -14,16 +14,19 @@ models:
 1. **ProductGroup (Parent Templates)**: Represents the conceptual parent model
    of a retail product (e.g., "iPhone 15 Pro"). It serves as the grouping
    container for common descriptions, specifications, brands, categories, and
-   default assets. At the database layer, this corresponds to the `products`
-   table.
+   default assets. At the database layer, this corresponds to the
+   `product_groups` table (defined in
+   [20260626154121_phase_1_1_foundation_core.sql:134](file:///workspaces/pedie/supabase/migrations/20260626154121_phase_1_1_foundation_core.sql#L134)).
 2. **Product (Sellable Variants)**: Represents a specific, sellable unit or
-   physical variant (e.g., "iPhone 15 Pro, 128GB, Black, Excellent Condition").
-   It defines the specific inventory grade, Nano-SKU, and physical status. At
-   the database layer, this corresponds to the `listings` table.
+   physical variant (e.g., "iPhone 15 Pro, 128GB, Black"). It defines the
+   specific storage, color, and active state. At the database layer, this
+   corresponds to the `products` table (defined in
+   [20260626200404_phase_1_2_catalog_logistics.sql:22](file:///workspaces/pedie/supabase/migrations/20260626200404_phase_1_2_catalog_logistics.sql#L22)).
 3. **Offer (Pricing and Availability)**: Defines the commercial terms, pricing
-   constraints, currency, and stock levels of a specific sellable variant. At
-   the database layer, these details are embedded directly inside the `listings`
-   table (e.g., `effective_price_kes`, `quantity`).
+   constraints, condition grade, battery health, currency, and stock levels of a
+   specific sellable variant. At the database layer, this corresponds to the
+   `offers` table (defined in
+   [20260626200404_phase_1_2_catalog_logistics.sql:154](file:///workspaces/pedie/supabase/migrations/20260626200404_phase_1_2_catalog_logistics.sql#L154)).
 
 Custom legacy terms like "listing" are strictly deprecated in application-level
 code to guarantee universal Product Information Management (PIM) standards.
@@ -37,8 +40,9 @@ using Postgres triggers rather than computed on-the-fly at the UI or Server
 Action level. This guarantees that API responses, grid views, and page renders
 reflect a single, consistent source of pricing truth.
 
-The Postgres trigger `trg_compute_listing_pricing` runs on `listings` upon
-INSERT or UPDATE, executing the following financial computations:
+The Postgres trigger `trg_compute_offer_checkout_price` runs on `offers` upon
+INSERT or UPDATE, executing `compute_offer_checkout_price()` (defined in
+[20260627120000_phase_1_6_1_pricing_and_lifecycle_fixes.sql:9-47](file:///workspaces/pedie/supabase/migrations/20260627120000_phase_1_6_1_pricing_and_lifecycle_fixes.sql#L9-L47)):
 
 1. **Psychological Pricing Rounding**:
    - Both `retail_price` and `sale_price` (if set) are automatically rounded to
@@ -47,19 +51,20 @@ INSERT or UPDATE, executing the following financial computations:
      `LEAST(GREATEST(ROUND(price / 100.0) * 100 - 1, 0), price)`.
 2. **Checkout Price & Discount**:
    - If `sale_price` is set and greater than 0: `checkout_price` is set to the
-     rounded `sale_price`,
-     `discount_pct = ROUND(((retail_price - sale_price) / retail_price) * 100)`,
-     and `is_sale = TRUE`.
-   - Otherwise: `checkout_price` is set to the rounded `retail_price`,
-     `discount_pct = 0`, and `is_sale = FALSE`.
-3. **Pedie Savings & Gross Margin**:
-   - If `msrp` is set and greater than `checkout_price`:
-     `save_w_pedie_pct = ROUND(((msrp - checkout_price) / msrp) * 100)`.
-   - If `landed_cost` is set:
-     `gross_margin_pct = ((checkout_price - landed_cost) / checkout_price) * 100`.
-4. **Featured Deal Triage**:
+     rounded `sale_price`, and `is_sale = TRUE`.
+   - Otherwise: `checkout_price` is set to the rounded `retail_price`, and
+     `is_sale = FALSE`.
+3. **Featured Deal Triage**:
    - If `featured_override` is not null: `featured_deal = featured_override`.
-   - Otherwise: `featured_deal` is `TRUE` if `discount_pct >= 5`, else `FALSE`.
+   - Otherwise: `featured_deal` is `TRUE` if `is_sale` is true,
+     `retail_price > 0`, and the discount percentage is at least 5% (i.e.
+     `ROUND(((retail_price - checkout_price) / retail_price) * 100) >= 5`), else
+     `FALSE`.
+
+\_Note: Gross margin percentage is computed dynamically in the database views
+(specifically `vw_admin_offers_grid` using
+`((checkout_price - landed_cost) / checkout_price) * 100`) rather than being
+stored in the base table.
 
 ---
 
@@ -69,12 +74,13 @@ To prevent unverified external data from polluting the active storefront
 catalog, the sourcing pipeline utilizes a transient, in-memory isolation buffer
 called the "Airlock."
 
-- **Isolation Strategy**: Scraped listings from external e-commerce sites or raw
+- **Isolation Strategy**: Scraped offers from external e-commerce sites or raw
   supplier inventories are processed in-memory during Next.js Server Actions.
   Sourcing markup calculations are computed here rather than inside the
   database.
-- **Triage Status**: The listings are inserted into the `listings` table with
-  status set to `draft`.
+- **Triage Status**: The offers are inserted into the `offers` table with status
+  set to `draft` (defined in
+  [20260626200404_phase_1_2_catalog_logistics.sql:170](file:///workspaces/pedie/supabase/migrations/20260626200404_phase_1_2_catalog_logistics.sql#L170)).
 - **Human Triage**: Newly imported drafts are hidden from consumer storefront
   views and routed to the Admin Triage UI, where administrators must manually
   audit and approve the entries before their status is changed to `active`.

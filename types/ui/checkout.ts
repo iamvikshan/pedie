@@ -1,8 +1,14 @@
-import type { PaymentMethod, ShippingAddress } from "../crm"
+import { z } from "zod"
+import {
+  publicPostalAddressesRowSchema,
+  publicPaymentMethodSchema,
+} from "../supazod"
 
 export type ShippingFormProps = {
-  onSubmit: (data: ShippingAddress) => void
-  initialData?: Partial<ShippingAddress> | undefined
+  onSubmit: (data: z.infer<typeof publicPostalAddressesRowSchema>) => void
+  initialData?:
+    | Partial<z.infer<typeof publicPostalAddressesRowSchema>>
+    | undefined
 }
 
 export type CheckoutStepsProps = {
@@ -36,7 +42,8 @@ export type PaypalPaymentStatus =
   | "redirecting"
   | "success"
   | "failed"
+
 export type PaymentSelectorProps = {
-  selected: PaymentMethod
-  onSelect: (method: PaymentMethod) => void
+  selected: z.infer<typeof publicPaymentMethodSchema>
+  onSelect: (method: z.infer<typeof publicPaymentMethodSchema>) => void
 }

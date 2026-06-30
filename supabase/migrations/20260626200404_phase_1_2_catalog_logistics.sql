@@ -18,6 +18,17 @@ DO $$ BEGIN
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
+-- 1.5 Color Dictionary (3NF)
+CREATE TABLE IF NOT EXISTS public.color_dictionary (
+    name text PRIMARY KEY,
+    hex_code text NOT NULL,
+    family text NOT NULL
+);
+
+INSERT INTO public.color_dictionary (name, hex_code, family)
+VALUES ('N/A', '#cccccc', 'Other')
+ON CONFLICT (name) DO NOTHING;
+
 -- 2. Products (Variants) (1.1.8)
 CREATE TABLE IF NOT EXISTS public.products (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
@@ -25,129 +36,12 @@ CREATE TABLE IF NOT EXISTS public.products (
     name text NOT NULL,
     slug text NOT NULL UNIQUE CHECK (slug <> ''),
     storage text DEFAULT 'N/A'::text NOT NULL,
-    color text DEFAULT 'N/A'::text NOT NULL,
-    color_hex text DEFAULT 'N/A'::text NOT NULL,
+    color text DEFAULT 'N/A'::text NOT NULL REFERENCES public.color_dictionary(name) ON DELETE RESTRICT,
     is_active boolean DEFAULT true NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
--- Generate variant slug automatically before insert or update of keys
-CREATE OR REPLACE FUNCTION public.compute_variant_slug(
-    p_parent_slug text,
-    p_storage text,
-    p_color text
-)
-RETURNS text
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
-AS $$
-DECLARE
-    v_suffix text := '';
-    v_storage text;
-    v_color text;
-BEGIN
-    IF p_parent_slug IS NULL OR length(trim(p_parent_slug)) = 0 THEN
-        RAISE EXCEPTION 'Parent slug is required';
-    END IF;
-
-    IF p_storage IS NOT NULL AND trim(p_storage) <> '' AND upper(trim(p_storage)) <> 'N/A' THEN
-        v_storage := btrim(lower(regexp_replace(regexp_replace(trim(p_storage), '[^a-zA-Z0-9\s\-]', '', 'g'), '[\s\-]+', '-', 'g')), '-');
-        IF v_storage <> '' THEN
-            v_suffix := v_suffix || '-' || v_storage;
-        END IF;
-    END IF;
-
-    IF p_color IS NOT NULL AND trim(p_color) <> '' AND upper(trim(p_color)) <> 'N/A' THEN
-        v_color := btrim(lower(regexp_replace(regexp_replace(trim(p_color), '[^a-zA-Z0-9\s\-]', '', 'g'), '[\s\-]+', '-', 'g')), '-');
-        IF v_color <> '' THEN
-            v_suffix := v_suffix || '-' || v_color;
-        END IF;
-    END IF;
-
-    RETURN p_parent_slug || v_suffix;
-END;
-$$;
-REVOKE EXECUTE ON FUNCTION public.compute_variant_slug(text, text, text) FROM PUBLIC;
-
-CREATE OR REPLACE FUNCTION public.generate_variant_slug()
-RETURNS trigger
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
-AS $$
-DECLARE
-    v_parent_slug text;
-    v_base_slug text;
-    v_final_slug text;
-    v_counter integer := 1;
-BEGIN
-    SELECT slug INTO v_parent_slug FROM public.product_groups WHERE id = NEW.product_group_id;
-    IF v_parent_slug IS NULL THEN
-        RAISE EXCEPTION 'Parent product_group with id % not found', NEW.product_group_id;
-    END IF;
-
-    v_base_slug := public.compute_variant_slug(v_parent_slug, NEW.storage, NEW.color);
-    v_final_slug := v_base_slug;
-
-    -- Sequential collision resolver loop
-    LOOP
-        IF NEW.id IS NOT NULL THEN
-            IF NOT EXISTS (
-                SELECT 1 FROM public.products 
-                WHERE slug = v_final_slug AND id IS DISTINCT FROM NEW.id
-            ) THEN
-                EXIT;
-            END IF;
-        ELSE
-            IF NOT EXISTS (
-                SELECT 1 FROM public.products 
-                WHERE slug = v_final_slug
-            ) THEN
-                EXIT;
-            END IF;
-        END IF;
-
-        v_final_slug := v_base_slug || '-' || v_counter;
-        v_counter := v_counter + 1;
-    END LOOP;
-
-    NEW.slug := v_final_slug;
-    RETURN NEW;
-END;
-$$;
-REVOKE EXECUTE ON FUNCTION public.generate_variant_slug() FROM PUBLIC;
-
-DROP TRIGGER IF EXISTS trg_generate_variant_slug ON public.products;
-CREATE OR REPLACE TRIGGER trg_generate_variant_slug
-    BEFORE INSERT OR UPDATE OF color, storage, product_group_id, slug ON public.products
-    FOR EACH ROW
-    EXECUTE FUNCTION public.generate_variant_slug();
-
--- Cascade parent slug changes to variant slugs
-CREATE OR REPLACE FUNCTION public.cascade_variant_slug_on_group_update()
-RETURNS trigger
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
-AS $$
-BEGIN
-    IF OLD.slug IS DISTINCT FROM NEW.slug THEN
-        UPDATE public.products
-        SET slug = ''
-        WHERE product_group_id = NEW.id;
-    END IF;
-    RETURN NEW;
-END;
-$$;
-REVOKE EXECUTE ON FUNCTION public.cascade_variant_slug_on_group_update() FROM PUBLIC;
-
-DROP TRIGGER IF EXISTS trg_cascade_variant_slug_on_group_update ON public.product_groups;
-CREATE OR REPLACE TRIGGER trg_cascade_variant_slug_on_group_update
-    AFTER UPDATE OF slug ON public.product_groups
-    FOR EACH ROW
-    EXECUTE FUNCTION public.cascade_variant_slug_on_group_update();
 
 -- 3. Offers (1.1.9)
 -- NOTE (Code Review Resolved): DB-layer pricing calculation trigger driving checkout_price (trg_compute_offer_checkout_price) is resolved and implemented in Phase 1.6.1 (20260627120000_phase_1_6_1_pricing_and_lifecycle_fixes.sql).
@@ -164,7 +58,7 @@ CREATE TABLE IF NOT EXISTS public.offers (
     checkout_price numeric NOT NULL CHECK (checkout_price >= 0),
     is_sale boolean DEFAULT false NOT NULL,
     featured_deal boolean DEFAULT false NOT NULL,
-    featured_override boolean,
+    featured_override boolean DEFAULT false NOT NULL,
     images text[] DEFAULT '{}'::text[] NOT NULL,
     quantity integer DEFAULT 1 NOT NULL CHECK (quantity >= 0),
     status public.offer_status DEFAULT 'draft'::public.offer_status NOT NULL,
@@ -175,7 +69,8 @@ CREATE TABLE IF NOT EXISTS public.offers (
     source text DEFAULT ''::text NOT NULL,
     source_url text DEFAULT ''::text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT chk_enforce_landed_cost_on_active CHECK (status = 'draft'::public.offer_status OR landed_cost IS NOT NULL)
 );
 
 -- 4. Product Group Categories Junction (1.1.11)
@@ -198,7 +93,7 @@ CREATE TABLE IF NOT EXISTS public.postal_addresses (
     address_type text CHECK (address_type IN ('billing', 'shipping', 'other')) DEFAULT 'shipping'::text NOT NULL,
     recipient_name text NOT NULL,
     recipient_phone text NOT NULL,
-    alternative_phone text,
+    alternative_phone text DEFAULT ''::text NOT NULL,
     county text NOT NULL,
     city_or_town text NOT NULL,
     estate_or_suburb text NOT NULL,
@@ -234,6 +129,7 @@ ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.offers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.product_group_categories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.postal_addresses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.color_dictionary ENABLE ROW LEVEL SECURITY;
 
 -- Products: Public can read active variants ONLY IF the parent product group is also active.
 DROP POLICY IF EXISTS products_public_read ON public.products;
@@ -277,6 +173,10 @@ DROP POLICY IF EXISTS postal_addresses_owner_all ON public.postal_addresses;
 CREATE POLICY postal_addresses_owner_all ON public.postal_addresses FOR ALL TO authenticated 
 USING (auth.uid() = person_id) WITH CHECK (auth.uid() = person_id);
 
+-- Color Dictionary: Public SELECT read access, Admin full controls.
+DROP POLICY IF EXISTS color_dictionary_public_read ON public.color_dictionary;
+CREATE POLICY color_dictionary_public_read ON public.color_dictionary FOR SELECT TO public USING (true);
+
 -- Admin Overrides: Full access to all tables.
 DROP POLICY IF EXISTS products_admin_all ON public.products;
 CREATE POLICY products_admin_all ON public.products FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
@@ -286,6 +186,8 @@ DROP POLICY IF EXISTS pgc_admin_all ON public.product_group_categories;
 CREATE POLICY pgc_admin_all ON public.product_group_categories FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 DROP POLICY IF EXISTS postal_addresses_admin_all ON public.postal_addresses;
 CREATE POLICY postal_addresses_admin_all ON public.postal_addresses FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+DROP POLICY IF EXISTS color_dictionary_admin_all ON public.color_dictionary;
+CREATE POLICY color_dictionary_admin_all ON public.color_dictionary FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 CREATE INDEX IF NOT EXISTS idx_offers_active_filter ON public.offers (quantity) WHERE status = 'active';
 CREATE INDEX IF NOT EXISTS idx_offers_checkout_price ON public.offers (checkout_price) WHERE status = 'active';

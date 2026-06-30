@@ -2,7 +2,7 @@
 
 # renovate: datasource=docker depName=ghcr.io/iamvikshan/devcontainers/ubuntu-bun
 
-ARG BASE_TAG="v0.0.4"
+ARG BASE_TAG="latest"
 FROM ghcr.io/iamvikshan/devcontainers/ubuntu-bun:${BASE_TAG}
 
 ARG USERNAME=root

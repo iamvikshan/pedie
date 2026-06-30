@@ -1,18 +1,19 @@
 # Database Architecture and Migration Pipeline
 
-TL;DR: **Database modifications are developed in a local sandbox, and remote
+**TL;DR**: Database modifications are developed in a local sandbox, and remote
 migrations are applied exclusively via the Supabase GitHub App on merge, with
-schemas validated through generated Zod validation rules and strict typing.**
+schemas validated through generated Zod validation rules and strict typing.
 
 ## Migration and Type Compilation Flow
 
 Database modifications are compiled bottom-up to maintain strict typing
 alignment from PostgreSQL to client-side components:
 
-1. **Migration Creation**: Write a UTC-stamped SQL migration file under
-   `supabase/migrations/`.
-2. **Local Sync**: Run `bun db sync` or start the local container stack via
-   `supabase start` to update the sandbox schema.
+1. **Migration Creation**: use `bun db:mg <migration_name>` to write a
+   UTC-stamped SQL migration file under `supabase/migrations/`.
+2. **Local Sync**: Run `bun db start` (or reset using `bun db:reset`) to start
+   the local container stack and apply migrations, keeping the local sandbox
+   schema updated.
 3. **Type Generation**: Run `bun db types` to connect to the local instance,
    compile Postgres schemas into TypeScript definitions in `types/supabase.ts`,
    and automatically output corresponding Zod validation models into
@@ -42,55 +43,58 @@ strictly against the local Supabase container stack.
 Relational integrity is guarded at the schema level using the following custom
 database enums:
 
+- `user_role`: `customer`, `admin`, `editor`, `support` (defined in
+  [20260626154121_phase_1_1_foundation_core.sql:11](file:///workspaces/pedie/supabase/migrations/20260626154121_phase_1_1_foundation_core.sql#L11))
+- `offer_status`: `draft`, `active`, `reserved`, `sold`, `returned`, `archived`
+  (defined in
+  [20260626200404_phase_1_2_catalog_logistics.sql:7](file:///workspaces/pedie/supabase/migrations/20260626200404_phase_1_2_catalog_logistics.sql#L7))
+- `offer_type`: `standard`, `preorder`, `consignment` (defined in
+  [20260626200404_phase_1_2_catalog_logistics.sql:12](file:///workspaces/pedie/supabase/migrations/20260626200404_phase_1_2_catalog_logistics.sql#L12))
 - `condition_grade`: `new`, `premium`, `excellent`, `good`, `acceptable`,
-  `for_parts`
-- `listing_status`: `draft`, `active`, `reserved`, `sold`, `returned`,
-  `archived`
-- `listing_type`: `standard`, `preorder`, `affiliate`, `referral`
-- `order_status`: `pending`, `confirmed`, `processing`, `shipped`, `delivered`,
-  `cancelled`, `refunded`
-- `transaction_status`: `pending`, `completed`, `failed`
-- `payment_method`: `mpesa`, `paypal`
-- `promotion_type`: `flash_sale`, `deal`, `clearance`, `featured`, `seasonal`
-- `user_role`: `customer`, `admin`, `editor`, `support`
+  `for_parts` (defined in
+  [20260626200404_phase_1_2_catalog_logistics.sql:17](file:///workspaces/pedie/supabase/migrations/20260626200404_phase_1_2_catalog_logistics.sql#L17))
+- `cart_status`: `active`, `converted`, `abandoned` (defined in
+  [20260626205548_phase_1_4_cart_engine.sql:7](file:///workspaces/pedie/supabase/migrations/20260626205548_phase_1_4_cart_engine.sql#L7))
+- `order_status`: `payment_due`, `processing`, `in_transit`, `delivered`,
+  `cancelled`, `problem`, `returned` (defined in
+  [20260626212525_phase_1_5_orders_promotions.sql:7](file:///workspaces/pedie/supabase/migrations/20260626212525_phase_1_5_orders_promotions.sql#L7))
 
 ---
 
-## Active State Cascade
+## Storefront Visibility and Active Filtering
 
-To prevent empty categories or brands from rendering on the storefront and
-breaking the shopping experience, active state propagates bottom-up. When a
-listing is modified, triggers propagate updates up the relational tree:
+To prevent empty categories, deactivated brands, or unavailable variants from
+rendering on the storefront and breaking the shopping experience, active state
+filters are enforced dynamically at the query and RLS policy layers instead of
+propagating bottom-up via triggers.
 
-```
-listings (status = 'active' AND quantity > 0)
-   ↓ (trg_listings_active_change → update_product_active_status())
-products (is_active)
-   ↓ (trg_products_active_change → update_brand_active_status() & update_category_active_status())
-brands & categories (is_active)
-```
-
-- **Product Active Rule**: A product is active if it has at least one active,
-  in-stock (`quantity > 0`) listing.
-- **Brand Active Rule**: A brand is active if it has at least one active
-  product.
-- **Category Active Rule**: A category is active if it contains at least one
-  active product or has active child subcategories.
+- **Storefront Offers View (`vw_storefront_offers`)**: Filters out any offers
+  where:
+  - The offer status is not `active` or quantity is 0 or less.
+  - The parent product variant `is_active` is false.
+  - The grandparent `product_groups.is_active` is false.
+  - The associated brand `is_active` is false (if a brand is assigned).
+- **Row-Level Security (RLS) policies**: Enforce similar constraints:
+  - `products`: Public can select variants ONLY IF `is_active = true` AND the
+    parent `product_groups.is_active = true` (defined in
+    [20260626200404_phase_1_2_catalog_logistics.sql:239-247](file:///workspaces/pedie/supabase/migrations/20260626200404_phase_1_2_catalog_logistics.sql#L239-L247)).
+  - `offers`: Public can select offers ONLY IF `status = 'active'`,
+    `quantity > 0`, and both parent product and grandparent product group are
+    active (defined in
+    [20260626200404_phase_1_2_catalog_logistics.sql:250-260](file:///workspaces/pedie/supabase/migrations/20260626200404_phase_1_2_catalog_logistics.sql#L250-L260)).
 
 ---
 
-## Color Resolution PIM
+## Image Resolution Fallback Hierarchy
 
-The `resolve_listing_color_fn` trigger on `listings` acts as a self-learning PIM
-to map text color names to exact hex values:
+The image fallback logic resides at the application utility layer in
+[asset.ts](file:///workspaces/pedie/src/lib/utils/asset.ts) (specifically the
+`resolveItemImages()` function), which resolves images sequentially:
 
-1. **Override Mode** (`Space Black :: #403e3d`): Sets `color_hex` to `#403e3d`
-   directly without modifying `color_dictionary`.
-2. **Teaching Mode** (`Space Black : #403e3d`): Sets `color_hex` and upserts the
-   name-to-hex mapping into `color_dictionary`.
-3. **Cruising Mode** (`Space Black`): Looks up `color_dictionary` by name-key.
-   If found, sets `color_hex`. If not found, sets `color_hex` to NULL so
-   administrators can resolve it in the Triage UI.
+1. **Primary Asset**: First entry in the offer's own `images` array
+   (offer-specific photo gallery).
+2. **Fallback Asset**: Parent product group's `image` if the offer's specific
+   image array is empty or undefined.
 
 ---
 
@@ -99,19 +103,21 @@ to map text color names to exact hex values:
 We avoid slow client-side parsing of nested JSONB fields or deep relational
 mapping by utilizing flattened database views:
 
-1. `vw_admin_products_grid`: Aggregates parent brand, primary category, and
-   total/active inventory stock metrics.
-2. `vw_admin_listings_grid`: Pre-joins and flattens listings with parent brand,
-   category, resolved colors, and trigger-calculated profit margins.
-
-### Image Resolution Fallback Hierarchy
-
-All storefront and admin grid views resolve images using the following sequence:
-
-1. **Primary Asset**: First entry in the listing's own `images` array
-   (listing-specific photo gallery).
-2. **Fallback Asset**: Parent product's `product_image` (the product's default
-   asset) if the listing's specific image array is empty or undefined.
+1. `vw_storefront_offers`: Pre-joins and flattens active, in-stock offers with
+   parent product details, product groups, and brands (defined in
+   [20260627105157_phase_1_6_flattened_views.sql:9-52](file:///workspaces/pedie/supabase/migrations/20260627105157_phase_1_6_flattened_views.sql#L9-L52)).
+2. `vw_admin_offers_grid`: Comprehensive offer grid exposing administrative
+   fields and dynamic `gross_margin_pct` calculations (defined in
+   [20260627105157_phase_1_6_flattened_views.sql:61-109](file:///workspaces/pedie/supabase/migrations/20260627105157_phase_1_6_flattened_views.sql#L61-L109)).
+3. `vw_admin_inventory_grid`: ProductGroup-level aggregate exposing total
+   variants, active offers, physical stock levels, and capital investment
+   metrics (defined in
+   [20260626200404_phase_1_2_catalog_logistics.sql:297-314](file:///workspaces/pedie/supabase/migrations/20260626200404_phase_1_2_catalog_logistics.sql#L297-L314)).
+4. `vw_admin_products_grid`: Product variant-level aggregate exposing stock
+   levels and checkout price spreads (defined in
+   [20260626200404_phase_1_2_catalog_logistics.sql:323-342](file:///workspaces/pedie/supabase/migrations/20260626200404_phase_1_2_catalog_logistics.sql#L323-L342)).
+5. `vw_cart_totals`: Server-side cart total calculations (defined in
+   [20260626212525_phase_1_5_orders_promotions.sql:120-128](file:///workspaces/pedie/supabase/migrations/20260626212525_phase_1_5_orders_promotions.sql#L120-L128)).
 
 ---
 
@@ -119,15 +125,19 @@ All storefront and admin grid views resolve images using the following sequence:
 
 Row-Level Security (RLS) is strictly enabled across all tables:
 
-- **Anonymous/Public Users**: Can read active listings, active products, brands,
-  and categories.
-- **Authenticated Owners**: Can read and insert their own profile data, orders,
-  reviews, and transaction status.
+- **Anonymous/Public Users**: Can read active offers (`vw_storefront_offers`),
+  active products, product groups, brands, and categories.
+- **Authenticated Owners / Anonymous Session Holders**: Can read and modify
+  their own profile data, address book, and shopping carts (using secure HTTP
+  session IDs parsed from request headers).
 - **Administrative Users**: Determined by checking `profiles.role = 'admin'` via
-  the database-level helper function `is_admin()`. Bypasses all active filters
-  and possesses full read/write capabilities across all domains.
+  the database-level helper function `is_admin()` (defined in
+  [20260626154121_phase_1_1_foundation_core.sql:56-69](file:///workspaces/pedie/supabase/migrations/20260626154121_phase_1_1_foundation_core.sql#L56-L69)).
+  Bypasses all active filters and possesses full read/write capabilities across
+  all domains.
 
 ## See also
 
 - [catalog.md](catalog.md) - Catalog triggers and schema mappings.
 - [architecture.md](architecture.md) - UI decoupling from raw database rows.
+- [logistics.md](logistics.md) - Order lifecycle and fulfillment documentation.

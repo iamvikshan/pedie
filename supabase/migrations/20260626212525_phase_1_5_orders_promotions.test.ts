@@ -1,10 +1,7 @@
 import { describe, expect, test } from "bun:test"
 
 const migration: string = await Bun.file(
-  new URL(
-    "./20260626212525_phase_1_5_orders_promotions.sql",
-    import.meta.url,
-  ),
+  new URL("./20260626212525_phase_1_5_orders_promotions.sql", import.meta.url),
 ).text()
 
 describe("Phase 1.5 orders and promotions", () => {
