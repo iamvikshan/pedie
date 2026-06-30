@@ -1,7 +1,40 @@
 # Chronological Operations Log
 
-TL;DR: **Chronological log of documentation ingestion, updates, and lint
-audits.**
+**TL;DR**: Chronological log of documentation ingestion, updates, and lint
+audits.
+
+## [2026-06-30] ingest | type exorcism and generation
+
+Regenerated Supabase types and Zod schemas locally to ingest storefront cart
+view. Exorcised and rewrote the entire types/ui/ directory to purge legacy
+re-export dependencies and align with raw SupaZod schemas.
+
+## [2026-06-30] ingest | transactional data engines
+
+Implemented storefront cart view and transactional order receipt, cart creation,
+and guest cart merging RPC engines in the migration
+20260628000000_phase_1_8_transactional_engines.sql.
+
+## [2026-06-29] lint | edge case database hardening
+
+Hardened profiles phone uniqueness constraints with trim checks, enforced landed
+cost lifecycle logic, injected COALESCE array projections into public views, and
+automated PostgREST numeric and integer preprocessor injection in
+types/supazod.ts.
+
+## [2026-06-28] ingest | database documentation sync
+
+Synced system database documentation pages (`wiki/database.md`,
+`wiki/catalog.md`, `wiki/logistics.md`) to reflect the finalized Pedie 3.0
+schemas, enums, triggers, security policies, and high-performance views
+implemented in Phase 1 database migrations.
+
+## [2026-06-28] lint | database documentation audit
+
+Audited database documentation pages to resolve legacy schema contradictions
+(`listings`/`products` to `product_groups`/`products`/`offers` mapping), pruned
+legacy trigger/enum/table definitions, and added precise relative file paths and
+line reference links for compliance verification.
 
 ## [2026-06-27] ingest | pricing boundary clamp and migration security tests
 
