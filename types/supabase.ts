@@ -10,46 +10,64 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.1"
-  }
   public: {
     Tables: {
-      admin_log: {
+      attribute_options: {
         Row: {
-          action: string
-          created_at: string | null
-          details: Json | null
-          entity_id: string | null
-          entity_type: string
-          errors: Json | null
+          attribute_id: string
+          created_at: string
           id: string
-          status: string
-          triggered_by: string
+          option_value: string
+          updated_at: string
         }
         Insert: {
-          action: string
-          created_at?: string | null
-          details?: Json | null
-          entity_id?: string | null
-          entity_type: string
-          errors?: Json | null
+          attribute_id: string
+          created_at?: string
           id?: string
-          status?: string
-          triggered_by?: string
+          option_value: string
+          updated_at?: string
         }
         Update: {
-          action?: string
-          created_at?: string | null
-          details?: Json | null
-          entity_id?: string | null
-          entity_type?: string
-          errors?: Json | null
+          attribute_id?: string
+          created_at?: string
           id?: string
-          status?: string
-          triggered_by?: string
+          option_value?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attribute_options_attribute_id_fkey"
+            columns: ["attribute_id"]
+            isOneToOne: false
+            referencedRelation: "attributes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      attributes: {
+        Row: {
+          code: string
+          created_at: string
+          id: string
+          is_filterable: boolean
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          id?: string
+          is_filterable?: boolean
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          id?: string
+          is_filterable?: boolean
+          name?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -58,73 +76,198 @@ export type Database = {
           created_at: string
           id: string
           is_active: boolean
-          logo: string | null
+          logo: string
           name: string
           slug: string
           sort_order: number
           updated_at: string
-          website: string | null
+          website: string
         }
         Insert: {
           created_at?: string
           id?: string
           is_active?: boolean
-          logo?: string | null
+          logo?: string
           name: string
           slug: string
           sort_order?: number
           updated_at?: string
-          website?: string | null
+          website?: string
         }
         Update: {
           created_at?: string
           id?: string
           is_active?: boolean
-          logo?: string | null
+          logo?: string
           name?: string
           slug?: string
           sort_order?: number
           updated_at?: string
-          website?: string | null
+          website?: string
         }
         Relationships: []
       }
+      cart_items: {
+        Row: {
+          cart_id: string
+          created_at: string
+          id: string
+          offer_id: string
+          quantity: number
+          updated_at: string
+        }
+        Insert: {
+          cart_id: string
+          created_at?: string
+          id?: string
+          offer_id: string
+          quantity?: number
+          updated_at?: string
+        }
+        Update: {
+          cart_id?: string
+          created_at?: string
+          id?: string
+          offer_id?: string
+          quantity?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cart_items_cart_id_fkey"
+            columns: ["cart_id"]
+            isOneToOne: false
+            referencedRelation: "carts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cart_items_cart_id_fkey"
+            columns: ["cart_id"]
+            isOneToOne: false
+            referencedRelation: "vw_cart_totals"
+            referencedColumns: ["cart_id"]
+          },
+          {
+            foreignKeyName: "cart_items_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "offers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cart_items_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "vw_admin_offers_grid"
+            referencedColumns: ["offer_id"]
+          },
+          {
+            foreignKeyName: "cart_items_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "vw_storefront_cart_items"
+            referencedColumns: ["offer_id"]
+          },
+          {
+            foreignKeyName: "cart_items_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "vw_storefront_offer_detail"
+            referencedColumns: ["offer_id"]
+          },
+          {
+            foreignKeyName: "cart_items_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "vw_storefront_offer_grid"
+            referencedColumns: ["offer_id"]
+          },
+        ]
+      }
+      carts: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          person_id: string | null
+          promotion_id: string | null
+          sid: string | null
+          status: Database["public"]["Enums"]["cart_status"]
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          person_id?: string | null
+          promotion_id?: string | null
+          sid?: string | null
+          status?: Database["public"]["Enums"]["cart_status"]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          person_id?: string | null
+          promotion_id?: string | null
+          sid?: string | null
+          status?: Database["public"]["Enums"]["cart_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "carts_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "carts_promotion_id_fkey"
+            columns: ["promotion_id"]
+            isOneToOne: false
+            referencedRelation: "promotions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       categories: {
         Row: {
-          created_at: string | null
-          description: string | null
+          created_at: string
+          description: string
           id: string
-          image: string | null
+          image: string
           is_active: boolean
           name: string
           parent_id: string | null
           slug: string
           sort_order: number
-          updated_at: string | null
+          updated_at: string
         }
         Insert: {
-          created_at?: string | null
-          description?: string | null
+          created_at?: string
+          description?: string
           id?: string
-          image?: string | null
+          image?: string
           is_active?: boolean
           name: string
           parent_id?: string | null
           slug: string
           sort_order?: number
-          updated_at?: string | null
+          updated_at?: string
         }
         Update: {
-          created_at?: string | null
-          description?: string | null
+          created_at?: string
+          description?: string
           id?: string
-          image?: string | null
+          image?: string
           is_active?: boolean
           name?: string
           parent_id?: string | null
           slug?: string
           sort_order?: number
-          updated_at?: string | null
+          updated_at?: string
         }
         Relationships: [
           {
@@ -134,315 +277,188 @@ export type Database = {
             referencedRelation: "categories"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "categories_parent_id_fkey"
-            columns: ["parent_id"]
-            isOneToOne: false
-            referencedRelation: "vw_admin_listings_grid"
-            referencedColumns: ["category_id"]
-          },
-          {
-            foreignKeyName: "categories_parent_id_fkey"
-            columns: ["parent_id"]
-            isOneToOne: false
-            referencedRelation: "vw_admin_products_grid"
-            referencedColumns: ["category_id"]
-          },
         ]
       }
       color_dictionary: {
         Row: {
+          family: string
           hex_code: string
-          name_key: string
+          name: string
         }
         Insert: {
+          family: string
           hex_code: string
-          name_key: string
+          name: string
         }
         Update: {
+          family?: string
           hex_code?: string
-          name_key?: string
-        }
-        Relationships: []
-      }
-      delivery_zones: {
-        Row: {
-          estimated_days: string | null
-          fee_kes: number
-          id: string
-          is_active: boolean
-          name: string
-        }
-        Insert: {
-          estimated_days?: string | null
-          fee_kes: number
-          id?: string
-          is_active?: boolean
-          name: string
-        }
-        Update: {
-          estimated_days?: string | null
-          fee_kes?: number
-          id?: string
-          is_active?: boolean
           name?: string
         }
         Relationships: []
       }
-      import_metadata: {
+      offers: {
         Row: {
-          created_at: string | null
-          id: string
-          listing_sku: string | null
-          product_id: string | null
-          raw_data: Json | null
-          source: string
-          source_id: string | null
-        }
-        Insert: {
-          created_at?: string | null
-          id?: string
-          listing_sku?: string | null
-          product_id?: string | null
-          raw_data?: Json | null
-          source: string
-          source_id?: string | null
-        }
-        Update: {
-          created_at?: string | null
-          id?: string
-          listing_sku?: string | null
-          product_id?: string | null
-          raw_data?: Json | null
-          source?: string
-          source_id?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "import_metadata_listing_sku_fkey"
-            columns: ["listing_sku"]
-            isOneToOne: false
-            referencedRelation: "listings"
-            referencedColumns: ["sku"]
-          },
-          {
-            foreignKeyName: "import_metadata_listing_sku_fkey"
-            columns: ["listing_sku"]
-            isOneToOne: false
-            referencedRelation: "vw_admin_listings_grid"
-            referencedColumns: ["sku"]
-          },
-          {
-            foreignKeyName: "import_metadata_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "import_metadata_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "vw_admin_products_grid"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      listings: {
-        Row: {
-          admin_notes: string | null
+          admin_notes: string
           battery_health: number | null
           checkout_price: number
-          color: string | null
-          color_family: string | null
-          color_hex: string | null
           condition: Database["public"]["Enums"]["condition_grade"]
-          created_at: string | null
-          discount_pct: number
+          created_at: string
           featured_deal: boolean
           featured_override: boolean | null
-          gross_margin_pct: number | null
           id: string
-          images: string[] | null
-          includes: string[] | null
+          images: string[]
+          includes: string[]
           is_sale: boolean
           landed_cost: number | null
-          listing_type: Database["public"]["Enums"]["listing_type"]
           msrp: number | null
-          notes: string[] | null
+          notes: string[]
+          offer_type: Database["public"]["Enums"]["offer_type"]
           product_id: string
           quantity: number
           retail_price: number
           sale_price: number | null
-          save_w_pedie_pct: number
           sku: string
-          source: string | null
-          source_url: string | null
-          status: Database["public"]["Enums"]["listing_status"]
-          storage: string | null
-          updated_at: string | null
+          source: string
+          source_url: string
+          status: Database["public"]["Enums"]["offer_status"]
+          updated_at: string
         }
         Insert: {
-          admin_notes?: string | null
+          admin_notes?: string
           battery_health?: number | null
           checkout_price: number
-          color?: string | null
-          color_family?: string | null
-          color_hex?: string | null
           condition?: Database["public"]["Enums"]["condition_grade"]
-          created_at?: string | null
-          discount_pct?: number
+          created_at?: string
           featured_deal?: boolean
           featured_override?: boolean | null
-          gross_margin_pct?: number | null
           id?: string
-          images?: string[] | null
-          includes?: string[] | null
+          images?: string[]
+          includes?: string[]
           is_sale?: boolean
           landed_cost?: number | null
-          listing_type?: Database["public"]["Enums"]["listing_type"]
           msrp?: number | null
-          notes?: string[] | null
+          notes?: string[]
+          offer_type?: Database["public"]["Enums"]["offer_type"]
           product_id: string
           quantity?: number
           retail_price: number
           sale_price?: number | null
-          save_w_pedie_pct?: number
           sku: string
-          source?: string | null
-          source_url?: string | null
-          status?: Database["public"]["Enums"]["listing_status"]
-          storage?: string | null
-          updated_at?: string | null
+          source?: string
+          source_url?: string
+          status?: Database["public"]["Enums"]["offer_status"]
+          updated_at?: string
         }
         Update: {
-          admin_notes?: string | null
+          admin_notes?: string
           battery_health?: number | null
           checkout_price?: number
-          color?: string | null
-          color_family?: string | null
-          color_hex?: string | null
           condition?: Database["public"]["Enums"]["condition_grade"]
-          created_at?: string | null
-          discount_pct?: number
+          created_at?: string
           featured_deal?: boolean
           featured_override?: boolean | null
-          gross_margin_pct?: number | null
           id?: string
-          images?: string[] | null
-          includes?: string[] | null
+          images?: string[]
+          includes?: string[]
           is_sale?: boolean
           landed_cost?: number | null
-          listing_type?: Database["public"]["Enums"]["listing_type"]
           msrp?: number | null
-          notes?: string[] | null
+          notes?: string[]
+          offer_type?: Database["public"]["Enums"]["offer_type"]
           product_id?: string
           quantity?: number
           retail_price?: number
           sale_price?: number | null
-          save_w_pedie_pct?: number
           sku?: string
-          source?: string | null
-          source_url?: string | null
-          status?: Database["public"]["Enums"]["listing_status"]
-          storage?: string | null
-          updated_at?: string | null
+          source?: string
+          source_url?: string
+          status?: Database["public"]["Enums"]["offer_status"]
+          updated_at?: string
         }
         Relationships: [
           {
-            foreignKeyName: "listings_product_id_fkey"
+            foreignKeyName: "offers_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
             referencedRelation: "products"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "listings_product_id_fkey"
+            foreignKeyName: "offers_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
             referencedRelation: "vw_admin_products_grid"
-            referencedColumns: ["id"]
+            referencedColumns: ["product_id"]
           },
         ]
       }
-      newsletter_subscribers: {
+      order_items: {
         Row: {
           created_at: string
-          email: string
           id: string
-          status: string
+          offer_id: string
+          order_id: string
+          order_quantity: number
+          total_price: number | null
+          unit_price: number
           updated_at: string
         }
         Insert: {
           created_at?: string
-          email: string
           id?: string
-          status?: string
+          offer_id: string
+          order_id: string
+          order_quantity: number
+          total_price?: number | null
+          unit_price: number
           updated_at?: string
         }
         Update: {
           created_at?: string
-          email?: string
           id?: string
-          status?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      order_items: {
-        Row: {
-          created_at: string | null
-          deposit_kes: number
-          id: string
-          listing_sku: string | null
-          listing_snapshot: Json | null
-          order_id: string
-          product_name: string
-          quantity: number
-          savings_kes: number
-          unit_price_kes: number
-          variant_summary: string | null
-        }
-        Insert: {
-          created_at?: string | null
-          deposit_kes?: number
-          id?: string
-          listing_sku?: string | null
-          listing_snapshot?: Json | null
-          order_id: string
-          product_name: string
-          quantity?: number
-          savings_kes?: number
-          unit_price_kes: number
-          variant_summary?: string | null
-        }
-        Update: {
-          created_at?: string | null
-          deposit_kes?: number
-          id?: string
-          listing_sku?: string | null
-          listing_snapshot?: Json | null
+          offer_id?: string
           order_id?: string
-          product_name?: string
-          quantity?: number
-          savings_kes?: number
-          unit_price_kes?: number
-          variant_summary?: string | null
+          order_quantity?: number
+          total_price?: number | null
+          unit_price?: number
+          updated_at?: string
         }
         Relationships: [
           {
-            foreignKeyName: "order_items_listing_sku_fkey"
-            columns: ["listing_sku"]
+            foreignKeyName: "order_items_offer_id_fkey"
+            columns: ["offer_id"]
             isOneToOne: false
-            referencedRelation: "listings"
-            referencedColumns: ["sku"]
+            referencedRelation: "offers"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "order_items_listing_sku_fkey"
-            columns: ["listing_sku"]
+            foreignKeyName: "order_items_offer_id_fkey"
+            columns: ["offer_id"]
             isOneToOne: false
-            referencedRelation: "vw_admin_listings_grid"
-            referencedColumns: ["sku"]
+            referencedRelation: "vw_admin_offers_grid"
+            referencedColumns: ["offer_id"]
+          },
+          {
+            foreignKeyName: "order_items_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "vw_storefront_cart_items"
+            referencedColumns: ["offer_id"]
+          },
+          {
+            foreignKeyName: "order_items_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "vw_storefront_offer_detail"
+            referencedColumns: ["offer_id"]
+          },
+          {
+            foreignKeyName: "order_items_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "vw_storefront_offer_grid"
+            referencedColumns: ["offer_id"]
           },
           {
             foreignKeyName: "order_items_order_id_fkey"
@@ -455,598 +471,889 @@ export type Database = {
       }
       orders: {
         Row: {
-          balance_due_kes: number | null
-          created_at: string | null
-          deposit_amount_kes: number | null
+          billing_address_id: string
+          created_at: string
+          discount_code: string | null
+          discount_value: number
           id: string
-          notes: string | null
-          payment_method: Database["public"]["Enums"]["payment_method"] | null
-          shipping_address: Json
-          shipping_fee_kes: number | null
-          shipping_zone_id: string | null
+          order_number: string
+          person_id: string
+          promotion_id: string | null
+          shipping_address_id: string
+          shipping_cost: number
           status: Database["public"]["Enums"]["order_status"]
-          subtotal_kes: number
-          total_kes: number
-          tracking_info: Json | null
-          updated_at: string | null
-          user_id: string
+          subtotal: number
+          total_due: number
+          updated_at: string
         }
         Insert: {
-          balance_due_kes?: number | null
-          created_at?: string | null
-          deposit_amount_kes?: number | null
+          billing_address_id: string
+          created_at?: string
+          discount_code?: string | null
+          discount_value?: number
           id?: string
-          notes?: string | null
-          payment_method?: Database["public"]["Enums"]["payment_method"] | null
-          shipping_address: Json
-          shipping_fee_kes?: number | null
-          shipping_zone_id?: string | null
+          order_number: string
+          person_id: string
+          promotion_id?: string | null
+          shipping_address_id: string
+          shipping_cost?: number
           status?: Database["public"]["Enums"]["order_status"]
-          subtotal_kes: number
-          total_kes: number
-          tracking_info?: Json | null
-          updated_at?: string | null
-          user_id: string
+          subtotal: number
+          total_due?: number
+          updated_at?: string
         }
         Update: {
-          balance_due_kes?: number | null
-          created_at?: string | null
-          deposit_amount_kes?: number | null
+          billing_address_id?: string
+          created_at?: string
+          discount_code?: string | null
+          discount_value?: number
           id?: string
-          notes?: string | null
-          payment_method?: Database["public"]["Enums"]["payment_method"] | null
-          shipping_address?: Json
-          shipping_fee_kes?: number | null
-          shipping_zone_id?: string | null
+          order_number?: string
+          person_id?: string
+          promotion_id?: string | null
+          shipping_address_id?: string
+          shipping_cost?: number
           status?: Database["public"]["Enums"]["order_status"]
-          subtotal_kes?: number
-          total_kes?: number
-          tracking_info?: Json | null
-          updated_at?: string | null
-          user_id?: string
+          subtotal?: number
+          total_due?: number
+          updated_at?: string
         }
         Relationships: [
           {
-            foreignKeyName: "orders_shipping_zone_id_fkey"
-            columns: ["shipping_zone_id"]
+            foreignKeyName: "orders_billing_address_id_fkey"
+            columns: ["billing_address_id"]
             isOneToOne: false
-            referencedRelation: "delivery_zones"
+            referencedRelation: "postal_addresses"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "orders_user_id_fkey"
-            columns: ["user_id"]
+            foreignKeyName: "orders_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_promotion_id_fkey"
+            columns: ["promotion_id"]
+            isOneToOne: false
+            referencedRelation: "promotions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_shipping_address_id_fkey"
+            columns: ["shipping_address_id"]
+            isOneToOne: false
+            referencedRelation: "postal_addresses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      postal_addresses: {
+        Row: {
+          address_type: string
+          alternative_phone: string
+          building_name: string
+          city_or_town: string
+          county: string
+          created_at: string
+          estate_or_suburb: string
+          house_or_office_number: string
+          id: string
+          is_default: boolean
+          landmark: string
+          person_id: string
+          recipient_name: string
+          recipient_phone: string
+          road_or_street: string
+          updated_at: string
+        }
+        Insert: {
+          address_type?: string
+          alternative_phone?: string
+          building_name: string
+          city_or_town: string
+          county: string
+          created_at?: string
+          estate_or_suburb: string
+          house_or_office_number: string
+          id?: string
+          is_default?: boolean
+          landmark: string
+          person_id: string
+          recipient_name: string
+          recipient_phone: string
+          road_or_street?: string
+          updated_at?: string
+        }
+        Update: {
+          address_type?: string
+          alternative_phone?: string
+          building_name?: string
+          city_or_town?: string
+          county?: string
+          created_at?: string
+          estate_or_suburb?: string
+          house_or_office_number?: string
+          id?: string
+          is_default?: boolean
+          landmark?: string
+          person_id?: string
+          recipient_name?: string
+          recipient_phone?: string
+          road_or_street?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "postal_addresses_person_id_fkey"
+            columns: ["person_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
       }
-      product_categories: {
+      product_attribute_values: {
+        Row: {
+          attribute_id: string
+          created_at: string
+          id: string
+          option_id: string | null
+          product_id: string
+          text_value: string | null
+          updated_at: string
+        }
+        Insert: {
+          attribute_id: string
+          created_at?: string
+          id?: string
+          option_id?: string | null
+          product_id: string
+          text_value?: string | null
+          updated_at?: string
+        }
+        Update: {
+          attribute_id?: string
+          created_at?: string
+          id?: string
+          option_id?: string | null
+          product_id?: string
+          text_value?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_product_attribute_values_composite"
+            columns: ["attribute_id", "option_id"]
+            isOneToOne: false
+            referencedRelation: "attribute_options"
+            referencedColumns: ["attribute_id", "id"]
+          },
+          {
+            foreignKeyName: "product_attribute_values_attribute_id_fkey"
+            columns: ["attribute_id"]
+            isOneToOne: false
+            referencedRelation: "attributes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_attribute_values_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_attribute_values_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "vw_admin_products_grid"
+            referencedColumns: ["product_id"]
+          },
+        ]
+      }
+      product_group_categories: {
         Row: {
           category_id: string
           is_primary: boolean
-          product_id: string
+          product_group_id: string
         }
         Insert: {
           category_id: string
           is_primary?: boolean
-          product_id: string
+          product_group_id: string
         }
         Update: {
           category_id?: string
           is_primary?: boolean
-          product_id?: string
+          product_group_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "product_categories_category_id_fkey"
+            foreignKeyName: "product_group_categories_category_id_fkey"
             columns: ["category_id"]
             isOneToOne: false
             referencedRelation: "categories"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "product_categories_category_id_fkey"
-            columns: ["category_id"]
+            foreignKeyName: "product_group_categories_product_group_id_fkey"
+            columns: ["product_group_id"]
             isOneToOne: false
-            referencedRelation: "vw_admin_listings_grid"
-            referencedColumns: ["category_id"]
-          },
-          {
-            foreignKeyName: "product_categories_category_id_fkey"
-            columns: ["category_id"]
-            isOneToOne: false
-            referencedRelation: "vw_admin_products_grid"
-            referencedColumns: ["category_id"]
-          },
-          {
-            foreignKeyName: "product_categories_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products"
+            referencedRelation: "product_groups"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "product_categories_product_id_fkey"
-            columns: ["product_id"]
+            foreignKeyName: "product_group_categories_product_group_id_fkey"
+            columns: ["product_group_id"]
             isOneToOne: false
-            referencedRelation: "vw_admin_products_grid"
-            referencedColumns: ["id"]
+            referencedRelation: "vw_admin_inventory_grid"
+            referencedColumns: ["product_group_id"]
+          },
+          {
+            foreignKeyName: "product_group_categories_product_group_id_fkey"
+            columns: ["product_group_id"]
+            isOneToOne: false
+            referencedRelation: "vw_admin_offers_grid"
+            referencedColumns: ["product_group_id"]
           },
         ]
       }
-      products: {
+      product_groups: {
         Row: {
-          average_rating: number | null
+          average_rating: number
           brand_id: string
-          created_at: string | null
-          description: string | null
+          created_at: string
+          description: string
+          embedding: string | null
           fts: unknown
           id: string
-          image: string | null
+          image: string
           is_active: boolean
           name: string
-          review_count: number | null
+          review_count: number
           slug: string
-          specs: Json | null
-          updated_at: string | null
+          updated_at: string
         }
         Insert: {
-          average_rating?: number | null
+          average_rating?: number
           brand_id: string
-          created_at?: string | null
-          description?: string | null
+          created_at?: string
+          description?: string
+          embedding?: string | null
           fts?: unknown
           id?: string
-          image?: string | null
+          image?: string
           is_active?: boolean
           name: string
-          review_count?: number | null
+          review_count?: number
           slug: string
-          specs?: Json | null
-          updated_at?: string | null
+          updated_at?: string
         }
         Update: {
-          average_rating?: number | null
+          average_rating?: number
           brand_id?: string
-          created_at?: string | null
-          description?: string | null
+          created_at?: string
+          description?: string
+          embedding?: string | null
           fts?: unknown
           id?: string
-          image?: string | null
+          image?: string
           is_active?: boolean
           name?: string
-          review_count?: number | null
+          review_count?: number
           slug?: string
-          specs?: Json | null
-          updated_at?: string | null
+          updated_at?: string
         }
         Relationships: [
           {
-            foreignKeyName: "products_brand_id_fkey"
+            foreignKeyName: "product_groups_brand_id_fkey"
             columns: ["brand_id"]
             isOneToOne: false
             referencedRelation: "brands"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "products_brand_id_fkey"
+            foreignKeyName: "product_groups_brand_id_fkey"
             columns: ["brand_id"]
             isOneToOne: false
-            referencedRelation: "vw_admin_listings_grid"
+            referencedRelation: "vw_admin_offers_grid"
             referencedColumns: ["brand_id"]
           },
+        ]
+      }
+      products: {
+        Row: {
+          color: string
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          product_group_id: string
+          slug: string
+          storage: string
+          updated_at: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          product_group_id: string
+          slug: string
+          storage?: string
+          updated_at?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          product_group_id?: string
+          slug?: string
+          storage?: string
+          updated_at?: string
+        }
+        Relationships: [
           {
-            foreignKeyName: "products_brand_id_fkey"
-            columns: ["brand_id"]
+            foreignKeyName: "products_color_fkey"
+            columns: ["color"]
             isOneToOne: false
-            referencedRelation: "vw_admin_products_grid"
-            referencedColumns: ["brand_id"]
+            referencedRelation: "color_dictionary"
+            referencedColumns: ["name"]
+          },
+          {
+            foreignKeyName: "products_product_group_id_fkey"
+            columns: ["product_group_id"]
+            isOneToOne: false
+            referencedRelation: "product_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "products_product_group_id_fkey"
+            columns: ["product_group_id"]
+            isOneToOne: false
+            referencedRelation: "vw_admin_inventory_grid"
+            referencedColumns: ["product_group_id"]
+          },
+          {
+            foreignKeyName: "products_product_group_id_fkey"
+            columns: ["product_group_id"]
+            isOneToOne: false
+            referencedRelation: "vw_admin_offers_grid"
+            referencedColumns: ["product_group_id"]
           },
         ]
       }
       profiles: {
         Row: {
-          address: Json | null
-          avatar_url: string | null
-          banner_url: string | null
-          created_at: string | null
-          email: string | null
-          first_name: string | null
+          avatar_url: string
+          created_at: string
+          email: string
+          first_name: string
           id: string
-          identicon_url: string | null
           is_active: boolean
           last_login_at: string | null
-          last_name: string | null
-          phone: string | null
+          last_name: string
+          phone: string
           role: Database["public"]["Enums"]["user_role"]
-          updated_at: string | null
+          updated_at: string
         }
         Insert: {
-          address?: Json | null
-          avatar_url?: string | null
-          banner_url?: string | null
-          created_at?: string | null
-          email?: string | null
-          first_name?: string | null
+          avatar_url?: string
+          created_at?: string
+          email?: string
+          first_name?: string
           id: string
-          identicon_url?: string | null
           is_active?: boolean
           last_login_at?: string | null
-          last_name?: string | null
-          phone?: string | null
+          last_name?: string
+          phone?: string
           role?: Database["public"]["Enums"]["user_role"]
-          updated_at?: string | null
+          updated_at?: string
         }
         Update: {
-          address?: Json | null
-          avatar_url?: string | null
-          banner_url?: string | null
-          created_at?: string | null
-          email?: string | null
-          first_name?: string | null
+          avatar_url?: string
+          created_at?: string
+          email?: string
+          first_name?: string
           id?: string
-          identicon_url?: string | null
           is_active?: boolean
           last_login_at?: string | null
-          last_name?: string | null
-          phone?: string | null
+          last_name?: string
+          phone?: string
           role?: Database["public"]["Enums"]["user_role"]
-          updated_at?: string | null
+          updated_at?: string
         }
         Relationships: []
       }
       promotions: {
         Row: {
-          discount_amount_kes: number | null
-          ends_at: string
+          code: string
+          created_at: string
+          current_uses: number
+          description: string
+          discount_type: string
+          discount_value: number
+          expires_at: string | null
           id: string
           is_active: boolean
-          listing_sku: string | null
-          name: string
+          max_uses: number | null
+          minimum_order_value: number
           starts_at: string
+          updated_at: string
         }
         Insert: {
-          discount_amount_kes?: number | null
-          ends_at: string
+          code: string
+          created_at?: string
+          current_uses?: number
+          description?: string
+          discount_type: string
+          discount_value: number
+          expires_at?: string | null
           id?: string
           is_active?: boolean
-          listing_sku?: string | null
-          name: string
-          starts_at: string
-        }
-        Update: {
-          discount_amount_kes?: number | null
-          ends_at?: string
-          id?: string
-          is_active?: boolean
-          listing_sku?: string | null
-          name?: string
+          max_uses?: number | null
+          minimum_order_value?: number
           starts_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "promotions_listing_sku_fkey"
-            columns: ["listing_sku"]
-            isOneToOne: false
-            referencedRelation: "listings"
-            referencedColumns: ["sku"]
-          },
-          {
-            foreignKeyName: "promotions_listing_sku_fkey"
-            columns: ["listing_sku"]
-            isOneToOne: false
-            referencedRelation: "vw_admin_listings_grid"
-            referencedColumns: ["sku"]
-          },
-        ]
-      }
-      reviews: {
-        Row: {
-          body: string | null
-          created_at: string | null
-          id: string
-          product_id: string
-          rating: number
-          title: string | null
-          updated_at: string | null
-          user_id: string
-          verified_purchase: boolean | null
-        }
-        Insert: {
-          body?: string | null
-          created_at?: string | null
-          id?: string
-          product_id: string
-          rating: number
-          title?: string | null
-          updated_at?: string | null
-          user_id: string
-          verified_purchase?: boolean | null
+          updated_at?: string
         }
         Update: {
-          body?: string | null
-          created_at?: string | null
+          code?: string
+          created_at?: string
+          current_uses?: number
+          description?: string
+          discount_type?: string
+          discount_value?: number
+          expires_at?: string | null
           id?: string
-          product_id?: string
-          rating?: number
-          title?: string | null
-          updated_at?: string | null
-          user_id?: string
-          verified_purchase?: boolean | null
+          is_active?: boolean
+          max_uses?: number | null
+          minimum_order_value?: number
+          starts_at?: string
+          updated_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "reviews_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "reviews_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "vw_admin_products_grid"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "reviews_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      transactions: {
-        Row: {
-          amount_kes: number
-          checkout_request_id: string | null
-          created_at: string | null
-          gateway_response: Json | null
-          id: string
-          merchant_request_id: string | null
-          order_id: string
-          payment_method: Database["public"]["Enums"]["payment_method"]
-          receipt_number: string | null
-          status: Database["public"]["Enums"]["transaction_status"]
-          updated_at: string | null
-        }
-        Insert: {
-          amount_kes: number
-          checkout_request_id?: string | null
-          created_at?: string | null
-          gateway_response?: Json | null
-          id?: string
-          merchant_request_id?: string | null
-          order_id: string
-          payment_method: Database["public"]["Enums"]["payment_method"]
-          receipt_number?: string | null
-          status?: Database["public"]["Enums"]["transaction_status"]
-          updated_at?: string | null
-        }
-        Update: {
-          amount_kes?: number
-          checkout_request_id?: string | null
-          created_at?: string | null
-          gateway_response?: Json | null
-          id?: string
-          merchant_request_id?: string | null
-          order_id?: string
-          payment_method?: Database["public"]["Enums"]["payment_method"]
-          receipt_number?: string | null
-          status?: Database["public"]["Enums"]["transaction_status"]
-          updated_at?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "transactions_order_id_fkey"
-            columns: ["order_id"]
-            isOneToOne: false
-            referencedRelation: "orders"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
     }
     Views: {
-      vw_admin_listings_grid: {
+      vw_admin_inventory_grid: {
+        Row: {
+          group_name: string | null
+          group_slug: string | null
+          is_active: boolean | null
+          max_checkout_price: number | null
+          min_checkout_price: number | null
+          product_group_id: string | null
+          total_capital_invested: number | null
+          total_offers: number | null
+          total_physical_stock: number | null
+          total_variants: number | null
+        }
+        Relationships: []
+      }
+      vw_admin_offers_grid: {
         Row: {
           admin_notes: string | null
           battery_health: number | null
           brand_id: string | null
           brand_name: string | null
           brand_slug: string | null
-          category_id: string | null
-          category_name: string | null
-          category_slug: string | null
           checkout_price: number | null
           color: string | null
-          color_family: string | null
           color_hex: string | null
           condition: Database["public"]["Enums"]["condition_grade"] | null
           created_at: string | null
-          discount_pct: number | null
           featured_deal: boolean | null
           featured_override: boolean | null
           gross_margin_pct: number | null
-          id: string | null
-          images: string[] | null
+          group_is_active: boolean | null
+          group_name: string | null
+          group_slug: string | null
+          includes: string[] | null
+          inventory_level: number | null
           is_sale: boolean | null
           landed_cost: number | null
-          listing_type: Database["public"]["Enums"]["listing_type"] | null
           msrp: number | null
+          notes: string[] | null
+          offer_id: string | null
+          offer_images: string[] | null
+          offer_status: Database["public"]["Enums"]["offer_status"] | null
+          offer_type: Database["public"]["Enums"]["offer_type"] | null
+          product_group_id: string | null
           product_id: string | null
-          product_image: string | null
+          product_is_active: boolean | null
           product_name: string | null
           product_slug: string | null
-          quantity: number | null
           retail_price: number | null
           sale_price: number | null
-          save_w_pedie_pct: number | null
           sku: string | null
           source: string | null
           source_url: string | null
-          status: Database["public"]["Enums"]["listing_status"] | null
           storage: string | null
           updated_at: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "listings_product_id_fkey"
+            foreignKeyName: "offers_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
             referencedRelation: "products"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "listings_product_id_fkey"
+            foreignKeyName: "offers_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
             referencedRelation: "vw_admin_products_grid"
-            referencedColumns: ["id"]
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "products_color_fkey"
+            columns: ["color"]
+            isOneToOne: false
+            referencedRelation: "color_dictionary"
+            referencedColumns: ["name"]
           },
         ]
       }
       vw_admin_products_grid: {
         Row: {
-          active_listings: number | null
-          average_rating: number | null
-          brand_id: string | null
-          brand_name: string | null
-          brand_slug: string | null
-          category_id: string | null
-          category_name: string | null
-          category_slug: string | null
-          created_at: string | null
-          id: string | null
-          image: string | null
+          color: string | null
+          group_name: string | null
           is_active: boolean | null
-          max_price: number | null
-          min_price: number | null
-          name: string | null
-          review_count: number | null
-          slug: string | null
-          total_listings: number | null
+          max_checkout_price: number | null
+          min_checkout_price: number | null
+          product_group_id: string | null
+          product_id: string | null
+          storage: string | null
+          total_offers: number | null
           total_stock: number | null
-          updated_at: string | null
+          variant_name: string | null
+          variant_slug: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "products_color_fkey"
+            columns: ["color"]
+            isOneToOne: false
+            referencedRelation: "color_dictionary"
+            referencedColumns: ["name"]
+          },
+          {
+            foreignKeyName: "products_product_group_id_fkey"
+            columns: ["product_group_id"]
+            isOneToOne: false
+            referencedRelation: "product_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "products_product_group_id_fkey"
+            columns: ["product_group_id"]
+            isOneToOne: false
+            referencedRelation: "vw_admin_inventory_grid"
+            referencedColumns: ["product_group_id"]
+          },
+          {
+            foreignKeyName: "products_product_group_id_fkey"
+            columns: ["product_group_id"]
+            isOneToOne: false
+            referencedRelation: "vw_admin_offers_grid"
+            referencedColumns: ["product_group_id"]
+          },
+        ]
+      }
+      vw_cart_totals: {
+        Row: {
+          cart_id: string | null
+          person_id: string | null
+          subtotal: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "carts_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vw_storefront_cart_items: {
+        Row: {
+          added_at: string | null
+          cart_id: string | null
+          cart_item_id: string | null
+          checkout_price: number | null
+          featured_deal: boolean | null
+          featured_override: boolean | null
+          is_sale: boolean | null
+          item_updated_at: string | null
+          msrp: number | null
+          offer_id: string | null
+          offer_images: string[] | null
+          offer_status: Database["public"]["Enums"]["offer_status"] | null
+          offer_type: Database["public"]["Enums"]["offer_type"] | null
+          product_group_id: string | null
+          product_id: string | null
+          product_name: string | null
+          quantity: number | null
+          retail_price: number | null
+          sale_price: number | null
+          sku: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cart_items_cart_id_fkey"
+            columns: ["cart_id"]
+            isOneToOne: false
+            referencedRelation: "carts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cart_items_cart_id_fkey"
+            columns: ["cart_id"]
+            isOneToOne: false
+            referencedRelation: "vw_cart_totals"
+            referencedColumns: ["cart_id"]
+          },
+          {
+            foreignKeyName: "offers_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offers_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "vw_admin_products_grid"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "products_product_group_id_fkey"
+            columns: ["product_group_id"]
+            isOneToOne: false
+            referencedRelation: "product_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "products_product_group_id_fkey"
+            columns: ["product_group_id"]
+            isOneToOne: false
+            referencedRelation: "vw_admin_inventory_grid"
+            referencedColumns: ["product_group_id"]
+          },
+          {
+            foreignKeyName: "products_product_group_id_fkey"
+            columns: ["product_group_id"]
+            isOneToOne: false
+            referencedRelation: "vw_admin_offers_grid"
+            referencedColumns: ["product_group_id"]
+          },
+        ]
+      }
+      vw_storefront_offer_detail: {
+        Row: {
+          attributes: Json | null
+          battery_health: number | null
+          checkout_price: number | null
+          color: string | null
+          color_hex: string | null
+          condition: Database["public"]["Enums"]["condition_grade"] | null
+          featured_deal: boolean | null
+          featured_override: boolean | null
+          group_description: string | null
+          includes: string[] | null
+          inventory_level: number | null
+          is_sale: boolean | null
+          msrp: number | null
+          notes: string[] | null
+          offer_id: string | null
+          offer_images: string[] | null
+          offer_status: Database["public"]["Enums"]["offer_status"] | null
+          offer_type: Database["public"]["Enums"]["offer_type"] | null
+          product_group_id: string | null
+          product_id: string | null
+          product_name: string | null
+          retail_price: number | null
+          sale_price: number | null
+          sku: string | null
+          source_url: string | null
+          storage: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offers_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offers_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "vw_admin_products_grid"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "products_color_fkey"
+            columns: ["color"]
+            isOneToOne: false
+            referencedRelation: "color_dictionary"
+            referencedColumns: ["name"]
+          },
+          {
+            foreignKeyName: "products_product_group_id_fkey"
+            columns: ["product_group_id"]
+            isOneToOne: false
+            referencedRelation: "product_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "products_product_group_id_fkey"
+            columns: ["product_group_id"]
+            isOneToOne: false
+            referencedRelation: "vw_admin_inventory_grid"
+            referencedColumns: ["product_group_id"]
+          },
+          {
+            foreignKeyName: "products_product_group_id_fkey"
+            columns: ["product_group_id"]
+            isOneToOne: false
+            referencedRelation: "vw_admin_offers_grid"
+            referencedColumns: ["product_group_id"]
+          },
+        ]
+      }
+      vw_storefront_offer_grid: {
+        Row: {
+          checkout_price: number | null
+          featured_deal: boolean | null
+          featured_override: boolean | null
+          is_sale: boolean | null
+          msrp: number | null
+          offer_id: string | null
+          offer_images: string[] | null
+          offer_status: Database["public"]["Enums"]["offer_status"] | null
+          offer_type: Database["public"]["Enums"]["offer_type"] | null
+          product_group_id: string | null
+          product_id: string | null
+          product_name: string | null
+          retail_price: number | null
+          sale_price: number | null
+          sku: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offers_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offers_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "vw_admin_products_grid"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "products_product_group_id_fkey"
+            columns: ["product_group_id"]
+            isOneToOne: false
+            referencedRelation: "product_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "products_product_group_id_fkey"
+            columns: ["product_group_id"]
+            isOneToOne: false
+            referencedRelation: "vw_admin_inventory_grid"
+            referencedColumns: ["product_group_id"]
+          },
+          {
+            foreignKeyName: "products_product_group_id_fkey"
+            columns: ["product_group_id"]
+            isOneToOne: false
+            referencedRelation: "vw_admin_offers_grid"
+            referencedColumns: ["product_group_id"]
+          },
+        ]
       }
     }
     Functions: {
-      append_listing_image: {
-        Args: { p_sku: string; p_url: string }
-        Returns: undefined
+      compute_variant_slug: {
+        Args: { p_color: string; p_parent_slug: string; p_storage: string }
+        Returns: string
       }
-      calculate_deposit_kes: { Args: { price_kes: number }; Returns: number }
-      calculate_listing_financials: {
+      gen_random_uuid_v7: { Args: never; Returns: string }
+      get_facet_counts: {
         Args: {
-          p_landed: number
-          p_msrp: number
-          p_retail: number
-          p_sale: number
-        }
-        Returns: Json
-      }
-      crawled_utc_date: { Args: { ts: string }; Returns: string }
-      decouple_entity_image: {
-        Args: {
-          p_entity_type: string
-          p_identifier: string
-          p_image_path: string
-        }
-        Returns: undefined
-      }
-      escape_search_term: { Args: { term: string }; Returns: string }
-      generate_short_sku: { Args: never; Returns: string }
-      get_active_media_paths: {
-        Args: never
-        Returns: {
-          image_path: string
-        }[]
-      }
-      get_category_descendants: { Args: { root_id: string }; Returns: string[] }
-      get_deduplicated_media_assets: {
-        Args: { p_limit?: number; p_offset?: number; p_search_term?: string }
-        Returns: {
-          consumer_count: number
-          consumers: string[]
-          entity_type: string
-          image_path: string
-          total_count: number
-        }[]
-      }
-      get_filtered_listings_json: {
-        Args: {
+          p_attributes?: Json
           p_category_slug?: string
+          p_conditions?: string[]
           p_filter_brands?: string[]
           p_filter_categories?: string[]
           p_filter_colors?: string[]
-          p_filter_conditions?: string[]
-          p_filter_storages?: string[]
+          p_price_max?: number
+          p_price_min?: number
+          p_storage?: string[]
+        }
+        Returns: Json
+      }
+      get_filtered_offers: {
+        Args: {
+          p_attributes?: Json
+          p_category_slug?: string
+          p_conditions?: string[]
+          p_filter_brands?: string[]
+          p_filter_categories?: string[]
+          p_filter_colors?: string[]
           p_limit?: number
           p_offset?: number
           p_price_max?: number
           p_price_min?: number
           p_sort?: string
+          p_storage?: string[]
         }
-        Returns: Json
-      }
-      get_user_lifetime_impact: {
-        Args: { user_uid: string }
         Returns: {
-          devices_refurbished: number
-          total_saved_kes: number
+          checkout_price: number
+          featured_deal: boolean
+          featured_override: boolean
+          is_sale: boolean
+          msrp: number
+          offer_id: string
+          offer_images: string[]
+          offer_status: Database["public"]["Enums"]["offer_status"]
+          offer_type: Database["public"]["Enums"]["offer_type"]
+          product_group_id: string
+          product_id: string
+          product_name: string
+          retail_price: number
+          sale_price: number
+          sku: string
         }[]
       }
-      global_decouple_asset: {
-        Args: { p_image_path: string }
-        Returns: undefined
+      get_or_create_cart: {
+        Args: { p_session_id?: string; p_user_id?: string }
+        Returns: string
       }
-      global_rename_asset: {
-        Args: { p_new_path: string; p_old_path: string }
-        Returns: undefined
-      }
+      get_order_receipt_json: { Args: { p_order_id: string }; Returns: Json }
       is_admin: { Args: never; Returns: boolean }
-      preview_listing_pricing: {
-        Args: {
-          p_landed_cost?: number
-          p_msrp?: number
-          p_retail_price?: number
-          p_sale_price?: number
-        }
-        Returns: Json
-      }
-      process_checkout_transaction: { Args: { payload: Json }; Returns: string }
-      rename_listing_image: {
-        Args: { p_new_url: string; p_old_url: string; p_sku: string }
-        Returns: undefined
-      }
-      search_catalog: {
-        Args: { p_limit?: number; p_offset?: number; search_term: string }
-        Returns: {
-          entity_id: string
-          entity_type: string
-          image_path: string
-          subtitle: string
-          title: string
-          total_count: number
-        }[]
-      }
-      update_brand_active_status: { Args: { b_id: string }; Returns: undefined }
-      update_category_active_status: {
-        Args: { cat_id: string }
-        Returns: undefined
-      }
-      update_product_active_status: {
-        Args: { p_id: string }
-        Returns: undefined
+      merge_guest_cart: {
+        Args: { p_session_id: string; p_user_id: string }
+        Returns: string
       }
     }
     Enums: {
+      cart_status: "active" | "converted" | "abandoned"
       condition_grade:
         | "new"
         | "premium"
@@ -1054,30 +1361,22 @@ export type Database = {
         | "good"
         | "acceptable"
         | "for_parts"
-      listing_status:
+      offer_status:
         | "draft"
         | "active"
         | "reserved"
         | "sold"
         | "returned"
         | "archived"
-      listing_type: "standard" | "preorder" | "affiliate" | "referral"
+      offer_type: "standard" | "preorder" | "consignment"
       order_status:
-        | "pending"
-        | "confirmed"
+        | "payment_due"
         | "processing"
-        | "shipped"
+        | "in_transit"
         | "delivered"
         | "cancelled"
-        | "refunded"
-      payment_method: "mpesa" | "paypal"
-      promotion_type:
-        | "flash_sale"
-        | "deal"
-        | "clearance"
-        | "featured"
-        | "seasonal"
-      transaction_status: "pending" | "completed" | "failed"
+        | "problem"
+        | "returned"
       user_role: "customer" | "admin" | "editor" | "support"
     }
     CompositeTypes: {
@@ -1206,6 +1505,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      cart_status: ["active", "converted", "abandoned"],
       condition_grade: [
         "new",
         "premium",
@@ -1214,7 +1514,7 @@ export const Constants = {
         "acceptable",
         "for_parts",
       ],
-      listing_status: [
+      offer_status: [
         "draft",
         "active",
         "reserved",
@@ -1222,25 +1522,16 @@ export const Constants = {
         "returned",
         "archived",
       ],
-      listing_type: ["standard", "preorder", "affiliate", "referral"],
+      offer_type: ["standard", "preorder", "consignment"],
       order_status: [
-        "pending",
-        "confirmed",
+        "payment_due",
         "processing",
-        "shipped",
+        "in_transit",
         "delivered",
         "cancelled",
-        "refunded",
+        "problem",
+        "returned",
       ],
-      payment_method: ["mpesa", "paypal"],
-      promotion_type: [
-        "flash_sale",
-        "deal",
-        "clearance",
-        "featured",
-        "seasonal",
-      ],
-      transaction_status: ["pending", "completed", "failed"],
       user_role: ["customer", "admin", "editor", "support"],
     },
   },
