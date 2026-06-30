@@ -93,16 +93,17 @@ REVOKE EXECUTE ON FUNCTION public.protect_profiles_privileged_columns() FROM PUB
 -- 4. Base Dependencies (Brands, Categories, Profiles)
 CREATE TABLE IF NOT EXISTS public.profiles (
     id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-    first_name text,
-    last_name text,
-    email text,
-    phone text,
-    avatar_url text,
+    first_name text DEFAULT '' NOT NULL,
+    last_name text DEFAULT '' NOT NULL,
+    email text DEFAULT '' NOT NULL,
+    phone text DEFAULT '' NOT NULL,
+    avatar_url text DEFAULT '' NOT NULL,
     role public.user_role DEFAULT 'customer'::public.user_role NOT NULL,
     is_active boolean DEFAULT true NOT NULL,
     last_login_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT chk_profiles_phone_no_whitespace CHECK (phone = btrim(phone))
 );
 
 CREATE TABLE IF NOT EXISTS public.brands (
@@ -171,6 +172,7 @@ EXECUTE FUNCTION public.protect_profiles_privileged_columns();
 CREATE INDEX IF NOT EXISTS idx_product_groups_embedding_hnsw ON public.product_groups USING hnsw (embedding vector_cosine_ops);
 CREATE INDEX IF NOT EXISTS idx_product_groups_name_trgm ON public.product_groups USING gist (name gist_trgm_ops);
 CREATE INDEX IF NOT EXISTS idx_categories_parent_id ON public.categories (parent_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_profiles_unique_phone ON public.profiles(phone) WHERE phone != '';
 
 -- 8. Row Level Security (RLS)
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
