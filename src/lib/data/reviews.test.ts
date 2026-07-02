@@ -38,14 +38,14 @@ describe("Reviews Data Functions", () => {
 
       const res = await getReviewsByProductGroup("pg-123")
       expect(calledTable).toBe("reviews")
-      expect(res).toEqual([])
+      expect(res).toEqual({ data: [], total: 0 })
     })
 
     test("returns empty array on error", async () => {
       fromHandler = () => chainable({ data: null, error: { message: "err" } })
 
       const res = await getReviewsByProductGroup("pg-123")
-      expect(res).toEqual([])
+      expect(res).toEqual({ data: [], total: 0 })
     })
   })
 })
