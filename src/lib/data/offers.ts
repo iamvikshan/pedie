@@ -18,7 +18,12 @@ export async function getFilteredOffers(
     return []
   }
 
-  return z.array(publicVwStorefrontOfferGridRowSchema).parse(data)
+  try {
+    return z.array(publicVwStorefrontOfferGridRowSchema).parse(data)
+  } catch (err) {
+    console.error("Parse error in getFilteredOffers:", err)
+    return []
+  }
 }
 
 export async function getFacetCounts(
@@ -41,7 +46,21 @@ export async function getFacetCounts(
     }
   }
 
-  return availableFiltersSchema.parse(data)
+  try {
+    return availableFiltersSchema.parse(data)
+  } catch (err) {
+    console.error("Parse error in getFacetCounts:", err)
+    return {
+      conditions: {},
+      storages: {},
+      colors: {},
+      brands: {},
+      categories: {},
+      attributes: {},
+      price_range: { min: 0, max: 0 },
+      total: 0,
+    }
+  }
 }
 
 export async function getOfferBySku(
@@ -59,7 +78,12 @@ export async function getOfferBySku(
     return null
   }
 
-  return publicVwStorefrontPdpRowSchema.parse(data)
+  try {
+    return publicVwStorefrontPdpRowSchema.parse(data)
+  } catch (err) {
+    console.error(`Parse error in getOfferBySku for SKU ${sku}:`, err)
+    return null
+  }
 }
 
 export async function getOfferById(
@@ -77,7 +101,12 @@ export async function getOfferById(
     return null
   }
 
-  return publicVwStorefrontPdpRowSchema.parse(data)
+  try {
+    return publicVwStorefrontPdpRowSchema.parse(data)
+  } catch (err) {
+    console.error(`Parse error in getOfferById for ID ${id}:`, err)
+    return null
+  }
 }
 
 export async function getFeaturedOffers(
@@ -95,7 +124,12 @@ export async function getFeaturedOffers(
     return []
   }
 
-  return z.array(publicVwStorefrontOfferGridRowSchema).parse(data)
+  try {
+    return z.array(publicVwStorefrontOfferGridRowSchema).parse(data)
+  } catch (err) {
+    console.error("Parse error in getFeaturedOffers:", err)
+    return []
+  }
 }
 
 export async function getSaleOffers(
@@ -113,5 +147,10 @@ export async function getSaleOffers(
     return []
   }
 
-  return z.array(publicVwStorefrontOfferGridRowSchema).parse(data)
+  try {
+    return z.array(publicVwStorefrontOfferGridRowSchema).parse(data)
+  } catch (err) {
+    console.error("Parse error in getSaleOffers:", err)
+    return []
+  }
 }

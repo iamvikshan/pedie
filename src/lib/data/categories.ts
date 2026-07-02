@@ -1,7 +1,7 @@
 import { createClient } from "@lib/supabase/server"
 import { z } from "zod"
 
-export interface CategoryTreeNode {
+export type CategoryTreeNode = {
   id: string
   parent_id: string | null
   name: string
@@ -27,14 +27,20 @@ export async function getCategoryTree(
   parentId?: string,
 ): Promise<CategoryTreeNode[]> {
   const supabase = await createClient()
-  const { data, error } = await supabase.rpc("get_category_tree", {
-    ...(parentId !== undefined ? { p_parent_id: parentId } : {}),
-  })
+  const { data, error } = await supabase.rpc(
+    "get_category_tree",
+    parentId !== undefined ? { p_parent_id: parentId } : {},
+  )
 
   if (error) {
     console.error("Error in getCategoryTree:", error)
     return []
   }
 
-  return z.array(categoryTreeNodeSchema).parse(data || [])
+  try {
+    return z.array(categoryTreeNodeSchema).parse(data ?? [])
+  } catch (err) {
+    console.error("Parse error in getCategoryTree:", err)
+    return []
+  }
 }

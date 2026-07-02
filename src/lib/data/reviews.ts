@@ -21,5 +21,13 @@ export async function getReviewsByProductGroup(
     return []
   }
 
-  return z.array(publicReviewsRowSchema).parse(data || [])
+  try {
+    return z.array(publicReviewsRowSchema).parse(data)
+  } catch (err) {
+    console.error(
+      `Parse error in getReviewsByProductGroup for ID ${productGroupId}:`,
+      err,
+    )
+    return []
+  }
 }
