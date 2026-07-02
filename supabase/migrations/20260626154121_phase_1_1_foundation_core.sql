@@ -222,3 +222,55 @@ BEGIN
     END IF;
 END;
 $$;
+
+-- ==========================================
+-- PHASE 1.1: REVIEWS TABLE ADDITION
+-- ==========================================
+
+CREATE TABLE IF NOT EXISTS public.reviews (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    product_group_id uuid NOT NULL REFERENCES public.product_groups(id) ON DELETE CASCADE,
+    person_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    rating integer NOT NULL CONSTRAINT chk_reviews_rating_range CHECK (rating >= 1 AND rating <= 5),
+    title text,
+    body text,
+    status text NOT NULL DEFAULT 'pending' CONSTRAINT chk_reviews_status_values CHECK (status IN ('pending', 'approved', 'rejected')),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+-- Attach automated updated_at trigger
+DROP TRIGGER IF EXISTS update_reviews_updated_at ON public.reviews;
+CREATE TRIGGER update_reviews_updated_at 
+    BEFORE UPDATE ON public.reviews 
+    FOR EACH ROW 
+    EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+
+-- Enable RLS
+ALTER TABLE public.reviews ENABLE ROW LEVEL SECURITY;
+
+-- 1. Owner/Public Visibility Read
+DROP POLICY IF EXISTS reviews_read_policy ON public.reviews;
+CREATE POLICY reviews_read_policy ON public.reviews 
+    FOR SELECT 
+    TO public 
+    USING (status = 'approved' OR auth.uid() = person_id);
+
+-- 2. Anti-Spoofing Owner Insert
+DROP POLICY IF EXISTS reviews_owner_insert ON public.reviews;
+CREATE POLICY reviews_owner_insert ON public.reviews 
+    FOR INSERT 
+    TO authenticated 
+    WITH CHECK (auth.uid() = person_id AND status = 'pending');
+
+-- 3. Admin All Access
+DROP POLICY IF EXISTS reviews_admin_all ON public.reviews;
+CREATE POLICY reviews_admin_all ON public.reviews 
+    FOR ALL 
+    TO authenticated 
+    USING (public.is_admin()) 
+    WITH CHECK (public.is_admin());
+
+-- Performance Indexes
+CREATE INDEX IF NOT EXISTS idx_reviews_group_status ON public.reviews(product_group_id, status);
+CREATE INDEX IF NOT EXISTS idx_reviews_person_id ON public.reviews(person_id);

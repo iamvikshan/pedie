@@ -2,6 +2,62 @@
 -- PHASE 1.6: FLATTENED VIEWS (SPLIT VIEW OPTIMIZATION)
 -- ==========================================
 
+-- ==========================================
+-- GAP ENGINE 1: PRODUCT REVIEW STATS
+-- ==========================================
+DROP VIEW IF EXISTS public.vw_product_reviews_stats CASCADE;
+CREATE OR REPLACE VIEW public.vw_product_reviews_stats
+WITH (security_invoker = true) AS
+SELECT 
+    product_group_id, 
+    COUNT(*) as total_reviews, 
+    ROUND(AVG(rating), 1) as average_rating 
+FROM public.reviews 
+WHERE status = 'approved' 
+GROUP BY product_group_id;
+
+GRANT SELECT ON public.vw_product_reviews_stats TO authenticated, anon;
+
+-- ==========================================
+-- GAP ENGINE 2: CATEGORY TREE RPC
+-- ==========================================
+CREATE OR REPLACE FUNCTION public.get_category_tree(p_parent_id uuid DEFAULT NULL)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_result jsonb;
+BEGIN
+    SELECT COALESCE(jsonb_agg(
+        jsonb_build_object(
+            'id', c.id,
+            'parent_id', c.parent_id,
+            'name', c.name,
+            'slug', c.slug,
+            'image', c.image,
+            'sort_order', c.sort_order,
+            'children', public.get_category_tree(c.id) -- Recursive call
+        ) ORDER BY c.sort_order ASC
+    ), '[]'::jsonb)
+    INTO v_result
+    FROM public.categories c
+    WHERE c.is_active = true
+      AND (
+          (p_parent_id IS NULL AND c.parent_id IS NULL)
+          OR 
+          (c.parent_id = p_parent_id)
+      );
+    
+    RETURN v_result;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.get_category_tree(uuid) TO authenticated, anon;
+
+
 -- 1. Storefront Lightweight Grid View
 DROP VIEW IF EXISTS public.vw_storefront_offer_grid;
 CREATE OR REPLACE VIEW public.vw_storefront_offer_grid
@@ -37,9 +93,9 @@ GRANT SELECT ON public.vw_storefront_offer_grid TO authenticated, anon;
 
 
 -- 2. Storefront Heavyweight Detail View (PDP)
-DROP VIEW IF EXISTS public.vw_storefront_offer_detail;
-CREATE OR REPLACE VIEW public.vw_storefront_offer_detail
-WITH (security_invoker = false) AS
+DROP VIEW IF EXISTS public.vw_storefront_pdp CASCADE;
+CREATE OR REPLACE VIEW public.vw_storefront_pdp
+WITH (security_invoker = true) AS
 SELECT 
     g.*,
     o.condition,
@@ -52,6 +108,8 @@ SELECT
     p.color,
     cd.hex_code AS color_hex,
     pg.description AS group_description,
+    rs.average_rating,
+    rs.total_reviews,
     COALESCE(
       (
         SELECT jsonb_agg(
@@ -66,15 +124,36 @@ SELECT
         WHERE pav.product_id = p.id
       ),
       '[]'::jsonb
-    ) AS attributes
+    ) AS attributes,
+    COALESCE(
+      (
+        SELECT jsonb_agg(
+          jsonb_build_object(
+            'offer_id', sib_o.id,
+            'sku', sib_o.sku,
+            'storage', sib_p.storage,
+            'color', sib_p.color,
+            'color_hex', sib_cd.hex_code,
+            'price', sib_o.checkout_price,
+            'inventory_level', sib_o.quantity
+          )
+        )
+        FROM public.offers sib_o
+        JOIN public.products sib_p ON sib_o.product_id = sib_p.id
+        LEFT JOIN public.color_dictionary sib_cd ON sib_p.color = sib_cd.name
+        WHERE sib_p.product_group_id = p.product_group_id
+          AND sib_o.status = 'active'
+      ),
+      '[]'::jsonb
+    ) AS product_group_offers
 FROM public.vw_storefront_offer_grid g
 JOIN public.offers o ON g.offer_id = o.id
 JOIN public.products p ON o.product_id = p.id
 JOIN public.product_groups pg ON p.product_group_id = pg.id
-LEFT JOIN public.color_dictionary cd ON p.color = cd.name;
+LEFT JOIN public.color_dictionary cd ON p.color = cd.name
+LEFT JOIN public.vw_product_reviews_stats rs ON pg.id = rs.product_group_id;
 
--- Grant permissions for public detail view
-GRANT SELECT ON public.vw_storefront_offer_detail TO authenticated, anon;
+GRANT SELECT ON public.vw_storefront_pdp TO authenticated, anon;
 
 
 -- 3. Administrative Offers Grid View
