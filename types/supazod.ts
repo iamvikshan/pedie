@@ -1519,6 +1519,7 @@ export const publicGetFacetCountsArgsSchema = z.object({
   p_filter_colors: z.array(z.string()).optional(),
   p_price_max: postgrestNumeric.optional(),
   p_price_min: postgrestNumeric.optional(),
+  p_search_query: z.string().optional(),
   p_storage: z.array(z.string()).optional(),
 });
 
@@ -1535,6 +1536,7 @@ export const publicGetFilteredOffersArgsSchema = z.object({
   p_offset: postgrestInteger.optional(),
   p_price_max: postgrestNumeric.optional(),
   p_price_min: postgrestNumeric.optional(),
+  p_search_query: z.string().optional(),
   p_sort: z.string().optional(),
   p_storage: z.array(z.string()).optional(),
 });
@@ -1571,6 +1573,19 @@ export const publicGetOrderReceiptJsonArgsSchema = z.object({
 });
 
 export const publicGetOrderReceiptJsonReturnsSchema = jsonSchema;
+
+export const publicGetSearchSuggestionsArgsSchema = z.object({
+  p_query: z.string(),
+});
+
+export const publicGetSearchSuggestionsReturnsSchema = z.array(
+  z.object({
+    id: z.string(),
+    image: z.string(),
+    name: z.string(),
+    slug: z.string(),
+  }),
+);
 
 export const publicIsAdminArgsSchema = z.never();
 
@@ -1819,6 +1834,12 @@ export type PublicGetOrderReceiptJsonArgs = z.infer<
 >;
 export type PublicGetOrderReceiptJsonReturns = z.infer<
   typeof publicGetOrderReceiptJsonReturnsSchema
+>;
+export type PublicGetSearchSuggestionsArgs = z.infer<
+  typeof publicGetSearchSuggestionsArgsSchema
+>;
+export type PublicGetSearchSuggestionsReturns = z.infer<
+  typeof publicGetSearchSuggestionsReturnsSchema
 >;
 export type PublicIsAdminArgs = z.infer<typeof publicIsAdminArgsSchema>;
 export type PublicIsAdminReturns = z.infer<typeof publicIsAdminReturnsSchema>;

@@ -353,7 +353,8 @@ CREATE OR REPLACE FUNCTION public.get_filtered_offers(
     p_price_max numeric DEFAULT NULL,
     p_sort text DEFAULT 'newest',
     p_limit integer DEFAULT 25,
-    p_offset integer DEFAULT 0
+    p_offset integer DEFAULT 0,
+    p_search_query text DEFAULT NULL
 )
 RETURNS TABLE (
     offer_id uuid,
@@ -412,6 +413,14 @@ BEGIN
       -- Price range
       (p_price_min IS NULL OR g.checkout_price >= p_price_min)
       AND (p_price_max IS NULL OR g.checkout_price <= p_price_max)
+      -- Search query
+      AND (
+          p_search_query IS NULL
+          OR g.product_group_id IN (
+              SELECT id FROM public.product_groups 
+              WHERE fts @@ websearch_to_tsquery('english', p_search_query)
+          )
+      )
       -- Condition (multi-select, checked via raw offers table using EXISTS)
       AND (
           p_conditions IS NULL
@@ -481,8 +490,8 @@ BEGIN
           OR NOT EXISTS (
               SELECT 1
               FROM jsonb_each(p_attributes) kv
-              JOIN public.attributes a ON a.code = kv.key
-              WHERE NOT EXISTS (
+              LEFT JOIN public.attributes a ON a.code = kv.key
+              WHERE a.id IS NULL OR NOT EXISTS (
                   SELECT 1
                   FROM jsonb_array_elements_text(kv.value) val
                   JOIN public.product_attribute_values pav
@@ -506,7 +515,7 @@ $$;
 
 GRANT EXECUTE ON FUNCTION public.get_filtered_offers(
     text, text[], text[], text[], text[], text[], jsonb, numeric, numeric, text,
-    integer, integer
+    integer, integer, text
 ) TO anon, authenticated;
 
 
@@ -520,7 +529,8 @@ CREATE OR REPLACE FUNCTION public.get_facet_counts(
     p_storage text[] DEFAULT NULL,
     p_attributes jsonb DEFAULT NULL,
     p_price_min numeric DEFAULT NULL,
-    p_price_max numeric DEFAULT NULL
+    p_price_max numeric DEFAULT NULL,
+    p_search_query text DEFAULT NULL
 )
 RETURNS json
 LANGUAGE plpgsql
@@ -576,13 +586,17 @@ BEGIN
           ))
           AND (p_attributes IS NULL OR p_attributes = '{}'::jsonb OR NOT EXISTS (
               SELECT 1 FROM jsonb_each(p_attributes) kv
-              JOIN public.attributes a ON a.code = kv.key
-              WHERE NOT EXISTS (
+              LEFT JOIN public.attributes a ON a.code = kv.key
+              WHERE a.id IS NULL OR NOT EXISTS (
                   SELECT 1 FROM jsonb_array_elements_text(kv.value) v
                   JOIN public.product_attribute_values pav ON pav.product_id = g.product_id AND pav.attribute_id = a.id
                   LEFT JOIN public.attribute_options ao ON pav.option_id = ao.id
                   WHERE COALESCE(ao.option_value, pav.text_value) = v
               )
+          ))
+          AND (p_search_query IS NULL OR g.product_group_id IN (
+              SELECT id FROM public.product_groups 
+              WHERE fts @@ websearch_to_tsquery('english', p_search_query)
           ))
         GROUP BY o.condition
     ),
@@ -621,13 +635,17 @@ BEGIN
           ))
           AND (p_attributes IS NULL OR p_attributes = '{}'::jsonb OR NOT EXISTS (
               SELECT 1 FROM jsonb_each(p_attributes) kv
-              JOIN public.attributes a ON a.code = kv.key
-              WHERE NOT EXISTS (
+              LEFT JOIN public.attributes a ON a.code = kv.key
+              WHERE a.id IS NULL OR NOT EXISTS (
                   SELECT 1 FROM jsonb_array_elements_text(kv.value) v
                   JOIN public.product_attribute_values pav ON pav.product_id = g.product_id AND pav.attribute_id = a.id
                   LEFT JOIN public.attribute_options ao ON pav.option_id = ao.id
                   WHERE COALESCE(ao.option_value, pav.text_value) = v
               )
+          ))
+          AND (p_search_query IS NULL OR g.product_group_id IN (
+              SELECT id FROM public.product_groups 
+              WHERE fts @@ websearch_to_tsquery('english', p_search_query)
           ))
         GROUP BY p.storage
     ),
@@ -665,13 +683,17 @@ BEGIN
           ))
           AND (p_attributes IS NULL OR p_attributes = '{}'::jsonb OR NOT EXISTS (
               SELECT 1 FROM jsonb_each(p_attributes) kv
-              JOIN public.attributes a ON a.code = kv.key
-              WHERE NOT EXISTS (
+              LEFT JOIN public.attributes a ON a.code = kv.key
+              WHERE a.id IS NULL OR NOT EXISTS (
                   SELECT 1 FROM jsonb_array_elements_text(kv.value) v
                   JOIN public.product_attribute_values pav ON pav.product_id = g.product_id AND pav.attribute_id = a.id
                   LEFT JOIN public.attribute_options ao ON pav.option_id = ao.id
                   WHERE COALESCE(ao.option_value, pav.text_value) = v
               )
+          ))
+          AND (p_search_query IS NULL OR g.product_group_id IN (
+              SELECT id FROM public.product_groups 
+              WHERE fts @@ websearch_to_tsquery('english', p_search_query)
           ))
         GROUP BY cd.family
     ),
@@ -709,13 +731,17 @@ BEGIN
           ))
           AND (p_attributes IS NULL OR p_attributes = '{}'::jsonb OR NOT EXISTS (
               SELECT 1 FROM jsonb_each(p_attributes) kv
-              JOIN public.attributes a ON a.code = kv.key
-              WHERE NOT EXISTS (
+              LEFT JOIN public.attributes a ON a.code = kv.key
+              WHERE a.id IS NULL OR NOT EXISTS (
                   SELECT 1 FROM jsonb_array_elements_text(kv.value) v
                   JOIN public.product_attribute_values pav ON pav.product_id = g.product_id AND pav.attribute_id = a.id
                   LEFT JOIN public.attribute_options ao ON pav.option_id = ao.id
                   WHERE COALESCE(ao.option_value, pav.text_value) = v
               )
+          ))
+          AND (p_search_query IS NULL OR g.product_group_id IN (
+              SELECT id FROM public.product_groups 
+              WHERE fts @@ websearch_to_tsquery('english', p_search_query)
           ))
         GROUP BY b.slug, b.name
     ),
@@ -753,13 +779,17 @@ BEGIN
           ))
           AND (p_attributes IS NULL OR p_attributes = '{}'::jsonb OR NOT EXISTS (
               SELECT 1 FROM jsonb_each(p_attributes) kv
-              JOIN public.attributes a ON a.code = kv.key
-              WHERE NOT EXISTS (
+              LEFT JOIN public.attributes a ON a.code = kv.key
+              WHERE a.id IS NULL OR NOT EXISTS (
                   SELECT 1 FROM jsonb_array_elements_text(kv.value) v
                   JOIN public.product_attribute_values pav ON pav.product_id = g.product_id AND pav.attribute_id = a.id
                   LEFT JOIN public.attribute_options ao ON pav.option_id = ao.id
                   WHERE COALESCE(ao.option_value, pav.text_value) = v
               )
+          ))
+          AND (p_search_query IS NULL OR g.product_group_id IN (
+              SELECT id FROM public.product_groups 
+              WHERE fts @@ websearch_to_tsquery('english', p_search_query)
           ))
         GROUP BY c.slug, c.name, c.image
     ),
@@ -809,19 +839,25 @@ BEGIN
               OR NOT EXISTS (
                   SELECT 1
                   FROM jsonb_each(p_attributes) kv
-                  JOIN public.attributes filter_a ON filter_a.code = kv.key
-                  WHERE filter_a.code <> a.code
-                    AND NOT EXISTS (
-                        SELECT 1
-                        FROM jsonb_array_elements_text(kv.value) v
-                        JOIN public.product_attribute_values filter_pav
-                          ON filter_pav.product_id = g.product_id AND filter_pav.attribute_id = filter_a.id
-                        LEFT JOIN public.attribute_options filter_ao
-                          ON filter_pav.option_id = filter_ao.id
-                        WHERE COALESCE(filter_ao.option_value, filter_pav.text_value) = v
-                    )
+                  LEFT JOIN public.attributes filter_a ON filter_a.code = kv.key
+                  WHERE filter_a.id IS NULL OR (
+                      filter_a.code <> a.code
+                      AND NOT EXISTS (
+                          SELECT 1
+                          FROM jsonb_array_elements_text(kv.value) v
+                          JOIN public.product_attribute_values filter_pav
+                            ON filter_pav.product_id = g.product_id AND filter_pav.attribute_id = filter_a.id
+                          LEFT JOIN public.attribute_options filter_ao
+                            ON filter_pav.option_id = filter_ao.id
+                          WHERE COALESCE(filter_ao.option_value, filter_pav.text_value) = v
+                      )
+                  )
               )
           )
+          AND (p_search_query IS NULL OR g.product_group_id IN (
+              SELECT id FROM public.product_groups 
+              WHERE fts @@ websearch_to_tsquery('english', p_search_query)
+          ))
         GROUP BY a.code, COALESCE(ao.option_value, pav.text_value)
     ),
     -- ----------------------------------------------------------------
@@ -862,13 +898,17 @@ BEGIN
           ))
           AND (p_attributes IS NULL OR p_attributes = '{}'::jsonb OR NOT EXISTS (
               SELECT 1 FROM jsonb_each(p_attributes) kv
-              JOIN public.attributes a ON a.code = kv.key
-              WHERE NOT EXISTS (
+              LEFT JOIN public.attributes a ON a.code = kv.key
+              WHERE a.id IS NULL OR NOT EXISTS (
                   SELECT 1 FROM jsonb_array_elements_text(kv.value) v
                   JOIN public.product_attribute_values pav ON pav.product_id = g.product_id AND pav.attribute_id = a.id
                   LEFT JOIN public.attribute_options ao ON pav.option_id = ao.id
                   WHERE COALESCE(ao.option_value, pav.text_value) = v
               )
+          ))
+          AND (p_search_query IS NULL OR g.product_group_id IN (
+              SELECT id FROM public.product_groups 
+              WHERE fts @@ websearch_to_tsquery('english', p_search_query)
           ))
     ),
     -- ----------------------------------------------------------------
@@ -908,13 +948,17 @@ BEGIN
           ))
           AND (p_attributes IS NULL OR p_attributes = '{}'::jsonb OR NOT EXISTS (
               SELECT 1 FROM jsonb_each(p_attributes) kv
-              JOIN public.attributes a ON a.code = kv.key
-              WHERE NOT EXISTS (
+              LEFT JOIN public.attributes a ON a.code = kv.key
+              WHERE a.id IS NULL OR NOT EXISTS (
                   SELECT 1 FROM jsonb_array_elements_text(kv.value) v
                   JOIN public.product_attribute_values pav ON pav.product_id = g.product_id AND pav.attribute_id = a.id
                   LEFT JOIN public.attribute_options ao ON pav.option_id = ao.id
                   WHERE COALESCE(ao.option_value, pav.text_value) = v
               )
+          ))
+          AND (p_search_query IS NULL OR g.product_group_id IN (
+              SELECT id FROM public.product_groups 
+              WHERE fts @@ websearch_to_tsquery('english', p_search_query)
           ))
     ),
     -- ----------------------------------------------------------------
@@ -968,5 +1012,25 @@ END;
 $$;
 
 GRANT EXECUTE ON FUNCTION public.get_facet_counts(
-    text, text[], text[], text[], text[], text[], jsonb, numeric, numeric
+    text, text[], text[], text[], text[], text[], jsonb, numeric, numeric, text
 ) TO anon, authenticated;
+
+
+-- ==========================================
+-- SEARCH AUTOCOMPLETE RPC
+-- ==========================================
+CREATE OR REPLACE FUNCTION public.get_search_suggestions(p_query text)
+RETURNS TABLE (
+    id uuid,
+    name text,
+    slug text,
+    image text
+)
+LANGUAGE sql STABLE SECURITY DEFINER AS $$
+    SELECT id, name, slug, image
+    FROM public.product_groups
+    WHERE is_active = true 
+      AND fts @@ websearch_to_tsquery('english', p_query)
+    LIMIT 5;
+$$;
+GRANT EXECUTE ON FUNCTION public.get_search_suggestions(text) TO authenticated, anon;

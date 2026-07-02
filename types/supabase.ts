@@ -1403,6 +1403,7 @@ export type Database = {
           p_filter_colors?: string[]
           p_price_max?: number
           p_price_min?: number
+          p_search_query?: string
           p_storage?: string[]
         }
         Returns: Json
@@ -1419,6 +1420,7 @@ export type Database = {
           p_offset?: number
           p_price_max?: number
           p_price_min?: number
+          p_search_query?: string
           p_sort?: string
           p_storage?: string[]
         }
@@ -1445,6 +1447,15 @@ export type Database = {
         Returns: string
       }
       get_order_receipt_json: { Args: { p_order_id: string }; Returns: Json }
+      get_search_suggestions: {
+        Args: { p_query: string }
+        Returns: {
+          id: string
+          image: string
+          name: string
+          slug: string
+        }[]
+      }
       is_admin: { Args: never; Returns: boolean }
       merge_guest_cart: {
         Args: { p_session_id: string; p_user_id: string }
