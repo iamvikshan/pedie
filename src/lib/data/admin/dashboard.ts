@@ -1,3 +1,4 @@
+// @deprecated - Scheduled for Phase 5 (EverShop 1:1 Port). Do not refactor.
 import { createAdminClient } from "@lib/supabase/admin"
 
 export type AdminDashboardStats = {

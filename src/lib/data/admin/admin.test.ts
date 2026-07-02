@@ -1,3 +1,4 @@
+// @deprecated - Scheduled for Phase 5 (EverShop 1:1 Port). Do not refactor.
 import { beforeEach, describe, expect, mock, test, beforeAll } from "bun:test"
 
 // ── Mocks ──────────────────────────────────────────────────────────────────

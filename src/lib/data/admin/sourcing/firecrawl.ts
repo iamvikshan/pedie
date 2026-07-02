@@ -1,3 +1,4 @@
+// @deprecated - Scheduled for Phase 5 (EverShop 1:1 Port). Do not refactor.
 export type ExtractionTelemetry = {
   targetUrl: string
   httpStatus: number | null
