@@ -623,12 +623,11 @@ Below is the directory tree of tracked files in this repository:
 │   │   │   ├── brands.meta.test.ts
 │   │   │   ├── brands.ts
 │   │   │   ├── cart.ts
-│   │   │   ├── categories.meta.test.ts
 │   │   │   ├── categories.test.ts
 │   │   │   ├── categories.ts
 │   │   │   ├── hero-json.meta.test.ts
 │   │   │   ├── hero.json
-│   │   │   ├── listings.test.ts
+│   │   │   ├── offers.test.ts
 │   │   │   ├── offers.ts
 │   │   │   ├── orders.test.ts
 │   │   │   ├── orders.ts
@@ -732,5 +731,5 @@ Below is the directory tree of tracked files in this repository:
         ├── navigation.ts
         └── store.ts
 
-142 directories, 586 files
+142 directories, 585 files
 ```
