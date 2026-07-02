@@ -433,9 +433,9 @@ types are inferred directly via `z.infer<typeof publicVw...RowSchema>` from
       references to `product_group_categories`.
 - [x] **2.3.4** Update `src/lib/data/reviews.ts`: change `product_id` FK to
       `product_group_id` FK on the `reviews` table.
-- [ ] **2.3.5** Extend `src/lib/data/search.ts` with semantic search fallback
-      using the `match_product_groups` RPC when lexical results are below
-      threshold.
+- [x] **2.3.5** Extend `src/lib/data/search.ts` to use `get_filtered_offers`
+      with `p_search_query` for FTS, and create `getSearchSuggestions` using the
+      `get_search_suggestions` RPC.
 - [x] **2.3.6** Create `src/lib/data/cart.ts`: `getCart()`,
       `getCartBySessionId()`, `getCartByUserId()` server-side read functions.
 
@@ -548,12 +548,10 @@ JSON-LD architecture defined in
 
 ### 3.6 Search Refactoring
 
-- [ ] **3.6.1** Refactor `search_catalog` to use `product_groups.fts` tsvector
-      for lexical matches.
-- [ ] **3.6.2** Implement semantic fallback: when lexical results < threshold,
-      invoke `match_product_groups` RPC with pre-computed embedding vector.
-- [ ] **3.6.3** Merge and deduplicate results by `product_group_id`, then join
-      against `vw_storefront_offer_grid` for the card grid.
+- [ ] **3.6.1** Refactor search page to use `get_filtered_offers` with
+      `p_search_query` for FTS results directly.
+- [ ] **3.6.2** Integrate autocomplete dropdown with `get_search_suggestions`
+      RPC.
 
 ### 3.7 Storefront Validation Gate
 
@@ -744,6 +742,9 @@ Build admin modules for entities that have no current admin UI.
 - [ ] **5.7.3** Build `/admin/promotions` module: Grid (all promotions), New
       (promotion creation wizard with discount type, limits, date range), Edit
       (promotion detail editor).
+- [ ] **5.7.4** Implement Vector/Semantic search pipeline: create edge functions
+      to generate embeddings on `product_groups` via OpenAI, and build
+      `match_product_groups` RPC for similarity matching.
 
 ### 5.8 Order and Customer Detail Routes
 

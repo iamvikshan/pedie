@@ -24,6 +24,11 @@
       "allowedVersions": "4.x"
     },
     {
+      "description": "Pin @babel/traverse",
+      "matchPackageNames": ["@babel/traverse"],
+      "allowedVersions": "7.x"
+    },
+    {
       "description": "Automerge patch updates and digests (safe bug fixes)",
       "matchUpdateTypes": ["patch", "digest"],
       "automerge": true,
@@ -76,12 +81,6 @@
         "/^semantic-release/",
         "/^conventional-changelog/"
       ]
-    },
-    {
-      "groupName": "discord.js ecosystem",
-      "automerge": false,
-      "minimumReleaseAge": "5 days",
-      "matchPackageNames": ["/^discord.js/", "/^@discordjs/"]
     },
     {
       "groupName": "TypeScript and types",
