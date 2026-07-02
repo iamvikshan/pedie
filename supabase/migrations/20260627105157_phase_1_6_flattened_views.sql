@@ -25,7 +25,7 @@ CREATE OR REPLACE FUNCTION public.get_category_tree(p_parent_id uuid DEFAULT NUL
 RETURNS jsonb
 LANGUAGE plpgsql
 STABLE
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = ''
 AS $$
 DECLARE

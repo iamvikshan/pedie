@@ -18,7 +18,7 @@ export async function getFilteredOffers(
     return []
   }
 
-  return z.array(publicVwStorefrontOfferGridRowSchema).parse(data || [])
+  return z.array(publicVwStorefrontOfferGridRowSchema).parse(data)
 }
 
 export async function getFacetCounts(
@@ -87,7 +87,7 @@ export async function getFeaturedOffers(
   const { data, error } = await supabase
     .from("vw_storefront_offer_grid")
     .select("*")
-    .eq("featured_override", true)
+    .or("featured_deal.eq.true,featured_override.eq.true")
     .limit(limit)
 
   if (error) {
@@ -95,7 +95,7 @@ export async function getFeaturedOffers(
     return []
   }
 
-  return z.array(publicVwStorefrontOfferGridRowSchema).parse(data || [])
+  return z.array(publicVwStorefrontOfferGridRowSchema).parse(data)
 }
 
 export async function getSaleOffers(
@@ -113,5 +113,5 @@ export async function getSaleOffers(
     return []
   }
 
-  return z.array(publicVwStorefrontOfferGridRowSchema).parse(data || [])
+  return z.array(publicVwStorefrontOfferGridRowSchema).parse(data)
 }
