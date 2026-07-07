@@ -447,18 +447,26 @@ types are inferred directly via `z.infer<typeof publicVw...RowSchema>` from
 Create the cart and checkout Server Actions that bridge client interactions to
 database writes.
 
-- [x] **2.4.1** Establish lazy session cookie utility (`store_session`) via Next.js `cookies()`.
-- [x] **2.4.2** Create `src/lib/actions/cart.ts` using `get_or_create_cart` and pure SupaZod validation (`addToCart`, `updateCartItemQuantity`, `removeFromCart`).
-- [x] **2.4.3** Integrate `merge_guest_cart` into the Supabase Auth PKCE callback (`app/auth/callback/route.ts`).
+- [x] **2.4.1** Establish lazy session cookie utility (`store_session`) via
+      Next.js `cookies()`.
+- [x] **2.4.2** Create `src/lib/actions/cart.ts` using `get_or_create_cart` and
+      pure SupaZod validation (`addToCart`, `updateCartItemQuantity`,
+      `removeFromCart`).
+- [x] **2.4.3** Integrate `merge_guest_cart` into the Supabase Auth PKCE
+      callback (`app/auth/callback/route.ts`).
 
 ### 2.5 Checkout Engine
 
 Implement the core order processing pipeline.
 
-- [ ] **2.5.1** Address locking (`postal_addresses` snapshotting to prevent post-purchase modification issues).
-- [ ] **2.5.2** Order generation (`payment_due` state creation on checkout submission).
-- [ ] **2.5.3** Payment intent generation (initializing transaction handshakes with local/international gateways).
-- [ ] **2.5.4** Webhook fulfillment (listening to asynchronous payment notifications to update stock and order status).
+- [ ] **2.5.1** Address locking (`postal_addresses` snapshotting to prevent
+      post-purchase modification issues).
+- [ ] **2.5.2** Order generation (`payment_due` state creation on checkout
+      submission).
+- [ ] **2.5.3** Payment intent generation (initializing transaction handshakes
+      with local/international gateways).
+- [ ] **2.5.4** Webhook fulfillment (listening to asynchronous payment
+      notifications to update stock and order status).
 
 ### 2.6 Utility Refactoring
 
@@ -573,11 +581,19 @@ persistent-database cart with guest checkout support. Architecture defined in
 
 ### 4.1 Zustand Store Migration
 
-- [ ] **4.1.1** Refactor `src/lib/bag/store.ts` to retain only the UI overlay toggle state (`isOpen`, `openBag`, `closeBag`), completely removing all item arrays and client-side persistence methods.
-- [ ] **4.1.2** Rewire client-side components to consume server-side data models and transition the storefront UI to fetch cart data via Server Components layout.
-- [ ] **4.1.3** Implement adding to cart using Server Actions (`addToCart` from `@lib/actions/cart`) with `useTransition` and optimistic UI, replacing local state arrays.
-- [ ] **4.1.4** Rewire cart item quantity updates and deletions in the UI drawer using `updateCartItemQuantity` and `removeFromCart` server actions.
-- [ ] **4.1.5** Remove the client-side hydration logic (`BagHydration`) from the layout and DOM tree.
+- [x] **4.1.1** Refactor `src/lib/bag/store.ts` to retain only the UI overlay
+      toggle state (`isOpen`, `openBag`, `closeBag`), completely removing all
+      item arrays and client-side persistence methods.
+- [ ] **4.1.2** Rewire client-side components to consume server-side data models
+      and transition the storefront UI to fetch cart data via Server Components
+      layout.
+- [ ] **4.1.3** Implement adding to cart using Server Actions (`addToCart` from
+      `@lib/actions/cart`) with `useTransition` and optimistic UI, replacing
+      local state arrays.
+- [ ] **4.1.4** Rewire cart item quantity updates and deletions in the UI drawer
+      using `updateCartItemQuantity` and `removeFromCart` server actions.
+- [x] **4.1.5** Remove the client-side hydration logic (`BagHydration`) from the
+      layout and DOM tree.
 
 ### 4.2 Cart Route
 
@@ -613,8 +629,10 @@ persistent-database cart with guest checkout support. Architecture defined in
 
 ### 4.4 Guest Session Management
 
-- [x] **4.4.1** Implement `getOrCreateSessionId()` in `src/lib/session.ts` using HTTP-only `store_session` cookie (Completed in Phase 2.4.1).
-- [x] **4.4.2** Implement PKCE auth callback cart merge using `merge_guest_cart` RPC (Completed in Phase 2.4.3).
+- [x] **4.4.1** Implement `getOrCreateSessionId()` in `src/lib/session.ts` using
+      HTTP-only `store_session` cookie (Completed in Phase 2.4.1).
+- [x] **4.4.2** Implement PKCE auth callback cart merge using `merge_guest_cart`
+      RPC (Completed in Phase 2.4.3).
 - [ ] **4.4.3** Add `pg_cron` job to purge abandoned carts older than 30 days.
 
 ### 4.5 Checkout Validation Gate

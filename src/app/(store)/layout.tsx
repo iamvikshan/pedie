@@ -22,7 +22,8 @@ export default async function StoreLayout({
     cart = await getCartBySessionId(sessionId)
   }
 
-  const itemCount = cart?.items.length ?? 0
+  const itemCount =
+    cart?.items.reduce((sum, item) => sum + (item.quantity ?? 1), 0) ?? 0
 
   return (
     <>

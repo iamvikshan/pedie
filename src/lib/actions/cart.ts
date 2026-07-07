@@ -3,11 +3,12 @@
 import { createClient } from "@lib/supabase/server"
 import { getOrCreateSessionId } from "@lib/session"
 import { revalidatePath } from "next/cache"
-import { publicCartItemsInsertSchema } from "@app-types/supazod"
+import {
+  publicCartItemsInsertSchema,
+  publicCartItemsRowSchema,
+} from "@app-types/supazod"
 
-type ActionResponse =
-  | { success: true }
-  | { success: false; error: string }
+type ActionResponse = { success: true } | { success: false; error: string }
 
 /**
  * Adds an offer variant to the cart. If the item is already present,
@@ -15,23 +16,21 @@ type ActionResponse =
  */
 export async function addToCart(
   offerId: string,
-  quantity: number = 1
+  quantity: number = 1,
 ): Promise<ActionResponse> {
-  const offerIdValidation = publicCartItemsInsertSchema.shape.offer_id.safeParse(offerId)
+  const offerIdValidation =
+    publicCartItemsInsertSchema.shape.offer_id.safeParse(offerId)
   if (!offerIdValidation.success) {
     return { success: false, error: "Invalid offer ID." }
   }
 
-  const quantityValidation = publicCartItemsInsertSchema.shape.quantity.safeParse(quantity)
+  const quantityValidation =
+    publicCartItemsInsertSchema.shape.quantity.safeParse(quantity)
   if (!quantityValidation.success) {
     return { success: false, error: "Invalid quantity." }
   }
 
   const validatedOfferId = offerIdValidation.data
-  if (!validatedOfferId) {
-    return { success: false, error: "Invalid offer ID." }
-  }
-
   const validatedQuantity = quantityValidation.data ?? 1
   if (validatedQuantity <= 0) {
     return { success: false, error: "Quantity must be at least 1." }
@@ -45,21 +44,24 @@ export async function addToCart(
       data: { user },
     } = await supabase.auth.getUser()
 
-    // Retrieve or lazily create a guest session ID
-    const sessionId = await getOrCreateSessionId()
+    // Retrieve or lazily create a guest session ID only if not authenticated
+    let sessionId: string | undefined = undefined
+    if (!user) {
+      sessionId = await getOrCreateSessionId()
+    }
 
     // Build the RPC arguments dynamically to satisfy exactOptionalPropertyTypes
-    const rpcArgs: { p_session_id?: string; p_user_id?: string } = {
-      p_session_id: sessionId,
-    }
+    const rpcArgs: { p_session_id?: string; p_user_id?: string } = {}
     if (user?.id) {
       rpcArgs.p_user_id = user.id
+    } else if (sessionId) {
+      rpcArgs.p_session_id = sessionId
     }
 
     // Initialize or retrieve the cart using get_or_create_cart RPC
     const { data: cartId, error: cartError } = await supabase.rpc(
       "get_or_create_cart",
-      rpcArgs
+      rpcArgs,
     )
 
     if (cartError || !cartId) {
@@ -67,45 +69,16 @@ export async function addToCart(
       return { success: false, error: "Failed to initialize shopping cart." }
     }
 
-    // Check if the offer already exists in the cart_items
-    const { data: existingItem, error: fetchError } = await supabase
-      .from("cart_items")
-      .select("id, quantity")
-      .eq("cart_id", cartId)
-      .eq("offer_id", validatedOfferId)
-      .maybeSingle()
+    // Atomic insert/update of the cart item using add_to_cart RPC
+    const { error: insertError } = await supabase.rpc("add_to_cart", {
+      p_cart_id: cartId,
+      p_offer_id: validatedOfferId,
+      p_quantity: validatedQuantity,
+    })
 
-    if (fetchError) {
-      console.error("Error fetching existing cart item:", fetchError)
-      return { success: false, error: "Failed to verify cart items." }
-    }
-
-    if (existingItem) {
-      // Update quantity
-      const newQuantity = existingItem.quantity + validatedQuantity
-      const { error: updateError } = await supabase
-        .from("cart_items")
-        .update({ quantity: newQuantity })
-        .eq("id", existingItem.id)
-
-      if (updateError) {
-        console.error("Error updating cart item quantity:", updateError)
-        return { success: false, error: "Failed to update item quantity." }
-      }
-    } else {
-      // Insert new cart item
-      const { error: insertError } = await supabase
-        .from("cart_items")
-        .insert({
-          cart_id: cartId,
-          offer_id: validatedOfferId,
-          quantity: validatedQuantity,
-        })
-
-      if (insertError) {
-        console.error("Error inserting cart item:", insertError)
-        return { success: false, error: "Failed to add item to cart." }
-      }
+    if (insertError) {
+      console.error("Error adding to cart:", insertError)
+      return { success: false, error: "Failed to add item to cart." }
     }
 
     revalidatePath("/", "layout")
@@ -122,23 +95,20 @@ export async function addToCart(
  */
 export async function updateCartItemQuantity(
   cartItemId: string,
-  quantity: number
+  quantity: number,
 ): Promise<ActionResponse> {
-  const idValidation = publicCartItemsInsertSchema.shape.id.safeParse(cartItemId)
+  const idValidation = publicCartItemsRowSchema.shape.id.safeParse(cartItemId)
   if (!idValidation.success) {
     return { success: false, error: "Invalid cart item ID." }
   }
 
-  const quantityValidation = publicCartItemsInsertSchema.shape.quantity.safeParse(quantity)
+  const quantityValidation =
+    publicCartItemsInsertSchema.shape.quantity.safeParse(quantity)
   if (!quantityValidation.success) {
     return { success: false, error: "Invalid quantity." }
   }
 
   const validatedCartItemId = idValidation.data
-  if (!validatedCartItemId) {
-    return { success: false, error: "Invalid cart item ID." }
-  }
-
   const validatedQuantity = quantityValidation.data ?? 0
 
   if (validatedQuantity === 0) {
@@ -161,7 +131,10 @@ export async function updateCartItemQuantity(
     revalidatePath("/", "layout")
     return { success: true }
   } catch (error) {
-    console.error("Unexpected error in updateCartItemQuantity Server Action:", error)
+    console.error(
+      "Unexpected error in updateCartItemQuantity Server Action:",
+      error,
+    )
     return { success: false, error: "An unexpected error occurred." }
   }
 }
@@ -170,17 +143,14 @@ export async function updateCartItemQuantity(
  * Removes a specific item from the cart.
  */
 export async function removeFromCart(
-  cartItemId: string
+  cartItemId: string,
 ): Promise<ActionResponse> {
-  const idValidation = publicCartItemsInsertSchema.shape.id.safeParse(cartItemId)
+  const idValidation = publicCartItemsRowSchema.shape.id.safeParse(cartItemId)
   if (!idValidation.success) {
     return { success: false, error: "Invalid cart item ID." }
   }
 
   const validatedCartItemId = idValidation.data
-  if (!validatedCartItemId) {
-    return { success: false, error: "Invalid cart item ID." }
-  }
 
   try {
     const supabase = await createClient()

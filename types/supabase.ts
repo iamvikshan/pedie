@@ -1387,6 +1387,10 @@ export type Database = {
       }
     }
     Functions: {
+      add_to_cart: {
+        Args: { p_cart_id: string; p_offer_id: string; p_quantity?: number }
+        Returns: undefined
+      }
       compute_variant_slug: {
         Args: { p_color: string; p_parent_slug: string; p_storage: string }
         Returns: string

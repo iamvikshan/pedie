@@ -914,3 +914,18 @@ END;
 $$;
 
 GRANT EXECUTE ON FUNCTION public.get_order_receipt_json(uuid) TO authenticated, anon;
+
+-- ==========================================
+-- ATOMIC CART UPSERT
+-- ==========================================
+CREATE OR REPLACE FUNCTION public.add_to_cart(p_cart_id uuid, p_offer_id uuid, p_quantity int DEFAULT 1)
+RETURNS void
+LANGUAGE sql
+SECURITY DEFINER
+AS $$
+    INSERT INTO public.cart_items (cart_id, offer_id, quantity)
+    VALUES (p_cart_id, p_offer_id, p_quantity)
+    ON CONFLICT (cart_id, offer_id) 
+    DO UPDATE SET quantity = public.cart_items.quantity + EXCLUDED.quantity;
+$$;
+GRANT EXECUTE ON FUNCTION public.add_to_cart(uuid, uuid, int) TO authenticated, anon;
