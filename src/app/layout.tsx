@@ -2,7 +2,6 @@ import type { Metadata } from "next"
 import { Inter, Plus_Jakarta_Sans } from "next/font/google"
 import "./globals.css"
 import { AuthProvider } from "@components/auth/auth-provider"
-import { BagHydration } from "@/app/_components/bag-hydration"
 import { organizationJsonLd, safeJsonLd } from "@lib/seo/structuredData"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import { ThemeProvider } from "@teispace/next-themes"
@@ -66,7 +65,6 @@ export default function RootLayout({
           enableSystem={false}
         >
           <AuthProvider>
-            <BagHydration />
             {children}
           </AuthProvider>
         </ThemeProvider>

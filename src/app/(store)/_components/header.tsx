@@ -11,7 +11,7 @@ import { CategoryNavServer } from "./category-nav-server"
 import { CategoryNavSkeleton } from "./category-nav-skeleton"
 import { MobileMenuServer } from "./mobile-menu-server"
 
-export function Header() {
+export function Header({ itemCount }: { itemCount: number }) {
   return (
     <HeaderScrollWrapper>
       {/* Row 1: Logo + Search + Icons (Renders Instantly) */}
@@ -33,7 +33,7 @@ export function Header() {
         </div>
 
         {/* Right Actions Island */}
-        <HeaderActions />
+        <HeaderActions itemCount={itemCount} />
       </div>
 
       {/* Row 2: Deals + Category Nav + Shop All (desktop only) */}
