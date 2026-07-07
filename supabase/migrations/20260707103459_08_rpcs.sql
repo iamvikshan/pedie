@@ -920,12 +920,26 @@ GRANT EXECUTE ON FUNCTION public.get_order_receipt_json(uuid) TO authenticated, 
 -- ==========================================
 CREATE OR REPLACE FUNCTION public.add_to_cart(p_cart_id uuid, p_offer_id uuid, p_quantity int DEFAULT 1)
 RETURNS void
-LANGUAGE sql
+LANGUAGE plpgsql
 SECURITY DEFINER
 AS $$
+BEGIN
+    -- Validate cart ownership to prevent cross-cart manipulation
+    IF NOT EXISTS (
+        SELECT 1 FROM public.carts
+        WHERE id = p_cart_id
+          AND (
+            user_id = auth.uid()
+            OR (sid IS NOT NULL AND sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
+          )
+    ) THEN
+        RAISE EXCEPTION 'Access Denied: You do not own this cart.';
+    END IF;
+
     INSERT INTO public.cart_items (cart_id, offer_id, quantity)
     VALUES (p_cart_id, p_offer_id, p_quantity)
     ON CONFLICT (cart_id, offer_id) 
     DO UPDATE SET quantity = public.cart_items.quantity + EXCLUDED.quantity;
+END;
 $$;
 GRANT EXECUTE ON FUNCTION public.add_to_cart(uuid, uuid, int) TO authenticated, anon;

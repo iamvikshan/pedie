@@ -64,9 +64,7 @@ export default function RootLayout({
           defaultTheme='light'
           enableSystem={false}
         >
-          <AuthProvider>
-            {children}
-          </AuthProvider>
+          <AuthProvider>{children}</AuthProvider>
         </ThemeProvider>
         <SpeedInsights />
       </body>

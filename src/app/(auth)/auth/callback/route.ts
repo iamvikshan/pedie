@@ -7,12 +7,10 @@ export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get("code")
   const rawNext = searchParams.get("next") ?? "/account"
-  
+
   // Validate redirect to prevent open-redirect attacks
   const next =
-    rawNext.startsWith("/") && !rawNext.startsWith("//")
-      ? rawNext
-      : "/account"
+    rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/account"
 
   if (code) {
     const supabase = await createClient()
@@ -57,7 +55,7 @@ export async function GET(request: Request) {
               {
                 p_session_id: sessionId,
                 p_user_id: user.id,
-              }
+              },
             )
             if (mergeError) {
               console.error("Failed to merge guest cart:", mergeError)
@@ -76,13 +74,9 @@ export async function GET(request: Request) {
         if (isNewUser && user.email) {
           const metadata = user.user_metadata
           const firstName =
-            typeof metadata.first_name === "string"
-              ? metadata.first_name
-              : null
+            typeof metadata.first_name === "string" ? metadata.first_name : null
           const givenName =
-            typeof metadata.given_name === "string"
-              ? metadata.given_name
-              : null
+            typeof metadata.given_name === "string" ? metadata.given_name : null
           const userName = firstName ?? givenName ?? "there"
 
           sendWelcomeEmail(user.email, userName).catch(console.error)
