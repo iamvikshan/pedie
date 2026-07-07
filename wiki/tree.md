@@ -581,6 +581,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |       |-- mediaProcessor.ts
 |   |   |   |       `-- schemas.ts
 |   |   |   |-- cart.ts
+|   |   |   |-- checkout.ts
 |   |   |   |-- listings.ts
 |   |   |   |-- media.ts
 |   |   |   |-- reconciliation.ts
@@ -724,5 +725,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-142 directories, 578 files
+142 directories, 579 files
 ```
