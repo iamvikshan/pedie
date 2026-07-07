@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { createAdminClient } from "@lib/supabase/admin"
 import type { Database, Json } from "@app-types/supabase"
 import { z } from "zod"
+import { PAYPAL_API_URL } from "@/config"
 
 const paypalWebhookSchema = z.object({
   event_type: z.string(),
@@ -39,7 +40,7 @@ async function getPayPalAccessToken(): Promise<string> {
   const basicAuth = Buffer.from(`${clientId}:${clientSecret}`).toString(
     "base64",
   )
-  const res = await fetch("https://api-m.sandbox.paypal.com/v1/oauth2/token", {
+  const res = await fetch(`${PAYPAL_API_URL}/v1/oauth2/token`, {
     method: "POST",
     headers: {
       "Content-Type": "application/x-www-form-urlencoded",
@@ -99,7 +100,7 @@ export async function POST(request: Request) {
       try {
         const token = await getPayPalAccessToken()
         const res = await fetch(
-          `https://api-m.sandbox.paypal.com/v2/checkout/orders/${paypalOrderId}`,
+          `${PAYPAL_API_URL}/v2/checkout/orders/${paypalOrderId}`,
           {
             headers: {
               Authorization: `Bearer ${token}`,
@@ -127,6 +128,17 @@ export async function POST(request: Request) {
 
     // 3. Initialize Supabase Admin Client using centralized helper
     const supabaseAdmin = createAdminClient()
+
+    // Idempotency guard: only update orders in 'payment_due' status that haven't been completed/processed
+    const { data: existing } = await supabaseAdmin
+      .from("orders")
+      .select("status, gateway_transaction_id")
+      .eq("order_number", orderNumber)
+      .single()
+
+    if (existing?.status !== "payment_due" || existing.gateway_transaction_id) {
+      return NextResponse.json({ received: true })
+    }
 
     // 4. Update order status and attach gateway/metadata dynamically to satisfy exactOptionalPropertyTypes
     const updatePayload: Database["public"]["Tables"]["orders"]["Update"] = {

@@ -469,6 +469,8 @@ Implement the core order processing pipeline.
 - [x] **2.5.3** Create PayPal Payment Intent Server Action natively via `fetch`.
 - [x] **2.5.4** Create PayPal Webhook API route to capture payments and dump raw
       payloads into `payment_metadata`.
+- [ ] **2.5.5** Implement cryptographic signature verification for the PayPal
+      webhook to reject spoofed payloads.
 
 ### 2.6 Utility Refactoring
 
@@ -628,9 +630,11 @@ persistent-database cart. Architecture defined in
       recompute totals.
 - [ ] **4.3.6** Refactor Step 3 (Payment): reuse existing M-Pesa STK Push and
       PayPal integrations.
-- [ ] **4.3.7** Implement checkout submission to invoke the new Server Action,
+- [ ] **4.3.7** Implement a 'Retry Payment' UI for dangling orders (orders stuck
+      in `payment_due` if the gateway API times out after cart conversion).
+- [ ] **4.3.8** Implement checkout submission to invoke the new Server Action,
       passing the cart ID and JSONB addresses.
-- [ ] **4.3.8** Create `/checkout/success/page.tsx` for order confirmation,
+- [ ] **4.3.9** Create `/checkout/success/page.tsx` for order confirmation,
       replacing the current confirmation sub-route.
 
 ### 4.4 Guest Session Management

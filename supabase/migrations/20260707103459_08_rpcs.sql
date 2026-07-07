@@ -870,6 +870,7 @@ BEGIN
             'avatar_url', p.avatar_url
         ),
         'shipping_address', o.shipping_address,
+        'billing_address', o.billing_address,
         'items', COALESCE(
             (
                 SELECT json_agg(
@@ -909,7 +910,7 @@ GRANT EXECUTE ON FUNCTION public.get_order_receipt_json(uuid) TO authenticated, 
 CREATE OR REPLACE FUNCTION public.add_to_cart(p_cart_id uuid, p_offer_id uuid, p_quantity int DEFAULT 1)
 RETURNS void
 LANGUAGE sql
-SECURITY DEFINER
+SECURITY INVOKER
 AS $$
     INSERT INTO public.cart_items (cart_id, offer_id, quantity)
     VALUES (p_cart_id, p_offer_id, p_quantity)

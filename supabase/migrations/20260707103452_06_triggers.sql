@@ -56,8 +56,12 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 BEGIN
-    IF NOT public.is_admin() AND NEW.status IS DISTINCT FROM OLD.status THEN
-        RAISE EXCEPTION 'Cart status transitions are restricted to administrators';
+    IF NEW.status IS DISTINCT FROM OLD.status THEN
+        IF OLD.status = 'active' AND NEW.status = 'converted' THEN
+            -- Allowed transition via the checkout RPC
+        ELSIF NOT public.is_admin() THEN
+            RAISE EXCEPTION 'Only administrators can manually update cart status.';
+        END IF;
     END IF;
     RETURN NEW;
 END;

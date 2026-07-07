@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { publicPostalAddressesInsertSchema } from "@app-types/supazod"
 import { kesToUsd } from "@/lib/pricing"
-import { SITE_URL } from "@/config"
+import { SITE_URL, PAYPAL_API_URL } from "@/config"
 
 const checkoutAddressSchema = publicPostalAddressesInsertSchema.omit({
   id: true,
@@ -94,17 +94,14 @@ export async function createCheckoutSession(
     const basicAuth = Buffer.from(`${clientId}:${clientSecret}`).toString(
       "base64",
     )
-    const tokenRes = await fetch(
-      "https://api-m.sandbox.paypal.com/v1/oauth2/token",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-          Authorization: `Basic ${basicAuth}`,
-        },
-        body: "grant_type=client_credentials",
+    const tokenRes = await fetch(`${PAYPAL_API_URL}/v1/oauth2/token`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        Authorization: `Basic ${basicAuth}`,
       },
-    )
+      body: "grant_type=client_credentials",
+    })
 
     if (!tokenRes.ok) {
       const errorText = await tokenRes.text()
@@ -118,40 +115,37 @@ export async function createCheckoutSession(
     // 6. Create a PayPal Checkout Order
     const amountUsd = kesToUsd(order.total_due)
 
-    const paypalOrderRes = await fetch(
-      "https://api-m.sandbox.paypal.com/v2/checkout/orders",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({
-          intent: "CAPTURE",
-          purchase_units: [
-            {
-              reference_id: order.order_number,
-              description: `Store Order ${order.order_number}`,
-              amount: {
-                currency_code: "USD",
-                value: amountUsd,
-              },
-            },
-          ],
-          payment_source: {
-            paypal: {
-              experience_context: {
-                brand_name: "Store",
-                landing_page: "NO_PREFERENCE",
-                user_action: "PAY_NOW",
-                return_url: `${SITE_URL}/checkout/success?orderId=${orderId}`,
-                cancel_url: `${SITE_URL}/checkout?cancelled=true`,
-              },
+    const paypalOrderRes = await fetch(`${PAYPAL_API_URL}/v2/checkout/orders`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({
+        intent: "CAPTURE",
+        purchase_units: [
+          {
+            reference_id: order.order_number,
+            description: `Store Order ${order.order_number}`,
+            amount: {
+              currency_code: "USD",
+              value: amountUsd,
             },
           },
-        }),
-      },
-    )
+        ],
+        payment_source: {
+          paypal: {
+            experience_context: {
+              brand_name: "Store",
+              landing_page: "NO_PREFERENCE",
+              user_action: "PAY_NOW",
+              return_url: `${SITE_URL}/checkout/success?orderId=${orderId}`,
+              cancel_url: `${SITE_URL}/checkout?cancelled=true`,
+            },
+          },
+        },
+      }),
+    })
 
     if (!paypalOrderRes.ok) {
       const errorText = await paypalOrderRes.text()
@@ -181,6 +175,9 @@ export async function createCheckoutSession(
     return { success: true, url: approveLink }
   } catch (error) {
     console.error("Unexpected checkout session error:", error)
-    return { success: false, error: "An unexpected checkout error occurred." }
+    return {
+      success: false,
+      error: "Failed to process checkout. Please try again.",
+    }
   }
 }
