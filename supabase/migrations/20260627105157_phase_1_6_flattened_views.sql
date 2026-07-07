@@ -10,8 +10,8 @@ CREATE OR REPLACE VIEW public.vw_product_reviews_stats
 WITH (security_invoker = true) AS
 SELECT 
     product_group_id, 
-    COUNT(*) as total_reviews, 
-    ROUND(AVG(rating), 1) as average_rating 
+    COUNT(*)::int4 as total_reviews, 
+    ROUND(AVG(rating)::numeric, 1)::float8 as average_rating 
 FROM public.reviews 
 WHERE status = 'approved' 
 GROUP BY product_group_id;
@@ -21,7 +21,8 @@ GRANT SELECT ON public.vw_product_reviews_stats TO authenticated, anon;
 -- ==========================================
 -- GAP ENGINE 2: CATEGORY TREE RPC
 -- ==========================================
-CREATE OR REPLACE FUNCTION public.get_category_tree(p_parent_id uuid DEFAULT NULL)
+DROP FUNCTION IF EXISTS public.get_category_tree(uuid);
+CREATE OR REPLACE FUNCTION public.get_category_tree(p_parent_id uuid DEFAULT NULL, p_depth int DEFAULT 1)
 RETURNS jsonb
 LANGUAGE plpgsql
 STABLE
@@ -31,6 +32,10 @@ AS $$
 DECLARE
     v_result jsonb;
 BEGIN
+    IF p_depth > 10 THEN
+        RETURN '[]'::jsonb;
+    END IF;
+
     SELECT COALESCE(jsonb_agg(
         jsonb_build_object(
             'id', c.id,
@@ -39,7 +44,7 @@ BEGIN
             'slug', c.slug,
             'image', c.image,
             'sort_order', c.sort_order,
-            'children', public.get_category_tree(c.id) -- Recursive call
+            'children', public.get_category_tree(c.id, p_depth + 1) -- Recursive call
         ) ORDER BY c.sort_order ASC
     ), '[]'::jsonb)
     INTO v_result
@@ -55,7 +60,7 @@ BEGIN
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION public.get_category_tree(uuid) TO authenticated, anon;
+GRANT EXECUTE ON FUNCTION public.get_category_tree(uuid, int) TO authenticated, anon;
 
 
 -- 1. Storefront Lightweight Grid View
@@ -143,6 +148,8 @@ SELECT
         LEFT JOIN public.color_dictionary sib_cd ON sib_p.color = sib_cd.name
         WHERE sib_p.product_group_id = p.product_group_id
           AND sib_o.status = 'active'
+          AND sib_o.quantity > 0
+          AND sib_p.is_active = true
       ),
       '[]'::jsonb
     ) AS product_group_offers
@@ -1034,3 +1041,28 @@ LANGUAGE sql STABLE SECURITY DEFINER AS $$
     LIMIT 5;
 $$;
 GRANT EXECUTE ON FUNCTION public.get_search_suggestions(text) TO authenticated, anon;
+
+-- ==========================================
+-- TOP BRANDS (BY ACTIVE INVENTORY)
+-- ==========================================
+CREATE OR REPLACE FUNCTION public.get_top_brands(limit_count int DEFAULT 6)
+RETURNS SETOF public.brands
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+AS $$
+    SELECT b.*
+    FROM public.brands b
+    JOIN public.product_groups pg ON b.id = pg.brand_id
+    JOIN public.products p ON pg.id = p.product_group_id
+    JOIN public.offers o ON p.id = o.product_id
+    WHERE b.is_active = true 
+      AND o.status = 'active' 
+      AND o.quantity > 0
+      AND p.is_active = true
+      AND pg.is_active = true
+    GROUP BY b.id
+    ORDER BY COUNT(o.id) DESC
+    LIMIT limit_count;
+$$;
+GRANT EXECUTE ON FUNCTION public.get_top_brands(int) TO authenticated, anon;

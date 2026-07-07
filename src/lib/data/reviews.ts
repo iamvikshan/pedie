@@ -22,7 +22,10 @@ export async function getReviewsByProductGroup(
   }
 
   try {
-    return { data: z.array(publicReviewsRowSchema).parse(data), total: count ?? 0 }
+    return {
+      data: z.array(publicReviewsRowSchema).parse(data),
+      total: count ?? 0,
+    }
   } catch (err) {
     console.error(
       `Parse error in getReviewsByProductGroup for ID ${productGroupId}:`,

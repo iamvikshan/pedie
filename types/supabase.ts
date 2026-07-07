@@ -1392,7 +1392,10 @@ export type Database = {
         Returns: string
       }
       gen_random_uuid_v7: { Args: never; Returns: string }
-      get_category_tree: { Args: { p_parent_id?: string }; Returns: Json }
+      get_category_tree: {
+        Args: { p_depth?: number; p_parent_id?: string }
+        Returns: Json
+      }
       get_facet_counts: {
         Args: {
           p_attributes?: Json
@@ -1455,6 +1458,26 @@ export type Database = {
           name: string
           slug: string
         }[]
+      }
+      get_top_brands: {
+        Args: { limit_count?: number }
+        Returns: {
+          created_at: string
+          id: string
+          is_active: boolean
+          logo: string
+          name: string
+          slug: string
+          sort_order: number
+          updated_at: string
+          website: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "brands"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       is_admin: { Args: never; Returns: boolean }
       merge_guest_cart: {

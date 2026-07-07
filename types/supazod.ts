@@ -1505,6 +1505,7 @@ export const publicGenRandomUuidV7ArgsSchema = z.never();
 export const publicGenRandomUuidV7ReturnsSchema = z.string();
 
 export const publicGetCategoryTreeArgsSchema = z.object({
+  p_depth: z.number().optional(),
   p_parent_id: z.string().optional(),
 });
 
@@ -1584,6 +1585,24 @@ export const publicGetSearchSuggestionsReturnsSchema = z.array(
     image: z.string(),
     name: z.string(),
     slug: z.string(),
+  }),
+);
+
+export const publicGetTopBrandsArgsSchema = z.object({
+  limit_count: z.number().optional(),
+});
+
+export const publicGetTopBrandsReturnsSchema = z.array(
+  z.object({
+    created_at: z.string(),
+    id: z.string(),
+    is_active: z.boolean(),
+    logo: z.string(),
+    name: z.string(),
+    slug: z.string(),
+    sort_order: postgrestInteger,
+    updated_at: z.string(),
+    website: z.string(),
   }),
 );
 
@@ -1840,6 +1859,12 @@ export type PublicGetSearchSuggestionsArgs = z.infer<
 >;
 export type PublicGetSearchSuggestionsReturns = z.infer<
   typeof publicGetSearchSuggestionsReturnsSchema
+>;
+export type PublicGetTopBrandsArgs = z.infer<
+  typeof publicGetTopBrandsArgsSchema
+>;
+export type PublicGetTopBrandsReturns = z.infer<
+  typeof publicGetTopBrandsReturnsSchema
 >;
 export type PublicIsAdminArgs = z.infer<typeof publicIsAdminArgsSchema>;
 export type PublicIsAdminReturns = z.infer<typeof publicIsAdminReturnsSchema>;
