@@ -277,48 +277,48 @@ export const publicCartsRowSchema = z.object({
   created_at: z.string(),
   expires_at: z.string(),
   id: z.string(),
-  person_id: z.string().nullable(),
   promotion_id: z.string().nullable(),
   sid: z.string().nullable(),
   status: publicCartStatusSchema,
   updated_at: z.string(),
+  user_id: z.string().nullable(),
 });
 
 export const publicCartsInsertSchema = z.object({
   created_at: z.string().optional(),
   expires_at: z.string().optional(),
   id: z.string().optional(),
-  person_id: z.string().optional().nullable(),
   promotion_id: z.string().optional().nullable(),
   sid: z.string().optional().nullable(),
   status: publicCartStatusSchema.optional(),
   updated_at: z.string().optional(),
+  user_id: z.string().optional().nullable(),
 });
 
 export const publicCartsUpdateSchema = z.object({
   created_at: z.string().optional(),
   expires_at: z.string().optional(),
   id: z.string().optional(),
-  person_id: z.string().optional().nullable(),
   promotion_id: z.string().optional().nullable(),
   sid: z.string().optional().nullable(),
   status: publicCartStatusSchema.optional(),
   updated_at: z.string().optional(),
+  user_id: z.string().optional().nullable(),
 });
 
 export const publicCartsRelationshipsSchema = z.tuple([
-  z.object({
-    foreignKeyName: z.literal("carts_person_id_fkey"),
-    columns: z.tuple([z.literal("person_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("profiles"),
-    referencedColumns: z.tuple([z.literal("id")]),
-  }),
   z.object({
     foreignKeyName: z.literal("carts_promotion_id_fkey"),
     columns: z.tuple([z.literal("promotion_id")]),
     isOneToOne: z.literal(false),
     referencedRelation: z.literal("promotions"),
+    referencedColumns: z.tuple([z.literal("id")]),
+  }),
+  z.object({
+    foreignKeyName: z.literal("carts_user_id_fkey"),
+    columns: z.tuple([z.literal("user_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("profiles"),
     referencedColumns: z.tuple([z.literal("id")]),
   }),
 ]);
@@ -573,7 +573,6 @@ export const publicOrdersRowSchema = z.object({
   discount_value: postgrestNumeric,
   id: z.string(),
   order_number: z.string(),
-  person_id: z.string(),
   promotion_id: z.string().nullable(),
   shipping_address_id: z.string(),
   shipping_cost: postgrestNumeric,
@@ -581,6 +580,7 @@ export const publicOrdersRowSchema = z.object({
   subtotal: postgrestNumeric,
   total_due: postgrestNumeric,
   updated_at: z.string(),
+  user_id: z.string(),
 });
 
 export const publicOrdersInsertSchema = z.object({
@@ -590,7 +590,6 @@ export const publicOrdersInsertSchema = z.object({
   discount_value: postgrestNumeric.optional(),
   id: z.string().optional(),
   order_number: z.string(),
-  person_id: z.string(),
   promotion_id: z.string().optional().nullable(),
   shipping_address_id: z.string(),
   shipping_cost: postgrestNumeric.optional(),
@@ -598,6 +597,7 @@ export const publicOrdersInsertSchema = z.object({
   subtotal: postgrestNumeric,
   total_due: postgrestNumeric.optional(),
   updated_at: z.string().optional(),
+  user_id: z.string(),
 });
 
 export const publicOrdersUpdateSchema = z.object({
@@ -607,7 +607,6 @@ export const publicOrdersUpdateSchema = z.object({
   discount_value: postgrestNumeric.optional(),
   id: z.string().optional(),
   order_number: z.string().optional(),
-  person_id: z.string().optional(),
   promotion_id: z.string().optional().nullable(),
   shipping_address_id: z.string().optional(),
   shipping_cost: postgrestNumeric.optional(),
@@ -615,6 +614,7 @@ export const publicOrdersUpdateSchema = z.object({
   subtotal: postgrestNumeric.optional(),
   total_due: postgrestNumeric.optional(),
   updated_at: z.string().optional(),
+  user_id: z.string().optional(),
 });
 
 export const publicOrdersRelationshipsSchema = z.tuple([
@@ -623,13 +623,6 @@ export const publicOrdersRelationshipsSchema = z.tuple([
     columns: z.tuple([z.literal("billing_address_id")]),
     isOneToOne: z.literal(false),
     referencedRelation: z.literal("postal_addresses"),
-    referencedColumns: z.tuple([z.literal("id")]),
-  }),
-  z.object({
-    foreignKeyName: z.literal("orders_person_id_fkey"),
-    columns: z.tuple([z.literal("person_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("profiles"),
     referencedColumns: z.tuple([z.literal("id")]),
   }),
   z.object({
@@ -646,6 +639,13 @@ export const publicOrdersRelationshipsSchema = z.tuple([
     referencedRelation: z.literal("postal_addresses"),
     referencedColumns: z.tuple([z.literal("id")]),
   }),
+  z.object({
+    foreignKeyName: z.literal("orders_user_id_fkey"),
+    columns: z.tuple([z.literal("user_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("profiles"),
+    referencedColumns: z.tuple([z.literal("id")]),
+  }),
 ]);
 
 export const publicPostalAddressesRowSchema = z.object({
@@ -660,11 +660,11 @@ export const publicPostalAddressesRowSchema = z.object({
   id: z.string(),
   is_default: z.boolean(),
   landmark: z.string(),
-  person_id: z.string(),
   recipient_name: z.string(),
   recipient_phone: z.string(),
   road_or_street: z.string(),
   updated_at: z.string(),
+  user_id: z.string(),
 });
 
 export const publicPostalAddressesInsertSchema = z.object({
@@ -679,11 +679,11 @@ export const publicPostalAddressesInsertSchema = z.object({
   id: z.string().optional(),
   is_default: z.boolean().optional(),
   landmark: z.string(),
-  person_id: z.string(),
   recipient_name: z.string(),
   recipient_phone: z.string(),
   road_or_street: z.string().optional(),
   updated_at: z.string().optional(),
+  user_id: z.string(),
 });
 
 export const publicPostalAddressesUpdateSchema = z.object({
@@ -698,17 +698,17 @@ export const publicPostalAddressesUpdateSchema = z.object({
   id: z.string().optional(),
   is_default: z.boolean().optional(),
   landmark: z.string().optional(),
-  person_id: z.string().optional(),
   recipient_name: z.string().optional(),
   recipient_phone: z.string().optional(),
   road_or_street: z.string().optional(),
   updated_at: z.string().optional(),
+  user_id: z.string().optional(),
 });
 
 export const publicPostalAddressesRelationshipsSchema = z.tuple([
   z.object({
-    foreignKeyName: z.literal("postal_addresses_person_id_fkey"),
-    columns: z.tuple([z.literal("person_id")]),
+    foreignKeyName: z.literal("postal_addresses_user_id_fkey"),
+    columns: z.tuple([z.literal("user_id")]),
     isOneToOne: z.literal(false),
     referencedRelation: z.literal("profiles"),
     referencedColumns: z.tuple([z.literal("id")]),
@@ -1051,46 +1051,39 @@ export const publicReviewsRowSchema = z.object({
   body: z.string().nullable(),
   created_at: z.string(),
   id: z.string(),
-  person_id: z.string(),
   product_group_id: z.string(),
   rating: z.number(),
   status: z.string(),
   title: z.string().nullable(),
   updated_at: z.string(),
+  user_id: z.string(),
 });
 
 export const publicReviewsInsertSchema = z.object({
   body: z.string().optional().nullable(),
   created_at: z.string().optional(),
   id: z.string().optional(),
-  person_id: z.string(),
   product_group_id: z.string(),
   rating: z.number(),
   status: z.string().optional(),
   title: z.string().optional().nullable(),
   updated_at: z.string().optional(),
+  user_id: z.string(),
 });
 
 export const publicReviewsUpdateSchema = z.object({
   body: z.string().optional().nullable(),
   created_at: z.string().optional(),
   id: z.string().optional(),
-  person_id: z.string().optional(),
   product_group_id: z.string().optional(),
   rating: z.number().optional(),
   status: z.string().optional(),
   title: z.string().optional().nullable(),
   updated_at: z.string().optional(),
+  user_id: z.string().optional(),
 });
 
 export const publicReviewsRelationshipsSchema = z.tuple([
-  z.object({
-    foreignKeyName: z.literal("reviews_person_id_fkey"),
-    columns: z.tuple([z.literal("person_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("profiles"),
-    referencedColumns: z.tuple([z.literal("id")]),
-  }),
   z.object({
     foreignKeyName: z.literal("reviews_product_group_id_fkey"),
     columns: z.tuple([z.literal("product_group_id")]),
@@ -1111,6 +1104,13 @@ export const publicReviewsRelationshipsSchema = z.tuple([
     isOneToOne: z.literal(false),
     referencedRelation: z.literal("vw_admin_offers_grid"),
     referencedColumns: z.tuple([z.literal("product_group_id")]),
+  }),
+  z.object({
+    foreignKeyName: z.literal("reviews_user_id_fkey"),
+    columns: z.tuple([z.literal("user_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("profiles"),
+    referencedColumns: z.tuple([z.literal("id")]),
   }),
 ]);
 
@@ -1240,14 +1240,14 @@ export const publicVwAdminProductsGridRelationshipsSchema = z.tuple([
 
 export const publicVwCartTotalsRowSchema = z.object({
   cart_id: z.string().nullable(),
-  person_id: z.string().nullable(),
   subtotal: postgrestNumeric.nullable(),
+  user_id: z.string().nullable(),
 });
 
 export const publicVwCartTotalsRelationshipsSchema = z.tuple([
   z.object({
-    foreignKeyName: z.literal("carts_person_id_fkey"),
-    columns: z.tuple([z.literal("person_id")]),
+    foreignKeyName: z.literal("carts_user_id_fkey"),
+    columns: z.tuple([z.literal("user_id")]),
     isOneToOne: z.literal(false),
     referencedRelation: z.literal("profiles"),
     referencedColumns: z.tuple([z.literal("id")]),
@@ -1491,6 +1491,14 @@ export const publicVwStorefrontPdpRelationshipsSchema = z.tuple([
     referencedColumns: z.tuple([z.literal("product_group_id")]),
   }),
 ]);
+
+export const publicAddToCartArgsSchema = z.object({
+  p_cart_id: z.string(),
+  p_offer_id: z.string(),
+  p_quantity: z.number().optional(),
+});
+
+export const publicAddToCartReturnsSchema = z.undefined();
 
 export const publicComputeVariantSlugArgsSchema = z.object({
   p_color: z.string(),
@@ -1811,6 +1819,10 @@ export type PublicVwStorefrontPdpRow = z.infer<
 >;
 export type PublicVwStorefrontPdpRelationships = z.infer<
   typeof publicVwStorefrontPdpRelationshipsSchema
+>;
+export type PublicAddToCartArgs = z.infer<typeof publicAddToCartArgsSchema>;
+export type PublicAddToCartReturns = z.infer<
+  typeof publicAddToCartReturnsSchema
 >;
 export type PublicComputeVariantSlugArgs = z.infer<
   typeof publicComputeVariantSlugArgsSchema

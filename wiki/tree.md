@@ -111,10 +111,10 @@ Below is the directory tree of tracked files in this repository:
 |-- scripts
 |   |-- deploy.sh
 |   |-- migrate.ts
-|   |-- seed_test_order.ts
 |   |-- sheets.ts
 |   |-- supabase.sh
-|   `-- testing.d.ts
+|   |-- testing.d.ts
+|   `-- translate-profiles.ts
 |-- src
 |   |-- app
 |   |   |-- (account)
@@ -426,8 +426,6 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   `-- trade-in
 |   |   |       |-- page.test.ts
 |   |   |       `-- page.tsx
-|   |   |-- _components
-|   |   |   `-- bag-hydration.tsx
 |   |   |-- api
 |   |   |   |-- admin
 |   |   |   |   |-- brands
@@ -577,12 +575,14 @@ Below is the directory tree of tracked files in this repository:
 |   |   `-- useScrollDirection.ts
 |   |-- lib
 |   |   |-- actions
+|   |   |   |-- admin
+|   |   |   |   `-- pim
+|   |   |   |       |-- index.ts
+|   |   |   |       |-- mediaProcessor.ts
+|   |   |   |       `-- schemas.ts
+|   |   |   |-- cart.ts
 |   |   |   |-- listings.ts
 |   |   |   |-- media.ts
-|   |   |   |-- pim
-|   |   |   |   |-- index.ts
-|   |   |   |   |-- mediaProcessor.ts
-|   |   |   |   `-- schemas.ts
 |   |   |   |-- reconciliation.ts
 |   |   |   `-- sourcing.ts
 |   |   |-- api
@@ -598,7 +598,6 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |-- index.ts
 |   |   |   `-- roles.ts
 |   |   |-- bag
-|   |   |   |-- store.test.ts
 |   |   |   `-- store.ts
 |   |   |-- data
 |   |   |   |-- admin
@@ -660,6 +659,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |-- metadata.test.ts
 |   |   |   |-- structuredData.test.ts
 |   |   |   `-- structuredData.ts
+|   |   |-- session.ts
 |   |   |-- sheets
 |   |   |   |-- brands.ts
 |   |   |   |-- categories.ts

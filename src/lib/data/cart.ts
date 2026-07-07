@@ -27,9 +27,7 @@ export async function getCart(cartId: string): Promise<{
   try {
     return {
       cart: publicCartsRowSchema.parse(cartRes.data),
-      items: z
-        .array(publicVwStorefrontCartItemsRowSchema)
-        .parse(itemsRes.data || []),
+      items: z.array(publicVwStorefrontCartItemsRowSchema).parse(itemsRes.data),
     }
   } catch (err) {
     console.error("Schema validation error inside getCart:", err)
@@ -50,13 +48,12 @@ export async function getCartBySessionId(sessionId: string): Promise<{
     .eq("status", "active")
     .single()
 
-  if (error || !data) {
+  if (error) {
     return null
   }
 
   return getCart(data.id)
 }
-
 export async function getCartByUserId(userId: string): Promise<{
   cart: z.infer<typeof publicCartsRowSchema>
   items: z.infer<typeof publicVwStorefrontCartItemsRowSchema>[]
@@ -66,11 +63,11 @@ export async function getCartByUserId(userId: string): Promise<{
   const { data, error } = await supabase
     .from("carts")
     .select("id")
-    .eq("person_id", userId)
+    .eq("user_id", userId)
     .eq("status", "active")
     .single()
 
-  if (error || !data) {
+  if (error) {
     return null
   }
 

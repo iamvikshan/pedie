@@ -51,10 +51,10 @@ CREATE POLICY product_groups_admin_all ON public.product_groups FOR ALL TO authe
 
 -- 6. reviews Policies
 DROP POLICY IF EXISTS reviews_read_policy ON public.reviews;
-CREATE POLICY reviews_read_policy ON public.reviews FOR SELECT TO public USING (status = 'approved' OR auth.uid() = person_id);
+CREATE POLICY reviews_read_policy ON public.reviews FOR SELECT TO public USING (status = 'approved' OR auth.uid() = user_id);
 
 DROP POLICY IF EXISTS reviews_owner_insert ON public.reviews;
-CREATE POLICY reviews_owner_insert ON public.reviews FOR INSERT TO authenticated WITH CHECK (auth.uid() = person_id AND status = 'pending');
+CREATE POLICY reviews_owner_insert ON public.reviews FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id AND status = 'pending');
 
 DROP POLICY IF EXISTS reviews_admin_all ON public.reviews;
 CREATE POLICY reviews_admin_all ON public.reviews FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
@@ -108,7 +108,7 @@ CREATE POLICY pgc_admin_all ON public.product_group_categories FOR ALL TO authen
 -- 10. postal_addresses Policies
 DROP POLICY IF EXISTS postal_addresses_owner_all ON public.postal_addresses;
 CREATE POLICY postal_addresses_owner_all ON public.postal_addresses FOR ALL TO authenticated 
-USING (auth.uid() = person_id) WITH CHECK (auth.uid() = person_id);
+USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 
 DROP POLICY IF EXISTS postal_addresses_admin_all ON public.postal_addresses;
 CREATE POLICY postal_addresses_admin_all ON public.postal_addresses FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
@@ -150,28 +150,28 @@ CREATE POLICY pav_admin_all ON public.product_attribute_values FOR ALL TO authen
 -- 14. carts Policies
 DROP POLICY IF EXISTS carts_owner_select ON public.carts;
 CREATE POLICY carts_owner_select ON public.carts FOR SELECT TO public USING (
-    auth.uid() = person_id
+    auth.uid() = user_id
     OR (sid IS NOT NULL AND sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
 );
 
 DROP POLICY IF EXISTS carts_owner_insert ON public.carts;
 CREATE POLICY carts_owner_insert ON public.carts FOR INSERT TO public WITH CHECK (
-    auth.uid() = person_id
+    auth.uid() = user_id
     OR (sid IS NOT NULL AND sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
 );
 
 DROP POLICY IF EXISTS carts_owner_update ON public.carts;
 CREATE POLICY carts_owner_update ON public.carts FOR UPDATE TO public USING (
-    auth.uid() = person_id
+    auth.uid() = user_id
     OR (sid IS NOT NULL AND sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
 ) WITH CHECK (
-    auth.uid() = person_id
+    auth.uid() = user_id
     OR (sid IS NOT NULL AND sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
 );
 
 DROP POLICY IF EXISTS carts_owner_delete ON public.carts;
 CREATE POLICY carts_owner_delete ON public.carts FOR DELETE TO public USING (
-    auth.uid() = person_id
+    auth.uid() = user_id
     OR (sid IS NOT NULL AND sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
 );
 
@@ -186,7 +186,7 @@ USING (
         SELECT 1 FROM public.carts c 
         WHERE c.id = cart_id
           AND (
-              c.person_id = auth.uid()
+              c.user_id = auth.uid()
               OR (c.sid IS NOT NULL AND c.sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
           )
     )
@@ -199,7 +199,7 @@ WITH CHECK (
         SELECT 1 FROM public.carts c 
         WHERE c.id = cart_id
           AND (
-              c.person_id = auth.uid()
+              c.user_id = auth.uid()
               OR (c.sid IS NOT NULL AND c.sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
           )
     )
@@ -212,7 +212,7 @@ USING (
         SELECT 1 FROM public.carts c 
         WHERE c.id = cart_id
           AND (
-              c.person_id = auth.uid()
+              c.user_id = auth.uid()
               OR (c.sid IS NOT NULL AND c.sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
           )
     )
@@ -222,7 +222,7 @@ WITH CHECK (
         SELECT 1 FROM public.carts c 
         WHERE c.id = cart_id
           AND (
-              c.person_id = auth.uid()
+              c.user_id = auth.uid()
               OR (c.sid IS NOT NULL AND c.sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
           )
     )
@@ -235,7 +235,7 @@ USING (
         SELECT 1 FROM public.carts c 
         WHERE c.id = cart_id
           AND (
-              c.person_id = auth.uid()
+              c.user_id = auth.uid()
               OR (c.sid IS NOT NULL AND c.sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
           )
     )
@@ -250,7 +250,7 @@ CREATE POLICY promotions_admin_all ON public.promotions FOR ALL TO authenticated
 
 -- 17. orders Policies
 DROP POLICY IF EXISTS orders_owner_read ON public.orders;
-CREATE POLICY orders_owner_read ON public.orders FOR SELECT TO authenticated USING (auth.uid() = person_id);
+CREATE POLICY orders_owner_read ON public.orders FOR SELECT TO authenticated USING (auth.uid() = user_id);
 
 DROP POLICY IF EXISTS orders_admin_all ON public.orders;
 CREATE POLICY orders_admin_all ON public.orders FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
@@ -261,7 +261,7 @@ CREATE POLICY order_items_owner_read ON public.order_items FOR SELECT TO authent
 USING (
     EXISTS (
         SELECT 1 FROM public.orders o 
-        WHERE o.id = order_id AND o.person_id = auth.uid()
+        WHERE o.id = order_id AND o.user_id = auth.uid()
     )
 );
 

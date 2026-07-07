@@ -130,12 +130,12 @@ DROP VIEW IF EXISTS public.vw_cart_totals CASCADE;
 CREATE OR REPLACE VIEW public.vw_cart_totals WITH (security_invoker = true) AS
 SELECT
     c.id AS cart_id,
-    c.person_id,
+    c.user_id,
     COALESCE(SUM(ci.quantity * o.checkout_price), 0) AS subtotal
 FROM public.carts c
 LEFT JOIN public.cart_items ci ON c.id = ci.cart_id
 LEFT JOIN public.offers o ON ci.offer_id = o.id
-GROUP BY c.id, c.person_id;
+GROUP BY c.id, c.user_id;
 
 GRANT SELECT ON public.vw_cart_totals TO authenticated;
 

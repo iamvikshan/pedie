@@ -6,8 +6,7 @@ import { Button } from "@components/ui/button"
 import { TbArrowsExchange, TbShoppingBag, TbTool } from "react-icons/tb"
 import { UserEntryLink } from "@/app/(store)/_components/user-entry-link"
 
-export function HeaderActions() {
-  const itemCount = useBagStore(s => s.getItemCount())
+export function HeaderActions({ itemCount }: { itemCount: number }) {
   const openBag = useBagStore(s => s.openBag)
 
   return (

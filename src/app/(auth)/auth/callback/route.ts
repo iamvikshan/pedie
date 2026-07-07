@@ -1,16 +1,16 @@
 import { sendWelcomeEmail } from "@lib/email/send"
 import { createClient } from "@lib/supabase/server"
+import { getSessionId, clearSessionId } from "@lib/session"
 import { NextResponse } from "next/server"
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get("code")
   const rawNext = searchParams.get("next") ?? "/account"
+
   // Validate redirect to prevent open-redirect attacks
   const next =
-    rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//")
-      ? rawNext
-      : "/account"
+    rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/account"
 
   if (code) {
     const supabase = await createClient()
@@ -46,15 +46,39 @@ export async function GET(request: Request) {
           )
         }
 
+        // Merge guest cart if a guest session exists
+        const sessionId = await getSessionId()
+        if (sessionId) {
+          try {
+            const { error: mergeError } = await supabase.rpc(
+              "merge_guest_cart",
+              {
+                p_session_id: sessionId,
+                p_user_id: user.id,
+              },
+            )
+            if (mergeError) {
+              console.error("Failed to merge guest cart:", mergeError)
+            } else {
+              await clearSessionId()
+            }
+          } catch (mergeErr) {
+            console.error("Unexpected error merging guest cart:", mergeErr)
+          }
+        }
+
         // Fire-and-forget welcome email if user is new (registered in the last 10 seconds)
         const isNewUser =
           user.created_at &&
           Date.now() - new Date(user.created_at).getTime() < 10000
         if (isNewUser && user.email) {
-          const userName =
-            user.user_metadata?.first_name ||
-            user.user_metadata?.given_name ||
-            "there"
+          const metadata = user.user_metadata
+          const firstName =
+            typeof metadata.first_name === "string" ? metadata.first_name : null
+          const givenName =
+            typeof metadata.given_name === "string" ? metadata.given_name : null
+          const userName = firstName ?? givenName ?? "there"
+
           sendWelcomeEmail(user.email, userName).catch(console.error)
         }
       }

@@ -1,15 +1,17 @@
 > [!IMPORTANT]
 >
-> **ACTIVE DEVELOPMENT: Data Fetchers Layer (`src/lib/data/`)**
+> **ACTIVE DEVELOPMENT: Server Actions Layer (`src/lib/actions/`)**
 >
 > - **Sources of Truth:** Rely strictly on the
->   [wiki/roadmap.md](file:///workspaces/pedie/wiki/roadmap.md), `supabase/`,
->   `types/`, and `src/lib/data/`.
+>   [wiki/roadmap.md](file:///workspaces/pedie/wiki/roadmap.md), and only the
+>   files belonging to completed phases.
 > - **Ignored Contexts:** Completely ignore the UI layer (`src/app/`,
 >   `src/components/`) and retiring admin files (`src/lib/data/admin/`).
 > - **Validation Rules:** Global `tsc` is bypassed. Every individual file
->   created or modified MUST pass local linting (`oxlint <file>`) and
->   type-checking (`tsgo <file>`) with zero errors.
+>   created or modified MUST pass local linting and type-checking via
+>   `bunx oxlint <file>` with zero errors. Note that running `tsgo <file>` on
+>   individual files will intentionally fail due to tsconfig loading
+>   restrictions (TS5112) and must not be forced with `--ignoreConfig`.
 
 # Pedie Core — Project Instructions for Agents
 

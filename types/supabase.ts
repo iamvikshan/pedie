@@ -189,45 +189,45 @@ export type Database = {
           created_at: string
           expires_at: string
           id: string
-          person_id: string | null
           promotion_id: string | null
           sid: string | null
           status: Database["public"]["Enums"]["cart_status"]
           updated_at: string
+          user_id: string | null
         }
         Insert: {
           created_at?: string
           expires_at?: string
           id?: string
-          person_id?: string | null
           promotion_id?: string | null
           sid?: string | null
           status?: Database["public"]["Enums"]["cart_status"]
           updated_at?: string
+          user_id?: string | null
         }
         Update: {
           created_at?: string
           expires_at?: string
           id?: string
-          person_id?: string | null
           promotion_id?: string | null
           sid?: string | null
           status?: Database["public"]["Enums"]["cart_status"]
           updated_at?: string
+          user_id?: string | null
         }
         Relationships: [
-          {
-            foreignKeyName: "carts_person_id_fkey"
-            columns: ["person_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "carts_promotion_id_fkey"
             columns: ["promotion_id"]
             isOneToOne: false
             referencedRelation: "promotions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "carts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -477,7 +477,6 @@ export type Database = {
           discount_value: number
           id: string
           order_number: string
-          person_id: string
           promotion_id: string | null
           shipping_address_id: string
           shipping_cost: number
@@ -485,6 +484,7 @@ export type Database = {
           subtotal: number
           total_due: number
           updated_at: string
+          user_id: string
         }
         Insert: {
           billing_address_id: string
@@ -493,7 +493,6 @@ export type Database = {
           discount_value?: number
           id?: string
           order_number: string
-          person_id: string
           promotion_id?: string | null
           shipping_address_id: string
           shipping_cost?: number
@@ -501,6 +500,7 @@ export type Database = {
           subtotal: number
           total_due?: number
           updated_at?: string
+          user_id: string
         }
         Update: {
           billing_address_id?: string
@@ -509,7 +509,6 @@ export type Database = {
           discount_value?: number
           id?: string
           order_number?: string
-          person_id?: string
           promotion_id?: string | null
           shipping_address_id?: string
           shipping_cost?: number
@@ -517,6 +516,7 @@ export type Database = {
           subtotal?: number
           total_due?: number
           updated_at?: string
+          user_id?: string
         }
         Relationships: [
           {
@@ -524,13 +524,6 @@ export type Database = {
             columns: ["billing_address_id"]
             isOneToOne: false
             referencedRelation: "postal_addresses"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "orders_person_id_fkey"
-            columns: ["person_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
@@ -545,6 +538,13 @@ export type Database = {
             columns: ["shipping_address_id"]
             isOneToOne: false
             referencedRelation: "postal_addresses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -562,11 +562,11 @@ export type Database = {
           id: string
           is_default: boolean
           landmark: string
-          person_id: string
           recipient_name: string
           recipient_phone: string
           road_or_street: string
           updated_at: string
+          user_id: string
         }
         Insert: {
           address_type?: string
@@ -580,11 +580,11 @@ export type Database = {
           id?: string
           is_default?: boolean
           landmark: string
-          person_id: string
           recipient_name: string
           recipient_phone: string
           road_or_street?: string
           updated_at?: string
+          user_id: string
         }
         Update: {
           address_type?: string
@@ -598,16 +598,16 @@ export type Database = {
           id?: string
           is_default?: boolean
           landmark?: string
-          person_id?: string
           recipient_name?: string
           recipient_phone?: string
           road_or_street?: string
           updated_at?: string
+          user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "postal_addresses_person_id_fkey"
-            columns: ["person_id"]
+            foreignKeyName: "postal_addresses_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -943,43 +943,36 @@ export type Database = {
           body: string | null
           created_at: string
           id: string
-          person_id: string
           product_group_id: string
           rating: number
           status: string
           title: string | null
           updated_at: string
+          user_id: string
         }
         Insert: {
           body?: string | null
           created_at?: string
           id?: string
-          person_id: string
           product_group_id: string
           rating: number
           status?: string
           title?: string | null
           updated_at?: string
+          user_id: string
         }
         Update: {
           body?: string | null
           created_at?: string
           id?: string
-          person_id?: string
           product_group_id?: string
           rating?: number
           status?: string
           title?: string | null
           updated_at?: string
+          user_id?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "reviews_person_id_fkey"
-            columns: ["person_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "reviews_product_group_id_fkey"
             columns: ["product_group_id"]
@@ -1000,6 +993,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "vw_admin_offers_grid"
             referencedColumns: ["product_group_id"]
+          },
+          {
+            foreignKeyName: "reviews_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -1134,13 +1134,13 @@ export type Database = {
       vw_cart_totals: {
         Row: {
           cart_id: string | null
-          person_id: string | null
           subtotal: number | null
+          user_id: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "carts_person_id_fkey"
-            columns: ["person_id"]
+            foreignKeyName: "carts_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -1387,6 +1387,10 @@ export type Database = {
       }
     }
     Functions: {
+      add_to_cart: {
+        Args: { p_cart_id: string; p_offer_id: string; p_quantity?: number }
+        Returns: undefined
+      }
       compute_variant_slug: {
         Args: { p_color: string; p_parent_slug: string; p_storage: string }
         Returns: string

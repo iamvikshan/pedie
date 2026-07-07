@@ -91,7 +91,7 @@ the relational baseline.
       Unique partial index enforcing one primary category per group.
 - [x] **1.2.5** Create customized `postal_addresses` table (Schema.org
       `PostalAddress`) optimized for last-mile logistics landmarks in Kenya.
-      Columns: `id`, `person_id` (FK), `address_type`, `recipient_name`,
+      Columns: `id`, `user_id` (FK), `address_type`, `recipient_name`,
       `recipient_phone`, `alternative_phone` (default ''), `county`,
       `city_or_town`, `estate_or_suburb`, `road_or_street`, `building_name`,
       `house_or_office_number`, `landmark`, `is_default`, `created_at`,
@@ -143,12 +143,12 @@ and
 
 - [x] **1.4.1** Create custom enum type `cart_status` with states `active`,
       `converted`, and `abandoned` to track cart lifecycle.
-- [x] **1.4.2** Create `carts` table with columns: `id`, `person_id` (FK ->
+- [x] **1.4.2** Create `carts` table with columns: `id`, `user_id` (FK ->
       `public.profiles(id)` ON DELETE CASCADE, not nullable), `status`
       (`cart_status` enum, default `active`), `expires_at` (default 7 days from
       creation), `created_at`, and `updated_at`.
 - [x] **1.4.3** Create partial unique index `idx_carts_one_active_per_person` on
-      `carts(person_id)` WHERE `status = 'active'::public.cart_status` to
+      `carts(user_id)` WHERE `status = 'active'::public.cart_status` to
       guarantee strictly one active cart per person at any given time.
 - [x] **1.4.4** Create `cart_items` table with columns: `id`, `cart_id` (FK ->
       `carts` ON DELETE CASCADE), `offer_id` (FK -> `offers` ON DELETE CASCADE),
@@ -156,14 +156,14 @@ and
       `updated_at`, with unique composite constraint
       `UNIQUE (cart_id, offer_id)` to prevent duplicate item rows.
 - [x] **1.4.5** Enable Row Level Security (RLS) on both tables using owner
-      access checking `auth.uid() = person_id` (which unifies both authenticated
+      access checking `auth.uid() = user_id` (which unifies both authenticated
       and anonymous guest profiles under the same security model), and allowing
       global management overrides for administrative sessions.
 - [x] **1.4.6** Attach automated trigger handlers updating `updated_at`
       timestamps on all cart engine tables.
 - [x] **1.4.7** Apply performance indexes on all foreign key relations
-      (`idx_carts_person_id`, `idx_cart_items_cart_id`,
-      `idx_cart_items_offer_id`) to optimize lookup and join latency.
+      (`idx_carts_user_id`, `idx_cart_items_cart_id`, `idx_cart_items_offer_id`)
+      to optimize lookup and join latency.
 - [x] **1.4.8** Secure and decompose cart and cart item RLS policies into
       granular `SELECT`, `INSERT`, `UPDATE`, and `DELETE` rules to support guest
       anonymous tracking, and install `trg_enforce_cart_status_transition` to
@@ -186,7 +186,7 @@ and
       `current_uses`, `is_active`, `starts_at`, `expires_at`, `created_at`, and
       `updated_at`.
 - [x] **1.5.3** Create `orders` table (Schema.org `Order`) with columns: `id`,
-      `order_number` (unique), `person_id` (FK -> `public.profiles` ON DELETE
+      `order_number` (unique), `user_id` (FK -> `public.profiles` ON DELETE
       RESTRICT), `billing_address_id` (FK -> `postal_addresses` ON DELETE
       RESTRICT), `shipping_address_id` (FK -> `postal_addresses` ON DELETE
       RESTRICT), `promotion_id` (FK -> `promotions` ON DELETE RESTRICT),
@@ -203,13 +203,13 @@ and
 - [x] **1.5.5** Enable Row Level Security (RLS) on all three tables. Restrict
       `promotions` access strictly to administrative sessions (`admin_all` using
       `public.is_admin()`) to prevent code scraping. Allow owner-read SELECT
-      policies on `orders` and `order_items` using `auth.uid() = person_id`
+      policies on `orders` and `order_items` using `auth.uid() = user_id`
       checking, while managing all database mutations through Service Role
       executing Server Actions.
 - [x] **1.5.6** Attach automated trigger handlers updating `updated_at`
       timestamps on all promotions and order engine tables.
 - [x] **1.5.7** Apply performance indexes on all foreign key relations
-      (`idx_orders_person_id`, `idx_orders_promotion_id`,
+      (`idx_orders_user_id`, `idx_orders_promotion_id`,
       `idx_order_items_order_id`, `idx_order_items_offer_id`) to optimize lookup
       and join latency.
 - [x] **1.5.8** Enforce promotion percentage caps, usage boundaries,
@@ -352,7 +352,7 @@ Install the performance indexes identified in the schema audit.
 
 - [x] **1.9.1** Create composite filter indexes: - `idx_offers_active_filter`
       (quantity WHERE status = 'active') - `idx_postal_addresses_default`
-      (person_id WHERE is_default = true) - `idx_orders_user_status` (person_id,
+      (user_id WHERE is_default = true) - `idx_orders_user_status` (user_id,
       status) - `idx_offers_checkout_price` (checkout_price WHERE status =
       'active') - `idx_carts_sid` (sid)
 
@@ -447,35 +447,43 @@ types are inferred directly via `z.infer<typeof publicVw...RowSchema>` from
 Create the cart and checkout Server Actions that bridge client interactions to
 database writes.
 
-- [ ] **2.4.1** Create `src/lib/actions/cart.ts`: `addToCart(offerId, qty)`,
-      `removeFromCart(cartItemId)`, `updateCartItemQty(cartItemId, qty)`,
-      `applyCoupon(code)`, `clearCart()`. All validate against DB before
-      writing.
-- [ ] **2.4.2** Create `src/lib/actions/checkout.ts`:
-      `createOrderFromCart(cartId)` with stock reservation, address
-      snapshotting, line item snapshotting, and cart finalization.
-- [ ] **2.4.3** Create `src/lib/session.ts`: `getOrCreateSessionId()` for guest
-      cart identification via HTTP-only `pedie-sid` cookie.
-- [ ] **2.4.4** Create `src/lib/actions/auth-cart.ts`: `mergeGuestCart(userId)`
-      for session-to-user cart merge on authentication. Reference:
-      [storefront_seo_checkout_AUDIT.md, Section 3.6](file:///workspaces/pedie/.gossip/storefront_seo_checkout_AUDIT.md).
+- [x] **2.4.1** Establish lazy session cookie utility (`store_session`) via
+      Next.js `cookies()`.
+- [x] **2.4.2** Create `src/lib/actions/cart.ts` using `get_or_create_cart` and
+      pure SupaZod validation (`addToCart`, `updateCartItemQuantity`,
+      `removeFromCart`).
+- [x] **2.4.3** Integrate `merge_guest_cart` into the Supabase Auth PKCE
+      callback (`app/auth/callback/route.ts`).
 
-### 2.5 Utility Refactoring
+### 2.5 Checkout Engine
 
-- [x] **2.5.1** Delete `src/lib/products.ts`. JS-side representative logic is
+Implement the core order processing pipeline.
+
+- [ ] **2.5.1** Address locking (`postal_addresses` snapshotting to prevent
+      post-purchase modification issues).
+- [ ] **2.5.2** Order generation (`payment_due` state creation on checkout
+      submission).
+- [ ] **2.5.3** Payment intent generation (initializing transaction handshakes
+      with local/international gateways).
+- [ ] **2.5.4** Webhook fulfillment (listening to asynchronous payment
+      notifications to update stock and order status).
+
+### 2.6 Utility Refactoring
+
+- [x] **2.6.1** Delete `src/lib/products.ts`. JS-side representative logic is
       BANNED. Replace with a database-level `DISTINCT ON (product_group_id)`
       query modifier on the grid view.
-- [ ] **2.5.2** Update `src/lib/utils/asset.ts` `resolveItemImages()` to accept
+- [ ] **2.6.2** Update `src/lib/utils/asset.ts` `resolveItemImages()` to accept
       row types inferred directly from `@app-types/supazod`.
-- [ ] **2.5.3** Global find-and-replace: eradicate all application-level
+- [ ] **2.6.3** Global find-and-replace: eradicate all application-level
       references to the forbidden term `listing` / `listings`. Replace with
       `offer` / `offers`.
 
-### 2.6 Validation Gate
+### 2.7 Validation Gate
 
-- [ ] **2.6.1** Run `bun run check` -- zero TypeScript errors, zero oxlint
+- [ ] **2.7.1** Run `bun run check` -- zero TypeScript errors, zero oxlint
       errors and warnings in touched files.
-- [ ] **2.6.2** Run `bun test` -- all existing tests pass or are updated to
+- [ ] **2.7.2** Run `bun test` -- all existing tests pass or are updated to
       reference new entity names.
 
 ---
@@ -573,17 +581,19 @@ persistent-database cart with guest checkout support. Architecture defined in
 
 ### 4.1 Zustand Store Migration
 
-- [ ] **4.1.1** Refactor `src/lib/bag/store.ts`: change `items` from full Offer
-      row snapshots to `{ offerId: string; qty: number }[]`.
-- [ ] **4.1.2** Replace `addListing()` with `addOffer()` that calls the
-      `addToCart()` Server Action asynchronously and rolls back on failure.
-- [ ] **4.1.3** Replace `removeListing()` with `removeOffer()` calling
-      `removeFromCart()` Server Action.
-- [ ] **4.1.4** Replace `getTotal()` with a server-provided `cart.grand_total`.
-- [ ] **4.1.5** Preserve `isOpen`, `openBag()`, `closeBag()` as pure UI state
-      (unchanged).
-- [ ] **4.1.6** Remove `zustand/middleware/persist` localStorage persistence.
-      Cart persistence is now handled by the database via session cookies.
+- [x] **4.1.1** Refactor `src/lib/bag/store.ts` to retain only the UI overlay
+      toggle state (`isOpen`, `openBag`, `closeBag`), completely removing all
+      item arrays and client-side persistence methods.
+- [ ] **4.1.2** Rewire client-side components to consume server-side data models
+      and transition the storefront UI to fetch cart data via Server Components
+      layout.
+- [ ] **4.1.3** Implement adding to cart using Server Actions (`addToCart` from
+      `@lib/actions/cart`) with `useTransition` and optimistic UI, replacing
+      local state arrays.
+- [ ] **4.1.4** Rewire cart item quantity updates and deletions in the UI drawer
+      using `updateCartItemQuantity` and `removeFromCart` server actions.
+- [x] **4.1.5** Remove the client-side hydration logic (`BagHydration`) from the
+      layout and DOM tree.
 
 ### 4.2 Cart Route
 
@@ -619,11 +629,10 @@ persistent-database cart with guest checkout support. Architecture defined in
 
 ### 4.4 Guest Session Management
 
-- [ ] **4.4.1** Implement `getOrCreateSessionId()` in `src/lib/session.ts` using
-      HTTP-only `pedie-sid` cookie with 30-day expiry.
-- [ ] **4.4.2** Implement `mergeGuestCart(userId)` in
-      `src/lib/actions/auth-cart.ts`. Call from the auth callback handler to
-      merge session-based carts into user-based carts on login.
+- [x] **4.4.1** Implement `getOrCreateSessionId()` in `src/lib/session.ts` using
+      HTTP-only `store_session` cookie (Completed in Phase 2.4.1).
+- [x] **4.4.2** Implement PKCE auth callback cart merge using `merge_guest_cart`
+      RPC (Completed in Phase 2.4.3).
 - [ ] **4.4.3** Add `pg_cron` job to purge abandoned carts older than 30 days.
 
 ### 4.5 Checkout Validation Gate
@@ -757,6 +766,9 @@ Build admin modules for entities that have no current admin UI.
 - [ ] **5.8.2** Create `/admin/customers/[id]/page.tsx` with panels: Customer
       Profile (contact info), Address Book (from `postal_addresses`), Order
       History (past orders for this customer).
+- [ ] **5.8.3** CRM Silent Migration: Integrate Supabase Auth admin APIs to
+      trigger password reset emails for legacy users ported during the ETL
+      phase.
 
 ### 5.9 Admin Validation Gate
 

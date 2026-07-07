@@ -741,20 +741,20 @@ BEGIN
     IF p_user_id IS NOT NULL THEN
         SELECT id INTO v_cart_id
         FROM public.carts
-        WHERE person_id = p_user_id AND status = 'active'::public.cart_status;
+        WHERE user_id = p_user_id AND status = 'active'::public.cart_status;
         
         IF v_cart_id IS NOT NULL THEN
             RETURN v_cart_id;
         END IF;
 
         BEGIN
-            INSERT INTO public.carts (person_id, status)
+            INSERT INTO public.carts (user_id, status)
             VALUES (p_user_id, 'active'::public.cart_status)
             RETURNING id INTO v_cart_id;
         EXCEPTION WHEN unique_violation THEN
             SELECT id INTO v_cart_id
             FROM public.carts
-            WHERE person_id = p_user_id AND status = 'active'::public.cart_status;
+            WHERE user_id = p_user_id AND status = 'active'::public.cart_status;
         END;
     ELSE
         SELECT id INTO v_cart_id
@@ -905,12 +905,41 @@ BEGIN
         )
     ) INTO v_receipt
     FROM public.orders o
-    JOIN public.profiles p ON o.person_id = p.id
+    JOIN public.profiles p ON o.user_id = p.id
     LEFT JOIN public.postal_addresses sa ON o.shipping_address_id = sa.id
-    WHERE o.id = p_order_id AND (o.person_id = auth.uid() OR public.is_admin());
+    WHERE o.id = p_order_id AND (o.user_id = auth.uid() OR public.is_admin());
 
     RETURN v_receipt;
 END;
 $$;
 
 GRANT EXECUTE ON FUNCTION public.get_order_receipt_json(uuid) TO authenticated, anon;
+
+-- ==========================================
+-- ATOMIC CART UPSERT
+-- ==========================================
+CREATE OR REPLACE FUNCTION public.add_to_cart(p_cart_id uuid, p_offer_id uuid, p_quantity int DEFAULT 1)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+BEGIN
+    -- Validate cart ownership to prevent cross-cart manipulation
+    IF NOT EXISTS (
+        SELECT 1 FROM public.carts
+        WHERE id = p_cart_id
+          AND (
+            user_id = auth.uid()
+            OR (sid IS NOT NULL AND sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
+          )
+    ) THEN
+        RAISE EXCEPTION 'Access Denied: You do not own this cart.';
+    END IF;
+
+    INSERT INTO public.cart_items (cart_id, offer_id, quantity)
+    VALUES (p_cart_id, p_offer_id, p_quantity)
+    ON CONFLICT (cart_id, offer_id) 
+    DO UPDATE SET quantity = public.cart_items.quantity + EXCLUDED.quantity;
+END;
+$$;
+GRANT EXECUTE ON FUNCTION public.add_to_cart(uuid, uuid, int) TO authenticated, anon;
