@@ -509,11 +509,14 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   `-- suggestions
 |   |   |   |       |-- route.test.ts
 |   |   |   |       `-- route.ts
-|   |   |   `-- sync
-|   |   |       |-- export
-|   |   |       |   `-- route.ts
-|   |   |       |-- route.test.ts
-|   |   |       `-- route.ts
+|   |   |   |-- sync
+|   |   |   |   |-- export
+|   |   |   |   |   `-- route.ts
+|   |   |   |   |-- route.test.ts
+|   |   |   |   `-- route.ts
+|   |   |   `-- webhooks
+|   |   |       `-- paypal
+|   |   |           `-- route.ts
 |   |   |-- globals.css
 |   |   |-- globals.test.ts
 |   |   |-- icon.tsx
@@ -581,6 +584,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |       |-- mediaProcessor.ts
 |   |   |   |       `-- schemas.ts
 |   |   |   |-- cart.ts
+|   |   |   |-- checkout.ts
 |   |   |   |-- listings.ts
 |   |   |   |-- media.ts
 |   |   |   |-- reconciliation.ts
@@ -724,5 +728,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-142 directories, 578 files
+144 directories, 580 files
 ```

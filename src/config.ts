@@ -110,3 +110,8 @@ if (!r2Bucket || r2Bucket.trim() === "") {
   throw new Error("critical: cloudflare r2 bucket name is not configured.")
 }
 export const R2_BUCKET = r2Bucket
+
+export const PAYPAL_API_URL =
+  process.env.NODE_ENV === "production"
+    ? "https://api-m.paypal.com"
+    : "https://api-m.sandbox.paypal.com"

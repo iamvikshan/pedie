@@ -232,7 +232,7 @@ CREATE TABLE IF NOT EXISTS public.cart_items (
     quantity integer DEFAULT 1 NOT NULL CHECK (quantity > 0),
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    UNIQUE (cart_id, offer_id)
+    CONSTRAINT uq_cart_items_cart_offer UNIQUE (cart_id, offer_id)
 );
 
 -- 17. orders Table
@@ -240,8 +240,8 @@ CREATE TABLE IF NOT EXISTS public.orders (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
     order_number text NOT NULL UNIQUE,
     user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
-    billing_address_id uuid NOT NULL REFERENCES public.postal_addresses(id) ON DELETE RESTRICT,
-    shipping_address_id uuid NOT NULL REFERENCES public.postal_addresses(id) ON DELETE RESTRICT,
+    billing_address jsonb NOT NULL,
+    shipping_address jsonb NOT NULL,
     promotion_id uuid REFERENCES public.promotions(id) ON DELETE RESTRICT,
     discount_code text,
     discount_value numeric DEFAULT 0 NOT NULL CHECK (discount_value >= 0),
@@ -249,6 +249,8 @@ CREATE TABLE IF NOT EXISTS public.orders (
     shipping_cost numeric DEFAULT 0 NOT NULL CHECK (shipping_cost >= 0),
     total_due numeric GENERATED ALWAYS AS (subtotal + shipping_cost - discount_value) STORED NOT NULL,
     status public.order_status DEFAULT 'payment_due'::public.order_status NOT NULL,
+    gateway_transaction_id text UNIQUE,
+    payment_metadata jsonb,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT check_orders_total_due_non_negative CHECK (total_due >= 0)

@@ -45,16 +45,14 @@ export async function addToCart(
     } = await supabase.auth.getUser()
 
     // Retrieve or lazily create a guest session ID only if not authenticated
-    let sessionId: string | undefined = undefined
-    if (!user) {
-      sessionId = await getOrCreateSessionId()
-    }
+    const sessionId = user ? undefined : await getOrCreateSessionId()
 
     // Build the RPC arguments dynamically to satisfy exactOptionalPropertyTypes
     const rpcArgs: { p_session_id?: string; p_user_id?: string } = {}
     if (user?.id) {
       rpcArgs.p_user_id = user.id
-    } else if (sessionId) {
+    }
+    if (sessionId) {
       rpcArgs.p_session_id = sessionId
     }
 

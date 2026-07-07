@@ -9,7 +9,7 @@ export async function createClient() {
 
   const headers: Record<string, string> = {}
   if (sessionId) {
-    headers["x-pedie-sid"] = sessionId
+    headers["x-store-session"] = sessionId
   }
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
