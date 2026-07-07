@@ -135,7 +135,7 @@ Modeled after EverShop's EAV architecture documented in
 
 ### 1.4 Cart and Checkout Tables
 
-Database-backed cart persistence for guest checkout support and server-side
+Database-backed cart persistence for anonymous guest sessions and server-side
 price validation. Architecture from
 [comprehensive_db_schema_AUDIT.md, Section 2.4](file:///workspaces/pedie/.gossip/comprehensive_db_schema_AUDIT.md)
 and
@@ -459,14 +459,16 @@ database writes.
 
 Implement the core order processing pipeline.
 
-- [ ] **2.5.1** Address locking (`postal_addresses` snapshotting to prevent
-      post-purchase modification issues).
-- [ ] **2.5.2** Order generation (`payment_due` state creation on checkout
-      submission).
-- [ ] **2.5.3** Payment intent generation (initializing transaction handshakes
-      with local/international gateways).
-- [ ] **2.5.4** Webhook fulfillment (listening to asynchronous payment
-      notifications to update stock and order status).
+- [x] **2.5.1** Time-travel Database Patch: Modify `04_tables_and_seeds.sql` to
+      replace address foreign keys on `orders` with `shipping_address JSONB` and
+      `billing_address JSONB`. Add `gateway_transaction_id` and
+      `payment_metadata JSONB` for webhook audit trails.
+- [x] **2.5.2** Create atomic `checkout_cart_to_order` RPC: Takes cart ID and
+      JSONB addresses, computes totals, inserts order, inserts items, and clears
+      cart in one transaction.
+- [x] **2.5.3** Create PayPal Payment Intent Server Action natively via `fetch`.
+- [x] **2.5.4** Create PayPal Webhook API route to capture payments and dump raw
+      payloads into `payment_metadata`.
 
 ### 2.6 Utility Refactoring
 
@@ -576,7 +578,7 @@ JSON-LD architecture defined in
 ## Phase 4: The Hybrid Cart and Checkout Pipeline
 
 Transition from the client-only Zustand bag to a hybrid optimistic-client /
-persistent-database cart with guest checkout support. Architecture defined in
+persistent-database cart. Architecture defined in
 [storefront_seo_checkout_AUDIT.md, Section 3](file:///workspaces/pedie/.gossip/storefront_seo_checkout_AUDIT.md).
 
 ### 4.1 Zustand Store Migration
@@ -611,20 +613,24 @@ persistent-database cart with guest checkout support. Architecture defined in
 ### 4.3 Checkout Route Migration
 
 - [ ] **4.3.1** Move `src/app/(account)/account/checkout/` to
-      `src/app/(store)/checkout/`. Remove the authentication gate -- guest
-      checkout is supported.
-- [ ] **4.3.2** Refactor the checkout page to read the active DB cart by session
-      ID or user ID instead of Zustand store.
-- [ ] **4.3.3** Refactor Step 1 (Shipping): pre-fill from `postal_addresses` for
-      authenticated users; write to `cart_addresses` for guests.
-- [ ] **4.3.4** Refactor Step 2 (Delivery Zone): server-validate the selected
-      zone, update `carts.shipping_zone_id`, recompute totals.
-- [ ] **4.3.5** Refactor Step 3 (Payment): reuse existing M-Pesa STK Push and
+      `src/app/(store)/checkout/`.
+- [ ] **4.3.2** Implement "Auth First" gate: OTP/Magic Link verification wall
+      before the user can access the `/checkout` route. If unauthenticated, they
+      must enter an email and verify an OTP to proceed.
+- [ ] **4.3.3** Refactor the checkout page to read the active DB cart by user ID
+      instead of Zustand store.
+- [ ] **4.3.4** Refactor Step 1 (Shipping & Billing): pre-fill from
+      `postal_addresses` for authenticated users; capture new addresses in UI as
+      structured JSON objects to pass to the Server Action rather than writing
+      to `postal_addresses` first.
+- [ ] **4.3.5** Refactor Step 2 (Delivery Zone): server-validate the selected
+      zone, update `carts.shipping_zone_id` (or direct order calculation),
+      recompute totals.
+- [ ] **4.3.6** Refactor Step 3 (Payment): reuse existing M-Pesa STK Push and
       PayPal integrations.
-- [ ] **4.3.6** Implement `createOrderFromCart(cartId)` Server Action: validate
-      stock, reserve inventory, snapshot addresses, snapshot line items, create
-      `orders` row, finalize cart.
-- [ ] **4.3.7** Create `/checkout/success/page.tsx` for order confirmation,
+- [ ] **4.3.7** Implement checkout submission to invoke the new Server Action,
+      passing the cart ID and JSONB addresses.
+- [ ] **4.3.8** Create `/checkout/success/page.tsx` for order confirmation,
       replacing the current confirmation sub-route.
 
 ### 4.4 Guest Session Management
@@ -640,8 +646,8 @@ persistent-database cart with guest checkout support. Architecture defined in
 - [ ] **4.5.1** Run `bun run check` -- zero errors in all cart and checkout
       files.
 - [ ] **4.5.2** Run `bun test` -- all cart, checkout, and order tests pass.
-- [ ] **4.5.3** End-to-end test: guest add-to-cart -> checkout -> order creation
-      -> payment -> confirmation flow.
+- [ ] **4.5.3** End-to-end test: unauthenticated add-to-cart -> authentication
+      wall -> checkout -> order creation -> payment -> confirmation flow.
 - [ ] **4.5.4** End-to-end test: authenticated user with pre-existing address
       book -> express checkout flow.
 - [ ] **4.5.5** Run `bun run build` -- final production build passes cleanly.
