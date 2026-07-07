@@ -66,7 +66,7 @@ export async function getCartByUserId(userId: string): Promise<{
   const { data, error } = await supabase
     .from("carts")
     .select("id")
-    .eq("person_id", userId)
+    .eq("user_id", userId)
     .eq("status", "active")
     .single()
 
