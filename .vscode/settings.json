@@ -1,3 +1,4 @@
 {
-  "typescript.native-preview.tsdk": "${workspaceFolder}/node_modules/@typescript/native-preview"
+  "typescript.native-preview.tsdk": "${workspaceFolder}/node_modules/@typescript/native-preview",
+  "js/ts.tsdk.path": "node_modules/@typescript/native-preview"
 }

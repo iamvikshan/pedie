@@ -1,27 +1,5 @@
--- ==========================================
--- PHASE 1.6: FLATTENED VIEWS (SPLIT VIEW OPTIMIZATION)
--- ==========================================
-
--- ==========================================
--- GAP ENGINE 1: PRODUCT REVIEW STATS
--- ==========================================
-DROP VIEW IF EXISTS public.vw_product_reviews_stats CASCADE;
-CREATE OR REPLACE VIEW public.vw_product_reviews_stats
-WITH (security_invoker = true) AS
-SELECT 
-    product_group_id, 
-    COUNT(*)::int4 as total_reviews, 
-    ROUND(AVG(rating)::numeric, 1)::float8 as average_rating 
-FROM public.reviews 
-WHERE status = 'approved' 
-GROUP BY product_group_id;
-
-GRANT SELECT ON public.vw_product_reviews_stats TO authenticated, anon;
-
--- ==========================================
--- GAP ENGINE 2: CATEGORY TREE RPC
--- ==========================================
-DROP FUNCTION IF EXISTS public.get_category_tree(uuid);
+-- 1. Recursive Category Tree RPC
+DROP FUNCTION IF EXISTS public.get_category_tree(uuid, int);
 CREATE OR REPLACE FUNCTION public.get_category_tree(p_parent_id uuid DEFAULT NULL, p_depth int DEFAULT 1)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -44,7 +22,7 @@ BEGIN
             'slug', c.slug,
             'image', c.image,
             'sort_order', c.sort_order,
-            'children', public.get_category_tree(c.id, p_depth + 1) -- Recursive call
+            'children', public.get_category_tree(c.id, p_depth + 1)
         ) ORDER BY c.sort_order ASC
     ), '[]'::jsonb)
     INTO v_result
@@ -62,292 +40,7 @@ $$;
 
 GRANT EXECUTE ON FUNCTION public.get_category_tree(uuid, int) TO authenticated, anon;
 
-
--- 1. Storefront Lightweight Grid View
-DROP VIEW IF EXISTS public.vw_storefront_offer_grid;
-CREATE OR REPLACE VIEW public.vw_storefront_offer_grid
-WITH (security_invoker = false) AS
-SELECT 
-    o.id AS offer_id,
-    o.sku,
-    o.product_id,
-    p.name AS product_name,
-    p.product_group_id,
-    COALESCE(o.images, '{}'::text[]) AS offer_images,
-    o.checkout_price,
-    o.retail_price,
-    o.msrp,
-    o.sale_price,
-    o.is_sale,
-    o.featured_deal,
-    o.featured_override,
-    o.offer_type,
-    o.status AS offer_status
-FROM public.offers o
-JOIN public.products p ON o.product_id = p.id
-JOIN public.product_groups pg ON p.product_group_id = pg.id
-JOIN public.brands b ON pg.brand_id = b.id
-WHERE o.status = 'active'::public.offer_status
-  AND o.quantity > 0
-  AND p.is_active = true
-  AND pg.is_active = true
-  AND b.is_active = true;
-
--- Grant permissions for public grid view
-GRANT SELECT ON public.vw_storefront_offer_grid TO authenticated, anon;
-
-
--- 2. Storefront Heavyweight Detail View (PDP)
-DROP VIEW IF EXISTS public.vw_storefront_pdp CASCADE;
-CREATE OR REPLACE VIEW public.vw_storefront_pdp
-WITH (security_invoker = true) AS
-SELECT 
-    g.*,
-    o.condition,
-    o.battery_health,
-    o.quantity AS inventory_level,
-    COALESCE(o.notes, '{}'::text[]) AS notes,
-    COALESCE(o.includes, '{}'::text[]) AS includes,
-    CASE WHEN o.offer_type = 'consignment'::public.offer_type THEN o.source_url ELSE NULL END AS source_url,
-    p.storage,
-    p.color,
-    cd.hex_code AS color_hex,
-    pg.description AS group_description,
-    rs.average_rating,
-    rs.total_reviews,
-    COALESCE(
-      (
-        SELECT jsonb_agg(
-          jsonb_build_object(
-            'label', a.name,
-            'value', COALESCE(ao.option_value, pav.text_value)
-          )
-        )
-        FROM public.product_attribute_values pav
-        JOIN public.attributes a ON pav.attribute_id = a.id
-        LEFT JOIN public.attribute_options ao ON pav.option_id = ao.id
-        WHERE pav.product_id = p.id
-      ),
-      '[]'::jsonb
-    ) AS attributes,
-    COALESCE(
-      (
-        SELECT jsonb_agg(
-          jsonb_build_object(
-            'offer_id', sib_o.id,
-            'sku', sib_o.sku,
-            'storage', sib_p.storage,
-            'color', sib_p.color,
-            'color_hex', sib_cd.hex_code,
-            'price', sib_o.checkout_price,
-            'inventory_level', sib_o.quantity
-          )
-        )
-        FROM public.offers sib_o
-        JOIN public.products sib_p ON sib_o.product_id = sib_p.id
-        LEFT JOIN public.color_dictionary sib_cd ON sib_p.color = sib_cd.name
-        WHERE sib_p.product_group_id = p.product_group_id
-          AND sib_o.status = 'active'
-          AND sib_o.quantity > 0
-          AND sib_p.is_active = true
-      ),
-      '[]'::jsonb
-    ) AS product_group_offers
-FROM public.vw_storefront_offer_grid g
-JOIN public.offers o ON g.offer_id = o.id
-JOIN public.products p ON o.product_id = p.id
-JOIN public.product_groups pg ON p.product_group_id = pg.id
-LEFT JOIN public.color_dictionary cd ON p.color = cd.name
-LEFT JOIN public.vw_product_reviews_stats rs ON pg.id = rs.product_group_id;
-
-GRANT SELECT ON public.vw_storefront_pdp TO authenticated, anon;
-
-
--- 3. Administrative Offers Grid View
-DROP VIEW IF EXISTS public.vw_admin_offers_grid;
-CREATE OR REPLACE VIEW public.vw_admin_offers_grid 
-WITH (security_invoker = true) AS
-SELECT 
-    o.id AS offer_id,
-    o.sku,
-    o.product_id,
-    o.condition,
-    o.battery_health,
-    o.landed_cost,
-    o.retail_price,
-    o.sale_price,
-    o.msrp,
-    o.checkout_price,
-    o.is_sale,
-    o.featured_deal,
-    o.featured_override,
-    COALESCE(o.images, '{}'::text[]) AS offer_images,
-    o.quantity AS inventory_level,
-    o.status AS offer_status,
-    o.offer_type,
-    o.admin_notes,
-    COALESCE(o.notes, '{}'::text[]) AS notes,
-    COALESCE(o.includes, '{}'::text[]) AS includes,
-    o.source,
-    o.source_url,
-    o.created_at,
-    o.updated_at,
-    p.name AS product_name,
-    p.slug AS product_slug,
-    p.storage,
-    p.color,
-    cd.hex_code AS color_hex,
-    p.is_active AS product_is_active,
-    pg.id AS product_group_id,
-    pg.name AS group_name,
-    pg.slug AS group_slug,
-    pg.is_active AS group_is_active,
-    b.id AS brand_id,
-    b.name AS brand_name,
-    b.slug AS brand_slug,
-    CASE 
-        WHEN o.checkout_price > 0 AND o.landed_cost IS NOT NULL THEN 
-            ROUND(((o.checkout_price - o.landed_cost) / o.checkout_price) * 100, 2)
-        ELSE 0 
-    END AS gross_margin_pct
-FROM public.offers o
-JOIN public.products p ON o.product_id = p.id
-JOIN public.product_groups pg ON p.product_group_id = pg.id
-JOIN public.brands b ON pg.brand_id = b.id
-LEFT JOIN public.color_dictionary cd ON p.color = cd.name
-WHERE public.is_admin();
-
--- Grant permissions for admin view
-GRANT SELECT ON public.vw_admin_offers_grid TO authenticated;
-
-
--- =========================================================
--- VARIANT SLUG GENERATION & CASCADING FUNCTIONS (Moved from Phase 1.2)
--- =========================================================
-
--- Generate variant slug automatically before insert or update of keys
-CREATE OR REPLACE FUNCTION public.compute_variant_slug(
-    p_parent_slug text,
-    p_storage text,
-    p_color text
-)
-RETURNS text
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
-AS $$
-DECLARE
-    v_suffix text := '';
-    v_storage text;
-    v_color text;
-BEGIN
-    IF p_parent_slug IS NULL OR length(trim(p_parent_slug)) = 0 THEN
-        RAISE EXCEPTION 'Parent slug is required';
-    END IF;
-
-    IF p_storage IS NOT NULL AND trim(p_storage) <> '' AND upper(trim(p_storage)) <> 'N/A' THEN
-        v_storage := btrim(lower(regexp_replace(regexp_replace(trim(p_storage), '[^a-zA-Z0-9\s\-]', '', 'g'), '[\s\-]+', '-', 'g')), '-');
-        IF v_storage <> '' THEN
-            v_suffix := v_suffix || '-' || v_storage;
-        END IF;
-    END IF;
-
-    IF p_color IS NOT NULL AND trim(p_color) <> '' AND upper(trim(p_color)) <> 'N/A' THEN
-        v_color := btrim(lower(regexp_replace(regexp_replace(trim(p_color), '[^a-zA-Z0-9\s\-]', '', 'g'), '[\s\-]+', '-', 'g')), '-');
-        IF v_color <> '' THEN
-            v_suffix := v_suffix || '-' || v_color;
-        END IF;
-    END IF;
-
-    RETURN p_parent_slug || v_suffix;
-END;
-$$;
-REVOKE EXECUTE ON FUNCTION public.compute_variant_slug(text, text, text) FROM PUBLIC;
-
-CREATE OR REPLACE FUNCTION public.generate_variant_slug()
-RETURNS trigger
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
-AS $$
-DECLARE
-    v_parent_slug text;
-    v_base_slug text;
-    v_final_slug text;
-    v_counter integer := 1;
-BEGIN
-    SELECT slug INTO v_parent_slug FROM public.product_groups WHERE id = NEW.product_group_id FOR UPDATE;
-    IF v_parent_slug IS NULL THEN
-        RAISE EXCEPTION 'Parent product_group with id % not found', NEW.product_group_id;
-    END IF;
-
-    v_base_slug := public.compute_variant_slug(v_parent_slug, NEW.storage, NEW.color);
-    v_final_slug := v_base_slug;
-
-    -- Sequential collision resolver loop
-    LOOP
-        IF NEW.id IS NOT NULL THEN
-            IF NOT EXISTS (
-                SELECT 1 FROM public.products 
-                WHERE slug = v_final_slug AND id IS DISTINCT FROM NEW.id
-            ) THEN
-                EXIT;
-            END IF;
-        ELSE
-            IF NOT EXISTS (
-                SELECT 1 FROM public.products 
-                WHERE slug = v_final_slug
-            ) THEN
-                EXIT;
-            END IF;
-        END IF;
-
-        v_final_slug := v_base_slug || '-' || v_counter;
-        v_counter := v_counter + 1;
-    END LOOP;
-
-    NEW.slug := v_final_slug;
-    RETURN NEW;
-END;
-$$;
-REVOKE EXECUTE ON FUNCTION public.generate_variant_slug() FROM PUBLIC;
-
-DROP TRIGGER IF EXISTS trg_generate_variant_slug ON public.products;
-CREATE OR REPLACE TRIGGER trg_generate_variant_slug
-    BEFORE INSERT OR UPDATE OF color, storage, product_group_id, slug ON public.products
-    FOR EACH ROW
-    EXECUTE FUNCTION public.generate_variant_slug();
-
--- Cascade parent slug changes to variant slugs
-CREATE OR REPLACE FUNCTION public.cascade_variant_slug_on_group_update()
-RETURNS trigger
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
-AS $$
-BEGIN
-    IF OLD.slug IS DISTINCT FROM NEW.slug THEN
-        UPDATE public.products
-        SET slug = ''
-        WHERE product_group_id = NEW.id;
-    END IF;
-    RETURN NEW;
-END;
-$$;
-REVOKE EXECUTE ON FUNCTION public.cascade_variant_slug_on_group_update() FROM PUBLIC;
-
-DROP TRIGGER IF EXISTS trg_cascade_variant_slug_on_group_update ON public.product_groups;
-CREATE OR REPLACE TRIGGER trg_cascade_variant_slug_on_group_update
-    AFTER UPDATE OF slug ON public.product_groups
-    FOR EACH ROW
-    EXECUTE FUNCTION public.cascade_variant_slug_on_group_update();
-
-
--- =========================================================
--- STOREFRONT RPC APIs (Idempotent Views Boundary)
--- =========================================================
-
--- 1. get_filtered_offers
+-- 2. Storefront Filtered Offers Search RPC
 CREATE OR REPLACE FUNCTION public.get_filtered_offers(
     p_category_slug text DEFAULT NULL,
     p_filter_categories text[] DEFAULT NULL,
@@ -417,10 +110,8 @@ BEGIN
         g.offer_status
     FROM public.vw_storefront_offer_grid g
     WHERE
-      -- Price range
       (p_price_min IS NULL OR g.checkout_price >= p_price_min)
       AND (p_price_max IS NULL OR g.checkout_price <= p_price_max)
-      -- Search query
       AND (
           p_search_query IS NULL
           OR g.product_group_id IN (
@@ -428,7 +119,6 @@ BEGIN
               WHERE fts @@ websearch_to_tsquery('english', p_search_query)
           )
       )
-      -- Condition (multi-select, checked via raw offers table using EXISTS)
       AND (
           p_conditions IS NULL
           OR EXISTS (
@@ -437,7 +127,6 @@ BEGIN
                 AND o.condition::text = ANY(p_conditions)
           )
       )
-      -- Storage (multi-select, checked via raw products table using EXISTS)
       AND (
           p_storage IS NULL
           OR EXISTS (
@@ -446,7 +135,6 @@ BEGIN
                 AND p.storage = ANY(p_storage)
           )
       )
-      -- Color family filter via 3NF relational check against color_dictionary
       AND (
           p_filter_colors IS NULL
           OR EXISTS (
@@ -457,7 +145,6 @@ BEGIN
                 AND cd.family = ANY(p_filter_colors)
           )
       )
-      -- Parent category (routing context slug, e.g. /shop/iphones)
       AND (
           p_category_slug IS NULL
           OR EXISTS (
@@ -468,7 +155,6 @@ BEGIN
                 AND c.slug = p_category_slug
           )
       )
-      -- Sidebar category filters (multi-select)
       AND (
           p_filter_categories IS NULL
           OR EXISTS (
@@ -479,7 +165,6 @@ BEGIN
                 AND c.slug = ANY(p_filter_categories)
           )
       )
-      -- Brand filters (multi-select, semi-join)
       AND (
           p_filter_brands IS NULL
           OR EXISTS (
@@ -490,7 +175,6 @@ BEGIN
                 AND b.slug = ANY(p_filter_brands)
           )
       )
-      -- Dynamic EAV attribute filters
       AND (
           p_attributes IS NULL
           OR p_attributes = '{}'::jsonb
@@ -525,8 +209,7 @@ GRANT EXECUTE ON FUNCTION public.get_filtered_offers(
     integer, integer, text
 ) TO anon, authenticated;
 
-
--- 2. get_facet_counts (Independent Facets)
+-- 3. Storefront Facet Counter RPC
 CREATE OR REPLACE FUNCTION public.get_facet_counts(
     p_category_slug text DEFAULT NULL,
     p_filter_categories text[] DEFAULT NULL,
@@ -558,9 +241,6 @@ BEGIN
     END IF;
 
     WITH
-    -- ----------------------------------------------------------------
-    -- CONDITION COUNTS: apply all filters EXCEPT p_conditions
-    -- ----------------------------------------------------------------
     condition_counts AS (
         SELECT o.condition::text AS val, count(*) AS cnt
         FROM public.vw_storefront_offer_grid g
@@ -607,9 +287,6 @@ BEGIN
           ))
         GROUP BY o.condition
     ),
-    -- ----------------------------------------------------------------
-    -- STORAGE COUNTS: apply all filters EXCEPT p_storage
-    -- ----------------------------------------------------------------
     storage_counts AS (
         SELECT p.storage AS val, count(*) AS cnt
         FROM public.vw_storefront_offer_grid g
@@ -656,9 +333,6 @@ BEGIN
           ))
         GROUP BY p.storage
     ),
-    -- ----------------------------------------------------------------
-    -- COLOR FAMILY COUNTS: apply all filters EXCEPT p_filter_colors
-    -- ----------------------------------------------------------------
     color_family_counts AS (
         SELECT cd.family AS val, count(DISTINCT g.offer_id) AS cnt
         FROM public.vw_storefront_offer_grid g
@@ -704,9 +378,6 @@ BEGIN
           ))
         GROUP BY cd.family
     ),
-    -- ----------------------------------------------------------------
-    -- BRAND COUNTS: apply all filters EXCEPT p_filter_brands
-    -- ----------------------------------------------------------------
     brand_counts AS (
         SELECT b.slug AS val, b.name AS brand_name, count(*) AS cnt
         FROM public.vw_storefront_offer_grid g
@@ -752,9 +423,6 @@ BEGIN
           ))
         GROUP BY b.slug, b.name
     ),
-    -- ----------------------------------------------------------------
-    -- CATEGORY COUNTS: apply all filters EXCEPT p_filter_categories
-    -- ----------------------------------------------------------------
     category_counts AS (
         SELECT c.slug AS val, c.name AS cat_name, c.image AS cat_image, count(*) AS cnt
         FROM public.vw_storefront_offer_grid g
@@ -800,9 +468,6 @@ BEGIN
           ))
         GROUP BY c.slug, c.name, c.image
     ),
-    -- ----------------------------------------------------------------
-    -- EAV ATTRIBUTE COUNTS: independent facet for dynamic specs
-    -- ----------------------------------------------------------------
     attribute_counts AS (
         SELECT
             a.code AS attr_code,
@@ -867,10 +532,6 @@ BEGIN
           ))
         GROUP BY a.code, COALESCE(ao.option_value, pav.text_value)
     ),
-    -- ----------------------------------------------------------------
-    -- PRICE RANGE: apply all filters (fully filtered)
-    -- ----------------------------------------------------------------
-    -- INTENTIONAL UX: We do not apply p_price_min/max filters to the price_stats CTE so the frontend slider bounds do not shrink dynamically during selection.
     price_stats AS (
         SELECT
             COALESCE(MIN(g.checkout_price), 0) AS min_price,
@@ -918,9 +579,6 @@ BEGIN
               WHERE fts @@ websearch_to_tsquery('english', p_search_query)
           ))
     ),
-    -- ----------------------------------------------------------------
-    -- TOTAL COUNT: fully filtered result count for pagination
-    -- ----------------------------------------------------------------
     total_count AS (
         SELECT count(*) AS cnt
         FROM public.vw_storefront_offer_grid g
@@ -968,9 +626,6 @@ BEGIN
               WHERE fts @@ websearch_to_tsquery('english', p_search_query)
           ))
     ),
-    -- ----------------------------------------------------------------
-    -- AGGREGATE: build the nested JSON objects
-    -- ----------------------------------------------------------------
     agg_conditions AS (
         SELECT COALESCE(jsonb_object_agg(val, cnt), '{}'::jsonb) AS j FROM condition_counts
     ),
@@ -1022,10 +677,7 @@ GRANT EXECUTE ON FUNCTION public.get_facet_counts(
     text, text[], text[], text[], text[], text[], jsonb, numeric, numeric, text
 ) TO anon, authenticated;
 
-
--- ==========================================
--- SEARCH AUTOCOMPLETE RPC
--- ==========================================
+-- 4. Search Suggestions Autocomplete RPC
 CREATE OR REPLACE FUNCTION public.get_search_suggestions(p_query text)
 RETURNS TABLE (
     id uuid,
@@ -1042,9 +694,7 @@ LANGUAGE sql STABLE SECURITY DEFINER AS $$
 $$;
 GRANT EXECUTE ON FUNCTION public.get_search_suggestions(text) TO authenticated, anon;
 
--- ==========================================
--- TOP BRANDS (BY ACTIVE INVENTORY)
--- ==========================================
+-- 5. Top Brands Aggregation RPC
 CREATE OR REPLACE FUNCTION public.get_top_brands(limit_count int DEFAULT 6)
 RETURNS SETOF public.brands
 LANGUAGE sql
@@ -1066,3 +716,201 @@ AS $$
     LIMIT limit_count;
 $$;
 GRANT EXECUTE ON FUNCTION public.get_top_brands(int) TO authenticated, anon;
+
+-- 6. Initialize or Retrieve Cart RPC
+CREATE OR REPLACE FUNCTION public.get_or_create_cart(
+    p_user_id uuid DEFAULT NULL,
+    p_session_id text DEFAULT NULL
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_cart_id uuid;
+BEGIN
+    IF p_user_id IS NULL AND p_session_id IS NULL THEN
+        RAISE EXCEPTION 'Either p_user_id or p_session_id must be provided';
+    END IF;
+
+    IF p_user_id IS NOT NULL AND p_user_id IS DISTINCT FROM auth.uid() THEN 
+        RAISE EXCEPTION 'Unauthorized cart access'; 
+    END IF;
+
+    IF p_user_id IS NOT NULL THEN
+        SELECT id INTO v_cart_id
+        FROM public.carts
+        WHERE person_id = p_user_id AND status = 'active'::public.cart_status;
+        
+        IF v_cart_id IS NOT NULL THEN
+            RETURN v_cart_id;
+        END IF;
+
+        BEGIN
+            INSERT INTO public.carts (person_id, status)
+            VALUES (p_user_id, 'active'::public.cart_status)
+            RETURNING id INTO v_cart_id;
+        EXCEPTION WHEN unique_violation THEN
+            SELECT id INTO v_cart_id
+            FROM public.carts
+            WHERE person_id = p_user_id AND status = 'active'::public.cart_status;
+        END;
+    ELSE
+        SELECT id INTO v_cart_id
+        FROM public.carts
+        WHERE sid = p_session_id AND status = 'active'::public.cart_status;
+        
+        IF v_cart_id IS NOT NULL THEN
+            RETURN v_cart_id;
+        END IF;
+
+        BEGIN
+            INSERT INTO public.carts (sid, status)
+            VALUES (p_session_id, 'active'::public.cart_status)
+            RETURNING id INTO v_cart_id;
+        EXCEPTION WHEN unique_violation THEN
+            SELECT id INTO v_cart_id
+            FROM public.carts
+            WHERE sid = p_session_id AND status = 'active'::public.cart_status;
+        END;
+    END IF;
+
+    RETURN v_cart_id;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.get_or_create_cart(uuid, text) TO authenticated, anon;
+
+-- 7. Guest-to-User Cart Merge RPC
+CREATE OR REPLACE FUNCTION public.merge_guest_cart(
+    p_user_id uuid,
+    p_session_id text
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_guest_cart_id uuid;
+    v_auth_cart_id uuid;
+    v_item RECORD;
+BEGIN
+    IF p_user_id IS NULL OR p_session_id IS NULL THEN
+        RAISE EXCEPTION 'Both p_user_id and p_session_id are required for merging';
+    END IF;
+
+    IF current_setting('request.headers', true) IS NOT NULL 
+       AND p_session_id IS DISTINCT FROM (current_setting('request.headers', true)::json->>'x-pedie-sid') THEN
+        RAISE EXCEPTION 'Unauthorized session merge';
+    END IF;
+
+    SELECT id INTO v_guest_cart_id
+    FROM public.carts
+    WHERE sid = p_session_id AND status = 'active'::public.cart_status
+    FOR UPDATE;
+
+    v_auth_cart_id := public.get_or_create_cart(p_user_id, NULL);
+
+    IF v_guest_cart_id IS NULL OR v_guest_cart_id = v_auth_cart_id THEN
+        RETURN v_auth_cart_id;
+    END IF;
+
+    FOR v_item IN 
+        SELECT offer_id, quantity 
+        FROM public.cart_items 
+        WHERE cart_id = v_guest_cart_id
+    LOOP
+        INSERT INTO public.cart_items (cart_id, offer_id, quantity)
+        VALUES (v_auth_cart_id, v_item.offer_id, v_item.quantity)
+        ON CONFLICT (cart_id, offer_id) 
+        DO UPDATE SET 
+            quantity = public.cart_items.quantity + EXCLUDED.quantity,
+            updated_at = now();
+    END LOOP;
+
+    DELETE FROM public.carts WHERE id = v_guest_cart_id;
+
+    RETURN v_auth_cart_id;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.merge_guest_cart(uuid, text) TO authenticated, anon;
+
+-- 8. Order JSON Exporter RPC
+CREATE OR REPLACE FUNCTION public.get_order_receipt_json(
+    p_order_id uuid
+)
+RETURNS json
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_receipt json;
+BEGIN
+    SELECT json_build_object(
+        'id', o.id,
+        'order_number', o.order_number,
+        'discount_code', o.discount_code,
+        'discount_value', o.discount_value,
+        'subtotal', o.subtotal,
+        'shipping_cost', o.shipping_cost,
+        'total_due', o.total_due,
+        'status', o.status,
+        'created_at', o.created_at,
+        'updated_at', o.updated_at,
+        'customer', json_build_object(
+            'id', p.id,
+            'email', p.email,
+            'first_name', p.first_name,
+            'last_name', p.last_name,
+            'phone', p.phone,
+            'avatar_url', p.avatar_url
+        ),
+        'shipping_address', CASE WHEN sa.id IS NOT NULL THEN json_build_object(
+            'recipient_name', sa.recipient_name,
+            'recipient_phone', sa.recipient_phone,
+            'alternative_phone', sa.alternative_phone,
+            'county', sa.county,
+            'city_or_town', sa.city_or_town,
+            'estate_or_suburb', sa.estate_or_suburb,
+            'road_or_street', sa.road_or_street,
+            'building_name', sa.building_name,
+            'house_or_office_number', sa.house_or_office_number,
+            'landmark', sa.landmark
+        ) ELSE NULL END,
+        'items', COALESCE(
+            (
+                SELECT json_agg(
+                    json_build_object(
+                        'id', oi.id,
+                        'order_quantity', oi.order_quantity,
+                        'unit_price', oi.unit_price,
+                        'total_price', oi.total_price,
+                        'offer_id', oi.offer_id,
+                        'product_name', pg.name,
+                        'offer_images', off.images,
+                        'sku', off.sku
+                    )
+                )
+                FROM public.order_items oi
+                LEFT JOIN public.offers off ON oi.offer_id = off.id
+                LEFT JOIN public.products prod ON off.product_id = prod.id
+                LEFT JOIN public.product_groups pg ON prod.product_group_id = pg.id
+                WHERE oi.order_id = o.id
+            ),
+            '[]'::json
+        )
+    ) INTO v_receipt
+    FROM public.orders o
+    JOIN public.profiles p ON o.person_id = p.id
+    LEFT JOIN public.postal_addresses sa ON o.shipping_address_id = sa.id
+    WHERE o.id = p_order_id AND (o.person_id = auth.uid() OR public.is_admin());
+
+    RETURN v_receipt;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.get_order_receipt_json(uuid) TO authenticated, anon;

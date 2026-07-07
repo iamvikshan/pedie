@@ -99,6 +99,9 @@ the relational baseline.
 - [x] **1.2.6** Enforce partial unique index `idx_postal_addresses_one_default`
       on postal address defaults, and tighten RLS checks on
       `product_group_categories` with active nested queries.
+- [x] **1.2.7** Refactored migrations into 8 strict dependency-ordered slices
+      (Extensions, Types, Utils, Tables, Policies, Triggers, Views, RPCs) to
+      eliminate godfiles.
 
 ### 1.3 EAV Attribute Engine
 

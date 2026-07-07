@@ -1,0 +1,305 @@
+-- 1. profiles Table
+CREATE TABLE IF NOT EXISTS public.profiles (
+    id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    first_name text DEFAULT '' NOT NULL,
+    last_name text DEFAULT '' NOT NULL,
+    email text DEFAULT '' NOT NULL,
+    phone text DEFAULT '' NOT NULL,
+    avatar_url text DEFAULT '' NOT NULL,
+    role public.user_role DEFAULT 'customer'::public.user_role NOT NULL,
+    is_active boolean DEFAULT true NOT NULL,
+    last_login_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT chk_profiles_phone_no_whitespace CHECK (phone = btrim(phone))
+);
+
+-- 2. brands Table
+CREATE TABLE IF NOT EXISTS public.brands (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
+    name text NOT NULL,
+    slug text NOT NULL UNIQUE CHECK (slug <> ''),
+    logo text NOT NULL DEFAULT '',
+    website text NOT NULL DEFAULT '',
+    is_active boolean DEFAULT true NOT NULL,
+    sort_order integer DEFAULT 0 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+-- 3. categories Table
+CREATE TABLE IF NOT EXISTS public.categories (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
+    name text NOT NULL,
+    slug text NOT NULL UNIQUE CHECK (slug <> ''),
+    description text NOT NULL DEFAULT '',
+    image text NOT NULL DEFAULT '',
+    parent_id uuid REFERENCES public.categories(id) ON DELETE CASCADE,
+    is_active boolean DEFAULT true NOT NULL,
+    sort_order integer DEFAULT 0 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+-- 4. product_groups Table
+CREATE TABLE IF NOT EXISTS public.product_groups (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
+    brand_id uuid NOT NULL REFERENCES public.brands(id) ON DELETE RESTRICT,
+    name text NOT NULL,
+    slug text NOT NULL UNIQUE CHECK (slug <> ''),
+    description text NOT NULL DEFAULT '',
+    image text NOT NULL DEFAULT '',
+    average_rating numeric DEFAULT 0 NOT NULL CHECK (average_rating >= 0 AND average_rating <= 5),
+    review_count integer DEFAULT 0 NOT NULL CHECK (review_count >= 0),
+    is_active boolean DEFAULT true NOT NULL,
+    fts tsvector,
+    embedding extensions.vector(1536),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+-- 5. reviews Table
+CREATE TABLE IF NOT EXISTS public.reviews (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    product_group_id uuid NOT NULL REFERENCES public.product_groups(id) ON DELETE CASCADE,
+    person_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    rating integer NOT NULL CONSTRAINT chk_reviews_rating_range CHECK (rating >= 1 AND rating <= 5),
+    title text,
+    body text,
+    status text NOT NULL DEFAULT 'pending' CONSTRAINT chk_reviews_status_values CHECK (status IN ('pending', 'approved', 'rejected')),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+-- 6. color_dictionary Table
+CREATE TABLE IF NOT EXISTS public.color_dictionary (
+    name text PRIMARY KEY,
+    hex_code text NOT NULL,
+    family text NOT NULL
+);
+
+-- Color Seed Data
+INSERT INTO public.color_dictionary (name, hex_code, family)
+VALUES ('N/A', '#cccccc', 'Other')
+ON CONFLICT (name) DO NOTHING;
+
+-- 7. products Table
+CREATE TABLE IF NOT EXISTS public.products (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
+    product_group_id uuid NOT NULL REFERENCES public.product_groups(id) ON DELETE CASCADE,
+    name text NOT NULL,
+    slug text NOT NULL UNIQUE CHECK (slug <> ''),
+    storage text DEFAULT 'N/A'::text NOT NULL,
+    color text DEFAULT 'N/A'::text NOT NULL REFERENCES public.color_dictionary(name) ON DELETE RESTRICT,
+    is_active boolean DEFAULT true NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+-- 8. offers Table
+CREATE TABLE IF NOT EXISTS public.offers (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
+    sku text NOT NULL UNIQUE,
+    product_id uuid NOT NULL REFERENCES public.products(id) ON DELETE RESTRICT,
+    condition public.condition_grade NOT NULL DEFAULT 'good'::public.condition_grade,
+    battery_health integer CHECK (battery_health >= 0 AND battery_health <= 100),
+    landed_cost numeric CHECK (landed_cost >= 0),
+    retail_price numeric NOT NULL CHECK (retail_price >= 0),
+    sale_price numeric CHECK (sale_price >= 0),
+    msrp numeric CHECK (msrp >= 0),
+    checkout_price numeric NOT NULL CHECK (checkout_price >= 0),
+    is_sale boolean DEFAULT false NOT NULL,
+    featured_deal boolean DEFAULT false NOT NULL,
+    featured_override boolean DEFAULT false NOT NULL,
+    images text[] DEFAULT '{}'::text[] NOT NULL,
+    quantity integer DEFAULT 1 NOT NULL CHECK (quantity >= 0),
+    status public.offer_status DEFAULT 'draft'::public.offer_status NOT NULL,
+    offer_type public.offer_type DEFAULT 'standard'::public.offer_type NOT NULL,
+    admin_notes text DEFAULT ''::text NOT NULL,
+    notes text[] DEFAULT '{}'::text[] NOT NULL,
+    includes text[] DEFAULT '{}'::text[] NOT NULL,
+    source text DEFAULT ''::text NOT NULL,
+    source_url text DEFAULT ''::text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT chk_enforce_landed_cost_on_active CHECK (status = 'draft'::public.offer_status OR landed_cost IS NOT NULL)
+);
+
+-- 9. product_group_categories Table
+CREATE TABLE IF NOT EXISTS public.product_group_categories (
+    product_group_id uuid NOT NULL REFERENCES public.product_groups(id) ON DELETE CASCADE,
+    category_id uuid NOT NULL REFERENCES public.categories(id) ON DELETE CASCADE,
+    is_primary boolean DEFAULT false NOT NULL,
+    PRIMARY KEY (product_group_id, category_id)
+);
+
+-- 10. postal_addresses Table
+CREATE TABLE IF NOT EXISTS public.postal_addresses (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
+    person_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    address_type text CHECK (address_type IN ('billing', 'shipping', 'other')) DEFAULT 'shipping'::text NOT NULL,
+    recipient_name text NOT NULL,
+    recipient_phone text NOT NULL,
+    alternative_phone text DEFAULT ''::text NOT NULL,
+    county text NOT NULL,
+    city_or_town text NOT NULL,
+    estate_or_suburb text NOT NULL,
+    road_or_street text DEFAULT ''::text NOT NULL,
+    building_name text NOT NULL,
+    house_or_office_number text NOT NULL,
+    landmark text NOT NULL,
+    is_default boolean DEFAULT false NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+-- 11. attributes Table
+CREATE TABLE IF NOT EXISTS public.attributes (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
+    code text NOT NULL UNIQUE,
+    name text NOT NULL,
+    is_filterable boolean DEFAULT false NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+-- 12. attribute_options Table
+CREATE TABLE IF NOT EXISTS public.attribute_options (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
+    attribute_id uuid NOT NULL REFERENCES public.attributes(id) ON DELETE CASCADE,
+    option_value text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    UNIQUE (attribute_id, option_value),
+    CONSTRAINT uq_attribute_options_composite UNIQUE (attribute_id, id)
+);
+
+-- 13. product_attribute_values Table
+CREATE TABLE IF NOT EXISTS public.product_attribute_values (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
+    product_id uuid NOT NULL REFERENCES public.products(id) ON DELETE CASCADE,
+    attribute_id uuid NOT NULL REFERENCES public.attributes(id) ON DELETE CASCADE,
+    option_id uuid,
+    text_value text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    UNIQUE (product_id, attribute_id),
+    CONSTRAINT check_option_or_text_value CHECK (
+      (option_id IS NOT NULL AND text_value IS NULL) OR
+      (option_id IS NULL AND text_value IS NOT NULL)
+    ),
+    CONSTRAINT fk_product_attribute_values_composite FOREIGN KEY (attribute_id, option_id) REFERENCES public.attribute_options(attribute_id, id) ON DELETE CASCADE
+);
+
+-- 14. promotions Table
+CREATE TABLE IF NOT EXISTS public.promotions (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
+    code text NOT NULL UNIQUE,
+    description text DEFAULT ''::text NOT NULL,
+    discount_type text CHECK (discount_type IN ('percentage', 'fixed_amount')) NOT NULL,
+    discount_value numeric NOT NULL CHECK (discount_value > 0),
+    minimum_order_value numeric DEFAULT 0 NOT NULL CHECK (minimum_order_value >= 0),
+    max_uses integer,
+    current_uses integer DEFAULT 0 NOT NULL CHECK (current_uses >= 0),
+    is_active boolean DEFAULT true NOT NULL,
+    starts_at timestamp with time zone DEFAULT now() NOT NULL,
+    expires_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT check_promotions_percentage_limit CHECK (discount_type != 'percentage' OR discount_value <= 100),
+    CONSTRAINT check_promotions_date_order CHECK (expires_at IS NULL OR expires_at > starts_at),
+    CONSTRAINT check_promotions_usage_limit CHECK (max_uses IS NULL OR current_uses <= max_uses)
+);
+
+-- 15. carts Table
+CREATE TABLE IF NOT EXISTS public.carts (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
+    person_id uuid REFERENCES public.profiles(id) ON DELETE CASCADE,
+    sid text,
+    CONSTRAINT carts_owner_required CHECK (person_id IS NOT NULL OR sid IS NOT NULL),
+    status public.cart_status DEFAULT 'active'::public.cart_status NOT NULL,
+    expires_at timestamp with time zone DEFAULT (now() + interval '7 days') NOT NULL,
+    promotion_id uuid REFERENCES public.promotions(id) ON DELETE SET NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+-- 16. cart_items Table
+CREATE TABLE IF NOT EXISTS public.cart_items (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
+    cart_id uuid NOT NULL REFERENCES public.carts(id) ON DELETE CASCADE,
+    offer_id uuid NOT NULL REFERENCES public.offers(id) ON DELETE CASCADE,
+    quantity integer DEFAULT 1 NOT NULL CHECK (quantity > 0),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    UNIQUE (cart_id, offer_id)
+);
+
+-- 17. orders Table
+CREATE TABLE IF NOT EXISTS public.orders (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
+    order_number text NOT NULL UNIQUE,
+    person_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
+    billing_address_id uuid NOT NULL REFERENCES public.postal_addresses(id) ON DELETE RESTRICT,
+    shipping_address_id uuid NOT NULL REFERENCES public.postal_addresses(id) ON DELETE RESTRICT,
+    promotion_id uuid REFERENCES public.promotions(id) ON DELETE RESTRICT,
+    discount_code text,
+    discount_value numeric DEFAULT 0 NOT NULL CHECK (discount_value >= 0),
+    subtotal numeric NOT NULL CHECK (subtotal >= 0),
+    shipping_cost numeric DEFAULT 0 NOT NULL CHECK (shipping_cost >= 0),
+    total_due numeric GENERATED ALWAYS AS (subtotal + shipping_cost - discount_value) STORED NOT NULL,
+    status public.order_status DEFAULT 'payment_due'::public.order_status NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT check_orders_total_due_non_negative CHECK (total_due >= 0)
+);
+
+-- 18. order_items Table
+CREATE TABLE IF NOT EXISTS public.order_items (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
+    order_id uuid NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
+    offer_id uuid NOT NULL REFERENCES public.offers(id) ON DELETE RESTRICT,
+    order_quantity integer NOT NULL CHECK (order_quantity > 0),
+    unit_price numeric NOT NULL CHECK (unit_price >= 0),
+    total_price numeric GENERATED ALWAYS AS (order_quantity * unit_price) STORED,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT check_order_items_total_price_non_negative CHECK (total_price >= 0),
+    CONSTRAINT uq_order_items_order_offer UNIQUE (order_id, offer_id)
+);
+
+-- 19. Indexes Setup
+CREATE INDEX IF NOT EXISTS idx_product_groups_embedding_hnsw ON public.product_groups USING hnsw (embedding vector_cosine_ops);
+CREATE INDEX IF NOT EXISTS idx_product_groups_name_trgm ON public.product_groups USING gist (name gist_trgm_ops);
+CREATE INDEX IF NOT EXISTS idx_categories_parent_id ON public.categories (parent_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_profiles_unique_phone ON public.profiles(phone) WHERE phone != '';
+
+CREATE INDEX IF NOT EXISTS idx_reviews_group_status ON public.reviews(product_group_id, status);
+CREATE INDEX IF NOT EXISTS idx_reviews_person_id ON public.reviews(person_id);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_product_groups_one_primary ON public.product_group_categories (product_group_id) WHERE (is_primary = true);
+CREATE INDEX IF NOT EXISTS idx_products_product_group_id ON public.products(product_group_id);
+CREATE INDEX IF NOT EXISTS idx_offers_product_id ON public.offers(product_id);
+CREATE INDEX IF NOT EXISTS idx_postal_addresses_person_id ON public.postal_addresses(person_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_postal_addresses_one_default ON public.postal_addresses (person_id, address_type) WHERE (is_default = true);
+CREATE INDEX IF NOT EXISTS idx_offers_active_filter ON public.offers (quantity) WHERE status = 'active';
+CREATE INDEX IF NOT EXISTS idx_offers_checkout_price ON public.offers (checkout_price) WHERE status = 'active';
+CREATE INDEX IF NOT EXISTS idx_postal_addresses_default ON public.postal_addresses (person_id) WHERE is_default = true;
+
+CREATE INDEX IF NOT EXISTS idx_attribute_options_attr_id ON public.attribute_options(attribute_id);
+CREATE INDEX IF NOT EXISTS idx_pav_product_id ON public.product_attribute_values(product_id);
+CREATE INDEX IF NOT EXISTS idx_pav_attribute_id ON public.product_attribute_values(attribute_id);
+CREATE INDEX IF NOT EXISTS idx_pav_option_id ON public.product_attribute_values(option_id);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_carts_one_active_per_person ON public.carts (person_id) WHERE (status = 'active'::public.cart_status);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_carts_one_active_per_sid ON public.carts (sid) WHERE (status = 'active'::public.cart_status AND sid IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_carts_person_id ON public.carts(person_id);
+CREATE INDEX IF NOT EXISTS idx_cart_items_cart_id ON public.cart_items(cart_id);
+CREATE INDEX IF NOT EXISTS idx_cart_items_offer_id ON public.cart_items(offer_id);
+CREATE INDEX IF NOT EXISTS idx_carts_sid ON public.carts (sid);
+
+CREATE INDEX IF NOT EXISTS idx_orders_person_id ON public.orders(person_id);
+CREATE INDEX IF NOT EXISTS idx_orders_promotion_id ON public.orders(promotion_id);
+CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON public.order_items(order_id);
+CREATE INDEX IF NOT EXISTS idx_order_items_offer_id ON public.order_items(offer_id);
+CREATE INDEX IF NOT EXISTS idx_orders_user_status ON public.orders (person_id, status);
