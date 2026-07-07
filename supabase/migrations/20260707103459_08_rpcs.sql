@@ -741,20 +741,20 @@ BEGIN
     IF p_user_id IS NOT NULL THEN
         SELECT id INTO v_cart_id
         FROM public.carts
-        WHERE person_id = p_user_id AND status = 'active'::public.cart_status;
+        WHERE user_id = p_user_id AND status = 'active'::public.cart_status;
         
         IF v_cart_id IS NOT NULL THEN
             RETURN v_cart_id;
         END IF;
 
         BEGIN
-            INSERT INTO public.carts (person_id, status)
+            INSERT INTO public.carts (user_id, status)
             VALUES (p_user_id, 'active'::public.cart_status)
             RETURNING id INTO v_cart_id;
         EXCEPTION WHEN unique_violation THEN
             SELECT id INTO v_cart_id
             FROM public.carts
-            WHERE person_id = p_user_id AND status = 'active'::public.cart_status;
+            WHERE user_id = p_user_id AND status = 'active'::public.cart_status;
         END;
     ELSE
         SELECT id INTO v_cart_id
@@ -905,9 +905,9 @@ BEGIN
         )
     ) INTO v_receipt
     FROM public.orders o
-    JOIN public.profiles p ON o.person_id = p.id
+    JOIN public.profiles p ON o.user_id = p.id
     LEFT JOIN public.postal_addresses sa ON o.shipping_address_id = sa.id
-    WHERE o.id = p_order_id AND (o.person_id = auth.uid() OR public.is_admin());
+    WHERE o.id = p_order_id AND (o.user_id = auth.uid() OR public.is_admin());
 
     RETURN v_receipt;
 END;

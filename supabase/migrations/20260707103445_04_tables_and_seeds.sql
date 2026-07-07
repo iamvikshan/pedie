@@ -62,7 +62,7 @@ CREATE TABLE IF NOT EXISTS public.product_groups (
 CREATE TABLE IF NOT EXISTS public.reviews (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     product_group_id uuid NOT NULL REFERENCES public.product_groups(id) ON DELETE CASCADE,
-    person_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
     rating integer NOT NULL CONSTRAINT chk_reviews_rating_range CHECK (rating >= 1 AND rating <= 5),
     title text,
     body text,
@@ -136,7 +136,7 @@ CREATE TABLE IF NOT EXISTS public.product_group_categories (
 -- 10. postal_addresses Table
 CREATE TABLE IF NOT EXISTS public.postal_addresses (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
-    person_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
     address_type text CHECK (address_type IN ('billing', 'shipping', 'other')) DEFAULT 'shipping'::text NOT NULL,
     recipient_name text NOT NULL,
     recipient_phone text NOT NULL,
@@ -214,9 +214,9 @@ CREATE TABLE IF NOT EXISTS public.promotions (
 -- 15. carts Table
 CREATE TABLE IF NOT EXISTS public.carts (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
-    person_id uuid REFERENCES public.profiles(id) ON DELETE CASCADE,
+    user_id uuid REFERENCES public.profiles(id) ON DELETE CASCADE,
     sid text,
-    CONSTRAINT carts_owner_required CHECK (person_id IS NOT NULL OR sid IS NOT NULL),
+    CONSTRAINT carts_owner_required CHECK (user_id IS NOT NULL OR sid IS NOT NULL),
     status public.cart_status DEFAULT 'active'::public.cart_status NOT NULL,
     expires_at timestamp with time zone DEFAULT (now() + interval '7 days') NOT NULL,
     promotion_id uuid REFERENCES public.promotions(id) ON DELETE SET NULL,
@@ -239,7 +239,7 @@ CREATE TABLE IF NOT EXISTS public.cart_items (
 CREATE TABLE IF NOT EXISTS public.orders (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
     order_number text NOT NULL UNIQUE,
-    person_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
+    user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
     billing_address_id uuid NOT NULL REFERENCES public.postal_addresses(id) ON DELETE RESTRICT,
     shipping_address_id uuid NOT NULL REFERENCES public.postal_addresses(id) ON DELETE RESTRICT,
     promotion_id uuid REFERENCES public.promotions(id) ON DELETE RESTRICT,
@@ -275,31 +275,31 @@ CREATE INDEX IF NOT EXISTS idx_categories_parent_id ON public.categories (parent
 CREATE UNIQUE INDEX IF NOT EXISTS idx_profiles_unique_phone ON public.profiles(phone) WHERE phone != '';
 
 CREATE INDEX IF NOT EXISTS idx_reviews_group_status ON public.reviews(product_group_id, status);
-CREATE INDEX IF NOT EXISTS idx_reviews_person_id ON public.reviews(person_id);
+CREATE INDEX IF NOT EXISTS idx_reviews_user_id ON public.reviews(user_id);
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_product_groups_one_primary ON public.product_group_categories (product_group_id) WHERE (is_primary = true);
 CREATE INDEX IF NOT EXISTS idx_products_product_group_id ON public.products(product_group_id);
 CREATE INDEX IF NOT EXISTS idx_offers_product_id ON public.offers(product_id);
-CREATE INDEX IF NOT EXISTS idx_postal_addresses_person_id ON public.postal_addresses(person_id);
-CREATE UNIQUE INDEX IF NOT EXISTS idx_postal_addresses_one_default ON public.postal_addresses (person_id, address_type) WHERE (is_default = true);
+CREATE INDEX IF NOT EXISTS idx_postal_addresses_user_id ON public.postal_addresses(user_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_postal_addresses_one_default ON public.postal_addresses (user_id, address_type) WHERE (is_default = true);
 CREATE INDEX IF NOT EXISTS idx_offers_active_filter ON public.offers (quantity) WHERE status = 'active';
 CREATE INDEX IF NOT EXISTS idx_offers_checkout_price ON public.offers (checkout_price) WHERE status = 'active';
-CREATE INDEX IF NOT EXISTS idx_postal_addresses_default ON public.postal_addresses (person_id) WHERE is_default = true;
+CREATE INDEX IF NOT EXISTS idx_postal_addresses_default ON public.postal_addresses (user_id) WHERE is_default = true;
 
 CREATE INDEX IF NOT EXISTS idx_attribute_options_attr_id ON public.attribute_options(attribute_id);
 CREATE INDEX IF NOT EXISTS idx_pav_product_id ON public.product_attribute_values(product_id);
 CREATE INDEX IF NOT EXISTS idx_pav_attribute_id ON public.product_attribute_values(attribute_id);
 CREATE INDEX IF NOT EXISTS idx_pav_option_id ON public.product_attribute_values(option_id);
 
-CREATE UNIQUE INDEX IF NOT EXISTS idx_carts_one_active_per_person ON public.carts (person_id) WHERE (status = 'active'::public.cart_status);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_carts_one_active_per_person ON public.carts (user_id) WHERE (status = 'active'::public.cart_status);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_carts_one_active_per_sid ON public.carts (sid) WHERE (status = 'active'::public.cart_status AND sid IS NOT NULL);
-CREATE INDEX IF NOT EXISTS idx_carts_person_id ON public.carts(person_id);
+CREATE INDEX IF NOT EXISTS idx_carts_user_id ON public.carts(user_id);
 CREATE INDEX IF NOT EXISTS idx_cart_items_cart_id ON public.cart_items(cart_id);
 CREATE INDEX IF NOT EXISTS idx_cart_items_offer_id ON public.cart_items(offer_id);
 CREATE INDEX IF NOT EXISTS idx_carts_sid ON public.carts (sid);
 
-CREATE INDEX IF NOT EXISTS idx_orders_person_id ON public.orders(person_id);
+CREATE INDEX IF NOT EXISTS idx_orders_user_id ON public.orders(user_id);
 CREATE INDEX IF NOT EXISTS idx_orders_promotion_id ON public.orders(promotion_id);
 CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON public.order_items(order_id);
 CREATE INDEX IF NOT EXISTS idx_order_items_offer_id ON public.order_items(offer_id);
-CREATE INDEX IF NOT EXISTS idx_orders_user_status ON public.orders (person_id, status);
+CREATE INDEX IF NOT EXISTS idx_orders_user_status ON public.orders (user_id, status);
