@@ -339,13 +339,16 @@ All products must meet:
 competitors, up to ~17% (approximately 11-17%) below premium retailers like
 Badili, and 14-29% above grey market. | Product | US Cost | Landed Cost |
 Selling Price | Gross Margin\* | | ------------------------- | ------- |
------------ | ------------- | -------------- | | iPhone 11 (64GB) | $199 | KES
-30,370 | KES 40,000 | 24% | | iPhone 12 (128GB) | $249 | KES 36,870 | KES 50,000
-| 26% | | iPhone 12 Pro Max (256GB) | $299 | KES 43,420 | KES 58,000 | 25% | |
-iPhone 13 Pro (256GB) | $369 | KES 52,520 | KES 68,000 | 23% | | iPhone 14
-(128GB) | $599 | KES 82,420 | KES 95,000 | 13% | | MacBook Air M1 (256GB) | $699
-| KES 95,420 | KES 120,000 | 20% | | MacBook Air M2 (256GB) | $899 | KES 121,420
-| KES 145,000 | 16% |
+----------- | ------------- | -------------- | | iPhone 11 (64GB) |
+$199 | KES
+30,370 | KES 40,000 | 24% | | iPhone 12 (128GB) | $249 | KES 36,870 |
+KES 50,000 | 26% | | iPhone 12 Pro Max (256GB) |
+$299 | KES 43,420 | KES 58,000 | 25% | |
+iPhone 13 Pro (256GB) | $369 | KES
+52,520 | KES 68,000 | 23% | | iPhone 14 (128GB) |
+$599 | KES 82,420 | KES 95,000 | 13% | | MacBook Air M1 (256GB) | $699 | KES
+95,420 | KES 120,000 | 20% | | MacBook Air M2 (256GB) | $899 | KES 121,420 | KES
+145,000 | 16% |
 
 _\*Gross Margin = (Selling Price - Landed Cost) / Selling Price. Excludes
 operating expenses (delivery, packaging, payment processing, warranty reserves).

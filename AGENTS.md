@@ -1,13 +1,15 @@
 > [!IMPORTANT]
 >
-> We are intentionally shipping breaking changes. The app layer (specifically
-> the `src/` folder) is NOT a source of truth, and must be kept off and ignored
-> when making decisions. The
-> [wiki/roadmap.md](file:///workspaces/pedie/wiki/roadmap.md), the `supabase/`
-> folder, and the `types/` folder are the ONLY sources of truth for the current
-> state of the system. Since we are shipping breaking changes, global lints and
-> type checks (`bun run check`) are bypassed and not run, as compilation/lint
-> failures across un-migrated files are expected.
+> **ACTIVE DEVELOPMENT: Data Fetchers Layer (`src/lib/data/`)**
+>
+> - **Sources of Truth:** Rely strictly on the
+>   [wiki/roadmap.md](file:///workspaces/pedie/wiki/roadmap.md), `supabase/`,
+>   `types/`, and `src/lib/data/`.
+> - **Ignored Contexts:** Completely ignore the UI layer (`src/app/`,
+>   `src/components/`) and retiring admin files (`src/lib/data/admin/`).
+> - **Validation Rules:** Global `tsc` is bypassed. Every individual file
+>   created or modified MUST pass local linting (`oxlint <file>`) and
+>   type-checking (`tsgo <file>`) with zero errors.
 
 # Pedie Core — Project Instructions for Agents
 
@@ -107,6 +109,16 @@ per execution run, and only when needed, else, summarize it inline.
 
 ## Pedie quick reference
 
+### Naming Conventions & Semantics
+
+- **Files**: `.ts` files must be `camelCase.ts`. `.tsx` files must be
+  `kebab-case.tsx`.
+- **Functions**: `camelCase` strictly using the `verbNoun` pattern. Names MUST
+  be as short and declarative as possible (e.g., `getOffers`, `createCart`,
+  `deleteOrder`). Never use verbose names like `getFilteredListingsJson`.
+- **Constants**: `UPPER_SNAKE_CASE` (e.g., `MAX_PAGINATION_LIMIT`).
+- **Database Objects**: `snake_case` (e.g., `vw_storefront_pdp`).
+
 ### Stack
 
 - Runtime: Bun version 1.3.14 or greater.
@@ -170,10 +182,23 @@ exclusively:
 - **Zero Aliasing:** Creating wrapper files or type aliases for database schemas
   (e.g., `types/catalog.ts`) is strictly forbidden. The UI must import and use
   the raw, auto-generated SupaZod types directly from `@app-types/supazod`.
-- **No Frankenstein Types:** Never pick database columns and pipe them with
-  ad-hoc UI validation constraints (e.g., `.extend()`). Type coercions (like
-  string-to-number) are solved exclusively at the type-generation pipeline
-  level, never in the UI folder.
+- **The Input/Output Type Boundary (No Frankenstein Types):** Never pick
+  database columns and pipe them with ad-hoc UI validation constraints (e.g.,
+  `.extend()`). Type coercions (like string-to-number) are solved exclusively at
+  the type-generation pipeline level.
+  - **Inputs:** For database inputs (RPC arguments, Inserts, Updates), strictly
+    use the native client types from `types/supabase.ts` (e.g.,
+    `Database["public"]["Functions"]["..."]["Args"]`). This avoids
+    `exactOptionalPropertyTypes` TS compiler conflicts.
+  - **Outputs:** For database outputs (Selects, RPC returns), strictly parse the
+    return data using `z.infer` with the auto-generated schemas from
+    `types/supazod.ts`.
+  - If any manual mapping, filtering, or frankensteining of custom types is
+    attempted, execution must halt and be reported immediately.
+  - **The JSON Airlock Exception:** An exception is permitted ONLY for untyped
+    database JSON returns (e.g., `jsonb_agg` typed as `Json`), where validating
+    the raw payload against a dedicated UI Zod schema is authorized to enforce
+    absolute runtime type safety.
 - **Storefront Pricing Trigger:** All standard storefront pricing calculations
   must be executed at the database layer using Postgres triggers, writing
   `effective_price_kes` directly to Offer instances in the `offers` table.

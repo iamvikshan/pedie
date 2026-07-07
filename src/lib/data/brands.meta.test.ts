@@ -8,9 +8,9 @@ describe("brands data module", () => {
     expect(src).toContain("export async function getBrands")
   })
 
-  test("imports Brand from @app-types/inventory", () => {
+  test("imports publicBrandsRowSchema from @app-types/supazod", () => {
     expect(src).toMatch(
-      /import type\s*\{\s*Brand\s*\}\s*from\s*['"]@app-types\/inventory['"]/,
+      /import\s*\{\s*publicBrandsRowSchema\s*\}\s*from\s*['"]@app-types\/supazod['"]/,
     )
   })
 

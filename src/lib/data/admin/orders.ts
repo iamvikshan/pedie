@@ -1,3 +1,4 @@
+// @deprecated - Scheduled for Phase 5 (EverShop 1:1 Port). Do not refactor.
 import { z } from "zod"
 import { createAdminClient } from "@lib/supabase/admin"
 import type { AdminPaginatedResult } from "@app-types/ui/admin"

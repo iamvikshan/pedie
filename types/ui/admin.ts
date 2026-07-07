@@ -9,14 +9,14 @@ import type {
   ListingStatus,
 } from "../inventory"
 import {
-  publicVwAdminListingsGridRowSchema,
+  publicVwAdminOffersGridRowSchema,
   publicVwAdminProductsGridRowSchema,
 } from "../supazod"
 import type { ProductDataForm } from "./components"
 
 // Data Table Row Shapes for Column Definitions
 export type AdminListingGridRow = z.infer<
-  typeof publicVwAdminListingsGridRowSchema
+  typeof publicVwAdminOffersGridRowSchema
 >
 
 export type SubscriberRow = Subscriber

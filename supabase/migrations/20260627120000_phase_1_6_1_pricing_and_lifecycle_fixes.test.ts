@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 
 const migration: string = await Bun.file(
   new URL(
-    "./20260627120000_phase_1_6_1_pricing_and_lifecycle_fixes.sql",
+    "./20260627120000_phase_1_6_1_pricing_and_lifecycle.sql",
     import.meta.url,
   ),
 ).text()

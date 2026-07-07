@@ -2,30 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { createClient } from "@/lib/supabase/server"
-import { getFilteredListings } from "@/lib/data/listings"
-import { CATALOG_PAGE_SIZE } from "@/lib/format/filters"
 import { requireAdminAction } from "@/lib/auth/adminActionGuard"
-import type {
-  ListingFilters,
-  PaginationParams,
-  SortOption,
-} from "@app-types/ui/filters"
-
-/**
- * Server Action to fetch additional pages of listings for infinite scroll.
- */
-export async function fetchMoreListingsAction(
-  categorySlug: string | null,
-  filters: ListingFilters,
-  sort: SortOption,
-  page: number,
-) {
-  const pagination: PaginationParams = {
-    page,
-    perPage: CATALOG_PAGE_SIZE,
-  }
-  return getFilteredListings(categorySlug, filters, sort, pagination)
-}
 
 // ----------------------------------------------------------------------------
 // STATE MUTATION ACTIONS
@@ -36,31 +13,13 @@ export async function approveDraftAction(id: string) {
   const supabase = await createClient()
 
   const { error } = await supabase
-    .from("listings")
+    .from("offers")
     .update({ status: "active" })
     .eq("id", id)
 
   if (error) {
     console.error("Approve Error:", error)
-    throw new Error("Failed to approve draft listing.")
-  }
-
-  revalidatePath("/admin/listings")
-  return { success: true }
-}
-
-export async function updateDraftColorAction(id: string, color: string) {
-  await requireAdminAction()
-  const supabase = await createClient()
-
-  const { error } = await supabase
-    .from("listings")
-    .update({ color })
-    .eq("id", id)
-
-  if (error) {
-    console.error("Color Update Error:", error)
-    throw new Error("Failed to update listing color.")
+    throw new Error("Failed to approve draft offer.")
   }
 
   revalidatePath("/admin/listings")
@@ -71,11 +30,11 @@ export async function deleteListingAction(id: string) {
   await requireAdminAction()
   const supabase = await createClient()
 
-  const { error } = await supabase.from("listings").delete().eq("id", id)
+  const { error } = await supabase.from("offers").delete().eq("id", id)
 
   if (error) {
     console.error("Delete Error:", error)
-    throw new Error("Failed to delete listing.")
+    throw new Error("Failed to delete offer.")
   }
 
   revalidatePath("/admin/listings")

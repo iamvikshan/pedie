@@ -1,7 +1,10 @@
 import { createClient } from "@lib/supabase/server"
-import type { Brand } from "@app-types/inventory" // V2.1: Use the central type
+import { publicBrandsRowSchema } from "@app-types/supazod"
+import { z } from "zod"
 
-export async function getBrands(): Promise<Brand[]> {
+export async function getBrands(): Promise<
+  z.infer<typeof publicBrandsRowSchema>[]
+> {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from("brands")
@@ -10,30 +13,35 @@ export async function getBrands(): Promise<Brand[]> {
     .order("sort_order", { ascending: true })
 
   if (error) {
-    console.error("Error fetching brands:", error)
+    console.error("Error in getBrands:", error)
     return []
   }
 
-  return data
+  try {
+    return z.array(publicBrandsRowSchema).parse(data)
+  } catch (err) {
+    console.error("Parse error in getBrands:", err)
+    return []
+  }
 }
 
-/**
- * Optimized fetch for the Mobile Drawer / Header.
- * Limits the payload to the top 6 brands to prevent massive JSON serialization.
- */
-export async function getTopHeaderBrands(limit = 6): Promise<Brand[]> {
+export async function getTopHeaderBrands(
+  limit: number = 6,
+): Promise<z.infer<typeof publicBrandsRowSchema>[]> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from("brands")
-    .select("*")
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true })
-    .limit(limit)
+  const { data, error } = await supabase.rpc("get_top_brands", {
+    limit_count: limit,
+  })
 
   if (error) {
-    console.error("Error fetching top header brands:", error)
+    console.error("Error in getTopHeaderBrands:", error)
     return []
   }
 
-  return data
+  try {
+    return z.array(publicBrandsRowSchema).parse(data)
+  } catch (err) {
+    console.error("Parse error in getTopHeaderBrands:", err)
+    return []
+  }
 }

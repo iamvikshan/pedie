@@ -23,6 +23,7 @@ async function runBackup(): Promise<void> {
   const geminiPath = stripLeadingSlash(`${homeDir}/.gemini`)
   const atlasPath = stripLeadingSlash(`${homeDir}/.atlasrc`)
   const envPath = stripLeadingSlash(`${workspaceDir}/.env`)
+  const supabasePath = stripLeadingSlash(`${workspaceDir}/supabase`)
   const gossipPath = stripLeadingSlash(`${workspaceDir}/.gossip`)
 
   // Create the ephemeral tarball backup using Bun.spawnSync (No Node child_process used)
@@ -36,6 +37,7 @@ async function runBackup(): Promise<void> {
     geminiPath,
     atlasPath,
     envPath,
+    supabasePath,
     gossipPath,
   ])
 

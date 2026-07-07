@@ -63,6 +63,8 @@ the relational baseline.
 - [x] **1.1.8** Install `protect_profiles_privileged_columns` trigger, enforce
       strict `search_path = ''` on helper functions, and revoke execution from
       `PUBLIC` to prevent privilege escalation.
+- [x] **1.1.9** Add `reviews` table linking `profiles` to `product_groups` with
+      check constraints and public-read/owner-insert/admin-all RLS policies.
 - [x] **1.2.1** Create custom enum types: `offer_status` (`draft`, `active`,
       `reserved`, `sold`, `returned`, `archived`), `offer_type` (`standard`,
       `preorder`, `consignment`), and `condition_grade` (`new`, `premium`,
@@ -236,13 +238,12 @@ Design and install the required atomic database transaction triggers.
 Create the server-side database views that eliminate N+1 join complexity and
 flatten catalog structures.
 
-- [x] **1.6.1** Create `vw_storefront_offer_grid` (lightweight card view) and
-      `vw_storefront_offer_detail` (heavyweight PDP view) to resolve the N+1
-      querying problem for the client storefront. Enforce explicit active status
-      checks on `brands` (`b.is_active`), wrap text arrays in `COALESCE` to
-      guarantee non-nullable view types on the client, and mandate low-privilege
-      view ownership under `security_invoker = false` to prevent inactive entity
-      leaks.
+- [x] **1.6.1** Create `vw_storefront_offer_grid` (lightweight card view) to
+      resolve the N+1 querying problem for the client storefront. Enforce
+      explicit active status checks on `brands` (`b.is_active`), wrap text
+      arrays in `COALESCE` to guarantee non-nullable view types on the client,
+      and mandate low-privilege view ownership under `security_invoker = false`
+      to prevent inactive entity leaks.
 - [x] **1.6.2** Create `vw_admin_offers_grid` view (comprehensive Offer grid
       exposing administrative fields, dynamic `gross_margin_pct` calculations,
       and `COALESCE` mapped text arrays).
@@ -254,13 +255,22 @@ flatten catalog structures.
       Offer count, total stock, min/max price, storage, color).
 - [x] **1.6.6** Create `vw_cart_totals` view (server-side cart total
       calculations with promotion and shipping fee integration).
-- [ ] **1.6.7** EAV specs hydration: Inject correlated subquery into
-      `vw_storefront_offer_detail` to aggregate variant specs into a JSONB
-      array.
+- [x] **1.6.7** EAV specs hydration: Inject correlated subquery into
+      `vw_storefront_pdp` to aggregate variant specs into a JSONB array.
 - [x] **1.6.8** Append database RPCs (`get_filtered_offers` and
       `get_facet_counts`) directly to
       `20260627105157_phase_1_6_flattened_views.sql` to act as the API boundary
       for the views.
+
+#### 1.6.2 Database Gap Bridging
+
+- [x] **1.6.2.1** Create `vw_storefront_pdp` view with
+      `security_invoker = true`, utilizing `jsonb_agg()` to embed a
+      `family_variants` array containing sibling variant data.
+- [x] **1.6.2.2** Create `get_category_tree` RPC using a recursive CTE to output
+      a fully nested JSON hierarchy of active categories.
+- [x] **1.6.2.3** Create `vw_product_reviews_stats` view to compute
+      `total_reviews` and `average_rating` grouped by product group.
 
 ### 1.7 Data Migration
 
@@ -304,7 +314,7 @@ storefront views and sourcing boundaries.
 - [x] **1.7.9.1** Reconnaissance & Roadmap Sync (Complete `[x]`).
 - [x] **1.7.9.2** Dictionary ETL (`scripts/translate_colors.ts`).
 - [x] **1.7.9.3** Live Excision & View Split (`vw_storefront_offer_grid` &
-      `vw_storefront_offer_detail`).
+      `vw_storefront_pdp`).
 - [x] **1.7.9.4** Seed Burn (`--schema public`).
 - [x] **1.7.9.5** Foundation DDL Scrub.
 - [x] **1.7.9.6** Sourcing Domain: Deprecate and remove legacy
@@ -409,23 +419,24 @@ Refactor `src/lib/data/` fetchers to query the new views and tables. All return
 types are inferred directly via `z.infer<typeof publicVw...RowSchema>` from
 `@app-types/supazod`. No intermediate schemas.
 
-- [ ] **2.3.1** Rename `src/lib/data/products.ts` to
-      `src/lib/data/product-groups.ts`. Refactor `getFamilyBySlug()` to
-      `getProductGroupFamily()` querying `product_groups` -> `products` ->
-      `offers` hierarchy. Reference:
-      [storefront_seo_checkout_AUDIT.md, Section 1.5](file:///workspaces/pedie/.gossip/storefront_seo_checkout_AUDIT.md).
-- [ ] **2.3.2** Rename `src/lib/data/listings.ts` to `src/lib/data/offers.ts`.
+- [x] **2.3.0** Storefront data layer reconnaissance: Audited legacy fetchers
+      and mapped them to SupaZod views/RPCs.
+
+- [x] **2.3.1** Deleted `src/lib/data/products.ts` natively since
+      `vw_storefront_pdp` view handles the nested payload directly at the
+      database view level.
+- [x] **2.3.2** Rename `src/lib/data/listings.ts` to `src/lib/data/offers.ts`.
       Replace all raw table queries with single-request selects against
       `vw_storefront_offer_grid` (for collections, grids, and lists) and
-      `vw_storefront_offer_detail` (for single detail configurators).
-- [ ] **2.3.3** Update `src/lib/data/categories.ts`: change `product_categories`
+      `vw_storefront_pdp` (for single detail configurators).
+- [x] **2.3.3** Update `src/lib/data/categories.ts`: change `product_categories`
       references to `product_group_categories`.
-- [ ] **2.3.4** Update `src/lib/data/reviews.ts`: change `product_id` FK to
+- [x] **2.3.4** Update `src/lib/data/reviews.ts`: change `product_id` FK to
       `product_group_id` FK on the `reviews` table.
-- [ ] **2.3.5** Extend `src/lib/data/search.ts` with semantic search fallback
-      using the `match_product_groups` RPC when lexical results are below
-      threshold.
-- [ ] **2.3.6** Create `src/lib/data/cart.ts`: `getCart()`,
+- [x] **2.3.5** Extend `src/lib/data/search.ts` to use `get_filtered_offers`
+      with `p_search_query` for FTS, and create `getSearchSuggestions` using the
+      `get_search_suggestions` RPC.
+- [x] **2.3.6** Create `src/lib/data/cart.ts`: `getCart()`,
       `getCartBySessionId()`, `getCartByUserId()` server-side read functions.
 
 ### 2.4 Server Actions
@@ -448,7 +459,7 @@ database writes.
 
 ### 2.5 Utility Refactoring
 
-- [ ] **2.5.1** Delete `src/lib/products.ts`. JS-side representative logic is
+- [x] **2.5.1** Delete `src/lib/products.ts`. JS-side representative logic is
       BANNED. Replace with a database-level `DISTINCT ON (product_group_id)`
       query modifier on the grid view.
 - [ ] **2.5.2** Update `src/lib/utils/asset.ts` `resolveItemImages()` to accept
@@ -537,12 +548,10 @@ JSON-LD architecture defined in
 
 ### 3.6 Search Refactoring
 
-- [ ] **3.6.1** Refactor `search_catalog` to use `product_groups.fts` tsvector
-      for lexical matches.
-- [ ] **3.6.2** Implement semantic fallback: when lexical results < threshold,
-      invoke `match_product_groups` RPC with pre-computed embedding vector.
-- [ ] **3.6.3** Merge and deduplicate results by `product_group_id`, then join
-      against `vw_storefront_offer_grid` for the card grid.
+- [ ] **3.6.1** Refactor search page to use `get_filtered_offers` with
+      `p_search_query` for FTS results directly.
+- [ ] **3.6.2** Integrate autocomplete dropdown with `get_search_suggestions`
+      RPC.
 
 ### 3.7 Storefront Validation Gate
 
@@ -733,6 +742,9 @@ Build admin modules for entities that have no current admin UI.
 - [ ] **5.7.3** Build `/admin/promotions` module: Grid (all promotions), New
       (promotion creation wizard with discount type, limits, date range), Edit
       (promotion detail editor).
+- [ ] **5.7.4** Implement Vector/Semantic search pipeline: create edge functions
+      to generate embeddings on `product_groups` via OpenAI, and build
+      `match_product_groups` RPC for similarity matching.
 
 ### 5.8 Order and Customer Detail Routes
 

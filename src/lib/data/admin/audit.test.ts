@@ -1,3 +1,4 @@
+// @deprecated - Scheduled for Phase 5 (EverShop 1:1 Port). Do not refactor.
 import { describe, expect, mock, test, beforeAll } from "bun:test"
 
 beforeAll(async () => {
@@ -10,7 +11,7 @@ beforeAll(async () => {
   }))
 })
 
-import { logAdminEvent } from "@lib/data/audit"
+import { logAdminEvent } from "@data/admin/audit"
 
 describe("logAdminEvent", () => {
   test("should insert admin log entry with all fields", () => {
