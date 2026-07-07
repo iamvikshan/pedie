@@ -567,14 +567,16 @@ export const publicOrderItemsRelationshipsSchema = z.tuple([
 ]);
 
 export const publicOrdersRowSchema = z.object({
-  billing_address_id: z.string(),
+  billing_address: jsonSchema,
   created_at: z.string(),
   discount_code: z.string().nullable(),
   discount_value: postgrestNumeric,
+  gateway_transaction_id: z.string().nullable(),
   id: z.string(),
   order_number: z.string(),
+  payment_metadata: jsonSchema.nullable(),
   promotion_id: z.string().nullable(),
-  shipping_address_id: z.string(),
+  shipping_address: jsonSchema,
   shipping_cost: postgrestNumeric,
   status: publicOrderStatusSchema,
   subtotal: postgrestNumeric,
@@ -584,14 +586,16 @@ export const publicOrdersRowSchema = z.object({
 });
 
 export const publicOrdersInsertSchema = z.object({
-  billing_address_id: z.string(),
+  billing_address: jsonSchema,
   created_at: z.string().optional(),
   discount_code: z.string().optional().nullable(),
   discount_value: postgrestNumeric.optional(),
+  gateway_transaction_id: z.string().optional().nullable(),
   id: z.string().optional(),
   order_number: z.string(),
+  payment_metadata: jsonSchema.optional().nullable(),
   promotion_id: z.string().optional().nullable(),
-  shipping_address_id: z.string(),
+  shipping_address: jsonSchema,
   shipping_cost: postgrestNumeric.optional(),
   status: publicOrderStatusSchema.optional(),
   subtotal: postgrestNumeric,
@@ -601,14 +605,16 @@ export const publicOrdersInsertSchema = z.object({
 });
 
 export const publicOrdersUpdateSchema = z.object({
-  billing_address_id: z.string().optional(),
+  billing_address: jsonSchema.optional(),
   created_at: z.string().optional(),
   discount_code: z.string().optional().nullable(),
   discount_value: postgrestNumeric.optional(),
+  gateway_transaction_id: z.string().optional().nullable(),
   id: z.string().optional(),
   order_number: z.string().optional(),
+  payment_metadata: jsonSchema.optional().nullable(),
   promotion_id: z.string().optional().nullable(),
-  shipping_address_id: z.string().optional(),
+  shipping_address: jsonSchema.optional(),
   shipping_cost: postgrestNumeric.optional(),
   status: publicOrderStatusSchema.optional(),
   subtotal: postgrestNumeric.optional(),
@@ -619,24 +625,10 @@ export const publicOrdersUpdateSchema = z.object({
 
 export const publicOrdersRelationshipsSchema = z.tuple([
   z.object({
-    foreignKeyName: z.literal("orders_billing_address_id_fkey"),
-    columns: z.tuple([z.literal("billing_address_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("postal_addresses"),
-    referencedColumns: z.tuple([z.literal("id")]),
-  }),
-  z.object({
     foreignKeyName: z.literal("orders_promotion_id_fkey"),
     columns: z.tuple([z.literal("promotion_id")]),
     isOneToOne: z.literal(false),
     referencedRelation: z.literal("promotions"),
-    referencedColumns: z.tuple([z.literal("id")]),
-  }),
-  z.object({
-    foreignKeyName: z.literal("orders_shipping_address_id_fkey"),
-    columns: z.tuple([z.literal("shipping_address_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("postal_addresses"),
     referencedColumns: z.tuple([z.literal("id")]),
   }),
   z.object({
@@ -1500,6 +1492,14 @@ export const publicAddToCartArgsSchema = z.object({
 
 export const publicAddToCartReturnsSchema = z.undefined();
 
+export const publicCheckoutCartToOrderArgsSchema = z.object({
+  p_billing_address: jsonSchema,
+  p_cart_id: z.string(),
+  p_shipping_address: jsonSchema,
+});
+
+export const publicCheckoutCartToOrderReturnsSchema = z.string();
+
 export const publicComputeVariantSlugArgsSchema = z.object({
   p_color: z.string(),
   p_parent_slug: z.string(),
@@ -1823,6 +1823,12 @@ export type PublicVwStorefrontPdpRelationships = z.infer<
 export type PublicAddToCartArgs = z.infer<typeof publicAddToCartArgsSchema>;
 export type PublicAddToCartReturns = z.infer<
   typeof publicAddToCartReturnsSchema
+>;
+export type PublicCheckoutCartToOrderArgs = z.infer<
+  typeof publicCheckoutCartToOrderArgsSchema
+>;
+export type PublicCheckoutCartToOrderReturns = z.infer<
+  typeof publicCheckoutCartToOrderReturnsSchema
 >;
 export type PublicComputeVariantSlugArgs = z.infer<
   typeof publicComputeVariantSlugArgsSchema

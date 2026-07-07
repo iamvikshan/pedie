@@ -802,7 +802,7 @@ BEGIN
     END IF;
 
     IF current_setting('request.headers', true) IS NOT NULL 
-       AND p_session_id IS DISTINCT FROM (current_setting('request.headers', true)::json->>'x-pedie-sid') THEN
+       AND p_session_id IS DISTINCT FROM (current_setting('request.headers', true)::json->>'x-store-session') THEN
         RAISE EXCEPTION 'Unauthorized session merge';
     END IF;
 
@@ -869,18 +869,7 @@ BEGIN
             'phone', p.phone,
             'avatar_url', p.avatar_url
         ),
-        'shipping_address', CASE WHEN sa.id IS NOT NULL THEN json_build_object(
-            'recipient_name', sa.recipient_name,
-            'recipient_phone', sa.recipient_phone,
-            'alternative_phone', sa.alternative_phone,
-            'county', sa.county,
-            'city_or_town', sa.city_or_town,
-            'estate_or_suburb', sa.estate_or_suburb,
-            'road_or_street', sa.road_or_street,
-            'building_name', sa.building_name,
-            'house_or_office_number', sa.house_or_office_number,
-            'landmark', sa.landmark
-        ) ELSE NULL END,
+        'shipping_address', o.shipping_address,
         'items', COALESCE(
             (
                 SELECT json_agg(
@@ -906,7 +895,6 @@ BEGIN
     ) INTO v_receipt
     FROM public.orders o
     JOIN public.profiles p ON o.user_id = p.id
-    LEFT JOIN public.postal_addresses sa ON o.shipping_address_id = sa.id
     WHERE o.id = p_order_id AND (o.user_id = auth.uid() OR public.is_admin());
 
     RETURN v_receipt;
@@ -920,26 +908,120 @@ GRANT EXECUTE ON FUNCTION public.get_order_receipt_json(uuid) TO authenticated, 
 -- ==========================================
 CREATE OR REPLACE FUNCTION public.add_to_cart(p_cart_id uuid, p_offer_id uuid, p_quantity int DEFAULT 1)
 RETURNS void
-LANGUAGE plpgsql
+LANGUAGE sql
 SECURITY DEFINER
 AS $$
-BEGIN
-    -- Validate cart ownership to prevent cross-cart manipulation
-    IF NOT EXISTS (
-        SELECT 1 FROM public.carts
-        WHERE id = p_cart_id
-          AND (
-            user_id = auth.uid()
-            OR (sid IS NOT NULL AND sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
-          )
-    ) THEN
-        RAISE EXCEPTION 'Access Denied: You do not own this cart.';
-    END IF;
-
     INSERT INTO public.cart_items (cart_id, offer_id, quantity)
     VALUES (p_cart_id, p_offer_id, p_quantity)
     ON CONFLICT (cart_id, offer_id) 
     DO UPDATE SET quantity = public.cart_items.quantity + EXCLUDED.quantity;
-END;
 $$;
 GRANT EXECUTE ON FUNCTION public.add_to_cart(uuid, uuid, int) TO authenticated, anon;
+
+-- ==========================================
+-- ATOMIC CART-TO-ORDER CHECKOUT
+-- ==========================================
+CREATE OR REPLACE FUNCTION public.checkout_cart_to_order(
+    p_cart_id uuid,
+    p_shipping_address jsonb,
+    p_billing_address jsonb
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_user_id uuid;
+    v_order_id uuid;
+    v_subtotal numeric;
+    v_order_number text;
+    v_cart_status public.cart_status;
+BEGIN
+    -- Verify auth.uid() is not null (Checkout requires Auth)
+    v_user_id := auth.uid();
+    IF v_user_id IS NULL THEN
+        RAISE EXCEPTION 'Authentication required for checkout';
+    END IF;
+
+    -- Lock the cart (FOR UPDATE) and verify it exists, belongs to auth.uid(), and status = 'active'
+    SELECT status INTO v_cart_status
+    FROM public.carts
+    WHERE id = p_cart_id AND user_id = v_user_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Cart not found or access denied';
+    END IF;
+
+    IF v_cart_status IS DISTINCT FROM 'active'::public.cart_status THEN
+        RAISE EXCEPTION 'Cart is not active';
+    END IF;
+
+    -- Lock the associated offers rows for the cart items to prevent concurrent stock changes
+    PERFORM id, quantity
+    FROM public.offers
+    WHERE id IN (SELECT offer_id FROM public.cart_items WHERE cart_id = p_cart_id)
+    FOR UPDATE;
+
+    -- Calculate v_subtotal: Sum of (cart_items.quantity * offers.checkout_price)
+    SELECT COALESCE(SUM(ci.quantity * o.checkout_price), 0) INTO v_subtotal
+    FROM public.cart_items ci
+    JOIN public.offers o ON ci.offer_id = o.id
+    WHERE ci.cart_id = p_cart_id;
+
+    IF v_subtotal = 0 THEN
+        RAISE EXCEPTION 'Cannot checkout an empty cart';
+    END IF;
+
+    -- Generate v_order_number
+    v_order_number := to_char(now(), 'YYYYMMDD') || '-' || upper(substring(gen_random_uuid()::text, 1, 6));
+
+    -- Insert into public.orders
+    INSERT INTO public.orders (
+        order_number,
+        user_id,
+        shipping_address,
+        billing_address,
+        subtotal,
+        status
+    )
+    VALUES (
+        v_order_number,
+        v_user_id,
+        p_shipping_address,
+        p_billing_address,
+        v_subtotal,
+        'payment_due'::public.order_status
+    )
+    RETURNING id INTO v_order_id;
+
+    -- Insert into public.order_items (this automatically triggers stock reduction and unit_price validation)
+    INSERT INTO public.order_items (
+        order_id,
+        offer_id,
+        order_quantity,
+        unit_price
+    )
+    SELECT 
+        v_order_id,
+        ci.offer_id,
+        ci.quantity,
+        o.checkout_price
+    FROM public.cart_items ci
+    JOIN public.offers o ON ci.offer_id = o.id
+    WHERE ci.cart_id = p_cart_id;
+
+    -- Update public.carts: Set status = 'converted'
+    UPDATE public.carts
+    SET status = 'converted'::public.cart_status,
+        updated_at = now()
+    WHERE id = p_cart_id;
+
+    RETURN v_order_id;
+END;
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.checkout_cart_to_order(uuid, jsonb, jsonb) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.checkout_cart_to_order(uuid, jsonb, jsonb) TO authenticated;
+

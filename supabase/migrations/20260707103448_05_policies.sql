@@ -151,28 +151,28 @@ CREATE POLICY pav_admin_all ON public.product_attribute_values FOR ALL TO authen
 DROP POLICY IF EXISTS carts_owner_select ON public.carts;
 CREATE POLICY carts_owner_select ON public.carts FOR SELECT TO public USING (
     auth.uid() = user_id
-    OR (sid IS NOT NULL AND sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
+    OR (sid IS NOT NULL AND sid = current_setting('request.headers', true)::json->>'x-store-session')
 );
 
 DROP POLICY IF EXISTS carts_owner_insert ON public.carts;
 CREATE POLICY carts_owner_insert ON public.carts FOR INSERT TO public WITH CHECK (
     auth.uid() = user_id
-    OR (sid IS NOT NULL AND sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
+    OR (sid IS NOT NULL AND sid = current_setting('request.headers', true)::json->>'x-store-session')
 );
 
 DROP POLICY IF EXISTS carts_owner_update ON public.carts;
 CREATE POLICY carts_owner_update ON public.carts FOR UPDATE TO public USING (
     auth.uid() = user_id
-    OR (sid IS NOT NULL AND sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
+    OR (sid IS NOT NULL AND sid = current_setting('request.headers', true)::json->>'x-store-session')
 ) WITH CHECK (
     auth.uid() = user_id
-    OR (sid IS NOT NULL AND sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
+    OR (sid IS NOT NULL AND sid = current_setting('request.headers', true)::json->>'x-store-session')
 );
 
 DROP POLICY IF EXISTS carts_owner_delete ON public.carts;
 CREATE POLICY carts_owner_delete ON public.carts FOR DELETE TO public USING (
     auth.uid() = user_id
-    OR (sid IS NOT NULL AND sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
+    OR (sid IS NOT NULL AND sid = current_setting('request.headers', true)::json->>'x-store-session')
 );
 
 DROP POLICY IF EXISTS carts_admin_all ON public.carts;
@@ -187,7 +187,7 @@ USING (
         WHERE c.id = cart_id
           AND (
               c.user_id = auth.uid()
-              OR (c.sid IS NOT NULL AND c.sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
+              OR (c.sid IS NOT NULL AND c.sid = current_setting('request.headers', true)::json->>'x-store-session')
           )
     )
 );
@@ -200,7 +200,7 @@ WITH CHECK (
         WHERE c.id = cart_id
           AND (
               c.user_id = auth.uid()
-              OR (c.sid IS NOT NULL AND c.sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
+              OR (c.sid IS NOT NULL AND c.sid = current_setting('request.headers', true)::json->>'x-store-session')
           )
     )
 );
@@ -213,7 +213,7 @@ USING (
         WHERE c.id = cart_id
           AND (
               c.user_id = auth.uid()
-              OR (c.sid IS NOT NULL AND c.sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
+              OR (c.sid IS NOT NULL AND c.sid = current_setting('request.headers', true)::json->>'x-store-session')
           )
     )
 )
@@ -223,7 +223,7 @@ WITH CHECK (
         WHERE c.id = cart_id
           AND (
               c.user_id = auth.uid()
-              OR (c.sid IS NOT NULL AND c.sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
+              OR (c.sid IS NOT NULL AND c.sid = current_setting('request.headers', true)::json->>'x-store-session')
           )
     )
 );
@@ -236,7 +236,7 @@ USING (
         WHERE c.id = cart_id
           AND (
               c.user_id = auth.uid()
-              OR (c.sid IS NOT NULL AND c.sid = current_setting('request.headers', true)::json->>'x-pedie-sid')
+              OR (c.sid IS NOT NULL AND c.sid = current_setting('request.headers', true)::json->>'x-store-session')
           )
     )
 );

@@ -471,14 +471,16 @@ export type Database = {
       }
       orders: {
         Row: {
-          billing_address_id: string
+          billing_address: Json
           created_at: string
           discount_code: string | null
           discount_value: number
+          gateway_transaction_id: string | null
           id: string
           order_number: string
+          payment_metadata: Json | null
           promotion_id: string | null
-          shipping_address_id: string
+          shipping_address: Json
           shipping_cost: number
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
@@ -487,14 +489,16 @@ export type Database = {
           user_id: string
         }
         Insert: {
-          billing_address_id: string
+          billing_address: Json
           created_at?: string
           discount_code?: string | null
           discount_value?: number
+          gateway_transaction_id?: string | null
           id?: string
           order_number: string
+          payment_metadata?: Json | null
           promotion_id?: string | null
-          shipping_address_id: string
+          shipping_address: Json
           shipping_cost?: number
           status?: Database["public"]["Enums"]["order_status"]
           subtotal: number
@@ -503,14 +507,16 @@ export type Database = {
           user_id: string
         }
         Update: {
-          billing_address_id?: string
+          billing_address?: Json
           created_at?: string
           discount_code?: string | null
           discount_value?: number
+          gateway_transaction_id?: string | null
           id?: string
           order_number?: string
+          payment_metadata?: Json | null
           promotion_id?: string | null
-          shipping_address_id?: string
+          shipping_address?: Json
           shipping_cost?: number
           status?: Database["public"]["Enums"]["order_status"]
           subtotal?: number
@@ -520,24 +526,10 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "orders_billing_address_id_fkey"
-            columns: ["billing_address_id"]
-            isOneToOne: false
-            referencedRelation: "postal_addresses"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "orders_promotion_id_fkey"
             columns: ["promotion_id"]
             isOneToOne: false
             referencedRelation: "promotions"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "orders_shipping_address_id_fkey"
-            columns: ["shipping_address_id"]
-            isOneToOne: false
-            referencedRelation: "postal_addresses"
             referencedColumns: ["id"]
           },
           {
@@ -1390,6 +1382,14 @@ export type Database = {
       add_to_cart: {
         Args: { p_cart_id: string; p_offer_id: string; p_quantity?: number }
         Returns: undefined
+      }
+      checkout_cart_to_order: {
+        Args: {
+          p_billing_address: Json
+          p_cart_id: string
+          p_shipping_address: Json
+        }
+        Returns: string
       }
       compute_variant_slug: {
         Args: { p_color: string; p_parent_slug: string; p_storage: string }
