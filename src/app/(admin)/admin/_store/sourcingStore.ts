@@ -1,5 +1,4 @@
 import { create } from "zustand"
-import type { ConditionGrade } from "@app-types/inventory"
 import { generateId } from "@/store/toastStore"
 
 export type StagedListing = {
@@ -8,7 +7,7 @@ export type StagedListing = {
   product_slug: string
   brand_slug: string
   title: string
-  condition: ConditionGrade
+  condition: any
   color: string | null
   color_family: string | null
   storage: string | null
