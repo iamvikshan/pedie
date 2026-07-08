@@ -17,7 +17,7 @@ import {
   TbList,
   TbPhoto,
 } from "react-icons/tb"
-import { exportToCsv } from "@/lib/utils/export"
+import { exportToCsv } from "@/lib/admin/export"
 import { useToastStore } from "@/store/toastStore"
 import { Button } from "@/components/ui/button"
 import { AssetCard } from "@/app/(admin)/admin/media/_components/asset-card"

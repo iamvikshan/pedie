@@ -1,4 +1,4 @@
-import { formatKes } from "@/lib/pricing"
+import { formatKes } from "@/lib/format/price"
 import type { ColumnDef } from "@tanstack/react-table"
 import { formatUserName } from "@lib/utils/user"
 import Link from "next/link"

@@ -25,7 +25,7 @@ export function withApiHandler(
     try {
       return await handler(request, context)
     } catch (error) {
-      const tag = label || new URL(request.url).pathname
+      const tag = label ?? new URL(request.url).pathname
       console.error(`API error [${tag}]:`, error)
       return NextResponse.json(
         { error: "Internal server error" },

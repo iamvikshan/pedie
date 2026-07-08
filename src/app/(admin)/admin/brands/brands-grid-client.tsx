@@ -14,7 +14,7 @@ import {
 import { useGridSelection } from "@/hooks/useGridSelection"
 import { GridBulkActionDock } from "@/app/(admin)/admin/_components/grid-bulk-action-dock"
 import { GridSearchInput } from "@/app/(admin)/admin/_components/grid-search-input"
-import { exportToCsv } from "@/lib/utils/export"
+import { exportToCsv } from "@/lib/admin/export"
 import { useToastStore } from "@/store/toastStore"
 import { TbDownload, TbTrash } from "react-icons/tb"
 import type { BrandRow } from "@data/admin"

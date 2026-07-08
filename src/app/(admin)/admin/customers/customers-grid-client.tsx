@@ -13,7 +13,7 @@ import type { Profile } from "@app-types/crm"
 import { useGridSearch } from "@/hooks/useGridSearch"
 import { GridSearchInput } from "@/app/(admin)/admin/_components/grid-search-input"
 import { DataTable } from "@/app/(admin)/admin/_components/data-table"
-import { exportToCsv } from "@/lib/utils/export"
+import { exportToCsv } from "@/lib/admin/export"
 import { useGridSelection } from "@/hooks/useGridSelection"
 import { GridBulkActionDock } from "@/app/(admin)/admin/_components/grid-bulk-action-dock"
 import {
@@ -23,7 +23,7 @@ import {
 import { useAdminOverlay } from "@/hooks/useAdminOverlay"
 import { GlassDrawer } from "@/components/ui/glass-drawer"
 import { CustomerRoleSwitcher } from "@/app/(admin)/admin/customers/_components/customer-role-switcher"
-import { formatKes } from "@/lib/pricing"
+import { formatKes } from "@/lib/format/price"
 import { formatUserName } from "@/lib/utils/user"
 
 type CustomerDetail = {

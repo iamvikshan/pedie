@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react"
 
-import type { NewsletterStatus } from "@app-types/ui/components"
+export type NewsletterStatus = "idle" | "loading" | "success" | "error"
 
 export function useNewsletter() {
   const [email, setEmail] = useState("")
@@ -23,7 +23,7 @@ export function useNewsletter() {
     }, 3000)
   }
 
-  const subscribe = async (e: React.FormEvent) => {
+  const subscribe = async (e: Event) => {
     e.preventDefault()
     if (!email) return
 

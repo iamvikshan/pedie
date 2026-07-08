@@ -1,6 +1,6 @@
 "use client"
 
-import { formatKes } from "@/lib/pricing"
+import { formatKes } from "@/lib/format/price"
 import { useBagStore } from "@/store/bagStore"
 
 export function BagSummary() {

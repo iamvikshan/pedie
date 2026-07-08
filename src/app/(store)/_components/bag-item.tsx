@@ -1,7 +1,7 @@
 "use client"
 
 import { ConditionBadge } from "@/app/(store)/_components/condition-badge"
-import { formatKes, getDisplayPricing } from "@/lib/pricing"
+import { formatKes, getDisplayPricing } from "@/lib/format/price"
 import { getCdnUrl } from "@/lib/utils/asset"
 import { useBagStore } from "@/store/bagStore"
 import type { BagItemProps } from "@app-types/ui/components"

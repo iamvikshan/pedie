@@ -1,5 +1,5 @@
 import type { OrderItem } from "@app-types/crm"
-import { formatKes } from "@/lib/pricing"
+import { formatKes } from "@/lib/format/price"
 
 type OrderItemsListProps = {
   items: OrderItem[]

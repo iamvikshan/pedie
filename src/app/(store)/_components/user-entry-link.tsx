@@ -3,7 +3,7 @@
 import React from "react"
 import Link from "next/link"
 import { TbUser } from "react-icons/tb"
-import { useAuth } from "@components/auth/auth-provider"
+import { useAuth } from "@/providers/auth-provider"
 import { Identicon } from "@components/ui/identicon"
 
 type UserEntryLinkProps = {

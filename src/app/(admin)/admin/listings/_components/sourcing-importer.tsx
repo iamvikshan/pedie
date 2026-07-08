@@ -12,7 +12,7 @@ import {
   type TerminalLog,
 } from "@/app/(admin)/admin/_components/telemetry-terminal"
 import { extractListingsAction } from "@/lib/actions/admin/sourcing"
-import { useSourcingStore } from "@/store/sourcingStore"
+import { useSourcingStore } from "@/app/(admin)/admin/_store/sourcingStore"
 import { type SourcingProduct } from "@/lib/data/admin/inventory"
 import { TbRadar, TbAlertTriangle, TbSearch } from "react-icons/tb"
 

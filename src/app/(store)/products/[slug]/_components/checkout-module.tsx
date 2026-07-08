@@ -1,7 +1,7 @@
 "use client"
 
 import Image from "next/image"
-import { getDisplayPricing } from "@/lib/pricing"
+import { getDisplayPricing } from "@/lib/format/price"
 import { PriceDisplay } from "@/app/(store)/_components/price-display"
 import { AddToBag } from "@/app/(store)/products/[slug]/_components/add-to-bag"
 import type { CheckoutModuleProps } from "@app-types/ui/components"

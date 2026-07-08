@@ -3,7 +3,7 @@ import { sendPaymentConfirmation } from "@lib/email/send"
 import { formatUserName } from "@lib/utils/user"
 import { capturePayPalPayment } from "@lib/payments/paypal"
 import { createAdminClient } from "@lib/supabase/admin"
-import { kesToUsd } from "@/lib/pricing"
+import { kesToUsd } from "@/lib/utils/pricing"
 import { NextResponse } from "next/server"
 
 const AMOUNT_TOLERANCE_USD = 0.5

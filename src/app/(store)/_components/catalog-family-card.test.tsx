@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { formatKes } from "@lib/pricing"
+import { formatKes } from "@lib/format/price"
 import type { Listing, ProductFamily } from "@app-types/inventory"
 import { mockNextImage, mockNextLink, render, screen } from "@tests/utils"
 

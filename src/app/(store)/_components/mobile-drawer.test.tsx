@@ -12,7 +12,7 @@ import {
 
 // Mock auth provider
 beforeAll(async () => {
-  await mock.module("@components/auth/auth-provider", () => ({
+  await mock.module("@/providers/auth-provider", () => ({
     useAuth: mock(() => ({ user: null, loading: false, profile: null })),
   }))
 })

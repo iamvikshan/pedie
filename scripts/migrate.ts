@@ -1,4 +1,4 @@
-import { downloadAsset, uploadAsset } from "@/lib/utils/admin/r2Edge"
+import { downloadAsset, uploadAsset } from "@/lib/admin/r2Edge"
 
 const BACKUP_KEY = "migration/pedie-developer-state.tar.gz"
 const TEMP_TAR_PATH = "/tmp/migration.tar.gz"

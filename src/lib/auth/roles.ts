@@ -1,9 +1,9 @@
-import type { UserRole } from "@app-types/crm"
+import type { PublicUserRole } from "@app-types/supazod"
 
-export type { UserRole }
+export const STAFF_ROLES: PublicUserRole[] = ["admin", "editor", "support"]
 
-export const STAFF_ROLES: UserRole[] = ["admin", "editor", "support"]
-
-export function isStaffRole(role: string | null | undefined): role is UserRole {
-  return STAFF_ROLES.includes(role as UserRole)
+export function isStaffRole(
+  role: string | null | undefined,
+): role is PublicUserRole {
+  return STAFF_ROLES.includes(role as PublicUserRole)
 }
