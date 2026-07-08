@@ -510,88 +510,62 @@ Implement the core order processing pipeline.
 
 ---
 
-## Phase 3: The Storefront and SEO JSON-LD Injection
+## Phase 3: The Variant-Driven Storefront & Central SEO
 
 Rewire all public-facing routes to use the new data model and emit
-Schema.org-compliant structured data. Route strategy defined in
-[storefront_seo_checkout_AUDIT.md, Section 1](file:///workspaces/pedie/.gossip/storefront_seo_checkout_AUDIT.md).
-JSON-LD architecture defined in
-[storefront_seo_checkout_AUDIT.md, Section 2](file:///workspaces/pedie/.gossip/storefront_seo_checkout_AUDIT.md).
+Schema.org-compliant structured data. The PDP slug resolves to a `Product`
+(variant) row, not a `ProductGroup`. Sibling variants and active offers are
+aggregated as JSONB arrays in the refactored `vw_storefront_pdp` view.
 
-### 3.1 SEO Module Refactoring
+### 3.0 Database Time Travel (The Fat DB Foundation)
 
-- [ ] **3.1.1** Refactor `src/lib/seo/structuredData.ts`: replace
-      `productJsonLd()` with `productGroupJsonLd(group, variants)` emitting the
-      full `ProductGroup` -> `hasVariant[]` -> `Product` -> `offers[]` ->
-      `Offer` hierarchy.
-- [ ] **3.1.2** Add `websiteJsonLd()` emitting `WebSite` with `SearchAction` for
-      Google Sitelinks Searchbox.
-- [ ] **3.1.3** Standardize `mapConditionToSchemaOrg()`: `new` ->
-      `NewCondition`, `premium`/`excellent`/`good` -> `RefurbishedCondition`,
-      `acceptable` -> `UsedCondition`, `for_parts` -> `DamagedCondition`.
-- [ ] **3.1.4** Update `collectionJsonLd()` to accept `itemCount` from the
-      `vw_storefront_offer_grid` query instead of raw offer counts.
-- [ ] **3.1.5** Add `ProductGroup.variesBy` property (`["storage", "color"]`) to
-      declare variant-defining axes in the JSON-LD output.
+- [x] **3.0.1** Add `seo_title` and `seo_description` columns to
+      `public.products`.
+- [x] **3.0.2** Refactor `vw_storefront_pdp`: Invert the logic to return a
+      single Product (Variant) row. Project `products.slug` and SEO fields.
+      Aggregate `sibling_variants` (other colors/storage) and `active_offers`
+      (inventory conditions/prices) into JSONB arrays.
+- [x] **3.0.3** Refactor `vw_storefront_offer_grid`: Project `products.slug` so
+      catalog cards link directly to specific variant rooms.
+- [x] **3.0.4** Run `db:reset` and regenerate SupaZod types.
+- [x] **3.0.5** Micro-patch: Add luminance to color_dictionary and join
+      categories into storefront views.
 
-### 3.2 Root Layout Updates
+### 3.1 The Centralized SEO Module
 
-- [ ] **3.2.1** Add `WebSite` JSON-LD block alongside the existing
-      `Organization` block in `src/app/layout.tsx`.
+- [x] **3.1.1** Build `constructMetadata(product)` in `metadata.ts` to map
+      canonical URLs, OpenGraph, and Twitter Cards from the DB row.
+- [x] **3.1.2** Build `productVariantJsonLd(product)` in `structuredData.ts`
+      using a strict Zod Airlock for the `active_offers` array. Implement
+      Schema.org Condition Translation Map.
+- [x] **3.1.3** Implement static schemas: `websiteJsonLd()` and
+      `breadcrumbJsonLd()`.
 
-### 3.3 Product Detail Page (PDP) Refactoring
+### 3.2 Sitemaps & Traffic Controllers
 
-- [ ] **3.3.1** Refactor `src/app/(store)/products/[slug]/page.tsx`: change
-      `getFamilyBySlug(slug)` to `getProductGroupFamily(slug)`. The `[slug]`
-      parameter now resolves to `product_groups.slug`.
-- [ ] **3.3.2** Implement variant resolution via `?variant=[product-slug]` query
-      parameter. If absent, resolve to the variant with the lowest-priced active
-      Offer.
-- [ ] **3.3.3** Implement Offer deep-linking via `?sku=[offer-sku]` query
-      parameter.
-- [ ] **3.3.4** Refactor `ProductPageLayout` to render variant pickers (color
-      swatches, storage selectors) that update the URL via shallow routing
-      (`router.replace()` with `{ scroll: false }`).
-- [ ] **3.3.5** Inject `ProductGroup` JSON-LD via `productGroupJsonLd()` in the
-      PDP, replacing the legacy flat `Product` JSON-LD.
-- [ ] **3.3.6** Update `generateMetadata()` to use ProductGroup name and
-      aggregate pricing for Open Graph tags.
-- [ ] **3.3.7** Update `getRelatedListings()` calls to
-      `getRelatedProductGroupFamilies()`.
+- [x] **3.2.1** Wire `app/sitemap.ts` to dynamically fetch active
+      `products.slug` and `categories.slug`.
+- [x] **3.2.2** Update `app/robots.ts` to explicitly block `/cart`, `/checkout`,
+      and `/account`.
 
-### 3.4 Catalog Grid Refactoring
+### 3.3 Route Wiring & UI Resurrection
 
-- [ ] **3.4.1** Refactor `/shop/page.tsx` to query `vw_storefront_offer_grid`.
-- [ ] **3.4.2** Refactor `/shop/[slug]/page.tsx` to query
-      `vw_storefront_offer_grid` filtered by `product_group_categories`.
-- [ ] **3.4.3** Refactor `/deals/page.tsx` to query `vw_storefront_offer_grid`
-      filtered by `is_sale = true`.
-- [ ] **3.4.4** Update all grid card components to accept the flattened view row
-      type instead of the legacy `Listing` type.
-- [ ] **3.4.5** Implement dynamic faceted filtering using EAV
-      `product_attribute_values` for non-core attributes (RAM, network lock).
+- [x] **3.3.1** Refactor `/products/[slug]/page.tsx` to fetch the variant-driven
+      PDP row and inject metadata/JSON-LD.
+- [x] **3.3.2** Wire color/storage swatches with Next.js shallow routing
+      (`router.replace(..., { scroll: false })`).
+- [x] **3.3.3** Wire condition selectors via query parameters.
+- [x] **3.3.4** Wire read-only Customer Reviews component to the I/O layer.
 
-### 3.5 Homepage Refactoring
+### 3.4 Catalog & Shared UI Resurrection
 
-- [ ] **3.5.1** Replace `get_filtered_listings_json` with `getFeaturedOffers()`
-      querying `vw_storefront_offer_grid WHERE featured_deal = true`.
-- [ ] **3.5.2** Replace latest listings fetcher with `getLatestOffers()`
-      querying `vw_storefront_offer_grid ORDER BY created_at DESC`.
-- [ ] **3.5.3** Preserve `getCategoryTree()` (unchanged).
-
-### 3.6 Search Refactoring
-
-- [ ] **3.6.1** Refactor search page to use `get_filtered_offers` with
-      `p_search_query` for FTS results directly.
-- [ ] **3.6.2** Integrate autocomplete dropdown with `get_search_suggestions`
-      RPC.
-
-### 3.7 Storefront Validation Gate
-
-- [ ] **3.7.1** Run `bun run check` -- zero errors in all storefront files.
-- [ ] **3.7.2** Run `bun test` -- all storefront and SEO tests pass.
-- [ ] **3.7.3** Validate JSON-LD output using Google's Rich Results Test tool.
-- [ ] **3.7.4** Run `bun run build` -- production build passes cleanly.
+- [x] **3.4.1** Build Master Fetchers: Implement `getStorefrontOffers` (with
+      search/filter params) and flat `getStorefrontCategories` in the I/O layer.
+- [x] **3.4.2** Resurrect Display Units: Refactor CatalogCard, CatalogGrid, and
+      PriceDisplay to consume raw `PublicVwStorefrontOfferGridRow` arrays. Zero
+      aliasing.
+- [x] **3.4.3** Route Orchestration: Wire `/shop`, `/deals`, and Homepage to
+      consume the Master Fetcher.
 
 ---
 
@@ -675,6 +649,13 @@ persistent-database cart. Architecture defined in
 - [ ] **4.5.5** Run `bun run build` -- final production build passes cleanly.
 - [ ] **4.5.6** Implement End-to-End (E2E) testing suite using
       Playwright/Cypress for the critical checkout flow.
+
+### 4.6 Facet Counter Integration
+
+- [ ] **4.6.1** Define API or Server Action route to invoke the
+      `get_facet_counts` RPC function.
+- [ ] **4.6.2** Rewire the `FilterSidebar` component to consume the dynamic
+      facets counts from `get_facet_counts` instead of static lists.
 
 ---
 
@@ -805,6 +786,11 @@ Build admin modules for entities that have no current admin UI.
 - [ ] **5.9.1** Run `bun run check` -- zero errors/warnings in all admin files.
 - [ ] **5.9.2** Run `bun test` -- all admin grid and form tests pass.
 - [ ] **5.9.3** Run `bun run build` -- production build passes cleanly.
+
+## Phase 5: User Accounts & Post-Purchase
+
+- [ ] **5.1** Full Customer Reviews Pipeline: Auth gates, verified buyer
+      verification, and review submission forms.
 
 ---
 

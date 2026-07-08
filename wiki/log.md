@@ -3,6 +3,23 @@
 **TL;DR**: Chronological log of documentation ingestion, updates, and lint
 audits.
 
+## [2026-07-08] ingest | read-only customer reviews and master data fetchers
+
+Configured read-only customer reviews component with inline `ReviewStats` type
+definitions and `PublicReviewsRow` properties from the synced Zod/TS
+definitions. Built high-performance master fetchers `getStorefrontOffers` (with
+category, brand, isSale filter support) and `getStorefrontCategories` in the
+data fetching layer. Updated master execution roadmap to track milestones 3.3.4
+and 3.4.1 completion.
+
+## [2026-07-08] ingest | variant-driven seo database foundation
+
+Moved the image column from product_groups to products, added storefront SEO
+fields to products, refactored views (vw_storefront_pdp,
+vw_storefront_offer_grid) to be variant-centric, migrated local seed data with
+clean profiles backup restoration, and successfully regenerated type schemas
+(supabase.ts, supazod.ts).
+
 ## [2026-06-30] ingest | type exorcism and generation
 
 Regenerated Supabase types and Zod schemas locally to ingest storefront cart
