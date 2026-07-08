@@ -3,7 +3,8 @@ import {
   publicVwStorefrontOfferGridRowSchema,
   publicVwStorefrontPdpRowSchema,
 } from "@app-types/supazod"
-import { availableFiltersSchema } from "@app-types/ui/filters"
+import type { PublicConditionGrade } from "@app-types/supazod"
+import { availableFiltersSchema } from "@data/filters"
 import type { Database } from "@app-types/supabase"
 import { z } from "zod"
 
@@ -35,7 +36,7 @@ export async function getFacetCounts(
   if (error) {
     console.error("Error in getFacetCounts:", error)
     return {
-      conditions: {},
+      conditions: {} as Record<PublicConditionGrade, number>,
       storages: {},
       colors: {},
       brands: {},
@@ -51,7 +52,7 @@ export async function getFacetCounts(
   } catch (err) {
     console.error("Parse error in getFacetCounts:", err)
     return {
-      conditions: {},
+      conditions: {} as Record<PublicConditionGrade, number>,
       storages: {},
       colors: {},
       brands: {},

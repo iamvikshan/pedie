@@ -199,8 +199,11 @@ exclusively:
     attempted, execution must halt and be reported immediately.
   - **The JSON Airlock Exception:** An exception is permitted ONLY for untyped
     database JSON returns (e.g., `jsonb_agg` typed as `Json`), where validating
-    the raw payload against a dedicated UI Zod schema is authorized to enforce
-    absolute runtime type safety.
+    the raw payload against a dedicated composed Zod schema is authorized to
+    enforce absolute runtime type safety. Full custom handwritten schemas are
+    strictly prohibited; composed schemas must be built using native Zod
+    composition operators (`.pick()`, `.omit()`, `.extend()`, etc.) directly
+    from base sub-schemas imported from `types/supazod.ts`.
 - **Storefront Pricing Trigger:** All standard storefront pricing calculations
   must be executed at the database layer using Postgres triggers, writing
   `effective_price_kes` directly to Offer instances in the `offers` table.
