@@ -409,7 +409,6 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |-- quality
 |   |   |   |   `-- page.tsx
 |   |   |   |-- repairs
-|   |   |   |   |-- page.test.ts
 |   |   |   |   `-- page.tsx
 |   |   |   |-- search
 |   |   |   |   |-- loading.tsx
@@ -418,13 +417,10 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |-- shop
 |   |   |   |   |-- [slug]
 |   |   |   |   |   |-- loading.tsx
-|   |   |   |   |   |-- page.test.ts
 |   |   |   |   |   `-- page.tsx
 |   |   |   |   |-- loading.tsx
-|   |   |   |   |-- page.test.ts
 |   |   |   |   `-- page.tsx
 |   |   |   `-- trade-in
-|   |   |       |-- page.test.ts
 |   |   |       `-- page.tsx
 |   |   |-- api
 |   |   |   |-- admin
@@ -435,55 +431,41 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |-- categories
 |   |   |   |   |   |-- [id]
 |   |   |   |   |   |   `-- route.ts
-|   |   |   |   |   |-- route.test.ts
 |   |   |   |   |   `-- route.ts
 |   |   |   |   |-- customers
 |   |   |   |   |   |-- [id]
 |   |   |   |   |   |   `-- route.ts
-|   |   |   |   |   |-- route.test.ts
 |   |   |   |   |   `-- route.ts
 |   |   |   |   |-- listings
 |   |   |   |   |   |-- [id]
 |   |   |   |   |   |   `-- route.ts
 |   |   |   |   |   |-- preview
 |   |   |   |   |   |   `-- route.ts
-|   |   |   |   |   |-- route.test.ts
 |   |   |   |   |   `-- route.ts
 |   |   |   |   |-- newsletter
 |   |   |   |   |   `-- route.ts
 |   |   |   |   |-- orders
 |   |   |   |   |   |-- [id]
 |   |   |   |   |   |   `-- route.ts
-|   |   |   |   |   |-- route.test.ts
 |   |   |   |   |   `-- route.ts
 |   |   |   |   |-- products
 |   |   |   |   |   |-- [id]
 |   |   |   |   |   |   `-- route.ts
-|   |   |   |   |   |-- route.test.ts
-|   |   |   |   |   |-- route.ts
-|   |   |   |   |   `-- validation.test.ts
+|   |   |   |   |   `-- route.ts
 |   |   |   |   |-- reviews
-|   |   |   |   |   |-- route.test.ts
 |   |   |   |   |   `-- route.ts
 |   |   |   |   |-- sync
-|   |   |   |   |   |-- route.test.ts
 |   |   |   |   |   `-- route.ts
 |   |   |   |   `-- upload
-|   |   |   |       |-- route.test.ts
 |   |   |   |       `-- route.ts
 |   |   |   |-- email
 |   |   |   |   `-- send
-|   |   |   |       |-- route.test.ts
 |   |   |   |       `-- route.ts
 |   |   |   |-- newsletter
-|   |   |   |   |-- route.test.ts
 |   |   |   |   `-- route.ts
 |   |   |   |-- orders
 |   |   |   |   |-- [id]
-|   |   |   |   |   |-- route.test.ts
 |   |   |   |   |   `-- route.ts
-|   |   |   |   |-- orders-auth.test.ts
-|   |   |   |   |-- orders-route.test.ts
 |   |   |   |   `-- route.ts
 |   |   |   |-- payments
 |   |   |   |   |-- mpesa
@@ -495,35 +477,28 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |       `-- route.ts
 |   |   |   |   `-- paypal
 |   |   |   |       |-- capture
-|   |   |   |       |   |-- route.test.ts
 |   |   |   |       |   `-- route.ts
 |   |   |   |       |-- create
-|   |   |   |       |   |-- route.test.ts
 |   |   |   |       |   `-- route.ts
 |   |   |   |       `-- status
 |   |   |   |           `-- route.ts
 |   |   |   |-- revalidate
-|   |   |   |   |-- route.test.ts
 |   |   |   |   `-- route.ts
 |   |   |   |-- search
 |   |   |   |   `-- suggestions
-|   |   |   |       |-- route.test.ts
 |   |   |   |       `-- route.ts
 |   |   |   |-- sync
 |   |   |   |   |-- export
 |   |   |   |   |   `-- route.ts
-|   |   |   |   |-- route.test.ts
 |   |   |   |   `-- route.ts
 |   |   |   `-- webhooks
 |   |   |       `-- paypal
 |   |   |           `-- route.ts
 |   |   |-- globals.css
-|   |   |-- globals.test.ts
 |   |   |-- icon.tsx
 |   |   |-- layout.tsx
 |   |   |-- opengraph-image.tsx
 |   |   |-- robots.ts
-|   |   |-- sitemap.test.ts
 |   |   |-- sitemap.ts
 |   |   `-- twitter-image.tsx
 |   |-- components
@@ -555,8 +530,11 @@ Below is the directory tree of tracked files in this repository:
 |   |       |-- theme-toggle.tsx
 |   |       |-- ui.test.tsx
 |   |       `-- user-anchor.tsx
+|   |-- config
+|   |   |-- hero.ts
+|   |   |-- index.ts
+|   |   `-- promises.ts
 |   |-- config.test.ts
-|   |-- config.ts
 |   |-- emails
 |   |   |-- DeliveryConfirmationEmail.tsx
 |   |   |-- OrderCancelledEmail.tsx
@@ -579,26 +557,22 @@ Below is the directory tree of tracked files in this repository:
 |   |-- lib
 |   |   |-- actions
 |   |   |   |-- admin
+|   |   |   |   |-- offers.ts
 |   |   |   |   `-- pim
 |   |   |   |       |-- index.ts
 |   |   |   |       |-- mediaProcessor.ts
 |   |   |   |       `-- schemas.ts
 |   |   |   |-- cart.ts
-|   |   |   |-- checkout.ts
-|   |   |   |-- listings.ts
-|   |   |   |-- media.ts
-|   |   |   |-- reconciliation.ts
-|   |   |   `-- sourcing.ts
+|   |   |   `-- checkout.ts
+|   |   |-- admin
+|   |   |   `-- formatDate.ts
 |   |   |-- api
 |   |   |   |-- handler.test.ts
 |   |   |   `-- handler.ts
 |   |   |-- auth
-|   |   |   |-- admin.test.ts
 |   |   |   |-- admin.ts
 |   |   |   |-- adminActionGuard.ts
-|   |   |   |-- adminGuard.test.ts
 |   |   |   |-- adminGuard.ts
-|   |   |   |-- helpers.test.ts
 |   |   |   |-- index.ts
 |   |   |   `-- roles.ts
 |   |   |-- bag
@@ -622,29 +596,17 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |   |-- reebelo.ts
 |   |   |   |   |   `-- swappa.ts
 |   |   |   |   `-- system.ts
-|   |   |   |-- brands.meta.test.ts
 |   |   |   |-- brands.ts
 |   |   |   |-- cart.ts
-|   |   |   |-- categories.test.ts
 |   |   |   |-- categories.ts
-|   |   |   |-- hero-json.meta.test.ts
-|   |   |   |-- hero.json
-|   |   |   |-- offers.test.ts
+|   |   |   |-- filters.ts
 |   |   |   |-- offers.ts
-|   |   |   |-- orders.test.ts
-|   |   |   |-- orders.ts
 |   |   |   |-- promises.ts
-|   |   |   |-- reviews.test.ts
 |   |   |   |-- reviews.ts
-|   |   |   |-- search.test.ts
 |   |   |   `-- search.ts
 |   |   |-- email
 |   |   |   |-- client.ts
 |   |   |   `-- send.ts
-|   |   |-- format
-|   |   |   |-- date.ts
-|   |   |   |-- filters.test.ts
-|   |   |   `-- filters.ts
 |   |   |-- motion.test.ts
 |   |   |-- motion.ts
 |   |   |-- payments
@@ -664,17 +626,6 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |-- structuredData.test.ts
 |   |   |   `-- structuredData.ts
 |   |   |-- session.ts
-|   |   |-- sheets
-|   |   |   |-- brands.ts
-|   |   |   |-- categories.ts
-|   |   |   |-- client.ts
-|   |   |   |-- index.ts
-|   |   |   |-- parser.test.ts
-|   |   |   |-- parser.ts
-|   |   |   |-- products.ts
-|   |   |   |-- promotions.ts
-|   |   |   |-- sync.test.ts
-|   |   |   `-- sync.ts
 |   |   |-- slug
 |   |   |   |-- index.ts
 |   |   |   `-- slug.test.ts
@@ -686,14 +637,16 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |-- server.ts
 |   |   |   `-- utils.ts
 |   |   `-- utils
+|   |       |-- admin
+|   |       |   |-- export.ts
+|   |       |   `-- r2Edge.ts
 |   |       |-- asset.ts
-|   |       |-- export.ts
-|   |       |-- r2Edge.ts
 |   |       |-- url.ts
 |   |       `-- user.ts
 |   |-- proxy.test.ts
 |   |-- proxy.ts
 |   `-- store
+|       |-- bagStore.ts
 |       |-- filterStore.ts
 |       |-- sourcingStore.ts
 |       `-- toastStore.ts
@@ -714,8 +667,6 @@ Below is the directory tree of tracked files in this repository:
 |   `-- utils.tsx
 |-- tsconfig.json
 `-- types
-    |-- crm.ts
-    |-- inventory.ts
     |-- supabase.ts
     |-- supazod.ts
     `-- ui
@@ -728,5 +679,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-144 directories, 580 files
+145 directories, 530 files
 ```

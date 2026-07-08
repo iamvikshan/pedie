@@ -1,10 +1,10 @@
 "use client"
 
-import { ThemeToggle } from "@components/ui/theme-toggle"
-import { useBagStore } from "@lib/bag/store"
-import { Button } from "@components/ui/button"
-import { TbArrowsExchange, TbShoppingBag, TbTool } from "react-icons/tb"
 import { UserEntryLink } from "@/app/(store)/_components/user-entry-link"
+import { useBagStore } from "@/store/bagStore"
+import { Button } from "@components/ui/button"
+import { ThemeToggle } from "@components/ui/theme-toggle"
+import { TbArrowsExchange, TbShoppingBag, TbTool } from "react-icons/tb"
 
 export function HeaderActions({ itemCount }: { itemCount: number }) {
   const openBag = useBagStore(s => s.openBag)

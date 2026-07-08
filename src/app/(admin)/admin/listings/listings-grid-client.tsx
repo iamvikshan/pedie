@@ -8,7 +8,7 @@ import { useToastStore } from "@/store/toastStore"
 
 import { TbTrash, TbDownload } from "react-icons/tb"
 
-import { deleteListingAction } from "@/lib/actions/listings"
+import { deleteListingAction } from "@/lib/actions/admin/listings"
 
 import {
   triageListingColumns,

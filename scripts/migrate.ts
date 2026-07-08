@@ -1,4 +1,4 @@
-import { downloadAsset, uploadAsset } from "@/lib/utils/r2Edge"
+import { downloadAsset, uploadAsset } from "@/lib/utils/admin/r2Edge"
 
 const BACKUP_KEY = "migration/pedie-developer-state.tar.gz"
 const TEMP_TAR_PATH = "/tmp/migration.tar.gz"
@@ -16,7 +16,7 @@ async function runBackup(): Promise<void> {
   }
 
   // Overwrite the existing R2 key directly to ensure atomic backup rotation
-  const homeDir = process.env.HOME || "/root"
+  const homeDir = process.env.HOME ?? "/root"
   const workspaceDir = process.cwd()
 
   const stripLeadingSlash = (p: string) => (p.startsWith("/") ? p.slice(1) : p)
@@ -42,9 +42,7 @@ async function runBackup(): Promise<void> {
   ])
 
   if (!tarPack.success) {
-    const errorMsg = tarPack.stderr
-      ? tarPack.stderr.toString()
-      : "Unknown tar packing error"
+    const errorMsg = tarPack.stderr.toString()
     throw new Error(`Failed to create tarball archive: ${errorMsg}`)
   }
   console.log(`Tarball created successfully at ${TEMP_TAR_PATH}`)
@@ -96,9 +94,7 @@ async function runRestore(): Promise<void> {
     console.log("Extracting archive...")
     const tarUnpack = Bun.spawnSync(["tar", "-xzf", TEMP_TAR_PATH, "-C", "/"])
     if (!tarUnpack.success) {
-      const errorMsg = tarUnpack.stderr
-        ? tarUnpack.stderr.toString()
-        : "Unknown tar unpacking error"
+      const errorMsg = tarUnpack.stderr.toString()
       throw new Error(`Failed to extract tarball archive: ${errorMsg}`)
     }
     console.log("Archive extracted successfully.")
@@ -125,7 +121,7 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch(error => {
+main().catch((error: unknown) => {
   console.error("Migration error:", error)
   process.exit(1)
 })

@@ -1,4 +1,4 @@
-import { getOrderById } from "@data/orders"
+import { getOrderById } from "@/lib/data/admin/orders"
 import { getUser } from "@lib/auth"
 import { createPayPalOrder, getApprovalUrl } from "@lib/payments/paypal"
 import { createRateLimiter } from "@lib/security/rateLimit"

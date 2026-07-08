@@ -1,4 +1,7 @@
-import { getOrderByPaymentRef, updateOrderStatus } from "@data/orders"
+import {
+  getOrderByPaymentRef,
+  updateOrderStatus,
+} from "@/lib/data/admin/orders"
 import { sendPaymentConfirmation } from "@lib/email/send"
 import { formatUserName } from "@lib/utils/user"
 import type { STKCallback } from "@lib/payments/mpesa"

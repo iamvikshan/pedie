@@ -10,7 +10,7 @@ import { ShippingForm } from "@/app/(account)/account/checkout/_components/shipp
 import { Alert } from "@components/ui/alert"
 import { Button } from "@components/ui/button"
 import { formatKes } from "@/lib/pricing"
-import { useBagStore } from "@lib/bag/store"
+import { useBagStore } from "@/store/bagStore"
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useState } from "react"
 

@@ -6,7 +6,7 @@ import type { Metadata } from "next"
 import { formatKes } from "@/lib/pricing"
 import { ProductPageLayout } from "@/app/(store)/products/[slug]/_components/product-page-layout"
 import type { ProductPageProps } from "@app-types/ui/navigation"
-import { resolveItemImages } from "@/lib/utils/asset"
+import { getCdnUrl } from "@/lib/utils/asset"
 
 export async function generateMetadata({
   params,
@@ -23,7 +23,10 @@ export async function generateMetadata({
     : representative
   const effectivePrice = currentListing.checkout_price
 
-  const ogImageUrl = resolveItemImages(currentListing, product)[0]
+  const ogImageUrl = getCdnUrl(
+    (currentListing as any).offer_images?.[0] ??
+      (currentListing as any).images?.[0],
+  )
 
   return {
     title: `${product.brand.name} ${product.name} | Pedie`,

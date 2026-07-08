@@ -11,7 +11,7 @@ import {
 } from "react-icons/tb"
 import { AnimatePresence, motion } from "motion/react"
 import { GlassDock, DockItem } from "@components/ui/glass-dock"
-import { useBagStore, useHasHydrated } from "@lib/bag/store"
+import { useBagStore, useHasHydrated } from "@/store/bagStore"
 
 export function SegmentedDock() {
   const pathname = usePathname()

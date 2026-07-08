@@ -1,9 +1,9 @@
 import type { Listing, ProductFamily } from "@app-types/inventory"
-import type { PromiseData } from "@/lib/data/promises"
+import type { PromiseData } from "@/config/promises"
 import { EmptyState } from "@components/ui/empty-state"
 import { CatalogCard } from "@/app/(store)/_components/catalog-card"
 import { PromiseCard } from "@/app/(store)/_components/promise-card"
-import { promises } from "@/lib/data/promises"
+import { promises } from "@/config/promises"
 import { TbSearch } from "react-icons/tb"
 
 export type CatalogGridProps = {

@@ -1278,6 +1278,8 @@ export const publicVwProductReviewsStatsRelationshipsSchema = z.tuple([
 
 export const publicVwStorefrontCartItemsRowSchema = z.object({
   added_at: z.string().nullable(),
+  brand_name: z.string().nullable(),
+  brand_slug: z.string().nullable(),
   cart_id: z.string().nullable(),
   cart_item_id: z.string().nullable(),
   checkout_price: postgrestNumeric.nullable(),
@@ -1291,6 +1293,7 @@ export const publicVwStorefrontCartItemsRowSchema = z.object({
   offer_status: publicOfferStatusSchema.nullable(),
   offer_type: publicOfferTypeSchema.nullable(),
   product_group_id: z.string().nullable(),
+  product_group_slug: z.string().nullable(),
   product_id: z.string().nullable(),
   product_name: z.string().nullable(),
   quantity: postgrestInteger.nullable(),
@@ -1352,6 +1355,8 @@ export const publicVwStorefrontCartItemsRelationshipsSchema = z.tuple([
 ]);
 
 export const publicVwStorefrontOfferGridRowSchema = z.object({
+  brand_name: z.string().nullable(),
+  brand_slug: z.string().nullable(),
   checkout_price: postgrestNumeric.nullable(),
   featured_deal: z.boolean().nullable(),
   featured_override: z.boolean().nullable(),
@@ -1362,6 +1367,7 @@ export const publicVwStorefrontOfferGridRowSchema = z.object({
   offer_status: publicOfferStatusSchema.nullable(),
   offer_type: publicOfferTypeSchema.nullable(),
   product_group_id: z.string().nullable(),
+  product_group_slug: z.string().nullable(),
   product_id: z.string().nullable(),
   product_name: z.string().nullable(),
   retail_price: postgrestNumeric.nullable(),
@@ -1411,6 +1417,8 @@ export const publicVwStorefrontPdpRowSchema = z.object({
   attributes: jsonSchema.nullable(),
   average_rating: z.number().nullable(),
   battery_health: postgrestInteger.nullable(),
+  brand_name: z.string().nullable(),
+  brand_slug: z.string().nullable(),
   checkout_price: postgrestNumeric.nullable(),
   color: z.string().nullable(),
   color_hex: z.string().nullable(),
@@ -1429,6 +1437,7 @@ export const publicVwStorefrontPdpRowSchema = z.object({
   offer_type: publicOfferTypeSchema.nullable(),
   product_group_id: z.string().nullable(),
   product_group_offers: jsonSchema.nullable(),
+  product_group_slug: z.string().nullable(),
   product_id: z.string().nullable(),
   product_name: z.string().nullable(),
   retail_price: postgrestNumeric.nullable(),

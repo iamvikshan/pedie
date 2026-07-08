@@ -1,9 +1,5 @@
-import type {
-  ListingFilters,
-  PaginationParams,
-  SortOption,
-} from "@app-types/ui/filters"
-import type { ConditionGrade } from "@app-types/inventory"
+import type { PaginationParams, SortOption } from "@app-types/ui/filters"
+import type { PublicConditionGrade } from "@app-types/supazod"
 
 export const CATALOG_PAGE_SIZE = 25
 
@@ -23,7 +19,7 @@ const splitUniqueValues = (value: string) =>
 export function parseCatalogParams(
   searchParams: Record<string, string | string[] | undefined>,
 ) {
-  const filters: ListingFilters = {}
+  const filters: Record<string, unknown> = {}
 
   // Next.js searchParams can sometimes be arrays. We normalize to string.
   const getParam = (val: string | string[] | undefined) =>
@@ -31,14 +27,15 @@ export function parseCatalogParams(
 
   const conditionParam = getParam(searchParams.condition)
   if (conditionParam) {
-    const allowedGrades: ConditionGrade[] = [
+    const allowedGrades: PublicConditionGrade[] = [
       "acceptable",
       "good",
       "excellent",
       "premium",
     ]
     const validGrades = splitUniqueValues(conditionParam).filter(
-      (g): g is ConditionGrade => allowedGrades.includes(g as ConditionGrade),
+      (g): g is PublicConditionGrade =>
+        allowedGrades.includes(g as PublicConditionGrade),
     )
     if (validGrades.length > 0) filters.condition = validGrades
   }
@@ -124,3 +121,37 @@ export function isLightHex(hex?: string): boolean {
     hex.toLowerCase(),
   )
 }
+
+// Composed Zod schema strictly using base sub-schemas from supazod.ts
+import {
+  publicBrandsRowSchema,
+  publicCategoriesRowSchema,
+  publicConditionGradeSchema,
+} from "@app-types/supazod"
+import { z } from "zod"
+
+export const availableFiltersSchema = z
+  .object({
+    conditions: z.record(publicConditionGradeSchema, z.number()),
+    brands: z.record(
+      z.string(),
+      publicBrandsRowSchema.pick({ name: true }).extend({ count: z.number() }),
+    ),
+    categories: z.record(
+      z.string(),
+      publicCategoriesRowSchema
+        .pick({ name: true, image: true })
+        .extend({ count: z.number() }),
+    ),
+    storages: z.record(z.string(), z.number()),
+    colors: z.record(z.string(), z.number()),
+    attributes: z.record(z.string(), z.record(z.string(), z.number())),
+    price_range: z.object({
+      min: z.number(),
+      max: z.number(),
+    }),
+    total: z.number(),
+  })
+  .strict()
+
+export type AvailableFilters = z.infer<typeof availableFiltersSchema>

@@ -2,7 +2,7 @@
 
 import { useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { renameMediaAction } from "@/lib/actions/media"
+import { renameMediaAction } from "@/lib/actions/admin/media"
 
 type RenameButtonProps = {
   oldKey: string

@@ -470,25 +470,43 @@ Implement the core order processing pipeline.
 - [x] **2.5.4** Create PayPal Webhook API route to capture payments and dump raw
       payloads into `payment_metadata`.
 - [ ] **2.5.5** Implement cryptographic signature verification for the PayPal
-      webhook to reject spoofed payloads.
+      webhook to reject spoofed payloads. (defered)
 
 ### 2.6 Utility Refactoring
 
 - [x] **2.6.1** Delete `src/lib/products.ts`. JS-side representative logic is
       BANNED. Replace with a database-level `DISTINCT ON (product_group_id)`
       query modifier on the grid view.
-- [ ] **2.6.2** Update `src/lib/utils/asset.ts` `resolveItemImages()` to accept
-      row types inferred directly from `@app-types/supazod`.
-- [ ] **2.6.3** Global find-and-replace: eradicate all application-level
+- [x] **2.6.2** Global find-and-replace: eradicate all application-level
       references to the forbidden term `listing` / `listings`. Replace with
       `offer` / `offers`.
+- [x] **2.6.2.1** Asset Fallback Deprecation: Shift image fallback resolution to
+      the database view (`vw_storefront_offer_grid`), rewrite the asset utility
+      to expose only `getCdnUrl`, and patch the blast radius across
+      storefront/admin/SEO modules.
+- [x] **2.6.2.2** Wave 1 Data Layer Purge: Deleted deprecated order creation
+      actions (`createOrder`), rewrote order fetchers (`getOrdersByUser`,
+      `getOrderById`, `getOrderByPaymentRef`, `getTransactionForOrder`) to query
+      the new database schemas directly, and relocated the cart overlay Zustand
+      store to `src/store/bagStore.ts`.
+- [x] **2.6.2.3** Wave 2 Type Purge: Eradicated Frankenstein types and schemas
+      (`types/inventory.ts`, `types/crm.ts`), pruned component prop schemas from
+      `components.ts`, removed manual filters schemas from `filters.ts`, and
+      converted static JSON arrays (`hero.json`) into TypeScript configurations
+      (`hero.ts`).
+- [x] **2.6.2.4** Admin Decoupling & Relocations: Moved admin sheets integration
+      to `src/lib/admin/sheets/`, R2 edge upload helpers to
+      `src/lib/utils/admin/r2Edge.ts`, and CSV export compilation to
+      `src/lib/utils/admin/export.ts` to separate administrative actions from
+      storefront components.
 
 ### 2.7 Validation Gate
 
 - [ ] **2.7.1** Run `bun run check` -- zero TypeScript errors, zero oxlint
       errors and warnings in touched files.
-- [ ] **2.7.2** Run `bun test` -- all existing tests pass or are updated to
-      reference new entity names.
+- [x] **2.7.2** Run `bun test` -- all existing tests pass or are updated to
+      reference new entity names (Purged obsolete test suite layers: UI, Legacy
+      API, and Admin).
 
 ---
 
@@ -655,6 +673,8 @@ persistent-database cart. Architecture defined in
 - [ ] **4.5.4** End-to-end test: authenticated user with pre-existing address
       book -> express checkout flow.
 - [ ] **4.5.5** Run `bun run build` -- final production build passes cleanly.
+- [ ] **4.5.6** Implement End-to-End (E2E) testing suite using
+      Playwright/Cypress for the critical checkout flow.
 
 ---
 

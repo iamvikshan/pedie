@@ -22,7 +22,13 @@ SELECT
     o.product_id,
     p.name AS product_name,
     p.product_group_id,
-    COALESCE(o.images, '{}'::text[]) AS offer_images,
+    b.name AS brand_name,
+    b.slug AS brand_slug,
+    pg.slug AS product_group_slug,
+    COALESCE(
+        NULLIF(o.images, '{}'::text[]),
+        ARRAY[COALESCE(NULLIF(pg.image, ''), 'products/generic/default.webp')]::text[]
+    ) AS offer_images,
     o.checkout_price,
     o.retail_price,
     o.msrp,

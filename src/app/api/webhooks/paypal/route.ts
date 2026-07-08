@@ -1,8 +1,8 @@
-import { NextResponse } from "next/server"
-import { createAdminClient } from "@lib/supabase/admin"
-import type { Database, Json } from "@app-types/supabase"
-import { z } from "zod"
 import { PAYPAL_API_URL } from "@/config"
+import type { Database, Json } from "@app-types/supabase"
+import { createAdminClient } from "@lib/supabase/admin"
+import { NextResponse } from "next/server"
+import { z } from "zod"
 
 const paypalWebhookSchema = z.object({
   event_type: z.string(),
@@ -31,7 +31,7 @@ const paypalWebhookSchema = z.object({
 
 async function getPayPalAccessToken(): Promise<string> {
   const clientId = process.env.PAYPAL_CLIENT_ID
-  const clientSecret = process.env.PAYPAL_SECRET_KEY
+  const clientSecret = process.env.PAYPAL_CLIENT_SECRET
 
   if (!clientId || !clientSecret) {
     throw new Error("PayPal client credentials are not configured.")

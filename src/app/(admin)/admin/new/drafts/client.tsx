@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { useSourcingStore } from "@/store/sourcingStore"
-import { commitStagedListingsAction } from "@lib/actions/sourcing"
+import { commitStagedListingsAction } from "@/lib/actions/admin/sourcing"
 import { Button } from "@components/ui/button"
 import { Badge } from "@components/ui/badge"
 import { formatKes } from "@lib/pricing"

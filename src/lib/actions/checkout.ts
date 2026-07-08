@@ -1,9 +1,9 @@
 "use server"
 
+import { PAYPAL_API_URL, SITE_URL } from "@/config"
+import { kesToUsd } from "@/lib/pricing"
 import { createClient } from "@/lib/supabase/server"
 import { publicPostalAddressesInsertSchema } from "@app-types/supazod"
-import { kesToUsd } from "@/lib/pricing"
-import { SITE_URL, PAYPAL_API_URL } from "@/config"
 
 const checkoutAddressSchema = publicPostalAddressesInsertSchema.omit({
   id: true,
@@ -80,7 +80,7 @@ export async function createCheckoutSession(
     }
 
     const clientId = process.env.PAYPAL_CLIENT_ID
-    const clientSecret = process.env.PAYPAL_SECRET_KEY
+    const clientSecret = process.env.PAYPAL_CLIENT_SECRET
 
     if (!clientId || !clientSecret) {
       console.error("PayPal credentials not configured on the server.")

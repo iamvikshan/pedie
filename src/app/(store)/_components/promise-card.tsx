@@ -1,4 +1,4 @@
-import type { PromiseData } from "@/lib/data/promises"
+import type { PromiseData } from "@/config/promises"
 import { Button } from "@components/ui/button"
 import { CardShell } from "@components/ui/card-shell"
 import {

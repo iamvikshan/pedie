@@ -7,7 +7,7 @@ import { CardShell } from "@/components/ui/card-shell"
 import { Badge } from "@/components/ui/badge"
 import { RenameButton } from "./rename-button"
 import { getCdnUrl } from "@/lib/utils/asset"
-import { deleteMediaAction } from "@/lib/actions/media"
+import { deleteMediaAction } from "@/lib/actions/admin/media"
 
 type AssetCardProps = {
   asset: {

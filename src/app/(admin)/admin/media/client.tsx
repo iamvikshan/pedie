@@ -7,7 +7,7 @@ import {
   SmartUploader,
   type SelectedEntity,
 } from "@/app/(admin)/admin/media/_components/smart-uploader"
-import { uploadMediaAction } from "@/lib/actions/media"
+import { uploadMediaAction } from "@/lib/actions/admin/media"
 import { TbCloudUpload, TbAlertCircle, TbCircleCheck } from "react-icons/tb"
 import { Input } from "@/components/ui/inputs/field"
 import { useToastStore } from "@/store/toastStore"

@@ -1,6 +1,9 @@
 import { SITE_NAME, SITE_URL, URLS } from "@/config"
-import { resolveItemImages } from "@/lib/utils/asset"
-import type { Category, Listing } from "@app-types/inventory"
+import { getCdnUrl } from "@/lib/utils/asset"
+import type {
+  PublicCategoriesRow,
+  PublicVwStorefrontPdpRow,
+} from "@app-types/supazod"
 
 /**
  * Safely serialize a JSON-LD object for embedding in a <script> tag.
@@ -13,33 +16,31 @@ export function safeJsonLd(data: Record<string, unknown>): string {
     .replace(/&/g, "\\u0026")
 }
 
-export function productJsonLd(listing: Listing) {
+export function productJsonLd(offer: PublicVwStorefrontPdpRow) {
   return {
     "@context": "https://schema.org" as const,
     "@type": "Product" as const,
-    name: listing.product.name,
-    description:
-      listing.product.description ??
-      `${listing.product.brand.name} ${listing.product.name} - ${listing.condition} condition`,
-    image: resolveItemImages(listing, listing.product)[0] ?? undefined,
-    sku: listing.sku,
+    name: offer.product_name ?? "",
+    description: `${offer.product_name ?? ""} - ${offer.condition ?? "excellent"} condition`,
+    image: getCdnUrl(offer.offer_images?.[0]),
+    sku: offer.sku ?? "",
     brand: {
       "@type": "Brand" as const,
-      name: listing.product.brand.name,
+      name: offer.brand_name ?? "Pedie",
     },
     offers: {
       "@type": "Offer" as const,
-      url: `${SITE_URL}/products/${listing.product.slug}?sku=${listing.sku}`,
+      url: `${SITE_URL}/products/${offer.product_group_slug ?? offer.sku ?? ""}`,
       priceCurrency: "KES",
-      price: listing.checkout_price,
+      price: offer.checkout_price ?? 0,
       availability:
-        listing.status === "active"
+        offer.offer_status === "active"
           ? "https://schema.org/InStock"
           : "https://schema.org/OutOfStock",
       itemCondition:
-        listing.condition === "new"
+        offer.condition === "new"
           ? "https://schema.org/NewCondition"
-          : listing.condition === "premium" || listing.condition === "excellent"
+          : offer.condition === "premium" || offer.condition === "excellent"
             ? "https://schema.org/RefurbishedCondition"
             : "https://schema.org/UsedCondition",
     },
@@ -77,15 +78,18 @@ export function breadcrumbJsonLd(items: { name: string; url: string }[]) {
   }
 }
 
-export function collectionJsonLd(category: Category, listingCount: number) {
+export function collectionJsonLd(
+  category: PublicCategoriesRow,
+  offerCount: number,
+) {
   return {
     "@context": "https://schema.org" as const,
     "@type": "CollectionPage" as const,
     name: category.name,
     description:
-      category.description ?? `Browse ${category.name} at ${SITE_NAME}`,
+      category.description || `Browse ${category.name} at ${SITE_NAME}`,
     url: `${SITE_URL}/shop/${category.slug}`,
-    numberOfItems: listingCount,
+    numberOfItems: offerCount,
     isPartOf: {
       "@type": "WebSite" as const,
       name: SITE_NAME,
