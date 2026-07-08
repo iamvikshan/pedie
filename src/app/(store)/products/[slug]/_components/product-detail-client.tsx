@@ -105,11 +105,13 @@ export default function ProductDetailClient({
   }
 
   const warrantyMonths = getWarrantyMonths(selectedListing.condition)
-  const displayImages = (
+  const rawImages =
     (selectedListing as any).offer_images ??
     (selectedListing as any).images ??
     []
-  ).map(getCdnUrl)
+  const fallbackImages =
+    rawImages.length > 0 ? rawImages : product.image ? [product.image] : []
+  const displayImages = fallbackImages.map(getCdnUrl)
 
   return (
     <>

@@ -1,13 +1,13 @@
 "use client"
 
-import type { BagItemProps } from "@app-types/ui/components"
 import { ConditionBadge } from "@/app/(store)/_components/condition-badge"
-import { Button } from "@components/ui/button"
 import { formatKes, getDisplayPricing } from "@/lib/pricing"
-import { useBagStore } from "@lib/bag/store"
+import { getCdnUrl } from "@/lib/utils/asset"
+import { useBagStore } from "@/store/bagStore"
+import type { BagItemProps } from "@app-types/ui/components"
+import { Button } from "@components/ui/button"
 import Image from "next/image"
 import { TbPhoto, TbTrash } from "react-icons/tb"
-import { getCdnUrl } from "@/lib/utils/asset"
 
 export function BagItem({ listing }: BagItemProps) {
   const removeListing = useBagStore(s => s.removeListing)

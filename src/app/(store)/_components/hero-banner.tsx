@@ -11,7 +11,7 @@ import {
   TbPlayerPauseFilled,
   TbPlayerPlayFilled,
 } from "react-icons/tb"
-import heroSlides from "@/config/hero.json"
+import { heroSlides } from "@/config/hero"
 import { GlassDock, DockItem } from "@components/ui/glass-dock"
 
 // Exported constant so it respects UPPER_SNAKE_CASE if needed elsewhere,

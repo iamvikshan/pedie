@@ -3,7 +3,7 @@
 import React from "react"
 import { TbShoppingBag } from "react-icons/tb"
 import { Button } from "@/components/ui/button"
-import { useBagStore, useHasHydrated } from "@lib/bag/store"
+import { useBagStore, useHasHydrated } from "@/store/bagStore"
 import { DashboardActionCard } from "@/app/(account)/account/_components/action-card"
 
 /**

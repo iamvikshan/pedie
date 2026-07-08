@@ -1,6 +1,6 @@
 "use client"
 
-import { useBagStore, useHasHydrated } from "@lib/bag/store"
+import { useBagStore, useHasHydrated } from "@/store/bagStore"
 import { BagItem } from "@/app/(store)/_components/bag-item"
 import { BagSummary } from "@/app/(store)/_components/bag-summary"
 import { Button } from "@components/ui/button"

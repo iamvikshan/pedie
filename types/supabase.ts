@@ -1172,6 +1172,8 @@ export type Database = {
       vw_storefront_cart_items: {
         Row: {
           added_at: string | null
+          brand_name: string | null
+          brand_slug: string | null
           cart_id: string | null
           cart_item_id: string | null
           checkout_price: number | null
@@ -1185,6 +1187,7 @@ export type Database = {
           offer_status: Database["public"]["Enums"]["offer_status"] | null
           offer_type: Database["public"]["Enums"]["offer_type"] | null
           product_group_id: string | null
+          product_group_slug: string | null
           product_id: string | null
           product_name: string | null
           quantity: number | null
@@ -1246,6 +1249,8 @@ export type Database = {
       }
       vw_storefront_offer_grid: {
         Row: {
+          brand_name: string | null
+          brand_slug: string | null
           checkout_price: number | null
           featured_deal: boolean | null
           featured_override: boolean | null
@@ -1256,6 +1261,7 @@ export type Database = {
           offer_status: Database["public"]["Enums"]["offer_status"] | null
           offer_type: Database["public"]["Enums"]["offer_type"] | null
           product_group_id: string | null
+          product_group_slug: string | null
           product_id: string | null
           product_name: string | null
           retail_price: number | null
@@ -1305,6 +1311,8 @@ export type Database = {
           attributes: Json | null
           average_rating: number | null
           battery_health: number | null
+          brand_name: string | null
+          brand_slug: string | null
           checkout_price: number | null
           color: string | null
           color_hex: string | null
@@ -1323,6 +1331,7 @@ export type Database = {
           offer_type: Database["public"]["Enums"]["offer_type"] | null
           product_group_id: string | null
           product_group_offers: Json | null
+          product_group_slug: string | null
           product_id: string | null
           product_name: string | null
           retail_price: number | null

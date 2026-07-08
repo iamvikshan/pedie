@@ -1,7 +1,7 @@
 "use client"
 
 import { formatKes } from "@/lib/pricing"
-import { useBagStore } from "@lib/bag/store"
+import { useBagStore } from "@/store/bagStore"
 
 export function BagSummary() {
   const items = useBagStore(s => s.items)

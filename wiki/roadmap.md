@@ -477,9 +477,9 @@ Implement the core order processing pipeline.
 - [x] **2.6.1** Delete `src/lib/products.ts`. JS-side representative logic is
       BANNED. Replace with a database-level `DISTINCT ON (product_group_id)`
       query modifier on the grid view.
-- [ ] **2.6.2** Global find-and-replace: eradicate all application-level
+- [x] **2.6.2** Global find-and-replace: eradicate all application-level
       references to the forbidden term `listing` / `listings`. Replace with
-      `offer` / `offers`. (ON HOLD)
+      `offer` / `offers`.
 - [x] **2.6.2.1** Asset Fallback Deprecation: Shift image fallback resolution to
       the database view (`vw_storefront_offer_grid`), rewrite the asset utility
       to expose only `getCdnUrl`, and patch the blast radius across
@@ -503,7 +503,7 @@ Implement the core order processing pipeline.
 ### 2.7 Validation Gate
 
 - [ ] **2.7.1** Run `bun run check` -- zero TypeScript errors, zero oxlint
-      errors and warnings in touched files. (ON HOLD)
+      errors and warnings in touched files.
 - [x] **2.7.2** Run `bun test` -- all existing tests pass or are updated to
       reference new entity names (Purged obsolete test suite layers: UI, Legacy
       API, and Admin).
