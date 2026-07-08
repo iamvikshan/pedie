@@ -53,7 +53,7 @@ export function getDisplayPricing(
       : 0
 
   const save_w_pedie_pct =
-    msrp && msrp > checkout_price
+    msrp != null && msrp > 0 && msrp > checkout_price
       ? Math.round(((msrp - checkout_price) / msrp) * 100)
       : 0
 

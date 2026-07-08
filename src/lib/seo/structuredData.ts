@@ -26,11 +26,11 @@ export function productJsonLd(offer: PublicVwStorefrontPdpRow) {
     sku: offer.sku ?? "",
     brand: {
       "@type": "Brand" as const,
-      name: offer.product_name?.split(" ")[0] ?? "Pedie",
+      name: offer.brand_name ?? "Pedie",
     },
     offers: {
       "@type": "Offer" as const,
-      url: `${SITE_URL}/products/${offer.sku ?? ""}`,
+      url: `${SITE_URL}/products/${offer.product_group_slug ?? offer.sku ?? ""}`,
       priceCurrency: "KES",
       price: offer.checkout_price ?? 0,
       availability:

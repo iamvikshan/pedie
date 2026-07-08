@@ -111,7 +111,18 @@ if (!r2Bucket || r2Bucket.trim() === "") {
 }
 export const R2_BUCKET = r2Bucket
 
-export const PAYPAL_API_URL =
-  process.env.NODE_ENV === "production"
+export const PAYPAL_API_URL = (() => {
+  const nextVercelEnv = process.env.NEXT_PUBLIC_VERCEL_ENV
+  const vercelEnv = process.env.VERCEL_ENV
+  const nodeEnv = process.env.NODE_ENV
+
+  const getFirstNonEmpty = (...values: (string | undefined)[]) =>
+    values.find(v => v !== undefined && v !== "")
+
+  const env =
+    getFirstNonEmpty(nextVercelEnv, vercelEnv, nodeEnv) ?? "production"
+
+  return env === "production"
     ? "https://api-m.paypal.com"
     : "https://api-m.sandbox.paypal.com"
+})()

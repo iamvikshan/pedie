@@ -62,14 +62,20 @@ export async function uploadAsset(
   const client = await getR2EdgeClient()
   const url = getEndpointUrl(key)
 
-  const res = await client.fetch(url, {
+  const requestInit: RequestInit & { duplex?: "half" } = {
     method: "PUT",
     headers: {
       "Content-Type": contentType,
       "x-amz-content-sha256": "UNSIGNED-PAYLOAD",
     },
     body: body as unknown as BodyInit,
-  })
+  }
+
+  if (body instanceof ReadableStream) {
+    requestInit.duplex = "half"
+  }
+
+  const res = await client.fetch(url, requestInit)
 
   if (!res.ok) {
     throw new Error(`Failed to upload asset: ${res.status} ${await res.text()}`)
@@ -110,10 +116,20 @@ export async function copyAsset(
   }
 }
 
+function decodeXmlEntities(str: string): string {
+  return str
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+}
+
 export async function listAssets(prefix?: string): Promise<R2AssetMetadata[]> {
-  const client = await getR2EdgeClient()
   const accountId = process.env.R2_ACCOUNT_ID
   const bucket = R2_BUCKET
+  const client = await getR2EdgeClient()
+
   const results: R2AssetMetadata[] = []
   let isTruncated = true
   let continuationToken: string | null = null
@@ -146,7 +162,8 @@ export async function listAssets(prefix?: string): Promise<R2AssetMetadata[]> {
     for (const match of contentsMatches) {
       const contentBlock = match[1]
       if (!contentBlock) continue
-      const key = /<Key>(.*?)<\/Key>/.exec(contentBlock)?.[1] ?? ""
+      const rawKey = /<Key>(.*?)<\/Key>/.exec(contentBlock)?.[1] ?? ""
+      const key = decodeXmlEntities(rawKey)
       const size = Number(/<Size>(.*?)<\/Size>/.exec(contentBlock)?.[1] ?? 0)
       const etag = (
         /<ETag>(.*?)<\/ETag>/.exec(contentBlock)?.[1] ?? ""
@@ -158,10 +175,11 @@ export async function listAssets(prefix?: string): Promise<R2AssetMetadata[]> {
 
     isTruncated = xmlText.includes("<IsTruncated>true</IsTruncated>")
     if (isTruncated) {
-      continuationToken =
+      const rawToken =
         /<NextContinuationToken>(.*?)<\/NextContinuationToken>/.exec(
           xmlText,
         )?.[1] ?? null
+      continuationToken = rawToken ? decodeXmlEntities(rawToken) : null
       if (!continuationToken) {
         isTruncated = false
       }
