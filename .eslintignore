@@ -1,0 +1,7 @@
+src/app/**
+src/components/**
+src/lib/admin/**
+src/lib/actions/admin/**
+src/lib/data/admin/**
+src/providers/**
+scripts/testing.d.ts
