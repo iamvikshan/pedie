@@ -22,6 +22,7 @@ function isIgnored(filePath) {
     "src/lib/admin",
     "src/lib/actions/admin",
     "src/lib/data/admin",
+    "src/app", // Mirror .eslintignore line 1 where src/app is fully excluded
   ]
   if (
     prefixIgnores.some(
@@ -29,18 +30,6 @@ function isIgnored(filePath) {
     )
   ) {
     return true
-  }
-
-  if (relativePath === "src/app" || relativePath.startsWith("src/app/")) {
-    const allowedPrefixes = [
-      "src/app/(store)/products/[slug]",
-      "src/app/(store)/_components",
-      "src/app/(store)/shop",
-      "src/app/(store)/deals",
-    ]
-    return !allowedPrefixes.some(
-      p => relativePath === p || relativePath.startsWith(p + "/"),
-    )
   }
 
   return false

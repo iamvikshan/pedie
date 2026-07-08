@@ -1,18 +1,17 @@
 "use client"
 
-import type { ProductFamily } from "@app-types/inventory"
 import { CatalogCarousel } from "@/app/(store)/_components/catalog-carousel"
 import { fadeInUp, staggerContainer } from "@lib/motion"
 import { motion } from "motion/react"
 import { useMemo, useRef, useState } from "react"
-
+import { PublicVwStorefrontOfferGridRow } from "@app-types/supazod"
 import { Section } from "@/app/(store)/_components/section"
 
 type CustomerFavoritesProps = {
-  families: ProductFamily[]
+  rows: PublicVwStorefrontOfferGridRow[]
 }
 
-export function CustomerFavorites({ families }: CustomerFavoritesProps) {
+export function CustomerFavorites({ rows }: CustomerFavoritesProps) {
   const [activeTab, setActiveTab] = useState("all")
   const scrollRef = useRef<HTMLDivElement>(null)
 
@@ -20,10 +19,10 @@ export function CustomerFavorites({ families }: CustomerFavoritesProps) {
     const defaultTabs = [{ id: "all", label: "All" }]
     const categoryMap = new Map<string, string>()
 
-    families.forEach(f => {
-      if (f.product.category?.slug && f.product.category.name) {
-        if (!categoryMap.has(f.product.category.slug)) {
-          categoryMap.set(f.product.category.slug, f.product.category.name)
+    rows.forEach(r => {
+      if (r.category_slug && r.category_name) {
+        if (!categoryMap.has(r.category_slug)) {
+          categoryMap.set(r.category_slug, r.category_name)
         }
       }
     })
@@ -33,7 +32,7 @@ export function CustomerFavorites({ families }: CustomerFavoritesProps) {
     )
 
     return [...defaultTabs, ...dynamicTabs]
-  }, [families])
+  }, [rows])
 
   const handleTabChange = (id: string) => {
     setActiveTab(id)
@@ -42,8 +41,8 @@ export function CustomerFavorites({ families }: CustomerFavoritesProps) {
     }
   }
 
-  const filtered = families.filter(
-    f => activeTab === "all" || f.product.category?.slug === activeTab,
+  const filtered = rows.filter(
+    r => activeTab === "all" || r.category_slug === activeTab,
   )
 
   // 1. We extract the Tabs UI to pass into the Section's headerContent slot
@@ -100,7 +99,7 @@ export function CustomerFavorites({ families }: CustomerFavoritesProps) {
             animate='visible'
             variants={staggerContainer}
           >
-            <CatalogCarousel ref={scrollRef} items={filtered} />
+            <CatalogCarousel ref={scrollRef} rows={filtered} />
           </motion.div>
         ) : (
           <div className='flex h-64 w-full items-center justify-center rounded-3xl border border-dashed border-border bg-surface-variant/30 mt-4'>

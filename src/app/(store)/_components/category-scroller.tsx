@@ -1,4 +1,4 @@
-import { getProductFamiliesByCategory } from "@data/products"
+import { getStorefrontOffers } from "@data/offers"
 import { CatalogCarousel } from "@/app/(store)/_components/catalog-carousel"
 
 type CategoryScrollerProps = {
@@ -8,9 +8,9 @@ type CategoryScrollerProps = {
 export async function CategoryScroller({
   categorySlug,
 }: CategoryScrollerProps) {
-  const families = await getProductFamiliesByCategory(categorySlug, 8)
+  const rows = await getStorefrontOffers({ categorySlug, limit: 8 })
 
-  if (families.length === 0) {
+  if (rows.length === 0) {
     return (
       <div className='flex h-64 w-full items-center justify-center rounded-3xl border border-dashed border-border bg-surface-variant/30 mt-4'>
         <p className='text-sm font-bold text-ink-muted'>
@@ -20,5 +20,5 @@ export async function CategoryScroller({
     )
   }
 
-  return <CatalogCarousel items={families} />
+  return <CatalogCarousel rows={rows} />
 }

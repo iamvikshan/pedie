@@ -304,30 +304,22 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |-- bag-summary.tsx
 |   |   |   |   |-- beta-warning.tsx
 |   |   |   |   |-- breadcrumbs.tsx
-|   |   |   |   |-- catalog-card.test.tsx
 |   |   |   |   |-- catalog-card.tsx
 |   |   |   |   |-- catalog-carousel.tsx
-|   |   |   |   |-- catalog-family-card.test.tsx
-|   |   |   |   |-- catalog-grid.test.tsx
 |   |   |   |   |-- catalog-grid.tsx
 |   |   |   |   |-- catalog-page-layout.tsx
 |   |   |   |   |-- category-nav-server.tsx
 |   |   |   |   |-- category-nav-skeleton.tsx
-|   |   |   |   |-- category-nav.test.tsx
 |   |   |   |   |-- category-nav.tsx
 |   |   |   |   |-- category-scroller.tsx
 |   |   |   |   |-- category-showcase-dynamic.tsx
-|   |   |   |   |-- category-showcase.test.tsx
 |   |   |   |   |-- category-showcase.tsx
-|   |   |   |   |-- condition-badge.test.tsx
 |   |   |   |   |-- condition-badge.tsx
 |   |   |   |   |-- customer-favorites-server.tsx
 |   |   |   |   |-- customer-favorites.tsx
-|   |   |   |   |-- error-boundary.test.tsx
 |   |   |   |   |-- error-boundary.tsx
 |   |   |   |   |-- filter-checkbox.tsx
 |   |   |   |   |-- filter-section.tsx
-|   |   |   |   |-- filter-sidebar.test.tsx
 |   |   |   |   |-- filter-sidebar.tsx
 |   |   |   |   |-- footer-newsletter.tsx
 |   |   |   |   |-- footer.tsx
@@ -341,14 +333,10 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |-- hot-deals-server.tsx
 |   |   |   |   |-- hot-deals.tsx
 |   |   |   |   |-- layout-scroller.tsx
-|   |   |   |   |-- mega-menu.test.tsx
 |   |   |   |   |-- mega-menu.tsx
-|   |   |   |   |-- mobile-drawer.test.tsx
 |   |   |   |   |-- mobile-drawer.tsx
-|   |   |   |   |-- mobile-menu-controller.test.tsx
 |   |   |   |   |-- mobile-menu-controller.tsx
 |   |   |   |   |-- mobile-menu-server.tsx
-|   |   |   |   |-- pagination.test.tsx
 |   |   |   |   |-- pagination.tsx
 |   |   |   |   |-- pedie-promise.tsx
 |   |   |   |   |-- popular-categories-skeleton.tsx
@@ -357,12 +345,10 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |-- product-card-skeleton.tsx
 |   |   |   |   |-- product-card.tsx
 |   |   |   |   |-- product-carousel-skeleton.tsx
-|   |   |   |   |-- product-page-skeleton.test.tsx
 |   |   |   |   |-- product-page-skeleton.tsx
 |   |   |   |   |-- promise-card.tsx
 |   |   |   |   |-- radio.tsx
 |   |   |   |   |-- range-slider.tsx
-|   |   |   |   |-- search-bar.test.tsx
 |   |   |   |   |-- search-bar.tsx
 |   |   |   |   |-- section.tsx
 |   |   |   |   |-- shop-grid-skeleton.tsx
@@ -378,17 +364,14 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |-- trust-badges.tsx
 |   |   |   |   `-- user-entry-link.tsx
 |   |   |   |-- deals
-|   |   |   |   |-- page.test.tsx
 |   |   |   |   `-- page.tsx
 |   |   |   |-- layout.tsx
 |   |   |   |-- loading.tsx
 |   |   |   |-- orders
 |   |   |   |   `-- [id]
 |   |   |   |       `-- page.tsx
-|   |   |   |-- page.test.tsx
 |   |   |   |-- page.tsx
 |   |   |   |-- privacy
-|   |   |   |   |-- page.test.tsx
 |   |   |   |   `-- page.tsx
 |   |   |   |-- products
 |   |   |   |   `-- [slug]
@@ -406,7 +389,6 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |       |   |-- similar-listings.tsx
 |   |   |   |       |   `-- variant-selector.tsx
 |   |   |   |       |-- loading.tsx
-|   |   |   |       |-- page.test.tsx
 |   |   |   |       `-- page.tsx
 |   |   |   |-- quality
 |   |   |   |   `-- page.tsx
@@ -414,7 +396,6 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   `-- page.tsx
 |   |   |   |-- search
 |   |   |   |   |-- loading.tsx
-|   |   |   |   |-- page.test.tsx
 |   |   |   |   `-- page.tsx
 |   |   |   |-- shop
 |   |   |   |   |-- [slug]
@@ -677,5 +658,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-145 directories, 528 files
+145 directories, 509 files
 ```

@@ -1,78 +1,85 @@
-import { getFamilyBySlug, getRelatedListings } from "@data/products"
-import { getPrimaryCategoryForProduct } from "@data/categories"
-import { getProductReviews, getReviewStats } from "@data/reviews"
+import { getStorefrontProduct, getRelatedStorefrontOffers } from "@data/offers"
+import { getStorefrontReviews } from "@data/reviews"
 import { notFound } from "next/navigation"
 import type { Metadata } from "next"
-import { formatKes } from "@/lib/format/price"
 import { ProductPageLayout } from "@/app/(store)/products/[slug]/_components/product-page-layout"
 import type { ProductPageProps } from "@app-types/ui/navigation"
 import { getCdnUrl } from "@/lib/utils/asset"
+import {
+  activeOfferAirlockSchema,
+  siblingVariantAirlockSchema,
+} from "@lib/seo/structuredData"
+import { constructMetadata } from "@/lib/seo/metadata"
 
 export async function generateMetadata({
   params,
   searchParams,
 }: ProductPageProps): Promise<Metadata> {
-  const [{ slug }, { sku }] = await Promise.all([params, searchParams])
-  const productFamilyResult = await getFamilyBySlug(slug)
+  const [{ slug }] = await Promise.all([params, searchParams])
+  const product = await getStorefrontProduct(slug)
 
-  if (!productFamilyResult) return { title: "Product Not Found | Pedie" }
+  if (!product) {
+    return constructMetadata({
+      title: "Product Not Found",
+      description: "The requested product does not exist.",
+    })
+  }
 
-  const { product, listings, representative } = productFamilyResult
-  const currentListing = sku
-    ? (listings.find(l => l.sku === sku) ?? representative)
-    : representative
-  const effectivePrice = currentListing.checkout_price
-
-  const ogImageUrl = getCdnUrl(
-    (currentListing as any).offer_images?.[0] ??
-      (currentListing as any).images?.[0],
+  const meta: {
+    title?: string
+    description?: string
+    url?: string
+    image?: string
+  } = {}
+  const titleVal = product.seo_title ?? product.product_name
+  if (titleVal) {
+    meta.title = titleVal
+  }
+  const descVal = product.seo_description ?? product.group_description
+  if (descVal) {
+    meta.description = descVal
+  }
+  meta.url = `/products/${product.product_slug}`
+  meta.image = getCdnUrl(
+    product.product_image ?? "products/generic/default.webp",
   )
 
-  return {
-    title: `${product.brand.name} ${product.name} | Pedie`,
-    description: `Buy ${product.brand.name} ${product.name} from ${formatKes(effectivePrice)} — ${listings.length.toString()} variants available`,
-    openGraph: {
-      title: `${product.brand.name} ${product.name}`,
-      description: `From ${formatKes(effectivePrice)} — ${listings.length.toString()} options`,
-      images: ogImageUrl ? [ogImageUrl] : undefined,
-    },
-  }
+  return constructMetadata(meta)
 }
 
 export default async function ProductPage({
   params,
   searchParams,
 }: ProductPageProps) {
-  const [{ slug }, { sku }] = await Promise.all([params, searchParams])
-  const productFamilyResult = await getFamilyBySlug(slug)
+  const [{ slug }] = await Promise.all([params, searchParams])
+  const product = await getStorefrontProduct(slug)
 
-  if (!productFamilyResult) {
+  if (!product) {
     return notFound()
   }
 
-  const { product, listings, representative } = productFamilyResult
-  const initialListing = sku
-    ? (listings.find(l => l.sku === sku) ?? representative)
-    : representative
+  // Parse the JSONB data from the PDP view
+  const siblings = siblingVariantAirlockSchema
+    .array()
+    .parse(product.sibling_variants)
+  const offers = activeOfferAirlockSchema.array().parse(product.active_offers)
 
-  // Parallel fetch for maximum speed
-  const [relatedListings, primaryCategory, reviews, reviewStats] =
-    await Promise.all([
-      getRelatedListings(product.id),
-      getPrimaryCategoryForProduct(product.id),
-      getProductReviews(product.id, { page: 1, perPage: 5 }),
-      getReviewStats(product.id),
-    ])
+  // Fetch related offers and reviews
+  const [related, reviews] = await Promise.all([
+    getRelatedStorefrontOffers(
+      product.category_slug ?? "",
+      product.product_slug ?? "",
+    ),
+    getStorefrontReviews(product.product_group_id ?? ""),
+  ])
 
   return (
     <ProductPageLayout
       product={product}
-      family={productFamilyResult}
-      initialListing={initialListing}
-      primaryCategory={primaryCategory}
-      relatedListings={relatedListings}
-      reviews={reviews.data}
-      reviewStats={reviewStats}
+      siblings={siblings}
+      offers={offers}
+      related={related}
+      reviews={reviews}
     />
   )
 }

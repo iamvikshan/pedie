@@ -1,15 +1,18 @@
 "use client"
 
-import type { HotDealsProps } from "@app-types/ui/components"
 import { CatalogCarousel } from "@/app/(store)/_components/catalog-carousel"
 import { staggerContainer } from "@lib/motion"
 import { motion } from "motion/react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { TbFlame } from "react-icons/tb"
-
+import { PublicVwStorefrontOfferGridRow } from "@app-types/supazod"
 import { Section } from "@/app/(store)/_components/section"
 
-export function HotDeals({ listings }: HotDealsProps) {
+export type HotDealsProps = {
+  rows: PublicVwStorefrontOfferGridRow[]
+}
+
+export function HotDeals({ rows }: HotDealsProps) {
   const [timeLeft, setTimeLeft] = useState({
     hours: "00",
     minutes: "00",
@@ -72,7 +75,7 @@ export function HotDeals({ listings }: HotDealsProps) {
     setIsHovered(false)
   }, [])
 
-  if (listings.length === 0) return null
+  if (rows.length === 0) return null
 
   // 1. Extract the Custom Title UI
   const TitleUI = (
@@ -109,7 +112,7 @@ export function HotDeals({ listings }: HotDealsProps) {
       >
         <CatalogCarousel
           ref={scrollRef}
-          items={listings}
+          rows={rows}
           onMouseEnter={handleMouseEnter}
           onMouseLeave={handleMouseLeave}
           onFocusCapture={handleMouseEnter}

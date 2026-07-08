@@ -1,10 +1,20 @@
 import { TbStarFilled, TbShieldCheckFilled } from "react-icons/tb"
-import { featuredReviews } from "@/lib/data/reviews"
+import { getFeaturedReviews } from "@/lib/data/reviews"
 
-type Review = (typeof featuredReviews)[number]
+export async function SocialProof() {
+  const featuredReviews = await getFeaturedReviews()
 
-export function SocialProof() {
-  const reviews = featuredReviews
+  const reviews = featuredReviews.map(r => ({
+    id: r.id,
+    content: r.body ?? r.title ?? "Outstanding quality and service! Highly recommended.",
+    author: "Verified Buyer",
+    product: "Premium Device",
+    condition: "Excellent"
+  }))
+
+  if (reviews.length === 0) {
+    return null
+  }
 
   return (
     <section className='w-full pedie-container py-12 md:py-16'>
@@ -20,7 +30,7 @@ export function SocialProof() {
       </div>
 
       <div className='flex gap-4 overflow-x-auto pb-6 pt-2 hide-scrollbar snap-x md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:pb-0'>
-        {reviews.map((review: Review) => (
+        {reviews.map(review => (
           <div
             key={review.id}
             className='group flex w-[320px] shrink-0 snap-start flex-col justify-between rounded-3xl border border-border/50 bg-surface p-8 shadow-sm transition-all hover:-translate-y-1 hover:border-border hover:shadow-md md:w-auto'

@@ -1,10 +1,21 @@
 import React from "react"
 import { TbStarFilled, TbStar, TbCircleCheck } from "react-icons/tb"
-import type { ReviewStats } from "@app-types/ui/components"
-import type { ReviewRow as Review } from "@app-types/crm"
+import type { PublicReviewsRow } from "@app-types/supazod"
+
+export type ReviewStats = {
+  averageRating: number
+  totalReviews: number
+  histogram: {
+    1: number
+    2: number
+    3: number
+    4: number
+    5: number
+  }
+}
 
 type CustomerReviewsProps = {
-  reviews: Review[]
+  reviews: PublicReviewsRow[]
   stats: ReviewStats
   totalReviews: number
 }
@@ -58,7 +69,7 @@ function ReviewHistogram({ stats }: { stats: ReviewStats }) {
   )
 }
 
-function ReviewCard({ review }: { review: Review }) {
+function ReviewCard({ review }: { review: PublicReviewsRow }) {
   const date = review.created_at
     ? new Date(review.created_at).toLocaleDateString("en-US", {
         year: "numeric",
@@ -85,13 +96,6 @@ function ReviewCard({ review }: { review: Review }) {
           </p>
         )}
       </div>
-
-      {review.verified_purchase && (
-        <span className='inline-flex items-center gap-1.5 text-xs text-primary font-bold bg-primary/5 px-2.5 py-1 rounded-full w-fit border border-primary/10'>
-          <TbCircleCheck className='h-4 w-4 shrink-0' />
-          Verified Purchase
-        </span>
-      )}
     </div>
   )
 }

@@ -3,17 +3,22 @@
 import { useState, useEffect, useRef } from "react"
 import { createPortal } from "react-dom"
 import { TbShieldCheck, TbBattery4 } from "react-icons/tb"
+import { z } from "zod"
 
-import type { Listing, ConditionGrade } from "@app-types/inventory"
-import type { ProductDetailClientProps } from "@app-types/ui/components"
+import type { PublicVwStorefrontPdpRow } from "@app-types/supazod"
+import type {
+  siblingVariantAirlockSchema,
+  activeOfferAirlockSchema,
+} from "@lib/seo/structuredData"
 
 import { ImageGallery } from "@/app/(store)/products/[slug]/_components/image-gallery"
 import VariantSelector from "@/app/(store)/products/[slug]/_components/variant-selector"
 import { CheckoutModule } from "./checkout-module"
-import { Notes } from "@/app/(store)/products/[slug]/_components/condition-notes" // <-- Re-added
+import { Notes } from "@/app/(store)/products/[slug]/_components/condition-notes"
 import { getCdnUrl } from "@/lib/utils/asset"
 
-function getWarrantyMonths(condition: ConditionGrade): number {
+function getWarrantyMonths(condition?: string): number {
+  if (!condition) return 3
   switch (condition) {
     case "new":
       return 12
@@ -30,15 +35,22 @@ function getWarrantyMonths(condition: ConditionGrade): number {
   }
 }
 
+type ProductDetailClientProps = {
+  product: PublicVwStorefrontPdpRow
+  siblings: z.infer<typeof siblingVariantAirlockSchema>[]
+  offers: z.infer<typeof activeOfferAirlockSchema>[]
+  siteUrl: string
+}
+
 export default function ProductDetailClient({
-  family,
   product,
-  initialListing,
+  siblings,
+  offers,
   siteUrl,
 }: ProductDetailClientProps) {
-  const [selectedListing, setSelectedListing] = useState<Listing>(
-    initialListing ?? family.representative,
-  )
+  const [selectedOffer, setSelectedOffer] = useState<
+    z.infer<typeof activeOfferAirlockSchema> | undefined
+  >(offers[0])
   const [showStickyBar, setShowStickyBar] = useState(false)
   const [isMounted, setIsMounted] = useState(false)
 
@@ -56,16 +68,17 @@ export default function ProductDetailClient({
 
   // URL Sync
   useEffect(() => {
+    if (!selectedOffer) return
     try {
       window.history.replaceState(
         null,
         "",
-        `/products/${product.slug}?sku=${selectedListing.sku}`,
+        `/products/${product.product_slug}?sku=${selectedOffer.sku}`,
       )
     } catch (error) {
       console.error("Failed to update URL:", error)
     }
-  }, [product.slug, selectedListing.sku])
+  }, [product.product_slug, selectedOffer?.sku])
 
   // Scroll Observer (Only governs Desktop visibility)
   useEffect(() => {
@@ -99,24 +112,19 @@ export default function ProductDetailClient({
     }
   }, [showStickyBar])
 
-  const listingWithProduct = {
-    ...selectedListing,
-    product,
-  }
-
-  const warrantyMonths = getWarrantyMonths(selectedListing.condition)
-  const rawImages =
-    (selectedListing as any).offer_images ??
-    (selectedListing as any).images ??
-    []
-  const fallbackImages =
-    rawImages.length > 0 ? rawImages : product.image ? [product.image] : []
-  const displayImages = fallbackImages.map(getCdnUrl)
+  const warrantyMonths = getWarrantyMonths(selectedOffer?.condition)
+  const displayImages =
+    selectedOffer?.images && selectedOffer.images.length > 0
+      ? selectedOffer.images.map(getCdnUrl)
+      : product.product_image
+        ? [getCdnUrl(product.product_image)]
+        : []
 
   return (
     <>
       {/* THE PORTAL: Handles both Mobile Dock AND Desktop Sticky Bar */}
       {isMounted &&
+        selectedOffer &&
         createPortal(
           <div
             className={`fixed left-0 w-full z-50 glass-depth transition-transform duration-300
@@ -127,10 +135,11 @@ export default function ProductDetailClient({
           `}
           >
             <CheckoutModule
-              layout='bar'
-              listing={listingWithProduct}
+              layout='sticky'
+              product={product}
+              activeOffer={selectedOffer}
               warrantyMonths={warrantyMonths}
-              isPreorder={selectedListing.listing_type === "preorder"}
+              isPreorder={false}
               siteUrl={siteUrl}
             />
           </div>,
@@ -140,22 +149,21 @@ export default function ProductDetailClient({
       {/* MOBILE ONLY: Above-the-fold Title block */}
       <div className='md:hidden flex flex-col gap-1 mb-4'>
         <h1 className='text-3xl font-extrabold tracking-tight text-ink'>
-          {product.brand.name} {product.name}
+          {product.brand_name} {product.product_name}
         </h1>
         <span className='text-sm font-semibold text-ink-muted capitalize'>
-          {selectedListing.storage} • {selectedListing.color} •{" "}
-          {selectedListing.condition}
+          {product.storage} • {product.color} •{" "}
+          {selectedOffer?.condition.replace(/_/g, " ")}
         </span>
       </div>
 
       {/* ZONE 1: The Main Grid */}
-      {/* Added pb-28 to allow mobile users to scroll past the persistent bottom dock */}
       <div className='grid md:grid-cols-12 gap-6 md:gap-12 pb-28 md:pb-0'>
         {/* LEFT COLUMN: Image Stage */}
         <div className='md:col-span-7 h-fit md:sticky md:top-24'>
           <ImageGallery
             images={displayImages}
-            productName={`${product.brand.name} ${product.name}`}
+            productName={`${product.brand_name ?? ""} ${product.product_name ?? ""}`}
           />
 
           {/* Micro-Trust Badges */}
@@ -163,9 +171,8 @@ export default function ProductDetailClient({
             <div className='flex items-center gap-1.5'>
               <TbBattery4 className='h-4 w-4 md:h-5 md:w-5 text-ink' />
               <span className='text-[10px] md:text-xs font-bold text-ink uppercase tracking-wider'>
-                {/* THE FIX: Dynamic Battery Database Value Re-added */}
-                {selectedListing.battery_health
-                  ? `Min ${selectedListing.battery_health.toString()}% Battery`
+                {selectedOffer?.battery_health
+                  ? `Min ${selectedOffer.battery_health.toString()}% Battery`
                   : "Min 80% Battery"}
               </span>
             </div>
@@ -181,24 +188,28 @@ export default function ProductDetailClient({
         {/* RIGHT COLUMN: The Buy Box & Configurator */}
         <div className='md:col-span-5 flex flex-col gap-6 md:gap-8'>
           {/* THE DESKTOP BUY BOX (Hidden on mobile entirely!) */}
-          <div className='hidden md:block' ref={buyBoxRef}>
-            <CheckoutModule
-              layout='card'
-              listing={listingWithProduct}
-              warrantyMonths={warrantyMonths}
-              isPreorder={selectedListing.listing_type === "preorder"}
-              siteUrl={siteUrl}
-            />
-          </div>
+          {selectedOffer && (
+            <div className='hidden md:block' ref={buyBoxRef}>
+              <CheckoutModule
+                layout='card'
+                product={product}
+                activeOffer={selectedOffer}
+                warrantyMonths={warrantyMonths}
+                isPreorder={false}
+                siteUrl={siteUrl}
+              />
+            </div>
+          )}
 
           <VariantSelector
-            listings={family.listings}
-            selectedListing={selectedListing}
-            onSelect={setSelectedListing}
+            siblings={siblings}
+            currentSlug={product.product_slug ?? ""}
+            offers={offers}
+            selectedOffer={selectedOffer}
+            onSelectOffer={setSelectedOffer}
           />
 
-          {/* THE FIX: Condition Warning box Re-added */}
-          <Notes notes={selectedListing.notes} />
+          {selectedOffer && <Notes notes={selectedOffer.notes} />}
         </div>
       </div>
     </>

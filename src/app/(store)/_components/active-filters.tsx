@@ -1,12 +1,52 @@
 "use client"
 
-import type { ActiveFiltersProps } from "@app-types/ui/components"
+import { PublicCategoriesRow, PublicBrandsRow } from "@app-types/supazod"
 import { Badge } from "@components/ui/badge"
 import { Button } from "@components/ui/button"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useTransition } from "react"
 import { TbX } from "react-icons/tb"
-import { updateFilterParams } from "@lib/format/filters"
+
+export type ActiveFiltersProps = {
+  currentFilters: {
+    category?: string[]
+    brand?: string[]
+    condition?: string[]
+    storage?: string[]
+    color_family?: string[]
+    priceMin?: number
+    priceMax?: number
+  }
+  availableFilters: {
+    category: PublicCategoriesRow[]
+    brand: PublicBrandsRow[]
+  }
+  categorySlug?: string
+}
+
+function updateFilterParams(
+  params: URLSearchParams,
+  key: string,
+  values: string[] | string | null | undefined
+): URLSearchParams {
+  const newParams = new URLSearchParams(params.toString())
+  if (values === null || values === undefined) {
+    newParams.delete(key)
+  } else if (Array.isArray(values)) {
+    if (values.length === 0) {
+      newParams.delete(key)
+    } else {
+      newParams.set(key, values.join(","))
+    }
+  } else {
+    if (values === "") {
+      newParams.delete(key)
+    } else {
+      newParams.set(key, values)
+    }
+  }
+  return newParams
+}
 
 export function ActiveFilters({
   currentFilters,
@@ -114,7 +154,7 @@ export function ActiveFilters({
   return (
     <div className='flex flex-wrap items-center gap-2.5'>
       {/* Categories (Rich) */}
-      {currentFilters.category?.map(categorySlug => {
+      {currentFilters.category?.map((categorySlug: string) => {
         const catData = availableFilters.category.find(
           c => c.slug === categorySlug,
         )
@@ -127,7 +167,7 @@ export function ActiveFilters({
       })}
 
       {/* Brands (Rich) */}
-      {currentFilters.brand?.map(brandSlug => {
+      {currentFilters.brand?.map((brandSlug: string) => {
         const brandData = availableFilters.brand.find(b => b.slug === brandSlug)
         return renderRichBadge(
           "brand",
@@ -137,17 +177,17 @@ export function ActiveFilters({
         )
       })}
       {/* Standard Text Badges */}
-      {currentFilters.condition?.map(condition =>
+      {currentFilters.condition?.map((condition: string) =>
         renderTextBadge(
           "condition",
           condition,
           condition.charAt(0).toUpperCase() + condition.slice(1),
         ),
       )}
-      {currentFilters.storage?.map(storage =>
+      {currentFilters.storage?.map((storage: string) =>
         renderTextBadge("storage", storage, storage),
       )}
-      {currentFilters.color_family?.map(color =>
+      {currentFilters.color_family?.map((color: string) =>
         renderTextBadge("color_family", color, color),
       )}
 

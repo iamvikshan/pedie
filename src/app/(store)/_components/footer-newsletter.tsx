@@ -22,7 +22,8 @@ export function FooterNewsletter() {
 
       <form
         onSubmit={e => {
-          void subscribe(e)
+          e.preventDefault()
+          void subscribe(e as any)
         }}
         className='group relative flex w-full max-w-md items-center overflow-hidden rounded-full border border-border bg-surface shadow-sm transition-all hover:border-border/80 focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/20'
       >

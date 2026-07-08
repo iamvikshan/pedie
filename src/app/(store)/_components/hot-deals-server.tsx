@@ -1,7 +1,23 @@
-import { HotDeals } from "@/app/(store)/_components/hot-deals"
-import { getHotPromotionListings } from "@data/listings"
+import { CatalogCarousel } from "@/app/(store)/_components/catalog-carousel"
+import { getStorefrontOffers } from "@data/offers"
+import { Section } from "@/app/(store)/_components/section"
+import { TbFlame } from "react-icons/tb"
 
 export async function HotDealsServer() {
-  const listings = await getHotPromotionListings()
-  return <HotDeals listings={listings} />
+  const rows = await getStorefrontOffers({ isSale: true, limit: 8 })
+
+  if (rows.length === 0) return null
+
+  const TitleUI = (
+    <span className='flex items-center gap-2'>
+      <TbFlame className='h-8 w-8 text-error' aria-hidden='true' />
+      Hot Deals
+    </span>
+  )
+
+  return (
+    <Section title={TitleUI} actionLink='/deals'>
+      <CatalogCarousel rows={rows} />
+    </Section>
+  )
 }

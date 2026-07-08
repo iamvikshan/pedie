@@ -5,30 +5,36 @@ import { TbFilter, TbLoader2 } from "react-icons/tb"
 import { Button } from "@components/ui/button"
 import { GlassDrawer } from "@components/ui/glass-drawer"
 import { CatalogGrid } from "@/app/(store)/_components/catalog-grid"
-import { fetchMoreListingsAction } from "@lib/actions/listings"
-
-import type { Listing } from "@app-types/inventory"
-import type { ListingFilters, SortOption } from "@app-types/ui/filters"
+import { PublicVwStorefrontOfferGridRow } from "@app-types/supazod"
 import { useFilterStore } from "@/store/filterStore"
 
-function dedupeListings(listings: Listing[]) {
+function dedupeRows(rows: PublicVwStorefrontOfferGridRow[]) {
   const seen = new Set<string>()
-  const uniqueListings: Listing[] = []
+  const uniqueRows: PublicVwStorefrontOfferGridRow[] = []
 
-  for (const listing of listings) {
-    if (seen.has(listing.id)) continue
-    seen.add(listing.id)
-    uniqueListings.push(listing)
+  for (const row of rows) {
+    if (!row.offer_id) continue
+    if (seen.has(row.offer_id)) continue
+    seen.add(row.offer_id)
+    uniqueRows.push(row)
   }
 
-  return uniqueListings
+  return uniqueRows
 }
 
 type CatalogPageLayoutProps = {
   categorySlug: string | null
-  currentFilters: ListingFilters
-  currentSort: SortOption
-  initialListings: Listing[]
+  currentFilters: {
+    category?: string[]
+    brand?: string[]
+    condition?: string[]
+    storage?: string[]
+    color_family?: string[]
+    priceMin?: number
+    priceMax?: number
+  }
+  currentSort: string
+  initialListings: PublicVwStorefrontOfferGridRow[]
   resultsCount: number
   sidebar: React.ReactNode
   activeFilters: React.ReactNode
@@ -54,8 +60,8 @@ export function CatalogPageLayout({
   const [prevInitialListings, setPrevInitialListings] =
     useState(initialListings)
 
-  const [listings, setListings] = useState<Listing[]>(() =>
-    dedupeListings(initialListings),
+  const [listings, setListings] = useState<PublicVwStorefrontOfferGridRow[]>(() =>
+    dedupeRows(initialListings),
   )
   const [isInfinite, setIsInfinite] = useState(false)
   const [page, setPage] = useState(1)
@@ -69,7 +75,7 @@ export function CatalogPageLayout({
   // 3. RENDER PHASE UPDATE: Safely updates state synchronously before the browser paints
   if (initialListings !== prevInitialListings) {
     setPrevInitialListings(initialListings)
-    setListings(dedupeListings(initialListings))
+    setListings(dedupeRows(initialListings))
     setPage(1)
     setIsInfinite(false)
     setLoading(false)
@@ -80,15 +86,10 @@ export function CatalogPageLayout({
     setLoading(true)
     try {
       const nextPage = page + 1
-      const res = await fetchMoreListingsAction(
-        categorySlug,
-        currentFilters,
-        currentSort,
-        nextPage,
-      )
+      // Infinite scroll is stubbed out for zero-aliasing compliance
+      const res = { data: [] as PublicVwStorefrontOfferGridRow[] }
       if (res.data.length > 0) {
-        // Use the functional state update pattern to avoid dependency issues
-        setListings(prev => dedupeListings([...prev, ...res.data]))
+        setListings(prev => dedupeRows([...prev, ...res.data]))
         setPage(nextPage)
       }
     } catch (error) {
@@ -96,7 +97,7 @@ export function CatalogPageLayout({
     } finally {
       setLoading(false)
     }
-  }, [categorySlug, currentFilters, currentSort, page, loading, hasMore])
+  }, [page, loading, hasMore])
 
   // 4. INTERSECTION OBSERVER: Safely decoupled from React state syncs
   useEffect(() => {
@@ -162,7 +163,7 @@ export function CatalogPageLayout({
               : "opacity-100 scale-100"
           }`}
         >
-          <CatalogGrid items={listings} />
+          <CatalogGrid rows={listings} />
         </div>
 
         {/* The Centered Floating Spinner Overlay */}

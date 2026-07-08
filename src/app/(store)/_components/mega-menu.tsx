@@ -1,13 +1,14 @@
 "use client"
 
-import { CategoryWithChildren } from "@app-types/inventory"
+import { PublicCategoriesRow } from "@app-types/supazod"
 import Image from "next/image"
 import Link from "next/link"
 import { TbArrowRight } from "react-icons/tb"
 import { GlassPopout } from "@/app/(store)/_components/glass-popout"
 import { getCdnUrl } from "@/lib/utils/asset"
+
 type MegaMenuProps = {
-  categories: CategoryWithChildren[]
+  categories: PublicCategoriesRow[]
   activeCategory: string | null
   onClose: () => void
 }
@@ -21,21 +22,27 @@ export function MegaMenu({
     ? categories.find(c => c.slug === activeCategory)
     : null
 
-  const showMenu = !!activeData && activeData.children.length > 0
+  const children = activeData
+    ? categories.filter(
+        (c: PublicCategoriesRow) => c.parent_id === activeData.id,
+      )
+    : []
+
+  const showMenu = !!activeData && children.length > 0
 
   return (
     <GlassPopout
       isOpen={showMenu && !!activeData}
       onClose={onClose}
       withOverlay={true} // Spotlight blur for the MegaMenu!
-      // This magically centers the GlassPopout perfectly under the header
+      // This centers the GlassPopout perfectly under the header
       className='top-full mt-2 left-0 right-0 mx-auto w-full max-w-5xl p-6'
     >
       {activeData && (
         <div className='grid grid-cols-4 gap-8'>
           {/* LEFT SIDE: 70% Links Grid (col-span-3) */}
           <div className='col-span-3 grid grid-cols-3 gap-4'>
-            {activeData.children.slice(0, 9).map(child => (
+            {children.slice(0, 9).map((child: PublicCategoriesRow) => (
               <Link
                 key={child.id}
                 href={`/shop/${child.slug}`}
@@ -54,7 +61,7 @@ export function MegaMenu({
             ))}
           </div>
 
-          {/* RIGHT SIDE: Prime candidate for future <CategoryPromoCard> extraction */}
+          {/* RIGHT SIDE */}
           <div className='col-span-1'>
             <Link
               href={`/shop/${activeData.slug}`}
@@ -66,7 +73,7 @@ export function MegaMenu({
                 {activeData.image && (
                   <Image
                     src={getCdnUrl(activeData.image)}
-                    alt={activeData.name}
+                    alt={activeData.name ?? "Category image"}
                     fill
                     className='object-cover transition-transform duration-500 group-hover:scale-105'
                     onError={e => {
@@ -84,7 +91,7 @@ export function MegaMenu({
                   </h4>
                   <p className='mt-1 text-xs text-ink-muted'>
                     Explore the full collection of premium refurbished{" "}
-                    {activeData.name.toLowerCase()}.
+                    {activeData.name?.toLowerCase() ?? "electronics"}.
                   </p>
                 </div>
                 <div className='mt-4 flex items-center gap-1.5 text-sm font-bold text-primary'>

@@ -2,102 +2,71 @@
 
 import React from "react"
 import { formatKes } from "@/lib/format/price"
-import type { Listing } from "@app-types/inventory"
 import { Swatch } from "@/app/(store)/_components/swatch"
 import { Radio } from "@/app/(store)/_components/radio"
-
-type VariantDimension = "storage" | "color" | "condition"
+import { useRouter } from "next/navigation"
+import { z } from "zod"
+import type {
+  siblingVariantAirlockSchema,
+  activeOfferAirlockSchema,
+} from "@lib/seo/structuredData"
 
 type VariantSelectorProps = {
-  listings: Listing[]
-  selectedListing: Listing
-  onSelect?: (listing: Listing) => void
+  siblings: z.infer<typeof siblingVariantAirlockSchema>[]
+  currentSlug: string
+  offers: z.infer<typeof activeOfferAirlockSchema>[]
+  selectedOffer: z.infer<typeof activeOfferAirlockSchema> | undefined
+  onSelectOffer: (offer: z.infer<typeof activeOfferAirlockSchema>) => void
   disabled?: boolean
-  betterDeal?: Listing | null
-  savings?: number
-}
-
-export function findBestMatch(
-  listings: Listing[],
-  current: Listing,
-  dimension: VariantDimension,
-  value: string,
-): Listing {
-  const available = listings.filter(
-    l => l.status !== "sold" && l.status !== "reserved",
-  )
-  if (available.length === 0) return current
-
-  const matchingValue = available.filter(
-    l => l[dimension as keyof Listing] === value,
-  )
-  if (matchingValue.length === 0) return current
-
-  let bestScore = -1
-  let bestMatches: Listing[] = []
-
-  for (const listing of matchingValue) {
-    let score = 0
-    if (listing.storage === current.storage && dimension !== "storage") score++
-    if (listing.color === current.color && dimension !== "color") score++
-    if (listing.condition === current.condition && dimension !== "condition")
-      score++
-
-    if (score > bestScore) {
-      bestScore = score
-      bestMatches = [listing]
-    } else if (score === bestScore) {
-      bestMatches.push(listing)
-    }
-  }
-
-  if (bestMatches.length === 1) {
-    const first = bestMatches[0]
-    if (first) return first
-  }
-
-  const sorted = [...bestMatches].sort(
-    (a, b) => a.checkout_price - b.checkout_price,
-  )
-  return sorted[0] ?? current
 }
 
 export default function VariantSelector({
-  listings,
-  selectedListing,
-  onSelect,
+  siblings,
+  currentSlug,
+  offers,
+  selectedOffer,
+  onSelectOffer,
   disabled = false,
 }: VariantSelectorProps) {
-  const availableListings = listings.filter(
-    l => l.status !== "sold" && l.status !== "reserved",
-  )
+  const router = useRouter()
 
+  const currentSibling = siblings.find(s => s.slug === currentSlug)
+
+  // Extract unique storages and colors from siblings
   const storages = Array.from(
-    new Set(availableListings.map(l => l.storage).filter(Boolean)),
+    new Set(siblings.map(s => s.storage).filter(Boolean)),
   ) as string[]
   const colors = Array.from(
-    new Set(availableListings.map(l => l.color).filter(Boolean)),
+    new Set(siblings.map(s => s.color).filter(Boolean)),
   ) as string[]
-  const conditions = Array.from(
-    new Set(availableListings.map(l => l.condition).filter(Boolean)),
-  )
 
-  const handleSelect = (dimension: VariantDimension, value: string) => {
-    if (disabled || !onSelect) return
-    const bestMatch = findBestMatch(
-      availableListings,
-      selectedListing,
-      dimension,
-      value,
-    )
-    if (bestMatch.id !== selectedListing.id) {
-      onSelect(bestMatch)
+  const handleSelectStorage = (storage: string) => {
+    if (disabled) return
+    // Match with current color if possible
+    const match =
+      siblings.find(
+        s => s.storage === storage && s.color === currentSibling?.color,
+      ) || siblings.find(s => s.storage === storage)
+    if (match) {
+      router.replace("/products/" + match.slug, { scroll: false })
+    }
+  }
+
+  const handleSelectColor = (color: string) => {
+    if (disabled) return
+    // Match with current storage if possible
+    const match =
+      siblings.find(
+        s => s.color === color && s.storage === currentSibling?.storage,
+      ) || siblings.find(s => s.color === color)
+    if (match) {
+      router.replace("/products/" + match.slug, { scroll: false })
     }
   }
 
   return (
     <div className='flex flex-col gap-8'>
-      {/* 1. Storage - Auto Wrapping */}
+      {/* 1. Storage Selection */}
       {storages.length > 1 && (
         <fieldset>
           <legend className='flex items-center gap-2 mb-3'>
@@ -105,21 +74,19 @@ export default function VariantSelector({
               Storage
             </span>
             <span className='text-sm font-medium text-ink-muted'>
-              {selectedListing.storage}
+              {currentSibling?.storage}
             </span>
           </legend>
           <div className='flex flex-wrap gap-2.5'>
             {storages.map(storage => {
-              const isSelected = selectedListing.storage === storage
+              const isSelected = currentSibling?.storage === storage
               return (
                 <Radio
                   key={storage}
                   name='storage'
                   value={storage}
                   checked={isSelected}
-                  onChange={() => {
-                    handleSelect("storage", storage)
-                  }}
+                  onChange={() => handleSelectStorage(storage)}
                   disabled={disabled}
                   containerClassName={`cursor-pointer ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
                 >
@@ -139,7 +106,7 @@ export default function VariantSelector({
         </fieldset>
       )}
 
-      {/* 2. Colors - Now powered by the Swatch primitive! */}
+      {/* 2. Color Selection */}
       {colors.length > 1 && (
         <fieldset>
           <legend className='flex items-center gap-2 mb-3'>
@@ -147,16 +114,15 @@ export default function VariantSelector({
               Color
             </span>
             <span className='text-sm font-medium text-ink-muted'>
-              {selectedListing.color}
+              {currentSibling?.color}
             </span>
           </legend>
           <div className='flex flex-wrap gap-3'>
             {colors.map(color => {
-              const isSelected = selectedListing.color === color
-              const matchingListing = availableListings.find(
-                l => l.color === color,
-              )
-              const hex = matchingListing?.color_hex ?? "#cccccc" // Fallback gray
+              const isSelected = currentSibling?.color === color
+              const matchingSibling = siblings.find(s => s.color === color)
+              const hex = matchingSibling?.color_hex ?? "#cccccc"
+              const isLight = matchingSibling?.is_light ?? false
 
               return (
                 <Swatch
@@ -164,10 +130,9 @@ export default function VariantSelector({
                   name='color'
                   value={color}
                   hex={hex}
+                  isLight={isLight}
                   checked={isSelected}
-                  onChange={() => {
-                    handleSelect("color", color)
-                  }}
+                  onChange={() => handleSelectColor(color)}
                   disabled={disabled}
                   aria-label={`Select color ${color}`}
                 />
@@ -177,64 +142,54 @@ export default function VariantSelector({
         </fieldset>
       )}
 
-      {/* 3. Condition - Snug Flex-Wrap Tags */}
-      <fieldset>
-        <legend className='flex items-center gap-2 mb-3'>
-          <span className='text-sm font-bold uppercase tracking-widest text-ink'>
-            Condition
-          </span>
-          <span className='text-sm font-medium text-ink-muted capitalize'>
-            {selectedListing.condition}
-          </span>
-        </legend>
-        <div className='flex flex-wrap gap-2.5'>
-          {conditions.map(condition => {
-            const isSelected = selectedListing.condition === condition
-            const bestMatch = findBestMatch(
-              availableListings,
-              selectedListing,
-              "condition",
-              condition,
-            )
-            const conditionPrice = bestMatch.checkout_price
-
-            return (
-              <Radio
-                key={condition}
-                name='condition'
-                value={condition}
-                checked={isSelected}
-                onChange={() => {
-                  handleSelect("condition", condition)
-                }}
-                disabled={disabled}
-                containerClassName={`cursor-pointer ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
-              >
-                <div
-                  className={`flex flex-col items-start justify-center px-3 py-2 rounded-2xl transition-all duration-200 ease-out active:scale-95 ${
-                    isSelected
-                      ? "border-2 border-primary bg-primary/5 shadow-sm"
-                      : "border-2 border-border bg-surface-variant/30 hover:border-ink/30 hover:bg-surface"
-                  }`}
+      {/* 3. Condition Selection (within the current variant room) */}
+      {offers.length > 0 && (
+        <fieldset>
+          <legend className='flex items-center gap-2 mb-3'>
+            <span className='text-sm font-bold uppercase tracking-widest text-ink'>
+              Condition
+            </span>
+            <span className='text-sm font-medium text-ink-muted capitalize'>
+              {selectedOffer?.condition}
+            </span>
+          </legend>
+          <div className='flex flex-wrap gap-2.5'>
+            {offers.map(offer => {
+              const isSelected = selectedOffer?.sku === offer.sku
+              return (
+                <Radio
+                  key={offer.sku}
+                  name='condition'
+                  value={offer.condition}
+                  checked={isSelected}
+                  onChange={() => onSelectOffer(offer)}
+                  disabled={disabled}
+                  containerClassName={`cursor-pointer ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
                 >
-                  <span
-                    className={`text-sm capitalize ${isSelected ? "font-bold text-primary" : "font-semibold text-ink"}`}
+                  <div
+                    className={`flex flex-col items-start justify-center px-4 py-2 rounded-2xl transition-all duration-200 ease-out active:scale-95 ${
+                      isSelected
+                        ? "border-2 border-primary bg-primary/5 shadow-sm"
+                        : "border-2 border-border bg-surface-variant/30 hover:border-ink/30 hover:bg-surface"
+                    }`}
                   >
-                    {condition}
-                  </span>
-                  {conditionPrice > 0 && (
+                    <span
+                      className={`text-sm capitalize ${isSelected ? "font-bold text-primary" : "font-semibold text-ink"}`}
+                    >
+                      {offer.condition.replace(/_/g, " ")}
+                    </span>
                     <span
                       className={`text-[11px] font-mono tracking-tight leading-none mt-0.5 ${isSelected ? "text-primary" : "text-ink-muted"}`}
                     >
-                      {formatKes(conditionPrice)}
+                      {formatKes(offer.checkout_price)}
                     </span>
-                  )}
-                </div>
-              </Radio>
-            )
-          })}
-        </div>
-      </fieldset>
+                  </div>
+                </Radio>
+              )
+            })}
+          </div>
+        </fieldset>
+      )}
     </div>
   )
 }

@@ -1,32 +1,30 @@
 "use client"
 
 import { forwardRef, type HTMLAttributes } from "react"
-import type { Listing, ProductFamily } from "@app-types/inventory"
 import { LayoutScroller } from "@/app/(store)/_components/layout-scroller"
 import { CatalogCard } from "@/app/(store)/_components/catalog-card"
 import { motion } from "motion/react"
 import { staggerItem } from "@lib/motion"
+import type { PublicVwStorefrontOfferGridRow } from "@app-types/supazod"
 
 export type CatalogCarouselProps = {
-  items: (Listing | ProductFamily)[]
+  rows: PublicVwStorefrontOfferGridRow[]
 } & HTMLAttributes<HTMLDivElement>
 
 export const CatalogCarousel = forwardRef<HTMLDivElement, CatalogCarouselProps>(
-  ({ items, ...props }, ref) => {
-    if (items.length === 0) return null
+  ({ rows, ...props }, ref) => {
+    if (rows.length === 0) return null
 
     return (
       <LayoutScroller ref={ref} {...props}>
-        {items.map(item => {
-          const key = "representative" in item ? item.product.id : item.id
-
+        {rows.map(row => {
           return (
             <motion.div
-              key={key}
+              key={row.offer_id}
               className='flex w-[240px] shrink-0 snap-start md:w-[280px]'
               variants={staggerItem}
             >
-              <CatalogCard item={item} />
+              <CatalogCard row={row} />
             </motion.div>
           )
         })}

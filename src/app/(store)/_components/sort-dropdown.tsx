@@ -1,8 +1,12 @@
 "use client"
 
-import type { SortDropdownProps } from "@app-types/ui/components"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Dropdown } from "@components/ui/inputs/dropdown"
+
+export type SortDropdownProps = {
+  currentSort?: string
+  categorySlug?: string
+}
 
 export function SortDropdown({ currentSort, categorySlug }: SortDropdownProps) {
   const router = useRouter()

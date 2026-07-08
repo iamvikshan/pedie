@@ -1,15 +1,25 @@
 import { formatKes, getDisplayPricing } from "@/lib/format/price"
 import { calculateDeposit } from "@/lib/utils/pricing"
-import {
-  CardVariantProps,
-  DetailVariantProps,
-  PriceDisplayProps,
-} from "@app-types/inventory"
 import { TbFlame } from "react-icons/tb"
+import type { PublicVwStorefrontOfferGridRow } from "@app-types/supazod"
+
+export type PriceDisplayProps = {
+  variant?: "card" | "detail"
+  row?: Partial<PublicVwStorefrontOfferGridRow> | null
+  pricing?: {
+    checkout_price: number
+    retail_price: number
+    msrp: number | null
+    is_sale: boolean
+    featured_deal: boolean
+  }
+  isPreorder?: boolean
+  className?: string
+}
 
 // --- Style & Label Helpers ---
 
-function getSemanticStyles(badgeType: string | null) {
+function getSemanticStyles(badgeType: string | null | undefined) {
   switch (badgeType) {
     case "flash_sale":
     case "deal":
@@ -17,18 +27,14 @@ function getSemanticStyles(badgeType: string | null) {
       return { text: "text-error", bg: "bg-error-bg" }
     case "savings":
       // Type B: Market Comparison (Green / Success)
-      // Using theme colors from the design system
-      return {
-        text: "text-success",
-        bg: "bg-success-bg",
-      }
+      return { text: "text-success", bg: "bg-success-bg" }
     default:
       // Standard Pricing
       return { text: "text-ink", bg: "bg-transparent" }
   }
 }
 
-function getDetailLabel(badgeType: string | null) {
+function getDetailLabel(badgeType: string | null | undefined) {
   switch (badgeType) {
     case "flash_sale":
       return "Flash Sale"
@@ -43,16 +49,54 @@ function getDetailLabel(badgeType: string | null) {
 
 // --- Main Component ---
 
-export function PriceDisplay(props: PriceDisplayProps) {
-  if (props.variant === "detail") {
-    return <DetailVariant {...props} />
+export function PriceDisplay({
+  variant,
+  row,
+  pricing,
+  isPreorder = false,
+  className = "",
+}: PriceDisplayProps) {
+  const pricingData = row
+    ? {
+        checkout_price: row.checkout_price ?? 0,
+        retail_price: row.retail_price ?? 0,
+        msrp: row.msrp ?? null,
+        is_sale: row.is_sale ?? false,
+        featured_deal: row.featured_deal ?? false,
+      }
+    : pricing
+
+  if (!pricingData) return null
+
+  if (variant === "detail") {
+    return (
+      <DetailVariant
+        pricing={pricingData}
+        isPreorder={isPreorder}
+        className={className}
+      />
+    )
   }
-  return <CardVariant {...props} />
+  return <CardVariant pricing={pricingData} className={className} />
 }
 
 // --- Variants ---
 
-function CardVariant({ pricing, className = "" }: CardVariantProps) {
+type PricingData = {
+  checkout_price: number
+  retail_price: number
+  msrp: number | null
+  is_sale: boolean
+  featured_deal: boolean
+}
+
+function CardVariant({
+  pricing,
+  className = "",
+}: {
+  pricing: PricingData
+  className?: string
+}) {
   const ui = getDisplayPricing(pricing)
   const styles = getSemanticStyles(ui.badgeType)
   const showBadge = ui.badgeText && ui.badgeType !== "flash_sale"
@@ -94,11 +138,22 @@ function DetailVariant({
   pricing,
   isPreorder,
   className = "",
-}: DetailVariantProps) {
+}: {
+  pricing: PricingData
+  isPreorder?: boolean
+  className?: string
+}) {
   const ui = getDisplayPricing(pricing)
   const styles = getSemanticStyles(ui.badgeType)
   const deposit = calculateDeposit(ui.displayPrice)
   const label = getDetailLabel(ui.badgeType)
+
+  const msrp = pricing.msrp ?? 0
+  const checkout_price = pricing.checkout_price
+  const save_w_pedie_pct =
+    msrp > 0 && msrp > checkout_price
+      ? Math.round(((msrp - checkout_price) / msrp) * 100)
+      : 0
 
   return (
     <div className={`rounded-2xl glass p-5 ${className}`}>
@@ -127,7 +182,7 @@ function DetailVariant({
               </span>
               <span className={`text-sm font-bold ${styles.text}`}>
                 {ui.badgeType === "savings"
-                  ? `Save ${pricing.save_w_pedie_pct.toString()}% with Pedie`
+                  ? `Save ${save_w_pedie_pct.toString()}% with Pedie`
                   : ui.badgeText}
               </span>
             </div>

@@ -1,19 +1,26 @@
 "use client"
 
-import type { ReferralCtaProps } from "@app-types/ui/components"
+import { z } from "zod"
+import { PublicVwStorefrontPdpRow } from "@app-types/supazod"
+import { activeOfferAirlockSchema } from "@/lib/seo/structuredData"
 import { WHATSAPP_NUMBER } from "@/config"
 import { TbBrandWhatsapp } from "react-icons/tb"
 import { Button } from "@components/ui/button"
 
-export function ReferralCta({ listing, siteUrl }: ReferralCtaProps) {
-  const { product } = listing
-  const name = product?.name || ""
-  const storage = listing.storage || ""
-  const color = listing.color || ""
-  const condition = listing.condition ? listing.condition.replace("_", " ") : ""
-  const sku = listing.sku || ""
+export type ReferralCtaProps = {
+  product: PublicVwStorefrontPdpRow
+  offer: z.infer<typeof activeOfferAirlockSchema>
+  siteUrl: string
+}
 
-  const listingUrl = `${siteUrl}/products/${product.slug}?sku=${sku}`
+export function ReferralCta({ product, offer, siteUrl }: ReferralCtaProps) {
+  const name = product.product_name || ""
+  const storage = product.storage || ""
+  const color = product.color || ""
+  const condition = offer.condition ? offer.condition.replace("_", " ") : ""
+  const sku = offer.sku || ""
+
+  const listingUrl = `${siteUrl}/products/${product.product_slug}?sku=${sku}`
 
   const greetingMessage = `Hi Pedie! I would like to inquire about the ${name} (${storage} • ${color} • ${condition}).
 

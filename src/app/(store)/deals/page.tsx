@@ -1,5 +1,5 @@
-import { CatalogCard } from "@/app/(store)/_components/catalog-card"
-import { getPromotionListings } from "@data/listings"
+import { CatalogGrid } from "@/app/(store)/_components/catalog-grid"
+import { getStorefrontOffers } from "@data/offers"
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 }
 
 export default async function DealsPage() {
-  const listings = await getPromotionListings()
+  const rows = await getStorefrontOffers({ isSale: true })
 
   return (
     <div className='w-full pedie-container py-8'>
@@ -19,19 +19,11 @@ export default async function DealsPage() {
         </p>
       </div>
 
-      {listings.length > 0 ? (
-        <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6'>
-          {listings.map(listing => (
-            <CatalogCard key={listing.id} item={listing} />
-          ))}
-        </div>
-      ) : (
-        <div className='text-center py-16 bg-surface-variant rounded-xl border border-border'>
-          <p className='text-ink-muted text-lg'>
-            No deals available right now. Check back soon!
-          </p>
-        </div>
-      )}
+      <CatalogGrid
+        rows={rows}
+        emptyTitle='No deals available right now'
+        emptyDescription='Check back soon!'
+      />
     </div>
   )
 }

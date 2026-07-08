@@ -1,5 +1,5 @@
 import { Checkbox } from "@components/ui/inputs/checkbox"
-import { isLightHex } from "@lib/format/filters" // Update path if needed
+import { isLightHex } from "@/lib/data/filters"
 
 type FilterCheckboxProps = {
   label: string

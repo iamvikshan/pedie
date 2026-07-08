@@ -1,11 +1,11 @@
 "use client"
 
 import Image from "next/image"
-import type { Category } from "@app-types/inventory"
+import { PublicCategoriesRow } from "@app-types/supazod"
 import { getCdnUrl } from "@/lib/utils/asset"
 
 type ShopHeroProps = {
-  category?: Category | null
+  category?: PublicCategoriesRow | null
   searchQuery?: string
 }
 
@@ -23,10 +23,10 @@ export function ShopHero({ category, searchQuery }: ShopHeroProps) {
     title = `Search results for "${searchQuery ?? ""}"`
     description = "Explore the best deals matching your search criteria."
   } else if (isCategory && category) {
-    title = category.name
+    title = category.name ?? ""
     description =
       category.description ??
-      `Browse our collection of ${category.name.toLowerCase()} at Pedie.`
+      `Browse our collection of ${(category.name ?? "").toLowerCase()} at Pedie.`
     imageUrl = category.image ? getCdnUrl(category.image) : null
   }
 

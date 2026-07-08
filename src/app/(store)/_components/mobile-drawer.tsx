@@ -16,23 +16,27 @@ import {
 import { Logo } from "@components/ui/logo"
 import { GlassDrawer } from "@components/ui/glass-drawer"
 import { UserEntryLink } from "@/app/(store)/_components/user-entry-link"
-import type { CategoryWithChildren, Brand } from "@app-types/inventory"
+import { PublicCategoriesRow, PublicBrandsRow } from "@app-types/supazod"
 import { getCdnUrl } from "@/lib/utils/asset"
 
 type MobileDrawerProps = {
   isOpen: boolean
   onClose: () => void
-  categoryTree: CategoryWithChildren[]
-  brands: Brand[]
+  categories: PublicCategoriesRow[]
+  brands: PublicBrandsRow[]
 }
 
 export function MobileDrawer({
   isOpen,
   onClose,
-  categoryTree,
+  categories,
   brands,
 }: MobileDrawerProps) {
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null)
+
+  const parentCategories = categories.filter(
+    (c: PublicCategoriesRow) => !c.parent_id,
+  )
 
   return (
     <GlassDrawer
@@ -43,58 +47,48 @@ export function MobileDrawer({
         <Logo variant='full' textClassName='text-2xl' iconClassName='h-7 w-7' />
       }
       footer={
-        <div className='flex items-center justify-between w-full'>
-          <UserEntryLink variant='mobile' onClick={onClose} />
-          <div className='rounded-full bg-surface-variant p-1 shrink-0'>
-            <ThemeToggle />
-          </div>
+        <div className='flex w-full items-center justify-between border-t border-border pt-4'>
+          <UserEntryLink onClick={onClose} variant='mobile' />
+          <ThemeToggle />
         </div>
       }
     >
-      {/* SERVICES & OFFERS BLOCK */}
-      <Link
-        href='/deals'
-        onClick={onClose}
-        className='mb-4 flex items-center justify-between rounded-2xl bg-warning/10 p-5 text-warning transition-colors active:bg-warning/20'
-      >
-        <div className='flex items-center gap-3'>
-          <TbFlame className='h-7 w-7' />
-          <span className='text-xl font-bold'>Hot Deals</span>
-        </div>
-        <span className='text-sm font-bold tracking-wide uppercase'>
-          Shop &rarr;
-        </span>
-      </Link>
-
-      {/* Quick Links */}
-      <div className='mb-10 grid grid-cols-2 gap-4'>
-        <Button
-          href='/trade-in'
+      {/* Search Header placeholder if we add one later, currently links */}
+      <div className='mb-8 mt-4 grid grid-cols-3 gap-3'>
+        <Link
+          href='/deals'
           onClick={onClose}
-          variant='secondary'
-          shape='rounded'
-          className='!h-auto !bg-surface-variant !border-none hover:!bg-border text-ink py-3.5 justify-center'
-          leadingIcon={<TbArrowsExchange className='h-5 w-5 text-info' />}
+          className='flex flex-col items-center justify-center gap-2 rounded-2xl bg-error-bg/30 border border-error/10 p-4 transition-colors hover:bg-error-bg/50'
         >
-          Trade In
-        </Button>
-        <Button
-          href='/repairs'
+          <TbFlame className='h-6 w-6 text-error' />
+          <span className='text-xs font-bold text-ink'>Hot Deals</span>
+        </Link>
+        <Link
+          href='/services/repair'
           onClick={onClose}
-          variant='secondary'
-          shape='rounded'
-          className='!h-auto !bg-surface-variant !border-none hover:!bg-border text-ink py-3.5 justify-center'
-          leadingIcon={<TbTool className='h-5 w-5 text-warning' />}
+          className='flex flex-col items-center justify-center gap-2 rounded-2xl bg-primary/5 border border-primary/5 p-4 transition-colors hover:bg-primary/10'
         >
-          Repairs
-        </Button>
+          <TbTool className='h-6 w-6 text-primary' />
+          <span className='text-xs font-bold text-ink'>Repairs</span>
+        </Link>
+        <Link
+          href='/services/trade-in'
+          onClick={onClose}
+          className='flex flex-col items-center justify-center gap-2 rounded-2xl bg-success-bg/30 border border-success/10 p-4 transition-colors hover:bg-success-bg/50'
+        >
+          <TbArrowsExchange className='h-6 w-6 text-success' />
+          <span className='text-xs font-bold text-ink'>Trade In</span>
+        </Link>
       </div>
 
       {/* Category Accordion */}
       <nav className='mb-12 flex flex-col gap-6'>
-        {categoryTree.map(cat => {
+        {parentCategories.map((cat: PublicCategoriesRow) => {
           const isExpanded = expandedCategory === cat.id
-          const hasChildren = cat.children.length > 0
+          const children = categories.filter(
+            (c: PublicCategoriesRow) => c.parent_id === cat.id,
+          )
+          const hasChildren = children.length > 0
 
           return (
             <div key={cat.id} className='flex flex-col'>
@@ -102,7 +96,7 @@ export function MobileDrawer({
                 type='button'
                 onClick={() => {
                   if (hasChildren) {
-                    setExpandedCategory(isExpanded ? null : cat.id)
+                    setExpandedCategory(isExpanded ? null : (cat.id ?? null))
                   }
                 }}
                 className='flex w-full items-center justify-between text-left group'
@@ -160,7 +154,7 @@ export function MobileDrawer({
                         View All {cat.name}
                       </Link>
 
-                      {cat.children.map(child => (
+                      {children.map((child: PublicCategoriesRow) => (
                         <Link
                           key={child.id}
                           href={`/shop/${child.slug}`}
@@ -200,7 +194,7 @@ export function MobileDrawer({
             Top Brands
           </h3>
           <div className='flex gap-4 overflow-x-auto hide-scrollbar pb-2'>
-            {brands.map(brand => (
+            {brands.map((brand: PublicBrandsRow) => (
               <Link
                 key={brand.slug}
                 href={`/shop/brands/${brand.slug}`}
@@ -210,7 +204,7 @@ export function MobileDrawer({
                 {brand.logo ? (
                   <Image
                     src={getCdnUrl(brand.logo)}
-                    alt={brand.name}
+                    alt={brand.name ?? "Brand logo"}
                     width={60}
                     height={24}
                     className='object-contain opacity-70'
