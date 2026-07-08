@@ -1,5 +1,5 @@
-import { create } from "zustand"
 import { generateId } from "@/store/toastStore"
+import { create } from "zustand"
 
 export type StagedListing = {
   id: string
@@ -7,7 +7,7 @@ export type StagedListing = {
   product_slug: string
   brand_slug: string
   title: string
-  condition: any
+  condition: string
   color: string | null
   color_family: string | null
   storage: string | null

@@ -249,6 +249,7 @@ CREATE TABLE IF NOT EXISTS public.orders (
     shipping_cost numeric DEFAULT 0 NOT NULL CHECK (shipping_cost >= 0),
     total_due numeric GENERATED ALWAYS AS (subtotal + shipping_cost - discount_value) STORED NOT NULL,
     status public.order_status DEFAULT 'payment_due'::public.order_status NOT NULL,
+    payment_method public.payment_method DEFAULT 'mpesa'::public.payment_method NOT NULL,
     gateway_transaction_id text UNIQUE,
     payment_metadata jsonb,
     created_at timestamp with time zone DEFAULT now() NOT NULL,

@@ -79,7 +79,10 @@ export async function initiateSTKPush(
   req: STKPushRequest,
 ): Promise<STKPushResponse> {
   const token = await getOAuthToken()
-  const shortcode = process.env.MPESA_SHORTCODE ?? "174379"
+  let shortcode = "174379"
+  if (process.env.MPESA_SHORTCODE) {
+    shortcode = process.env.MPESA_SHORTCODE
+  }
   const passkey = process.env.MPESA_PASSKEY ?? ""
   const callbackUrl = process.env.MPESA_CALLBACK_URL
   if (!callbackUrl) {
@@ -184,7 +187,10 @@ export async function querySTKStatus(
   checkoutRequestId: string,
 ): Promise<STKQueryResponse> {
   const token = await getOAuthToken()
-  const shortcode = process.env.MPESA_SHORTCODE ?? "174379"
+  let shortcode = "174379"
+  if (process.env.MPESA_SHORTCODE) {
+    shortcode = process.env.MPESA_SHORTCODE
+  }
   const passkey = process.env.MPESA_PASSKEY ?? ""
   const timestamp = getTimestamp()
   const password = generatePassword(shortcode, passkey, timestamp)

@@ -47,10 +47,24 @@ export async function getR2EdgeClient(): Promise<AwsClient> {
   }
 }
 
+function sanitizeR2Key(key: string): string {
+  const cleanKey = key.replace(/^\/+/, "")
+  const segments = cleanKey.split("/")
+  for (const segment of segments) {
+    if (segment === "." || segment === "..") {
+      throw new Error(
+        "Invalid R2 key: Path traversal segments ('.' or '..') are not allowed",
+      )
+    }
+  }
+  return cleanKey
+}
+
 function getEndpointUrl(key: string): string {
+  const sanitized = sanitizeR2Key(key)
   const accountId = process.env.R2_ACCOUNT_ID
   const bucket = R2_BUCKET
-  const encodedKey = key.split("/").map(encodeURIComponent).join("/")
+  const encodedKey = sanitized.split("/").map(encodeURIComponent).join("/")
   return `https://${accountId}.r2.cloudflarestorage.com/${bucket}/${encodedKey}`
 }
 
@@ -100,9 +114,11 @@ export async function copyAsset(
   destinationKey: string,
 ): Promise<void> {
   const client = await getR2EdgeClient()
-  const url = getEndpointUrl(destinationKey)
+  const sanitizedDest = sanitizeR2Key(destinationKey)
+  const sanitizedSource = sanitizeR2Key(sourceKey)
+  const url = getEndpointUrl(sanitizedDest)
   const bucket = R2_BUCKET
-  const copySource = `/${bucket}/${sourceKey.split("/").map(encodeURIComponent).join("/")}`
+  const copySource = `/${bucket}/${sanitizedSource.split("/").map(encodeURIComponent).join("/")}`
 
   const res = await client.fetch(url, {
     method: "PUT",

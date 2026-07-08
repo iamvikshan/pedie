@@ -1,8 +1,23 @@
 {
-  "src/!(app|components|providers|lib/admin|lib/actions/admin|lib/data/admin)/**/*.{js,jsx,ts,tsx}": [
+  "src/lib/actions/!(admin)/**/*.{js,jsx,ts,tsx}": [
     "oxlint --fix",
     "oxfmt --write"
   ],
-  "types/!(ui)/**/*.ts": ["oxlint --fix", "oxfmt --write"],
+  "src/lib/actions/*.{js,jsx,ts,tsx}": ["oxlint --fix", "oxfmt --write"],
+  "src/lib/data/!(admin)/**/*.{js,jsx,ts,tsx}": [
+    "oxlint --fix",
+    "oxfmt --write"
+  ],
+  "src/lib/data/*.{js,jsx,ts,tsx}": ["oxlint --fix", "oxfmt --write"],
+  "src/lib/!(admin|actions|data)/**/*.{js,jsx,ts,tsx}": [
+    "oxlint --fix",
+    "oxfmt --write"
+  ],
+  "src/lib/*.{js,jsx,ts,tsx}": ["oxlint --fix", "oxfmt --write"],
+  "src/hooks/*.{js,jsx,ts,tsx}": ["oxlint --fix", "oxfmt --write"],
+  "src/store/*.{js,jsx,ts,tsx}": ["oxlint --fix", "oxfmt --write"],
+  "types/!(ui)/**/*.{js,jsx,ts,tsx}": ["oxlint --fix", "oxfmt --write"],
+  "types/*.{js,jsx,ts,tsx}": ["oxlint --fix", "oxfmt --write"],
+  "*.{js,ts,tsx,jsx,mjs}": ["oxlint --fix", "oxfmt --write"],
   "*.{css,json,md}": ["oxfmt --write"]
 }

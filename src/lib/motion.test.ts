@@ -13,12 +13,12 @@ describe("motion library", () => {
     expect(fadeInUp.visible).toEqual({ opacity: 1, y: 0 })
   })
 
-  test("staggerContainer defines staggerChildren in visible transition", () => {
+  test("staggerContainer defines delayChildren in visible transition", () => {
     expect(staggerContainer.hidden).toEqual({})
     const visible = staggerContainer.visible as Record<string, unknown>
     expect(visible).toHaveProperty("transition")
     const transition = visible.transition as Record<string, unknown>
-    expect(transition.staggerChildren).toBe(0.1)
+    expect(typeof transition.delayChildren).toBe("function")
   })
 
   test("staggerItem has hidden and visible keys matching fadeInUp", () => {

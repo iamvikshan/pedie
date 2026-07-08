@@ -17,9 +17,18 @@ export function createClient() {
         const cookies = document.cookie.split("; ")
         return cookies.map(cookie => {
           const [name, ...valueParts] = cookie.split("=")
-          return {
-            name: name ?? "",
-            value: valueParts.join("="),
+          const rawName = name ?? ""
+          const rawValue = valueParts.join("=")
+          try {
+            return {
+              name: decodeURIComponent(rawName),
+              value: decodeURIComponent(rawValue),
+            }
+          } catch {
+            return {
+              name: rawName,
+              value: rawValue,
+            }
           }
         })
       },
@@ -29,7 +38,16 @@ export function createClient() {
           const cleanValue = sanitizeSessionCookie(value)
           let cookieStr = `${encodeURIComponent(name)}=${encodeURIComponent(cleanValue)}`
 
-          if (options.maxAge) cookieStr += `; Max-Age=${options.maxAge}`
+          if (options.maxAge !== undefined) {
+            cookieStr += `; Max-Age=${options.maxAge}`
+          }
+          if (options.expires) {
+            const expiresStr =
+              options.expires instanceof Date
+                ? options.expires.toUTCString()
+                : new Date(options.expires).toUTCString()
+            cookieStr += `; Expires=${expiresStr}`
+          }
           if (options.domain) cookieStr += `; Domain=${options.domain}`
           if (options.path) cookieStr += `; Path=${options.path}`
           if (options.secure) cookieStr += `; Secure`

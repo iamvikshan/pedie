@@ -49,23 +49,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (error) {
         console.error("Failed to fetch profile:", error.message)
+        setProfile(null)
         return
       }
 
-      if (data) {
-        const synthesizedFullName =
-          formatUserName(data.first_name, data.last_name, "") || null
+      const synthesizedFullName =
+        formatUserName(data.first_name, data.last_name, "") || null
 
-        setProfile({
-          first_name: data.first_name,
-          last_name: data.last_name,
-          full_name: synthesizedFullName,
-          avatar_url: data.avatar_url,
-          role: data.role,
-        })
-      }
+      setProfile({
+        first_name: data.first_name,
+        last_name: data.last_name,
+        full_name: synthesizedFullName,
+        avatar_url: data.avatar_url,
+        role: data.role,
+      })
     } catch (err) {
       console.error("Profile fetch error:", err)
+      setProfile(null)
     }
   }, [])
 

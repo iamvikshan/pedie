@@ -35,3 +35,9 @@ DO $$ BEGIN
     );
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
+
+DO $$ BEGIN
+    CREATE TYPE public.payment_method AS ENUM ('mpesa', 'paypal');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;

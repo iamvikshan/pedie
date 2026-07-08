@@ -1,7 +1,8 @@
 import { z } from "zod"
-import { publicPostalAddressesRowSchema } from "../supazod"
-
-export const publicPaymentMethodSchema = z.enum(["mpesa", "paypal"])
+import {
+  publicPostalAddressesRowSchema,
+  publicPaymentMethodSchema,
+} from "../supazod"
 
 export type ShippingFormProps = {
   onSubmit: (data: z.infer<typeof publicPostalAddressesRowSchema>) => void

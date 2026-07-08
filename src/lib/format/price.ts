@@ -32,7 +32,7 @@ export function getDisplayPricing(
       : 0
 
   // 1. Is this a Flash Sale? (Tier 3 - Homepage Deals)
-  if (featured_deal && is_sale) {
+  if (featured_deal && is_sale && discount_pct > 0) {
     return {
       displayPrice,
       strikethroughPrice: retail_price,

@@ -7,9 +7,13 @@ const toastTimers = new Map<string, ReturnType<typeof setTimeout>>()
 
 // Robust ID generator with fallback for older environments
 export const generateId = (): string => {
-  return typeof crypto !== "undefined"
-    ? crypto.randomUUID()
-    : Math.random().toString(36).substring(2, 15)
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.randomUUID === "function"
+  ) {
+    return crypto.randomUUID()
+  }
+  return Math.random().toString(36).substring(2, 15)
 }
 
 export const useToastStore = create<ToastState>(set => ({
