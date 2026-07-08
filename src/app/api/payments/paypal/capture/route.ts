@@ -1,4 +1,4 @@
-import { getOrderById, updateOrderStatus } from "@data/orders"
+import { getOrderById, updateOrderStatus } from "@/lib/data/admin/orders"
 import { sendPaymentConfirmation } from "@lib/email/send"
 import { formatUserName } from "@lib/utils/user"
 import { capturePayPalPayment } from "@lib/payments/paypal"

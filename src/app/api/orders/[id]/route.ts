@@ -1,6 +1,6 @@
 import { getUser } from "@lib/auth"
 import { isUserAdmin } from "@lib/auth/admin"
-import { getOrderById } from "@data/orders"
+import { getOrderById } from "@/lib/data/admin/orders"
 import { NextResponse } from "next/server"
 
 export async function GET(

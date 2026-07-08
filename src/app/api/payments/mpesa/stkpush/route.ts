@@ -1,4 +1,4 @@
-import { updateOrderStatus } from "@data/orders"
+import { updateOrderStatus } from "@/lib/data/admin/orders"
 import { getUser } from "@lib/auth"
 import { initiateSTKPush } from "@lib/payments/mpesa"
 import { createRateLimiter } from "@lib/security/rateLimit"
