@@ -19,6 +19,10 @@ export function formatPhoneForDaraja(phone: string): string {
   return cleaned
 }
 
+export type MpesaTokenResponse = {
+  access_token: string
+}
+
 /** Get OAuth access token */
 export async function getOAuthToken(): Promise<string> {
   const consumerKey = process.env.MPESA_CONSUMER_KEY
@@ -35,7 +39,7 @@ export async function getOAuthToken(): Promise<string> {
     { headers: { Authorization: `Basic ${auth}` } },
   )
   if (!res.ok) throw new Error(`OAuth failed: ${res.status}`)
-  const data = await res.json()
+  const data = (await res.json()) as MpesaTokenResponse
   return data.access_token
 }
 
@@ -75,8 +79,11 @@ export async function initiateSTKPush(
   req: STKPushRequest,
 ): Promise<STKPushResponse> {
   const token = await getOAuthToken()
-  const shortcode = process.env.MPESA_SHORTCODE || "174379"
-  const passkey = process.env.MPESA_PASSKEY || ""
+  let shortcode = "174379"
+  if (process.env.MPESA_SHORTCODE) {
+    shortcode = process.env.MPESA_SHORTCODE
+  }
+  const passkey = process.env.MPESA_PASSKEY ?? ""
   const callbackUrl = process.env.MPESA_CALLBACK_URL
   if (!callbackUrl) {
     throw new Error("MPESA_CALLBACK_URL is required")
@@ -103,7 +110,7 @@ export async function initiateSTKPush(
       PhoneNumber: phone,
       CallBackURL: callbackUrl,
       AccountReference: req.orderId,
-      TransactionDesc: req.description || `Pedie Tech Order ${req.orderId}`,
+      TransactionDesc: req.description ?? `Pedie Tech Order ${req.orderId}`,
     }),
   })
 
@@ -112,7 +119,7 @@ export async function initiateSTKPush(
     throw new Error(`STK Push failed: ${res.status} ${error}`)
   }
 
-  return res.json()
+  return (await res.json()) as STKPushResponse
 }
 
 export type STKCallback = {
@@ -129,8 +136,20 @@ export type STKCallback = {
   }
 }
 
+export type ParsedSTKCallback = {
+  success: boolean
+  merchantRequestId: string
+  checkoutRequestId: string
+  resultCode: number
+  resultDesc: string
+  amount: number | undefined
+  mpesaReceiptNumber: string | undefined
+  transactionDate: string | undefined
+  phoneNumber: string | undefined
+}
+
 /** Parse callback from Safaricom */
-export function parseCallback(body: STKCallback) {
+export function parseCallback(body: STKCallback): ParsedSTKCallback {
   const cb = body.Body.stkCallback
   const success = cb.ResultCode === 0
   const metadata: Record<string, string | number> = {}
@@ -154,11 +173,25 @@ export function parseCallback(body: STKCallback) {
   }
 }
 
+export type STKQueryResponse = {
+  ResponseCode: string
+  ResponseDescription: string
+  MerchantRequestID: string
+  CheckoutRequestID: string
+  ResultCode: string
+  ResultDesc: string
+}
+
 /** Query STK Push status */
-export async function querySTKStatus(checkoutRequestId: string) {
+export async function querySTKStatus(
+  checkoutRequestId: string,
+): Promise<STKQueryResponse> {
   const token = await getOAuthToken()
-  const shortcode = process.env.MPESA_SHORTCODE || "174379"
-  const passkey = process.env.MPESA_PASSKEY || ""
+  let shortcode = "174379"
+  if (process.env.MPESA_SHORTCODE) {
+    shortcode = process.env.MPESA_SHORTCODE
+  }
+  const passkey = process.env.MPESA_PASSKEY ?? ""
   const timestamp = getTimestamp()
   const password = generatePassword(shortcode, passkey, timestamp)
 
@@ -177,5 +210,5 @@ export async function querySTKStatus(checkoutRequestId: string) {
   })
 
   if (!res.ok) throw new Error(`STK query failed: ${res.status}`)
-  return res.json()
+  return (await res.json()) as STKQueryResponse
 }

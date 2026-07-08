@@ -1,7 +1,7 @@
 "use server"
 
 import { PAYPAL_API_URL, SITE_URL } from "@/config"
-import { kesToUsd } from "@/lib/pricing"
+import { kesToUsd } from "@/lib/utils/pricing"
 import { createClient } from "@/lib/supabase/server"
 import { publicPostalAddressesInsertSchema } from "@app-types/supazod"
 

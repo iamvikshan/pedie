@@ -1,4 +1,5 @@
-import { calculateDeposit, formatKes, getDisplayPricing } from "@/lib/pricing"
+import { formatKes, getDisplayPricing } from "@/lib/format/price"
+import { calculateDeposit } from "@/lib/utils/pricing"
 import {
   CardVariantProps,
   DetailVariantProps,

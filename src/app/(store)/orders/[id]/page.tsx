@@ -1,6 +1,6 @@
 import { OrderItemsList } from "@components/orders/order-items"
 import { OrderStatusTimeline } from "@components/orders/status-timeline"
-import { formatKes } from "@/lib/pricing"
+import { formatKes } from "@/lib/format/price"
 import { requireAuth } from "@lib/auth"
 import { getOrderById, getTransactionForOrder } from "@/lib/data/admin/orders"
 import Link from "next/link"

@@ -1,4 +1,4 @@
-import type { Profile } from "@app-types/crm"
+import type { PublicProfilesRow } from "@app-types/supazod"
 import { createClient } from "@lib/supabase/server"
 import type { User } from "@supabase/supabase-js"
 
@@ -19,7 +19,7 @@ export async function getUser() {
 }
 
 /** Get the current user's profile, or null */
-export async function getProfile(): Promise<Profile | null> {
+export async function getProfile(): Promise<PublicProfilesRow | null> {
   const supabase = await createClient()
   const {
     data: { user },

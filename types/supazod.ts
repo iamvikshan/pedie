@@ -78,6 +78,11 @@ export const publicOrderStatusSchema = z.union([
   z.literal("returned"),
 ]);
 
+export const publicPaymentMethodSchema = z.union([
+  z.literal("mpesa"),
+  z.literal("paypal"),
+]);
+
 export const publicUserRoleSchema = z.union([
   z.literal("customer"),
   z.literal("admin"),
@@ -575,6 +580,7 @@ export const publicOrdersRowSchema = z.object({
   id: z.string(),
   order_number: z.string(),
   payment_metadata: jsonSchema.nullable(),
+  payment_method: publicPaymentMethodSchema,
   promotion_id: z.string().nullable(),
   shipping_address: jsonSchema,
   shipping_cost: postgrestNumeric,
@@ -594,6 +600,7 @@ export const publicOrdersInsertSchema = z.object({
   id: z.string().optional(),
   order_number: z.string(),
   payment_metadata: jsonSchema.optional().nullable(),
+  payment_method: publicPaymentMethodSchema.optional(),
   promotion_id: z.string().optional().nullable(),
   shipping_address: jsonSchema,
   shipping_cost: postgrestNumeric.optional(),
@@ -613,6 +620,7 @@ export const publicOrdersUpdateSchema = z.object({
   id: z.string().optional(),
   order_number: z.string().optional(),
   payment_metadata: jsonSchema.optional().nullable(),
+  payment_method: publicPaymentMethodSchema.optional(),
   promotion_id: z.string().optional().nullable(),
   shipping_address: jsonSchema.optional(),
   shipping_cost: postgrestNumeric.optional(),
@@ -1639,6 +1647,7 @@ export type PublicConditionGrade = z.infer<typeof publicConditionGradeSchema>;
 export type PublicOfferStatus = z.infer<typeof publicOfferStatusSchema>;
 export type PublicOfferType = z.infer<typeof publicOfferTypeSchema>;
 export type PublicOrderStatus = z.infer<typeof publicOrderStatusSchema>;
+export type PublicPaymentMethod = z.infer<typeof publicPaymentMethodSchema>;
 export type PublicUserRole = z.infer<typeof publicUserRoleSchema>;
 export type Json = z.infer<typeof jsonSchema>;
 export type PublicAttributeOptionsRow = z.infer<

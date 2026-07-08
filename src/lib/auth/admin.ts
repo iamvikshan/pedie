@@ -1,8 +1,10 @@
 import { createAdminClient } from "@lib/supabase/admin"
-import type { UserRole } from "@lib/auth/roles"
+import type { PublicUserRole } from "@app-types/supazod"
 
 /** Fetch a user's role directly from their profile (server-side, uses service role) */
-export async function getUserRole(userId: string): Promise<UserRole | null> {
+export async function getUserRole(
+  userId: string,
+): Promise<PublicUserRole | null> {
   const supabase = createAdminClient()
   const { data, error } = await supabase
     .from("profiles")
@@ -18,7 +20,7 @@ export async function getUserRole(userId: string): Promise<UserRole | null> {
     return null
   }
 
-  return data?.role ?? null
+  return data.role
 }
 
 /** Check if a user ID has admin role (server-side, uses service role) */

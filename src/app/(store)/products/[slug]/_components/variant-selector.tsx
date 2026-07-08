@@ -1,7 +1,7 @@
 "use client"
 
 import React from "react"
-import { formatKes } from "@/lib/pricing"
+import { formatKes } from "@/lib/format/price"
 import type { Listing } from "@app-types/inventory"
 import { Swatch } from "@/app/(store)/_components/swatch"
 import { Radio } from "@/app/(store)/_components/radio"

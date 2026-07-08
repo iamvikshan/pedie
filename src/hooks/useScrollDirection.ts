@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 
-import type { ScrollDirection } from "@app-types/ui/components"
+export type ScrollDirection = "up" | "down"
 export const SCROLL_THRESHOLD = 10
 
 export function useScrollDirection(): ScrollDirection {

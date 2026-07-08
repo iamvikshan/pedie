@@ -15,7 +15,6 @@
   "customizations": {
     "vscode": {
       "extensions": [
-        "dbaeumer.vscode-eslint",
         "oven.bun-vscode",
         "ms-azuretools.vscode-docker",
         "WakaTime.vscode-wakatime",
@@ -26,7 +25,6 @@
         "tamasfe.even-better-toml",
         "Supabase.vscode-supabase-extension",
         "Bito.Bito",
-        "Codium.codium",
         "TypeScriptTeam.native-preview",
         "eamodio.gitlens",
         "oxc.oxc-vscode"

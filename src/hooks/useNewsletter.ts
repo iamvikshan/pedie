@@ -2,11 +2,11 @@
 
 import { useState, useRef, useEffect } from "react"
 
-import type { NewsletterStatus } from "@app-types/ui/components"
-
 export function useNewsletter() {
   const [email, setEmail] = useState("")
-  const [status, setStatus] = useState<NewsletterStatus>("idle")
+  const [status, setStatus] = useState<
+    "idle" | "loading" | "success" | "error"
+  >("idle")
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Cleanup timeout on unmount
@@ -23,7 +23,7 @@ export function useNewsletter() {
     }, 3000)
   }
 
-  const subscribe = async (e: React.FormEvent) => {
+  const subscribe = async (e: Event) => {
     e.preventDefault()
     if (!email) return
 

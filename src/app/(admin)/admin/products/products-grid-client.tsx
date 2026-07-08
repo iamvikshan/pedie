@@ -11,7 +11,7 @@ import { GridSearchInput } from "@/app/(admin)/admin/_components/grid-search-inp
 import { DataTable } from "@/app/(admin)/admin/_components/data-table"
 import { useToastStore } from "@/store/toastStore"
 import { Button } from "@components/ui/button"
-import { exportToCsv } from "@/lib/utils/export"
+import { exportToCsv } from "@/lib/admin/export"
 import { useGridSelection } from "@/hooks/useGridSelection"
 import { GridBulkActionDock } from "@/app/(admin)/admin/_components/grid-bulk-action-dock"
 import {

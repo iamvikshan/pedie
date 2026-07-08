@@ -479,6 +479,7 @@ export type Database = {
           id: string
           order_number: string
           payment_metadata: Json | null
+          payment_method: Database["public"]["Enums"]["payment_method"]
           promotion_id: string | null
           shipping_address: Json
           shipping_cost: number
@@ -497,6 +498,7 @@ export type Database = {
           id?: string
           order_number: string
           payment_metadata?: Json | null
+          payment_method?: Database["public"]["Enums"]["payment_method"]
           promotion_id?: string | null
           shipping_address: Json
           shipping_cost?: number
@@ -515,6 +517,7 @@ export type Database = {
           id?: string
           order_number?: string
           payment_metadata?: Json | null
+          payment_method?: Database["public"]["Enums"]["payment_method"]
           promotion_id?: string | null
           shipping_address?: Json
           shipping_cost?: number
@@ -1523,6 +1526,7 @@ export type Database = {
         | "cancelled"
         | "problem"
         | "returned"
+      payment_method: "mpesa" | "paypal"
       user_role: "customer" | "admin" | "editor" | "support"
     }
     CompositeTypes: {
@@ -1678,6 +1682,7 @@ export const Constants = {
         "problem",
         "returned",
       ],
+      payment_method: ["mpesa", "paypal"],
       user_role: ["customer", "admin", "editor", "support"],
     },
   },

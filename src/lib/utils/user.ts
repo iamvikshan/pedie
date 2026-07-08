@@ -1,4 +1,4 @@
-import type { Profile } from "@app-types/crm"
+import type { PublicProfilesRow } from "@app-types/supazod"
 
 export function formatUserName(
   firstName?: string | null,
@@ -9,7 +9,7 @@ export function formatUserName(
   return stitched.length > 0 ? stitched : fallback
 }
 
-export function getUserSeed(profile?: Profile | null): string {
+export function getUserSeed(profile?: PublicProfilesRow | null): string {
   return profile?.id ?? profile?.first_name ?? "pedie"
 }
 

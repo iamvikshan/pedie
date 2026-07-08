@@ -27,7 +27,7 @@ beforeAll(async () => {
 })
 
 beforeAll(async () => {
-  await mock.module("@components/auth/auth-provider", () => ({
+  await mock.module("@/providers/auth-provider", () => ({
     useAuth: () => mockUseAuth(),
     AuthProvider: ({ children }: { children: React.ReactNode }) =>
       React.createElement("div", null, children),
@@ -35,10 +35,12 @@ beforeAll(async () => {
 })
 
 beforeAll(async () => {
-  await mock.module("@lib/pricing", () => ({
+  await mock.module("@lib/format/price", () => ({
     formatKes: mock(
       (amount: number) => `KES ${amount.toLocaleString("en-KE")}`,
     ),
+  }))
+  await mock.module("@lib/utils/pricing", () => ({
     calculateDeposit: mock((price: number) => Math.round(price * 0.05)),
     KES_USD_RATE: 130,
   }))

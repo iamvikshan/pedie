@@ -3,15 +3,16 @@
  * Server-side only — uses client secret
  */
 
-import { kesToUsd } from "@/lib/pricing"
-
-// Re-export for callers that need the conversion
-export { kesToUsd }
+import { kesToUsd } from "@/lib/utils/pricing"
 
 const PAYPAL_BASE =
-  process.env.PAYPAL_API_URL || "https://api-m.sandbox.paypal.com"
+  process.env.PAYPAL_API_URL ?? "https://api-m.sandbox.paypal.com"
 
 const PAYPAL_ORDER_ID_PATTERN = /^[A-Za-z0-9_-]+$/
+
+export type PaypalTokenResponse = {
+  access_token: string
+}
 
 /** Get PayPal OAuth access token */
 export async function getPayPalAccessToken(): Promise<string> {
@@ -37,7 +38,7 @@ export async function getPayPalAccessToken(): Promise<string> {
     throw new Error(`PayPal OAuth failed: ${res.status} ${error}`)
   }
 
-  const data = await res.json()
+  const data = (await res.json()) as PaypalTokenResponse
   return data.access_token
 }
 
@@ -71,7 +72,7 @@ export async function createPayPalOrder(
       purchase_units: [
         {
           reference_id: req.orderId,
-          description: req.description || `Pedie Tech Order ${req.orderId}`,
+          description: req.description ?? `Pedie Tech Order ${req.orderId}`,
           amount: {
             currency_code: "USD",
             value: amountUsd,
@@ -84,8 +85,8 @@ export async function createPayPalOrder(
             brand_name: "Pedie Tech",
             landing_page: "NO_PREFERENCE",
             user_action: "PAY_NOW",
-            return_url: `${process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"}/api/payments/paypal/capture`,
-            cancel_url: `${process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"}/account/checkout?cancelled=true`,
+            return_url: `${process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000"}/api/payments/paypal/capture`,
+            cancel_url: `${process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000"}/account/checkout?cancelled=true`,
           },
         },
       },
@@ -97,7 +98,7 @@ export async function createPayPalOrder(
     throw new Error(`PayPal create order failed: ${res.status} ${error}`)
   }
 
-  return res.json()
+  return (await res.json()) as PayPalOrder
 }
 
 export type CaptureResult = {
@@ -141,13 +142,18 @@ export async function capturePayPalPayment(
     throw new Error(`PayPal capture failed: ${res.status} ${error}`)
   }
 
-  return res.json()
+  return (await res.json()) as CaptureResult
+}
+
+export type PaypalStatusResponse = {
+  id: string
+  status: string
 }
 
 /** Get PayPal order status without capturing */
 export async function getPayPalOrderStatus(
   paypalOrderId: string,
-): Promise<{ id: string; status: string }> {
+): Promise<PaypalStatusResponse> {
   if (!PAYPAL_ORDER_ID_PATTERN.test(paypalOrderId)) {
     throw new Error("Invalid PayPal order ID format")
   }
@@ -167,7 +173,7 @@ export async function getPayPalOrderStatus(
     throw new Error(`PayPal status check failed: ${res.status}`)
   }
 
-  return res.json()
+  return (await res.json()) as PaypalStatusResponse
 }
 
 /** Get the approval URL from a PayPal order */

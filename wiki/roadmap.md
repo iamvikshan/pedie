@@ -502,7 +502,7 @@ Implement the core order processing pipeline.
 
 ### 2.7 Validation Gate
 
-- [ ] **2.7.1** Run `bun run check` -- zero TypeScript errors, zero oxlint
+- [x] **2.7.1** Run `bun run check` -- zero TypeScript errors, zero oxlint
       errors and warnings in touched files.
 - [x] **2.7.2** Run `bun test` -- all existing tests pass or are updated to
       reference new entity names (Purged obsolete test suite layers: UI, Legacy

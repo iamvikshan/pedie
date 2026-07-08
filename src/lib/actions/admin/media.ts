@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { getCdnUrl, deriveFamily, isExternalAssetUrl } from "@/lib/utils/asset"
-import { uploadAsset, deleteAsset, copyAsset } from "@/lib/utils/admin/r2Edge"
+import { uploadAsset, deleteAsset, copyAsset } from "@/lib/admin/r2Edge"
 import { requireAdminAction } from "@/lib/auth/adminActionGuard"
 
 /**

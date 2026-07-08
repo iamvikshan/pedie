@@ -1,6 +1,6 @@
 "use client"
 
-import { useAuth } from "@components/auth/auth-provider"
+import { useAuth } from "@/providers/auth-provider"
 import { CheckoutSteps } from "@/app/(account)/account/checkout/_components/checkout-steps"
 import { MpesaPayment } from "@/app/(account)/account/checkout/_components/mpesa-payment"
 import type { PaymentMethod, ShippingAddress } from "@app-types/crm"
@@ -9,7 +9,7 @@ import { PaypalPayment } from "@/app/(account)/account/checkout/_components/payp
 import { ShippingForm } from "@/app/(account)/account/checkout/_components/shipping-form"
 import { Alert } from "@components/ui/alert"
 import { Button } from "@components/ui/button"
-import { formatKes } from "@/lib/pricing"
+import { formatKes } from "@/lib/format/price"
 import { useBagStore } from "@/store/bagStore"
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useState } from "react"

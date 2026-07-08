@@ -142,7 +142,7 @@ const mockUseAuth = mock(() => ({
   profile: null,
 }))
 beforeAll(async () => {
-  await mock.module("@components/auth/auth-provider", () => ({
+  await mock.module("@/providers/auth-provider", () => ({
     useAuth: mockUseAuth,
   }))
 })
