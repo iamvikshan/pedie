@@ -49,6 +49,15 @@ function base64urlEncode(str: string): string {
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
 }
 
+type SessionPayload = {
+  provider_token?: string
+  provider_refresh_token?: string
+  user?: {
+    user_metadata?: Record<string, unknown>
+    identities?: unknown[]
+  }
+}
+
 /**
  * Strips heavyweight fields from base64-encoded Supabase session cookies
  * to keep the value below the 3180-byte `MAX_CHUNK_SIZE`.
@@ -56,11 +65,11 @@ function base64urlEncode(str: string): string {
 export function sanitizeSessionCookie(value: string): string {
   try {
     const decodedValue = fullyDecodeURI(value)
-    if (!decodedValue?.startsWith("base64-")) return value
+    if (!decodedValue.startsWith("base64-")) return value
 
     const base64Part = decodedValue.replace("base64-", "")
     const decodedStr = base64urlDecode(base64Part)
-    const session = JSON.parse(decodedStr)
+    const session = JSON.parse(decodedStr) as SessionPayload
 
     // Execute the surgical strip
     delete session.provider_token

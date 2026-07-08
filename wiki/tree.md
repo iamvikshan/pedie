@@ -111,7 +111,6 @@ Below is the directory tree of tracked files in this repository:
 |-- scripts
 |   |-- deploy.sh
 |   |-- migrate.ts
-|   |-- sheets.ts
 |   |-- supabase.sh
 |   |-- testing.d.ts
 |   `-- translate-profiles.ts
@@ -681,5 +680,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-144 directories, 533 files
+144 directories, 532 files
 ```

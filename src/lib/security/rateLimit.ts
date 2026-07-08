@@ -15,12 +15,13 @@ export function createRateLimiter(prefix: string, config: RateLimitConfig) {
       `Rate limiter "${prefix}": Upstash not configured, allowing all requests`,
     )
     return {
-      limit: async (_identifier: string) => ({
-        success: true,
-        limit: config.requests,
-        remaining: config.requests,
-        reset: 0,
-      }),
+      limit: (_identifier: string) =>
+        Promise.resolve({
+          success: true,
+          limit: config.requests,
+          remaining: config.requests,
+          reset: 0,
+        }),
     }
   }
 
