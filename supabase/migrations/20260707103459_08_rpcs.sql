@@ -686,10 +686,10 @@ RETURNS TABLE (
     image text
 )
 LANGUAGE sql STABLE SECURITY DEFINER AS $$
-    SELECT id, name, slug, image
-    FROM public.product_groups
-    WHERE is_active = true 
-      AND fts @@ websearch_to_tsquery('english', p_query)
+    SELECT pg.id, pg.name, pg.slug, COALESCE((SELECT p.image FROM public.products p WHERE p.product_group_id = pg.id AND p.is_active = true AND p.image IS NOT NULL LIMIT 1), 'products/generic/default.webp') AS image
+    FROM public.product_groups pg
+    WHERE pg.is_active = true 
+      AND pg.fts @@ websearch_to_tsquery('english', p_query)
     LIMIT 5;
 $$;
 GRANT EXECUTE ON FUNCTION public.get_search_suggestions(text) TO authenticated, anon;

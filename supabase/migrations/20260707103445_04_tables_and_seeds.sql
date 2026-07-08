@@ -48,7 +48,6 @@ CREATE TABLE IF NOT EXISTS public.product_groups (
     name text NOT NULL,
     slug text NOT NULL UNIQUE CHECK (slug <> ''),
     description text NOT NULL DEFAULT '',
-    image text NOT NULL DEFAULT '',
     average_rating numeric DEFAULT 0 NOT NULL CHECK (average_rating >= 0 AND average_rating <= 5),
     review_count integer DEFAULT 0 NOT NULL CHECK (review_count >= 0),
     is_active boolean DEFAULT true NOT NULL,
@@ -75,12 +74,13 @@ CREATE TABLE IF NOT EXISTS public.reviews (
 CREATE TABLE IF NOT EXISTS public.color_dictionary (
     name text PRIMARY KEY,
     hex_code text NOT NULL,
-    family text NOT NULL
+    family text NOT NULL,
+    is_light boolean DEFAULT false NOT NULL
 );
 
 -- Color Seed Data
-INSERT INTO public.color_dictionary (name, hex_code, family)
-VALUES ('N/A', '#cccccc', 'Other')
+INSERT INTO public.color_dictionary (name, hex_code, family, is_light)
+VALUES ('N/A', '#cccccc', 'Other', false)
 ON CONFLICT (name) DO NOTHING;
 
 -- 7. products Table
@@ -91,6 +91,9 @@ CREATE TABLE IF NOT EXISTS public.products (
     slug text NOT NULL UNIQUE CHECK (slug <> ''),
     storage text DEFAULT 'N/A'::text NOT NULL,
     color text DEFAULT 'N/A'::text NOT NULL REFERENCES public.color_dictionary(name) ON DELETE RESTRICT,
+    seo_title text,
+    seo_description text,
+    image text NOT NULL DEFAULT '',
     is_active boolean DEFAULT true NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL

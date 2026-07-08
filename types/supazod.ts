@@ -269,13 +269,6 @@ export const publicCartItemsRelationshipsSchema = z.tuple([
     referencedRelation: z.literal("vw_storefront_offer_grid"),
     referencedColumns: z.tuple([z.literal("offer_id")]),
   }),
-  z.object({
-    foreignKeyName: z.literal("cart_items_offer_id_fkey"),
-    columns: z.tuple([z.literal("offer_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("vw_storefront_pdp"),
-    referencedColumns: z.tuple([z.literal("offer_id")]),
-  }),
 ]);
 
 export const publicCartsRowSchema = z.object({
@@ -380,18 +373,21 @@ export const publicCategoriesRelationshipsSchema = z.tuple([
 export const publicColorDictionaryRowSchema = z.object({
   family: z.string(),
   hex_code: z.string(),
+  is_light: z.boolean(),
   name: z.string(),
 });
 
 export const publicColorDictionaryInsertSchema = z.object({
   family: z.string(),
   hex_code: z.string(),
+  is_light: z.boolean().optional(),
   name: z.string(),
 });
 
 export const publicColorDictionaryUpdateSchema = z.object({
   family: z.string().optional(),
   hex_code: z.string().optional(),
+  is_light: z.boolean().optional(),
   name: z.string().optional(),
 });
 
@@ -491,6 +487,13 @@ export const publicOffersRelationshipsSchema = z.tuple([
     referencedRelation: z.literal("vw_admin_products_grid"),
     referencedColumns: z.tuple([z.literal("product_id")]),
   }),
+  z.object({
+    foreignKeyName: z.literal("offers_product_id_fkey"),
+    columns: z.tuple([z.literal("product_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("vw_storefront_pdp"),
+    referencedColumns: z.tuple([z.literal("product_id")]),
+  }),
 ]);
 
 export const publicOrderItemsRowSchema = z.object({
@@ -553,13 +556,6 @@ export const publicOrderItemsRelationshipsSchema = z.tuple([
     columns: z.tuple([z.literal("offer_id")]),
     isOneToOne: z.literal(false),
     referencedRelation: z.literal("vw_storefront_offer_grid"),
-    referencedColumns: z.tuple([z.literal("offer_id")]),
-  }),
-  z.object({
-    foreignKeyName: z.literal("order_items_offer_id_fkey"),
-    columns: z.tuple([z.literal("offer_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("vw_storefront_pdp"),
     referencedColumns: z.tuple([z.literal("offer_id")]),
   }),
   z.object({
@@ -774,6 +770,13 @@ export const publicProductAttributeValuesRelationshipsSchema = z.tuple([
     referencedRelation: z.literal("vw_admin_products_grid"),
     referencedColumns: z.tuple([z.literal("product_id")]),
   }),
+  z.object({
+    foreignKeyName: z.literal("product_attribute_values_product_id_fkey"),
+    columns: z.tuple([z.literal("product_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("vw_storefront_pdp"),
+    referencedColumns: z.tuple([z.literal("product_id")]),
+  }),
 ]);
 
 export const publicProductGroupCategoriesRowSchema = z.object({
@@ -833,7 +836,6 @@ export const publicProductGroupsRowSchema = z.object({
   embedding: z.string().nullable(),
   fts: z.unknown(),
   id: z.string(),
-  image: z.string(),
   is_active: z.boolean(),
   name: z.string(),
   review_count: z.number(),
@@ -849,7 +851,6 @@ export const publicProductGroupsInsertSchema = z.object({
   embedding: z.string().optional().nullable(),
   fts: z.unknown().optional(),
   id: z.string().optional(),
-  image: z.string().optional(),
   is_active: z.boolean().optional(),
   name: z.string(),
   review_count: z.number().optional(),
@@ -865,7 +866,6 @@ export const publicProductGroupsUpdateSchema = z.object({
   embedding: z.string().optional().nullable(),
   fts: z.unknown().optional(),
   id: z.string().optional(),
-  image: z.string().optional(),
   is_active: z.boolean().optional(),
   name: z.string().optional(),
   review_count: z.number().optional(),
@@ -894,9 +894,12 @@ export const publicProductsRowSchema = z.object({
   color: z.string(),
   created_at: z.string(),
   id: z.string(),
+  image: z.string(),
   is_active: z.boolean(),
   name: z.string(),
   product_group_id: z.string(),
+  seo_description: z.string().nullable(),
+  seo_title: z.string().nullable(),
   slug: z.string(),
   storage: z.string(),
   updated_at: z.string(),
@@ -906,9 +909,12 @@ export const publicProductsInsertSchema = z.object({
   color: z.string().optional(),
   created_at: z.string().optional(),
   id: z.string().optional(),
+  image: z.string().optional(),
   is_active: z.boolean().optional(),
   name: z.string(),
   product_group_id: z.string(),
+  seo_description: z.string().optional().nullable(),
+  seo_title: z.string().optional().nullable(),
   slug: z.string(),
   storage: z.string().optional(),
   updated_at: z.string().optional(),
@@ -918,9 +924,12 @@ export const publicProductsUpdateSchema = z.object({
   color: z.string().optional(),
   created_at: z.string().optional(),
   id: z.string().optional(),
+  image: z.string().optional(),
   is_active: z.boolean().optional(),
   name: z.string().optional(),
   product_group_id: z.string().optional(),
+  seo_description: z.string().optional().nullable(),
+  seo_title: z.string().optional().nullable(),
   slug: z.string().optional(),
   storage: z.string().optional(),
   updated_at: z.string().optional(),
@@ -1184,6 +1193,13 @@ export const publicVwAdminOffersGridRelationshipsSchema = z.tuple([
     referencedColumns: z.tuple([z.literal("product_id")]),
   }),
   z.object({
+    foreignKeyName: z.literal("offers_product_id_fkey"),
+    columns: z.tuple([z.literal("product_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("vw_storefront_pdp"),
+    referencedColumns: z.tuple([z.literal("product_id")]),
+  }),
+  z.object({
     foreignKeyName: z.literal("products_color_fkey"),
     columns: z.tuple([z.literal("color")]),
     isOneToOne: z.literal(false),
@@ -1290,7 +1306,11 @@ export const publicVwStorefrontCartItemsRowSchema = z.object({
   brand_slug: z.string().nullable(),
   cart_id: z.string().nullable(),
   cart_item_id: z.string().nullable(),
+  category_name: z.string().nullable(),
+  category_slug: z.string().nullable(),
   checkout_price: postgrestNumeric.nullable(),
+  color: z.string().nullable(),
+  condition: publicConditionGradeSchema.nullable(),
   featured_deal: z.boolean().nullable(),
   featured_override: z.boolean().nullable(),
   is_sale: z.boolean().nullable(),
@@ -1304,10 +1324,12 @@ export const publicVwStorefrontCartItemsRowSchema = z.object({
   product_group_slug: z.string().nullable(),
   product_id: z.string().nullable(),
   product_name: z.string().nullable(),
+  product_slug: z.string().nullable(),
   quantity: postgrestInteger.nullable(),
   retail_price: postgrestNumeric.nullable(),
   sale_price: postgrestNumeric.nullable(),
   sku: z.string().nullable(),
+  storage: z.string().nullable(),
 });
 
 export const publicVwStorefrontCartItemsRelationshipsSchema = z.tuple([
@@ -1340,6 +1362,20 @@ export const publicVwStorefrontCartItemsRelationshipsSchema = z.tuple([
     referencedColumns: z.tuple([z.literal("product_id")]),
   }),
   z.object({
+    foreignKeyName: z.literal("offers_product_id_fkey"),
+    columns: z.tuple([z.literal("product_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("vw_storefront_pdp"),
+    referencedColumns: z.tuple([z.literal("product_id")]),
+  }),
+  z.object({
+    foreignKeyName: z.literal("products_color_fkey"),
+    columns: z.tuple([z.literal("color")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("color_dictionary"),
+    referencedColumns: z.tuple([z.literal("name")]),
+  }),
+  z.object({
     foreignKeyName: z.literal("products_product_group_id_fkey"),
     columns: z.tuple([z.literal("product_group_id")]),
     isOneToOne: z.literal(false),
@@ -1365,7 +1401,11 @@ export const publicVwStorefrontCartItemsRelationshipsSchema = z.tuple([
 export const publicVwStorefrontOfferGridRowSchema = z.object({
   brand_name: z.string().nullable(),
   brand_slug: z.string().nullable(),
+  category_name: z.string().nullable(),
+  category_slug: z.string().nullable(),
   checkout_price: postgrestNumeric.nullable(),
+  color: z.string().nullable(),
+  condition: publicConditionGradeSchema.nullable(),
   featured_deal: z.boolean().nullable(),
   featured_override: z.boolean().nullable(),
   is_sale: z.boolean().nullable(),
@@ -1378,9 +1418,11 @@ export const publicVwStorefrontOfferGridRowSchema = z.object({
   product_group_slug: z.string().nullable(),
   product_id: z.string().nullable(),
   product_name: z.string().nullable(),
+  product_slug: z.string().nullable(),
   retail_price: postgrestNumeric.nullable(),
   sale_price: postgrestNumeric.nullable(),
   sku: z.string().nullable(),
+  storage: z.string().nullable(),
 });
 
 export const publicVwStorefrontOfferGridRelationshipsSchema = z.tuple([
@@ -1397,6 +1439,20 @@ export const publicVwStorefrontOfferGridRelationshipsSchema = z.tuple([
     isOneToOne: z.literal(false),
     referencedRelation: z.literal("vw_admin_products_grid"),
     referencedColumns: z.tuple([z.literal("product_id")]),
+  }),
+  z.object({
+    foreignKeyName: z.literal("offers_product_id_fkey"),
+    columns: z.tuple([z.literal("product_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("vw_storefront_pdp"),
+    referencedColumns: z.tuple([z.literal("product_id")]),
+  }),
+  z.object({
+    foreignKeyName: z.literal("products_color_fkey"),
+    columns: z.tuple([z.literal("color")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("color_dictionary"),
+    referencedColumns: z.tuple([z.literal("name")]),
   }),
   z.object({
     foreignKeyName: z.literal("products_product_group_id_fkey"),
@@ -1422,55 +1478,32 @@ export const publicVwStorefrontOfferGridRelationshipsSchema = z.tuple([
 ]);
 
 export const publicVwStorefrontPdpRowSchema = z.object({
+  active_offers: jsonSchema.nullable(),
   attributes: jsonSchema.nullable(),
   average_rating: z.number().nullable(),
-  battery_health: postgrestInteger.nullable(),
   brand_name: z.string().nullable(),
   brand_slug: z.string().nullable(),
-  checkout_price: postgrestNumeric.nullable(),
+  category_name: z.string().nullable(),
+  category_slug: z.string().nullable(),
   color: z.string().nullable(),
   color_hex: z.string().nullable(),
-  condition: publicConditionGradeSchema.nullable(),
-  featured_deal: z.boolean().nullable(),
-  featured_override: z.boolean().nullable(),
+  color_is_light: z.boolean().nullable(),
   group_description: z.string().nullable(),
-  includes: z.array(z.string()).nullable(),
-  inventory_level: postgrestInteger.nullable(),
-  is_sale: z.boolean().nullable(),
-  msrp: postgrestNumeric.nullable(),
-  notes: z.array(z.string()).nullable(),
-  offer_id: z.string().nullable(),
-  offer_images: z.array(z.string()).nullable(),
-  offer_status: publicOfferStatusSchema.nullable(),
-  offer_type: publicOfferTypeSchema.nullable(),
   product_group_id: z.string().nullable(),
-  product_group_offers: jsonSchema.nullable(),
+  product_group_name: z.string().nullable(),
   product_group_slug: z.string().nullable(),
   product_id: z.string().nullable(),
+  product_image: z.string().nullable(),
   product_name: z.string().nullable(),
-  retail_price: postgrestNumeric.nullable(),
-  sale_price: postgrestNumeric.nullable(),
-  sku: z.string().nullable(),
-  source_url: z.string().nullable(),
+  product_slug: z.string().nullable(),
+  seo_description: z.string().nullable(),
+  seo_title: z.string().nullable(),
+  sibling_variants: jsonSchema.nullable(),
   storage: z.string().nullable(),
   total_reviews: z.number().nullable(),
 });
 
 export const publicVwStorefrontPdpRelationshipsSchema = z.tuple([
-  z.object({
-    foreignKeyName: z.literal("offers_product_id_fkey"),
-    columns: z.tuple([z.literal("product_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("products"),
-    referencedColumns: z.tuple([z.literal("id")]),
-  }),
-  z.object({
-    foreignKeyName: z.literal("offers_product_id_fkey"),
-    columns: z.tuple([z.literal("product_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("vw_admin_products_grid"),
-    referencedColumns: z.tuple([z.literal("product_id")]),
-  }),
   z.object({
     foreignKeyName: z.literal("products_color_fkey"),
     columns: z.tuple([z.literal("color")]),

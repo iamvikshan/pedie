@@ -671,11 +671,10 @@ Below is the directory tree of tracked files in this repository:
         |-- admin.ts
         |-- auth.ts
         |-- checkout.ts
-        |-- components.ts
         |-- email.ts
         |-- filters.ts
         |-- navigation.ts
         `-- store.ts
 
-145 directories, 528 files
+145 directories, 527 files
 ```

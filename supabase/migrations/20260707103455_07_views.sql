@@ -21,13 +21,19 @@ SELECT
     o.sku,
     o.product_id,
     p.name AS product_name,
+    p.slug AS product_slug,
+    o.condition,
+    p.storage,
+    p.color,
     p.product_group_id,
     b.name AS brand_name,
     b.slug AS brand_slug,
     pg.slug AS product_group_slug,
+    c.name AS category_name,
+    c.slug AS category_slug,
     COALESCE(
         NULLIF(o.images, '{}'::text[]),
-        ARRAY[COALESCE(NULLIF(pg.image, ''), 'products/generic/default.webp')]::text[]
+        ARRAY[COALESCE(NULLIF(p.image, ''), 'products/generic/default.webp')]::text[]
     ) AS offer_images,
     o.checkout_price,
     o.retail_price,
@@ -42,6 +48,8 @@ FROM public.offers o
 JOIN public.products p ON o.product_id = p.id
 JOIN public.product_groups pg ON p.product_group_id = pg.id
 JOIN public.brands b ON pg.brand_id = b.id
+JOIN public.product_group_categories pgc ON pg.id = pgc.product_group_id AND pgc.is_primary = true
+JOIN public.categories c ON pgc.category_id = c.id
 WHERE o.status = 'active'::public.offer_status
   AND o.quantity > 0
   AND p.is_active = true
@@ -54,28 +62,30 @@ GRANT SELECT ON public.vw_storefront_offer_grid TO authenticated, anon;
 DROP VIEW IF EXISTS public.vw_storefront_pdp CASCADE;
 CREATE OR REPLACE VIEW public.vw_storefront_pdp
 WITH (security_invoker = true) AS
-SELECT 
-    g.*,
-    o.condition,
-    o.battery_health,
-    o.quantity AS inventory_level,
-    COALESCE(o.notes, '{}'::text[]) AS notes,
-    COALESCE(o.includes, '{}'::text[]) AS includes,
-    CASE WHEN o.offer_type = 'consignment'::public.offer_type THEN o.source_url ELSE NULL END AS source_url,
+SELECT
+    p.id AS product_id,
+    p.name AS product_name,
+    p.slug AS product_slug,
+    p.seo_title,
+    p.seo_description,
     p.storage,
     p.color,
     cd.hex_code AS color_hex,
+    cd.is_light AS color_is_light,
+    p.image AS product_image,
+    pg.name AS product_group_name,
+    pg.slug AS product_group_slug,
     pg.description AS group_description,
+    b.name AS brand_name,
+    b.slug AS brand_slug,
+    c.name AS category_name,
+    c.slug AS category_slug,
+    p.product_group_id,
     rs.average_rating,
     rs.total_reviews,
     COALESCE(
       (
-        SELECT jsonb_agg(
-          jsonb_build_object(
-            'label', a.name,
-            'value', COALESCE(ao.option_value, pav.text_value)
-          )
-        )
+        SELECT jsonb_agg(jsonb_build_object('label', a.name, 'value', COALESCE(ao.option_value, pav.text_value)))
         FROM public.product_attribute_values pav
         JOIN public.attributes a ON pav.attribute_id = a.id
         LEFT JOIN public.attribute_options ao ON pav.option_id = ao.id
@@ -87,31 +97,40 @@ SELECT
       (
         SELECT jsonb_agg(
           jsonb_build_object(
-            'offer_id', sib_o.id,
-            'sku', sib_o.sku,
-            'storage', sib_p.storage,
-            'color', sib_p.color,
-            'color_hex', sib_cd.hex_code,
-            'price', sib_o.checkout_price,
-            'inventory_level', sib_o.quantity
-          )
+            'offer_id', o.id, 'sku', o.sku, 'condition', o.condition, 'battery_health', o.battery_health,
+            'checkout_price', o.checkout_price, 'retail_price', o.retail_price, 'sale_price', o.sale_price,
+            'is_sale', o.is_sale, 'inventory_level', o.quantity, 
+            'images', COALESCE(NULLIF(o.images, '{}'::text[]), ARRAY[COALESCE(NULLIF(p.image, ''), 'products/generic/default.webp')]::text[]),
+            'notes', COALESCE(o.notes, '{}'::text[]), 'includes', COALESCE(o.includes, '{}'::text[])
+          ) ORDER BY o.checkout_price ASC
         )
-        FROM public.offers sib_o
-        JOIN public.products sib_p ON sib_o.product_id = sib_p.id
-        LEFT JOIN public.color_dictionary sib_cd ON sib_p.color = sib_cd.name
-        WHERE sib_p.product_group_id = p.product_group_id
-          AND sib_o.status = 'active'
-          AND sib_o.quantity > 0
-          AND sib_p.is_active = true
+        FROM public.offers o WHERE o.product_id = p.id AND o.status = 'active' AND o.quantity > 0
       ),
       '[]'::jsonb
-    ) AS product_group_offers
-FROM public.vw_storefront_offer_grid g
-JOIN public.offers o ON g.offer_id = o.id
-JOIN public.products p ON o.product_id = p.id
+    ) AS active_offers,
+    COALESCE(
+      (
+        SELECT jsonb_agg(
+          jsonb_build_object(
+            'product_id', sib_p.id, 'slug', sib_p.slug, 'storage', sib_p.storage, 'color', sib_p.color,
+            'color_hex', sib_cd.hex_code, 'is_light', sib_cd.is_light, 'image', COALESCE(NULLIF(sib_p.image, ''), 'products/generic/default.webp'),
+            'min_price', (SELECT min(sib_o.checkout_price) FROM public.offers sib_o WHERE sib_o.product_id = sib_p.id AND sib_o.status = 'active' AND sib_o.quantity > 0)
+          )
+        )
+        FROM public.products sib_p
+        LEFT JOIN public.color_dictionary sib_cd ON sib_p.color = sib_cd.name
+        WHERE sib_p.product_group_id = p.product_group_id AND sib_p.is_active = true
+      ),
+      '[]'::jsonb
+    ) AS sibling_variants
+FROM public.products p
 JOIN public.product_groups pg ON p.product_group_id = pg.id
+JOIN public.brands b ON pg.brand_id = b.id
+JOIN public.product_group_categories pgc ON pg.id = pgc.product_group_id AND pgc.is_primary = true
+JOIN public.categories c ON pgc.category_id = c.id
 LEFT JOIN public.color_dictionary cd ON p.color = cd.name
-LEFT JOIN public.vw_product_reviews_stats rs ON pg.id = rs.product_group_id;
+LEFT JOIN public.vw_product_reviews_stats rs ON pg.id = rs.product_group_id
+WHERE p.is_active = true;
 
 GRANT SELECT ON public.vw_storefront_pdp TO authenticated, anon;
 
