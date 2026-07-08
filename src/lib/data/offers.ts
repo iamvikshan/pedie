@@ -3,7 +3,10 @@ import {
   publicVwStorefrontOfferGridRowSchema,
   publicVwStorefrontPdpRowSchema,
 } from "@app-types/supazod"
-import type { PublicConditionGrade } from "@app-types/supazod"
+import type {
+  PublicConditionGrade,
+  PublicVwStorefrontOfferGridRow,
+} from "@app-types/supazod"
 import { availableFiltersSchema } from "@data/filters"
 import type { Database } from "@app-types/supabase"
 import { z } from "zod"
@@ -66,10 +69,10 @@ export async function getFacetCounts(
 
 export async function getOfferBySku(
   sku: string,
-): Promise<z.infer<typeof publicVwStorefrontPdpRowSchema> | null> {
+): Promise<z.infer<typeof publicVwStorefrontOfferGridRowSchema> | null> {
   const supabase = await createClient()
   const { data, error } = await supabase
-    .from("vw_storefront_pdp")
+    .from("vw_storefront_offer_grid")
     .select("*")
     .eq("sku", sku)
     .single()
@@ -80,7 +83,7 @@ export async function getOfferBySku(
   }
 
   try {
-    return publicVwStorefrontPdpRowSchema.parse(data)
+    return publicVwStorefrontOfferGridRowSchema.parse(data)
   } catch (err) {
     console.error(`Parse error in getOfferBySku for SKU ${sku}:`, err)
     return null
@@ -89,10 +92,10 @@ export async function getOfferBySku(
 
 export async function getOfferById(
   id: string,
-): Promise<z.infer<typeof publicVwStorefrontPdpRowSchema> | null> {
+): Promise<z.infer<typeof publicVwStorefrontOfferGridRowSchema> | null> {
   const supabase = await createClient()
   const { data, error } = await supabase
-    .from("vw_storefront_pdp")
+    .from("vw_storefront_offer_grid")
     .select("*")
     .eq("offer_id", id)
     .single()
@@ -103,7 +106,7 @@ export async function getOfferById(
   }
 
   try {
-    return publicVwStorefrontPdpRowSchema.parse(data)
+    return publicVwStorefrontOfferGridRowSchema.parse(data)
   } catch (err) {
     console.error(`Parse error in getOfferById for ID ${id}:`, err)
     return null
@@ -152,6 +155,92 @@ export async function getSaleOffers(
     return z.array(publicVwStorefrontOfferGridRowSchema).parse(data)
   } catch (err) {
     console.error("Parse error in getSaleOffers:", err)
+    return []
+  }
+}
+
+export async function getStorefrontProduct(
+  slug: string,
+): Promise<z.infer<typeof publicVwStorefrontPdpRowSchema> | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("vw_storefront_pdp")
+    .select("*")
+    .eq("product_slug", slug)
+    .single()
+
+  if (error) {
+    console.error(`Error in getStorefrontProduct for slug ${slug}:`, error)
+    return null
+  }
+
+  try {
+    return publicVwStorefrontPdpRowSchema.parse(data)
+  } catch (err) {
+    console.error(`Parse error in getStorefrontProduct for slug ${slug}:`, err)
+    return null
+  }
+}
+
+export async function getRelatedStorefrontOffers(
+  categorySlug: string,
+  currentProductSlug: string,
+  limit = 4,
+): Promise<z.infer<typeof publicVwStorefrontOfferGridRowSchema>[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("vw_storefront_offer_grid")
+    .select("*")
+    .eq("category_slug", categorySlug)
+    .neq("product_slug", currentProductSlug)
+    .limit(limit)
+
+  if (error) {
+    console.error("Error in getRelatedStorefrontOffers:", error)
+    return []
+  }
+
+  try {
+    return z.array(publicVwStorefrontOfferGridRowSchema).parse(data)
+  } catch (err) {
+    console.error("Parse error in getRelatedStorefrontOffers:", err)
+    return []
+  }
+}
+
+export async function getStorefrontOffers(params?: {
+  categorySlug?: string
+  brandSlug?: string
+  isSale?: boolean
+  limit?: number
+}): Promise<PublicVwStorefrontOfferGridRow[]> {
+  const supabase = await createClient()
+  let query = supabase.from("vw_storefront_offer_grid").select("*")
+
+  if (params?.categorySlug) {
+    query = query.eq("category_slug", params.categorySlug)
+  }
+  if (params?.brandSlug) {
+    query = query.eq("brand_slug", params.brandSlug)
+  }
+  if (params?.isSale !== undefined) {
+    query = query.eq("is_sale", params.isSale)
+  }
+  if (params?.limit) {
+    query = query.limit(params.limit)
+  }
+
+  const { data, error } = await query
+
+  if (error) {
+    console.error("Error in getStorefrontOffers:", error)
+    return []
+  }
+
+  try {
+    return z.array(publicVwStorefrontOfferGridRowSchema).parse(data)
+  } catch (err) {
+    console.error("Parse error in getStorefrontOffers:", err)
     return []
   }
 }

@@ -1,5 +1,11 @@
 import type { PublicOffersRow } from "@app-types/supazod"
-import type { PricingUI } from "@app-types/ui/components"
+
+export type PricingUI = {
+  displayPrice: number
+  strikethroughPrice: number | null
+  badgeText: string | null
+  badgeType: "flash_sale" | "deal" | "savings" | null
+}
 
 /** Format a KES amount as a localized display string. */
 export function formatKes(amount: number): string {

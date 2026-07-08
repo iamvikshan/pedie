@@ -623,6 +623,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |-- magicBytes.ts
 |   |   |   `-- rateLimit.ts
 |   |   |-- seo
+|   |   |   |-- metadata.ts
 |   |   |   `-- structuredData.ts
 |   |   |-- session.ts
 |   |   |-- slug
@@ -676,5 +677,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-145 directories, 527 files
+145 directories, 528 files
 ```
