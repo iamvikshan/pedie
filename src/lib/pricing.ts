@@ -1,4 +1,5 @@
-import type { DBListingPricing, PricingUI } from "@app-types/inventory"
+import type { PublicOffersRow } from "@app-types/supazod"
+import type { PricingUI } from "@app-types/ui/components"
 import {
   DEPOSIT_RATE_HIGH,
   DEPOSIT_RATE_LOW,
@@ -30,22 +31,32 @@ export function calculateDeposit(priceKes: number): number {
 export function formatKes(amount: number): string {
   return `KES ${amount.toLocaleString("en-KE")}`
 }
+
 /**
  * Reads the undeniable truths from the Supabase V2.1 DB and
  * maps them to strict UI presentation strings and flags.
  */
-export function getDisplayPricing(dbData: DBListingPricing): PricingUI {
-  const {
-    checkout_price,
-    retail_price,
-    msrp,
-    discount_pct,
-    save_w_pedie_pct,
-    is_sale,
-    featured_deal,
-  } = dbData
+export function getDisplayPricing(
+  dbData: Pick<
+    PublicOffersRow,
+    "checkout_price" | "retail_price" | "msrp" | "is_sale" | "featured_deal"
+  >,
+): PricingUI {
+  const { checkout_price, retail_price, msrp, is_sale, featured_deal } = dbData
 
   const displayPrice = checkout_price
+
+  // Calculate percentages dynamically
+  const discount_pct =
+    is_sale && retail_price > checkout_price
+      ? Math.round(((retail_price - checkout_price) / retail_price) * 100)
+      : 0
+
+  const save_w_pedie_pct =
+    msrp && msrp > checkout_price
+      ? Math.round(((msrp - checkout_price) / msrp) * 100)
+      : 0
+
   // 1. Is this a Flash Sale? (Tier 3 - Homepage Deals)
   if (featured_deal && is_sale) {
     return {
@@ -57,11 +68,11 @@ export function getDisplayPricing(dbData: DBListingPricing): PricingUI {
   }
 
   // 2. Is it a standard Pedie Discount? (Tier 2 - Type A)
-  if (is_sale) {
+  if (is_sale && discount_pct > 0) {
     return {
       displayPrice,
       strikethroughPrice: retail_price,
-      badgeText: `-${discount_pct.toString()}%`,
+      badgeText: `-${discount_pct}%`,
       badgeType: "deal",
     }
   }
@@ -71,7 +82,7 @@ export function getDisplayPricing(dbData: DBListingPricing): PricingUI {
     return {
       displayPrice,
       strikethroughPrice: msrp,
-      badgeText: `-${save_w_pedie_pct.toString()}%`,
+      badgeText: `-${save_w_pedie_pct}%`,
       badgeType: "savings",
     }
   }

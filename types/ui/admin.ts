@@ -1,32 +1,18 @@
 // @deprecated - Defer to Phase 5 (EverShop 1:1 Port)
-import { z } from "zod"
-import type { OrderStatus, PaymentMethod, Subscriber, UserRole } from "../crm"
 import type {
-  Brand,
-  Category,
-  ConditionGrade,
-  ListingRow,
-  ListingStatus,
-} from "../inventory"
-import {
-  publicVwAdminOffersGridRowSchema,
-  publicVwAdminProductsGridRowSchema,
+  PublicCategoriesRow,
+  PublicConditionGrade,
+  PublicOrderStatus,
+  PublicUserRole,
 } from "../supazod"
-import type { ProductDataForm } from "./components"
 
-// Data Table Row Shapes for Column Definitions
-export type AdminListingGridRow = z.infer<
-  typeof publicVwAdminOffersGridRowSchema
->
-
-export type SubscriberRow = Subscriber
-
-export type ProductRow = z.infer<typeof publicVwAdminProductsGridRowSchema>
+export type PaymentMethod = "mpesa" | "paypal"
+export type SubscriberRow = Record<string, unknown>
 
 // Admin Filters
 export type AdminCustomerFilters = {
   search?: string | undefined
-  role?: UserRole | undefined
+  role?: PublicUserRole | undefined
   page?: number | undefined
   limit?: number | undefined
 }
@@ -41,8 +27,8 @@ export type AdminReviewFilters = {
 
 export type AdminListingFilters = {
   productId?: string | undefined
-  condition?: ConditionGrade | undefined
-  status?: ListingStatus | undefined
+  condition?: PublicConditionGrade | undefined
+  status?: string | undefined
   search?: string | undefined
   page?: number | undefined
   limit?: number | undefined
@@ -57,7 +43,7 @@ export type AdminProductFilters = {
 }
 
 export type AdminOrderFilters = {
-  status?: OrderStatus | undefined
+  status?: PublicOrderStatus | undefined
   paymentMethod?: PaymentMethod | undefined
   search?: string | undefined
   page?: number | undefined
@@ -105,25 +91,5 @@ export type ProductComparison = {
 }
 
 export type CategoriesClientProps = {
-  categories: Category[]
-}
-
-export type EditListingClientProps = {
-  listing: ListingRow
-  products: { id: string; name: string; brand_id: string }[]
-}
-
-export type NewListingClientProps = {
-  products: { id: string; name: string; brand_id: string }[]
-}
-
-export type EditProductClientProps = {
-  product: ProductDataForm & { id: string }
-  brands: Brand[]
-  categories: Pick<Category, "id" | "name" | "slug">[]
-}
-
-export type NewProductClientProps = {
-  brands: Brand[]
-  categories: Pick<Category, "id" | "name" | "slug">[]
+  categories: PublicCategoriesRow[]
 }
