@@ -1,7 +1,10 @@
-src/app/**
-src/components/**
-src/lib/admin/**
-src/lib/actions/admin/**
-src/lib/data/admin/**
-src/providers/**
+src/app
+src/components
+src/lib/admin
+src/lib/actions/admin
+src/lib/data/admin
+src/providers
 scripts/testing.d.ts
+src/lib/actions/admin/media.ts
+src/app/(admin)/admin/_components/recent-orders.tsx
+

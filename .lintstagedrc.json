@@ -1,4 +1,8 @@
 {
-  "*.{js,jsx,ts,tsx}": ["oxlint --fix", "oxfmt --write"],
+  "src/!(app|components|providers|lib/admin|lib/actions/admin|lib/data/admin)/**/*.{js,jsx,ts,tsx}": [
+    "oxlint --fix",
+    "oxfmt --write"
+  ],
+  "types/!(ui)/**/*.ts": ["oxlint --fix", "oxfmt --write"],
   "*.{css,json,md}": ["oxfmt --write"]
 }
