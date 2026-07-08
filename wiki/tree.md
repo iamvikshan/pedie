@@ -109,6 +109,7 @@ Below is the directory tree of tracked files in this repository:
 |       |   `-- apple-iphone-15-1.jpg
 |       `-- pedie-logo.svg
 |-- scripts
+|   |-- cron-backup.sh
 |   |-- deploy.sh
 |   |-- migrate.ts
 |   |-- supabase.sh
@@ -676,5 +677,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-145 directories, 527 files
+145 directories, 528 files
 ```

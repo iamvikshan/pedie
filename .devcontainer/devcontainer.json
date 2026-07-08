@@ -35,5 +35,6 @@
     "source=/var/run/docker.sock,target=/var/run/docker.sock,type=bind"
   ],
   "remoteUser": "root",
-  "postCreateCommand": "printf '\\nalias supabase=\"bunx supabase\"\\n' >> ~/.zshrc && bun upd && bun bs --default"
+  "postCreateCommand": "printf '\\nalias supabase=\"bunx supabase\"\\n' >> ~/.zshrc && bun upd && bun bs --default && apt-get update && apt-get install -y cron && (crontab -l 2>/dev/null; echo '0 * * * * /bin/bash /workspaces/pedie/scripts/cron-backup.sh') | crontab -",
+  "postStartCommand": "service cron start && /bin/bash /workspaces/pedie/scripts/cron-backup.sh &"
 }
