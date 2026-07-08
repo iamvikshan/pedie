@@ -6,7 +6,7 @@ import { PriceDisplay } from "@/app/(store)/_components/price-display"
 import { AddToBag } from "@/app/(store)/products/[slug]/_components/add-to-bag"
 import type { CheckoutModuleProps } from "@app-types/ui/components"
 import { IncludesList } from "./includes-list"
-import { resolveItemImages } from "@/lib/utils/asset"
+import { getCdnUrl } from "@/lib/utils/asset"
 
 export function CheckoutModule({
   layout,
@@ -17,7 +17,11 @@ export function CheckoutModule({
 }: CheckoutModuleProps) {
   const { product } = listing
   const stickyPricing = getDisplayPricing(listing)
-  const displayImages = resolveItemImages(listing, product)
+  const displayImages = (
+    (listing as any).offer_images ??
+    (listing as any).images ??
+    []
+  ).map(getCdnUrl)
 
   // ==========================================
   // STATE A: The In-Page Buy Box (Desktop Only)

@@ -1,6 +1,6 @@
 import React from "react"
-import type { OrderWithItemsAndMedia } from "@lib/data/orders"
-import { resolveItemImages } from "@lib/utils/asset"
+import type { OrderWithItemsAndMedia } from "@/lib/data/admin/orders"
+import { getCdnUrl } from "@/lib/utils/asset"
 import Image from "next/image"
 import { CardShell } from "@components/ui/card-shell"
 import { Button } from "@components/ui/button"
@@ -50,11 +50,11 @@ export function DashboardRecentOrders({ orders }: DashboardRecentOrdersProps) {
         ) : (
           orders.slice(0, 2).map(order => {
             const firstItem = order.order_items?.[0]
-            const resolvedImages = resolveItemImages(
-              firstItem?.listing,
-              firstItem?.listing?.product,
-            )
-            const imagePath = resolvedImages[0] || null
+            const imagePath =
+              getCdnUrl(
+                (firstItem?.listing as any)?.offer_images?.[0] ??
+                  (firstItem?.listing as any)?.images?.[0],
+              ) || null
 
             const leadingImage = imagePath ? (
               <div className='relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-surface-variant/50 p-1'>

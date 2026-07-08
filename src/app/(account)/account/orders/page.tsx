@@ -1,6 +1,6 @@
 import { formatKes } from "@/lib/pricing"
 import { requireAuth } from "@lib/auth"
-import { getOrdersByUser } from "@data/orders"
+import { getOrdersByUser } from "@/lib/data/admin/orders"
 import Link from "next/link"
 import { Button } from "@components/ui/button"
 

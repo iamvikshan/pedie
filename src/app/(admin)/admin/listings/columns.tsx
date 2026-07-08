@@ -1,7 +1,7 @@
 import { type ColumnDef } from "@tanstack/react-table"
 import Image from "next/image"
 import type { AdminListingGridRow } from "@app-types/ui/admin"
-import { resolveItemImages } from "@/lib/utils/asset"
+import { getCdnUrl } from "@/lib/utils/asset"
 import { createSelectColumn } from "@/app/(admin)/admin/_components/table-utils"
 
 export type { AdminListingGridRow }
@@ -9,18 +9,8 @@ export type { AdminListingGridRow }
 function getResolvedListingImage(row: {
   original: AdminListingGridRow
 }): string {
-  const images = resolveItemImages(
-    {
-      images: row.original.images,
-      color_family: row.original.color_family,
-      ...(row.original.sku ? { sku: row.original.sku } : {}),
-    },
-    {
-      image: row.original.product_image,
-      ...(row.original.product_slug ? { slug: row.original.product_slug } : {}),
-    },
-  )
-  return images[0] ?? ""
+  const image = row.original.images?.[0] ?? row.original.product_image
+  return getCdnUrl(image)
 }
 
 export const triageListingColumns: ColumnDef<AdminListingGridRow>[] = [

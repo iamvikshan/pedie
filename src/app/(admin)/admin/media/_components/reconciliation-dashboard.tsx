@@ -4,7 +4,7 @@ import { useState, useTransition } from "react"
 import {
   runMediaAuditAction,
   deleteOrphansAction,
-} from "@/lib/actions/reconciliation"
+} from "@/lib/actions/admin/reconciliation"
 import { type R2AssetMetadata } from "@/lib/utils/r2Edge"
 import { EmptyState } from "@/components/ui/empty-state"
 import { DataTable } from "@/app/(admin)/admin/_components/data-table"

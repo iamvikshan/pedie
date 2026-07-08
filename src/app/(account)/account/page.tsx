@@ -1,6 +1,6 @@
 import React from "react"
 import { getProfile, requireAuth } from "@lib/auth"
-import { getOrdersByUser } from "@data/orders"
+import { getOrdersByUser } from "@/lib/data/admin/orders"
 import { createClient } from "@lib/supabase/server"
 import { DashboardBagCard } from "@/app/(account)/account/_components/client"
 import { DashboardHero } from "@/app/(account)/account/_components/hero"

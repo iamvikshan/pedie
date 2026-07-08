@@ -26,7 +26,7 @@ import { TrackingForm } from "@/app/(admin)/admin/orders/_components/tracking-fo
 import { OrderStatusTimeline } from "@components/orders/status-timeline"
 import { formatKes } from "@/lib/pricing"
 import { formatUserName } from "@lib/utils/user"
-import { formatDate } from "@/lib/format/date"
+import { formatDate } from "@/lib/admin/formatDate"
 
 type OrderDetail = {
   order: {

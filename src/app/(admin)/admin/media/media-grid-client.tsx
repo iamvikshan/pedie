@@ -22,7 +22,7 @@ import { useToastStore } from "@/store/toastStore"
 import { Button } from "@/components/ui/button"
 import { AssetCard } from "@/app/(admin)/admin/media/_components/asset-card"
 import { EmptyState } from "@/components/ui/empty-state"
-import { deleteMediaAction } from "@/lib/actions/media"
+import { deleteMediaAction } from "@/lib/actions/admin/media"
 import Link from "next/link"
 import {
   AdminTableCard,

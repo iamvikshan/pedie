@@ -3,7 +3,7 @@ import { Badge } from "@components/ui/badge"
 import { ProductCard } from "@/app/(store)/_components/product-card"
 import { PriceDisplay } from "@/app/(store)/_components/price-display"
 import { getDisplayPricing } from "@lib/pricing"
-import { resolveItemImages } from "@/lib/utils/asset"
+import { getCdnUrl } from "@/lib/utils/asset"
 import { sanitizeUrl } from "@/lib/utils/url"
 import { TbBrandWhatsapp, TbExternalLink, TbFlame } from "react-icons/tb"
 
@@ -24,7 +24,9 @@ export function CatalogCard({ item, priority }: CatalogCardProps) {
   const productName = product.name
 
   // Prioritize specific SKU/listing image first, fallback to generic product image
-  const imageUrl = resolveItemImages(listing, product)[0] ?? ""
+  const imageUrl = getCdnUrl(
+    (listing as any).offer_images?.[0] ?? (listing as any).images?.[0],
+  )
 
   const safeSourceUrl = sanitizeUrl(listing.source_url)
 

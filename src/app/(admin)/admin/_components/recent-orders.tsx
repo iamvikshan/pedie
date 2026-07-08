@@ -1,6 +1,6 @@
 import { Badge } from "@components/ui/badge"
 import { formatKes } from "@/lib/pricing"
-import { formatDate } from "@/lib/format/date"
+import { formatDate } from "@/lib/admin/formatDate"
 import { formatUserName } from "@lib/utils/user"
 import Link from "next/link"
 import type { AdminOrderRow } from "@app-types/crm"

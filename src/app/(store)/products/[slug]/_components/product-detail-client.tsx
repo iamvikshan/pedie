@@ -11,7 +11,7 @@ import { ImageGallery } from "@/app/(store)/products/[slug]/_components/image-ga
 import VariantSelector from "@/app/(store)/products/[slug]/_components/variant-selector"
 import { CheckoutModule } from "./checkout-module"
 import { Notes } from "@/app/(store)/products/[slug]/_components/condition-notes" // <-- Re-added
-import { resolveItemImages } from "@/lib/utils/asset"
+import { getCdnUrl } from "@/lib/utils/asset"
 
 function getWarrantyMonths(condition: ConditionGrade): number {
   switch (condition) {
@@ -105,7 +105,11 @@ export default function ProductDetailClient({
   }
 
   const warrantyMonths = getWarrantyMonths(selectedListing.condition)
-  const displayImages = resolveItemImages(selectedListing, product)
+  const displayImages = (
+    (selectedListing as any).offer_images ??
+    (selectedListing as any).images ??
+    []
+  ).map(getCdnUrl)
 
   return (
     <>
