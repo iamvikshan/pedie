@@ -515,7 +515,6 @@ Below is the directory tree of tracked files in this repository:
 |   |   |-- hero.ts
 |   |   |-- index.ts
 |   |   `-- promises.ts
-|   |-- config.test.ts
 |   |-- emails
 |   |   |-- DeliveryConfirmationEmail.tsx
 |   |   |-- OrderCancelledEmail.tsx
@@ -526,9 +525,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   `-- WelcomeEmail.tsx
 |   |-- hooks
 |   |   |-- useAdminOverlay.ts
-|   |   |-- useClickOutside.test.ts
 |   |   |-- useClickOutside.ts
-|   |   |-- useDismiss.test.ts
 |   |   |-- useDismiss.ts
 |   |   |-- useGridSearch.ts
 |   |   |-- useGridSelection.ts
@@ -660,5 +657,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-146 directories, 510 files
+146 directories, 507 files
 ```
