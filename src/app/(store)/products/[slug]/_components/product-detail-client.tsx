@@ -6,10 +6,10 @@ import { TbShieldCheck, TbBattery4 } from "react-icons/tb"
 import { z } from "zod"
 
 import type { PublicVwStorefrontPdpRow } from "@app-types/supazod"
-import type {
+import {
   siblingVariantAirlockSchema,
   activeOfferAirlockSchema,
-} from "@lib/seo/structuredData"
+} from "@/lib/schemas/offers"
 
 import { ImageGallery } from "@/app/(store)/products/[slug]/_components/image-gallery"
 import VariantSelector from "@/app/(store)/products/[slug]/_components/variant-selector"
@@ -42,43 +42,26 @@ type ProductDetailClientProps = {
   siteUrl: string
 }
 
-export default function ProductDetailClient({
-  product,
-  siblings,
-  offers,
-  siteUrl,
-}: ProductDetailClientProps) {
-  const [selectedOffer, setSelectedOffer] = useState<
-    z.infer<typeof activeOfferAirlockSchema> | undefined
-  >(offers[0])
-  const [showStickyBar, setShowStickyBar] = useState(false)
-  const [isMounted, setIsMounted] = useState(false)
-
-  const buyBoxRef = useRef<HTMLDivElement>(null)
-
-  // Hydration safety for React Portals
+function useUrlSync(
+  productSlug: string | null | undefined,
+  sku: string | undefined,
+) {
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsMounted(true)
-    }, 0)
-    return () => {
-      clearTimeout(timer)
-    }
-  }, [])
-
-  // URL Sync
-  useEffect(() => {
-    if (!selectedOffer) return
+    if (!sku) return
     try {
       window.history.replaceState(
         null,
         "",
-        `/products/${product.product_slug}?sku=${selectedOffer.sku}`,
+        `/products/${productSlug}?sku=${sku}`,
       )
     } catch (error) {
       console.error("Failed to update URL:", error)
     }
-  }, [product.product_slug, selectedOffer?.sku])
+  }, [productSlug, sku])
+}
+
+function useStickyObserver(buyBoxRef: React.RefObject<HTMLDivElement | null>) {
+  const [showStickyBar, setShowStickyBar] = useState(false)
 
   // Scroll Observer (Only governs Desktop visibility)
   useEffect(() => {
@@ -94,11 +77,12 @@ export default function ProductDetailClient({
       { threshold: 0, rootMargin: "-100px 0px 0px 0px" },
     )
 
-    if (buyBoxRef.current) observer.observe(buyBoxRef.current)
+    const currentBuyBox = buyBoxRef.current
+    if (currentBuyBox) observer.observe(currentBuyBox)
     return () => {
       observer.disconnect()
     }
-  }, [])
+  }, [buyBoxRef])
 
   // Suppress Global Header when Desktop Sticky Bar is active
   useEffect(() => {
@@ -112,6 +96,36 @@ export default function ProductDetailClient({
     }
   }, [showStickyBar])
 
+  return showStickyBar
+}
+
+export default function ProductDetailClient({
+  product,
+  siblings,
+  offers,
+  siteUrl,
+}: ProductDetailClientProps) {
+  const [selectedOffer, setSelectedOffer] = useState<
+    z.infer<typeof activeOfferAirlockSchema> | undefined
+  >(offers[0])
+  const [isMounted, setIsMounted] = useState(false)
+
+  const buyBoxRef = useRef<HTMLDivElement>(null)
+
+  // Custom Hooks for Syncing and Intersection Observing
+  useUrlSync(product.product_slug, selectedOffer?.sku)
+  const showStickyBar = useStickyObserver(buyBoxRef)
+
+  // Hydration safety for React Portals
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsMounted(true)
+    }, 0)
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [])
+
   const warrantyMonths = getWarrantyMonths(selectedOffer?.condition)
   const displayImages =
     selectedOffer?.images && selectedOffer.images.length > 0
@@ -119,6 +133,37 @@ export default function ProductDetailClient({
       : product.product_image
         ? [getCdnUrl(product.product_image)]
         : []
+
+  const renderMobileHeader = () => (
+    <div className='md:hidden flex flex-col gap-1 mb-4'>
+      <h1 className='text-3xl font-extrabold tracking-tight text-ink'>
+        {product.brand_name} {product.product_name}
+      </h1>
+      <span className='text-sm font-semibold text-ink-muted capitalize'>
+        {product.storage} • {product.color} •{" "}
+        {selectedOffer?.condition.replace(/_/g, " ")}
+      </span>
+    </div>
+  )
+
+  const renderMicroTrustBadges = () => (
+    <div className='mt-4 md:mt-6 flex flex-wrap gap-4 items-center justify-center md:justify-start md:ml-[92px] opacity-70'>
+      <div className='flex items-center gap-1.5'>
+        <TbBattery4 className='h-4 w-4 md:h-5 md:w-5 text-ink' />
+        <span className='text-[10px] md:text-xs font-bold text-ink uppercase tracking-wider'>
+          {selectedOffer?.battery_health
+            ? `Min ${selectedOffer.battery_health.toString()}% Battery`
+            : "Min 80% Battery"}
+        </span>
+      </div>
+      <div className='flex items-center gap-1.5'>
+        <TbShieldCheck className='h-4 w-4 md:h-5 md:w-5 text-ink' />
+        <span className='text-[10px] md:text-xs font-bold text-ink uppercase tracking-wider'>
+          Fully Inspected
+        </span>
+      </div>
+    </div>
+  )
 
   return (
     <>
@@ -146,16 +191,7 @@ export default function ProductDetailClient({
           document.body,
         )}
 
-      {/* MOBILE ONLY: Above-the-fold Title block */}
-      <div className='md:hidden flex flex-col gap-1 mb-4'>
-        <h1 className='text-3xl font-extrabold tracking-tight text-ink'>
-          {product.brand_name} {product.product_name}
-        </h1>
-        <span className='text-sm font-semibold text-ink-muted capitalize'>
-          {product.storage} • {product.color} •{" "}
-          {selectedOffer?.condition.replace(/_/g, " ")}
-        </span>
-      </div>
+      {renderMobileHeader()}
 
       {/* ZONE 1: The Main Grid */}
       <div className='grid md:grid-cols-12 gap-6 md:gap-12 pb-28 md:pb-0'>
@@ -166,23 +202,7 @@ export default function ProductDetailClient({
             productName={`${product.brand_name ?? ""} ${product.product_name ?? ""}`}
           />
 
-          {/* Micro-Trust Badges */}
-          <div className='mt-4 md:mt-6 flex flex-wrap gap-4 items-center justify-center md:justify-start md:ml-[92px] opacity-70'>
-            <div className='flex items-center gap-1.5'>
-              <TbBattery4 className='h-4 w-4 md:h-5 md:w-5 text-ink' />
-              <span className='text-[10px] md:text-xs font-bold text-ink uppercase tracking-wider'>
-                {selectedOffer?.battery_health
-                  ? `Min ${selectedOffer.battery_health.toString()}% Battery`
-                  : "Min 80% Battery"}
-              </span>
-            </div>
-            <div className='flex items-center gap-1.5'>
-              <TbShieldCheck className='h-4 w-4 md:h-5 md:w-5 text-ink' />
-              <span className='text-[10px] md:text-xs font-bold text-ink uppercase tracking-wider'>
-                Fully Inspected
-              </span>
-            </div>
-          </div>
+          {renderMicroTrustBadges()}
         </div>
 
         {/* RIGHT COLUMN: The Buy Box & Configurator */}

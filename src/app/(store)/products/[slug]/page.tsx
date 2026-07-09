@@ -1,15 +1,15 @@
-import { getStorefrontProduct, getRelatedStorefrontOffers } from "@data/offers"
-import { getStorefrontReviews } from "@data/reviews"
-import { notFound } from "next/navigation"
-import type { Metadata } from "next"
 import { ProductPageLayout } from "@/app/(store)/products/[slug]/_components/product-page-layout"
-import type { ProductPageProps } from "@app-types/ui/navigation"
+import { constructMetadata } from "@/lib/seo/metadata"
 import { getCdnUrl } from "@/lib/utils/asset"
+import type { ProductPageProps } from "@app-types/ui/navigation"
+import { getRelatedStorefrontOffers, getStorefrontProduct } from "@data/offers"
+import { getStorefrontReviews } from "@data/reviews"
 import {
   activeOfferAirlockSchema,
   siblingVariantAirlockSchema,
-} from "@lib/seo/structuredData"
-import { constructMetadata } from "@/lib/seo/metadata"
+} from "@/lib/schemas/offers"
+import type { Metadata } from "next"
+import { notFound } from "next/navigation"
 
 export async function generateMetadata({
   params,
@@ -47,6 +47,8 @@ export async function generateMetadata({
   return constructMetadata(meta)
 }
 
+const EMPTY_ARRAY: never[] = []
+
 export default async function ProductPage({
   params,
   searchParams,
@@ -59,10 +61,14 @@ export default async function ProductPage({
   }
 
   // Parse the JSONB data from the PDP view
-  const siblings = siblingVariantAirlockSchema
+  const siblingsResult = siblingVariantAirlockSchema
     .array()
-    .parse(product.sibling_variants)
-  const offers = activeOfferAirlockSchema.array().parse(product.active_offers)
+    .safeParse(product.sibling_variants)
+  const offersResult = activeOfferAirlockSchema
+    .array()
+    .safeParse(product.active_offers)
+  const siblings = siblingsResult.success ? siblingsResult.data : EMPTY_ARRAY
+  const offers = offersResult.success ? offersResult.data : EMPTY_ARRAY
 
   // Fetch related offers and reviews
   const [related, reviews] = await Promise.all([

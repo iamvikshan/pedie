@@ -7,7 +7,7 @@ export type SimilarListingsProps = {
 }
 
 export function SimilarListings({ listings }: SimilarListingsProps) {
-  if (!listings || listings.length === 0) return null
+  if (listings.length === 0) return null
 
   return (
     <Section title='Similar Products'>

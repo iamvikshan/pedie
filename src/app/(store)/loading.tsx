@@ -2,8 +2,7 @@ import { Logo } from "@components/ui/logo"
 
 export default function GlobalLoading() {
   return (
-    <div
-      role='status'
+    <output
       aria-live='polite'
       className='flex min-h-[70vh] w-full flex-col items-center justify-center gap-8'
     >
@@ -31,6 +30,6 @@ export default function GlobalLoading() {
           Loading...
         </span>
       </div>
-    </div>
+    </output>
   )
 }

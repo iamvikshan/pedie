@@ -6,10 +6,10 @@ import { Swatch } from "@/app/(store)/_components/swatch"
 import { Radio } from "@/app/(store)/_components/radio"
 import { useRouter } from "next/navigation"
 import { z } from "zod"
-import type {
+import {
   siblingVariantAirlockSchema,
   activeOfferAirlockSchema,
-} from "@lib/seo/structuredData"
+} from "@/lib/schemas/offers"
 
 type VariantSelectorProps = {
   siblings: z.infer<typeof siblingVariantAirlockSchema>[]
@@ -33,12 +33,12 @@ export default function VariantSelector({
   const currentSibling = siblings.find(s => s.slug === currentSlug)
 
   // Extract unique storages and colors from siblings
-  const storages = Array.from(
-    new Set(siblings.map(s => s.storage).filter(Boolean)),
-  ) as string[]
-  const colors = Array.from(
-    new Set(siblings.map(s => s.color).filter(Boolean)),
-  ) as string[]
+  const storages = [
+    ...new Set(siblings.map(s => s.storage).filter(Boolean)),
+  ] as string[]
+  const colors = [
+    ...new Set(siblings.map(s => s.color).filter(Boolean)),
+  ] as string[]
 
   const handleSelectStorage = (storage: string) => {
     if (disabled) return
@@ -46,7 +46,7 @@ export default function VariantSelector({
     const match =
       siblings.find(
         s => s.storage === storage && s.color === currentSibling?.color,
-      ) || siblings.find(s => s.storage === storage)
+      ) ?? siblings.find(s => s.storage === storage)
     if (match) {
       router.replace("/products/" + match.slug, { scroll: false })
     }
@@ -58,7 +58,7 @@ export default function VariantSelector({
     const match =
       siblings.find(
         s => s.color === color && s.storage === currentSibling?.storage,
-      ) || siblings.find(s => s.color === color)
+      ) ?? siblings.find(s => s.color === color)
     if (match) {
       router.replace("/products/" + match.slug, { scroll: false })
     }
@@ -86,7 +86,9 @@ export default function VariantSelector({
                   name='storage'
                   value={storage}
                   checked={isSelected}
-                  onChange={() => handleSelectStorage(storage)}
+                  onChange={() => {
+                    handleSelectStorage(storage)
+                  }}
                   disabled={disabled}
                   containerClassName={`cursor-pointer ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
                 >
@@ -132,7 +134,9 @@ export default function VariantSelector({
                   hex={hex}
                   isLight={isLight}
                   checked={isSelected}
-                  onChange={() => handleSelectColor(color)}
+                  onChange={() => {
+                    handleSelectColor(color)
+                  }}
                   disabled={disabled}
                   aria-label={`Select color ${color}`}
                 />
@@ -162,7 +166,9 @@ export default function VariantSelector({
                   name='condition'
                   value={offer.condition}
                   checked={isSelected}
-                  onChange={() => onSelectOffer(offer)}
+                  onChange={() => {
+                    onSelectOffer(offer)
+                  }}
                   disabled={disabled}
                   containerClassName={`cursor-pointer ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
                 >
@@ -181,7 +187,7 @@ export default function VariantSelector({
                     <span
                       className={`text-[11px] font-mono tracking-tight leading-none mt-0.5 ${isSelected ? "text-primary" : "text-ink-muted"}`}
                     >
-                      {formatKes(offer.checkout_price)}
+                      {formatKes(offer.price ?? 0)}
                     </span>
                   </div>
                 </Radio>

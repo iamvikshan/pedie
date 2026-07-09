@@ -4,19 +4,63 @@ import { Pagination } from "@/app/(store)/_components/pagination"
 import { SortDropdown } from "@/app/(store)/_components/sort-dropdown"
 import { CatalogPageLayout } from "@/app/(store)/_components/catalog-page-layout"
 import { ShopHero } from "@/app/(store)/_components/shop-hero"
-import { getAvailableFilters, searchListings } from "@data/search"
-import { parseCatalogParams } from "@lib/format/filters"
+import { getAvailableFilters, searchOffers } from "@data/search"
+import { parseCatalogParams } from "@data/filters"
+import type { AvailableFilters } from "@data/filters"
 import type { SearchPageProps } from "@app-types/ui/navigation"
 import type { Metadata } from "next"
+import type { PublicConditionGrade } from "@app-types/supazod"
 
 export async function generateMetadata({
   searchParams,
 }: SearchPageProps): Promise<Metadata> {
   const search = await searchParams
-  const query = (Array.isArray(search.q) ? search.q[0] : search.q) || ""
+  const query = (Array.isArray(search.q) ? search.q[0] : search.q) ?? ""
 
   return {
     title: query ? `Search: ${query} | Pedie` : "Search | Pedie",
+  }
+}
+
+function mapAvailableFilters(availableFilters: AvailableFilters) {
+  return {
+    category: Object.entries(availableFilters.categories).map(
+      ([slug, cat]) => ({
+        slug,
+        name: cat.name,
+        image: cat.image,
+        id: "",
+        parent_id: null,
+        description: "",
+        is_active: true,
+        sort_order: 0,
+        created_at: "",
+        updated_at: "",
+      }),
+    ),
+    brand: Object.entries(availableFilters.brands).map(([slug, b]) => ({
+      slug,
+      name: b.name,
+      id: "",
+      is_active: true,
+      logo: "",
+      created_at: "",
+      sort_order: 0,
+      updated_at: "",
+      website: "",
+    })),
+    condition: Object.keys(
+      availableFilters.conditions,
+    ) as PublicConditionGrade[],
+    storage: Object.keys(availableFilters.storages),
+    color_family: Object.keys(availableFilters.colors).map(color => ({
+      name: color,
+      hex_code: "#000000",
+    })),
+    priceRange: {
+      min: availableFilters.price_range.min,
+      max: availableFilters.price_range.max,
+    },
   }
 }
 
@@ -25,7 +69,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const query =
     (Array.isArray(resolvedSearchParams.q)
       ? resolvedSearchParams.q[0]
-      : resolvedSearchParams.q) || ""
+      : resolvedSearchParams.q) ?? ""
 
   // 1. EARLY RETURN: Empty State (No query provided)
   if (!query) {
@@ -63,8 +107,11 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   // 3. FETCH
   const [availableFilters, paginatedResult] = await Promise.all([
     getAvailableFilters(query),
-    searchListings(query, filters, sort, pagination),
+    searchOffers(query, filters, sort, pagination),
   ])
+
+  // 3.5 MAP BACKEND FACETS TO FRONTEND FILTER SHAPES
+  const uiFilters = mapAvailableFilters(availableFilters)
 
   // 4. RENDER
   return (
@@ -74,31 +121,30 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
 
       <div className='mt-10'>
         <CatalogPageLayout
-          categorySlug={null}
           currentFilters={filters}
           currentSort={sort}
-          initialListings={paginatedResult.data}
+          initialOffers={paginatedResult.data}
           resultsCount={paginatedResult.total}
           sidebar={
             <FilterSidebar
-              availableFilters={availableFilters}
+              availableFilters={uiFilters}
               currentFilters={filters}
-              categorySlug={null}
             />
           }
           activeFilters={
             <ActiveFilters
-              availableFilters={availableFilters}
+              availableFilters={uiFilters}
               currentFilters={filters}
-              categorySlug={null}
             />
           }
-          sortDropdown={<SortDropdown currentSort={sort} categorySlug={null} />}
+          sortDropdown={
+            <SortDropdown currentSort={sort} category_slug={null} />
+          }
           pagination={
             <Pagination
               currentPage={paginatedResult.page}
               totalPages={paginatedResult.totalPages}
-              categorySlug={null}
+              category_slug={null}
             />
           }
         />

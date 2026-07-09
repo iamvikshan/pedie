@@ -20,7 +20,7 @@ export function IncludesList({ includes, warrantyMonths }: IncludesListProps) {
   ]
 
   // Add any listing-specific hardware (Charger, Box, etc.)
-  const hardwareItems = (includes || []).map(item => ({
+  const hardwareItems = (includes ?? []).map(item => ({
     icon: <TbPackage className='h-4 w-4 text-ink-muted' />,
     text: item,
   }))
