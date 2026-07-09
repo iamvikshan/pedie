@@ -122,6 +122,7 @@ async function generatePaypalCheckoutUrl(
       Authorization: `Basic ${basicAuth}`,
     },
     body: "grant_type=client_credentials",
+    signal: AbortSignal.timeout(10000),
   })
 
   if (!tokenRes.ok) {
@@ -141,6 +142,7 @@ async function generatePaypalCheckoutUrl(
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${accessToken}`,
+      "PayPal-Request-Id": orderId,
     },
     body: JSON.stringify({
       intent: "CAPTURE",
@@ -166,6 +168,7 @@ async function generatePaypalCheckoutUrl(
         },
       },
     }),
+    signal: AbortSignal.timeout(10000),
   })
 
   if (!paypalOrderRes.ok) {
