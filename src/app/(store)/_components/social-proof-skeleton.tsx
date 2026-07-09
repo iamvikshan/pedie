@@ -1,8 +1,7 @@
 export function SocialProofSkeleton() {
   return (
-    <section
-      className='w-full pedie-container py-12 md:py-16'
-      role='status'
+    <output
+      className='block w-full pedie-container py-12 md:py-16'
       aria-label='Loading reviews...'
     >
       {/* 1. Header Skeleton */}
@@ -14,7 +13,7 @@ export function SocialProofSkeleton() {
       {/* 2. Grid/Carousel Skeleton */}
       {/* Overflow-hidden prevents actual scrolling while letting cards bleed off the edge on mobile */}
       <div className='flex gap-4 overflow-hidden pb-6 pt-2 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:pb-0'>
-        {[...Array(3)].map((_, i) => (
+        {Array.from({ length: 3 }).map((_, i) => (
           <div
             key={i}
             className='flex w-[320px] shrink-0 flex-col justify-between rounded-3xl border border-border/50 bg-surface p-8 shadow-sm md:w-auto'
@@ -45,6 +44,6 @@ export function SocialProofSkeleton() {
           </div>
         ))}
       </div>
-    </section>
+    </output>
   )
 }

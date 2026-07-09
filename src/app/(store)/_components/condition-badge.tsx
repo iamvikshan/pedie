@@ -1,4 +1,3 @@
-import type { ConditionGrade } from "@app-types/inventory"
 import {
   TbCircleCheck,
   TbCrown,
@@ -17,45 +16,44 @@ const iconMap = {
   for_parts: TbTool,
 } as const
 
-const styleMap: Record<ConditionGrade, string> = {
+const styleMap = {
   new: "text-badge-new",
   premium: "text-badge-premium",
   excellent: "text-badge-excellent",
   good: "text-badge-good",
   acceptable: "text-badge-acceptable",
   for_parts: "text-badge-for-parts",
-}
+} as const
 
 type ConditionBadgeProps = {
-  condition: ConditionGrade
+  condition: string
   /**
    * - `default`: inline icon + sr-only label, no background.
    * - `circle`: padded glass circle (same as `wrapper='glass'`), kept for
    *   backwards compatibility with the overlay usage in cards.
    */
-  variant?: "default" | "circle"
-  /**
-   * Optional wrapper style. `glass` applies a translucent padded rounded
-   * background -- use this when the badge sits overlaid on an image.
-   * Defaults to `none` for the inline variant.
-   */
-  wrapper?: "glass" | "none"
+  variant?: "default" | "circle" | "badge"
+  wrapper?: "default" | "glass"
   className?: string
 }
 
 export function ConditionBadge({
-  condition,
+  condition: rawCondition,
   variant = "default",
   wrapper,
   className = "",
 }: ConditionBadgeProps) {
-  const Icon = iconMap[condition]
+  const condition = rawCondition.toLowerCase()
+  const Icon =
+    (iconMap as Record<string, typeof TbCircleCheck>)[condition] ??
+    TbCircleCheck
+  const colorClass =
+    (styleMap as Record<string, string>)[condition] ?? "text-badge-good"
+
   const label =
     condition === "for_parts"
       ? "For Parts"
       : condition.charAt(0).toUpperCase() + condition.slice(1)
-
-  const colorClass = styleMap[condition]
 
   // `circle` variant implies a glass wrapper. Explicit `wrapper` overrides
   // when you want (e.g.) a glass wrapper around the default inline icon.

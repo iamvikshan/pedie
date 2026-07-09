@@ -3,8 +3,7 @@
 import dynamic from "next/dynamic"
 import { TbMenu2 } from "react-icons/tb"
 import { create } from "zustand"
-import type { CategoryWithChildren } from "@app-types/inventory"
-import type { Brand } from "@app-types/inventory" // V2.1: Use the central type
+import { PublicCategoriesRow, PublicBrandsRow } from "@app-types/supazod"
 
 // 1. The Zustand State Manager
 type MobileMenuState = {
@@ -48,11 +47,11 @@ const DynamicMobileDrawer = dynamic(
 
 // 4. The Root Provider (Sits invisible in the Header)
 export function MobileMenuRoot({
-  categoryTree, // Swapped from `categories`
+  categories,
   brands,
 }: {
-  categoryTree: CategoryWithChildren[]
-  brands?: Brand[]
+  categories: PublicCategoriesRow[]
+  brands?: PublicBrandsRow[]
 }) {
   const isOpen = useMobileMenuStore(s => s.isOpen)
   const close = useMobileMenuStore(s => s.close)
@@ -63,7 +62,7 @@ export function MobileMenuRoot({
     <DynamicMobileDrawer
       isOpen={isOpen}
       onClose={close}
-      categoryTree={categoryTree}
+      categories={categories}
       brands={brands ?? []}
     />
   )

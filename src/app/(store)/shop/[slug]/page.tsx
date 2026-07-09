@@ -1,26 +1,21 @@
-import { ActiveFilters } from "@/app/(store)/_components/active-filters"
-import { FilterSidebar } from "@/app/(store)/_components/filter-sidebar"
-import { Pagination } from "@/app/(store)/_components/pagination"
-import { SortDropdown } from "@/app/(store)/_components/sort-dropdown"
 import { Breadcrumbs } from "@/app/(store)/_components/breadcrumbs"
+import { CatalogGrid } from "@/app/(store)/_components/catalog-grid"
+import { Pagination } from "@/app/(store)/_components/pagination"
 import { getCategoryBySlug, getCategoryBreadcrumb } from "@data/categories"
-import { getAvailableFilters, getFilteredListings } from "@data/listings"
-import {
-  breadcrumbJsonLd,
-  collectionJsonLd,
-  safeJsonLd,
-} from "@lib/seo/structuredData"
+import { getStorefrontOffers } from "@data/offers"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { SITE_URL } from "@/config"
-import type { CollectionPageProps } from "@app-types/ui/navigation"
-import { CatalogPageLayout } from "@/app/(store)/_components/catalog-page-layout"
-import { ShopHero } from "@/app/(store)/_components/shop-hero"
-import { parseCatalogParams } from "@lib/format/filters"
+
+type CollectionPageProps = {
+  params: Promise<{ slug: string }>
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}
 
 export async function generateMetadata({
   params,
-}: CollectionPageProps): Promise<Metadata> {
+}: {
+  params: Promise<{ slug: string }>
+}): Promise<Metadata> {
   const { slug } = await params
   const category = await getCategoryBySlug(slug)
 
@@ -41,6 +36,16 @@ export async function generateMetadata({
   }
 }
 
+function buildSegments(trail: { name: string; slug: string }[]) {
+  return [
+    { name: "Shop", href: "/shop" },
+    ...trail.map(seg => ({
+      name: seg.name,
+      href: `/shop/${seg.slug}`,
+    })),
+  ]
+}
+
 export default async function CollectionPage({
   params,
   searchParams,
@@ -48,93 +53,42 @@ export default async function CollectionPage({
   const { slug } = await params
   const resolvedSearchParams = await searchParams
 
-  // 1. VALIDATE CATEGORY
   const category = await getCategoryBySlug(slug)
   if (!category) return notFound()
 
-  // 2. PARSE THE UNIFIED ENGINE
-  const { filters, sort, pagination } = parseCatalogParams(resolvedSearchParams)
+  const pageParam =
+    typeof resolvedSearchParams.page === "string"
+      ? parseInt(resolvedSearchParams.page, 10)
+      : 1
+  const page = isNaN(pageParam) || pageParam < 1 ? 1 : pageParam
+  const limit = 24
 
-  // 3. FETCH
-  const [availableFilters, paginatedResult, breadcrumbTrail] =
-    await Promise.all([
-      getAvailableFilters(slug),
-      getFilteredListings(slug, filters, sort, pagination),
-      getCategoryBreadcrumb(slug),
-    ])
+  const [offersResult, breadcrumbTrail] = await Promise.all([
+    getStorefrontOffers({ category_slug: slug, page, limit }),
+    getCategoryBreadcrumb(slug),
+  ])
 
-  // 4. RENDER
+  const { data: rows, count: totalCount } = offersResult
+  const totalPages = Math.ceil(totalCount / limit)
+
+  const segments = buildSegments(breadcrumbTrail)
+
   return (
-    <>
-      <script
-        type='application/ld+json'
-        dangerouslySetInnerHTML={{
-          __html: safeJsonLd(collectionJsonLd(category, paginatedResult.total)),
-        }}
-      />
-      <script
-        type='application/ld+json'
-        dangerouslySetInnerHTML={{
-          __html: safeJsonLd(
-            breadcrumbJsonLd([
-              { name: "Shop", url: `${SITE_URL}/shop` },
-              ...breadcrumbTrail.map(seg => ({
-                name: seg.name,
-                url: `${SITE_URL}/shop/${seg.slug}`,
-              })),
-            ]),
-          ),
-        }}
-      />
+    <div className='w-full pedie-container py-8'>
+      <Breadcrumbs segments={segments} />
 
-      <div className='w-full pedie-container'>
-        <Breadcrumbs
-          segments={[
-            { name: "Shop", href: "/shop" },
-            ...breadcrumbTrail.map(seg => ({
-              name: seg.name,
-              href: `/shop/${seg.slug}`,
-            })),
-          ]}
-        />
-
-        {/* Pass the specific category to the universal hero */}
-        <ShopHero category={category} />
-
-        <div className='mt-10'>
-          <CatalogPageLayout
-            categorySlug={slug}
-            currentFilters={filters}
-            currentSort={sort}
-            initialListings={paginatedResult.data}
-            resultsCount={paginatedResult.total}
-            sidebar={
-              <FilterSidebar
-                availableFilters={availableFilters}
-                currentFilters={filters}
-                categorySlug={slug}
-              />
-            }
-            activeFilters={
-              <ActiveFilters
-                availableFilters={availableFilters}
-                currentFilters={filters}
-                categorySlug={slug}
-              />
-            }
-            sortDropdown={
-              <SortDropdown currentSort={sort} categorySlug={slug} />
-            }
-            pagination={
-              <Pagination
-                currentPage={paginatedResult.page}
-                totalPages={paginatedResult.totalPages}
-                categorySlug={slug}
-              />
-            }
-          />
-        </div>
+      <div className='mb-8 mt-4'>
+        <h1 className='text-3xl md:text-4xl font-bold text-ink mb-2'>
+          {category.name}
+        </h1>
+        {category.description && (
+          <p className='text-ink-muted'>{category.description}</p>
+        )}
       </div>
-    </>
+
+      <CatalogGrid rows={rows} />
+
+      <Pagination currentPage={page} totalPages={totalPages} />
+    </div>
   )
 }

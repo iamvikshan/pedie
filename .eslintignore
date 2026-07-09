@@ -1,4 +1,6 @@
-src/app
+src/app/*
+!src/app/(store)
+!src/app/(store)/**
 src/components
 src/lib/admin
 src/lib/actions/admin
@@ -6,4 +8,9 @@ src/lib/data/admin
 scripts/testing.d.ts
 src/lib/actions/admin/media.ts
 src/app/(admin)/admin/_components/recent-orders.tsx
-
+src/app/(store)/_components/bag-drawer.tsx
+src/app/(store)/_components/bag-item.tsx
+src/app/(store)/_components/bag-summary.tsx
+src/app/(store)/orders/**
+src/app/(store)/account/**
+src/app/api/**

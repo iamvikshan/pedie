@@ -1,5 +1,9 @@
 import type { Json } from "@app-types/supabase"
-import type { ProductDeepDiveProps } from "@app-types/ui/components"
+
+export type ProductDeepDiveProps = {
+  description: string | null
+  specs: Json
+}
 
 function isRecord(value: Json | null): value is Record<string, Json> {
   return value !== null && typeof value === "object" && !Array.isArray(value)
@@ -10,7 +14,11 @@ function formatSpec(value: Json | null | undefined): string {
   if (Array.isArray(value)) return value.map(String).join(", ")
   if (typeof value === "object") {
     return Object.entries(value)
-      .map(([k, v]) => `${k}: ${v}`)
+      .map(([k, v]) => {
+        const valStr =
+          typeof v === "object" && v !== null ? JSON.stringify(v) : String(v)
+        return `${k}: ${valStr}`
+      })
       .join(", ")
   }
   return String(value)

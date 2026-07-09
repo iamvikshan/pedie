@@ -1,26 +1,18 @@
-import type { Listing, ProductFamily } from "@app-types/inventory"
 import type { PromiseData } from "@/config/promises"
 import { EmptyState } from "@components/ui/empty-state"
 import { CatalogCard } from "@/app/(store)/_components/catalog-card"
 import { PromiseCard } from "@/app/(store)/_components/promise-card"
 import { promises } from "@/config/promises"
 import { TbSearch } from "react-icons/tb"
+import type { PublicVwStorefrontOfferGridRow } from "@app-types/supazod"
 
 export type CatalogGridProps = {
-  /** List of items to display – either product listings or product families */
-  items: (Listing | ProductFamily)[]
-  /** Optional title for empty state */
+  rows: PublicVwStorefrontOfferGridRow[]
   emptyTitle?: string
-  /** Optional description for empty state */
   emptyDescription?: string
-  /** Whether to inject promise cards into the grid */
   showPromises?: boolean
 }
 
-/**
- * Internal representation of a rendered entry in the grid.
- * "promise" entries render a {@link PromiseCard}, while "item" entries render a {@link CatalogCard}.
- */
 export type RenderedEntryPromise = {
   type: "promise"
   key: string
@@ -30,18 +22,39 @@ export type RenderedEntryPromise = {
 export type RenderedEntryItem = {
   type: "item"
   key: string
-  data: Listing | ProductFamily
+  data: PublicVwStorefrontOfferGridRow
 }
 
 type RenderedEntry = RenderedEntryPromise | RenderedEntryItem
 
+function seedFromItems(list: PublicVwStorefrontOfferGridRow[]): number {
+  let h = 0
+  for (const item of list) {
+    const id = item.offer_id ?? ""
+    for (let i = 0; i < id.length; i++) {
+      h = (h * 31 + id.charCodeAt(i)) | 0
+    }
+  }
+  return Math.abs(h)
+}
+
+function mulberry32(seed: number) {
+  let s = seed | 0
+  return () => {
+    s = (s + 0x6d2b79f5) | 0
+    let t = Math.imul(s ^ (s >>> 15), 1 | s)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
 export function CatalogGrid({
-  items,
+  rows,
   emptyTitle,
   emptyDescription,
   showPromises = true,
 }: CatalogGridProps) {
-  if (items.length === 0) {
+  if (rows.length === 0) {
     return (
       <EmptyState
         icon={TbSearch}
@@ -54,39 +67,11 @@ export function CatalogGrid({
     )
   }
 
-  /**
-   * Seed a simple deterministic hash from item IDs so the shuffle
-   * is stable across renders (no hydration mismatch) but varies
-   * when the underlying dataset changes.
-   */
-  function seedFromItems(list: (Listing | ProductFamily)[]): number {
-    let h = 0
-    for (const item of list) {
-      const id = "representative" in item ? item.product.id : item.id
-      for (let i = 0; i < id.length; i++) {
-        h = (h * 31 + id.charCodeAt(i)) | 0
-      }
-    }
-    return Math.abs(h)
-  }
-
-  /** Deterministic pseudo-random number generator (mulberry32). */
-  function mulberry32(seed: number) {
-    let s = seed | 0
-    return () => {
-      s = (s + 0x6d2b79f5) | 0
-      let t = Math.imul(s ^ (s >>> 15), 1 | s)
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-    }
-  }
-
   const renderedItems: RenderedEntry[] = []
-
   const hasPromises = Array.isArray(promises) && promises.length > 0
 
   if (showPromises && hasPromises) {
-    const seed = seedFromItems(items)
+    const seed = seedFromItems(rows)
     const rand = mulberry32(seed)
 
     const shuffled = [...promises]
@@ -105,7 +90,7 @@ export function CatalogGrid({
     let flatIdx = 0
     let itemIdx = 0
 
-    while (itemIdx < items.length) {
+    while (itemIdx < rows.length) {
       const shouldInject =
         promiseIdx < shuffled.length && flatIdx >= nextInjectAt
 
@@ -124,20 +109,22 @@ export function CatalogGrid({
         continue
       }
 
-      const item = items[itemIdx]
+      const item = rows[itemIdx]
       if (item) {
-        const key = "representative" in item ? item.product.id : item.id
-        renderedItems.push({ type: "item", key: `item-${key}`, data: item })
+        renderedItems.push({
+          type: "item",
+          key: `item-${item.offer_id}`,
+          data: item,
+        })
       }
       itemIdx++
       flatIdx++
     }
   } else {
-    for (const item of items) {
-      const key = "representative" in item ? item.product.id : item.id
+    for (const item of rows) {
       renderedItems.push({
         type: "item",
-        key: `item-${key}`,
+        key: `item-${item.offer_id}`,
         data: item,
       })
     }
@@ -154,7 +141,7 @@ export function CatalogGrid({
           )
         }
         return (
-          <CatalogCard key={entry.key} item={entry.data} priority={index < 4} />
+          <CatalogCard key={entry.key} row={entry.data} priority={index < 4} />
         )
       })}
     </div>

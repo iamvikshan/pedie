@@ -1,19 +1,29 @@
 "use client"
 
-import type { ReferralCtaProps } from "@app-types/ui/components"
+import { z } from "zod"
+import { PublicVwStorefrontPdpRow } from "@app-types/supazod"
+import { activeOfferAirlockSchema } from "@/lib/schemas/offers"
 import { WHATSAPP_NUMBER } from "@/config"
 import { TbBrandWhatsapp } from "react-icons/tb"
 import { Button } from "@components/ui/button"
 
-export function ReferralCta({ listing, siteUrl }: ReferralCtaProps) {
-  const { product } = listing
-  const name = product?.name || ""
-  const storage = listing.storage || ""
-  const color = listing.color || ""
-  const condition = listing.condition ? listing.condition.replace("_", " ") : ""
-  const sku = listing.sku || ""
+export type ReferralCtaProps = {
+  product: PublicVwStorefrontPdpRow
+  offer: z.infer<typeof activeOfferAirlockSchema>
+  siteUrl: string
+}
 
-  const listingUrl = `${siteUrl}/products/${product.slug}?sku=${sku}`
+export function ReferralCta({ product, offer, siteUrl }: ReferralCtaProps) {
+  const whatsappNumber = WHATSAPP_NUMBER as string
+  if (!whatsappNumber) return null
+
+  const name = product.product_name ?? ""
+  const storage = product.storage ?? ""
+  const color = product.color ?? ""
+  const condition = offer.condition.replace(/_/g, " ")
+  const sku = offer.sku
+
+  const listingUrl = `${siteUrl}/products/${product.product_slug}?sku=${sku}`
 
   const greetingMessage = `Hi Pedie! I would like to inquire about the ${name} (${storage} • ${color} • ${condition}).
 
@@ -23,7 +33,7 @@ Product Link: ${listingUrl}`
   const message = encodeURIComponent(greetingMessage.trim())
 
   // Strip the + from the number for wa.me URL
-  const phoneNumber = (WHATSAPP_NUMBER || "").replace("+", "")
+  const phoneNumber = WHATSAPP_NUMBER.replace("+", "")
   const url = phoneNumber ? `https://wa.me/${phoneNumber}?text=${message}` : "#"
 
   return (

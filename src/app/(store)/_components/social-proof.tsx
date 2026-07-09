@@ -1,10 +1,31 @@
 import { TbStarFilled, TbShieldCheckFilled } from "react-icons/tb"
-import { featuredReviews } from "@/lib/data/reviews"
+import { getFeaturedReviews } from "@/lib/data/reviews"
 
-type Review = (typeof featuredReviews)[number]
+export async function SocialProof() {
+  const featuredReviews = await getFeaturedReviews()
 
-export function SocialProof() {
-  const reviews = featuredReviews
+  const reviews = featuredReviews.map(r => {
+    let author = "Verified Buyer"
+    if (r.profiles && (r.profiles.first_name || r.profiles.last_name)) {
+      const first = r.profiles.first_name
+      const last = r.profiles.last_name
+      author = `${first} ${last}`.trim()
+    }
+
+    const product = r.product_groups?.name ?? "Premium Device"
+
+    return {
+      id: r.id,
+      content: r.body ?? "Outstanding quality and service! Highly recommended.",
+      author,
+      product,
+      condition: "Excellent",
+    }
+  })
+
+  if (reviews.length === 0) {
+    return null
+  }
 
   return (
     <section className='w-full pedie-container py-12 md:py-16'>
@@ -20,7 +41,7 @@ export function SocialProof() {
       </div>
 
       <div className='flex gap-4 overflow-x-auto pb-6 pt-2 hide-scrollbar snap-x md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:pb-0'>
-        {reviews.map((review: Review) => (
+        {reviews.map(review => (
           <div
             key={review.id}
             className='group flex w-[320px] shrink-0 snap-start flex-col justify-between rounded-3xl border border-border/50 bg-surface p-8 shadow-sm transition-all hover:-translate-y-1 hover:border-border hover:shadow-md md:w-auto'
@@ -44,7 +65,6 @@ export function SocialProof() {
               <div className='flex flex-col'>
                 <div className='flex items-center gap-1'>
                   <span className='font-bold text-ink'>{review.author}</span>
-                  {/* Swapped to TbShieldCheckFilled for universal compatibility */}
                   <TbShieldCheckFilled
                     className='h-4 w-4 text-primary'
                     title='Verified Buyer'

@@ -1,14 +1,9 @@
-import { ActiveFilters } from "@/app/(store)/_components/active-filters"
-import { FilterSidebar } from "@/app/(store)/_components/filter-sidebar"
-import { Pagination } from "@/app/(store)/_components/pagination"
-import { SortDropdown } from "@/app/(store)/_components/sort-dropdown"
 import { Breadcrumbs } from "@/app/(store)/_components/breadcrumbs"
-import { getAvailableFilters, getFilteredListings } from "@data/listings"
+import { CatalogGrid } from "@/app/(store)/_components/catalog-grid"
+import { Pagination } from "@/app/(store)/_components/pagination"
+import { getStorefrontOffers } from "@data/offers"
 import type { Metadata } from "next"
-import type { ShopPageProps } from "@app-types/ui/navigation"
-import { CatalogPageLayout } from "@/app/(store)/_components/catalog-page-layout"
-import { ShopHero } from "@/app/(store)/_components/shop-hero"
-import { parseCatalogParams } from "@lib/format/filters"
+import { redirect } from "next/navigation"
 
 export const metadata: Metadata = {
   title: "Shop All Products | Pedie",
@@ -16,57 +11,48 @@ export const metadata: Metadata = {
     "Browse all refurbished electronics at Pedie — phones, laptops, tablets and more with warranty.",
 }
 
+type ShopPageProps = {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}
+
+const EMPTY_SEGMENTS: { name: string; href: string }[] = []
+
 export default async function ShopPage({ searchParams }: ShopPageProps) {
   const resolvedSearchParams = await searchParams
+  const pageParam =
+    typeof resolvedSearchParams.page === "string"
+      ? parseInt(resolvedSearchParams.page, 10)
+      : 1
+  const page = isNaN(pageParam) || pageParam < 1 ? 1 : pageParam
+  const limit = 24
 
-  // 1. PARSE: 40 lines reduced to 1.
-  const { filters, sort, pagination } = parseCatalogParams(resolvedSearchParams)
+  const { data: rows, count: totalCount } = await getStorefrontOffers({
+    page,
+    limit,
+  })
 
-  // 2. FETCH
-  const [availableFilters, paginatedResult] = await Promise.all([
-    getAvailableFilters(null),
-    getFilteredListings(null, filters, sort, pagination),
-  ])
+  const totalPages = Math.ceil(totalCount / limit)
 
-  // 3. RENDER
+  if (page > totalPages && totalPages > 0) {
+    redirect(`/shop?page=${totalPages}`)
+  }
+
   return (
-    <div className='w-full pedie-container'>
-      <Breadcrumbs segments={[]} />
+    <div className='w-full pedie-container py-8'>
+      <Breadcrumbs segments={EMPTY_SEGMENTS} />
 
-      {/* Hero updated to new Pedie 2.1 standard (auto-detects fallback state) */}
-      <ShopHero category={null} />
-
-      <div className='mt-10'>
-        <CatalogPageLayout
-          categorySlug={null}
-          currentFilters={filters}
-          currentSort={sort}
-          initialListings={paginatedResult.data}
-          resultsCount={paginatedResult.total}
-          sidebar={
-            <FilterSidebar
-              availableFilters={availableFilters}
-              currentFilters={filters}
-              categorySlug={null}
-            />
-          }
-          activeFilters={
-            <ActiveFilters
-              availableFilters={availableFilters}
-              currentFilters={filters}
-              categorySlug={null}
-            />
-          }
-          sortDropdown={<SortDropdown currentSort={sort} categorySlug={null} />}
-          pagination={
-            <Pagination
-              currentPage={paginatedResult.page}
-              totalPages={paginatedResult.totalPages}
-              categorySlug={null}
-            />
-          }
-        />
+      <div className='mb-8 mt-4'>
+        <h1 className='text-3xl md:text-4xl font-bold text-ink mb-2'>
+          Shop All
+        </h1>
+        <p className='text-ink-muted'>
+          Browse our collection of pristine refurbished electronics.
+        </p>
       </div>
+
+      <CatalogGrid rows={rows} />
+
+      <Pagination currentPage={page} totalPages={totalPages} />
     </div>
   )
 }

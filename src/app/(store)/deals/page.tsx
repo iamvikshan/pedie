@@ -1,14 +1,38 @@
-import { CatalogCard } from "@/app/(store)/_components/catalog-card"
-import { getPromotionListings } from "@data/listings"
+import { CatalogGrid } from "@/app/(store)/_components/catalog-grid"
+import { Pagination } from "@/app/(store)/_components/pagination"
+import { getStorefrontOffers } from "@data/offers"
 import type { Metadata } from "next"
+import { redirect } from "next/navigation"
 
 export const metadata: Metadata = {
   title: "Deals | Pedie",
   description: "Shop the best deals on refurbished electronics in Kenya.",
 }
 
-export default async function DealsPage() {
-  const listings = await getPromotionListings()
+type DealsPageProps = {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}
+
+export default async function DealsPage({ searchParams }: DealsPageProps) {
+  const resolvedSearchParams = await searchParams
+  const pageParam =
+    typeof resolvedSearchParams.page === "string"
+      ? parseInt(resolvedSearchParams.page, 10)
+      : 1
+  const page = isNaN(pageParam) || pageParam < 1 ? 1 : pageParam
+  const limit = 24
+
+  const { data: rows, count: totalCount } = await getStorefrontOffers({
+    discount_pct_gt: 0,
+    page,
+    limit,
+  })
+
+  const totalPages = Math.ceil(totalCount / limit)
+
+  if (page > totalPages && totalPages > 0) {
+    redirect(`/deals?page=${totalPages}`)
+  }
 
   return (
     <div className='w-full pedie-container py-8'>
@@ -19,19 +43,13 @@ export default async function DealsPage() {
         </p>
       </div>
 
-      {listings.length > 0 ? (
-        <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6'>
-          {listings.map(listing => (
-            <CatalogCard key={listing.id} item={listing} />
-          ))}
-        </div>
-      ) : (
-        <div className='text-center py-16 bg-surface-variant rounded-xl border border-border'>
-          <p className='text-ink-muted text-lg'>
-            No deals available right now. Check back soon!
-          </p>
-        </div>
-      )}
+      <CatalogGrid
+        rows={rows}
+        emptyTitle='No deals available right now'
+        emptyDescription='Check back soon!'
+      />
+
+      <Pagination currentPage={page} totalPages={totalPages} />
     </div>
   )
 }

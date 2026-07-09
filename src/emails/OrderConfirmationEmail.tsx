@@ -16,6 +16,15 @@ type OrderConfirmationProps = {
   total: number
 }
 
+const TABLE_STYLE = {
+  borderCollapse: "separate" as const,
+  borderSpacing: "0 8px",
+}
+
+const TD_STYLE = {
+  padding: "6px 0",
+}
+
 export const OrderConfirmationEmail: React.FC<OrderConfirmationProps> = ({
   userName,
   orderId,
@@ -40,21 +49,15 @@ export const OrderConfirmationEmail: React.FC<OrderConfirmationProps> = ({
               Order #{orderId}
             </Text>
 
-            <table
-              className='w-full text-sm mb-4'
-              style={{
-                borderCollapse: "separate" as const,
-                borderSpacing: "0 8px",
-              }}
-            >
+            <table className='w-full text-sm mb-4' style={TABLE_STYLE}>
               <tbody>
                 {items.map((it, i) => (
                   <tr key={i}>
-                    <td style={{ padding: "6px 0" }} className='text-[#a1a1aa]'>
+                    <td style={TD_STYLE} className='text-[#a1a1aa]'>
                       {it.name}
                     </td>
                     <td
-                      style={{ padding: "6px 0" }}
+                      style={TD_STYLE}
                       className='text-white text-right font-mono'
                     >
                       KSh {it.price.toLocaleString()}

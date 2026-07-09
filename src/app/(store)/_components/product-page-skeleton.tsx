@@ -1,8 +1,7 @@
 export function ProductPageSkeleton() {
   return (
-    <section
-      className='pedie-container py-8 md:py-12'
-      role='status'
+    <output
+      className='block pedie-container py-8 md:py-12'
       aria-label='Loading product details'
     >
       {/* 1. Breadcrumbs Skeleton */}
@@ -15,7 +14,7 @@ export function ProductPageSkeleton() {
           <div className='aspect-square w-full animate-pulse rounded-[40px] bg-surface-variant' />
           {/* Thumbnails */}
           <div className='flex gap-3'>
-            {[...Array(4)].map((_, i) => (
+            {Array.from({ length: 4 }).map((_, i) => (
               <div
                 key={i}
                 className='h-20 w-20 shrink-0 animate-pulse rounded-2xl bg-surface-variant'
@@ -41,7 +40,7 @@ export function ProductPageSkeleton() {
             <div>
               <div className='mb-3 h-4 w-12 animate-pulse rounded-md bg-surface-variant' />
               <div className='flex gap-4'>
-                {[...Array(3)].map((_, i) => (
+                {Array.from({ length: 3 }).map((_, i) => (
                   <div
                     key={i}
                     className='h-10 w-10 animate-pulse rounded-full bg-surface-variant'
@@ -53,7 +52,7 @@ export function ProductPageSkeleton() {
             <div>
               <div className='mb-3 h-4 w-16 animate-pulse rounded-md bg-surface-variant' />
               <div className='flex gap-2.5'>
-                {[...Array(3)].map((_, i) => (
+                {Array.from({ length: 3 }).map((_, i) => (
                   <div
                     key={i}
                     className='h-10 w-20 animate-pulse rounded-full bg-surface-variant'
@@ -65,7 +64,7 @@ export function ProductPageSkeleton() {
             <div>
               <div className='mb-3 h-4 w-20 animate-pulse rounded-md bg-surface-variant' />
               <div className='flex flex-col gap-3'>
-                {[...Array(3)].map((_, i) => (
+                {Array.from({ length: 3 }).map((_, i) => (
                   <div
                     key={i}
                     className='h-16 w-full animate-pulse rounded-2xl bg-surface-variant'
@@ -93,6 +92,6 @@ export function ProductPageSkeleton() {
           </div>
         </div>
       </div>
-    </section>
+    </output>
   )
 }

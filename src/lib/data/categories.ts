@@ -1,3 +1,5 @@
+import type { PublicCategoriesRow } from "@app-types/supazod"
+import { publicCategoriesRowSchema } from "@app-types/supazod"
 import { createClient } from "@lib/supabase/server"
 import { z } from "zod"
 
@@ -41,6 +43,81 @@ export async function getCategoryTree(
     return z.array(categoryTreeNodeSchema).parse(data ?? [])
   } catch (err) {
     console.error("Parse error in getCategoryTree:", err)
+    return []
+  }
+}
+
+export async function getStorefrontCategories(): Promise<
+  PublicCategoriesRow[]
+> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("categories")
+    .select("*")
+    .eq("is_active", true)
+    .order("name")
+
+  if (error) {
+    console.error("Error in getStorefrontCategories:", error)
+    return []
+  }
+
+  try {
+    return z.array(publicCategoriesRowSchema).parse(data)
+  } catch (err) {
+    console.error("Parse error in getStorefrontCategories:", err)
+    return []
+  }
+}
+
+export async function getCategoryBySlug(
+  slug: string,
+): Promise<PublicCategoriesRow | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("categories")
+    .select("*")
+    .eq("slug", slug)
+    .eq("is_active", true)
+    .maybeSingle()
+
+  if (error || !data) {
+    if (error) console.error("Error in getCategoryBySlug:", error)
+    return null
+  }
+
+  try {
+    return publicCategoriesRowSchema.parse(data)
+  } catch (err) {
+    console.error("Parse error in getCategoryBySlug:", err)
+    return null
+  }
+}
+
+export async function getCategoryBreadcrumb(
+  slug: string,
+): Promise<{ name: string; slug: string }[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc("get_category_breadcrumb_cte", {
+    p_slug: slug,
+  })
+
+  if (error) {
+    console.error("Error in getCategoryBreadcrumb:", error)
+    return []
+  }
+
+  try {
+    return z
+      .array(
+        z.object({
+          name: z.string(),
+          slug: z.string(),
+        }),
+      )
+      .parse(data)
+  } catch (err) {
+    console.error("Parse error in getCategoryBreadcrumb:", err)
     return []
   }
 }

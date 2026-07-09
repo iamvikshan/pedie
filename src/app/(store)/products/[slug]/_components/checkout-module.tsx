@@ -1,27 +1,42 @@
 "use client"
 
 import Image from "next/image"
+import { z } from "zod"
+import { PublicVwStorefrontPdpRow } from "@app-types/supazod"
+import { activeOfferAirlockSchema } from "@/lib/schemas/offers"
 import { getDisplayPricing } from "@/lib/format/price"
 import { PriceDisplay } from "@/app/(store)/_components/price-display"
 import { AddToBag } from "@/app/(store)/products/[slug]/_components/add-to-bag"
-import type { CheckoutModuleProps } from "@app-types/ui/components"
 import { IncludesList } from "./includes-list"
 import { getCdnUrl } from "@/lib/utils/asset"
 
+export type CheckoutModuleProps = {
+  layout: "card" | "sticky"
+  product: PublicVwStorefrontPdpRow
+  activeOffer: z.infer<typeof activeOfferAirlockSchema>
+  warrantyMonths: number
+  isPreorder?: boolean
+  siteUrl: string
+}
+
 export function CheckoutModule({
   layout,
-  listing,
+  product,
+  activeOffer,
   warrantyMonths,
   isPreorder = false,
   siteUrl,
 }: CheckoutModuleProps) {
-  const { product } = listing
-  const stickyPricing = getDisplayPricing(listing)
-  const displayImages = (
-    (listing as any).offer_images ??
-    (listing as any).images ??
-    []
-  ).map(getCdnUrl)
+  const pricingData = {
+    price: activeOffer.price ?? 0,
+    list_price: activeOffer.list_price,
+    msrp: activeOffer.msrp,
+    primary_badge_type: activeOffer.primary_badge_type,
+    primary_badge_pct: activeOffer.primary_badge_pct,
+  }
+
+  const stickyPricing = getDisplayPricing(pricingData)
+  const displayImages = activeOffer.images.map(getCdnUrl)
 
   // ==========================================
   // STATE A: The In-Page Buy Box (Desktop Only)
@@ -31,27 +46,27 @@ export function CheckoutModule({
       <div className='flex flex-col bg-surface p-5 md:p-6 rounded-2xl md:rounded-3xl border border-border shadow-sm gap-5 md:gap-6'>
         <div className='hidden md:flex flex-col gap-2'>
           <h2 className='text-3xl font-extrabold tracking-tight text-ink md:text-4xl'>
-            {product.name}
+            {product.product_name}
           </h2>
           <span className='text-sm font-semibold text-ink-muted capitalize tracking-wide'>
-            {listing.storage} • {listing.color} • {listing.condition}
+            {product.storage} • {product.color} • {activeOffer.condition}
           </span>
         </div>
 
         <div className='pt-2'>
           <PriceDisplay
             variant='detail'
-            pricing={listing}
+            pricing={pricingData}
             isPreorder={isPreorder}
           />
         </div>
 
         <div className='flex flex-col gap-4 pt-2'>
-          <AddToBag listing={listing} siteUrl={siteUrl} />
+          <AddToBag product={product} offer={activeOffer} siteUrl={siteUrl} />
 
           {/* THE NEW DYNAMIC INCLUDES LIST */}
           <IncludesList
-            includes={listing.includes}
+            includes={activeOffer.includes}
             warrantyMonths={warrantyMonths}
           />
         </div>
@@ -69,7 +84,7 @@ export function CheckoutModule({
           <div className='h-12 w-12 relative rounded-lg bg-white overflow-hidden border border-border/50 shrink-0'>
             <Image
               src={displayImages[0]}
-              alt={product.name}
+              alt={product.product_name ?? "Product image"}
               fill
               sizes='48px'
               className='object-contain p-1'
@@ -78,10 +93,10 @@ export function CheckoutModule({
         )}
         <div className='flex flex-col'>
           <span className='font-bold text-ink truncate max-w-[200px] lg:max-w-[300px]'>
-            {product.brand.name} {product.name}
+            {product.brand_name} {product.product_name}
           </span>
           <span className='text-xs font-medium text-ink-muted capitalize'>
-            {listing.storage} • {listing.color} • {listing.condition}
+            {product.storage} • {product.color} • {activeOffer.condition}
           </span>
         </div>
       </div>
@@ -112,7 +127,7 @@ export function CheckoutModule({
           )}
         </div>
         <div className='flex items-center gap-3 shrink-0'>
-          <AddToBag listing={listing} siteUrl={siteUrl} />
+          <AddToBag product={product} offer={activeOffer} siteUrl={siteUrl} />
         </div>
       </div>
     </div>

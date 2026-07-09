@@ -61,7 +61,6 @@ export async function searchOffers(
 ) {
   const page = pagination.page
   const perPage = pagination.perPage
-  const offset = (page - 1) * perPage
 
   // Dynamically build args to adhere to exactOptionalPropertyTypes: true
   const offerArgs: Database["public"]["Functions"]["get_filtered_offers"]["Args"] =
@@ -69,7 +68,7 @@ export async function searchOffers(
   offerArgs.p_search_query = query
   offerArgs.p_sort = sort
   offerArgs.p_limit = perPage
-  offerArgs.p_offset = offset
+  offerArgs.p_offset = (page - 1) * perPage
 
   if (filters.condition !== undefined)
     offerArgs.p_conditions = filters.condition
@@ -82,7 +81,20 @@ export async function searchOffers(
   if (filters.priceMin !== undefined) offerArgs.p_price_min = filters.priceMin
   if (filters.priceMax !== undefined) offerArgs.p_price_max = filters.priceMax
 
-  return await getFilteredOffers(offerArgs)
+  const [data, facets] = await Promise.all([
+    getFilteredOffers(offerArgs),
+    getFacetCounts(offerArgs),
+  ])
+
+  const total = facets.total
+  const totalPages = Math.ceil(total / perPage)
+
+  return {
+    data,
+    total,
+    page,
+    totalPages,
+  }
 }
 
 /**

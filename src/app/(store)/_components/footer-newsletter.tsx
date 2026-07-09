@@ -1,5 +1,6 @@
 "use client"
 
+import type { SyntheticEvent } from "react"
 import { TbArrowRight } from "react-icons/tb"
 import { useNewsletter } from "@/hooks/useNewsletter"
 import { Button } from "@components/ui/button"
@@ -21,8 +22,9 @@ export function FooterNewsletter() {
       </div>
 
       <form
-        onSubmit={e => {
-          void subscribe(e)
+        onSubmit={(e: SyntheticEvent<HTMLFormElement>) => {
+          e.preventDefault()
+          void subscribe(e.nativeEvent)
         }}
         className='group relative flex w-full max-w-md items-center overflow-hidden rounded-full border border-border bg-surface shadow-sm transition-all hover:border-border/80 focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/20'
       >

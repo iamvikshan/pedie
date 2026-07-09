@@ -1,5 +1,6 @@
+import { useMemo } from "react"
 import { Checkbox } from "@components/ui/inputs/checkbox"
-import { isLightHex } from "@lib/format/filters" // Update path if needed
+import { isLightHex } from "@/lib/data/filters"
 
 type FilterCheckboxProps = {
   label: string
@@ -7,7 +8,7 @@ type FilterCheckboxProps = {
   isLoading: boolean
   onChange: () => void
   count?: number
-  tintHex?: string // For the Color filter variants
+  tintHex?: string | undefined // For the Color filter variants
 }
 
 export function FilterCheckbox({
@@ -22,11 +23,12 @@ export function FilterCheckbox({
   const isLightColor = isColorVariant ? isLightHex(tintHex) : false
 
   // Standard vs Tinted Styles
-  const boxStyle = isColorVariant
-    ? checked
+  const boxStyle = useMemo(() => {
+    if (!tintHex) return undefined
+    return checked
       ? { backgroundColor: tintHex, borderColor: tintHex }
       : { backgroundColor: "transparent", borderColor: "var(--border)" }
-    : {}
+  }, [checked, tintHex])
 
   const checkColor = isColorVariant
     ? isLightColor
@@ -52,16 +54,18 @@ export function FilterCheckbox({
       />
 
       {/* The Label Text */}
-      <span
-        onClick={!isLoading ? onChange : undefined}
-        className={`text-xs cursor-pointer select-none transition-colors ${
+      <button
+        type='button'
+        disabled={isLoading}
+        onClick={onChange}
+        className={`text-left bg-transparent p-0 border-0 outline-none text-xs cursor-pointer select-none transition-colors ${
           checked
             ? "text-ink font-semibold"
             : "text-ink-muted group-hover:text-ink"
         } ${isColorVariant ? "capitalize" : ""}`}
       >
         {label}
-      </span>
+      </button>
 
       {/* Optional Count Badge */}
       {count !== undefined && (

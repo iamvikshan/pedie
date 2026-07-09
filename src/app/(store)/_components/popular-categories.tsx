@@ -1,12 +1,16 @@
-import { getTopLevelCategories } from "@data/categories"
+import { getStorefrontCategories } from "@lib/data/categories"
 import Image from "next/image"
 import Link from "next/link"
 import { Button } from "@components/ui/button"
 import { TbArrowRight } from "react-icons/tb"
 import { getCdnUrl } from "@/lib/utils/asset"
+import { PublicCategoriesRow } from "@app-types/supazod"
 
 export async function PopularCategories() {
-  const categories = await getTopLevelCategories()
+  const allCategories = await getStorefrontCategories()
+  const categories = allCategories.filter(
+    (c: PublicCategoriesRow) => !c.parent_id,
+  )
 
   if (categories.length === 0) {
     return null
@@ -36,7 +40,7 @@ export async function PopularCategories() {
 
       {/* 2. THE SCROLLING TILE ROW */}
       <div className='flex gap-4 overflow-x-auto pb-6 pt-2 hide-scrollbar snap-x md:gap-6'>
-        {categories.map(category => (
+        {categories.map((category: PublicCategoriesRow) => (
           <Link
             key={category.id}
             href={`/shop/${category.slug}`}

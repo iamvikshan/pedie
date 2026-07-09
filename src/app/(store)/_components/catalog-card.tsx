@@ -1,95 +1,48 @@
-import type { Listing, ProductFamily } from "@app-types/inventory"
 import { Badge } from "@components/ui/badge"
 import { ProductCard } from "@/app/(store)/_components/product-card"
 import { PriceDisplay } from "@/app/(store)/_components/price-display"
-import { getDisplayPricing } from "@lib/format/price"
 import { getCdnUrl } from "@/lib/utils/asset"
-import { sanitizeUrl } from "@/lib/utils/url"
-import { TbBrandWhatsapp, TbExternalLink, TbFlame } from "react-icons/tb"
+import { TbFlame } from "react-icons/tb"
+import type { PublicVwStorefrontOfferGridRow } from "@app-types/supazod"
 
 export type CatalogCardProps = {
-  item: Listing | ProductFamily
+  row: PublicVwStorefrontOfferGridRow
   priority?: boolean
 }
 
-export function CatalogCard({ item, priority }: CatalogCardProps) {
-  const isFamily = "representative" in item
-  const listing = isFamily ? item.representative : item
-  const product = isFamily ? item.product : item.product
+export function CatalogCard({ row, priority }: CatalogCardProps) {
+  const productName = row.product_name ?? ""
 
-  if (!(product as unknown)) return null
+  // Prioritize specific SKU/offer image first, fallback to generic product image
+  const imageUrl = row.offer_images?.[0] ? getCdnUrl(row.offer_images[0]) : null
 
-  const ui = getDisplayPricing(listing)
+  const href = `/products/${row.product_slug}?condition=${row.condition}`
 
-  const productName = product.name
+  const isSale = row.primary_badge_type === "sale"
 
-  // Prioritize specific SKU/listing image first, fallback to generic product image
-  const imageUrl = getCdnUrl(
-    (listing as any).offer_images?.[0] ?? (listing as any).images?.[0],
-  )
-
-  const safeSourceUrl = sanitizeUrl(listing.source_url)
-
-  // Affiliate/Referral indicators (only for direct listings, families do not render outer partner links)
-  const isAffiliate =
-    !isFamily && listing.listing_type === "affiliate" && !!safeSourceUrl
-  const isReferral = !isFamily && listing.listing_type === "referral"
-
-  const href = isAffiliate
-    ? safeSourceUrl
-    : `/products/${product.slug}?sku=${listing.sku}`
-
-  const topLeft = (
-    <>
-      {isAffiliate && (
-        <Badge
-          variant='default'
-          size='lg'
-          title='Sold by an external partner'
-          className='glass gap-1 bg-surface/80 font-bold'
-        >
-          <TbExternalLink className='h-3.5 w-3.5' aria-hidden='true' />
-          Partner
-        </Badge>
-      )}
-      {isReferral && (
-        <Badge
-          variant='green'
-          size='lg'
-          title='Ask about this product on WhatsApp'
-          className='glass gap-1 bg-primary/20 font-bold'
-        >
-          <TbBrandWhatsapp className='h-3.5 w-3.5' aria-hidden='true' />
-          Referral
-        </Badge>
-      )}
-    </>
-  )
-
-  const topRight =
-    ui.badgeType === "flash_sale" ? (
+  const badges = {
+    topLeft: null,
+    topRight: isSale ? (
       <Badge
         variant='discount'
         size='lg'
         className='glass gap-1 bg-error/20 font-bold'
       >
         <TbFlame className='h-3.5 w-3.5' aria-hidden='true' />
-        Flash Sale
+        Sale
       </Badge>
-    ) : null
+    ) : null,
+  }
 
   return (
     <ProductCard
       href={href}
       ariaLabel={`View ${productName}`}
       image={imageUrl}
-      imageAlt={
-        isFamily ? `Refurbished ${productName} product shot` : productName
-      }
+      imageAlt={productName}
       title={productName}
-      badges={{ topLeft, topRight }}
-      footer={<PriceDisplay variant='card' pricing={listing} />}
-      {...(isAffiliate ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      badges={badges}
+      footer={<PriceDisplay variant='card' row={row} />}
       {...(priority !== undefined ? { priority } : {})}
     />
   )

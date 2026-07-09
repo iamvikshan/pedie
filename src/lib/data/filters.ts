@@ -3,15 +3,14 @@ import type { PublicConditionGrade } from "@app-types/supazod"
 
 export const CATALOG_PAGE_SIZE = 25
 
-const splitUniqueValues = (value: string) =>
-  Array.from(
-    new Set(
-      value
-        .split(",")
-        .map(part => part.trim())
-        .filter(Boolean),
-    ),
-  )
+const splitUniqueValues = (value: string) => [
+  ...new Set(
+    value
+      .split(",")
+      .map(part => part.trim())
+      .filter(Boolean),
+  ),
+]
 
 /**
  * SERVER UTILITY: Parses Next.js searchParams into strict, typed backend filters.

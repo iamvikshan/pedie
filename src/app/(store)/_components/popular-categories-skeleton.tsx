@@ -1,8 +1,7 @@
 export function PopularCategoriesSkeleton() {
   return (
-    <section
-      className='w-full pedie-container'
-      role='status'
+    <output
+      className='block w-full pedie-container'
       aria-label='Loading categories...'
     >
       {" "}
@@ -18,7 +17,7 @@ export function PopularCategoriesSkeleton() {
       {/* We use overflow-hidden here because users don't need to scroll a skeleton, it just needs to fill the visible track */}
       <div className='flex gap-4 overflow-hidden pb-6 pt-2 md:gap-6'>
         {/* We render 6-8 fake categories to ensure it fills the edge of a desktop screen */}
-        {[...Array(8)].map((_, i) => (
+        {Array.from({ length: 8 }).map((_, i) => (
           <div
             key={i}
             className='flex w-[100px] shrink-0 flex-col items-center gap-3 md:w-[130px]'
@@ -34,6 +33,6 @@ export function PopularCategoriesSkeleton() {
       {/* 3. MOBILE ACTION SKELETON */}
       {/* Takes up the exact h-11 height of the real mobile button */}
       <div className='mt-2 flex h-11 w-full rounded-full border-2 border-border/50 bg-surface-variant/50 animate-pulse md:hidden' />
-    </section>
+    </output>
   )
 }

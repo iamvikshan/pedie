@@ -1,17 +1,18 @@
 > [!IMPORTANT]
 >
-> **ACTIVE DEVELOPMENT: Server Actions Layer (`src/lib/actions/`)**
+> **ACTIVE DEVELOPMENT: Storefront UI Layer (`src/app/(store)/`,
+> `src/components/`, `src/hooks/`)**
 >
-> - **Sources of Truth:** Rely strictly on the
->   [wiki/roadmap.md](file:///workspaces/pedie/wiki/roadmap.md), and only the
->   files belonging to completed phases.
-> - **Ignored Contexts:** Completely ignore the UI layer (`src/app/`,
->   `src/components/`) and retiring admin files (`src/lib/data/admin/`).
-> - **Validation Rules:** Global `tsc` is bypassed. Every individual file
->   created or modified MUST pass local linting and type-checking via
->   `bunx oxlint <file>` with zero errors. Note that running `tsgo <file>` on
->   individual files will intentionally fail due to tsconfig loading
->   restrictions (TS5112) and must not be forced with `--ignoreConfig`.
+> - **Sources of Truth:** The database schema (`types/supazod.ts`), the backend
+>   utility layer (`src/lib/`), and the Phase 3 Roadmap.
+> - **Ignored Contexts:** Completely ignore the Admin layer (`src/app/(admin)/`,
+>   `src/lib/admin/`, `src/lib/actions/admin/`, `src/lib/data/admin/`).
+> - **Zero Aliasing Rule:** UI components must consume raw database row types
+>   (e.g., `PublicVwStorefrontOfferGridRow`) or strict generic subsets. Do not
+>   recreate legacy wrapper types (like `Listing` or `Product`).
+> - **Validation Rules:** The CI pipeline is currently scoped via
+>   `tsconfig.backend.json` and `.eslintignore`. As we rebuild the UI, we will
+>   incrementally remove paths from these tombstone files.
 
 # Pedie Core — Project Instructions for Agents
 
@@ -205,8 +206,7 @@ exclusively:
     composition operators (`.pick()`, `.omit()`, `.extend()`, etc.) directly
     from base sub-schemas imported from `types/supazod.ts`.
 - **Storefront Pricing Trigger:** All standard storefront pricing calculations
-  must be executed at the database layer using Postgres triggers, writing
-  `effective_price_kes` directly to Offer instances in the `offers` table.
+  must be executed at the database layer.
 
 ### Application, Routing, and Domain Logic
 

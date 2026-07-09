@@ -11,13 +11,13 @@
     "command": "bun test"
   },
   "linting": {
-    "command": "eslint . && tsgo --noEmit"
+    "command": "oxlint . && tsc --noEmit"
   },
   "scripts": {
     "dev": "bun clean && NEXT_TELEMETRY_DISABLED=1 REACT_EDITOR=code-insiders next dev --turbopack",
     "build": "bun clean && NEXT_TELEMETRY_DISABLED=1 next build",
     "test": "bun test",
-    "check": "eslint . && tsgo --noEmit"
+    "check": "oxlint . && tsc --noEmit"
   },
   "typescript": {
     "strict": true,

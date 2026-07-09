@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useMemo } from "react"
 
 type RangeSliderProps = {
   min: number
@@ -98,6 +98,11 @@ export function RangeSlider({
   const minPercent = ((sliderMin - min) / range) * 100
   const maxPercent = ((sliderMax - min) / range) * 100
 
+  const trackStyle = useMemo(
+    () => ({ left: `${minPercent}%`, right: `${100 - maxPercent}%` }),
+    [minPercent, maxPercent],
+  )
+
   // We abstract the huge CSS string for the native webkit/moz thumbs to keep the JSX clean
   const thumbStyles = `
     absolute top-1/2 -translate-y-1/2 left-0 w-full appearance-none bg-transparent pointer-events-none 
@@ -156,7 +161,7 @@ export function RangeSlider({
         {/* Active Track */}
         <div
           className='pointer-events-none absolute mx-1 h-1.5 rounded-full bg-primary'
-          style={{ left: `${minPercent}%`, right: `${100 - maxPercent}%` }}
+          style={trackStyle}
         />
 
         {/* Min Thumb */}

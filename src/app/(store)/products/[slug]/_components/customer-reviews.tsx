@@ -1,10 +1,21 @@
-import React from "react"
-import { TbStarFilled, TbStar, TbCircleCheck } from "react-icons/tb"
-import type { ReviewStats } from "@app-types/ui/components"
-import type { ReviewRow as Review } from "@app-types/crm"
+import { useMemo } from "react"
+import { TbStarFilled, TbStar } from "react-icons/tb"
+import type { PublicReviewsRow } from "@app-types/supazod"
+
+export type ReviewStats = {
+  averageRating: number
+  totalReviews: number
+  histogram: {
+    1: number
+    2: number
+    3: number
+    4: number
+    5: number
+  }
+}
 
 type CustomerReviewsProps = {
-  reviews: Review[]
+  reviews: PublicReviewsRow[]
   stats: ReviewStats
   totalReviews: number
 }
@@ -28,37 +39,54 @@ function StarRating({ rating }: { rating: number }) {
   )
 }
 
+function HistogramRow({
+  star,
+  count,
+  maxCount,
+}: {
+  star: 5 | 4 | 3 | 2 | 1
+  count: number
+  maxCount: number
+}) {
+  const percentage = maxCount > 0 ? (count / maxCount) * 100 : 0
+  const barStyle = useMemo(() => ({ width: `${percentage}%` }), [percentage])
+
+  return (
+    <div className='flex items-center gap-4 w-full'>
+      <span className='w-10 text-sm font-bold text-ink-muted text-right whitespace-nowrap shrink-0'>
+        {star} ★
+      </span>
+      <div className='flex-1 h-3 rounded-full bg-surface-variant/50 overflow-hidden border border-border/10'>
+        <div
+          className='h-full rounded-full bg-warning transition-all duration-500'
+          style={barStyle}
+        />
+      </div>
+      <span className='w-10 text-sm font-semibold text-ink-muted shrink-0'>
+        {count}
+      </span>
+    </div>
+  )
+}
+
 function ReviewHistogram({ stats }: { stats: ReviewStats }) {
   const maxCount = Math.max(...Object.values(stats.histogram), 1)
 
   return (
     <div className='space-y-3 w-full'>
-      {([5, 4, 3, 2, 1] as const).map(star => {
-        const count = stats.histogram[star] ?? 0
-        const percentage = maxCount > 0 ? (count / maxCount) * 100 : 0
-
-        return (
-          <div key={star} className='flex items-center gap-4 w-full'>
-            <span className='w-10 text-sm font-bold text-ink-muted text-right whitespace-nowrap shrink-0'>
-              {star} ★
-            </span>
-            <div className='flex-1 h-3 rounded-full bg-surface-variant/50 overflow-hidden border border-border/10'>
-              <div
-                className='h-full rounded-full bg-warning transition-all duration-500'
-                style={{ width: `${percentage}%` }}
-              />
-            </div>
-            <span className='w-10 text-sm font-semibold text-ink-muted shrink-0'>
-              {count}
-            </span>
-          </div>
-        )
-      })}
+      {([5, 4, 3, 2, 1] as const).map(star => (
+        <HistogramRow
+          key={star}
+          star={star}
+          count={stats.histogram[star]}
+          maxCount={maxCount}
+        />
+      ))}
     </div>
   )
 }
 
-function ReviewCard({ review }: { review: Review }) {
+function ReviewCard({ review }: { review: PublicReviewsRow }) {
   const date = review.created_at
     ? new Date(review.created_at).toLocaleDateString("en-US", {
         year: "numeric",
@@ -85,13 +113,6 @@ function ReviewCard({ review }: { review: Review }) {
           </p>
         )}
       </div>
-
-      {review.verified_purchase && (
-        <span className='inline-flex items-center gap-1.5 text-xs text-primary font-bold bg-primary/5 px-2.5 py-1 rounded-full w-fit border border-primary/10'>
-          <TbCircleCheck className='h-4 w-4 shrink-0' />
-          Verified Purchase
-        </span>
-      )}
     </div>
   )
 }

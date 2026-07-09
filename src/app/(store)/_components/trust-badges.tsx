@@ -16,6 +16,9 @@ const PAYPAL_COLOR = "#00457C"
 const MPESA_BG = "rgba(82,180,75,0.1)"
 const PAYPAL_BG = "rgba(0,69,124,0.1)"
 
+const MPESA_STYLE = { color: MPESA_COLOR, backgroundColor: MPESA_BG }
+const PAYPAL_STYLE = { color: PAYPAL_COLOR, backgroundColor: PAYPAL_BG }
+
 // 1. 100% Truthful, highly specific copy.
 const BADGES = [
   { title: "3-Month Warranty", icon: TbShieldCheck },
@@ -23,6 +26,11 @@ const BADGES = [
   { title: "50-Point Inspection", icon: TbCircleCheck },
   { title: "7-Day Returns", icon: TbRefresh },
 ]
+
+const ANIM_INITIAL = { opacity: 0, y: 10 }
+const ANIM_ANIMATE = { opacity: 1, y: 0 }
+const TRANSITION_BADGES = { duration: 0.5, delay: 0.3 }
+const TRANSITION_PAYMENT = { duration: 0.5, delay: 0.4 }
 
 export function TrustBadges() {
   return (
@@ -32,9 +40,9 @@ export function TrustBadges() {
       <div className='pedie-container flex flex-col md:flex-row items-start md:items-center justify-between gap-4 py-2'>
         {/* Left: The Core Promises */}
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.3 }}
+          initial={ANIM_INITIAL}
+          animate={ANIM_ANIMATE}
+          transition={TRANSITION_BADGES}
           className='flex w-full items-center justify-between md:w-auto md:justify-start md:gap-8 overflow-x-auto hide-scrollbar pb-2 md:pb-0'
         >
           {BADGES.map(badge => {
@@ -60,9 +68,9 @@ export function TrustBadges() {
 
         {/* Right: The Secure Payments Indicator (Replaces Fake Trustpilot) */}
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.4 }}
+          initial={ANIM_INITIAL}
+          animate={ANIM_ANIMATE}
+          transition={TRANSITION_PAYMENT}
           className='hidden shrink-0 items-center gap-4 md:flex'
         >
           <div className='flex items-center gap-1.5 text-ink-muted'>
@@ -76,13 +84,13 @@ export function TrustBadges() {
           <div className='flex items-center gap-2'>
             <span
               className='flex h-6 items-center justify-center rounded px-2 text-[10px] font-bold tracking-wide'
-              style={{ color: MPESA_COLOR, backgroundColor: MPESA_BG }}
+              style={MPESA_STYLE}
             >
               M-PESA
             </span>
             <span
               className='flex h-6 items-center justify-center rounded px-2 text-[10px] font-bold tracking-wide'
-              style={{ color: PAYPAL_COLOR, backgroundColor: PAYPAL_BG }}
+              style={PAYPAL_STYLE}
             >
               PayPal
             </span>

@@ -11,7 +11,7 @@ type ImageGalleryProps = {
 }
 
 export function ImageGallery({ images, productName }: ImageGalleryProps) {
-  const galleryImages = images ?? []
+  const galleryImages = images
   const [activeImage, setActiveImage] = useState<string | null>(null)
 
   if (galleryImages.length === 0) {
@@ -32,7 +32,7 @@ export function ImageGallery({ images, productName }: ImageGalleryProps) {
       ? activeImage
       : galleryImages[0]) ?? ""
   const safeIndex = galleryImages.indexOf(currentImage)
-  const isSvg = currentImage?.toLowerCase().endsWith(".svg")
+  const isSvg = currentImage.toLowerCase().endsWith(".svg")
 
   return (
     <div className='flex flex-col-reverse md:flex-row gap-3 md:gap-4 h-full'>

@@ -1,14 +1,9 @@
-import { SITE_NAME, SITE_URL, URLS } from "@/config"
+import { SITE_NAME, SITE_URL } from "@/config"
 import { getCdnUrl } from "@/lib/utils/asset"
-import type {
-  PublicCategoriesRow,
-  PublicVwStorefrontPdpRow,
-} from "@app-types/supazod"
+import { z } from "zod"
+import type { PublicVwStorefrontPdpRow } from "@app-types/supazod"
+import { activeOfferAirlockSchema } from "@/lib/schemas/offers"
 
-/**
- * Safely serialize a JSON-LD object for embedding in a <script> tag.
- * Escapes sequences that could break out of the script context.
- */
 export function safeJsonLd(data: Record<string, unknown>): string {
   return JSON.stringify(data)
     .replace(/</g, "\\u003c")
@@ -16,52 +11,72 @@ export function safeJsonLd(data: Record<string, unknown>): string {
     .replace(/&/g, "\\u0026")
 }
 
-export function productJsonLd(offer: PublicVwStorefrontPdpRow) {
-  return {
-    "@context": "https://schema.org" as const,
-    "@type": "Product" as const,
-    name: offer.product_name ?? "",
-    description: `${offer.product_name ?? ""} - ${offer.condition ?? "excellent"} condition`,
-    image: getCdnUrl(offer.offer_images?.[0]),
-    sku: offer.sku ?? "",
-    brand: {
-      "@type": "Brand" as const,
-      name: offer.brand_name ?? "Pedie",
-    },
-    offers: {
-      "@type": "Offer" as const,
-      url: `${SITE_URL}/products/${offer.product_group_slug ?? offer.sku ?? ""}`,
-      priceCurrency: "KES",
-      price: offer.checkout_price ?? 0,
-      availability:
-        offer.offer_status === "active"
-          ? "https://schema.org/InStock"
-          : "https://schema.org/OutOfStock",
-      itemCondition:
-        offer.condition === "new"
-          ? "https://schema.org/NewCondition"
-          : offer.condition === "premium" || offer.condition === "excellent"
-            ? "https://schema.org/RefurbishedCondition"
-            : "https://schema.org/UsedCondition",
-    },
+export function mapConditionToSchemaOrg(condition: string): string {
+  switch (condition) {
+    case "new":
+      return "https://schema.org/NewCondition"
+    case "premium":
+    case "excellent":
+    case "good":
+      return "https://schema.org/RefurbishedCondition"
+    case "acceptable":
+      return "https://schema.org/UsedCondition"
+    case "for_parts":
+      return "https://schema.org/DamagedCondition"
+    default:
+      return "https://schema.org/UsedCondition"
   }
 }
 
-export function organizationJsonLd() {
+export function productVariantJsonLd(product: PublicVwStorefrontPdpRow) {
+  const parseResult = z
+    .array(activeOfferAirlockSchema)
+    .safeParse(product.active_offers)
+  const activeOffers = parseResult.success ? parseResult.data : []
+
+  const cheapest = activeOffers[0]
+  const sku = cheapest ? cheapest.sku : ""
+
   return {
     "@context": "https://schema.org" as const,
-    "@type": "Organization" as const,
+    "@type": "Product" as const,
+    name: product.seo_title ?? product.product_name ?? "",
+    description: product.seo_description ?? product.group_description ?? "",
+    sku: sku,
+    brand: {
+      "@type": "Brand" as const,
+      name: product.brand_name ?? "Pedie",
+    },
+    color: product.color ?? "",
+    image: getCdnUrl(product.product_image ?? "products/generic/default.webp"),
+    offers: activeOffers.map(o => ({
+      "@type": "Offer" as const,
+      url: `${SITE_URL}/products/${product.product_slug}?sku=${o.sku}`,
+      priceCurrency: "KES",
+      price: o.price,
+      itemCondition: mapConditionToSchemaOrg(o.condition),
+      availability:
+        o.inventory_level > 0
+          ? ("https://schema.org/InStock" as const)
+          : ("https://schema.org/OutOfStock" as const),
+    })),
+  }
+}
+
+export function websiteJsonLd() {
+  return {
+    "@context": "https://schema.org" as const,
+    "@type": "WebSite" as const,
     name: SITE_NAME,
     url: SITE_URL,
-    logo: `${SITE_URL}/logo.png`,
-    description:
-      "Quality refurbished electronics in Kenya. Every device tested, graded, and backed by a 3-month warranty.",
-    contactPoint: {
-      "@type": "ContactPoint" as const,
-      contactType: "customer service",
-      availableLanguage: ["English", "Swahili"],
+    potentialAction: {
+      "@type": "SearchAction" as const,
+      target: {
+        "@type": "EntryPoint" as const,
+        urlTemplate: `${SITE_URL}/search?q={search_term_string}`,
+      },
+      "query-input": "required name=search_term_string",
     },
-    sameAs: Object.values(URLS.social),
   }
 }
 
@@ -75,25 +90,5 @@ export function breadcrumbJsonLd(items: { name: string; url: string }[]) {
       name: item.name,
       item: item.url,
     })),
-  }
-}
-
-export function collectionJsonLd(
-  category: PublicCategoriesRow,
-  offerCount: number,
-) {
-  return {
-    "@context": "https://schema.org" as const,
-    "@type": "CollectionPage" as const,
-    name: category.name,
-    description:
-      category.description || `Browse ${category.name} at ${SITE_NAME}`,
-    url: `${SITE_URL}/shop/${category.slug}`,
-    numberOfItems: offerCount,
-    isPartOf: {
-      "@type": "WebSite" as const,
-      name: SITE_NAME,
-      url: SITE_URL,
-    },
   }
 }

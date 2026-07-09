@@ -54,8 +54,8 @@ export function useDismiss({
     if (!lockScroll || !isOpen) return
 
     const win = window as Window & {
-      __pedieScrollLockCount__?: number
-      __pedieOriginalOverflow__?: string
+      __pedieScrollLockCount__?: number | undefined
+      __pedieOriginalOverflow__?: string | undefined
     }
 
     const currentCount = win.__pedieScrollLockCount__ ?? 0
@@ -70,8 +70,8 @@ export function useDismiss({
       const remaining = (win.__pedieScrollLockCount__ ?? 1) - 1
       if (remaining <= 0) {
         document.body.style.overflow = win.__pedieOriginalOverflow__ ?? ""
-        delete win.__pedieScrollLockCount__
-        delete win.__pedieOriginalOverflow__
+        win.__pedieScrollLockCount__ = undefined
+        win.__pedieOriginalOverflow__ = undefined
       } else {
         win.__pedieScrollLockCount__ = remaining
       }

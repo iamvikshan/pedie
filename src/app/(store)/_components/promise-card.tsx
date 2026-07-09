@@ -22,7 +22,7 @@ export function PromiseCard({ promise }: PromiseCardProps) {
     tool: TbTool,
   } as const
 
-  const IconComponent = icons[promise.icon] || TbShieldCheck
+  const IconComponent = icons[promise.icon]
   return (
     <CardShell className='p-4 sm:p-6 justify-between min-h-[240px] sm:min-h-[340px] relative bg-gradient-to-br from-primary/3 to-transparent'>
       {/* Saturation glow highlight */}

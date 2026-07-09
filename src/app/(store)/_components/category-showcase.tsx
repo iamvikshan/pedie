@@ -1,23 +1,25 @@
 import { CatalogCarousel } from "@/app/(store)/_components/catalog-carousel"
 import { getCategoryBySlug } from "@data/categories"
-import { getProductFamiliesByCategory } from "@data/products"
+import { getStorefrontOffers } from "@data/offers"
 import { Section } from "@/app/(store)/_components/section"
 
+import type { PublicCategoriesRow } from "@app-types/supazod"
+
 type CategoryShowcaseProps = {
-  categorySlug: string
+  category_slug: PublicCategoriesRow["slug"]
   title: string
 }
 
 export async function CategoryShowcase({
-  categorySlug,
+  category_slug,
   title,
 }: CategoryShowcaseProps) {
-  const [category, families] = await Promise.all([
-    getCategoryBySlug(categorySlug),
-    getProductFamiliesByCategory(categorySlug, 8),
+  const [category, rows] = await Promise.all([
+    getCategoryBySlug(category_slug),
+    getStorefrontOffers({ category_slug, limit: 8 }),
   ])
 
-  if (!category || !families || families.length === 0) return null
+  if (!category || rows.length === 0) return null
 
   return (
     <Section
@@ -25,7 +27,7 @@ export async function CategoryShowcase({
       actionLink={`/shop/${category.slug}`}
       actionLabel='Explore'
     >
-      <CatalogCarousel items={families} />
+      <CatalogCarousel rows={rows} />
     </Section>
   )
 }

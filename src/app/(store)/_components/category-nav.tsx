@@ -3,15 +3,13 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useState, useRef } from "react"
-import { Category, CategoryWithChildren } from "@app-types/inventory"
+import { PublicCategoriesRow } from "@app-types/supazod"
 import { MegaMenu } from "./mega-menu"
 
 export function CategoryNav({
   categories,
-  categoryTree,
 }: {
-  categories: Category[]
-  categoryTree: CategoryWithChildren[]
+  categories: PublicCategoriesRow[]
 }) {
   const pathname = usePathname()
   const [activeCategory, setActiveCategory] = useState<string | null>(null)
@@ -74,7 +72,7 @@ export function CategoryNav({
         }}
       >
         <MegaMenu
-          categories={categoryTree}
+          categories={categories}
           activeCategory={activeCategory}
           onClose={() => {
             setActiveCategory(null)

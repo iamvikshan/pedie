@@ -1,8 +1,7 @@
 export function ProductCardSkeleton() {
   return (
-    <div
+    <output
       className='flex flex-col rounded-3xl border border-border/50 bg-surface p-3 shadow-sm animate-pulse h-full'
-      role='status'
       aria-label='Loading product...'
     >
       {/* Image Squircle with fake badge */}
@@ -27,6 +26,6 @@ export function ProductCardSkeleton() {
           <div className='h-10 w-10 rounded-full bg-surface-variant' />
         </div>
       </div>
-    </div>
+    </output>
   )
 }
