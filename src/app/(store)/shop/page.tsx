@@ -52,11 +52,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
 
       <CatalogGrid rows={rows} />
 
-      <Pagination
-        currentPage={page}
-        totalPages={totalPages}
-        category_slug={null}
-      />
+      <Pagination currentPage={page} totalPages={totalPages} />
     </div>
   )
 }

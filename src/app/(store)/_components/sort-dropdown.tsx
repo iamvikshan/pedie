@@ -1,14 +1,11 @@
 "use client"
 
 import { useCallback } from "react"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import { Dropdown } from "@components/ui/inputs/dropdown"
-
-import type { PublicCategoriesRow } from "@app-types/supazod"
 
 export type SortDropdownProps = {
   currentSort?: string
-  category_slug?: PublicCategoriesRow["slug"] | null
 }
 
 const SORT_OPTIONS = [
@@ -17,12 +14,10 @@ const SORT_OPTIONS = [
   { value: "price-desc", label: "Price: High to Low" },
 ]
 
-export function SortDropdown({
-  currentSort,
-  category_slug,
-}: SortDropdownProps) {
+export function SortDropdown({ currentSort }: SortDropdownProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const pathname = usePathname()
 
   const handleSortChange = useCallback(
     (newSort: string) => {
@@ -33,10 +28,10 @@ export function SortDropdown({
 
       params.delete("page")
 
-      const basePath = category_slug ? `/shop/${category_slug}` : "/shop"
+      const basePath = pathname
       router.push(`${basePath}?${params.toString()}`)
     },
-    [searchParams, category_slug, router],
+    [searchParams, pathname, router],
   )
 
   return (

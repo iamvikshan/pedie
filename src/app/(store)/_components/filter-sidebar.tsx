@@ -117,6 +117,7 @@ function FilterSidebarInner({
 
   const pushUpdate = useCallback(
     (params: URLSearchParams) => {
+      params.delete("page")
       const basePath = pathname
       startTransition(() => {
         router.push(`${basePath}?${params.toString()}`, { scroll: false })

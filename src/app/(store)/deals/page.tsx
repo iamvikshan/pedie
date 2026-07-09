@@ -49,11 +49,7 @@ export default async function DealsPage({ searchParams }: DealsPageProps) {
         emptyDescription='Check back soon!'
       />
 
-      <Pagination
-        currentPage={page}
-        totalPages={totalPages}
-        category_slug={null}
-      />
+      <Pagination currentPage={page} totalPages={totalPages} />
     </div>
   )
 }

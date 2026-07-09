@@ -989,6 +989,16 @@ BEGIN
     WHERE id IN (SELECT offer_id FROM public.cart_items WHERE cart_id = p_cart_id)
     FOR UPDATE;
 
+    -- Check that every cart item actually exists in the storefront view (active and in stock)
+    IF EXISTS (
+        SELECT 1
+        FROM public.cart_items ci
+        LEFT JOIN public.vw_storefront_offer_grid g ON ci.offer_id = g.offer_id
+        WHERE ci.cart_id = p_cart_id AND g.offer_id IS NULL
+    ) THEN
+        RAISE EXCEPTION 'One or more items in your cart are no longer available';
+    END IF;
+
     -- Calculate v_subtotal: Sum of (cart_items.quantity * g.price)
     SELECT COALESCE(SUM(ci.quantity * g.price), 0) INTO v_subtotal
     FROM public.cart_items ci

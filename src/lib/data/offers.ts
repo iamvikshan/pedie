@@ -184,30 +184,18 @@ export async function getStorefrontOffers(params?: {
   }
 }
 
-export async function getStorefrontOffersCount(params?: {
-  category_slug?: PublicVwStorefrontOfferGridRow["category_slug"]
-  brand_slug?: PublicVwStorefrontOfferGridRow["brand_slug"]
-  discount_pct_gt?: number
-}): Promise<number> {
+export async function getAllStorefrontOfferSlugs(): Promise<
+  Pick<PublicVwStorefrontOfferGridRow, "product_slug" | "valid_from">[]
+> {
   const supabase = await createClient()
-  let query = supabase
+  const { data, error } = await supabase
     .from("vw_storefront_offer_grid")
-    .select("*", { count: "exact", head: true })
+    .select("product_slug, valid_from")
 
-  if (params?.category_slug) {
-    query = query.eq("category_slug", params.category_slug)
-  }
-  if (params?.brand_slug) {
-    query = query.eq("brand_slug", params.brand_slug)
-  }
-  if (params?.discount_pct_gt !== undefined) {
-    query = query.gt("discount_pct", params.discount_pct_gt)
-  }
-
-  const { count, error } = await query
   if (error) {
-    console.error("Error in getStorefrontOffersCount:", error)
-    return 0
+    console.error("Error in getAllStorefrontOfferSlugs:", error)
+    return []
   }
-  return count ?? 0
+
+  return data
 }

@@ -137,14 +137,11 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
               currentFilters={filters}
             />
           }
-          sortDropdown={
-            <SortDropdown currentSort={sort} category_slug={null} />
-          }
+          sortDropdown={<SortDropdown currentSort={sort} />}
           pagination={
             <Pagination
               currentPage={paginatedResult.page}
               totalPages={paginatedResult.totalPages}
-              category_slug={null}
             />
           }
         />

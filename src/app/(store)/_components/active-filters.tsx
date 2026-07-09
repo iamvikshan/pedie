@@ -100,6 +100,7 @@ export function ActiveFilters({
         params = updateFilterParams(params, key, null)
       }
 
+      params.delete("page")
       const basePath = pathname
       startTransition(() => {
         router.push(`${basePath}?${params.toString()}`, { scroll: false })
@@ -120,6 +121,7 @@ export function ActiveFilters({
     params = updateFilterParams(params, "priceMin", null)
     params = updateFilterParams(params, "priceMax", null)
 
+    params.delete("page")
     const basePath = pathname
     startTransition(() => {
       router.push(`${basePath}?${params.toString()}`, { scroll: false })

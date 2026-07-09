@@ -5,12 +5,9 @@ import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import { useCallback, useMemo } from "react"
 import { TbChevronLeft, TbChevronRight } from "react-icons/tb"
 
-import type { PublicCategoriesRow } from "@app-types/supazod"
-
 type PaginationProps = {
   currentPage: number
   totalPages: number
-  category_slug: PublicCategoriesRow["slug"] | null
 }
 
 type PageButtonProps = {
