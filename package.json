@@ -13,7 +13,7 @@
     "f:check": "oxfmt --check .",
     "lint:fix": "oxlint --fix .",
     "lint": "oxlint .",
-    "types": "tsgo --project tsconfig.backend.json --noEmit",
+    "types": "tsc --project tsconfig.backend.json --noEmit",
     "check": "bun lint && bun types",
     "bs": "mkdir -p scripts && curl -sL https://raw.githubusercontent.com/iamvikshan/.github/main/scripts/bootstrap.sh > scripts/bootstrap.sh && chmod +x scripts/bootstrap.sh && scripts/bootstrap.sh",
     "upd": "sudo apt update && sudo apt upgrade -y && bun upgrade && bun update --latest && bun i && bun f",
@@ -25,7 +25,7 @@
   "dependencies": {
     "@marsidev/react-turnstile": "^1.5.3",
     "@supabase/ssr": "^0.12.0",
-    "@supabase/supabase-js": "^2.110.1",
+    "@supabase/supabase-js": "^2.110.2",
     "@tanstack/react-table": "^8.21.3",
     "@teispace/next-themes": "^2.0.4",
     "@upstash/ratelimit": "^2.0.8",
@@ -41,13 +41,14 @@
     "react-icons": "^5.7.0",
     "react-is": "19.2.7",
     "recharts": "^3.9.2",
-    "resend": "^6.17.1",
+    "resend": "^6.17.2",
     "sharp": "^0.35.3",
     "use-debounce": "^10.1.1",
     "zod": "^4.4.3",
     "zustand": "^5.0.14"
   },
   "devDependencies": {
+    "@e18e/eslint-plugin": "^0.5.1",
     "@happy-dom/global-registrator": "^20.10.6",
     "@semantic-release/changelog": "^6.0.3",
     "@semantic-release/commit-analyzer": "^13.0.1",
@@ -63,7 +64,6 @@
     "@types/node": "^26.1.1",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
-    "@typescript/native-preview": "^7.0.0-dev.20260707.2",
     "babel-plugin-react-compiler": "^1.0.0",
     "conventional-changelog-conventionalcommits": "^10.2.1",
     "husky": "^9.1.7",
@@ -72,12 +72,12 @@
     "oxlint": "^1.73.0",
     "oxlint-tsgolint": "^0.24.0",
     "postgres": "^3.4.9",
-    "react-email": "^6.6.8",
+    "react-email": "^6.6.9",
     "semantic-release": "^25.0.5",
     "supabase": "^2.109.1",
     "supazod": "^4.5.0",
     "tailwindcss": "^4.3.2",
-    "typescript": "^6.0.3"
+    "typescript": "^7.0.2"
   },
   "resolutions": {
     "@babel/traverse": "^7.29.7",

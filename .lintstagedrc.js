@@ -11,24 +11,41 @@ function isIgnored(filePath) {
     "scripts/testing.d.ts",
     "src/lib/actions/admin/media.ts",
     "src/app/(admin)/admin/_components/recent-orders.tsx",
-    "src/app/(store)/_components/bag-drawer.tsx",
-    "src/app/(store)/_components/bag-item.tsx",
-    "src/app/(store)/_components/bag-summary.tsx",
   ]
   if (exactIgnores.includes(relativePath)) return true
+
+  // Exclude Phase 4 cart tombstone files (src/app/(store)/_components/bag-*.tsx)
+  if (
+    relativePath.startsWith("src/app/(store)/_components/bag-") &&
+    relativePath.endsWith(".tsx")
+  ) {
+    return true
+  }
 
   const prefixIgnores = [
     "src/components",
     "src/lib/admin",
     "src/lib/actions/admin",
     "src/lib/data/admin",
-    "src/app", // Mirror .eslintignore line 1 where src/app is fully excluded
+    "src/app/(store)/orders",
+    "src/app/(store)/account",
+    "src/app/api",
   ]
   if (
     prefixIgnores.some(
       p => relativePath === p || relativePath.startsWith(p + "/"),
     )
   ) {
+    return true
+  }
+
+  // Active storefront UI directories: src/app/(store) is fully linted except cart tombstones
+  if (relativePath.startsWith("src/app/(store)/")) {
+    return false
+  }
+
+  // Any other app routes (like admin, auth) remain ignored if they are outside (store)
+  if (relativePath.startsWith("src/app/")) {
     return true
   }
 
