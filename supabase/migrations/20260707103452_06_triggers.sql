@@ -84,7 +84,7 @@ AS $$
 DECLARE
     v_offer record;
 BEGIN
-    SELECT quantity, status
+    SELECT quantity, is_active
     INTO v_offer
     FROM public.offers
     WHERE id = NEW.offer_id
@@ -94,7 +94,7 @@ BEGIN
         RAISE EXCEPTION 'Offer with ID % not found', NEW.offer_id;
     END IF;
 
-    IF v_offer.status IS DISTINCT FROM 'active' THEN
+    IF NOT v_offer.is_active THEN
         RAISE EXCEPTION 'Offer is not active';
     END IF;
 
@@ -119,8 +119,10 @@ SET search_path = ''
 AS $$
 DECLARE
     v_offer record;
+    v_price numeric;
 BEGIN
-    SELECT quantity, checkout_price INTO v_offer
+    -- Lock the offer row to prevent concurrent stock modifications
+    SELECT quantity INTO v_offer
     FROM public.offers
     WHERE id = NEW.offer_id
     FOR UPDATE;
@@ -129,10 +131,19 @@ BEGIN
         RAISE EXCEPTION 'Offer with ID % not found', NEW.offer_id;
     END IF;
 
-    -- Enforce order_items.unit_price matches current offer checkout_price
-    IF NEW.unit_price IS DISTINCT FROM v_offer.checkout_price THEN
-        RAISE EXCEPTION 'Order item unit_price (%) does not match current offer checkout_price (%)',
-            NEW.unit_price, v_offer.checkout_price;
+    -- Retrieve price dynamically from the storefront view
+    SELECT price INTO v_price
+    FROM public.vw_storefront_offer_grid
+    WHERE offer_id = NEW.offer_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Offer with ID % is not active in the storefront', NEW.offer_id;
+    END IF;
+
+    -- Enforce order_items.unit_price matches current computed price
+    IF NEW.unit_price IS DISTINCT FROM v_price THEN
+        RAISE EXCEPTION 'Order item unit_price (%) does not match current offer price (%)',
+            NEW.unit_price, v_price;
     END IF;
 
     IF v_offer.quantity < NEW.order_quantity THEN
@@ -437,8 +448,7 @@ BEGIN
     IF OLD.promotion_id IS NOT NULL
        AND NEW.status IN ('cancelled'::public.order_status, 'returned'::public.order_status) THEN
         UPDATE public.promotions
-        SET current_uses = GREATEST(current_uses - 1, 0),
-            updated_at = now()
+        SET updated_at = now()
         WHERE id = OLD.promotion_id;
     END IF;
 

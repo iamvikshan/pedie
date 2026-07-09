@@ -158,13 +158,6 @@ export type Database = {
             foreignKeyName: "cart_items_offer_id_fkey"
             columns: ["offer_id"]
             isOneToOne: false
-            referencedRelation: "vw_admin_offers_grid"
-            referencedColumns: ["offer_id"]
-          },
-          {
-            foreignKeyName: "cart_items_offer_id_fkey"
-            columns: ["offer_id"]
-            isOneToOne: false
             referencedRelation: "vw_storefront_cart_items"
             referencedColumns: ["offer_id"]
           },
@@ -318,13 +311,6 @@ export type Database = {
             foreignKeyName: "offer_promotions_offer_id_fkey"
             columns: ["offer_id"]
             isOneToOne: false
-            referencedRelation: "vw_admin_offers_grid"
-            referencedColumns: ["offer_id"]
-          },
-          {
-            foreignKeyName: "offer_promotions_offer_id_fkey"
-            columns: ["offer_id"]
-            isOneToOne: false
             referencedRelation: "vw_storefront_cart_items"
             referencedColumns: ["offer_id"]
           },
@@ -348,12 +334,16 @@ export type Database = {
         Row: {
           admin_notes: string
           battery_health: number | null
+          checkout_price: number | null
           condition: Database["public"]["Enums"]["condition_grade"]
           created_at: string
+          featured_deal: boolean | null
+          featured_override: boolean | null
           id: string
           images: string[]
           includes: string[]
           is_active: boolean
+          is_sale: boolean | null
           landed_cost: number | null
           list_price: number
           msrp: number | null
@@ -361,20 +351,27 @@ export type Database = {
           offer_type: Database["public"]["Enums"]["offer_type"]
           product_id: string
           quantity: number
+          retail_price: number | null
+          sale_price: number | null
           sku: string
           source: string
           source_url: string
+          status: Database["public"]["Enums"]["offer_status"] | null
           updated_at: string
         }
         Insert: {
           admin_notes?: string
           battery_health?: number | null
+          checkout_price?: number | null
           condition?: Database["public"]["Enums"]["condition_grade"]
           created_at?: string
+          featured_deal?: boolean | null
+          featured_override?: boolean | null
           id?: string
           images?: string[]
           includes?: string[]
           is_active?: boolean
+          is_sale?: boolean | null
           landed_cost?: number | null
           list_price: number
           msrp?: number | null
@@ -382,20 +379,27 @@ export type Database = {
           offer_type?: Database["public"]["Enums"]["offer_type"]
           product_id: string
           quantity?: number
+          retail_price?: number | null
+          sale_price?: number | null
           sku: string
           source?: string
           source_url?: string
+          status?: Database["public"]["Enums"]["offer_status"] | null
           updated_at?: string
         }
         Update: {
           admin_notes?: string
           battery_health?: number | null
+          checkout_price?: number | null
           condition?: Database["public"]["Enums"]["condition_grade"]
           created_at?: string
+          featured_deal?: boolean | null
+          featured_override?: boolean | null
           id?: string
           images?: string[]
           includes?: string[]
           is_active?: boolean
+          is_sale?: boolean | null
           landed_cost?: number | null
           list_price?: number
           msrp?: number | null
@@ -403,9 +407,12 @@ export type Database = {
           offer_type?: Database["public"]["Enums"]["offer_type"]
           product_id?: string
           quantity?: number
+          retail_price?: number | null
+          sale_price?: number | null
           sku?: string
           source?: string
           source_url?: string
+          status?: Database["public"]["Enums"]["offer_status"] | null
           updated_at?: string
         }
         Relationships: [
@@ -470,13 +477,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "offers"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "order_items_offer_id_fkey"
-            columns: ["offer_id"]
-            isOneToOne: false
-            referencedRelation: "vw_admin_offers_grid"
-            referencedColumns: ["offer_id"]
           },
           {
             foreignKeyName: "order_items_offer_id_fkey"
@@ -745,13 +745,6 @@ export type Database = {
             referencedRelation: "vw_admin_inventory_grid"
             referencedColumns: ["product_group_id"]
           },
-          {
-            foreignKeyName: "product_group_categories_product_group_id_fkey"
-            columns: ["product_group_id"]
-            isOneToOne: false
-            referencedRelation: "vw_admin_offers_grid"
-            referencedColumns: ["product_group_id"]
-          },
         ]
       }
       product_groups: {
@@ -804,13 +797,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "brands"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "product_groups_brand_id_fkey"
-            columns: ["brand_id"]
-            isOneToOne: false
-            referencedRelation: "vw_admin_offers_grid"
-            referencedColumns: ["brand_id"]
           },
         ]
       }
@@ -879,13 +865,6 @@ export type Database = {
             referencedRelation: "vw_admin_inventory_grid"
             referencedColumns: ["product_group_id"]
           },
-          {
-            foreignKeyName: "products_product_group_id_fkey"
-            columns: ["product_group_id"]
-            isOneToOne: false
-            referencedRelation: "vw_admin_offers_grid"
-            referencedColumns: ["product_group_id"]
-          },
         ]
       }
       profiles: {
@@ -932,37 +911,52 @@ export type Database = {
       }
       promotions: {
         Row: {
+          code: string | null
           created_at: string
+          current_uses: number | null
           discount_code: string | null
           discount_type: string
           discount_value: number
           id: string
           is_active: boolean
+          max_uses: number | null
+          minimum_order_value: number | null
           name: string
+          starts_at: string | null
           updated_at: string
           valid_from: string
           valid_through: string | null
         }
         Insert: {
+          code?: string | null
           created_at?: string
+          current_uses?: number | null
           discount_code?: string | null
           discount_type: string
           discount_value: number
           id?: string
           is_active?: boolean
+          max_uses?: number | null
+          minimum_order_value?: number | null
           name: string
+          starts_at?: string | null
           updated_at?: string
           valid_from?: string
           valid_through?: string | null
         }
         Update: {
+          code?: string | null
           created_at?: string
+          current_uses?: number | null
           discount_code?: string | null
           discount_type?: string
           discount_value?: number
           id?: string
           is_active?: boolean
+          max_uses?: number | null
+          minimum_order_value?: number | null
           name?: string
+          starts_at?: string | null
           updated_at?: string
           valid_from?: string
           valid_through?: string | null
@@ -1019,13 +1013,6 @@ export type Database = {
             referencedColumns: ["product_group_id"]
           },
           {
-            foreignKeyName: "reviews_product_group_id_fkey"
-            columns: ["product_group_id"]
-            isOneToOne: false
-            referencedRelation: "vw_admin_offers_grid"
-            referencedColumns: ["product_group_id"]
-          },
-          {
             foreignKeyName: "reviews_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
@@ -1050,78 +1037,6 @@ export type Database = {
           total_variants: number | null
         }
         Relationships: []
-      }
-      vw_admin_offers_grid: {
-        Row: {
-          admin_notes: string | null
-          battery_health: number | null
-          brand_id: string | null
-          brand_name: string | null
-          brand_slug: string | null
-          checkout_price: number | null
-          color: string | null
-          color_hex: string | null
-          condition: Database["public"]["Enums"]["condition_grade"] | null
-          created_at: string | null
-          featured_deal: boolean | null
-          featured_override: boolean | null
-          gross_margin_pct: number | null
-          group_is_active: boolean | null
-          group_name: string | null
-          group_slug: string | null
-          includes: string[] | null
-          inventory_level: number | null
-          is_sale: boolean | null
-          landed_cost: number | null
-          msrp: number | null
-          notes: string[] | null
-          offer_id: string | null
-          offer_images: string[] | null
-          offer_status: string | null
-          offer_type: Database["public"]["Enums"]["offer_type"] | null
-          product_group_id: string | null
-          product_id: string | null
-          product_is_active: boolean | null
-          product_name: string | null
-          product_slug: string | null
-          retail_price: number | null
-          sale_price: number | null
-          sku: string | null
-          source: string | null
-          source_url: string | null
-          storage: string | null
-          updated_at: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "offers_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "offers_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "vw_admin_products_grid"
-            referencedColumns: ["product_id"]
-          },
-          {
-            foreignKeyName: "offers_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "vw_storefront_pdp"
-            referencedColumns: ["product_id"]
-          },
-          {
-            foreignKeyName: "products_color_fkey"
-            columns: ["color"]
-            isOneToOne: false
-            referencedRelation: "color_dictionary"
-            referencedColumns: ["name"]
-          },
-        ]
       }
       vw_admin_products_grid: {
         Row: {
@@ -1158,13 +1073,6 @@ export type Database = {
             columns: ["product_group_id"]
             isOneToOne: false
             referencedRelation: "vw_admin_inventory_grid"
-            referencedColumns: ["product_group_id"]
-          },
-          {
-            foreignKeyName: "products_product_group_id_fkey"
-            columns: ["product_group_id"]
-            isOneToOne: false
-            referencedRelation: "vw_admin_offers_grid"
             referencedColumns: ["product_group_id"]
           },
         ]
@@ -1204,13 +1112,6 @@ export type Database = {
             columns: ["product_group_id"]
             isOneToOne: false
             referencedRelation: "vw_admin_inventory_grid"
-            referencedColumns: ["product_group_id"]
-          },
-          {
-            foreignKeyName: "reviews_product_group_id_fkey"
-            columns: ["product_group_id"]
-            isOneToOne: false
-            referencedRelation: "vw_admin_offers_grid"
             referencedColumns: ["product_group_id"]
           },
         ]
@@ -1307,13 +1208,6 @@ export type Database = {
             referencedRelation: "vw_admin_inventory_grid"
             referencedColumns: ["product_group_id"]
           },
-          {
-            foreignKeyName: "products_product_group_id_fkey"
-            columns: ["product_group_id"]
-            isOneToOne: false
-            referencedRelation: "vw_admin_offers_grid"
-            referencedColumns: ["product_group_id"]
-          },
         ]
       }
       vw_storefront_offer_grid: {
@@ -1389,13 +1283,6 @@ export type Database = {
             referencedRelation: "vw_admin_inventory_grid"
             referencedColumns: ["product_group_id"]
           },
-          {
-            foreignKeyName: "products_product_group_id_fkey"
-            columns: ["product_group_id"]
-            isOneToOne: false
-            referencedRelation: "vw_admin_offers_grid"
-            referencedColumns: ["product_group_id"]
-          },
         ]
       }
       vw_storefront_pdp: {
@@ -1444,13 +1331,6 @@ export type Database = {
             columns: ["product_group_id"]
             isOneToOne: false
             referencedRelation: "vw_admin_inventory_grid"
-            referencedColumns: ["product_group_id"]
-          },
-          {
-            foreignKeyName: "products_product_group_id_fkey"
-            columns: ["product_group_id"]
-            isOneToOne: false
-            referencedRelation: "vw_admin_offers_grid"
             referencedColumns: ["product_group_id"]
           },
         ]
@@ -1517,6 +1397,12 @@ export type Database = {
           p_storage?: string[]
         }
         Returns: {
+          brand_name: string
+          brand_slug: string
+          category_name: string
+          category_slug: string
+          color: string
+          condition: Database["public"]["Enums"]["condition_grade"]
           discount_pct: number
           is_active: boolean
           list_price: number
@@ -1529,9 +1415,13 @@ export type Database = {
           primary_badge_pct: number
           primary_badge_type: string
           product_group_id: string
+          product_group_slug: string
           product_id: string
           product_name: string
+          product_slug: string
           sku: string
+          source_url: string
+          storage: string
           valid_from: string
           valid_through: string
         }[]
@@ -1585,6 +1475,13 @@ export type Database = {
         | "good"
         | "acceptable"
         | "for_parts"
+      offer_status:
+        | "draft"
+        | "active"
+        | "reserved"
+        | "sold"
+        | "returned"
+        | "archived"
       offer_type: "standard" | "preorder" | "consignment"
       order_status:
         | "payment_due"
@@ -1731,6 +1628,14 @@ export const Constants = {
         "good",
         "acceptable",
         "for_parts",
+      ],
+      offer_status: [
+        "draft",
+        "active",
+        "reserved",
+        "sold",
+        "returned",
+        "archived",
       ],
       offer_type: ["standard", "preorder", "consignment"],
       order_status: [

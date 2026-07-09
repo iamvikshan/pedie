@@ -61,19 +61,29 @@ RETURNS TABLE (
     sku text,
     product_id uuid,
     product_name text,
+    product_slug text,
+    condition public.condition_grade,
+    storage text,
+    color text,
     product_group_id uuid,
+    brand_name text,
+    brand_slug text,
+    product_group_slug text,
+    category_name text,
+    category_slug text,
     offer_images text[],
-    price numeric,
-    list_price numeric,
     msrp numeric,
+    list_price numeric,
+    is_active boolean,
+    offer_type public.offer_type,
+    source_url text,
+    price numeric,
     discount_pct integer,
     market_savings_pct integer,
     primary_badge_type text,
     primary_badge_pct integer,
     valid_from timestamp with time zone,
-    valid_through timestamp with time zone,
-    offer_type public.offer_type,
-    is_active boolean
+    valid_through timestamp with time zone
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -99,19 +109,29 @@ BEGIN
         g.sku,
         g.product_id,
         g.product_name,
+        g.product_slug,
+        g.condition,
+        g.storage,
+        g.color,
         g.product_group_id,
+        g.brand_name,
+        g.brand_slug,
+        g.product_group_slug,
+        g.category_name,
+        g.category_slug,
         g.offer_images,
-        g.price,
-        g.list_price,
         g.msrp,
+        g.list_price,
+        g.is_active,
+        g.offer_type,
+        g.source_url,
+        g.price,
         g.discount_pct,
         g.market_savings_pct,
         g.primary_badge_type,
         g.primary_badge_pct,
         g.valid_from,
-        g.valid_through,
-        g.offer_type,
-        g.is_active
+        g.valid_through
     FROM public.vw_storefront_offer_grid g
     WHERE
       (p_price_min IS NULL OR g.price >= p_price_min)
@@ -1032,129 +1052,7 @@ GRANT EXECUTE ON FUNCTION public.checkout_cart_to_order(uuid, jsonb, jsonb) TO a
 
 
 
--- 99. CLEANUP OF DEPRECATED COLUMNS AND TRIGGERS (Strike 32)
--- Drop temporary triggers and functions created in 06_triggers.sql
-DROP TRIGGER IF EXISTS trg_compute_offer_checkout_price ON public.offers CASCADE;
-DROP FUNCTION IF EXISTS public.compute_offer_checkout_price() CASCADE;
 
--- Drop temporary columns from offers table
-ALTER TABLE public.offers DROP COLUMN IF EXISTS checkout_price CASCADE;
-ALTER TABLE public.offers DROP COLUMN IF EXISTS retail_price CASCADE;
-ALTER TABLE public.offers DROP COLUMN IF EXISTS sale_price CASCADE;
-ALTER TABLE public.offers DROP COLUMN IF EXISTS is_sale CASCADE;
-ALTER TABLE public.offers DROP COLUMN IF EXISTS featured_deal CASCADE;
-ALTER TABLE public.offers DROP COLUMN IF EXISTS featured_override CASCADE;
-ALTER TABLE public.offers DROP COLUMN IF EXISTS status CASCADE;
-DROP TYPE IF EXISTS public.offer_status CASCADE;
-
--- Drop temporary columns from promotions table
-ALTER TABLE public.promotions DROP COLUMN IF EXISTS code CASCADE;
-ALTER TABLE public.promotions DROP COLUMN IF EXISTS minimum_order_value CASCADE;
-ALTER TABLE public.promotions DROP COLUMN IF EXISTS current_uses CASCADE;
-ALTER TABLE public.promotions DROP COLUMN IF EXISTS max_uses CASCADE;
-ALTER TABLE public.promotions DROP COLUMN IF EXISTS starts_at CASCADE;
-
--- Redefine trigger functions referencing updated columns
-CREATE OR REPLACE FUNCTION public.validate_cart_item()
-RETURNS trigger
-LANGUAGE plpgsql
-SECURITY DEFINER
-AS $$
-DECLARE
-    v_offer record;
-BEGIN
-    SELECT quantity, is_active INTO v_offer
-    FROM public.offers
-    WHERE id = NEW.offer_id;
-
-    IF NOT FOUND THEN
-        RAISE EXCEPTION 'Offer not found';
-    END IF;
-
-    IF NOT v_offer.is_active THEN
-        RAISE EXCEPTION 'Offer is currently inactive';
-    END IF;
-
-    IF NEW.quantity > v_offer.quantity THEN
-        RAISE EXCEPTION 'Requested quantity (%) exceeds available stock (%)', NEW.quantity, v_offer.quantity;
-    END IF;
-
-    RETURN NEW;
-END;
-$$;
-
-CREATE OR REPLACE FUNCTION public.validate_order_item_price()
-RETURNS trigger
-LANGUAGE plpgsql
-SECURITY DEFINER
-AS $$
-DECLARE
-    v_offer record;
-BEGIN
-    SELECT o.quantity, g.price INTO v_offer
-    FROM public.offers o
-    JOIN public.vw_storefront_offer_grid g ON o.id = g.offer_id
-    WHERE o.id = NEW.offer_id;
-
-    IF NOT FOUND THEN
-        RAISE EXCEPTION 'Offer not found or inactive';
-    END IF;
-
-    IF NEW.order_quantity > v_offer.quantity THEN
-        RAISE EXCEPTION 'Requested quantity (%) exceeds available stock (%)', NEW.order_quantity, v_offer.quantity;
-    END IF;
-
-    IF NEW.unit_price IS DISTINCT FROM v_offer.price THEN
-        RAISE EXCEPTION 'Order item unit_price (%) does not match current offer price (%)',
-            NEW.unit_price, v_offer.price;
-    END IF;
-
-    RETURN NEW;
-END;
-$$;
-
-CREATE OR REPLACE FUNCTION public.increment_promotion_uses_on_order()
-RETURNS trigger
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
-AS $$
-DECLARE
-    v_promo record;
-BEGIN
-    IF NEW.promotion_id IS NULL THEN
-        RETURN NEW;
-    END IF;
-
-    SELECT id, is_active, valid_from, valid_through
-    INTO v_promo
-    FROM public.promotions
-    WHERE id = NEW.promotion_id
-    FOR UPDATE;
-
-    IF NOT FOUND THEN
-        RAISE EXCEPTION 'Promotion with ID % not found', NEW.promotion_id;
-    END IF;
-
-    IF NOT v_promo.is_active THEN
-        RAISE EXCEPTION 'Promotion code is currently inactive';
-    END IF;
-
-    IF now() < v_promo.valid_from THEN
-        RAISE EXCEPTION 'Promotion has not started yet (scheduled to start at %)', v_promo.valid_from;
-    END IF;
-
-    IF v_promo.valid_through IS NOT NULL AND now() > v_promo.valid_through THEN
-        RAISE EXCEPTION 'Promotion has expired (expired at %)', v_promo.valid_through;
-    END IF;
-
-    UPDATE public.promotions
-    SET updated_at = now()
-    WHERE id = NEW.promotion_id;
-
-    RETURN NEW;
-END;
-$$;
 
 
 -- 100. Category Breadcrumb CTE (Strike 34)

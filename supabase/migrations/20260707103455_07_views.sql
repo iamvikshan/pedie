@@ -56,11 +56,17 @@ JOIN public.brands b ON pg.brand_id = b.id
 JOIN public.product_group_categories pgc ON pg.id = pgc.product_group_id AND pgc.is_primary = true
 JOIN public.categories c ON pgc.category_id = c.id
 -- Left join with auto-promotions (where discount_code is null and currently valid)
-LEFT JOIN public.offer_promotions op ON o.id = op.offer_id
-LEFT JOIN public.promotions promo ON op.promotion_id = promo.id 
-     AND promo.is_active = true 
-     AND promo.discount_code IS NULL 
-     AND now() BETWEEN promo.valid_from AND promo.valid_through
+LEFT JOIN LATERAL (
+    SELECT p.*
+    FROM public.offer_promotions op
+    JOIN public.promotions p ON op.promotion_id = p.id
+    WHERE op.offer_id = o.id
+      AND p.is_active = true
+      AND p.discount_code IS NULL
+      AND now() BETWEEN p.valid_from AND p.valid_through
+    ORDER BY p.discount_value DESC
+    LIMIT 1
+) promo ON true
 -- Lateral calculations
 LEFT JOIN LATERAL (
     SELECT GREATEST(COALESCE(
@@ -77,15 +83,15 @@ LEFT JOIN LATERAL (
         CASE 
             WHEN promo.id IS NOT NULL THEN
                 CASE 
-                    WHEN promo.discount_type = 'percentage' THEN ROUND(promo.discount_value)
-                    WHEN promo.discount_type = 'fixed_amount' AND o.list_price > 0 THEN ROUND((promo.discount_value / o.list_price) * 100)
+                    WHEN promo.discount_type = 'percentage' THEN LEAST(ROUND(promo.discount_value), 100)
+                    WHEN promo.discount_type = 'fixed_amount' AND o.list_price > 0 THEN LEAST(ROUND((promo.discount_value / o.list_price) * 100), 100)
                     ELSE 0
                 END
             ELSE 0
         END::integer AS discount_pct,
         CASE 
             WHEN o.msrp > 0 AND o.msrp > p_calc.price THEN 
-                ROUND(((o.msrp - p_calc.price) / o.msrp) * 100)
+                LEAST(ROUND(((o.msrp - p_calc.price) / o.msrp) * 100), 100)
             ELSE 0 
         END::integer AS market_savings_pct
 ) pct_calc ON true
@@ -172,11 +178,17 @@ SELECT
           ) ORDER BY p_sub.price ASC
         )
         FROM public.offers o_sub
-        LEFT JOIN public.offer_promotions op_sub ON o_sub.id = op_sub.offer_id
-        LEFT JOIN public.promotions promo_sub ON op_sub.promotion_id = promo_sub.id 
-             AND promo_sub.is_active = true 
-             AND promo_sub.discount_code IS NULL 
-             AND now() BETWEEN promo_sub.valid_from AND promo_sub.valid_through
+        LEFT JOIN LATERAL (
+            SELECT p_promo.*
+            FROM public.offer_promotions op_sub
+            JOIN public.promotions p_promo ON op_sub.promotion_id = p_promo.id
+            WHERE op_sub.offer_id = o_sub.id
+              AND p_promo.is_active = true
+              AND p_promo.discount_code IS NULL
+              AND now() BETWEEN p_promo.valid_from AND p_promo.valid_through
+            ORDER BY p_promo.discount_value DESC
+            LIMIT 1
+        ) promo_sub ON true
         LEFT JOIN LATERAL (
             SELECT GREATEST(COALESCE(
                 CASE 
@@ -192,15 +204,15 @@ SELECT
                 CASE 
                     WHEN promo_sub.id IS NOT NULL THEN
                         CASE 
-                            WHEN promo_sub.discount_type = 'percentage' THEN ROUND(promo_sub.discount_value)
-                            WHEN promo_sub.discount_type = 'fixed_amount' AND o_sub.list_price > 0 THEN ROUND((promo_sub.discount_value / o_sub.list_price) * 100)
+                            WHEN promo_sub.discount_type = 'percentage' THEN LEAST(ROUND(promo_sub.discount_value), 100)
+                            WHEN promo_sub.discount_type = 'fixed_amount' AND o_sub.list_price > 0 THEN LEAST(ROUND((promo_sub.discount_value / o_sub.list_price) * 100), 100)
                             ELSE 0
                         END
                     ELSE 0
                 END::integer AS discount_pct,
                 CASE 
                     WHEN o_sub.msrp > 0 AND o_sub.msrp > p_sub.price THEN 
-                        ROUND(((o_sub.msrp - p_sub.price) / o_sub.msrp) * 100)
+                        LEAST(ROUND(((o_sub.msrp - p_sub.price) / o_sub.msrp) * 100), 100)
                     ELSE 0 
                 END::integer AS market_savings_pct
         ) pct_sub ON true
@@ -227,13 +239,19 @@ SELECT
             'product_id', sib_p.id, 'slug', sib_p.slug, 'storage', sib_p.storage, 'color', sib_p.color,
             'color_hex', sib_cd.hex_code, 'is_light', sib_cd.is_light, 'image', COALESCE(NULLIF(sib_p.image, ''), 'products/generic/default.webp'),
             'min_price', (
-               SELECT min(p_sub.price) 
+               SELECT min(p_sib.price) 
                FROM public.offers sib_o 
-               LEFT JOIN public.offer_promotions op_sub ON sib_o.id = op_sub.offer_id
-               LEFT JOIN public.promotions promo_sub ON op_sub.promotion_id = promo_sub.id 
-                    AND promo_sub.is_active = true 
-                    AND promo_sub.discount_code IS NULL 
-                    AND now() BETWEEN promo_sub.valid_from AND promo_sub.valid_through
+               LEFT JOIN LATERAL (
+                   SELECT p_promo.*
+                   FROM public.offer_promotions op_sub
+                   JOIN public.promotions p_promo ON op_sub.promotion_id = p_promo.id
+                   WHERE op_sub.offer_id = sib_o.id
+                     AND p_promo.is_active = true
+                     AND p_promo.discount_code IS NULL
+                     AND now() BETWEEN p_promo.valid_from AND p_promo.valid_through
+                   ORDER BY p_promo.discount_value DESC
+                   LIMIT 1
+               ) promo_sub ON true
                LEFT JOIN LATERAL (
                    SELECT GREATEST(COALESCE(
                        CASE 
@@ -243,7 +261,7 @@ SELECT
                        END,
                        sib_o.list_price
                    ), 0)::numeric AS price
-               ) p_sub ON true
+               ) p_sib ON true
                WHERE sib_o.product_id = sib_p.id AND sib_o.is_active = true AND sib_o.quantity > 0
             )
           )
@@ -346,60 +364,3 @@ GROUP BY p.id, p.product_group_id, pg.name, p.name, p.slug, p.storage, p.color, 
 
 REVOKE ALL ON public.vw_admin_products_grid FROM PUBLIC;
 GRANT SELECT ON public.vw_admin_products_grid TO authenticated;
-
--- 8. Administrative Offers Grid View
-DROP VIEW IF EXISTS public.vw_admin_offers_grid CASCADE;
-CREATE OR REPLACE VIEW public.vw_admin_offers_grid 
-WITH (security_invoker = true) AS
-SELECT 
-    o.id AS offer_id,
-    o.sku,
-    o.product_id,
-    o.condition,
-    o.battery_health,
-    o.landed_cost,
-    o.list_price AS retail_price,
-    o.list_price AS sale_price,
-    o.msrp,
-    o.list_price AS checkout_price,
-    false AS is_sale,
-    false AS featured_deal,
-    false AS featured_override,
-    COALESCE(o.images, '{}'::text[]) AS offer_images,
-    o.quantity AS inventory_level,
-    CASE WHEN o.is_active THEN 'active' ELSE 'draft' END::text AS offer_status,
-    o.offer_type,
-    o.admin_notes,
-    COALESCE(o.notes, '{}'::text[]) AS notes,
-    COALESCE(o.includes, '{}'::text[]) AS includes,
-    o.source,
-    o.source_url,
-    o.created_at,
-    o.updated_at,
-    p.name AS product_name,
-    p.slug AS product_slug,
-    p.storage,
-    p.color,
-    cd.hex_code AS color_hex,
-    p.is_active AS product_is_active,
-    pg.id AS product_group_id,
-    pg.name AS group_name,
-    pg.slug AS group_slug,
-    pg.is_active AS group_is_active,
-    b.id AS brand_id,
-    b.name AS brand_name,
-    b.slug AS brand_slug,
-    CASE 
-        WHEN o.list_price > 0 AND o.landed_cost IS NOT NULL THEN 
-            ROUND(((o.list_price - o.landed_cost) / o.list_price) * 100, 2)
-        ELSE 0 
-    END AS gross_margin_pct
-FROM public.offers o
-JOIN public.products p ON o.product_id = p.id
-JOIN public.product_groups pg ON p.product_group_id = pg.id
-JOIN public.brands b ON pg.brand_id = b.id
-LEFT JOIN public.color_dictionary cd ON p.color = cd.name
-WHERE public.is_admin();
-
-REVOKE ALL ON public.vw_admin_offers_grid FROM PUBLIC;
-GRANT SELECT ON public.vw_admin_offers_grid TO authenticated;
