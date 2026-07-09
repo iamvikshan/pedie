@@ -1,5 +1,7 @@
+import { useMemo } from "react"
 import { Breadcrumbs } from "@/app/(store)/_components/breadcrumbs"
 import Script from "next/script"
+import type { Json } from "@app-types/supabase"
 import ProductDetailClient from "@/app/(store)/products/[slug]/_components/product-detail-client"
 import { ProductDeepDive } from "@/app/(store)/products/[slug]/_components/product-deep-dive"
 import { SimilarListings } from "@/app/(store)/products/[slug]/_components/similar-listings"
@@ -8,9 +10,11 @@ import {
   productVariantJsonLd,
   breadcrumbJsonLd,
   safeJsonLd,
+} from "@lib/seo/structuredData"
+import {
   activeOfferAirlockSchema,
   siblingVariantAirlockSchema,
-} from "@lib/seo/structuredData"
+} from "@/lib/schemas/offers"
 import { SITE_URL } from "@/config"
 import { z } from "zod"
 import type {
@@ -27,6 +31,76 @@ type ProductPageLayoutProps = {
   reviews: PublicReviewsRow[]
 }
 
+function buildBreadcrumbs(
+  productName: string,
+  categorySlug: string | null | undefined,
+  categoryName: string | null | undefined,
+) {
+  const segments = []
+  if (categorySlug) {
+    segments.push({
+      name: categoryName ?? "Shop",
+      href: `/shop/${categorySlug}`,
+    })
+  }
+  segments.push({ name: productName })
+  return segments
+}
+
+type AttributeItem = {
+  label: string
+  value: unknown
+}
+
+function isAttributeItem(val: unknown): val is AttributeItem {
+  return (
+    val !== null &&
+    typeof val === "object" &&
+    "label" in val &&
+    typeof (val as Record<string, unknown>).label === "string" &&
+    "value" in val
+  )
+}
+
+function buildSpecsRecord(attributes: unknown): Record<string, Json> {
+  const specsRecord: Record<string, Json> = {}
+  if (Array.isArray(attributes)) {
+    for (const attr of attributes as unknown[]) {
+      if (isAttributeItem(attr)) {
+        specsRecord[attr.label] = attr.value as Json
+      }
+    }
+  }
+  return specsRecord
+}
+
+function buildReviewStats(
+  reviews: PublicReviewsRow[],
+  averageRating: number,
+  totalReviews: number,
+) {
+  const histogram: { 1: number; 2: number; 3: number; 4: number; 5: number } = {
+    5: 0,
+    4: 0,
+    3: 0,
+    2: 0,
+    1: 0,
+  }
+  reviews.forEach(r => {
+    const rating = Math.round(r.rating)
+    if (rating >= 1 && rating <= 5) {
+      const star = rating as 1 | 2 | 3 | 4 | 5
+      histogram[star] += 1
+    }
+  })
+
+  return {
+    averageRating,
+    totalReviews,
+    histogram,
+  }
+}
+
 export function ProductPageLayout({
   product,
   siblings,
@@ -36,48 +110,24 @@ export function ProductPageLayout({
 }: ProductPageLayoutProps) {
   const productName = `${product.brand_name ?? ""} ${product.product_name ?? ""}`
 
-  // Ensure breadcrumb doesn't break if category data is missing
-  const breadcrumbSegments = []
-  if (product.category_slug) {
-    breadcrumbSegments.push({
-      name: product.category_name ?? "Shop",
-      href: `/shop/${product.category_slug}`,
-    })
-  }
-  breadcrumbSegments.push({ name: productName })
+  const breadcrumbSegments = useMemo(
+    () =>
+      buildBreadcrumbs(
+        productName,
+        product.category_slug,
+        product.category_name,
+      ),
+    [productName, product.category_slug, product.category_name],
+  )
 
-  // Construct specs flat record from attributes json
-  const specsRecord: Record<string, any> = {}
-  if (Array.isArray(product.attributes)) {
-    for (const attr of product.attributes as any[]) {
-      if (
-        attr &&
-        typeof attr === "object" &&
-        "label" in attr &&
-        "value" in attr
-      ) {
-        specsRecord[attr.label] = attr.value
-      }
-    }
-  }
+  const specsRecord = buildSpecsRecord(product.attributes)
 
-  // Calculate review stats on the fly
-  const averageRating = product.average_rating ?? 0
   const totalReviews = product.total_reviews ?? 0
-
-  const histogram = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 }
-  reviews.forEach(r => {
-    const rating = Math.round(r.rating) as 1 | 2 | 3 | 4 | 5
-    if (rating >= 1 && rating <= 5) {
-      histogram[rating]++
-    }
-  })
-
-  const calculatedStats = {
-    averageRating: averageRating,
-    totalReviews: totalReviews,
-    histogram,
-  }
+  const calculatedStats = buildReviewStats(
+    reviews,
+    product.average_rating ?? 0,
+    totalReviews,
+  )
 
   return (
     <>

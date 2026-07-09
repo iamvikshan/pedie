@@ -10,16 +10,27 @@ import {
   TbTestPipe,
 } from "react-icons/tb"
 
+const VIEWPORT_ONCE = { once: true }
+const TRANSITION_DUR_5 = { duration: 0.5 }
+const INITIAL_Y20 = { opacity: 0, y: 20 }
+const IN_VIEW_Y0 = { opacity: 1, y: 0 }
+
+const INITIAL_X20 = { opacity: 0, x: 20 }
+const IN_VIEW_X0 = { opacity: 1, x: 0 }
+const TRANSITION_DUR_5_DELAY_1 = { duration: 0.5, delay: 0.1 }
+const TRANSITION_DUR_5_DELAY_2 = { duration: 0.5, delay: 0.2 }
+const TRANSITION_DUR_5_DELAY_3 = { duration: 0.5, delay: 0.3 }
+
 export function PediePromise() {
   return (
     <section className='w-full pedie-container py-12 md:py-16'>
       <div className='grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-6'>
         {/* LEFT SIDE: The Anchor (Spans 2 columns on Desktop) */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
+          initial={INITIAL_Y20}
+          whileInView={IN_VIEW_Y0}
+          viewport={VIEWPORT_ONCE}
+          transition={TRANSITION_DUR_5}
           className='group relative col-span-1 flex flex-col justify-between overflow-hidden rounded-3xl bg-ink p-8 shadow-2xl md:rounded-[40px] lg:col-span-2 lg:p-12'
         >
           {/* Subtle Background Glow */}
@@ -53,10 +64,10 @@ export function PediePromise() {
         {/* 'hidden md:grid' to remove list fatigue on mobile phones */}
         <div className='hidden md:grid col-span-1 grid-cols-1 gap-3 sm:grid-cols-1 lg:gap-4'>
           <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5, delay: 0.1 }}
+            initial={INITIAL_X20}
+            whileInView={IN_VIEW_X0}
+            viewport={VIEWPORT_ONCE}
+            transition={TRANSITION_DUR_5_DELAY_1}
             className='lg:h-full'
           >
             <ListTile
@@ -72,10 +83,10 @@ export function PediePromise() {
           </motion.div>
 
           <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5, delay: 0.2 }}
+            initial={INITIAL_X20}
+            whileInView={IN_VIEW_X0}
+            viewport={VIEWPORT_ONCE}
+            transition={TRANSITION_DUR_5_DELAY_2}
             className='lg:h-full'
           >
             <ListTile
@@ -91,10 +102,10 @@ export function PediePromise() {
           </motion.div>
 
           <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5, delay: 0.3 }}
+            initial={INITIAL_X20}
+            whileInView={IN_VIEW_X0}
+            viewport={VIEWPORT_ONCE}
+            transition={TRANSITION_DUR_5_DELAY_3}
             className='lg:h-full'
           >
             <ListTile

@@ -1,7 +1,7 @@
+import type { PublicCategoriesRow } from "@app-types/supazod"
+import { publicCategoriesRowSchema } from "@app-types/supazod"
 import { createClient } from "@lib/supabase/server"
 import { z } from "zod"
-import { publicCategoriesRowSchema } from "@app-types/supazod"
-import type { PublicCategoriesRow } from "@app-types/supazod"
 
 export type CategoryTreeNode = {
   id: string
@@ -98,28 +98,26 @@ export async function getCategoryBreadcrumb(
   slug: string,
 ): Promise<{ name: string; slug: string }[]> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from("categories")
-    .select("name, slug, parent_id")
-    .eq("slug", slug)
-    .maybeSingle()
+  const { data, error } = await supabase.rpc("get_category_breadcrumb_cte", {
+    p_slug: slug,
+  })
 
-  if (error || !data) return []
-
-  const trail = [{ name: data.name, slug: data.slug }]
-  let currentParentId = data.parent_id
-
-  while (currentParentId) {
-    const { data: parent, error: pError } = await supabase
-      .from("categories")
-      .select("name, slug, parent_id")
-      .eq("id", currentParentId)
-      .maybeSingle()
-
-    if (pError || !parent) break
-    trail.unshift({ name: parent.name, slug: parent.slug })
-    currentParentId = parent.parent_id
+  if (error) {
+    console.error("Error in getCategoryBreadcrumb:", error)
+    return []
   }
 
-  return trail
+  try {
+    return z
+      .array(
+        z.object({
+          name: z.string(),
+          slug: z.string(),
+        }),
+      )
+      .parse(data)
+  } catch (err) {
+    console.error("Parse error in getCategoryBreadcrumb:", err)
+    return []
+  }
 }

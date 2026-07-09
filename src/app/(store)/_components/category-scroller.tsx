@@ -1,14 +1,15 @@
 import { getStorefrontOffers } from "@data/offers"
 import { CatalogCarousel } from "@/app/(store)/_components/catalog-carousel"
+import type { PublicCategoriesRow } from "@app-types/supazod"
 
 type CategoryScrollerProps = {
-  categorySlug: string
+  category_slug: PublicCategoriesRow["slug"]
 }
 
 export async function CategoryScroller({
-  categorySlug,
+  category_slug,
 }: CategoryScrollerProps) {
-  const rows = await getStorefrontOffers({ categorySlug, limit: 8 })
+  const rows = await getStorefrontOffers({ category_slug, limit: 8 })
 
   if (rows.length === 0) {
     return (

@@ -15,7 +15,9 @@ export function TechEssentialsTabs({
 }: TechEssentialsTabsProps) {
   const [selectedTab, setSelectedTab] = useState<string | null>(null)
 
-  const activeTab = categories.some((c: PublicCategoriesRow) => c.slug === selectedTab)
+  const activeTab = categories.some(
+    (c: PublicCategoriesRow) => c.slug === selectedTab,
+  )
     ? selectedTab
     : (categories[0]?.slug ?? "")
 

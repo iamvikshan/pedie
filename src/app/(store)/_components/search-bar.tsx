@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useRef, useState } from "react"
+import type { SyntheticEvent } from "react"
 import { TbSearch, TbLoader2 } from "react-icons/tb"
 import { useDebouncedCallback } from "use-debounce"
 import { GlassPopout } from "@/app/(store)/_components/glass-popout"
@@ -44,7 +45,7 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
         `/api/search/suggestions?q=${encodeURIComponent(q)}`,
       )
       if (res.ok) {
-        const data: Suggestion[] = await res.json()
+        const data = (await res.json()) as unknown as Suggestion[]
         setSuggestions(data)
         setShowDropdown(data.length > 0)
         setActiveIndex(-1)
@@ -73,7 +74,7 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
     [router],
   )
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault()
     navigateToSearch(query)
   }
@@ -123,18 +124,16 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
 
   useEffect(() => {
     if (activeIndex >= 0 && dropdownRef.current) {
-      const item = dropdownRef.current.children[activeIndex] as HTMLElement
-      item?.scrollIntoView({ block: "nearest" })
+      const item = dropdownRef.current.children[activeIndex] as
+        | HTMLElement
+        | undefined
+      if (!item) return
+      item.scrollIntoView({ block: "nearest" })
     }
   }, [activeIndex])
 
-  const handleFormClick = () => {
-    if (!isExpanded) {
-      setIsExpanded(true)
-      requestAnimationFrame(() => inputRef.current?.focus())
-    } else {
-      inputRef.current?.focus()
-    }
+  const handleFocus = () => {
+    setIsExpanded(true)
   }
 
   const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
@@ -157,51 +156,54 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
     <div
       className={`relative flex w-full items-center transition-all ${showDropdown ? "z-50" : ""}`}
     >
-      <form
-        onSubmit={handleSubmit}
-        onClick={handleFormClick}
-        // 3. Ensuring the search bar itself looks grounded and premium
-        className={`flex cursor-text items-center overflow-hidden rounded-full glass-search transition-all duration-300 ${
-          isExpanded ? "w-full" : "w-10 lg:w-full lg:max-w-lg"
-        } ${showDropdown ? "ring-2 ring-primary/50 shadow-lg" : ""}`}
-      >
-        <button
-          type='submit'
-          className='flex h-10 w-10 shrink-0 items-center justify-center text-ink-muted hover:text-primary transition-colors lg:pointer-events-none'
-          onClick={e => {
-            if (!isExpanded) {
-              e.preventDefault()
-              setIsExpanded(true)
-              requestAnimationFrame(() => inputRef.current?.focus())
-            }
-          }}
-          aria-label='Search'
+      <form onSubmit={handleSubmit} className='w-full'>
+        <label
+          // 3. Ensuring the search bar itself looks grounded and premium
+          className={`flex cursor-text items-center overflow-hidden rounded-full glass-search transition-all duration-300 ${
+            isExpanded ? "w-full" : "w-10 lg:w-full lg:max-w-lg"
+          } ${showDropdown ? "ring-2 ring-primary/50 shadow-lg" : ""}`}
         >
-          {isLoading ? (
-            <TbLoader2 className='h-[18px] w-[18px] animate-spin text-primary' />
-          ) : (
-            <TbSearch className='h-[18px] w-[18px]' />
-          )}
-        </button>
+          <button
+            type='submit'
+            className='flex h-10 w-10 shrink-0 items-center justify-center text-ink-muted hover:text-primary transition-colors lg:pointer-events-none'
+            onClick={e => {
+              if (!isExpanded) {
+                e.preventDefault()
+                setIsExpanded(true)
+                requestAnimationFrame(() => inputRef.current?.focus())
+              }
+            }}
+            aria-label='Search'
+          >
+            {isLoading ? (
+              <TbLoader2 className='h-[18px] w-[18px] animate-spin text-primary' />
+            ) : (
+              <TbSearch className='h-[18px] w-[18px]' />
+            )}
+          </button>
 
-        <input
-          ref={inputRef}
-          type='search'
-          placeholder='Search for devices...'
-          aria-label='Search devices'
-          aria-autocomplete='list'
-          aria-controls='search-suggestions'
-          role='combobox'
-          aria-expanded={showDropdown}
-          value={query}
-          onChange={handleInputChange}
-          onKeyDown={handleKeyDown}
-          onBlur={handleBlur}
-          className={`h-10 w-full bg-transparent pr-2 text-sm text-ink placeholder:text-ink-muted focus:outline-none ${
-            isExpanded ? "opacity-100" : "sr-only lg:not-sr-only lg:opacity-100"
-          }`}
-          tabIndex={0}
-        />
+          <input
+            ref={inputRef}
+            type='search'
+            placeholder='Search for devices...'
+            aria-label='Search devices'
+            aria-autocomplete='list'
+            aria-controls='search-suggestions'
+            role='combobox'
+            aria-expanded={showDropdown}
+            value={query}
+            onChange={handleInputChange}
+            onKeyDown={handleKeyDown}
+            onBlur={handleBlur}
+            onFocus={handleFocus}
+            className={`h-10 w-full bg-transparent pr-2 text-sm text-ink placeholder:text-ink-muted focus:outline-none ${
+              isExpanded
+                ? "opacity-100"
+                : "sr-only lg:not-sr-only lg:opacity-100"
+            }`}
+            tabIndex={0}
+          />
+        </label>
       </form>
 
       {/* 4. The Spotlight Takeover */}

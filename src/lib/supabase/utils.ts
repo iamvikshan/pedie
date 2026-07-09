@@ -50,12 +50,14 @@ function base64urlEncode(str: string): string {
 }
 
 type SessionPayload = {
-  provider_token?: string
-  provider_refresh_token?: string
-  user?: {
-    user_metadata?: Record<string, unknown>
-    identities?: unknown[]
-  }
+  provider_token?: string | undefined
+  provider_refresh_token?: string | undefined
+  user?:
+    | {
+        user_metadata?: Record<string, unknown> | undefined
+        identities?: unknown[] | undefined
+      }
+    | undefined
 }
 
 /**
@@ -72,11 +74,11 @@ export function sanitizeSessionCookie(value: string): string {
     const session = JSON.parse(decodedStr) as SessionPayload
 
     // Execute the surgical strip
-    delete session.provider_token
-    delete session.provider_refresh_token
+    session.provider_token = undefined
+    session.provider_refresh_token = undefined
     if (session.user) {
-      delete session.user.user_metadata
-      delete session.user.identities
+      session.user.user_metadata = undefined
+      session.user.identities = undefined
     }
 
     const finalString = `base64-${base64urlEncode(JSON.stringify(session))}`

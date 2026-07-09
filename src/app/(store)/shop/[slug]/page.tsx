@@ -1,5 +1,6 @@
 import { Breadcrumbs } from "@/app/(store)/_components/breadcrumbs"
 import { CatalogGrid } from "@/app/(store)/_components/catalog-grid"
+import { Pagination } from "@/app/(store)/_components/pagination"
 import { getCategoryBySlug, getCategoryBreadcrumb } from "@data/categories"
 import { getStorefrontOffers } from "@data/offers"
 import type { Metadata } from "next"
@@ -7,11 +8,14 @@ import { notFound } from "next/navigation"
 
 type CollectionPageProps = {
   params: Promise<{ slug: string }>
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }
 
 export async function generateMetadata({
   params,
-}: CollectionPageProps): Promise<Metadata> {
+}: {
+  params: Promise<{ slug: string }>
+}): Promise<Metadata> {
   const { slug } = await params
   const category = await getCategoryBySlug(slug)
 
@@ -32,28 +36,46 @@ export async function generateMetadata({
   }
 }
 
-export default async function CollectionPage({ params }: CollectionPageProps) {
+function buildSegments(trail: { name: string; slug: string }[]) {
+  return [
+    { name: "Shop", href: "/shop" },
+    ...trail.map(seg => ({
+      name: seg.name,
+      href: `/shop/${seg.slug}`,
+    })),
+  ]
+}
+
+export default async function CollectionPage({
+  params,
+  searchParams,
+}: CollectionPageProps) {
   const { slug } = await params
+  const resolvedSearchParams = await searchParams
 
   const category = await getCategoryBySlug(slug)
   if (!category) return notFound()
 
-  const [rows, breadcrumbTrail] = await Promise.all([
-    getStorefrontOffers({ categorySlug: slug }),
+  const pageParam =
+    typeof resolvedSearchParams.page === "string"
+      ? parseInt(resolvedSearchParams.page, 10)
+      : 1
+  const page = isNaN(pageParam) || pageParam < 1 ? 1 : pageParam
+  const limit = 24
+
+  const [offersResult, breadcrumbTrail] = await Promise.all([
+    getStorefrontOffers({ category_slug: slug, page, limit }),
     getCategoryBreadcrumb(slug),
   ])
 
+  const { data: rows, count: totalCount } = offersResult
+  const totalPages = Math.ceil(totalCount / limit)
+
+  const segments = buildSegments(breadcrumbTrail)
+
   return (
     <div className='w-full pedie-container py-8'>
-      <Breadcrumbs
-        segments={[
-          { name: "Shop", href: "/shop" },
-          ...breadcrumbTrail.map(seg => ({
-            name: seg.name,
-            href: `/shop/${seg.slug}`,
-          })),
-        ]}
-      />
+      <Breadcrumbs segments={segments} />
 
       <div className='mb-8 mt-4'>
         <h1 className='text-3xl md:text-4xl font-bold text-ink mb-2'>
@@ -65,6 +87,8 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
       </div>
 
       <CatalogGrid rows={rows} />
+
+      <Pagination currentPage={page} totalPages={totalPages} />
     </div>
   )
 }

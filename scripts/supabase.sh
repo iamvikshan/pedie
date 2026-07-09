@@ -220,8 +220,21 @@ generate_types() {
     rm -f types/supabase.ts.tmp
     echo -e "${COLOR_SUCCESS}supabase.ts successfully generated!${COLOR_RESET}"
 
-    echo -e "${COLOR_INFO}Compiling Zod schemas via supazod...${COLOR_RESET}"
-    bunx supazod -i types/supabase.ts -o types/supazod.ts.tmp -I
+    # Compiling Zod schemas via polyfilled supazod (working around typescript@7 exports/hoisting issue)
+    bun -e "
+const path = require('path');
+const tsToZodDir = path.dirname(require.resolve('ts-to-zod/package.json'));
+const tsCompilerPath = path.join(tsToZodDir, 'node_modules/typescript/lib/typescript.js');
+const tsCompiler = require(tsCompilerPath);
+tsCompiler.SyntaxKind.JSDocComment = 320;
+const tsDir = path.dirname(require.resolve('typescript/package.json'));
+const tsVersionPath = path.join(tsDir, 'lib/version.cjs');
+const mockModule = { id: tsVersionPath, filename: tsVersionPath, loaded: true, exports: tsCompiler };
+require.cache[tsVersionPath] = mockModule;
+require.cache['typescript'] = mockModule;
+process.argv = [process.argv[0], 'supazod', '-i', 'types/supabase.ts', '-o', 'types/supazod.ts.tmp', '-I'];
+require(require.resolve('supazod/dist/cli.js'));
+"
 
     NUMERIC_COLS="checkout_price|retail_price|msrp|sale_price|landed_cost|shipping_cost|subtotal|total_due|discount_value|unit_price|total_price|gross_margin_pct|min_checkout_price|max_checkout_price|total_capital_invested|min_price|max_price|p_price_min|p_price_max"
     INTEGER_COLS="battery_health|inventory_level|quantity|sort_order|order_quantity|total_stock|total_physical_stock|p_limit|p_offset|total_offers|total_variants"

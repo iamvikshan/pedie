@@ -1,15 +1,15 @@
-import { getStorefrontProduct, getRelatedStorefrontOffers } from "@data/offers"
-import { getStorefrontReviews } from "@data/reviews"
-import { notFound } from "next/navigation"
-import type { Metadata } from "next"
 import { ProductPageLayout } from "@/app/(store)/products/[slug]/_components/product-page-layout"
-import type { ProductPageProps } from "@app-types/ui/navigation"
+import { constructMetadata } from "@/lib/seo/metadata"
 import { getCdnUrl } from "@/lib/utils/asset"
+import type { ProductPageProps } from "@app-types/ui/navigation"
+import { getRelatedStorefrontOffers, getStorefrontProduct } from "@data/offers"
+import { getStorefrontReviews } from "@data/reviews"
 import {
   activeOfferAirlockSchema,
   siblingVariantAirlockSchema,
-} from "@lib/seo/structuredData"
-import { constructMetadata } from "@/lib/seo/metadata"
+} from "@/lib/schemas/offers"
+import type { Metadata } from "next"
+import { notFound } from "next/navigation"
 
 export async function generateMetadata({
   params,
@@ -59,10 +59,21 @@ export default async function ProductPage({
   }
 
   // Parse the JSONB data from the PDP view
-  const siblings = siblingVariantAirlockSchema
+  const siblingsResult = siblingVariantAirlockSchema
     .array()
-    .parse(product.sibling_variants)
-  const offers = activeOfferAirlockSchema.array().parse(product.active_offers)
+    .safeParse(product.sibling_variants)
+  if (!siblingsResult.success) {
+    throw new Error("Schema Validation Failed: " + siblingsResult.error.message)
+  }
+  const siblings = siblingsResult.data
+
+  const offersResult = activeOfferAirlockSchema
+    .array()
+    .safeParse(product.active_offers)
+  if (!offersResult.success) {
+    throw new Error("Schema Validation Failed: " + offersResult.error.message)
+  }
+  const offers = offersResult.data
 
   // Fetch related offers and reviews
   const [related, reviews] = await Promise.all([

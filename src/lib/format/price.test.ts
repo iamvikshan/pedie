@@ -16,11 +16,11 @@ describe("formatKes", () => {
 describe("getDisplayPricing", () => {
   test("returns standard pricing when there is no sale or market savings", () => {
     const result = getDisplayPricing({
-      checkout_price: 80000,
-      retail_price: 80000,
+      price: 80000,
+      list_price: 80000,
       msrp: 82000,
-      is_sale: false,
-      featured_deal: false,
+      primary_badge_type: null,
+      primary_badge_pct: null,
     })
     expect(result).toEqual({
       displayPrice: 80000,
@@ -30,29 +30,29 @@ describe("getDisplayPricing", () => {
     })
   })
 
-  test("returns Flash Sale when featured_deal is true and is_sale is true", () => {
+  test("returns Flash Sale when primary_badge_type is flash_sale", () => {
     const result = getDisplayPricing({
-      checkout_price: 75000,
-      retail_price: 80000,
+      price: 75000,
+      list_price: 80000,
       msrp: null,
-      is_sale: true,
-      featured_deal: true,
+      primary_badge_type: "flash_sale",
+      primary_badge_pct: 6,
     })
     expect(result).toEqual({
       displayPrice: 75000,
       strikethroughPrice: 80000,
-      badgeText: "Flash Sale",
+      badgeText: "-6%",
       badgeType: "flash_sale",
     })
   })
 
-  test("returns savings and skips Flash Sale if featured_deal is true but is_sale is false", () => {
+  test("returns savings when primary_badge_type is savings", () => {
     const result = getDisplayPricing({
-      checkout_price: 80000,
-      retail_price: 80000,
+      price: 80000,
+      list_price: 80000,
       msrp: 100000,
-      is_sale: false,
-      featured_deal: true,
+      primary_badge_type: "savings",
+      primary_badge_pct: 20,
     })
     expect(result).toEqual({
       displayPrice: 80000,
@@ -62,13 +62,13 @@ describe("getDisplayPricing", () => {
     })
   })
 
-  test("returns standard discount when is_sale is true but featured_deal is false", () => {
+  test("returns standard discount when primary_badge_type is deal", () => {
     const result = getDisplayPricing({
-      checkout_price: 75000,
-      retail_price: 80000,
+      price: 75000,
+      list_price: 80000,
       msrp: null,
-      is_sale: true,
-      featured_deal: false,
+      primary_badge_type: "deal",
+      primary_badge_pct: 6,
     })
     expect(result).toEqual({
       displayPrice: 75000,

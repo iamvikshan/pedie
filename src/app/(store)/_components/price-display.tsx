@@ -2,17 +2,12 @@ import { formatKes, getDisplayPricing } from "@/lib/format/price"
 import { calculateDeposit } from "@/lib/utils/pricing"
 import { TbFlame } from "react-icons/tb"
 import type { PublicVwStorefrontOfferGridRow } from "@app-types/supazod"
+import type { DbPricingFields } from "@/lib/format/price"
 
 export type PriceDisplayProps = {
   variant?: "card" | "detail"
   row?: Partial<PublicVwStorefrontOfferGridRow> | null
-  pricing?: {
-    checkout_price: number
-    retail_price: number
-    msrp: number | null
-    is_sale: boolean
-    featured_deal: boolean
-  }
+  pricing?: DbPricingFields
   isPreorder?: boolean
   className?: string
 }
@@ -56,13 +51,13 @@ export function PriceDisplay({
   isPreorder = false,
   className = "",
 }: PriceDisplayProps) {
-  const pricingData = row
+  const pricingData: DbPricingFields | undefined = row
     ? {
-        checkout_price: row.checkout_price ?? 0,
-        retail_price: row.retail_price ?? 0,
+        price: row.price ?? 0,
+        list_price: row.list_price ?? null,
         msrp: row.msrp ?? null,
-        is_sale: row.is_sale ?? false,
-        featured_deal: row.featured_deal ?? false,
+        primary_badge_type: row.primary_badge_type ?? null,
+        primary_badge_pct: row.primary_badge_pct ?? null,
       }
     : pricing
 
@@ -82,19 +77,11 @@ export function PriceDisplay({
 
 // --- Variants ---
 
-type PricingData = {
-  checkout_price: number
-  retail_price: number
-  msrp: number | null
-  is_sale: boolean
-  featured_deal: boolean
-}
-
 function CardVariant({
   pricing,
   className = "",
 }: {
-  pricing: PricingData
+  pricing: DbPricingFields
   className?: string
 }) {
   const ui = getDisplayPricing(pricing)
@@ -139,7 +126,7 @@ function DetailVariant({
   isPreorder,
   className = "",
 }: {
-  pricing: PricingData
+  pricing: DbPricingFields
   isPreorder?: boolean
   className?: string
 }) {
@@ -149,7 +136,7 @@ function DetailVariant({
   const label = getDetailLabel(ui.badgeType)
 
   const msrp = pricing.msrp ?? 0
-  const checkout_price = pricing.checkout_price
+  const checkout_price = pricing.price
   const save_w_pedie_pct =
     msrp > 0 && msrp > checkout_price
       ? Math.round(((msrp - checkout_price) / msrp) * 100)

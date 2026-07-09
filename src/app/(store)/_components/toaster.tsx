@@ -17,9 +17,8 @@ export function Toaster() {
   const { toasts, dismissToast } = useToastStore()
 
   return (
-    <div
+    <output
       className='fixed bottom-4 right-4 z-[100] flex w-full max-w-sm flex-col gap-3 px-4 md:px-0'
-      role='status'
       aria-live='polite'
       aria-atomic='false'
     >
@@ -59,6 +58,6 @@ export function Toaster() {
           </motion.div>
         ))}
       </AnimatePresence>
-    </div>
+    </output>
   )
 }

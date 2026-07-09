@@ -1,8 +1,8 @@
 "use client"
 
-import Image from "next/image"
-import { PublicCategoriesRow } from "@app-types/supazod"
 import { getCdnUrl } from "@/lib/utils/asset"
+import { PublicCategoriesRow } from "@app-types/supazod"
+import Image from "next/image"
 
 type ShopHeroProps = {
   category?: PublicCategoriesRow | null
@@ -14,19 +14,17 @@ export function ShopHero({ category, searchQuery }: ShopHeroProps) {
   const isSearch = Boolean(searchQuery)
   const isCategory = Boolean(category)
 
-  // 2. Derive Content
+  const defaultText = "Browse our full catalogue of premium refurbished tech."
   let title = "All Devices"
-  let description = "Browse our full catalogue of premium refurbished tech."
+  let description = defaultText
   let imageUrl = null
 
   if (isSearch) {
     title = `Search results for "${searchQuery ?? ""}"`
     description = "Explore the best deals matching your search criteria."
   } else if (isCategory && category) {
-    title = category.name ?? ""
-    description =
-      category.description ??
-      `Browse our collection of ${(category.name ?? "").toLowerCase()} at Pedie.`
+    title = category.name
+    description = category.description || defaultText
     imageUrl = category.image ? getCdnUrl(category.image) : null
   }
 

@@ -252,13 +252,6 @@ export const publicCartItemsRelationshipsSchema = z.tuple([
     foreignKeyName: z.literal("cart_items_offer_id_fkey"),
     columns: z.tuple([z.literal("offer_id")]),
     isOneToOne: z.literal(false),
-    referencedRelation: z.literal("vw_admin_offers_grid"),
-    referencedColumns: z.tuple([z.literal("offer_id")]),
-  }),
-  z.object({
-    foreignKeyName: z.literal("cart_items_offer_id_fkey"),
-    columns: z.tuple([z.literal("offer_id")]),
-    isOneToOne: z.literal(false),
     referencedRelation: z.literal("vw_storefront_cart_items"),
     referencedColumns: z.tuple([z.literal("offer_id")]),
   }),
@@ -391,84 +384,136 @@ export const publicColorDictionaryUpdateSchema = z.object({
   name: z.string().optional(),
 });
 
+export const publicOfferPromotionsRowSchema = z.object({
+  offer_id: z.string(),
+  promotion_id: z.string(),
+});
+
+export const publicOfferPromotionsInsertSchema = z.object({
+  offer_id: z.string(),
+  promotion_id: z.string(),
+});
+
+export const publicOfferPromotionsUpdateSchema = z.object({
+  offer_id: z.string().optional(),
+  promotion_id: z.string().optional(),
+});
+
+export const publicOfferPromotionsRelationshipsSchema = z.tuple([
+  z.object({
+    foreignKeyName: z.literal("offer_promotions_offer_id_fkey"),
+    columns: z.tuple([z.literal("offer_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("offers"),
+    referencedColumns: z.tuple([z.literal("id")]),
+  }),
+  z.object({
+    foreignKeyName: z.literal("offer_promotions_offer_id_fkey"),
+    columns: z.tuple([z.literal("offer_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("vw_storefront_cart_items"),
+    referencedColumns: z.tuple([z.literal("offer_id")]),
+  }),
+  z.object({
+    foreignKeyName: z.literal("offer_promotions_offer_id_fkey"),
+    columns: z.tuple([z.literal("offer_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("vw_storefront_offer_grid"),
+    referencedColumns: z.tuple([z.literal("offer_id")]),
+  }),
+  z.object({
+    foreignKeyName: z.literal("offer_promotions_promotion_id_fkey"),
+    columns: z.tuple([z.literal("promotion_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("promotions"),
+    referencedColumns: z.tuple([z.literal("id")]),
+  }),
+]);
+
 export const publicOffersRowSchema = z.object({
   admin_notes: z.string(),
   battery_health: postgrestInteger.nullable(),
-  checkout_price: postgrestNumeric,
+  checkout_price: postgrestNumeric.nullable(),
   condition: publicConditionGradeSchema,
   created_at: z.string(),
-  featured_deal: z.boolean(),
-  featured_override: z.boolean(),
+  featured_deal: z.boolean().nullable(),
+  featured_override: z.boolean().nullable(),
   id: z.string(),
   images: z.array(z.string()),
   includes: z.array(z.string()),
-  is_sale: z.boolean(),
+  is_active: z.boolean(),
+  is_sale: z.boolean().nullable(),
   landed_cost: postgrestNumeric.nullable(),
+  list_price: z.number(),
   msrp: postgrestNumeric.nullable(),
   notes: z.array(z.string()),
   offer_type: publicOfferTypeSchema,
   product_id: z.string(),
   quantity: postgrestInteger,
-  retail_price: postgrestNumeric,
+  retail_price: postgrestNumeric.nullable(),
   sale_price: postgrestNumeric.nullable(),
   sku: z.string(),
   source: z.string(),
   source_url: z.string(),
-  status: publicOfferStatusSchema,
+  status: publicOfferStatusSchema.nullable(),
   updated_at: z.string(),
 });
 
 export const publicOffersInsertSchema = z.object({
   admin_notes: z.string().optional(),
   battery_health: postgrestInteger.optional().nullable(),
-  checkout_price: postgrestNumeric,
+  checkout_price: postgrestNumeric.optional().nullable(),
   condition: publicConditionGradeSchema.optional(),
   created_at: z.string().optional(),
-  featured_deal: z.boolean().optional(),
-  featured_override: z.boolean().optional(),
+  featured_deal: z.boolean().optional().nullable(),
+  featured_override: z.boolean().optional().nullable(),
   id: z.string().optional(),
   images: z.array(z.string()).optional(),
   includes: z.array(z.string()).optional(),
-  is_sale: z.boolean().optional(),
+  is_active: z.boolean().optional(),
+  is_sale: z.boolean().optional().nullable(),
   landed_cost: postgrestNumeric.optional().nullable(),
+  list_price: z.number(),
   msrp: postgrestNumeric.optional().nullable(),
   notes: z.array(z.string()).optional(),
   offer_type: publicOfferTypeSchema.optional(),
   product_id: z.string(),
   quantity: postgrestInteger.optional(),
-  retail_price: postgrestNumeric,
+  retail_price: postgrestNumeric.optional().nullable(),
   sale_price: postgrestNumeric.optional().nullable(),
   sku: z.string(),
   source: z.string().optional(),
   source_url: z.string().optional(),
-  status: publicOfferStatusSchema.optional(),
+  status: publicOfferStatusSchema.optional().nullable(),
   updated_at: z.string().optional(),
 });
 
 export const publicOffersUpdateSchema = z.object({
   admin_notes: z.string().optional(),
   battery_health: postgrestInteger.optional().nullable(),
-  checkout_price: postgrestNumeric.optional(),
+  checkout_price: postgrestNumeric.optional().nullable(),
   condition: publicConditionGradeSchema.optional(),
   created_at: z.string().optional(),
-  featured_deal: z.boolean().optional(),
-  featured_override: z.boolean().optional(),
+  featured_deal: z.boolean().optional().nullable(),
+  featured_override: z.boolean().optional().nullable(),
   id: z.string().optional(),
   images: z.array(z.string()).optional(),
   includes: z.array(z.string()).optional(),
-  is_sale: z.boolean().optional(),
+  is_active: z.boolean().optional(),
+  is_sale: z.boolean().optional().nullable(),
   landed_cost: postgrestNumeric.optional().nullable(),
+  list_price: z.number().optional(),
   msrp: postgrestNumeric.optional().nullable(),
   notes: z.array(z.string()).optional(),
   offer_type: publicOfferTypeSchema.optional(),
   product_id: z.string().optional(),
   quantity: postgrestInteger.optional(),
-  retail_price: postgrestNumeric.optional(),
+  retail_price: postgrestNumeric.optional().nullable(),
   sale_price: postgrestNumeric.optional().nullable(),
   sku: z.string().optional(),
   source: z.string().optional(),
   source_url: z.string().optional(),
-  status: publicOfferStatusSchema.optional(),
+  status: publicOfferStatusSchema.optional().nullable(),
   updated_at: z.string().optional(),
 });
 
@@ -536,13 +581,6 @@ export const publicOrderItemsRelationshipsSchema = z.tuple([
     isOneToOne: z.literal(false),
     referencedRelation: z.literal("offers"),
     referencedColumns: z.tuple([z.literal("id")]),
-  }),
-  z.object({
-    foreignKeyName: z.literal("order_items_offer_id_fkey"),
-    columns: z.tuple([z.literal("offer_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("vw_admin_offers_grid"),
-    referencedColumns: z.tuple([z.literal("offer_id")]),
   }),
   z.object({
     foreignKeyName: z.literal("order_items_offer_id_fkey"),
@@ -819,13 +857,6 @@ export const publicProductGroupCategoriesRelationshipsSchema = z.tuple([
     referencedRelation: z.literal("vw_admin_inventory_grid"),
     referencedColumns: z.tuple([z.literal("product_group_id")]),
   }),
-  z.object({
-    foreignKeyName: z.literal("product_group_categories_product_group_id_fkey"),
-    columns: z.tuple([z.literal("product_group_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("vw_admin_offers_grid"),
-    referencedColumns: z.tuple([z.literal("product_group_id")]),
-  }),
 ]);
 
 export const publicProductGroupsRowSchema = z.object({
@@ -880,13 +911,6 @@ export const publicProductGroupsRelationshipsSchema = z.tuple([
     isOneToOne: z.literal(false),
     referencedRelation: z.literal("brands"),
     referencedColumns: z.tuple([z.literal("id")]),
-  }),
-  z.object({
-    foreignKeyName: z.literal("product_groups_brand_id_fkey"),
-    columns: z.tuple([z.literal("brand_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("vw_admin_offers_grid"),
-    referencedColumns: z.tuple([z.literal("brand_id")]),
   }),
 ]);
 
@@ -957,13 +981,6 @@ export const publicProductsRelationshipsSchema = z.tuple([
     referencedRelation: z.literal("vw_admin_inventory_grid"),
     referencedColumns: z.tuple([z.literal("product_group_id")]),
   }),
-  z.object({
-    foreignKeyName: z.literal("products_product_group_id_fkey"),
-    columns: z.tuple([z.literal("product_group_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("vw_admin_offers_grid"),
-    referencedColumns: z.tuple([z.literal("product_group_id")]),
-  }),
 ]);
 
 export const publicProfilesRowSchema = z.object({
@@ -1009,51 +1026,57 @@ export const publicProfilesUpdateSchema = z.object({
 });
 
 export const publicPromotionsRowSchema = z.object({
-  code: z.string(),
+  code: z.string().nullable(),
   created_at: z.string(),
-  current_uses: z.number(),
-  description: z.string(),
+  current_uses: z.number().nullable(),
+  discount_code: z.string().nullable(),
   discount_type: z.string(),
   discount_value: postgrestNumeric,
-  expires_at: z.string().nullable(),
   id: z.string(),
   is_active: z.boolean(),
   max_uses: z.number().nullable(),
-  minimum_order_value: z.number(),
-  starts_at: z.string(),
+  minimum_order_value: z.number().nullable(),
+  name: z.string(),
+  starts_at: z.string().nullable(),
   updated_at: z.string(),
+  valid_from: z.string(),
+  valid_through: z.string().nullable(),
 });
 
 export const publicPromotionsInsertSchema = z.object({
-  code: z.string(),
+  code: z.string().optional().nullable(),
   created_at: z.string().optional(),
-  current_uses: z.number().optional(),
-  description: z.string().optional(),
+  current_uses: z.number().optional().nullable(),
+  discount_code: z.string().optional().nullable(),
   discount_type: z.string(),
   discount_value: postgrestNumeric,
-  expires_at: z.string().optional().nullable(),
   id: z.string().optional(),
   is_active: z.boolean().optional(),
   max_uses: z.number().optional().nullable(),
-  minimum_order_value: z.number().optional(),
-  starts_at: z.string().optional(),
+  minimum_order_value: z.number().optional().nullable(),
+  name: z.string(),
+  starts_at: z.string().optional().nullable(),
   updated_at: z.string().optional(),
+  valid_from: z.string().optional(),
+  valid_through: z.string().optional().nullable(),
 });
 
 export const publicPromotionsUpdateSchema = z.object({
-  code: z.string().optional(),
+  code: z.string().optional().nullable(),
   created_at: z.string().optional(),
-  current_uses: z.number().optional(),
-  description: z.string().optional(),
+  current_uses: z.number().optional().nullable(),
+  discount_code: z.string().optional().nullable(),
   discount_type: z.string().optional(),
   discount_value: postgrestNumeric.optional(),
-  expires_at: z.string().optional().nullable(),
   id: z.string().optional(),
   is_active: z.boolean().optional(),
   max_uses: z.number().optional().nullable(),
-  minimum_order_value: z.number().optional(),
-  starts_at: z.string().optional(),
+  minimum_order_value: z.number().optional().nullable(),
+  name: z.string().optional(),
+  starts_at: z.string().optional().nullable(),
   updated_at: z.string().optional(),
+  valid_from: z.string().optional(),
+  valid_through: z.string().optional().nullable(),
 });
 
 export const publicReviewsRowSchema = z.object({
@@ -1108,13 +1131,6 @@ export const publicReviewsRelationshipsSchema = z.tuple([
     referencedColumns: z.tuple([z.literal("product_group_id")]),
   }),
   z.object({
-    foreignKeyName: z.literal("reviews_product_group_id_fkey"),
-    columns: z.tuple([z.literal("product_group_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("vw_admin_offers_grid"),
-    referencedColumns: z.tuple([z.literal("product_group_id")]),
-  }),
-  z.object({
     foreignKeyName: z.literal("reviews_user_id_fkey"),
     columns: z.tuple([z.literal("user_id")]),
     isOneToOne: z.literal(false),
@@ -1135,78 +1151,6 @@ export const publicVwAdminInventoryGridRowSchema = z.object({
   total_physical_stock: postgrestInteger.nullable(),
   total_variants: postgrestInteger.nullable(),
 });
-
-export const publicVwAdminOffersGridRowSchema = z.object({
-  admin_notes: z.string().nullable(),
-  battery_health: postgrestInteger.nullable(),
-  brand_id: z.string().nullable(),
-  brand_name: z.string().nullable(),
-  brand_slug: z.string().nullable(),
-  checkout_price: postgrestNumeric.nullable(),
-  color: z.string().nullable(),
-  color_hex: z.string().nullable(),
-  condition: publicConditionGradeSchema.nullable(),
-  created_at: z.string().nullable(),
-  featured_deal: z.boolean().nullable(),
-  featured_override: z.boolean().nullable(),
-  gross_margin_pct: postgrestNumeric.nullable(),
-  group_is_active: z.boolean().nullable(),
-  group_name: z.string().nullable(),
-  group_slug: z.string().nullable(),
-  includes: z.array(z.string()).nullable(),
-  inventory_level: postgrestInteger.nullable(),
-  is_sale: z.boolean().nullable(),
-  landed_cost: postgrestNumeric.nullable(),
-  msrp: postgrestNumeric.nullable(),
-  notes: z.array(z.string()).nullable(),
-  offer_id: z.string().nullable(),
-  offer_images: z.array(z.string()).nullable(),
-  offer_status: publicOfferStatusSchema.nullable(),
-  offer_type: publicOfferTypeSchema.nullable(),
-  product_group_id: z.string().nullable(),
-  product_id: z.string().nullable(),
-  product_is_active: z.boolean().nullable(),
-  product_name: z.string().nullable(),
-  product_slug: z.string().nullable(),
-  retail_price: postgrestNumeric.nullable(),
-  sale_price: postgrestNumeric.nullable(),
-  sku: z.string().nullable(),
-  source: z.string().nullable(),
-  source_url: z.string().nullable(),
-  storage: z.string().nullable(),
-  updated_at: z.string().nullable(),
-});
-
-export const publicVwAdminOffersGridRelationshipsSchema = z.tuple([
-  z.object({
-    foreignKeyName: z.literal("offers_product_id_fkey"),
-    columns: z.tuple([z.literal("product_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("products"),
-    referencedColumns: z.tuple([z.literal("id")]),
-  }),
-  z.object({
-    foreignKeyName: z.literal("offers_product_id_fkey"),
-    columns: z.tuple([z.literal("product_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("vw_admin_products_grid"),
-    referencedColumns: z.tuple([z.literal("product_id")]),
-  }),
-  z.object({
-    foreignKeyName: z.literal("offers_product_id_fkey"),
-    columns: z.tuple([z.literal("product_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("vw_storefront_pdp"),
-    referencedColumns: z.tuple([z.literal("product_id")]),
-  }),
-  z.object({
-    foreignKeyName: z.literal("products_color_fkey"),
-    columns: z.tuple([z.literal("color")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("color_dictionary"),
-    referencedColumns: z.tuple([z.literal("name")]),
-  }),
-]);
 
 export const publicVwAdminProductsGridRowSchema = z.object({
   color: z.string().nullable(),
@@ -1243,13 +1187,6 @@ export const publicVwAdminProductsGridRelationshipsSchema = z.tuple([
     columns: z.tuple([z.literal("product_group_id")]),
     isOneToOne: z.literal(false),
     referencedRelation: z.literal("vw_admin_inventory_grid"),
-    referencedColumns: z.tuple([z.literal("product_group_id")]),
-  }),
-  z.object({
-    foreignKeyName: z.literal("products_product_group_id_fkey"),
-    columns: z.tuple([z.literal("product_group_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("vw_admin_offers_grid"),
     referencedColumns: z.tuple([z.literal("product_group_id")]),
   }),
 ]);
@@ -1291,13 +1228,6 @@ export const publicVwProductReviewsStatsRelationshipsSchema = z.tuple([
     referencedRelation: z.literal("vw_admin_inventory_grid"),
     referencedColumns: z.tuple([z.literal("product_group_id")]),
   }),
-  z.object({
-    foreignKeyName: z.literal("reviews_product_group_id_fkey"),
-    columns: z.tuple([z.literal("product_group_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("vw_admin_offers_grid"),
-    referencedColumns: z.tuple([z.literal("product_group_id")]),
-  }),
 ]);
 
 export const publicVwStorefrontCartItemsRowSchema = z.object({
@@ -1308,28 +1238,31 @@ export const publicVwStorefrontCartItemsRowSchema = z.object({
   cart_item_id: z.string().nullable(),
   category_name: z.string().nullable(),
   category_slug: z.string().nullable(),
-  checkout_price: postgrestNumeric.nullable(),
   color: z.string().nullable(),
   condition: publicConditionGradeSchema.nullable(),
-  featured_deal: z.boolean().nullable(),
-  featured_override: z.boolean().nullable(),
-  is_sale: z.boolean().nullable(),
+  discount_pct: z.number().nullable(),
+  is_active: z.boolean().nullable(),
   item_updated_at: z.string().nullable(),
+  list_price: z.number().nullable(),
+  market_savings_pct: z.number().nullable(),
   msrp: postgrestNumeric.nullable(),
   offer_id: z.string().nullable(),
   offer_images: z.array(z.string()).nullable(),
-  offer_status: publicOfferStatusSchema.nullable(),
   offer_type: publicOfferTypeSchema.nullable(),
+  price: z.number().nullable(),
+  primary_badge_pct: z.number().nullable(),
+  primary_badge_type: z.string().nullable(),
   product_group_id: z.string().nullable(),
   product_group_slug: z.string().nullable(),
   product_id: z.string().nullable(),
   product_name: z.string().nullable(),
   product_slug: z.string().nullable(),
   quantity: postgrestInteger.nullable(),
-  retail_price: postgrestNumeric.nullable(),
-  sale_price: postgrestNumeric.nullable(),
   sku: z.string().nullable(),
+  source_url: z.string().nullable(),
   storage: z.string().nullable(),
+  valid_from: z.string().nullable(),
+  valid_through: z.string().nullable(),
 });
 
 export const publicVwStorefrontCartItemsRelationshipsSchema = z.tuple([
@@ -1389,13 +1322,6 @@ export const publicVwStorefrontCartItemsRelationshipsSchema = z.tuple([
     referencedRelation: z.literal("vw_admin_inventory_grid"),
     referencedColumns: z.tuple([z.literal("product_group_id")]),
   }),
-  z.object({
-    foreignKeyName: z.literal("products_product_group_id_fkey"),
-    columns: z.tuple([z.literal("product_group_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("vw_admin_offers_grid"),
-    referencedColumns: z.tuple([z.literal("product_group_id")]),
-  }),
 ]);
 
 export const publicVwStorefrontOfferGridRowSchema = z.object({
@@ -1403,26 +1329,29 @@ export const publicVwStorefrontOfferGridRowSchema = z.object({
   brand_slug: z.string().nullable(),
   category_name: z.string().nullable(),
   category_slug: z.string().nullable(),
-  checkout_price: postgrestNumeric.nullable(),
   color: z.string().nullable(),
   condition: publicConditionGradeSchema.nullable(),
-  featured_deal: z.boolean().nullable(),
-  featured_override: z.boolean().nullable(),
-  is_sale: z.boolean().nullable(),
+  discount_pct: z.number().nullable(),
+  is_active: z.boolean().nullable(),
+  list_price: z.number().nullable(),
+  market_savings_pct: z.number().nullable(),
   msrp: postgrestNumeric.nullable(),
   offer_id: z.string().nullable(),
   offer_images: z.array(z.string()).nullable(),
-  offer_status: publicOfferStatusSchema.nullable(),
   offer_type: publicOfferTypeSchema.nullable(),
+  price: z.number().nullable(),
+  primary_badge_pct: z.number().nullable(),
+  primary_badge_type: z.string().nullable(),
   product_group_id: z.string().nullable(),
   product_group_slug: z.string().nullable(),
   product_id: z.string().nullable(),
   product_name: z.string().nullable(),
   product_slug: z.string().nullable(),
-  retail_price: postgrestNumeric.nullable(),
-  sale_price: postgrestNumeric.nullable(),
   sku: z.string().nullable(),
+  source_url: z.string().nullable(),
   storage: z.string().nullable(),
+  valid_from: z.string().nullable(),
+  valid_through: z.string().nullable(),
 });
 
 export const publicVwStorefrontOfferGridRelationshipsSchema = z.tuple([
@@ -1466,13 +1395,6 @@ export const publicVwStorefrontOfferGridRelationshipsSchema = z.tuple([
     columns: z.tuple([z.literal("product_group_id")]),
     isOneToOne: z.literal(false),
     referencedRelation: z.literal("vw_admin_inventory_grid"),
-    referencedColumns: z.tuple([z.literal("product_group_id")]),
-  }),
-  z.object({
-    foreignKeyName: z.literal("products_product_group_id_fkey"),
-    columns: z.tuple([z.literal("product_group_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("vw_admin_offers_grid"),
     referencedColumns: z.tuple([z.literal("product_group_id")]),
   }),
 ]);
@@ -1525,13 +1447,6 @@ export const publicVwStorefrontPdpRelationshipsSchema = z.tuple([
     referencedRelation: z.literal("vw_admin_inventory_grid"),
     referencedColumns: z.tuple([z.literal("product_group_id")]),
   }),
-  z.object({
-    foreignKeyName: z.literal("products_product_group_id_fkey"),
-    columns: z.tuple([z.literal("product_group_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("vw_admin_offers_grid"),
-    referencedColumns: z.tuple([z.literal("product_group_id")]),
-  }),
 ]);
 
 export const publicAddToCartArgsSchema = z.object({
@@ -1561,6 +1476,17 @@ export const publicComputeVariantSlugReturnsSchema = z.string();
 export const publicGenRandomUuidV7ArgsSchema = z.never();
 
 export const publicGenRandomUuidV7ReturnsSchema = z.string();
+
+export const publicGetCategoryBreadcrumbCteArgsSchema = z.object({
+  p_slug: z.string(),
+});
+
+export const publicGetCategoryBreadcrumbCteReturnsSchema = z.array(
+  z.object({
+    name: z.string(),
+    slug: z.string(),
+  }),
+);
 
 export const publicGetCategoryTreeArgsSchema = z.object({
   p_depth: z.number().optional(),
@@ -1602,21 +1528,33 @@ export const publicGetFilteredOffersArgsSchema = z.object({
 
 export const publicGetFilteredOffersReturnsSchema = z.array(
   z.object({
-    checkout_price: postgrestNumeric,
-    featured_deal: z.boolean(),
-    featured_override: z.boolean(),
-    is_sale: z.boolean(),
+    brand_name: z.string(),
+    brand_slug: z.string(),
+    category_name: z.string(),
+    category_slug: z.string(),
+    color: z.string(),
+    condition: publicConditionGradeSchema,
+    discount_pct: z.number(),
+    is_active: z.boolean(),
+    list_price: z.number(),
+    market_savings_pct: z.number(),
     msrp: postgrestNumeric.nullable(),
     offer_id: z.string(),
     offer_images: z.array(z.string()),
-    offer_status: publicOfferStatusSchema,
     offer_type: publicOfferTypeSchema,
+    price: z.number(),
+    primary_badge_pct: z.number(),
+    primary_badge_type: z.string(),
     product_group_id: z.string(),
+    product_group_slug: z.string(),
     product_id: z.string(),
     product_name: z.string(),
-    retail_price: postgrestNumeric,
-    sale_price: postgrestNumeric.nullable(),
+    product_slug: z.string(),
     sku: z.string(),
+    source_url: z.string(),
+    storage: z.string(),
+    valid_from: z.string(),
+    valid_through: z.string(),
   }),
 );
 
@@ -1736,6 +1674,18 @@ export type PublicColorDictionaryInsert = z.infer<
 export type PublicColorDictionaryUpdate = z.infer<
   typeof publicColorDictionaryUpdateSchema
 >;
+export type PublicOfferPromotionsRow = z.infer<
+  typeof publicOfferPromotionsRowSchema
+>;
+export type PublicOfferPromotionsInsert = z.infer<
+  typeof publicOfferPromotionsInsertSchema
+>;
+export type PublicOfferPromotionsUpdate = z.infer<
+  typeof publicOfferPromotionsUpdateSchema
+>;
+export type PublicOfferPromotionsRelationships = z.infer<
+  typeof publicOfferPromotionsRelationshipsSchema
+>;
 export type PublicOffersRow = z.infer<typeof publicOffersRowSchema>;
 export type PublicOffersInsert = z.infer<typeof publicOffersInsertSchema>;
 export type PublicOffersUpdate = z.infer<typeof publicOffersUpdateSchema>;
@@ -1831,12 +1781,6 @@ export type PublicReviewsRelationships = z.infer<
 export type PublicVwAdminInventoryGridRow = z.infer<
   typeof publicVwAdminInventoryGridRowSchema
 >;
-export type PublicVwAdminOffersGridRow = z.infer<
-  typeof publicVwAdminOffersGridRowSchema
->;
-export type PublicVwAdminOffersGridRelationships = z.infer<
-  typeof publicVwAdminOffersGridRelationshipsSchema
->;
 export type PublicVwAdminProductsGridRow = z.infer<
   typeof publicVwAdminProductsGridRowSchema
 >;
@@ -1892,6 +1836,12 @@ export type PublicGenRandomUuidV7Args = z.infer<
 >;
 export type PublicGenRandomUuidV7Returns = z.infer<
   typeof publicGenRandomUuidV7ReturnsSchema
+>;
+export type PublicGetCategoryBreadcrumbCteArgs = z.infer<
+  typeof publicGetCategoryBreadcrumbCteArgsSchema
+>;
+export type PublicGetCategoryBreadcrumbCteReturns = z.infer<
+  typeof publicGetCategoryBreadcrumbCteReturnsSchema
 >;
 export type PublicGetCategoryTreeArgs = z.infer<
   typeof publicGetCategoryTreeArgsSchema

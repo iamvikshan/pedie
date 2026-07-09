@@ -2,11 +2,9 @@
 
 import { z } from "zod"
 import { PublicVwStorefrontPdpRow } from "@app-types/supazod"
-import { activeOfferAirlockSchema } from "@/lib/seo/structuredData"
+import { activeOfferAirlockSchema } from "@/lib/schemas/offers"
 import { ReferralCta } from "@/app/(store)/products/[slug]/_components/referral-cta"
 import { Button } from "@components/ui/button"
-import { TbArrowRight } from "react-icons/tb"
-import { sanitizeUrl } from "@/lib/utils/url"
 
 export type AddToBagProps = {
   product: PublicVwStorefrontPdpRow
@@ -15,11 +13,10 @@ export type AddToBagProps = {
 }
 
 export function AddToBag({ product, offer, siteUrl }: AddToBagProps) {
-  const status = (offer as any).status ?? "active"
-  const quantity = offer.inventory_level ?? 0
+  const quantity = offer.inventory_level
 
   // 1. Stock Exception Guards (Keep this so they can't buy sold-out items)
-  if (status === "sold" || status === "reserved" || quantity <= 0) {
+  if (quantity <= 0) {
     return (
       <Button
         variant='secondary'
@@ -28,34 +25,6 @@ export function AddToBag({ product, offer, siteUrl }: AddToBagProps) {
         disabled
       >
         Sold Out
-      </Button>
-    )
-  }
-
-  // 2. Out-of-Platform Partner Channel (Affiliate)
-  const offerType = (offer as any).offer_type ?? "standard"
-  if (offerType === "affiliate") {
-    const sourceUrl = (offer as any).source_url ?? ""
-    const safeUrl = sanitizeUrl(sourceUrl)
-    if (!safeUrl) {
-      return (
-        <Button variant='secondary' size='lg' className='w-full' disabled>
-          Unavailable
-        </Button>
-      )
-    }
-
-    return (
-      <Button
-        href={safeUrl}
-        target='_blank'
-        rel='noopener noreferrer'
-        variant='primary'
-        size='lg'
-        className='w-full'
-      >
-        <span>View on Partner Site</span>
-        <TbArrowRight className='h-5 w-5' />
       </Button>
     )
   }

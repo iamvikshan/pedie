@@ -52,7 +52,7 @@ export function CategoryNav({
                   : "text-ink hover:text-ink-muted"
               }`}
               onMouseEnter={() => {
-                handleMouseEnter(cat.slug ?? "")
+                handleMouseEnter(cat.slug)
               }}
             >
               {cat.name}

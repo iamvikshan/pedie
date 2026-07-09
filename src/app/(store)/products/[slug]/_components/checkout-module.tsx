@@ -3,7 +3,7 @@
 import Image from "next/image"
 import { z } from "zod"
 import { PublicVwStorefrontPdpRow } from "@app-types/supazod"
-import { activeOfferAirlockSchema } from "@/lib/seo/structuredData"
+import { activeOfferAirlockSchema } from "@/lib/schemas/offers"
 import { getDisplayPricing } from "@/lib/format/price"
 import { PriceDisplay } from "@/app/(store)/_components/price-display"
 import { AddToBag } from "@/app/(store)/products/[slug]/_components/add-to-bag"
@@ -28,15 +28,15 @@ export function CheckoutModule({
   siteUrl,
 }: CheckoutModuleProps) {
   const pricingData = {
-    checkout_price: activeOffer.checkout_price,
-    retail_price: activeOffer.retail_price,
-    is_sale: activeOffer.is_sale,
-    msrp: (activeOffer as any).msrp ?? null,
-    featured_deal: (activeOffer as any).featured_deal ?? false,
+    price: activeOffer.price ?? 0,
+    list_price: activeOffer.list_price,
+    msrp: activeOffer.msrp,
+    primary_badge_type: activeOffer.primary_badge_type,
+    primary_badge_pct: activeOffer.primary_badge_pct,
   }
 
   const stickyPricing = getDisplayPricing(pricingData)
-  const displayImages = (activeOffer.images ?? []).map(getCdnUrl)
+  const displayImages = activeOffer.images.map(getCdnUrl)
 
   // ==========================================
   // STATE A: The In-Page Buy Box (Desktop Only)

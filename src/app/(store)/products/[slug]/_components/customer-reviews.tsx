@@ -1,5 +1,5 @@
-import React from "react"
-import { TbStarFilled, TbStar, TbCircleCheck } from "react-icons/tb"
+import { useMemo } from "react"
+import { TbStarFilled, TbStar } from "react-icons/tb"
 import type { PublicReviewsRow } from "@app-types/supazod"
 
 export type ReviewStats = {
@@ -39,32 +39,49 @@ function StarRating({ rating }: { rating: number }) {
   )
 }
 
+function HistogramRow({
+  star,
+  count,
+  maxCount,
+}: {
+  star: 5 | 4 | 3 | 2 | 1
+  count: number
+  maxCount: number
+}) {
+  const percentage = maxCount > 0 ? (count / maxCount) * 100 : 0
+  const barStyle = useMemo(() => ({ width: `${percentage}%` }), [percentage])
+
+  return (
+    <div className='flex items-center gap-4 w-full'>
+      <span className='w-10 text-sm font-bold text-ink-muted text-right whitespace-nowrap shrink-0'>
+        {star} ★
+      </span>
+      <div className='flex-1 h-3 rounded-full bg-surface-variant/50 overflow-hidden border border-border/10'>
+        <div
+          className='h-full rounded-full bg-warning transition-all duration-500'
+          style={barStyle}
+        />
+      </div>
+      <span className='w-10 text-sm font-semibold text-ink-muted shrink-0'>
+        {count}
+      </span>
+    </div>
+  )
+}
+
 function ReviewHistogram({ stats }: { stats: ReviewStats }) {
   const maxCount = Math.max(...Object.values(stats.histogram), 1)
 
   return (
     <div className='space-y-3 w-full'>
-      {([5, 4, 3, 2, 1] as const).map(star => {
-        const count = stats.histogram[star] ?? 0
-        const percentage = maxCount > 0 ? (count / maxCount) * 100 : 0
-
-        return (
-          <div key={star} className='flex items-center gap-4 w-full'>
-            <span className='w-10 text-sm font-bold text-ink-muted text-right whitespace-nowrap shrink-0'>
-              {star} ★
-            </span>
-            <div className='flex-1 h-3 rounded-full bg-surface-variant/50 overflow-hidden border border-border/10'>
-              <div
-                className='h-full rounded-full bg-warning transition-all duration-500'
-                style={{ width: `${percentage}%` }}
-              />
-            </div>
-            <span className='w-10 text-sm font-semibold text-ink-muted shrink-0'>
-              {count}
-            </span>
-          </div>
-        )
-      })}
+      {([5, 4, 3, 2, 1] as const).map(star => (
+        <HistogramRow
+          key={star}
+          star={star}
+          count={stats.histogram[star]}
+          maxCount={maxCount}
+        />
+      ))}
     </div>
   )
 }
