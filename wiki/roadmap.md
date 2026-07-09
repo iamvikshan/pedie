@@ -510,62 +510,27 @@ Implement the core order processing pipeline.
 
 ---
 
-## Phase 3: The Variant-Driven Storefront & Central SEO
+## Phase 3: Storefront Resurrection & Schema.org Realignment
 
 Rewire all public-facing routes to use the new data model and emit
 Schema.org-compliant structured data. The PDP slug resolves to a `Product`
 (variant) row, not a `ProductGroup`. Sibling variants and active offers are
 aggregated as JSONB arrays in the refactored `vw_storefront_pdp` view.
 
-### 3.0 Database Time Travel (The Fat DB Foundation)
-
-- [x] **3.0.1** Add `seo_title` and `seo_description` columns to
-      `public.products`.
-- [x] **3.0.2** Refactor `vw_storefront_pdp`: Invert the logic to return a
-      single Product (Variant) row. Project `products.slug` and SEO fields.
-      Aggregate `sibling_variants` (other colors/storage) and `active_offers`
-      (inventory conditions/prices) into JSONB arrays.
-- [x] **3.0.3** Refactor `vw_storefront_offer_grid`: Project `products.slug` so
-      catalog cards link directly to specific variant rooms.
-- [x] **3.0.4** Run `db:reset` and regenerate SupaZod types.
-- [x] **3.0.5** Micro-patch: Add luminance to color_dictionary and join
-      categories into storefront views.
-
-### 3.1 The Centralized SEO Module
-
-- [x] **3.1.1** Build `constructMetadata(product)` in `metadata.ts` to map
-      canonical URLs, OpenGraph, and Twitter Cards from the DB row.
-- [x] **3.1.2** Build `productVariantJsonLd(product)` in `structuredData.ts`
-      using a strict Zod Airlock for the `active_offers` array. Implement
-      Schema.org Condition Translation Map.
-- [x] **3.1.3** Implement static schemas: `websiteJsonLd()` and
-      `breadcrumbJsonLd()`.
-
-### 3.2 Sitemaps & Traffic Controllers
-
-- [x] **3.2.1** Wire `app/sitemap.ts` to dynamically fetch active
-      `products.slug` and `categories.slug`.
-- [x] **3.2.2** Update `app/robots.ts` to explicitly block `/cart`, `/checkout`,
-      and `/account`.
-
-### 3.3 Route Wiring & UI Resurrection
-
-- [x] **3.3.1** Refactor `/products/[slug]/page.tsx` to fetch the variant-driven
-      PDP row and inject metadata/JSON-LD.
-- [x] **3.3.2** Wire color/storage swatches with Next.js shallow routing
-      (`router.replace(..., { scroll: false })`).
-- [x] **3.3.3** Wire condition selectors via query parameters.
-- [x] **3.3.4** Wire read-only Customer Reviews component to the I/O layer.
-
-### 3.4 Catalog & Shared UI Resurrection
-
-- [x] **3.4.1** Build Master Fetchers: Implement `getStorefrontOffers` (with
-      search/filter params) and flat `getStorefrontCategories` in the I/O layer.
-- [x] **3.4.2** Resurrect Display Units: Refactor CatalogCard, CatalogGrid, and
-      PriceDisplay to consume raw `PublicVwStorefrontOfferGridRow` arrays. Zero
-      aliasing.
-- [x] **3.4.3** Route Orchestration: Wire `/shop`, `/deals`, and Homepage to
-      consume the Master Fetcher.
+- [x] **3.3.1** Relocate validation airlocks to a universal schema module and
+      expand parameters.
+- [x] **3.3.2** Eliminate dead, uncalled data layer metrics and redundant UI
+      presentation templates.
+- [x] **3.3.3** Remove all unsafe type casts (`as any`) across the PDP checkout
+      and bag components.
+- [x] **3.4.1** Transform the storefront view interface to natively consume
+      DB-computed columns.
+- [x] **3.4.2** Restore cursor/offset pagination metrics and parameters across
+      shop layouts.
+- [x] **3.4.3** Replace the sequential N+1 tree query block with a recursive CTE
+      function block.
+- [x] **3.4.4** Unify sitemap generation metrics using standardized core data
+      layer fetchers.
 
 ---
 
@@ -787,9 +752,9 @@ Build admin modules for entities that have no current admin UI.
 - [ ] **5.9.2** Run `bun test` -- all admin grid and form tests pass.
 - [ ] **5.9.3** Run `bun run build` -- production build passes cleanly.
 
-## Phase 5: User Accounts & Post-Purchase
+## Phase 6: User Accounts & Post-Purchase
 
-- [ ] **5.1** Full Customer Reviews Pipeline: Auth gates, verified buyer
+- [ ] **6.1** Full Customer Reviews Pipeline: Auth gates, verified buyer
       verification, and review submission forms.
 
 ---
