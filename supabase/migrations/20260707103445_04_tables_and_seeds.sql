@@ -107,16 +107,11 @@ CREATE TABLE IF NOT EXISTS public.offers (
     condition public.condition_grade NOT NULL DEFAULT 'good'::public.condition_grade,
     battery_health integer CHECK (battery_health >= 0 AND battery_health <= 100),
     landed_cost numeric CHECK (landed_cost >= 0),
-    retail_price numeric NOT NULL CHECK (retail_price >= 0),
-    sale_price numeric CHECK (sale_price >= 0),
+    list_price numeric NOT NULL CHECK (list_price >= 0),
     msrp numeric CHECK (msrp >= 0),
-    checkout_price numeric NOT NULL CHECK (checkout_price >= 0),
-    is_sale boolean DEFAULT false NOT NULL,
-    featured_deal boolean DEFAULT false NOT NULL,
-    featured_override boolean DEFAULT false NOT NULL,
     images text[] DEFAULT '{}'::text[] NOT NULL,
-    quantity integer DEFAULT 1 NOT NULL CHECK (quantity >= 0),
-    status public.offer_status DEFAULT 'draft'::public.offer_status NOT NULL,
+    quantity integer DEFAULT 0 NOT NULL CHECK (quantity >= 0),
+    is_active boolean DEFAULT true NOT NULL,
     offer_type public.offer_type DEFAULT 'standard'::public.offer_type NOT NULL,
     admin_notes text DEFAULT ''::text NOT NULL,
     notes text[] DEFAULT '{}'::text[] NOT NULL,
@@ -125,7 +120,15 @@ CREATE TABLE IF NOT EXISTS public.offers (
     source_url text DEFAULT ''::text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT chk_enforce_landed_cost_on_active CHECK (status = 'draft'::public.offer_status OR landed_cost IS NOT NULL)
+    -- Temporary columns for compiling 06_triggers.sql (dropped in 08_rpcs.sql)
+    checkout_price numeric DEFAULT 0,
+    retail_price numeric DEFAULT 0,
+    sale_price numeric DEFAULT 0,
+    is_sale boolean DEFAULT false,
+    featured_deal boolean DEFAULT false,
+    featured_override boolean DEFAULT false,
+    status public.offer_status DEFAULT 'draft'::public.offer_status,
+    CONSTRAINT chk_enforce_landed_cost_on_active CHECK (is_active = false OR landed_cost IS NOT NULL)
 );
 
 -- 9. product_group_categories Table
@@ -197,22 +200,50 @@ CREATE TABLE IF NOT EXISTS public.product_attribute_values (
 -- 14. promotions Table
 CREATE TABLE IF NOT EXISTS public.promotions (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
-    code text NOT NULL UNIQUE,
-    description text DEFAULT ''::text NOT NULL,
+    name text NOT NULL,
+    discount_code text UNIQUE,
     discount_type text CHECK (discount_type IN ('percentage', 'fixed_amount')) NOT NULL,
     discount_value numeric NOT NULL CHECK (discount_value > 0),
-    minimum_order_value numeric DEFAULT 0 NOT NULL CHECK (minimum_order_value >= 0),
-    max_uses integer,
-    current_uses integer DEFAULT 0 NOT NULL CHECK (current_uses >= 0),
+    valid_from timestamp with time zone DEFAULT now() NOT NULL,
+    valid_through timestamp with time zone,
     is_active boolean DEFAULT true NOT NULL,
-    starts_at timestamp with time zone DEFAULT now() NOT NULL,
-    expires_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    -- Temporary columns for compiling 06_triggers.sql (dropped in 08_rpcs.sql)
+    code text DEFAULT '',
+    minimum_order_value numeric DEFAULT 0,
+    current_uses integer DEFAULT 0,
+    max_uses integer,
+    starts_at timestamp with time zone DEFAULT now(),
     CONSTRAINT check_promotions_percentage_limit CHECK (discount_type != 'percentage' OR discount_value <= 100),
-    CONSTRAINT check_promotions_date_order CHECK (expires_at IS NULL OR expires_at > starts_at),
-    CONSTRAINT check_promotions_usage_limit CHECK (max_uses IS NULL OR current_uses <= max_uses)
+    CONSTRAINT check_promotions_date_order CHECK (valid_through IS NULL OR valid_through > valid_from)
 );
+
+-- 14b. offer_promotions Table
+CREATE TABLE IF NOT EXISTS public.offer_promotions (
+    offer_id uuid NOT NULL REFERENCES public.offers(id) ON DELETE CASCADE,
+    promotion_id uuid NOT NULL REFERENCES public.promotions(id) ON DELETE CASCADE,
+    PRIMARY KEY (offer_id, promotion_id)
+);
+
+-- 14c. promotions Expiry Trigger
+CREATE OR REPLACE FUNCTION public.check_promotion_expiry()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+BEGIN
+    IF NEW.valid_through IS NOT NULL AND NEW.valid_through < now() THEN
+        NEW.is_active := false;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_check_promotion_expiry
+    BEFORE INSERT OR UPDATE ON public.promotions
+    FOR EACH ROW
+    EXECUTE FUNCTION public.check_promotion_expiry();
 
 -- 15. carts Table
 CREATE TABLE IF NOT EXISTS public.carts (

@@ -63,15 +63,17 @@ RETURNS TABLE (
     product_name text,
     product_group_id uuid,
     offer_images text[],
-    checkout_price numeric,
-    retail_price numeric,
+    price numeric,
+    list_price numeric,
     msrp numeric,
-    sale_price numeric,
-    is_sale boolean,
-    featured_deal boolean,
-    featured_override boolean,
+    discount_pct integer,
+    market_savings_pct integer,
+    primary_badge_type text,
+    primary_badge_pct integer,
+    valid_from timestamp with time zone,
+    valid_through timestamp with time zone,
     offer_type public.offer_type,
-    offer_status public.offer_status
+    is_active boolean
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -99,19 +101,21 @@ BEGIN
         g.product_name,
         g.product_group_id,
         g.offer_images,
-        g.checkout_price,
-        g.retail_price,
+        g.price,
+        g.list_price,
         g.msrp,
-        g.sale_price,
-        g.is_sale,
-        g.featured_deal,
-        g.featured_override,
+        g.discount_pct,
+        g.market_savings_pct,
+        g.primary_badge_type,
+        g.primary_badge_pct,
+        g.valid_from,
+        g.valid_through,
         g.offer_type,
-        g.offer_status
+        g.is_active
     FROM public.vw_storefront_offer_grid g
     WHERE
-      (p_price_min IS NULL OR g.checkout_price >= p_price_min)
-      AND (p_price_max IS NULL OR g.checkout_price <= p_price_max)
+      (p_price_min IS NULL OR g.price >= p_price_min)
+      AND (p_price_max IS NULL OR g.price <= p_price_max)
       AND (
           p_search_query IS NULL
           OR g.product_group_id IN (
@@ -195,8 +199,8 @@ BEGIN
           )
       )
     ORDER BY
-        CASE WHEN p_sort = 'price-asc'  THEN g.checkout_price END ASC,
-        CASE WHEN p_sort = 'price-desc' THEN g.checkout_price END DESC,
+        CASE WHEN p_sort = 'price-asc'  THEN g.price END ASC,
+        CASE WHEN p_sort = 'price-desc' THEN g.price END DESC,
         CASE WHEN p_sort = 'newest'     THEN g.offer_id       END DESC,
         g.offer_id DESC
     LIMIT p_limit
@@ -246,8 +250,8 @@ BEGIN
         FROM public.vw_storefront_offer_grid g
         JOIN public.offers o ON g.offer_id = o.id
         WHERE
-          (p_price_min IS NULL OR g.checkout_price >= p_price_min)
-          AND (p_price_max IS NULL OR g.checkout_price <= p_price_max)
+          (p_price_min IS NULL OR g.price >= p_price_min)
+          AND (p_price_max IS NULL OR g.price <= p_price_max)
           AND (p_storage IS NULL OR EXISTS (
               SELECT 1 FROM public.products p WHERE p.id = g.product_id AND p.storage = ANY(p_storage)
           ))
@@ -292,8 +296,8 @@ BEGIN
         FROM public.vw_storefront_offer_grid g
         JOIN public.products p ON g.product_id = p.id
         WHERE
-          (p_price_min IS NULL OR g.checkout_price >= p_price_min)
-          AND (p_price_max IS NULL OR g.checkout_price <= p_price_max)
+          (p_price_min IS NULL OR g.price >= p_price_min)
+          AND (p_price_max IS NULL OR g.price <= p_price_max)
           AND (p_conditions IS NULL OR EXISTS (
               SELECT 1 FROM public.offers o WHERE o.id = g.offer_id AND o.condition::text = ANY(p_conditions)
           ))
@@ -339,8 +343,8 @@ BEGIN
         JOIN public.products p ON g.product_id = p.id
         JOIN public.color_dictionary cd ON p.color = cd.name
         WHERE
-          (p_price_min IS NULL OR g.checkout_price >= p_price_min)
-          AND (p_price_max IS NULL OR g.checkout_price <= p_price_max)
+          (p_price_min IS NULL OR g.price >= p_price_min)
+          AND (p_price_max IS NULL OR g.price <= p_price_max)
           AND (p_conditions IS NULL OR EXISTS (
               SELECT 1 FROM public.offers o WHERE o.id = g.offer_id AND o.condition::text = ANY(p_conditions)
           ))
@@ -384,8 +388,8 @@ BEGIN
         JOIN public.product_groups pg ON g.product_group_id = pg.id
         JOIN public.brands b ON pg.brand_id = b.id
         WHERE
-          (p_price_min IS NULL OR g.checkout_price >= p_price_min)
-          AND (p_price_max IS NULL OR g.checkout_price <= p_price_max)
+          (p_price_min IS NULL OR g.price >= p_price_min)
+          AND (p_price_max IS NULL OR g.price <= p_price_max)
           AND (p_conditions IS NULL OR EXISTS (
               SELECT 1 FROM public.offers o WHERE o.id = g.offer_id AND o.condition::text = ANY(p_conditions)
           ))
@@ -429,8 +433,8 @@ BEGIN
         JOIN public.product_group_categories pgc ON g.product_group_id = pgc.product_group_id
         JOIN public.categories c ON pgc.category_id = c.id
         WHERE
-          (p_price_min IS NULL OR g.checkout_price >= p_price_min)
-          AND (p_price_max IS NULL OR g.checkout_price <= p_price_max)
+          (p_price_min IS NULL OR g.price >= p_price_min)
+          AND (p_price_max IS NULL OR g.price <= p_price_max)
           AND (p_conditions IS NULL OR EXISTS (
               SELECT 1 FROM public.offers o WHERE o.id = g.offer_id AND o.condition::text = ANY(p_conditions)
           ))
@@ -478,8 +482,8 @@ BEGIN
         JOIN public.attributes a ON pav.attribute_id = a.id AND a.is_filterable = true
         LEFT JOIN public.attribute_options ao ON pav.option_id = ao.id
         WHERE
-          (p_price_min IS NULL OR g.checkout_price >= p_price_min)
-          AND (p_price_max IS NULL OR g.checkout_price <= p_price_max)
+          (p_price_min IS NULL OR g.price >= p_price_min)
+          AND (p_price_max IS NULL OR g.price <= p_price_max)
           AND (p_conditions IS NULL OR EXISTS (
               SELECT 1 FROM public.offers o WHERE o.id = g.offer_id AND o.condition::text = ANY(p_conditions)
           ))
@@ -534,8 +538,8 @@ BEGIN
     ),
     price_stats AS (
         SELECT
-            COALESCE(MIN(g.checkout_price), 0) AS min_price,
-            COALESCE(MAX(g.checkout_price), 0) AS max_price
+            COALESCE(MIN(g.price), 0) AS min_price,
+            COALESCE(MAX(g.price), 0) AS max_price
         FROM public.vw_storefront_offer_grid g
         WHERE
           (p_conditions IS NULL OR EXISTS (
@@ -583,8 +587,8 @@ BEGIN
         SELECT count(*) AS cnt
         FROM public.vw_storefront_offer_grid g
         WHERE
-          (p_price_min IS NULL OR g.checkout_price >= p_price_min)
-          AND (p_price_max IS NULL OR g.checkout_price <= p_price_max)
+          (p_price_min IS NULL OR g.price >= p_price_min)
+          AND (p_price_max IS NULL OR g.price <= p_price_max)
           AND (p_conditions IS NULL OR EXISTS (
               SELECT 1 FROM public.offers o WHERE o.id = g.offer_id AND o.condition::text = ANY(p_conditions)
           ))
@@ -707,7 +711,7 @@ AS $$
     JOIN public.products p ON pg.id = p.product_group_id
     JOIN public.offers o ON p.id = o.product_id
     WHERE b.is_active = true 
-      AND o.status = 'active' 
+      AND o.is_active = true 
       AND o.quantity > 0
       AND p.is_active = true
       AND pg.is_active = true
@@ -965,10 +969,10 @@ BEGIN
     WHERE id IN (SELECT offer_id FROM public.cart_items WHERE cart_id = p_cart_id)
     FOR UPDATE;
 
-    -- Calculate v_subtotal: Sum of (cart_items.quantity * offers.checkout_price)
-    SELECT COALESCE(SUM(ci.quantity * o.checkout_price), 0) INTO v_subtotal
+    -- Calculate v_subtotal: Sum of (cart_items.quantity * g.price)
+    SELECT COALESCE(SUM(ci.quantity * g.price), 0) INTO v_subtotal
     FROM public.cart_items ci
-    JOIN public.offers o ON ci.offer_id = o.id
+    JOIN public.vw_storefront_offer_grid g ON ci.offer_id = g.offer_id
     WHERE ci.cart_id = p_cart_id;
 
     IF v_subtotal = 0 THEN
@@ -1008,9 +1012,9 @@ BEGIN
         v_order_id,
         ci.offer_id,
         ci.quantity,
-        o.checkout_price
+        g.price
     FROM public.cart_items ci
-    JOIN public.offers o ON ci.offer_id = o.id
+    JOIN public.vw_storefront_offer_grid g ON ci.offer_id = g.offer_id
     WHERE ci.cart_id = p_cart_id;
 
     -- Update public.carts: Set status = 'converted'
@@ -1025,4 +1029,163 @@ $$;
 
 REVOKE EXECUTE ON FUNCTION public.checkout_cart_to_order(uuid, jsonb, jsonb) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.checkout_cart_to_order(uuid, jsonb, jsonb) TO authenticated;
+
+
+
+-- 99. CLEANUP OF DEPRECATED COLUMNS AND TRIGGERS (Strike 32)
+-- Drop temporary triggers and functions created in 06_triggers.sql
+DROP TRIGGER IF EXISTS trg_compute_offer_checkout_price ON public.offers CASCADE;
+DROP FUNCTION IF EXISTS public.compute_offer_checkout_price() CASCADE;
+
+-- Drop temporary columns from offers table
+ALTER TABLE public.offers DROP COLUMN IF EXISTS checkout_price CASCADE;
+ALTER TABLE public.offers DROP COLUMN IF EXISTS retail_price CASCADE;
+ALTER TABLE public.offers DROP COLUMN IF EXISTS sale_price CASCADE;
+ALTER TABLE public.offers DROP COLUMN IF EXISTS is_sale CASCADE;
+ALTER TABLE public.offers DROP COLUMN IF EXISTS featured_deal CASCADE;
+ALTER TABLE public.offers DROP COLUMN IF EXISTS featured_override CASCADE;
+ALTER TABLE public.offers DROP COLUMN IF EXISTS status CASCADE;
+DROP TYPE IF EXISTS public.offer_status CASCADE;
+
+-- Drop temporary columns from promotions table
+ALTER TABLE public.promotions DROP COLUMN IF EXISTS code CASCADE;
+ALTER TABLE public.promotions DROP COLUMN IF EXISTS minimum_order_value CASCADE;
+ALTER TABLE public.promotions DROP COLUMN IF EXISTS current_uses CASCADE;
+ALTER TABLE public.promotions DROP COLUMN IF EXISTS max_uses CASCADE;
+ALTER TABLE public.promotions DROP COLUMN IF EXISTS starts_at CASCADE;
+
+-- Redefine trigger functions referencing updated columns
+CREATE OR REPLACE FUNCTION public.validate_cart_item()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+    v_offer record;
+BEGIN
+    SELECT quantity, is_active INTO v_offer
+    FROM public.offers
+    WHERE id = NEW.offer_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Offer not found';
+    END IF;
+
+    IF NOT v_offer.is_active THEN
+        RAISE EXCEPTION 'Offer is currently inactive';
+    END IF;
+
+    IF NEW.quantity > v_offer.quantity THEN
+        RAISE EXCEPTION 'Requested quantity (%) exceeds available stock (%)', NEW.quantity, v_offer.quantity;
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.validate_order_item_price()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+    v_offer record;
+BEGIN
+    SELECT o.quantity, g.price INTO v_offer
+    FROM public.offers o
+    JOIN public.vw_storefront_offer_grid g ON o.id = g.offer_id
+    WHERE o.id = NEW.offer_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Offer not found or inactive';
+    END IF;
+
+    IF NEW.order_quantity > v_offer.quantity THEN
+        RAISE EXCEPTION 'Requested quantity (%) exceeds available stock (%)', NEW.order_quantity, v_offer.quantity;
+    END IF;
+
+    IF NEW.unit_price IS DISTINCT FROM v_offer.price THEN
+        RAISE EXCEPTION 'Order item unit_price (%) does not match current offer price (%)',
+            NEW.unit_price, v_offer.price;
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.increment_promotion_uses_on_order()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_promo record;
+BEGIN
+    IF NEW.promotion_id IS NULL THEN
+        RETURN NEW;
+    END IF;
+
+    SELECT id, is_active, valid_from, valid_through
+    INTO v_promo
+    FROM public.promotions
+    WHERE id = NEW.promotion_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Promotion with ID % not found', NEW.promotion_id;
+    END IF;
+
+    IF NOT v_promo.is_active THEN
+        RAISE EXCEPTION 'Promotion code is currently inactive';
+    END IF;
+
+    IF now() < v_promo.valid_from THEN
+        RAISE EXCEPTION 'Promotion has not started yet (scheduled to start at %)', v_promo.valid_from;
+    END IF;
+
+    IF v_promo.valid_through IS NOT NULL AND now() > v_promo.valid_through THEN
+        RAISE EXCEPTION 'Promotion has expired (expired at %)', v_promo.valid_through;
+    END IF;
+
+    UPDATE public.promotions
+    SET updated_at = now()
+    WHERE id = NEW.promotion_id;
+
+    RETURN NEW;
+END;
+$$;
+
+
+-- 100. Category Breadcrumb CTE (Strike 34)
+CREATE OR REPLACE FUNCTION public.get_category_breadcrumb_cte(p_slug text)
+RETURNS TABLE (
+    name text,
+    slug text
+)
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+    WITH RECURSIVE cat_tree AS (
+        -- Anchor member: find category by slug
+        SELECT id, name, slug, parent_id, 1 AS depth
+        FROM public.categories
+        WHERE slug = p_slug AND is_active = true
+        
+        UNION ALL
+        
+        -- Recursive member: find parents
+        SELECT c.id, c.name, c.slug, c.parent_id, ct.depth + 1 AS depth
+        FROM public.categories c
+        JOIN cat_tree ct ON c.id = ct.parent_id
+        WHERE c.is_active = true
+    )
+    SELECT ct.name, ct.slug
+    FROM cat_tree ct
+    ORDER BY ct.depth DESC;
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.get_category_breadcrumb_cte(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_category_breadcrumb_cte(text) TO authenticated, anon, service_role;
 

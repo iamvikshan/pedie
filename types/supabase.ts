@@ -293,83 +293,119 @@ export type Database = {
         }
         Relationships: []
       }
+      offer_promotions: {
+        Row: {
+          offer_id: string
+          promotion_id: string
+        }
+        Insert: {
+          offer_id: string
+          promotion_id: string
+        }
+        Update: {
+          offer_id?: string
+          promotion_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offer_promotions_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "offers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offer_promotions_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "vw_admin_offers_grid"
+            referencedColumns: ["offer_id"]
+          },
+          {
+            foreignKeyName: "offer_promotions_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "vw_storefront_cart_items"
+            referencedColumns: ["offer_id"]
+          },
+          {
+            foreignKeyName: "offer_promotions_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "vw_storefront_offer_grid"
+            referencedColumns: ["offer_id"]
+          },
+          {
+            foreignKeyName: "offer_promotions_promotion_id_fkey"
+            columns: ["promotion_id"]
+            isOneToOne: false
+            referencedRelation: "promotions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       offers: {
         Row: {
           admin_notes: string
           battery_health: number | null
-          checkout_price: number
           condition: Database["public"]["Enums"]["condition_grade"]
           created_at: string
-          featured_deal: boolean
-          featured_override: boolean
           id: string
           images: string[]
           includes: string[]
-          is_sale: boolean
+          is_active: boolean
           landed_cost: number | null
+          list_price: number
           msrp: number | null
           notes: string[]
           offer_type: Database["public"]["Enums"]["offer_type"]
           product_id: string
           quantity: number
-          retail_price: number
-          sale_price: number | null
           sku: string
           source: string
           source_url: string
-          status: Database["public"]["Enums"]["offer_status"]
           updated_at: string
         }
         Insert: {
           admin_notes?: string
           battery_health?: number | null
-          checkout_price: number
           condition?: Database["public"]["Enums"]["condition_grade"]
           created_at?: string
-          featured_deal?: boolean
-          featured_override?: boolean
           id?: string
           images?: string[]
           includes?: string[]
-          is_sale?: boolean
+          is_active?: boolean
           landed_cost?: number | null
+          list_price: number
           msrp?: number | null
           notes?: string[]
           offer_type?: Database["public"]["Enums"]["offer_type"]
           product_id: string
           quantity?: number
-          retail_price: number
-          sale_price?: number | null
           sku: string
           source?: string
           source_url?: string
-          status?: Database["public"]["Enums"]["offer_status"]
           updated_at?: string
         }
         Update: {
           admin_notes?: string
           battery_health?: number | null
-          checkout_price?: number
           condition?: Database["public"]["Enums"]["condition_grade"]
           created_at?: string
-          featured_deal?: boolean
-          featured_override?: boolean
           id?: string
           images?: string[]
           includes?: string[]
-          is_sale?: boolean
+          is_active?: boolean
           landed_cost?: number | null
+          list_price?: number
           msrp?: number | null
           notes?: string[]
           offer_type?: Database["public"]["Enums"]["offer_type"]
           product_id?: string
           quantity?: number
-          retail_price?: number
-          sale_price?: number | null
           sku?: string
           source?: string
           source_url?: string
-          status?: Database["public"]["Enums"]["offer_status"]
           updated_at?: string
         }
         Relationships: [
@@ -896,49 +932,40 @@ export type Database = {
       }
       promotions: {
         Row: {
-          code: string
           created_at: string
-          current_uses: number
-          description: string
+          discount_code: string | null
           discount_type: string
           discount_value: number
-          expires_at: string | null
           id: string
           is_active: boolean
-          max_uses: number | null
-          minimum_order_value: number
-          starts_at: string
+          name: string
           updated_at: string
+          valid_from: string
+          valid_through: string | null
         }
         Insert: {
-          code: string
           created_at?: string
-          current_uses?: number
-          description?: string
+          discount_code?: string | null
           discount_type: string
           discount_value: number
-          expires_at?: string | null
           id?: string
           is_active?: boolean
-          max_uses?: number | null
-          minimum_order_value?: number
-          starts_at?: string
+          name: string
           updated_at?: string
+          valid_from?: string
+          valid_through?: string | null
         }
         Update: {
-          code?: string
           created_at?: string
-          current_uses?: number
-          description?: string
+          discount_code?: string | null
           discount_type?: string
           discount_value?: number
-          expires_at?: string | null
           id?: string
           is_active?: boolean
-          max_uses?: number | null
-          minimum_order_value?: number
-          starts_at?: string
+          name?: string
           updated_at?: string
+          valid_from?: string
+          valid_through?: string | null
         }
         Relationships: []
       }
@@ -1050,7 +1077,7 @@ export type Database = {
           notes: string[] | null
           offer_id: string | null
           offer_images: string[] | null
-          offer_status: Database["public"]["Enums"]["offer_status"] | null
+          offer_status: string | null
           offer_type: Database["public"]["Enums"]["offer_type"] | null
           product_group_id: string | null
           product_id: string | null
@@ -1197,28 +1224,31 @@ export type Database = {
           cart_item_id: string | null
           category_name: string | null
           category_slug: string | null
-          checkout_price: number | null
           color: string | null
           condition: Database["public"]["Enums"]["condition_grade"] | null
-          featured_deal: boolean | null
-          featured_override: boolean | null
-          is_sale: boolean | null
+          discount_pct: number | null
+          is_active: boolean | null
           item_updated_at: string | null
+          list_price: number | null
+          market_savings_pct: number | null
           msrp: number | null
           offer_id: string | null
           offer_images: string[] | null
-          offer_status: Database["public"]["Enums"]["offer_status"] | null
           offer_type: Database["public"]["Enums"]["offer_type"] | null
+          price: number | null
+          primary_badge_pct: number | null
+          primary_badge_type: string | null
           product_group_id: string | null
           product_group_slug: string | null
           product_id: string | null
           product_name: string | null
           product_slug: string | null
           quantity: number | null
-          retail_price: number | null
-          sale_price: number | null
           sku: string | null
+          source_url: string | null
           storage: string | null
+          valid_from: string | null
+          valid_through: string | null
         }
         Relationships: [
           {
@@ -1292,26 +1322,29 @@ export type Database = {
           brand_slug: string | null
           category_name: string | null
           category_slug: string | null
-          checkout_price: number | null
           color: string | null
           condition: Database["public"]["Enums"]["condition_grade"] | null
-          featured_deal: boolean | null
-          featured_override: boolean | null
-          is_sale: boolean | null
+          discount_pct: number | null
+          is_active: boolean | null
+          list_price: number | null
+          market_savings_pct: number | null
           msrp: number | null
           offer_id: string | null
           offer_images: string[] | null
-          offer_status: Database["public"]["Enums"]["offer_status"] | null
           offer_type: Database["public"]["Enums"]["offer_type"] | null
+          price: number | null
+          primary_badge_pct: number | null
+          primary_badge_type: string | null
           product_group_id: string | null
           product_group_slug: string | null
           product_id: string | null
           product_name: string | null
           product_slug: string | null
-          retail_price: number | null
-          sale_price: number | null
           sku: string | null
+          source_url: string | null
           storage: string | null
+          valid_from: string | null
+          valid_through: string | null
         }
         Relationships: [
           {
@@ -1441,6 +1474,13 @@ export type Database = {
         Returns: string
       }
       gen_random_uuid_v7: { Args: never; Returns: string }
+      get_category_breadcrumb_cte: {
+        Args: { p_slug: string }
+        Returns: {
+          name: string
+          slug: string
+        }[]
+      }
       get_category_tree: {
         Args: { p_depth?: number; p_parent_id?: string }
         Returns: Json
@@ -1477,21 +1517,23 @@ export type Database = {
           p_storage?: string[]
         }
         Returns: {
-          checkout_price: number
-          featured_deal: boolean
-          featured_override: boolean
-          is_sale: boolean
+          discount_pct: number
+          is_active: boolean
+          list_price: number
+          market_savings_pct: number
           msrp: number
           offer_id: string
           offer_images: string[]
-          offer_status: Database["public"]["Enums"]["offer_status"]
           offer_type: Database["public"]["Enums"]["offer_type"]
+          price: number
+          primary_badge_pct: number
+          primary_badge_type: string
           product_group_id: string
           product_id: string
           product_name: string
-          retail_price: number
-          sale_price: number
           sku: string
+          valid_from: string
+          valid_through: string
         }[]
       }
       get_or_create_cart: {
@@ -1543,13 +1585,6 @@ export type Database = {
         | "good"
         | "acceptable"
         | "for_parts"
-      offer_status:
-        | "draft"
-        | "active"
-        | "reserved"
-        | "sold"
-        | "returned"
-        | "archived"
       offer_type: "standard" | "preorder" | "consignment"
       order_status:
         | "payment_due"
@@ -1696,14 +1731,6 @@ export const Constants = {
         "good",
         "acceptable",
         "for_parts",
-      ],
-      offer_status: [
-        "draft",
-        "active",
-        "reserved",
-        "sold",
-        "returned",
-        "archived",
       ],
       offer_type: ["standard", "preorder", "consignment"],
       order_status: [
