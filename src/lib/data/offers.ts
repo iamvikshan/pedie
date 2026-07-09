@@ -7,7 +7,7 @@ import {
   publicVwStorefrontOfferGridRowSchema,
   publicVwStorefrontPdpRowSchema,
 } from "@app-types/supazod"
-import { availableFiltersSchema } from "@data/filters"
+import { CATALOG_PAGE_SIZE, availableFiltersSchema } from "@data/filters"
 import { createClient } from "@lib/supabase/server"
 import { z } from "zod"
 
@@ -122,9 +122,16 @@ export async function getStorefrontOffers(params?: {
   discount_pct_gt?: number
   page?: number
   limit?: number
-}): Promise<PublicVwStorefrontOfferGridRow[]> {
+}): Promise<
+  PublicVwStorefrontOfferGridRow[] & {
+    data: PublicVwStorefrontOfferGridRow[]
+    count: number
+  }
+> {
   const supabase = await createClient()
-  let query = supabase.from("vw_storefront_offer_grid").select("*")
+  let query = supabase
+    .from("vw_storefront_offer_grid")
+    .select("*", { count: "exact" })
 
   if (params?.category_slug) {
     query = query.eq("category_slug", params.category_slug)
@@ -137,24 +144,43 @@ export async function getStorefrontOffers(params?: {
   }
 
   const page = params?.page ?? 1
-  const limit = params?.limit ?? 24
+  const limit = params?.limit ?? CATALOG_PAGE_SIZE
   const from = (page - 1) * limit
   const to = page * limit - 1
 
   query = query.range(from, to)
 
-  const { data, error } = await query
+  const { data, count, error } = await query
 
   if (error) {
     console.error("Error in getStorefrontOffers:", error)
-    return []
+    const emptyResult = [] as unknown as PublicVwStorefrontOfferGridRow[] & {
+      data: PublicVwStorefrontOfferGridRow[]
+      count: number
+    }
+    emptyResult.data = []
+    emptyResult.count = 0
+    return emptyResult
   }
 
   try {
-    return z.array(publicVwStorefrontOfferGridRowSchema).parse(data)
+    const parsedData = z.array(publicVwStorefrontOfferGridRowSchema).parse(data)
+    const result = parsedData as unknown as PublicVwStorefrontOfferGridRow[] & {
+      data: PublicVwStorefrontOfferGridRow[]
+      count: number
+    }
+    result.data = parsedData
+    result.count = count ?? 0
+    return result
   } catch (err) {
     console.error("Parse error in getStorefrontOffers:", err)
-    return []
+    const emptyResult = [] as unknown as PublicVwStorefrontOfferGridRow[] & {
+      data: PublicVwStorefrontOfferGridRow[]
+      count: number
+    }
+    emptyResult.data = []
+    emptyResult.count = 0
+    return emptyResult
   }
 }
 
