@@ -206,8 +206,7 @@ exclusively:
     composition operators (`.pick()`, `.omit()`, `.extend()`, etc.) directly
     from base sub-schemas imported from `types/supazod.ts`.
 - **Storefront Pricing Trigger:** All standard storefront pricing calculations
-  must be executed at the database layer using Postgres triggers, writing
-  `effective_price_kes` directly to Offer instances in the `offers` table.
+  must be executed at the database layer.
 
 ### Application, Routing, and Domain Logic
 
