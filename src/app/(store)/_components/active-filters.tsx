@@ -3,7 +3,7 @@
 import { PublicCategoriesRow, PublicBrandsRow } from "@app-types/supazod"
 import { Badge } from "@components/ui/badge"
 import { Button } from "@components/ui/button"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import { useTransition, useCallback } from "react"
 import { TbX } from "react-icons/tb"
 import type { CatalogFilters } from "@/lib/schemas/offers"
@@ -75,10 +75,10 @@ function updateFilterParams(
 export function ActiveFilters({
   currentFilters,
   availableFilters,
-  category_slug,
 }: ActiveFiltersProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const pathname = usePathname()
   const [isPending, startTransition] = useTransition()
 
   const hasFilters = Object.values(currentFilters).some(v =>
@@ -100,31 +100,31 @@ export function ActiveFilters({
         params = updateFilterParams(params, key, null)
       }
 
-      const basePath = category_slug ? `/shop/${category_slug}` : "/shop"
+      const basePath = pathname
       startTransition(() => {
         router.push(`${basePath}?${params.toString()}`, { scroll: false })
       })
     },
-    [searchParams, category_slug, router],
+    [searchParams, pathname, router],
   )
 
   const clearAll = useCallback(() => {
-    const basePath = category_slug ? `/shop/${category_slug}` : "/shop"
+    const basePath = pathname
     startTransition(() => {
       router.push(basePath, { scroll: false })
     })
-  }, [category_slug, router])
+  }, [pathname, router])
 
   const handleClearPrice = useCallback(() => {
     let params = new URLSearchParams(searchParams.toString())
     params = updateFilterParams(params, "priceMin", null)
     params = updateFilterParams(params, "priceMax", null)
 
-    const basePath = category_slug ? `/shop/${category_slug}` : "/shop"
+    const basePath = pathname
     startTransition(() => {
       router.push(`${basePath}?${params.toString()}`, { scroll: false })
     })
-  }, [searchParams, category_slug, router])
+  }, [searchParams, pathname, router])
 
   // A generic renderer for text-based pills (Condition, Storage, Color)
   // UPGRADED: Now perfectly matches the rich badge UI

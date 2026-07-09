@@ -1,7 +1,7 @@
 "use client"
 
 import { Button } from "@components/ui/button"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import { useCallback, useMemo } from "react"
 import { TbChevronLeft, TbChevronRight } from "react-icons/tb"
 
@@ -36,13 +36,10 @@ function PageButton({ page, currentPage, onClick }: PageButtonProps) {
   )
 }
 
-export function Pagination({
-  currentPage,
-  totalPages,
-  category_slug,
-}: PaginationProps) {
+export function Pagination({ currentPage, totalPages }: PaginationProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const pathname = usePathname()
 
   const handlePageChange = useCallback(
     (page: number) => {
@@ -53,10 +50,10 @@ export function Pagination({
         params.set("page", page.toString())
       }
       const paramsStr = params.toString()
-      const basePath = category_slug ? `/shop/${category_slug}` : "/shop"
+      const basePath = pathname
       router.push(paramsStr ? `${basePath}?${paramsStr}` : basePath)
     },
-    [router, searchParams, category_slug],
+    [router, searchParams, pathname],
   )
 
   const handlePrev = useCallback(() => {

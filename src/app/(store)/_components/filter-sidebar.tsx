@@ -12,7 +12,7 @@ import {
   PublicConditionGrade,
   PublicVwStorefrontOfferGridRow,
 } from "@app-types/supazod"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import {
   Suspense,
   useCallback,
@@ -100,10 +100,10 @@ const FilterCheckboxItem = memo(function FilterCheckboxItem({
 function FilterSidebarInner({
   availableFilters,
   currentFilters,
-  category_slug,
 }: CatalogFilterSidebarProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const pathname = usePathname()
 
   const [isPending, startTransition] = useTransition()
   const setIsFiltering = useFilterStore(s => s.setIsFiltering)
@@ -117,12 +117,12 @@ function FilterSidebarInner({
 
   const pushUpdate = useCallback(
     (params: URLSearchParams) => {
-      const basePath = category_slug ? `/shop/${category_slug}` : "/shop"
+      const basePath = pathname
       startTransition(() => {
         router.push(`${basePath}?${params.toString()}`, { scroll: false })
       })
     },
-    [category_slug, router],
+    [pathname, router],
   )
 
   const handleCheckboxChange = useCallback(

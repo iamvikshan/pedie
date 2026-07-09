@@ -1,8 +1,9 @@
 import { Breadcrumbs } from "@/app/(store)/_components/breadcrumbs"
 import { CatalogGrid } from "@/app/(store)/_components/catalog-grid"
 import { Pagination } from "@/app/(store)/_components/pagination"
-import { getStorefrontOffers, getStorefrontOffersCount } from "@data/offers"
+import { getStorefrontOffers } from "@data/offers"
 import type { Metadata } from "next"
+import { redirect } from "next/navigation"
 
 export const metadata: Metadata = {
   title: "Shop All Products | Pedie",
@@ -25,12 +26,16 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
   const page = isNaN(pageParam) || pageParam < 1 ? 1 : pageParam
   const limit = 24
 
-  const [rows, totalCount] = await Promise.all([
-    getStorefrontOffers({ page, limit }),
-    getStorefrontOffersCount(),
-  ])
+  const { data: rows, count: totalCount } = await getStorefrontOffers({
+    page,
+    limit,
+  })
 
   const totalPages = Math.ceil(totalCount / limit)
+
+  if (page > totalPages && totalPages > 0) {
+    redirect(`/shop?page=${totalPages}`)
+  }
 
   return (
     <div className='w-full pedie-container py-8'>

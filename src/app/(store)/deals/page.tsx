@@ -1,7 +1,8 @@
 import { CatalogGrid } from "@/app/(store)/_components/catalog-grid"
 import { Pagination } from "@/app/(store)/_components/pagination"
-import { getStorefrontOffers, getStorefrontOffersCount } from "@data/offers"
+import { getStorefrontOffers } from "@data/offers"
 import type { Metadata } from "next"
+import { redirect } from "next/navigation"
 
 export const metadata: Metadata = {
   title: "Deals | Pedie",
@@ -21,12 +22,17 @@ export default async function DealsPage({ searchParams }: DealsPageProps) {
   const page = isNaN(pageParam) || pageParam < 1 ? 1 : pageParam
   const limit = 24
 
-  const [rows, totalCount] = await Promise.all([
-    getStorefrontOffers({ discount_pct_gt: 0, page, limit }),
-    getStorefrontOffersCount({ discount_pct_gt: 0 }),
-  ])
+  const { data: rows, count: totalCount } = await getStorefrontOffers({
+    discount_pct_gt: 0,
+    page,
+    limit,
+  })
 
   const totalPages = Math.ceil(totalCount / limit)
+
+  if (page > totalPages && totalPages > 0) {
+    redirect(`/deals?page=${totalPages}`)
+  }
 
   return (
     <div className='w-full pedie-container py-8'>
