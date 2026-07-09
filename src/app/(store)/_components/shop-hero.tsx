@@ -14,9 +14,9 @@ export function ShopHero({ category, searchQuery }: ShopHeroProps) {
   const isSearch = Boolean(searchQuery)
   const isCategory = Boolean(category)
 
-  // 2. Derive Content
+  const defaultText = "Browse our full catalogue of premium refurbished tech."
   let title = "All Devices"
-  let description = "Browse our full catalogue of premium refurbished tech."
+  let description = defaultText
   let imageUrl = null
 
   if (isSearch) {
@@ -24,7 +24,7 @@ export function ShopHero({ category, searchQuery }: ShopHeroProps) {
     description = "Explore the best deals matching your search criteria."
   } else if (isCategory && category) {
     title = category.name
-    description = category.description
+    description = category.description || defaultText
     imageUrl = category.image ? getCdnUrl(category.image) : null
   }
 

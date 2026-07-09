@@ -14,6 +14,9 @@ export type ReferralCtaProps = {
 }
 
 export function ReferralCta({ product, offer, siteUrl }: ReferralCtaProps) {
+  const whatsappNumber = WHATSAPP_NUMBER as string
+  if (!whatsappNumber) return null
+
   const name = product.product_name ?? ""
   const storage = product.storage ?? ""
   const color = product.color ?? ""

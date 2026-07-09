@@ -1,4 +1,3 @@
-import { useMemo } from "react"
 import { Badge } from "@components/ui/badge"
 import { ProductCard } from "@/app/(store)/_components/product-card"
 import { PriceDisplay } from "@/app/(store)/_components/price-display"
@@ -19,10 +18,11 @@ export function CatalogCard({ row, priority }: CatalogCardProps) {
 
   const href = `/products/${row.product_slug}?condition=${row.condition}`
 
-  const isSale = row.discount_pct !== null && row.discount_pct > 0
+  const isSale = row.primary_badge_type === "sale"
 
-  const badges = useMemo(() => {
-    const topRight = isSale ? (
+  const badges = {
+    topLeft: null,
+    topRight: isSale ? (
       <Badge
         variant='discount'
         size='lg'
@@ -31,9 +31,8 @@ export function CatalogCard({ row, priority }: CatalogCardProps) {
         <TbFlame className='h-3.5 w-3.5' aria-hidden='true' />
         Sale
       </Badge>
-    ) : null
-    return { topLeft: null, topRight }
-  }, [isSale])
+    ) : null,
+  }
 
   return (
     <ProductCard

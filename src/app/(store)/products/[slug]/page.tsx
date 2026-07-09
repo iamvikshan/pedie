@@ -47,8 +47,6 @@ export async function generateMetadata({
   return constructMetadata(meta)
 }
 
-const EMPTY_ARRAY: never[] = []
-
 export default async function ProductPage({
   params,
   searchParams,
@@ -64,11 +62,18 @@ export default async function ProductPage({
   const siblingsResult = siblingVariantAirlockSchema
     .array()
     .safeParse(product.sibling_variants)
+  if (!siblingsResult.success) {
+    throw new Error("Schema Validation Failed: " + siblingsResult.error.message)
+  }
+  const siblings = siblingsResult.data
+
   const offersResult = activeOfferAirlockSchema
     .array()
     .safeParse(product.active_offers)
-  const siblings = siblingsResult.success ? siblingsResult.data : EMPTY_ARRAY
-  const offers = offersResult.success ? offersResult.data : EMPTY_ARRAY
+  if (!offersResult.success) {
+    throw new Error("Schema Validation Failed: " + offersResult.error.message)
+  }
+  const offers = offersResult.data
 
   // Fetch related offers and reviews
   const [related, reviews] = await Promise.all([

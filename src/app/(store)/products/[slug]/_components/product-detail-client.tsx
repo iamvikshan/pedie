@@ -47,12 +47,16 @@ function useUrlSync(
   sku: string | undefined,
 ) {
   useEffect(() => {
-    if (!sku) return
+    if (!productSlug || !sku) return
+    const cleanedSlug = productSlug.trim()
+    const cleanedSku = sku.trim()
+    if (!cleanedSlug || !cleanedSku) return
+
     try {
       window.history.replaceState(
         null,
         "",
-        `/products/${productSlug}?sku=${sku}`,
+        `/products/${encodeURIComponent(cleanedSlug)}?sku=${encodeURIComponent(cleanedSku)}`,
       )
     } catch (error) {
       console.error("Failed to update URL:", error)

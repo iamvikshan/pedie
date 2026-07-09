@@ -27,7 +27,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
           type='checkbox'
           className='peer sr-only'
           ref={ref}
-          disabled={isLoading ?? props.disabled}
+          disabled={isLoading || !!props.disabled}
           {...props}
         />
         {children ?? (

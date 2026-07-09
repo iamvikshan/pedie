@@ -124,7 +124,10 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
 
   useEffect(() => {
     if (activeIndex >= 0 && dropdownRef.current) {
-      const item = dropdownRef.current.children[activeIndex] as HTMLElement
+      const item = dropdownRef.current.children[activeIndex] as
+        | HTMLElement
+        | undefined
+      if (!item) return
       item.scrollIntoView({ block: "nearest" })
     }
   }, [activeIndex])

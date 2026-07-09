@@ -54,8 +54,17 @@ export function UserEntryLink({ variant, onClick }: UserEntryLinkProps) {
     )
   }
 
-  const seed = profile?.first_name ?? user.id
-  const displayName = profile?.first_name ?? "My Account"
+  const getFallbackName = (
+    firstName: string | null | undefined,
+    userId: string | undefined,
+  ): string => {
+    if (firstName && firstName.trim() !== "") return firstName.trim()
+    if (userId && userId.trim() !== "") return userId.trim()
+    return "My Account"
+  }
+
+  const seed = getFallbackName(profile?.first_name, user.id)
+  const displayName = getFallbackName(profile?.first_name, user.id)
 
   if (variant === "desktop") {
     return (
