@@ -8,7 +8,9 @@ import { PublicCategoriesRow } from "@app-types/supazod"
 
 export async function PopularCategories() {
   const allCategories = await getStorefrontCategories()
-  const categories = allCategories.filter((c: PublicCategoriesRow) => !c.parent_id)
+  const categories = allCategories.filter(
+    (c: PublicCategoriesRow) => !c.parent_id,
+  )
 
   if (categories.length === 0) {
     return null
@@ -47,7 +49,7 @@ export async function PopularCategories() {
             {/* The Tile (Pedie 2.0 Physics & Shape) */}
             <div className='glass relative flex h-16 w-16 md:h-20 md:w-20 items-center justify-center overflow-hidden rounded-2xl shadow-sm transition-all duration-300 group-hover:-translate-y-1 group-hover:border-primary/30 group-hover:bg-surface group-hover:shadow-xl group-hover:shadow-primary/5 group-active:scale-[0.96]'>
               {category.image ? (
-                <CategoryImage src={category.image} name={category.name ?? ""} />
+                <CategoryImage src={category.image} name={category.name} />
               ) : (
                 <span className='px-1 text-center text-[10px] font-bold text-ink-muted opacity-50'>
                   {category.name}

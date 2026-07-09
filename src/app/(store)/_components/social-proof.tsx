@@ -4,13 +4,24 @@ import { getFeaturedReviews } from "@/lib/data/reviews"
 export async function SocialProof() {
   const featuredReviews = await getFeaturedReviews()
 
-  const reviews = featuredReviews.map(r => ({
-    id: r.id,
-    content: r.body ?? r.title ?? "Outstanding quality and service! Highly recommended.",
-    author: "Verified Buyer",
-    product: "Premium Device",
-    condition: "Excellent"
-  }))
+  const reviews = featuredReviews.map(r => {
+    let author = "Verified Buyer"
+    if (r.profiles && (r.profiles.first_name || r.profiles.last_name)) {
+      const first = r.profiles.first_name
+      const last = r.profiles.last_name
+      author = `${first} ${last}`.trim()
+    }
+
+    const product = r.product_groups?.name ?? "Premium Device"
+
+    return {
+      id: r.id,
+      content: r.body ?? "Outstanding quality and service! Highly recommended.",
+      author,
+      product,
+      condition: "Excellent",
+    }
+  })
 
   if (reviews.length === 0) {
     return null
@@ -54,7 +65,6 @@ export async function SocialProof() {
               <div className='flex flex-col'>
                 <div className='flex items-center gap-1'>
                   <span className='font-bold text-ink'>{review.author}</span>
-                  {/* Swapped to TbShieldCheckFilled for universal compatibility */}
                   <TbShieldCheckFilled
                     className='h-4 w-4 text-primary'
                     title='Verified Buyer'

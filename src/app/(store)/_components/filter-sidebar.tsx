@@ -1,33 +1,37 @@
 "use client"
 
-import { useRouter, useSearchParams } from "next/navigation"
-import { Suspense, useTransition, useState, useEffect } from "react"
-import { PublicCategoriesRow, PublicBrandsRow } from "@app-types/supazod"
-import { RangeSlider } from "@/app/(store)/_components/range-slider"
-import { FilterSection } from "@/app/(store)/_components/filter-section"
 import { FilterCheckbox } from "@/app/(store)/_components/filter-checkbox"
+import { FilterSection } from "@/app/(store)/_components/filter-section"
+import { RangeSlider } from "@/app/(store)/_components/range-slider"
+import type { CatalogFilters } from "@/lib/schemas/offers"
 import { useFilterStore } from "@/store/filterStore"
+import {
+  PublicBrandsRow,
+  PublicCategoriesRow,
+  PublicColorDictionaryRow,
+  PublicConditionGrade,
+  PublicVwStorefrontOfferGridRow,
+} from "@app-types/supazod"
+import { useRouter, useSearchParams } from "next/navigation"
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useTransition,
+  memo,
+} from "react"
 
 export type CatalogFilterSidebarProps = {
-  categorySlug?: string
-  currentFilters: {
-    category?: string[]
-    brand?: string[]
-    condition?: string[]
-    storage?: string[]
-    color_family?: string[]
-    priceMin?: number
-    priceMax?: number
-  }
+  category_slug?: PublicCategoriesRow["slug"]
+  currentFilters: CatalogFilters
   availableFilters: {
     category: PublicCategoriesRow[]
     brand: PublicBrandsRow[]
-    condition: string[]
-    storage: string[]
-    color_family: {
-      name_key: string
-      hex_code: string
-    }[]
+    condition: PublicConditionGrade[]
+    storage: NonNullable<PublicVwStorefrontOfferGridRow["storage"]>[]
+    color_family: Pick<PublicColorDictionaryRow, "name" | "hex_code">[]
     priceRange: {
       min: number
       max: number
@@ -38,7 +42,7 @@ export type CatalogFilterSidebarProps = {
 function updateFilterParams(
   params: URLSearchParams,
   key: string,
-  values: string[] | string | null | undefined
+  values: string[] | string | null | undefined,
 ): URLSearchParams {
   const newParams = new URLSearchParams(params.toString())
   if (values === null || values === undefined) {
@@ -59,10 +63,44 @@ function updateFilterParams(
   return newParams
 }
 
+type FilterCheckboxItemProps = {
+  filterKey: string
+  value: string
+  label: string
+  checked: boolean
+  isLoading: boolean
+  onChange: (key: string, value: string) => void
+  tintHex?: string
+}
+
+const FilterCheckboxItem = memo(function FilterCheckboxItem({
+  filterKey,
+  value,
+  label,
+  checked,
+  isLoading,
+  onChange,
+  tintHex,
+}: FilterCheckboxItemProps) {
+  const handleChange = useCallback(() => {
+    onChange(filterKey, value)
+  }, [onChange, filterKey, value])
+
+  return (
+    <FilterCheckbox
+      label={label}
+      checked={checked}
+      isLoading={isLoading}
+      onChange={handleChange}
+      tintHex={tintHex}
+    />
+  )
+})
+
 function FilterSidebarInner({
   availableFilters,
   currentFilters,
-  categorySlug,
+  category_slug,
 }: CatalogFilterSidebarProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -77,46 +115,77 @@ function FilterSidebarInner({
 
   const [activeFilterId, setActiveFilterId] = useState<string | null>(null)
 
-  const pushUpdate = (params: URLSearchParams) => {
-    const basePath = categorySlug ? `/shop/${categorySlug}` : "/shop"
-    startTransition(() => {
-      router.push(`${basePath}?${params.toString()}`, { scroll: false })
-    })
-  }
+  const pushUpdate = useCallback(
+    (params: URLSearchParams) => {
+      const basePath = category_slug ? `/shop/${category_slug}` : "/shop"
+      startTransition(() => {
+        router.push(`${basePath}?${params.toString()}`, { scroll: false })
+      })
+    },
+    [category_slug, router],
+  )
 
-  const handleCheckboxChange = (key: string, value: string) => {
-    setActiveFilterId(`${key}-${value}`)
+  const handleCheckboxChange = useCallback(
+    (key: string, value: string) => {
+      setActiveFilterId(`${key}-${value}`)
 
-    const currentValues =
-      (currentFilters[key as keyof typeof currentFilters] as
-        | string[]
-        | undefined) ?? []
-    const newValues = currentValues.includes(value)
-      ? currentValues.filter(v => v !== value)
-      : [...currentValues, value]
+      const currentValues =
+        (currentFilters[key as keyof typeof currentFilters] as
+          | string[]
+          | undefined) ?? []
+      const newValues = currentValues.includes(value)
+        ? currentValues.filter(v => v !== value)
+        : [...currentValues, value]
 
-    const params = updateFilterParams(
-      new URLSearchParams(searchParams.toString()),
-      key,
-      newValues,
-    )
-    pushUpdate(params)
-  }
+      const params = updateFilterParams(
+        new URLSearchParams(searchParams.toString()),
+        key,
+        newValues,
+      )
+      pushUpdate(params)
+    },
+    [currentFilters, searchParams, pushUpdate],
+  )
 
-  const handlePriceCommit = (value: [number, number]) => {
-    let params = new URLSearchParams(searchParams.toString())
-    params = updateFilterParams(
-      params,
-      "priceMin",
-      value[0] > availableFilters.priceRange.min ? value[0].toString() : null,
-    )
-    params = updateFilterParams(
-      params,
-      "priceMax",
-      value[1] < availableFilters.priceRange.max ? value[1].toString() : null,
-    )
-    pushUpdate(params)
-  }
+  const handlePriceCommit = useCallback(
+    (value: [number, number]) => {
+      let params = new URLSearchParams(searchParams.toString())
+      params = updateFilterParams(
+        params,
+        "priceMin",
+        value[0] > availableFilters.priceRange.min ? value[0].toString() : null,
+      )
+      params = updateFilterParams(
+        params,
+        "priceMax",
+        value[1] < availableFilters.priceRange.max ? value[1].toString() : null,
+      )
+      pushUpdate(params)
+    },
+    [
+      searchParams,
+      availableFilters.priceRange.min,
+      availableFilters.priceRange.max,
+      pushUpdate,
+    ],
+  )
+
+  const priceValue: [number, number] = useMemo(
+    () => [
+      currentFilters.priceMin ?? availableFilters.priceRange.min,
+      currentFilters.priceMax ?? availableFilters.priceRange.max,
+    ],
+    [
+      currentFilters.priceMin,
+      currentFilters.priceMax,
+      availableFilters.priceRange.min,
+      availableFilters.priceRange.max,
+    ],
+  )
+
+  const handleClearAll = useCallback(() => {
+    pushUpdate(new URLSearchParams())
+  }, [pushUpdate])
 
   return (
     <div className='w-full flex flex-col gap-8'>
@@ -127,9 +196,7 @@ function FilterSidebarInner({
         </span>
         {Object.keys(currentFilters).length > 0 && (
           <button
-            onClick={() => {
-              pushUpdate(new URLSearchParams())
-            }}
+            onClick={handleClearAll}
             className='text-xs text-primary hover:underline font-bold transition-all active:scale-95'
           >
             Clear all
@@ -142,18 +209,16 @@ function FilterSidebarInner({
         <FilterSection title='Category' defaultOpen={false}>
           <div className='pt-2 pb-1 space-y-2.5'>
             {availableFilters.category.map((cat: PublicCategoriesRow) => (
-              <FilterCheckbox
+              <FilterCheckboxItem
                 key={cat.slug}
-                label={cat.name ?? ""}
-                checked={(currentFilters.category ?? []).includes(
-                  cat.slug ?? "",
-                )}
+                filterKey='category'
+                value={cat.slug}
+                label={cat.name}
+                checked={(currentFilters.category ?? []).includes(cat.slug)}
                 isLoading={
                   isPending && activeFilterId === `category-${cat.slug}`
                 }
-                onChange={() => {
-                  handleCheckboxChange("category", cat.slug ?? "")
-                }}
+                onChange={handleCheckboxChange}
               />
             ))}
           </div>
@@ -165,16 +230,18 @@ function FilterSidebarInner({
         <FilterSection title='Condition' defaultOpen={true}>
           <div className='pt-2 pb-1 space-y-2.5'>
             {availableFilters.condition.map((condition: string) => (
-              <FilterCheckbox
+              <FilterCheckboxItem
                 key={condition}
+                filterKey='condition'
+                value={condition}
                 label={condition}
-                checked={(currentFilters.condition ?? []).includes(condition)}
+                checked={(currentFilters.condition ?? []).includes(
+                  condition as PublicConditionGrade,
+                )}
                 isLoading={
                   isPending && activeFilterId === `condition-${condition}`
                 }
-                onChange={() => {
-                  handleCheckboxChange("condition", condition)
-                }}
+                onChange={handleCheckboxChange}
               />
             ))}
           </div>
@@ -186,18 +253,16 @@ function FilterSidebarInner({
         <FilterSection title='Brand' defaultOpen={true}>
           <div className='pt-2 pb-1 space-y-2.5'>
             {availableFilters.brand.map((brand: PublicBrandsRow) => (
-              <FilterCheckbox
+              <FilterCheckboxItem
                 key={brand.slug}
-                label={brand.name ?? ""}
-                checked={(currentFilters.brand ?? []).includes(
-                  brand.slug ?? "",
-                )}
+                filterKey='brand'
+                value={brand.slug}
+                label={brand.name}
+                checked={(currentFilters.brand ?? []).includes(brand.slug)}
                 isLoading={
                   isPending && activeFilterId === `brand-${brand.slug}`
                 }
-                onChange={() => {
-                  handleCheckboxChange("brand", brand.slug ?? "")
-                }}
+                onChange={handleCheckboxChange}
               />
             ))}
           </div>
@@ -209,14 +274,14 @@ function FilterSidebarInner({
         <FilterSection title='Storage' defaultOpen={false}>
           <div className='pt-2 pb-1 space-y-2.5'>
             {availableFilters.storage.map((storage: string) => (
-              <FilterCheckbox
+              <FilterCheckboxItem
                 key={storage}
+                filterKey='storage'
+                value={storage}
                 label={storage}
                 checked={(currentFilters.storage ?? []).includes(storage)}
                 isLoading={isPending && activeFilterId === `storage-${storage}`}
-                onChange={() => {
-                  handleCheckboxChange("storage", storage)
-                }}
+                onChange={handleCheckboxChange}
               />
             ))}
           </div>
@@ -228,21 +293,21 @@ function FilterSidebarInner({
         <FilterSection title='Color' defaultOpen={false}>
           <div className='pt-2 pb-1 space-y-2.5 flex flex-wrap gap-x-4 gap-y-2.5'>
             {availableFilters.color_family.map(
-              (colorFamily: { name_key: string; hex_code: string }) => (
-                <FilterCheckbox
-                  key={colorFamily.name_key}
-                  label={colorFamily.name_key}
+              (colorFamily: { name: string; hex_code: string }) => (
+                <FilterCheckboxItem
+                  key={colorFamily.name}
+                  filterKey='color_family'
+                  value={colorFamily.name}
+                  label={colorFamily.name}
                   tintHex={colorFamily.hex_code}
                   checked={(currentFilters.color_family ?? []).includes(
-                    colorFamily.name_key,
+                    colorFamily.name,
                   )}
                   isLoading={
                     isPending &&
-                    activeFilterId === `color_family-${colorFamily.name_key}`
+                    activeFilterId === `color_family-${colorFamily.name}`
                   }
-                  onChange={() => {
-                    handleCheckboxChange("color_family", colorFamily.name_key)
-                  }}
+                  onChange={handleCheckboxChange}
                 />
               ),
             )}
@@ -256,10 +321,7 @@ function FilterSidebarInner({
           <RangeSlider
             min={availableFilters.priceRange.min}
             max={availableFilters.priceRange.max}
-            value={[
-              currentFilters.priceMin ?? availableFilters.priceRange.min,
-              currentFilters.priceMax ?? availableFilters.priceRange.max,
-            ]}
+            value={priceValue}
             onValueCommit={handlePriceCommit}
           />
         </FilterSection>

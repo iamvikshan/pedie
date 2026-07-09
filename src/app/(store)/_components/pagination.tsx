@@ -2,38 +2,75 @@
 
 import { Button } from "@components/ui/button"
 import { useRouter, useSearchParams } from "next/navigation"
+import { useCallback, useMemo } from "react"
 import { TbChevronLeft, TbChevronRight } from "react-icons/tb"
+
+import type { PublicCategoriesRow } from "@app-types/supazod"
 
 type PaginationProps = {
   currentPage: number
   totalPages: number
-  categorySlug: string | null
+  category_slug: PublicCategoriesRow["slug"] | null
+}
+
+type PageButtonProps = {
+  page: number | string
+  currentPage: number
+  onClick: (page: number) => void
+}
+
+function PageButton({ page, currentPage, onClick }: PageButtonProps) {
+  const handleClick = useCallback(() => {
+    onClick(page as number)
+  }, [page, onClick])
+
+  return (
+    <Button
+      variant={currentPage === page ? "premium" : "ghost"}
+      size='sm'
+      onClick={handleClick}
+      className='w-9 h-9 p-0 rounded-full'
+    >
+      {page}
+    </Button>
+  )
 }
 
 export function Pagination({
   currentPage,
   totalPages,
-  categorySlug,
+  category_slug,
 }: PaginationProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
 
+  const handlePageChange = useCallback(
+    (page: number) => {
+      const params = new URLSearchParams(searchParams.toString())
+      if (page === 1) {
+        params.delete("page")
+      } else {
+        params.set("page", page.toString())
+      }
+      const paramsStr = params.toString()
+      const basePath = category_slug ? `/shop/${category_slug}` : "/shop"
+      router.push(paramsStr ? `${basePath}?${paramsStr}` : basePath)
+    },
+    [router, searchParams, category_slug],
+  )
+
+  const handlePrev = useCallback(() => {
+    handlePageChange(currentPage - 1)
+  }, [currentPage, handlePageChange])
+
+  const handleNext = useCallback(() => {
+    handlePageChange(currentPage + 1)
+  }, [currentPage, handlePageChange])
+
   if (totalPages <= 1) return null
 
-  const handlePageChange = (page: number) => {
-    const params = new URLSearchParams(searchParams.toString())
-    if (page === 1) {
-      params.delete("page")
-    } else {
-      params.set("page", page.toString())
-    }
-    const paramsStr = params.toString()
-    const basePath = categorySlug ? `/shop/${categorySlug}` : "/shop"
-    router.push(paramsStr ? `${basePath}?${paramsStr}` : basePath)
-  }
-
   // Generate page numbers to display
-  const getPageNumbers = () => {
+  const pageNumbers = useMemo(() => {
     const pages = []
     const maxVisible = 5
 
@@ -59,7 +96,7 @@ export function Pagination({
       }
     }
     return pages
-  }
+  }, [currentPage, totalPages])
 
   return (
     <div className='flex items-center justify-center gap-2 mt-12'>
@@ -67,9 +104,7 @@ export function Pagination({
         variant='secondary'
         size='sm'
         disabled={currentPage === 1}
-        onClick={() => {
-          handlePageChange(currentPage - 1)
-        }}
+        onClick={handlePrev}
         className='flex items-center gap-1 px-3'
       >
         <TbChevronLeft className='h-4 w-4' />
@@ -77,7 +112,7 @@ export function Pagination({
       </Button>
 
       <div className='flex items-center gap-1'>
-        {getPageNumbers().map((page, index) => {
+        {pageNumbers.map((page, index) => {
           const key =
             page === "..."
               ? `ellipsis-${index}-${currentPage}-${totalPages}`
@@ -88,17 +123,12 @@ export function Pagination({
               ...
             </span>
           ) : (
-            <Button
+            <PageButton
               key={key}
-              variant={currentPage === page ? "premium" : "ghost"}
-              size='sm'
-              onClick={() => {
-                handlePageChange(page as number)
-              }}
-              className='w-9 h-9 p-0 rounded-full'
-            >
-              {page}
-            </Button>
+              page={page}
+              currentPage={currentPage}
+              onClick={handlePageChange}
+            />
           )
         })}
       </div>
@@ -107,9 +137,7 @@ export function Pagination({
         variant='secondary'
         size='sm'
         disabled={currentPage === totalPages}
-        onClick={() => {
-          handlePageChange(currentPage + 1)
-        }}
+        onClick={handleNext}
         className='flex items-center gap-1 px-3'
       >
         <span>Next</span>

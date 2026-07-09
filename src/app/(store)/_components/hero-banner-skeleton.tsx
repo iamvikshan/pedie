@@ -1,8 +1,7 @@
 export function HeroBannerSkeleton() {
   return (
-    <div
+    <output
       className='relative w-full h-[340px] md:h-[420px] overflow-hidden rounded-3xl bg-surface-variant animate-pulse'
-      role='status'
       aria-label='Loading featured deals...'
     >
       {/* The Pedie 2.0 Glass Content Card Skeleton */}
@@ -26,6 +25,6 @@ export function HeroBannerSkeleton() {
 
       {/* The "Dynamic Island" Nav Pill Skeleton */}
       <div className='absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center rounded-full border border-white/10 bg-black/10 px-3 py-1.5 shadow-xl backdrop-blur-md md:bottom-6 md:px-4 md:py-2.5 h-9 w-40 md:h-12 md:w-56' />
-    </div>
+    </output>
   )
 }

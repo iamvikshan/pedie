@@ -54,8 +54,8 @@ export function UserEntryLink({ variant, onClick }: UserEntryLinkProps) {
     )
   }
 
-  const seed = profile?.first_name || user.id
-  const displayName = profile?.first_name || "My Account"
+  const seed = profile?.first_name ?? user.id
+  const displayName = profile?.first_name ?? "My Account"
 
   if (variant === "desktop") {
     return (

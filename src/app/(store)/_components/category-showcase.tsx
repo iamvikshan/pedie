@@ -3,18 +3,20 @@ import { getCategoryBySlug } from "@data/categories"
 import { getStorefrontOffers } from "@data/offers"
 import { Section } from "@/app/(store)/_components/section"
 
+import type { PublicCategoriesRow } from "@app-types/supazod"
+
 type CategoryShowcaseProps = {
-  categorySlug: string
+  category_slug: PublicCategoriesRow["slug"]
   title: string
 }
 
 export async function CategoryShowcase({
-  categorySlug,
+  category_slug,
   title,
 }: CategoryShowcaseProps) {
   const [category, rows] = await Promise.all([
-    getCategoryBySlug(categorySlug),
-    getStorefrontOffers({ categorySlug, limit: 8 }),
+    getCategoryBySlug(category_slug),
+    getStorefrontOffers({ category_slug, limit: 8 }),
   ])
 
   if (!category || rows.length === 0) return null

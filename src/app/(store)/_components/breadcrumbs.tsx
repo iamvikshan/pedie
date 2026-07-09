@@ -66,7 +66,7 @@ export function Breadcrumbs({
                 </span>
               ) : (
                 <Link
-                  href={segment.href!}
+                  href={segment.href ?? ""}
                   className='hover:text-primary transition-colors font-medium py-1 px-0.5 rounded truncate max-w-[140px] md:max-w-[240px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20'
                 >
                   {segment.name}

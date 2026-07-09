@@ -96,7 +96,7 @@ export function MobileDrawer({
                 type='button'
                 onClick={() => {
                   if (hasChildren) {
-                    setExpandedCategory(isExpanded ? null : (cat.id ?? null))
+                    setExpandedCategory(isExpanded ? null : cat.id)
                   }
                 }}
                 className='flex w-full items-center justify-between text-left group'
@@ -204,7 +204,7 @@ export function MobileDrawer({
                 {brand.logo ? (
                   <Image
                     src={getCdnUrl(brand.logo)}
-                    alt={brand.name ?? "Brand logo"}
+                    alt={brand.name}
                     width={60}
                     height={24}
                     className='object-contain opacity-70'

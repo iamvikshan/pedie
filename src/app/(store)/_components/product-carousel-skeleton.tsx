@@ -1,9 +1,8 @@
 import { ProductCardSkeleton } from "@/app/(store)/_components/product-card-skeleton"
 export function ProductCarouselSkeleton() {
   return (
-    <section
-      className='w-full pedie-container py-12 md:py-16'
-      role='status'
+    <output
+      className='block w-full pedie-container py-12 md:py-16'
       aria-label='Loading products...'
     >
       {" "}
@@ -18,7 +17,7 @@ export function ProductCarouselSkeleton() {
       {/* Cards Grid/Carousel */}
       <div className='-mx-6 flex gap-4 overflow-hidden px-6 md:mx-0 md:grid md:grid-cols-4 md:gap-6 md:px-0'>
         {/* We render 4 skeletons. On mobile, they sit in a row and get clipped. On desktop, they fill the grid. */}
-        {[...Array(4)].map((_, i) => (
+        {Array.from({ length: 4 }).map((_, i) => (
           <div
             key={i}
             className={`w-[280px] shrink-0 md:w-auto ${i > 1 ? "hidden md:block" : ""}`}
@@ -27,6 +26,6 @@ export function ProductCarouselSkeleton() {
           </div>
         ))}
       </div>
-    </section>
+    </output>
   )
 }

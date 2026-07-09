@@ -11,7 +11,9 @@ import { PublicCategoriesRow } from "@app-types/supazod"
 
 export async function CategoryShowcaseDynamic() {
   const allCategories = await getStorefrontCategories()
-  const topLevelCategories = allCategories.filter((c: PublicCategoriesRow) => !c.parent_id)
+  const topLevelCategories = allCategories.filter(
+    (c: PublicCategoriesRow) => !c.parent_id,
+  )
 
   if (topLevelCategories.length === 0) return null
 
@@ -28,7 +30,7 @@ export async function CategoryShowcaseDynamic() {
         <Fragment key={cat.id}>
           <Suspense fallback={<ProductCarouselSkeleton />}>
             {/* Primary categories get the FULL Section layout */}
-            <CategoryShowcase categorySlug={cat.slug} title={cat.name ?? ""} />
+            <CategoryShowcase category_slug={cat.slug} title={cat.name} />
           </Suspense>
 
           {/* Interrupt 1: Grading Explainer after Laptops (Index 1) */}
@@ -50,7 +52,7 @@ export async function CategoryShowcaseDynamic() {
             <div key={cat.id} data-category={cat.slug}>
               <Suspense fallback={<ProductCarouselSkeleton />}>
                 {/* Secondary categories use the HEADLESS scroller */}
-                <CategoryScroller categorySlug={cat.slug} />
+                <CategoryScroller category_slug={cat.slug} />
               </Suspense>
             </div>
           ))}

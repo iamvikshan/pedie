@@ -34,6 +34,14 @@ export const slideVariants = {
   }),
 }
 
+const DEFAULT_TRANSITION = { duration: 0.6, ease: [0.16, 1, 0.3, 1] as const }
+const INITIAL_FADE_UP = { opacity: 0, y: 15 }
+const ANIMATE_FADE_UP = { opacity: 1, y: 0 }
+const TRANSITION_DELAY_2 = { delay: 0.2, duration: 0.4 }
+const TRANSITION_DELAY_3 = { delay: 0.3, duration: 0.4 }
+const TRANSITION_DELAY_4 = { delay: 0.4, duration: 0.4 }
+const TRANSITION_DELAY_5 = { delay: 0.5, duration: 0.4 }
+
 // How far the user needs to drag (in pixels) to trigger a slide change
 const SWIPE_THRESHOLD = 50
 
@@ -45,7 +53,7 @@ export function HeroBanner() {
   const [imgError, setImgError] = useState<Record<number, boolean>>({})
 
   const isPaused = isManuallyPaused || isInteractionPaused
-  const hasSlides = heroSlides && heroSlides.length > 0
+  const hasSlides = heroSlides.length > 0
   const safeIndex = hasSlides ? currentSlide % heroSlides.length : 0
   const slide = hasSlides ? heroSlides[safeIndex] : null
 
@@ -71,41 +79,49 @@ export function HeroBanner() {
   }, [])
 
   // Framer Motion Drag Handler
-  const handleDragEnd = (
-    e: MouseEvent | TouchEvent | PointerEvent,
-    info: PanInfo,
-  ) => {
-    // Determine intent via offset distance or swipe velocity
-    const isSwipeLeft =
-      info.offset.x < -SWIPE_THRESHOLD || info.velocity.x < -500
-    const isSwipeRight =
-      info.offset.x > SWIPE_THRESHOLD || info.velocity.x > 500
+  const handleDragEnd = useCallback(
+    (e: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+      // Determine intent via offset distance or swipe velocity
+      const isSwipeLeft =
+        info.offset.x < -SWIPE_THRESHOLD || info.velocity.x < -500
+      const isSwipeRight =
+        info.offset.x > SWIPE_THRESHOLD || info.velocity.x > 500
 
-    if (isSwipeLeft) {
-      handleChevronClick("next")
-    } else if (isSwipeRight) {
-      handleChevronClick("prev")
-    }
-  }
+      if (isSwipeLeft) {
+        handleChevronClick("next")
+      } else if (isSwipeRight) {
+        handleChevronClick("prev")
+      }
+    },
+    [handleChevronClick],
+  )
+
+  const handleMouseEnter = useCallback(() => {
+    setIsInteractionPaused(true)
+  }, [])
+
+  const handleMouseLeave = useCallback(() => {
+    setIsInteractionPaused(false)
+  }, [])
+
+  const handleTouchStart = useCallback(() => {
+    setIsInteractionPaused(true)
+  }, [])
+
+  const handleTouchEnd = useCallback(() => {
+    setIsInteractionPaused(false)
+  }, [])
 
   if (!slide) return null
 
   return (
     <div
       className='relative w-full h-[340px] md:h-[420px] overflow-hidden rounded-3xl bg-surface-variant group'
-      onMouseEnter={() => {
-        setIsInteractionPaused(true)
-      }}
-      onMouseLeave={() => {
-        setIsInteractionPaused(false)
-      }}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
       // Pausing interactions when users physically touch the banner
-      onTouchStart={() => {
-        setIsInteractionPaused(true)
-      }}
-      onTouchEnd={() => {
-        setIsInteractionPaused(false)
-      }}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
     >
       <AnimatePresence mode='popLayout' custom={direction} initial={false}>
         <motion.div
@@ -115,7 +131,7 @@ export function HeroBanner() {
           initial='enter'
           animate='center'
           exit='exit'
-          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          transition={DEFAULT_TRANSITION}
           // Swipe Physics Injections
           drag='x'
           dragConstraints={{ left: 0, right: 0 }} // Snaps back if threshold not met
@@ -146,9 +162,9 @@ export function HeroBanner() {
           <div className='absolute inset-y-0 left-0 flex items-center px-6 md:px-12 pointer-events-none'>
             <div className='w-full max-w-md md:max-w-xl rounded-3xl glass p-6 md:p-8 pointer-events-auto'>
               <motion.div
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2, duration: 0.4 }}
+                initial={INITIAL_FADE_UP}
+                animate={ANIMATE_FADE_UP}
+                transition={TRANSITION_DELAY_2}
                 className='mb-2 inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-primary'
               >
                 <span className='h-1.5 w-1.5 rounded-full bg-primary animate-pulse' />
@@ -156,27 +172,27 @@ export function HeroBanner() {
               </motion.div>
 
               <motion.h2
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3, duration: 0.4 }}
+                initial={INITIAL_FADE_UP}
+                animate={ANIMATE_FADE_UP}
+                transition={TRANSITION_DELAY_3}
                 className='mb-3 text-3xl font-extrabold tracking-tight text-ink md:text-5xl lg:text-5xl leading-[1.1]'
               >
                 {slide.title}
               </motion.h2>
 
               <motion.p
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.4, duration: 0.4 }}
+                initial={INITIAL_FADE_UP}
+                animate={ANIMATE_FADE_UP}
+                transition={TRANSITION_DELAY_4}
                 className='mb-6 text-sm text-ink-muted md:text-base line-clamp-2'
               >
                 {slide.subtitle}
               </motion.p>
 
               <motion.div
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.5, duration: 0.4 }}
+                initial={INITIAL_FADE_UP}
+                animate={ANIMATE_FADE_UP}
+                transition={TRANSITION_DELAY_5}
               >
                 <Button
                   href={slide.link}

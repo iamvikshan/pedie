@@ -73,7 +73,7 @@ export function MegaMenu({
                 {activeData.image && (
                   <Image
                     src={getCdnUrl(activeData.image)}
-                    alt={activeData.name ?? "Category image"}
+                    alt={activeData.name}
                     fill
                     className='object-cover transition-transform duration-500 group-hover:scale-105'
                     onError={e => {
@@ -91,7 +91,7 @@ export function MegaMenu({
                   </h4>
                   <p className='mt-1 text-xs text-ink-muted'>
                     Explore the full collection of premium refurbished{" "}
-                    {activeData.name?.toLowerCase() ?? "electronics"}.
+                    {activeData.name.toLowerCase()}.
                   </p>
                 </div>
                 <div className='mt-4 flex items-center gap-1.5 text-sm font-bold text-primary'>

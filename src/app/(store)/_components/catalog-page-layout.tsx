@@ -1,12 +1,16 @@
 "use client"
 
-import { useState, useEffect, useRef, useCallback } from "react"
+import { useState, useCallback } from "react"
 import { TbFilter, TbLoader2 } from "react-icons/tb"
 import { Button } from "@components/ui/button"
 import { GlassDrawer } from "@components/ui/glass-drawer"
 import { CatalogGrid } from "@/app/(store)/_components/catalog-grid"
-import { PublicVwStorefrontOfferGridRow } from "@app-types/supazod"
+import {
+  PublicVwStorefrontOfferGridRow,
+  PublicCategoriesRow,
+} from "@app-types/supazod"
 import { useFilterStore } from "@/store/filterStore"
+import type { CatalogFilters } from "@/lib/schemas/offers"
 
 function dedupeRows(rows: PublicVwStorefrontOfferGridRow[]) {
   const seen = new Set<string>()
@@ -23,18 +27,10 @@ function dedupeRows(rows: PublicVwStorefrontOfferGridRow[]) {
 }
 
 type CatalogPageLayoutProps = {
-  categorySlug: string | null
-  currentFilters: {
-    category?: string[]
-    brand?: string[]
-    condition?: string[]
-    storage?: string[]
-    color_family?: string[]
-    priceMin?: number
-    priceMax?: number
-  }
+  category_slug?: PublicCategoriesRow["slug"]
+  currentFilters: CatalogFilters
   currentSort: string
-  initialListings: PublicVwStorefrontOfferGridRow[]
+  initialOffers: PublicVwStorefrontOfferGridRow[]
   resultsCount: number
   sidebar: React.ReactNode
   activeFilters: React.ReactNode
@@ -43,10 +39,7 @@ type CatalogPageLayoutProps = {
 }
 
 export function CatalogPageLayout({
-  categorySlug,
-  currentFilters,
-  currentSort,
-  initialListings,
+  initialOffers,
   resultsCount,
   sidebar,
   activeFilters,
@@ -55,75 +48,27 @@ export function CatalogPageLayout({
 }: CatalogPageLayoutProps) {
   const [isFiltersOpen, setIsFiltersOpen] = useState(false)
 
+  const openFilters = useCallback(() => {
+    setIsFiltersOpen(true)
+  }, [])
+
+  const closeFilters = useCallback(() => {
+    setIsFiltersOpen(false)
+  }, [])
+
   const isFiltering = useFilterStore(s => s.isFiltering)
   // 1. Track previous props to sync state without useEffect
-  const [prevInitialListings, setPrevInitialListings] =
-    useState(initialListings)
+  const [prevInitialOffers, setPrevInitialOffers] = useState(initialOffers)
 
-  const [listings, setListings] = useState<PublicVwStorefrontOfferGridRow[]>(() =>
-    dedupeRows(initialListings),
+  const [offers, setOffers] = useState<PublicVwStorefrontOfferGridRow[]>(() =>
+    dedupeRows(initialOffers),
   )
-  const [isInfinite, setIsInfinite] = useState(false)
-  const [page, setPage] = useState(1)
-  const [loading, setLoading] = useState(false)
-
-  const observerRef = useRef<HTMLDivElement>(null)
-
-  // 2. DERIVED STATE: No effect needed, just calculate it on the fly
-  const hasMore = listings.length < resultsCount
 
   // 3. RENDER PHASE UPDATE: Safely updates state synchronously before the browser paints
-  if (initialListings !== prevInitialListings) {
-    setPrevInitialListings(initialListings)
-    setListings(dedupeRows(initialListings))
-    setPage(1)
-    setIsInfinite(false)
-    setLoading(false)
+  if (initialOffers !== prevInitialOffers) {
+    setPrevInitialOffers(initialOffers)
+    setOffers(dedupeRows(initialOffers))
   }
-
-  const loadMore = useCallback(async () => {
-    if (loading || !hasMore) return
-    setLoading(true)
-    try {
-      const nextPage = page + 1
-      // Infinite scroll is stubbed out for zero-aliasing compliance
-      const res = { data: [] as PublicVwStorefrontOfferGridRow[] }
-      if (res.data.length > 0) {
-        setListings(prev => dedupeRows([...prev, ...res.data]))
-        setPage(nextPage)
-      }
-    } catch (error) {
-      console.error("Failed to load more listings:", error)
-    } finally {
-      setLoading(false)
-    }
-  }, [page, loading, hasMore])
-
-  // 4. INTERSECTION OBSERVER: Safely decoupled from React state syncs
-  useEffect(() => {
-    if (!isInfinite || !hasMore || loading) return
-
-    const observer = new IntersectionObserver(
-      entries => {
-        const entry = entries[0]
-        if (entry?.isIntersecting) {
-          void loadMore()
-        }
-      },
-      { threshold: 0.1, rootMargin: "150px" },
-    )
-
-    const currentSentinel = observerRef.current
-    if (currentSentinel) {
-      observer.observe(currentSentinel)
-    }
-
-    return () => {
-      if (currentSentinel) {
-        observer.unobserve(currentSentinel)
-      }
-    }
-  }, [isInfinite, hasMore, loading, loadMore])
 
   return (
     <>
@@ -134,9 +79,7 @@ export function CatalogPageLayout({
               type='button'
               variant='secondary'
               size='sm'
-              onClick={() => {
-                setIsFiltersOpen(true)
-              }}
+              onClick={openFilters}
               className='flex items-center gap-2 px-4 shadow-sm'
               aria-label='Open filters'
             >
@@ -163,7 +106,7 @@ export function CatalogPageLayout({
               : "opacity-100 scale-100"
           }`}
         >
-          <CatalogGrid rows={listings} />
+          <CatalogGrid rows={offers} />
         </div>
 
         {/* The Centered Floating Spinner Overlay */}
@@ -175,37 +118,16 @@ export function CatalogPageLayout({
           </div>
         )}
 
-        {!isInfinite && pagination && (
+        {pagination && (
           <div className='mt-10 flex flex-col items-center gap-4 md:mt-16'>
             <div className='w-full flex justify-center'>{pagination}</div>
-            <button
-              type='button'
-              onClick={() => {
-                setIsInfinite(true)
-                void loadMore()
-              }}
-              className='mt-2 text-xs font-medium text-ink-muted/70 transition-colors hover:text-ink hover:underline focus-visible:outline-none'
-            >
-              View all results
-            </button>
-          </div>
-        )}
-
-        {isInfinite && hasMore && (
-          <div
-            ref={observerRef}
-            className='flex w-full items-center justify-center py-10 text-ink-muted'
-          >
-            <TbLoader2 className='h-6 w-6 animate-spin text-primary' />
           </div>
         )}
       </div>
 
       <GlassDrawer
         isOpen={isFiltersOpen}
-        onClose={() => {
-          setIsFiltersOpen(false)
-        }}
+        onClose={closeFilters}
         side='left'
         header={
           <h3 className='font-heading text-xl font-black text-ink'>Filters</h3>

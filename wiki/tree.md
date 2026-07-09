@@ -316,7 +316,6 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |-- category-showcase.tsx
 |   |   |   |   |-- condition-badge.tsx
 |   |   |   |   |-- customer-favorites-server.tsx
-|   |   |   |   |-- customer-favorites.tsx
 |   |   |   |   |-- error-boundary.tsx
 |   |   |   |   |-- filter-checkbox.tsx
 |   |   |   |   |-- filter-section.tsx
@@ -331,7 +330,6 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |-- hero-banner-skeleton.tsx
 |   |   |   |   |-- hero-banner.tsx
 |   |   |   |   |-- hot-deals-server.tsx
-|   |   |   |   |-- hot-deals.tsx
 |   |   |   |   |-- layout-scroller.tsx
 |   |   |   |   |-- mega-menu.tsx
 |   |   |   |   |-- mobile-drawer.tsx
@@ -657,5 +655,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-146 directories, 507 files
+146 directories, 505 files
 ```

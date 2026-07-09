@@ -4,30 +4,54 @@ import { PublicCategoriesRow, PublicBrandsRow } from "@app-types/supazod"
 import { Badge } from "@components/ui/badge"
 import { Button } from "@components/ui/button"
 import { useRouter, useSearchParams } from "next/navigation"
-import { useTransition } from "react"
+import { useTransition, useCallback } from "react"
 import { TbX } from "react-icons/tb"
+import type { CatalogFilters } from "@/lib/schemas/offers"
+
+type RemoveButtonProps = {
+  filterKey: string
+  value?: string
+  onRemove: (key: string, value?: string) => void
+  label: string
+}
+
+function RemoveButton({
+  filterKey,
+  value,
+  onRemove,
+  label,
+}: RemoveButtonProps) {
+  const handleClick = useCallback(() => {
+    onRemove(filterKey, value)
+  }, [filterKey, value, onRemove])
+
+  return (
+    <Button
+      type='button'
+      variant='ghost'
+      size='icon'
+      onClick={handleClick}
+      className='ml-1 text-ink-muted hover:text-error transition-colors active:scale-90 h-6 w-6 p-0'
+      aria-label={label}
+    >
+      <TbX className='h-3.5 w-3.5' aria-hidden='true' />
+    </Button>
+  )
+}
 
 export type ActiveFiltersProps = {
-  currentFilters: {
-    category?: string[]
-    brand?: string[]
-    condition?: string[]
-    storage?: string[]
-    color_family?: string[]
-    priceMin?: number
-    priceMax?: number
-  }
+  currentFilters: CatalogFilters
   availableFilters: {
     category: PublicCategoriesRow[]
     brand: PublicBrandsRow[]
   }
-  categorySlug?: string
+  category_slug?: PublicCategoriesRow["slug"]
 }
 
 function updateFilterParams(
   params: URLSearchParams,
   key: string,
-  values: string[] | string | null | undefined
+  values: string[] | string | null | undefined,
 ): URLSearchParams {
   const newParams = new URLSearchParams(params.toString())
   if (values === null || values === undefined) {
@@ -51,7 +75,7 @@ function updateFilterParams(
 export function ActiveFilters({
   currentFilters,
   availableFilters,
-  categorySlug,
+  category_slug,
 }: ActiveFiltersProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -64,29 +88,43 @@ export function ActiveFilters({
   if (!hasFilters) return null
 
   // Safely remove a filter and update the URL as a seamless SPA transition
-  const removeFilter = (key: string, valueToRemove?: string) => {
-    let params = new URLSearchParams(searchParams.toString())
+  const removeFilter = useCallback(
+    (key: string, valueToRemove?: string) => {
+      let params = new URLSearchParams(searchParams.toString())
 
-    if (valueToRemove) {
-      const currentValues = params.get(key)?.split(",") ?? []
-      const newValues = currentValues.filter(v => v !== valueToRemove)
-      params = updateFilterParams(params, key, newValues)
-    } else {
-      params = updateFilterParams(params, key, null)
-    }
+      if (valueToRemove) {
+        const currentValues = params.get(key)?.split(",") ?? []
+        const newValues = currentValues.filter(v => v !== valueToRemove)
+        params = updateFilterParams(params, key, newValues)
+      } else {
+        params = updateFilterParams(params, key, null)
+      }
 
-    const basePath = categorySlug ? `/shop/${categorySlug}` : "/shop"
-    startTransition(() => {
-      router.push(`${basePath}?${params.toString()}`, { scroll: false })
-    })
-  }
+      const basePath = category_slug ? `/shop/${category_slug}` : "/shop"
+      startTransition(() => {
+        router.push(`${basePath}?${params.toString()}`, { scroll: false })
+      })
+    },
+    [searchParams, category_slug, router],
+  )
 
-  const clearAll = () => {
-    const basePath = categorySlug ? `/shop/${categorySlug}` : "/shop"
+  const clearAll = useCallback(() => {
+    const basePath = category_slug ? `/shop/${category_slug}` : "/shop"
     startTransition(() => {
       router.push(basePath, { scroll: false })
     })
-  }
+  }, [category_slug, router])
+
+  const handleClearPrice = useCallback(() => {
+    let params = new URLSearchParams(searchParams.toString())
+    params = updateFilterParams(params, "priceMin", null)
+    params = updateFilterParams(params, "priceMax", null)
+
+    const basePath = category_slug ? `/shop/${category_slug}` : "/shop"
+    startTransition(() => {
+      router.push(`${basePath}?${params.toString()}`, { scroll: false })
+    })
+  }, [searchParams, category_slug, router])
 
   // A generic renderer for text-based pills (Condition, Storage, Color)
   // UPGRADED: Now perfectly matches the rich badge UI
@@ -98,18 +136,12 @@ export function ActiveFilters({
       className={`gap-1 border border-border bg-surface text-sm font-semibold shadow-sm transition-opacity ${isPending ? "opacity-50" : "opacity-100"}`}
     >
       <span>{label}</span>
-      <Button
-        type='button'
-        variant='ghost'
-        size='icon'
-        onClick={() => {
-          removeFilter(key, value)
-        }}
-        className='ml-1 text-ink-muted hover:text-error transition-colors active:scale-90 h-6 w-6 p-0'
-        aria-label={`Remove ${key} filter: ${value}`}
-      >
-        <TbX className='h-3.5 w-3.5' aria-hidden='true' />
-      </Button>
+      <RemoveButton
+        filterKey={key}
+        value={value}
+        onRemove={removeFilter}
+        label={`Remove ${key} filter: ${value}`}
+      />
     </Badge>
   )
 
@@ -136,32 +168,24 @@ export function ActiveFilters({
         />
       )}
       <span>{label}</span>
-      <Button
-        type='button'
-        variant='ghost'
-        size='icon'
-        onClick={() => {
-          removeFilter(key, value)
-        }}
-        className='ml-1 text-ink-muted hover:text-error transition-colors active:scale-90 h-6 w-6 p-0'
-        aria-label={`Remove ${key} filter: ${value}`}
-      >
-        <TbX className='h-3.5 w-3.5' aria-hidden='true' />
-      </Button>
+      <RemoveButton
+        filterKey={key}
+        value={value}
+        onRemove={removeFilter}
+        label={`Remove ${key} filter: ${value}`}
+      />
     </Badge>
   )
 
   return (
     <div className='flex flex-wrap items-center gap-2.5'>
       {/* Categories (Rich) */}
-      {currentFilters.category?.map((categorySlug: string) => {
-        const catData = availableFilters.category.find(
-          c => c.slug === categorySlug,
-        )
+      {currentFilters.category?.map((catSlug: string) => {
+        const catData = availableFilters.category.find(c => c.slug === catSlug)
         return renderRichBadge(
           "category",
-          categorySlug,
-          catData?.name ?? categorySlug,
+          catSlug,
+          catData?.name ?? catSlug,
           catData?.image ?? null,
         )
       })}
@@ -212,18 +236,7 @@ export function ActiveFilters({
             type='button'
             variant='ghost'
             size='icon'
-            onClick={() => {
-              let params = new URLSearchParams(searchParams.toString())
-              params = updateFilterParams(params, "priceMin", null)
-              params = updateFilterParams(params, "priceMax", null)
-
-              const basePath = categorySlug ? `/shop/${categorySlug}` : "/shop"
-              startTransition(() => {
-                router.push(`${basePath}?${params.toString()}`, {
-                  scroll: false,
-                })
-              })
-            }}
+            onClick={handleClearPrice}
             aria-label='Remove price range filter'
             className='ml-1 text-ink-muted hover:text-error transition-colors active:scale-90 h-6 w-6 p-0'
           >

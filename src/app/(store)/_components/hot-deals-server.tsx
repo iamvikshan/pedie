@@ -4,7 +4,7 @@ import { Section } from "@/app/(store)/_components/section"
 import { TbFlame } from "react-icons/tb"
 
 export async function HotDealsServer() {
-  const rows = await getStorefrontOffers({ isSale: true, limit: 8 })
+  const rows = await getStorefrontOffers({ discount_pct_gt: 0, limit: 8 })
 
   if (rows.length === 0) return null
 
