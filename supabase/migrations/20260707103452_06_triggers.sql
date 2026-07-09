@@ -448,7 +448,8 @@ BEGIN
     IF OLD.promotion_id IS NOT NULL
        AND NEW.status IN ('cancelled'::public.order_status, 'returned'::public.order_status) THEN
         UPDATE public.promotions
-        SET updated_at = now()
+        SET current_uses = GREATEST(current_uses - 1, 0),
+            updated_at = now()
         WHERE id = OLD.promotion_id;
     END IF;
 
