@@ -222,14 +222,18 @@ generate_types() {
 
     # Compiling Zod schemas via polyfilled supazod (working around typescript@7 exports/hoisting issue)
     bun -e "
-const tsCompiler = require('/workspaces/pedie/node_modules/ts-to-zod/node_modules/typescript/lib/typescript.js');
+const path = require('path');
+const tsToZodDir = path.dirname(require.resolve('ts-to-zod/package.json'));
+const tsCompilerPath = path.join(tsToZodDir, 'node_modules/typescript/lib/typescript.js');
+const tsCompiler = require(tsCompilerPath);
 tsCompiler.SyntaxKind.JSDocComment = 320;
-const tsVersionPath = '/workspaces/pedie/node_modules/typescript/lib/version.cjs';
+const tsDir = path.dirname(require.resolve('typescript/package.json'));
+const tsVersionPath = path.join(tsDir, 'lib/version.cjs');
 const mockModule = { id: tsVersionPath, filename: tsVersionPath, loaded: true, exports: tsCompiler };
 require.cache[tsVersionPath] = mockModule;
 require.cache['typescript'] = mockModule;
 process.argv = [process.argv[0], 'supazod', '-i', 'types/supabase.ts', '-o', 'types/supazod.ts.tmp', '-I'];
-require('/workspaces/pedie/node_modules/supazod/dist/cli.js');
+require(require.resolve('supazod/dist/cli.js'));
 "
 
     NUMERIC_COLS="checkout_price|retail_price|msrp|sale_price|landed_cost|shipping_cost|subtotal|total_due|discount_value|unit_price|total_price|gross_margin_pct|min_checkout_price|max_checkout_price|total_capital_invested|min_price|max_price|p_price_min|p_price_max"

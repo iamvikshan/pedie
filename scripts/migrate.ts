@@ -19,28 +19,6 @@ async function runBackup(): Promise<void> {
     )
   }
 
-  // Delete existing backup package(s) under migration/ to ensure only one backup package exists at a time
-  console.log("Checking for existing remote backup packages in R2...")
-  try {
-    const assets = await listAssets("migration/")
-    if (assets.length > 0) {
-      console.log(
-        `Found ${assets.length} existing remote backup package(s). Deleting...`,
-      )
-      for (const asset of assets) {
-        console.log(`Deleting remote backup: ${asset.key}`)
-        await deleteAsset(asset.key)
-      }
-    } else {
-      console.log("No existing remote backup packages found.")
-    }
-  } catch (error) {
-    console.warn(
-      "Warning: Failed to list/delete existing remote backups. Proceeding...",
-      error,
-    )
-  }
-
   const homeDir = process.env.HOME ?? "/root"
   const workspaceDir = process.cwd()
 
@@ -72,13 +50,9 @@ async function runBackup(): Promise<void> {
   }
   console.log(`Tarball created successfully at ${TEMP_TAR_PATH}`)
 
-  // Generate dynamic key name: dd-mm-hhmm-pedie-mg.tar.gz under migration/ prefix
+  // Generate dynamic key name under migration/ prefix using a robust UTC timestamp
   const now = new Date()
-  const dd = String(now.getDate()).padStart(2, "0")
-  const mm = String(now.getMonth() + 1).padStart(2, "0")
-  const hh = String(now.getHours()).padStart(2, "0")
-  const min = String(now.getMinutes()).padStart(2, "0")
-  const backupKey = `migration/${dd}-${mm}-${hh}${min}-pedie-mg.tar.gz`
+  const backupKey = `migration/${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}-${String(now.getUTCDate()).padStart(2, "0")}T${String(now.getUTCHours()).padStart(2, "0")}-${String(now.getUTCMinutes()).padStart(2, "0")}Z.tar.gz`
 
   // Upload tarball to Cloudflare R2 using Bun.file (No Node fs used)
   console.log(`Uploading archive to R2 under key: ${backupKey}...`)
@@ -94,6 +68,46 @@ async function runBackup(): Promise<void> {
     // Local cleanup using Bun native process spawn
     Bun.spawnSync(["rm", "-f", TEMP_TAR_PATH])
     console.log(`Cleaned up local file: ${TEMP_TAR_PATH}`)
+  }
+
+  // Safe Retention Cleanup: list and delete older packages keeping the 5 most recent
+  console.log(
+    "Checking and cleaning up older remote backup packages in R2 (keeping the 5 most recent)...",
+  )
+  try {
+    const assets = await listAssets("migration/")
+    const migrationAssets = assets
+      .filter(
+        asset =>
+          asset.key.startsWith("migration/") && asset.key.endsWith(".tar.gz"),
+      )
+      .sort(
+        (a, b) =>
+          new Date(b.lastModified).getTime() -
+          new Date(a.lastModified).getTime(),
+      )
+
+    if (migrationAssets.length > 5) {
+      const assetsToDelete = migrationAssets.slice(5)
+      console.log(
+        `Found ${migrationAssets.length} backups. Deleting the oldest ${assetsToDelete.length} backup(s)...`,
+      )
+      for (const asset of assetsToDelete) {
+        console.log(
+          `Deleting old remote backup: ${asset.key} (modified: ${asset.lastModified})`,
+        )
+        await deleteAsset(asset.key)
+      }
+    } else {
+      console.log(
+        `Only ${migrationAssets.length} backup(s) exist. No cleanup needed.`,
+      )
+    }
+  } catch (error) {
+    console.warn(
+      "Warning: Failed to clean up older remote backups. Proceeding...",
+      error,
+    )
   }
 
   console.log("Workspace migration backup completed successfully!")
@@ -117,7 +131,7 @@ async function runRestore(): Promise<void> {
   const sortedBackupAssets = assets
     .filter(
       asset =>
-        asset.key.endsWith("-pedie-mg.tar.gz") ||
+        asset.key.endsWith(".tar.gz") ||
         asset.key === "migration/pedie-developer-state.tar.gz",
     )
     .sort(
