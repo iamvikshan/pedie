@@ -8,8 +8,10 @@ WORKSPACE_DIR="/workspaces/pedie"
 LOG_FILE="/var/log/pedie-backup.log"
 
 if [ -f "$WORKSPACE_DIR/.env" ]; then
-  # export variables from .env file securely
-  export $(grep -v '^#' "$WORKSPACE_DIR/.env" | xargs)
+  set -a
+  # shellcheck disable=SC1091
+  source "$WORKSPACE_DIR/.env"
+  set +a
 fi
 
 # Ensure bun is in the path
