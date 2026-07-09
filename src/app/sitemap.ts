@@ -1,13 +1,22 @@
-import type { MetadataRoute } from "next"
 import { SITE_URL } from "@/config"
+import type { PublicVwStorefrontOfferGridRow } from "@app-types/supazod"
 import { getStorefrontCategories } from "@data/categories"
 import { getStorefrontOffers } from "@data/offers"
+import type { MetadataRoute } from "next"
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [categories, offers] = await Promise.all([
-    getStorefrontCategories(),
-    getStorefrontOffers({ limit: 5000 }),
-  ])
+  let categories: Awaited<ReturnType<typeof getStorefrontCategories>> = []
+  let offers: PublicVwStorefrontOfferGridRow[] = []
+  try {
+    const [fetchedOffers, fetchedCategories] = await Promise.all([
+      getStorefrontOffers({ limit: 5000 }),
+      getStorefrontCategories(),
+    ])
+    offers = fetchedOffers.data
+    categories = fetchedCategories
+  } catch (error) {
+    console.error("Failed to build dynamic sitemap routes", error)
+  }
 
   // 1. Static Routes
   const staticRoutes: MetadataRoute.Sitemap = [
@@ -41,7 +50,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // 3. Active Product (Variant) Slugs
   // Deduplicate products by product_slug
-  const uniqueProductsMap = new Map<string, (typeof offers)[number]>()
+  const uniqueProductsMap = new Map<string, PublicVwStorefrontOfferGridRow>()
   for (const offer of offers) {
     if (offer.product_slug && !uniqueProductsMap.has(offer.product_slug)) {
       uniqueProductsMap.set(offer.product_slug, offer)
