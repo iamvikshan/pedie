@@ -1,5 +1,3 @@
-import type { PublicOffersRow } from "@app-types/supazod"
-
 export type PricingUI = {
   displayPrice: number
   strikethroughPrice: number | null
@@ -12,66 +10,49 @@ export function formatKes(amount: number): string {
   return `KES ${amount.toLocaleString("en-KE")}`
 }
 
+export type DbPricingFields = {
+  price: number
+  list_price?: number | null
+  msrp?: number | null
+  primary_badge_type?: string | null
+  primary_badge_pct?: number | null
+}
+
 /**
  * Reads the undeniable truths from the Supabase V2.1 DB and
  * maps them to strict UI presentation strings and flags.
  */
-export function getDisplayPricing(
-  dbData: Pick<
-    PublicOffersRow,
-    "checkout_price" | "retail_price" | "msrp" | "is_sale" | "featured_deal"
-  >,
-): PricingUI {
-  const { checkout_price, retail_price, msrp, is_sale, featured_deal } = dbData
+export function getDisplayPricing(dbData: DbPricingFields): PricingUI {
+  const { price, list_price, msrp, primary_badge_type, primary_badge_pct } =
+    dbData
 
-  const displayPrice = checkout_price
+  const displayPrice = price
+  let strikethroughPrice: number | null = null
+  let badgeText: string | null = null
+  let badgeType: "flash_sale" | "deal" | "savings" | null = null
 
-  // Calculate percentages dynamically
-  const discount_pct =
-    is_sale && retail_price > checkout_price
-      ? Math.round(((retail_price - checkout_price) / retail_price) * 100)
-      : 0
-
-  const save_w_pedie_pct =
-    msrp != null && msrp > 0 && msrp > checkout_price
-      ? Math.round(((msrp - checkout_price) / msrp) * 100)
-      : 0
-
-  // 1. Is this a Flash Sale? (Tier 3 - Homepage Deals)
-  if (featured_deal && is_sale && discount_pct > 0) {
-    return {
-      displayPrice,
-      strikethroughPrice: retail_price,
-      badgeText: "Flash Sale",
-      badgeType: "flash_sale",
+  if (
+    primary_badge_type === "flash_sale" ||
+    primary_badge_type === "sale" ||
+    primary_badge_type === "deal"
+  ) {
+    strikethroughPrice = list_price ?? null
+    badgeType = primary_badge_type === "flash_sale" ? "flash_sale" : "deal"
+    if (primary_badge_pct && primary_badge_pct > 0) {
+      badgeText = `-${primary_badge_pct}%`
+    }
+  } else if (primary_badge_type === "savings") {
+    strikethroughPrice = msrp ?? null
+    badgeType = "savings"
+    if (primary_badge_pct && primary_badge_pct > 0) {
+      badgeText = `-${primary_badge_pct}%`
     }
   }
 
-  // 2. Is it a standard Pedie Discount? (Tier 2 - Type A)
-  if (is_sale && discount_pct > 0) {
-    return {
-      displayPrice,
-      strikethroughPrice: retail_price,
-      badgeText: `-${discount_pct}%`,
-      badgeType: "deal",
-    }
-  }
-
-  // 3. Is there a massive Market Savings against brand new? (Tier 2 - Type B)
-  if (save_w_pedie_pct >= 3 && msrp) {
-    return {
-      displayPrice,
-      strikethroughPrice: msrp,
-      badgeText: `-${save_w_pedie_pct}%`,
-      badgeType: "savings",
-    }
-  }
-
-  // 4. Default standard pricing (Tier 1)
   return {
     displayPrice,
-    strikethroughPrice: null,
-    badgeText: null,
-    badgeType: null,
+    strikethroughPrice,
+    badgeText,
+    badgeType,
   }
 }

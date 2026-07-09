@@ -8,6 +8,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
 } from "react"
 
@@ -127,9 +128,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [fetchProfile])
 
+  const contextValue = useMemo(
+    () => ({ user, loading, profile }),
+    [user, loading, profile],
+  )
+
   return (
-    <AuthContext.Provider value={{ user, loading, profile }}>
-      {children}
-    </AuthContext.Provider>
+    <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>
   )
 }

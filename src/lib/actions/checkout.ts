@@ -79,105 +79,112 @@ export async function createCheckoutSession(
       return { success: false, error: "Failed to retrieve order details." }
     }
 
-    const clientId = process.env.PAYPAL_CLIENT_ID
-    const clientSecret = process.env.PAYPAL_CLIENT_SECRET
-
-    if (!clientId || !clientSecret) {
-      console.error("PayPal credentials not configured on the server.")
-      return {
-        success: false,
-        error: "PayPal payment configuration is missing.",
-      }
-    }
-
-    // 5. Generate a PayPal OAuth Access Token
-    const basicAuth = Buffer.from(`${clientId}:${clientSecret}`).toString(
-      "base64",
+    const approveUrl = await generatePaypalCheckoutUrl(
+      order.total_due,
+      order.order_number,
+      orderId,
     )
-    const tokenRes = await fetch(`${PAYPAL_API_URL}/v1/oauth2/token`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-        Authorization: `Basic ${basicAuth}`,
-      },
-      body: "grant_type=client_credentials",
-    })
 
-    if (!tokenRes.ok) {
-      const errorText = await tokenRes.text()
-      console.error("PayPal OAuth request failed:", errorText)
-      return { success: false, error: "Failed to authenticate with PayPal." }
-    }
-
-    const tokenData = (await tokenRes.json()) as { access_token: string }
-    const accessToken = tokenData.access_token
-
-    // 6. Create a PayPal Checkout Order
-    const amountUsd = kesToUsd(order.total_due)
-
-    const paypalOrderRes = await fetch(`${PAYPAL_API_URL}/v2/checkout/orders`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${accessToken}`,
-      },
-      body: JSON.stringify({
-        intent: "CAPTURE",
-        purchase_units: [
-          {
-            reference_id: order.order_number,
-            description: `Store Order ${order.order_number}`,
-            amount: {
-              currency_code: "USD",
-              value: amountUsd,
-            },
-          },
-        ],
-        payment_source: {
-          paypal: {
-            experience_context: {
-              brand_name: "Store",
-              landing_page: "NO_PREFERENCE",
-              user_action: "PAY_NOW",
-              return_url: `${SITE_URL}/checkout/success?orderId=${orderId}`,
-              cancel_url: `${SITE_URL}/checkout?cancelled=true`,
-            },
-          },
-        },
-      }),
-    })
-
-    if (!paypalOrderRes.ok) {
-      const errorText = await paypalOrderRes.text()
-      console.error("PayPal checkout order creation failed:", errorText)
-      return {
-        success: false,
-        error: "Failed to initialize PayPal payment session.",
-      }
-    }
-
-    const paypalOrder = (await paypalOrderRes.json()) as {
-      id: string
-      links: { href: string; rel: string; method: string }[]
-    }
-
-    // 7. Extract the approve link and return it
-    const approveLink = paypalOrder.links.find(l => l.rel === "approve")?.href
-
-    if (!approveLink) {
-      console.error("Approval link not found in PayPal response payload.")
-      return {
-        success: false,
-        error: "PayPal approval link was not returned.",
-      }
-    }
-
-    return { success: true, url: approveLink }
+    return { success: true, url: approveUrl }
   } catch (error) {
     console.error("Unexpected checkout session error:", error)
     return {
       success: false,
-      error: "Failed to process checkout. Please try again.",
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to process checkout. Please try again.",
     }
   }
+}
+
+/**
+ * Generates a PayPal checkout approval URL for the specified order details.
+ */
+async function generatePaypalCheckoutUrl(
+  totalDue: number,
+  orderNumber: string,
+  orderId: string,
+): Promise<string> {
+  const clientId = process.env.PAYPAL_CLIENT_ID
+  const clientSecret = process.env.PAYPAL_CLIENT_SECRET
+
+  if (!clientId || !clientSecret) {
+    throw new Error("PayPal payment configuration is missing.")
+  }
+
+  // 1. Generate a PayPal OAuth Access Token
+  const basicAuth = btoa(`${clientId}:${clientSecret}`)
+  const tokenRes = await fetch(`${PAYPAL_API_URL}/v1/oauth2/token`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      Authorization: `Basic ${basicAuth}`,
+    },
+    body: "grant_type=client_credentials",
+  })
+
+  if (!tokenRes.ok) {
+    const errorText = await tokenRes.text()
+    console.error("PayPal OAuth request failed:", errorText)
+    throw new Error("Failed to authenticate with PayPal.")
+  }
+
+  const tokenData = (await tokenRes.json()) as { access_token: string }
+  const accessToken = tokenData.access_token
+
+  // 2. Create a PayPal Checkout Order
+  const amountUsd = kesToUsd(totalDue)
+
+  const paypalOrderRes = await fetch(`${PAYPAL_API_URL}/v2/checkout/orders`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify({
+      intent: "CAPTURE",
+      purchase_units: [
+        {
+          reference_id: orderNumber,
+          description: `Store Order ${orderNumber}`,
+          amount: {
+            currency_code: "USD",
+            value: amountUsd,
+          },
+        },
+      ],
+      payment_source: {
+        paypal: {
+          experience_context: {
+            brand_name: "Store",
+            landing_page: "NO_PREFERENCE",
+            user_action: "PAY_NOW",
+            return_url: `${SITE_URL}/checkout/success?orderId=${orderId}`,
+            cancel_url: `${SITE_URL}/checkout?cancelled=true`,
+          },
+        },
+      },
+    }),
+  })
+
+  if (!paypalOrderRes.ok) {
+    const errorText = await paypalOrderRes.text()
+    console.error("PayPal checkout order creation failed:", errorText)
+    throw new Error("Failed to initialize PayPal payment session.")
+  }
+
+  const paypalOrder = (await paypalOrderRes.json()) as {
+    id: string
+    links: { href: string; rel: string; method: string }[]
+  }
+
+  // 3. Extract the approve link and return it
+  const approveLink = paypalOrder.links.find(l => l.rel === "approve")?.href
+
+  if (!approveLink) {
+    throw new Error("PayPal approval link was not returned.")
+  }
+
+  return approveLink
 }

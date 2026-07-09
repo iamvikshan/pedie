@@ -1,22 +1,14 @@
-import React from "react"
 import { SITE_NAME, SITE_URL } from "@/config"
 import { getCdnUrl } from "@/lib/utils/asset"
 import { z } from "zod"
-import {
-  publicOffersRowSchema,
-  publicProductsRowSchema,
-} from "@app-types/supazod"
 import type { PublicVwStorefrontPdpRow } from "@app-types/supazod"
+import { activeOfferAirlockSchema } from "@/lib/schemas/offers"
 
-export function safeJsonLd(data: Record<string, unknown>) {
-  const jsonString = JSON.stringify(data)
+export function safeJsonLd(data: Record<string, unknown>): string {
+  return JSON.stringify(data)
     .replace(/</g, "\\u003c")
     .replace(/>/g, "\\u003e")
     .replace(/&/g, "\\u0026")
-  return React.createElement("script", {
-    type: "application/ld+json",
-    dangerouslySetInnerHTML: { __html: jsonString },
-  })
 }
 
 export function mapConditionToSchemaOrg(condition: string): string {
@@ -35,38 +27,6 @@ export function mapConditionToSchemaOrg(condition: string): string {
       return "https://schema.org/UsedCondition"
   }
 }
-
-export const activeOfferAirlockSchema = publicOffersRowSchema
-  .pick({
-    sku: true,
-    condition: true,
-    battery_health: true,
-    checkout_price: true,
-    retail_price: true,
-    sale_price: true,
-    is_sale: true,
-    images: true,
-    notes: true,
-    includes: true,
-  })
-  .extend({
-    offer_id: publicOffersRowSchema.shape.id,
-    inventory_level: publicOffersRowSchema.shape.quantity,
-  })
-
-export const siblingVariantAirlockSchema = publicProductsRowSchema
-  .pick({
-    slug: true,
-    storage: true,
-    color: true,
-    image: true,
-  })
-  .extend({
-    product_id: publicProductsRowSchema.shape.id,
-    color_hex: z.string().nullable(),
-    is_light: z.boolean().nullable().optional(),
-    min_price: z.number().nullable(),
-  })
 
 export function productVariantJsonLd(product: PublicVwStorefrontPdpRow) {
   const parseResult = z
@@ -93,7 +53,7 @@ export function productVariantJsonLd(product: PublicVwStorefrontPdpRow) {
       "@type": "Offer" as const,
       url: `${SITE_URL}/products/${product.product_slug}?sku=${o.sku}`,
       priceCurrency: "KES",
-      price: o.checkout_price,
+      price: o.price,
       itemCondition: mapConditionToSchemaOrg(o.condition),
       availability:
         o.inventory_level > 0

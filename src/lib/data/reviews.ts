@@ -1,39 +1,32 @@
+import {
+  publicReviewsRowSchema,
+  publicProfilesRowSchema,
+  publicProductGroupsRowSchema,
+} from "@app-types/supazod"
 import { createClient } from "@lib/supabase/server"
-import { publicReviewsRowSchema } from "@app-types/supazod"
 import { z } from "zod"
 
-export async function getReviewsByProductGroup(
-  productGroupId: string,
-  limit = 10,
-  offset = 0,
-): Promise<{ data: z.infer<typeof publicReviewsRowSchema>[]; total: number }> {
-  const supabase = await createClient()
-  const { data, error, count } = await supabase
-    .from("reviews")
-    .select("*", { count: "exact" })
-    .eq("product_group_id", productGroupId)
-    .eq("status", "approved")
-    .order("created_at", { ascending: false })
-    .range(offset, offset + limit - 1)
+export const socialProofReviewSchema = publicReviewsRowSchema
+  .pick({
+    id: true,
+    body: true,
+    rating: true,
+  })
+  .extend({
+    profiles: publicProfilesRowSchema
+      .pick({
+        first_name: true,
+        last_name: true,
+      })
+      .nullable(),
+    product_groups: publicProductGroupsRowSchema
+      .pick({
+        name: true,
+      })
+      .nullable(),
+  })
 
-  if (error) {
-    console.error("Error in getReviewsByProductGroup:", error)
-    return { data: [], total: 0 }
-  }
-
-  try {
-    return {
-      data: z.array(publicReviewsRowSchema).parse(data),
-      total: count ?? 0,
-    }
-  } catch (err) {
-    console.error(
-      `Parse error in getReviewsByProductGroup for ID ${productGroupId}:`,
-      err,
-    )
-    return { data: [], total: 0 }
-  }
-}
+export type SocialProofReview = z.infer<typeof socialProofReviewSchema>
 
 export async function getStorefrontReviews(
   productGroupId: string,
@@ -43,6 +36,7 @@ export async function getStorefrontReviews(
     .from("reviews")
     .select("*")
     .eq("product_group_id", productGroupId)
+    .eq("status", "approved")
     .order("created_at", { ascending: false })
 
   if (error) {
@@ -61,13 +55,13 @@ export async function getStorefrontReviews(
   }
 }
 
-export async function getFeaturedReviews(): Promise<
-  z.infer<typeof publicReviewsRowSchema>[]
-> {
+export async function getFeaturedReviews(): Promise<SocialProofReview[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from("reviews")
-    .select("*")
+    .select(
+      "id, body, rating, profiles (first_name, last_name), product_groups (name)",
+    )
     .eq("rating", 5)
     .eq("status", "approved")
     .order("created_at", { ascending: false })
@@ -79,7 +73,7 @@ export async function getFeaturedReviews(): Promise<
   }
 
   try {
-    return z.array(publicReviewsRowSchema).parse(data)
+    return z.array(socialProofReviewSchema).parse(data)
   } catch (err) {
     console.error("Parse error in getFeaturedReviews:", err)
     return []

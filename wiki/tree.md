@@ -599,6 +599,8 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |-- mpesa.ts
 |   |   |   |-- paypal.test.ts
 |   |   |   `-- paypal.ts
+|   |   |-- schemas
+|   |   |   `-- offers.ts
 |   |   |-- security
 |   |   |   |-- magicBytes.test.ts
 |   |   |   |-- magicBytes.ts
@@ -658,5 +660,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-145 directories, 509 files
+146 directories, 510 files
 ```
