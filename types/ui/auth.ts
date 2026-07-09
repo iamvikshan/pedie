@@ -1,6 +1,6 @@
 import { z } from "zod"
 import type { User } from "@supabase/supabase-js"
-import { publicProfilesRowSchema } from "../supazod"
+import { publicProfilesRowSchema } from "@schemas/supazod"
 
 export type AuthContextValue = {
   user: User | null

@@ -120,13 +120,6 @@ CREATE TABLE IF NOT EXISTS public.offers (
     source_url text DEFAULT ''::text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    -- Temporary columns for compiling 06_triggers.sql (dropped in 08_rpcs.sql)
-    checkout_price numeric DEFAULT 0,
-    retail_price numeric DEFAULT 0,
-    sale_price numeric DEFAULT 0,
-    is_sale boolean DEFAULT false,
-    featured_deal boolean DEFAULT false,
-    featured_override boolean DEFAULT false,
     status public.offer_status DEFAULT 'draft'::public.offer_status,
     CONSTRAINT chk_enforce_landed_cost_on_active CHECK (is_active = false OR landed_cost IS NOT NULL)
 );
@@ -209,8 +202,7 @@ CREATE TABLE IF NOT EXISTS public.promotions (
     is_active boolean DEFAULT true NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    -- Temporary columns for compiling 06_triggers.sql (dropped in 08_rpcs.sql)
-    code text DEFAULT '',
+    -- Promotion constraints and scheduling
     minimum_order_value numeric DEFAULT 0,
     current_uses integer DEFAULT 0,
     max_uses integer,
@@ -320,7 +312,6 @@ CREATE INDEX IF NOT EXISTS idx_offers_product_id ON public.offers(product_id);
 CREATE INDEX IF NOT EXISTS idx_postal_addresses_user_id ON public.postal_addresses(user_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_postal_addresses_one_default ON public.postal_addresses (user_id, address_type) WHERE (is_default = true);
 CREATE INDEX IF NOT EXISTS idx_offers_active_filter ON public.offers (quantity) WHERE status = 'active';
-CREATE INDEX IF NOT EXISTS idx_offers_checkout_price ON public.offers (checkout_price) WHERE status = 'active';
 CREATE INDEX IF NOT EXISTS idx_postal_addresses_default ON public.postal_addresses (user_id) WHERE is_default = true;
 
 CREATE INDEX IF NOT EXISTS idx_attribute_options_attr_id ON public.attribute_options(attribute_id);

@@ -3,7 +3,7 @@
 import { FilterCheckbox } from "@/app/(store)/_components/filter-checkbox"
 import { FilterSection } from "@/app/(store)/_components/filter-section"
 import { RangeSlider } from "@/app/(store)/_components/range-slider"
-import type { CatalogFilters } from "@/lib/schemas/offers"
+import type { CatalogFilters } from "@schemas/offers"
 import { useFilterStore } from "@/store/filterStore"
 import {
   PublicBrandsRow,
@@ -11,7 +11,7 @@ import {
   PublicColorDictionaryRow,
   PublicConditionGrade,
   PublicVwStorefrontOfferGridRow,
-} from "@app-types/supazod"
+} from "@schemas/supazod"
 import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import {
   Suspense,

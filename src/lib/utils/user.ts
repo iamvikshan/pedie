@@ -1,4 +1,4 @@
-import type { PublicProfilesRow } from "@app-types/supazod"
+import type { PublicProfilesRow } from "@schemas/supazod"
 
 export function formatUserName(
   firstName?: string | null,

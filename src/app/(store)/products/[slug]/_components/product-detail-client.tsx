@@ -5,11 +5,11 @@ import { createPortal } from "react-dom"
 import { TbShieldCheck, TbBattery4 } from "react-icons/tb"
 import { z } from "zod"
 
-import type { PublicVwStorefrontPdpRow } from "@app-types/supazod"
+import type { PublicVwStorefrontPdpRow } from "@schemas/supazod"
 import {
   siblingVariantAirlockSchema,
   activeOfferAirlockSchema,
-} from "@/lib/schemas/offers"
+} from "@schemas/offers"
 
 import { ImageGallery } from "@/app/(store)/products/[slug]/_components/image-gallery"
 import VariantSelector from "@/app/(store)/products/[slug]/_components/variant-selector"

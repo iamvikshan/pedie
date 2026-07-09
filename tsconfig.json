@@ -30,6 +30,7 @@
     "paths": {
       "@/*": ["./src/*"],
       "@app-types/*": ["./types/*"],
+      "@schemas/*": ["./src/schemas/*"],
       "@lib/*": ["./src/lib/*"],
       "@components/*": ["./src/components/*"],
       "@data/*": ["./src/lib/data/*"],

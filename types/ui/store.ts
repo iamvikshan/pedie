@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { publicVwStorefrontCartItemsRowSchema } from "../supazod"
+import { publicVwStorefrontCartItemsRowSchema } from "@schemas/supazod"
 
 // Bag Zustand Store
 export type BagStore = {

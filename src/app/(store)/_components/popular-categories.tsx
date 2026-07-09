@@ -4,7 +4,7 @@ import Link from "next/link"
 import { Button } from "@components/ui/button"
 import { TbArrowRight } from "react-icons/tb"
 import { getCdnUrl } from "@/lib/utils/asset"
-import { PublicCategoriesRow } from "@app-types/supazod"
+import { PublicCategoriesRow } from "@schemas/supazod"
 
 export async function PopularCategories() {
   const allCategories = await getStorefrontCategories()

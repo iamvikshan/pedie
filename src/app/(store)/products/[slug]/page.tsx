@@ -7,7 +7,7 @@ import { getStorefrontReviews } from "@data/reviews"
 import {
   activeOfferAirlockSchema,
   siblingVariantAirlockSchema,
-} from "@/lib/schemas/offers"
+} from "@schemas/offers"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 

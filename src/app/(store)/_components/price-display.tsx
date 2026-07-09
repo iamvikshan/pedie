@@ -1,7 +1,7 @@
 import { formatKes, getDisplayPricing } from "@/lib/format/price"
 import { calculateDeposit } from "@/lib/utils/pricing"
 import { TbFlame } from "react-icons/tb"
-import type { PublicVwStorefrontOfferGridRow } from "@app-types/supazod"
+import type { PublicVwStorefrontOfferGridRow } from "@schemas/supazod"
 import type { DbPricingFields } from "@/lib/format/price"
 
 export type PriceDisplayProps = {

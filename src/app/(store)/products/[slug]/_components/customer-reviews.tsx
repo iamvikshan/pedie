@@ -1,6 +1,6 @@
 import { useMemo } from "react"
 import { TbStarFilled, TbStar } from "react-icons/tb"
-import type { PublicReviewsRow } from "@app-types/supazod"
+import type { PublicReviewsRow } from "@schemas/supazod"
 
 export type ReviewStats = {
   averageRating: number

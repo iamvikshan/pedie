@@ -1,4 +1,4 @@
-import type { PublicUserRole } from "@app-types/supazod"
+import type { PublicUserRole } from "@schemas/supazod"
 
 export const STAFF_ROLES: PublicUserRole[] = ["admin", "editor", "support"]
 

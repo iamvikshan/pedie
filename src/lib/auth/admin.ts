@@ -1,5 +1,5 @@
 import { createAdminClient } from "@lib/supabase/admin"
-import type { PublicUserRole } from "@app-types/supazod"
+import type { PublicUserRole } from "@schemas/supazod"
 
 /** Fetch a user's role directly from their profile (server-side, uses service role) */
 export async function getUserRole(

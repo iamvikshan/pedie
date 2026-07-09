@@ -1,5 +1,5 @@
 import { SITE_URL } from "@/config"
-import type { PublicVwStorefrontOfferGridRow } from "@app-types/supazod"
+import type { PublicVwStorefrontOfferGridRow } from "@schemas/supazod"
 import { getStorefrontCategories } from "@data/categories"
 import { getAllStorefrontOfferSlugs } from "@data/offers"
 import type { MetadataRoute } from "next"

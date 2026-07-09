@@ -1,6 +1,6 @@
 "use client"
 
-import { PublicCategoriesRow } from "@app-types/supazod"
+import { PublicCategoriesRow } from "@schemas/supazod"
 import Image from "next/image"
 import Link from "next/link"
 import { TbArrowRight } from "react-icons/tb"

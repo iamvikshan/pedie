@@ -1,8 +1,8 @@
 "use client"
 
 import { z } from "zod"
-import { PublicVwStorefrontPdpRow } from "@app-types/supazod"
-import { activeOfferAirlockSchema } from "@/lib/schemas/offers"
+import { PublicVwStorefrontPdpRow } from "@schemas/supazod"
+import { activeOfferAirlockSchema } from "@schemas/offers"
 import { WHATSAPP_NUMBER } from "@/config"
 import { TbBrandWhatsapp } from "react-icons/tb"
 import { Button } from "@components/ui/button"
@@ -23,12 +23,12 @@ export function ReferralCta({ product, offer, siteUrl }: ReferralCtaProps) {
   const condition = offer.condition.replace(/_/g, " ")
   const sku = offer.sku
 
-  const listingUrl = `${siteUrl}/products/${product.product_slug}?sku=${sku}`
+  const offerUrl = `${siteUrl}/products/${product.product_slug}?sku=${sku}`
 
   const greetingMessage = `Hi Pedie! I would like to inquire about the ${name} (${storage} • ${color} • ${condition}).
 
 SKU: ${sku}
-Product Link: ${listingUrl}`
+Product Link: ${offerUrl}`
 
   const message = encodeURIComponent(greetingMessage.trim())
 

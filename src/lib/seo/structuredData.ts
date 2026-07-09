@@ -1,8 +1,8 @@
 import { SITE_NAME, SITE_URL } from "@/config"
 import { getCdnUrl } from "@/lib/utils/asset"
 import { z } from "zod"
-import type { PublicVwStorefrontPdpRow } from "@app-types/supazod"
-import { activeOfferAirlockSchema } from "@/lib/schemas/offers"
+import type { PublicVwStorefrontPdpRow } from "@schemas/supazod"
+import { activeOfferAirlockSchema } from "@schemas/offers"
 
 export function safeJsonLd(data: Record<string, unknown>): string {
   return JSON.stringify(data)

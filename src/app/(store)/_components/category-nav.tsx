@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useState, useRef } from "react"
-import { PublicCategoriesRow } from "@app-types/supazod"
+import { PublicCategoriesRow } from "@schemas/supazod"
 import { MegaMenu } from "./mega-menu"
 
 export function CategoryNav({

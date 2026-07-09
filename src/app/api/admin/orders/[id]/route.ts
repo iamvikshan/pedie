@@ -1,5 +1,5 @@
 import type { OrderRow } from "@app-types/crm"
-import type { Json } from "@app-types/supazod"
+import type { Json } from "@schemas/supazod"
 import { getAdminOrderDetail, updateOrder } from "@data/admin"
 import { requireAdmin } from "@lib/auth/adminGuard"
 import { logAdminEvent } from "@lib/data/audit"
@@ -14,7 +14,7 @@ import { formatUserName } from "@lib/utils/user"
 import { NextResponse } from "next/server"
 import { z } from "zod"
 
-import { publicOrderStatusSchema } from "@app-types/supazod"
+import { publicOrderStatusSchema } from "@schemas/supazod"
 
 const orderUpdatePayloadSchema = z.object({
   status: publicOrderStatusSchema.optional(),

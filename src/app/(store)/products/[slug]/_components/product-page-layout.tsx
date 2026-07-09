@@ -4,7 +4,7 @@ import Script from "next/script"
 import type { Json } from "@app-types/supabase"
 import ProductDetailClient from "@/app/(store)/products/[slug]/_components/product-detail-client"
 import { ProductDeepDive } from "@/app/(store)/products/[slug]/_components/product-deep-dive"
-import { SimilarListings } from "@/app/(store)/products/[slug]/_components/similar-listings"
+import { SimilarOffers } from "@/app/(store)/products/[slug]/_components/similar-offers"
 import { CustomerReviews } from "@/app/(store)/products/[slug]/_components/customer-reviews"
 import {
   productVariantJsonLd,
@@ -14,14 +14,14 @@ import {
 import {
   activeOfferAirlockSchema,
   siblingVariantAirlockSchema,
-} from "@/lib/schemas/offers"
+} from "@schemas/offers"
 import { SITE_URL } from "@/config"
 import { z } from "zod"
 import type {
   PublicVwStorefrontPdpRow,
   PublicVwStorefrontOfferGridRow,
   PublicReviewsRow,
-} from "@app-types/supazod"
+} from "@schemas/supazod"
 
 type ProductPageLayoutProps = {
   product: PublicVwStorefrontPdpRow
@@ -185,7 +185,7 @@ export function ProductPageLayout({
 
         {/* 5. Cross-Sells & Social Proof */}
         <div className='space-y-10 md:space-y-16 mt-10 md:mt-16'>
-          <SimilarListings listings={related} />
+          <SimilarOffers offers={related} />
           <CustomerReviews
             reviews={reviews}
             stats={calculatedStats}

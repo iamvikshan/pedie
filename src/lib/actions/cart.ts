@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache"
 import {
   publicCartItemsInsertSchema,
   publicCartItemsRowSchema,
-} from "@app-types/supazod"
+} from "@schemas/supazod"
 
 type ActionResponse = { success: true } | { success: false; error: string }
 

@@ -1,4 +1,4 @@
-import type { PublicProfilesRow } from "@app-types/supazod"
+import type { PublicProfilesRow } from "@schemas/supazod"
 import { createClient } from "@lib/supabase/server"
 import type { User } from "@supabase/supabase-js"
 

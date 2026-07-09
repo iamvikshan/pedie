@@ -1,5 +1,5 @@
 import type { PaginationParams, SortOption } from "@app-types/ui/filters"
-import type { PublicConditionGrade } from "@app-types/supazod"
+import type { PublicConditionGrade } from "@schemas/supazod"
 
 export const CATALOG_PAGE_SIZE = 25
 
@@ -126,7 +126,7 @@ import {
   publicBrandsRowSchema,
   publicCategoriesRowSchema,
   publicConditionGradeSchema,
-} from "@app-types/supazod"
+} from "@schemas/supazod"
 import { z } from "zod"
 
 export const availableFiltersSchema = z

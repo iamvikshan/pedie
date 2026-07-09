@@ -4,7 +4,7 @@ import type {
   PublicConditionGrade,
   PublicOrderStatus,
   PublicUserRole,
-} from "../supazod"
+} from "@schemas/supazod"
 
 export type PaymentMethod = "mpesa" | "paypal"
 export type SubscriberRow = Record<string, unknown>

@@ -3,7 +3,7 @@ import { getCategoryBySlug } from "@data/categories"
 import { getStorefrontOffers } from "@data/offers"
 import { Section } from "@/app/(store)/_components/section"
 
-import type { PublicCategoriesRow } from "@app-types/supazod"
+import type { PublicCategoriesRow } from "@schemas/supazod"
 
 type CategoryShowcaseProps = {
   category_slug: PublicCategoriesRow["slug"]

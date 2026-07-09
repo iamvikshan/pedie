@@ -384,7 +384,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |       |   |-- product-detail-client.tsx
 |   |   |   |       |   |-- product-page-layout.tsx
 |   |   |   |       |   |-- referral-cta.tsx
-|   |   |   |       |   |-- similar-listings.tsx
+|   |   |   |       |   |-- similar-offers.tsx
 |   |   |   |       |   `-- variant-selector.tsx
 |   |   |   |       |-- loading.tsx
 |   |   |   |       `-- page.tsx
@@ -594,8 +594,6 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |-- mpesa.ts
 |   |   |   |-- paypal.test.ts
 |   |   |   `-- paypal.ts
-|   |   |-- schemas
-|   |   |   `-- offers.ts
 |   |   |-- security
 |   |   |   |-- magicBytes.test.ts
 |   |   |   |-- magicBytes.ts
@@ -622,6 +620,9 @@ Below is the directory tree of tracked files in this repository:
 |   |-- providers
 |   |   `-- auth-provider.tsx
 |   |-- proxy.ts
+|   |-- schemas
+|   |   |-- offers.ts
+|   |   `-- supazod.ts
 |   `-- store
 |       |-- bagStore.ts
 |       |-- filterStore.ts
@@ -641,11 +642,10 @@ Below is the directory tree of tracked files in this repository:
 |   |-- bunfig.toml
 |   |-- setup.ts
 |   `-- utils.tsx
-|-- tsconfig.backend.json
+|-- tsconfig.dev.json
 |-- tsconfig.json
 `-- types
     |-- supabase.ts
-    |-- supazod.ts
     `-- ui
         |-- admin.ts
         |-- auth.ts

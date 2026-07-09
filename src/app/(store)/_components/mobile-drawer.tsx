@@ -16,7 +16,7 @@ import {
 import { Logo } from "@components/ui/logo"
 import { GlassDrawer } from "@components/ui/glass-drawer"
 import { UserEntryLink } from "@/app/(store)/_components/user-entry-link"
-import { PublicCategoriesRow, PublicBrandsRow } from "@app-types/supazod"
+import { PublicCategoriesRow, PublicBrandsRow } from "@schemas/supazod"
 import { getCdnUrl } from "@/lib/utils/asset"
 
 type MobileDrawerProps = {

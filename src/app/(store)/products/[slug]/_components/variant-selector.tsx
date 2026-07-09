@@ -9,7 +9,7 @@ import { z } from "zod"
 import {
   siblingVariantAirlockSchema,
   activeOfferAirlockSchema,
-} from "@/lib/schemas/offers"
+} from "@schemas/offers"
 
 type VariantSelectorProps = {
   siblings: z.infer<typeof siblingVariantAirlockSchema>[]

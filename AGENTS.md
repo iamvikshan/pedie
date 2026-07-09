@@ -11,7 +11,7 @@
 >   (e.g., `PublicVwStorefrontOfferGridRow`) or strict generic subsets. Do not
 >   recreate legacy wrapper types (like `Listing` or `Product`).
 > - **Validation Rules:** The CI pipeline is currently scoped via
->   `tsconfig.backend.json` and `.eslintignore`. As we rebuild the UI, we will
+>   `tsconfig.dev.json` and `.eslintignore`. As we rebuild the UI, we will
 >   incrementally remove paths from these tombstone files.
 
 # Pedie Core — Project Instructions for Agents

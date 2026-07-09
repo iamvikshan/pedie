@@ -1,6 +1,6 @@
 import { getStorefrontOffers } from "@data/offers"
 import { CatalogCarousel } from "@/app/(store)/_components/catalog-carousel"
-import type { PublicCategoriesRow } from "@app-types/supazod"
+import type { PublicCategoriesRow } from "@schemas/supazod"
 
 type CategoryScrollerProps = {
   category_slug: PublicCategoriesRow["slug"]

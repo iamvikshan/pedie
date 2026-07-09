@@ -1,5 +1,5 @@
 import { createClient } from "@lib/supabase/server"
-import { publicBrandsRowSchema } from "@app-types/supazod"
+import { publicBrandsRowSchema } from "@schemas/supazod"
 import { z } from "zod"
 
 export async function getBrands(): Promise<

@@ -5,7 +5,7 @@ import { LayoutScroller } from "@/app/(store)/_components/layout-scroller"
 import { CatalogCard } from "@/app/(store)/_components/catalog-card"
 import { motion } from "motion/react"
 import { staggerItem } from "@lib/motion"
-import type { PublicVwStorefrontOfferGridRow } from "@app-types/supazod"
+import type { PublicVwStorefrontOfferGridRow } from "@schemas/supazod"
 
 export type CatalogCarouselProps = {
   rows: PublicVwStorefrontOfferGridRow[]

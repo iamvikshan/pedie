@@ -8,9 +8,9 @@ import { CatalogGrid } from "@/app/(store)/_components/catalog-grid"
 import {
   PublicVwStorefrontOfferGridRow,
   PublicCategoriesRow,
-} from "@app-types/supazod"
+} from "@schemas/supazod"
 import { useFilterStore } from "@/store/filterStore"
-import type { CatalogFilters } from "@/lib/schemas/offers"
+import type { CatalogFilters } from "@schemas/offers"
 
 function dedupeRows(rows: PublicVwStorefrontOfferGridRow[]) {
   const seen = new Set<string>()

@@ -8,7 +8,7 @@ import {
   publicCategoriesRowSchema,
   publicBrandsRowSchema,
   publicConditionGradeSchema,
-} from "@app-types/supazod"
+} from "@schemas/supazod"
 
 // Compose the activeOffer schema natively from publicOffersRowSchema and publicVwStorefrontOfferGridRowSchema
 export const activeOfferAirlockSchema = publicOffersRowSchema

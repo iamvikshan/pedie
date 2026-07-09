@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic"
 import { TbMenu2 } from "react-icons/tb"
 import { create } from "zustand"
-import { PublicCategoriesRow, PublicBrandsRow } from "@app-types/supazod"
+import { PublicCategoriesRow, PublicBrandsRow } from "@schemas/supazod"
 
 // 1. The Zustand State Manager
 type MobileMenuState = {

@@ -2,7 +2,7 @@ import {
   publicReviewsRowSchema,
   publicProfilesRowSchema,
   publicProductGroupsRowSchema,
-} from "@app-types/supazod"
+} from "@schemas/supazod"
 import { createClient } from "@lib/supabase/server"
 import { z } from "zod"
 

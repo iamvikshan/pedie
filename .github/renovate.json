@@ -10,6 +10,25 @@
       "description": "Pin @babel/traverse",
       "matchPackageNames": ["@babel/traverse"],
       "allowedVersions": "7.x"
+    },
+    {
+      "description": "Group Tailwind CSS ecosystem",
+      "matchPackageNames": ["tailwindcss"],
+      "matchPackagePatterns": ["^@tailwindcss/"],
+      "groupName": "Tailwind CSS ecosystem",
+      "labels": ["dependencies", "tailwind", "ui"]
+    },
+    {
+      "description": "Group Upstash Redis and Ratelimit tools",
+      "matchPackagePatterns": ["^@upstash/"],
+      "groupName": "Upstash ecosystem",
+      "labels": ["dependencies", "redis", "backend"]
+    },
+    {
+      "description": "Group customer communication and external API services",
+      "matchPackageNames": ["resend", "react-email", "googleapis", "aws4fetch"],
+      "groupName": "Storefront APIs & Email",
+      "labels": ["dependencies", "services", "api"]
     }
   ]
 }

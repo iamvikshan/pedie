@@ -2,11 +2,11 @@ import type { Database } from "@app-types/supabase"
 import type {
   PublicConditionGrade,
   PublicVwStorefrontOfferGridRow,
-} from "@app-types/supazod"
+} from "@schemas/supazod"
 import {
   publicVwStorefrontOfferGridRowSchema,
   publicVwStorefrontPdpRowSchema,
-} from "@app-types/supazod"
+} from "@schemas/supazod"
 import { CATALOG_PAGE_SIZE, availableFiltersSchema } from "@data/filters"
 import { createClient } from "@lib/supabase/server"
 import { z } from "zod"

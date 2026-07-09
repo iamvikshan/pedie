@@ -3,7 +3,7 @@ import { ProductCard } from "@/app/(store)/_components/product-card"
 import { PriceDisplay } from "@/app/(store)/_components/price-display"
 import { getCdnUrl } from "@/lib/utils/asset"
 import { TbFlame } from "react-icons/tb"
-import type { PublicVwStorefrontOfferGridRow } from "@app-types/supazod"
+import type { PublicVwStorefrontOfferGridRow } from "@schemas/supazod"
 
 export type CatalogCardProps = {
   row: PublicVwStorefrontOfferGridRow

@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, Children, isValidElement, type ReactElement } from "react"
-import { PublicCategoriesRow } from "@app-types/supazod"
+import { PublicCategoriesRow } from "@schemas/supazod"
 import { Section } from "@/app/(store)/_components/section"
 
 export type TechEssentialsTabsProps = {

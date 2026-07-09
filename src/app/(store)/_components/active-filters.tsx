@@ -1,12 +1,12 @@
 "use client"
 
-import { PublicCategoriesRow, PublicBrandsRow } from "@app-types/supazod"
+import { PublicCategoriesRow, PublicBrandsRow } from "@schemas/supazod"
 import { Badge } from "@components/ui/badge"
 import { Button } from "@components/ui/button"
 import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import { useTransition, useCallback } from "react"
 import { TbX } from "react-icons/tb"
-import type { CatalogFilters } from "@/lib/schemas/offers"
+import type { CatalogFilters } from "@schemas/offers"
 
 type RemoveButtonProps = {
   filterKey: string

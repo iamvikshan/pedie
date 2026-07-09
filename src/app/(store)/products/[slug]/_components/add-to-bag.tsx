@@ -1,8 +1,8 @@
 "use client"
 
 import { z } from "zod"
-import { PublicVwStorefrontPdpRow } from "@app-types/supazod"
-import { activeOfferAirlockSchema } from "@/lib/schemas/offers"
+import { PublicVwStorefrontPdpRow } from "@schemas/supazod"
+import { activeOfferAirlockSchema } from "@schemas/offers"
 import { ReferralCta } from "@/app/(store)/products/[slug]/_components/referral-cta"
 import { Button } from "@components/ui/button"
 

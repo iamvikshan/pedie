@@ -4,7 +4,7 @@ import { CatalogCard } from "@/app/(store)/_components/catalog-card"
 import { PromiseCard } from "@/app/(store)/_components/promise-card"
 import { promises } from "@/config/promises"
 import { TbSearch } from "react-icons/tb"
-import type { PublicVwStorefrontOfferGridRow } from "@app-types/supazod"
+import type { PublicVwStorefrontOfferGridRow } from "@schemas/supazod"
 
 export type CatalogGridProps = {
   rows: PublicVwStorefrontOfferGridRow[]

@@ -2,7 +2,7 @@ import { z } from "zod"
 import {
   publicPostalAddressesRowSchema,
   publicPaymentMethodSchema,
-} from "../supazod"
+} from "@schemas/supazod"
 
 export type ShippingFormProps = {
   onSubmit: (data: z.infer<typeof publicPostalAddressesRowSchema>) => void

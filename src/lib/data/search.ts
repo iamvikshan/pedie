@@ -2,8 +2,8 @@ import { createClient } from "@lib/supabase/server"
 import { getFilteredOffers, getFacetCounts } from "./offers"
 import type { PaginationParams } from "@app-types/ui/filters"
 import type { AvailableFilters } from "@data/filters"
-import { publicGetSearchSuggestionsReturnsSchema } from "@app-types/supazod"
-import type { PublicGetSearchSuggestionsReturns } from "@app-types/supazod"
+import { publicGetSearchSuggestionsReturnsSchema } from "@schemas/supazod"
+import type { PublicGetSearchSuggestionsReturns } from "@schemas/supazod"
 import type { Database } from "@app-types/supabase"
 
 /**

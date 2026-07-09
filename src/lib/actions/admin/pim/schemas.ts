@@ -2,7 +2,7 @@ import {
   publicConditionGradeSchema,
   publicListingStatusSchema,
   publicListingTypeSchema,
-} from "@app-types/supazod"
+} from "@schemas/supazod"
 import { z } from "zod"
 
 const ingestModeEnum = z.enum(["download", "hotlink"]).default("hotlink")

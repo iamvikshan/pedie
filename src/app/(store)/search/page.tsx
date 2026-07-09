@@ -9,7 +9,7 @@ import { parseCatalogParams } from "@data/filters"
 import type { AvailableFilters } from "@data/filters"
 import type { SearchPageProps } from "@app-types/ui/navigation"
 import type { Metadata } from "next"
-import type { PublicConditionGrade } from "@app-types/supazod"
+import type { PublicConditionGrade } from "@schemas/supazod"
 
 export async function generateMetadata({
   searchParams,

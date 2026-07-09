@@ -2,7 +2,7 @@ import { createClient } from "@lib/supabase/server"
 import {
   publicCartsRowSchema,
   publicVwStorefrontCartItemsRowSchema,
-} from "@app-types/supazod"
+} from "@schemas/supazod"
 import { z } from "zod"
 
 export async function getCart(cartId: string): Promise<{

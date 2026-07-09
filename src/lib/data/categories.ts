@@ -1,5 +1,5 @@
-import type { PublicCategoriesRow } from "@app-types/supazod"
-import { publicCategoriesRowSchema } from "@app-types/supazod"
+import type { PublicCategoriesRow } from "@schemas/supazod"
+import { publicCategoriesRowSchema } from "@schemas/supazod"
 import { createClient } from "@lib/supabase/server"
 import { z } from "zod"
 

@@ -2,8 +2,8 @@
 
 import Image from "next/image"
 import { z } from "zod"
-import { PublicVwStorefrontPdpRow } from "@app-types/supazod"
-import { activeOfferAirlockSchema } from "@/lib/schemas/offers"
+import { PublicVwStorefrontPdpRow } from "@schemas/supazod"
+import { activeOfferAirlockSchema } from "@schemas/offers"
 import { getDisplayPricing } from "@/lib/format/price"
 import { PriceDisplay } from "@/app/(store)/_components/price-display"
 import { AddToBag } from "@/app/(store)/products/[slug]/_components/add-to-bag"

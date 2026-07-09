@@ -1,5 +1,8 @@
 import { z } from "zod"
-import { publicBrandsRowSchema, publicCategoriesRowSchema } from "../supazod"
+import {
+  publicBrandsRowSchema,
+  publicCategoriesRowSchema,
+} from "@schemas/supazod"
 
 export type MegaMenuProps = {
   categories: z.infer<typeof publicCategoriesRowSchema>[]

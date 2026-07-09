@@ -7,7 +7,7 @@ import { SocialProof } from "@/app/(store)/_components/social-proof"
 import { SocialProofSkeleton } from "@/app/(store)/_components/social-proof-skeleton"
 import { TechEssentialsTabs } from "@/app/(store)/_components/tech-essentials-tabs"
 import { getStorefrontCategories } from "@/lib/data/categories"
-import { PublicCategoriesRow } from "@app-types/supazod"
+import { PublicCategoriesRow } from "@schemas/supazod"
 
 export async function CategoryShowcaseDynamic() {
   const allCategories = await getStorefrontCategories()

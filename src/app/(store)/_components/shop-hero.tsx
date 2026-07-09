@@ -1,7 +1,7 @@
 "use client"
 
 import { getCdnUrl } from "@/lib/utils/asset"
-import { PublicCategoriesRow } from "@app-types/supazod"
+import { PublicCategoriesRow } from "@schemas/supazod"
 import Image from "next/image"
 
 type ShopHeroProps = {
