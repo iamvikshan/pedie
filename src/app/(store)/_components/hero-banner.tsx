@@ -37,13 +37,10 @@ export const slideVariants = {
 const DEFAULT_TRANSITION = { duration: 0.6, ease: [0.16, 1, 0.3, 1] as const }
 const INITIAL_FADE_UP = { opacity: 0, y: 15 }
 const ANIMATE_FADE_UP = { opacity: 1, y: 0 }
-const TRANSITION_DELAY_2 = { delay: 0.2, duration: 0.4 }
-const TRANSITION_DELAY_3 = { delay: 0.3, duration: 0.4 }
-const TRANSITION_DELAY_4 = { delay: 0.4, duration: 0.4 }
-const TRANSITION_DELAY_5 = { delay: 0.5, duration: 0.4 }
 
 // How far the user needs to drag (in pixels) to trigger a slide change
 const SWIPE_THRESHOLD = 50
+const DRAG_CONSTRAINTS = { left: 0, right: 0 }
 
 export function HeroBanner() {
   const [currentSlide, setCurrentSlide] = useState(0)
@@ -112,6 +109,30 @@ export function HeroBanner() {
     setIsInteractionPaused(false)
   }, [])
 
+  const handleImageError = useCallback(() => {
+    setImgError(prev => ({ ...prev, [safeIndex]: true }))
+  }, [safeIndex])
+
+  const handlePrevClick = useCallback(() => {
+    handleChevronClick("prev")
+  }, [handleChevronClick])
+
+  const handleNextClick = useCallback(() => {
+    handleChevronClick("next")
+  }, [handleChevronClick])
+
+  const handleTogglePlayPause = useCallback(() => {
+    setIsManuallyPaused(p => !p)
+  }, [])
+
+  const handleIndicatorClick = useCallback(
+    (index: number) => {
+      setDirection(index > safeIndex ? 1 : -1)
+      setCurrentSlide(index)
+    },
+    [safeIndex],
+  )
+
   if (!slide) return null
 
   return (
@@ -134,7 +155,7 @@ export function HeroBanner() {
           transition={DEFAULT_TRANSITION}
           // Swipe Physics Injections
           drag='x'
-          dragConstraints={{ left: 0, right: 0 }} // Snaps back if threshold not met
+          dragConstraints={DRAG_CONSTRAINTS}
           dragElastic={0.2} // Slight resistance to feel physical
           onDragEnd={handleDragEnd}
           className='absolute inset-0 cursor-grab active:cursor-grabbing'
@@ -147,9 +168,7 @@ export function HeroBanner() {
               fill
               className='object-cover pointer-events-none' // Disable ghost dragging
               priority={safeIndex === 0}
-              onError={() => {
-                setImgError(prev => ({ ...prev, [safeIndex]: true }))
-              }}
+              onError={handleImageError}
             />
           ) : (
             <div className='absolute inset-0 bg-gradient-to-br from-primary/10 to-surface-variant' />
@@ -164,43 +183,21 @@ export function HeroBanner() {
               <motion.div
                 initial={INITIAL_FADE_UP}
                 animate={ANIMATE_FADE_UP}
-                transition={TRANSITION_DELAY_2}
-                className='mb-2 inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-primary'
+                transition={DEFAULT_TRANSITION}
               >
-                <span className='h-1.5 w-1.5 rounded-full bg-primary animate-pulse' />
-                Featured
-              </motion.div>
-
-              <motion.h2
-                initial={INITIAL_FADE_UP}
-                animate={ANIMATE_FADE_UP}
-                transition={TRANSITION_DELAY_3}
-                className='mb-3 text-3xl font-extrabold tracking-tight text-ink md:text-5xl lg:text-5xl leading-[1.1]'
-              >
-                {slide.title}
-              </motion.h2>
-
-              <motion.p
-                initial={INITIAL_FADE_UP}
-                animate={ANIMATE_FADE_UP}
-                transition={TRANSITION_DELAY_4}
-                className='mb-6 text-sm text-ink-muted md:text-base line-clamp-2'
-              >
-                {slide.subtitle}
-              </motion.p>
-
-              <motion.div
-                initial={INITIAL_FADE_UP}
-                animate={ANIMATE_FADE_UP}
-                transition={TRANSITION_DELAY_5}
-              >
-                <Button
-                  href={slide.link}
-                  variant='premium'
-                  className='gap-2 group/button'
-                >
+                <span className='mb-2 inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-primary'>
+                  <span className='h-1.5 w-1.5 rounded-full bg-primary animate-pulse' />
+                  Featured
+                </span>
+                <h2 className='mb-3 text-3xl font-extrabold tracking-tight text-ink md:text-5xl lg:text-5xl leading-[1.1]'>
+                  {slide.title}
+                </h2>
+                <p className='mb-6 line-clamp-2 text-sm text-ink-muted md:text-base'>
+                  {slide.subtitle}
+                </p>
+                <Button href={slide.link} className='group font-bold'>
                   {slide.cta}
-                  <TbArrowRight className='h-4 w-4 transition-transform group-hover/button:translate-x-1' />
+                  <TbArrowRight className='h-4 w-4 transition-transform group-hover:translate-x-1' />
                 </Button>
               </motion.div>
             </div>
@@ -216,9 +213,7 @@ export function HeroBanner() {
       >
         <DockItem
           variant='inverse'
-          onClick={() => {
-            handleChevronClick("prev")
-          }}
+          onClick={handlePrevClick}
           aria-label='Previous slide'
         >
           <TbChevronLeft className='h-5 w-5' />
@@ -227,27 +222,18 @@ export function HeroBanner() {
         {/* Slide Indicators */}
         <div className='flex items-center gap-1.5 md:gap-2'>
           {heroSlides.map((_, index) => (
-            <button
+            <SlideIndicator
               key={index}
-              onClick={() => {
-                setDirection(index > safeIndex ? 1 : -1)
-                setCurrentSlide(index)
-              }}
-              className={`h-1.5 rounded-full transition-all duration-300 ${
-                index === safeIndex
-                  ? "w-4 md:w-6 bg-white"
-                  : "w-1.5 md:w-1.5 bg-white/40 hover:bg-white/60"
-              }`}
-              aria-label={`Go to slide ${index + 1}`}
+              index={index}
+              safeIndex={safeIndex}
+              onClick={handleIndicatorClick}
             />
           ))}
         </div>
 
         <DockItem
           variant='inverse'
-          onClick={() => {
-            setIsManuallyPaused(p => !p)
-          }}
+          onClick={handleTogglePlayPause}
           aria-label={isManuallyPaused ? "Resume" : "Pause"}
         >
           {isManuallyPaused ? (
@@ -259,14 +245,36 @@ export function HeroBanner() {
 
         <DockItem
           variant='inverse'
-          onClick={() => {
-            handleChevronClick("next")
-          }}
+          onClick={handleNextClick}
           aria-label='Next slide'
         >
           <TbChevronRight className='h-5 w-5' />
         </DockItem>
       </GlassDock>
     </div>
+  )
+}
+
+type SlideIndicatorProps = {
+  index: number
+  safeIndex: number
+  onClick: (index: number) => void
+}
+
+function SlideIndicator({ index, safeIndex, onClick }: SlideIndicatorProps) {
+  const handleClick = useCallback(() => {
+    onClick(index)
+  }, [onClick, index])
+
+  return (
+    <button
+      onClick={handleClick}
+      className={`h-1.5 rounded-full transition-all duration-300 ${
+        index === safeIndex
+          ? "w-4 md:w-6 bg-white"
+          : "w-1.5 md:w-1.5 bg-white/40 hover:bg-white/60"
+      }`}
+      aria-label={`Go to slide ${index + 1}`}
+    />
   )
 }

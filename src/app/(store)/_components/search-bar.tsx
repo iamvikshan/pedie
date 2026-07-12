@@ -29,7 +29,7 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
 
   const router = useRouter()
   const inputRef = useRef<HTMLInputElement>(null)
-  const dropdownRef = useRef<HTMLUListElement>(null)
+  const dropdownRef = useRef<HTMLDivElement>(null)
   const blurTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const fetchSuggestions = useDebouncedCallback(async (q: string) => {
@@ -74,53 +74,62 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
     [router],
   )
 
-  const handleSubmit = (e: SyntheticEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    navigateToSearch(query)
-  }
+  const handleSubmit = useCallback(
+    (e: SyntheticEvent<HTMLFormElement>) => {
+      e.preventDefault()
+      navigateToSearch(query)
+    },
+    [query, navigateToSearch],
+  )
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value
-    setQuery(value)
+  const handleInputChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const value = e.target.value
+      setQuery(value)
 
-    if (value.length >= 2) {
-      setIsLoading(true)
-    } else {
-      setIsLoading(false)
-    }
+      if (value.length >= 2) {
+        setIsLoading(true)
+      } else {
+        setIsLoading(false)
+      }
 
-    void fetchSuggestions(value)
-  }
+      void fetchSuggestions(value)
+    },
+    [fetchSuggestions],
+  )
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (!showDropdown || suggestions.length === 0) return
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (!showDropdown || suggestions.length === 0) return
 
-    switch (e.key) {
-      case "ArrowDown":
-        e.preventDefault()
-        setActiveIndex(prev => (prev < suggestions.length - 1 ? prev + 1 : 0))
-        break
-      case "ArrowUp":
-        e.preventDefault()
-        setActiveIndex(prev => (prev > 0 ? prev - 1 : suggestions.length - 1))
-        break
-      case "Enter":
-        e.preventDefault()
-        if (activeIndex >= 0 && activeIndex < suggestions.length) {
-          const s = suggestions[activeIndex]
-          if (s) {
-            navigateToSearch([s.brandName, s.name].filter(Boolean).join(" "))
+      switch (e.key) {
+        case "ArrowDown":
+          e.preventDefault()
+          setActiveIndex(prev => (prev < suggestions.length - 1 ? prev + 1 : 0))
+          break
+        case "ArrowUp":
+          e.preventDefault()
+          setActiveIndex(prev => (prev > 0 ? prev - 1 : suggestions.length - 1))
+          break
+        case "Enter":
+          e.preventDefault()
+          if (activeIndex >= 0 && activeIndex < suggestions.length) {
+            const s = suggestions[activeIndex]
+            if (s) {
+              navigateToSearch([s.brandName, s.name].filter(Boolean).join(" "))
+            }
+          } else {
+            navigateToSearch(query)
           }
-        } else {
-          navigateToSearch(query)
-        }
-        break
-      case "Escape":
-        setShowDropdown(false)
-        setActiveIndex(-1)
-        break
-    }
-  }
+          break
+        case "Escape":
+          setShowDropdown(false)
+          setActiveIndex(-1)
+          break
+      }
+    },
+    [showDropdown, suggestions, activeIndex, query, navigateToSearch],
+  )
 
   useEffect(() => {
     if (activeIndex >= 0 && dropdownRef.current) {
@@ -132,24 +141,42 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
     }
   }, [activeIndex])
 
-  const handleFocus = () => {
+  const handleFocus = useCallback(() => {
     setIsExpanded(true)
-  }
+  }, [])
 
-  const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
-    const relatedTarget = e.relatedTarget as HTMLElement | null
-    if (relatedTarget?.closest("form") === e.currentTarget.closest("form")) {
-      return
-    }
-    if (relatedTarget?.closest("[data-suggestions]")) {
-      return
-    }
-    if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current)
-    blurTimeoutRef.current = setTimeout(() => {
-      if (!query && !defaultExpanded) setIsExpanded(false)
-      setShowDropdown(false)
-    }, 200)
-  }
+  const handleBlur = useCallback(
+    (e: React.FocusEvent<HTMLInputElement>) => {
+      const relatedTarget = e.relatedTarget as HTMLElement | null
+      if (relatedTarget?.closest("form") === e.currentTarget.closest("form")) {
+        return
+      }
+      if (relatedTarget?.closest("[data-suggestions]")) {
+        return
+      }
+      if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current)
+      blurTimeoutRef.current = setTimeout(() => {
+        if (!query && !defaultExpanded) setIsExpanded(false)
+        setShowDropdown(false)
+      }, 200)
+    },
+    [query, defaultExpanded],
+  )
+
+  const handleButtonClick = useCallback(
+    (e: React.MouseEvent<HTMLButtonElement>) => {
+      if (!isExpanded) {
+        e.preventDefault()
+        setIsExpanded(true)
+        requestAnimationFrame(() => inputRef.current?.focus())
+      }
+    },
+    [isExpanded],
+  )
+
+  const handleCloseDropdown = useCallback(() => {
+    setShowDropdown(false)
+  }, [])
 
   return (
     // 2. The Z-Index Trick: Boost this container above the global overlay when active
@@ -166,13 +193,7 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
           <button
             type='submit'
             className='flex h-10 w-10 shrink-0 items-center justify-center text-ink-muted hover:text-primary transition-colors lg:pointer-events-none'
-            onClick={e => {
-              if (!isExpanded) {
-                e.preventDefault()
-                setIsExpanded(true)
-                requestAnimationFrame(() => inputRef.current?.focus())
-              }
-            }}
+            onClick={handleButtonClick}
             aria-label='Search'
           >
             {isLoading ? (
@@ -187,10 +208,6 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
             type='search'
             placeholder='Search for devices...'
             aria-label='Search devices'
-            aria-autocomplete='list'
-            aria-controls='search-suggestions'
-            role='combobox'
-            aria-expanded={showDropdown}
             value={query}
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}
@@ -209,57 +226,84 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
       {/* 4. The Spotlight Takeover */}
       <GlassPopout
         isOpen={showDropdown && suggestions.length > 0}
-        onClose={() => {
-          setShowDropdown(false)
-        }}
+        onClose={handleCloseDropdown}
         withOverlay={true}
         // Positioning it right under the bar with a top-origin for the spring animation
         className='top-full left-0 right-0 mt-3 w-full origin-top'
       >
-        <ul
+        <div
           ref={dropdownRef}
           id='search-suggestions'
           data-suggestions
-          role='listbox'
           // All the heavy glass CSS is gone! Just structural layout classes remain.
           className='max-h-80 w-full overflow-y-auto p-2 hide-scrollbar'
         >
           {suggestions.map((s, i) => (
-            <li
+            <SuggestionItem
               key={`${s.slug}-${i}`}
-              role='option'
-              aria-selected={i === activeIndex}
-              className={`flex cursor-pointer items-center justify-between rounded-xl px-4 py-3 text-sm transition-colors ${
-                i === activeIndex
-                  ? "bg-primary text-surface shadow-sm"
-                  : "text-ink hover:bg-surface-variant"
-              }`}
-              onMouseDown={e => {
-                e.preventDefault()
-                navigateToSearch(
-                  [s.brandName, s.name].filter(Boolean).join(" "),
-                )
-              }}
-              onMouseEnter={() => {
-                setActiveIndex(i)
-              }}
-            >
-              <span
-                className={`font-semibold ${i === activeIndex ? "text-surface" : ""}`}
-              >
-                {[s.brandName, s.name].filter(Boolean).join(" ")}
-              </span>
-              {s.category && (
-                <span
-                  className={`text-xs capitalize tracking-wide ${i === activeIndex ? "text-surface/90 font-medium" : "text-ink-muted font-bold"}`}
-                >
-                  {s.category}
-                </span>
-              )}
-            </li>
+              s={s}
+              index={i}
+              activeIndex={activeIndex}
+              onSelect={navigateToSearch}
+              onHover={setActiveIndex}
+            />
           ))}
-        </ul>
+        </div>
       </GlassPopout>
     </div>
+  )
+}
+
+type SuggestionItemProps = {
+  s: Suggestion
+  index: number
+  activeIndex: number
+  onSelect: (value: string) => void
+  onHover: (index: number) => void
+}
+
+function SuggestionItem({
+  s,
+  index,
+  activeIndex,
+  onSelect,
+  onHover,
+}: SuggestionItemProps) {
+  const isSelected = index === activeIndex
+
+  const handleMouseDown = useCallback(
+    (e: React.MouseEvent) => {
+      e.preventDefault()
+      onSelect([s.brandName, s.name].filter(Boolean).join(" "))
+    },
+    [onSelect, s.brandName, s.name],
+  )
+
+  const handleMouseEnter = useCallback(() => {
+    onHover(index)
+  }, [onHover, index])
+
+  return (
+    <button
+      type='button'
+      className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-4 py-3 text-sm transition-colors ${
+        isSelected
+          ? "bg-primary text-surface shadow-sm"
+          : "text-ink hover:bg-surface-variant bg-transparent"
+      }`}
+      onMouseDown={handleMouseDown}
+      onMouseEnter={handleMouseEnter}
+    >
+      <span className={`font-semibold ${isSelected ? "text-surface" : ""}`}>
+        {[s.brandName, s.name].filter(Boolean).join(" ")}
+      </span>
+      {s.category && (
+        <span
+          className={`text-xs capitalize tracking-wide ${isSelected ? "text-surface/90 font-medium" : "text-ink-muted font-bold"}`}
+        >
+          {s.category}
+        </span>
+      )}
+    </button>
   )
 }

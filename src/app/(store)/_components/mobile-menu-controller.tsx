@@ -45,6 +45,8 @@ const DynamicMobileDrawer = dynamic(
   { ssr: false }, // We NEVER need to SSR a hidden mobile menu!
 )
 
+const EMPTY_BRANDS: PublicBrandsRow[] = []
+
 // 4. The Root Provider (Sits invisible in the Header)
 export function MobileMenuRoot({
   categories,
@@ -58,12 +60,17 @@ export function MobileMenuRoot({
 
   if (!isOpen) return null
 
+  let brandsToPass = EMPTY_BRANDS
+  if (brands !== undefined) {
+    brandsToPass = brands
+  }
+
   return (
     <DynamicMobileDrawer
       isOpen={isOpen}
       onClose={close}
       categories={categories}
-      brands={brands ?? []}
+      brands={brandsToPass}
     />
   )
 }

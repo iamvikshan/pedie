@@ -1,5 +1,6 @@
 "use client"
 
+import { useCallback } from "react"
 import type { SyntheticEvent } from "react"
 import { TbArrowRight } from "react-icons/tb"
 import { useNewsletter } from "@/hooks/useNewsletter"
@@ -7,6 +8,21 @@ import { Button } from "@components/ui/button"
 
 export function FooterNewsletter() {
   const { email, setEmail, status, subscribe } = useNewsletter()
+
+  const handleSubmit = useCallback(
+    (e: SyntheticEvent<HTMLFormElement>) => {
+      e.preventDefault()
+      void subscribe(e.nativeEvent)
+    },
+    [subscribe],
+  )
+
+  const handleEmailChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      setEmail(e.target.value)
+    },
+    [setEmail],
+  )
 
   return (
     <div className='flex w-full flex-col gap-6 border-b border-border/50 pb-10 md:flex-row md:items-center md:justify-between'>
@@ -22,10 +38,7 @@ export function FooterNewsletter() {
       </div>
 
       <form
-        onSubmit={(e: SyntheticEvent<HTMLFormElement>) => {
-          e.preventDefault()
-          void subscribe(e.nativeEvent)
-        }}
+        onSubmit={handleSubmit}
         className='group relative flex w-full max-w-md items-center overflow-hidden rounded-full border border-border bg-surface shadow-sm transition-all hover:border-border/80 focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/20'
       >
         <label htmlFor='footer-newsletter-email' className='sr-only'>
@@ -35,9 +48,7 @@ export function FooterNewsletter() {
           id='footer-newsletter-email'
           type='email'
           value={email}
-          onChange={e => {
-            setEmail(e.target.value)
-          }}
+          onChange={handleEmailChange}
           placeholder='Enter your email address'
           className='h-12 flex-1 bg-transparent pl-5 pr-32 text-sm text-ink placeholder:text-ink-muted focus:outline-none'
           required

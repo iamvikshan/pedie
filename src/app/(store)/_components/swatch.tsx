@@ -1,4 +1,4 @@
-import { forwardRef, type InputHTMLAttributes } from "react"
+import { forwardRef, useMemo, type InputHTMLAttributes } from "react"
 import { TbCheck } from "react-icons/tb"
 import { Radio } from "./radio"
 
@@ -10,6 +10,7 @@ type SwatchProps = {
 
 export const Swatch = forwardRef<HTMLInputElement, SwatchProps>(
   ({ hex, isLight = false, className = "", ...props }, ref) => {
+    const swatchStyle = useMemo(() => ({ backgroundColor: hex }), [hex])
     return (
       <Radio ref={ref} containerClassName={className} {...props}>
         <div className='relative flex h-8 w-8 items-center justify-center rounded-full transition-all hover:scale-105 peer-checked:scale-110 peer-checked:ring-2 peer-checked:ring-ink peer-checked:ring-offset-2 peer-focus-visible:ring-2 peer-focus-visible:ring-primary/20 peer-disabled:cursor-not-allowed peer-disabled:opacity-50 peer-checked:[&_svg]:opacity-100 peer-checked:[&_svg]:scale-100'>
@@ -17,7 +18,7 @@ export const Swatch = forwardRef<HTMLInputElement, SwatchProps>(
             className={`flex h-full w-full items-center justify-center rounded-full border shadow-sm ${
               isLight ? "border-border" : "border-black/10"
             }`}
-            style={{ backgroundColor: hex }}
+            style={swatchStyle}
           >
             <TbCheck
               className={`h-4 w-4 opacity-0 scale-50 transition-all duration-200 ${

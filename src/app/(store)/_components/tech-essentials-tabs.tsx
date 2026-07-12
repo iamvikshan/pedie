@@ -1,6 +1,12 @@
 "use client"
 
-import { useState, Children, isValidElement, type ReactElement } from "react"
+import {
+  useState,
+  useCallback,
+  Children,
+  isValidElement,
+  type ReactElement,
+} from "react"
 import { PublicCategoriesRow } from "@schemas/supazod"
 import { Section } from "@/app/(store)/_components/section"
 
@@ -32,19 +38,12 @@ export function TechEssentialsTabs({
   const TabsUI = (
     <div className='flex gap-2 overflow-x-auto hide-scrollbar pb-2 md:pb-0 max-w-full'>
       {categories.map((cat: PublicCategoriesRow) => (
-        <button
+        <TabButton
           key={cat.id}
-          onClick={() => {
-            setSelectedTab(cat.slug)
-          }}
-          className={`whitespace-nowrap px-6 py-2.5 rounded-full text-sm font-bold transition-all active:scale-95 ${
-            activeTab === cat.slug
-              ? "bg-ink text-surface shadow-md"
-              : "bg-surface-variant text-ink-muted hover:bg-surface-variant/80 hover:text-ink"
-          }`}
-        >
-          {cat.name}
-        </button>
+          cat={cat}
+          isSelected={activeTab === cat.slug}
+          onClick={setSelectedTab}
+        />
       ))}
     </div>
   )
@@ -80,5 +79,30 @@ export function TechEssentialsTabs({
         })}
       </div>
     </Section>
+  )
+}
+
+type TabButtonProps = {
+  cat: PublicCategoriesRow
+  isSelected: boolean
+  onClick: (slug: string | null) => void
+}
+
+function TabButton({ cat, isSelected, onClick }: TabButtonProps) {
+  const handleClick = useCallback(() => {
+    onClick(cat.slug)
+  }, [onClick, cat.slug])
+
+  return (
+    <button
+      onClick={handleClick}
+      className={`whitespace-nowrap px-6 py-2.5 rounded-full text-sm font-bold transition-all active:scale-95 ${
+        isSelected
+          ? "bg-ink text-surface shadow-md"
+          : "bg-surface-variant text-ink-muted hover:bg-surface-variant/80 hover:text-ink"
+      }`}
+    >
+      {cat.name}
+    </button>
   )
 }
