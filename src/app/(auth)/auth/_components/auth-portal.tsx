@@ -2,11 +2,11 @@
 
 import { SignInForm } from "@/app/(auth)/auth/_components/signin-form"
 import { SignUpForm } from "@/app/(auth)/auth/_components/signup-form"
-import { Button } from "@components/ui/button"
 import { AnimatedTabSlider } from "@/components/ui/slider"
+import { Button } from "@components/ui/button"
 import { AnimatePresence, motion } from "motion/react"
 import Image from "next/image"
-import { useState } from "react"
+import { useCallback, useState } from "react"
 import { TbArrowLeft } from "react-icons/tb"
 
 type AuthPortalProps = {
@@ -14,6 +14,31 @@ type AuthPortalProps = {
   redirectTo?: string | undefined
   nonce?: string | undefined
 }
+
+const AUTH_TABS = [
+  { id: "signin", label: "Sign In" },
+  { id: "signup", label: "Sign Up" },
+]
+
+const FORM_TRANSITION = { duration: 0.25 }
+const IMAGE_TRANSITION = { duration: 0.4 }
+const TAG_TRANSITION = { duration: 0.3 }
+
+const FORM_SIGNIN_INITIAL = { opacity: 0, x: -20 }
+const FORM_SIGNIN_ANIMATE = { opacity: 1, x: 0 }
+const FORM_SIGNIN_EXIT = { opacity: 0, x: 20 }
+
+const FORM_SIGNUP_INITIAL = { opacity: 0, x: 20 }
+const FORM_SIGNUP_ANIMATE = { opacity: 1, x: 0 }
+const FORM_SIGNUP_EXIT = { opacity: 0, x: -20 }
+
+const IMAGE_INITIAL = { opacity: 0, scale: 1.05 }
+const IMAGE_ANIMATE = { opacity: 1, scale: 1 }
+const IMAGE_EXIT = { opacity: 0, scale: 1.05 }
+
+const TAG_INITIAL = { opacity: 0, y: 15 }
+const TAG_ANIMATE = { opacity: 1, y: 0 }
+const TAG_EXIT = { opacity: 0, y: -15 }
 
 export function AuthPortal({
   initialTab = "signin",
@@ -24,10 +49,9 @@ export function AuthPortal({
 
   const isSignIn = activeTab === "signin"
 
-  const authTabs = [
-    { id: "signin", label: "Sign In" },
-    { id: "signup", label: "Sign Up" },
-  ]
+  const handleTabChange = useCallback((id: string) => {
+    setActiveTab(id as "signin" | "signup")
+  }, [])
 
   return (
     <div className='grid min-h-screen w-full grid-cols-1 bg-background lg:grid-cols-2'>
@@ -59,11 +83,9 @@ export function AuthPortal({
 
           {/* Unified Animated Tab Switcher */}
           <AnimatedTabSlider
-            options={authTabs}
+            options={AUTH_TABS}
             activeId={activeTab}
-            onChange={id => {
-              setActiveTab(id as "signin" | "signup")
-            }}
+            onChange={handleTabChange}
             className='w-full mb-8'
           />
 
@@ -76,10 +98,10 @@ export function AuthPortal({
                   id='panel-signin'
                   role='tabpanel'
                   aria-labelledby='tab-signin'
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 20 }}
-                  transition={{ duration: 0.25, ease: "easeInOut" }}
+                  initial={FORM_SIGNIN_INITIAL}
+                  animate={FORM_SIGNIN_ANIMATE}
+                  exit={FORM_SIGNIN_EXIT}
+                  transition={FORM_TRANSITION}
                 >
                   <SignInForm redirectTo={redirectTo} nonce={nonce} />
                 </motion.div>
@@ -89,10 +111,10 @@ export function AuthPortal({
                   id='panel-signup'
                   role='tabpanel'
                   aria-labelledby='tab-signup'
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
-                  transition={{ duration: 0.25, ease: "easeInOut" }}
+                  initial={FORM_SIGNUP_INITIAL}
+                  animate={FORM_SIGNUP_ANIMATE}
+                  exit={FORM_SIGNUP_EXIT}
+                  transition={FORM_TRANSITION}
                 >
                   <SignUpForm redirectTo={redirectTo} nonce={nonce} />
                 </motion.div>
@@ -109,10 +131,10 @@ export function AuthPortal({
           {isSignIn ? (
             <motion.div
               key='signin-img'
-              initial={{ opacity: 0, scale: 1.05 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 1.05 }}
-              transition={{ duration: 0.4 }}
+              initial={IMAGE_INITIAL}
+              animate={IMAGE_ANIMATE}
+              exit={IMAGE_EXIT}
+              transition={IMAGE_TRANSITION}
               className='absolute inset-0 h-full w-full'
             >
               <Image
@@ -127,10 +149,10 @@ export function AuthPortal({
           ) : (
             <motion.div
               key='signup-img'
-              initial={{ opacity: 0, scale: 1.05 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 1.05 }}
-              transition={{ duration: 0.4 }}
+              initial={IMAGE_INITIAL}
+              animate={IMAGE_ANIMATE}
+              exit={IMAGE_EXIT}
+              transition={IMAGE_TRANSITION}
               className='absolute inset-0 h-full w-full'
             >
               <Image
@@ -157,7 +179,7 @@ export function AuthPortal({
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -15 }}
-                transition={{ duration: 0.3 }}
+                transition={TAG_TRANSITION}
                 className='glass max-w-md rounded-3xl p-8'
               >
                 <span className='mb-3 inline-block rounded-full bg-primary px-3 py-1 text-xs font-bold uppercase tracking-wider text-on-primary'>
@@ -178,7 +200,7 @@ export function AuthPortal({
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -15 }}
-                transition={{ duration: 0.3 }}
+                transition={TAG_TRANSITION}
                 className='glass max-w-md rounded-3xl p-8'
               >
                 <span className='mb-3 inline-block rounded-full bg-badge-premium px-3 py-1 text-xs font-bold uppercase tracking-wider text-on-primary'>

@@ -1,13 +1,14 @@
 "use client"
 
-import { Alert } from "@components/ui/alert"
-import { Button } from "@components/ui/button"
 import { GoogleIcon } from "@/app/(auth)/auth/_components/google-icon"
 import { Input } from "@/components/ui/inputs/field"
-import { createClient } from "@lib/supabase/client"
 import { getSiteUrl } from "@/config"
-import { useState } from "react"
+import { Alert } from "@components/ui/alert"
+import { Button } from "@components/ui/button"
+import { createClient } from "@lib/supabase/client"
 import { Turnstile } from "@marsidev/react-turnstile"
+import type { ChangeEventHandler, FormEventHandler } from "react"
+import { useCallback, useState } from "react"
 
 type SignUpFormProps = {
   redirectTo?: string | undefined
@@ -25,50 +26,53 @@ export function SignUpForm({ redirectTo, nonce }: SignUpFormProps) {
   const [captchaToken, setCaptchaToken] = useState<string | null>(null)
   const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
 
-  const handleSignUp = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setLoading(true)
-    setError(null)
+  const handleSignUp = useCallback<FormEventHandler<HTMLFormElement>>(
+    async e => {
+      e.preventDefault()
+      setLoading(true)
+      setError(null)
 
-    const supabase = createClient()
-    const { error } = await supabase.auth.signUp({
-      email: email.trim(),
-      password,
-      options: {
-        data: {
-          first_name: firstName.trim(),
-          last_name: lastName.trim(),
+      const supabase = createClient()
+      const { error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          data: {
+            first_name: firstName.trim(),
+            last_name: lastName.trim(),
+          },
+          emailRedirectTo: `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(redirectTo ?? "/")}`,
+          ...(captchaToken ? { captchaToken } : {}),
         },
-        emailRedirectTo: `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(redirectTo || "/")}`,
-        ...(captchaToken ? { captchaToken } : {}),
-      },
-    })
+      })
 
-    if (error) {
-      // Handle account linking scenario
-      if (error.message.includes("already registered")) {
-        setError(
-          "An account with this email already exists. Try signing in instead, or use Google if you signed up with Google.",
-        )
-      } else {
-        setError(error.message)
+      if (error) {
+        // Handle account linking scenario
+        if (error.message.includes("already registered")) {
+          setError(
+            "An account with this email already exists. Try signing in instead, or use Google if you signed up with Google.",
+          )
+        } else {
+          setError(error.message)
+        }
+        setLoading(false)
+        return
       }
+
+      setSuccess(true)
       setLoading(false)
-      return
-    }
+    },
+    [email, password, firstName, lastName, captchaToken, redirectTo],
+  )
 
-    setSuccess(true)
-    setLoading(false)
-  }
-
-  const handleGoogleSignIn = async () => {
+  const handleGoogleSignIn = useCallback(async () => {
     if (loading) return
     setLoading(true)
     const supabase = createClient()
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(redirectTo || "/")}`,
+        redirectTo: `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(redirectTo ?? "/")}`,
       },
     })
 
@@ -76,7 +80,7 @@ export function SignUpForm({ redirectTo, nonce }: SignUpFormProps) {
       setError(error.message)
       setLoading(false)
     }
-  }
+  }, [loading, redirectTo])
 
   if (success) {
     return (
@@ -98,9 +102,7 @@ export function SignUpForm({ redirectTo, nonce }: SignUpFormProps) {
     <div className='space-y-6'>
       {/* Google Sign Up */}
       <Button
-        onClick={() => {
-          void handleGoogleSignIn()
-        }}
+        onClick={handleGoogleSignIn}
         disabled={loading}
         variant='secondary'
         size='lg'
@@ -117,12 +119,7 @@ export function SignUpForm({ redirectTo, nonce }: SignUpFormProps) {
       </div>
 
       {/* Email Sign Up */}
-      <form
-        onSubmit={e => {
-          void handleSignUp(e)
-        }}
-        className='space-y-4'
-      >
+      <form onSubmit={handleSignUp} className='space-y-4'>
         <div className='grid grid-cols-2 gap-4'>
           <div>
             <label
@@ -135,9 +132,9 @@ export function SignUpForm({ redirectTo, nonce }: SignUpFormProps) {
               id='firstName'
               type='text'
               value={firstName}
-              onChange={e => {
+              onChange={useCallback<ChangeEventHandler<HTMLInputElement>>(e => {
                 setFirstName(e.target.value)
-              }}
+              }, [])}
               required
               placeholder='John'
               size='lg'
@@ -154,9 +151,9 @@ export function SignUpForm({ redirectTo, nonce }: SignUpFormProps) {
               id='lastName'
               type='text'
               value={lastName}
-              onChange={e => {
+              onChange={useCallback<ChangeEventHandler<HTMLInputElement>>(e => {
                 setLastName(e.target.value)
-              }}
+              }, [])}
               required
               placeholder='Doe'
               size='lg'
@@ -174,9 +171,9 @@ export function SignUpForm({ redirectTo, nonce }: SignUpFormProps) {
             id='email'
             type='email'
             value={email}
-            onChange={e => {
+            onChange={useCallback<ChangeEventHandler<HTMLInputElement>>(e => {
               setEmail(e.target.value)
-            }}
+            }, [])}
             required
             placeholder='you@example.com'
             size='lg'
@@ -193,9 +190,9 @@ export function SignUpForm({ redirectTo, nonce }: SignUpFormProps) {
             id='password'
             type='password'
             value={password}
-            onChange={e => {
+            onChange={useCallback<ChangeEventHandler<HTMLInputElement>>(e => {
               setPassword(e.target.value)
-            }}
+            }, [])}
             required
             minLength={6}
             placeholder='Min. 6 characters'
@@ -208,15 +205,15 @@ export function SignUpForm({ redirectTo, nonce }: SignUpFormProps) {
           {turnstileSiteKey ? (
             <Turnstile
               siteKey={turnstileSiteKey}
-              onSuccess={token => {
+              onSuccess={useCallback((token: string) => {
                 setCaptchaToken(token)
-              }}
-              onExpire={() => {
+              }, [])}
+              onExpire={useCallback(() => {
                 setCaptchaToken(null)
-              }}
-              onError={() => {
+              }, [])}
+              onError={useCallback(() => {
                 setCaptchaToken(null)
-              }}
+              }, [])}
               {...(nonce ? { scriptOptions: { nonce } } : {})}
             />
           ) : null}

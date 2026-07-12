@@ -21,7 +21,7 @@ export default async function AuthPage({
   }
 
   const { next, tab } = await searchParams
-  const redirectTo = next || "/account"
+  const redirectTo = next ?? "/account"
   const initialTab = tab === "signup" ? "signup" : "signin"
   const nonce = (await headers()).get("x-nonce") ?? undefined
 
