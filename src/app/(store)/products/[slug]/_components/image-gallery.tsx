@@ -1,9 +1,14 @@
 "use client"
 
 import Image from "next/image"
-import { useState } from "react"
+import { useState, useCallback } from "react"
 import { TbPhoto } from "react-icons/tb"
 import { motion, AnimatePresence } from "motion/react"
+
+const ANIMATION_INITIAL = { opacity: 0, scale: 0.98 }
+const ANIMATION_ANIMATE = { opacity: 1, scale: 1 }
+const ANIMATION_EXIT = { opacity: 0, scale: 1.02 }
+const ANIMATION_TRANSITION = { duration: 0.2, ease: "easeOut" as const }
 
 type ImageGalleryProps = {
   images: string[]
@@ -42,28 +47,14 @@ export function ImageGallery({ images, productName }: ImageGalleryProps) {
           {galleryImages.map((image, index) => {
             const isSelected = index === safeIndex
             return (
-              <button
+              <ThumbnailButton
                 key={index}
-                onClick={() => {
-                  setActiveImage(image)
-                }}
-                className={`relative h-12 w-12 md:h-20 md:w-20 shrink-0 overflow-hidden rounded-2xl transition-all duration-300 active:scale-95 bg-white ${
-                  isSelected
-                    ? "opacity-100 border-2 border-primary shadow-sm"
-                    : "opacity-60 border border-border/50 hover:opacity-100 hover:shadow-md"
-                }`}
-                aria-label={`View image ${index + 1}`}
-                aria-pressed={isSelected}
-              >
-                <Image
-                  src={image}
-                  alt={`Angle ${index + 1} of ${productName}`}
-                  fill
-                  unoptimized={image.toLowerCase().endsWith(".svg")}
-                  className='object-contain p-2'
-                  sizes='80px'
-                />
-              </button>
+                image={image}
+                index={index}
+                isSelected={isSelected}
+                productName={productName}
+                onClick={setActiveImage}
+              />
             )
           })}
         </div>
@@ -74,10 +65,10 @@ export function ImageGallery({ images, productName }: ImageGalleryProps) {
         <AnimatePresence mode='wait'>
           <motion.div
             key={currentImage}
-            initial={{ opacity: 0, scale: 0.98 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 1.02 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
+            initial={ANIMATION_INITIAL}
+            animate={ANIMATION_ANIMATE}
+            exit={ANIMATION_EXIT}
+            transition={ANIMATION_TRANSITION}
             className='absolute inset-0'
           >
             <Image
@@ -94,5 +85,47 @@ export function ImageGallery({ images, productName }: ImageGalleryProps) {
         </AnimatePresence>
       </div>
     </div>
+  )
+}
+
+type ThumbnailButtonProps = {
+  image: string
+  index: number
+  isSelected: boolean
+  productName: string
+  onClick: (image: string | null) => void
+}
+
+function ThumbnailButton({
+  image,
+  index,
+  isSelected,
+  productName,
+  onClick,
+}: ThumbnailButtonProps) {
+  const handleClick = useCallback(() => {
+    onClick(image)
+  }, [onClick, image])
+
+  return (
+    <button
+      onClick={handleClick}
+      className={`relative h-12 w-12 md:h-20 md:w-20 shrink-0 overflow-hidden rounded-2xl transition-all duration-300 active:scale-95 bg-white ${
+        isSelected
+          ? "opacity-100 border-2 border-primary shadow-sm"
+          : "opacity-60 border border-border/50 hover:opacity-100 hover:shadow-md"
+      }`}
+      aria-label={`View image ${index + 1}`}
+      aria-pressed={isSelected}
+    >
+      <Image
+        src={image}
+        alt={`Angle ${index + 1} of ${productName}`}
+        fill
+        unoptimized={image.toLowerCase().endsWith(".svg")}
+        className='object-contain p-2'
+        sizes='80px'
+      />
+    </button>
   )
 }

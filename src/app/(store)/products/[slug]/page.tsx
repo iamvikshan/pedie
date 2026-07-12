@@ -4,6 +4,7 @@ import { getCdnUrl } from "@/lib/utils/asset"
 import type { ProductPageProps } from "@app-types/ui/navigation"
 import { getRelatedStorefrontOffers, getStorefrontProduct } from "@data/offers"
 import { getStorefrontReviews } from "@data/reviews"
+import { getProductSeoJsonLd } from "@data/seo"
 import {
   activeOfferAirlockSchema,
   siblingVariantAirlockSchema,
@@ -75,13 +76,14 @@ export default async function ProductPage({
   }
   const offers = offersResult.data
 
-  // Fetch related offers and reviews
-  const [related, reviews] = await Promise.all([
+  // Fetch related offers, reviews, and SEO JSON-LD
+  const [related, reviews, seoJsonLd] = await Promise.all([
     getRelatedStorefrontOffers(
       product.category_slug ?? "",
       product.product_slug ?? "",
     ),
     getStorefrontReviews(product.product_group_id ?? ""),
+    getProductSeoJsonLd(slug),
   ])
 
   return (
@@ -91,6 +93,7 @@ export default async function ProductPage({
       offers={offers}
       related={related}
       reviews={reviews}
+      seoJsonLd={seoJsonLd}
     />
   )
 }

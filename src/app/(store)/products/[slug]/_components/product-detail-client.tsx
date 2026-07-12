@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useRef, useMemo } from "react"
 import { createPortal } from "react-dom"
 import { TbShieldCheck, TbBattery4 } from "react-icons/tb"
 import { z } from "zod"
@@ -131,12 +131,13 @@ export default function ProductDetailClient({
   }, [])
 
   const warrantyMonths = getWarrantyMonths(selectedOffer?.condition)
-  const displayImages =
-    selectedOffer?.images && selectedOffer.images.length > 0
+  const displayImages = useMemo(() => {
+    return selectedOffer?.images && selectedOffer.images.length > 0
       ? selectedOffer.images.map(getCdnUrl)
       : product.product_image
         ? [getCdnUrl(product.product_image)]
         : []
+  }, [selectedOffer, product])
 
   const renderMobileHeader = () => (
     <div className='md:hidden flex flex-col gap-1 mb-4'>
