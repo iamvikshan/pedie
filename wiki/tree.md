@@ -97,6 +97,7 @@ Below is the directory tree of tracked files in this repository:
 |-- bun.lock
 |-- bunfig.toml
 |-- next.config.ts
+|-- opencode.json
 |-- package.json
 |-- postcss.config.mjs
 |-- public
@@ -655,5 +656,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-146 directories, 505 files
+146 directories, 506 files
 ```

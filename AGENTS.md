@@ -1,10 +1,10 @@
 > [!IMPORTANT]
 >
-> **ACTIVE DEVELOPMENT: Storefront UI Layer (`src/app/(store)/`,
-> `src/components/`, `src/hooks/`)**
+> **ACTIVE DEVELOPMENT: Storefront UI Layer. Check `.eslintignore` and
+> `tsconfig.dev.json` for paths currently bypassed during active migration.**
 >
-> - **Sources of Truth:** The database schema (`types/supazod.ts`), the backend
->   utility layer (`src/lib/`), and the Phase 3 Roadmap.
+> - **Sources of Truth:** The database schema (`src/schemas/supazod.ts`), the
+>   backend utility layer (`src/lib/`), and the Phase 4 Roadmap.
 > - **Ignored Contexts:** Completely ignore the Admin layer (`src/app/(admin)/`,
 >   `src/lib/admin/`, `src/lib/actions/admin/`, `src/lib/data/admin/`).
 > - **Zero Aliasing Rule:** UI components must consume raw database row types
@@ -180,11 +180,11 @@ exclusively:
   and applied locally when booting the stack (`bun db start`) or resetting it
   (`bunx supabase db reset`).
 - **Type Generation:** Database TypeScript definitions (`types/supabase.ts`) and
-  compiled Zod schemas (`types/supazod.ts`) are automatically generated via
-  `bun db types`.
+  compiled Zod schemas (`src/schemas/supazod.ts`) are automatically generated
+  via `bun db types`.
 - **Zero Aliasing:** Creating wrapper files or type aliases for database schemas
   (e.g., `types/catalog.ts`) is strictly forbidden. The UI must import and use
-  the raw, auto-generated SupaZod types directly from `@app-types/supazod`.
+  the raw, auto-generated SupaZod types directly from `@schemas/supazod`.
 - **The Input/Output Type Boundary (No Frankenstein Types):** Never pick
   database columns and pipe them with ad-hoc UI validation constraints (e.g.,
   `.extend()`). Type coercions (like string-to-number) are solved exclusively at
@@ -195,7 +195,7 @@ exclusively:
     `exactOptionalPropertyTypes` TS compiler conflicts.
   - **Outputs:** For database outputs (Selects, RPC returns), strictly parse the
     return data using `z.infer` with the auto-generated schemas from
-    `types/supazod.ts`.
+    `src/schemas/supazod.ts`.
   - If any manual mapping, filtering, or frankensteining of custom types is
     attempted, execution must halt and be reported immediately.
   - **The JSON Airlock Exception:** An exception is permitted ONLY for untyped
@@ -204,7 +204,7 @@ exclusively:
     enforce absolute runtime type safety. Full custom handwritten schemas are
     strictly prohibited; composed schemas must be built using native Zod
     composition operators (`.pick()`, `.omit()`, `.extend()`, etc.) directly
-    from base sub-schemas imported from `types/supazod.ts`.
+    from base sub-schemas imported from `src/schemas/supazod.ts`.
 - **Storefront Pricing Trigger:** All standard storefront pricing calculations
   must be executed at the database layer.
 
@@ -287,11 +287,11 @@ respective configurations:
 - **Linter Appeasement Panic:** Bypassing TypeScript checks or lint warnings via
   inline interfaces or compiler bypasses (`any`, `as unknown`, `@ts-ignore`,
   `@ts-expect-error`) is strictly forbidden. Resolve complaints natively by
-  composing utility types from `types/supazod.ts` and performing validation via
-  `<Schema>.safeParse()`.
+  composing utility types from `src/schemas/supazod.ts` and performing
+  validation via `<Schema>.safeParse()`.
 - **Type Duplication:** Never duplicate, translate, alias, or redefine
   TypeScript interfaces. Before introducing a new type, audit the `types/`
-  folder. Reuse existing types or compose them from `types/supazod.ts`.
+  folder. Reuse existing types or compose them from `src/schemas/supazod.ts`.
 - **Floating Promises:** Leaving promises unhandled is prohibited. Prefixing
   async operations with `void` is only permitted for passive UI interaction
   handlers. Critical actions (database writes, Server Actions, Resend dispatch)

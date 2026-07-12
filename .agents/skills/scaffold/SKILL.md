@@ -2,7 +2,7 @@
 name: scaffold
 description:
   "Scaffolds React/Next.js UI components adhering to the Route-Level Co-Location
-  (N >= 2) Rule and composing schemas from types/supazod.ts."
+  (N >= 2) Rule and composing schemas from src/schemas/supazod.ts."
 metadata:
   version: "1.0.0"
 ---
@@ -26,8 +26,8 @@ strict schema validation.
    - If used in **2 or more distinct route domains**, place it inside the shared
      UI directory (e.g. `src/components/ui/` or `src/components/`).
 2. **Data & Schema Integration**:
-   - Inspect `types/supazod.ts` or domain type files (e.g. `types/inventory.ts`)
-     to locate the relevant Zod validator.
+   - Inspect `src/schemas/supazod.ts` or domain type files (e.g.
+     `types/inventory.ts`) to locate the relevant Zod validator.
    - Compose custom schemas using `.pick()`, `.omit()`, or `.extend()` (e.g.,
      `const componentFormSchema = publicListingsRowSchema.pick({ ... })`).
    - Ensure the UI component consumes the derived schemas, preserving the "Fat
