@@ -1002,20 +1002,41 @@ GRANT EXECUTE ON FUNCTION public.get_order_receipt_json(uuid) TO authenticated, 
 -- ==========================================
 -- ATOMIC CART UPSERT
 -- ==========================================
-CREATE OR REPLACE FUNCTION public.add_to_cart(p_cart_id uuid, p_offer_id uuid, p_quantity int DEFAULT 1)
+CREATE OR REPLACE FUNCTION public.add_to_draft_order(
+    p_order_id uuid,
+    p_offer_id uuid,
+    p_quantity int DEFAULT 1
+)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
 AS $$
+DECLARE
+    v_status public.order_status;
 BEGIN
+    -- Verify the draft order is accessible by caller (owner or guest session)
+    SELECT status INTO v_status
+    FROM public.orders
+    WHERE id = p_order_id
+      AND (user_id = auth.uid() OR sid = public.session_id())
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Order not found or access denied';
+    END IF;
+
+    IF v_status IS DISTINCT FROM 'draft'::public.order_status THEN
+        RAISE EXCEPTION 'Order is not in active draft state';
+    END IF;
+
     INSERT INTO public.order_items (order_id, offer_id, quantity)
-    VALUES (p_cart_id, p_offer_id, p_quantity)
-    ON CONFLICT (order_id, offer_id) 
+    VALUES (p_order_id, p_offer_id, p_quantity)
+    ON CONFLICT (order_id, offer_id)
     DO UPDATE SET quantity = public.order_items.quantity + EXCLUDED.quantity;
 END;
 $$;
-GRANT EXECUTE ON FUNCTION public.add_to_cart(uuid, uuid, int) TO authenticated, anon;
+GRANT EXECUTE ON FUNCTION public.add_to_draft_order(uuid, uuid, int) TO authenticated, anon;
 
 -- ==========================================
 -- ATOMIC ACTIVE-ORDER COUPON APPLICATION
@@ -1038,14 +1059,22 @@ DECLARE
     v_max_uses integer;
     v_min_value numeric;
     v_subtotal numeric;
+    v_status public.order_status;
 BEGIN
-    -- Verify active order belongs to auth user (if auth user exists)
-    IF EXISTS (
-        SELECT 1 
-        FROM public.orders 
-        WHERE id = p_order_id AND user_id IS NOT NULL AND user_id != auth.uid()
-    ) THEN
-        RAISE EXCEPTION 'Unauthorized order access';
+    -- Verify active order is accessible by caller (owner or guest session)
+    -- and is still a draft before mutating promotion fields.
+    SELECT status INTO v_status
+    FROM public.orders
+    WHERE id = p_order_id
+      AND (user_id = auth.uid() OR (user_id IS NULL AND sid = public.session_id()))
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Order not found or access denied';
+    END IF;
+
+    IF v_status IS DISTINCT FROM 'draft'::public.order_status THEN
+        RAISE EXCEPTION 'Order is not in active draft state';
     END IF;
 
     IF p_code IS NULL OR trim(p_code) = '' THEN

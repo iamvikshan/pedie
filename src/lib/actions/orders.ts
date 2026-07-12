@@ -93,9 +93,10 @@ export async function addOrderItem(
 
     const orderId = parsedActiveOrder.data.order_id
 
-    // Atomic insert/update of the active order item using add_to_cart RPC (which targets order_items)
-    const { error: insertError } = await supabase.rpc("add_to_cart", {
-      p_cart_id: orderId,
+    // Atomic insert/update of the active order item using the owned,
+    // draft-scoped add_to_draft_order RPC (targets order_items)
+    const { error: insertError } = await supabase.rpc("add_to_draft_order", {
+      p_order_id: orderId,
       p_offer_id: validatedOfferId,
       p_quantity: validatedQuantity,
     })

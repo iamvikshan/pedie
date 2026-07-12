@@ -186,6 +186,27 @@ async function handlePaypalApiPayload(request: Request) {
   })
 }
 
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url)
+  const token = searchParams.get("token")
+  const orderId = searchParams.get("order_id")
+
+  if (!token || !orderId) {
+    return NextResponse.redirect(
+      new URL("/checkout?error=missing_params", request.url),
+    )
+  }
+
+  try {
+    return await handlePaypalRedirect(request, token, orderId)
+  } catch (error) {
+    console.error("PayPal GET redirect capture failed:", error)
+    return NextResponse.redirect(
+      new URL("/checkout?error=payment_failed", request.url),
+    )
+  }
+}
+
 export async function POST(request: Request) {
   const { searchParams } = new URL(request.url)
   const token = searchParams.get("token")

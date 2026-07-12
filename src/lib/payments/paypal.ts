@@ -85,7 +85,7 @@ export async function createPayPalOrder(
             brand_name: "Pedie Tech",
             landing_page: "NO_PREFERENCE",
             user_action: "PAY_NOW",
-            return_url: `${SITE_URL}/api/payments/paypal/capture`,
+            return_url: `${SITE_URL}/api/payments/paypal/capture?order_id=${encodeURIComponent(req.orderId)}`,
             cancel_url: `${SITE_URL}/checkout?cancelled=true`,
           },
         },

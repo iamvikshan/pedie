@@ -184,6 +184,13 @@ CREATE POLICY orders_owner_read
 DROP POLICY IF EXISTS orders_admin_all ON public.orders;
 CREATE POLICY orders_admin_all ON public.orders FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
+DROP POLICY IF EXISTS orders_owner_update ON public.orders;
+CREATE POLICY orders_owner_update
+  ON public.orders
+  FOR UPDATE TO public
+  USING (auth.uid() = user_id OR sid = public.session_id())
+  WITH CHECK (auth.uid() = user_id OR sid = public.session_id());
+
 -- 18. order_items Policies
 DROP POLICY IF EXISTS order_items_owner_read ON public.order_items;
 CREATE POLICY order_items_owner_read

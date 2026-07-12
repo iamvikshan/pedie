@@ -1479,13 +1479,13 @@ export const publicVwStorefrontPdpRelationshipsSchema = z.tuple([
   }),
 ]);
 
-export const publicAddToCartArgsSchema = z.object({
-  p_cart_id: z.string(),
+export const publicAddToDraftOrderArgsSchema = z.object({
   p_offer_id: z.string(),
+  p_order_id: z.string(),
   p_quantity: z.number().optional(),
 });
 
-export const publicAddToCartReturnsSchema = z.undefined();
+export const publicAddToDraftOrderReturnsSchema = z.undefined();
 
 export const publicApplyActiveOrderCouponArgsSchema = z.object({
   p_code: z.string(),
@@ -1861,9 +1861,11 @@ export type PublicVwStorefrontPdpRow = z.infer<
 export type PublicVwStorefrontPdpRelationships = z.infer<
   typeof publicVwStorefrontPdpRelationshipsSchema
 >;
-export type PublicAddToCartArgs = z.infer<typeof publicAddToCartArgsSchema>;
-export type PublicAddToCartReturns = z.infer<
-  typeof publicAddToCartReturnsSchema
+export type PublicAddToDraftOrderArgs = z.infer<
+  typeof publicAddToDraftOrderArgsSchema
+>;
+export type PublicAddToDraftOrderReturns = z.infer<
+  typeof publicAddToDraftOrderReturnsSchema
 >;
 export type PublicApplyActiveOrderCouponArgs = z.infer<
   typeof publicApplyActiveOrderCouponArgsSchema

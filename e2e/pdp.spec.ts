@@ -22,9 +22,7 @@ test.describe("Product Detail Page", () => {
   })
 
   test("returns 404 for non-existent product", async ({ page }) => {
-    const response = await page.goto(
-      "/products/non-existent-product-xyz",
-    )
+    const response = await page.goto("/products/non-existent-product-xyz")
     expect(response?.status()).toBe(404)
   })
 })

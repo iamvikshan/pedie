@@ -13,9 +13,7 @@ test.describe("Shop", () => {
   test("category page shows products", async ({ page }) => {
     await page.goto("/shop/smartphones")
     await page.waitForTimeout(2000)
-    await expect(
-      page.getByText(/iphone|samsung|pixel/i).first(),
-    ).toBeVisible()
+    await expect(page.getByText(/iphone|samsung|pixel/i).first()).toBeVisible()
   })
 
   test("deals page loads", async ({ page }) => {

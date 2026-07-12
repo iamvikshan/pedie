@@ -1383,8 +1383,8 @@ export type Database = {
       }
     }
     Functions: {
-      add_to_cart: {
-        Args: { p_cart_id: string; p_offer_id: string; p_quantity?: number }
+      add_to_draft_order: {
+        Args: { p_offer_id: string; p_order_id: string; p_quantity?: number }
         Returns: undefined
       }
       apply_active_order_coupon: {

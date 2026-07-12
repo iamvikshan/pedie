@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { defineConfig, devices } from "@playwright/test"
 
 export default defineConfig({
@@ -18,8 +19,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command:
-      "NEXT_TELEMETRY_DISABLED=1 next dev --turbopack",
+    command: "NEXT_TELEMETRY_DISABLED=1 next dev --turbopack",
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,
     timeout: 120000,
