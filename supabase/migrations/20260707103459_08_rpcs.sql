@@ -1123,14 +1123,15 @@ DECLARE
     v_dep numeric;
     v_order_number text;
 BEGIN
-    -- Verify order exists and status is draft
+    -- Verify order exists, is accessible by caller, and status is draft
     SELECT status INTO v_status
     FROM public.orders
     WHERE id = p_order_id
+      AND (user_id = auth.uid() OR sid = public.session_id())
     FOR UPDATE;
 
     IF NOT FOUND THEN
-        RAISE EXCEPTION 'Order not found';
+        RAISE EXCEPTION 'Order not found or access denied';
     END IF;
 
     IF v_status IS DISTINCT FROM 'draft'::public.order_status THEN

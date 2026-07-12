@@ -55,7 +55,6 @@ export async function POST(request: Request) {
       await supabase
         .from("orders")
         .update({
-          status: "payment_due",
           gateway_transaction_id: result.CheckoutRequestID,
           payment_method: "mpesa",
           updated_at: new Date().toISOString(),

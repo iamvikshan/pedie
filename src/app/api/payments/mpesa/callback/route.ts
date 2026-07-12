@@ -73,42 +73,38 @@ export async function POST(request: Request) {
         })
         .eq("id", order.id)
 
-      // Fire-and-forget email notification
-      void (async () => {
-        try {
-          const { data: userData } = await supabase.auth.admin.getUserById(
-            order.user_id ?? "",
-          )
-          if (userData.user?.email) {
-            const meta = userData.user.user_metadata as Record<string, unknown>
-            await sendPaymentConfirmation(userData.user.email, {
-              userName: formatUserName(
-                meta.first_name as string | undefined,
-                meta.last_name as string | undefined,
-                meta.full_name as string | undefined,
-              ),
-              orderId: order.id,
-              amount: order.deposit_amount,
-              paymentMethod: "mpesa",
-              receiptNumber: result.mpesaReceiptNumber ?? "N/A",
-            })
+      if (order.user_id) {
+        const userId = order.user_id
+        void (async () => {
+          try {
+            const { data: userData } =
+              await supabase.auth.admin.getUserById(userId)
+            if (userData.user?.email) {
+              const meta = userData.user.user_metadata as Record<
+                string,
+                unknown
+              >
+              await sendPaymentConfirmation(userData.user.email, {
+                userName: formatUserName(
+                  meta.first_name as string | undefined,
+                  meta.last_name as string | undefined,
+                  meta.full_name as string | undefined,
+                ),
+                orderId: order.id,
+                amount: order.deposit_amount,
+                paymentMethod: "mpesa",
+                receiptNumber: result.mpesaReceiptNumber ?? "N/A",
+              })
+            }
+          } catch (err) {
+            console.error(
+              "Failed to send M-Pesa payment confirmation email:",
+              err,
+            )
           }
-        } catch (err) {
-          console.error(
-            "Failed to send M-Pesa payment confirmation email:",
-            err,
-          )
-        }
-      })()
+        })()
+      }
     } else {
-      // Log the failure in payment_metadata, but do NOT cancel the order (leave as payment_due for retry)
-      await supabase
-        .from("orders")
-        .update({
-          payment_metadata: body as Json,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", order.id)
       console.warn("M-Pesa payment failed:", result.resultDesc)
     }
 

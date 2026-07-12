@@ -7,7 +7,7 @@ import { kesToUsd } from "@/lib/utils/pricing"
 import type { Json } from "@app-types/supabase"
 import { NextResponse } from "next/server"
 
-const AMOUNT_TOLERANCE_USD = 0.05
+const AMOUNT_TOLERANCE_USD = 0.5
 
 type OrderCaptureInfo = {
   id: string
@@ -34,12 +34,15 @@ async function processCapture(
   const captureId = capture?.id
   const capturedAmount = capture?.amount
 
-  if (order.status === "processing") {
-    return { ok: true, captureId, status: result.status }
+  if (order.status !== "payment_due") {
+    return order.status === "processing"
+      ? { ok: true, captureId, status: result.status }
+      : { ok: false, error: "order_not_capturable" }
   }
 
   const expectedUsd = parseFloat(kesToUsd(order.deposit_amount))
-  const capturedUsd = parseFloat(capturedAmount?.value ?? "0")
+  const captureValue = capturedAmount?.value ?? "0"
+  const capturedUsd = parseFloat(captureValue)
 
   if (Math.abs(capturedUsd - expectedUsd) > AMOUNT_TOLERANCE_USD) {
     return { ok: false, error: "amount_mismatch" }
@@ -60,7 +63,7 @@ async function processCapture(
     supabase,
     order,
     order.id,
-    capturedAmount?.value ?? "0",
+    captureValue,
     captureId ?? "N/A",
   )
 
