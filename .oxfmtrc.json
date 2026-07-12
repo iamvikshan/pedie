@@ -30,7 +30,9 @@
     "*.png",
     "*.webp",
     "*.pptx",
-    "types/supazod.ts",
-    ".agents/skills/impeccable/"
+    "types/supabase.ts",
+    ".agents/skills/impeccable/",
+    ".agents/skills/ponytail/",
+    "src/schemas/supazod.ts"
   ]
 }

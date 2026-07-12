@@ -14,13 +14,8 @@ function isIgnored(filePath) {
   ]
   if (exactIgnores.includes(relativePath)) return true
 
-  // Exclude Phase 4 cart tombstone files (src/app/(store)/_components/bag-*.tsx)
-  if (
-    relativePath.startsWith("src/app/(store)/_components/bag-") &&
-    relativePath.endsWith(".tsx")
-  ) {
-    return true
-  }
+  if (relativePath === "src/components/ui/glass-drawer.tsx") return false
+  if (relativePath.startsWith("src/app/api/payments/")) return false
 
   const prefixIgnores = [
     "src/components",
@@ -41,6 +36,10 @@ function isIgnored(filePath) {
 
   // Active storefront UI directories: src/app/(store) is fully linted except cart tombstones
   if (relativePath.startsWith("src/app/(store)/")) {
+    return false
+  }
+
+  if (relativePath.startsWith("src/app/(checkout)/")) {
     return false
   }
 

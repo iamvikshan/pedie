@@ -49,5 +49,3 @@ supabase/seed.sql
 supabase/.temp/
 data/legacy/
 scripts/extract_legacy.ts
-*.js
-!.lintstagedrc.js 
