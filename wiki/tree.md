@@ -110,9 +110,11 @@ Below is the directory tree of tracked files in this repository:
 |       |   `-- apple-iphone-15-1.jpg
 |       `-- pedie-logo.svg
 |-- scripts
+|   |-- agents.sh
 |   |-- cron-backup.sh
 |   |-- deploy.sh
 |   |-- migrate.ts
+|   |-- mock-mpesa-callback.ts
 |   |-- supabase.sh
 |   |-- testing.d.ts
 |   `-- translate-profiles.ts
@@ -457,10 +459,6 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |       `-- route.ts
 |   |   |   |-- newsletter
 |   |   |   |   `-- route.ts
-|   |   |   |-- orders
-|   |   |   |   |-- [id]
-|   |   |   |   |   `-- route.ts
-|   |   |   |   `-- route.ts
 |   |   |   |-- payments
 |   |   |   |   |-- mpesa
 |   |   |   |   |   |-- callback
@@ -540,6 +538,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |-- useDismiss.ts
 |   |   |-- useGridSearch.ts
 |   |   |-- useGridSelection.ts
+|   |   |-- useMediaQuery.ts
 |   |   |-- useNewsletter.ts
 |   |   `-- useScrollDirection.ts
 |   |-- lib
@@ -593,7 +592,8 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |-- offers.ts
 |   |   |   |-- orders.ts
 |   |   |   |-- reviews.ts
-|   |   |   `-- search.ts
+|   |   |   |-- search.ts
+|   |   |   `-- seo.ts
 |   |   |-- email
 |   |   |   |-- client.ts
 |   |   |   `-- send.ts
@@ -668,5 +668,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-148 directories, 516 files
+146 directories, 518 files
 ```
