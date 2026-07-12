@@ -3,6 +3,29 @@
 **TL;DR**: Chronological log of documentation ingestion, updates, and lint
 audits.
 
+## [2026-07-12] ingest | pre-compiled database seo pipeline integration
+
+Completed the full database-backed SEO pipeline migration across all storefront
+pages, fetching pre-compiled Schema.org JSON-LD structured data directly from
+Postgres database views. Rewired the checkout confirmation page
+(`vw_order_seo_jsonld`), PDP page (`vw_product_seo_jsonld`), category PLP pages
+(`vw_category_seo_jsonld`), and the root layout (`vw_global_seo_jsonld`),
+leaving strictly the secure client-side `safeJsonLd()` XSS sanitization helper.
+Resolved all three deferred Wave 1 code quality cleanups, safely parsing prefill
+default addresses and order shipping addresses using
+`postalAddressSchema.partial()`, and consolidating PayPal API environment
+checks.
+
+## [2026-07-11] ingest | phase 4 course correction and schema.org alignment
+
+Executed the Phase 4 Course Correction in-place migration edits, renaming order
+status enums to follow Schema.org guidelines ('draft', 'abandoned', 'fulfilled',
+'refunded'), fixing a critical order cancellation stock restoration trigger bug,
+and closing the promotion discount code propagation gap. Updated active
+storefront queries and UI elements to map to the new statuses and removed
+currency-specific price suffixes. All tests and Next.js production builds
+compile and pass cleanly.
+
 ## [2026-07-08] ingest | read-only customer reviews and master data fetchers
 
 Configured read-only customer reviews component with inline `ReviewStats` type
@@ -37,7 +60,7 @@ and guest cart merging RPC engines in the migration
 Hardened profiles phone uniqueness constraints with trim checks, enforced landed
 cost lifecycle logic, injected COALESCE array projections into public views, and
 automated PostgREST numeric and integer preprocessor injection in
-types/supazod.ts.
+src/schemas/supazod.ts.
 
 ## [2026-06-28] ingest | database documentation sync
 

@@ -4,7 +4,7 @@
 architecture (flat `products`/`listings` model, client-only cart, flat JSON-LD)
 to the Pedie 3.0 Schema.org-compliant architecture (`ProductGroup` / `Product` /
 `Offer` hierarchy, database-backed cart, nested JSON-LD, EAV attribute engine).
-It synthesizes four reconnaissance audits into five executable phases with
+It synthesizes four reconnaissance audits into six executable phases with
 granular, atomic mini-phases.
 
 ## Source Audits
@@ -374,16 +374,16 @@ system and data access layer must be rewired.
 ### 2.1 Type Regeneration
 
 - [x] **2.1.1** Run `bun db types` to regenerate `types/supabase.ts` and
-      `types/supazod.ts` from the new schema.
+      `src/schemas/supazod.ts` from the new schema.
 - [x] **2.1.2** Verify strict types are generated in `types/supabase.ts` and
-      `types/supazod.ts`.
+      `src/schemas/supazod.ts`.
 - [x] **2.1.3** Local type generation: Update `scripts/supabase.sh` to generate
       database types locally by default, adding `-l` / `--linked` flag for
       remote pull.
 - [x] **2.1.4** Automated Zod preprocessors: Extended `scripts/supabase.sh` to
       automatically append `postgrestNumeric` and `postgrestInteger`
-      string-to-number transformers directly to generated `types/supazod.ts`
-      schemas.
+      string-to-number transformers directly to generated
+      `src/schemas/supazod.ts` schemas.
 - [x] **2.1.5** Self-Healing SupaZod Pipeline: Extend `scripts/supabase.sh`
       `generate_types()` to run a post-generation `sed` pass that replaces raw
       `.number().nullable()` on known `numeric` view columns with
@@ -394,8 +394,8 @@ system and data access layer must be rewired.
 ### 2.2 The Death of Re-Exports
 
 Delete every hand-written wrapper file in `types/`. The auto-generated
-`types/supabase.ts` and `types/supazod.ts` are the sole source of truth. No
-translations, no aliases, no custom wrappers. If supazod does not export a
+`types/supabase.ts` and `src/schemas/supazod.ts` are the sole source of truth.
+No translations, no aliases, no custom wrappers. If supazod does not export a
 schema, the type does not exist.
 
 - [x] **2.2.1** Delete `types/catalog.ts`.
@@ -413,14 +413,14 @@ schema, the type does not exist.
 - [x] **2.2.13** Delete `types/ui/checkout.ts`.
 - [x] **2.2.14** Delete `types/ui/email.ts`.
 - [x] **2.2.15** Global import sweep: rewrite all `src/` imports to point
-      directly at `@app-types/supazod` for Zod schemas, enum schemas, and
-      inferred `z.infer<>` types.
+      directly at `@schemas/supazod` for Zod schemas, enum schemas, and inferred
+      `z.infer<>` types.
 
 ### 2.3 Storefront Data Fetchers
 
 Refactor `src/lib/data/` fetchers to query the new views and tables. All return
 types are inferred directly via `z.infer<typeof publicVw...RowSchema>` from
-`@app-types/supazod`. No intermediate schemas.
+`@schemas/supazod`. No intermediate schemas.
 
 - [x] **2.3.0** Storefront data layer reconnaissance: Audited legacy fetchers
       and mapped them to SupaZod views/RPCs.
@@ -532,236 +532,213 @@ aggregated as JSONB arrays in the refactored `vw_storefront_pdp` view.
 - [x] **3.4.4** Unify sitemap generation metrics using standardized core data
       layer fetchers.
 
----
+### 3.5 Facet Counter Integration
 
-## Phase 4: The Hybrid Cart and Checkout Pipeline
+- [DEFERRED] **3.5.1** Define API or Server Action route to invoke the
+  `get_facet_counts` RPC function.
+- [DEFERRED] **3.5.2** Rewire the `FilterSidebar` component to consume the
+  dynamic facets counts from `get_facet_counts` instead of static lists.
 
-Transition from the client-only Zustand bag to a hybrid optimistic-client /
-persistent-database cart. Architecture defined in
-[storefront_seo_checkout_AUDIT.md, Section 3](file:///workspaces/pedie/.gossip/storefront_seo_checkout_AUDIT.md).
+### 3.6 Customer Reviews Pipeline
 
-### 4.1 Zustand Store Migration
-
-- [x] **4.1.1** Refactor `src/lib/bag/store.ts` to retain only the UI overlay
-      toggle state (`isOpen`, `openBag`, `closeBag`), completely removing all
-      item arrays and client-side persistence methods.
-- [ ] **4.1.2** Rewire client-side components to consume server-side data models
-      and transition the storefront UI to fetch cart data via Server Components
-      layout.
-- [ ] **4.1.3** Implement adding to cart using Server Actions (`addToCart` from
-      `@lib/actions/cart`) with `useTransition` and optimistic UI, replacing
-      local state arrays.
-- [ ] **4.1.4** Rewire cart item quantity updates and deletions in the UI drawer
-      using `updateCartItemQuantity` and `removeFromCart` server actions.
-- [x] **4.1.5** Remove the client-side hydration logic (`BagHydration`) from the
-      layout and DOM tree.
-
-### 4.2 Cart Route
-
-- [ ] **4.2.1** Create `src/app/(store)/cart/page.tsx` as a dedicated cart page.
-      Server-rendered from DB cart contents via `getCart()`.
-- [ ] **4.2.2** Build cart line-item UI: Offer image, variant name, condition
-      badge, checkout price, quantity adjuster, remove button.
-- [ ] **4.2.3** Build coupon code input with server-side validation via
-      `applyCoupon()` Server Action.
-- [ ] **4.2.4** Build cart summary sidebar: subtotal, discount, shipping fee,
-      grand total, "Proceed to Checkout" CTA.
-- [ ] **4.2.5** Preserve the bag sidebar drawer for quick-add UX, linking to
-      `/cart` for full editing.
-
-### 4.3 Checkout Route Migration
-
-- [ ] **4.3.1** Move `src/app/(account)/account/checkout/` to
-      `src/app/(store)/checkout/`.
-- [ ] **4.3.2** Implement "Auth First" gate: OTP/Magic Link verification wall
-      before the user can access the `/checkout` route. If unauthenticated, they
-      must enter an email and verify an OTP to proceed.
-- [ ] **4.3.3** Refactor the checkout page to read the active DB cart by user ID
-      instead of Zustand store.
-- [ ] **4.3.4** Refactor Step 1 (Shipping & Billing): pre-fill from
-      `postal_addresses` for authenticated users; capture new addresses in UI as
-      structured JSON objects to pass to the Server Action rather than writing
-      to `postal_addresses` first.
-- [ ] **4.3.5** Refactor Step 2 (Delivery Zone): server-validate the selected
-      zone, update `carts.shipping_zone_id` (or direct order calculation),
-      recompute totals.
-- [ ] **4.3.6** Refactor Step 3 (Payment): reuse existing M-Pesa STK Push and
-      PayPal integrations.
-- [ ] **4.3.7** Implement a 'Retry Payment' UI for dangling orders (orders stuck
-      in `payment_due` if the gateway API times out after cart conversion).
-- [ ] **4.3.8** Implement checkout submission to invoke the new Server Action,
-      passing the cart ID and JSONB addresses.
-- [ ] **4.3.9** Create `/checkout/success/page.tsx` for order confirmation,
-      replacing the current confirmation sub-route.
-
-### 4.4 Guest Session Management
-
-- [x] **4.4.1** Implement `getOrCreateSessionId()` in `src/lib/session.ts` using
-      HTTP-only `store_session` cookie (Completed in Phase 2.4.1).
-- [x] **4.4.2** Implement PKCE auth callback cart merge using `merge_guest_cart`
-      RPC (Completed in Phase 2.4.3).
-- [ ] **4.4.3** Add `pg_cron` job to purge abandoned carts older than 30 days.
-
-### 4.5 Checkout Validation Gate
-
-- [ ] **4.5.1** Run `bun run check` -- zero errors in all cart and checkout
-      files.
-- [ ] **4.5.2** Run `bun test` -- all cart, checkout, and order tests pass.
-- [ ] **4.5.3** End-to-end test: unauthenticated add-to-cart -> authentication
-      wall -> checkout -> order creation -> payment -> confirmation flow.
-- [ ] **4.5.4** End-to-end test: authenticated user with pre-existing address
-      book -> express checkout flow.
-- [ ] **4.5.5** Run `bun run build` -- final production build passes cleanly.
-- [ ] **4.5.6** Implement End-to-End (E2E) testing suite using
-      Playwright/Cypress for the critical checkout flow.
-
-### 4.6 Facet Counter Integration
-
-- [ ] **4.6.1** Define API or Server Action route to invoke the
-      `get_facet_counts` RPC function.
-- [ ] **4.6.2** Rewire the `FilterSidebar` component to consume the dynamic
-      facets counts from `get_facet_counts` instead of static lists.
+- [BLOCKED] **3.6.1** Full Customer Reviews Pipeline: Auth gates, verified buyer
+  verification, and review submission forms. (Awaiting Phase 5)
 
 ---
 
-## Phase 5: Admin Back-Office (EverShop 1:1 Port)
+## Phase 4: The High-Conversion Checkout Pipeline
+
+- [x] **4.1** Zustand Store Migration (Completed)
+- [x] **4.2 Mobile-Optimized Cart & Checkout Prep**
+  - [x] **4.2.1** Transform `BagDrawer` into a mobile bottom-sheet (drawing from
+        bottom via direction props), expanding dynamically on scroll to full
+        height before activating internal scroll (and the inverse on
+        scroll-down).
+  - [x] **4.2.2** Audit and harden `merge_guest_order` RPC for deterministic
+        quantity resolution.
+  - [x] **4.2.3** Implement state-transition checkout RPC to accept JSONB
+        shipping/billing and freeze financial math.
+  - [x] **4.2.4** Create `public.apply_active_order_coupon` RPC for atomic
+        coupon validation.
+- [ ] **4.3 The High-Conversion Checkout Route**
+  - [x] **4.3.1** Relocate checkout to distraction-free route group
+        `src/app/(checkout)/checkout/`.
+  - [ ] **4.3.2** Implement Progressive Identity Capture (inline email input,
+        background check, inline OTP) bypassing hard Auth Walls.
+  - [x] **4.3.3** Build Zombie UI Layout driven entirely by the active `orders`
+        database row state.
+  - [x] **4.3.4** (Shipping): Implement debounced JSONB address capture directly
+        to `orders.shipping_address`.
+  - [x] **4.3.5** (Summary & Coupons): Render live DB subtotals, wire inline
+        Coupon Input to `apply_active_order_coupon` RPC.
+  - [x] **4.3.6** (Payment): Integrate Express PayPal (top) and M-Pesa STK Push
+        (bottom) linked to frozen `total_amount`.
+  - [x] **4.3.7** Implement submission to invoke the `checkout_active_order`
+        state-transition RPC.
+  - [x] **4.3.8** Build `/checkout/success/page.tsx` confirmation route with
+        post-checkout account creation offer for guests.
+  - [x] **4.3.9** Implement 'Retry Payment' UI for dangling `payment_due`
+        orders.
+- [ ] **4.4 Guest Session Management**
+  - [x] **4.4.1** Implement `getOrCreateSessionId()` (Completed).
+  - [x] **4.4.2** Implement PKCE auth callback cart merge (Completed).
+  - [ ] **4.4.3** Add `pg_cron` job to purge abandoned carts older than 30 days.
+- [ ] **4.5 Checkout Validation Gate**
+  - [ ] **4.5.1** Run `bun run check` -- zero errors in all cart and checkout
+        files.
+  - [ ] **4.5.2** Implement End-to-End (E2E) testing suite using Playwright for
+        the critical checkout flow.
+  - [ ] **4.5.3** E2E Test: Unauthenticated add-to-cart -> Auth Wall -> Checkout
+        -> Payment.
+  - [ ] **4.5.4** E2E Test: Authenticated user with existing address -> Express
+        checkout.
+  - [ ] **4.5.5** Run `bun run build` -- final production build passes cleanly
+        for Storefront Alpha Release.
+
+---
+
+## Phase 5: User Account & Dashboard
+
+(Focus: Order history, postal addresses, profile settings, and review
+submission)
+
+---
+
+## Phase 6: Admin & Operations
+
+(Focus: Inventory PIM, dashboards, order fulfillment)
 
 > [!IMPORTANT] The entire Admin UI, layout, and data fetching layer will be
 > rewritten from scratch to be a 1:1 replica of the EverShop back-office. Legacy
 > admin code will be deprecated.
 
-### 5.1 Shared Admin Components
+### 6.1 Shared Admin Components
 
 Build the reusable admin primitives that satisfy the N >= 2 sharing rule.
 
-- [ ] **5.1.1** Create `EntityEditorLayout` in `src/components/admin/`. Props:
+- [ ] **6.1.1** Create `EntityEditorLayout` in `src/components/admin/`. Props:
       `title`, `breadcrumbs`, `actions`, `sidebar?`, `children`. Server
       Component shell wrapping Client Component tab panels.
-- [ ] **5.1.2** Create `FilterSidebar` in `src/components/admin/`. Client
+- [ ] **6.1.2** Create `FilterSidebar` in `src/components/admin/`. Client
       Component managing URL search params for faceted filtering on grid pages.
-- [ ] **5.1.3** Create `RelatedEntitiesPanel` in `src/components/admin/`. Inline
+- [ ] **6.1.3** Create `RelatedEntitiesPanel` in `src/components/admin/`. Inline
       table for child entities (Products under a ProductGroup, Offers under a
       Product).
-- [ ] **5.1.4** Create `ActivityTimeline` in `src/components/admin/`. Server
+- [ ] **6.1.4** Create `ActivityTimeline` in `src/components/admin/`. Server
       Component for chronological event logs.
 
-### 5.2 Admin Data Fetchers
+### 6.2 Admin Data Fetchers
 
 Refactor `src/lib/data/admin/inventory.ts` to target new views and tables.
 Reference:
 [evershop_admin_topology_AUDIT.md, Section 5.2](file:///workspaces/pedie/.gossip/evershop_admin_topology_AUDIT.md).
 
-- [ ] **5.2.1** Replace `fetchAdminProducts()` with `fetchAdminProductGroups()`
+- [ ] **6.2.1** Replace `fetchAdminProducts()` with `fetchAdminProductGroups()`
       querying `vw_admin_inventory_grid`.
-- [ ] **5.2.2** Replace `fetchAdminListings()` with `fetchAdminOffers()`
+- [ ] **6.2.2** Replace `fetchAdminListings()` with `fetchAdminOffers()`
       querying `vw_admin_offers_grid`.
-- [ ] **5.2.3** Add `fetchAdminProducts()` (new function) querying
+- [ ] **6.2.3** Add `fetchAdminProducts()` (new function) querying
       `vw_admin_products_grid` for the variant-level grid.
-- [ ] **5.2.4** Add `fetchAdminProductGroupById()` querying `product_groups`
+- [ ] **6.2.4** Add `fetchAdminProductGroupById()` querying `product_groups`
       with joined Products and Offers.
-- [ ] **5.2.5** Rename `fetchAdminListingBySku()` to `fetchAdminOfferBySku()`.
-- [ ] **5.2.6** Add `fetchAdminAttributes()` and `fetchAdminCollections()`
+- [ ] **6.2.5** Rename `fetchAdminListingBySku()` to `fetchAdminOfferBySku()`.
+- [ ] **6.2.6** Add `fetchAdminAttributes()` and `fetchAdminCollections()`
       fetchers for the new entity modules.
-- [ ] **5.2.7** Update `fetchDashboardStats()` to query the new views and
+- [ ] **6.2.7** Update `fetchDashboardStats()` to query the new views and
       tables.
 
-### 5.3 ProductGroup Admin Module
+### 6.3 ProductGroup Admin Module
 
-- [ ] **5.3.1** Rename `/admin/products` route to `/admin/product-groups`.
+- [ ] **6.3.1** Rename `/admin/products` route to `/admin/product-groups`.
       Update sidebar navigation, breadcrumbs, and all internal links.
-- [ ] **5.3.2** Refactor the grid page to query `vw_admin_inventory_grid`.
+- [ ] **6.3.2** Refactor the grid page to query `vw_admin_inventory_grid`.
       Display columns: group name, brand, variant count, total stock, price
       range, status.
-- [ ] **5.3.3** Create `/admin/product-groups/new/page.tsx` with
+- [ ] **6.3.3** Create `/admin/product-groups/new/page.tsx` with
       `ProductGroupForm` component (name, slug, brand, description, image,
       category assignment).
-- [ ] **5.3.4** Create `/admin/product-groups/[id]/page.tsx` using
+- [ ] **6.3.4** Create `/admin/product-groups/[id]/page.tsx` using
       `EntityEditorLayout` with tabs: General, SEO (meta title/description/URL
       key), Variants Panel, Media Panel.
-- [ ] **5.3.5** Build `VariantsPanel` (`_components/variants-panel.tsx`): inline
+- [ ] **6.3.5** Build `VariantsPanel` (`_components/variants-panel.tsx`): inline
       table of child Products with quick-create form for new variants (storage,
       color).
 
-### 5.4 Product (Variant) Admin Module
+### 6.4 Product (Variant) Admin Module
 
-- [ ] **5.4.1** Create `/admin/products` route (new, for variant-level
+- [ ] **6.4.1** Create `/admin/products` route (new, for variant-level
       entities). Grid queries `vw_admin_products_grid`. Display columns: variant
       name, parent group, storage, color, offer count, total stock, price range.
-- [ ] **5.4.2** Create `/admin/products/new/page.tsx` with ProductGroup selector
+- [ ] **6.4.2** Create `/admin/products/new/page.tsx` with ProductGroup selector
       and variant fields (storage, color).
-- [ ] **5.4.3** Create `/admin/products/[id]/page.tsx` with tabs: General
+- [ ] **6.4.3** Create `/admin/products/[id]/page.tsx` with tabs: General
       (storage, color, color_hex), Attributes Panel (EAV editor), Offers Panel
       (inline table of child Offers).
-- [ ] **5.4.4** Build `AttributesPanel` (`_components/attributes-panel.tsx`):
+- [ ] **6.4.4** Build `AttributesPanel` (`_components/attributes-panel.tsx`):
       dynamic attribute assignment UI reading from `attributes` and
       `attribute_options`, writing to `product_attribute_values`.
 
-### 5.5 Offer Admin Module
+### 6.5 Offer Admin Module
 
-- [ ] **5.5.1** Rename `/admin/listings` route to `/admin/offers`. Update all
+- [ ] **6.5.1** Rename `/admin/listings` route to `/admin/offers`. Update all
       sidebar navigation, breadcrumbs, and internal links.
-- [ ] **5.5.2** Refactor the grid to query `vw_admin_offers_grid`. Display
+- [ ] **6.5.2** Refactor the grid to query `vw_admin_offers_grid`. Display
       columns: SKU, variant name, group name, condition, checkout price,
       quantity, status, margin.
-- [ ] **5.5.3** Migrate `offer-editor-sheet.tsx` from legacy listing fields to
+- [ ] **6.5.3** Migrate `offer-editor-sheet.tsx` from legacy listing fields to
       the new Offer schema (Product FK instead of direct color/storage columns).
-- [ ] **5.5.4** Create `/admin/offers/[sku]/page.tsx` full-page detail view
+- [ ] **6.5.4** Create `/admin/offers/[sku]/page.tsx` full-page detail view
       using `EntityEditorLayout`.
 
-### 5.6 Category Admin Module Extension
+### 6.6 Category Admin Module Extension
 
-- [ ] **5.6.1** Create `/admin/categories/new/page.tsx` with `CategoryForm`.
-- [ ] **5.6.2** Create `/admin/categories/[id]/page.tsx` with tabs: General
+- [ ] **6.6.1** Create `/admin/categories/new/page.tsx` with `CategoryForm`.
+- [ ] **6.6.2** Create `/admin/categories/[id]/page.tsx` with tabs: General
       (name, slug, parent, image), SEO (meta title, meta description, URL key),
       Assigned ProductGroups (using `RelatedEntitiesPanel`).
-- [ ] **5.6.3** Update category assignment to use `product_group_categories`
+- [ ] **6.6.3** Update category assignment to use `product_group_categories`
       junction table.
 
-### 5.7 New Entity Modules
+### 6.7 New Entity Modules
 
 Build admin modules for entities that have no current admin UI.
 
-- [ ] **5.7.1** Build `/admin/attributes` module: Grid (all attributes), New
+- [ ] **6.7.1** Build `/admin/attributes` module: Grid (all attributes), New
       (create attribute + options), Edit (manage attribute options, toggle
       `is_filterable`).
-- [ ] **5.7.2** Build `/admin/collections` module: Grid (all collections), New
+- [ ] **6.7.2** Build `/admin/collections` module: Grid (all collections), New
       (create collection), Edit (manage member ProductGroups via junction
       table).
-- [ ] **5.7.3** Build `/admin/promotions` module: Grid (all promotions), New
+- [ ] **6.7.3** Build `/admin/promotions` module: Grid (all promotions), New
       (promotion creation wizard with discount type, limits, date range), Edit
       (promotion detail editor).
-- [ ] **5.7.4** Implement Vector/Semantic search pipeline: create edge functions
+- [ ] **6.7.4** Implement Vector/Semantic search pipeline: create edge functions
       to generate embeddings on `product_groups` via OpenAI, and build
       `match_product_groups` RPC for similarity matching.
 
-### 5.8 Order and Customer Detail Routes
+### 6.8 Order and Customer Detail Routes
 
-- [ ] **5.8.1** Create `/admin/orders/[id]/page.tsx` with panels: Order Summary,
+- [ ] **6.8.1** Create `/admin/orders/[id]/page.tsx` with panels: Order Summary,
       Line Items (with Offer snapshots), Shipment Panel (carrier, tracking),
       Payment Panel (transaction history), Activity Timeline.
-- [ ] **5.8.2** Create `/admin/customers/[id]/page.tsx` with panels: Customer
+- [ ] **6.8.2** Create `/admin/customers/[id]/page.tsx` with panels: Customer
       Profile (contact info), Address Book (from `postal_addresses`), Order
       History (past orders for this customer).
-- [ ] **5.8.3** CRM Silent Migration: Integrate Supabase Auth admin APIs to
+- [ ] **6.8.3** CRM Silent Migration: Integrate Supabase Auth admin APIs to
       trigger password reset emails for legacy users ported during the ETL
       phase.
 
-### 5.9 Admin Validation Gate
+### 6.9 Admin Validation Gate
 
-- [ ] **5.9.1** Run `bun run check` -- zero errors/warnings in all admin files.
-- [ ] **5.9.2** Run `bun test` -- all admin grid and form tests pass.
-- [ ] **5.9.3** Run `bun run build` -- production build passes cleanly.
-
-## Phase 6: User Accounts & Post-Purchase
-
-- [ ] **6.1** Full Customer Reviews Pipeline: Auth gates, verified buyer
-      verification, and review submission forms.
+- [ ] **6.9.1** Run `bun run check` -- zero errors/warnings in all admin files.
+- [ ] **6.9.2** Run `bun test` -- all admin grid and form tests pass.
+- [ ] **6.9.3** Run `bun run build` -- production build passes cleanly.
 
 ---
 
 ## Post-Migration Housekeeping
 
-Tasks to execute after all five phases are complete and verified.
+Tasks to execute after all six phases are complete and verified.
 
 - [ ] **H.1** Update `wiki/catalog.md` to document the new `ProductGroup` /
       `Product` / `Offer` table mapping (currently references legacy `products`
@@ -772,10 +749,9 @@ Tasks to execute after all five phases are complete and verified.
       cart/checkout data flow boundaries.
 - [ ] **H.4** Update `wiki/logistics.md` with the new order address snapshotting
       and stock reservation mechanics.
-- [ ] **H.5** Delete the `.gossip/evershop/` clone directory.
-- [ ] **H.6** Archive the four `.gossip/*_AUDIT.md` files and their
-      `*_REPORT.md` companions.
-- [ ] **H.7** Run a full `wiki/` lint pass to verify all file paths, function
+- [ ] **H.5** Delete the `.gossip/evershop/` clone directory. `*_REPORT.md`
+      companions.
+- [ ] **H.6** Run a full `wiki/` lint pass to verify all file paths, function
       names, and table references are current.
 
 ---
