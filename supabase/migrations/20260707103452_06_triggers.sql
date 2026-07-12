@@ -48,34 +48,8 @@ CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
 
--- 3. Cart Status Transition Trigger
-CREATE OR REPLACE FUNCTION public.enforce_cart_status_transition()
-RETURNS trigger
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
-AS $$
-BEGIN
-    IF NEW.status IS DISTINCT FROM OLD.status THEN
-        IF OLD.status = 'active' AND NEW.status = 'converted' THEN
-            -- Allowed transition via the checkout RPC
-        ELSIF NOT public.is_admin() THEN
-            RAISE EXCEPTION 'Only administrators can manually update cart status.';
-        END IF;
-    END IF;
-    RETURN NEW;
-END;
-$$;
-REVOKE EXECUTE ON FUNCTION public.enforce_cart_status_transition() FROM PUBLIC;
-
-DROP TRIGGER IF EXISTS trg_enforce_cart_status_transition ON public.carts;
-CREATE TRIGGER trg_enforce_cart_status_transition
-    BEFORE UPDATE ON public.carts
-    FOR EACH ROW
-    EXECUTE FUNCTION public.enforce_cart_status_transition();
-
--- 4. Cart Item Stock Validation Trigger
-CREATE OR REPLACE FUNCTION public.validate_cart_item_stock()
+-- 3. Order Item Stock Validation Trigger
+CREATE OR REPLACE FUNCTION public.validate_active_order_item_stock()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -83,7 +57,18 @@ SET search_path = ''
 AS $$
 DECLARE
     v_offer record;
+    v_order_status public.order_status;
 BEGIN
+    -- Retrieve parent order status
+    SELECT status INTO v_order_status
+    FROM public.orders
+    WHERE id = NEW.order_id;
+
+    -- Check that parent order is still draft before allowing modifications
+    IF v_order_status IS DISTINCT FROM 'draft'::public.order_status THEN
+        RAISE EXCEPTION 'Cannot modify items on a non-active order (current status: %)', v_order_status;
+    END IF;
+
     SELECT quantity, is_active
     INTO v_offer
     FROM public.offers
@@ -98,76 +83,71 @@ BEGIN
         RAISE EXCEPTION 'Offer is not active';
     END IF;
 
+    -- Clamp quantity to offers.quantity
     IF NEW.quantity > v_offer.quantity THEN
-        RAISE EXCEPTION 'Quantity exceeds available stock';
+        NEW.quantity := v_offer.quantity;
     END IF;
 
     RETURN NEW;
 END;
 $$;
-REVOKE EXECUTE ON FUNCTION public.validate_cart_item_stock() FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.validate_active_order_item_stock() FROM PUBLIC;
 
-DROP TRIGGER IF EXISTS trg_validate_cart_item_stock ON public.cart_items;
-CREATE TRIGGER trg_validate_cart_item_stock BEFORE INSERT OR UPDATE OF quantity, offer_id ON public.cart_items FOR EACH ROW EXECUTE FUNCTION public.validate_cart_item_stock();
+DROP TRIGGER IF EXISTS trg_validate_active_order_item_stock ON public.order_items;
+CREATE TRIGGER trg_validate_active_order_item_stock BEFORE INSERT OR UPDATE OF quantity, offer_id ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.validate_active_order_item_stock();
 
--- 5. Order Inventory Decrement Trigger
-CREATE OR REPLACE FUNCTION public.reduce_stock_on_order()
+-- 4. Order Inventory Decrement Trigger
+CREATE OR REPLACE FUNCTION public.reduce_stock_on_order_conversion()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
 AS $$
 DECLARE
-    v_offer record;
-    v_price numeric;
+    v_item record;
+    v_grid_offer record;
 BEGIN
-    -- Lock the offer row to prevent concurrent stock modifications
-    SELECT quantity INTO v_offer
-    FROM public.offers
-    WHERE id = NEW.offer_id
-    FOR UPDATE;
+    -- Loop through order_items for this order (NEW.id)
+    FOR v_item IN 
+        SELECT offer_id, quantity 
+        FROM public.order_items 
+        WHERE order_id = NEW.id
+    LOOP
+        -- Verify stock and active state in the storefront view
+        SELECT quantity, price 
+        INTO v_grid_offer
+        FROM public.vw_storefront_offer_grid
+        WHERE offer_id = v_item.offer_id;
 
-    IF NOT FOUND THEN
-        RAISE EXCEPTION 'Offer with ID % not found', NEW.offer_id;
-    END IF;
+        IF NOT FOUND THEN
+            RAISE EXCEPTION 'Offer with ID % is not active in the storefront', v_item.offer_id;
+        END IF;
 
-    -- Retrieve price dynamically from the storefront view
-    SELECT price INTO v_price
-    FROM public.vw_storefront_offer_grid
-    WHERE offer_id = NEW.offer_id;
+        IF v_grid_offer.quantity < v_item.quantity THEN
+            RAISE EXCEPTION 'Insufficient inventory for offer %. Requested: %, Available: %', 
+                v_item.offer_id, v_item.quantity, v_grid_offer.quantity;
+        END IF;
 
-    IF NOT FOUND THEN
-        RAISE EXCEPTION 'Offer with ID % is not active in the storefront', NEW.offer_id;
-    END IF;
-
-    -- Enforce order_items.unit_price matches current computed price
-    IF NEW.unit_price IS DISTINCT FROM v_price THEN
-        RAISE EXCEPTION 'Order item unit_price (%) does not match current offer price (%)',
-            NEW.unit_price, v_price;
-    END IF;
-
-    IF v_offer.quantity < NEW.order_quantity THEN
-        RAISE EXCEPTION 'Insufficient inventory for offer %. Requested: %, Available: %', 
-            NEW.offer_id, NEW.order_quantity, v_offer.quantity;
-    END IF;
-
-    UPDATE public.offers
-    SET quantity = quantity - NEW.order_quantity,
-        updated_at = now()
-    WHERE id = NEW.offer_id;
+        -- Update public.offers to reduce stock
+        UPDATE public.offers
+        SET quantity = quantity - v_item.quantity,
+            updated_at = now()
+        WHERE id = v_item.offer_id;
+    END LOOP;
 
     RETURN NEW;
 END;
 $$;
-REVOKE EXECUTE ON FUNCTION public.reduce_stock_on_order() FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.reduce_stock_on_order_conversion() FROM PUBLIC;
 
-DROP TRIGGER IF EXISTS trg_reduce_stock_on_order ON public.order_items;
-CREATE TRIGGER trg_reduce_stock_on_order
-    BEFORE INSERT ON public.order_items
+DROP TRIGGER IF EXISTS trg_reduce_stock_on_order_conversion ON public.orders;
+CREATE TRIGGER trg_reduce_stock_on_order_conversion
+    BEFORE UPDATE ON public.orders
     FOR EACH ROW
-    EXECUTE FUNCTION public.reduce_stock_on_order();
+    WHEN (OLD.status = 'draft'::public.order_status AND NEW.status IN ('payment_due'::public.order_status, 'processing'::public.order_status))
+    EXECUTE FUNCTION public.reduce_stock_on_order_conversion();
 
--- 6. Order Promotion Usage Trigger
+-- 5. Order Promotion Usage Trigger
 CREATE OR REPLACE FUNCTION public.increment_promotion_uses_on_order()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -207,9 +187,9 @@ BEGIN
         RAISE EXCEPTION 'Promotion utilization limit has been reached';
     END IF;
 
-    IF NEW.subtotal < v_promo.minimum_order_value THEN
+    IF NEW.subtotal_amount < v_promo.minimum_order_value THEN
         RAISE EXCEPTION 'Order subtotal (%) is below the minimum required order value (%) for this promotion',
-            NEW.subtotal, v_promo.minimum_order_value;
+            NEW.subtotal_amount, v_promo.minimum_order_value;
     END IF;
 
     UPDATE public.promotions
@@ -224,8 +204,9 @@ REVOKE EXECUTE ON FUNCTION public.increment_promotion_uses_on_order() FROM PUBLI
 
 DROP TRIGGER IF EXISTS trg_increment_promotion_uses_on_order ON public.orders;
 CREATE TRIGGER trg_increment_promotion_uses_on_order
-    BEFORE INSERT ON public.orders
+    BEFORE UPDATE ON public.orders
     FOR EACH ROW
+    WHEN (OLD.status = 'draft'::public.order_status AND NEW.status IN ('payment_due'::public.order_status, 'processing'::public.order_status))
     EXECUTE FUNCTION public.increment_promotion_uses_on_order();
 
 -- 7. Variant Slug Helpers & Collision Resolver Trigger
@@ -356,19 +337,19 @@ AS $$
 DECLARE
     v_item record;
 BEGIN
-    IF OLD.status IN ('cancelled'::public.order_status, 'returned'::public.order_status) THEN
+    IF OLD.status IN ('cancelled'::public.order_status, 'refunded'::public.order_status) THEN
         RETURN NEW;
     END IF;
 
-    IF NEW.status IN ('cancelled'::public.order_status, 'returned'::public.order_status) THEN
+    IF NEW.status IN ('cancelled'::public.order_status, 'refunded'::public.order_status) THEN
         FOR v_item IN
-            SELECT offer_id, order_quantity
+            SELECT offer_id, quantity
             FROM public.order_items
             WHERE order_id = NEW.id
             FOR UPDATE
         LOOP
             UPDATE public.offers
-            SET quantity = quantity + v_item.order_quantity,
+            SET quantity = quantity + v_item.quantity,
                 updated_at = now()
             WHERE id = v_item.offer_id;
         END LOOP;
@@ -393,12 +374,12 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 BEGIN
-    IF OLD.status IN ('cancelled'::public.order_status, 'returned'::public.order_status) THEN
+    IF OLD.status IN ('cancelled'::public.order_status, 'refunded'::public.order_status) THEN
         RETURN NEW;
     END IF;
 
     IF OLD.promotion_id IS NOT NULL
-       AND NEW.status IN ('cancelled'::public.order_status, 'returned'::public.order_status) THEN
+       AND NEW.status IN ('cancelled'::public.order_status, 'refunded'::public.order_status) THEN
         UPDATE public.promotions
         SET current_uses = GREATEST(current_uses - 1, 0),
             updated_at = now()
@@ -450,12 +431,6 @@ CREATE TRIGGER update_attribute_options_updated_at BEFORE UPDATE ON public.attri
 DROP TRIGGER IF EXISTS update_product_attribute_values_updated_at ON public.product_attribute_values;
 CREATE TRIGGER update_product_attribute_values_updated_at BEFORE UPDATE ON public.product_attribute_values FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
 
-DROP TRIGGER IF EXISTS update_carts_updated_at ON public.carts;
-CREATE TRIGGER update_carts_updated_at BEFORE UPDATE ON public.carts FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
-
-DROP TRIGGER IF EXISTS update_cart_items_updated_at ON public.cart_items;
-CREATE TRIGGER update_cart_items_updated_at BEFORE UPDATE ON public.cart_items FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
-
 DROP TRIGGER IF EXISTS update_promotions_updated_at ON public.promotions;
 CREATE TRIGGER update_promotions_updated_at BEFORE UPDATE ON public.promotions FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
 
@@ -464,3 +439,27 @@ CREATE TRIGGER update_orders_updated_at BEFORE UPDATE ON public.orders FOR EACH 
 
 DROP TRIGGER IF EXISTS update_order_items_updated_at ON public.order_items;
 CREATE TRIGGER update_order_items_updated_at BEFORE UPDATE ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+
+-- 15. Order Payment State Transition Trigger
+CREATE OR REPLACE FUNCTION public.handle_order_payment_state_transition()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+    -- When payment_metadata is newly attached, automatically transition status to 'processing'
+    IF NEW.payment_metadata IS NOT NULL AND OLD.payment_metadata IS NULL AND NEW.status = 'payment_due'::public.order_status THEN
+        NEW.status := 'processing'::public.order_status;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION public.handle_order_payment_state_transition() FROM PUBLIC;
+
+DROP TRIGGER IF EXISTS trg_handle_order_payment_state_transition ON public.orders;
+CREATE TRIGGER trg_handle_order_payment_state_transition
+    BEFORE UPDATE ON public.orders
+    FOR EACH ROW
+    EXECUTE FUNCTION public.handle_order_payment_state_transition();
+

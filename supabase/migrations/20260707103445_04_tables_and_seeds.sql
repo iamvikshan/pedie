@@ -237,67 +237,48 @@ CREATE TRIGGER trg_check_promotion_expiry
     FOR EACH ROW
     EXECUTE FUNCTION public.check_promotion_expiry();
 
--- 15. carts Table
-CREATE TABLE IF NOT EXISTS public.carts (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
-    user_id uuid REFERENCES public.profiles(id) ON DELETE CASCADE,
-    sid text,
-    CONSTRAINT carts_owner_required CHECK (user_id IS NOT NULL OR sid IS NOT NULL),
-    status public.cart_status DEFAULT 'active'::public.cart_status NOT NULL,
-    expires_at timestamp with time zone DEFAULT (now() + interval '7 days') NOT NULL,
-    promotion_id uuid REFERENCES public.promotions(id) ON DELETE SET NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL
-);
-
--- 16. cart_items Table
-CREATE TABLE IF NOT EXISTS public.cart_items (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
-    cart_id uuid NOT NULL REFERENCES public.carts(id) ON DELETE CASCADE,
-    offer_id uuid NOT NULL REFERENCES public.offers(id) ON DELETE CASCADE,
-    quantity integer DEFAULT 1 NOT NULL CHECK (quantity > 0),
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT uq_cart_items_cart_offer UNIQUE (cart_id, offer_id)
-);
-
--- 17. orders Table
+-- 15. orders Table
 CREATE TABLE IF NOT EXISTS public.orders (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
-    order_number text NOT NULL UNIQUE,
-    user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
-    billing_address jsonb NOT NULL,
-    shipping_address jsonb NOT NULL,
+    order_number text UNIQUE,
+    user_id uuid REFERENCES public.profiles(id) ON DELETE RESTRICT,
+    sid text,
+    contact_email text,
+    contact_phone text,
+    CONSTRAINT orders_owner_required CHECK (user_id IS NOT NULL OR sid IS NOT NULL),
+    billing_address jsonb,
+    shipping_address jsonb,
     promotion_id uuid REFERENCES public.promotions(id) ON DELETE RESTRICT,
     discount_code text,
-    discount_value numeric DEFAULT 0 NOT NULL CHECK (discount_value >= 0),
-    subtotal numeric NOT NULL CHECK (subtotal >= 0),
-    shipping_cost numeric DEFAULT 0 NOT NULL CHECK (shipping_cost >= 0),
-    total_due numeric GENERATED ALWAYS AS (subtotal + shipping_cost - discount_value) STORED NOT NULL,
-    status public.order_status DEFAULT 'payment_due'::public.order_status NOT NULL,
+    currency VARCHAR(3) NOT NULL DEFAULT 'KES' CHECK (currency IN ('KES', 'USD')),
+    subtotal_amount NUMERIC(12, 2) NOT NULL DEFAULT 0.00 CHECK (subtotal_amount >= 0),
+    discount_amount NUMERIC(12, 2) NOT NULL DEFAULT 0.00 CHECK (discount_amount >= 0),
+    shipping_amount NUMERIC(12, 2) NOT NULL DEFAULT 0.00 CHECK (shipping_amount >= 0),
+    deposit_amount NUMERIC(12, 2) NOT NULL DEFAULT 0.00 CHECK (deposit_amount >= 0),
+    total_amount NUMERIC(12, 2) NOT NULL DEFAULT 0.00 CHECK (total_amount >= 0),
+    status public.order_status DEFAULT 'draft'::public.order_status NOT NULL,
     payment_method public.payment_method DEFAULT 'mpesa'::public.payment_method NOT NULL,
     gateway_transaction_id text UNIQUE,
     payment_metadata jsonb,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT check_orders_total_due_non_negative CHECK (total_due >= 0)
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
--- 18. order_items Table
+-- 16. order_items Table
 CREATE TABLE IF NOT EXISTS public.order_items (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
     order_id uuid NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
     offer_id uuid NOT NULL REFERENCES public.offers(id) ON DELETE RESTRICT,
-    order_quantity integer NOT NULL CHECK (order_quantity > 0),
-    unit_price numeric NOT NULL CHECK (unit_price >= 0),
-    total_price numeric GENERATED ALWAYS AS (order_quantity * unit_price) STORED,
+    quantity integer NOT NULL CHECK (quantity > 0),
+    unit_price NUMERIC(12, 2) NOT NULL DEFAULT 0.00 CHECK (unit_price >= 0),
+    total_price NUMERIC(12, 2) GENERATED ALWAYS AS (quantity * unit_price) STORED,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT check_order_items_total_price_non_negative CHECK (total_price >= 0),
     CONSTRAINT uq_order_items_order_offer UNIQUE (order_id, offer_id)
 );
 
--- 19. Indexes Setup
+-- 17. Indexes Setup
 CREATE INDEX IF NOT EXISTS idx_product_groups_embedding_hnsw ON public.product_groups USING hnsw (embedding vector_cosine_ops);
 CREATE INDEX IF NOT EXISTS idx_product_groups_name_trgm ON public.product_groups USING gist (name gist_trgm_ops);
 CREATE INDEX IF NOT EXISTS idx_categories_parent_id ON public.categories (parent_id);
@@ -319,15 +300,11 @@ CREATE INDEX IF NOT EXISTS idx_pav_product_id ON public.product_attribute_values
 CREATE INDEX IF NOT EXISTS idx_pav_attribute_id ON public.product_attribute_values(attribute_id);
 CREATE INDEX IF NOT EXISTS idx_pav_option_id ON public.product_attribute_values(option_id);
 
-CREATE UNIQUE INDEX IF NOT EXISTS idx_carts_one_active_per_person ON public.carts (user_id) WHERE (status = 'active'::public.cart_status);
-CREATE UNIQUE INDEX IF NOT EXISTS idx_carts_one_active_per_sid ON public.carts (sid) WHERE (status = 'active'::public.cart_status AND sid IS NOT NULL);
-CREATE INDEX IF NOT EXISTS idx_carts_user_id ON public.carts(user_id);
-CREATE INDEX IF NOT EXISTS idx_cart_items_cart_id ON public.cart_items(cart_id);
-CREATE INDEX IF NOT EXISTS idx_cart_items_offer_id ON public.cart_items(offer_id);
-CREATE INDEX IF NOT EXISTS idx_carts_sid ON public.carts (sid);
-
+CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_one_active_per_user ON public.orders (user_id) WHERE (status = 'draft'::public.order_status);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_one_active_per_sid ON public.orders (sid) WHERE (status = 'draft'::public.order_status AND sid IS NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_orders_user_id ON public.orders(user_id);
-CREATE INDEX IF NOT EXISTS idx_orders_promotion_id ON public.orders(promotion_id);
 CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON public.order_items(order_id);
 CREATE INDEX IF NOT EXISTS idx_order_items_offer_id ON public.order_items(offer_id);
 CREATE INDEX IF NOT EXISTS idx_orders_user_status ON public.orders (user_id, status);
+CREATE INDEX IF NOT EXISTS idx_orders_sid ON public.orders (sid);
+CREATE INDEX IF NOT EXISTS idx_orders_promotion_id ON public.orders(promotion_id);
