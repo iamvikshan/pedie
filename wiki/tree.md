@@ -312,9 +312,9 @@ Below is the directory tree of tracked files in this repository:
 |   |   |-- (store)
 |   |   |   |-- _components
 |   |   |   |   |-- active-filters.tsx
-|   |   |   |   |-- bag-drawer.tsx
-|   |   |   |   |-- bag-item.tsx
-|   |   |   |   |-- bag-summary.tsx
+|   |   |   |   |-- active-order-drawer.tsx
+|   |   |   |   |-- active-order-item.tsx
+|   |   |   |   |-- active-order-summary.tsx
 |   |   |   |   |-- beta-warning.tsx
 |   |   |   |   |-- breadcrumbs.tsx
 |   |   |   |   |-- catalog-card.tsx
@@ -387,7 +387,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |-- products
 |   |   |   |   `-- [slug]
 |   |   |   |       |-- _components
-|   |   |   |       |   |-- add-to-bag.tsx
+|   |   |   |       |   |-- add-to-order.tsx
 |   |   |   |       |   |-- checkout-module.tsx
 |   |   |   |       |   |-- condition-notes.tsx
 |   |   |   |       |   |-- customer-reviews.tsx
@@ -554,8 +554,8 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |   `-- schemas.ts
 |   |   |   |   |-- reconciliation.ts
 |   |   |   |   `-- sourcing.ts
-|   |   |   |-- cart.ts
-|   |   |   `-- checkout.ts
+|   |   |   |-- checkout.ts
+|   |   |   `-- orders.ts
 |   |   |-- admin
 |   |   |   |-- export.ts
 |   |   |   |-- formatDate.ts
@@ -588,10 +588,10 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |   `-- swappa.ts
 |   |   |   |   `-- system.ts
 |   |   |   |-- brands.ts
-|   |   |   |-- cart.ts
 |   |   |   |-- categories.ts
 |   |   |   |-- filters.ts
 |   |   |   |-- offers.ts
+|   |   |   |-- orders.ts
 |   |   |   |-- reviews.ts
 |   |   |   `-- search.ts
 |   |   |-- email
@@ -634,10 +634,11 @@ Below is the directory tree of tracked files in this repository:
 |   |   `-- auth-provider.tsx
 |   |-- proxy.ts
 |   |-- schemas
+|   |   |-- checkout.ts
 |   |   |-- offers.ts
 |   |   `-- supazod.ts
 |   `-- store
-|       |-- bagStore.ts
+|       |-- activeOrderStore.ts
 |       |-- filterStore.ts
 |       `-- toastStore.ts
 |-- supabase
@@ -668,5 +669,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-148 directories, 516 files
+148 directories, 517 files
 ```

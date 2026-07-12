@@ -1,25 +1,40 @@
 "use client"
 
 import { formatKes } from "@/lib/format/price"
-import { useBagStore } from "@/store/bagStore"
+import type { publicVwActiveOrderTotalsRowSchema } from "@schemas/supazod"
+import type { z } from "zod"
 
-export function BagSummary() {
-  const items = useBagStore(s => s.items)
-  const total = useBagStore(s => s.getTotal())
-  const depositTotal = useBagStore(s => s.getDepositTotal())
-  const hasPreorderItems = items.some(item => item.listing_type === "preorder")
+export type ActiveOrderSummaryProps = {
+  totals: z.infer<typeof publicVwActiveOrderTotalsRowSchema>
+  isPending?: boolean
+}
+
+export function ActiveOrderSummary({
+  totals,
+  isPending = false,
+}: ActiveOrderSummaryProps) {
+  const subtotal = totals.subtotal ?? 0
+  const depositAmount = totals.deposit_amount ?? 0
+  const balanceDue = totals.balance_due ?? 0
+  const shippingCost = totals.shipping_cost ?? 0
+
+  const hasPreorderItems = depositAmount > 0
 
   return (
-    <div className='flex flex-col gap-3 text-sm'>
+    <div
+      className={`flex flex-col gap-3 text-sm transition-all duration-200 ${
+        isPending ? "opacity-50 pointer-events-none" : ""
+      }`}
+    >
       <div className='flex justify-between font-medium text-ink-muted'>
         <span>Subtotal</span>
-        <span className='text-ink font-mono'>{formatKes(total)}</span>
+        <span className='text-ink font-mono'>{formatKes(subtotal)}</span>
       </div>
 
       <div className='flex justify-between font-medium text-ink-muted'>
         <span>Shipping</span>
         <span className='rounded-md bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary'>
-          FREE
+          {shippingCost === 0 ? "FREE" : formatKes(shippingCost)}
         </span>
       </div>
 
@@ -27,13 +42,11 @@ export function BagSummary() {
         <div className='my-2 flex flex-col gap-2 rounded-xl border border-warning/20 bg-warning/5 p-3'>
           <div className='flex justify-between font-bold text-warning-dark'>
             <span>Deposit Due Now</span>
-            <span className='font-mono'>{formatKes(depositTotal)}</span>
+            <span className='font-mono'>{formatKes(depositAmount)}</span>
           </div>
           <div className='flex justify-between text-xs font-medium text-warning-dark/70'>
             <span>Balance on Delivery</span>
-            <span className='font-mono'>
-              {formatKes(Math.max(0, total - depositTotal))}
-            </span>
+            <span className='font-mono'>{formatKes(balanceDue)}</span>
           </div>
         </div>
       )}
@@ -43,7 +56,7 @@ export function BagSummary() {
           {hasPreorderItems ? "Amount Due" : "Total"}
         </span>
         <span className='text-2xl font-extrabold tracking-tight text-ink font-mono'>
-          {hasPreorderItems ? formatKes(depositTotal) : formatKes(total)}
+          {hasPreorderItems ? formatKes(depositAmount) : formatKes(subtotal)}
         </span>
       </div>
     </div>

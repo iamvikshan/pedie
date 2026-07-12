@@ -6,13 +6,13 @@ import { activeOfferAirlockSchema } from "@schemas/offers"
 import { ReferralCta } from "@/app/(store)/products/[slug]/_components/referral-cta"
 import { Button } from "@components/ui/button"
 
-export type AddToBagProps = {
+export type AddToOrderProps = {
   product: PublicVwStorefrontPdpRow
   offer: z.infer<typeof activeOfferAirlockSchema>
   siteUrl: string
 }
 
-export function AddToBag({ product, offer, siteUrl }: AddToBagProps) {
+export function AddToOrder({ product, offer, siteUrl }: AddToOrderProps) {
   const quantity = offer.inventory_level
 
   // 1. Stock Exception Guards (Keep this so they can't buy sold-out items)

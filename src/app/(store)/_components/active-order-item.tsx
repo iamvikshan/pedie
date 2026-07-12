@@ -3,29 +3,60 @@
 import { ConditionBadge } from "@/app/(store)/_components/condition-badge"
 import { formatKes, getDisplayPricing } from "@/lib/format/price"
 import { getCdnUrl } from "@/lib/utils/asset"
-import { useBagStore } from "@/store/bagStore"
-import type { BagItemProps } from "@app-types/ui/components"
+import type { ActiveOrderItemRow } from "./active-order-drawer"
 import { Button } from "@components/ui/button"
 import Image from "next/image"
 import { TbPhoto, TbTrash } from "react-icons/tb"
+import { useCallback } from "react"
 
-export function BagItem({ listing }: BagItemProps) {
-  const removeListing = useBagStore(s => s.removeListing)
-  const { product } = listing
-  const productName = `${product.brand.name} ${product.name}`
-  const imageUrl = getCdnUrl(
-    (listing as any).offer_images?.[0] ?? (listing as any).images?.[0],
+export type ActiveOrderItemProps = {
+  item: ActiveOrderItemRow
+  onUpdateQuantity: (orderItemId: string, quantity: number) => void
+  onRemove: (orderItemId: string) => void
+}
+
+export function ActiveOrderItem({
+  item,
+  onUpdateQuantity,
+  onRemove,
+}: ActiveOrderItemProps) {
+  const productName = item.product_name ?? "Refurbished Device"
+  const imageUrl = getCdnUrl(item.offer_images?.[0] ?? null)
+
+  const ui = getDisplayPricing({
+    price: item.price ?? 0,
+    list_price: item.list_price,
+    msrp: item.msrp,
+    primary_badge_type: item.primary_badge_type,
+    primary_badge_pct: item.primary_badge_pct,
+  })
+
+  const orderItemId = item.order_item_id
+  const quantity = item.quantity ?? 1
+
+  const handleQtyChange = useCallback(
+    (e: React.ChangeEvent<HTMLSelectElement>) => {
+      if (orderItemId) {
+        onUpdateQuantity(orderItemId, Number(e.target.value))
+      }
+    },
+    [orderItemId, onUpdateQuantity],
   )
-  const ui = getDisplayPricing(listing)
+
+  const handleRemoveClick = useCallback(() => {
+    if (orderItemId) {
+      onRemove(orderItemId)
+    }
+  }, [orderItemId, onRemove])
 
   return (
     <div className='group relative flex items-center gap-4 rounded-3xl border border-border/50 bg-surface p-3 transition-all hover:border-border hover:shadow-sm'>
-      {/* Pedie 2.0 Image Squircle */}
+      {/* Image Squircle */}
       <div className='relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-2xl bg-surface-variant/50 p-2'>
         {imageUrl ? (
           <Image
             src={imageUrl}
-            alt={`Refurbished ${productName} in bag`}
+            alt={`Refurbished ${productName} in active order`}
             fill
             className='object-contain p-1 mix-blend-multiply dark:mix-blend-normal transition-transform duration-500 group-hover:scale-110'
             sizes='72px'
@@ -45,19 +76,39 @@ export function BagItem({ listing }: BagItemProps) {
 
         {/* Pills / Badges */}
         <div className='flex flex-wrap items-center gap-1.5'>
-          <ConditionBadge condition={listing.condition} variant='circle' />
+          {item.condition && (
+            <ConditionBadge condition={item.condition} variant='circle' />
+          )}
 
-          {(listing.storage || listing.color) && (
+          {(item.storage !== null || item.color !== null) && (
             <span className='flex h-6 items-center rounded-full border border-border/50 bg-surface-variant px-2.5 text-[10px] font-medium text-ink-muted'>
-              {[listing.storage, listing.color].filter(Boolean).join(" • ")}
+              {[item.storage, item.color].filter(Boolean).join(" • ")}
             </span>
           )}
 
-          {listing.listing_type === "preorder" && (
+          {item.offer_type === "preorder" && (
             <span className='flex h-6 items-center rounded-full bg-warning/10 px-2.5 text-[10px] font-bold text-warning-dark'>
               Preorder
             </span>
           )}
+        </div>
+
+        {/* Quantity Select */}
+        <div className='mt-1 flex items-center gap-2'>
+          <span className='text-[10px] font-semibold text-ink-muted uppercase tracking-wider'>
+            Qty:
+          </span>
+          <select
+            value={quantity}
+            onChange={handleQtyChange}
+            className='h-6 rounded-lg border border-border/50 bg-surface px-1 text-[11px] font-bold text-ink transition-colors hover:border-border focus:border-primary focus:outline-none'
+          >
+            {[1, 2, 3, 4, 5].map(q => (
+              <option key={q} value={q}>
+                {q}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
@@ -74,16 +125,14 @@ export function BagItem({ listing }: BagItemProps) {
           )}
         </div>
 
-        {/* Integrated Delete Button (replaces the massive trash can) */}
+        {/* Integrated Delete Button */}
         <Button
           type='button'
-          onClick={() => {
-            removeListing(listing.id)
-          }}
+          onClick={handleRemoveClick}
           variant='ghost'
           size='icon'
           className='text-ink-muted hover:text-error hover:bg-error/10'
-          aria-label={`Remove ${productName} from bag`}
+          aria-label={`Remove ${productName} from active order`}
         >
           <TbTrash className='h-3.5 w-3.5' aria-hidden='true' />
         </Button>
