@@ -1,8 +1,8 @@
 import React from "react"
 import { getProfile, requireAuth } from "@lib/auth"
-import { getOrdersByUser } from "@/lib/data/admin/orders"
+import { getOrdersByUser } from "@/lib/data/orders"
 import { createClient } from "@lib/supabase/server"
-import { DashboardBagCard } from "@/app/(account)/account/_components/client"
+import { DashboardOrderCard } from "@/app/(account)/account/_components/client"
 import { DashboardHero } from "@/app/(account)/account/_components/hero"
 import { DashboardMobileProfile } from "@/app/(account)/account/_components/mobile-profile"
 import { DashboardRecentOrders } from "@/app/(account)/account/_components/recent-orders"
@@ -37,7 +37,7 @@ export default async function AccountDashboard() {
         <DashboardRecentOrders orders={orders} />
       </div>
       <div className='md:col-span-1 flex flex-col gap-4'>
-        <DashboardBagCard />
+        <DashboardOrderCard />
       </div>
       <DashboardImpactCard impactData={impactData} />
       <div className='md:col-span-1 flex flex-col gap-4'>

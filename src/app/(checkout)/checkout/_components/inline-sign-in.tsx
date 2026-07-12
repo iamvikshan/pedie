@@ -1,0 +1,174 @@
+"use client"
+
+import { Input } from "@/components/ui/inputs/field"
+import { mergeGuestOrder } from "@/lib/actions/orders"
+import { Alert } from "@components/ui/alert"
+import { Button } from "@components/ui/button"
+import { createClient } from "@lib/supabase/client"
+import { Turnstile } from "@marsidev/react-turnstile"
+import { useRouter } from "next/navigation"
+import { useCallback, useState } from "react"
+
+type InlineSignInProps = {
+  onDismiss?: () => void
+}
+
+export function InlineSignIn({ onDismiss }: InlineSignInProps) {
+  const router = useRouter()
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
+
+  const handleEmailChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      setEmail(e.target.value)
+    },
+    [],
+  )
+
+  const handlePasswordChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      setPassword(e.target.value)
+    },
+    [],
+  )
+
+  const handleTurnstileSuccess = useCallback((token: string) => {
+    setCaptchaToken(token)
+  }, [])
+
+  const handleTurnstileExpire = useCallback(() => {
+    setCaptchaToken(null)
+  }, [])
+
+  const handleTurnstileError = useCallback(() => {
+    setCaptchaToken(null)
+  }, [])
+
+  const handleDismiss = useCallback(() => {
+    onDismiss?.()
+  }, [onDismiss])
+
+  const handleSubmit = useCallback(
+    async (e: React.ChangeEvent<HTMLFormElement>) => {
+      e.preventDefault()
+      setLoading(true)
+      setError(null)
+
+      try {
+        const supabase = createClient()
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+          options: captchaToken ? { captchaToken } : {},
+        })
+
+        if (signInError) {
+          setError("Invalid email or password")
+          setLoading(false)
+          return
+        }
+
+        const mergeResult = await mergeGuestOrder()
+        if (!mergeResult.success) {
+          console.error(
+            "Failed to merge guest order after sign in",
+            mergeResult.error,
+          )
+        }
+
+        router.refresh()
+        onDismiss?.()
+      } catch {
+        setError("Invalid email or password")
+      } finally {
+        setLoading(false)
+      }
+    },
+    [captchaToken, email, onDismiss, password, router],
+  )
+
+  const handleFormSubmit = useCallback(
+    (e: React.ChangeEvent<HTMLFormElement>) => {
+      void handleSubmit(e)
+    },
+    [handleSubmit],
+  )
+
+  return (
+    <form
+      onSubmit={handleFormSubmit}
+      className='space-y-4 rounded-2xl border border-border/50 bg-surface p-4 shadow-sm'
+    >
+      <div>
+        <label
+          htmlFor='inline-signin-email'
+          className='mb-1 block text-sm font-medium text-ink'
+        >
+          Email
+        </label>
+        <Input
+          id='inline-signin-email'
+          type='email'
+          value={email}
+          onChange={handleEmailChange}
+          required
+          placeholder='you@example.com'
+          size='lg'
+        />
+      </div>
+
+      <div>
+        <label
+          htmlFor='inline-signin-password'
+          className='mb-1 block text-sm font-medium text-ink'
+        >
+          Password
+        </label>
+        <Input
+          id='inline-signin-password'
+          type='password'
+          value={password}
+          onChange={handlePasswordChange}
+          required
+          minLength={6}
+          placeholder='••••••••'
+          size='lg'
+        />
+      </div>
+
+      {turnstileSiteKey && (
+        <div className='my-2 flex justify-center overflow-hidden rounded-2xl'>
+          <Turnstile
+            siteKey={turnstileSiteKey}
+            onSuccess={handleTurnstileSuccess}
+            onExpire={handleTurnstileExpire}
+            onError={handleTurnstileError}
+          />
+        </div>
+      )}
+
+      {error && <Alert variant='error'>{error}</Alert>}
+
+      <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+        <button
+          type='button'
+          className='text-sm font-medium text-primary underline-offset-4 hover:underline'
+          onClick={handleDismiss}
+        >
+          Continue as guest
+        </button>
+        <Button
+          type='submit'
+          variant='premium'
+          disabled={loading || (!!turnstileSiteKey && !captchaToken)}
+        >
+          {loading ? "Signing in..." : "Sign In"}
+        </Button>
+      </div>
+    </form>
+  )
+}

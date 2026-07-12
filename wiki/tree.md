@@ -136,18 +136,6 @@ Below is the directory tree of tracked files in this repository:
 |   |   |       |   |-- recent-orders.tsx
 |   |   |       |   |-- role-badge.tsx
 |   |   |       |   `-- spinner.tsx
-|   |   |       |-- checkout
-|   |   |       |   |-- _components
-|   |   |       |   |   |-- checkout-steps.tsx
-|   |   |       |   |   |-- mpesa-payment.tsx
-|   |   |       |   |   |-- payment-selector.tsx
-|   |   |       |   |   |-- paypal-payment.tsx
-|   |   |       |   |   |-- shipping-form.test.tsx
-|   |   |       |   |   `-- shipping-form.tsx
-|   |   |       |   |-- confirmation
-|   |   |       |   |   `-- page.tsx
-|   |   |       |   |-- page.test.tsx
-|   |   |       |   `-- page.tsx
 |   |   |       |-- layout.tsx
 |   |   |       |-- orders
 |   |   |       |   |-- [id]
@@ -297,6 +285,30 @@ Below is the directory tree of tracked files in this repository:
 |   |   |       |-- callback
 |   |   |       |   `-- route.ts
 |   |   |       `-- page.tsx
+|   |   |-- (checkout)
+|   |   |   |-- checkout
+|   |   |   |   |-- _components
+|   |   |   |   |   |-- checkout-accordion.tsx
+|   |   |   |   |   |-- checkout-steps.tsx
+|   |   |   |   |   |-- checkout-submit.tsx
+|   |   |   |   |   |-- contact-shipping-form.tsx
+|   |   |   |   |   |-- coupon-input.test.tsx
+|   |   |   |   |   |-- coupon-input.tsx
+|   |   |   |   |   |-- inline-sign-in.test.tsx
+|   |   |   |   |   |-- inline-sign-in.tsx
+|   |   |   |   |   |-- mpesa-payment.tsx
+|   |   |   |   |   |-- order-summary.tsx
+|   |   |   |   |   |-- payment-recovery.test.tsx
+|   |   |   |   |   |-- payment-recovery.tsx
+|   |   |   |   |   |-- payment-selector.tsx
+|   |   |   |   |   |-- paypal-payment.tsx
+|   |   |   |   |   `-- shipping-form.tsx
+|   |   |   |   |-- confirmation
+|   |   |   |   |   |-- _components
+|   |   |   |   |   |   `-- guest-signup-form.tsx
+|   |   |   |   |   `-- page.tsx
+|   |   |   |   `-- page.tsx
+|   |   |   `-- layout.tsx
 |   |   |-- (store)
 |   |   |   |-- _components
 |   |   |   |   |-- active-filters.tsx
@@ -656,5 +668,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-146 directories, 506 files
+148 directories, 516 files
 ```

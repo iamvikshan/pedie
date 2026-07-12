@@ -2,27 +2,44 @@
 
 import { Button } from "@components/ui/button"
 import { useCallback, useEffect, useRef, useState } from "react"
+import { z } from "zod"
 
-import type {
-  PaypalPaymentProps,
-  PaypalPaymentStatus,
-} from "@app-types/ui/checkout"
+export type PaypalPaymentStatus = "idle" | "creating" | "redirecting" | "failed"
+
+export type PaypalPaymentProps = {
+  order_id: string
+  onSuccess: (paypal_order_id: string) => void
+  onError: (error: string) => void
+}
+
+const paypalCreateResponseSchema = z.object({
+  approval_url: z.string().nullable().optional(),
+  paypal_order_id: z.string().nullable().optional(),
+  error: z.string().nullable().optional(),
+})
+
+const paypalStatusResponseSchema = z.object({
+  status: z.string(),
+  error: z.string().nullable().optional(),
+})
+
+const paypalCaptureResponseSchema = z.object({
+  status: z.string(),
+  error: z.string().nullable().optional(),
+})
 
 export function PaypalPayment({
-  orderId,
+  order_id,
   onSuccess,
   onError,
 }: PaypalPaymentProps) {
   const [status, setStatus] = useState<PaypalPaymentStatus>("idle")
   const [message, setMessage] = useState("")
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
-  const isMountedRef = useRef(true)
   const abortRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
-    isMountedRef.current = true
     return () => {
-      isMountedRef.current = false
       if (timerRef.current) {
         clearInterval(timerRef.current)
         timerRef.current = null
@@ -42,26 +59,27 @@ export function PaypalPayment({
       const res = await fetch("/api/payments/paypal/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderId }),
+        body: JSON.stringify({ order_id }),
       })
 
-      const data = await res.json()
+      const rawData = (await res.json()) as unknown
+      const data = paypalCreateResponseSchema.parse(rawData)
       if (!res.ok)
-        throw new Error(data.error || "Failed to create PayPal order")
+        throw new Error(data.error ?? "Failed to create PayPal order")
 
-      if (data.approvalUrl) {
+      if (data.approval_url) {
         setStatus("redirecting")
         setMessage("Redirecting to PayPal...")
         // Open PayPal in a popup
         const popup = window.open(
-          data.approvalUrl,
+          data.approval_url,
           "paypal-checkout",
           "width=500,height=700,scrollbars=yes",
         )
 
         if (!popup) {
           // Fallback to redirect if popup blocked
-          window.location.href = data.approvalUrl
+          window.location.href = data.approval_url
           return
         }
 
@@ -69,8 +87,10 @@ export function PaypalPayment({
         timerRef.current = setInterval(() => {
           void (async () => {
             if (popup.closed) {
-              clearInterval(timerRef.current!)
-              timerRef.current = null
+              if (timerRef.current) {
+                clearInterval(timerRef.current)
+                timerRef.current = null
+              }
 
               const controller = new AbortController()
               abortRef.current = controller
@@ -78,15 +98,16 @@ export function PaypalPayment({
               // Check payment status instead of capturing (redirect handler captures)
               try {
                 const statusRes = await fetch(
-                  `/api/payments/paypal/status?paypalOrderId=${data.paypalOrderId}`,
+                  `/api/payments/paypal/status?paypalOrderId=${data.paypal_order_id ?? ""}`,
                   { signal: controller.signal },
                 )
-                const statusData = await statusRes.json()
-                if (!isMountedRef.current) return
+                const rawStatusData = (await statusRes.json()) as unknown
+                const statusData =
+                  paypalStatusResponseSchema.parse(rawStatusData)
 
                 if (statusData.status === "COMPLETED") {
                   setStatus("idle")
-                  onSuccess(data.paypalOrderId)
+                  onSuccess(data.paypal_order_id ?? "")
                 } else if (statusData.status === "APPROVED") {
                   // Funds not yet captured — trigger capture
                   try {
@@ -98,17 +119,19 @@ export function PaypalPayment({
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({
-                          paypalOrderId: data.paypalOrderId,
+                          paypal_order_id: data.paypal_order_id,
+                          order_id,
                         }),
                         signal: captureController.signal,
                       },
                     )
-                    const captureData = await captureRes.json()
-                    if (!isMountedRef.current) return
+                    const rawCaptureData = (await captureRes.json()) as unknown
+                    const captureData =
+                      paypalCaptureResponseSchema.parse(rawCaptureData)
 
                     if (captureData.status === "COMPLETED") {
                       setStatus("idle")
-                      onSuccess(data.paypalOrderId)
+                      onSuccess(data.paypal_order_id ?? "")
                     } else {
                       setStatus("failed")
                       const msg = "Payment capture failed. Please try again."
@@ -117,7 +140,6 @@ export function PaypalPayment({
                     }
                   } catch (err) {
                     if ((err as Error).name === "AbortError") return
-                    if (!isMountedRef.current) return
                     setStatus("failed")
                     const msg = "Failed to capture payment"
                     setMessage(msg)
@@ -131,7 +153,6 @@ export function PaypalPayment({
                 }
               } catch (err) {
                 if ((err as Error).name === "AbortError") return
-                if (!isMountedRef.current) return
                 setStatus("failed")
                 const msg = "Failed to verify payment status"
                 setMessage(msg)
@@ -150,7 +171,11 @@ export function PaypalPayment({
       setMessage(msg)
       onError(msg)
     }
-  }, [orderId, onSuccess, onError])
+  }, [order_id, onSuccess, onError])
+
+  const handlePayClick = useCallback(() => {
+    void handlePay()
+  }, [handlePay])
 
   return (
     <div className='space-y-4'>
@@ -200,9 +225,7 @@ export function PaypalPayment({
       <Button
         variant='primary'
         className='w-full'
-        onClick={() => {
-          void handlePay()
-        }}
+        onClick={handlePayClick}
         disabled={status === "creating" || status === "redirecting"}
       >
         {status === "creating"

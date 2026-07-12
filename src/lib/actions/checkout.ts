@@ -18,19 +18,27 @@ type CheckoutResponse =
   | { success: true; url: string }
   | { success: false; error: string }
 
+function validateCheckoutAddresses(shipping: unknown, billing: unknown) {
+  const shippingValidation = checkoutAddressSchema.safeParse(shipping)
+  const billingValidation = checkoutAddressSchema.safeParse(billing)
+  return { shippingValidation, billingValidation }
+}
+
 /**
  * Validates shipping/billing addresses using the derived database schema,
- * triggers cart-to-order conversion, generates a PayPal session via REST fetch calls,
+ * triggers active-order-to-order conversion, generates a PayPal session via REST fetch calls,
  * and returns the approval URL.
  */
 export async function createCheckoutSession(
-  cartId: string,
+  activeOrderId: string,
   shipping: unknown,
   billing: unknown,
 ): Promise<CheckoutResponse> {
   // 1. Validate addresses against the derived database schema
-  const shippingValidation = checkoutAddressSchema.safeParse(shipping)
-  const billingValidation = checkoutAddressSchema.safeParse(billing)
+  const { shippingValidation, billingValidation } = validateCheckoutAddresses(
+    shipping,
+    billing,
+  )
 
   if (!shippingValidation.success || !billingValidation.success) {
     return { success: false, error: "Invalid shipping or billing address." }
@@ -49,18 +57,30 @@ export async function createCheckoutSession(
       return { success: false, error: "Authentication required for checkout." }
     }
 
-    // 3. Call the atomic checkout_cart_to_order database RPC
+    // Update the active order with validated shipping and billing addresses
+    const { error: addressError } = await supabase
+      .from("orders")
+      .update({
+        shipping_address: shippingValidation.data,
+        billing_address: billingValidation.data,
+      })
+      .eq("id", activeOrderId)
+
+    if (addressError) {
+      console.error("Failed to update order addresses:", addressError)
+      return { success: false, error: "Failed to save delivery address." }
+    }
+
+    // 3. Call the atomic checkout_active_order database RPC
     const { data: orderId, error: checkoutError } = await supabase.rpc(
-      "checkout_cart_to_order",
+      "checkout_active_order",
       {
-        p_cart_id: cartId,
-        p_shipping_address: shippingValidation.data,
-        p_billing_address: billingValidation.data,
+        p_order_id: activeOrderId,
       },
     )
 
     if (checkoutError || !orderId) {
-      console.error("checkout_cart_to_order RPC failure:", checkoutError)
+      console.error("checkout_active_order RPC failure:", checkoutError)
       return {
         success: false,
         error: checkoutError?.message ?? "Failed to process checkout.",
@@ -70,7 +90,7 @@ export async function createCheckoutSession(
     // 4. Retrieve the newly created order's totals and order number
     const { data: order, error: orderError } = await supabase
       .from("orders")
-      .select("order_number, total_due")
+      .select("order_number, total_amount, deposit_amount")
       .eq("id", orderId)
       .single()
 
@@ -79,9 +99,12 @@ export async function createCheckoutSession(
       return { success: false, error: "Failed to retrieve order details." }
     }
 
+    const totalDue =
+      order.deposit_amount > 0 ? order.deposit_amount : order.total_amount
+
     const approveUrl = await generatePaypalCheckoutUrl(
-      order.total_due,
-      order.order_number,
+      totalDue,
+      order.order_number ?? "ORDER",
       orderId,
     )
 

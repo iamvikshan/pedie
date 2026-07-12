@@ -5,6 +5,17 @@
  * For actual secrets use environment variables (.env).
  */
 
+// ── Shared utility helpers & constant configurations ────────────────
+const getFirstNonEmpty = (...values: (string | undefined)[]) =>
+  values.find(v => v !== undefined && v !== "")
+
+export const CURRENT_ENV =
+  getFirstNonEmpty(
+    process.env.NEXT_PUBLIC_VERCEL_ENV,
+    process.env.VERCEL_ENV,
+    process.env.NODE_ENV,
+  ) ?? "production"
+
 // ── Exchange & pricing ────────────────────────────────────────────
 export const KES_USD_RATE = 130
 export const DEPOSIT_THRESHOLD_KES = 70_000
@@ -28,6 +39,7 @@ export const SHEETS_TAB = {
 export const SITE_NAME = "Pedie"
 export const SITE_DESCRIPTION =
   "Quality refurbished electronics in Kenya — phones, laptops & tablets with warranty."
+
 /**
  * Determines the site URL based on the current environment.
  * - Development: http://localhost:3000
@@ -49,25 +61,20 @@ export function getSiteUrl(): string {
     return "https://pedie.tech"
   }
 
-  const nextVercelEnv = process.env.NEXT_PUBLIC_VERCEL_ENV
-  const vercelEnv = process.env.VERCEL_ENV
-  const nodeEnv = process.env.NODE_ENV
-
-  const getFirstNonEmpty = (...values: (string | undefined)[]) =>
-    values.find(v => v !== undefined && v !== "")
-
-  const env =
-    getFirstNonEmpty(nextVercelEnv, vercelEnv, nodeEnv) ?? "production"
   const vercelUrl = getFirstNonEmpty(
     process.env.NEXT_PUBLIC_VERCEL_URL,
     process.env.VERCEL_URL,
   )
 
-  if (env === "development" || nodeEnv === "development" || env === "test") {
+  if (
+    CURRENT_ENV === "development" ||
+    process.env.NODE_ENV === "development" ||
+    CURRENT_ENV === "test"
+  ) {
     return "http://localhost:3000"
   }
 
-  if (env === "preview" && vercelUrl) {
+  if (CURRENT_ENV === "preview" && vercelUrl) {
     return `https://${vercelUrl}`
   }
 
@@ -76,6 +83,7 @@ export function getSiteUrl(): string {
 
 export const SITE_URL = getSiteUrl()
 export const CDN_URL = "https://stuff.pedie.tech"
+
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 
@@ -101,28 +109,14 @@ export const URLS = {
   },
 } as const
 
-function getR2BucketName(): string {
-  return "pedie-stuff"
-}
+export const R2_BUCKET = "pedie-stuff"
 
-const r2Bucket = getR2BucketName()
-if (!r2Bucket || r2Bucket.trim() === "") {
-  throw new Error("critical: cloudflare r2 bucket name is not configured.")
-}
-export const R2_BUCKET = r2Bucket
-
-export const PAYPAL_API_URL = (() => {
-  const nextVercelEnv = process.env.NEXT_PUBLIC_VERCEL_ENV
-  const vercelEnv = process.env.VERCEL_ENV
-  const nodeEnv = process.env.NODE_ENV
-
-  const getFirstNonEmpty = (...values: (string | undefined)[]) =>
-    values.find(v => v !== undefined && v !== "")
-
-  const env =
-    getFirstNonEmpty(nextVercelEnv, vercelEnv, nodeEnv) ?? "production"
-
-  return env === "production"
+export const PAYPAL_API_URL =
+  CURRENT_ENV === "production"
     ? "https://api-m.paypal.com"
     : "https://api-m.sandbox.paypal.com"
-})()
+
+export const MPESA_API_URL =
+  CURRENT_ENV === "production"
+    ? "https://api.safaricom.co.ke"
+    : "https://sandbox.safaricom.co.ke"
