@@ -756,7 +756,42 @@ Tasks to execute after all six phases are complete and verified.
 
 ---
 
-## Risk Register
+## Alpha Ship: Config System, Auth Bypass & Payment Hardening
+
+**Date:** 2026-07-12 **Status:** Complete **Files created:**
+`src/config/schema.ts`, `src/config/envs/local.ts`,
+`src/config/envs/production.ts` **Files modified:** 18 source files across
+config, supabase clients, payments, auth, email, and orders
+
+### Summary
+
+Shipped a Zod-validated dynamic config system that moves all public
+configuration out of `.env` into version-controlled `src/config/envs/*.ts`
+files. Private secrets remain in `.env`. Enabled all-guest-orders mode via
+`authDisabled` flag. Hardened payment capture routes with COMPLETED guard,
+security logging, and proper error propagation. Fixed M-Pesa receipt number
+survival across callback boundary. Cleaned public secrets from all Doppler
+remote configs (`dev`, `stg`, `prd`).
+
+### Key deliverables
+
+- **Config system**: Zod v4 schema (`z.url()`, `z.email()`) validates all public
+  config at import time. Backward-compat named exports (`SITE_URL`, `CDN_URL`,
+  etc.) preserve all existing `@/config` imports.
+- **Auth bypass**: `user-entry-link` returns null when `config.authDisabled`.
+  Orders page uses `getUser()` (guest-safe) instead of `requireAuth()`. RLS
+  supports `sid = session_id()`.
+- **Payment fixes**: Added COMPLETED guard to `processCapture` (prevents DB
+  writes on non-terminal PayPal states). Security logging for amount mismatch
+  and non-capturable orders. M-Pesa receipt lookup survives callback overwrite
+  of `gateway_transaction_id`.
+- **Doppler cleanup**: All 6 public vars deleted from dev/stg/prd configs (18
+  REST API calls, 100% success). `resendSenderEmail` migrated from `process.env`
+  to config system.
+- **Validation**: `bun run lint` 0 errors, `bun run types` 0 errors, `bun test`
+  166 pass (6 pre-existing admin-only).
+
+---
 
 | Risk                                                           | Severity | Mitigation                                                                                                       |
 | :------------------------------------------------------------- | :------- | :--------------------------------------------------------------------------------------------------------------- |

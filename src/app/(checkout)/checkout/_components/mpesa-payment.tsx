@@ -68,7 +68,6 @@ export function MpesaPayment({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           phone: formatPhoneForDaraja(phone),
-          amount,
           order_id,
         }),
       })
@@ -134,7 +133,7 @@ export function MpesaPayment({
       setMessage(error instanceof Error ? error.message : "Payment failed")
       onError(error instanceof Error ? error.message : "Payment failed")
     }
-  }, [phone, amount, order_id, onSuccess, onError])
+  }, [phone, order_id, onSuccess, onError])
 
   const handlePhoneChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {

@@ -198,6 +198,18 @@ Assimilated fragmented legacy documentation into the new structured root-level
   `REPORT.md`.
 - Configured Husky hook to auto-generate project tree under `wiki/tree.md`.
 
+## [2026-07-12] ingest | alpha ship — config system, auth bypass, payment hardening
+
+Architected a Zod-validated dynamic config system decoupling public
+configuration from `.env` into version-controlled
+`src/config/envs/{local,production}.ts`. Implemented auth bypass flag
+(`config.authDisabled`) for all-guest-orders mode. Added COMPLETED status guard
+and security logging to PayPal capture route. Fixed M-Pesa receipt number
+survival across callback boundary via JSONB fallback lookup. Propagated actual
+error types into capture redirect URLs. Migrated `RESEND_SENDER_EMAIL` from
+process.env to config system. Cleaned 6 public vars from all remote Doppler
+configs (dev/stg/prd) via REST API. Added roadmap milestone entry.
+
 ## See also
 
 - [index.md](index.md) - Sitemap catalog of all wiki pages.
