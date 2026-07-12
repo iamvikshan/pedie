@@ -1,27 +1,55 @@
 "use client"
 
-import React from "react"
+import React, { useEffect, useState } from "react"
 import { TbShoppingBag } from "react-icons/tb"
 import { Button } from "@/components/ui/button"
-import { useBagStore, useHasHydrated } from "@/store/bagStore"
 import { DashboardActionCard } from "@/app/(account)/account/_components/action-card"
+import { createClient } from "@lib/supabase/client"
 
 /**
- * Client-side card component that displays the user's shopping bag status.
+ * Client-side card component that displays the user's active order status.
  */
-export function DashboardBagCard() {
-  const hasHydrated = useHasHydrated()
-  const itemCount = useBagStore(s => s.items.length)
-  const displayCount = hasHydrated ? itemCount : 0
+export function DashboardOrderCard() {
+  const [itemCount, setItemCount] = useState<number | null>(null)
+
+  useEffect(() => {
+    async function fetchItemCount() {
+      const supabase = createClient()
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+      if (!user) return
+
+      const { data: order } = await supabase
+        .from("orders")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("status", "draft")
+        .single()
+
+      if (order?.id) {
+        const { count } = await supabase
+          .from("order_items")
+          .select("id", { count: "exact", head: true })
+          .eq("order_id", order.id)
+
+        setItemCount(count ?? 0)
+      } else {
+        setItemCount(0)
+      }
+    }
+
+    fetchItemCount()
+  }, [])
 
   return (
     <DashboardActionCard
       icon={<TbShoppingBag className='h-5 w-5' />}
       iconContainerClass='bg-primary/10 text-primary'
-      title='Shopping Bag'
+      title='Active Order'
       action={
-        displayCount > 0 ? (
-          <Button variant='primary' href='/account/checkout' className='w-full'>
+        itemCount !== null && itemCount > 0 ? (
+          <Button variant='primary' href='/checkout' className='w-full'>
             Checkout Now
           </Button>
         ) : (
@@ -32,9 +60,11 @@ export function DashboardBagCard() {
       }
     >
       <p className='text-sm text-ink-muted'>
-        {displayCount === 1
-          ? "1 item in your bag"
-          : `${displayCount} items in your bag`}
+        {itemCount === null
+          ? "Loading..."
+          : itemCount === 1
+            ? "1 item in your order"
+            : `${itemCount} items in your order`}
       </p>
     </DashboardActionCard>
   )

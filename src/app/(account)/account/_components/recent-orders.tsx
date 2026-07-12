@@ -1,15 +1,16 @@
 import React from "react"
-import type { OrderWithItemsAndMedia } from "@/lib/data/admin/orders"
-import { getCdnUrl } from "@/lib/utils/asset"
-import Image from "next/image"
 import { CardShell } from "@components/ui/card-shell"
 import { Button } from "@components/ui/button"
 import { Badge } from "@components/ui/badge"
 import { ListTile } from "@components/ui/list-tile"
-import { TbMapPin, TbPackage } from "react-icons/tb"
+import { TbPackage } from "react-icons/tb"
+import { publicOrdersRowSchema } from "@/schemas/supazod"
+import type { z } from "zod"
+
+export type RecentOrder = z.infer<typeof publicOrdersRowSchema>
 
 type DashboardRecentOrdersProps = {
-  orders: OrderWithItemsAndMedia[]
+  orders: RecentOrder[]
 }
 
 export function DashboardRecentOrders({ orders }: DashboardRecentOrdersProps) {
@@ -49,26 +50,9 @@ export function DashboardRecentOrders({ orders }: DashboardRecentOrdersProps) {
           </div>
         ) : (
           orders.slice(0, 2).map(order => {
-            const firstItem = order.order_items?.[0]
-            const imagePath =
-              getCdnUrl(
-                (firstItem?.listing as any)?.offer_images?.[0] ??
-                  (firstItem?.listing as any)?.images?.[0],
-              ) || null
-
-            const leadingImage = imagePath ? (
-              <div className='relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-surface-variant/50 p-1'>
-                <Image
-                  src={imagePath}
-                  alt={firstItem?.product_name || "Order product"}
-                  fill
-                  className='object-contain p-1'
-                  sizes='48px'
-                />
-              </div>
-            ) : (
+            const leadingImage = (
               <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-surface-variant text-ink-muted'>
-                <TbMapPin className='h-6 w-6' />
+                <TbPackage className='h-6 w-6' />
               </div>
             )
 
@@ -80,7 +64,7 @@ export function DashboardRecentOrders({ orders }: DashboardRecentOrdersProps) {
                 title={`Order #${order.id.slice(0, 8)}`}
                 subtitle={
                   <span className='font-mono text-xs'>
-                    KES {order.total_kes.toLocaleString()}
+                    KES {order.total_amount.toLocaleString()}
                   </span>
                 }
                 trailing={
