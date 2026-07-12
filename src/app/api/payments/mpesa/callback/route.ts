@@ -67,7 +67,10 @@ export async function POST(request: Request) {
         .update({
           gateway_transaction_id:
             result.mpesaReceiptNumber ?? result.checkoutRequestId,
-          payment_metadata: body as Json,
+          payment_metadata: {
+            checkout_request_id: result.checkoutRequestId,
+            ...body,
+          } as Json,
           payment_method: "mpesa",
           updated_at: new Date().toISOString(),
         })

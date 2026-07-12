@@ -1,6 +1,25 @@
 import { getOrderByPaymentRef } from "@/lib/data/orders"
 import { querySTKStatus } from "@lib/payments/mpesa"
+import { createAdminClient } from "@lib/supabase/admin"
 import { NextResponse } from "next/server"
+
+async function findOrderByCheckoutRequestId(checkoutRequestId: string) {
+  const order = await getOrderByPaymentRef(checkoutRequestId)
+  if (order) return order
+
+  const supabase = createAdminClient()
+  const { data } = await supabase
+    .from("orders")
+    .select("gateway_transaction_id, status")
+    .filter("payment_metadata->>checkout_request_id", "eq", checkoutRequestId)
+    .single()
+
+  if (!data) return null
+  return {
+    ...data,
+    gateway_transaction_id: data.gateway_transaction_id ?? null,
+  }
+}
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
@@ -15,11 +34,10 @@ export async function GET(request: Request) {
 
   try {
     const result = await querySTKStatus(checkoutRequestId)
-    const order = await getOrderByPaymentRef(checkoutRequestId)
+    const order = await findOrderByCheckoutRequestId(checkoutRequestId)
     const receiptNumber =
       order?.status === "processing" ? order.gateway_transaction_id : null
 
-    // Sanitize: return only relevant fields
     return NextResponse.json({
       ResultCode: result.ResultCode,
       ResultDesc: result.ResultDesc,

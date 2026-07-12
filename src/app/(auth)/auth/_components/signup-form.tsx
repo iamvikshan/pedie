@@ -2,7 +2,7 @@
 
 import { GoogleIcon } from "@/app/(auth)/auth/_components/google-icon"
 import { Input } from "@/components/ui/inputs/field"
-import { getSiteUrl } from "@/config"
+import { config, getSiteUrl } from "@/config"
 import { Alert } from "@components/ui/alert"
 import { Button } from "@components/ui/button"
 import { createClient } from "@lib/supabase/client"
@@ -24,7 +24,7 @@ export function SignUpForm({ redirectTo, nonce }: SignUpFormProps) {
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
   const [captchaToken, setCaptchaToken] = useState<string | null>(null)
-  const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
+  const turnstileSiteKey = config.turnstileSiteKey
 
   const handleSignUp = useCallback<FormEventHandler<HTMLFormElement>>(
     async e => {

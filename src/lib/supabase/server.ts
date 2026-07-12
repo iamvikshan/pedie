@@ -1,6 +1,7 @@
 import type { Database } from "@app-types/supabase"
 import { createServerClient } from "@supabase/ssr"
 import { cookies } from "next/headers"
+import { config } from "@/config"
 import { processSupabaseCookies } from "./cookies"
 
 export async function createClient() {
@@ -12,12 +13,8 @@ export async function createClient() {
     headers["x-store-session"] = sessionId
   }
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-
-  if (!url || !key) {
-    throw new Error("Missing Supabase configuration environment variables.")
-  }
+  const url = config.supabaseUrl
+  const key = config.supabaseAnonKey
 
   return createServerClient<Database>(url, key, {
     global: { headers },

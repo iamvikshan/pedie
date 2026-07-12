@@ -1,8 +1,9 @@
 import type { Database } from "@app-types/supabase"
 import { createClient as createSupabaseClient } from "@supabase/supabase-js"
+import { config } from "@/config"
 
 export function createAdminClient() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const supabaseUrl = config.supabaseUrl
   const serviceRoleKey = process.env.SUPABASE_SECRET_KEY
 
   if (!supabaseUrl || !serviceRoleKey) {

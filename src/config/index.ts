@@ -1,32 +1,48 @@
-/**
- * Pedie business configuration — non-secret values.
- *
- * Import from '@/config'.
- * For actual secrets use environment variables (.env).
- */
+import { type PublicConfig, publicConfigSchema } from "./schema"
+import { localConfig } from "./envs/local"
+import { productionConfig } from "./envs/production"
 
-// ── Shared utility helpers & constant configurations ────────────────
-const getFirstNonEmpty = (...values: (string | undefined)[]) =>
-  values.find(v => v !== undefined && v !== "")
+function detectEnvironment(): "local" | "production" {
+  if (typeof window === "undefined") {
+    if (process.env.VERCEL_ENV === "production") return "production"
+    if (process.env.NODE_ENV === "production") return "production"
+    return "local"
+  }
+  const host = window.location.hostname
+  if (host === "localhost" || host === "127.0.0.1") return "local"
+  return "production"
+}
 
-export const CURRENT_ENV =
-  getFirstNonEmpty(
-    process.env.NEXT_PUBLIC_VERCEL_ENV,
-    process.env.VERCEL_ENV,
-    process.env.NODE_ENV,
-  ) ?? "production"
+const envConfigs: Record<string, PublicConfig> = {
+  local: localConfig,
+  production: productionConfig,
+}
 
-// ── Exchange & pricing ────────────────────────────────────────────
-export const KES_USD_RATE = 130
-export const DEPOSIT_THRESHOLD_KES = 70_000
-export const DEPOSIT_RATE_LOW = 0.05 // 5% for items < KES 70k
-export const DEPOSIT_RATE_HIGH = 0.1 // 10% for items >= KES 70k
+const environment = detectEnvironment()
 
-// ── Shipping ──────────────────────────────────────────────────────
-export const SHIPPING_DAYS_MIN = 7
-export const SHIPPING_DAYS_MAX = 14
+export const config = publicConfigSchema.parse(envConfigs[environment])
 
-// ── Google Sheets sync ────────────────────────────────────────────
+export const CURRENT_ENV = config.environment
+export const SITE_URL = config.siteUrl
+export const CDN_URL = config.cdnUrl
+export const SUPABASE_URL = config.supabaseUrl
+export const SUPABASE_ANON_KEY = config.supabaseAnonKey
+export const SITE_NAME = config.siteName
+export const SITE_DESCRIPTION = config.siteDescription
+export const SUPPORT_EMAIL = config.supportEmail
+export const WHATSAPP_NUMBER = config.whatsappNumber
+export const URLS = { social: config.socialUrls } as const
+export const R2_BUCKET = config.r2Bucket
+export const KES_USD_RATE = config.kesUsdRate
+export const DEPOSIT_THRESHOLD_KES = config.depositThresholdKes
+export const DEPOSIT_RATE_LOW = config.depositRateLow
+export const DEPOSIT_RATE_HIGH = config.depositRateHigh
+export const SHIPPING_DAYS_MIN = config.shippingDaysMin
+export const SHIPPING_DAYS_MAX = config.shippingDaysMax
+export const PAYPAL_API_URL = config.paypalApiUrl
+export const MPESA_API_URL = config.mpesaApiUrl
+export const AUTH_DISABLED = config.authDisabled
+
 export const SHEETS_TAB = {
   listings: "Listings",
   brands: "Brands",
@@ -35,17 +51,8 @@ export const SHEETS_TAB = {
   promotions: "Promotions",
 } as const
 
-// ── Site metadata (non-secret) ────────────────────────────────────
-export const SITE_NAME = "Pedie"
-export const SITE_DESCRIPTION =
-  "Quality refurbished electronics in Kenya — phones, laptops & tablets with warranty."
+export const URGENCY_TEXT = "Selling fast — limited stock!"
 
-/**
- * Determines the site URL based on the current environment.
- * - Development: http://localhost:3000
- * - Vercel Preview: Vercel's generated subdomain (HTTPS)
- * - Production: https://pedie.tech (HTTPS)
- */
 export function getSiteUrl(): string {
   if (typeof window !== "undefined") {
     const { hostname, origin } = window.location
@@ -58,65 +65,16 @@ export function getSiteUrl(): string {
     ) {
       return origin
     }
-    return "https://pedie.tech"
+    return config.siteUrl
   }
 
-  const vercelUrl = getFirstNonEmpty(
-    process.env.NEXT_PUBLIC_VERCEL_URL,
-    process.env.VERCEL_URL,
-  )
-
   if (
-    CURRENT_ENV === "development" ||
+    CURRENT_ENV === "local" ||
     process.env.NODE_ENV === "development" ||
-    CURRENT_ENV === "test"
+    process.env.NODE_ENV === "test"
   ) {
     return "http://localhost:3000"
   }
 
-  if (CURRENT_ENV === "preview" && vercelUrl) {
-    return `https://${vercelUrl}`
-  }
-
-  return "https://pedie.tech"
+  return config.siteUrl
 }
-
-export const SITE_URL = getSiteUrl()
-export const CDN_URL = "https://stuff.pedie.tech"
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-
-if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error(
-    "Critical: Missing required NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY environment variables.",
-  )
-}
-
-export const SUPABASE_URL = supabaseUrl
-export const SUPABASE_ANON_KEY = supabaseAnonKey
-export const SUPPORT_EMAIL = "pedietech@gmail.com"
-export const URGENCY_TEXT = "Selling fast — limited stock!"
-export const WHATSAPP_NUMBER = "+254799020421"
-
-export const URLS = {
-  social: {
-    x: "https://x.com/thepedie",
-    youtube: "https://youtube.com/@thepedie",
-    instagram: "https://instagram.com/thepedie",
-    whatsapp: "https://whatsapp.com/channel/0029Vb7XcLqId7nJV5ztVs2C",
-    tiktok: "https://tiktok.com/@thepedie",
-  },
-} as const
-
-export const R2_BUCKET = "pedie-stuff"
-
-export const PAYPAL_API_URL =
-  CURRENT_ENV === "production"
-    ? "https://api-m.paypal.com"
-    : "https://api-m.sandbox.paypal.com"
-
-export const MPESA_API_URL =
-  CURRENT_ENV === "production"
-    ? "https://api.safaricom.co.ke"
-    : "https://sandbox.safaricom.co.ke"

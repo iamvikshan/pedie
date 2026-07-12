@@ -2,6 +2,7 @@ import { getUser } from "@lib/auth"
 import { initiateSTKPush } from "@lib/payments/mpesa"
 import { createRateLimiter } from "@lib/security/rateLimit"
 import { createAdminClient } from "@lib/supabase/admin"
+import type { Json } from "@app-types/supabase"
 import { NextResponse } from "next/server"
 
 const rateLimiter = createRateLimiter("mpesa-stkpush", {
@@ -51,12 +52,14 @@ export async function POST(request: Request) {
     try {
       const supabase = createAdminClient()
 
-      // Store mpesa checkout transaction ID directly into orders gateway_transaction_id column
       await supabase
         .from("orders")
         .update({
           gateway_transaction_id: result.CheckoutRequestID,
           payment_method: "mpesa",
+          payment_metadata: {
+            checkout_request_id: result.CheckoutRequestID,
+          } as Json,
           updated_at: new Date().toISOString(),
         })
         .eq("id", order_id)

@@ -3,6 +3,7 @@
 import React from "react"
 import Link from "next/link"
 import { TbUser } from "react-icons/tb"
+import { config } from "@/config"
 import { useAuth } from "@/providers/auth-provider"
 import { Identicon } from "@components/ui/identicon"
 
@@ -13,6 +14,10 @@ type UserEntryLinkProps = {
 
 export function UserEntryLink({ variant, onClick }: UserEntryLinkProps) {
   const { user, loading, profile } = useAuth()
+
+  if (config.authDisabled) {
+    return null
+  }
 
   if (loading) {
     if (variant === "desktop") {

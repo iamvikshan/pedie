@@ -1,7 +1,7 @@
 import { OrderItemsList } from "@components/orders/order-items"
 import { OrderStatusTimeline } from "@components/orders/status-timeline"
 import { formatKes } from "@/lib/format/price"
-import { requireAuth } from "@lib/auth"
+import { getUser } from "@lib/auth"
 import { getOrderById, getTransactionForOrder } from "@/lib/data/orders"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -12,7 +12,7 @@ export default async function OrderPage({
 }: {
   params: Promise<{ id: string }>
 }) {
-  const user = await requireAuth()
+  const user = await getUser()
   const { id } = await params
 
   // Parallel fetch Order and its associated Transaction
@@ -24,7 +24,7 @@ export default async function OrderPage({
   if (!order) {
     return notFound()
   }
-  if (order.user_id !== user.id) {
+  if (user && order.user_id !== user.id) {
     return notFound()
   }
 

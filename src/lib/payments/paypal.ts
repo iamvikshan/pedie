@@ -3,10 +3,10 @@
  * Server-side only — uses client secret
  */
 
+import { config, SITE_URL } from "@/config"
 import { kesToUsd } from "@/lib/utils/pricing"
-import { SITE_URL, PAYPAL_API_URL } from "@/config"
 
-const PAYPAL_BASE = PAYPAL_API_URL
+const PAYPAL_BASE = config.paypalApiUrl
 
 const PAYPAL_ORDER_ID_PATTERN = /^[A-Za-z0-9_-]+$/
 
@@ -16,7 +16,7 @@ export type PaypalTokenResponse = {
 
 /** Get PayPal OAuth access token */
 export async function getPayPalAccessToken(): Promise<string> {
-  const clientId = process.env.PAYPAL_CLIENT_ID
+  const clientId = config.paypalClientId
   const clientSecret = process.env.PAYPAL_CLIENT_SECRET
 
   if (!clientId || !clientSecret) {

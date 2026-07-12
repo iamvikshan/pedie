@@ -1,6 +1,7 @@
 "use client"
 
 import { Input } from "@/components/ui/inputs/field"
+import { config } from "@/config"
 import { mergeGuestOrder } from "@/lib/actions/orders"
 import { Alert } from "@components/ui/alert"
 import { Button } from "@components/ui/button"
@@ -20,7 +21,7 @@ export function InlineSignIn({ onDismiss }: InlineSignInProps) {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [captchaToken, setCaptchaToken] = useState<string | null>(null)
-  const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
+  const turnstileSiteKey = config.turnstileSiteKey
 
   const handleEmailChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {

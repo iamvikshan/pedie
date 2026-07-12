@@ -30,21 +30,27 @@ async function processCapture(
   },
   gatewayTxId: string,
 ): Promise<CaptureOutcome> {
+  if (result.status !== "COMPLETED") {
+    return { ok: false, error: "payment_not_completed" }
+  }
+
   const capture = result.purchase_units?.[0]?.payments?.captures?.[0]
   const captureId = capture?.id
   const capturedAmount = capture?.amount
 
-  if (order.status !== "payment_due") {
-    return order.status === "processing"
-      ? { ok: true, captureId, status: result.status }
-      : { ok: false, error: "order_not_capturable" }
-  }
+  const preCaptureCheck = checkPreCaptureState(order)
+  if (preCaptureCheck) return preCaptureCheck
 
   const expectedUsd = parseFloat(kesToUsd(order.deposit_amount))
   const captureValue = capturedAmount?.value ?? "0"
   const capturedUsd = parseFloat(captureValue)
 
   if (Math.abs(capturedUsd - expectedUsd) > AMOUNT_TOLERANCE_USD) {
+    console.error("[SECURITY] PayPal capture amount mismatch", {
+      orderId: order.id,
+      expected: expectedUsd,
+      captured: capturedUsd,
+    })
     return { ok: false, error: "amount_mismatch" }
   }
 
@@ -68,6 +74,19 @@ async function processCapture(
   )
 
   return { ok: true, captureId, status: result.status }
+}
+
+function checkPreCaptureState(order: OrderCaptureInfo): CaptureOutcome | null {
+  if (order.status === "payment_due") return null
+  if (order.status !== "processing") {
+    console.error("[SECURITY] Capture attempt on non-capturable order", {
+      orderId: order.id,
+      status: order.status,
+    })
+  }
+  return order.status === "processing"
+    ? { ok: true, captureId: undefined, status: "COMPLETED" }
+    : { ok: false, error: "order_not_capturable" }
 }
 
 async function sendPaymentConfirmationEmail(
@@ -118,7 +137,7 @@ async function handlePaypalRedirect(
 
   if (!outcome.ok) {
     return NextResponse.redirect(
-      new URL("/checkout?error=amount_mismatch", request.url),
+      new URL(`/checkout?error=${outcome.error}`, request.url),
     )
   }
 
@@ -153,10 +172,11 @@ async function handlePaypalApiPayload(request: Request) {
   )
 
   if (!outcome.ok) {
-    return NextResponse.json(
-      { error: "Payment amount mismatch" },
-      { status: 400 },
-    )
+    console.error("[SECURITY] PayPal API capture failed", {
+      orderId: order_id,
+      error: outcome.error,
+    })
+    return NextResponse.json({ error: outcome.error }, { status: 400 })
   }
 
   return NextResponse.json({
