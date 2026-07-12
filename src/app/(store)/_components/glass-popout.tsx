@@ -18,6 +18,7 @@ type GlassPopoutProps = {
 const POP_INITIAL = { opacity: 0, y: -10, scale: 0.98 }
 const POP_ANIMATE = { opacity: 1, y: 0, scale: 1 }
 const POP_EXIT = { opacity: 0, y: -10, scale: 0.98 }
+const POINTER_EVENTS_AUTO = { pointerEvents: "auto" as const }
 
 /**
  * Standard glassmorphic popover container component.
@@ -49,7 +50,7 @@ export function GlassPopout({
             exit={POP_EXIT}
             transition={springTransition}
             className={`absolute z-[50] overflow-hidden rounded-2xl glass-depth ${className}`}
-            style={{ pointerEvents: "auto" }}
+            style={POINTER_EVENTS_AUTO}
           >
             {children}
           </motion.div>

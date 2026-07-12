@@ -32,6 +32,9 @@ next-env.d.ts
 
 # testing
 /coverage
+/test-results/
+/playwright-report/
+/playwright/.cache/
 
 # vercel
 .vercel
@@ -49,5 +52,3 @@ supabase/seed.sql
 supabase/.temp/
 data/legacy/
 scripts/extract_legacy.ts
-*.js
-!.lintstagedrc.js 

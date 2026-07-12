@@ -48,6 +48,62 @@ function mulberry32(seed: number) {
   }
 }
 
+function getRenderedItemsWithPromises(
+  rows: PublicVwStorefrontOfferGridRow[],
+  promisesList: PromiseData[],
+): RenderedEntry[] {
+  const renderedItems: RenderedEntry[] = []
+  const seed = seedFromItems(rows)
+  const rand = mulberry32(seed)
+
+  const shuffled = [...promisesList]
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1))
+    const itemI = shuffled[i]
+    const itemJ = shuffled[j]
+    if (itemI !== undefined && itemJ !== undefined) {
+      shuffled[i] = itemJ
+      shuffled[j] = itemI
+    }
+  }
+
+  let promiseIdx = 0
+  let nextInjectAt = Math.floor(rand() * 3) * 2 + 6
+  let flatIdx = 0
+  let itemIdx = 0
+
+  while (itemIdx < rows.length) {
+    const shouldInject = promiseIdx < shuffled.length && flatIdx >= nextInjectAt
+
+    if (shouldInject && flatIdx % 2 === 0) {
+      const currentPromise = shuffled[promiseIdx]
+      if (currentPromise) {
+        renderedItems.push({
+          type: "promise",
+          key: `promise-${promiseIdx.toString()}-${currentPromise.id}`,
+          data: currentPromise,
+        })
+      }
+      promiseIdx++
+      flatIdx++
+      nextInjectAt = flatIdx + (Math.floor(rand() * 3) + 3) * 2
+      continue
+    }
+
+    const item = rows[itemIdx]
+    if (item) {
+      renderedItems.push({
+        type: "item",
+        key: `item-${item.offer_id}`,
+        data: item,
+      })
+    }
+    itemIdx++
+    flatIdx++
+  }
+  return renderedItems
+}
+
 export function CatalogGrid({
   rows,
   emptyTitle,
@@ -67,68 +123,15 @@ export function CatalogGrid({
     )
   }
 
-  const renderedItems: RenderedEntry[] = []
   const hasPromises = Array.isArray(promises) && promises.length > 0
-
-  if (showPromises && hasPromises) {
-    const seed = seedFromItems(rows)
-    const rand = mulberry32(seed)
-
-    const shuffled = [...promises]
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(rand() * (i + 1))
-      const itemI = shuffled[i]
-      const itemJ = shuffled[j]
-      if (itemI !== undefined && itemJ !== undefined) {
-        shuffled[i] = itemJ
-        shuffled[j] = itemI
-      }
-    }
-
-    let promiseIdx = 0
-    let nextInjectAt = Math.floor(rand() * 3) * 2 + 6
-    let flatIdx = 0
-    let itemIdx = 0
-
-    while (itemIdx < rows.length) {
-      const shouldInject =
-        promiseIdx < shuffled.length && flatIdx >= nextInjectAt
-
-      if (shouldInject && flatIdx % 2 === 0) {
-        const currentPromise = shuffled[promiseIdx]
-        if (currentPromise) {
-          renderedItems.push({
-            type: "promise",
-            key: `promise-${promiseIdx.toString()}-${currentPromise.id}`,
-            data: currentPromise,
-          })
-        }
-        promiseIdx++
-        flatIdx++
-        nextInjectAt = flatIdx + (Math.floor(rand() * 3) + 3) * 2
-        continue
-      }
-
-      const item = rows[itemIdx]
-      if (item) {
-        renderedItems.push({
+  const renderedItems: RenderedEntry[] =
+    showPromises && hasPromises
+      ? getRenderedItemsWithPromises(rows, promises)
+      : rows.map(item => ({
           type: "item",
           key: `item-${item.offer_id}`,
           data: item,
-        })
-      }
-      itemIdx++
-      flatIdx++
-    }
-  } else {
-    for (const item of rows) {
-      renderedItems.push({
-        type: "item",
-        key: `item-${item.offer_id}`,
-        data: item,
-      })
-    }
-  }
+        }))
 
   return (
     <div className='grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6'>

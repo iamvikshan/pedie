@@ -1,13 +1,15 @@
 "use client"
 
 import { UserEntryLink } from "@/app/(store)/_components/user-entry-link"
-import { useBagStore } from "@/store/bagStore"
+import { useActiveOrderStore } from "@/store/activeOrderStore"
 import { Button } from "@components/ui/button"
 import { ThemeToggle } from "@components/ui/theme-toggle"
 import { TbArrowsExchange, TbShoppingBag, TbTool } from "react-icons/tb"
 
 export function HeaderActions({ itemCount }: { itemCount: number }) {
-  const openBag = useBagStore(s => s.openBag)
+  const openActiveOrderDrawer = useActiveOrderStore(
+    s => s.openActiveOrderDrawer,
+  )
 
   return (
     <div className='ml-auto flex items-center gap-1'>
@@ -41,14 +43,14 @@ export function HeaderActions({ itemCount }: { itemCount: number }) {
         </span>
       </Button>
 
-      {/* Bag Button (Triggers Drawer) */}
+      {/* Drawer Toggle Button */}
       <Button
-        onClick={openBag}
+        onClick={openActiveOrderDrawer}
         direction='col'
         shape='rounded'
         variant='ghost'
         className='relative text-ink hover:text-primary !h-auto px-3 py-1.5'
-        aria-label='Open Bag'
+        aria-label='Open Active Order'
       >
         <TbShoppingBag className='h-5 w-5' />
         {itemCount > 0 && (
@@ -57,7 +59,7 @@ export function HeaderActions({ itemCount }: { itemCount: number }) {
           </span>
         )}
         <span className='hidden lg:inline text-[10px] font-medium leading-tight mt-0.5'>
-          Bag
+          Order
         </span>
       </Button>
 

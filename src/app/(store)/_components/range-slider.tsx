@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useMemo } from "react"
+import { useState, useMemo, useCallback } from "react"
 
 type RangeSliderProps = {
   min: number
@@ -34,14 +34,21 @@ export function RangeSlider({
   }
 
   // --- HANDLERS FOR TYPING IN THE BOXES ---
-  const handleMinTextChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setLocalMin(e.target.value)
-  }
-  const handleMaxTextChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setLocalMax(e.target.value)
-  }
+  const handleMinTextChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      setLocalMin(e.target.value)
+    },
+    [],
+  )
 
-  const handleInputCommit = () => {
+  const handleMaxTextChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      setLocalMax(e.target.value)
+    },
+    [],
+  )
+
+  const handleInputCommit = useCallback(() => {
     let newMin = parseInt(localMin, 10)
     let newMax = parseInt(localMax, 10)
 
@@ -69,30 +76,39 @@ export function RangeSlider({
     if (newMin !== prevValue[0] || newMax !== prevValue[1]) {
       onValueCommit([newMin, newMax])
     }
-  }
+  }, [localMin, localMax, min, max, prevValue, onValueCommit])
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") handleInputCommit()
-  }
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (e.key === "Enter") handleInputCommit()
+    },
+    [handleInputCommit],
+  )
 
   // --- HANDLERS FOR DRAGGING THE THUMBS ---
-  const handleSliderMinChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newMin = Math.min(parseInt(e.target.value, 10), sliderMax)
-    setSliderMin(newMin)
-    setLocalMin(newMin.toString())
-  }
+  const handleSliderMinChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const newMin = Math.min(parseInt(e.target.value, 10), sliderMax)
+      setSliderMin(newMin)
+      setLocalMin(newMin.toString())
+    },
+    [sliderMax],
+  )
 
-  const handleSliderMaxChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newMax = Math.max(parseInt(e.target.value, 10), sliderMin)
-    setSliderMax(newMax)
-    setLocalMax(newMax.toString())
-  }
+  const handleSliderMaxChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const newMax = Math.max(parseInt(e.target.value, 10), sliderMin)
+      setSliderMax(newMax)
+      setLocalMax(newMax.toString())
+    },
+    [sliderMin],
+  )
 
-  const handleSliderCommit = () => {
+  const handleSliderCommit = useCallback(() => {
     if (sliderMin !== prevValue[0] || sliderMax !== prevValue[1]) {
       onValueCommit([sliderMin, sliderMax])
     }
-  }
+  }, [sliderMin, sliderMax, prevValue, onValueCommit])
   // --- RENDER LOGIC ---
   const range = max - min || 1 // prevent divide by zero
   const minPercent = ((sliderMin - min) / range) * 100

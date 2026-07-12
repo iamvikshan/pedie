@@ -48,13 +48,9 @@ export type RefundConfirmationData = {
   orderId: string
 }
 
-export const RESEND_SENDER_EMAIL = process.env.RESEND_SENDER_EMAIL
+import { config } from "@/config"
 
-if (!RESEND_SENDER_EMAIL || RESEND_SENDER_EMAIL.trim() === "") {
-  throw new Error(
-    "critical: missing required RESEND_SENDER_EMAIL environment variable.",
-  )
-}
+export const RESEND_SENDER_EMAIL = config.resendSenderEmail
 
 /**
  * Shared internal utility to dispatch emails via Resend.

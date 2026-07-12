@@ -73,6 +73,9 @@ function AnimatedCounter({ target, suffix }: AnimatedCounterProps) {
   )
 }
 
+const VIEWPORT_ONCE = { once: true }
+const TRANSITION_DURATION_05 = { duration: 0.5 }
+
 export function SustainabilitySection() {
   return (
     <motion.section
@@ -81,8 +84,8 @@ export function SustainabilitySection() {
       variants={fadeInUp}
       initial='hidden'
       whileInView='visible'
-      viewport={{ once: true }}
-      transition={{ duration: 0.5 }}
+      viewport={VIEWPORT_ONCE}
+      transition={TRANSITION_DURATION_05}
     >
       {/* The Floating Island Wrapper (40px border radius!) */}
       <div className='relative overflow-hidden rounded-[40px] border border-border/50 bg-surface-variant/50 p-8 md:p-16 lg:p-24 shadow-sm'>

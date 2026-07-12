@@ -741,73 +741,117 @@ AS $$
 $$;
 GRANT EXECUTE ON FUNCTION public.get_top_brands(int) TO authenticated, anon;
 
--- 6. Initialize or Retrieve Cart RPC
-CREATE OR REPLACE FUNCTION public.get_or_create_cart(
+-- 6. Initialize or Retrieve Active Order RPC
+CREATE OR REPLACE FUNCTION public.get_or_create_active_order(
     p_user_id uuid DEFAULT NULL,
     p_session_id text DEFAULT NULL
 )
-RETURNS uuid
+RETURNS jsonb  -- Changed from uuid to jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
 AS $$
 DECLARE
-    v_cart_id uuid;
+    v_order_id uuid;
+    v_order_status public.order_status;
+    v_is_new boolean := false;
 BEGIN
     IF p_user_id IS NULL AND p_session_id IS NULL THEN
         RAISE EXCEPTION 'Either p_user_id or p_session_id must be provided';
     END IF;
 
-    IF p_user_id IS NOT NULL AND p_user_id IS DISTINCT FROM auth.uid() THEN 
-        RAISE EXCEPTION 'Unauthorized cart access'; 
+    IF p_user_id IS NOT NULL AND p_user_id IS DISTINCT FROM auth.uid() THEN
+        RAISE EXCEPTION 'Unauthorized order access';
     END IF;
 
+    -- PRIORITY 1: Check for payment_due order (stock is held,
+    -- user needs to complete or cancel payment)
     IF p_user_id IS NOT NULL THEN
-        SELECT id INTO v_cart_id
-        FROM public.carts
-        WHERE user_id = p_user_id AND status = 'active'::public.cart_status;
-        
-        IF v_cart_id IS NOT NULL THEN
-            RETURN v_cart_id;
-        END IF;
+        SELECT id, status INTO v_order_id, v_order_status
+        FROM public.orders
+        WHERE user_id = p_user_id
+          AND status = 'payment_due'::public.order_status
+        ORDER BY created_at DESC
+        LIMIT 1;
+    ELSE
+        SELECT id, status INTO v_order_id, v_order_status
+        FROM public.orders
+        WHERE sid = p_session_id
+          AND status = 'payment_due'::public.order_status
+        ORDER BY created_at DESC
+        LIMIT 1;
+    END IF;
 
+    IF v_order_id IS NOT NULL THEN
+        RETURN jsonb_build_object(
+            'order_id', v_order_id,
+            'status', v_order_status::text,
+            'is_new', false
+        );
+    END IF;
+
+    -- PRIORITY 2: Check for draft order
+    IF p_user_id IS NOT NULL THEN
+        SELECT id, status INTO v_order_id, v_order_status
+        FROM public.orders
+        WHERE user_id = p_user_id
+          AND status = 'draft'::public.order_status
+        LIMIT 1;
+    ELSE
+        SELECT id, status INTO v_order_id, v_order_status
+        FROM public.orders
+        WHERE sid = p_session_id
+          AND status = 'draft'::public.order_status
+        LIMIT 1;
+    END IF;
+
+    IF v_order_id IS NOT NULL THEN
+        RETURN jsonb_build_object(
+            'order_id', v_order_id,
+            'status', v_order_status::text,
+            'is_new', false
+        );
+    END IF;
+
+    -- PRIORITY 3: Create new draft
+    IF p_user_id IS NOT NULL THEN
         BEGIN
-            INSERT INTO public.carts (user_id, status)
-            VALUES (p_user_id, 'active'::public.cart_status)
-            RETURNING id INTO v_cart_id;
+            INSERT INTO public.orders (user_id, status)
+            VALUES (p_user_id, 'draft'::public.order_status)
+            RETURNING id INTO v_order_id;
         EXCEPTION WHEN unique_violation THEN
-            SELECT id INTO v_cart_id
-            FROM public.carts
-            WHERE user_id = p_user_id AND status = 'active'::public.cart_status;
+            SELECT id INTO v_order_id
+            FROM public.orders
+            WHERE user_id = p_user_id
+              AND status = 'draft'::public.order_status;
         END;
     ELSE
-        SELECT id INTO v_cart_id
-        FROM public.carts
-        WHERE sid = p_session_id AND status = 'active'::public.cart_status;
-        
-        IF v_cart_id IS NOT NULL THEN
-            RETURN v_cart_id;
-        END IF;
-
         BEGIN
-            INSERT INTO public.carts (sid, status)
-            VALUES (p_session_id, 'active'::public.cart_status)
-            RETURNING id INTO v_cart_id;
+            INSERT INTO public.orders (sid, status)
+            VALUES (p_session_id, 'draft'::public.order_status)
+            RETURNING id INTO v_order_id;
         EXCEPTION WHEN unique_violation THEN
-            SELECT id INTO v_cart_id
-            FROM public.carts
-            WHERE sid = p_session_id AND status = 'active'::public.cart_status;
+            SELECT id INTO v_order_id
+            FROM public.orders
+            WHERE sid = p_session_id
+              AND status = 'draft'::public.order_status;
         END;
     END IF;
 
-    RETURN v_cart_id;
+    v_is_new := true;
+
+    RETURN jsonb_build_object(
+        'order_id', v_order_id,
+        'status', 'draft',
+        'is_new', v_is_new
+    );
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION public.get_or_create_cart(uuid, text) TO authenticated, anon;
+GRANT EXECUTE ON FUNCTION public.get_or_create_active_order(uuid, text) TO authenticated, anon;
 
--- 7. Guest-to-User Cart Merge RPC
-CREATE OR REPLACE FUNCTION public.merge_guest_cart(
+-- 7. Guest-to-User Order Merge RPC
+CREATE OR REPLACE FUNCTION public.merge_guest_order(
     p_user_id uuid,
     p_session_id text
 )
@@ -817,50 +861,67 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 DECLARE
-    v_guest_cart_id uuid;
-    v_auth_cart_id uuid;
+    v_guest_order_id uuid;
+    v_auth_order_id uuid;
     v_item RECORD;
+    v_guest_promo uuid;
+    v_auth_promo uuid;
 BEGIN
     IF p_user_id IS NULL OR p_session_id IS NULL THEN
         RAISE EXCEPTION 'Both p_user_id and p_session_id are required for merging';
     END IF;
 
-    IF current_setting('request.headers', true) IS NOT NULL 
-       AND p_session_id IS DISTINCT FROM (current_setting('request.headers', true)::json->>'x-store-session') THEN
-        RAISE EXCEPTION 'Unauthorized session merge';
-    END IF;
-
-    SELECT id INTO v_guest_cart_id
-    FROM public.carts
-    WHERE sid = p_session_id AND status = 'active'::public.cart_status
+    -- Fetch guest order ID
+    SELECT id, promotion_id INTO v_guest_order_id, v_guest_promo
+    FROM public.orders
+    WHERE sid = p_session_id AND status = 'draft'::public.order_status
     FOR UPDATE;
 
-    v_auth_cart_id := public.get_or_create_cart(p_user_id, NULL);
+    -- Fetch or create authenticated active order ID
+    v_auth_order_id := ((public.get_or_create_active_order(p_user_id, NULL)) ->> 'order_id')::uuid;
 
-    IF v_guest_cart_id IS NULL OR v_guest_cart_id = v_auth_cart_id THEN
-        RETURN v_auth_cart_id;
+    -- If guest order doesn't exist, or is same as authenticated order, return auth order
+    IF v_guest_order_id IS NULL OR v_guest_order_id = v_auth_order_id THEN
+        RETURN v_auth_order_id;
     END IF;
 
+    -- Fetch auth promotion
+    SELECT promotion_id INTO v_auth_promo
+    FROM public.orders
+    WHERE id = v_auth_order_id;
+
+    -- Copy promotion_id if auth doesn't have one but guest does
+    IF v_auth_promo IS NULL AND v_guest_promo IS NOT NULL THEN
+        UPDATE public.orders
+        SET promotion_id = v_guest_promo
+        WHERE id = v_auth_order_id;
+    END IF;
+
+    -- Transfer items from guest order to authenticated order
     FOR v_item IN 
         SELECT offer_id, quantity 
-        FROM public.cart_items 
-        WHERE cart_id = v_guest_cart_id
+        FROM public.order_items 
+        WHERE order_id = v_guest_order_id
     LOOP
-        INSERT INTO public.cart_items (cart_id, offer_id, quantity)
-        VALUES (v_auth_cart_id, v_item.offer_id, v_item.quantity)
-        ON CONFLICT (cart_id, offer_id) 
+        INSERT INTO public.order_items (order_id, offer_id, quantity)
+        VALUES (v_auth_order_id, v_item.offer_id, v_item.quantity)
+        ON CONFLICT (order_id, offer_id) 
         DO UPDATE SET 
-            quantity = public.cart_items.quantity + EXCLUDED.quantity,
+            quantity = LEAST(
+                public.order_items.quantity + EXCLUDED.quantity, 
+                (SELECT quantity FROM public.offers WHERE id = EXCLUDED.offer_id)
+            ),
             updated_at = now();
     END LOOP;
 
-    DELETE FROM public.carts WHERE id = v_guest_cart_id;
+    -- Delete the guest order
+    DELETE FROM public.orders WHERE id = v_guest_order_id;
 
-    RETURN v_auth_cart_id;
+    RETURN v_auth_order_id;
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION public.merge_guest_cart(uuid, text) TO authenticated, anon;
+GRANT EXECUTE ON FUNCTION public.merge_guest_order(uuid, text) TO authenticated, anon;
 
 -- 8. Order JSON Exporter RPC
 CREATE OR REPLACE FUNCTION public.get_order_receipt_json(
@@ -885,14 +946,24 @@ BEGIN
         'status', o.status,
         'created_at', o.created_at,
         'updated_at', o.updated_at,
-        'customer', json_build_object(
-            'id', p.id,
-            'email', p.email,
-            'first_name', p.first_name,
-            'last_name', p.last_name,
-            'phone', p.phone,
-            'avatar_url', p.avatar_url
-        ),
+        'customer', CASE
+            WHEN p.id IS NOT NULL THEN json_build_object(
+                'id', p.id,
+                'email', p.email,
+                'first_name', p.first_name,
+                'last_name', p.last_name,
+                'phone', p.phone,
+                'avatar_url', p.avatar_url
+            )
+            ELSE json_build_object(
+                'id', NULL,
+                'email', o.contact_email,
+                'first_name', COALESCE(o.shipping_address->>'recipientName', o.shipping_address->>'recipient_name', ''),
+                'last_name', '',
+                'phone', o.contact_phone,
+                'avatar_url', NULL
+            )
+        END,
         'shipping_address', o.shipping_address,
         'billing_address', o.billing_address,
         'items', COALESCE(
@@ -919,8 +990,8 @@ BEGIN
         )
     ) INTO v_receipt
     FROM public.orders o
-    JOIN public.profiles p ON o.user_id = p.id
-    WHERE o.id = p_order_id AND (o.user_id = auth.uid() OR public.is_admin());
+    LEFT JOIN public.profiles p ON o.user_id = p.id
+    WHERE o.id = p_order_id AND (o.user_id IS NULL OR o.user_id = auth.uid() OR public.is_admin());
 
     RETURN v_receipt;
 END;
@@ -931,25 +1002,142 @@ GRANT EXECUTE ON FUNCTION public.get_order_receipt_json(uuid) TO authenticated, 
 -- ==========================================
 -- ATOMIC CART UPSERT
 -- ==========================================
-CREATE OR REPLACE FUNCTION public.add_to_cart(p_cart_id uuid, p_offer_id uuid, p_quantity int DEFAULT 1)
+CREATE OR REPLACE FUNCTION public.add_to_draft_order(
+    p_order_id uuid,
+    p_offer_id uuid,
+    p_quantity int DEFAULT 1
+)
 RETURNS void
-LANGUAGE sql
-SECURITY INVOKER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
 AS $$
-    INSERT INTO public.cart_items (cart_id, offer_id, quantity)
-    VALUES (p_cart_id, p_offer_id, p_quantity)
-    ON CONFLICT (cart_id, offer_id) 
-    DO UPDATE SET quantity = public.cart_items.quantity + EXCLUDED.quantity;
+DECLARE
+    v_status public.order_status;
+BEGIN
+    -- Verify the draft order is accessible by caller (owner or guest session)
+    SELECT status INTO v_status
+    FROM public.orders
+    WHERE id = p_order_id
+      AND (user_id = auth.uid() OR sid = public.session_id())
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Order not found or access denied';
+    END IF;
+
+    IF v_status IS DISTINCT FROM 'draft'::public.order_status THEN
+        RAISE EXCEPTION 'Order is not in active draft state';
+    END IF;
+
+    INSERT INTO public.order_items (order_id, offer_id, quantity)
+    VALUES (p_order_id, p_offer_id, p_quantity)
+    ON CONFLICT (order_id, offer_id)
+    DO UPDATE SET quantity = public.order_items.quantity + EXCLUDED.quantity;
+END;
 $$;
-GRANT EXECUTE ON FUNCTION public.add_to_cart(uuid, uuid, int) TO authenticated, anon;
+GRANT EXECUTE ON FUNCTION public.add_to_draft_order(uuid, uuid, int) TO authenticated, anon;
 
 -- ==========================================
--- ATOMIC CART-TO-ORDER CHECKOUT
+-- ATOMIC ACTIVE-ORDER COUPON APPLICATION
 -- ==========================================
-CREATE OR REPLACE FUNCTION public.checkout_cart_to_order(
-    p_cart_id uuid,
-    p_shipping_address jsonb,
-    p_billing_address jsonb
+CREATE OR REPLACE FUNCTION public.apply_active_order_coupon(
+    p_order_id uuid,
+    p_code text
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_promo_id uuid;
+    v_is_active boolean;
+    v_valid_from timestamp with time zone;
+    v_valid_through timestamp with time zone;
+    v_current_uses integer;
+    v_max_uses integer;
+    v_min_value numeric;
+    v_subtotal numeric;
+    v_status public.order_status;
+BEGIN
+    -- Verify active order is accessible by caller (owner or guest session)
+    -- and is still a draft before mutating promotion fields.
+    SELECT status INTO v_status
+    FROM public.orders
+    WHERE id = p_order_id
+      AND (user_id = auth.uid() OR (user_id IS NULL AND sid = public.session_id()))
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Order not found or access denied';
+    END IF;
+
+    IF v_status IS DISTINCT FROM 'draft'::public.order_status THEN
+        RAISE EXCEPTION 'Order is not in active draft state';
+    END IF;
+
+    IF p_code IS NULL OR trim(p_code) = '' THEN
+        UPDATE public.orders
+        SET promotion_id = NULL,
+            discount_code = NULL,
+            updated_at = now()
+        WHERE id = p_order_id;
+        RETURN;
+    END IF;
+
+    -- Look up the promotion
+    SELECT id, is_active, valid_from, valid_through, current_uses, max_uses, minimum_order_value
+    INTO v_promo_id, v_is_active, v_valid_from, v_valid_through, v_current_uses, v_max_uses, v_min_value
+    FROM public.promotions
+    WHERE lower(discount_code) = lower(trim(p_code));
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Invalid promo code';
+    END IF;
+
+    IF NOT v_is_active THEN
+        RAISE EXCEPTION 'Promo code is inactive';
+    END IF;
+
+    IF v_valid_from > now() THEN
+        RAISE EXCEPTION 'Promo code is not active yet';
+    END IF;
+
+    IF v_valid_through IS NOT NULL AND v_valid_through < now() THEN
+        RAISE EXCEPTION 'Promo code has expired';
+    END IF;
+
+    IF v_max_uses IS NOT NULL AND v_current_uses >= v_max_uses THEN
+        RAISE EXCEPTION 'Promo code usage limit reached';
+    END IF;
+
+    -- Calculate the order subtotal using the order items and offer price
+    SELECT COALESCE(SUM(oi.quantity * g.price), 0) INTO v_subtotal
+    FROM public.order_items oi
+    JOIN public.vw_storefront_offer_grid g ON oi.offer_id = g.offer_id
+    WHERE oi.order_id = p_order_id;
+
+    IF v_subtotal < v_min_value THEN
+        RAISE EXCEPTION 'Order value does not meet the minimum requirement of %', v_min_value;
+    END IF;
+
+    -- Associate with the order
+    UPDATE public.orders
+    SET promotion_id = v_promo_id,
+        discount_code = (SELECT discount_code FROM public.promotions WHERE id = v_promo_id),
+        updated_at = now()
+    WHERE id = p_order_id;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.apply_active_order_coupon(uuid, text) TO authenticated, anon;
+
+-- ==========================================
+-- ATOMIC ACTIVE-ORDER STATE CHECKOUT
+-- ==========================================
+CREATE OR REPLACE FUNCTION public.checkout_active_order(
+    p_order_id uuid
 )
 RETURNS uuid
 LANGUAGE plpgsql
@@ -957,108 +1145,94 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 DECLARE
-    v_user_id uuid;
-    v_order_id uuid;
-    v_subtotal numeric;
+    v_status public.order_status;
+    v_sub numeric;
+    v_disc numeric;
+    v_ship numeric;
+    v_dep numeric;
     v_order_number text;
-    v_cart_status public.cart_status;
 BEGIN
-    -- Verify auth.uid() is not null (Checkout requires Auth)
-    v_user_id := auth.uid();
-    IF v_user_id IS NULL THEN
-        RAISE EXCEPTION 'Authentication required for checkout';
-    END IF;
-
-    -- Lock the cart (FOR UPDATE) and verify it exists, belongs to auth.uid(), and status = 'active'
-    SELECT status INTO v_cart_status
-    FROM public.carts
-    WHERE id = p_cart_id AND user_id = v_user_id
+    -- Verify order exists, is accessible by caller, and status is draft
+    SELECT status INTO v_status
+    FROM public.orders
+    WHERE id = p_order_id
+      AND (user_id = auth.uid() OR sid = public.session_id())
     FOR UPDATE;
 
     IF NOT FOUND THEN
-        RAISE EXCEPTION 'Cart not found or access denied';
+        RAISE EXCEPTION 'Order not found or access denied';
     END IF;
 
-    IF v_cart_status IS DISTINCT FROM 'active'::public.cart_status THEN
-        RAISE EXCEPTION 'Cart is not active';
+    IF v_status IS DISTINCT FROM 'draft'::public.order_status THEN
+        RAISE EXCEPTION 'Order is not in active draft state';
     END IF;
 
-    -- Lock the associated offers rows for the cart items to prevent concurrent stock changes
+    -- Ensure there are items in the order
+    IF NOT EXISTS (
+        SELECT 1 
+        FROM public.order_items 
+        WHERE order_id = p_order_id
+    ) THEN
+        RAISE EXCEPTION 'Cannot checkout an empty order';
+    END IF;
+
+    -- Lock the associated offers rows for the order items to prevent concurrent stock changes
     PERFORM id, quantity
     FROM public.offers
-    WHERE id IN (SELECT offer_id FROM public.cart_items WHERE cart_id = p_cart_id)
+    WHERE id IN (SELECT offer_id FROM public.order_items WHERE order_id = p_order_id)
     FOR UPDATE;
 
-    -- Check that every cart item actually exists in the storefront view (active and in stock)
+    -- Check that every item actually exists in the storefront view (active and in stock)
     IF EXISTS (
         SELECT 1
-        FROM public.cart_items ci
-        LEFT JOIN public.vw_storefront_offer_grid g ON ci.offer_id = g.offer_id
-        WHERE ci.cart_id = p_cart_id AND g.offer_id IS NULL
+        FROM public.order_items oi
+        LEFT JOIN public.vw_storefront_offer_grid g ON oi.offer_id = g.offer_id
+        WHERE oi.order_id = p_order_id AND g.offer_id IS NULL
     ) THEN
         RAISE EXCEPTION 'One or more items in your cart are no longer available';
     END IF;
 
-    -- Calculate v_subtotal: Sum of (cart_items.quantity * g.price)
-    SELECT COALESCE(SUM(ci.quantity * g.price), 0) INTO v_subtotal
-    FROM public.cart_items ci
-    JOIN public.vw_storefront_offer_grid g ON ci.offer_id = g.offer_id
-    WHERE ci.cart_id = p_cart_id;
+    -- Freeze prices: Set unit_price of order_items to current offer price
+    UPDATE public.order_items oi
+    SET unit_price = g.price,
+        updated_at = now()
+    FROM public.vw_storefront_offer_grid g
+    WHERE oi.offer_id = g.offer_id AND oi.order_id = p_order_id;
 
-    IF v_subtotal = 0 THEN
-        RAISE EXCEPTION 'Cannot checkout an empty cart';
+    -- Fetch exact math from view:
+    SELECT subtotal, discount_total, shipping_cost, deposit_amount 
+    INTO v_sub, v_disc, v_ship, v_dep
+    FROM public.vw_active_order_totals
+    WHERE order_id = p_order_id;
+
+    IF v_sub = 0 THEN
+        RAISE EXCEPTION 'Cannot checkout an empty order';
     END IF;
 
-    -- Generate v_order_number
-    v_order_number := to_char(now(), 'YYYYMMDD') || '-' || upper(substring(gen_random_uuid()::text, 1, 6));
+    -- Generate order number if not already present
+    SELECT order_number INTO v_order_number FROM public.orders WHERE id = p_order_id;
+    IF v_order_number IS NULL OR trim(v_order_number) = '' THEN
+        v_order_number := to_char(now(), 'YYYYMMDD') || '-' || upper(substring(gen_random_uuid()::text, 1, 6));
+    END IF;
 
-    -- Insert into public.orders
-    INSERT INTO public.orders (
-        order_number,
-        user_id,
-        shipping_address,
-        billing_address,
-        subtotal,
-        status
-    )
-    VALUES (
-        v_order_number,
-        v_user_id,
-        p_shipping_address,
-        p_billing_address,
-        v_subtotal,
-        'payment_due'::public.order_status
-    )
-    RETURNING id INTO v_order_id;
-
-    -- Insert into public.order_items (this automatically triggers stock reduction and unit_price validation)
-    INSERT INTO public.order_items (
-        order_id,
-        offer_id,
-        order_quantity,
-        unit_price
-    )
-    SELECT 
-        v_order_id,
-        ci.offer_id,
-        ci.quantity,
-        g.price
-    FROM public.cart_items ci
-    JOIN public.vw_storefront_offer_grid g ON ci.offer_id = g.offer_id
-    WHERE ci.cart_id = p_cart_id;
-
-    -- Update public.carts: Set status = 'converted'
-    UPDATE public.carts
-    SET status = 'converted'::public.cart_status,
+    -- Flip state and store frozen totals
+    -- This update will trigger reduce_stock_on_order_conversion and increment_promotion_uses_on_order
+    UPDATE public.orders
+    SET status = 'payment_due'::public.order_status,
+        order_number = v_order_number,
+        subtotal_amount = v_sub,
+        discount_amount = v_disc,
+        shipping_amount = v_ship,
+        deposit_amount = v_dep,
+        total_amount = (v_sub - v_disc + v_ship),
         updated_at = now()
-    WHERE id = p_cart_id;
+    WHERE id = p_order_id;
 
-    RETURN v_order_id;
+    RETURN p_order_id;
 END;
 $$;
 
-REVOKE EXECUTE ON FUNCTION public.checkout_cart_to_order(uuid, jsonb, jsonb) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.checkout_cart_to_order(uuid, jsonb, jsonb) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.checkout_active_order(uuid) TO authenticated, anon;
 
 
 

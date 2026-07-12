@@ -143,6 +143,7 @@ export async function POST(request: Request) {
     // 4. Update order status and attach gateway/metadata dynamically to satisfy exactOptionalPropertyTypes
     const updatePayload: Database["public"]["Tables"]["orders"]["Update"] = {
       status: "processing",
+      payment_method: "paypal",
     }
 
     if (jsonPayload !== undefined) {

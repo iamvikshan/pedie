@@ -1,14 +1,17 @@
 import { Breadcrumbs } from "@/app/(store)/_components/breadcrumbs"
+import type { BreadcrumbSegment } from "@/app/(store)/_components/breadcrumbs"
 import { ShopHero } from "@/app/(store)/_components/shop-hero"
 import { CatalogGridSkeleton } from "@/app/(store)/_components/shop-grid-skeleton"
 import { Button } from "@components/ui/button"
 import { TbFilter } from "react-icons/tb"
 
+const EMPTY_SEGMENTS: BreadcrumbSegment[] = []
+
 export function ShopPageSkeleton() {
   return (
     <div className='w-full pedie-container'>
       {/* 1. Instantly Rendered Static Elements */}
-      <Breadcrumbs segments={[]} />
+      <Breadcrumbs segments={EMPTY_SEGMENTS} />
       <ShopHero category={null} />
 
       <div className='mt-10'>

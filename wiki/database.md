@@ -17,11 +17,11 @@ alignment from PostgreSQL to client-side components:
 3. **Type Generation**: Run `bun db types` to connect to the local instance,
    compile Postgres schemas into TypeScript definitions in `types/supabase.ts`,
    and automatically output corresponding Zod validation models into
-   `types/supazod.ts` using `supazod`.
+   `src/schemas/supazod.ts` using `supazod`.
 4. **Domain Schemas**: Compose domain validation schemas in domain types files
    (e.g., `types/inventory.ts`, `types/crm.ts`) by extending, omitting, or
-   picking from `types/supazod.ts`. Do not declare database types or columns
-   manually.
+   picking from `src/schemas/supazod.ts`. Do not declare database types or
+   columns manually.
 
 ---
 

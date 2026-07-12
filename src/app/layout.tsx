@@ -2,10 +2,11 @@ import type { Metadata } from "next"
 import { Inter, Plus_Jakarta_Sans } from "next/font/google"
 import "./globals.css"
 import { AuthProvider } from "@/providers/auth-provider"
-import { organizationJsonLd, safeJsonLd } from "@lib/seo/structuredData"
+import { safeJsonLd } from "@lib/seo/structuredData"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import { ThemeProvider } from "@teispace/next-themes"
 import { SITE_URL } from "@/config"
+import { getGlobalSeoJsonLd } from "@data/seo"
 
 // 1. The Body Font (Highly readable, neutral)
 const inter = Inter({
@@ -41,20 +42,24 @@ export const metadata: Metadata = {
   },
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const seoJsonLd = await getGlobalSeoJsonLd()
+
   return (
     <html lang='en' suppressHydrationWarning>
       <head>
-        <script
-          type='application/ld+json'
-          dangerouslySetInnerHTML={{
-            __html: safeJsonLd(organizationJsonLd()),
-          }}
-        />
+        {seoJsonLd && (
+          <script
+            type='application/ld+json'
+            dangerouslySetInnerHTML={{
+              __html: safeJsonLd(seoJsonLd),
+            }}
+          />
+        )}
       </head>
       <body
         className={`${inter.variable} ${plusJakarta.variable} antialiased bg-background text-ink min-h-screen flex flex-col overflow-x-hidden`}

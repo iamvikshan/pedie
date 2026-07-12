@@ -3,6 +3,8 @@ import { CatalogGrid } from "@/app/(store)/_components/catalog-grid"
 import { Pagination } from "@/app/(store)/_components/pagination"
 import { getCategoryBySlug, getCategoryBreadcrumb } from "@data/categories"
 import { getStorefrontOffers } from "@data/offers"
+import { getCategorySeoJsonLd } from "@data/seo"
+import { getSeoHtml } from "@lib/seo/structuredData"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
@@ -63,9 +65,10 @@ export default async function CollectionPage({
   const page = isNaN(pageParam) || pageParam < 1 ? 1 : pageParam
   const limit = 24
 
-  const [offersResult, breadcrumbTrail] = await Promise.all([
+  const [offersResult, breadcrumbTrail, seoJsonLd] = await Promise.all([
     getStorefrontOffers({ category_slug: slug, page, limit }),
     getCategoryBreadcrumb(slug),
+    getCategorySeoJsonLd(slug),
   ])
 
   const { data: rows, count: totalCount } = offersResult
@@ -73,8 +76,14 @@ export default async function CollectionPage({
 
   const segments = buildSegments(breadcrumbTrail)
 
+  const seoHtml = getSeoHtml(seoJsonLd)
+
   return (
     <div className='w-full pedie-container py-8'>
+      {seoHtml && (
+        <script type='application/ld+json' dangerouslySetInnerHTML={seoHtml} />
+      )}
+
       <Breadcrumbs segments={segments} />
 
       <div className='mb-8 mt-4'>

@@ -7,9 +7,9 @@ import { ProductDeepDive } from "@/app/(store)/products/[slug]/_components/produ
 import { SimilarOffers } from "@/app/(store)/products/[slug]/_components/similar-offers"
 import { CustomerReviews } from "@/app/(store)/products/[slug]/_components/customer-reviews"
 import {
-  productVariantJsonLd,
   breadcrumbJsonLd,
   safeJsonLd,
+  getSeoHtml,
 } from "@lib/seo/structuredData"
 import {
   activeOfferAirlockSchema,
@@ -29,6 +29,7 @@ type ProductPageLayoutProps = {
   offers: z.infer<typeof activeOfferAirlockSchema>[]
   related: PublicVwStorefrontOfferGridRow[]
   reviews: PublicReviewsRow[]
+  seoJsonLd: Record<string, unknown> | null
 }
 
 function buildBreadcrumbs(
@@ -101,12 +102,37 @@ function buildReviewStats(
   }
 }
 
+function getBreadcrumbJsonLdHtml(
+  product: PublicVwStorefrontPdpRow,
+  productName: string,
+  SITE_URL: string,
+) {
+  return {
+    __html: safeJsonLd(
+      breadcrumbJsonLd([
+        { name: "Shop", url: `${SITE_URL}/shop` },
+        {
+          name: product.category_name ?? "Products",
+          url: product.category_slug
+            ? `${SITE_URL}/shop/${product.category_slug}`
+            : `${SITE_URL}/shop`,
+        },
+        {
+          name: productName,
+          url: `${SITE_URL}/products/${product.product_slug}`,
+        },
+      ]),
+    ),
+  }
+}
+
 export function ProductPageLayout({
   product,
   siblings,
   offers,
   related,
   reviews,
+  seoJsonLd,
 }: ProductPageLayoutProps) {
   const productName = `${product.brand_name ?? ""} ${product.product_name ?? ""}`
 
@@ -129,36 +155,26 @@ export function ProductPageLayout({
     totalReviews,
   )
 
+  const seoHtml = getSeoHtml(seoJsonLd)
+
   return (
     <>
       {/* 1. SEO Payload */}
-      <Script
-        id={`product-jsonld-${product.product_id}`}
-        type='application/ld+json'
-        dangerouslySetInnerHTML={{
-          __html: safeJsonLd(productVariantJsonLd(product)),
-        }}
-      />
+      {seoHtml && (
+        <Script
+          id={`product-jsonld-${product.product_id}`}
+          type='application/ld+json'
+          dangerouslySetInnerHTML={seoHtml}
+        />
+      )}
       <Script
         id={`breadcrumb-jsonld-${product.product_id}`}
         type='application/ld+json'
-        dangerouslySetInnerHTML={{
-          __html: safeJsonLd(
-            breadcrumbJsonLd([
-              { name: "Shop", url: `${SITE_URL}/shop` },
-              {
-                name: product.category_name ?? "Products",
-                url: product.category_slug
-                  ? `${SITE_URL}/shop/${product.category_slug}`
-                  : `${SITE_URL}/shop`,
-              },
-              {
-                name: productName,
-                url: `${SITE_URL}/products/${product.product_slug}`,
-              },
-            ]),
-          ),
-        }}
+        dangerouslySetInnerHTML={getBreadcrumbJsonLdHtml(
+          product,
+          productName,
+          SITE_URL,
+        )}
       />
 
       <section className='pedie-container w-full'>

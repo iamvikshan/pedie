@@ -1,14 +1,11 @@
 import type { Database } from "@app-types/supabase"
 import { createBrowserClient } from "@supabase/ssr"
+import { config } from "@/config"
 import { sanitizeSessionCookie } from "./utils"
 
 export function createClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-
-  if (!url || !key) {
-    throw new Error("Supabase URL and Publishable Key must be configured")
-  }
+  const url = config.supabaseUrl
+  const key = config.supabaseAnonKey
 
   return createBrowserClient<Database>(url, key, {
     cookies: {

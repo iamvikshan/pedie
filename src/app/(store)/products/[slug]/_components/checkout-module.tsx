@@ -1,12 +1,13 @@
 "use client"
 
+import React, { useMemo } from "react"
 import Image from "next/image"
 import { z } from "zod"
 import { PublicVwStorefrontPdpRow } from "@schemas/supazod"
 import { activeOfferAirlockSchema } from "@schemas/offers"
 import { getDisplayPricing } from "@/lib/format/price"
 import { PriceDisplay } from "@/app/(store)/_components/price-display"
-import { AddToBag } from "@/app/(store)/products/[slug]/_components/add-to-bag"
+import { AddToOrder } from "@/app/(store)/products/[slug]/_components/add-to-order"
 import { IncludesList } from "./includes-list"
 import { getCdnUrl } from "@/lib/utils/asset"
 
@@ -27,13 +28,22 @@ export function CheckoutModule({
   isPreorder = false,
   siteUrl,
 }: CheckoutModuleProps) {
-  const pricingData = {
-    price: activeOffer.price ?? 0,
-    list_price: activeOffer.list_price,
-    msrp: activeOffer.msrp,
-    primary_badge_type: activeOffer.primary_badge_type,
-    primary_badge_pct: activeOffer.primary_badge_pct,
-  }
+  const pricingData = useMemo(
+    () => ({
+      price: activeOffer.price ?? 0,
+      list_price: activeOffer.list_price,
+      msrp: activeOffer.msrp,
+      primary_badge_type: activeOffer.primary_badge_type,
+      primary_badge_pct: activeOffer.primary_badge_pct,
+    }),
+    [
+      activeOffer.price,
+      activeOffer.list_price,
+      activeOffer.msrp,
+      activeOffer.primary_badge_type,
+      activeOffer.primary_badge_pct,
+    ],
+  )
 
   const stickyPricing = getDisplayPricing(pricingData)
   const displayImages = activeOffer.images.map(getCdnUrl)
@@ -62,7 +72,7 @@ export function CheckoutModule({
         </div>
 
         <div className='flex flex-col gap-4 pt-2'>
-          <AddToBag product={product} offer={activeOffer} siteUrl={siteUrl} />
+          <AddToOrder product={product} offer={activeOffer} siteUrl={siteUrl} />
 
           {/* THE NEW DYNAMIC INCLUDES LIST */}
           <IncludesList
@@ -127,7 +137,7 @@ export function CheckoutModule({
           )}
         </div>
         <div className='flex items-center gap-3 shrink-0'>
-          <AddToBag product={product} offer={activeOffer} siteUrl={siteUrl} />
+          <AddToOrder product={product} offer={activeOffer} siteUrl={siteUrl} />
         </div>
       </div>
     </div>

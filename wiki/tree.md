@@ -96,8 +96,20 @@ Below is the directory tree of tracked files in this repository:
 |           `-- iphone-15-yellow-2.webp
 |-- bun.lock
 |-- bunfig.toml
+|-- e2e
+|   |-- checkout.spec.ts
+|   |-- home.spec.ts
+|   |-- orders.spec.ts
+|   |-- pdp.spec.ts
+|   |-- search.spec.ts
+|   |-- seo.spec.ts
+|   |-- shop.spec.ts
+|   |-- static-pages.spec.ts
+|   `-- test-utils.ts
 |-- next.config.ts
+|-- opencode.json
 |-- package.json
+|-- playwright.config.ts
 |-- postcss.config.mjs
 |-- public
 |   `-- images
@@ -109,9 +121,11 @@ Below is the directory tree of tracked files in this repository:
 |       |   `-- apple-iphone-15-1.jpg
 |       `-- pedie-logo.svg
 |-- scripts
+|   |-- agents.sh
 |   |-- cron-backup.sh
 |   |-- deploy.sh
 |   |-- migrate.ts
+|   |-- mock-mpesa-callback.ts
 |   |-- supabase.sh
 |   |-- testing.d.ts
 |   `-- translate-profiles.ts
@@ -135,18 +149,6 @@ Below is the directory tree of tracked files in this repository:
 |   |   |       |   |-- recent-orders.tsx
 |   |   |       |   |-- role-badge.tsx
 |   |   |       |   `-- spinner.tsx
-|   |   |       |-- checkout
-|   |   |       |   |-- _components
-|   |   |       |   |   |-- checkout-steps.tsx
-|   |   |       |   |   |-- mpesa-payment.tsx
-|   |   |       |   |   |-- payment-selector.tsx
-|   |   |       |   |   |-- paypal-payment.tsx
-|   |   |       |   |   |-- shipping-form.test.tsx
-|   |   |       |   |   `-- shipping-form.tsx
-|   |   |       |   |-- confirmation
-|   |   |       |   |   `-- page.tsx
-|   |   |       |   |-- page.test.tsx
-|   |   |       |   `-- page.tsx
 |   |   |       |-- layout.tsx
 |   |   |       |-- orders
 |   |   |       |   |-- [id]
@@ -296,12 +298,36 @@ Below is the directory tree of tracked files in this repository:
 |   |   |       |-- callback
 |   |   |       |   `-- route.ts
 |   |   |       `-- page.tsx
+|   |   |-- (checkout)
+|   |   |   |-- checkout
+|   |   |   |   |-- _components
+|   |   |   |   |   |-- checkout-accordion.tsx
+|   |   |   |   |   |-- checkout-steps.tsx
+|   |   |   |   |   |-- checkout-submit.tsx
+|   |   |   |   |   |-- contact-shipping-form.tsx
+|   |   |   |   |   |-- coupon-input.test.tsx
+|   |   |   |   |   |-- coupon-input.tsx
+|   |   |   |   |   |-- inline-sign-in.test.tsx
+|   |   |   |   |   |-- inline-sign-in.tsx
+|   |   |   |   |   |-- mpesa-payment.tsx
+|   |   |   |   |   |-- order-summary.tsx
+|   |   |   |   |   |-- payment-recovery.test.tsx
+|   |   |   |   |   |-- payment-recovery.tsx
+|   |   |   |   |   |-- payment-selector.tsx
+|   |   |   |   |   |-- paypal-payment.tsx
+|   |   |   |   |   `-- shipping-form.tsx
+|   |   |   |   |-- confirmation
+|   |   |   |   |   |-- _components
+|   |   |   |   |   |   `-- guest-signup-form.tsx
+|   |   |   |   |   `-- page.tsx
+|   |   |   |   `-- page.tsx
+|   |   |   `-- layout.tsx
 |   |   |-- (store)
 |   |   |   |-- _components
 |   |   |   |   |-- active-filters.tsx
-|   |   |   |   |-- bag-drawer.tsx
-|   |   |   |   |-- bag-item.tsx
-|   |   |   |   |-- bag-summary.tsx
+|   |   |   |   |-- active-order-drawer.tsx
+|   |   |   |   |-- active-order-item.tsx
+|   |   |   |   |-- active-order-summary.tsx
 |   |   |   |   |-- beta-warning.tsx
 |   |   |   |   |-- breadcrumbs.tsx
 |   |   |   |   |-- catalog-card.tsx
@@ -374,7 +400,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |-- products
 |   |   |   |   `-- [slug]
 |   |   |   |       |-- _components
-|   |   |   |       |   |-- add-to-bag.tsx
+|   |   |   |       |   |-- add-to-order.tsx
 |   |   |   |       |   |-- checkout-module.tsx
 |   |   |   |       |   |-- condition-notes.tsx
 |   |   |   |       |   |-- customer-reviews.tsx
@@ -444,10 +470,6 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |       `-- route.ts
 |   |   |   |-- newsletter
 |   |   |   |   `-- route.ts
-|   |   |   |-- orders
-|   |   |   |   |-- [id]
-|   |   |   |   |   `-- route.ts
-|   |   |   |   `-- route.ts
 |   |   |   |-- payments
 |   |   |   |   |-- mpesa
 |   |   |   |   |   |-- callback
@@ -455,6 +477,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |   |-- status
 |   |   |   |   |   |   `-- route.ts
 |   |   |   |   |   `-- stkpush
+|   |   |   |   |       |-- route.test.ts
 |   |   |   |   |       `-- route.ts
 |   |   |   |   `-- paypal
 |   |   |   |       |-- capture
@@ -510,9 +533,13 @@ Below is the directory tree of tracked files in this repository:
 |   |       |-- ui.test.tsx
 |   |       `-- user-anchor.tsx
 |   |-- config
+|   |   |-- envs
+|   |   |   |-- local.ts
+|   |   |   `-- production.ts
 |   |   |-- hero.ts
 |   |   |-- index.ts
-|   |   `-- promises.ts
+|   |   |-- promises.ts
+|   |   `-- schema.ts
 |   |-- emails
 |   |   |-- DeliveryConfirmationEmail.tsx
 |   |   |-- OrderCancelledEmail.tsx
@@ -527,6 +554,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |-- useDismiss.ts
 |   |   |-- useGridSearch.ts
 |   |   |-- useGridSelection.ts
+|   |   |-- useMediaQuery.ts
 |   |   |-- useNewsletter.ts
 |   |   `-- useScrollDirection.ts
 |   |-- lib
@@ -541,8 +569,8 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |   `-- schemas.ts
 |   |   |   |   |-- reconciliation.ts
 |   |   |   |   `-- sourcing.ts
-|   |   |   |-- cart.ts
-|   |   |   `-- checkout.ts
+|   |   |   |-- checkout.ts
+|   |   |   `-- orders.ts
 |   |   |-- admin
 |   |   |   |-- export.ts
 |   |   |   |-- formatDate.ts
@@ -575,12 +603,13 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |   `-- swappa.ts
 |   |   |   |   `-- system.ts
 |   |   |   |-- brands.ts
-|   |   |   |-- cart.ts
 |   |   |   |-- categories.ts
 |   |   |   |-- filters.ts
 |   |   |   |-- offers.ts
+|   |   |   |-- orders.ts
 |   |   |   |-- reviews.ts
-|   |   |   `-- search.ts
+|   |   |   |-- search.ts
+|   |   |   `-- seo.ts
 |   |   |-- email
 |   |   |   |-- client.ts
 |   |   |   `-- send.ts
@@ -621,10 +650,11 @@ Below is the directory tree of tracked files in this repository:
 |   |   `-- auth-provider.tsx
 |   |-- proxy.ts
 |   |-- schemas
+|   |   |-- checkout.ts
 |   |   |-- offers.ts
 |   |   `-- supazod.ts
 |   `-- store
-|       |-- bagStore.ts
+|       |-- activeOrderStore.ts
 |       |-- filterStore.ts
 |       `-- toastStore.ts
 |-- supabase
@@ -649,11 +679,10 @@ Below is the directory tree of tracked files in this repository:
     `-- ui
         |-- admin.ts
         |-- auth.ts
-        |-- checkout.ts
         |-- email.ts
         |-- filters.ts
         |-- navigation.ts
         `-- store.ts
 
-146 directories, 505 files
+148 directories, 532 files
 ```

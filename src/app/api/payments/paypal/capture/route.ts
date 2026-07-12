@@ -1,246 +1,236 @@
-import { getOrderById, updateOrderStatus } from "@/lib/data/admin/orders"
+import { getOrderById } from "@/lib/data/orders"
 import { sendPaymentConfirmation } from "@lib/email/send"
 import { formatUserName } from "@lib/utils/user"
 import { capturePayPalPayment } from "@lib/payments/paypal"
 import { createAdminClient } from "@lib/supabase/admin"
 import { kesToUsd } from "@/lib/utils/pricing"
+import type { Json } from "@app-types/supabase"
 import { NextResponse } from "next/server"
 
 const AMOUNT_TOLERANCE_USD = 0.5
 
-export async function POST(request: Request) {
-  try {
-    const { paypalOrderId } = await request.json()
+type OrderCaptureInfo = {
+  id: string
+  user_id: string | null
+  deposit_amount: number
+  status: string
+}
 
-    if (!paypalOrderId) {
-      return NextResponse.json(
-        { error: "paypalOrderId is required" },
-        { status: 400 },
-      )
-    }
+type CaptureOutcome =
+  | { ok: true; captureId: string | undefined; status: string }
+  | { ok: false; error: string }
 
-    const result = await capturePayPalPayment(paypalOrderId)
-    const captureId = result.purchase_units?.[0]?.payments?.captures?.[0]?.id
-    const capturedAmount =
-      result.purchase_units?.[0]?.payments?.captures?.[0]?.amount
-    const orderId = result.purchase_units?.[0]?.reference_id
+async function processCapture(
+  order: OrderCaptureInfo,
+  result: {
+    purchase_units?: {
+      payments?: { captures?: { id?: string; amount?: { value?: string } }[] }
+    }[]
+    status: string
+  },
+  gatewayTxId: string,
+): Promise<CaptureOutcome> {
+  if (result.status !== "COMPLETED") {
+    return { ok: false, error: "payment_not_completed" }
+  }
 
-    if (result.status === "COMPLETED" && orderId) {
-      const order = await getOrderById(orderId)
-      if (!order) {
-        console.error(`[SECURITY] PayPal capture for unknown order: ${orderId}`)
-        return NextResponse.json({ error: "Order not found" }, { status: 404 })
-      }
+  const capture = result.purchase_units?.[0]?.payments?.captures?.[0]
+  const captureId = capture?.id
+  const capturedAmount = capture?.amount
 
-      if (order.status !== "pending") {
-        console.error(
-          `[SECURITY] PayPal capture for non-pending order: ${orderId} (status: ${order.status})`,
-        )
-        return NextResponse.json(
-          { error: "Order is not in pending status" },
-          { status: 400 },
-        )
-      }
+  const preCaptureCheck = checkPreCaptureState(order)
+  if (preCaptureCheck) return preCaptureCheck
 
-      const expectedUsd = parseFloat(kesToUsd(order.deposit_amount_kes ?? 0))
-      const capturedUsd = parseFloat(capturedAmount?.value ?? "0")
+  const expectedUsd = parseFloat(kesToUsd(order.deposit_amount))
+  const captureValue = capturedAmount?.value ?? "0"
+  const capturedUsd = parseFloat(captureValue)
 
-      if (Math.abs(capturedUsd - expectedUsd) > AMOUNT_TOLERANCE_USD) {
-        console.error(
-          `[SECURITY] PayPal amount mismatch for order ${orderId}: captured $${capturedUsd}, expected $${expectedUsd}`,
-        )
-        return NextResponse.json(
-          { error: "Payment amount mismatch" },
-          { status: 400 },
-        )
-      }
-
-      await updateOrderStatus(orderId, "confirmed")
-
-      const supabase = createAdminClient()
-
-      // V2.1 FIX: Added amount_kes and payment_method
-      await supabase.from("transactions").upsert(
-        {
-          order_id: orderId,
-          checkout_request_id: paypalOrderId,
-          receipt_number: captureId || null,
-          status: "completed",
-          amount_kes: order.deposit_amount_kes ?? 0,
-          payment_method: "paypal",
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "checkout_request_id" },
-      )
-
-      void (async () => {
-        try {
-          if (order.user_id) {
-            const { data: userData } = await supabase.auth.admin.getUserById(
-              order.user_id,
-            )
-            if (userData?.user?.email) {
-              await sendPaymentConfirmation(userData.user.email, {
-                userName: formatUserName(
-                  userData.user.user_metadata?.first_name,
-                  userData.user.user_metadata?.last_name,
-                  userData.user.user_metadata?.full_name || "Customer",
-                ),
-                orderId,
-                amount: capturedUsd,
-                paymentMethod: "paypal",
-                receiptNumber: captureId ?? result.id ?? orderId,
-              })
-            }
-          }
-        } catch (err) {
-          console.error(
-            "Failed to send PayPal payment confirmation email:",
-            err,
-          )
-        }
-      })()
-    }
-
-    return NextResponse.json({
-      status: result.status,
-      captureId,
-      amount: capturedAmount,
+  if (Math.abs(capturedUsd - expectedUsd) > AMOUNT_TOLERANCE_USD) {
+    console.error("[SECURITY] PayPal capture amount mismatch", {
+      orderId: order.id,
+      expected: expectedUsd,
+      captured: capturedUsd,
     })
-  } catch (error) {
-    console.error("PayPal capture error:", error)
-    return NextResponse.json(
-      { error: "Failed to capture payment" },
-      { status: 500 },
+    return { ok: false, error: "amount_mismatch" }
+  }
+
+  const supabase = createAdminClient()
+
+  await supabase
+    .from("orders")
+    .update({
+      gateway_transaction_id: captureId ?? gatewayTxId,
+      payment_metadata: result as Json,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", order.id)
+
+  void sendPaymentConfirmationEmail(
+    supabase,
+    order,
+    order.id,
+    captureValue,
+    captureId ?? "N/A",
+  )
+
+  return { ok: true, captureId, status: result.status }
+}
+
+function checkPreCaptureState(order: OrderCaptureInfo): CaptureOutcome | null {
+  if (order.status === "payment_due") return null
+  if (order.status !== "processing") {
+    console.error("[SECURITY] Capture attempt on non-capturable order", {
+      orderId: order.id,
+      status: order.status,
+    })
+  }
+  return order.status === "processing"
+    ? { ok: true, captureId: undefined, status: "COMPLETED" }
+    : { ok: false, error: "order_not_capturable" }
+}
+
+async function sendPaymentConfirmationEmail(
+  supabase: ReturnType<typeof createAdminClient>,
+  order: OrderCaptureInfo,
+  orderId: string,
+  amount: string,
+  receiptNumber: string,
+) {
+  if (!order.user_id) return
+  try {
+    const { data: userData } = await supabase.auth.admin.getUserById(
+      order.user_id,
+    )
+    if (userData.user?.email) {
+      const meta = userData.user.user_metadata as Record<string, unknown>
+      await sendPaymentConfirmation(userData.user.email, {
+        userName: formatUserName(
+          meta.first_name as string | undefined,
+          meta.last_name as string | undefined,
+          meta.full_name as string | undefined,
+        ),
+        orderId,
+        amount: parseFloat(amount),
+        paymentMethod: "paypal",
+        receiptNumber,
+      })
+    }
+  } catch (err) {
+    console.error("Failed to send PayPal payment confirmation email:", err)
+  }
+}
+
+async function handlePaypalRedirect(
+  request: Request,
+  token: string,
+  orderId: string,
+) {
+  const order = await getOrderById(orderId)
+  if (!order) {
+    return NextResponse.redirect(
+      new URL("/checkout?error=order_not_found", request.url),
     )
   }
+
+  const result = await capturePayPalPayment(token)
+  const outcome = await processCapture(order as OrderCaptureInfo, result, token)
+
+  if (!outcome.ok) {
+    return NextResponse.redirect(
+      new URL(`/checkout?error=${outcome.error}`, request.url),
+    )
+  }
+
+  return NextResponse.redirect(
+    new URL(`/orders/${orderId}?status=success`, request.url),
+  )
+}
+
+async function handlePaypalApiPayload(request: Request) {
+  const { paypal_order_id, order_id } = (await request.json()) as {
+    paypal_order_id: string
+    order_id: string
+  }
+
+  if (!paypal_order_id || !order_id) {
+    return NextResponse.json(
+      { error: "paypal_order_id and order_id are required" },
+      { status: 400 },
+    )
+  }
+
+  const order = await getOrderById(order_id)
+  if (!order) {
+    return NextResponse.json({ error: "Order not found" }, { status: 404 })
+  }
+
+  const result = await capturePayPalPayment(paypal_order_id)
+  const outcome = await processCapture(
+    order as OrderCaptureInfo,
+    result,
+    paypal_order_id,
+  )
+
+  if (!outcome.ok) {
+    console.error("[SECURITY] PayPal API capture failed", {
+      orderId: order_id,
+      error: outcome.error,
+    })
+    return NextResponse.json({ error: outcome.error }, { status: 400 })
+  }
+
+  return NextResponse.json({
+    success: true,
+    captureId: outcome.captureId,
+    status: outcome.status,
+  })
 }
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
   const token = searchParams.get("token")
+  const orderId = searchParams.get("order_id")
 
-  if (!token) {
+  if (!token || !orderId) {
     return NextResponse.redirect(
-      new URL("/account/checkout?error=missing_token", request.url),
+      new URL("/checkout?error=missing_params", request.url),
     )
   }
 
   try {
-    const result = await capturePayPalPayment(token)
-
-    if (!result) {
-      return NextResponse.redirect(
-        new URL("/account/checkout?error=invalid_response", request.url),
-      )
-    }
-
-    const orderId = result.purchase_units?.[0]?.reference_id
-    const captureId = result.purchase_units?.[0]?.payments?.captures?.[0]?.id
-    const capturedAmount =
-      result.purchase_units?.[0]?.payments?.captures?.[0]?.amount
-
-    if (result.status === "COMPLETED") {
-      if (orderId) {
-        const order = await getOrderById(orderId)
-
-        if (!order) {
-          console.error(
-            `[SECURITY] PayPal redirect capture for unknown order: ${orderId}`,
-          )
-          return NextResponse.redirect(
-            new URL("/account/checkout?error=order_not_found", request.url),
-          )
-        }
-
-        if (order.status !== "pending") {
-          console.error(
-            `[SECURITY] PayPal redirect capture for non-pending order: ${orderId} (status: ${order.status})`,
-          )
-          return NextResponse.redirect(
-            new URL("/account/checkout?error=order_not_pending", request.url),
-          )
-        }
-
-        const expectedUsd = parseFloat(kesToUsd(order.deposit_amount_kes ?? 0))
-        const capturedUsd = parseFloat(capturedAmount?.value ?? "0")
-
-        if (Math.abs(capturedUsd - expectedUsd) > AMOUNT_TOLERANCE_USD) {
-          console.error(
-            `[SECURITY] PayPal redirect amount mismatch for order ${orderId}: captured $${capturedUsd}, expected $${expectedUsd}`,
-          )
-          return NextResponse.redirect(
-            new URL("/account/checkout?error=amount_mismatch", request.url),
-          )
-        }
-
-        await updateOrderStatus(orderId, "confirmed")
-
-        const supabase = createAdminClient()
-
-        // V2.1 FIX: Added amount_kes and payment_method
-        await supabase.from("transactions").upsert(
-          {
-            order_id: orderId,
-            checkout_request_id: token,
-            receipt_number: captureId || null,
-            status: "completed",
-            amount_kes: order.deposit_amount_kes ?? 0,
-            payment_method: "paypal",
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "checkout_request_id" },
-        )
-
-        void (async () => {
-          try {
-            if (order.user_id) {
-              const { data: userData } = await supabase.auth.admin.getUserById(
-                order.user_id,
-              )
-              if (userData?.user?.email) {
-                await sendPaymentConfirmation(userData.user.email, {
-                  userName: formatUserName(
-                    userData.user.user_metadata?.first_name,
-                    userData.user.user_metadata?.last_name,
-                    userData.user.user_metadata?.full_name || "Customer",
-                  ),
-                  orderId,
-                  amount: parseFloat(capturedAmount?.value ?? "0"),
-                  paymentMethod: "paypal",
-                  receiptNumber: captureId ?? result.id ?? orderId,
-                })
-              }
-            }
-          } catch (err) {
-            console.error(
-              "Failed to send PayPal redirect payment confirmation email:",
-              err,
-            )
-          }
-        })()
-      }
-
-      const params = new URLSearchParams()
-      if (orderId) params.set("orderId", orderId)
-      if (result.id) params.set("paypalId", result.id)
-
-      return NextResponse.redirect(
-        new URL(
-          `/account/checkout/confirmation?${params.toString()}`,
-          request.url,
-        ),
-      )
-    }
-
-    const status = String(result?.status || "unknown").toLowerCase()
-    return NextResponse.redirect(
-      new URL(`/account/checkout?error=payment_${status}`, request.url),
-    )
+    return await handlePaypalRedirect(request, token, orderId)
   } catch (error) {
-    console.error("PayPal capture redirect error:", error)
+    console.error("PayPal GET redirect capture failed:", error)
     return NextResponse.redirect(
-      new URL("/account/checkout?error=capture_failed", request.url),
+      new URL("/checkout?error=payment_failed", request.url),
+    )
+  }
+}
+
+export async function POST(request: Request) {
+  const { searchParams } = new URL(request.url)
+  const token = searchParams.get("token")
+  const orderIdFromQuery = searchParams.get("order_id")
+
+  if (token && orderIdFromQuery) {
+    try {
+      return await handlePaypalRedirect(request, token, orderIdFromQuery)
+    } catch (error) {
+      console.error("PayPal redirect capture failed:", error)
+      return NextResponse.redirect(
+        new URL("/checkout?error=payment_failed", request.url),
+      )
+    }
+  }
+
+  try {
+    return await handlePaypalApiPayload(request)
+  } catch (error) {
+    const errorName = error instanceof Error ? error.name : "UnknownError"
+    console.error("PayPal capture error:", { errorType: errorName })
+    return NextResponse.json(
+      { error: "Failed to capture PayPal payment" },
+      { status: 500 },
     )
   }
 }

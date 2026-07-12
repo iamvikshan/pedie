@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react"
 import Image from "next/image"
 import Link from "next/link"
 import { Button } from "@components/ui/button"
-import { useState } from "react"
+import { useState, useCallback } from "react"
 import {
   TbChevronDown,
   TbFlame,
@@ -83,94 +83,16 @@ export function MobileDrawer({
 
       {/* Category Accordion */}
       <nav className='mb-12 flex flex-col gap-6'>
-        {parentCategories.map((cat: PublicCategoriesRow) => {
-          const isExpanded = expandedCategory === cat.id
-          const children = categories.filter(
-            (c: PublicCategoriesRow) => c.parent_id === cat.id,
-          )
-          const hasChildren = children.length > 0
-
-          return (
-            <div key={cat.id} className='flex flex-col'>
-              <button
-                type='button'
-                onClick={() => {
-                  if (hasChildren) {
-                    setExpandedCategory(isExpanded ? null : cat.id)
-                  }
-                }}
-                className='flex w-full items-center justify-between text-left group'
-              >
-                {!hasChildren ? (
-                  <Link
-                    href={`/shop/${cat.slug}`}
-                    onClick={onClose}
-                    className='text-2xl font-bold text-ink w-full'
-                  >
-                    {cat.name}
-                  </Link>
-                ) : (
-                  <span
-                    className={`text-2xl font-bold transition-colors ${
-                      isExpanded
-                        ? "text-primary"
-                        : "text-ink group-hover:text-ink-muted"
-                    }`}
-                  >
-                    {cat.name}
-                  </span>
-                )}
-
-                {hasChildren && (
-                  <div
-                    className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
-                      isExpanded ? "bg-primary/10" : "bg-surface-variant"
-                    }`}
-                  >
-                    <TbChevronDown
-                      className={`h-5 w-5 transition-transform duration-300 ${
-                        isExpanded ? "rotate-180 text-primary" : "text-ink"
-                      }`}
-                    />
-                  </div>
-                )}
-              </button>
-
-              <AnimatePresence>
-                {isExpanded && hasChildren && (
-                  <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.3, ease: "easeInOut" }}
-                    className='overflow-hidden'
-                  >
-                    <div className='mt-5 flex flex-col gap-5 pl-5 border-l-2 border-border'>
-                      <Link
-                        href={`/shop/${cat.slug}`}
-                        onClick={onClose}
-                        className='text-lg font-bold text-primary'
-                      >
-                        View All {cat.name}
-                      </Link>
-
-                      {children.map((child: PublicCategoriesRow) => (
-                        <Link
-                          key={child.id}
-                          href={`/shop/${child.slug}`}
-                          onClick={onClose}
-                          className='text-lg font-semibold text-ink-muted active:text-primary'
-                        >
-                          {child.name}
-                        </Link>
-                      ))}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          )
-        })}
+        {parentCategories.map((cat: PublicCategoriesRow) => (
+          <CategoryAccordionItem
+            key={cat.id}
+            cat={cat}
+            expandedCategory={expandedCategory}
+            setExpandedCategory={setExpandedCategory}
+            categories={categories}
+            onClose={onClose}
+          />
+        ))}
 
         <Button
           href='/shop'
@@ -220,5 +142,115 @@ export function MobileDrawer({
         </div>
       )}
     </GlassDrawer>
+  )
+}
+
+type CategoryAccordionItemProps = {
+  cat: PublicCategoriesRow
+  expandedCategory: string | null
+  setExpandedCategory: (id: string | null) => void
+  categories: PublicCategoriesRow[]
+  onClose: () => void
+}
+
+const ACCORDION_INITIAL = { height: 0, opacity: 0 }
+const ACCORDION_ANIMATE = { height: "auto", opacity: 1 }
+const ACCORDION_EXIT = { height: 0, opacity: 0 }
+const ACCORDION_TRANSITION = { duration: 0.3, ease: "easeInOut" as const }
+
+function CategoryAccordionItem({
+  cat,
+  expandedCategory,
+  setExpandedCategory,
+  categories,
+  onClose,
+}: CategoryAccordionItemProps) {
+  const isExpanded = expandedCategory === cat.id
+  const children = categories.filter(
+    (c: PublicCategoriesRow) => c.parent_id === cat.id,
+  )
+  const hasChildren = children.length > 0
+
+  const handleToggleExpand = useCallback(() => {
+    if (hasChildren) {
+      setExpandedCategory(isExpanded ? null : cat.id)
+    }
+  }, [hasChildren, isExpanded, cat.id, setExpandedCategory])
+
+  return (
+    <div className='flex flex-col'>
+      <button
+        type='button'
+        onClick={handleToggleExpand}
+        className='flex w-full items-center justify-between text-left group'
+      >
+        {!hasChildren ? (
+          <Link
+            href={`/shop/${cat.slug}`}
+            onClick={onClose}
+            className='text-2xl font-bold text-ink w-full'
+          >
+            {cat.name}
+          </Link>
+        ) : (
+          <span
+            className={`text-2xl font-bold transition-colors ${
+              isExpanded
+                ? "text-primary"
+                : "text-ink group-hover:text-ink-muted"
+            }`}
+          >
+            {cat.name}
+          </span>
+        )}
+
+        {hasChildren && (
+          <div
+            className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
+              isExpanded ? "bg-primary/10" : "bg-surface-variant"
+            }`}
+          >
+            <TbChevronDown
+              className={`h-5 w-5 transition-transform duration-300 ${
+                isExpanded ? "rotate-180 text-primary" : "text-ink"
+              }`}
+            />
+          </div>
+        )}
+      </button>
+
+      <AnimatePresence>
+        {isExpanded && hasChildren && (
+          <motion.div
+            initial={ACCORDION_INITIAL}
+            animate={ACCORDION_ANIMATE}
+            exit={ACCORDION_EXIT}
+            transition={ACCORDION_TRANSITION}
+            className='overflow-hidden'
+          >
+            <div className='mt-5 flex flex-col gap-5 pl-5 border-l-2 border-border'>
+              <Link
+                href={`/shop/${cat.slug}`}
+                onClick={onClose}
+                className='text-lg font-bold text-primary'
+              >
+                View All {cat.name}
+              </Link>
+
+              {children.map((child: PublicCategoriesRow) => (
+                <Link
+                  key={child.id}
+                  href={`/shop/${child.slug}`}
+                  onClick={onClose}
+                  className='text-lg font-semibold text-ink-muted active:text-primary'
+                >
+                  {child.name}
+                </Link>
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   )
 }

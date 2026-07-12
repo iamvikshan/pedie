@@ -1,14 +1,15 @@
 "use client"
 
-import { Alert } from "@components/ui/alert"
-import { Button } from "@components/ui/button"
 import { GoogleIcon } from "@/app/(auth)/auth/_components/google-icon"
 import { Input } from "@/components/ui/inputs/field"
+import { config, getSiteUrl } from "@/config"
+import { Alert } from "@components/ui/alert"
+import { Button } from "@components/ui/button"
 import { createClient } from "@lib/supabase/client"
-import { getSiteUrl } from "@/config"
-import { useRouter } from "next/navigation"
-import { useState } from "react"
 import { Turnstile } from "@marsidev/react-turnstile"
+import { useRouter } from "next/navigation"
+import type { ChangeEventHandler, FormEventHandler } from "react"
+import { useCallback, useState } from "react"
 
 type SignInFormProps = {
   redirectTo?: string | undefined
@@ -22,56 +23,57 @@ export function SignInForm({ redirectTo, nonce }: SignInFormProps) {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [captchaToken, setCaptchaToken] = useState<string | null>(null)
-  const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
+  const turnstileSiteKey = config.turnstileSiteKey
 
-  const handleEmailSignIn = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setLoading(true)
-    setError(null)
+  const handleEmailSignIn = useCallback<FormEventHandler<HTMLFormElement>>(
+    async e => {
+      e.preventDefault()
+      setLoading(true)
+      setError(null)
 
-    try {
-      const supabase = createClient()
-      const { error } = await supabase.auth.signInWithPassword({
-        email: identifier.trim(),
-        password,
-        options: captchaToken ? { captchaToken } : {},
-      })
+      try {
+        const supabase = createClient()
+        const { error } = await supabase.auth.signInWithPassword({
+          email: identifier.trim(),
+          password,
+          options: captchaToken ? { captchaToken } : {},
+        })
 
-      if (error) {
-        setError(error.message)
+        if (error) {
+          setError(error.message)
+          setLoading(false)
+          return
+        }
+
+        router.push(redirectTo ?? "/")
+        router.refresh()
+      } catch {
+        setError("Invalid email or password")
         setLoading(false)
-        return
       }
+    },
+    [identifier, password, captchaToken, redirectTo, router],
+  )
 
-      router.push(redirectTo || "/")
-      router.refresh()
-    } catch {
-      setError("Invalid email or password")
-      setLoading(false)
-    }
-  }
-
-  const handleGoogleSignIn = async () => {
+  const handleGoogleSignIn = useCallback(async () => {
     const supabase = createClient()
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(redirectTo || "/")}`,
+        redirectTo: `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(redirectTo ?? "/")}`,
       },
     })
 
     if (error) {
       setError(error.message)
     }
-  }
+  }, [redirectTo])
 
   return (
     <div className='space-y-6'>
       {/* Google Sign In */}
       <Button
-        onClick={() => {
-          void handleGoogleSignIn()
-        }}
+        onClick={handleGoogleSignIn}
         variant='secondary'
         size='lg'
         className='w-full gap-3'
@@ -87,12 +89,7 @@ export function SignInForm({ redirectTo, nonce }: SignInFormProps) {
       </div>
 
       {/* Email Sign In */}
-      <form
-        onSubmit={e => {
-          void handleEmailSignIn(e)
-        }}
-        className='space-y-4'
-      >
+      <form onSubmit={handleEmailSignIn} className='space-y-4'>
         <div>
           <label
             htmlFor='identifier'
@@ -104,9 +101,9 @@ export function SignInForm({ redirectTo, nonce }: SignInFormProps) {
             id='identifier'
             type='email'
             value={identifier}
-            onChange={e => {
+            onChange={useCallback<ChangeEventHandler<HTMLInputElement>>(e => {
               setIdentifier(e.target.value)
-            }}
+            }, [])}
             required
             placeholder='you@example.com'
             size='lg'
@@ -123,9 +120,9 @@ export function SignInForm({ redirectTo, nonce }: SignInFormProps) {
             id='password'
             type='password'
             value={password}
-            onChange={e => {
+            onChange={useCallback<ChangeEventHandler<HTMLInputElement>>(e => {
               setPassword(e.target.value)
-            }}
+            }, [])}
             required
             minLength={6}
             placeholder='••••••••'
@@ -138,15 +135,15 @@ export function SignInForm({ redirectTo, nonce }: SignInFormProps) {
           <div className='flex justify-center my-4 overflow-hidden rounded-2xl'>
             <Turnstile
               siteKey={turnstileSiteKey}
-              onSuccess={token => {
+              onSuccess={useCallback((token: string) => {
                 setCaptchaToken(token)
-              }}
-              onExpire={() => {
+              }, [])}
+              onExpire={useCallback(() => {
                 setCaptchaToken(null)
-              }}
-              onError={() => {
+              }, [])}
+              onError={useCallback(() => {
                 setCaptchaToken(null)
-              }}
+              }, [])}
               {...(nonce ? { scriptOptions: { nonce } } : {})}
             />
           </div>

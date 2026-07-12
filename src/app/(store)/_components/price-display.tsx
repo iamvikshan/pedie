@@ -42,6 +42,22 @@ function getDetailLabel(badgeType: string | null | undefined) {
   }
 }
 
+function buildPricingData(
+  row: Partial<PublicVwStorefrontOfferGridRow> | null | undefined,
+  pricing: DbPricingFields | undefined,
+): DbPricingFields | undefined {
+  if (row) {
+    return {
+      price: row.price ?? 0,
+      list_price: row.list_price ?? null,
+      msrp: row.msrp ?? null,
+      primary_badge_type: row.primary_badge_type ?? null,
+      primary_badge_pct: row.primary_badge_pct ?? null,
+    }
+  }
+  return pricing
+}
+
 // --- Main Component ---
 
 export function PriceDisplay({
@@ -51,15 +67,7 @@ export function PriceDisplay({
   isPreorder = false,
   className = "",
 }: PriceDisplayProps) {
-  const pricingData: DbPricingFields | undefined = row
-    ? {
-        price: row.price ?? 0,
-        list_price: row.list_price ?? null,
-        msrp: row.msrp ?? null,
-        primary_badge_type: row.primary_badge_type ?? null,
-        primary_badge_pct: row.primary_badge_pct ?? null,
-      }
-    : pricing
+  const pricingData = buildPricingData(row, pricing)
 
   if (!pricingData) return null
 

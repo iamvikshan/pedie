@@ -12,11 +12,31 @@ ALTER TABLE public.color_dictionary ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.attributes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.attribute_options ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.product_attribute_values ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.carts ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.cart_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.promotions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
+
+-- =============================================================================
+-- SESSION ID HELPER FUNCTION
+-- =============================================================================
+CREATE OR REPLACE FUNCTION public.session_id()
+RETURNS text
+LANGUAGE plpgsql STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  RETURN nullif(
+    current_setting('request.headers', true)::json->>'x-store-session',
+    ''
+  );
+EXCEPTION
+  WHEN OTHERS THEN
+    RETURN NULL;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.session_id() TO authenticated, anon;
 
 -- 2. profiles Policies
 DROP POLICY IF EXISTS profiles_owner_read ON public.profiles;
@@ -147,123 +167,63 @@ USING (
 DROP POLICY IF EXISTS pav_admin_all ON public.product_attribute_values;
 CREATE POLICY pav_admin_all ON public.product_attribute_values FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
--- 14. carts Policies
-DROP POLICY IF EXISTS carts_owner_select ON public.carts;
-CREATE POLICY carts_owner_select ON public.carts FOR SELECT TO public USING (
-    auth.uid() = user_id
-    OR (sid IS NOT NULL AND sid = current_setting('request.headers', true)::json->>'x-store-session')
-);
-
-DROP POLICY IF EXISTS carts_owner_insert ON public.carts;
-CREATE POLICY carts_owner_insert ON public.carts FOR INSERT TO public WITH CHECK (
-    auth.uid() = user_id
-    OR (sid IS NOT NULL AND sid = current_setting('request.headers', true)::json->>'x-store-session')
-);
-
-DROP POLICY IF EXISTS carts_owner_update ON public.carts;
-CREATE POLICY carts_owner_update ON public.carts FOR UPDATE TO public USING (
-    auth.uid() = user_id
-    OR (sid IS NOT NULL AND sid = current_setting('request.headers', true)::json->>'x-store-session')
-) WITH CHECK (
-    auth.uid() = user_id
-    OR (sid IS NOT NULL AND sid = current_setting('request.headers', true)::json->>'x-store-session')
-);
-
-DROP POLICY IF EXISTS carts_owner_delete ON public.carts;
-CREATE POLICY carts_owner_delete ON public.carts FOR DELETE TO public USING (
-    auth.uid() = user_id
-    OR (sid IS NOT NULL AND sid = current_setting('request.headers', true)::json->>'x-store-session')
-);
-
-DROP POLICY IF EXISTS carts_admin_all ON public.carts;
-CREATE POLICY carts_admin_all ON public.carts FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
-
--- 15. cart_items Policies
-DROP POLICY IF EXISTS cart_items_owner_select ON public.cart_items;
-CREATE POLICY cart_items_owner_select ON public.cart_items FOR SELECT TO public 
-USING (
-    EXISTS (
-        SELECT 1 FROM public.carts c 
-        WHERE c.id = cart_id
-          AND (
-              c.user_id = auth.uid()
-              OR (c.sid IS NOT NULL AND c.sid = current_setting('request.headers', true)::json->>'x-store-session')
-          )
-    )
-);
-
-DROP POLICY IF EXISTS cart_items_owner_insert ON public.cart_items;
-CREATE POLICY cart_items_owner_insert ON public.cart_items FOR INSERT TO public 
-WITH CHECK (
-    EXISTS (
-        SELECT 1 FROM public.carts c 
-        WHERE c.id = cart_id
-          AND (
-              c.user_id = auth.uid()
-              OR (c.sid IS NOT NULL AND c.sid = current_setting('request.headers', true)::json->>'x-store-session')
-          )
-    )
-);
-
-DROP POLICY IF EXISTS cart_items_owner_update ON public.cart_items;
-CREATE POLICY cart_items_owner_update ON public.cart_items FOR UPDATE TO public 
-USING (
-    EXISTS (
-        SELECT 1 FROM public.carts c 
-        WHERE c.id = cart_id
-          AND (
-              c.user_id = auth.uid()
-              OR (c.sid IS NOT NULL AND c.sid = current_setting('request.headers', true)::json->>'x-store-session')
-          )
-    )
-)
-WITH CHECK (
-    EXISTS (
-        SELECT 1 FROM public.carts c 
-        WHERE c.id = cart_id
-          AND (
-              c.user_id = auth.uid()
-              OR (c.sid IS NOT NULL AND c.sid = current_setting('request.headers', true)::json->>'x-store-session')
-          )
-    )
-);
-
-DROP POLICY IF EXISTS cart_items_owner_delete ON public.cart_items;
-CREATE POLICY cart_items_owner_delete ON public.cart_items FOR DELETE TO public 
-USING (
-    EXISTS (
-        SELECT 1 FROM public.carts c 
-        WHERE c.id = cart_id
-          AND (
-              c.user_id = auth.uid()
-              OR (c.sid IS NOT NULL AND c.sid = current_setting('request.headers', true)::json->>'x-store-session')
-          )
-    )
-);
-
-DROP POLICY IF EXISTS cart_items_admin_all ON public.cart_items;
-CREATE POLICY cart_items_admin_all ON public.cart_items FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
-
 -- 16. promotions Policies
 DROP POLICY IF EXISTS promotions_admin_all ON public.promotions;
 CREATE POLICY promotions_admin_all ON public.promotions FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 -- 17. orders Policies
 DROP POLICY IF EXISTS orders_owner_read ON public.orders;
-CREATE POLICY orders_owner_read ON public.orders FOR SELECT TO authenticated USING (auth.uid() = user_id);
+CREATE POLICY orders_owner_read
+  ON public.orders
+  FOR SELECT TO public
+  USING (
+    auth.uid() = user_id
+    OR sid = public.session_id()
+  );
 
 DROP POLICY IF EXISTS orders_admin_all ON public.orders;
 CREATE POLICY orders_admin_all ON public.orders FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
+DROP POLICY IF EXISTS orders_owner_update ON public.orders;
+CREATE POLICY orders_owner_update
+  ON public.orders
+  FOR UPDATE TO public
+  USING (auth.uid() = user_id OR sid = public.session_id())
+  WITH CHECK (auth.uid() = user_id OR sid = public.session_id());
+
 -- 18. order_items Policies
 DROP POLICY IF EXISTS order_items_owner_read ON public.order_items;
-CREATE POLICY order_items_owner_read ON public.order_items FOR SELECT TO authenticated 
-USING (
+CREATE POLICY order_items_owner_read
+  ON public.order_items
+  FOR SELECT TO public
+  USING (
     EXISTS (
-        SELECT 1 FROM public.orders o 
-        WHERE o.id = order_id AND o.user_id = auth.uid()
+      SELECT 1 FROM public.orders o
+      WHERE o.id = order_id
+        AND (
+          o.user_id = auth.uid()
+          OR o.sid = public.session_id()
+        )
     )
-);
+  );
 
 DROP POLICY IF EXISTS order_items_admin_all ON public.order_items;
 CREATE POLICY order_items_admin_all ON public.order_items FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+-- 19. offer_promotions Policies
+ALTER TABLE public.offer_promotions ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS offer_promotions_public_read
+  ON public.offer_promotions;
+CREATE POLICY offer_promotions_public_read
+  ON public.offer_promotions
+  FOR SELECT TO public
+  USING (true);
+
+DROP POLICY IF EXISTS offer_promotions_admin_all
+  ON public.offer_promotions;
+CREATE POLICY offer_promotions_admin_all
+  ON public.offer_promotions
+  FOR ALL TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());

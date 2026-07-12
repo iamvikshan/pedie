@@ -11,13 +11,43 @@ import {
 } from "react-icons/tb"
 import { AnimatePresence, motion } from "motion/react"
 import { GlassDock, DockItem } from "@components/ui/glass-dock"
-import { useBagStore, useHasHydrated } from "@/store/bagStore"
+import { createClient } from "@lib/supabase/client"
 
 export function SegmentedDock() {
   const pathname = usePathname()
-  const hasHydrated = useHasHydrated()
-  const bagCount = useBagStore(state => state.items.length)
-  const displayCount = hasHydrated ? bagCount : 0
+  const [activeOrderCount, setActiveOrderCount] = useState<number | null>(null)
+
+  useEffect(() => {
+    async function fetchCount() {
+      const supabase = createClient()
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+      if (!user) return
+
+      const { data: order } = await supabase
+        .from("orders")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("status", "draft")
+        .single()
+
+      if (order?.id) {
+        const { count } = await supabase
+          .from("order_items")
+          .select("id", { count: "exact", head: true })
+          .eq("order_id", order.id)
+
+        setActiveOrderCount(count ?? 0)
+      } else {
+        setActiveOrderCount(0)
+      }
+    }
+
+    fetchCount()
+  }, [])
+
+  const displayCount = activeOrderCount ?? 0
 
   const [isExpanded, setIsExpanded] = useState(false)
   const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -51,7 +81,7 @@ export function SegmentedDock() {
     { href: "/account", label: "Dashboard", icon: TbLayoutDashboard },
     { href: "/account/orders", label: "Orders", icon: TbPackage },
     {
-      href: "/account/checkout",
+      href: "/checkout",
       label: "Checkout",
       icon: TbCreditCard,
       showBadge: true,

@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useState, useRef } from "react"
+import { useState, useRef, useCallback } from "react"
 import { PublicCategoriesRow } from "@schemas/supazod"
 import { MegaMenu } from "./mega-menu"
 
@@ -19,17 +19,25 @@ export function CategoryNav({
   const DISPLAY_LIMIT = 7
   const visibleCategories = categories.slice(0, DISPLAY_LIMIT)
 
-  const handleMouseEnter = (slug: string) => {
+  const handleMouseEnter = useCallback((slug: string) => {
     if (timeoutRef.current) clearTimeout(timeoutRef.current)
     setActiveCategory(slug)
-  }
+  }, [])
 
-  const handleMouseLeave = () => {
+  const handleMouseLeave = useCallback(() => {
     // Give the user 150ms to cross the physical gap before closing
     timeoutRef.current = setTimeout(() => {
       setActiveCategory(null)
     }, 150)
-  }
+  }, [])
+
+  const handleMenuMouseEnter = useCallback(() => {
+    if (timeoutRef.current) clearTimeout(timeoutRef.current)
+  }, [])
+
+  const handleCloseMenu = useCallback(() => {
+    setActiveCategory(null)
+  }, [])
 
   return (
     <div
@@ -43,42 +51,59 @@ export function CategoryNav({
           const isHovered = activeCategory === cat.slug
 
           return (
-            <Link
+            <CategoryNavLink
               key={cat.id}
-              href={href}
-              className={`relative z-10 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-colors duration-200 ${
-                isActive || isHovered
-                  ? "text-primary"
-                  : "text-ink hover:text-ink-muted"
-              }`}
-              onMouseEnter={() => {
-                handleMouseEnter(cat.slug)
-              }}
-            >
-              {cat.name}
-
-              {(isActive || isHovered) && (
-                <div className='absolute inset-0 -z-10 rounded-full bg-surface-variant/80 shadow-sm' />
-              )}
-            </Link>
+              cat={cat}
+              isActive={isActive}
+              isHovered={isHovered}
+              onHover={handleMouseEnter}
+            />
           )
         })}
       </nav>
 
       {/* Wrap MegaMenu in a div that clears the timeout so hovering the popout keeps it alive! */}
-      <div
-        onMouseEnter={() => {
-          if (timeoutRef.current) clearTimeout(timeoutRef.current)
-        }}
-      >
+      <div onMouseEnter={handleMenuMouseEnter}>
         <MegaMenu
           categories={categories}
           activeCategory={activeCategory}
-          onClose={() => {
-            setActiveCategory(null)
-          }}
+          onClose={handleCloseMenu}
         />
       </div>
     </div>
+  )
+}
+
+type CategoryNavLinkProps = {
+  cat: PublicCategoriesRow
+  isActive: boolean
+  isHovered: boolean
+  onHover: (slug: string) => void
+}
+
+function CategoryNavLink({
+  cat,
+  isActive,
+  isHovered,
+  onHover,
+}: CategoryNavLinkProps) {
+  const handleMouseEnter = useCallback(() => {
+    onHover(cat.slug)
+  }, [cat.slug, onHover])
+
+  return (
+    <Link
+      href={`/shop/${cat.slug}`}
+      className={`relative z-10 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-colors duration-200 ${
+        isActive || isHovered ? "text-primary" : "text-ink hover:text-ink-muted"
+      }`}
+      onMouseEnter={handleMouseEnter}
+    >
+      {cat.name}
+
+      {(isActive || isHovered) && (
+        <div className='absolute inset-0 -z-10 rounded-full bg-surface-variant/80 shadow-sm' />
+      )}
+    </Link>
   )
 }

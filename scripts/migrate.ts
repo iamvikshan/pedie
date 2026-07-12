@@ -24,10 +24,14 @@ async function runBackup(): Promise<void> {
 
   const stripLeadingSlash = (p: string) => (p.startsWith("/") ? p.slice(1) : p)
   const geminiPath = stripLeadingSlash(`${homeDir}/.gemini`)
+  const hermesPath = stripLeadingSlash(`${homeDir}/.hermes`)
   const atlasPath = stripLeadingSlash(`${homeDir}/.atlasrc`)
   const envPath = stripLeadingSlash(`${workspaceDir}/.env`)
   const supabasePath = stripLeadingSlash(`${workspaceDir}/supabase`)
   const gossipPath = stripLeadingSlash(`${workspaceDir}/.gossip`)
+  const opencodeConfigPath = stripLeadingSlash(`${homeDir}/.config/opencode`)
+  const opencodeProjectPath = stripLeadingSlash(`${workspaceDir}/.opencode`)
+  const opencodeProjectCfg = stripLeadingSlash(`${workspaceDir}/opencode.json`)
 
   // Create the ephemeral tarball backup using Bun.spawnSync (No Node child_process used)
   console.log("Creating tarball archive...")
@@ -38,10 +42,14 @@ async function runBackup(): Promise<void> {
     "-C",
     "/",
     geminiPath,
+    hermesPath,
     atlasPath,
     envPath,
     supabasePath,
     gossipPath,
+    opencodeConfigPath,
+    opencodeProjectPath,
+    opencodeProjectCfg,
   ])
 
   if (!tarPack.success) {

@@ -1,6 +1,6 @@
 "use client"
 
-import React from "react"
+import React, { useCallback } from "react"
 import { formatKes } from "@/lib/format/price"
 import { Swatch } from "@/app/(store)/_components/swatch"
 import { Radio } from "@/app/(store)/_components/radio"
@@ -40,29 +40,35 @@ export default function VariantSelector({
     ...new Set(siblings.map(s => s.color).filter(Boolean)),
   ] as string[]
 
-  const handleSelectStorage = (storage: string) => {
-    if (disabled) return
-    // Match with current color if possible
-    const match =
-      siblings.find(
-        s => s.storage === storage && s.color === currentSibling?.color,
-      ) ?? siblings.find(s => s.storage === storage)
-    if (match) {
-      router.replace("/products/" + match.slug, { scroll: false })
-    }
-  }
+  const handleSelectStorage = useCallback(
+    (storage: string) => {
+      if (disabled) return
+      // Match with current color if possible
+      const match =
+        siblings.find(
+          s => s.storage === storage && s.color === currentSibling?.color,
+        ) ?? siblings.find(s => s.storage === storage)
+      if (match) {
+        router.replace("/products/" + match.slug, { scroll: false })
+      }
+    },
+    [disabled, siblings, currentSibling, router],
+  )
 
-  const handleSelectColor = (color: string) => {
-    if (disabled) return
-    // Match with current storage if possible
-    const match =
-      siblings.find(
-        s => s.color === color && s.storage === currentSibling?.storage,
-      ) ?? siblings.find(s => s.color === color)
-    if (match) {
-      router.replace("/products/" + match.slug, { scroll: false })
-    }
-  }
+  const handleSelectColor = useCallback(
+    (color: string) => {
+      if (disabled) return
+      // Match with current storage if possible
+      const match =
+        siblings.find(
+          s => s.color === color && s.storage === currentSibling?.storage,
+        ) ?? siblings.find(s => s.color === color)
+      if (match) {
+        router.replace("/products/" + match.slug, { scroll: false })
+      }
+    },
+    [disabled, siblings, currentSibling, router],
+  )
 
   return (
     <div className='flex flex-col gap-8'>
@@ -81,27 +87,13 @@ export default function VariantSelector({
             {storages.map(storage => {
               const isSelected = currentSibling?.storage === storage
               return (
-                <Radio
+                <StorageButton
                   key={storage}
-                  name='storage'
-                  value={storage}
-                  checked={isSelected}
-                  onChange={() => {
-                    handleSelectStorage(storage)
-                  }}
+                  storage={storage}
+                  isSelected={isSelected}
                   disabled={disabled}
-                  containerClassName={`cursor-pointer ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
-                >
-                  <div
-                    className={`flex h-11 items-center justify-center px-5 rounded-2xl text-sm transition-all duration-200 active:scale-95 ${
-                      isSelected
-                        ? "border-2 border-primary bg-primary/5 text-primary font-bold shadow-sm"
-                        : "border-2 border-border bg-surface-variant/30 text-ink font-semibold hover:border-ink/30 hover:bg-surface"
-                    }`}
-                  >
-                    {storage}
-                  </div>
-                </Radio>
+                  onChange={handleSelectStorage}
+                />
               )
             })}
           </div>
@@ -127,18 +119,14 @@ export default function VariantSelector({
               const isLight = matchingSibling?.is_light ?? false
 
               return (
-                <Swatch
+                <ColorSwatch
                   key={color}
-                  name='color'
-                  value={color}
+                  color={color}
+                  isSelected={isSelected}
                   hex={hex}
                   isLight={isLight}
-                  checked={isSelected}
-                  onChange={() => {
-                    handleSelectColor(color)
-                  }}
                   disabled={disabled}
-                  aria-label={`Select color ${color}`}
+                  onChange={handleSelectColor}
                 />
               )
             })}
@@ -161,41 +149,137 @@ export default function VariantSelector({
             {offers.map(offer => {
               const isSelected = selectedOffer?.sku === offer.sku
               return (
-                <Radio
+                <ConditionButton
                   key={offer.sku}
-                  name='condition'
-                  value={offer.condition}
-                  checked={isSelected}
-                  onChange={() => {
-                    onSelectOffer(offer)
-                  }}
+                  offer={offer}
+                  isSelected={isSelected}
                   disabled={disabled}
-                  containerClassName={`cursor-pointer ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
-                >
-                  <div
-                    className={`flex flex-col items-start justify-center px-4 py-2 rounded-2xl transition-all duration-200 ease-out active:scale-95 ${
-                      isSelected
-                        ? "border-2 border-primary bg-primary/5 shadow-sm"
-                        : "border-2 border-border bg-surface-variant/30 hover:border-ink/30 hover:bg-surface"
-                    }`}
-                  >
-                    <span
-                      className={`text-sm capitalize ${isSelected ? "font-bold text-primary" : "font-semibold text-ink"}`}
-                    >
-                      {offer.condition.replace(/_/g, " ")}
-                    </span>
-                    <span
-                      className={`text-[11px] font-mono tracking-tight leading-none mt-0.5 ${isSelected ? "text-primary" : "text-ink-muted"}`}
-                    >
-                      {formatKes(offer.price ?? 0)}
-                    </span>
-                  </div>
-                </Radio>
+                  onChange={onSelectOffer}
+                />
               )
             })}
           </div>
         </fieldset>
       )}
     </div>
+  )
+}
+
+type StorageButtonProps = {
+  storage: string
+  isSelected: boolean
+  disabled: boolean
+  onChange: (storage: string) => void
+}
+
+function StorageButton({
+  storage,
+  isSelected,
+  disabled,
+  onChange,
+}: StorageButtonProps) {
+  const handleChange = useCallback(() => {
+    onChange(storage)
+  }, [onChange, storage])
+  return (
+    <Radio
+      name='storage'
+      value={storage}
+      checked={isSelected}
+      onChange={handleChange}
+      disabled={disabled}
+      containerClassName={`cursor-pointer ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
+    >
+      <div
+        className={`flex h-11 items-center justify-center px-5 rounded-2xl text-sm transition-all duration-200 active:scale-95 ${
+          isSelected
+            ? "border-2 border-primary bg-primary/5 text-primary font-bold shadow-sm"
+            : "border-2 border-border bg-surface-variant/30 text-ink font-semibold hover:border-ink/30 hover:bg-surface"
+        }`}
+      >
+        {storage}
+      </div>
+    </Radio>
+  )
+}
+
+type ColorSwatchProps = {
+  color: string
+  isSelected: boolean
+  hex: string
+  isLight: boolean
+  disabled: boolean
+  onChange: (color: string) => void
+}
+
+function ColorSwatch({
+  color,
+  isSelected,
+  hex,
+  isLight,
+  disabled,
+  onChange,
+}: ColorSwatchProps) {
+  const handleChange = useCallback(() => {
+    onChange(color)
+  }, [onChange, color])
+  return (
+    <Swatch
+      name='color'
+      value={color}
+      hex={hex}
+      isLight={isLight}
+      checked={isSelected}
+      onChange={handleChange}
+      disabled={disabled}
+      aria-label={`Select color ${color}`}
+    />
+  )
+}
+
+type ConditionButtonProps = {
+  offer: z.infer<typeof activeOfferAirlockSchema>
+  isSelected: boolean
+  disabled: boolean
+  onChange: (offer: z.infer<typeof activeOfferAirlockSchema>) => void
+}
+
+function ConditionButton({
+  offer,
+  isSelected,
+  disabled,
+  onChange,
+}: ConditionButtonProps) {
+  const handleChange = useCallback(() => {
+    onChange(offer)
+  }, [onChange, offer])
+  return (
+    <Radio
+      name='condition'
+      value={offer.condition}
+      checked={isSelected}
+      onChange={handleChange}
+      disabled={disabled}
+      containerClassName={`cursor-pointer ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
+    >
+      <div
+        className={`flex flex-col items-start justify-center px-4 py-2 rounded-2xl transition-all duration-200 ease-out active:scale-95 ${
+          isSelected
+            ? "border-2 border-primary bg-primary/5 shadow-sm"
+            : "border-2 border-border bg-surface-variant/30 hover:border-ink/30 hover:bg-surface"
+        }`}
+      >
+        <span
+          className={`text-sm capitalize ${isSelected ? "font-bold text-primary" : "font-semibold text-ink"}`}
+        >
+          {offer.condition.replace(/_/g, " ")}
+        </span>
+        <span
+          className={`text-[11px] font-mono tracking-tight leading-none mt-0.5 ${isSelected ? "text-primary" : "text-ink-muted"}`}
+        >
+          {formatKes(offer.price ?? 0)}
+        </span>
+      </div>
+    </Radio>
   )
 }

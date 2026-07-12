@@ -12,6 +12,34 @@
     }
   },
   "runArgs": ["--network=host"],
+  "forwardPorts": [54321, 54322, 54323, 54324, 3000],
+  "portsAttributes": {
+    "54321": {
+      "label": "Supabase API / Kong",
+      "onAutoForward": "notify",
+      "visibility": "private"
+    },
+    "54322": {
+      "label": "Supabase PostgreSQL DB",
+      "onAutoForward": "silent",
+      "visibility": "private"
+    },
+    "54323": {
+      "label": "Supabase Studio UI",
+      "onAutoForward": "openBrowser",
+      "visibility": "private"
+    },
+    "54324": {
+      "label": "Inbucket Email Testing",
+      "onAutoForward": "silent",
+      "visibility": "private"
+    },
+    "3000": {
+      "label": "Frontend App",
+      "onAutoForward": "notify",
+      "visibility": "private"
+    }
+  },
   "customizations": {
     "vscode": {
       "extensions": [
@@ -34,6 +62,6 @@
     "source=/var/run/docker.sock,target=/var/run/docker.sock,type=bind"
   ],
   "remoteUser": "root",
-  "postCreateCommand": "printf '\\nalias supabase=\"bunx supabase\"\\n' >> ~/.zshrc && bun upd && bun bs --default && (crontab -l 2>/dev/null | grep -v 'cron-backup.sh'; echo '0 * * * * /bin/bash /workspaces/pedie/scripts/cron-backup.sh') | crontab -",
+  "postCreateCommand": "printf '\\nalias supabase=\\'bunx supabase\\'\\n' >> ~/.zshrc && bun upd && bun bs --default && (crontab -l 2>/dev/null | grep -v 'cron-backup.sh'; echo '0 * * * * /bin/bash /workspaces/pedie/scripts/cron-backup.sh') | crontab -",
   "postStartCommand": "service cron start && /bin/bash /workspaces/pedie/scripts/cron-backup.sh &"
 }

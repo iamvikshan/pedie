@@ -285,35 +285,419 @@ WHERE p.is_active = true
 
 GRANT SELECT ON public.vw_storefront_pdp TO authenticated, anon;
 
--- 4. Storefront Cart Items View
-DROP VIEW IF EXISTS public.vw_storefront_cart_items CASCADE;
-CREATE OR REPLACE VIEW public.vw_storefront_cart_items
+-- 4. Storefront Active Order Items View
+DROP VIEW IF EXISTS public.vw_storefront_active_order_items CASCADE;
+CREATE OR REPLACE VIEW public.vw_storefront_active_order_items
 WITH (security_invoker = true) AS
 SELECT 
-    ci.id AS cart_item_id,
-    ci.cart_id,
-    ci.quantity,
-    ci.created_at AS added_at,
-    ci.updated_at AS item_updated_at,
+    oi.id AS order_item_id,
+    oi.order_id,
+    oi.quantity,
+    oi.created_at AS added_at,
+    oi.updated_at AS item_updated_at,
     g.*
-FROM public.cart_items ci
-LEFT JOIN public.vw_storefront_offer_grid g ON ci.offer_id = g.offer_id;
+FROM public.order_items oi
+JOIN public.orders o ON oi.order_id = o.id
+LEFT JOIN public.vw_storefront_offer_grid g ON oi.offer_id = g.offer_id
+WHERE o.status = 'draft'::public.order_status;
 
-GRANT SELECT ON public.vw_storefront_cart_items TO authenticated, anon;
+GRANT SELECT ON public.vw_storefront_active_order_items TO authenticated, anon;
 
--- 5. Cart Totals View
-DROP VIEW IF EXISTS public.vw_cart_totals CASCADE;
-CREATE OR REPLACE VIEW public.vw_cart_totals WITH (security_invoker = true) AS
+-- 5. Active Order Totals View
+DROP VIEW IF EXISTS public.vw_active_order_totals CASCADE;
+CREATE OR REPLACE VIEW public.vw_active_order_totals WITH (security_invoker = true) AS
+WITH base_totals AS (
+    SELECT
+        o.id AS order_id,
+        o.user_id,
+        o.sid,
+        o.promotion_id,
+        COALESCE(SUM(oi.quantity * g.price), 0) AS subtotal,
+        COALESCE(SUM(CASE WHEN g.offer_type = 'preorder' THEN ROUND(g.price * CASE WHEN g.price >= 70000 THEN 0.1 ELSE 0.05 END) * oi.quantity ELSE 0 END), 0) AS deposit_amount,
+        0 AS shipping_cost
+    FROM public.orders o
+    LEFT JOIN public.order_items oi ON o.id = oi.order_id
+    LEFT JOIN public.vw_storefront_offer_grid g ON oi.offer_id = g.offer_id
+    WHERE o.status = 'draft'::public.order_status
+    GROUP BY o.id, o.user_id, o.sid, o.promotion_id
+)
 SELECT
-    c.id AS cart_id,
-    c.user_id,
-    COALESCE(SUM(ci.quantity * g.price), 0) AS subtotal
-FROM public.carts c
-LEFT JOIN public.cart_items ci ON c.id = ci.cart_id
-LEFT JOIN public.vw_storefront_offer_grid g ON ci.offer_id = g.offer_id
-GROUP BY c.id, c.user_id;
+    bt.order_id,
+    bt.user_id,
+    bt.sid,
+    bt.subtotal,
+    bt.deposit_amount,
+    bt.shipping_cost,
+    COALESCE(LEAST(
+        CASE 
+            WHEN p.discount_type = 'percentage' THEN (bt.subtotal * p.discount_value / 100.0)
+            WHEN p.discount_type = 'fixed_amount' THEN p.discount_value
+            ELSE 0
+        END, 
+        bt.subtotal
+    ), 0) AS discount_total,
+    GREATEST(0, bt.subtotal - COALESCE(LEAST(
+        CASE 
+            WHEN p.discount_type = 'percentage' THEN (bt.subtotal * p.discount_value / 100.0)
+            WHEN p.discount_type = 'fixed_amount' THEN p.discount_value
+            ELSE 0
+        END, 
+        bt.subtotal
+    ), 0) - bt.deposit_amount) AS balance_due
+FROM base_totals bt
+LEFT JOIN public.promotions p ON bt.promotion_id = p.id;
 
-GRANT SELECT ON public.vw_cart_totals TO authenticated;
+GRANT SELECT ON public.vw_active_order_totals TO authenticated, anon;
+
+-- 5b. Order SEO JSON-LD View
+DROP VIEW IF EXISTS public.vw_order_seo_jsonld CASCADE;
+CREATE OR REPLACE VIEW public.vw_order_seo_jsonld
+WITH (security_invoker = true) AS
+SELECT
+    o.id AS order_id,
+    jsonb_build_object(
+        '@context', 'https://schema.org',
+        '@type', 'Order',
+        'merchant', jsonb_build_object(
+            '@type', 'Organization',
+            'name', 'Pedie',
+            'url', 'https://pedie.tech'
+        ),
+        'orderNumber', o.order_number,
+        'orderDate', o.created_at,
+        'orderStatus', CASE o.status
+            WHEN 'draft' THEN 'https://schema.org/OrderDraft'
+            WHEN 'abandoned' THEN 'https://schema.org/OrderCancelled'
+            WHEN 'payment_due' THEN 'https://schema.org/OrderPaymentDue'
+            WHEN 'processing' THEN 'https://schema.org/OrderProcessing'
+            WHEN 'fulfilled' THEN 'https://schema.org/OrderDelivered'
+            WHEN 'cancelled' THEN 'https://schema.org/OrderCancelled'
+            WHEN 'refunded' THEN 'https://schema.org/OrderReturned'
+            ELSE 'https://schema.org/OrderPaymentDue'
+        END,
+        'priceCurrency', o.currency,
+        'price', o.total_amount,
+        'acceptedOffer', COALESCE(
+            (
+                SELECT jsonb_agg(
+                    jsonb_build_object(
+                        '@type', 'Offer',
+                        'price', oi.unit_price,
+                        'priceCurrency', o.currency,
+                        'eligibleQuantity', jsonb_build_object(
+                            '@type', 'QuantitativeValue',
+                            'value', oi.quantity
+                        ),
+                        'itemOffered', jsonb_build_object(
+                            '@type', 'Product',
+                            'name', pg.name,
+                            'sku', off.sku,
+                            'image', COALESCE(off.images[1], '')
+                        )
+                    )
+                )
+                FROM public.order_items oi
+                JOIN public.offers off ON oi.offer_id = off.id
+                JOIN public.products p ON off.product_id = p.id
+                JOIN public.product_groups pg ON p.product_group_id = pg.id
+                WHERE oi.order_id = o.id
+            ),
+            '[]'::jsonb
+        ),
+        'customer', jsonb_build_object(
+            '@type', 'Person',
+            'email', COALESCE(o.contact_email, ''),
+            'telephone', COALESCE(o.contact_phone, '')
+        ),
+        'shippingAddress', CASE
+            WHEN o.shipping_address IS NOT NULL THEN jsonb_build_object(
+                '@type', 'PostalAddress',
+                'name', o.shipping_address->>'recipient_name',
+                'telephone', o.shipping_address->>'recipient_phone',
+                'streetAddress', o.shipping_address->>'road_or_street',
+                'addressLocality', o.shipping_address->>'city_or_town',
+                'addressRegion', o.shipping_address->>'county',
+                'addressCountry', COALESCE(o.shipping_address->>'address_country', 'KE'),
+                'description', o.shipping_address->>'landmark'
+            )
+            ELSE NULL
+        END,
+        'billingAddress', CASE
+            WHEN o.billing_address IS NOT NULL THEN jsonb_build_object(
+                '@type', 'PostalAddress',
+                'name', o.billing_address->>'recipient_name',
+                'telephone', o.billing_address->>'recipient_phone',
+                'streetAddress', o.billing_address->>'road_or_street',
+                'addressLocality', o.billing_address->>'city_or_town',
+                'addressRegion', o.billing_address->>'county',
+                'addressCountry', COALESCE(o.billing_address->>'address_country', 'KE'),
+                'description', o.billing_address->>'landmark'
+            )
+            ELSE NULL
+        END,
+        'discount', CASE
+            WHEN o.discount_amount > 0 THEN jsonb_build_object(
+                '@type', 'MonetaryAmount',
+                'value', o.discount_amount,
+                'currency', o.currency
+            )
+            ELSE NULL
+        END,
+        'paymentMethod', CASE o.payment_method
+            WHEN 'mpesa' THEN 'M-Pesa'
+            WHEN 'paypal' THEN 'PayPal'
+            ELSE o.payment_method::text
+        END
+    ) AS jsonld
+FROM public.orders o;
+
+GRANT SELECT ON public.vw_order_seo_jsonld TO authenticated, anon;
+
+-- 5c. Product SEO JSON-LD View
+DROP VIEW IF EXISTS public.vw_product_seo_jsonld CASCADE;
+CREATE OR REPLACE VIEW public.vw_product_seo_jsonld
+WITH (security_invoker = true) AS
+SELECT
+    p.id AS product_id,
+    p.slug AS product_slug,
+    pg.id AS product_group_id,
+    jsonb_build_object(
+        '@context', 'https://schema.org',
+        '@type', 'Product',
+        'name', pg.name,
+        'description', COALESCE(pg.description, ''),
+        'image', 'https://stuff.pedie.tech/' || COALESCE(
+            (SELECT off.images[1]
+             FROM public.offers off
+             WHERE off.product_id = p.id
+               AND off.status = 'active'
+               AND off.is_active = true
+             ORDER BY off.list_price ASC
+             LIMIT 1),
+            p.image,
+            ''
+        ),
+        'sku', (SELECT off.sku
+                FROM public.offers off
+                WHERE off.product_id = p.id
+                  AND off.status = 'active'
+                ORDER BY off.list_price ASC
+                LIMIT 1),
+        'brand', jsonb_build_object(
+            '@type', 'Brand',
+            'name', b.name
+        ),
+        'additionalProperty', jsonb_build_array(
+            jsonb_build_object(
+                '@type', 'PropertyValue',
+                'name', 'Storage',
+                'value', p.storage
+            ),
+            jsonb_build_object(
+                '@type', 'PropertyValue',
+                'name', 'Color',
+                'value', p.color
+            )
+        ),
+        'offers', COALESCE(
+            (SELECT jsonb_agg(
+                jsonb_build_object(
+                    '@type', 'Offer',
+                    'url', 'https://pedie.tech/products/' || p.slug,
+                    'sku', off.sku,
+                    'price', off.list_price,
+                    'priceCurrency', 'KES',
+                    'availability', CASE
+                        WHEN off.quantity > 0
+                            THEN 'https://schema.org/InStock'
+                        ELSE 'https://schema.org/OutOfStock'
+                    END,
+                    'itemCondition', CASE off.condition
+                        WHEN 'new' THEN 'https://schema.org/NewCondition'
+                        WHEN 'premium' THEN 'https://schema.org/RefurbishedCondition'
+                        WHEN 'excellent' THEN 'https://schema.org/RefurbishedCondition'
+                        WHEN 'good' THEN 'https://schema.org/RefurbishedCondition'
+                        WHEN 'acceptable' THEN 'https://schema.org/RefurbishedCondition'
+                        WHEN 'for_parts' THEN 'https://schema.org/DamagedCondition'
+                        ELSE 'https://schema.org/UsedCondition'
+                    END,
+                    'seller', jsonb_build_object(
+                        '@type', 'Organization',
+                        'name', 'Pedie'
+                    )
+                )
+                ORDER BY off.list_price ASC
+            )
+            FROM public.offers off
+            WHERE off.product_id = p.id
+              AND off.status = 'active'
+              AND off.is_active = true
+            ),
+            '[]'::jsonb
+        ),
+        'aggregateRating', CASE
+            WHEN COALESCE(pg.review_count, 0) > 0 THEN
+                jsonb_build_object(
+                    '@type', 'AggregateRating',
+                    'ratingValue', pg.average_rating,
+                    'reviewCount', pg.review_count,
+                    'bestRating', 5
+                )
+            ELSE NULL
+        END
+    ) AS jsonld
+FROM public.products p
+JOIN public.product_groups pg ON p.product_group_id = pg.id
+JOIN public.brands b ON pg.brand_id = b.id
+WHERE p.is_active = true;
+
+GRANT SELECT ON public.vw_product_seo_jsonld TO authenticated, anon;
+
+-- 5d. Category SEO JSON-LD View
+DROP VIEW IF EXISTS public.vw_category_seo_jsonld CASCADE;
+CREATE OR REPLACE VIEW public.vw_category_seo_jsonld
+WITH (security_invoker = true) AS
+WITH RECURSIVE ancestry AS (
+    -- Anchor: the category itself
+    SELECT
+        c.id AS leaf_id,
+        c.id,
+        c.name,
+        c.slug,
+        c.parent_id,
+        1 AS depth
+    FROM public.categories c
+
+    UNION ALL
+
+    -- Recursive: walk up to parent
+    SELECT
+        a.leaf_id,
+        c.id,
+        c.name,
+        c.slug,
+        c.parent_id,
+        a.depth + 1
+    FROM public.categories c
+    JOIN ancestry a ON a.parent_id = c.id
+),
+breadcrumb_agg AS (
+    SELECT
+        leaf_id AS category_id,
+        -- Home link + category chain
+        jsonb_build_array(
+            jsonb_build_object(
+                '@type', 'ListItem',
+                'position', 1,
+                'name', 'Home',
+                'item', 'https://pedie.tech'
+            )
+        ) || COALESCE(
+            (SELECT jsonb_agg(
+                jsonb_build_object(
+                    '@type', 'ListItem',
+                    'position', item_row.pos,
+                    'name', item_row.name,
+                    'item', 'https://pedie.tech/shop/' || item_row.slug
+                )
+                ORDER BY item_row.depth DESC
+             )
+             FROM (
+                 SELECT 
+                     a.name, 
+                     a.slug,
+                     a.depth,
+                     row_number() OVER (ORDER BY a.depth DESC) + 1 AS pos
+                 FROM ancestry a
+                 WHERE a.leaf_id = ancestry.leaf_id
+             ) item_row),
+            '[]'::jsonb
+        ) AS elements
+    FROM ancestry
+    WHERE parent_id IS NULL  -- only process at the root anchor
+    GROUP BY leaf_id
+)
+SELECT
+    c.id AS category_id,
+    c.slug AS category_slug,
+    jsonb_build_object(
+        '@context', 'https://schema.org',
+        '@type', 'CollectionPage',
+        'name', c.name,
+        'description', COALESCE(c.description, ''),
+        'breadcrumb', jsonb_build_object(
+            '@type', 'BreadcrumbList',
+            'itemListElement', COALESCE(ba.elements, '[]'::jsonb)
+        ),
+        'mainEntity', jsonb_build_object(
+            '@type', 'ItemList',
+            'numberOfItems', COUNT(pgc.product_group_id),
+            'itemListElement', COALESCE(
+                (SELECT jsonb_agg(
+                    jsonb_build_object(
+                        '@type', 'ListItem',
+                        'position', item.pos,
+                        'url', 'https://pedie.tech/products/' || item.slug,
+                        'name', item.name
+                    )
+                 )
+                 FROM (
+                     SELECT 
+                         p.slug, 
+                         pg.name,
+                         row_number() OVER (ORDER BY pg.name) as pos
+                     FROM public.product_group_categories pgc2
+                     JOIN public.product_groups pg ON pgc2.product_group_id = pg.id
+                     JOIN public.products p ON p.product_group_id = pg.id
+                     WHERE pgc2.category_id = c.id
+                       AND p.is_active = true
+                 ) item
+                ),
+                '[]'::jsonb
+            )
+        )
+    ) AS jsonld
+FROM public.categories c
+LEFT JOIN breadcrumb_agg ba ON ba.category_id = c.id
+LEFT JOIN public.product_group_categories pgc ON pgc.category_id = c.id
+GROUP BY c.id, c.slug, c.name, c.description, ba.elements;
+
+GRANT SELECT ON public.vw_category_seo_jsonld TO authenticated, anon;
+
+-- 5e. Global SEO JSON-LD View
+DROP VIEW IF EXISTS public.vw_global_seo_jsonld CASCADE;
+CREATE OR REPLACE VIEW public.vw_global_seo_jsonld
+WITH (security_invoker = true) AS
+SELECT jsonb_build_object(
+    '@context', 'https://schema.org',
+    '@type', 'Organization',
+    'name', 'Pedie',
+    'url', 'https://pedie.tech',
+    'logo', 'https://pedie.tech/logo.png',
+    'sameAs', jsonb_build_array(
+        'https://x.com/thepedie',
+        'https://instagram.com/thepedie',
+        'https://youtube.com/@thepedie',
+        'https://tiktok.com/@thepedie'
+    )
+) AS organization_jsonld,
+jsonb_build_object(
+    '@context', 'https://schema.org',
+    '@type', 'WebSite',
+    'name', 'Pedie',
+    'url', 'https://pedie.tech',
+    'potentialAction', jsonb_build_object(
+        '@type', 'SearchAction',
+        'target', jsonb_build_object(
+            '@type', 'EntryPoint',
+            'urlTemplate', 'https://pedie.tech/search?q={search_term_string}'
+        ),
+        'query-input', 'required name=search_term_string'
+    )
+) AS website_jsonld;
+
+GRANT SELECT ON public.vw_global_seo_jsonld TO authenticated, anon;
+
 
 -- 6. Administrative Inventory Grid View
 DROP VIEW IF EXISTS public.vw_admin_inventory_grid CASCADE;

@@ -19,19 +19,14 @@ EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
 DO $$ BEGIN
-    CREATE TYPE public.cart_status AS ENUM ('active', 'converted', 'abandoned');
-EXCEPTION WHEN duplicate_object THEN NULL;
-END $$;
-
-DO $$ BEGIN
     CREATE TYPE public.order_status AS ENUM (
-        'payment_due', 
-        'processing', 
-        'in_transit', 
-        'delivered', 
-        'cancelled', 
-        'problem', 
-        'returned'
+        'draft',
+        'abandoned',
+        'payment_due',
+        'processing',
+        'fulfilled',
+        'cancelled',
+        'refunded'
     );
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;

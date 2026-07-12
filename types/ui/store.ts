@@ -1,19 +1,8 @@
-import { z } from "zod"
-import { publicVwStorefrontCartItemsRowSchema } from "@schemas/supazod"
-
-// Bag Zustand Store
-export type BagStore = {
-  items: z.infer<typeof publicVwStorefrontCartItemsRowSchema>[]
+// Active Order Overlay Store
+export type ActiveOrderOverlayStore = {
   isOpen: boolean
-  openBag: () => void
-  closeBag: () => void
-  addOffer: (offerId: string, quantity?: number) => void
-  removeOffer: (offerId: string) => void
-  clearBag: () => void
-  hasOffer: (offerId: string) => boolean
-  getTotal: () => number
-  getDepositTotal: () => number
-  getItemCount: () => number
+  openActiveOrderDrawer: () => void
+  closeActiveOrderDrawer: () => void
 }
 
 // Toast Zustand Store

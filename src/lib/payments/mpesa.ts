@@ -1,9 +1,4 @@
-/**
- * M-Pesa Daraja API client (sandbox)
- * https://developer.safaricom.co.ke/APIs/MpesaExpressSimulate
- */
-
-const SANDBOX_URL = "https://sandbox.safaricom.co.ke"
+import { config } from "@/config"
 
 /** Format phone for Daraja (254XXXXXXXXX) */
 export function formatPhoneForDaraja(phone: string): string {
@@ -35,7 +30,7 @@ export async function getOAuthToken(): Promise<string> {
     "base64",
   )
   const res = await fetch(
-    `${SANDBOX_URL}/oauth/v1/generate?grant_type=client_credentials`,
+    `${config.mpesaApiUrl}/oauth/v1/generate?grant_type=client_credentials`,
     { headers: { Authorization: `Basic ${auth}` } },
   )
   if (!res.ok) throw new Error(`OAuth failed: ${res.status}`)
@@ -93,26 +88,29 @@ export async function initiateSTKPush(
   const password = generatePassword(shortcode, passkey, timestamp)
   const phone = formatPhoneForDaraja(req.phone)
 
-  const res = await fetch(`${SANDBOX_URL}/mpesa/stkpush/v1/processrequest`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
+  const res = await fetch(
+    `${config.mpesaApiUrl}/mpesa/stkpush/v1/processrequest`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        BusinessShortCode: shortcode,
+        Password: password,
+        Timestamp: timestamp,
+        TransactionType: "CustomerPayBillOnline",
+        Amount: Math.ceil(req.amount),
+        PartyA: phone,
+        PartyB: shortcode,
+        PhoneNumber: phone,
+        CallBackURL: callbackUrl,
+        AccountReference: req.orderId,
+        TransactionDesc: req.description ?? `Pedie Tech Order ${req.orderId}`,
+      }),
     },
-    body: JSON.stringify({
-      BusinessShortCode: shortcode,
-      Password: password,
-      Timestamp: timestamp,
-      TransactionType: "CustomerPayBillOnline",
-      Amount: Math.ceil(req.amount),
-      PartyA: phone,
-      PartyB: shortcode,
-      PhoneNumber: phone,
-      CallBackURL: callbackUrl,
-      AccountReference: req.orderId,
-      TransactionDesc: req.description ?? `Pedie Tech Order ${req.orderId}`,
-    }),
-  })
+  )
 
   if (!res.ok) {
     const error = await res.text()
@@ -195,7 +193,7 @@ export async function querySTKStatus(
   const timestamp = getTimestamp()
   const password = generatePassword(shortcode, passkey, timestamp)
 
-  const res = await fetch(`${SANDBOX_URL}/mpesa/stkpushquery/v1/query`, {
+  const res = await fetch(`${config.mpesaApiUrl}/mpesa/stkpushquery/v1/query`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,

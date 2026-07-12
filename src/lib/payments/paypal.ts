@@ -3,10 +3,10 @@
  * Server-side only — uses client secret
  */
 
+import { config, SITE_URL } from "@/config"
 import { kesToUsd } from "@/lib/utils/pricing"
 
-const PAYPAL_BASE =
-  process.env.PAYPAL_API_URL ?? "https://api-m.sandbox.paypal.com"
+const PAYPAL_BASE = config.paypalApiUrl
 
 const PAYPAL_ORDER_ID_PATTERN = /^[A-Za-z0-9_-]+$/
 
@@ -16,7 +16,7 @@ export type PaypalTokenResponse = {
 
 /** Get PayPal OAuth access token */
 export async function getPayPalAccessToken(): Promise<string> {
-  const clientId = process.env.PAYPAL_CLIENT_ID
+  const clientId = config.paypalClientId
   const clientSecret = process.env.PAYPAL_CLIENT_SECRET
 
   if (!clientId || !clientSecret) {
@@ -85,8 +85,8 @@ export async function createPayPalOrder(
             brand_name: "Pedie Tech",
             landing_page: "NO_PREFERENCE",
             user_action: "PAY_NOW",
-            return_url: `${process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000"}/api/payments/paypal/capture`,
-            cancel_url: `${process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000"}/account/checkout?cancelled=true`,
+            return_url: `${SITE_URL}/api/payments/paypal/capture?order_id=${encodeURIComponent(req.orderId)}`,
+            cancel_url: `${SITE_URL}/checkout?cancelled=true`,
           },
         },
       },

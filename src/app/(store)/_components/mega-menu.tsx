@@ -1,5 +1,6 @@
 "use client"
 
+import { useCallback } from "react"
 import { PublicCategoriesRow } from "@schemas/supazod"
 import Image from "next/image"
 import Link from "next/link"
@@ -29,6 +30,13 @@ export function MegaMenu({
     : []
 
   const showMenu = !!activeData && children.length > 0
+
+  const handleImageError = useCallback(
+    (e: React.SyntheticEvent<HTMLImageElement>) => {
+      e.currentTarget.style.display = "none"
+    },
+    [],
+  )
 
   return (
     <GlassPopout
@@ -76,9 +84,7 @@ export function MegaMenu({
                     alt={activeData.name}
                     fill
                     className='object-cover transition-transform duration-500 group-hover:scale-105'
-                    onError={e => {
-                      e.currentTarget.style.display = "none"
-                    }}
+                    onError={handleImageError}
                   />
                 )}
               </div>

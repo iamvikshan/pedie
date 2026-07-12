@@ -10,17 +10,8 @@ export type CatalogCardProps = {
   priority?: boolean
 }
 
-export function CatalogCard({ row, priority }: CatalogCardProps) {
-  const productName = row.product_name ?? ""
-
-  // Prioritize specific SKU/offer image first, fallback to generic product image
-  const imageUrl = row.offer_images?.[0] ? getCdnUrl(row.offer_images[0]) : null
-
-  const href = `/products/${row.product_slug}?condition=${row.condition}`
-
-  const isSale = row.primary_badge_type === "sale"
-
-  const badges = {
+function buildBadges(isSale: boolean) {
+  return {
     topLeft: null,
     topRight: isSale ? (
       <Badge
@@ -33,6 +24,19 @@ export function CatalogCard({ row, priority }: CatalogCardProps) {
       </Badge>
     ) : null,
   }
+}
+
+export function CatalogCard({ row, priority }: CatalogCardProps) {
+  const productName = row.product_name ?? ""
+
+  // Prioritize specific SKU/offer image first, fallback to generic product image
+  const imageUrl = row.offer_images?.[0] ? getCdnUrl(row.offer_images[0]) : null
+
+  const href = `/products/${row.product_slug}?condition=${row.condition}`
+
+  const isSale = row.primary_badge_type === "sale"
+
+  const badges = buildBadges(isSale)
 
   return (
     <ProductCard

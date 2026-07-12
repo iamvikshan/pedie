@@ -1,31 +1,48 @@
 {
   "hooks": {
-    "PreInvocation": [
+    "PostToolUse": [
       {
+        "matcher": "write_file",
         "hooks": [
           {
             "type": "command",
-            "command": "/workspaces/pedie/scripts/hooks/prompt-submit.sh"
+            "command": "bun \".agents/skills/impeccable/scripts/hook.mjs\"",
+            "timeout": 5,
+            "statusMessage": "Checking UI changes"
+          },
+          {
+            "type": "command",
+            "command": ".agents/hooks/post-format.sh",
+            "timeout": 15
           }
         ]
       }
     ],
     "PreToolUse": [
       {
+        "matcher": "write_file",
         "hooks": [
           {
             "type": "command",
-            "command": "/workspaces/pedie/scripts/hooks/pre-tool-use.sh"
+            "command": ".agents/hooks/verify-naming.sh",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": ".agents/hooks/verify-no-ban.sh",
+            "timeout": 5
           }
         ]
       }
     ],
-    "Stop": [
+
+    "PreInvocation": [
       {
         "hooks": [
           {
             "type": "command",
-            "command": "/workspaces/pedie/scripts/hooks/session-stop.sh"
+            "command": ".agents/hooks/load-context.sh",
+            "timeout": 5
           }
         ]
       }

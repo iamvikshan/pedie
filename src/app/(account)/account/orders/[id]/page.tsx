@@ -2,10 +2,10 @@ import { OrderItemsList } from "@components/orders/order-items"
 import { OrderStatusTimeline } from "@components/orders/status-timeline"
 import { formatKes } from "@/lib/format/price"
 import { requireAuth } from "@lib/auth"
-import { getOrderById, getTransactionForOrder } from "@/lib/data/admin/orders"
+import { getOrderById, getTransactionForOrder } from "@/lib/data/orders"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import type { ShippingAddress } from "@app-types/crm"
+import { shippingAddressSchema } from "@/app/(checkout)/checkout/_components/shipping-form"
 
 export default async function AccountOrderDetailPage({
   params,
@@ -32,7 +32,8 @@ export default async function AccountOrderDetailPage({
     return Number.isNaN(date.getTime()) ? null : date
   })()
 
-  const shipping = order.shipping_address as Partial<ShippingAddress> | null
+  const parsedAddress = shippingAddressSchema.safeParse(order.shipping_address)
+  const shipping = parsedAddress.success ? parsedAddress.data : null
 
   return (
     <div className='space-y-6'>
@@ -105,51 +106,56 @@ export default async function AccountOrderDetailPage({
           )}
           <div className='flex justify-between text-sm text-ink-muted pt-2 border-t border-border/50'>
             <span>Subtotal</span>
-            <span>{formatKes(order.subtotal_kes)}</span>
+            <span>{formatKes(order.subtotal_amount)}</span>
           </div>
-          {order.shipping_fee_kes !== null && order.shipping_fee_kes > 0 && (
+          {order.shipping_amount !== null && order.shipping_amount > 0 && (
             <div className='flex justify-between text-sm text-ink-muted'>
               <span>Shipping Fee</span>
-              <span>{formatKes(order.shipping_fee_kes)}</span>
+              <span>{formatKes(order.shipping_amount)}</span>
             </div>
           )}
           <div className='flex justify-between font-semibold text-ink border-t border-border pt-1 mt-1'>
             <span>Total</span>
-            <span>{formatKes(order.total_kes)}</span>
+            <span>{formatKes(order.total_amount)}</span>
           </div>
-          {order.deposit_amount_kes !== null &&
-            order.deposit_amount_kes > 0 && (
-              <div className='flex justify-between text-primary'>
-                <span>Deposit Paid</span>
-                <span>{formatKes(order.deposit_amount_kes)}</span>
-              </div>
-            )}
-          {order.balance_due_kes !== null && order.balance_due_kes > 0 && (
+          {order.deposit_amount !== null && order.deposit_amount > 0 && (
+            <div className='flex justify-between text-primary'>
+              <span>Deposit Paid</span>
+              <span>{formatKes(order.deposit_amount)}</span>
+            </div>
+          )}
+          {order.balance_due !== null && order.balance_due > 0 && (
             <div className='flex justify-between text-warning'>
               <span>Balance Due</span>
-              <span>{formatKes(order.balance_due_kes)}</span>
+              <span>{formatKes(order.balance_due)}</span>
             </div>
           )}
         </div>
       </div>
 
       {/* Shipping Address */}
-      {shipping && (shipping.full_name ?? shipping.city ?? shipping.county) && (
+      {shipping && (
         <div className='rounded-lg border border-border bg-surface-variant p-4'>
           <h3 className='mb-2 font-medium text-ink'>Shipping Address</h3>
           <p className='text-sm text-ink-muted'>
-            {shipping.full_name && (
-              <>
-                {shipping.full_name}
-                <br />
-              </>
-            )}
-            {shipping.city && <span>{shipping.city}</span>}
-            {shipping.county && (
-              <span>
-                {shipping.city ? `, ${shipping.county}` : shipping.county}
-              </span>
-            )}
+            <span className='font-semibold text-ink'>
+              {shipping.recipient_name}
+            </span>
+            <br />
+            {shipping.building_name}, {shipping.house_or_office_number}
+            {shipping.road_or_street ? `, ${shipping.road_or_street}` : ""}
+            <br />
+            {shipping.estate_or_suburb}, {shipping.city_or_town}
+            {shipping.county ? `, ${shipping.county}` : ""}
+            <br />
+            {shipping.recipient_phone}
+            {shipping.alternative_phone
+              ? ` / ${shipping.alternative_phone}`
+              : ""}
+            <br />
+            <span className='text-xs text-ink-muted/80'>
+              Nearest Landmark: {shipping.landmark}
+            </span>
           </p>
         </div>
       )}
