@@ -31,12 +31,12 @@ export function OrderItemsList({ items }: OrderItemsListProps) {
             </div>
             <div className='text-right'>
               <p className='text-sm font-medium text-ink'>
-                {formatKes(item.unit_price_kes)}
+                {formatKes(item.unit_price)}
               </p>
               {/* Restored the UI block since it's back in the DB! */}
-              {item.deposit_kes > 0 && (
+              {item.deposit_amount > 0 && (
                 <p className='text-xs text-primary'>
-                  Deposit: {formatKes(item.deposit_kes)}
+                  Deposit: {formatKes(item.deposit_amount)}
                 </p>
               )}
             </div>
