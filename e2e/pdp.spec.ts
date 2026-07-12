@@ -21,12 +21,10 @@ test.describe("Product Detail Page", () => {
     await expect(page.locator("img").first()).toBeVisible()
   })
 
-  test("renders error for non-existent product", async ({ page }) => {
+  test("returns 404 for non-existent product", async ({ page }) => {
     const response = await page.goto(
       "/products/non-existent-product-xyz",
     )
-    await expect(
-      page.locator('meta[name="robots"]'),
-    ).toHaveAttribute("content", /index|follow/)
+    expect(response?.status()).toBe(404)
   })
 })

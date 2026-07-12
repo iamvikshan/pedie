@@ -42,7 +42,3 @@ export async function setSessionCookie(page: Page, sessionId: string) {
     },
   ])
 }
-
-export async function closeDb(): Promise<void> {
-  await sql.end()
-}

@@ -19,7 +19,7 @@ export default defineConfig({
   ],
   webServer: {
     command:
-      "NEXT_TELEMETRY_DISABLED=1 REACT_EDITOR=code-insiders next dev --turbopack",
+      "NEXT_TELEMETRY_DISABLED=1 next dev --turbopack",
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,
     timeout: 120000,
