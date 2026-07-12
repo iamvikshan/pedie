@@ -663,11 +663,10 @@ Below is the directory tree of tracked files in this repository:
     `-- ui
         |-- admin.ts
         |-- auth.ts
-        |-- checkout.ts
         |-- email.ts
         |-- filters.ts
         |-- navigation.ts
         `-- store.ts
 
-148 directories, 517 files
+148 directories, 516 files
 ```

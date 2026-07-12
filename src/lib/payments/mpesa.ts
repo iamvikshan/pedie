@@ -1,9 +1,4 @@
-/**
- * M-Pesa Daraja API client (sandbox)
- * https://developer.safaricom.co.ke/APIs/MpesaExpressSimulate
- */
-
-const SANDBOX_URL = "https://sandbox.safaricom.co.ke"
+import { MPESA_API_URL } from "@/config"
 
 /** Format phone for Daraja (254XXXXXXXXX) */
 export function formatPhoneForDaraja(phone: string): string {
@@ -35,7 +30,7 @@ export async function getOAuthToken(): Promise<string> {
     "base64",
   )
   const res = await fetch(
-    `${SANDBOX_URL}/oauth/v1/generate?grant_type=client_credentials`,
+    `${MPESA_API_URL}/oauth/v1/generate?grant_type=client_credentials`,
     { headers: { Authorization: `Basic ${auth}` } },
   )
   if (!res.ok) throw new Error(`OAuth failed: ${res.status}`)
@@ -93,7 +88,7 @@ export async function initiateSTKPush(
   const password = generatePassword(shortcode, passkey, timestamp)
   const phone = formatPhoneForDaraja(req.phone)
 
-  const res = await fetch(`${SANDBOX_URL}/mpesa/stkpush/v1/processrequest`, {
+  const res = await fetch(`${MPESA_API_URL}/mpesa/stkpush/v1/processrequest`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
@@ -195,7 +190,7 @@ export async function querySTKStatus(
   const timestamp = getTimestamp()
   const password = generatePassword(shortcode, passkey, timestamp)
 
-  const res = await fetch(`${SANDBOX_URL}/mpesa/stkpushquery/v1/query`, {
+  const res = await fetch(`${MPESA_API_URL}/mpesa/stkpushquery/v1/query`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,

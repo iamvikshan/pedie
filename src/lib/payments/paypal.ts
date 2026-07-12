@@ -4,9 +4,9 @@
  */
 
 import { kesToUsd } from "@/lib/utils/pricing"
+import { SITE_URL, PAYPAL_API_URL } from "@/config"
 
-const PAYPAL_BASE =
-  process.env.PAYPAL_API_URL ?? "https://api-m.sandbox.paypal.com"
+const PAYPAL_BASE = PAYPAL_API_URL
 
 const PAYPAL_ORDER_ID_PATTERN = /^[A-Za-z0-9_-]+$/
 
@@ -85,8 +85,8 @@ export async function createPayPalOrder(
             brand_name: "Pedie Tech",
             landing_page: "NO_PREFERENCE",
             user_action: "PAY_NOW",
-            return_url: `${process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000"}/api/payments/paypal/capture`,
-            cancel_url: `${process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000"}/account/checkout?cancelled=true`,
+            return_url: `${SITE_URL}/api/payments/paypal/capture`,
+            cancel_url: `${SITE_URL}/checkout?cancelled=true`,
           },
         },
       },
