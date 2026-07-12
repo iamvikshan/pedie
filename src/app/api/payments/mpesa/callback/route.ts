@@ -1,22 +1,20 @@
-import {
-  getOrderByPaymentRef,
-  updateOrderStatus,
-} from "@/lib/data/admin/orders"
+import { getOrderByPaymentRef } from "@/lib/data/orders"
 import { sendPaymentConfirmation } from "@lib/email/send"
 import { formatUserName } from "@lib/utils/user"
 import type { STKCallback } from "@lib/payments/mpesa"
 import { parseCallback } from "@lib/payments/mpesa"
 import { createAdminClient } from "@lib/supabase/admin"
+import type { Json } from "@app-types/supabase"
 import { NextResponse } from "next/server"
 
-const TERMINAL_STATES = new Set(["confirmed", "delivered", "cancelled"])
+const TERMINAL_STATES = new Set(["processing", "delivered", "cancelled"])
 
 const SAFARICOM_IP_RANGES = ["196.201.214.", "196.201.212.", "196.201.213."]
 
 export async function POST(request: Request) {
   const clientIp =
-    request.headers.get("x-real-ip")?.trim() ||
-    request.headers.get("x-vercel-forwarded-for")?.trim() ||
+    request.headers.get("x-real-ip")?.trim() ??
+    request.headers.get("x-vercel-forwarded-for")?.trim() ??
     (() => {
       const forwarded = request.headers.get("x-forwarded-for")
       if (!forwarded) return ""
@@ -57,39 +55,40 @@ export async function POST(request: Request) {
       return NextResponse.json({ ResultCode: 0, ResultDesc: "Accepted" })
     }
 
-    if (TERMINAL_STATES.has(order.status ?? "")) {
+    if (TERMINAL_STATES.has(order.status)) {
       return NextResponse.json({ ResultCode: 0, ResultDesc: "Accepted" })
     }
 
     if (result.success) {
-      // V2.1: 1. Update the order status (without the receipt number)
-      await updateOrderStatus(order.id, "confirmed")
-
-      // V2.1: 2. Update the transactions ledger with the receipt number
+      // Update order table columns with the receipt number and raw payload metadata
+      // (The database handle_order_payment_state_transition trigger automatically transitions status to 'processing')
       await supabase
-        .from("transactions")
+        .from("orders")
         .update({
-          receipt_number: result.mpesaReceiptNumber || null,
-          status: "completed",
+          gateway_transaction_id:
+            result.mpesaReceiptNumber ?? result.checkoutRequestId,
+          payment_metadata: body as Json,
+          payment_method: "mpesa",
           updated_at: new Date().toISOString(),
         })
-        .eq("checkout_request_id", result.checkoutRequestId)
+        .eq("id", order.id)
 
       // Fire-and-forget email notification
       void (async () => {
         try {
           const { data: userData } = await supabase.auth.admin.getUserById(
-            order.user_id,
+            order.user_id ?? "",
           )
-          if (userData?.user?.email) {
+          if (userData.user?.email) {
+            const meta = userData.user.user_metadata as Record<string, unknown>
             await sendPaymentConfirmation(userData.user.email, {
               userName: formatUserName(
-                userData.user.user_metadata?.first_name,
-                userData.user.user_metadata?.last_name,
-                userData.user.user_metadata?.full_name || "Customer",
+                meta.first_name as string | undefined,
+                meta.last_name as string | undefined,
+                meta.full_name as string | undefined,
               ),
               orderId: order.id,
-              amount: order.deposit_amount_kes ?? 0,
+              amount: order.deposit_amount,
               paymentMethod: "mpesa",
               receiptNumber: result.mpesaReceiptNumber ?? "N/A",
             })
@@ -102,17 +101,14 @@ export async function POST(request: Request) {
         }
       })()
     } else {
-      if (order.status !== "confirmed") {
-        await updateOrderStatus(order.id, "cancelled")
-        // V2.1: Mark transaction as failed
-        await supabase
-          .from("transactions")
-          .update({
-            status: "failed",
-            updated_at: new Date().toISOString(),
-          })
-          .eq("checkout_request_id", result.checkoutRequestId)
-      }
+      // Log the failure in payment_metadata, but do NOT cancel the order (leave as payment_due for retry)
+      await supabase
+        .from("orders")
+        .update({
+          payment_metadata: body as Json,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", order.id)
       console.warn("M-Pesa payment failed:", result.resultDesc)
     }
 

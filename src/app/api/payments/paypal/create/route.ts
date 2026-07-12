@@ -1,4 +1,4 @@
-import { getOrderById } from "@/lib/data/admin/orders"
+import { getOrderById } from "@/lib/data/orders"
 import { getUser } from "@lib/auth"
 import { createPayPalOrder, getApprovalUrl } from "@lib/payments/paypal"
 import { createRateLimiter } from "@lib/security/rateLimit"
@@ -21,16 +21,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Too many requests" }, { status: 429 })
     }
 
-    const { orderId } = await request.json()
+    const { order_id } = (await request.json()) as { order_id: string }
 
-    if (!orderId) {
+    if (!order_id) {
       return NextResponse.json(
-        { error: "orderId is required" },
+        { error: "order_id is required" },
         { status: 400 },
       )
     }
 
-    const order = await getOrderById(orderId)
+    const order = await getOrderById(order_id)
     if (order?.user_id !== user.id) {
       return NextResponse.json(
         { error: "Order not available" },
@@ -38,14 +38,14 @@ export async function POST(request: Request) {
       )
     }
 
-    if (order.status !== "pending") {
+    if (order.status !== "payment_due") {
       return NextResponse.json(
-        { error: "Order is not in pending status" },
+        { error: "Order is not in payment_due status" },
         { status: 400 },
       )
     }
 
-    const amountKes = order.deposit_amount_kes ?? 0
+    const amountKes = order.deposit_amount
 
     if (amountKes <= 0) {
       return NextResponse.json(
@@ -54,7 +54,10 @@ export async function POST(request: Request) {
       )
     }
 
-    const paypalOrder = await createPayPalOrder({ amountKes, orderId })
+    const paypalOrder = await createPayPalOrder({
+      amountKes,
+      orderId: order_id,
+    })
     const approvalUrl = getApprovalUrl(paypalOrder)
 
     if (!approvalUrl) {
@@ -65,8 +68,8 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({
-      paypalOrderId: paypalOrder.id,
-      approvalUrl,
+      paypal_order_id: paypalOrder.id,
+      approval_url: approvalUrl,
       status: paypalOrder.status,
     })
   } catch (error) {

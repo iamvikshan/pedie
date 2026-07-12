@@ -1,4 +1,3 @@
-import { updateOrderStatus } from "@/lib/data/admin/orders"
 import { getUser } from "@lib/auth"
 import { initiateSTKPush } from "@lib/payments/mpesa"
 import { createRateLimiter } from "@lib/security/rateLimit"
@@ -22,20 +21,25 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Too many requests" }, { status: 429 })
     }
 
-    const { phone, amount, orderId } = await request.json()
+    const body = (await request.json()) as {
+      phone: string
+      amount: number
+      order_id: string
+    }
+    const { phone, amount, order_id } = body
 
-    if (!phone || amount == null || !orderId) {
+    if (!phone || !amount || !order_id) {
       return NextResponse.json(
-        { error: "phone, amount, and orderId are required" },
+        { error: "phone, amount, and order_id are required" },
         { status: 400 },
       )
     }
 
-    const result = await initiateSTKPush({ phone, amount, orderId })
+    const result = await initiateSTKPush({ phone, amount, orderId: order_id })
 
     if (!result.CheckoutRequestID) {
       console.error("STK Push response missing CheckoutRequestID", {
-        orderId,
+        order_id,
         responseCode: result.ResponseCode,
       })
       return NextResponse.json(
@@ -45,23 +49,23 @@ export async function POST(request: Request) {
     }
 
     try {
-      await updateOrderStatus(orderId, "pending")
-
       const supabase = createAdminClient()
 
-      // V2.1 FIX: Added amount_kes and payment_method
-      await supabase.from("transactions").insert({
-        order_id: orderId,
-        checkout_request_id: result.CheckoutRequestID,
-        status: "pending",
-        amount_kes: amount,
-        payment_method: "mpesa",
-      })
+      // Store mpesa checkout transaction ID directly into orders gateway_transaction_id column
+      await supabase
+        .from("orders")
+        .update({
+          status: "payment_due",
+          gateway_transaction_id: result.CheckoutRequestID,
+          payment_method: "mpesa",
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", order_id)
     } catch (persistError) {
       const errorName =
         persistError instanceof Error ? persistError.name : "UnknownError"
       console.error("Order state persistence failed", {
-        orderId,
+        order_id,
         checkoutRequestId: result.CheckoutRequestID,
         errorType: errorName,
       })
