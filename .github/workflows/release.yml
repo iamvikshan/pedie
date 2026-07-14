@@ -50,6 +50,7 @@ jobs:
       new_tag: ${{ steps.resolve.outputs.new_tag }}
       is_prerelease: ${{ steps.detect.outputs.prerelease }}
       is_draft: ${{ steps.detect.outputs.draft }}
+      make_latest: ${{ steps.detect.outputs.make_latest }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7.0.0
@@ -115,19 +116,18 @@ jobs:
         if: steps.resolve.outputs.new_tag != ''
         run: |
           TAG="${{ steps.resolve.outputs.new_tag }}"
-
-          if echo "$TAG" | grep -Eq '^v?[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.]+)+$'; then
-            echo "prerelease=true" >> $GITHUB_OUTPUT
-          elif [ "${{ github.event.inputs.prerelease }}" == "true" ]; then
-            echo "prerelease=true" >> $GITHUB_OUTPUT
-          else
-            echo "prerelease=false" >> $GITHUB_OUTPUT
-          fi
-
-          if [ "${{ github.event.inputs.draft }}" == "true" ]; then
+          if [ "${{ github.event.inputs.draft }}" == "true" ] || echo "$TAG" | grep -iq 'alpha'; then
             echo "draft=true" >> $GITHUB_OUTPUT
+            echo "prerelease=true" >> $GITHUB_OUTPUT
+            echo "make_latest=false" >> $GITHUB_OUTPUT
+          elif [ "${{ github.event.inputs.prerelease }}" == "true" ] || echo "$TAG" | grep -Eq '^v?[0-9]+\.[0-9]+\.[0-9]+(-.*)+$'; then
+            echo "draft=false" >> $GITHUB_OUTPUT
+            echo "prerelease=true" >> $GITHUB_OUTPUT
+            echo "make_latest=false" >> $GITHUB_OUTPUT
           else
             echo "draft=false" >> $GITHUB_OUTPUT
+            echo "prerelease=false" >> $GITHUB_OUTPUT
+            echo "make_latest=true" >> $GITHUB_OUTPUT
           fi
 
   publish:
@@ -165,6 +165,19 @@ jobs:
           mv package.json.tmp package.json
           bun install --lockfile-only
 
+      - name: Prepare temporary upstream tags for changelog generation
+        if: github.ref_type != 'tag'
+        run: |
+          TEMP_URL="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          TAG_COUNT=$(git tag -l | wc -l)
+          if [ "$TAG_COUNT" -eq 0 ]; then
+            ROOT_COMMIT=$(git rev-list --max-parents=0 HEAD | tail -n 1)
+            git tag v0.0.0-0.root $ROOT_COMMIT
+            git push "$TEMP_URL" v0.0.0-0.root
+          fi
+          git tag -f ${{ needs.prepare.outputs.new_tag }}
+          git push -f "$TEMP_URL" ${{ needs.prepare.outputs.new_tag }}
+
       - name: Generate release changelog
         uses: requarks/changelog-action@v1.10.3
         with:
@@ -172,27 +185,33 @@ jobs:
           tag: ${{ needs.prepare.outputs.new_tag }}
           writeToFile: true
 
-      - name: Commit version and changelog artifacts
-        if: github.ref_type != 'tag'
-        uses: stefanzweifel/git-auto-commit-action@v5
-        with:
-          commit_message: "chore(release): ${{ needs.prepare.outputs.new_tag }} [skip ci]"
-          branch: ${{ github.ref_name }}
-          file_pattern: CHANGELOG.md package.json bun.lock bun.lockb
-
-      - name: Push release tag
+      - name: Execute checkmate cleanup, commit artifacts, and push final release
         if: github.ref_type != 'tag'
         run: |
-          git tag -f ${{ needs.prepare.outputs.new_tag }}
-          git push -f origin ${{ needs.prepare.outputs.new_tag }}
+          TEMP_URL="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git push "$TEMP_URL" --delete ${{ needs.prepare.outputs.new_tag }} 2>/dev/null || true
+          if git rev-parse -q --verify "refs/tags/v0.0.0-0.root" >/dev/null; then
+            git push "$TEMP_URL" --delete v0.0.0-0.root 2>/dev/null || true
+            git tag -d v0.0.0-0.root 2>/dev/null || true
+          fi
+          git config user.name "iamvikshan"
+          git config user.email "vixshan@gmail.com"
+          git add package.json CHANGELOG.md bun.lock* 2>/dev/null || true
+          if ! git diff --staged --quiet; then
+            git commit -m "chore(release): ${{ needs.prepare.outputs.new_tag }} [skip ci]"
+            git push "$TEMP_URL" HEAD:${{ github.ref_name }}
+          fi
+          git tag -f ${{ needs.prepare.outputs.new_tag }} HEAD
+          git push -f "$TEMP_URL" ${{ needs.prepare.outputs.new_tag }}
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v3.0.2
         with:
+          token: ${{ secrets.GH_TOKEN }}
           tag_name: ${{ needs.prepare.outputs.new_tag }}
           name: ${{ needs.prepare.outputs.new_tag }}
           body_path: CHANGELOG.md
           prerelease: ${{ needs.prepare.outputs.is_prerelease == 'true' }}
           draft: ${{ needs.prepare.outputs.is_draft == 'true' }}
-          make_latest: ${{ needs.prepare.outputs.is_prerelease == 'false' && 'true' || 'false' }}
+          make_latest: ${{ needs.prepare.outputs.make_latest }}
           generate_release_notes: false
