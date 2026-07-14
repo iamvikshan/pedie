@@ -33,8 +33,8 @@ export async function seedTestOrder(params?: {
 
   const order = rows[0] as OrderRow
 
-  await sql` INSERT INTO public.order_items (order_id, offer_id, quantity, unit_price, line_total)
-    SELECT ${order.id}, ${offerId}, ${quantity}, o.checkout_price, o.checkout_price * ${quantity}
+  await sql` INSERT INTO public.order_items (order_id, offer_id, quantity, unit_price)
+    SELECT ${order.id}, ${offerId}, ${quantity}, o.price
     FROM public.offers o
     WHERE o.id = ${offerId}`
 
