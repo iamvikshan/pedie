@@ -13,6 +13,7 @@ import { Button } from "@components/ui/button"
 import { cancelOrder } from "@lib/actions/orders"
 import { MpesaPayment } from "./mpesa-payment"
 import { PaypalPayment } from "./paypal-payment"
+import { formatPrice } from "@/lib/format"
 
 type PaymentRecoveryProps = {
   orderId: string
@@ -98,15 +99,9 @@ export function PaymentRecovery({
     void handleCancel()
   }, [handleCancel])
 
-  const formattedTotal = new Intl.NumberFormat("en-KE", {
-    style: "currency",
-    currency: "KES",
-  }).format(order.total_amount)
+  const formattedTotal = formatPrice(order.total_amount)
 
-  const formattedDeposit = new Intl.NumberFormat("en-KE", {
-    style: "currency",
-    currency: "KES",
-  }).format(order.deposit_amount)
+  const formattedDeposit = formatPrice(order.deposit_amount)
 
   const paymentMethodLabel =
     order.payment_method === "mpesa"

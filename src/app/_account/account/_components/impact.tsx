@@ -1,5 +1,6 @@
 import { ProfileStatCard } from "@/app/_account/account/_components/profile-stat-card"
 import { TbLeaf } from "react-icons/tb"
+import { formatPrice } from "@/lib/format"
 
 type DashboardImpactCardProps = {
   impactData:
@@ -28,7 +29,7 @@ export function DashboardImpactCard({ impactData }: DashboardImpactCardProps) {
         leftStat={{ label: "REFURBISHED", value: devicesRefurbished }}
         rightStat={{
           label: "SAVED",
-          value: `KES ${totalSavedKes.toLocaleString()}`,
+          value: formatPrice(totalSavedKes),
           valueClass: "text-primary",
         }}
       />

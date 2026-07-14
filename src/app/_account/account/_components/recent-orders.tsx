@@ -1,5 +1,6 @@
 import React from "react"
 import { CardShell } from "@components/ui/card-shell"
+import { formatPrice } from "@/lib/format"
 import { Button } from "@components/ui/button"
 import { Badge } from "@components/ui/badge"
 import { ListTile } from "@components/ui/list-tile"
@@ -64,7 +65,7 @@ export function DashboardRecentOrders({ orders }: DashboardRecentOrdersProps) {
                 title={`Order #${order.id.slice(0, 8)}`}
                 subtitle={
                   <span className='font-mono text-xs'>
-                    KES {order.total_amount.toLocaleString()}
+                    {formatPrice(order.total_amount)}
                   </span>
                 }
                 trailing={

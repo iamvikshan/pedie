@@ -620,6 +620,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |-- format
 |   |   |   |-- price.test.ts
 |   |   |   `-- price.ts
+|   |   |-- format.ts
 |   |   |-- motion.test.ts
 |   |   |-- motion.ts
 |   |   |-- payments
@@ -697,5 +698,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-149 directories, 544 files
+149 directories, 545 files
 ```

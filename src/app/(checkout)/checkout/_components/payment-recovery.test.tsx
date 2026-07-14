@@ -65,8 +65,8 @@ describe("PaymentRecovery Component", () => {
     expect(screen.getByText("ORD-9999")).toBeInTheDocument()
     expect(screen.getByText("M-Pesa")).toBeInTheDocument()
     // Currencies are formatted using KES locale
-    expect(screen.getByText(/Ksh\s*5,000\.00/i)).toBeInTheDocument()
-    expect(screen.getByText(/Ksh\s*15,000\.00/i)).toBeInTheDocument()
+    expect(screen.getByText(/KES\s*5,000/i)).toBeInTheDocument()
+    expect(screen.getByText(/KES\s*15,000/i)).toBeInTheDocument()
 
     // Control buttons should be visible
     expect(

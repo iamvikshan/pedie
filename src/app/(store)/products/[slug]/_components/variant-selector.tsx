@@ -28,15 +28,16 @@ export default function VariantSelector({
   disabled = false,
 }: VariantSelectorProps) {
   const currentSibling =
-    siblings.find(s => s.slug === currentSlug) ??
     (selectedOffer
-      ? siblings.find(
-          s =>
-            s.storage === selectedOffer.storage &&
-            s.color === selectedOffer.color,
-        )
+      ? siblings.find(s => s.product_id === selectedOffer.product_id)
       : undefined) ??
+    siblings.find(s => s.slug === currentSlug) ??
     siblings[0]
+
+  const variantOffers = useMemo(() => {
+    if (!currentSibling) return []
+    return offers.filter(o => o.product_id === currentSibling.product_id)
+  }, [offers, currentSibling])
 
   // Extract unique storages and colors from siblings
   const storages = [
@@ -96,34 +97,34 @@ export default function VariantSelector({
   // Memoize unique conditions inside the variant offers
   const uniqueConditions = useMemo(() => {
     const conditionsMap = new Map<string, (typeof offers)[0]>()
-    const sortedOffers = [...offers].sort((a, b) => a.price - b.price)
+    const sortedOffers = [...variantOffers].sort((a, b) => a.price - b.price)
     sortedOffers.forEach(o => {
       if (!conditionsMap.has(o.condition)) {
         conditionsMap.set(o.condition, o)
       }
     })
     return [...conditionsMap.values()]
-  }, [offers])
+  }, [variantOffers])
 
   const handleSelectCondition = useCallback(
     (selectedCondOffer: (typeof offers)[0]) => {
-      const matching = offers
+      const matching = variantOffers
         .filter(o => o.condition === selectedCondOffer.condition)
         .sort((a, b) => a.price - b.price)
       if (matching[0]) {
         onSelectOffer(matching[0])
       }
     },
-    [offers, onSelectOffer],
+    [variantOffers, onSelectOffer],
   )
 
   // Memoize offers matching selected condition for the stack view
   const matchingOffersForCondition = useMemo(() => {
     if (!selectedOffer) return []
-    return offers
+    return variantOffers
       .filter(o => o.condition === selectedOffer.condition)
       .sort((a, b) => a.price - b.price)
-  }, [offers, selectedOffer])
+  }, [variantOffers, selectedOffer])
 
   const handleStackOfferClick = useCallback(
     (e: React.MouseEvent<HTMLButtonElement>) => {
