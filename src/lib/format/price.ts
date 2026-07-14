@@ -1,3 +1,5 @@
+import { formatPrice } from "../format"
+
 export type PricingUI = {
   displayPrice: number
   strikethroughPrice: number | null
@@ -7,7 +9,7 @@ export type PricingUI = {
 
 /** Format a KES amount as a localized display string. */
 export function formatKes(amount: number): string {
-  return `KES ${amount.toLocaleString("en-KE")}`
+  return formatPrice(amount)
 }
 
 export type DbPricingFields = {

@@ -145,6 +145,7 @@ export const availableFiltersSchema = z
     storages: z.record(z.string(), z.number()),
     colors: z.record(z.string(), z.number()),
     attributes: z.record(z.string(), z.record(z.string(), z.number())),
+    discount_status: z.record(z.string(), z.number()),
     price_range: z.object({
       min: z.number(),
       max: z.number(),

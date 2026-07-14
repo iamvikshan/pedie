@@ -70,6 +70,7 @@ export async function getFacetCounts(
       brands: {},
       categories: {},
       attributes: {},
+      discount_status: {},
       price_range: { min: 0, max: 0 },
       total: 0,
     }
@@ -86,6 +87,7 @@ export async function getFacetCounts(
       brands: {},
       categories: {},
       attributes: {},
+      discount_status: {},
       price_range: { min: 0, max: 0 },
       total: 0,
     }
@@ -126,6 +128,7 @@ export async function getStorefrontPDP(slug: string) {
         ...o,
         color: v.color,
         storage: v.storage,
+        product_id: v.product_id,
       })),
     )
 
@@ -183,7 +186,7 @@ export async function getRelatedStorefrontProducts(
 export async function getStorefrontProducts(params?: {
   category_slug?: PublicVwStorefrontPlpRow["category_slug"]
   brand_slug?: PublicVwStorefrontPlpRow["brand_slug"]
-  discount_pct_gt?: number
+  hasDiscount?: boolean
   page?: number
   limit?: number
 }): Promise<
@@ -201,7 +204,7 @@ export async function getStorefrontProducts(params?: {
   if (params?.brand_slug) {
     query = query.eq("brand_slug", params.brand_slug)
   }
-  if (params?.discount_pct_gt !== undefined && params.discount_pct_gt > 0) {
+  if (params?.hasDiscount) {
     query = query.not("discount_badge", "is", null)
   }
 
