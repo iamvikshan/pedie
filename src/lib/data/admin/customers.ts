@@ -1,12 +1,12 @@
 // @deprecated - Scheduled for Phase 5 (EverShop 1:1 Port). Do not refactor.
-import { createAdminClient } from "@lib/supabase/admin"
-import type { AdminPaginatedResult } from "@app-types/ui/admin"
 import type {
   AdminReviewRow,
-  UserRole,
-  Profile as ProfileRow,
   OrderRow,
-} from "@app-types/crm"
+  Profile as ProfileRow,
+  UserRole,
+} from "@app-types/banned/crm"
+import type { AdminPaginatedResult } from "@app-types/ui/admin"
+import { createAdminClient } from "@lib/supabase/admin"
 
 import type {
   AdminCustomerFilters,

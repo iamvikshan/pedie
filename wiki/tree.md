@@ -131,161 +131,6 @@ Below is the directory tree of tracked files in this repository:
 |   `-- translate-profiles.ts
 |-- src
 |   |-- app
-|   |   |-- (account)
-|   |   |   `-- account
-|   |   |       |-- _components
-|   |   |       |   |-- action-card.tsx
-|   |   |       |   |-- actions-grid.tsx
-|   |   |       |   |-- address.tsx
-|   |   |       |   |-- back.tsx
-|   |   |       |   |-- client.tsx
-|   |   |       |   |-- dock.tsx
-|   |   |       |   |-- hero-pattern.tsx
-|   |   |       |   |-- hero-shell.tsx
-|   |   |       |   |-- hero.tsx
-|   |   |       |   |-- impact.tsx
-|   |   |       |   |-- mobile-profile.tsx
-|   |   |       |   |-- profile-stat-card.tsx
-|   |   |       |   |-- recent-orders.tsx
-|   |   |       |   |-- role-badge.tsx
-|   |   |       |   `-- spinner.tsx
-|   |   |       |-- layout.tsx
-|   |   |       |-- orders
-|   |   |       |   |-- [id]
-|   |   |       |   |   `-- page.tsx
-|   |   |       |   `-- page.tsx
-|   |   |       |-- page.test.tsx
-|   |   |       |-- page.tsx
-|   |   |       `-- settings
-|   |   |           |-- _components
-|   |   |           |   `-- profile-form.tsx
-|   |   |           `-- page.tsx
-|   |   |-- (admin)
-|   |   |   `-- admin
-|   |   |       |-- _components
-|   |   |       |   |-- admin-page-layout.tsx
-|   |   |       |   |-- admin-pagination.tsx
-|   |   |       |   |-- admin-user-menu-dropdown.tsx
-|   |   |       |   |-- admin-workspace-shell.tsx
-|   |   |       |   |-- brand-form.tsx
-|   |   |       |   |-- category-form.tsx
-|   |   |       |   |-- command-palette.tsx
-|   |   |       |   |-- data-table-pagination.tsx
-|   |   |       |   |-- data-table.tsx
-|   |   |       |   |-- glass-modal.tsx
-|   |   |       |   |-- grid-bulk-action-dock.tsx
-|   |   |       |   |-- grid-search-input.tsx
-|   |   |       |   |-- kpi-cards.tsx
-|   |   |       |   |-- listing-form.tsx
-|   |   |       |   |-- pim-trigger.tsx
-|   |   |       |   |-- product-form.tsx
-|   |   |       |   |-- recent-orders.tsx
-|   |   |       |   |-- revenue-chart.tsx
-|   |   |       |   |-- sidebar.tsx
-|   |   |       |   |-- table-utils.tsx
-|   |   |       |   |-- telemetry-terminal.tsx
-|   |   |       |   `-- universal-importer.tsx
-|   |   |       |-- _store
-|   |   |       |   `-- sourcingStore.ts
-|   |   |       |-- brands
-|   |   |       |   |-- brands-grid-client.tsx
-|   |   |       |   |-- columns.tsx
-|   |   |       |   `-- page.tsx
-|   |   |       |-- categories
-|   |   |       |   |-- client.tsx
-|   |   |       |   |-- columns.tsx
-|   |   |       |   |-- page.test.tsx
-|   |   |       |   `-- page.tsx
-|   |   |       |-- color-dictionary
-|   |   |       |   `-- page.tsx
-|   |   |       |-- customers
-|   |   |       |   |-- _components
-|   |   |       |   |   `-- customer-role-switcher.tsx
-|   |   |       |   |-- columns.tsx
-|   |   |       |   |-- customers-grid-client.tsx
-|   |   |       |   |-- page.test.tsx
-|   |   |       |   `-- page.tsx
-|   |   |       |-- delivery-zones
-|   |   |       |   `-- page.tsx
-|   |   |       |-- import-metadata
-|   |   |       |   `-- page.tsx
-|   |   |       |-- layout.test.tsx
-|   |   |       |-- layout.tsx
-|   |   |       |-- listings
-|   |   |       |   |-- _components
-|   |   |       |   |   |-- sourcing-importer.tsx
-|   |   |       |   |   `-- sourcing-trigger.tsx
-|   |   |       |   |-- columns.tsx
-|   |   |       |   |-- listings-grid-client.tsx
-|   |   |       |   |-- page.test.tsx
-|   |   |       |   `-- page.tsx
-|   |   |       |-- logistics
-|   |   |       |   `-- page.tsx
-|   |   |       |-- media
-|   |   |       |   |-- _components
-|   |   |       |   |   |-- asset-card.tsx
-|   |   |       |   |   |-- media-view-controller.tsx
-|   |   |       |   |   |-- reconciliation-dashboard.tsx
-|   |   |       |   |   |-- rename-button.tsx
-|   |   |       |   |   `-- smart-uploader.tsx
-|   |   |       |   |-- client.tsx
-|   |   |       |   |-- columns.tsx
-|   |   |       |   |-- maintenance-columns.tsx
-|   |   |       |   |-- media-grid-client.tsx
-|   |   |       |   |-- new
-|   |   |       |   |   `-- page.tsx
-|   |   |       |   `-- page.tsx
-|   |   |       |-- new
-|   |   |       |   |-- drafts
-|   |   |       |   |   |-- client.tsx
-|   |   |       |   |   `-- page.tsx
-|   |   |       |   |-- loaders
-|   |   |       |   |   |-- create-brand-client.tsx
-|   |   |       |   |   |-- create-brand-loader.tsx
-|   |   |       |   |   |-- create-category-client.tsx
-|   |   |       |   |   |-- create-category-loader.tsx
-|   |   |       |   |   |-- create-listing-client.tsx
-|   |   |       |   |   |-- create-listing-loader.tsx
-|   |   |       |   |   |-- create-product-client.tsx
-|   |   |       |   |   `-- create-product-loader.tsx
-|   |   |       |   `-- page.tsx
-|   |   |       |-- newsletter
-|   |   |       |   |-- columns.tsx
-|   |   |       |   |-- newsletter-grid-client.tsx
-|   |   |       |   |-- page.test.tsx
-|   |   |       |   `-- page.tsx
-|   |   |       |-- orders
-|   |   |       |   |-- _components
-|   |   |       |   |   |-- order-status-updater.tsx
-|   |   |       |   |   `-- tracking-form.tsx
-|   |   |       |   |-- columns.tsx
-|   |   |       |   |-- orders-grid-client.tsx
-|   |   |       |   |-- page.test.tsx
-|   |   |       |   `-- page.tsx
-|   |   |       |-- page.test.tsx
-|   |   |       |-- page.tsx
-|   |   |       |-- products
-|   |   |       |   |-- columns.tsx
-|   |   |       |   |-- page.test.tsx
-|   |   |       |   |-- page.tsx
-|   |   |       |   `-- products-grid-client.tsx
-|   |   |       |-- promotions
-|   |   |       |   `-- page.tsx
-|   |   |       |-- reviews
-|   |   |       |   |-- columns.tsx
-|   |   |       |   |-- page.test.tsx
-|   |   |       |   |-- page.tsx
-|   |   |       |   `-- reviews-grid-client.tsx
-|   |   |       |-- suppliers
-|   |   |       |   `-- page.tsx
-|   |   |       |-- sync
-|   |   |       |   |-- _components
-|   |   |       |   |   |-- sync-log.tsx
-|   |   |       |   |   `-- sync-status.tsx
-|   |   |       |   |-- page.test.tsx
-|   |   |       |   `-- page.tsx
-|   |   |       `-- transactions
-|   |   |           `-- page.tsx
 |   |   |-- (auth)
 |   |   |   `-- auth
 |   |   |       |-- _components
@@ -429,6 +274,161 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   `-- page.tsx
 |   |   |   `-- trade-in
 |   |   |       `-- page.tsx
+|   |   |-- _account
+|   |   |   `-- account
+|   |   |       |-- _components
+|   |   |       |   |-- action-card.tsx
+|   |   |       |   |-- actions-grid.tsx
+|   |   |       |   |-- address.tsx
+|   |   |       |   |-- back.tsx
+|   |   |       |   |-- client.tsx
+|   |   |       |   |-- dock.tsx
+|   |   |       |   |-- hero-pattern.tsx
+|   |   |       |   |-- hero-shell.tsx
+|   |   |       |   |-- hero.tsx
+|   |   |       |   |-- impact.tsx
+|   |   |       |   |-- mobile-profile.tsx
+|   |   |       |   |-- profile-stat-card.tsx
+|   |   |       |   |-- recent-orders.tsx
+|   |   |       |   |-- role-badge.tsx
+|   |   |       |   `-- spinner.tsx
+|   |   |       |-- layout.tsx
+|   |   |       |-- orders
+|   |   |       |   |-- [id]
+|   |   |       |   |   `-- page.tsx
+|   |   |       |   `-- page.tsx
+|   |   |       |-- page.test.tsx
+|   |   |       |-- page.tsx
+|   |   |       `-- settings
+|   |   |           |-- _components
+|   |   |           |   `-- profile-form.tsx
+|   |   |           `-- page.tsx
+|   |   |-- _admin
+|   |   |   `-- admin
+|   |   |       |-- _components
+|   |   |       |   |-- admin-page-layout.tsx
+|   |   |       |   |-- admin-pagination.tsx
+|   |   |       |   |-- admin-user-menu-dropdown.tsx
+|   |   |       |   |-- admin-workspace-shell.tsx
+|   |   |       |   |-- brand-form.tsx
+|   |   |       |   |-- category-form.tsx
+|   |   |       |   |-- command-palette.tsx
+|   |   |       |   |-- data-table-pagination.tsx
+|   |   |       |   |-- data-table.tsx
+|   |   |       |   |-- glass-modal.tsx
+|   |   |       |   |-- grid-bulk-action-dock.tsx
+|   |   |       |   |-- grid-search-input.tsx
+|   |   |       |   |-- kpi-cards.tsx
+|   |   |       |   |-- listing-form.tsx
+|   |   |       |   |-- pim-trigger.tsx
+|   |   |       |   |-- product-form.tsx
+|   |   |       |   |-- recent-orders.tsx
+|   |   |       |   |-- revenue-chart.tsx
+|   |   |       |   |-- sidebar.tsx
+|   |   |       |   |-- table-utils.tsx
+|   |   |       |   |-- telemetry-terminal.tsx
+|   |   |       |   `-- universal-importer.tsx
+|   |   |       |-- _store
+|   |   |       |   `-- sourcingStore.ts
+|   |   |       |-- brands
+|   |   |       |   |-- brands-grid-client.tsx
+|   |   |       |   |-- columns.tsx
+|   |   |       |   `-- page.tsx
+|   |   |       |-- categories
+|   |   |       |   |-- client.tsx
+|   |   |       |   |-- columns.tsx
+|   |   |       |   |-- page.test.tsx
+|   |   |       |   `-- page.tsx
+|   |   |       |-- color-dictionary
+|   |   |       |   `-- page.tsx
+|   |   |       |-- customers
+|   |   |       |   |-- _components
+|   |   |       |   |   `-- customer-role-switcher.tsx
+|   |   |       |   |-- columns.tsx
+|   |   |       |   |-- customers-grid-client.tsx
+|   |   |       |   |-- page.test.tsx
+|   |   |       |   `-- page.tsx
+|   |   |       |-- delivery-zones
+|   |   |       |   `-- page.tsx
+|   |   |       |-- import-metadata
+|   |   |       |   `-- page.tsx
+|   |   |       |-- layout.test.tsx
+|   |   |       |-- layout.tsx
+|   |   |       |-- listings
+|   |   |       |   |-- _components
+|   |   |       |   |   |-- sourcing-importer.tsx
+|   |   |       |   |   `-- sourcing-trigger.tsx
+|   |   |       |   |-- columns.tsx
+|   |   |       |   |-- listings-grid-client.tsx
+|   |   |       |   |-- page.test.tsx
+|   |   |       |   `-- page.tsx
+|   |   |       |-- logistics
+|   |   |       |   `-- page.tsx
+|   |   |       |-- media
+|   |   |       |   |-- _components
+|   |   |       |   |   |-- asset-card.tsx
+|   |   |       |   |   |-- media-view-controller.tsx
+|   |   |       |   |   |-- reconciliation-dashboard.tsx
+|   |   |       |   |   |-- rename-button.tsx
+|   |   |       |   |   `-- smart-uploader.tsx
+|   |   |       |   |-- client.tsx
+|   |   |       |   |-- columns.tsx
+|   |   |       |   |-- maintenance-columns.tsx
+|   |   |       |   |-- media-grid-client.tsx
+|   |   |       |   |-- new
+|   |   |       |   |   `-- page.tsx
+|   |   |       |   `-- page.tsx
+|   |   |       |-- new
+|   |   |       |   |-- drafts
+|   |   |       |   |   |-- client.tsx
+|   |   |       |   |   `-- page.tsx
+|   |   |       |   |-- loaders
+|   |   |       |   |   |-- create-brand-client.tsx
+|   |   |       |   |   |-- create-brand-loader.tsx
+|   |   |       |   |   |-- create-category-client.tsx
+|   |   |       |   |   |-- create-category-loader.tsx
+|   |   |       |   |   |-- create-listing-client.tsx
+|   |   |       |   |   |-- create-listing-loader.tsx
+|   |   |       |   |   |-- create-product-client.tsx
+|   |   |       |   |   `-- create-product-loader.tsx
+|   |   |       |   `-- page.tsx
+|   |   |       |-- newsletter
+|   |   |       |   |-- columns.tsx
+|   |   |       |   |-- newsletter-grid-client.tsx
+|   |   |       |   |-- page.test.tsx
+|   |   |       |   `-- page.tsx
+|   |   |       |-- orders
+|   |   |       |   |-- _components
+|   |   |       |   |   |-- order-status-updater.tsx
+|   |   |       |   |   `-- tracking-form.tsx
+|   |   |       |   |-- columns.tsx
+|   |   |       |   |-- orders-grid-client.tsx
+|   |   |       |   |-- page.test.tsx
+|   |   |       |   `-- page.tsx
+|   |   |       |-- page.test.tsx
+|   |   |       |-- page.tsx
+|   |   |       |-- products
+|   |   |       |   |-- columns.tsx
+|   |   |       |   |-- page.test.tsx
+|   |   |       |   |-- page.tsx
+|   |   |       |   `-- products-grid-client.tsx
+|   |   |       |-- promotions
+|   |   |       |   `-- page.tsx
+|   |   |       |-- reviews
+|   |   |       |   |-- columns.tsx
+|   |   |       |   |-- page.test.tsx
+|   |   |       |   |-- page.tsx
+|   |   |       |   `-- reviews-grid-client.tsx
+|   |   |       |-- suppliers
+|   |   |       |   `-- page.tsx
+|   |   |       |-- sync
+|   |   |       |   |-- _components
+|   |   |       |   |   |-- sync-log.tsx
+|   |   |       |   |   `-- sync-status.tsx
+|   |   |       |   |-- page.test.tsx
+|   |   |       |   `-- page.tsx
+|   |   |       `-- transactions
+|   |   |           `-- page.tsx
 |   |   |-- api
 |   |   |   |-- admin
 |   |   |   |   |-- brands
@@ -639,6 +639,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |-- client.ts
 |   |   |   |-- cookies.ts
 |   |   |   |-- server.ts
+|   |   |   |-- static.ts
 |   |   |   `-- utils.ts
 |   |   `-- utils
 |   |       |-- asset.ts
@@ -684,5 +685,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-148 directories, 532 files
+148 directories, 533 files
 ```

@@ -1,5 +1,5 @@
-import { requireAdmin } from "@lib/auth/adminGuard"
 import { getSyncHistory, logSyncResult } from "@data/admin"
+import { requireAdmin } from "@lib/auth/adminGuard"
 import { NextResponse } from "next/server"
 import { z } from "zod"
 
@@ -41,7 +41,8 @@ export async function POST(request: Request) {
       // No body or invalid JSON — default to 'pull'
     }
 
-    const { syncFromSheets, syncToSheets } = await import("@lib/sheets/sync")
+    const { syncFromSheets, syncToSheets } =
+      await import("@app-types/banned/sync")
     const startedAt = new Date().toISOString()
 
     try {

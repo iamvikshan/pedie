@@ -1,0 +1,93 @@
+import { createSelectColumn } from "@/app/_admin/admin/_components/table-utils"
+import { formatKes } from "@/lib/format/price"
+import { formatUserName } from "@lib/utils/user"
+import type { ColumnDef } from "@tanstack/react-table"
+import Link from "next/link"
+
+import type { AdminOrderRow } from "@app-types/banned/crm"
+
+const statusColors: Record<string, string> = {
+  pending: "bg-warning-bg text-warning",
+  confirmed: "bg-info-bg text-info",
+  processing: "bg-badge-premium/10 text-badge-premium",
+  shipped: "bg-info-bg text-info",
+  delivered: "bg-success-bg text-success",
+  cancelled: "bg-error-bg text-error",
+}
+
+export const orderColumns: ColumnDef<AdminOrderRow>[] = [
+  createSelectColumn<AdminOrderRow>(),
+  {
+    accessorKey: "id",
+    header: "Order ID",
+    cell: ({ row }) => {
+      const id = row.original.id
+      return (
+        <span className='font-mono text-sm' title={id}>
+          {id.slice(0, 8)}…
+        </span>
+      )
+    },
+  },
+  {
+    id: "customer",
+    header: "Customer",
+    cell: ({ row }) => {
+      const profile = row.original.profile
+      if (!profile) return "—"
+      return formatUserName(profile.first_name, profile.last_name, "—")
+    },
+  },
+  {
+    accessorKey: "status",
+    header: "Status",
+    cell: ({ row }) => {
+      const status = row.original.status ?? "pending"
+      return (
+        <span
+          className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium capitalize ${statusColors[status] ?? ""}`}
+        >
+          {status}
+        </span>
+      )
+    },
+  },
+  {
+    accessorKey: "payment_method",
+    header: "Payment",
+    cell: ({ row }) => {
+      const method = row.original.payment_method
+      return method ? method.toUpperCase() : "—"
+    },
+  },
+  {
+    accessorKey: "total_kes",
+    header: "Total",
+    cell: ({ row }) => formatKes(row.original.total_kes),
+  },
+  {
+    accessorKey: "created_at",
+    header: "Created",
+    cell: ({ row }) => {
+      const date = row.original.created_at
+      return date
+        ? new Date(date).toLocaleDateString("en-KE", {
+            timeZone: "Africa/Nairobi",
+          })
+        : "—"
+    },
+  },
+  {
+    id: "actions",
+    header: "",
+    cell: ({ row }) => (
+      <Link
+        href={`/admin/orders/${row.original.id}`}
+        className='text-sm text-primary hover:underline'
+      >
+        View
+      </Link>
+    ),
+    enableSorting: false,
+  },
+]

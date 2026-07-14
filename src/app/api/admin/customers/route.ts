@@ -1,9 +1,9 @@
-import { requireAdmin } from "@lib/auth/adminGuard"
 import { getAdminCustomers } from "@data/admin"
+import { requireAdmin } from "@lib/auth/adminGuard"
 import { NextResponse } from "next/server"
 
+import type { UserRole } from "@app-types/banned/crm"
 import type { AdminCustomerFilters } from "@app-types/ui/admin"
-import type { UserRole } from "@app-types/crm"
 
 export async function GET(request: Request) {
   try {

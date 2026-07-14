@@ -1,7 +1,7 @@
+import { logAdminEvent } from "@app-types/banned/audit"
+import { deleteProduct, productUpdateSchema, updateProduct } from "@data/admin"
 import { requireAdmin } from "@lib/auth/adminGuard"
-import { deleteProduct, updateProduct, productUpdateSchema } from "@data/admin"
 import { createAdminClient } from "@lib/supabase/admin"
-import { logAdminEvent } from "@lib/data/audit"
 import { NextResponse } from "next/server"
 
 async function syncPrimaryCategory(
