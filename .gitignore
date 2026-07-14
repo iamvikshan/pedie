@@ -29,6 +29,7 @@ next-env.d.ts
 # IDE
 *.swp
 *.swo
+.cursor/mcp.json
 
 # testing
 /coverage
@@ -52,3 +53,7 @@ supabase/seed.sql
 supabase/.temp/
 data/legacy/
 scripts/extract_legacy.ts
+
+.opencode/
+opencode.json
+.cursor
