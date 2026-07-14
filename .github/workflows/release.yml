@@ -149,8 +149,13 @@ jobs:
       - name: Setup Bun runtime and dependencies
         uses: iamvikshan/.github/.github/actions/bun@main
 
+      - name: Install Doppler CLI
+        uses: dopplerhq/cli-action@v4.0.1
+
       - name: Verify production build
-        run: bun run build
+        run: doppler run -- bun run build
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN }}
 
       - name: Update package.json version and synchronize lockfile
         if: github.ref_type != 'tag'

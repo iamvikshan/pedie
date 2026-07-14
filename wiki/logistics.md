@@ -1,3 +1,7 @@
+> [!CAUTION]
+>
+> STALE: DO NOT READ OR RELY ON THIS FILE.
+
 # Logistics, Transactions and Order Fulfillment
 
 **TL;DR**: Orders are processed via a strict status lifecycle matching

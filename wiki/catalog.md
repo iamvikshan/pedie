@@ -1,3 +1,7 @@
+> [!CAUTION]
+>
+> STALE: DO NOT READ OR RELY ON THIS FILE.
+
 # Catalog and Product Information Management
 
 **TL;DR**: We strictly use globally recognized Schema.org e-commerce vocabulary
