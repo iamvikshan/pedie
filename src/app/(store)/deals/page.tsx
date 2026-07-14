@@ -23,7 +23,7 @@ export default async function DealsPage({ searchParams }: DealsPageProps) {
   const limit = 24
 
   const { data: rows, count: totalCount } = await getStorefrontProducts({
-    discount_pct_gt: 0,
+    hasDiscount: true,
     page,
     limit,
   })

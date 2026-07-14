@@ -2,6 +2,7 @@
 
 import { PublicCategoriesRow, PublicBrandsRow } from "@schemas/supazod"
 import { Badge } from "@components/ui/badge"
+import { formatPrice } from "@/lib/format"
 import { Button } from "@components/ui/button"
 import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import { useTransition, useCallback } from "react"
@@ -227,11 +228,11 @@ export function ActiveFilters({
         >
           <span>
             {currentFilters.priceMin
-              ? `KES ${currentFilters.priceMin.toLocaleString()}`
+              ? formatPrice(currentFilters.priceMin)
               : "0"}
             {" - "}
             {currentFilters.priceMax
-              ? `KES ${currentFilters.priceMax.toLocaleString()}`
+              ? formatPrice(currentFilters.priceMax)
               : "Any"}
           </span>
           <Button

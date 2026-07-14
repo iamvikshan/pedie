@@ -4,6 +4,7 @@ import {
   type OrderReceipt,
 } from "@data/orders"
 import { redirect } from "next/navigation"
+import { formatPrice } from "@/lib/format"
 import {
   TbCheck,
   TbTruck,
@@ -89,10 +90,7 @@ export default async function ConfirmationPage({
   const jsonLd = await getOrderSeoJsonLd(orderId)
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-KE", {
-      style: "currency",
-      currency: "KES",
-    }).format(amount)
+    return formatPrice(amount)
   }
 
   const { streetAddress, cityTown, recipientName, recipientPhone } =
