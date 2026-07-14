@@ -6,6 +6,9 @@ import {
 } from "@/lib/admin/r2Edge"
 
 const TEMP_TAR_PATH = "/tmp/migration.tar.gz"
+const EVERSHOP_REPO = "https://github.com/evershopcommerce/evershop.git"
+
+const s = (p: string) => (p.startsWith("/") ? p.slice(1) : p)
 
 async function runBackup(): Promise<void> {
   console.log("Starting workspace migration backup...")
@@ -22,34 +25,37 @@ async function runBackup(): Promise<void> {
   const homeDir = process.env.HOME ?? "/root"
   const workspaceDir = process.cwd()
 
-  const stripLeadingSlash = (p: string) => (p.startsWith("/") ? p.slice(1) : p)
-  const geminiPath = stripLeadingSlash(`${homeDir}/.gemini`)
-  const hermesPath = stripLeadingSlash(`${homeDir}/.hermes`)
-  const atlasPath = stripLeadingSlash(`${homeDir}/.atlasrc`)
-  const envPath = stripLeadingSlash(`${workspaceDir}/.env`)
-  const supabasePath = stripLeadingSlash(`${workspaceDir}/supabase`)
-  const gossipPath = stripLeadingSlash(`${workspaceDir}/.gossip`)
-  const opencodeConfigPath = stripLeadingSlash(`${homeDir}/.config/opencode`)
-  const opencodeProjectPath = stripLeadingSlash(`${workspaceDir}/.opencode`)
-  const opencodeProjectCfg = stripLeadingSlash(`${workspaceDir}/opencode.json`)
+  const includePaths = [
+    s(`${homeDir}/.gemini/config`),
+    s(`${homeDir}/.gemini/antigravity-cli/antigravity-oauth-token`),
+    s(`${homeDir}/.cursor/mcp.json`),
+    s(`${homeDir}/.cursor/cli-config.json`),
+    s(`${homeDir}/.hermes/.env`),
+    s(`${homeDir}/.hermes/SOUL.md`),
+    s(`${homeDir}/.hermes/auth.json`),
+    s(`${homeDir}/.hermes/config.yaml`),
+    s(`${homeDir}/.atlasrc`),
+    s(`${workspaceDir}/.env`),
+    s(`${workspaceDir}/supabase/.temp`),
+    s(`${workspaceDir}/supabase/seed.sql`),
+    s(`${homeDir}/.config/opencode/opencode.jsonc`),
+    s(`${workspaceDir}/.opencode/plugins`),
+    s(`${workspaceDir}/.opencode/package.json`),
+    s(`${workspaceDir}/opencode.json`),
+    s(`${workspaceDir}/.gossip`),
+  ]
 
-  // Create the ephemeral tarball backup using Bun.spawnSync (No Node child_process used)
   console.log("Creating tarball archive...")
   const tarPack = Bun.spawnSync([
     "tar",
     "-czf",
     TEMP_TAR_PATH,
+    "--ignore-failed-read",
+    "--exclude",
+    "*/evershop*",
     "-C",
     "/",
-    geminiPath,
-    hermesPath,
-    atlasPath,
-    envPath,
-    supabasePath,
-    gossipPath,
-    opencodeConfigPath,
-    opencodeProjectPath,
-    opencodeProjectCfg,
+    ...includePaths,
   ])
 
   if (!tarPack.success) {
@@ -121,9 +127,7 @@ async function runBackup(): Promise<void> {
   console.log("Workspace migration backup completed successfully!")
 }
 
-async function runRestore(): Promise<void> {
-  console.log("Starting workspace migration restore...")
-
+function requireR2Credentials(): void {
   const accountId = process.env.R2_ACCOUNT_ID
   const accessKeyId = process.env.R2_ACCESS_KEY_ID
   const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY
@@ -132,11 +136,13 @@ async function runRestore(): Promise<void> {
       "Missing Cloudflare R2 credentials (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY) in environment.",
     )
   }
+}
 
+async function fetchLatestBackup(): Promise<string> {
   // Find the migration backup in R2 under migration/
   console.log("Listing migration backups in R2...")
   const assets = await listAssets("migration/")
-  const sortedBackupAssets = assets
+  const latest = assets
     .filter(
       asset =>
         asset.key.endsWith(".tar.gz") ||
@@ -145,33 +151,83 @@ async function runRestore(): Promise<void> {
     .sort(
       (a, b) =>
         new Date(b.lastModified).getTime() - new Date(a.lastModified).getTime(),
-    )
+    )[0]
 
-  const latestBackup = sortedBackupAssets[0]
-  if (!latestBackup) {
+  if (!latest) {
     throw new Error("No backup package found in R2 under migration/ prefix.")
   }
 
-  const backupKey = latestBackup.key
   console.log(
-    `Found migration backup: ${backupKey} (last modified: ${latestBackup.lastModified})`,
+    `Found migration backup: ${latest.key} (last modified: ${latest.lastModified})`,
   )
 
-  // Fetch the backup file from R2 using extended downloadAsset in r2Edge
-  console.log(`Downloading archive from R2 at key: ${backupKey}...`)
+  console.log(`Downloading archive from R2 at key: ${latest.key}...`)
   try {
-    const arrayBuffer = await downloadAsset(backupKey)
+    const arrayBuffer = await downloadAsset(latest.key)
     await Bun.write(TEMP_TAR_PATH, arrayBuffer)
     console.log(`Archive downloaded successfully to ${TEMP_TAR_PATH}`)
+    return TEMP_TAR_PATH
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     throw new Error(`Failed to download archive from R2: ${message}`)
   }
+}
+
+function restoreSupabaseOnly(workspaceDir: string): void {
+  const extractDir = `/tmp/migration-extract`
+  const stagedSupabase = `${extractDir}/workspaces/pedie/supabase`
+  const targetSupabase = `${workspaceDir}/supabase`
+  console.log(`Restoring supabase files to ${targetSupabase}...`)
+  const copyResult = Bun.spawnSync([
+    "cp",
+    "-a",
+    stagedSupabase + "/.",
+    targetSupabase,
+  ])
+  Bun.spawnSync(["rm", "-rf", extractDir])
+  if (!copyResult.success) {
+    throw new Error(
+      `Failed to copy supabase files: ${copyResult.stderr.toString()}`,
+    )
+  }
+  console.log("Supabase-only restore completed successfully!")
+}
+
+async function runRestore(supabaseOnly = false): Promise<void> {
+  console.log(
+    supabaseOnly
+      ? "Starting supabase-only restore..."
+      : "Starting workspace migration restore...",
+  )
+
+  requireR2Credentials()
+  const homeDir = process.env.HOME ?? "/root"
+  const workspaceDir = process.cwd()
+
+  await fetchLatestBackup()
+
+  const extractDir = supabaseOnly ? `/tmp/migration-extract` : `/`
+  if (supabaseOnly) {
+    Bun.spawnSync(["rm", "-rf", extractDir])
+    Bun.spawnSync(["mkdir", "-p", extractDir])
+  }
 
   try {
-    // Extract the tarball locally using Bun.spawnSync (No Node child_process used)
-    console.log("Extracting archive...")
-    const tarUnpack = Bun.spawnSync(["tar", "-xzf", TEMP_TAR_PATH, "-C", "/"])
+    // Extract the tarball locally using Bun.spawnSync (No Node child_process used).
+    // In supabase-only mode we extract to a staging dir and copy just the
+    // supabase subtree, so unrelated files are never clobbered.
+    console.log(
+      supabaseOnly
+        ? `Extracting supabase files (staging at ${extractDir})...`
+        : "Extracting archive...",
+    )
+    const tarUnpack = Bun.spawnSync([
+      "tar",
+      "-xzf",
+      TEMP_TAR_PATH,
+      "-C",
+      extractDir,
+    ])
     if (!tarUnpack.success) {
       const errorMsg = tarUnpack.stderr.toString()
       throw new Error(`Failed to extract tarball archive: ${errorMsg}`)
@@ -181,6 +237,51 @@ async function runRestore(): Promise<void> {
     // Clean up temporary local tarball using Bun native spawn (guaranteed to execute)
     Bun.spawnSync(["rm", "-f", TEMP_TAR_PATH])
     console.log(`Cleaned up local file: ${TEMP_TAR_PATH}`)
+  }
+
+  if (supabaseOnly) {
+    restoreSupabaseOnly(workspaceDir)
+    return
+  }
+
+  // Recreate the Hermes -> workspace skill symlink so project skills and hooks
+  // (wired through .agents/hooks.json) load on the restored machine. The .agents
+  // content is git-tracked in the pedie repo, so only the symlink must be restored.
+  const hermesSkillsDir = `${homeDir}/.hermes/skills`
+  const pedieAgentsLink = `${hermesSkillsDir}/pedie-agents`
+  Bun.spawnSync(["mkdir", "-p", hermesSkillsDir])
+  const linkResult = Bun.spawnSync([
+    "ln",
+    "-sfn",
+    `${workspaceDir}/.agents`,
+    pedieAgentsLink,
+  ])
+  if (!linkResult.success) {
+    console.warn(
+      "Warning: Failed to recreate ~/.hermes/skills/pedie-agents symlink. Project skills/hooks may not load.",
+    )
+  } else {
+    console.log(
+      "Recreated ~/.hermes/skills/pedie-agents -> workspace/.agents symlink.",
+    )
+  }
+
+  // Clone evershop repo fresh into .gossip/evershop/ (public repo, no backup needed).
+  // Always pull a clean copy since the remote is the source of truth.
+  const gossipDir = `${workspaceDir}/.gossip`
+  const evershopDir = `${gossipDir}/evershop`
+  console.log("Refreshing evershop repo into .gossip/evershop/...")
+  Bun.spawnSync(["rm", "-rf", evershopDir])
+  const cloneResult = Bun.spawnSync(
+    ["git", "clone", EVERSHOP_REPO, evershopDir],
+    { stdout: "inherit", stderr: "inherit" },
+  )
+  if (!cloneResult.success) {
+    console.warn(
+      "Warning: Failed to clone evershop repo. You can clone manually later.",
+    )
+  } else {
+    console.log("Evershop repo cloned successfully.")
   }
 
   console.log("Workspace migration restore completed successfully!")
@@ -193,9 +294,12 @@ async function main(): Promise<void> {
   if (cmd === "backup") {
     await runBackup()
   } else if (cmd === "restore") {
-    await runRestore()
+    const supabaseOnly = args.includes("--supabase") || args.includes("-s")
+    await runRestore(supabaseOnly)
   } else {
-    console.error("Usage: bun run scripts/migrate.ts <backup|restore>")
+    console.error(
+      "Usage: bun run scripts/migrate.ts <backup|restore> [--supabase]",
+    )
     process.exit(1)
   }
 }

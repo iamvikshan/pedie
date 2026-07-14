@@ -5,7 +5,7 @@ RETURNS jsonb
 LANGUAGE plpgsql
 STABLE
 SECURITY INVOKER
-SET search_path = ''
+SET search_path = 'public'
 AS $$
 DECLARE
     v_result jsonb;
@@ -40,8 +40,8 @@ $$;
 
 GRANT EXECUTE ON FUNCTION public.get_category_tree(uuid, int) TO authenticated, anon;
 
--- 2. Storefront Filtered Offers Search RPC
-CREATE OR REPLACE FUNCTION public.get_filtered_offers(
+-- 2. Storefront Filtered Products Search RPC
+CREATE OR REPLACE FUNCTION public.get_filtered_products(
     p_category_slug text DEFAULT NULL,
     p_filter_categories text[] DEFAULT NULL,
     p_filter_brands text[] DEFAULT NULL,
@@ -57,37 +57,26 @@ CREATE OR REPLACE FUNCTION public.get_filtered_offers(
     p_search_query text DEFAULT NULL
 )
 RETURNS TABLE (
-    offer_id uuid,
-    sku text,
     product_id uuid,
     product_name text,
     product_slug text,
-    condition public.condition_grade,
-    storage text,
-    color text,
-    product_group_id uuid,
+    product_images text[],
     brand_name text,
     brand_slug text,
-    product_group_slug text,
     category_name text,
     category_slug text,
-    offer_images text[],
-    msrp numeric,
-    list_price numeric,
-    is_active boolean,
-    offer_type public.offer_type,
-    source_url text,
-    price numeric,
-    discount_pct integer,
-    market_savings_pct integer,
-    primary_badge_type text,
-    primary_badge_pct integer,
-    valid_from timestamp with time zone,
-    valid_through timestamp with time zone
+    price_min numeric,
+    price_max numeric,
+    offer_count bigint,
+    conditions text[],
+    gallery text[],
+    representative_price numeric,
+    discount_badge text,
+    in_stock boolean
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = ''
+SET search_path = 'public'
 AS $$
 BEGIN
     IF p_conditions = '{}'::text[] THEN p_conditions := NULL; END IF;
@@ -105,99 +94,66 @@ BEGIN
 
     RETURN QUERY
     SELECT
-        g.offer_id,
-        g.sku,
-        g.product_id,
-        g.product_name,
-        g.product_slug,
-        g.condition,
-        g.storage,
-        g.color,
-        g.product_group_id,
-        g.brand_name,
-        g.brand_slug,
-        g.product_group_slug,
-        g.category_name,
-        g.category_slug,
-        g.offer_images,
-        g.msrp,
-        g.list_price,
-        g.is_active,
-        g.offer_type,
-        g.source_url,
-        g.price,
-        g.discount_pct,
-        g.market_savings_pct,
-        g.primary_badge_type,
-        g.primary_badge_pct,
-        g.valid_from,
-        g.valid_through
-    FROM public.vw_storefront_offer_grid g
+        plp.product_id,
+        plp.product_name,
+        plp.product_slug,
+        plp.product_images,
+        plp.brand_name,
+        plp.brand_slug,
+        plp.category_name,
+        plp.category_slug,
+        plp.price_min,
+        plp.price_max,
+        plp.offer_count,
+        plp.conditions,
+        plp.gallery,
+        plp.representative_price,
+        plp.discount_badge,
+        plp.in_stock
+    FROM public.vw_storefront_plp plp
     WHERE
-      (p_price_min IS NULL OR g.price >= p_price_min)
-      AND (p_price_max IS NULL OR g.price <= p_price_max)
+      (p_price_min IS NULL OR plp.price_max >= p_price_min)
+      AND (p_price_max IS NULL OR plp.price_min <= p_price_max)
       AND (
           p_search_query IS NULL
-          OR g.product_group_id IN (
-              SELECT id FROM public.product_groups 
+          OR plp.product_id IN (
+              SELECT id FROM public.products 
               WHERE fts @@ websearch_to_tsquery('english', p_search_query)
           )
       )
       AND (
           p_conditions IS NULL
-          OR EXISTS (
-              SELECT 1 FROM public.offers o
-              WHERE o.id = g.offer_id
-                AND o.condition::text = ANY(p_conditions)
-          )
+          OR plp.conditions && p_conditions
       )
       AND (
           p_storage IS NULL
           OR EXISTS (
-              SELECT 1 FROM public.products p
-              WHERE p.id = g.product_id
-                AND p.storage = ANY(p_storage)
+              SELECT 1 FROM public.product_variants pv
+              WHERE pv.product_id = plp.product_id
+                AND pv.storage = ANY(p_storage)
           )
       )
       AND (
           p_filter_colors IS NULL
           OR EXISTS (
               SELECT 1
-              FROM public.products p
-              JOIN public.color_dictionary cd ON p.color = cd.name
-              WHERE p.id = g.product_id
+              FROM public.product_variants pv
+              JOIN public.color_dictionary cd ON pv.color = cd.name
+              WHERE pv.product_id = plp.product_id
                 AND cd.family = ANY(p_filter_colors)
           )
       )
       AND (
           p_category_slug IS NULL
-          OR EXISTS (
-              SELECT 1
-              FROM public.product_group_categories pgc
-              JOIN public.categories c ON pgc.category_id = c.id
-              WHERE pgc.product_group_id = g.product_group_id
-                AND c.slug = p_category_slug
-          )
+          OR plp.category_slug = p_category_slug
       )
       AND (
           p_filter_categories IS NULL
-          OR EXISTS (
-              SELECT 1
-              FROM public.product_group_categories pgc
-              JOIN public.categories c ON pgc.category_id = c.id
-              WHERE pgc.product_group_id = g.product_group_id
-                AND c.slug = ANY(p_filter_categories)
-          )
+          OR plp.category_slug = ANY(p_filter_categories)
       )
       AND (
           p_filter_brands IS NULL
-          OR EXISTS (
-              SELECT 1
-              FROM public.product_groups pg
-              JOIN public.brands b ON pg.brand_id = b.id
-              WHERE pg.id = g.product_group_id
-                AND b.slug = ANY(p_filter_brands)
-          )
+          OR plp.brand_slug = ANY(p_filter_brands)
       )
       AND (
           p_attributes IS NULL
@@ -208,9 +164,9 @@ BEGIN
               LEFT JOIN public.attributes a ON a.code = kv.key
               WHERE a.id IS NULL OR NOT EXISTS (
                   SELECT 1
-                  FROM jsonb_array_elements_text(kv.value) val
-                  JOIN public.product_attribute_values pav
-                    ON pav.product_id = g.product_id
+              FROM jsonb_array_elements_text(kv.value) val
+              JOIN public.product_attribute_values pav
+                ON pav.product_id IN (SELECT pr.id FROM public.product_variants pr WHERE pr.product_id = plp.product_id)
                    AND pav.attribute_id = a.id
                   LEFT JOIN public.attribute_options ao
                     ON pav.option_id = ao.id
@@ -219,16 +175,16 @@ BEGIN
           )
       )
     ORDER BY
-        CASE WHEN p_sort = 'price-asc'  THEN g.price END ASC,
-        CASE WHEN p_sort = 'price-desc' THEN g.price END DESC,
-        CASE WHEN p_sort = 'newest'     THEN g.offer_id       END DESC,
-        g.offer_id DESC
+        CASE WHEN p_sort = 'price-asc'  THEN plp.representative_price END ASC,
+        CASE WHEN p_sort = 'price-desc' THEN plp.representative_price END DESC,
+        CASE WHEN p_sort = 'newest'     THEN plp.product_id      END DESC,
+        plp.product_id DESC
     LIMIT p_limit
     OFFSET p_offset;
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION public.get_filtered_offers(
+GRANT EXECUTE ON FUNCTION public.get_filtered_products(
     text, text[], text[], text[], text[], text[], jsonb, numeric, numeric, text,
     integer, integer, text
 ) TO anon, authenticated;
@@ -249,7 +205,7 @@ CREATE OR REPLACE FUNCTION public.get_facet_counts(
 RETURNS json
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = ''
+SET search_path = 'public'
 AS $$
 DECLARE
     v_result json;
@@ -265,390 +221,92 @@ BEGIN
     END IF;
 
     WITH
-    condition_counts AS (
-        SELECT o.condition::text AS val, count(*) AS cnt
-        FROM public.vw_storefront_offer_grid g
-        JOIN public.offers o ON g.offer_id = o.id
+    filtered AS (
+        SELECT plp.*
+        FROM public.vw_storefront_plp plp
         WHERE
-          (p_price_min IS NULL OR g.price >= p_price_min)
-          AND (p_price_max IS NULL OR g.price <= p_price_max)
-          AND (p_storage IS NULL OR EXISTS (
-              SELECT 1 FROM public.products p WHERE p.id = g.product_id AND p.storage = ANY(p_storage)
-          ))
-          AND (p_filter_colors IS NULL OR EXISTS (
-              SELECT 1 FROM public.products p
-              JOIN public.color_dictionary cd ON p.color = cd.name
-              WHERE p.id = g.product_id AND cd.family = ANY(p_filter_colors)
-          ))
-          AND (p_category_slug IS NULL OR EXISTS (
-              SELECT 1 FROM public.product_group_categories pgc
-              JOIN public.categories c ON pgc.category_id = c.id
-              WHERE pgc.product_group_id = g.product_group_id AND c.slug = p_category_slug
-          ))
-          AND (p_filter_categories IS NULL OR EXISTS (
-              SELECT 1 FROM public.product_group_categories pgc
-              JOIN public.categories c ON pgc.category_id = c.id
-              WHERE pgc.product_group_id = g.product_group_id AND c.slug = ANY(p_filter_categories)
-          ))
-          AND (p_filter_brands IS NULL OR EXISTS (
-              SELECT 1 FROM public.product_groups pg
-              JOIN public.brands b ON pg.brand_id = b.id
-              WHERE pg.id = g.product_group_id AND b.slug = ANY(p_filter_brands)
-          ))
-          AND (p_attributes IS NULL OR p_attributes = '{}'::jsonb OR NOT EXISTS (
-              SELECT 1 FROM jsonb_each(p_attributes) kv
-              LEFT JOIN public.attributes a ON a.code = kv.key
-              WHERE a.id IS NULL OR NOT EXISTS (
-                  SELECT 1 FROM jsonb_array_elements_text(kv.value) v
-                  JOIN public.product_attribute_values pav ON pav.product_id = g.product_id AND pav.attribute_id = a.id
-                  LEFT JOIN public.attribute_options ao ON pav.option_id = ao.id
-                  WHERE COALESCE(ao.option_value, pav.text_value) = v
-              )
-          ))
-          AND (p_search_query IS NULL OR g.product_group_id IN (
-              SELECT id FROM public.product_groups 
+          (p_price_min IS NULL OR plp.price_max >= p_price_min)
+          AND (p_price_max IS NULL OR plp.price_min <= p_price_max)
+          AND (p_search_query IS NULL OR plp.product_id IN (
+              SELECT id FROM public.products 
               WHERE fts @@ websearch_to_tsquery('english', p_search_query)
           ))
-        GROUP BY o.condition
-    ),
-    storage_counts AS (
-        SELECT p.storage AS val, count(*) AS cnt
-        FROM public.vw_storefront_offer_grid g
-        JOIN public.products p ON g.product_id = p.id
-        WHERE
-          (p_price_min IS NULL OR g.price >= p_price_min)
-          AND (p_price_max IS NULL OR g.price <= p_price_max)
-          AND (p_conditions IS NULL OR EXISTS (
-              SELECT 1 FROM public.offers o WHERE o.id = g.offer_id AND o.condition::text = ANY(p_conditions)
+          AND (p_conditions IS NULL OR plp.conditions && p_conditions)
+          AND (p_storage IS NULL OR EXISTS (
+              SELECT 1 FROM public.product_variants pv
+              WHERE pv.product_id = plp.product_id AND pv.storage = ANY(p_storage)
           ))
           AND (p_filter_colors IS NULL OR EXISTS (
-              SELECT 1 FROM public.products p2
-              JOIN public.color_dictionary cd ON p2.color = cd.name
-              WHERE p2.id = g.product_id AND cd.family = ANY(p_filter_colors)
+              SELECT 1 FROM public.product_variants pv
+              JOIN public.color_dictionary cd ON pv.color = cd.name
+              WHERE pv.product_id = plp.product_id AND cd.family = ANY(p_filter_colors)
           ))
-          AND (p_category_slug IS NULL OR EXISTS (
-              SELECT 1 FROM public.product_group_categories pgc
-              JOIN public.categories c ON pgc.category_id = c.id
-              WHERE pgc.product_group_id = g.product_group_id AND c.slug = p_category_slug
-          ))
-          AND (p_filter_categories IS NULL OR EXISTS (
-              SELECT 1 FROM public.product_group_categories pgc
-              JOIN public.categories c ON pgc.category_id = c.id
-              WHERE pgc.product_group_id = g.product_group_id AND c.slug = ANY(p_filter_categories)
-          ))
-          AND (p_filter_brands IS NULL OR EXISTS (
-              SELECT 1 FROM public.product_groups pg
-              JOIN public.brands b ON pg.brand_id = b.id
-              WHERE pg.id = g.product_group_id AND b.slug = ANY(p_filter_brands)
-          ))
-          AND (p_attributes IS NULL OR p_attributes = '{}'::jsonb OR NOT EXISTS (
-              SELECT 1 FROM jsonb_each(p_attributes) kv
-              LEFT JOIN public.attributes a ON a.code = kv.key
-              WHERE a.id IS NULL OR NOT EXISTS (
-                  SELECT 1 FROM jsonb_array_elements_text(kv.value) v
-                  JOIN public.product_attribute_values pav ON pav.product_id = g.product_id AND pav.attribute_id = a.id
-                  LEFT JOIN public.attribute_options ao ON pav.option_id = ao.id
-                  WHERE COALESCE(ao.option_value, pav.text_value) = v
-              )
-          ))
-          AND (p_search_query IS NULL OR g.product_group_id IN (
-              SELECT id FROM public.product_groups 
-              WHERE fts @@ websearch_to_tsquery('english', p_search_query)
-          ))
-        GROUP BY p.storage
-    ),
-    color_family_counts AS (
-        SELECT cd.family AS val, count(DISTINCT g.offer_id) AS cnt
-        FROM public.vw_storefront_offer_grid g
-        JOIN public.products p ON g.product_id = p.id
-        JOIN public.color_dictionary cd ON p.color = cd.name
-        WHERE
-          (p_price_min IS NULL OR g.price >= p_price_min)
-          AND (p_price_max IS NULL OR g.price <= p_price_max)
-          AND (p_conditions IS NULL OR EXISTS (
-              SELECT 1 FROM public.offers o WHERE o.id = g.offer_id AND o.condition::text = ANY(p_conditions)
-          ))
-          AND (p_storage IS NULL OR EXISTS (
-              SELECT 1 FROM public.products p2 WHERE p2.id = g.product_id AND p2.storage = ANY(p_storage)
-          ))
-          AND (p_category_slug IS NULL OR EXISTS (
-              SELECT 1 FROM public.product_group_categories pgc
-              JOIN public.categories c ON pgc.category_id = c.id
-              WHERE pgc.product_group_id = g.product_group_id AND c.slug = p_category_slug
-          ))
-          AND (p_filter_categories IS NULL OR EXISTS (
-              SELECT 1 FROM public.product_group_categories pgc
-              JOIN public.categories c ON pgc.category_id = c.id
-              WHERE pgc.product_group_id = g.product_group_id AND c.slug = ANY(p_filter_categories)
-          ))
-          AND (p_filter_brands IS NULL OR EXISTS (
-              SELECT 1 FROM public.product_groups pg
-              JOIN public.brands b ON pg.brand_id = b.id
-              WHERE pg.id = g.product_group_id AND b.slug = ANY(p_filter_brands)
-          ))
-          AND (p_attributes IS NULL OR p_attributes = '{}'::jsonb OR NOT EXISTS (
-              SELECT 1 FROM jsonb_each(p_attributes) kv
-              LEFT JOIN public.attributes a ON a.code = kv.key
-              WHERE a.id IS NULL OR NOT EXISTS (
-                  SELECT 1 FROM jsonb_array_elements_text(kv.value) v
-                  JOIN public.product_attribute_values pav ON pav.product_id = g.product_id AND pav.attribute_id = a.id
-                  LEFT JOIN public.attribute_options ao ON pav.option_id = ao.id
-                  WHERE COALESCE(ao.option_value, pav.text_value) = v
-              )
-          ))
-          AND (p_search_query IS NULL OR g.product_group_id IN (
-              SELECT id FROM public.product_groups 
-              WHERE fts @@ websearch_to_tsquery('english', p_search_query)
-          ))
-        GROUP BY cd.family
-    ),
-    brand_counts AS (
-        SELECT b.slug AS val, b.name AS brand_name, count(*) AS cnt
-        FROM public.vw_storefront_offer_grid g
-        JOIN public.product_groups pg ON g.product_group_id = pg.id
-        JOIN public.brands b ON pg.brand_id = b.id
-        WHERE
-          (p_price_min IS NULL OR g.price >= p_price_min)
-          AND (p_price_max IS NULL OR g.price <= p_price_max)
-          AND (p_conditions IS NULL OR EXISTS (
-              SELECT 1 FROM public.offers o WHERE o.id = g.offer_id AND o.condition::text = ANY(p_conditions)
-          ))
-          AND (p_storage IS NULL OR EXISTS (
-              SELECT 1 FROM public.products p WHERE p.id = g.product_id AND p.storage = ANY(p_storage)
-          ))
-          AND (p_filter_colors IS NULL OR EXISTS (
-              SELECT 1 FROM public.products p
-              JOIN public.color_dictionary cd ON p.color = cd.name
-              WHERE p.id = g.product_id AND cd.family = ANY(p_filter_colors)
-          ))
-          AND (p_category_slug IS NULL OR EXISTS (
-              SELECT 1 FROM public.product_group_categories pgc
-              JOIN public.categories c ON pgc.category_id = c.id
-              WHERE pgc.product_group_id = g.product_group_id AND c.slug = p_category_slug
-          ))
-          AND (p_filter_categories IS NULL OR EXISTS (
-              SELECT 1 FROM public.product_group_categories pgc
-              JOIN public.categories c ON pgc.category_id = c.id
-              WHERE pgc.product_group_id = g.product_group_id AND c.slug = ANY(p_filter_categories)
-          ))
-          AND (p_attributes IS NULL OR p_attributes = '{}'::jsonb OR NOT EXISTS (
-              SELECT 1 FROM jsonb_each(p_attributes) kv
-              LEFT JOIN public.attributes a ON a.code = kv.key
-              WHERE a.id IS NULL OR NOT EXISTS (
-                  SELECT 1 FROM jsonb_array_elements_text(kv.value) v
-                  JOIN public.product_attribute_values pav ON pav.product_id = g.product_id AND pav.attribute_id = a.id
-                  LEFT JOIN public.attribute_options ao ON pav.option_id = ao.id
-                  WHERE COALESCE(ao.option_value, pav.text_value) = v
-              )
-          ))
-          AND (p_search_query IS NULL OR g.product_group_id IN (
-              SELECT id FROM public.product_groups 
-              WHERE fts @@ websearch_to_tsquery('english', p_search_query)
-          ))
-        GROUP BY b.slug, b.name
-    ),
-    category_counts AS (
-        SELECT c.slug AS val, c.name AS cat_name, c.image AS cat_image, count(*) AS cnt
-        FROM public.vw_storefront_offer_grid g
-        JOIN public.product_group_categories pgc ON g.product_group_id = pgc.product_group_id
-        JOIN public.categories c ON pgc.category_id = c.id
-        WHERE
-          (p_price_min IS NULL OR g.price >= p_price_min)
-          AND (p_price_max IS NULL OR g.price <= p_price_max)
-          AND (p_conditions IS NULL OR EXISTS (
-              SELECT 1 FROM public.offers o WHERE o.id = g.offer_id AND o.condition::text = ANY(p_conditions)
-          ))
-          AND (p_storage IS NULL OR EXISTS (
-              SELECT 1 FROM public.products p WHERE p.id = g.product_id AND p.storage = ANY(p_storage)
-          ))
-          AND (p_filter_colors IS NULL OR EXISTS (
-              SELECT 1 FROM public.products p
-              JOIN public.color_dictionary cd ON p.color = cd.name
-              WHERE p.id = g.product_id AND cd.family = ANY(p_filter_colors)
-          ))
-          AND (p_category_slug IS NULL OR EXISTS (
-              SELECT 1 FROM public.product_group_categories sub_pgc
-              JOIN public.categories sub_c ON sub_pgc.category_id = sub_c.id
-              WHERE sub_pgc.product_group_id = g.product_group_id AND sub_c.slug = p_category_slug
-          ))
-          AND (p_filter_brands IS NULL OR EXISTS (
-              SELECT 1 FROM public.product_groups pg
-              JOIN public.brands b ON pg.brand_id = b.id
-              WHERE pg.id = g.product_group_id AND b.slug = ANY(p_filter_brands)
-          ))
-          AND (p_attributes IS NULL OR p_attributes = '{}'::jsonb OR NOT EXISTS (
-              SELECT 1 FROM jsonb_each(p_attributes) kv
-              LEFT JOIN public.attributes a ON a.code = kv.key
-              WHERE a.id IS NULL OR NOT EXISTS (
-                  SELECT 1 FROM jsonb_array_elements_text(kv.value) v
-                  JOIN public.product_attribute_values pav ON pav.product_id = g.product_id AND pav.attribute_id = a.id
-                  LEFT JOIN public.attribute_options ao ON pav.option_id = ao.id
-                  WHERE COALESCE(ao.option_value, pav.text_value) = v
-              )
-          ))
-          AND (p_search_query IS NULL OR g.product_group_id IN (
-              SELECT id FROM public.product_groups 
-              WHERE fts @@ websearch_to_tsquery('english', p_search_query)
-          ))
-        GROUP BY c.slug, c.name, c.image
-    ),
-    attribute_counts AS (
-        SELECT
-            a.code AS attr_code,
-            COALESCE(ao.option_value, pav.text_value) AS attr_value,
-            count(DISTINCT g.offer_id) AS cnt
-        FROM public.vw_storefront_offer_grid g
-        JOIN public.product_attribute_values pav ON g.product_id = pav.product_id
-        JOIN public.attributes a ON pav.attribute_id = a.id AND a.is_filterable = true
-        LEFT JOIN public.attribute_options ao ON pav.option_id = ao.id
-        WHERE
-          (p_price_min IS NULL OR g.price >= p_price_min)
-          AND (p_price_max IS NULL OR g.price <= p_price_max)
-          AND (p_conditions IS NULL OR EXISTS (
-              SELECT 1 FROM public.offers o WHERE o.id = g.offer_id AND o.condition::text = ANY(p_conditions)
-          ))
-          AND (p_storage IS NULL OR EXISTS (
-              SELECT 1 FROM public.products p WHERE p.id = g.product_id AND p.storage = ANY(p_storage)
-          ))
-          AND (p_filter_colors IS NULL OR EXISTS (
-              SELECT 1 FROM public.products p
-              JOIN public.color_dictionary cd ON p.color = cd.name
-              WHERE p.id = g.product_id AND cd.family = ANY(p_filter_colors)
-          ))
-          AND (p_category_slug IS NULL OR EXISTS (
-              SELECT 1 FROM public.product_group_categories pgc
-              JOIN public.categories c ON pgc.category_id = c.id
-              WHERE pgc.product_group_id = g.product_group_id AND c.slug = p_category_slug
-          ))
-          AND (p_filter_categories IS NULL OR EXISTS (
-              SELECT 1 FROM public.product_group_categories pgc
-              JOIN public.categories c ON pgc.category_id = c.id
-              WHERE pgc.product_group_id = g.product_group_id AND c.slug = ANY(p_filter_categories)
-          ))
-          AND (p_filter_brands IS NULL OR EXISTS (
-              SELECT 1 FROM public.product_groups pg
-              JOIN public.brands b ON pg.brand_id = b.id
-              WHERE pg.id = g.product_group_id AND b.slug = ANY(p_filter_brands)
-          ))
+          AND (p_category_slug IS NULL OR plp.category_slug = p_category_slug)
+          AND (p_filter_categories IS NULL OR plp.category_slug = ANY(p_filter_categories))
+          AND (p_filter_brands IS NULL OR plp.brand_slug = ANY(p_filter_brands))
           AND (
               p_attributes IS NULL OR p_attributes = '{}'::jsonb
               OR NOT EXISTS (
-                  SELECT 1
-                  FROM jsonb_each(p_attributes) kv
-                  LEFT JOIN public.attributes filter_a ON filter_a.code = kv.key
-                  WHERE filter_a.id IS NULL OR (
-                      filter_a.code <> a.code
-                      AND NOT EXISTS (
-                          SELECT 1
-                          FROM jsonb_array_elements_text(kv.value) v
-                          JOIN public.product_attribute_values filter_pav
-                            ON filter_pav.product_id = g.product_id AND filter_pav.attribute_id = filter_a.id
-                          LEFT JOIN public.attribute_options filter_ao
-                            ON filter_pav.option_id = filter_ao.id
-                          WHERE COALESCE(filter_ao.option_value, filter_pav.text_value) = v
-                      )
+                  SELECT 1 FROM jsonb_each(p_attributes) kv
+                  LEFT JOIN public.attributes a ON a.code = kv.key
+                  WHERE a.id IS NULL OR NOT EXISTS (
+                      SELECT 1 FROM jsonb_array_elements_text(kv.value) val
+                      JOIN public.product_attribute_values pav
+                        ON pav.product_id IN (SELECT id FROM public.product_variants WHERE product_id = plp.product_id)
+                       AND pav.attribute_id = a.id
+                      LEFT JOIN public.attribute_options ao ON pav.option_id = ao.id
+                      WHERE COALESCE(ao.option_value, pav.text_value) = val
                   )
               )
           )
-          AND (p_search_query IS NULL OR g.product_group_id IN (
-              SELECT id FROM public.product_groups 
-              WHERE fts @@ websearch_to_tsquery('english', p_search_query)
-          ))
+    ),
+    condition_counts AS (
+        SELECT unnest(f.conditions) AS val, count(*)::int AS cnt
+        FROM filtered f
+        GROUP BY val
+    ),
+    storage_counts AS (
+        SELECT pv.storage AS val, count(DISTINCT f.product_id)::int AS cnt
+        FROM filtered f
+        JOIN public.product_variants pv ON pv.product_id = f.product_id
+        GROUP BY pv.storage
+    ),
+    color_family_counts AS (
+        SELECT cd.family AS val, count(DISTINCT f.product_id)::int AS cnt
+        FROM filtered f
+        JOIN public.product_variants pv ON pv.product_id = f.product_id
+        JOIN public.color_dictionary cd ON pv.color = cd.name
+        GROUP BY cd.family
+    ),
+    brand_counts AS (
+        SELECT f.brand_slug AS val, f.brand_name, count(*)::int AS cnt
+        FROM filtered f
+        WHERE f.brand_slug IS NOT NULL
+        GROUP BY f.brand_slug, f.brand_name
+    ),
+    category_counts AS (
+        SELECT f.category_slug AS val, f.category_name AS cat_name, count(*)::int AS cnt
+        FROM filtered f
+        WHERE f.category_slug IS NOT NULL
+        GROUP BY f.category_slug, f.category_name
+    ),
+    attribute_counts AS (
+        SELECT a.code AS attr_code, COALESCE(ao.option_value, pav.text_value) AS attr_value, count(DISTINCT f.product_id)::int AS cnt
+        FROM filtered f
+        JOIN public.product_variants pv ON pv.product_id = f.product_id
+        JOIN public.product_attribute_values pav ON pv.id = pav.product_id
+        JOIN public.attributes a ON pav.attribute_id = a.id AND a.is_filterable = true
+        LEFT JOIN public.attribute_options ao ON pav.option_id = ao.id
         GROUP BY a.code, COALESCE(ao.option_value, pav.text_value)
     ),
     price_stats AS (
         SELECT
-            COALESCE(MIN(g.price), 0) AS min_price,
-            COALESCE(MAX(g.price), 0) AS max_price
-        FROM public.vw_storefront_offer_grid g
-        WHERE
-          (p_conditions IS NULL OR EXISTS (
-              SELECT 1 FROM public.offers o WHERE o.id = g.offer_id AND o.condition::text = ANY(p_conditions)
-          ))
-          AND (p_storage IS NULL OR EXISTS (
-              SELECT 1 FROM public.products p WHERE p.id = g.product_id AND p.storage = ANY(p_storage)
-          ))
-          AND (p_filter_colors IS NULL OR EXISTS (
-              SELECT 1 FROM public.products p
-              JOIN public.color_dictionary cd ON p.color = cd.name
-              WHERE p.id = g.product_id AND cd.family = ANY(p_filter_colors)
-          ))
-          AND (p_category_slug IS NULL OR EXISTS (
-              SELECT 1 FROM public.product_group_categories pgc
-              JOIN public.categories c ON pgc.category_id = c.id
-              WHERE pgc.product_group_id = g.product_group_id AND c.slug = p_category_slug
-          ))
-          AND (p_filter_categories IS NULL OR EXISTS (
-              SELECT 1 FROM public.product_group_categories pgc
-              JOIN public.categories c ON pgc.category_id = c.id
-              WHERE pgc.product_group_id = g.product_group_id AND c.slug = ANY(p_filter_categories)
-          ))
-          AND (p_filter_brands IS NULL OR EXISTS (
-              SELECT 1 FROM public.product_groups pg
-              JOIN public.brands b ON pg.brand_id = b.id
-              WHERE pg.id = g.product_group_id AND b.slug = ANY(p_filter_brands)
-          ))
-          AND (p_attributes IS NULL OR p_attributes = '{}'::jsonb OR NOT EXISTS (
-              SELECT 1 FROM jsonb_each(p_attributes) kv
-              LEFT JOIN public.attributes a ON a.code = kv.key
-              WHERE a.id IS NULL OR NOT EXISTS (
-                  SELECT 1 FROM jsonb_array_elements_text(kv.value) v
-                  JOIN public.product_attribute_values pav ON pav.product_id = g.product_id AND pav.attribute_id = a.id
-                  LEFT JOIN public.attribute_options ao ON pav.option_id = ao.id
-                  WHERE COALESCE(ao.option_value, pav.text_value) = v
-              )
-          ))
-          AND (p_search_query IS NULL OR g.product_group_id IN (
-              SELECT id FROM public.product_groups 
-              WHERE fts @@ websearch_to_tsquery('english', p_search_query)
-          ))
+            COALESCE(MIN(f.price_min), 0) AS min_price,
+            COALESCE(MAX(f.price_max), 0) AS max_price
+        FROM filtered f
     ),
     total_count AS (
-        SELECT count(*) AS cnt
-        FROM public.vw_storefront_offer_grid g
-        WHERE
-          (p_price_min IS NULL OR g.price >= p_price_min)
-          AND (p_price_max IS NULL OR g.price <= p_price_max)
-          AND (p_conditions IS NULL OR EXISTS (
-              SELECT 1 FROM public.offers o WHERE o.id = g.offer_id AND o.condition::text = ANY(p_conditions)
-          ))
-          AND (p_storage IS NULL OR EXISTS (
-              SELECT 1 FROM public.products p WHERE p.id = g.product_id AND p.storage = ANY(p_storage)
-          ))
-          AND (p_filter_colors IS NULL OR EXISTS (
-              SELECT 1 FROM public.products p
-              JOIN public.color_dictionary cd ON p.color = cd.name
-              WHERE p.id = g.product_id AND cd.family = ANY(p_filter_colors)
-          ))
-          AND (p_category_slug IS NULL OR EXISTS (
-              SELECT 1 FROM public.product_group_categories pgc
-              JOIN public.categories c ON pgc.category_id = c.id
-              WHERE pgc.product_group_id = g.product_group_id AND c.slug = p_category_slug
-          ))
-          AND (p_filter_categories IS NULL OR EXISTS (
-              SELECT 1 FROM public.product_group_categories pgc
-              JOIN public.categories c ON pgc.category_id = c.id
-              WHERE pgc.product_group_id = g.product_group_id AND c.slug = ANY(p_filter_categories)
-          ))
-          AND (p_filter_brands IS NULL OR EXISTS (
-              SELECT 1 FROM public.product_groups pg
-              JOIN public.brands b ON pg.brand_id = b.id
-              WHERE pg.id = g.product_group_id AND b.slug = ANY(p_filter_brands)
-          ))
-          AND (p_attributes IS NULL OR p_attributes = '{}'::jsonb OR NOT EXISTS (
-              SELECT 1 FROM jsonb_each(p_attributes) kv
-              LEFT JOIN public.attributes a ON a.code = kv.key
-              WHERE a.id IS NULL OR NOT EXISTS (
-                  SELECT 1 FROM jsonb_array_elements_text(kv.value) v
-                  JOIN public.product_attribute_values pav ON pav.product_id = g.product_id AND pav.attribute_id = a.id
-                  LEFT JOIN public.attribute_options ao ON pav.option_id = ao.id
-                  WHERE COALESCE(ao.option_value, pav.text_value) = v
-              )
-          ))
-          AND (p_search_query IS NULL OR g.product_group_id IN (
-              SELECT id FROM public.product_groups 
-              WHERE fts @@ websearch_to_tsquery('english', p_search_query)
-          ))
+        SELECT count(*)::int AS cnt FROM filtered f
     ),
     agg_conditions AS (
         SELECT COALESCE(jsonb_object_agg(val, cnt), '{}'::jsonb) AS j FROM condition_counts
@@ -667,7 +325,7 @@ BEGIN
     ),
     agg_categories AS (
         SELECT COALESCE(
-            jsonb_object_agg(val, jsonb_build_object('name', cat_name, 'image', cat_image, 'count', cnt)),
+            jsonb_object_agg(val, jsonb_build_object('name', cat_name, 'count', cnt)),
             '{}'::jsonb
         ) AS j FROM category_counts
     ),
@@ -709,14 +367,18 @@ RETURNS TABLE (
     slug text,
     image text
 )
-LANGUAGE sql STABLE SECURITY DEFINER AS $$
-    SELECT pg.id, pg.name, pg.slug, COALESCE((SELECT p.image FROM public.products p WHERE p.product_group_id = pg.id AND p.is_active = true AND p.image IS NOT NULL LIMIT 1), 'products/generic/default.webp') AS image
-    FROM public.product_groups pg
-    WHERE pg.is_active = true 
-      AND pg.fts @@ websearch_to_tsquery('english', p_query)
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = 'public'
+AS $$
+    SELECT p.id, p.name, p.slug, COALESCE((SELECT pv.images[1] FROM public.product_variants pv WHERE pv.product_id = p.id AND pv.is_active = true AND pv.images[1] IS NOT NULL LIMIT 1), 'products/generic/default.webp') AS image
+    FROM public.products p
+    WHERE p.is_active = true 
+      AND p.fts @@ websearch_to_tsquery('english', p_query)
     LIMIT 5;
 $$;
 GRANT EXECUTE ON FUNCTION public.get_search_suggestions(text) TO authenticated, anon;
+
+REVOKE EXECUTE ON FUNCTION public.session_id() FROM anon, authenticated;
 
 -- 5. Top Brands Aggregation RPC
 CREATE OR REPLACE FUNCTION public.get_top_brands(limit_count int DEFAULT 6)
@@ -724,17 +386,18 @@ RETURNS SETOF public.brands
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
+SET search_path = 'public'
 AS $$
     SELECT b.*
     FROM public.brands b
-    JOIN public.product_groups pg ON b.id = pg.brand_id
-    JOIN public.products p ON pg.id = p.product_group_id
-    JOIN public.offers o ON p.id = o.product_id
+    JOIN public.products p ON b.id = p.brand_id
+    JOIN public.product_variants pv ON p.id = pv.product_id
+    JOIN public.offers o ON pv.id = o.product_id
     WHERE b.is_active = true 
-      AND o.is_active = true 
+      AND o.status = 'active'::public.offer_status 
       AND o.quantity > 0
+      AND pv.is_active = true
       AND p.is_active = true
-      AND pg.is_active = true
     GROUP BY b.id
     ORDER BY COUNT(o.id) DESC
     LIMIT limit_count;
@@ -749,7 +412,7 @@ CREATE OR REPLACE FUNCTION public.get_or_create_active_order(
 RETURNS jsonb  -- Changed from uuid to jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = ''
+SET search_path = 'public'
 AS $$
 DECLARE
     v_order_id uuid;
@@ -858,21 +521,21 @@ CREATE OR REPLACE FUNCTION public.merge_guest_order(
 RETURNS uuid
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = ''
+SET search_path = 'public'
 AS $$
 DECLARE
     v_guest_order_id uuid;
     v_auth_order_id uuid;
     v_item RECORD;
-    v_guest_promo uuid;
-    v_auth_promo uuid;
+    v_guest_discount uuid;
+    v_auth_discount uuid;
 BEGIN
     IF p_user_id IS NULL OR p_session_id IS NULL THEN
         RAISE EXCEPTION 'Both p_user_id and p_session_id are required for merging';
     END IF;
 
     -- Fetch guest order ID
-    SELECT id, promotion_id INTO v_guest_order_id, v_guest_promo
+    SELECT id, discount_id INTO v_guest_order_id, v_guest_discount
     FROM public.orders
     WHERE sid = p_session_id AND status = 'draft'::public.order_status
     FOR UPDATE;
@@ -885,15 +548,15 @@ BEGIN
         RETURN v_auth_order_id;
     END IF;
 
-    -- Fetch auth promotion
-    SELECT promotion_id INTO v_auth_promo
+    -- Fetch auth discount
+    SELECT discount_id INTO v_auth_discount
     FROM public.orders
     WHERE id = v_auth_order_id;
 
-    -- Copy promotion_id if auth doesn't have one but guest does
-    IF v_auth_promo IS NULL AND v_guest_promo IS NOT NULL THEN
+    -- Copy discount_id if auth doesn't have one but guest does
+    IF v_auth_discount IS NULL AND v_guest_discount IS NOT NULL THEN
         UPDATE public.orders
-        SET promotion_id = v_guest_promo
+        SET discount_id = v_guest_discount
         WHERE id = v_auth_order_id;
     END IF;
 
@@ -922,6 +585,7 @@ END;
 $$;
 
 GRANT EXECUTE ON FUNCTION public.merge_guest_order(uuid, text) TO authenticated, anon;
+REVOKE EXECUTE ON FUNCTION public.merge_guest_order(uuid, text) FROM PUBLIC;
 
 -- 8. Order JSON Exporter RPC
 CREATE OR REPLACE FUNCTION public.get_order_receipt_json(
@@ -930,7 +594,7 @@ CREATE OR REPLACE FUNCTION public.get_order_receipt_json(
 RETURNS json
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = ''
+SET search_path = 'public'
 AS $$
 DECLARE
     v_receipt json;
@@ -975,15 +639,15 @@ BEGIN
                         'unit_price', oi.unit_price,
                         'total_price', oi.total_price,
                         'offer_id', oi.offer_id,
-                        'product_name', pg.name,
+                        'product_name', p.name,
                         'offer_images', off.images,
                         'sku', off.sku
                     )
                 )
                 FROM public.order_items oi
                 LEFT JOIN public.offers off ON oi.offer_id = off.id
-                LEFT JOIN public.products prod ON off.product_id = prod.id
-                LEFT JOIN public.product_groups pg ON prod.product_group_id = pg.id
+                LEFT JOIN public.product_variants pv ON off.product_id = pv.id
+                LEFT JOIN public.products p ON pv.product_id = p.id
                 WHERE oi.order_id = o.id
             ),
             '[]'::json
@@ -1010,7 +674,7 @@ CREATE OR REPLACE FUNCTION public.add_to_draft_order(
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = ''
+SET search_path = 'public'
 AS $$
 DECLARE
     v_status public.order_status;
@@ -1048,10 +712,10 @@ CREATE OR REPLACE FUNCTION public.apply_active_order_coupon(
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = ''
+SET search_path = 'public'
 AS $$
 DECLARE
-    v_promo_id uuid;
+    v_discount_id uuid;
     v_is_active boolean;
     v_valid_from timestamp with time zone;
     v_valid_through timestamp with time zone;
@@ -1062,7 +726,7 @@ DECLARE
     v_status public.order_status;
 BEGIN
     -- Verify active order is accessible by caller (owner or guest session)
-    -- and is still a draft before mutating promotion fields.
+    -- and is still a draft before mutating discount fields.
     SELECT status INTO v_status
     FROM public.orders
     WHERE id = p_order_id
@@ -1079,17 +743,17 @@ BEGIN
 
     IF p_code IS NULL OR trim(p_code) = '' THEN
         UPDATE public.orders
-        SET promotion_id = NULL,
+        SET discount_id = NULL,
             discount_code = NULL,
             updated_at = now()
         WHERE id = p_order_id;
         RETURN;
     END IF;
 
-    -- Look up the promotion
+    -- Look up the discount
     SELECT id, is_active, valid_from, valid_through, current_uses, max_uses, minimum_order_value
-    INTO v_promo_id, v_is_active, v_valid_from, v_valid_through, v_current_uses, v_max_uses, v_min_value
-    FROM public.promotions
+    INTO v_discount_id, v_is_active, v_valid_from, v_valid_through, v_current_uses, v_max_uses, v_min_value
+    FROM public.discounts
     WHERE lower(discount_code) = lower(trim(p_code));
 
     IF NOT FOUND THEN
@@ -1113,9 +777,9 @@ BEGIN
     END IF;
 
     -- Calculate the order subtotal using the order items and offer price
-    SELECT COALESCE(SUM(oi.quantity * g.price), 0) INTO v_subtotal
+    SELECT COALESCE(SUM(oi.quantity * off.price), 0) INTO v_subtotal
     FROM public.order_items oi
-    JOIN public.vw_storefront_offer_grid g ON oi.offer_id = g.offer_id
+    JOIN public.offers off ON oi.offer_id = off.id
     WHERE oi.order_id = p_order_id;
 
     IF v_subtotal < v_min_value THEN
@@ -1124,8 +788,8 @@ BEGIN
 
     -- Associate with the order
     UPDATE public.orders
-    SET promotion_id = v_promo_id,
-        discount_code = (SELECT discount_code FROM public.promotions WHERE id = v_promo_id),
+    SET discount_id = v_discount_id,
+        discount_code = (SELECT discount_code FROM public.discounts WHERE id = v_discount_id),
         updated_at = now()
     WHERE id = p_order_id;
 END;
@@ -1142,7 +806,7 @@ CREATE OR REPLACE FUNCTION public.checkout_active_order(
 RETURNS uuid
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = ''
+SET search_path = 'public'
 AS $$
 DECLARE
     v_status public.order_status;
@@ -1182,22 +846,22 @@ BEGIN
     WHERE id IN (SELECT offer_id FROM public.order_items WHERE order_id = p_order_id)
     FOR UPDATE;
 
-    -- Check that every item actually exists in the storefront view (active and in stock)
+    -- Check that every item exists and is active/in-stock
     IF EXISTS (
         SELECT 1
         FROM public.order_items oi
-        LEFT JOIN public.vw_storefront_offer_grid g ON oi.offer_id = g.offer_id
-        WHERE oi.order_id = p_order_id AND g.offer_id IS NULL
+        LEFT JOIN public.offers off ON oi.offer_id = off.id AND off.status = 'active'::public.offer_status AND off.quantity > 0
+        WHERE oi.order_id = p_order_id AND off.id IS NULL
     ) THEN
         RAISE EXCEPTION 'One or more items in your cart are no longer available';
     END IF;
 
     -- Freeze prices: Set unit_price of order_items to current offer price
     UPDATE public.order_items oi
-    SET unit_price = g.price,
+    SET unit_price = off.price,
         updated_at = now()
-    FROM public.vw_storefront_offer_grid g
-    WHERE oi.offer_id = g.offer_id AND oi.order_id = p_order_id;
+    FROM public.offers off
+    WHERE oi.offer_id = off.id AND oi.order_id = p_order_id;
 
     -- Fetch exact math from view:
     SELECT subtotal, discount_total, shipping_cost, deposit_amount 
@@ -1216,7 +880,7 @@ BEGIN
     END IF;
 
     -- Flip state and store frozen totals
-    -- This update will trigger reduce_stock_on_order_conversion and increment_promotion_uses_on_order
+    -- This update will trigger reduce_stock_on_order_conversion and increment_discount_uses_on_order
     UPDATE public.orders
     SET status = 'payment_due'::public.order_status,
         order_number = v_order_number,
@@ -1247,7 +911,7 @@ RETURNS TABLE (
 )
 LANGUAGE sql
 SECURITY DEFINER
-SET search_path = ''
+SET search_path = 'public'
 AS $$
     WITH RECURSIVE cat_tree AS (
         -- Anchor member: find category by slug
@@ -1270,4 +934,124 @@ $$;
 
 REVOKE EXECUTE ON FUNCTION public.get_category_breadcrumb_cte(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_category_breadcrumb_cte(text) TO authenticated, anon, service_role;
+
+-- ==========================================
+-- PDP DATA (get_pdp_data RPC)
+-- ==========================================
+CREATE OR REPLACE FUNCTION public.get_pdp_data(
+    p_slug text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = 'public'
+AS $$
+DECLARE
+    v_result jsonb;
+BEGIN
+    SELECT jsonb_build_object(
+        'product_id', p.id,
+        'product_name', p.name,
+        'product_slug', p.slug,
+        'description', p.description,
+        'image', p.image,
+        'brand', jsonb_build_object('name', b.name, 'slug', b.slug),
+        'category', jsonb_build_object('name', c.name, 'slug', c.slug),
+        'seo', jsonb_build_object(
+            'title', (SELECT pv.seo_title FROM public.product_variants pv WHERE pv.product_id = p.id AND pv.is_active = true LIMIT 1),
+            'description', (SELECT pv.seo_description FROM public.product_variants pv WHERE pv.product_id = p.id AND pv.is_active = true LIMIT 1)
+        ),
+        'reviews', jsonb_build_object(
+            'average_rating', rs.average_rating,
+            'total_reviews', rs.total_reviews
+        ),
+        'variants', COALESCE(
+            (
+                SELECT jsonb_agg(
+                    jsonb_build_object(
+                        'product_id', pv.id,
+                        'storage', pv.storage,
+                        'color', pv.color,
+                        'color_hex', cd.hex_code,
+                        'color_is_light', cd.is_light,
+                        'image', COALESCE(
+                            NULLIF(pv.images[1], ''),
+                            p.image,
+                            'products/generic/default.webp'
+                        ),
+                        'slug', pv.slug,
+                        'offers', COALESCE(
+                            (
+                                SELECT jsonb_agg(
+                                    jsonb_build_object(
+                                        'offer_id', o.id,
+                                        'sku', o.sku,
+                                        'condition', o.condition,
+                                        'battery_health', o.battery_health,
+                                        'list_price', o.list_price,
+                                        'price', o.price,
+                                        'msrp', o.msrp,
+                                        'inventory_level', o.quantity,
+                                        'images', COALESCE(
+                                            NULLIF(o.images, '{}'::text[]),
+                                            ARRAY[p.image]::text[],
+                                            ARRAY['products/generic/default.webp']::text[]
+                                        ),
+                                        'metadata', o.metadata,
+                                        'includes', o.includes,
+                                        'offer_type', o.offer_type,
+                                        'source_url', o.source_url,
+                                        'discount_badge', (
+                                            SELECT CASE
+                                                WHEN d.discount_type = 'percentage' THEN d.discount_value::text || '% OFF'
+                                                WHEN d.discount_type = 'fixed' THEN 'SAVE KES ' || d.discount_value::integer::text
+                                                ELSE 'DEAL'
+                                            END
+                                            FROM public.offer_discounts od
+                                            JOIN public.discounts d ON od.discount_id = d.id
+                                            WHERE od.offer_id = o.id
+                                              AND d.is_active = true
+                                              AND d.valid_from <= now()
+                                              AND d.valid_through >= now()
+                                            ORDER BY CASE WHEN d.discount_type = 'percentage' THEN d.discount_value ELSE 0 END DESC
+                                            LIMIT 1
+                                        )
+                                    ) ORDER BY o.price ASC
+                                )
+                                FROM public.offers o
+                                WHERE o.product_id = pv.id
+                                  AND o.status = 'active'::public.offer_status
+                                  AND o.quantity > 0
+                            ),
+                            '[]'::jsonb
+                        )
+                    ) ORDER BY pv.storage, pv.color
+                )
+                FROM public.product_variants pv
+                LEFT JOIN public.color_dictionary cd ON pv.color = cd.name
+                WHERE pv.product_id = p.id AND pv.is_active = true
+            ),
+            '[]'::jsonb
+        )
+    ) INTO v_result
+    FROM public.products p
+    JOIN public.brands b ON p.brand_id = b.id
+    LEFT JOIN public.product_categories pc ON p.id = pc.product_id AND pc.is_primary = true
+    LEFT JOIN public.categories c ON pc.category_id = c.id
+    LEFT JOIN public.vw_product_reviews_stats rs ON p.id = rs.product_id
+    WHERE (p.slug = p_slug OR p.id = (SELECT product_id FROM public.product_variants WHERE slug = p_slug LIMIT 1))
+      AND p.is_active = true
+      AND b.is_active = true;
+
+    IF v_result IS NULL THEN
+        RAISE EXCEPTION 'Product not found: %', p_slug
+            USING ERRCODE = 'no_data_found';
+    END IF;
+
+    RETURN v_result;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.get_pdp_data(text) TO authenticated, anon;
 

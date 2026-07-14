@@ -22,7 +22,6 @@ fi
 
 # Function: Ensure project is linked
 ensure_linked() {
-    # Re-extract PROJECT_REF if not defined
     if [ -z "$PROJECT_REF" ]; then
         if [ -f .env ]; then
             NEXT_PUBLIC_SUPABASE_URL=$(grep -E "^NEXT_PUBLIC_SUPABASE_URL=" .env | cut -d'=' -f2- | tr -d '"' | tr -d "'" | tr -d '\r')
@@ -48,13 +47,11 @@ ensure_linked() {
     fi
 }
 
-# Function: Clean up Docker resources
 prune_docker_cache() {
     echo -e "${COLOR_INFO}Cleaning up unused Docker resources forcefully to save disk space...${COLOR_RESET}"
     docker system prune -a --volumes -f || true
 }
 
-# Function: Run data pull
 pull_seed() {
     local skip_setup=false
     if [ "$1" = "--skip-setup" ]; then
@@ -62,21 +59,16 @@ pull_seed() {
     fi
 
     if [ "$skip_setup" = false ]; then
-        # Ensure containers are running
         echo -e "${COLOR_INFO}Ensuring local Supabase container stack is running...${COLOR_RESET}"
         bunx supabase start
-
-        # Ensure linked to remote
         ensure_linked
     fi
 
-    # Construct production connection string dynamically
     if [ -z "$SUPABASE_DB_PASSWORD" ] || [ -z "$PROJECT_REF" ]; then
         echo -e "${COLOR_ERROR}Error: Missing database credentials or project reference in .env file.${COLOR_RESET}"
         exit 1
     fi
 
-    # Use IPv4 pooler connection string if available, fallback to direct domain
     if [ -f supabase/.temp/pooler-url ]; then
         POOLER_BASE=$(cat supabase/.temp/pooler-url | tr -d '\r\n[:space:]')
         PROD_DB_URL=$(echo "$POOLER_BASE" | sed "s|@|:${SUPABASE_DB_PASSWORD}@|")
@@ -91,7 +83,6 @@ pull_seed() {
 
     echo -e "${COLOR_SUCCESS}Remote data successfully exported to supabase/seed.sql.tmp${COLOR_RESET}"
 
-    # Prepend clean-up headers to seed.sql to bypass duplicate key violations with pre-seeded migration records
     echo -e "${COLOR_INFO}Prepending database clean-up headers to seed.sql...${COLOR_RESET}"
     cat <<EOF > supabase/seed.sql
 -- Clean up tables before seeding to prevent duplicate key violations with migration data
@@ -101,8 +92,8 @@ TRUNCATE TABLE
   public.brands,
   public.categories,
   public.profiles,
-  public.product_groups,
   public.products,
+  public.product_variants,
   public.offers,
   auth.users,
   auth.identities
@@ -116,7 +107,6 @@ EOF
     rm -f supabase/seed.sql.tmp
     echo -e "${COLOR_SUCCESS}seed.sql compiled successfully with clean-up triggers!${COLOR_RESET}"
 
-    # Reset local database stack to apply seed
     echo -e "${COLOR_INFO}Resetting local database stack to apply migrations and seed...${COLOR_RESET}"
     bunx supabase db reset
 
@@ -124,7 +114,6 @@ EOF
     prune_docker_cache
 }
 
-# Function: Start local stack & update environment
 start_stack() {
     local pull_flag=false
     if [ "$1" = "--pull" ] || [ "$1" = "-p" ]; then
@@ -132,7 +121,7 @@ start_stack() {
     fi
 
     echo -e "${COLOR_INFO}Starting local Supabase container stack...${COLOR_RESET}"
-    bunx supabase start
+    bunx supabase stop && bunx supabase start
 
     if [ "$pull_flag" = true ]; then
         ensure_linked
@@ -141,14 +130,12 @@ start_stack() {
 
     echo -e "${COLOR_INFO}Extracting container credentials and updating .env.development...${COLOR_RESET}"
     
-    # Extract status variables
     STATUS_ENV=$(bunx supabase status -o env)
     
     API_URL=$(echo "$STATUS_ENV" | grep -E "^API_URL=" | cut -d'=' -f2- | tr -d '"')
     PUBLISHABLE_KEY=$(echo "$STATUS_ENV" | grep -E "^PUBLISHABLE_KEY=" | cut -d'=' -f2- | tr -d '"')
     SECRET_KEY=$(echo "$STATUS_ENV" | grep -E "^SECRET_KEY=" | cut -d'=' -f2- | tr -d '"')
 
-    # Fallback to ANON_KEY / SERVICE_ROLE_KEY if new keys are not defined
     if [ -z "$PUBLISHABLE_KEY" ]; then
         PUBLISHABLE_KEY=$(echo "$STATUS_ENV" | grep -E "^ANON_KEY=" | cut -d'=' -f2- | tr -d '"')
     fi
@@ -156,7 +143,6 @@ start_stack() {
         SECRET_KEY=$(echo "$STATUS_ENV" | grep -E "^SERVICE_ROLE_KEY=" | cut -d'=' -f2- | tr -d '"')
     fi
 
-    # Write dynamically generated .env.development file
     cat <<EOF > .env.development
 # .env.development - Dynamically generated local development configuration
 NEXT_PUBLIC_SUPABASE_URL="${API_URL}"
@@ -168,7 +154,6 @@ EOF
     prune_docker_cache
 }
 
-# Function: Check local Supabase stack status and update .env.development accordingly
 dev_check() {
     if bunx supabase status >/dev/null 2>&1; then
         STATUS_ENV=$(bunx supabase status -o env)
@@ -196,7 +181,6 @@ EOF
     fi
 }
 
-# Function: Generate database types and Zod schemas
 generate_types() {
     local use_linked=false
     if [ "$1" = "--linked" ] || [ "$1" = "-l" ]; then
@@ -213,14 +197,18 @@ generate_types() {
         bunx supabase gen types typescript --db-url "postgresql://postgres:postgres@localhost:54322/postgres" --schema public > types/supabase.ts.tmp
     fi
 
+        # NOTE: supabase.ts and supazod.ts are auto-generated
+    # do not edit them by hand -- changes will be overwritten
     {
-        printf "/* eslint-disable */\n// @ts-nocheck\n// do not edit manually, this file is autogenerated\n"
+        printf "/* eslint-disable */\n"
+        printf "// @ts-nocheck\n"
+        printf "// auto-generated by supabase.sh -- manual edits will be overwritten\n"
         cat types/supabase.ts.tmp
     } > types/supabase.ts
     rm -f types/supabase.ts.tmp
     echo -e "${COLOR_SUCCESS}supabase.ts successfully generated!${COLOR_RESET}"
 
-    # Compiling Zod schemas via polyfilled supazod (working around typescript@7 exports/hoisting issue)
+    # Compile Zod schemas via supazod with TS v7 compatibility shim
     mkdir -p src/schemas
     bun -e "
 const path = require('path');
@@ -237,25 +225,17 @@ process.argv = [process.argv[0], 'supazod', '-i', 'types/supabase.ts', '-o', 'sr
 require(require.resolve('supazod/dist/cli.js'));
 "
 
-    NUMERIC_COLS="msrp|landed_cost|shipping_cost|subtotal|total_due|discount_value|unit_price|total_price|gross_margin_pct|min_checkout_price|max_checkout_price|total_capital_invested|min_price|max_price|p_price_min|p_price_max"
-    INTEGER_COLS="battery_health|inventory_level|quantity|sort_order|order_quantity|total_stock|total_physical_stock|p_limit|p_offset|total_offers|total_variants"
-
-    sed -i -E "s/^([[:space:]]+)(${NUMERIC_COLS}): z\.number\(\)/\1\2: postgrestNumeric/g" src/schemas/supazod.ts.tmp || true
-    sed -i -E "s/^([[:space:]]+)(${INTEGER_COLS}): z\.number\(\)/\1\2: postgrestInteger/g" src/schemas/supazod.ts.tmp || true
-
-    # Fix nullable fields in publicGetFilteredOffersReturnsSchema
-    sed -i -E "s/msrp: postgrestNumeric,/msrp: postgrestNumeric.nullable(),/g" src/schemas/supazod.ts.tmp || true
-
     {
-        printf "/* eslint-disable */\n// @ts-nocheck\n// do not edit manually, this file is autogenerated\n"
-        printf "import { z } from \"zod\";\n\n// ============================================================================\n// REUSABLE POSTGREST PREPROCESSORS\n// ============================================================================\n\nexport const postgrestNumeric = z.preprocess(\n  (val) => {\n    if (typeof val === 'string') {\n      if (val.trim() === '') return val;\n      const parsed = Number(val);\n      return isNaN(parsed) ? val : parsed;\n    }\n    return val;\n  },\n  z.number()\n);\n\nexport const postgrestInteger = z.preprocess(\n  (val) => {\n    if (typeof val === 'string') {\n      if (val.trim() === '') return val;\n      const parsed = Number(val);\n      return Number.isSafeInteger(parsed) ? parsed : val;\n    }\n    return val;\n  },\n  z.number().int()\n);\n\n"
+        printf "/* eslint-disable */\n"
+        printf "// @ts-nocheck\n"
+        printf "// auto-generated by supabase.sh -- manual edits will be overwritten\n"
+        printf "import { z } from \"zod\";\n"
         grep -v 'import { z } from "zod";' src/schemas/supazod.ts.tmp
     } > src/schemas/supazod.ts
     rm -f src/schemas/supazod.ts.tmp
     echo -e "${COLOR_SUCCESS}supazod.ts compiled successfully!${COLOR_RESET}"
 }
 
-# Main Command Router
 CMD=${1:-"start"}
 
 case "$CMD" in

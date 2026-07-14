@@ -37,21 +37,25 @@ CREATE TABLE IF NOT EXISTS public.categories (
     parent_id uuid REFERENCES public.categories(id) ON DELETE CASCADE,
     is_active boolean DEFAULT true NOT NULL,
     sort_order integer DEFAULT 0 NOT NULL,
+    show_in_nav boolean NOT NULL DEFAULT true,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
--- 4. product_groups Table
-CREATE TABLE IF NOT EXISTS public.product_groups (
+-- 4. products Table
+CREATE TABLE IF NOT EXISTS public.products (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
     brand_id uuid NOT NULL REFERENCES public.brands(id) ON DELETE RESTRICT,
     name text NOT NULL,
     slug text NOT NULL UNIQUE CHECK (slug <> ''),
     description text NOT NULL DEFAULT '',
+    image text DEFAULT '' NOT NULL,
     average_rating numeric DEFAULT 0 NOT NULL CHECK (average_rating >= 0 AND average_rating <= 5),
     review_count integer DEFAULT 0 NOT NULL CHECK (review_count >= 0),
     is_active boolean DEFAULT true NOT NULL,
-    fts tsvector,
+    fts tsvector GENERATED ALWAYS AS (
+        to_tsvector('english', coalesce(name, '') || ' ' || coalesce(description, ''))
+    ) STORED,
     embedding extensions.vector(1536),
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL
@@ -60,7 +64,7 @@ CREATE TABLE IF NOT EXISTS public.product_groups (
 -- 5. reviews Table
 CREATE TABLE IF NOT EXISTS public.reviews (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    product_group_id uuid NOT NULL REFERENCES public.product_groups(id) ON DELETE CASCADE,
+    product_id uuid NOT NULL REFERENCES public.products(id) ON DELETE CASCADE,
     user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
     rating integer NOT NULL CONSTRAINT chk_reviews_rating_range CHECK (rating >= 1 AND rating <= 5),
     title text,
@@ -78,22 +82,17 @@ CREATE TABLE IF NOT EXISTS public.color_dictionary (
     is_light boolean DEFAULT false NOT NULL
 );
 
--- Color Seed Data
-INSERT INTO public.color_dictionary (name, hex_code, family, is_light)
-VALUES ('N/A', '#cccccc', 'Other', false)
-ON CONFLICT (name) DO NOTHING;
-
--- 7. products Table
-CREATE TABLE IF NOT EXISTS public.products (
+-- 7. product_variants Table
+CREATE TABLE IF NOT EXISTS public.product_variants (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
-    product_group_id uuid NOT NULL REFERENCES public.product_groups(id) ON DELETE CASCADE,
+    product_id uuid NOT NULL REFERENCES public.products(id) ON DELETE CASCADE,
     name text NOT NULL,
     slug text NOT NULL UNIQUE CHECK (slug <> ''),
     storage text DEFAULT 'N/A'::text NOT NULL,
     color text DEFAULT 'N/A'::text NOT NULL REFERENCES public.color_dictionary(name) ON DELETE RESTRICT,
     seo_title text,
     seo_description text,
-    image text NOT NULL DEFAULT '',
+    images text[] DEFAULT '{}'::text[] NOT NULL,
     is_active boolean DEFAULT true NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL
@@ -103,33 +102,32 @@ CREATE TABLE IF NOT EXISTS public.products (
 CREATE TABLE IF NOT EXISTS public.offers (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
     sku text NOT NULL UNIQUE,
-    product_id uuid NOT NULL REFERENCES public.products(id) ON DELETE RESTRICT,
+    product_id uuid NOT NULL REFERENCES public.product_variants(id) ON DELETE RESTRICT,
     condition public.condition_grade NOT NULL DEFAULT 'good'::public.condition_grade,
     battery_health integer CHECK (battery_health >= 0 AND battery_health <= 100),
     landed_cost numeric CHECK (landed_cost >= 0),
     list_price numeric NOT NULL CHECK (list_price >= 0),
+    price numeric NOT NULL DEFAULT 0 CHECK (price >= 0),
     msrp numeric CHECK (msrp >= 0),
     images text[] DEFAULT '{}'::text[] NOT NULL,
     quantity integer DEFAULT 0 NOT NULL CHECK (quantity >= 0),
-    is_active boolean DEFAULT true NOT NULL,
     offer_type public.offer_type DEFAULT 'standard'::public.offer_type NOT NULL,
-    admin_notes text DEFAULT ''::text NOT NULL,
-    notes text[] DEFAULT '{}'::text[] NOT NULL,
+    metadata jsonb DEFAULT '{}'::jsonb,
     includes text[] DEFAULT '{}'::text[] NOT NULL,
     source text DEFAULT ''::text NOT NULL,
     source_url text DEFAULT ''::text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     status public.offer_status DEFAULT 'draft'::public.offer_status,
-    CONSTRAINT chk_enforce_landed_cost_on_active CHECK (is_active = false OR landed_cost IS NOT NULL)
+    CONSTRAINT chk_enforce_landed_cost_on_active CHECK (status <> 'active'::public.offer_status OR landed_cost IS NOT NULL)
 );
 
--- 9. product_group_categories Table
-CREATE TABLE IF NOT EXISTS public.product_group_categories (
-    product_group_id uuid NOT NULL REFERENCES public.product_groups(id) ON DELETE CASCADE,
+-- 9. product_categories Table
+CREATE TABLE IF NOT EXISTS public.product_categories (
+    product_id uuid NOT NULL REFERENCES public.products(id) ON DELETE CASCADE,
     category_id uuid NOT NULL REFERENCES public.categories(id) ON DELETE CASCADE,
     is_primary boolean DEFAULT false NOT NULL,
-    PRIMARY KEY (product_group_id, category_id)
+    PRIMARY KEY (product_id, category_id)
 );
 
 -- 10. postal_addresses Table
@@ -190,8 +188,8 @@ CREATE TABLE IF NOT EXISTS public.product_attribute_values (
     CONSTRAINT fk_product_attribute_values_composite FOREIGN KEY (attribute_id, option_id) REFERENCES public.attribute_options(attribute_id, id) ON DELETE CASCADE
 );
 
--- 14. promotions Table
-CREATE TABLE IF NOT EXISTS public.promotions (
+-- 14. discounts Table
+CREATE TABLE IF NOT EXISTS public.discounts (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid_v7(),
     name text NOT NULL,
     discount_code text UNIQUE,
@@ -202,24 +200,24 @@ CREATE TABLE IF NOT EXISTS public.promotions (
     is_active boolean DEFAULT true NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    -- Promotion constraints and scheduling
+    -- Discount constraints and scheduling
     minimum_order_value numeric DEFAULT 0,
     current_uses integer DEFAULT 0,
     max_uses integer,
     starts_at timestamp with time zone DEFAULT now(),
-    CONSTRAINT check_promotions_percentage_limit CHECK (discount_type != 'percentage' OR discount_value <= 100),
-    CONSTRAINT check_promotions_date_order CHECK (valid_through IS NULL OR valid_through > valid_from)
+    CONSTRAINT check_discounts_percentage_limit CHECK (discount_type != 'percentage' OR discount_value <= 100),
+    CONSTRAINT check_discounts_date_order CHECK (valid_through IS NULL OR valid_through > valid_from)
 );
 
--- 14b. offer_promotions Table
-CREATE TABLE IF NOT EXISTS public.offer_promotions (
+-- 14b. offer_discounts Table
+CREATE TABLE IF NOT EXISTS public.offer_discounts (
     offer_id uuid NOT NULL REFERENCES public.offers(id) ON DELETE CASCADE,
-    promotion_id uuid NOT NULL REFERENCES public.promotions(id) ON DELETE CASCADE,
-    PRIMARY KEY (offer_id, promotion_id)
+    discount_id uuid NOT NULL REFERENCES public.discounts(id) ON DELETE CASCADE,
+    PRIMARY KEY (offer_id, discount_id)
 );
 
--- 14c. promotions Expiry Trigger
-CREATE OR REPLACE FUNCTION public.check_promotion_expiry()
+-- 14c. discounts Expiry Trigger
+CREATE OR REPLACE FUNCTION public.check_discount_expiry()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -232,10 +230,48 @@ BEGIN
 END;
 $$;
 
-CREATE TRIGGER trg_check_promotion_expiry
-    BEFORE INSERT OR UPDATE ON public.promotions
+REVOKE EXECUTE ON FUNCTION public.check_discount_expiry() FROM public;
+
+CREATE TRIGGER trg_check_discount_expiry
+    BEFORE INSERT OR UPDATE ON public.discounts
     FOR EACH ROW
-    EXECUTE FUNCTION public.check_promotion_expiry();
+    EXECUTE FUNCTION public.check_discount_expiry();
+
+-- 14d. collection_type ENUM
+DO $$ BEGIN
+    CREATE TYPE public.collection_type AS ENUM ('manual', 'automatic', 'flash_sale');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
+-- 14e. collections Table
+CREATE TABLE IF NOT EXISTS public.collections (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    title text NOT NULL,
+    slug text NOT NULL UNIQUE,
+    description text,
+    type public.collection_type NOT NULL DEFAULT 'manual',
+    placement text NOT NULL DEFAULT 'homepage',
+    display_order int NOT NULL DEFAULT 0,
+    max_items int DEFAULT 12,
+    is_active boolean NOT NULL DEFAULT true,
+    auto_rules jsonb,
+    starts_at timestamptz,
+    ends_at timestamptz,
+    show_timer boolean NOT NULL DEFAULT false,
+    badge_text text,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- 14f. collection_items Junction Table
+CREATE TABLE IF NOT EXISTS public.collection_items (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    collection_id uuid NOT NULL REFERENCES public.collections(id) ON DELETE CASCADE,
+    product_id uuid NOT NULL REFERENCES public.products(id) ON DELETE CASCADE,
+    display_order int NOT NULL DEFAULT 0,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT uq_collection_item UNIQUE (collection_id, product_id)
+);
 
 -- 15. orders Table
 CREATE TABLE IF NOT EXISTS public.orders (
@@ -248,7 +284,7 @@ CREATE TABLE IF NOT EXISTS public.orders (
     CONSTRAINT orders_owner_required CHECK (user_id IS NOT NULL OR sid IS NOT NULL),
     billing_address jsonb,
     shipping_address jsonb,
-    promotion_id uuid REFERENCES public.promotions(id) ON DELETE RESTRICT,
+    discount_id uuid REFERENCES public.discounts(id) ON DELETE RESTRICT,
     discount_code text,
     currency VARCHAR(3) NOT NULL DEFAULT 'KES' CHECK (currency IN ('KES', 'USD')),
     subtotal_amount NUMERIC(12, 2) NOT NULL DEFAULT 0.00 CHECK (subtotal_amount >= 0),
@@ -279,16 +315,16 @@ CREATE TABLE IF NOT EXISTS public.order_items (
 );
 
 -- 17. Indexes Setup
-CREATE INDEX IF NOT EXISTS idx_product_groups_embedding_hnsw ON public.product_groups USING hnsw (embedding vector_cosine_ops);
-CREATE INDEX IF NOT EXISTS idx_product_groups_name_trgm ON public.product_groups USING gist (name gist_trgm_ops);
+CREATE INDEX IF NOT EXISTS idx_products_embedding_hnsw ON public.products USING hnsw (embedding vector_cosine_ops);
+CREATE INDEX IF NOT EXISTS idx_products_name_trgm ON public.products USING gist (name gist_trgm_ops);
 CREATE INDEX IF NOT EXISTS idx_categories_parent_id ON public.categories (parent_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_profiles_unique_phone ON public.profiles(phone) WHERE phone != '';
 
-CREATE INDEX IF NOT EXISTS idx_reviews_group_status ON public.reviews(product_group_id, status);
+CREATE INDEX IF NOT EXISTS idx_reviews_product_status ON public.reviews(product_id, status);
 CREATE INDEX IF NOT EXISTS idx_reviews_user_id ON public.reviews(user_id);
 
-CREATE UNIQUE INDEX IF NOT EXISTS idx_product_groups_one_primary ON public.product_group_categories (product_group_id) WHERE (is_primary = true);
-CREATE INDEX IF NOT EXISTS idx_products_product_group_id ON public.products(product_group_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_products_one_primary ON public.product_categories (product_id) WHERE (is_primary = true);
+CREATE INDEX IF NOT EXISTS idx_product_variants_product_id ON public.product_variants(product_id);
 CREATE INDEX IF NOT EXISTS idx_offers_product_id ON public.offers(product_id);
 CREATE INDEX IF NOT EXISTS idx_postal_addresses_user_id ON public.postal_addresses(user_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_postal_addresses_one_default ON public.postal_addresses (user_id, address_type) WHERE (is_default = true);
@@ -307,4 +343,17 @@ CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON public.order_items(order_
 CREATE INDEX IF NOT EXISTS idx_order_items_offer_id ON public.order_items(offer_id);
 CREATE INDEX IF NOT EXISTS idx_orders_user_status ON public.orders (user_id, status);
 CREATE INDEX IF NOT EXISTS idx_orders_sid ON public.orders (sid);
-CREATE INDEX IF NOT EXISTS idx_orders_promotion_id ON public.orders(promotion_id);
+CREATE INDEX IF NOT EXISTS idx_orders_discount_id ON public.orders(discount_id);
+
+-- Add 'inactive' to offer_status enum (idempotent)
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_enum e
+    JOIN pg_type t ON e.enumtypid = t.oid
+    WHERE t.typname = 'offer_status'
+      AND e.enumlabel = 'inactive'
+  ) THEN
+    ALTER TYPE public.offer_status ADD VALUE 'inactive';
+  END IF;
+END$$;

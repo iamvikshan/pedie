@@ -35,10 +35,10 @@ resulting elements as `children` or `props` to a Client Component wrapper:
 ```tsx
 // Server Component (RSC)
 export default async function CatalogPage() {
-  const listings = await fetchCatalogData()
+  const offers = await fetchCatalogData()
   return (
     <InteractiveFilterWrapper>
-      <ListingGrid items={listings} />
+      <CatalogGrid rows={offers} />
     </InteractiveFilterWrapper>
   )
 }
@@ -73,13 +73,12 @@ Zod validation schemas.
    `import { OrderRow as CRMOrderRow }`) to hide domain translation or resolve
    naming collisions. If a naming collision exists, refactor the types or file
    structure to enforce clear domain isolation.
-3. **No Raw Database Couplings**: UI files (`src/components/`, `types/ui/`) and
+3. **No Raw Database Couplings**: UI files (`src/components/`) and
    consumer-facing API routes must never import or couple directly to
    `Database['public']`. All storefront and admin interfaces must derive from
    centralized domain Zod schemas.
 4. **Strict I/O Validation**: All data mutation entry-points, form submissions,
-   and API payloads must be fully validated at runtime using
-   `<Schema>.safeParse()`.
+   and API payloads must be validated at runtime using `<Schema>.safeParse()`.
 5. **No Compiler Bypassing**: The use of `any`, `as unknown`, `@ts-ignore`, and
    `@ts-expect-error` is strictly prohibited. Schema misalignments must be
    resolved structurally at the domain type level rather than bypassed using
@@ -95,8 +94,8 @@ unless a strict data dependency exists:
 
 ```typescript
 // Correct Parallel execution
-const [listings, categories] = await Promise.all([
-  fetchListings(),
+const [offers, categories] = await Promise.all([
+  fetchOffers(),
   fetchCategories(),
 ])
 ```
