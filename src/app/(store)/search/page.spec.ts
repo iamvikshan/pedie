@@ -8,7 +8,7 @@ test.describe("Search", () => {
 
   test("returns results for valid query", async ({ page }) => {
     await page.goto("/search?q=iphone")
-    await page.waitForTimeout(2000)
+    await page.waitForLoadState("networkidle")
     await expect(page.getByText(/iphone/i).first()).toBeVisible()
   })
 })

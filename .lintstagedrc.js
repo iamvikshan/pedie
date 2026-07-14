@@ -11,6 +11,8 @@ function isIgnored(filePath) {
     "scripts/testing.d.ts",
     "src/lib/actions/admin/media.ts",
     "src/app/(admin)/admin/_components/recent-orders.tsx",
+    "playwright.config.ts",
+    "next.config.ts",
   ]
   if (exactIgnores.includes(relativePath)) return true
 

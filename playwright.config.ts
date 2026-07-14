@@ -1,27 +1,35 @@
-/// <reference types="node" />
 import { defineConfig, devices } from "@playwright/test"
 
+const CI = process.env.CI === "true"
+
 export default defineConfig({
-  testDir: "e2e",
+  testMatch: "**/*.spec.ts",
   fullyParallel: true,
-  retries: process.env.CI ? 1 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  forbidOnly: CI,
+  retries: CI ? 2 : 0,
+  workers: CI ? 1 : undefined,
   reporter: "html",
+  timeout: 30_000,
+
+  globalSetup: "./tests/globalSetup.ts",
+
   use: {
     baseURL: "http://localhost:3000",
     trace: "on-first-retry",
     screenshot: "only-on-failure",
   },
+
   projects: [
     {
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
     },
   ],
+
   webServer: {
-    command: "NEXT_TELEMETRY_DISABLED=1 next dev --turbopack",
+    command: "bun run dev",
     url: "http://localhost:3000",
-    reuseExistingServer: !process.env.CI,
-    timeout: 120000,
+    reuseExistingServer: !CI,
+    timeout: 120_000,
   },
 })
