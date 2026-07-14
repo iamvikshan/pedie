@@ -52,6 +52,9 @@ GRANT SELECT ON public.product_categories TO anon, authenticated;
 GRANT SELECT ON public.profiles TO anon, authenticated;
 GRANT SELECT ON public.offer_discounts TO anon, authenticated;
 GRANT SELECT ON public.discounts TO anon, authenticated;
+GRANT SELECT ON public.attributes TO anon, authenticated;
+GRANT SELECT ON public.attribute_options TO anon, authenticated;
+GRANT SELECT ON public.product_attribute_values TO anon, authenticated;
 
 -- 2. profiles Policies
 DROP POLICY IF EXISTS profiles_owner_read ON public.profiles;

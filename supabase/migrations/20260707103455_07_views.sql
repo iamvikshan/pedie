@@ -57,7 +57,7 @@ SELECT
       AND o_badge.quantity > 0
       AND d.is_active = true
       AND d.valid_from <= now()
-      AND d.valid_through >= now()
+      AND (d.valid_through IS NULL OR d.valid_through >= now())
     ORDER BY CASE WHEN d.discount_type = 'percentage' THEN d.discount_value ELSE 0 END DESC
     LIMIT 1
   ) AS discount_badge,
@@ -383,6 +383,7 @@ SELECT
     pv.id AS product_variant_id,
     pv.slug AS product_variant_slug,
     p.id AS product_id,
+    p.slug AS product_slug,
     jsonb_build_object(
         '@context', 'https://schema.org',
         '@type', 'Product',
