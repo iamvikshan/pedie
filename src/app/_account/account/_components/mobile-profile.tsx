@@ -1,5 +1,6 @@
 import { ProfileStatCard } from "@/app/_account/account/_components/profile-stat-card"
 import { RoleBadge } from "@/app/_account/account/_components/role-badge"
+import { formatPrice } from "@/lib/format"
 import type { Profile } from "@app-types/banned/crm"
 import { Identicon } from "@components/ui/identicon"
 import { formatMemberSince, formatUserName, getUserSeed } from "@lib/utils/user"
@@ -44,7 +45,7 @@ export function DashboardMobileProfile({
         leftStat={{ label: "REFURBISHED", value: devicesRefurbished }}
         rightStat={{
           label: "SAVED",
-          value: `KES ${totalSavedKes.toLocaleString()}`,
+          value: formatPrice(totalSavedKes),
           valueClass: "text-primary",
         }}
       />

@@ -1,4 +1,5 @@
 import React from "react"
+import { formatPrice } from "@/lib/format"
 import {
   Html,
   Head,
@@ -45,7 +46,7 @@ export const PaymentConfirmationEmail: React.FC<PaymentConfirmationProps> = ({
             <div className='bg-[#0b0c0f] p-4 rounded-md mb-4'>
               <Text className='text-[#a1a1aa] text-xs'>Amount</Text>
               <Text className='text-white text-lg font-bold'>
-                KSh {amount.toLocaleString()}
+                {formatPrice(amount)}
               </Text>
             </div>
 

@@ -5,6 +5,7 @@ import Image from "next/image"
 import { z } from "zod"
 import { activeOfferAirlockSchema } from "@schemas/offers"
 import { getDisplayPricing } from "@/lib/format/price"
+import { formatPrice } from "@/lib/format"
 import { PriceDisplay } from "@/app/(store)/_components/price-display"
 import { AddToOrder } from "@/app/(store)/products/[slug]/_components/add-to-order"
 import { IncludesList } from "./includes-list"
@@ -117,11 +118,11 @@ export function CheckoutModule({
           <div className='flex items-end gap-2'>
             {stickyPricing.strikethroughPrice && (
               <span className='text-sm font-medium text-ink-muted line-through decoration-ink-muted/50 mb-1'>
-                KES {stickyPricing.strikethroughPrice.toLocaleString()}
+                {formatPrice(stickyPricing.strikethroughPrice)}
               </span>
             )}
             <span className='text-2xl md:text-[28px] leading-none font-black tracking-tighter text-ink font-mono'>
-              KES {stickyPricing.displayPrice.toLocaleString()}
+              {formatPrice(stickyPricing.displayPrice)}
             </span>
           </div>
           {stickyPricing.badgeText && (

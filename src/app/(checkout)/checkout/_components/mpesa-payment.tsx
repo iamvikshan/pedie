@@ -2,6 +2,7 @@
 
 import { Alert } from "@components/ui/alert"
 import { Button } from "@components/ui/button"
+import { formatPrice } from "@/lib/format"
 import { Input } from "@/components/ui/inputs/field"
 import { Spinner } from "@/app/_account/account/_components/spinner"
 import { formatPhoneForDaraja } from "@lib/payments/mpesa"
@@ -196,7 +197,7 @@ export function MpesaPayment({
               ? "Paid ✓"
               : status === "failed"
                 ? "Retry Payment"
-                : `Pay KES ${amount.toLocaleString("en-KE")} with M-Pesa`}
+                : `Pay ${formatPrice(amount)} with M-Pesa`}
       </Button>
     </div>
   )

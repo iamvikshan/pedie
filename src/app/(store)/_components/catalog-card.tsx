@@ -1,5 +1,6 @@
 import { useMemo } from "react"
 import { Badge } from "@components/ui/badge"
+import { formatPrice } from "@/lib/format"
 import { ProductCard } from "@/app/(store)/_components/product-card"
 import { getCdnUrl } from "@/lib/utils/asset"
 import { TbFlame } from "react-icons/tb"
@@ -19,16 +20,16 @@ export function CatalogCard({ row, priority }: CatalogCardProps) {
 
   const href = `/products/${row.product_slug}`
 
-  const formattedMin = row.price_min
-    ? `KES ${row.price_min.toLocaleString("en-KE")}`
-    : ""
-  const formattedMax = row.price_max
-    ? `KES ${row.price_max.toLocaleString("en-KE")}`
-    : ""
+  const formattedMin = row.price_min ? formatPrice(row.price_min) : ""
+  const formattedMax = row.price_max ? formatPrice(row.price_max) : ""
   const priceDisplay =
     row.price_min === row.price_max
-      ? `KES ${row.price_min?.toLocaleString("en-KE")}`
-      : `From KES ${row.price_min?.toLocaleString("en-KE")}`
+      ? row.price_min
+        ? formatPrice(row.price_min)
+        : ""
+      : row.price_min
+        ? `From ${formatPrice(row.price_min)}`
+        : ""
 
   const badges = useMemo(() => {
     const badge = row.discount_badge ? (
