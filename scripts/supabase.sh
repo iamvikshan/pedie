@@ -171,11 +171,11 @@ generate_types() {
 
     echo -e "${COLOR_INFO}Generating Zod schemas and coercing money fields using native Bun...${COLOR_RESET}"
     
-    # 1. Generate schemas
+    # Single Bun process: handles TS syntax shim, executes CLI, transforms string, and writes file
     bun -e "
     import { dirname, join } from 'node:path';
 
-    // Setup Supazod + TS v7 syntax compatibility shim
+    // 1. Setup Supazod + TS v7 syntax compatibility shim
     const tsToZodDir = dirname(require.resolve('ts-to-zod/package.json'));
     const tsCompiler = require(join(tsToZodDir, 'node_modules/typescript/lib/typescript.js'));
     tsCompiler.SyntaxKind.JSDocComment = 320;
@@ -184,16 +184,20 @@ generate_types() {
     require.cache[tsVersionPath] = { id: tsVersionPath, filename: tsVersionPath, loaded: true, exports: tsCompiler };
     require.cache['typescript'] = require.cache[tsVersionPath];
 
-    // Execute supazod CLI in-process directly to destination
-    process.argv = [process.argv[0], 'supazod', '-i', 'types/supabase.ts', '-o', 'src/schemas/supazod.ts', '-I'];
-    require(require.resolve('supazod/dist/cli.js'));
-    "
+    // 2. Generate Zod schemas in-process. Call the library API directly
+    const { default: supabaseToZod, supabaseToZodOptionsSchema } = require(require.resolve('supazod'));
+    const genOpts = supabaseToZodOptionsSchema.parse({
+      input: 'types/supabase.ts',
+      output: 'src/schemas/supazod.ts',
+      schema: [],
+      inlineTypes: true,
+    });
+    await supabaseToZod(genOpts);
 
-    # 2. Post-process using native Bun APIs: coerce money fields and prepend clean header
-    bun -e "
+    // 3. Post-process using native Bun APIs: coerce money fields and prepend clean header
     let src = await Bun.file('src/schemas/supazod.ts').text();
     let coercedCount = 0;
-    const moneyRe = /^(\s+)(?!\w*id\w*)(\w*(?:price|amount|cost|msrp|discount_value|minimum_order_value)\w*)\s*:\s*z\.(string|number)\(\)(.*)$/gim;
+    const moneyRe = /^(\s+)(?!\w*id\w*)(\w*(?:price|amount)\w*)\s*:\s*z\.(string|number)\(\)(.*)$/gim;
     
     src = src.replace(moneyRe, (_, sp, field, _t, rest) => {
       coercedCount++;

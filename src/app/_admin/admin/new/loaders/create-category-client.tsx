@@ -1,10 +1,10 @@
 "use client"
 
-import { useRouter } from "next/navigation"
-import { useToastStore } from "@/store/toastStore"
 import { CategoryForm } from "@/app/_admin/admin/_components/category-form"
-import type { Category } from "@app-types/inventory"
+import { useToastStore } from "@/store/toastStore"
+import type { Category } from "@app-types/banned/inventory"
 import type { CategoryDataForm } from "@app-types/ui/components"
+import { useRouter } from "next/navigation"
 
 type CreateCategoryClientProps = {
   categories: Category[]

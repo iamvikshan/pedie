@@ -36,24 +36,24 @@ export type Profile = {
 
 export const orderRowSchema = z.object({
   id: z.uuid(),
-  order_number: z.string().nullable(),
+  order_number: z.string().nullable().optional(),
   user_id: z.uuid().nullable(),
-  contact_email: z.string().nullable(),
-  contact_phone: z.string().nullable(),
+  contact_email: z.string().nullable().optional(),
+  contact_phone: z.string().nullable().optional(),
   status: z.string(),
-  currency: z.string(),
-  subtotal_amount: z.number(),
-  discount_amount: z.number(),
-  shipping_amount: z.number(),
-  total_amount: z.number(),
+  currency: z.string().nullable().optional(),
+  subtotal_amount: z.number().nullable().optional(),
+  discount_amount: z.number().nullable().optional(),
+  shipping_amount: z.number().nullable().optional(),
+  total_amount: z.number().nullable().optional(),
   created_at: z.string(),
   updated_at: z.string(),
 })
 export type OrderRow = z.infer<typeof orderRowSchema>
 
 export const adminOrderRowSchema = orderRowSchema.extend({
-  item_count: z.number(),
-  customer_name: z.string(),
+  item_count: z.number().nullable().optional(),
+  customer_name: z.string().nullable().optional(),
 })
 export type AdminOrderRow = z.infer<typeof adminOrderRowSchema>
 

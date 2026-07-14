@@ -682,6 +682,8 @@ Below is the directory tree of tracked files in this repository:
     |-- banned
     |   |-- audit.ts
     |   |-- crm.ts
+    |   |-- inventory.ts
+    |   |-- pim.ts
     |   `-- sync.ts
     |-- supabase.ts
     `-- ui
@@ -692,5 +694,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-146 directories, 542 files
+146 directories, 544 files
 ```

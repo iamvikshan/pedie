@@ -1,14 +1,14 @@
 "use client"
 
-import React, { useCallback, useMemo } from "react"
-import { formatKes } from "@/lib/format/price"
-import { Swatch } from "@/app/(store)/_components/swatch"
 import { Radio } from "@/app/(store)/_components/radio"
-import { z } from "zod"
+import { Swatch } from "@/app/(store)/_components/swatch"
+import { formatKes } from "@/lib/format/price"
 import {
-  siblingVariantAirlockSchema,
   activeOfferAirlockSchema,
+  siblingVariantAirlockSchema,
 } from "@schemas/offers"
+import React, { useCallback, useMemo } from "react"
+import { z } from "zod"
 
 type VariantSelectorProps = {
   siblings: z.infer<typeof siblingVariantAirlockSchema>[]
@@ -27,19 +27,17 @@ export default function VariantSelector({
   onSelectOffer,
   disabled = false,
 }: VariantSelectorProps) {
-  const currentSibling =
-    (selectedOffer
-      ? siblings.find(s => s.product_id === selectedOffer.product_id)
-      : undefined) ??
-    siblings.find(s => s.slug === currentSlug) ??
-    siblings[0]
+  const siblingBySelectedOffer = selectedOffer
+    ? siblings.find(s => s.product_id === selectedOffer.product_id)
+    : undefined
+  const siblingBySlug = siblings.find(s => s.slug === currentSlug)
+  const currentSibling = siblingBySelectedOffer ?? siblingBySlug ?? siblings[0]
 
   const variantOffers = useMemo(() => {
     if (!currentSibling) return []
     return offers.filter(o => o.product_id === currentSibling.product_id)
   }, [offers, currentSibling])
 
-  // Extract unique storages and colors from siblings
   const storages = [
     ...new Set(siblings.map(s => s.storage).filter(Boolean)),
   ] as string[]
@@ -47,16 +45,13 @@ export default function VariantSelector({
     ...new Set(siblings.map(s => s.color).filter(Boolean)),
   ] as string[]
 
-  // Find matching offer from offers array based on current selections
   const findMatchingOffer = useCallback(
     (storage?: string, color?: string, condition?: string) => {
-      let filtered = offers
+      const filtered = offers
+        .filter(o => !storage || o.storage === storage)
+        .filter(o => !color || o.color === color)
+        .filter(o => !condition || o.condition === condition)
 
-      if (storage) filtered = filtered.filter(o => o.storage === storage)
-      if (color) filtered = filtered.filter(o => o.color === color)
-      if (condition) filtered = filtered.filter(o => o.condition === condition)
-
-      // Sort by price ascending, return first (cheapest)
       return filtered.sort((a, b) => a.price - b.price)[0]
     },
     [offers],
@@ -65,15 +60,12 @@ export default function VariantSelector({
   const handleSelectStorage = useCallback(
     (storage: string) => {
       if (disabled) return
-      // Match with current color if possible
       const match = findMatchingOffer(
         storage,
         currentSibling?.color,
         selectedOffer?.condition,
       )
-      if (match) {
-        onSelectOffer(match)
-      }
+      if (match) onSelectOffer(match)
     },
     [disabled, currentSibling, selectedOffer, findMatchingOffer, onSelectOffer],
   )
@@ -81,36 +73,33 @@ export default function VariantSelector({
   const handleSelectColor = useCallback(
     (color: string) => {
       if (disabled) return
-      // Match with current storage if possible
       const match = findMatchingOffer(
         currentSibling?.storage,
         color,
         selectedOffer?.condition,
       )
-      if (match) {
-        onSelectOffer(match)
-      }
+      if (match) onSelectOffer(match)
     },
     [disabled, currentSibling, selectedOffer, findMatchingOffer, onSelectOffer],
   )
 
-  // Memoize unique conditions inside the variant offers
   const uniqueConditions = useMemo(() => {
-    const conditionsMap = new Map<string, (typeof offers)[0]>()
+    const conditionsMap = new Map<string, (typeof offers)[number]>()
     const sortedOffers = [...variantOffers].sort((a, b) => a.price - b.price)
-    sortedOffers.forEach(o => {
-      if (!conditionsMap.has(o.condition)) {
-        conditionsMap.set(o.condition, o)
+    for (const offer of sortedOffers) {
+      if (!conditionsMap.has(offer.condition)) {
+        conditionsMap.set(offer.condition, offer)
       }
-    })
+    }
     return [...conditionsMap.values()]
   }, [variantOffers])
 
   const handleSelectCondition = useCallback(
-    (selectedCondOffer: (typeof offers)[0]) => {
+    (selectedCondOffer: (typeof offers)[number]) => {
       const matching = variantOffers
         .filter(o => o.condition === selectedCondOffer.condition)
         .sort((a, b) => a.price - b.price)
+
       if (matching[0]) {
         onSelectOffer(matching[0])
       }
@@ -118,7 +107,6 @@ export default function VariantSelector({
     [variantOffers, onSelectOffer],
   )
 
-  // Memoize offers matching selected condition for the stack view
   const matchingOffersForCondition = useMemo(() => {
     if (!selectedOffer) return []
     return variantOffers
@@ -139,7 +127,6 @@ export default function VariantSelector({
 
   return (
     <div className='flex flex-col gap-8'>
-      {/* 1. Storage Selection */}
       {storages.length > 1 && (
         <fieldset>
           <legend className='flex items-center gap-2 mb-3'>
@@ -167,7 +154,6 @@ export default function VariantSelector({
         </fieldset>
       )}
 
-      {/* 2. Color Selection */}
       {colors.length > 1 && (
         <fieldset>
           <legend className='flex items-center gap-2 mb-3'>
@@ -201,7 +187,6 @@ export default function VariantSelector({
         </fieldset>
       )}
 
-      {/* 3. Condition Selection (within the current variant room) */}
       {offers.length > 0 && (
         <fieldset>
           <legend className='flex items-center gap-2 mb-3'>
@@ -229,7 +214,6 @@ export default function VariantSelector({
         </fieldset>
       )}
 
-      {/* 4. Offer Stack (Only if multiple offers match the selected condition) */}
       {matchingOffersForCondition.length > 1 && (
         <div className='flex flex-col gap-3 mt-4 pt-4 border-t border-border/30'>
           <div className='flex flex-col gap-1'>
@@ -241,20 +225,19 @@ export default function VariantSelector({
             </p>
           </div>
           <div className='flex flex-col gap-2.5'>
-            {matchingOffersForCondition.map((o, idx) => {
-              const isStackSelected = selectedOffer?.sku === o.sku
+            {matchingOffersForCondition.map((offer, idx) => {
+              const isStackSelected = selectedOffer?.sku === offer.sku
               const isCheapest = idx === 0
-              const discountText = o.discount_badge
-
-              const cosmetic = o.metadata?.cosmetic_notes
-              const battery = o.battery_health
-              const includesStr = o.includes.join(", ")
+              const discountText = offer.discount_badge
+              const cosmetic = offer.metadata?.cosmetic_notes
+              const battery = offer.battery_health
+              const includesStr = offer.includes.join(", ")
 
               return (
                 <button
-                  key={o.sku}
+                  key={offer.sku}
                   type='button'
-                  data-sku={o.sku}
+                  data-sku={offer.sku}
                   onClick={handleStackOfferClick}
                   className={`flex flex-col text-left p-4 rounded-2xl border-2 transition-all duration-200 active:scale-[0.99] ${
                     isStackSelected
@@ -264,7 +247,7 @@ export default function VariantSelector({
                 >
                   <div className='flex items-center justify-between w-full'>
                     <span className='font-mono font-black text-ink'>
-                      {formatKes(o.price)}
+                      {formatKes(offer.price)}
                     </span>
                     {isCheapest && (
                       <span className='text-[10px] font-bold text-success bg-success-bg px-2 py-0.5 rounded-full uppercase tracking-wider'>

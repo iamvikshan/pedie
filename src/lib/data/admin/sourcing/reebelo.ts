@@ -1,8 +1,8 @@
 // @deprecated - Scheduled for Phase 5 (EverShop 1:1 Port). Do not refactor.
-import type { ConditionGrade } from "@app-types/inventory"
+import type { ConditionGrade } from "@app-types/banned/inventory"
 import type { SourcingProductConfig } from "./index"
-import type { ResolvedSourcingTarget } from "./swappa"
 import { formatBrand } from "./jiji"
+import type { ResolvedSourcingTarget } from "./swappa"
 
 export function resolveReebeloTarget(
   config: SourcingProductConfig,

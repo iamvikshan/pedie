@@ -7,7 +7,7 @@ Rename executed. Pre-alpha blockers B1–B4 resolved. Code review P0/P1 issues
 resolved. Money architecture locked (numeric(12,2), KES-only, coercion
 checkmate). Pre-Alpha Plate: design regression cleanup, optional GMC endpoint.
 Post-alpha: dead code cleanup (Alpha 2), Admin section (Alpha 3), Beta 1 (shop +
-admin + guest checkout).
+admin + guest checkout). Alpha Ship Gate cleared and ready for deployment.
 
 ## Locked Decisions (All Parties Aligned)
 
@@ -233,6 +233,12 @@ Items between us and a deployable alpha.
 | V2  | Manual search walkthrough   | Grouped results, all filters work                                       |
 | V3  | Manual homepage walkthrough | Collections render, countdown timer, badges                             |
 | V4  | `bun run check` — 0 errors  | Storefront files only (admin/account excluded)                          |
+
+### Alpha Ship Gate
+
+Cleared on 2026-07-14 after fixing discount filter parity, collection route
+resolution, variant selector fallback, and currency wrapper cleanup. Storefront
+release is ready for deployment.
 
 ---
 

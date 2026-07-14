@@ -1,13 +1,13 @@
 // @deprecated - Scheduled for Phase 5 (EverShop 1:1 Port). Do not refactor.
+import type { ConditionGrade, ListingStatus } from "@app-types/banned/inventory"
 import type { Database } from "@app-types/supabase"
-import { createAdminClient } from "@lib/supabase/admin"
-import { z } from "zod"
 import type {
-  AdminPaginatedResult,
   AdminListingGridRow,
+  AdminPaginatedResult,
   ProductRow as AdminProductGridRow,
 } from "@app-types/ui/admin"
-import type { ListingStatus, ConditionGrade } from "@app-types/inventory"
+import { createAdminClient } from "@lib/supabase/admin"
+import { z } from "zod"
 export type { ProductRow as AdminProductGridRow } from "@app-types/ui/admin"
 
 type ProductInsert = Database["public"]["Tables"]["products"]["Insert"]

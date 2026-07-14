@@ -1,17 +1,17 @@
 "use client"
 
+import { Dropdown } from "@/components/ui/inputs/dropdown"
+import { Input } from "@/components/ui/inputs/field"
+import { Textarea } from "@/components/ui/inputs/textarea"
 import { Alert } from "@components/ui/alert"
 import { Button } from "@components/ui/button"
-import { Input } from "@/components/ui/inputs/field"
-import { Dropdown } from "@/components/ui/inputs/dropdown"
-import { useState, useEffect } from "react"
-import { Textarea } from "@/components/ui/inputs/textarea"
+import { useEffect, useState } from "react"
 
+import { listingCreateSchema } from "@app-types/banned/inventory"
 import type {
-  ListingFormProps,
   ListingDataForm,
+  ListingFormProps,
 } from "@app-types/ui/components"
-import { listingCreateSchema } from "@app-types/inventory"
 import {
   conditionGrades,
   listingStatuses,

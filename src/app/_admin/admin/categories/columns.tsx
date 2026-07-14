@@ -1,11 +1,11 @@
 "use client"
 
+import type { Category } from "@app-types/banned/inventory"
 import type { ColumnDef } from "@tanstack/react-table"
-import type { Category } from "@app-types/inventory"
 import { useRouter } from "next/navigation"
 
-import { Button } from "@components/ui/button"
 import { createSelectColumn } from "@/app/_admin/admin/_components/table-utils"
+import { Button } from "@components/ui/button"
 
 const CategoryActionsCell = ({ category }: { category: Category }) => {
   const router = useRouter()
