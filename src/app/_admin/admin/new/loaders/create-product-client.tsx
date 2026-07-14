@@ -1,10 +1,10 @@
 "use client"
 
-import { useRouter } from "next/navigation"
-import { useToastStore } from "@/store/toastStore"
 import { ProductForm } from "@/app/_admin/admin/_components/product-form"
-import type { Brand, Category } from "@app-types/inventory"
+import { useToastStore } from "@/store/toastStore"
+import type { Brand, Category } from "@app-types/banned/inventory"
 import type { ProductDataForm } from "@app-types/ui/components"
+import { useRouter } from "next/navigation"
 
 type CreateProductClientProps = {
   brands: Brand[]

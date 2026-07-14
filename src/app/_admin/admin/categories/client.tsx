@@ -1,29 +1,29 @@
 "use client"
 
+import {
+  AdminTableCard,
+  AdminTableToolbar,
+} from "@/app/_admin/admin/_components/admin-page-layout"
 import { CategoryForm } from "@/app/_admin/admin/_components/category-form"
 import { DataTable } from "@/app/_admin/admin/_components/data-table"
+import { GlassModal } from "@/app/_admin/admin/_components/glass-modal"
+import { GridBulkActionDock } from "@/app/_admin/admin/_components/grid-bulk-action-dock"
+import { GridSearchInput } from "@/app/_admin/admin/_components/grid-search-input"
+import { useAdminOverlay } from "@/hooks/useAdminOverlay"
+import { useGridSelection } from "@/hooks/useGridSelection"
+import { exportToCsv } from "@/lib/admin/export"
+import { useToastStore } from "@/store/toastStore"
+import type { Category } from "@app-types/banned/inventory"
+import type { CategoriesClientProps } from "@app-types/ui/admin"
+import type { CategoryDataForm } from "@app-types/ui/components"
 import { Alert } from "@components/ui/alert"
 import { Button } from "@components/ui/button"
 import type { ColumnDef } from "@tanstack/react-table"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
-import { categoryColumns } from "./columns"
-import {
-  AdminTableCard,
-  AdminTableToolbar,
-} from "@/app/_admin/admin/_components/admin-page-layout"
-import { useGridSelection } from "@/hooks/useGridSelection"
-import { GridBulkActionDock } from "@/app/_admin/admin/_components/grid-bulk-action-dock"
-import { GridSearchInput } from "@/app/_admin/admin/_components/grid-search-input"
-import { exportToCsv } from "@/lib/admin/export"
-import { useToastStore } from "@/store/toastStore"
 import { TbDownload, TbTrash } from "react-icons/tb"
-import type { CategoriesClientProps } from "@app-types/ui/admin"
-import type { Category } from "@app-types/inventory"
-import { useAdminOverlay } from "@/hooks/useAdminOverlay"
-import { GlassModal } from "@/app/_admin/admin/_components/glass-modal"
-import type { CategoryDataForm } from "@app-types/ui/components"
 import { z } from "zod"
+import { categoryColumns } from "./columns"
 
 const errorSchema = z.object({
   error: z.string().optional(),

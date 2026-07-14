@@ -11,7 +11,7 @@ import type {
   ConditionGrade,
   ListingStatus,
   ListingType,
-} from "@app-types/inventory"
+} from "@app-types/banned/inventory"
 import type { AdminListingFilters } from "@app-types/ui/admin"
 
 export async function GET(request: Request) {

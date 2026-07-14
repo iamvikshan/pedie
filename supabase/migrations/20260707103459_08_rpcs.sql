@@ -51,6 +51,7 @@ CREATE OR REPLACE FUNCTION public.get_filtered_products(
     p_attributes jsonb DEFAULT NULL,
     p_price_min numeric DEFAULT NULL,
     p_price_max numeric DEFAULT NULL,
+    p_has_discount boolean DEFAULT NULL,
     p_sort text DEFAULT 'newest',
     p_limit integer DEFAULT 25,
     p_offset integer DEFAULT 0,
@@ -156,6 +157,11 @@ BEGIN
           OR plp.brand_slug = ANY(p_filter_brands)
       )
       AND (
+          p_has_discount IS NULL
+          OR (p_has_discount = true AND plp.discount_badge IS NOT NULL)
+          OR (p_has_discount = false AND plp.discount_badge IS NULL)
+      )
+      AND (
           p_attributes IS NULL
           OR p_attributes = '{}'::jsonb
           OR NOT EXISTS (
@@ -185,8 +191,8 @@ END;
 $$;
 
 GRANT EXECUTE ON FUNCTION public.get_filtered_products(
-    text, text[], text[], text[], text[], text[], jsonb, numeric, numeric, text,
-    integer, integer, text
+    text, text[], text[], text[], text[], text[], jsonb, numeric, numeric,
+    boolean, text, integer, integer, text
 ) TO anon, authenticated;
 
 -- 3. Storefront Facet Counter RPC

@@ -1468,6 +1468,7 @@ export type Database = {
           p_filter_brands?: string[]
           p_filter_categories?: string[]
           p_filter_colors?: string[]
+          p_has_discount?: boolean
           p_limit?: number
           p_offset?: number
           p_price_max?: number

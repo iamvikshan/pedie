@@ -3,7 +3,7 @@ import type {
   ConditionGrade,
   ListingStatus,
   ListingType,
-} from "@app-types/inventory"
+} from "@app-types/banned/inventory"
 import { deleteListing, listingUpdateSchema, updateListing } from "@data/admin"
 import { requireAdmin } from "@lib/auth/adminGuard"
 import { createAdminClient } from "@lib/supabase/admin"

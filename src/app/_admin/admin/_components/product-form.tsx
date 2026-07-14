@@ -1,19 +1,19 @@
 "use client"
 
+import { Dropdown } from "@/components/ui/inputs/dropdown"
+import { Input } from "@/components/ui/inputs/field"
+import { Textarea } from "@/components/ui/inputs/textarea"
 import { Alert } from "@components/ui/alert"
 import { Button } from "@components/ui/button"
-import { Input } from "@/components/ui/inputs/field"
-import { Dropdown } from "@/components/ui/inputs/dropdown"
-import { Textarea } from "@/components/ui/inputs/textarea"
 import { productSlug } from "@lib/slug"
 import { useState } from "react"
 
 import type {
-  ProductFormProps,
   ProductDataForm,
+  ProductFormProps,
 } from "@app-types/ui/components"
 
-import { productCreateSchema } from "@app-types/inventory"
+import { productCreateSchema } from "@app-types/banned/inventory"
 
 function parseSpecValue(value: string): unknown {
   const trimmed = value.trim()

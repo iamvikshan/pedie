@@ -1,17 +1,17 @@
-import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "@app-types/supabase"
-import type {
-  PublicConditionGrade,
-  PublicVwStorefrontPlpRow,
-  PublicVwHomepageCollectionsRow,
-} from "@schemas/supazod"
-import {
-  publicVwStorefrontPlpRowSchema,
-  publicVwHomepageCollectionsRowSchema,
-} from "@schemas/supazod"
-import { getPdpDataRpcResponseSchema } from "@schemas/offers"
 import { CATALOG_PAGE_SIZE, availableFiltersSchema } from "@data/filters"
 import { createClient } from "@lib/supabase/server"
+import { getPdpDataRpcResponseSchema } from "@schemas/offers"
+import type {
+  PublicConditionGrade,
+  PublicVwHomepageCollectionsRow,
+  PublicVwStorefrontPlpRow,
+} from "@schemas/supazod"
+import {
+  publicVwHomepageCollectionsRowSchema,
+  publicVwStorefrontPlpRowSchema,
+} from "@schemas/supazod"
+import type { SupabaseClient } from "@supabase/supabase-js"
 import { z } from "zod"
 
 export async function getCollections(): Promise<
@@ -34,6 +34,51 @@ export async function getCollections(): Promise<
     console.error("Parse error in getCollections:", err)
     return []
   }
+}
+
+type StorefrontProductsResult = {
+  data: PublicVwStorefrontPlpRow[]
+  count: number
+}
+
+function createEmptyStorefrontProducts(): StorefrontProductsResult {
+  return { data: [], count: 0 }
+}
+
+async function getCollectionProductIds(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  collectionSlug: string,
+): Promise<string[] | null> {
+  const { data: collection, error: collectionError } = await supabase
+    .from("collections")
+    .select("id")
+    .eq("slug", collectionSlug)
+    .maybeSingle()
+
+  if (collectionError || !collection) {
+    if (collectionError) {
+      console.error(
+        "Error loading collection in getStorefrontProducts:",
+        collectionError,
+      )
+    }
+    return null
+  }
+
+  const { data: collectionItems, error: collectionItemsError } = await supabase
+    .from("collection_items")
+    .select("product_id")
+    .eq("collection_id", collection.id)
+
+  if (collectionItemsError) {
+    console.error(
+      "Error loading collection items in getStorefrontProducts:",
+      collectionItemsError,
+    )
+    return null
+  }
+
+  return collectionItems.map(({ product_id }) => product_id)
 }
 
 export async function getFilteredProducts(
@@ -183,29 +228,52 @@ export async function getRelatedStorefrontProducts(
   }
 }
 
-export async function getStorefrontProducts(params?: {
+async function fetchStorefrontProducts(params?: {
   category_slug?: PublicVwStorefrontPlpRow["category_slug"]
   brand_slug?: PublicVwStorefrontPlpRow["brand_slug"]
+  collection_slug?: string
   hasDiscount?: boolean
   page?: number
   limit?: number
-}): Promise<
-  PublicVwStorefrontPlpRow[] & {
-    data: PublicVwStorefrontPlpRow[]
-    count: number
-  }
-> {
+}): Promise<StorefrontProductsResult | null> {
   const supabase = await createClient()
   let query = supabase.from("vw_storefront_plp").select("*", { count: "exact" })
 
-  if (params?.category_slug) {
-    query = query.eq("category_slug", params.category_slug)
+  async function applyFilters() {
+    if (params?.collection_slug) {
+      const collectionProductIds = await getCollectionProductIds(
+        supabase,
+        params.collection_slug,
+      )
+
+      if (!collectionProductIds?.length) {
+        return false
+      }
+
+      query = query.in("product_id", collectionProductIds)
+    }
+
+    if (params?.category_slug != null) {
+      query = query.eq("category_slug", params.category_slug)
+    }
+
+    if (params?.brand_slug != null) {
+      query = query.eq("brand_slug", params.brand_slug)
+    }
+
+    if (params?.hasDiscount === true) {
+      query = query.not("discount_badge", "is", null)
+    } else if (params?.hasDiscount === false) {
+      query = query.is("discount_badge", null)
+    }
+
+    return true
   }
-  if (params?.brand_slug) {
-    query = query.eq("brand_slug", params.brand_slug)
-  }
-  if (params?.hasDiscount) {
-    query = query.not("discount_badge", "is", null)
+
+  const hasFilters = await applyFilters()
+
+  if (!hasFilters) {
+    return null
   }
 
   const page = params?.page ?? 1
@@ -219,34 +287,31 @@ export async function getStorefrontProducts(params?: {
 
   if (error) {
     console.error("Error in getStorefrontProducts:", error)
-    const emptyResult = [] as unknown as PublicVwStorefrontPlpRow[] & {
-      data: PublicVwStorefrontPlpRow[]
-      count: number
-    }
-    emptyResult.data = []
-    emptyResult.count = 0
-    return emptyResult
+    return null
   }
 
   try {
-    const parsedData = z.array(publicVwStorefrontPlpRowSchema).parse(data)
-    const result = parsedData as unknown as PublicVwStorefrontPlpRow[] & {
-      data: PublicVwStorefrontPlpRow[]
-      count: number
+    return {
+      data: z.array(publicVwStorefrontPlpRowSchema).parse(data),
+      count: count ?? 0,
     }
-    result.data = parsedData
-    result.count = count ?? 0
-    return result
   } catch (err) {
     console.error("Parse error in getStorefrontProducts:", err)
-    const emptyResult = [] as unknown as PublicVwStorefrontPlpRow[] & {
-      data: PublicVwStorefrontPlpRow[]
-      count: number
-    }
-    emptyResult.data = []
-    emptyResult.count = 0
-    return emptyResult
+    return null
   }
+}
+
+export async function getStorefrontProducts(params?: {
+  category_slug?: PublicVwStorefrontPlpRow["category_slug"]
+  brand_slug?: PublicVwStorefrontPlpRow["brand_slug"]
+  collection_slug?: string
+  hasDiscount?: boolean
+  page?: number
+  limit?: number
+}): Promise<StorefrontProductsResult> {
+  return (
+    (await fetchStorefrontProducts(params)) ?? createEmptyStorefrontProducts()
+  )
 }
 
 export async function getAllStorefrontProductSlugs(
