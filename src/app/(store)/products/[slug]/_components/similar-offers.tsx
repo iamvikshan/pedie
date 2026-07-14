@@ -1,9 +1,9 @@
 import { CatalogCarousel } from "@/app/(store)/_components/catalog-carousel"
 import { Section } from "@/app/(store)/_components/section"
-import type { PublicVwStorefrontOfferGridRow } from "@schemas/supazod"
+import type { PublicVwStorefrontPlpRow } from "@schemas/supazod"
 
 export type SimilarOffersProps = {
-  offers: PublicVwStorefrontOfferGridRow[]
+  offers: PublicVwStorefrontPlpRow[]
 }
 
 export function SimilarOffers({ offers }: SimilarOffersProps) {

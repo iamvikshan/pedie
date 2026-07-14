@@ -5,7 +5,7 @@ import { createPortal } from "react-dom"
 import { TbShieldCheck, TbBattery4 } from "react-icons/tb"
 import { z } from "zod"
 
-import type { PublicVwStorefrontPdpRow } from "@schemas/supazod"
+import type { getStorefrontPDP } from "@data/offers"
 import {
   siblingVariantAirlockSchema,
   activeOfferAirlockSchema,
@@ -14,19 +14,20 @@ import {
 import { ImageGallery } from "@/app/(store)/products/[slug]/_components/image-gallery"
 import VariantSelector from "@/app/(store)/products/[slug]/_components/variant-selector"
 import { CheckoutModule } from "./checkout-module"
-import { Notes } from "@/app/(store)/products/[slug]/_components/condition-notes"
+import { OfferMetadata } from "@/app/(store)/products/[slug]/_components/offer-metadata"
 import { getCdnUrl } from "@/lib/utils/asset"
 
 function getWarrantyMonths(condition?: string): number {
-  if (!condition) return 3
   switch (condition) {
-    case "new":
+    case "brand_new":
       return 12
-    case "premium":
+    case "like_new":
+      return 6
     case "excellent":
       return 6
+    case "very_good":
+      return 3
     case "good":
-    case "acceptable":
       return 3
     case "for_parts":
       return 0
@@ -36,7 +37,7 @@ function getWarrantyMonths(condition?: string): number {
 }
 
 type ProductDetailClientProps = {
-  product: PublicVwStorefrontPdpRow
+  product: NonNullable<Awaited<ReturnType<typeof getStorefrontPDP>>>
   siblings: z.infer<typeof siblingVariantAirlockSchema>[]
   offers: z.infer<typeof activeOfferAirlockSchema>[]
   siteUrl: string
@@ -145,7 +146,7 @@ export default function ProductDetailClient({
         {product.brand_name} {product.product_name}
       </h1>
       <span className='text-sm font-semibold text-ink-muted capitalize'>
-        {product.storage} • {product.color} •{" "}
+        {selectedOffer?.storage} • {selectedOffer?.color} •{" "}
         {selectedOffer?.condition.replace(/_/g, " ")}
       </span>
     </div>
@@ -204,7 +205,7 @@ export default function ProductDetailClient({
         <div className='md:col-span-7 h-fit md:sticky md:top-24'>
           <ImageGallery
             images={displayImages}
-            productName={`${product.brand_name ?? ""} ${product.product_name ?? ""}`}
+            productName={`${product.brand_name} ${product.product_name}`}
           />
 
           {renderMicroTrustBadges()}
@@ -228,13 +229,15 @@ export default function ProductDetailClient({
 
           <VariantSelector
             siblings={siblings}
-            currentSlug={product.product_slug ?? ""}
+            currentSlug={product.product_slug}
             offers={offers}
             selectedOffer={selectedOffer}
             onSelectOffer={setSelectedOffer}
           />
 
-          {selectedOffer && <Notes notes={selectedOffer.notes} />}
+          {selectedOffer && (
+            <OfferMetadata metadata={selectedOffer.metadata ?? null} />
+          )}
         </div>
       </div>
     </>

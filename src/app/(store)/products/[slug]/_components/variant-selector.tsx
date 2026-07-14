@@ -1,10 +1,9 @@
 "use client"
 
-import React, { useCallback } from "react"
+import React, { useCallback, useMemo } from "react"
 import { formatKes } from "@/lib/format/price"
 import { Swatch } from "@/app/(store)/_components/swatch"
 import { Radio } from "@/app/(store)/_components/radio"
-import { useRouter } from "next/navigation"
 import { z } from "zod"
 import {
   siblingVariantAirlockSchema,
@@ -28,9 +27,16 @@ export default function VariantSelector({
   onSelectOffer,
   disabled = false,
 }: VariantSelectorProps) {
-  const router = useRouter()
-
-  const currentSibling = siblings.find(s => s.slug === currentSlug)
+  const currentSibling =
+    siblings.find(s => s.slug === currentSlug) ??
+    (selectedOffer
+      ? siblings.find(
+          s =>
+            s.storage === selectedOffer.storage &&
+            s.color === selectedOffer.color,
+        )
+      : undefined) ??
+    siblings[0]
 
   // Extract unique storages and colors from siblings
   const storages = [
@@ -40,34 +46,94 @@ export default function VariantSelector({
     ...new Set(siblings.map(s => s.color).filter(Boolean)),
   ] as string[]
 
+  // Find matching offer from offers array based on current selections
+  const findMatchingOffer = useCallback(
+    (storage?: string, color?: string, condition?: string) => {
+      let filtered = offers
+
+      if (storage) filtered = filtered.filter(o => o.storage === storage)
+      if (color) filtered = filtered.filter(o => o.color === color)
+      if (condition) filtered = filtered.filter(o => o.condition === condition)
+
+      // Sort by price ascending, return first (cheapest)
+      return filtered.sort((a, b) => a.price - b.price)[0]
+    },
+    [offers],
+  )
+
   const handleSelectStorage = useCallback(
     (storage: string) => {
       if (disabled) return
       // Match with current color if possible
-      const match =
-        siblings.find(
-          s => s.storage === storage && s.color === currentSibling?.color,
-        ) ?? siblings.find(s => s.storage === storage)
+      const match = findMatchingOffer(
+        storage,
+        currentSibling?.color,
+        selectedOffer?.condition,
+      )
       if (match) {
-        router.replace("/products/" + match.slug, { scroll: false })
+        onSelectOffer(match)
       }
     },
-    [disabled, siblings, currentSibling, router],
+    [disabled, currentSibling, selectedOffer, findMatchingOffer, onSelectOffer],
   )
 
   const handleSelectColor = useCallback(
     (color: string) => {
       if (disabled) return
       // Match with current storage if possible
-      const match =
-        siblings.find(
-          s => s.color === color && s.storage === currentSibling?.storage,
-        ) ?? siblings.find(s => s.color === color)
+      const match = findMatchingOffer(
+        currentSibling?.storage,
+        color,
+        selectedOffer?.condition,
+      )
       if (match) {
-        router.replace("/products/" + match.slug, { scroll: false })
+        onSelectOffer(match)
       }
     },
-    [disabled, siblings, currentSibling, router],
+    [disabled, currentSibling, selectedOffer, findMatchingOffer, onSelectOffer],
+  )
+
+  // Memoize unique conditions inside the variant offers
+  const uniqueConditions = useMemo(() => {
+    const conditionsMap = new Map<string, (typeof offers)[0]>()
+    const sortedOffers = [...offers].sort((a, b) => a.price - b.price)
+    sortedOffers.forEach(o => {
+      if (!conditionsMap.has(o.condition)) {
+        conditionsMap.set(o.condition, o)
+      }
+    })
+    return [...conditionsMap.values()]
+  }, [offers])
+
+  const handleSelectCondition = useCallback(
+    (selectedCondOffer: (typeof offers)[0]) => {
+      const matching = offers
+        .filter(o => o.condition === selectedCondOffer.condition)
+        .sort((a, b) => a.price - b.price)
+      if (matching[0]) {
+        onSelectOffer(matching[0])
+      }
+    },
+    [offers, onSelectOffer],
+  )
+
+  // Memoize offers matching selected condition for the stack view
+  const matchingOffersForCondition = useMemo(() => {
+    if (!selectedOffer) return []
+    return offers
+      .filter(o => o.condition === selectedOffer.condition)
+      .sort((a, b) => a.price - b.price)
+  }, [offers, selectedOffer])
+
+  const handleStackOfferClick = useCallback(
+    (e: React.MouseEvent<HTMLButtonElement>) => {
+      const sku = e.currentTarget.getAttribute("data-sku")
+      const match = offers.find(o => o.sku === sku)
+      if (match && !disabled) {
+        onSelectOffer(match)
+      }
+    },
+    [disabled, offers, onSelectOffer],
   )
 
   return (
@@ -116,7 +182,7 @@ export default function VariantSelector({
               const isSelected = currentSibling?.color === color
               const matchingSibling = siblings.find(s => s.color === color)
               const hex = matchingSibling?.color_hex ?? "#cccccc"
-              const isLight = matchingSibling?.is_light ?? false
+              const isLight = matchingSibling?.color_is_light ?? false
 
               return (
                 <ColorSwatch
@@ -142,24 +208,93 @@ export default function VariantSelector({
               Condition
             </span>
             <span className='text-sm font-medium text-ink-muted capitalize'>
-              {selectedOffer?.condition}
+              {selectedOffer?.condition.replace(/_/g, " ")}
             </span>
           </legend>
           <div className='flex flex-wrap gap-2.5'>
-            {offers.map(offer => {
-              const isSelected = selectedOffer?.sku === offer.sku
+            {uniqueConditions.map(offer => {
+              const isSelected = selectedOffer?.condition === offer.condition
               return (
                 <ConditionButton
-                  key={offer.sku}
+                  key={offer.condition}
                   offer={offer}
                   isSelected={isSelected}
                   disabled={disabled}
-                  onChange={onSelectOffer}
+                  onChange={handleSelectCondition}
                 />
               )
             })}
           </div>
         </fieldset>
+      )}
+
+      {/* 4. Offer Stack (Only if multiple offers match the selected condition) */}
+      {matchingOffersForCondition.length > 1 && (
+        <div className='flex flex-col gap-3 mt-4 pt-4 border-t border-border/30'>
+          <div className='flex flex-col gap-1'>
+            <h4 className='text-sm font-bold text-ink uppercase tracking-wider'>
+              Available {selectedOffer?.condition.replace(/_/g, " ")} Devices
+            </h4>
+            <p className='text-xs text-ink-muted'>
+              Why different prices? Each device is unique.
+            </p>
+          </div>
+          <div className='flex flex-col gap-2.5'>
+            {matchingOffersForCondition.map((o, idx) => {
+              const isStackSelected = selectedOffer?.sku === o.sku
+              const isCheapest = idx === 0
+              const discountText = o.discount_badge
+
+              const cosmetic = o.metadata?.cosmetic_notes
+              const battery = o.battery_health
+              const includesStr = o.includes.join(", ")
+
+              return (
+                <button
+                  key={o.sku}
+                  type='button'
+                  data-sku={o.sku}
+                  onClick={handleStackOfferClick}
+                  className={`flex flex-col text-left p-4 rounded-2xl border-2 transition-all duration-200 active:scale-[0.99] ${
+                    isStackSelected
+                      ? "border-primary bg-primary/5 shadow-sm"
+                      : "border-border bg-surface-variant/30 hover:border-ink/30 hover:bg-surface"
+                  }`}
+                >
+                  <div className='flex items-center justify-between w-full'>
+                    <span className='font-mono font-black text-ink'>
+                      {formatKes(o.price)}
+                    </span>
+                    {isCheapest && (
+                      <span className='text-[10px] font-bold text-success bg-success-bg px-2 py-0.5 rounded-full uppercase tracking-wider'>
+                        Best Price
+                      </span>
+                    )}
+                    {!isCheapest && discountText && (
+                      <span className='text-[10px] font-bold text-error bg-error-bg px-2 py-0.5 rounded-full uppercase tracking-wider'>
+                        {discountText}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className='mt-2 flex flex-wrap gap-2 text-xs font-semibold text-ink-muted'>
+                    {battery && <span>Battery: {battery}%</span>}
+                    {battery && cosmetic && <span>|</span>}
+                    {cosmetic && (
+                      <span className='truncate max-w-[200px]'>{cosmetic}</span>
+                    )}
+                  </div>
+
+                  {includesStr && (
+                    <span className='text-[11px] text-ink-muted mt-1 leading-none'>
+                      Includes: {includesStr}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+        </div>
       )}
     </div>
   )
@@ -277,7 +412,7 @@ function ConditionButton({
         <span
           className={`text-[11px] font-mono tracking-tight leading-none mt-0.5 ${isSelected ? "text-primary" : "text-ink-muted"}`}
         >
-          {formatKes(offer.price ?? 0)}
+          {formatKes(offer.price)}
         </span>
       </div>
     </Radio>

@@ -10,7 +10,6 @@ import {
   PublicCategoriesRow,
   PublicColorDictionaryRow,
   PublicConditionGrade,
-  PublicVwStorefrontOfferGridRow,
 } from "@schemas/supazod"
 import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import {
@@ -30,7 +29,7 @@ export type CatalogFilterSidebarProps = {
     category: PublicCategoriesRow[]
     brand: PublicBrandsRow[]
     condition: PublicConditionGrade[]
-    storage: NonNullable<PublicVwStorefrontOfferGridRow["storage"]>[]
+    storage: string[]
     color_family: Pick<PublicColorDictionaryRow, "name" | "hex_code">[]
     priceRange: {
       min: number

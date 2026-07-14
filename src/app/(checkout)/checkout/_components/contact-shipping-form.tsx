@@ -226,7 +226,7 @@ export function ContactForm({
         <Button
           type='submit'
           disabled={isSaving}
-          variant='primary'
+          variant='checkout'
           size='md'
           className='rounded-2xl px-6 font-semibold'
         >
@@ -712,7 +712,7 @@ export function ShippingForm({
         <Button
           type='submit'
           disabled={isSaving}
-          variant='primary'
+          variant='checkout'
           size='md'
           className='rounded-2xl px-6 font-semibold'
         >

@@ -1,67 +1,110 @@
 import { z } from "zod"
 import {
+  publicAttributesRowSchema,
+  publicBrandsRowSchema,
+  publicCategoriesRowSchema,
   publicColorDictionaryRowSchema,
+  publicConditionGradeSchema,
   publicOffersRowSchema,
   publicProductsRowSchema,
-  publicVwStorefrontOfferGridRowSchema,
-  publicVwStorefrontPdpRowSchema,
-  publicCategoriesRowSchema,
-  publicBrandsRowSchema,
-  publicConditionGradeSchema,
+  publicProductVariantsRowSchema,
+  publicVwProductReviewsStatsRowSchema,
+  publicVwStorefrontPlpRowSchema,
 } from "@schemas/supazod"
 
-// Compose the activeOffer schema natively from publicOffersRowSchema and publicVwStorefrontOfferGridRowSchema
-export const activeOfferAirlockSchema = publicOffersRowSchema
-  .pick({
-    sku: true,
-    condition: true,
-    battery_health: true,
-    list_price: true,
-    msrp: true,
-    includes: true,
-    notes: true,
-    images: true,
-  })
-  .extend({
-    offer_id: publicOffersRowSchema.shape.id,
-    inventory_level: publicOffersRowSchema.shape.quantity,
-    price: publicVwStorefrontOfferGridRowSchema.shape.price,
-    discount_pct: publicVwStorefrontOfferGridRowSchema.shape.discount_pct,
-    market_savings_pct:
-      publicVwStorefrontOfferGridRowSchema.shape.market_savings_pct,
-    primary_badge_type:
-      publicVwStorefrontOfferGridRowSchema.shape.primary_badge_type,
-    primary_badge_pct:
-      publicVwStorefrontOfferGridRowSchema.shape.primary_badge_pct,
-  })
+// The RPC emits attributes as an array of { label, value } spec pairs; label
+// is the public.attributes catalog entry's name. Composed from the generated
+// attribute base under the JSON Airlock Exception.
+export const pdpAttributeSchema = z.object({
+  label: publicAttributesRowSchema.shape.name,
+  value: z.unknown(),
+})
 
-export type ActiveOfferAirlock = z.infer<typeof activeOfferAirlockSchema>
+export const pdpAttributesSchema = z.array(pdpAttributeSchema).nullish()
 
-// Compose sibling variant schema natively from publicProductsRowSchema
-export const siblingVariantAirlockSchema = publicProductsRowSchema
-  .pick({
-    slug: true,
-    storage: true,
-    color: true,
-    image: true,
-  })
-  .extend({
-    product_id: publicProductsRowSchema.shape.id,
-    color_hex: publicVwStorefrontPdpRowSchema.shape.color_hex,
-    is_light: publicColorDictionaryRowSchema.shape.is_light
-      .nullable()
-      .optional(),
-    min_price: publicVwStorefrontOfferGridRowSchema.shape.price,
-  })
+// Known JSON payload — the only hand-authored shape permitted under the
+// JSON Airlock Exception (untyped offer.metadata jsonb).
+export const offerMetadataSchema = z.object({
+  cosmetic_notes: z.string().nullable().optional(),
+  defects: z.array(z.string()).nullable().optional(),
+  highlights: z.array(z.string()).nullable().optional(),
+  battery_cycle_count: z.number().nullable().optional(),
+})
 
-export type SiblingVariantAirlock = z.infer<typeof siblingVariantAirlockSchema>
+// get_pdp_data RPC returns an untyped jsonb. Composed exclusively from
+// generated SupaZod base sub-schemas under the JSON Airlock Exception.
+export const pdpActiveOfferSchema = z.object({
+  offer_id: publicOffersRowSchema.shape.id,
+  sku: publicOffersRowSchema.shape.sku,
+  condition: publicOffersRowSchema.shape.condition,
+  battery_health: publicOffersRowSchema.shape.battery_health,
+  list_price: publicOffersRowSchema.shape.list_price,
+  price: publicOffersRowSchema.shape.price,
+  msrp: publicOffersRowSchema.shape.msrp,
+  inventory_level: publicOffersRowSchema.shape.quantity,
+  images: publicOffersRowSchema.shape.images,
+  metadata: offerMetadataSchema.nullable().optional(),
+  includes: publicOffersRowSchema.shape.includes,
+  offer_type: publicOffersRowSchema.shape.offer_type,
+  source_url: publicOffersRowSchema.shape.source_url,
+  discount_badge:
+    publicVwStorefrontPlpRowSchema.shape.discount_badge.optional(),
+})
 
-// Catalog filters schema composed entirely of pure database sub-schemas
+export const pdpSiblingVariantSchema = z.object({
+  product_id: publicProductVariantsRowSchema.shape.id,
+  storage: publicProductVariantsRowSchema.shape.storage,
+  color: publicProductVariantsRowSchema.shape.color,
+  color_hex: publicColorDictionaryRowSchema.shape.hex_code
+    .nullable()
+    .optional(),
+  color_is_light: publicColorDictionaryRowSchema.shape.is_light
+    .nullable()
+    .optional(),
+  image: publicProductsRowSchema.shape.image.nullable().optional(),
+  slug: publicProductVariantsRowSchema.shape.slug,
+  offers: z.array(pdpActiveOfferSchema),
+})
+
+export const getPdpDataRpcResponseSchema = z.object({
+  product_id: publicProductsRowSchema.shape.id,
+  product_name: publicProductsRowSchema.shape.name,
+  product_slug: publicProductsRowSchema.shape.slug,
+  description: publicProductsRowSchema.shape.description,
+  image: publicProductsRowSchema.shape.image,
+  attributes: pdpAttributesSchema,
+  brand: publicBrandsRowSchema.pick({ name: true, slug: true }),
+  category: publicCategoriesRowSchema.pick({ name: true, slug: true }),
+  seo: z.object({
+    title: publicProductVariantsRowSchema.shape.seo_title,
+    description: publicProductVariantsRowSchema.shape.seo_description,
+  }),
+  reviews: z.object({
+    average_rating: publicVwProductReviewsStatsRowSchema.shape.average_rating,
+    total_reviews: publicVwProductReviewsStatsRowSchema.shape.total_reviews,
+  }),
+  variants: z.array(pdpSiblingVariantSchema),
+})
+
+// Flattened output of getStorefrontPDP (src/lib/data/offers.ts): offers are
+// spread from the RPC and enriched with the parent variant's color/storage
+// plus notes extracted from metadata.
+export const activeOfferAirlockSchema = pdpActiveOfferSchema.extend({
+  color: publicProductVariantsRowSchema.shape.color.optional(),
+  storage: publicProductVariantsRowSchema.shape.storage.optional(),
+})
+
+// Sibling variant after flattening: offers are hoisted into active_offers.
+export const siblingVariantAirlockSchema = pdpSiblingVariantSchema.omit({
+  offers: true,
+})
+
+// Catalog filter state composed strictly from SupaZod base sub-schemas.
 export const catalogFiltersSchema = z.object({
   category: z.array(publicCategoriesRowSchema.shape.slug).optional(),
   brand: z.array(publicBrandsRowSchema.shape.slug).optional(),
   condition: z.array(publicConditionGradeSchema).optional(),
-  storage: z.array(publicProductsRowSchema.shape.storage).optional(),
+  storage: z.array(publicProductVariantsRowSchema.shape.storage).optional(),
   color_family: z.array(publicColorDictionaryRowSchema.shape.family).optional(),
   priceMin: publicOffersRowSchema.shape.list_price.optional(),
   priceMax: publicOffersRowSchema.shape.list_price.optional(),

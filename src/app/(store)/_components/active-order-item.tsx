@@ -20,15 +20,15 @@ export function ActiveOrderItem({
   onUpdateQuantity,
   onRemove,
 }: ActiveOrderItemProps) {
-  const productName = item.product_name ?? "Refurbished Device"
+  const productName = item.product_variant_name ?? "Refurbished Device"
   const imageUrl = getCdnUrl(item.offer_images?.[0] ?? null)
 
   const ui = getDisplayPricing({
     price: item.price ?? 0,
     list_price: item.list_price,
     msrp: item.msrp,
-    primary_badge_type: item.primary_badge_type,
-    primary_badge_pct: item.primary_badge_pct,
+    primary_badge_type: null,
+    primary_badge_pct: null,
   })
 
   const orderItemId = item.order_item_id

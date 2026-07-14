@@ -1,3 +1,5 @@
+import type { SupabaseClient } from "@supabase/supabase-js"
+import type { Database } from "@app-types/supabase"
 import type { PublicCategoriesRow } from "@schemas/supazod"
 import { publicCategoriesRowSchema } from "@schemas/supazod"
 import { createClient } from "@lib/supabase/server"
@@ -47,14 +49,15 @@ export async function getCategoryTree(
   }
 }
 
-export async function getStorefrontCategories(): Promise<
-  PublicCategoriesRow[]
-> {
-  const supabase = await createClient()
+export async function getStorefrontCategories(
+  client?: SupabaseClient<Database>,
+): Promise<PublicCategoriesRow[]> {
+  const supabase = client ?? (await createClient())
   const { data, error } = await supabase
     .from("categories")
     .select("*")
     .eq("is_active", true)
+    .eq("show_in_nav", true)
     .order("name")
 
   if (error) {

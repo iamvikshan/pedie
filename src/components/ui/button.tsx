@@ -6,8 +6,8 @@ import Link from "next/link"
 
 type BaseButtonProps = {
   variant?:
-    | "premium"
     | "primary"
+    | "checkout"
     | "secondary"
     | "outline"
     | "ghost"
@@ -91,10 +91,10 @@ export const Button = React.forwardRef<
       "pointer-events-none cursor-not-allowed opacity-50 shadow-none"
 
     const variants = {
-      premium:
-        "bg-ink text-surface shadow-md hover:bg-ink/90 hover:shadow-lg border border-transparent",
       primary:
-        "bg-primary text-on-primary shadow-md hover:bg-primary/90 hover:shadow-lg border border-transparent",
+        "bg-ink text-surface shadow-md hover:bg-ink/90 hover:shadow-lg border border-transparent",
+      checkout:
+        "bg-[#00A859] text-white shadow-md hover:bg-[#00A859]/90 hover:shadow-lg border border-transparent",
       secondary:
         "bg-surface text-ink border border-border hover:bg-surface-variant",
       outline:
@@ -109,8 +109,8 @@ export const Button = React.forwardRef<
 
     const activeVariants = isActive
       ? {
-          premium: "",
           primary: "",
+          checkout: "",
           secondary:
             "!bg-primary/10 !border-primary/20 !text-primary hover:!bg-primary/20",
           outline: "!bg-primary !text-on-primary",

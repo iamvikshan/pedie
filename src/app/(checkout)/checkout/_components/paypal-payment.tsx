@@ -223,7 +223,7 @@ export function PaypalPayment({
       )}
 
       <Button
-        variant='primary'
+        variant='checkout'
         className='w-full'
         onClick={handlePayClick}
         disabled={status === "creating" || status === "redirecting"}

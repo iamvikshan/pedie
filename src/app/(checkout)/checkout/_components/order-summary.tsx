@@ -39,7 +39,7 @@ export function OrderSummary({ order, items, totals }: OrderSummaryProps) {
       {/* Items Scroll Area */}
       <div className='max-h-[320px] overflow-y-auto pr-1 space-y-3.5 scrollbar-thin scrollbar-thumb-border/30 scrollbar-track-transparent'>
         {items.map(item => {
-          const productName = item.product_name ?? "Refurbished Device"
+          const productName = item.product_variant_name ?? "Refurbished Device"
           const imageUrl = getCdnUrl(item.offer_images?.[0] ?? null)
           const qty = item.quantity ?? 1
           const unitPrice = item.price ?? 0

@@ -57,7 +57,7 @@ export function CheckoutSubmit({
 
       <Button
         type='button'
-        variant='primary'
+        variant='checkout'
         size='lg'
         shape='rounded'
         onClick={handlePlaceOrder}

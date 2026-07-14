@@ -1,52 +1,69 @@
+import { useMemo } from "react"
 import { Badge } from "@components/ui/badge"
 import { ProductCard } from "@/app/(store)/_components/product-card"
-import { PriceDisplay } from "@/app/(store)/_components/price-display"
 import { getCdnUrl } from "@/lib/utils/asset"
 import { TbFlame } from "react-icons/tb"
-import type { PublicVwStorefrontOfferGridRow } from "@schemas/supazod"
+import type { PublicVwStorefrontPlpRow } from "@schemas/supazod"
 
 export type CatalogCardProps = {
-  row: PublicVwStorefrontOfferGridRow
+  row: PublicVwStorefrontPlpRow
   priority?: boolean
 }
 
-function buildBadges(isSale: boolean) {
-  return {
-    topLeft: null,
-    topRight: isSale ? (
+export function CatalogCard({ row, priority }: CatalogCardProps) {
+  const name = row.product_name ?? ""
+  const imagePath = row.product_images?.[0] ?? ""
+  const imageUrl = imagePath
+    ? getCdnUrl(imagePath)
+    : "/products/generic/default.webp"
+
+  const href = `/products/${row.product_slug}`
+
+  const formattedMin = row.price_min
+    ? `KES ${row.price_min.toLocaleString("en-KE")}`
+    : ""
+  const formattedMax = row.price_max
+    ? `KES ${row.price_max.toLocaleString("en-KE")}`
+    : ""
+  const priceDisplay =
+    row.price_min === row.price_max
+      ? `KES ${row.price_min?.toLocaleString("en-KE")}`
+      : `From KES ${row.price_min?.toLocaleString("en-KE")}`
+
+  const badges = useMemo(() => {
+    const badge = row.discount_badge ? (
       <Badge
         variant='discount'
         size='lg'
         className='glass gap-1 bg-error/20 font-bold'
       >
         <TbFlame className='h-3.5 w-3.5' aria-hidden='true' />
-        Sale
+        {row.discount_badge}
       </Badge>
-    ) : null,
-  }
-}
-
-export function CatalogCard({ row, priority }: CatalogCardProps) {
-  const productName = row.product_name ?? ""
-
-  // Prioritize specific SKU/offer image first, fallback to generic product image
-  const imageUrl = row.offer_images?.[0] ? getCdnUrl(row.offer_images[0]) : null
-
-  const href = `/products/${row.product_slug}?condition=${row.condition}`
-
-  const isSale = row.primary_badge_type === "sale"
-
-  const badges = buildBadges(isSale)
+    ) : null
+    return { topRight: badge }
+  }, [row.discount_badge])
 
   return (
     <ProductCard
       href={href}
-      ariaLabel={`View ${productName}`}
+      ariaLabel={`View ${name}`}
       image={imageUrl}
-      imageAlt={productName}
-      title={productName}
+      imageAlt={name}
+      title={name}
       badges={badges}
-      footer={<PriceDisplay variant='card' row={row} />}
+      footer={
+        <div className='flex flex-col gap-1'>
+          <span className='text-sm sm:text-base font-extrabold text-primary'>
+            {priceDisplay}
+          </span>
+          {row.price_min !== row.price_max && (
+            <span className='text-xs text-ink-muted'>
+              Range: {formattedMin} - {formattedMax}
+            </span>
+          )}
+        </div>
+      }
       {...(priority !== undefined ? { priority } : {})}
     />
   )

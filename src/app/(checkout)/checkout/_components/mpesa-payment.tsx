@@ -3,7 +3,7 @@
 import { Alert } from "@components/ui/alert"
 import { Button } from "@components/ui/button"
 import { Input } from "@/components/ui/inputs/field"
-import { Spinner } from "@/app/(account)/account/_components/spinner"
+import { Spinner } from "@/app/_account/account/_components/spinner"
 import { formatPhoneForDaraja } from "@lib/payments/mpesa"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { z } from "zod"
@@ -181,7 +181,7 @@ export function MpesaPayment({
       )}
 
       <Button
-        variant='primary'
+        variant='checkout'
         className='w-full'
         onClick={handlePayClick}
         disabled={

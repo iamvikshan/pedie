@@ -2,7 +2,7 @@ import { Breadcrumbs } from "@/app/(store)/_components/breadcrumbs"
 import { CatalogGrid } from "@/app/(store)/_components/catalog-grid"
 import { Pagination } from "@/app/(store)/_components/pagination"
 import { getCategoryBySlug, getCategoryBreadcrumb } from "@data/categories"
-import { getStorefrontOffers } from "@data/offers"
+import { getStorefrontProducts } from "@data/offers"
 import { getCategorySeoJsonLd } from "@data/seo"
 import { getSeoHtml } from "@lib/seo/structuredData"
 import type { Metadata } from "next"
@@ -65,13 +65,13 @@ export default async function CollectionPage({
   const page = isNaN(pageParam) || pageParam < 1 ? 1 : pageParam
   const limit = 24
 
-  const [offersResult, breadcrumbTrail, seoJsonLd] = await Promise.all([
-    getStorefrontOffers({ category_slug: slug, page, limit }),
+  const [productsResult, breadcrumbTrail, seoJsonLd] = await Promise.all([
+    getStorefrontProducts({ category_slug: slug, page, limit }),
     getCategoryBreadcrumb(slug),
     getCategorySeoJsonLd(slug),
   ])
 
-  const { data: rows, count: totalCount } = offersResult
+  const { data: rows, count: totalCount } = productsResult
   const totalPages = Math.ceil(totalCount / limit)
 
   const segments = buildSegments(breadcrumbTrail)

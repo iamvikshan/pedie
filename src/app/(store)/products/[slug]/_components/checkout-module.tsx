@@ -3,17 +3,17 @@
 import React, { useMemo } from "react"
 import Image from "next/image"
 import { z } from "zod"
-import { PublicVwStorefrontPdpRow } from "@schemas/supazod"
 import { activeOfferAirlockSchema } from "@schemas/offers"
 import { getDisplayPricing } from "@/lib/format/price"
 import { PriceDisplay } from "@/app/(store)/_components/price-display"
 import { AddToOrder } from "@/app/(store)/products/[slug]/_components/add-to-order"
 import { IncludesList } from "./includes-list"
 import { getCdnUrl } from "@/lib/utils/asset"
+import type { getStorefrontPDP } from "@data/offers"
 
 export type CheckoutModuleProps = {
   layout: "card" | "sticky"
-  product: PublicVwStorefrontPdpRow
+  product: NonNullable<Awaited<ReturnType<typeof getStorefrontPDP>>>
   activeOffer: z.infer<typeof activeOfferAirlockSchema>
   warrantyMonths: number
   isPreorder?: boolean
@@ -30,18 +30,17 @@ export function CheckoutModule({
 }: CheckoutModuleProps) {
   const pricingData = useMemo(
     () => ({
-      price: activeOffer.price ?? 0,
+      price: activeOffer.price,
       list_price: activeOffer.list_price,
       msrp: activeOffer.msrp,
-      primary_badge_type: activeOffer.primary_badge_type,
-      primary_badge_pct: activeOffer.primary_badge_pct,
+      primary_badge_type: activeOffer.discount_badge ? "sale" : null,
+      primary_badge_pct: null,
     }),
     [
       activeOffer.price,
       activeOffer.list_price,
       activeOffer.msrp,
-      activeOffer.primary_badge_type,
-      activeOffer.primary_badge_pct,
+      activeOffer.discount_badge,
     ],
   )
 
@@ -59,7 +58,8 @@ export function CheckoutModule({
             {product.product_name}
           </h2>
           <span className='text-sm font-semibold text-ink-muted capitalize tracking-wide'>
-            {product.storage} • {product.color} • {activeOffer.condition}
+            {activeOffer.storage} • {activeOffer.color} •{" "}
+            {activeOffer.condition.replace(/_/g, " ")}
           </span>
         </div>
 
@@ -94,7 +94,7 @@ export function CheckoutModule({
           <div className='h-12 w-12 relative rounded-lg bg-white overflow-hidden border border-border/50 shrink-0'>
             <Image
               src={displayImages[0]}
-              alt={product.product_name ?? "Product image"}
+              alt={product.product_name}
               fill
               sizes='48px'
               className='object-contain p-1'
@@ -106,7 +106,8 @@ export function CheckoutModule({
             {product.brand_name} {product.product_name}
           </span>
           <span className='text-xs font-medium text-ink-muted capitalize'>
-            {product.storage} • {product.color} • {activeOffer.condition}
+            {activeOffer.storage} • {activeOffer.color} •{" "}
+            {activeOffer.condition.replace(/_/g, " ")}
           </span>
         </div>
       </div>

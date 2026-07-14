@@ -1,31 +1,56 @@
+import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "@app-types/supabase"
 import type {
   PublicConditionGrade,
-  PublicVwStorefrontOfferGridRow,
+  PublicVwStorefrontPlpRow,
+  PublicVwHomepageCollectionsRow,
 } from "@schemas/supazod"
 import {
-  publicVwStorefrontOfferGridRowSchema,
-  publicVwStorefrontPdpRowSchema,
+  publicVwStorefrontPlpRowSchema,
+  publicVwHomepageCollectionsRowSchema,
 } from "@schemas/supazod"
+import { getPdpDataRpcResponseSchema } from "@schemas/offers"
 import { CATALOG_PAGE_SIZE, availableFiltersSchema } from "@data/filters"
 import { createClient } from "@lib/supabase/server"
 import { z } from "zod"
 
-export async function getFilteredOffers(
-  args: Database["public"]["Functions"]["get_filtered_offers"]["Args"],
-): Promise<z.infer<typeof publicVwStorefrontOfferGridRowSchema>[]> {
+export async function getCollections(): Promise<
+  PublicVwHomepageCollectionsRow[]
+> {
   const supabase = await createClient()
-  const { data, error } = await supabase.rpc("get_filtered_offers", args)
+  const { data, error } = await supabase
+    .from("vw_homepage_collections")
+    .select("*")
+    .order("display_order", { ascending: true })
 
   if (error) {
-    console.error("Error in getFilteredOffers:", error)
+    console.error("Error fetching homepage collections:", error)
     return []
   }
 
   try {
-    return z.array(publicVwStorefrontOfferGridRowSchema).parse(data)
+    return z.array(publicVwHomepageCollectionsRowSchema).parse(data)
   } catch (err) {
-    console.error("Parse error in getFilteredOffers:", err)
+    console.error("Parse error in getCollections:", err)
+    return []
+  }
+}
+
+export async function getFilteredProducts(
+  args: Database["public"]["Functions"]["get_filtered_products"]["Args"],
+): Promise<z.infer<typeof publicVwStorefrontPlpRowSchema>[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc("get_filtered_products", args)
+
+  if (error) {
+    console.error("Error in getFilteredProducts:", error)
+    return []
+  }
+
+  try {
+    return z.array(publicVwStorefrontPlpRowSchema).parse(data)
+  } catch (err) {
+    console.error("Parse error in getFilteredProducts:", err)
     return []
   }
 }
@@ -67,71 +92,108 @@ export async function getFacetCounts(
   }
 }
 
-export async function getStorefrontProduct(
-  slug: string,
-): Promise<z.infer<typeof publicVwStorefrontPdpRowSchema> | null> {
+export async function getStorefrontPDP(slug: string) {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from("vw_storefront_pdp")
-    .select("*")
-    .eq("product_slug", slug)
-    .single()
+  const { data, error } = await supabase.rpc("get_pdp_data", {
+    p_slug: slug,
+  })
 
-  if (error) {
-    console.error(`Error in getStorefrontProduct for slug ${slug}:`, error)
+  if (error || !data) {
+    if (error)
+      console.error(`Error in getStorefrontPDP for slug ${slug}:`, error)
     return null
   }
 
   try {
-    return publicVwStorefrontPdpRowSchema.parse(data)
+    const rawPdp = getPdpDataRpcResponseSchema.parse(data)
+
+    // Flat sibling_variants mapping
+    const sibling_variants = rawPdp.variants.map(v => ({
+      product_id: v.product_id,
+      storage: v.storage,
+      color: v.color,
+      color_hex: v.color_hex,
+      color_is_light: v.color_is_light,
+      image: v.image,
+      slug: v.slug,
+    }))
+
+    // Flatten and enrich active_offers with color/storage.
+    // Cosmetic notes live in offer.metadata.cosmetic_notes (already spread via
+    // ...o) — the deprecated top-level `notes` field has been removed.
+    const active_offers = rawPdp.variants.flatMap(v =>
+      v.offers.map(o => ({
+        ...o,
+        color: v.color,
+        storage: v.storage,
+      })),
+    )
+
+    return {
+      product_id: rawPdp.product_id,
+      product_name: rawPdp.product_name,
+      product_slug: rawPdp.product_slug,
+      description: rawPdp.description,
+      product_image: rawPdp.image || "products/generic/default.webp",
+      images: rawPdp.image ? [rawPdp.image] : [],
+      attributes: rawPdp.attributes,
+      brand_name: rawPdp.brand.name,
+      brand_slug: rawPdp.brand.slug,
+      category_name: rawPdp.category.name,
+      category_slug: rawPdp.category.slug,
+      seo_title: rawPdp.seo.title,
+      seo_description: rawPdp.seo.description,
+      average_rating: rawPdp.reviews.average_rating ?? 0,
+      total_reviews: rawPdp.reviews.total_reviews ?? 0,
+      sibling_variants,
+      active_offers,
+    }
   } catch (err) {
-    console.error(`Parse error in getStorefrontProduct for slug ${slug}:`, err)
+    console.error(`Parse error in getStorefrontPDP for slug ${slug}:`, err)
     return null
   }
 }
 
-export async function getRelatedStorefrontOffers(
-  category_slug: NonNullable<PublicVwStorefrontOfferGridRow["category_slug"]>,
+export async function getRelatedStorefrontProducts(
+  category_slug: NonNullable<PublicVwStorefrontPlpRow["category_slug"]>,
   currentProductSlug: string,
   limit = 4,
-): Promise<z.infer<typeof publicVwStorefrontOfferGridRowSchema>[]> {
+): Promise<z.infer<typeof publicVwStorefrontPlpRowSchema>[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
-    .from("vw_storefront_offer_grid")
+    .from("vw_storefront_plp")
     .select("*")
     .eq("category_slug", category_slug)
     .neq("product_slug", currentProductSlug)
     .limit(limit)
 
   if (error) {
-    console.error("Error in getRelatedStorefrontOffers:", error)
+    console.error("Error in getRelatedStorefrontProducts:", error)
     return []
   }
 
   try {
-    return z.array(publicVwStorefrontOfferGridRowSchema).parse(data)
+    return z.array(publicVwStorefrontPlpRowSchema).parse(data)
   } catch (err) {
-    console.error("Parse error in getRelatedStorefrontOffers:", err)
+    console.error("Parse error in getRelatedStorefrontProducts:", err)
     return []
   }
 }
 
-export async function getStorefrontOffers(params?: {
-  category_slug?: PublicVwStorefrontOfferGridRow["category_slug"]
-  brand_slug?: PublicVwStorefrontOfferGridRow["brand_slug"]
+export async function getStorefrontProducts(params?: {
+  category_slug?: PublicVwStorefrontPlpRow["category_slug"]
+  brand_slug?: PublicVwStorefrontPlpRow["brand_slug"]
   discount_pct_gt?: number
   page?: number
   limit?: number
 }): Promise<
-  PublicVwStorefrontOfferGridRow[] & {
-    data: PublicVwStorefrontOfferGridRow[]
+  PublicVwStorefrontPlpRow[] & {
+    data: PublicVwStorefrontPlpRow[]
     count: number
   }
 > {
   const supabase = await createClient()
-  let query = supabase
-    .from("vw_storefront_offer_grid")
-    .select("*", { count: "exact" })
+  let query = supabase.from("vw_storefront_plp").select("*", { count: "exact" })
 
   if (params?.category_slug) {
     query = query.eq("category_slug", params.category_slug)
@@ -139,8 +201,8 @@ export async function getStorefrontOffers(params?: {
   if (params?.brand_slug) {
     query = query.eq("brand_slug", params.brand_slug)
   }
-  if (params?.discount_pct_gt !== undefined) {
-    query = query.gt("discount_pct", params.discount_pct_gt)
+  if (params?.discount_pct_gt !== undefined && params.discount_pct_gt > 0) {
+    query = query.not("discount_badge", "is", null)
   }
 
   const page = params?.page ?? 1
@@ -153,9 +215,9 @@ export async function getStorefrontOffers(params?: {
   const { data, count, error } = await query
 
   if (error) {
-    console.error("Error in getStorefrontOffers:", error)
-    const emptyResult = [] as unknown as PublicVwStorefrontOfferGridRow[] & {
-      data: PublicVwStorefrontOfferGridRow[]
+    console.error("Error in getStorefrontProducts:", error)
+    const emptyResult = [] as unknown as PublicVwStorefrontPlpRow[] & {
+      data: PublicVwStorefrontPlpRow[]
       count: number
     }
     emptyResult.data = []
@@ -164,18 +226,18 @@ export async function getStorefrontOffers(params?: {
   }
 
   try {
-    const parsedData = z.array(publicVwStorefrontOfferGridRowSchema).parse(data)
-    const result = parsedData as unknown as PublicVwStorefrontOfferGridRow[] & {
-      data: PublicVwStorefrontOfferGridRow[]
+    const parsedData = z.array(publicVwStorefrontPlpRowSchema).parse(data)
+    const result = parsedData as unknown as PublicVwStorefrontPlpRow[] & {
+      data: PublicVwStorefrontPlpRow[]
       count: number
     }
     result.data = parsedData
     result.count = count ?? 0
     return result
   } catch (err) {
-    console.error("Parse error in getStorefrontOffers:", err)
-    const emptyResult = [] as unknown as PublicVwStorefrontOfferGridRow[] & {
-      data: PublicVwStorefrontOfferGridRow[]
+    console.error("Parse error in getStorefrontProducts:", err)
+    const emptyResult = [] as unknown as PublicVwStorefrontPlpRow[] & {
+      data: PublicVwStorefrontPlpRow[]
       count: number
     }
     emptyResult.data = []
@@ -184,16 +246,16 @@ export async function getStorefrontOffers(params?: {
   }
 }
 
-export async function getAllStorefrontOfferSlugs(): Promise<
-  Pick<PublicVwStorefrontOfferGridRow, "product_slug" | "valid_from">[]
-> {
-  const supabase = await createClient()
+export async function getAllStorefrontProductSlugs(
+  client?: SupabaseClient<Database>,
+): Promise<Pick<PublicVwStorefrontPlpRow, "product_slug">[]> {
+  const supabase = client ?? (await createClient())
   const { data, error } = await supabase
-    .from("vw_storefront_offer_grid")
-    .select("product_slug, valid_from")
+    .from("vw_storefront_plp")
+    .select("product_slug")
 
   if (error) {
-    console.error("Error in getAllStorefrontOfferSlugs:", error)
+    console.error("Error in getAllStorefrontProductSlugs:", error)
     return []
   }
 

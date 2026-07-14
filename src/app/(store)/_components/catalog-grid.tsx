@@ -4,10 +4,10 @@ import { CatalogCard } from "@/app/(store)/_components/catalog-card"
 import { PromiseCard } from "@/app/(store)/_components/promise-card"
 import { promises } from "@/config/promises"
 import { TbSearch } from "react-icons/tb"
-import type { PublicVwStorefrontOfferGridRow } from "@schemas/supazod"
+import type { PublicVwStorefrontPlpRow } from "@schemas/supazod"
 
 export type CatalogGridProps = {
-  rows: PublicVwStorefrontOfferGridRow[]
+  rows: PublicVwStorefrontPlpRow[]
   emptyTitle?: string
   emptyDescription?: string
   showPromises?: boolean
@@ -22,15 +22,15 @@ export type RenderedEntryPromise = {
 export type RenderedEntryItem = {
   type: "item"
   key: string
-  data: PublicVwStorefrontOfferGridRow
+  data: PublicVwStorefrontPlpRow
 }
 
 type RenderedEntry = RenderedEntryPromise | RenderedEntryItem
 
-function seedFromItems(list: PublicVwStorefrontOfferGridRow[]): number {
+function seedFromItems(list: PublicVwStorefrontPlpRow[]): number {
   let h = 0
   for (const item of list) {
-    const id = item.offer_id ?? ""
+    const id = item.product_id ?? ""
     for (let i = 0; i < id.length; i++) {
       h = (h * 31 + id.charCodeAt(i)) | 0
     }
@@ -49,7 +49,7 @@ function mulberry32(seed: number) {
 }
 
 function getRenderedItemsWithPromises(
-  rows: PublicVwStorefrontOfferGridRow[],
+  rows: PublicVwStorefrontPlpRow[],
   promisesList: PromiseData[],
 ): RenderedEntry[] {
   const renderedItems: RenderedEntry[] = []
@@ -94,7 +94,7 @@ function getRenderedItemsWithPromises(
     if (item) {
       renderedItems.push({
         type: "item",
-        key: `item-${item.offer_id}`,
+        key: `item-${item.product_id}`,
         data: item,
       })
     }
@@ -129,7 +129,7 @@ export function CatalogGrid({
       ? getRenderedItemsWithPromises(rows, promises)
       : rows.map(item => ({
           type: "item",
-          key: `item-${item.offer_id}`,
+          key: `item-${item.product_id}`,
           data: item,
         }))
 

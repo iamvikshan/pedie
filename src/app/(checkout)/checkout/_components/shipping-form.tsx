@@ -411,7 +411,7 @@ export function ShippingForm({ onSubmit, initialData }: ShippingFormProps) {
         </div>
       </div>
 
-      <Button type='submit' variant='primary' className='w-full'>
+      <Button type='submit' variant='checkout' className='w-full'>
         Continue to Payment
       </Button>
     </form>

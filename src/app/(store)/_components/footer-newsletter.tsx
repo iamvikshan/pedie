@@ -61,7 +61,7 @@ export function FooterNewsletter() {
             status={status}
             successText='Done'
             errorText='Failed'
-            variant='premium'
+            variant='primary'
             className='h-full w-28 !px-0'
           >
             Sign up

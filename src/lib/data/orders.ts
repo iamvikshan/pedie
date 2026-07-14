@@ -7,7 +7,9 @@ import {
   publicProfilesRowSchema,
   publicVwActiveOrderTotalsRowSchema,
   publicVwStorefrontActiveOrderItemsRowSchema,
-  publicVwStorefrontOfferGridRowSchema,
+  publicOffersRowSchema,
+  publicProductsRowSchema,
+  publicProductVariantsRowSchema,
 } from "@schemas/supazod"
 import { z } from "zod"
 
@@ -120,18 +122,50 @@ export async function getOrderById(orderId: string) {
 
   const { data: items, error: itemsError } = await supabase
     .from("order_items")
-    .select("*, offer:vw_storefront_offer_grid(*)")
+    .select(`
+      *,
+      offer:offers (
+        *,
+        product:product_variants (
+          *,
+          product:products (*)
+        )
+      )
+    `)
     .eq("order_id", orderId)
 
   if (itemsError) {
     console.error("Error fetching order items:", itemsError)
   }
 
-  const formattedItems = (items ?? []).map(item => {
-    const parsedOffer = publicVwStorefrontOfferGridRowSchema.safeParse(
-      item.offer,
-    )
-    const offer = parsedOffer.success ? parsedOffer.data : undefined
+  const hydratedOrderItemSchema = publicOrderItemsRowSchema.extend({
+    offer: publicOffersRowSchema
+      .pick({
+        sku: true,
+        offer_type: true,
+      })
+      .extend({
+        product: publicProductVariantsRowSchema
+          .pick({
+            storage: true,
+            color: true,
+          })
+          .extend({
+            product: publicProductsRowSchema.pick({
+              name: true,
+            }),
+          }),
+      })
+      .nullable(),
+  })
+
+  const parsedItems = z.array(hydratedOrderItemSchema).parse(items ?? [])
+
+  const formattedItems = parsedItems.map(item => {
+    const offer = item.offer
+    const productName = offer?.product.product.name
+      ? `${offer.product.product.name} (${offer.product.storage} • ${offer.product.color})`
+      : "Unknown Product"
     const isPreorder = offer?.offer_type === "preorder"
     const price = item.unit_price
     const depositAmount = isPreorder
@@ -140,7 +174,7 @@ export async function getOrderById(orderId: string) {
 
     return {
       id: item.id,
-      product_name: offer?.product_name ?? "Unknown Product",
+      product_name: productName,
       listing_sku: offer?.sku ?? "N/A",
       unit_price: price,
       deposit_amount: depositAmount,
@@ -367,10 +401,9 @@ export const orderReceiptItemSchema = publicOrderItemsRowSchema
     order_quantity: publicOrderItemsRowSchema.shape.quantity,
     unit_price: publicOrderItemsRowSchema.shape.unit_price,
     total_price: publicOrderItemsRowSchema.shape.total_price,
-    product_name: publicVwStorefrontOfferGridRowSchema.shape.product_name,
-    offer_images:
-      publicVwStorefrontOfferGridRowSchema.shape.offer_images.optional(),
-    sku: publicVwStorefrontOfferGridRowSchema.shape.sku.optional(),
+    product_name: z.string().nullable().optional(),
+    offer_images: z.array(z.string()).optional(),
+    sku: z.string().optional(),
   })
 
 export const orderReceiptSchema = publicOrdersRowSchema
@@ -399,6 +432,10 @@ export async function getOrCreateActiveOrder(
   userId?: string,
   sessionId?: string,
 ): Promise<{ order_id: string; status: string; is_new: boolean } | null> {
+  if (!userId && !sessionId) {
+    return null
+  }
+
   const supabase = await createClient()
   const rpcArgs: { p_user_id?: string; p_session_id?: string } = {}
   if (userId) rpcArgs.p_user_id = userId
@@ -469,10 +506,14 @@ export async function getOrderSeoJsonLd(
     .from("vw_order_seo_jsonld")
     .select("jsonld")
     .eq("order_id", uuidValidation.data)
-    .single()
+    .maybeSingle()
 
   if (error) {
     console.error("Error fetching order SEO JSON-LD:", error)
+    return null
+  }
+
+  if (!data) {
     return null
   }
 
