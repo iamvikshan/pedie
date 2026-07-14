@@ -5,21 +5,18 @@ import { TbFilter, TbLoader2 } from "react-icons/tb"
 import { Button } from "@components/ui/button"
 import { GlassDrawer } from "@components/ui/glass-drawer"
 import { CatalogGrid } from "@/app/(store)/_components/catalog-grid"
-import {
-  PublicVwStorefrontOfferGridRow,
-  PublicCategoriesRow,
-} from "@schemas/supazod"
+import { PublicVwStorefrontPlpRow, PublicCategoriesRow } from "@schemas/supazod"
 import { useFilterStore } from "@/store/filterStore"
 import type { CatalogFilters } from "@schemas/offers"
 
-function dedupeRows(rows: PublicVwStorefrontOfferGridRow[]) {
+function dedupeRows(rows: PublicVwStorefrontPlpRow[]) {
   const seen = new Set<string>()
-  const uniqueRows: PublicVwStorefrontOfferGridRow[] = []
+  const uniqueRows: PublicVwStorefrontPlpRow[] = []
 
   for (const row of rows) {
-    if (!row.offer_id) continue
-    if (seen.has(row.offer_id)) continue
-    seen.add(row.offer_id)
+    if (!row.product_id) continue
+    if (seen.has(row.product_id)) continue
+    seen.add(row.product_id)
     uniqueRows.push(row)
   }
 
@@ -30,7 +27,7 @@ type CatalogPageLayoutProps = {
   category_slug?: PublicCategoriesRow["slug"]
   currentFilters: CatalogFilters
   currentSort: string
-  initialOffers: PublicVwStorefrontOfferGridRow[]
+  initialOffers: PublicVwStorefrontPlpRow[]
   resultsCount: number
   sidebar: React.ReactNode
   activeFilters: React.ReactNode
@@ -60,7 +57,7 @@ export function CatalogPageLayout({
   // 1. Track previous props to sync state without useEffect
   const [prevInitialOffers, setPrevInitialOffers] = useState(initialOffers)
 
-  const [offers, setOffers] = useState<PublicVwStorefrontOfferGridRow[]>(() =>
+  const [offers, setOffers] = useState<PublicVwStorefrontPlpRow[]>(() =>
     dedupeRows(initialOffers),
   )
 
@@ -96,7 +93,7 @@ export function CatalogPageLayout({
         <div className='flex shrink-0 md:justify-end'>{sortDropdown}</div>
       </div>
 
-      {/* 2. Full-Width Product Grid */}
+      {/* 2. Full-Width Grid */}
       <div className='relative w-full min-h-[400px]'>
         {/* The Grid Wrapper with Transition */}
         <div

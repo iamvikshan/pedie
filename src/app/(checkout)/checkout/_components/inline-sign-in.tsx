@@ -164,7 +164,7 @@ export function InlineSignIn({ onDismiss }: InlineSignInProps) {
         </button>
         <Button
           type='submit'
-          variant='premium'
+          variant='primary'
           disabled={loading || (!!turnstileSiteKey && !captchaToken)}
         >
           {loading ? "Signing in..." : "Sign In"}

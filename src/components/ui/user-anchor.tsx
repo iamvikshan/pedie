@@ -1,18 +1,18 @@
 "use client"
 
-import React, { useState, useRef } from "react"
 import { useDismiss } from "@/hooks/useDismiss"
-import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { motion, AnimatePresence } from "motion/react"
-import { TbLogout, TbSettings } from "react-icons/tb"
-import { createClient } from "@lib/supabase/client"
+import { useToastStore } from "@/store/toastStore"
+import type { Profile } from "@app-types/banned/crm"
+import { GlassDock } from "@components/ui/glass-dock"
 import { Identicon } from "@components/ui/identicon"
 import { ThemeToggle } from "@components/ui/theme-toggle"
-import { GlassDock } from "@components/ui/glass-dock"
 import { springTransition } from "@lib/motion"
-import { useToastStore } from "@/store/toastStore"
-import type { Profile } from "@app-types/crm"
+import { createClient } from "@lib/supabase/client"
+import { AnimatePresence, motion } from "motion/react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useRef, useState } from "react"
+import { TbLogout, TbSettings } from "react-icons/tb"
 
 export type UserDropdownMenuProps = {
   profile: Profile

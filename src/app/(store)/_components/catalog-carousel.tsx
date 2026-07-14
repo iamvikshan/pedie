@@ -5,10 +5,10 @@ import { LayoutScroller } from "@/app/(store)/_components/layout-scroller"
 import { CatalogCard } from "@/app/(store)/_components/catalog-card"
 import { motion } from "motion/react"
 import { staggerItem } from "@lib/motion"
-import type { PublicVwStorefrontOfferGridRow } from "@schemas/supazod"
+import type { PublicVwStorefrontPlpRow } from "@schemas/supazod"
 
 export type CatalogCarouselProps = {
-  rows: PublicVwStorefrontOfferGridRow[]
+  rows: PublicVwStorefrontPlpRow[]
 } & HTMLAttributes<HTMLDivElement>
 
 export const CatalogCarousel = forwardRef<HTMLDivElement, CatalogCarouselProps>(
@@ -20,7 +20,7 @@ export const CatalogCarousel = forwardRef<HTMLDivElement, CatalogCarouselProps>(
         {rows.map(row => {
           return (
             <motion.div
-              key={row.offer_id}
+              key={row.product_id}
               className='flex w-[240px] shrink-0 snap-start md:w-[280px]'
               variants={staggerItem}
             >

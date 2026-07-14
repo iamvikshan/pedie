@@ -1,7 +1,7 @@
 import {
   publicReviewsRowSchema,
   publicProfilesRowSchema,
-  publicProductGroupsRowSchema,
+  publicProductsRowSchema,
 } from "@schemas/supazod"
 import { createClient } from "@lib/supabase/server"
 import { z } from "zod"
@@ -19,7 +19,7 @@ export const socialProofReviewSchema = publicReviewsRowSchema
         last_name: true,
       })
       .nullable(),
-    product_groups: publicProductGroupsRowSchema
+    products: publicProductsRowSchema
       .pick({
         name: true,
       })
@@ -29,13 +29,13 @@ export const socialProofReviewSchema = publicReviewsRowSchema
 export type SocialProofReview = z.infer<typeof socialProofReviewSchema>
 
 export async function getStorefrontReviews(
-  productGroupId: string,
+  productId: string,
 ): Promise<z.infer<typeof publicReviewsRowSchema>[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from("reviews")
     .select("*")
-    .eq("product_group_id", productGroupId)
+    .eq("product_id", productId)
     .eq("status", "approved")
     .order("created_at", { ascending: false })
 
@@ -48,7 +48,7 @@ export async function getStorefrontReviews(
     return z.array(publicReviewsRowSchema).parse(data)
   } catch (err) {
     console.error(
-      `Parse error in getStorefrontReviews for group ${productGroupId}:`,
+      `Parse error in getStorefrontReviews for product ${productId}:`,
       err,
     )
     return []
@@ -60,7 +60,7 @@ export async function getFeaturedReviews(): Promise<SocialProofReview[]> {
   const { data, error } = await supabase
     .from("reviews")
     .select(
-      "id, body, rating, profiles (first_name, last_name), product_groups (name)",
+      "id, body, rating, profiles (first_name, last_name), products (name)",
     )
     .eq("rating", 5)
     .eq("status", "approved")

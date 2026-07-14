@@ -153,7 +153,7 @@ export function SignInForm({ redirectTo, nonce }: SignInFormProps) {
 
         <Button
           type='submit'
-          variant='premium'
+          variant='primary'
           className='w-full'
           disabled={loading || (!!turnstileSiteKey && !captchaToken)}
         >

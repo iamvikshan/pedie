@@ -12,11 +12,15 @@ export async function getProductSeoJsonLd(
   const { data, error } = await supabase
     .from("vw_product_seo_jsonld")
     .select("jsonld")
-    .eq("product_slug", productSlug)
-    .single()
+    .eq("product_variant_slug", productSlug)
+    .maybeSingle()
 
   if (error) {
     console.error("Error in getProductSeoJsonLd:", error)
+    return null
+  }
+
+  if (!data) {
     return null
   }
 
@@ -39,10 +43,14 @@ export async function getCategorySeoJsonLd(
     .from("vw_category_seo_jsonld")
     .select("jsonld")
     .eq("category_slug", categorySlug)
-    .single()
+    .maybeSingle()
 
   if (error) {
     console.error("Error in getCategorySeoJsonLd:", error)
+    return null
+  }
+
+  if (!data) {
     return null
   }
 
@@ -65,10 +73,14 @@ export async function getGlobalSeoJsonLd(): Promise<{
   const { data, error } = await supabase
     .from("vw_global_seo_jsonld")
     .select("organization_jsonld, website_jsonld")
-    .single()
+    .maybeSingle()
 
   if (error) {
     console.error("Error in getGlobalSeoJsonLd:", error)
+    return null
+  }
+
+  if (!data) {
     return null
   }
 

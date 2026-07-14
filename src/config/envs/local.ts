@@ -7,8 +7,8 @@ export const localConfig: PublicConfig = {
   siteName: "Pedie",
   siteDescription:
     "Quality refurbished electronics in Kenya — phones, laptops & tablets with warranty.",
-  supabaseUrl: "https://ufrjlhenaolisyyyiuwa.supabase.co",
-  supabaseAnonKey: "sb_publishable_DD4hbVUBXhoKYlfijQpMOw_3T-30eDe",
+  supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL as string,
+  supabaseAnonKey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY as string,
   paypalApiUrl: "https://api-m.sandbox.paypal.com",
   mpesaApiUrl: "https://sandbox.safaricom.co.ke",
   paypalClientId:

@@ -1,5 +1,5 @@
 import { createClient } from "@lib/supabase/server"
-import { getFilteredOffers, getFacetCounts } from "./offers"
+import { getFilteredProducts, getFacetCounts } from "./offers"
 import type { PaginationParams } from "@app-types/ui/filters"
 import type { AvailableFilters } from "@data/filters"
 import { publicGetSearchSuggestionsReturnsSchema } from "@schemas/supazod"
@@ -34,18 +34,16 @@ export async function getSearchSuggestions(
 }
 
 /**
- * Thin compatibility wrapper around getFilteredOffers for full-page search.
+ * Thin compatibility wrapper around getFilteredProducts for full-page search.
  */
 export async function getSearchResults(query: string) {
-  return getFilteredOffers({ p_search_query: query })
+  return getFilteredProducts({ p_search_query: query })
 }
 
 /**
- * Legacy search compatibility layer rewired completely to the new database RPCs.
- * Strictly adheres to the Input/Output Doctrine and the Fat DB, Dumb UI pattern.
- * Eliminates all in-memory JavaScript data mapping, joining, and deduplication.
+ * Search products rewired to the new database RPC get_filtered_products.
  */
-export async function searchOffers(
+export async function searchProducts(
   query: string,
   filters: {
     condition?: string[]
@@ -55,6 +53,8 @@ export async function searchOffers(
     attributes?: Record<string, string[]>
     priceMin?: number
     priceMax?: number
+    categorySlug?: string
+    categories?: string[]
   } = {},
   sort = "newest",
   pagination: PaginationParams = { page: 1, perPage: 20 },
@@ -62,28 +62,31 @@ export async function searchOffers(
   const page = pagination.page
   const perPage = pagination.perPage
 
-  // Dynamically build args to adhere to exactOptionalPropertyTypes: true
-  const offerArgs: Database["public"]["Functions"]["get_filtered_offers"]["Args"] =
+  const productArgs: Database["public"]["Functions"]["get_filtered_products"]["Args"] =
     {}
-  offerArgs.p_search_query = query
-  offerArgs.p_sort = sort
-  offerArgs.p_limit = perPage
-  offerArgs.p_offset = (page - 1) * perPage
+  productArgs.p_search_query = query
+  productArgs.p_sort = sort
+  productArgs.p_limit = perPage
+  productArgs.p_offset = (page - 1) * perPage
 
   if (filters.condition !== undefined)
-    offerArgs.p_conditions = filters.condition
-  if (filters.storage !== undefined) offerArgs.p_storage = filters.storage
+    productArgs.p_conditions = filters.condition
+  if (filters.storage !== undefined) productArgs.p_storage = filters.storage
   if (filters.color_family !== undefined)
-    offerArgs.p_filter_colors = filters.color_family
-  if (filters.brand !== undefined) offerArgs.p_filter_brands = filters.brand
+    productArgs.p_filter_colors = filters.color_family
+  if (filters.brand !== undefined) productArgs.p_filter_brands = filters.brand
   if (filters.attributes !== undefined)
-    offerArgs.p_attributes = filters.attributes
-  if (filters.priceMin !== undefined) offerArgs.p_price_min = filters.priceMin
-  if (filters.priceMax !== undefined) offerArgs.p_price_max = filters.priceMax
+    productArgs.p_attributes = filters.attributes
+  if (filters.priceMin !== undefined) productArgs.p_price_min = filters.priceMin
+  if (filters.priceMax !== undefined) productArgs.p_price_max = filters.priceMax
+  if (filters.categorySlug !== undefined)
+    productArgs.p_category_slug = filters.categorySlug
+  if (filters.categories !== undefined)
+    productArgs.p_filter_categories = filters.categories
 
   const [data, facets] = await Promise.all([
-    getFilteredOffers(offerArgs),
-    getFacetCounts(offerArgs),
+    getFilteredProducts(productArgs),
+    getFacetCounts(productArgs),
   ])
 
   const total = facets.total
@@ -98,8 +101,7 @@ export async function searchOffers(
 }
 
 /**
- * Legacy available filters wrapper rewired completely to use getFacetCounts RPC.
- * Bypasses JavaScript iteration by shifting dynamic facets entirely to the DB layer.
+ * Available filters wrapper rewired to use getFacetCounts RPC.
  */
 export async function getAvailableFilters(
   query: string,

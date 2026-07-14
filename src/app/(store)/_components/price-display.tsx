@@ -1,12 +1,11 @@
 import { formatKes, getDisplayPricing } from "@/lib/format/price"
 import { calculateDeposit } from "@/lib/utils/pricing"
 import { TbFlame } from "react-icons/tb"
-import type { PublicVwStorefrontOfferGridRow } from "@schemas/supazod"
 import type { DbPricingFields } from "@/lib/format/price"
 
 export type PriceDisplayProps = {
   variant?: "card" | "detail"
-  row?: Partial<PublicVwStorefrontOfferGridRow> | null
+  row?: DbPricingFields | null
   pricing?: DbPricingFields
   isPreorder?: boolean
   className?: string
@@ -43,17 +42,20 @@ function getDetailLabel(badgeType: string | null | undefined) {
 }
 
 function buildPricingData(
-  row: Partial<PublicVwStorefrontOfferGridRow> | null | undefined,
+  row: DbPricingFields | null | undefined,
   pricing: DbPricingFields | undefined,
 ): DbPricingFields | undefined {
   if (row) {
-    return {
-      price: row.price ?? 0,
-      list_price: row.list_price ?? null,
-      msrp: row.msrp ?? null,
-      primary_badge_type: row.primary_badge_type ?? null,
-      primary_badge_pct: row.primary_badge_pct ?? null,
+    const res: DbPricingFields = {
+      price: row.price,
     }
+    if (row.list_price !== undefined) res.list_price = row.list_price
+    if (row.msrp !== undefined) res.msrp = row.msrp
+    if (row.primary_badge_type !== undefined)
+      res.primary_badge_type = row.primary_badge_type
+    if (row.primary_badge_pct !== undefined)
+      res.primary_badge_pct = row.primary_badge_pct
+    return res
   }
   return pricing
 }

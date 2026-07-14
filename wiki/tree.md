@@ -175,10 +175,10 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |-- category-nav-skeleton.tsx
 |   |   |   |   |-- category-nav.tsx
 |   |   |   |   |-- category-scroller.tsx
-|   |   |   |   |-- category-showcase-dynamic.tsx
 |   |   |   |   |-- category-showcase.tsx
+|   |   |   |   |-- collection-section.tsx
 |   |   |   |   |-- condition-badge.tsx
-|   |   |   |   |-- customer-favorites-server.tsx
+|   |   |   |   |-- countdown-timer.tsx
 |   |   |   |   |-- error-boundary.tsx
 |   |   |   |   |-- filter-checkbox.tsx
 |   |   |   |   |-- filter-section.tsx
@@ -192,7 +192,6 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |-- header.tsx
 |   |   |   |   |-- hero-banner-skeleton.tsx
 |   |   |   |   |-- hero-banner.tsx
-|   |   |   |   |-- hot-deals-server.tsx
 |   |   |   |   |-- layout-scroller.tsx
 |   |   |   |   |-- mega-menu.tsx
 |   |   |   |   |-- mobile-drawer.tsx
@@ -244,7 +243,6 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |       |-- _components
 |   |   |   |       |   |-- add-to-order.tsx
 |   |   |   |       |   |-- checkout-module.tsx
-|   |   |   |       |   |-- condition-notes.tsx
 |   |   |   |       |   |-- customer-reviews.tsx
 |   |   |   |       |   |-- image-gallery.tsx
 |   |   |   |       |   |-- includes-list.tsx
@@ -658,6 +656,7 @@ Below is the directory tree of tracked files in this repository:
 |   |-- proxy.ts
 |   |-- schemas
 |   |   |-- checkout.ts
+|   |   |-- offers.test.ts
 |   |   |-- offers.ts
 |   |   `-- supazod.ts
 |   `-- store
@@ -692,5 +691,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-147 directories, 541 files
+147 directories, 540 files
 ```

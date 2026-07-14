@@ -12,7 +12,7 @@ export async function SocialProof() {
       author = `${first} ${last}`.trim()
     }
 
-    const product = r.product_groups?.name ?? "Premium Device"
+    const product = r.products?.name ?? "Premium Device"
 
     return {
       id: r.id,

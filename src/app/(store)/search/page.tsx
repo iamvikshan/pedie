@@ -4,7 +4,7 @@ import { Pagination } from "@/app/(store)/_components/pagination"
 import { SortDropdown } from "@/app/(store)/_components/sort-dropdown"
 import { CatalogPageLayout } from "@/app/(store)/_components/catalog-page-layout"
 import { ShopHero } from "@/app/(store)/_components/shop-hero"
-import { getAvailableFilters, searchOffers } from "@data/search"
+import { getAvailableFilters, searchProducts } from "@data/search"
 import { parseCatalogParams } from "@data/filters"
 import type { AvailableFilters } from "@data/filters"
 import type { SearchPageProps } from "@app-types/ui/navigation"
@@ -34,6 +34,7 @@ function mapAvailableFilters(availableFilters: AvailableFilters) {
         description: "",
         is_active: true,
         sort_order: 0,
+        show_in_nav: false,
         created_at: "",
         updated_at: "",
       }),
@@ -107,7 +108,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   // 3. FETCH
   const [availableFilters, paginatedResult] = await Promise.all([
     getAvailableFilters(query),
-    searchOffers(query, filters, sort, pagination),
+    searchProducts(query, filters, sort, pagination),
   ])
 
   // 3.5 MAP BACKEND FACETS TO FRONTEND FILTER SHAPES

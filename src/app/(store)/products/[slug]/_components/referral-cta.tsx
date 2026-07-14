@@ -1,14 +1,14 @@
 "use client"
 
 import { z } from "zod"
-import { PublicVwStorefrontPdpRow } from "@schemas/supazod"
 import { activeOfferAirlockSchema } from "@schemas/offers"
 import { WHATSAPP_NUMBER } from "@/config"
 import { TbBrandWhatsapp } from "react-icons/tb"
 import { Button } from "@components/ui/button"
+import type { getStorefrontPDP } from "@data/offers"
 
 export type ReferralCtaProps = {
-  product: PublicVwStorefrontPdpRow
+  product: NonNullable<Awaited<ReturnType<typeof getStorefrontPDP>>>
   offer: z.infer<typeof activeOfferAirlockSchema>
   siteUrl: string
 }
@@ -17,9 +17,9 @@ export function ReferralCta({ product, offer, siteUrl }: ReferralCtaProps) {
   const whatsappNumber = WHATSAPP_NUMBER as string
   if (!whatsappNumber) return null
 
-  const name = product.product_name ?? ""
-  const storage = product.storage ?? ""
-  const color = product.color ?? ""
+  const name = product.product_name
+  const storage = offer.storage ?? ""
+  const color = offer.color ?? ""
   const condition = offer.condition.replace(/_/g, " ")
   const sku = offer.sku
 
@@ -41,7 +41,7 @@ Product Link: ${offerUrl}`
       href={url}
       target='_blank'
       rel='noopener noreferrer'
-      variant='primary'
+      variant='checkout'
       size='lg'
       className='w-full !bg-brand-whatsapp hover:!bg-brand-whatsapp-dark text-on-primary shadow-md shadow-brand-whatsapp/20 transition-all duration-200'
       aria-label={`Ask about ${name} on WhatsApp`}

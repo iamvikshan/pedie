@@ -1,33 +1,33 @@
-import { useMemo } from "react"
 import { Breadcrumbs } from "@/app/(store)/_components/breadcrumbs"
-import Script from "next/script"
-import type { Json } from "@app-types/supabase"
-import ProductDetailClient from "@/app/(store)/products/[slug]/_components/product-detail-client"
-import { ProductDeepDive } from "@/app/(store)/products/[slug]/_components/product-deep-dive"
-import { SimilarOffers } from "@/app/(store)/products/[slug]/_components/similar-offers"
 import { CustomerReviews } from "@/app/(store)/products/[slug]/_components/customer-reviews"
+import { ProductDeepDive } from "@/app/(store)/products/[slug]/_components/product-deep-dive"
+import ProductDetailClient from "@/app/(store)/products/[slug]/_components/product-detail-client"
+import { SimilarOffers } from "@/app/(store)/products/[slug]/_components/similar-offers"
+import { SITE_URL } from "@/config"
+import type { Json } from "@app-types/supabase"
+import type { getStorefrontPDP } from "@data/offers"
 import {
   breadcrumbJsonLd,
-  safeJsonLd,
   getSeoHtml,
+  safeJsonLd,
 } from "@lib/seo/structuredData"
 import {
   activeOfferAirlockSchema,
   siblingVariantAirlockSchema,
 } from "@schemas/offers"
-import { SITE_URL } from "@/config"
-import { z } from "zod"
 import type {
-  PublicVwStorefrontPdpRow,
-  PublicVwStorefrontOfferGridRow,
   PublicReviewsRow,
+  PublicVwStorefrontPlpRow,
 } from "@schemas/supazod"
+import Script from "next/script"
+import { useMemo } from "react"
+import { z } from "zod"
 
 type ProductPageLayoutProps = {
-  product: PublicVwStorefrontPdpRow
+  product: NonNullable<Awaited<ReturnType<typeof getStorefrontPDP>>>
   siblings: z.infer<typeof siblingVariantAirlockSchema>[]
   offers: z.infer<typeof activeOfferAirlockSchema>[]
-  related: PublicVwStorefrontOfferGridRow[]
+  related: PublicVwStorefrontPlpRow[]
   reviews: PublicReviewsRow[]
   seoJsonLd: Record<string, unknown> | null
 }
@@ -103,7 +103,7 @@ function buildReviewStats(
 }
 
 function getBreadcrumbJsonLdHtml(
-  product: PublicVwStorefrontPdpRow,
+  product: NonNullable<Awaited<ReturnType<typeof getStorefrontPDP>>>,
   productName: string,
   SITE_URL: string,
 ) {
@@ -112,10 +112,8 @@ function getBreadcrumbJsonLdHtml(
       breadcrumbJsonLd([
         { name: "Shop", url: `${SITE_URL}/shop` },
         {
-          name: product.category_name ?? "Products",
-          url: product.category_slug
-            ? `${SITE_URL}/shop/${product.category_slug}`
-            : `${SITE_URL}/shop`,
+          name: product.category_name,
+          url: `${SITE_URL}/shop/${product.category_slug}`,
         },
         {
           name: productName,
@@ -134,7 +132,7 @@ export function ProductPageLayout({
   reviews,
   seoJsonLd,
 }: ProductPageLayoutProps) {
-  const productName = `${product.brand_name ?? ""} ${product.product_name ?? ""}`
+  const productName = `${product.brand_name} ${product.product_name}`
 
   const breadcrumbSegments = useMemo(
     () =>
@@ -148,10 +146,10 @@ export function ProductPageLayout({
 
   const specsRecord = buildSpecsRecord(product.attributes)
 
-  const totalReviews = product.total_reviews ?? 0
+  const totalReviews = product.total_reviews
   const calculatedStats = buildReviewStats(
     reviews,
-    product.average_rating ?? 0,
+    product.average_rating,
     totalReviews,
   )
 
@@ -194,7 +192,7 @@ export function ProductPageLayout({
         {/* 4. The Below-the-Fold Details */}
         <div className='mt-10 md:mt-16 mb-10 md:mb-16'>
           <ProductDeepDive
-            description={product.group_description ?? ""}
+            description={product.description}
             specs={specsRecord}
           />
         </div>

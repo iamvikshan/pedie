@@ -1,13 +1,13 @@
 "use client"
 
 import { z } from "zod"
-import { PublicVwStorefrontPdpRow } from "@schemas/supazod"
 import { activeOfferAirlockSchema } from "@schemas/offers"
 import { ReferralCta } from "@/app/(store)/products/[slug]/_components/referral-cta"
 import { Button } from "@components/ui/button"
+import type { getStorefrontPDP } from "@data/offers"
 
 export type AddToOrderProps = {
-  product: PublicVwStorefrontPdpRow
+  product: NonNullable<Awaited<ReturnType<typeof getStorefrontPDP>>>
   offer: z.infer<typeof activeOfferAirlockSchema>
   siteUrl: string
 }
@@ -29,7 +29,6 @@ export function AddToOrder({ product, offer, siteUrl }: AddToOrderProps) {
     )
   }
 
-  // 3. TEMPORARY OVERRIDE: Force all standard, preorder, and referral
-  // checkouts straight to WhatsApp!
+  // 3. TEMPORARY OVERRIDE: Force all checkouts straight to WhatsApp!
   return <ReferralCta product={product} offer={offer} siteUrl={siteUrl} />
 }

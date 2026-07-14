@@ -22,7 +22,7 @@ const baseRow = (overrides: Record<string, unknown> = {}) => ({
   contact_phone: "254712345678",
   billing_address: null,
   shipping_address: null,
-  promotion_id: null,
+  discount_id: null,
   discount_code: null,
   currency: "KES",
   subtotal_amount: 2500,

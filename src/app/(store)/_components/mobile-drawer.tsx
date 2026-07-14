@@ -34,8 +34,9 @@ export function MobileDrawer({
 }: MobileDrawerProps) {
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null)
 
+  const categoryIds = new Set(categories.map(c => c.id))
   const parentCategories = categories.filter(
-    (c: PublicCategoriesRow) => !c.parent_id,
+    (c: PublicCategoriesRow) => !c.parent_id || !categoryIds.has(c.parent_id),
   )
 
   return (
@@ -97,7 +98,7 @@ export function MobileDrawer({
         <Button
           href='/shop'
           onClick={onClose}
-          variant='premium'
+          variant='primary'
           className='w-full justify-between pl-6 mt-4 group'
         >
           <span className='text-lg font-bold tracking-wide text-surface'>

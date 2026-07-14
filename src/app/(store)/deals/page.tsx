@@ -1,6 +1,6 @@
 import { CatalogGrid } from "@/app/(store)/_components/catalog-grid"
 import { Pagination } from "@/app/(store)/_components/pagination"
-import { getStorefrontOffers } from "@data/offers"
+import { getStorefrontProducts } from "@data/offers"
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 
@@ -22,7 +22,7 @@ export default async function DealsPage({ searchParams }: DealsPageProps) {
   const page = isNaN(pageParam) || pageParam < 1 ? 1 : pageParam
   const limit = 24
 
-  const { data: rows, count: totalCount } = await getStorefrontOffers({
+  const { data: rows, count: totalCount } = await getStorefrontProducts({
     discount_pct_gt: 0,
     page,
     limit,

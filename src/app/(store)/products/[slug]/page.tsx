@@ -2,7 +2,7 @@ import { ProductPageLayout } from "@/app/(store)/products/[slug]/_components/pro
 import { constructMetadata } from "@/lib/seo/metadata"
 import { getCdnUrl } from "@/lib/utils/asset"
 import type { ProductPageProps } from "@app-types/ui/navigation"
-import { getRelatedStorefrontOffers, getStorefrontProduct } from "@data/offers"
+import { getRelatedStorefrontProducts, getStorefrontPDP } from "@data/offers"
 import { getStorefrontReviews } from "@data/reviews"
 import { getProductSeoJsonLd } from "@data/seo"
 import {
@@ -17,7 +17,7 @@ export async function generateMetadata({
   searchParams,
 }: ProductPageProps): Promise<Metadata> {
   const [{ slug }] = await Promise.all([params, searchParams])
-  const product = await getStorefrontProduct(slug)
+  const product = await getStorefrontPDP(slug)
 
   if (!product) {
     return constructMetadata({
@@ -36,14 +36,12 @@ export async function generateMetadata({
   if (titleVal) {
     meta.title = titleVal
   }
-  const descVal = product.seo_description ?? product.group_description
+  const descVal = product.seo_description ?? product.description
   if (descVal) {
     meta.description = descVal
   }
   meta.url = `/products/${product.product_slug}`
-  meta.image = getCdnUrl(
-    product.product_image ?? "products/generic/default.webp",
-  )
+  meta.image = getCdnUrl(product.product_image)
 
   return constructMetadata(meta)
 }
@@ -53,7 +51,7 @@ export default async function ProductPage({
   searchParams,
 }: ProductPageProps) {
   const [{ slug }] = await Promise.all([params, searchParams])
-  const product = await getStorefrontProduct(slug)
+  const product = await getStorefrontPDP(slug)
 
   if (!product) {
     return notFound()
@@ -78,11 +76,8 @@ export default async function ProductPage({
 
   // Fetch related offers, reviews, and SEO JSON-LD
   const [related, reviews, seoJsonLd] = await Promise.all([
-    getRelatedStorefrontOffers(
-      product.category_slug ?? "",
-      product.product_slug ?? "",
-    ),
-    getStorefrontReviews(product.product_group_id ?? ""),
+    getRelatedStorefrontProducts(product.category_slug, product.product_slug),
+    getStorefrontReviews(product.product_id),
     getProductSeoJsonLd(slug),
   ])
 

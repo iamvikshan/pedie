@@ -223,7 +223,7 @@ export function SignUpForm({ redirectTo, nonce }: SignUpFormProps) {
 
         <Button
           type='submit'
-          variant='premium'
+          variant='primary'
           className='w-full'
           disabled={loading || (!!turnstileSiteKey && !captchaToken)}
         >

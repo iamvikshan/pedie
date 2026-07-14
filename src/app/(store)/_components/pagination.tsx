@@ -23,7 +23,8 @@ function PageButton({ page, currentPage, onClick }: PageButtonProps) {
 
   return (
     <Button
-      variant={currentPage === page ? "premium" : "ghost"}
+      variant='secondary'
+      isActive={currentPage === page}
       size='sm'
       onClick={handleClick}
       className='w-9 h-9 p-0 rounded-full'
