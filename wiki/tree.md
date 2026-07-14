@@ -665,15 +665,17 @@ Below is the directory tree of tracked files in this repository:
 |       `-- toastStore.ts
 |-- supabase
 |   |-- config.toml
-|   `-- migrations
-|       |-- 20260707103435_01_extensions.sql
-|       |-- 20260707103439_02_types.sql
-|       |-- 20260707103442_03_global_functions.sql
-|       |-- 20260707103445_04_tables_and_seeds.sql
-|       |-- 20260707103448_05_policies.sql
-|       |-- 20260707103452_06_triggers.sql
-|       |-- 20260707103455_07_views.sql
-|       `-- 20260707103459_08_rpcs.sql
+|   |-- migrations
+|   |   |-- 20260707103435_01_extensions.sql
+|   |   |-- 20260707103439_02_types.sql
+|   |   |-- 20260707103442_03_global_functions.sql
+|   |   |-- 20260707103445_04_tables_and_seeds.sql
+|   |   |-- 20260707103448_05_policies.sql
+|   |   |-- 20260707103452_06_triggers.sql
+|   |   |-- 20260707103455_07_views.sql
+|   |   `-- 20260707103459_08_rpcs.sql
+|   `-- snippets
+|       `-- Untitled\ query\ 313.sql
 |-- tests
 |   |-- e2eUtils.ts
 |   |-- globalSetup.ts
@@ -682,6 +684,10 @@ Below is the directory tree of tracked files in this repository:
 |-- tsconfig.dev.json
 |-- tsconfig.json
 `-- types
+    |-- banned
+    |   |-- audit.ts
+    |   |-- crm.ts
+    |   `-- sync.ts
     |-- supabase.ts
     `-- ui
         |-- admin.ts
@@ -691,5 +697,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-147 directories, 540 files
+149 directories, 544 files
 ```
