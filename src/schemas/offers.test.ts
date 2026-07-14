@@ -13,7 +13,7 @@ const samplePdp = {
   product_name: "iPhone 13",
   product_slug: "iphone-13",
   description: "Refurbished iPhone 13",
-  images: ["products/iphone13.webp"],
+  image: "products/iphone13.webp",
   attributes: [
     { label: "Chip", value: "A15 Bionic" },
     { label: "Screen", value: "6.1-inch" },

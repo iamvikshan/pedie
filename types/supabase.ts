@@ -1331,6 +1331,7 @@ export type Database = {
         Row: {
           jsonld: Json | null
           product_id: string | null
+          product_slug: string | null
           product_variant_id: string | null
           product_variant_slug: string | null
         }
@@ -1451,6 +1452,7 @@ export type Database = {
           p_filter_brands?: string[]
           p_filter_categories?: string[]
           p_filter_colors?: string[]
+          p_has_discount?: boolean
           p_price_max?: number
           p_price_min?: number
           p_search_query?: string
