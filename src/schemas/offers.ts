@@ -92,6 +92,7 @@ export const getPdpDataRpcResponseSchema = z.object({
 export const activeOfferAirlockSchema = pdpActiveOfferSchema.extend({
   color: publicProductVariantsRowSchema.shape.color.optional(),
   storage: publicProductVariantsRowSchema.shape.storage.optional(),
+  product_id: publicProductVariantsRowSchema.shape.id.optional(),
 })
 
 // Sibling variant after flattening: offers are hoisted into active_offers.
