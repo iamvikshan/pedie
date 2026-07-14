@@ -1,12 +1,12 @@
-import { requireAdmin } from "@lib/auth/adminGuard"
+import { logAdminEvent } from "@app-types/banned/audit"
 import {
   createProduct,
   getAdminProducts,
   productCreateSchema,
 } from "@data/admin"
-import { createAdminClient } from "@lib/supabase/admin"
-import { logAdminEvent } from "@lib/data/audit"
+import { requireAdmin } from "@lib/auth/adminGuard"
 import { productSlug } from "@lib/slug"
+import { createAdminClient } from "@lib/supabase/admin"
 import { NextResponse } from "next/server"
 
 async function getBrandName(brandId: string) {

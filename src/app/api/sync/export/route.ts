@@ -1,5 +1,5 @@
+import { syncToSheets } from "@app-types/banned/sync"
 import type { ExportOptions } from "@app-types/sourcing"
-import { syncToSheets } from "@lib/sheets/sync"
 import { NextResponse } from "next/server"
 
 export async function POST(request: Request) {

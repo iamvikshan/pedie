@@ -1,18 +1,20 @@
 import { SITE_URL } from "@/config"
-import type { PublicVwStorefrontOfferGridRow } from "@schemas/supazod"
 import { getStorefrontCategories } from "@data/categories"
-import { getAllStorefrontOfferSlugs } from "@data/offers"
+import { getAllStorefrontProductSlugs } from "@data/offers"
+import { createStaticClient } from "@lib/supabase/static"
 import type { MetadataRoute } from "next"
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const staticClient = createStaticClient()
+
   let categories: Awaited<ReturnType<typeof getStorefrontCategories>> = []
-  let offers: Awaited<ReturnType<typeof getAllStorefrontOfferSlugs>> = []
+  let products: Awaited<ReturnType<typeof getAllStorefrontProductSlugs>> = []
   try {
-    const [fetchedOffers, fetchedCategories] = await Promise.all([
-      getAllStorefrontOfferSlugs(),
-      getStorefrontCategories(),
+    const [fetchedProducts, fetchedCategories] = await Promise.all([
+      getAllStorefrontProductSlugs(staticClient),
+      getStorefrontCategories(staticClient),
     ])
-    offers = fetchedOffers
+    products = fetchedProducts
     categories = fetchedCategories
   } catch (error) {
     console.error("Failed to build dynamic sitemap routes", error)
@@ -48,23 +50,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }))
 
-  // 3. Active Product (Variant) Slugs
-  // Deduplicate products by product_slug
-  const uniqueProductsMap = new Map<
-    string,
-    Pick<PublicVwStorefrontOfferGridRow, "product_slug" | "valid_from">
-  >()
-  for (const offer of offers) {
-    if (offer.product_slug && !uniqueProductsMap.has(offer.product_slug)) {
-      uniqueProductsMap.set(offer.product_slug, offer)
-    }
-  }
-
-  const productRoutes: MetadataRoute.Sitemap = Array.from(
-    uniqueProductsMap.values(),
-  ).map(prod => ({
+  // 3. Active Product Slugs
+  const productRoutes: MetadataRoute.Sitemap = products.map(prod => ({
     url: `${SITE_URL}/products/${prod.product_slug}`,
-    lastModified: prod.valid_from ? new Date(prod.valid_from) : new Date(),
+    lastModified: new Date(),
     changeFrequency: "daily",
     priority: 0.6,
   }))

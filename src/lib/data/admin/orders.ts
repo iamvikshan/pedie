@@ -1,19 +1,19 @@
 // @deprecated - Scheduled for Phase 5 (EverShop 1:1 Port). Do not refactor.
-import { z } from "zod"
-import { createAdminClient } from "@lib/supabase/admin"
-import type { AdminPaginatedResult } from "@app-types/ui/admin"
-import {
-  orderRowSchema,
-  adminOrderRowSchema,
-  orderItemRowSchema,
-} from "@app-types/crm"
 import type {
-  OrderStatus,
-  OrderRow,
   AdminOrderRow,
   OrderItemRow,
+  OrderRow,
+  OrderStatus,
   Profile,
-} from "@app-types/crm"
+} from "@app-types/banned/crm"
+import {
+  adminOrderRowSchema,
+  orderItemRowSchema,
+  orderRowSchema,
+} from "@app-types/banned/crm"
+import type { AdminPaginatedResult } from "@app-types/ui/admin"
+import { createAdminClient } from "@lib/supabase/admin"
+import { z } from "zod"
 
 export type AdminOrderFilters = {
   status?: string | undefined

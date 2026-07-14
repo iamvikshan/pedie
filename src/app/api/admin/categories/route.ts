@@ -1,10 +1,10 @@
-import { requireAdmin } from "@lib/auth/adminGuard"
+import { logAdminEvent } from "@app-types/banned/audit"
 import {
+  categoryCreateSchema,
   createCategory,
   getAdminCategories,
-  categoryCreateSchema,
 } from "@data/admin"
-import { logAdminEvent } from "@lib/data/audit"
+import { requireAdmin } from "@lib/auth/adminGuard"
 import { slugify } from "@lib/slug"
 import { NextResponse } from "next/server"
 

@@ -1,18 +1,18 @@
-import { requireAdmin } from "@lib/auth/adminGuard"
+import { logAdminEvent } from "@app-types/banned/audit"
 import {
   createListing,
   getAdminListings,
   listingCreateSchema,
 } from "@data/admin"
-import { logAdminEvent } from "@lib/data/audit"
+import { requireAdmin } from "@lib/auth/adminGuard"
 import { NextResponse } from "next/server"
 
-import type { AdminListingFilters } from "@app-types/ui/admin"
 import type {
   ConditionGrade,
   ListingStatus,
   ListingType,
 } from "@app-types/inventory"
+import type { AdminListingFilters } from "@app-types/ui/admin"
 
 export async function GET(request: Request) {
   try {
@@ -134,7 +134,7 @@ export async function POST(request: Request) {
     logAdminEvent(user.id, "create", "listing", listing.id as string)
 
     // Fire-and-forget: sync to sheets
-    import("@lib/sheets/sync")
+    import("@app-types/banned/sync")
       .then(({ syncToSheets }) =>
         syncToSheets({ mode: "additive", source: "admin" }),
       )

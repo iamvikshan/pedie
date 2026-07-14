@@ -14,10 +14,8 @@ export const upsertBrandSchema = z.object({
   slug: z
     .string()
     .min(1)
-    .regex(/^[a-z0-9-_]+$/),
-  logo: z.string().nullish(),
-  website: z.string().nullish(),
-  sort_order: z.number().int().nonnegative().default(0),
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  is_active: z.boolean().default(true),
 })
 
 // 2. Category payload schema
@@ -27,36 +25,32 @@ export const upsertCategorySchema = z.object({
   slug: z
     .string()
     .min(1)
-    .regex(/^[a-z0-9-_]+$/),
-  description: z.string().nullish(),
-  image: z.string().nullish(),
-  parent_slug: z.string().nullish(),
-  sort_order: z.number().int().nonnegative().default(0),
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  parent_id: z.uuid().nullish(),
+  is_active: z.boolean().default(true),
+  show_in_nav: z.boolean().default(true),
 })
 
-// 3. Product payload schema
+// 3. ProductGroup payload schema
 export const upsertProductSchema = z.object({
   action: z.literal("upsert_product"),
-  brand_slug: z.string().min(1),
-  category_slugs: z.array(z.string()).default([]),
   name: z.string().min(1),
   slug: z
     .string()
     .min(1)
-    .regex(/^[a-z0-9-_]+$/),
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  brand_id: z.uuid().nullish(),
   description: z.string().nullish(),
-  specs: z.record(z.string(), z.unknown()).default({}),
-  image: z.string().nullish(),
+  is_active: z.boolean().default(true),
 })
 
-// 4. Listing payload schema
+// 4. Offer/Listing payload schema
 export const upsertListingSchema = z.object({
   action: z.literal("upsert_listing"),
-  product_slug: z.string().min(1),
-  sku: z.string().nullish(),
-  condition: publicConditionGradeSchema.default("good"),
-  color: z.string().nullish(),
-  color_family: z.string().nullish(),
+  sku: z.string().min(1),
+  product_id: z.uuid(),
+  condition: publicConditionGradeSchema,
+  color: z.string().min(1),
   storage: z.string().nullish(),
   battery_health: z.number().int().min(0).max(100).nullish(),
   landed_cost: z.number().nonnegative().nullish(),

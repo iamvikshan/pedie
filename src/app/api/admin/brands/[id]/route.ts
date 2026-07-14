@@ -1,6 +1,6 @@
+import { logAdminEvent } from "@app-types/banned/audit"
+import { brandUpdateSchema, deleteBrand, updateBrand } from "@data/admin"
 import { requireAdmin } from "@lib/auth/adminGuard"
-import { deleteBrand, updateBrand, brandUpdateSchema } from "@data/admin"
-import { logAdminEvent } from "@lib/data/audit"
 import { slugify } from "@lib/slug"
 import { NextResponse } from "next/server"
 

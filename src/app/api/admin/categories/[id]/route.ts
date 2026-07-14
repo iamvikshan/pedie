@@ -1,10 +1,10 @@
-import { requireAdmin } from "@lib/auth/adminGuard"
+import { logAdminEvent } from "@app-types/banned/audit"
 import {
+  categoryUpdateSchema,
   deleteCategory,
   updateCategory,
-  categoryUpdateSchema,
 } from "@data/admin"
-import { logAdminEvent } from "@lib/data/audit"
+import { requireAdmin } from "@lib/auth/adminGuard"
 import { NextResponse } from "next/server"
 
 export async function PUT(

@@ -1,13 +1,13 @@
-import { requireAdmin } from "@lib/auth/adminGuard"
-import { deleteListing, updateListing, listingUpdateSchema } from "@data/admin"
-import { logAdminEvent } from "@lib/data/audit"
-import { NextResponse } from "next/server"
-import { createAdminClient } from "@lib/supabase/admin"
+import { logAdminEvent } from "@app-types/banned/audit"
 import type {
   ConditionGrade,
   ListingStatus,
   ListingType,
 } from "@app-types/inventory"
+import { deleteListing, listingUpdateSchema, updateListing } from "@data/admin"
+import { requireAdmin } from "@lib/auth/adminGuard"
+import { createAdminClient } from "@lib/supabase/admin"
+import { NextResponse } from "next/server"
 
 export async function GET(
   _request: Request,
@@ -124,7 +124,7 @@ export async function PUT(
     logAdminEvent(user.id, "update", "listing", id)
 
     // Fire-and-forget: sync to sheets
-    import("@lib/sheets/sync")
+    import("@app-types/banned/sync")
       .then(({ syncToSheets }) =>
         syncToSheets({ mode: "additive", source: "admin" }),
       )
