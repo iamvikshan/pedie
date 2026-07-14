@@ -25,11 +25,16 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
       : 1
   const page = isNaN(pageParam) || pageParam < 1 ? 1 : pageParam
   const limit = 24
+  const collectionSlug =
+    typeof resolvedSearchParams.collection === "string"
+      ? resolvedSearchParams.collection
+      : undefined
 
-  const { data: rows, count: totalCount } = await getStorefrontProducts({
-    page,
-    limit,
-  })
+  const { data: rows, count: totalCount } = await getStorefrontProducts(
+    collectionSlug
+      ? { page, limit, collection_slug: collectionSlug }
+      : { page, limit },
+  )
 
   const totalPages = Math.ceil(totalCount / limit)
 

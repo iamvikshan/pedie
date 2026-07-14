@@ -1,13 +1,13 @@
 "use client"
 
+import { Input } from "@/components/ui/inputs/field"
+import type { BrandDataForm, BrandFormProps } from "@app-types/ui/components"
 import { Alert } from "@components/ui/alert"
 import { Button } from "@components/ui/button"
-import { Input } from "@/components/ui/inputs/field"
 import { slugify } from "@lib/slug"
 import { useState } from "react"
-import type { BrandFormProps, BrandDataForm } from "@app-types/ui/components"
 
-import { brandCreateSchema } from "@app-types/inventory"
+import { brandCreateSchema } from "@app-types/banned/inventory"
 
 export function BrandForm({
   initialData,

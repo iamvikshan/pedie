@@ -1,21 +1,21 @@
+import { formatPrice } from "@/lib/format"
+import { Button } from "@components/ui/button"
 import {
   getConfirmedOrder,
   getOrderSeoJsonLd,
   type OrderReceipt,
 } from "@data/orders"
+import { getSeoHtml } from "@lib/seo/structuredData"
 import { redirect } from "next/navigation"
-import { formatPrice } from "@/lib/format"
 import {
+  TbArrowRight,
   TbCheck,
-  TbTruck,
   TbCreditCard,
   TbReceipt,
+  TbTruck,
   TbUser,
-  TbArrowRight,
 } from "react-icons/tb"
-import { Button } from "@components/ui/button"
 import { GuestSignUpForm } from "./_components/guest-signup-form"
-import { getSeoHtml } from "@lib/seo/structuredData"
 
 type ConfirmationPageProps = {
   searchParams: Promise<{
@@ -89,10 +89,6 @@ export default async function ConfirmationPage({
   // Schema.org Order JSON-LD retrieved from DB View
   const jsonLd = await getOrderSeoJsonLd(orderId)
 
-  const formatCurrency = (amount: number) => {
-    return formatPrice(amount)
-  }
-
   const { streetAddress, cityTown, recipientName, recipientPhone } =
     getAddressDetails(order.shipping_address)
   const isProcessing = order.status === "processing"
@@ -160,11 +156,11 @@ export default async function ConfirmationPage({
                       </p>
                     )}
                     <p className='text-xs text-ink-muted font-semibold mt-1'>
-                      {formatCurrency(item.unit_price)} × {item.order_quantity}
+                      {formatPrice(item.unit_price)} × {item.order_quantity}
                     </p>
                   </div>
                   <span className='text-sm font-bold text-ink shrink-0'>
-                    {formatCurrency(item.total_price ?? 0)}
+                    {formatPrice(item.total_price ?? 0)}
                   </span>
                 </div>
               ))}
@@ -175,27 +171,27 @@ export default async function ConfirmationPage({
               <div className='flex justify-between text-ink-muted'>
                 <span>Subtotal</span>
                 <span className='font-medium text-ink'>
-                  {formatCurrency(order.subtotal)}
+                  {formatPrice(order.subtotal)}
                 </span>
               </div>
               <div className='flex justify-between text-ink-muted'>
                 <span>Shipping</span>
                 <span className='font-medium text-ink'>
-                  {formatCurrency(order.shipping_cost)}
+                  {formatPrice(order.shipping_cost)}
                 </span>
               </div>
               {order.discount_value > 0 && (
                 <div className='flex justify-between text-success'>
                   <span>Discount ({order.discount_code})</span>
                   <span className='font-bold'>
-                    -{formatCurrency(order.discount_value)}
+                    -{formatPrice(order.discount_value)}
                   </span>
                 </div>
               )}
               <div className='flex justify-between border-t border-border/10 pt-3 text-base font-extrabold text-ink'>
                 <span>Total Due / Paid</span>
                 <span className='text-primary'>
-                  {formatCurrency(order.total_due)}
+                  {formatPrice(order.total_due)}
                 </span>
               </div>
             </div>

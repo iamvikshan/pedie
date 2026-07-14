@@ -1,10 +1,10 @@
-import { getAdminListings } from "@data/admin/inventory"
-import { ListingsGridClient } from "./listings-grid-client"
 import { AdminPageHeader } from "@/app/_admin/admin/_components/admin-page-layout"
+import { getAdminListings } from "@data/admin/inventory"
 import { createAdminClient } from "@lib/supabase/admin"
+import { ListingsGridClient } from "./listings-grid-client"
 
+import type { ConditionGrade, ListingStatus } from "@app-types/banned/inventory"
 import type { AdminListingFilters } from "@app-types/ui/admin"
-import type { ListingStatus, ConditionGrade } from "@app-types/inventory"
 
 export default async function AdminListingsPage({
   searchParams,

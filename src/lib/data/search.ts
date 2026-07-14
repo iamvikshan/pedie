@@ -1,10 +1,10 @@
-import { createClient } from "@lib/supabase/server"
-import { getFilteredProducts, getFacetCounts } from "./offers"
+import type { Database } from "@app-types/supabase"
 import type { PaginationParams } from "@app-types/ui/filters"
 import type { AvailableFilters } from "@data/filters"
-import { publicGetSearchSuggestionsReturnsSchema } from "@schemas/supazod"
+import { createClient } from "@lib/supabase/server"
 import type { PublicGetSearchSuggestionsReturns } from "@schemas/supazod"
-import type { Database } from "@app-types/supabase"
+import { publicGetSearchSuggestionsReturnsSchema } from "@schemas/supazod"
+import { getFacetCounts, getFilteredProducts } from "./offers"
 
 /**
  * Fetch autocomplete search suggestions using get_search_suggestions RPC.
@@ -87,6 +87,7 @@ export async function searchProducts(
     p_price_max: filters.priceMax,
     p_category_slug: filters.categorySlug,
     p_filter_categories: filters.categories,
+    p_has_discount: filters.hasDiscount,
   }) as Database["public"]["Functions"]["get_filtered_products"]["Args"]
 
   const facetArgs = cleanArgs({

@@ -1,20 +1,20 @@
 "use client"
 
+import { GlassModal } from "@/app/_admin/admin/_components/glass-modal"
+import { Button } from "@/components/ui/button"
+import { Textarea } from "@/components/ui/inputs/textarea"
+import { useAdminOverlay } from "@/hooks/useAdminOverlay"
+import { executePimAction } from "@app-types/banned/pim"
+import { AnimatePresence, motion } from "motion/react"
 import { useState } from "react"
-import { motion, AnimatePresence } from "motion/react"
 import {
+  TbAlertTriangle,
   TbBraces,
+  TbCheck,
   TbChevronDown,
   TbChevronUp,
   TbCloudUpload,
-  TbAlertTriangle,
-  TbCheck,
 } from "react-icons/tb"
-import { GlassModal } from "@/app/_admin/admin/_components/glass-modal"
-import { Textarea } from "@/components/ui/inputs/textarea"
-import { Button } from "@/components/ui/button"
-import { executePimAction } from "@/lib/actions/pim"
-import { useAdminOverlay } from "@/hooks/useAdminOverlay"
 
 type ImportLog = {
   index: number
@@ -208,7 +208,7 @@ export function UniversalImporter() {
               Load Sample Template
             </Button>
             <Button
-              variant='premium'
+              variant='primary'
               onClick={() => {
                 void handleImport()
               }}

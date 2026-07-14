@@ -1,17 +1,17 @@
 "use client"
 
+import { Dropdown } from "@/components/ui/inputs/dropdown"
+import { Input } from "@/components/ui/inputs/field"
+import type {
+  CategoryDataForm,
+  CategoryFormProps,
+} from "@app-types/ui/components"
 import { Alert } from "@components/ui/alert"
 import { Button } from "@components/ui/button"
-import { Input } from "@/components/ui/inputs/field"
-import { Dropdown } from "@/components/ui/inputs/dropdown"
 import { slugify } from "@lib/slug"
 import { useState } from "react"
-import type {
-  CategoryFormProps,
-  CategoryDataForm,
-} from "@app-types/ui/components"
 
-import { categoryCreateSchema } from "@app-types/inventory"
+import { categoryCreateSchema } from "@app-types/banned/inventory"
 
 export function CategoryForm({
   initialData,
