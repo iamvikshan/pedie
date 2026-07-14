@@ -96,16 +96,6 @@ Below is the directory tree of tracked files in this repository:
 |           `-- iphone-15-yellow-2.webp
 |-- bun.lock
 |-- bunfig.toml
-|-- e2e
-|   |-- checkout.spec.ts
-|   |-- home.spec.ts
-|   |-- orders.spec.ts
-|   |-- pdp.spec.ts
-|   |-- search.spec.ts
-|   |-- seo.spec.ts
-|   |-- shop.spec.ts
-|   |-- static-pages.spec.ts
-|   `-- test-utils.ts
 |-- next.config.ts
 |-- opencode.json
 |-- package.json
@@ -164,7 +154,9 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |-- confirmation
 |   |   |   |   |   |-- _components
 |   |   |   |   |   |   `-- guest-signup-form.tsx
+|   |   |   |   |   |-- page.seo.spec.ts
 |   |   |   |   |   `-- page.tsx
+|   |   |   |   |-- page.spec.ts
 |   |   |   |   `-- page.tsx
 |   |   |   `-- layout.tsx
 |   |   |-- (store)
@@ -233,14 +225,19 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |-- trust-badges.tsx
 |   |   |   |   `-- user-entry-link.tsx
 |   |   |   |-- deals
+|   |   |   |   |-- page.spec.ts
 |   |   |   |   `-- page.tsx
 |   |   |   |-- layout.tsx
 |   |   |   |-- loading.tsx
 |   |   |   |-- orders
 |   |   |   |   `-- [id]
+|   |   |   |       |-- page.spec.ts
 |   |   |   |       `-- page.tsx
+|   |   |   |-- page.seo.spec.ts
+|   |   |   |-- page.spec.ts
 |   |   |   |-- page.tsx
 |   |   |   |-- privacy
+|   |   |   |   |-- page.spec.ts
 |   |   |   |   `-- page.tsx
 |   |   |   |-- products
 |   |   |   |   `-- [slug]
@@ -258,21 +255,30 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |       |   |-- similar-offers.tsx
 |   |   |   |       |   `-- variant-selector.tsx
 |   |   |   |       |-- loading.tsx
+|   |   |   |       |-- page.seo.spec.ts
+|   |   |   |       |-- page.spec.ts
 |   |   |   |       `-- page.tsx
 |   |   |   |-- quality
+|   |   |   |   |-- page.spec.ts
 |   |   |   |   `-- page.tsx
 |   |   |   |-- repairs
+|   |   |   |   |-- page.spec.ts
 |   |   |   |   `-- page.tsx
 |   |   |   |-- search
 |   |   |   |   |-- loading.tsx
+|   |   |   |   |-- page.spec.ts
 |   |   |   |   `-- page.tsx
 |   |   |   |-- shop
 |   |   |   |   |-- [slug]
 |   |   |   |   |   |-- loading.tsx
+|   |   |   |   |   |-- page.seo.spec.ts
+|   |   |   |   |   |-- page.spec.ts
 |   |   |   |   |   `-- page.tsx
 |   |   |   |   |-- loading.tsx
+|   |   |   |   |-- page.spec.ts
 |   |   |   |   `-- page.tsx
 |   |   |   `-- trade-in
+|   |   |       |-- page.spec.ts
 |   |   |       `-- page.tsx
 |   |   |-- _account
 |   |   |   `-- account
@@ -670,7 +676,8 @@ Below is the directory tree of tracked files in this repository:
 |       |-- 20260707103455_07_views.sql
 |       `-- 20260707103459_08_rpcs.sql
 |-- tests
-|   |-- bunfig.toml
+|   |-- e2eUtils.ts
+|   |-- globalSetup.ts
 |   |-- setup.ts
 |   `-- utils.tsx
 |-- tsconfig.dev.json
@@ -685,5 +692,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-148 directories, 533 files
+147 directories, 541 files
 ```
