@@ -40,6 +40,16 @@ export async function getSearchResults(query: string) {
   return getFilteredProducts({ p_search_query: query })
 }
 
+function cleanArgs<T extends Record<string, unknown>>(obj: T): Partial<T> {
+  const result: Partial<T> = {}
+  for (const key of Object.keys(obj) as Array<keyof T>) {
+    if (obj[key] !== undefined) {
+      result[key] = obj[key]
+    }
+  }
+  return result
+}
+
 /**
  * Search products rewired to the new database RPC get_filtered_products.
  */
@@ -55,6 +65,7 @@ export async function searchProducts(
     priceMax?: number
     categorySlug?: string
     categories?: string[]
+    hasDiscount?: boolean
   } = {},
   sort = "newest",
   pagination: PaginationParams = { page: 1, perPage: 20 },
@@ -62,31 +73,39 @@ export async function searchProducts(
   const page = pagination.page
   const perPage = pagination.perPage
 
-  const productArgs: Database["public"]["Functions"]["get_filtered_products"]["Args"] =
-    {}
-  productArgs.p_search_query = query
-  productArgs.p_sort = sort
-  productArgs.p_limit = perPage
-  productArgs.p_offset = (page - 1) * perPage
+  const productArgs = cleanArgs({
+    p_search_query: query,
+    p_sort: sort,
+    p_limit: perPage,
+    p_offset: (page - 1) * perPage,
+    p_conditions: filters.condition,
+    p_storage: filters.storage,
+    p_filter_colors: filters.color_family,
+    p_filter_brands: filters.brand,
+    p_attributes: filters.attributes,
+    p_price_min: filters.priceMin,
+    p_price_max: filters.priceMax,
+    p_category_slug: filters.categorySlug,
+    p_filter_categories: filters.categories,
+  }) as Database["public"]["Functions"]["get_filtered_products"]["Args"]
 
-  if (filters.condition !== undefined)
-    productArgs.p_conditions = filters.condition
-  if (filters.storage !== undefined) productArgs.p_storage = filters.storage
-  if (filters.color_family !== undefined)
-    productArgs.p_filter_colors = filters.color_family
-  if (filters.brand !== undefined) productArgs.p_filter_brands = filters.brand
-  if (filters.attributes !== undefined)
-    productArgs.p_attributes = filters.attributes
-  if (filters.priceMin !== undefined) productArgs.p_price_min = filters.priceMin
-  if (filters.priceMax !== undefined) productArgs.p_price_max = filters.priceMax
-  if (filters.categorySlug !== undefined)
-    productArgs.p_category_slug = filters.categorySlug
-  if (filters.categories !== undefined)
-    productArgs.p_filter_categories = filters.categories
+  const facetArgs = cleanArgs({
+    p_category_slug: filters.categorySlug,
+    p_filter_categories: filters.categories,
+    p_filter_brands: filters.brand,
+    p_filter_colors: filters.color_family,
+    p_conditions: filters.condition,
+    p_storage: filters.storage,
+    p_attributes: filters.attributes,
+    p_price_min: filters.priceMin,
+    p_price_max: filters.priceMax,
+    p_search_query: query,
+    p_has_discount: filters.hasDiscount,
+  }) as Database["public"]["Functions"]["get_facet_counts"]["Args"]
 
   const [data, facets] = await Promise.all([
     getFilteredProducts(productArgs),
-    getFacetCounts(productArgs),
+    getFacetCounts(facetArgs),
   ])
 
   const total = facets.total

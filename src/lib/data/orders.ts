@@ -159,7 +159,13 @@ export async function getOrderById(orderId: string) {
       .nullable(),
   })
 
-  const parsedItems = z.array(hydratedOrderItemSchema).parse(items ?? [])
+  let parsedItems
+  try {
+    parsedItems = z.array(hydratedOrderItemSchema).parse(items ?? [])
+  } catch (e) {
+    console.error("Order item schema mismatch:", e)
+    return null
+  }
 
   const formattedItems = parsedItems.map(item => {
     const offer = item.offer

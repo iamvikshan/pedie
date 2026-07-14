@@ -12,7 +12,7 @@ export async function getProductSeoJsonLd(
   const { data, error } = await supabase
     .from("vw_product_seo_jsonld")
     .select("jsonld")
-    .eq("product_variant_slug", productSlug)
+    .eq("product_slug", productSlug)
     .maybeSingle()
 
   if (error) {
