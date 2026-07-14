@@ -63,8 +63,7 @@ export async function searchProducts(
     attributes?: Record<string, string[]>
     priceMin?: number
     priceMax?: number
-    categorySlug?: string
-    categories?: string[]
+    category?: string[]
     hasDiscount?: boolean
   } = {},
   sort = "newest",
@@ -85,14 +84,12 @@ export async function searchProducts(
     p_attributes: filters.attributes,
     p_price_min: filters.priceMin,
     p_price_max: filters.priceMax,
-    p_category_slug: filters.categorySlug,
-    p_filter_categories: filters.categories,
+    p_filter_categories: filters.category,
     p_has_discount: filters.hasDiscount,
   }) as Database["public"]["Functions"]["get_filtered_products"]["Args"]
 
   const facetArgs = cleanArgs({
-    p_category_slug: filters.categorySlug,
-    p_filter_categories: filters.categories,
+    p_filter_categories: filters.category,
     p_filter_brands: filters.brand,
     p_filter_colors: filters.color_family,
     p_conditions: filters.condition,
