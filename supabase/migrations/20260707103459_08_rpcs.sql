@@ -200,7 +200,8 @@ CREATE OR REPLACE FUNCTION public.get_facet_counts(
     p_attributes jsonb DEFAULT NULL,
     p_price_min numeric DEFAULT NULL,
     p_price_max numeric DEFAULT NULL,
-    p_search_query text DEFAULT NULL
+    p_search_query text DEFAULT NULL,
+    p_has_discount boolean DEFAULT NULL
 )
 RETURNS json
 LANGUAGE plpgsql
@@ -244,6 +245,11 @@ BEGIN
           AND (p_category_slug IS NULL OR plp.category_slug = p_category_slug)
           AND (p_filter_categories IS NULL OR plp.category_slug = ANY(p_filter_categories))
           AND (p_filter_brands IS NULL OR plp.brand_slug = ANY(p_filter_brands))
+          AND (
+              p_has_discount IS NULL 
+              OR (p_has_discount = true AND plp.discount_badge IS NOT NULL)
+              OR (p_has_discount = false AND plp.discount_badge IS NULL)
+          )
           AND (
               p_attributes IS NULL OR p_attributes = '{}'::jsonb
               OR NOT EXISTS (
@@ -299,6 +305,13 @@ BEGIN
         LEFT JOIN public.attribute_options ao ON pav.option_id = ao.id
         GROUP BY a.code, COALESCE(ao.option_value, pav.text_value)
     ),
+    discount_status_counts AS (
+        SELECT 
+            CASE WHEN f.discount_badge IS NOT NULL THEN 'true' ELSE 'false' END AS val,
+            count(*)::int AS cnt
+        FROM filtered f
+        GROUP BY val
+    ),
     price_stats AS (
         SELECT
             COALESCE(MIN(f.price_min), 0) AS min_price,
@@ -339,16 +352,20 @@ BEGIN
             FROM attribute_counts
             GROUP BY attr_code
         ) t
+    ),
+    agg_discount_status AS (
+        SELECT COALESCE(jsonb_object_agg(val, cnt), '{}'::jsonb) AS j FROM discount_status_counts
     )
     SELECT json_build_object(
-        'conditions',    (SELECT j FROM agg_conditions),
-        'storages',      (SELECT j FROM agg_storages),
-        'colors',        (SELECT j FROM agg_colors),
-        'brands',        (SELECT j FROM agg_brands),
-        'categories',    (SELECT j FROM agg_categories),
-        'attributes',    (SELECT j FROM agg_attributes),
-        'price_range',   (SELECT jsonb_build_object('min', min_price, 'max', max_price) FROM price_stats),
-        'total',         (SELECT cnt FROM total_count)
+        'conditions',      (SELECT j FROM agg_conditions),
+        'storages',        (SELECT j FROM agg_storages),
+        'colors',          (SELECT j FROM agg_colors),
+        'brands',          (SELECT j FROM agg_brands),
+        'categories',      (SELECT j FROM agg_categories),
+        'attributes',      (SELECT j FROM agg_attributes),
+        'discount_status', (SELECT j FROM agg_discount_status),
+        'price_range',     (SELECT jsonb_build_object('min', min_price, 'max', max_price) FROM price_stats),
+        'total',           (SELECT cnt FROM total_count)
     ) INTO v_result;
 
     RETURN v_result;
@@ -356,7 +373,7 @@ END;
 $$;
 
 GRANT EXECUTE ON FUNCTION public.get_facet_counts(
-    text, text[], text[], text[], text[], text[], jsonb, numeric, numeric, text
+    text, text[], text[], text[], text[], text[], jsonb, numeric, numeric, text, boolean
 ) TO anon, authenticated;
 
 -- 4. Search Suggestions Autocomplete RPC
@@ -1013,7 +1030,7 @@ BEGIN
                                             WHERE od.offer_id = o.id
                                               AND d.is_active = true
                                               AND d.valid_from <= now()
-                                              AND d.valid_through >= now()
+                                              AND (d.valid_through IS NULL OR d.valid_through >= now())
                                             ORDER BY CASE WHEN d.discount_type = 'percentage' THEN d.discount_value ELSE 0 END DESC
                                             LIMIT 1
                                         )
