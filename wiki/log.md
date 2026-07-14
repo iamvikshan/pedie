@@ -3,6 +3,54 @@
 **TL;DR**: Chronological log of documentation ingestion, updates, and lint
 audits.
 
+## [2026-07-14] lint | wiki documentation sync
+
+Synchronized `wiki/catalog.md`, `wiki/database.md`, `wiki/architecture.md`, and
+`wiki/roadmap.md` to reference the renamed catalog taxonomy tables (`products`
+and `product_variants` in place of legacy `product_groups` and `products`) and
+updated file paths to match the correct schema migration scripts. Added the
+milestone entry for Phase 10 completion.
+
+## [2026-07-14] lint | rls grant fix — categories, collections, reviews, product_groups, profiles, offer_discounts
+
+Added explicit `GRANT SELECT` statements in
+`supabase/migrations/20260707103448_05_policies.sql` for all
+storefront-accessible tables: `categories`, `collections`, `collection_items`,
+`reviews`, `brands`, `products`, `offers`, `color_dictionary`, `product_groups`,
+`product_group_categories`, `profiles`, `offer_discounts`. The RLS policies with
+`FOR SELECT TO public` alone are insufficient — Postgres requires base table
+privileges before RLS evaluation. Verified via `SET ROLE anon` queries on all 12
+tables and `information_schema.role_table_grants` showing 24 rows (12 tables × 2
+roles). `bun db:reset` and `bun run check` pass.
+
+## [2026-07-14] ingest | homepage collections view fix — vw_homepage_collections item fields
+
+Fixed `vw_homepage_collections` view in
+`supabase/migrations/20260707103455_07_views.sql` to include all 16 fields from
+`vw_storefront_plp` in the item JSONB objects. Both branches of the UNION ALL
+(manual and automatic/flash_sale collections) were missing `brand_slug`,
+`category_name`, `category_slug`, `offer_count`, `conditions`, `gallery`. This
+caused Zod validation failures in `CollectionSection` (using
+`publicVwStorefrontPlpRowSchema`) resulting in empty homepage collections.
+Verified via `bun db:reset`, `bun db types`, direct SQL query showing all 16
+fields present, and `bun run check` (0 errors).
+
+## [2026-07-14] ingest | chunk 3.5 rpc repair and badge logic fix
+
+Fixed `get_pdp_data` attributes type check and repaired Plural images array
+alignment in get_filtered_products RPC. Adjusted the discount badge logic to
+properly check active discounts in groups instead of only the cheapest.
+
+## [2026-07-14] ingest | the great rename — chunk 1 & 2 completed
+
+Completed the rename of the 3-level catalog hierarchy from product_groups ->
+products, products -> product_variants, and product_group_categories ->
+product_categories across the database layer (DDL tables, security policies,
+triggers, views, RPCs, seed data) and the TypeScript data layer (schemas,
+fetchers, and UI components). Verified that bun db:reset compiles and seeds
+cleanly on the local container stack, all storefront unit tests pass (180/180),
+and the Next.js production build compiles successfully.
+
 ## [2026-07-12] ingest | pre-compiled database seo pipeline integration
 
 Completed the full database-backed SEO pipeline migration across all storefront
@@ -209,6 +257,32 @@ survival across callback boundary via JSONB fallback lookup. Propagated actual
 error types into capture redirect URLs. Migrated `RESEND_SENDER_EMAIL` from
 process.env to config system. Cleaned 6 public vars from all remote Doppler
 configs (dev/stg/prd) via REST API. Added roadmap milestone entry.
+
+## [2026-07-12] ingest | database schema cleanup — security invoker + offers.is_active drop
+
+Flipped `vw_storefront_offer_grid` to SECURITY INVOKER with a dedicated
+`promotions_storefront_read` RLS policy, removing redundant `is_active` checks
+from 4 joined tables. Dropped the deprecated `offers.is_active` boolean column,
+consolidating into the `offer_status` enum (added `'inactive'`). Updated 3
+views, 2 RPCs, 1 trigger, 1 CHECK constraint, and seed data. All validation
+passes cleanly.
+
+## [2026-07-13] lint | chunk 1 database verification
+
+Thalia post-mortem verified Storefront Refactoring Chunk 1 against local
+Supabase: schema renames, new tables, PLP/homepage views, PDP/search RPCs, RLS,
+and discount triggers pass; seed image/metadata backfill and two stale SQL
+comments flagged. Report: `.gossip/CHUNK_1_VERIFICATION.md`. Roadmap Phase 5.1
+and 5.2 Chunk 1 items checked off.
+
+## [2026-07-14] lint | pre-alpha blocker clearance
+
+Verified B1/B2/B3 execution: all `SET search_path` across migrations now
+`'public'`, three internal functions revoked (`is_admin`, `merge_guest_order`,
+`session_id`), image column semantics corrected per Locked Decision 4, route
+groups renamed to `_admin`/`_account` with all import paths updated. Roadmap
+updated (Blockers resolved, D5/D10 resolved, Risk Matrix updated). Report:
+`.gossip/prealpha_blocker_clearance_REPORT.md`.
 
 ## See also
 

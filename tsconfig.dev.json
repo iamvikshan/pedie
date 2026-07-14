@@ -3,8 +3,8 @@
   "exclude": [
     "node_modules",
     ".next",
-    "src/app/(account)",
-    "src/app/(admin)",
+    "src/app/_account",
+    "src/app/_admin",
     "src/app/(auth)",
     "src/app/api/admin",
     "src/app/api/admin/**",

@@ -3,7 +3,7 @@ CREATE OR REPLACE FUNCTION public.protect_profiles_privileged_columns()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY INVOKER
-SET search_path = ''
+SET search_path = 'public'
 AS $$
 BEGIN
   IF (OLD.role IS DISTINCT FROM NEW.role OR OLD.is_active IS DISTINCT FROM NEW.is_active) THEN
@@ -26,7 +26,7 @@ EXECUTE FUNCTION public.protect_profiles_privileged_columns();
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS trigger 
 LANGUAGE plpgsql 
-SECURITY DEFINER SET search_path = ''
+SECURITY DEFINER SET search_path = 'public'
 AS $$
 BEGIN
   INSERT INTO public.profiles (id, first_name, last_name, email, role, is_active)
@@ -53,7 +53,7 @@ CREATE OR REPLACE FUNCTION public.validate_active_order_item_stock()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = ''
+SET search_path = 'public'
 AS $$
 DECLARE
     v_offer record;
@@ -69,7 +69,7 @@ BEGIN
         RAISE EXCEPTION 'Cannot modify items on a non-active order (current status: %)', v_order_status;
     END IF;
 
-    SELECT quantity, is_active
+    SELECT quantity, status
     INTO v_offer
     FROM public.offers
     WHERE id = NEW.offer_id
@@ -79,7 +79,7 @@ BEGIN
         RAISE EXCEPTION 'Offer with ID % not found', NEW.offer_id;
     END IF;
 
-    IF NOT v_offer.is_active THEN
+    IF v_offer.status <> 'active'::public.offer_status THEN
         RAISE EXCEPTION 'Offer is not active';
     END IF;
 
@@ -101,11 +101,11 @@ CREATE OR REPLACE FUNCTION public.reduce_stock_on_order_conversion()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = ''
+SET search_path = 'public'
 AS $$
 DECLARE
     v_item record;
-    v_grid_offer record;
+    v_offer_record record;
 BEGIN
     -- Loop through order_items for this order (NEW.id)
     FOR v_item IN 
@@ -113,19 +113,21 @@ BEGIN
         FROM public.order_items 
         WHERE order_id = NEW.id
     LOOP
-        -- Verify stock and active state in the storefront view
-        SELECT quantity, price 
-        INTO v_grid_offer
-        FROM public.vw_storefront_offer_grid
-        WHERE offer_id = v_item.offer_id;
+        -- Verify stock and active state directly from offers
+        SELECT id, quantity 
+        INTO v_offer_record
+        FROM public.offers
+        WHERE id = v_item.offer_id
+          AND status = 'active'::public.offer_status
+          AND quantity > 0;
 
         IF NOT FOUND THEN
             RAISE EXCEPTION 'Offer with ID % is not active in the storefront', v_item.offer_id;
         END IF;
 
-        IF v_grid_offer.quantity < v_item.quantity THEN
+        IF v_offer_record.quantity < v_item.quantity THEN
             RAISE EXCEPTION 'Insufficient inventory for offer %. Requested: %, Available: %', 
-                v_item.offer_id, v_item.quantity, v_grid_offer.quantity;
+                v_item.offer_id, v_item.quantity, v_offer_record.quantity;
         END IF;
 
         -- Update public.offers to reduce stock
@@ -147,67 +149,67 @@ CREATE TRIGGER trg_reduce_stock_on_order_conversion
     WHEN (OLD.status = 'draft'::public.order_status AND NEW.status IN ('payment_due'::public.order_status, 'processing'::public.order_status))
     EXECUTE FUNCTION public.reduce_stock_on_order_conversion();
 
--- 5. Order Promotion Usage Trigger
-CREATE OR REPLACE FUNCTION public.increment_promotion_uses_on_order()
+-- 5. Order Discount Usage Trigger
+CREATE OR REPLACE FUNCTION public.increment_discount_uses_on_order()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = ''
+SET search_path = 'public'
 AS $$
 DECLARE
-    v_promo record;
+    v_discount record;
 BEGIN
-    IF NEW.promotion_id IS NULL THEN
+    IF NEW.discount_id IS NULL THEN
         RETURN NEW;
     END IF;
 
-    SELECT id, is_active, current_uses, max_uses, starts_at, expires_at, minimum_order_value
-    INTO v_promo
-    FROM public.promotions
-    WHERE id = NEW.promotion_id
+    SELECT id, is_active, current_uses, max_uses, starts_at, valid_through, minimum_order_value
+    INTO v_discount
+    FROM public.discounts
+    WHERE id = NEW.discount_id
     FOR UPDATE;
 
     IF NOT FOUND THEN
-        RAISE EXCEPTION 'Promotion with ID % not found', NEW.promotion_id;
+        RAISE EXCEPTION 'Discount with ID % not found', NEW.discount_id;
     END IF;
 
-    IF NOT v_promo.is_active THEN
-        RAISE EXCEPTION 'Promotion code is currently inactive';
+    IF NOT v_discount.is_active THEN
+        RAISE EXCEPTION 'Discount code is currently inactive';
     END IF;
 
-    IF now() < v_promo.starts_at THEN
-        RAISE EXCEPTION 'Promotion has not started yet (scheduled to start at %)', v_promo.starts_at;
+    IF now() < v_discount.starts_at THEN
+        RAISE EXCEPTION 'Discount has not started yet (scheduled to start at %)', v_discount.starts_at;
     END IF;
 
-    IF v_promo.expires_at IS NOT NULL AND now() > v_promo.expires_at THEN
-        RAISE EXCEPTION 'Promotion has expired (expired at %)', v_promo.expires_at;
+    IF v_discount.valid_through IS NOT NULL AND now() > v_discount.valid_through THEN
+        RAISE EXCEPTION 'Discount has expired (expired at %)', v_discount.valid_through;
     END IF;
 
-    IF v_promo.max_uses IS NOT NULL AND v_promo.current_uses >= v_promo.max_uses THEN
-        RAISE EXCEPTION 'Promotion utilization limit has been reached';
+    IF v_discount.max_uses IS NOT NULL AND v_discount.current_uses >= v_discount.max_uses THEN
+        RAISE EXCEPTION 'Discount utilization limit has been reached';
     END IF;
 
-    IF NEW.subtotal_amount < v_promo.minimum_order_value THEN
-        RAISE EXCEPTION 'Order subtotal (%) is below the minimum required order value (%) for this promotion',
-            NEW.subtotal_amount, v_promo.minimum_order_value;
+    IF NEW.subtotal_amount < v_discount.minimum_order_value THEN
+        RAISE EXCEPTION 'Order subtotal (%) is below the minimum required order value (%) for this discount',
+            NEW.subtotal_amount, v_discount.minimum_order_value;
     END IF;
 
-    UPDATE public.promotions
+    UPDATE public.discounts
     SET current_uses = current_uses + 1,
         updated_at = now()
-    WHERE id = NEW.promotion_id;
+    WHERE id = NEW.discount_id;
 
     RETURN NEW;
 END;
 $$;
-REVOKE EXECUTE ON FUNCTION public.increment_promotion_uses_on_order() FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.increment_discount_uses_on_order() FROM PUBLIC;
 
-DROP TRIGGER IF EXISTS trg_increment_promotion_uses_on_order ON public.orders;
-CREATE TRIGGER trg_increment_promotion_uses_on_order
+DROP TRIGGER IF EXISTS trg_increment_discount_uses_on_order ON public.orders;
+CREATE TRIGGER trg_increment_discount_uses_on_order
     BEFORE UPDATE ON public.orders
     FOR EACH ROW
     WHEN (OLD.status = 'draft'::public.order_status AND NEW.status IN ('payment_due'::public.order_status, 'processing'::public.order_status))
-    EXECUTE FUNCTION public.increment_promotion_uses_on_order();
+    EXECUTE FUNCTION public.increment_discount_uses_on_order();
 
 -- 7. Variant Slug Helpers & Collision Resolver Trigger
 CREATE OR REPLACE FUNCTION public.compute_variant_slug(
@@ -218,7 +220,7 @@ CREATE OR REPLACE FUNCTION public.compute_variant_slug(
 RETURNS text
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = ''
+SET search_path = 'public'
 AS $$
 DECLARE
     v_suffix text := '';
@@ -252,7 +254,7 @@ CREATE OR REPLACE FUNCTION public.generate_variant_slug()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = ''
+SET search_path = 'public'
 AS $$
 DECLARE
     v_parent_slug text;
@@ -260,9 +262,9 @@ DECLARE
     v_final_slug text;
     v_counter integer := 1;
 BEGIN
-    SELECT slug INTO v_parent_slug FROM public.product_groups WHERE id = NEW.product_group_id FOR UPDATE;
+    SELECT slug INTO v_parent_slug FROM public.products WHERE id = NEW.product_id FOR UPDATE;
     IF v_parent_slug IS NULL THEN
-        RAISE EXCEPTION 'Parent product_group with id % not found', NEW.product_group_id;
+        RAISE EXCEPTION 'Parent product with id % not found', NEW.product_id;
     END IF;
 
     v_base_slug := public.compute_variant_slug(v_parent_slug, NEW.storage, NEW.color);
@@ -271,14 +273,14 @@ BEGIN
     LOOP
         IF NEW.id IS NOT NULL THEN
             IF NOT EXISTS (
-                SELECT 1 FROM public.products 
+                SELECT 1 FROM public.product_variants 
                 WHERE slug = v_final_slug AND id IS DISTINCT FROM NEW.id
             ) THEN
                 EXIT;
             END IF;
         ELSE
             IF NOT EXISTS (
-                SELECT 1 FROM public.products 
+                SELECT 1 FROM public.product_variants 
                 WHERE slug = v_final_slug
             ) THEN
                 EXIT;
@@ -295,9 +297,9 @@ END;
 $$;
 REVOKE EXECUTE ON FUNCTION public.generate_variant_slug() FROM PUBLIC;
 
-DROP TRIGGER IF EXISTS trg_generate_variant_slug ON public.products;
+DROP TRIGGER IF EXISTS trg_generate_variant_slug ON public.product_variants;
 CREATE TRIGGER trg_generate_variant_slug
-    BEFORE INSERT OR UPDATE OF color, storage, product_group_id, slug ON public.products
+    BEFORE INSERT OR UPDATE OF color, storage, product_id, slug ON public.product_variants
     FOR EACH ROW
     EXECUTE FUNCTION public.generate_variant_slug();
 
@@ -306,22 +308,22 @@ CREATE OR REPLACE FUNCTION public.cascade_variant_slug_on_group_update()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = ''
+SET search_path = 'public'
 AS $$
 BEGIN
     IF OLD.slug IS DISTINCT FROM NEW.slug THEN
-        UPDATE public.products
+        UPDATE public.product_variants
         SET slug = ''
-        WHERE product_group_id = NEW.id;
+        WHERE product_id = NEW.id;
     END IF;
     RETURN NEW;
 END;
 $$;
 REVOKE EXECUTE ON FUNCTION public.cascade_variant_slug_on_group_update() FROM PUBLIC;
 
-DROP TRIGGER IF EXISTS trg_cascade_variant_slug_on_group_update ON public.product_groups;
+DROP TRIGGER IF EXISTS trg_cascade_variant_slug_on_group_update ON public.products;
 CREATE TRIGGER trg_cascade_variant_slug_on_group_update
-    AFTER UPDATE OF slug ON public.product_groups
+    AFTER UPDATE OF slug ON public.products
     FOR EACH ROW
     EXECUTE FUNCTION public.cascade_variant_slug_on_group_update();
 
@@ -332,7 +334,7 @@ CREATE OR REPLACE FUNCTION public.restore_stock_on_order_cancel()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = ''
+SET search_path = 'public'
 AS $$
 DECLARE
     v_item record;
@@ -366,36 +368,36 @@ CREATE TRIGGER trg_restore_stock_on_order_cancel
     FOR EACH ROW
     EXECUTE FUNCTION public.restore_stock_on_order_cancel();
 
--- 11. Order Cancellation Promotion Compensation Trigger
-CREATE OR REPLACE FUNCTION public.decrement_promotion_uses_on_order_cancel()
+-- 11. Order Cancellation Discount Compensation Trigger
+CREATE OR REPLACE FUNCTION public.decrement_discount_uses_on_order_cancel()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = ''
+SET search_path = 'public'
 AS $$
 BEGIN
     IF OLD.status IN ('cancelled'::public.order_status, 'refunded'::public.order_status) THEN
         RETURN NEW;
     END IF;
 
-    IF OLD.promotion_id IS NOT NULL
+    IF OLD.discount_id IS NOT NULL
        AND NEW.status IN ('cancelled'::public.order_status, 'refunded'::public.order_status) THEN
-        UPDATE public.promotions
+        UPDATE public.discounts
         SET current_uses = GREATEST(current_uses - 1, 0),
             updated_at = now()
-        WHERE id = OLD.promotion_id;
+        WHERE id = OLD.discount_id;
     END IF;
 
     RETURN NEW;
 END;
 $$;
-REVOKE EXECUTE ON FUNCTION public.decrement_promotion_uses_on_order_cancel() FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.decrement_discount_uses_on_order_cancel() FROM PUBLIC;
 
-DROP TRIGGER IF EXISTS trg_decrement_promotion_uses_on_order_cancel ON public.orders;
-CREATE TRIGGER trg_decrement_promotion_uses_on_order_cancel
+DROP TRIGGER IF EXISTS trg_decrement_discount_uses_on_order_cancel ON public.orders;
+CREATE TRIGGER trg_decrement_discount_uses_on_order_cancel
     BEFORE UPDATE ON public.orders
     FOR EACH ROW
-    EXECUTE FUNCTION public.decrement_promotion_uses_on_order_cancel();
+    EXECUTE FUNCTION public.decrement_discount_uses_on_order_cancel();
 
 -- 12. Standard updated_at triggers for all tables
 DROP TRIGGER IF EXISTS update_profiles_updated_at ON public.profiles;
@@ -407,14 +409,14 @@ CREATE TRIGGER update_brands_updated_at BEFORE UPDATE ON public.brands FOR EACH 
 DROP TRIGGER IF EXISTS update_categories_updated_at ON public.categories;
 CREATE TRIGGER update_categories_updated_at BEFORE UPDATE ON public.categories FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
 
-DROP TRIGGER IF EXISTS update_product_groups_updated_at ON public.product_groups;
-CREATE TRIGGER update_product_groups_updated_at BEFORE UPDATE ON public.product_groups FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+DROP TRIGGER IF EXISTS update_products_updated_at ON public.products;
+CREATE TRIGGER update_products_updated_at BEFORE UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
 
 DROP TRIGGER IF EXISTS update_reviews_updated_at ON public.reviews;
 CREATE TRIGGER update_reviews_updated_at BEFORE UPDATE ON public.reviews FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
 
-DROP TRIGGER IF EXISTS update_products_updated_at ON public.products;
-CREATE TRIGGER update_products_updated_at BEFORE UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+DROP TRIGGER IF EXISTS update_product_variants_updated_at ON public.product_variants;
+CREATE TRIGGER update_product_variants_updated_at BEFORE UPDATE ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
 
 DROP TRIGGER IF EXISTS update_offers_updated_at ON public.offers;
 CREATE TRIGGER update_offers_updated_at BEFORE UPDATE ON public.offers FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
@@ -431,8 +433,11 @@ CREATE TRIGGER update_attribute_options_updated_at BEFORE UPDATE ON public.attri
 DROP TRIGGER IF EXISTS update_product_attribute_values_updated_at ON public.product_attribute_values;
 CREATE TRIGGER update_product_attribute_values_updated_at BEFORE UPDATE ON public.product_attribute_values FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
 
-DROP TRIGGER IF EXISTS update_promotions_updated_at ON public.promotions;
-CREATE TRIGGER update_promotions_updated_at BEFORE UPDATE ON public.promotions FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+DROP TRIGGER IF EXISTS update_discounts_updated_at ON public.discounts;
+CREATE TRIGGER update_discounts_updated_at BEFORE UPDATE ON public.discounts FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+
+DROP TRIGGER IF EXISTS update_collections_updated_at ON public.collections;
+CREATE TRIGGER update_collections_updated_at BEFORE UPDATE ON public.collections FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
 
 DROP TRIGGER IF EXISTS update_orders_updated_at ON public.orders;
 CREATE TRIGGER update_orders_updated_at BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.set_current_timestamp_updated_at();
@@ -445,7 +450,7 @@ CREATE OR REPLACE FUNCTION public.handle_order_payment_state_transition()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = ''
+SET search_path = 'public'
 AS $$
 BEGIN
     -- When payment_metadata is newly attached, automatically transition status to 'processing'

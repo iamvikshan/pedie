@@ -14,19 +14,19 @@ models:
 1. **ProductGroup (Parent Templates)**: Represents the conceptual parent model
    of a retail product (e.g., "iPhone 15 Pro"). It serves as the grouping
    container for common descriptions, specifications, brands, categories, and
-   default assets. At the database layer, this corresponds to the
-   `product_groups` table (defined in
-   [20260626154121_phase_1_1_foundation_core.sql:134](file:///workspaces/pedie/supabase/migrations/20260626154121_phase_1_1_foundation_core.sql#L134)).
+   default assets. At the database layer, this corresponds to the `products`
+   table (defined in
+   [20260707103445_04_tables.sql:46](file:///workspaces/pedie/supabase/migrations/20260707103445_04_tables.sql#L46)).
 2. **Product (Sellable Variants)**: Represents a specific, sellable unit or
    physical variant (e.g., "iPhone 15 Pro, 128GB, Black"). It defines the
    specific storage, color, and active state. At the database layer, this
-   corresponds to the `products` table (defined in
-   [20260626200404_phase_1_2_catalog_logistics.sql:22](file:///workspaces/pedie/supabase/migrations/20260626200404_phase_1_2_catalog_logistics.sql#L22)).
+   corresponds to the `product_variants` table (defined in
+   [20260707103445_04_tables.sql:86](file:///workspaces/pedie/supabase/migrations/20260707103445_04_tables.sql#L86)).
 3. **Offer (Pricing and Availability)**: Defines the commercial terms, pricing
    constraints, condition grade, battery health, currency, and stock levels of a
    specific sellable variant. At the database layer, this corresponds to the
    `offers` table (defined in
-   [20260626200404_phase_1_2_catalog_logistics.sql:154](file:///workspaces/pedie/supabase/migrations/20260626200404_phase_1_2_catalog_logistics.sql#L154)).
+   [20260707103445_04_tables.sql:102](file:///workspaces/pedie/supabase/migrations/20260707103445_04_tables.sql#L102)).
 
 Custom legacy terms like "listing" are strictly deprecated in application-level
 code to guarantee universal Product Information Management (PIM) standards.

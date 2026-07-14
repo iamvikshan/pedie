@@ -246,6 +246,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |       |   |-- customer-reviews.tsx
 |   |   |   |       |   |-- image-gallery.tsx
 |   |   |   |       |   |-- includes-list.tsx
+|   |   |   |       |   |-- offer-metadata.tsx
 |   |   |   |       |   |-- product-deep-dive.tsx
 |   |   |   |       |   |-- product-detail-client.tsx
 |   |   |   |       |   |-- product-page-layout.tsx
@@ -669,7 +670,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |-- 20260707103435_01_extensions.sql
 |   |   |-- 20260707103439_02_types.sql
 |   |   |-- 20260707103442_03_global_functions.sql
-|   |   |-- 20260707103445_04_tables_and_seeds.sql
+|   |   |-- 20260707103445_04_tables.sql
 |   |   |-- 20260707103448_05_policies.sql
 |   |   |-- 20260707103452_06_triggers.sql
 |   |   |-- 20260707103455_07_views.sql
@@ -697,5 +698,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-149 directories, 544 files
+149 directories, 545 files
 ```

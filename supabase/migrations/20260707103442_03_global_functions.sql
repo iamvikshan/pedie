@@ -4,7 +4,7 @@ RETURNS uuid
 LANGUAGE plpgsql
 VOLATILE
 SECURITY DEFINER
-SET search_path = ''
+SET search_path = 'public'
 AS $$
 DECLARE
   v_bytes bytea;
@@ -38,14 +38,14 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- Secure timestamp trigger function
-ALTER FUNCTION public.set_current_timestamp_updated_at() SET search_path = '';
+ALTER FUNCTION public.set_current_timestamp_updated_at() SET search_path = 'public';
 REVOKE EXECUTE ON FUNCTION public.set_current_timestamp_updated_at() FROM PUBLIC;
 
 -- Admin auth helper
 CREATE OR REPLACE FUNCTION public.is_admin() 
 RETURNS boolean
 LANGUAGE plpgsql STABLE SECURITY DEFINER
-SET search_path TO ''
+SET search_path = 'public'
 AS $$
 BEGIN
   RETURN EXISTS (
@@ -56,3 +56,5 @@ BEGIN
   );
 END;
 $$;
+
+REVOKE EXECUTE ON FUNCTION public.is_admin() FROM PUBLIC;

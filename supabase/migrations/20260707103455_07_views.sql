@@ -3,287 +3,182 @@ DROP VIEW IF EXISTS public.vw_product_reviews_stats CASCADE;
 CREATE OR REPLACE VIEW public.vw_product_reviews_stats
 WITH (security_invoker = true) AS
 SELECT 
-    product_group_id, 
+    product_id, 
     COUNT(*)::int4 as total_reviews, 
     ROUND(AVG(rating)::numeric, 1)::float8 as average_rating 
 FROM public.reviews 
 WHERE status = 'approved' 
-GROUP BY product_group_id;
+GROUP BY product_id;
 
 GRANT SELECT ON public.vw_product_reviews_stats TO authenticated, anon;
 
--- 2. Storefront Offer Grid View
-DROP VIEW IF EXISTS public.vw_storefront_offer_grid CASCADE;
-CREATE OR REPLACE VIEW public.vw_storefront_offer_grid
-WITH (security_invoker = false) AS
-SELECT 
-    o.id AS offer_id,
-    o.sku,
-    o.product_id,
-    p.name AS product_name,
-    p.slug AS product_slug,
-    o.condition,
-    p.storage,
-    p.color,
-    p.product_group_id,
-    b.name AS brand_name,
-    b.slug AS brand_slug,
-    pg.slug AS product_group_slug,
-    c.name AS category_name,
-    c.slug AS category_slug,
-    COALESCE(
-        NULLIF(o.images, '{}'::text[]),
-        ARRAY[COALESCE(NULLIF(p.image, ''), 'products/generic/default.webp')]::text[]
-    ) AS offer_images,
-    o.msrp,
-    o.list_price,
-    o.is_active,
-    o.offer_type,
-    o.source_url,
-    -- Computed pricing fields (resolving V-003 / F-001)
-    p_calc.price,
-    pct_calc.discount_pct,
-    pct_calc.market_savings_pct,
-    badge_calc.primary_badge_type,
-    badge_calc.primary_badge_pct,
-    -- Projected auto-promotion validity fields
-    promo.valid_from,
-    promo.valid_through
-FROM public.offers o
-JOIN public.products p ON o.product_id = p.id
-JOIN public.product_groups pg ON p.product_group_id = pg.id
-JOIN public.brands b ON pg.brand_id = b.id
-JOIN public.product_group_categories pgc ON pg.id = pgc.product_group_id AND pgc.is_primary = true
-JOIN public.categories c ON pgc.category_id = c.id
--- Left join with auto-promotions (where discount_code is null and currently valid)
-LEFT JOIN LATERAL (
-    SELECT p.*
-    FROM public.offer_promotions op
-    JOIN public.promotions p ON op.promotion_id = p.id
-    WHERE op.offer_id = o.id
-      AND p.is_active = true
-      AND p.discount_code IS NULL
-      AND now() BETWEEN p.valid_from AND p.valid_through
-    ORDER BY p.discount_value DESC
-    LIMIT 1
-) promo ON true
--- Lateral calculations
-LEFT JOIN LATERAL (
-    SELECT GREATEST(COALESCE(
-        CASE 
-            WHEN promo.discount_type = 'percentage' THEN o.list_price - (o.list_price * promo.discount_value / 100)
-            WHEN promo.discount_type = 'fixed_amount' THEN o.list_price - promo.discount_value
-            ELSE o.list_price 
-        END,
-        o.list_price
-    ), 0)::numeric AS price
-) p_calc ON true
-LEFT JOIN LATERAL (
-    SELECT 
-        CASE 
-            WHEN promo.id IS NOT NULL THEN
-                CASE 
-                    WHEN promo.discount_type = 'percentage' THEN LEAST(ROUND(promo.discount_value), 100)
-                    WHEN promo.discount_type = 'fixed_amount' AND o.list_price > 0 THEN LEAST(ROUND((promo.discount_value / o.list_price) * 100), 100)
-                    ELSE 0
-                END
-            ELSE 0
-        END::integer AS discount_pct,
-        CASE 
-            WHEN o.msrp > 0 AND o.msrp > p_calc.price THEN 
-                LEAST(ROUND(((o.msrp - p_calc.price) / o.msrp) * 100), 100)
-            ELSE 0 
-        END::integer AS market_savings_pct
-) pct_calc ON true
-LEFT JOIN LATERAL (
-    SELECT 
-        CASE 
-            WHEN pct_calc.discount_pct > 0 THEN 'sale'
-            WHEN pct_calc.market_savings_pct > 0 THEN 'savings'
-            ELSE NULL
-        END::text AS primary_badge_type,
-        CASE 
-            WHEN pct_calc.discount_pct > 0 THEN pct_calc.discount_pct
-            ELSE pct_calc.market_savings_pct
-        END::integer AS primary_badge_pct
-) badge_calc ON true
-WHERE o.is_active = true
-  AND o.quantity > 0
-  AND p.is_active = true
-  AND pg.is_active = true
-  AND b.is_active = true;
-
-GRANT SELECT ON public.vw_storefront_offer_grid TO authenticated, anon;
-
--- 3. Storefront Product Detail Page View
-DROP VIEW IF EXISTS public.vw_storefront_pdp CASCADE;
-CREATE OR REPLACE VIEW public.vw_storefront_pdp
+-- 2. Storefront PLP (Product List Page) View
+DROP VIEW IF EXISTS public.vw_storefront_plp CASCADE;
+CREATE OR REPLACE VIEW public.vw_storefront_plp
 WITH (security_invoker = true) AS
 SELECT
-    p.id AS product_id,
-    p.name AS product_name,
-    p.slug AS product_slug,
-    p.seo_title,
-    p.seo_description,
-    p.storage,
-    p.color,
-    cd.hex_code AS color_hex,
-    cd.is_light AS color_is_light,
-    p.image AS product_image,
-    pg.name AS product_group_name,
-    pg.slug AS product_group_slug,
-    pg.description AS group_description,
-    b.name AS brand_name,
-    b.slug AS brand_slug,
-    c.name AS category_name,
-    c.slug AS category_slug,
-    p.product_group_id,
-    rs.average_rating,
-    rs.total_reviews,
-    COALESCE(
-      (
-        SELECT jsonb_agg(jsonb_build_object('label', a.name, 'value', COALESCE(ao.option_value, pav.text_value)))
-        FROM public.product_attribute_values pav
-        JOIN public.attributes a ON pav.attribute_id = a.id
-        LEFT JOIN public.attribute_options ao ON pav.option_id = ao.id
-        WHERE pav.product_id = p.id
-      ),
-      '[]'::jsonb
-    ) AS attributes,
-    COALESCE(
-      (
-        SELECT jsonb_agg(
-          jsonb_build_object(
-            'offer_id', o_sub.id, 
-            'sku', o_sub.sku, 
-            'condition', o_sub.condition, 
-            'battery_health', o_sub.battery_health,
-            'list_price', o_sub.list_price, 
-            'msrp', o_sub.msrp, 
-            'inventory_level', o_sub.quantity, 
-            'images', COALESCE(NULLIF(o_sub.images, '{}'::text[]), ARRAY[COALESCE(NULLIF(p.image, ''), 'products/generic/default.webp')]::text[]),
-            'notes', COALESCE(o_sub.notes, '{}'::text[]), 
-            'includes', COALESCE(o_sub.includes, '{}'::text[]),
-            'is_active', o_sub.is_active,
-            'offer_type', o_sub.offer_type,
-            'source_url', o_sub.source_url,
-            -- Calculated values using rules engine
-            'price', p_sub.price,
-            'discount_pct', pct_sub.discount_pct,
-            'market_savings_pct', pct_sub.market_savings_pct,
-            'primary_badge_type', badge_sub.primary_badge_type,
-            'primary_badge_pct', badge_sub.primary_badge_pct,
-            'valid_from', promo_sub.valid_from,
-            'valid_through', promo_sub.valid_through
-          ) ORDER BY p_sub.price ASC
-        )
-        FROM public.offers o_sub
-        LEFT JOIN LATERAL (
-            SELECT p_promo.*
-            FROM public.offer_promotions op_sub
-            JOIN public.promotions p_promo ON op_sub.promotion_id = p_promo.id
-            WHERE op_sub.offer_id = o_sub.id
-              AND p_promo.is_active = true
-              AND p_promo.discount_code IS NULL
-              AND now() BETWEEN p_promo.valid_from AND p_promo.valid_through
-            ORDER BY p_promo.discount_value DESC
-            LIMIT 1
-        ) promo_sub ON true
-        LEFT JOIN LATERAL (
-            SELECT GREATEST(COALESCE(
-                CASE 
-                    WHEN promo_sub.discount_type = 'percentage' THEN o_sub.list_price - (o_sub.list_price * promo_sub.discount_value / 100)
-                    WHEN promo_sub.discount_type = 'fixed_amount' THEN o_sub.list_price - promo_sub.discount_value
-                    ELSE o_sub.list_price 
-                END,
-                o_sub.list_price
-            ), 0)::numeric AS price
-        ) p_sub ON true
-        LEFT JOIN LATERAL (
-            SELECT 
-                CASE 
-                    WHEN promo_sub.id IS NOT NULL THEN
-                        CASE 
-                            WHEN promo_sub.discount_type = 'percentage' THEN LEAST(ROUND(promo_sub.discount_value), 100)
-                            WHEN promo_sub.discount_type = 'fixed_amount' AND o_sub.list_price > 0 THEN LEAST(ROUND((promo_sub.discount_value / o_sub.list_price) * 100), 100)
-                            ELSE 0
-                        END
-                    ELSE 0
-                END::integer AS discount_pct,
-                CASE 
-                    WHEN o_sub.msrp > 0 AND o_sub.msrp > p_sub.price THEN 
-                        LEAST(ROUND(((o_sub.msrp - p_sub.price) / o_sub.msrp) * 100), 100)
-                    ELSE 0 
-                END::integer AS market_savings_pct
-        ) pct_sub ON true
-        LEFT JOIN LATERAL (
-            SELECT 
-                CASE 
-                    WHEN pct_sub.discount_pct > 0 THEN 'sale'
-                    WHEN pct_sub.market_savings_pct > 0 THEN 'savings'
-                    ELSE NULL
-                END::text AS primary_badge_type,
-                CASE 
-                    WHEN pct_sub.discount_pct > 0 THEN pct_sub.discount_pct
-                    ELSE pct_sub.market_savings_pct
-                END::integer AS primary_badge_pct
-        ) badge_sub ON true
-        WHERE o_sub.product_id = p.id AND o_sub.is_active = true AND o_sub.quantity > 0
-      ),
-      '[]'::jsonb
-    ) AS active_offers,
-    COALESCE(
-      (
-        SELECT jsonb_agg(
-          jsonb_build_object(
-            'product_id', sib_p.id, 'slug', sib_p.slug, 'storage', sib_p.storage, 'color', sib_p.color,
-            'color_hex', sib_cd.hex_code, 'is_light', sib_cd.is_light, 'image', COALESCE(NULLIF(sib_p.image, ''), 'products/generic/default.webp'),
-            'min_price', (
-               SELECT min(p_sib.price) 
-               FROM public.offers sib_o 
-               LEFT JOIN LATERAL (
-                   SELECT p_promo.*
-                   FROM public.offer_promotions op_sub
-                   JOIN public.promotions p_promo ON op_sub.promotion_id = p_promo.id
-                   WHERE op_sub.offer_id = sib_o.id
-                     AND p_promo.is_active = true
-                     AND p_promo.discount_code IS NULL
-                     AND now() BETWEEN p_promo.valid_from AND p_promo.valid_through
-                   ORDER BY p_promo.discount_value DESC
-                   LIMIT 1
-               ) promo_sub ON true
-               LEFT JOIN LATERAL (
-                   SELECT GREATEST(COALESCE(
-                       CASE 
-                           WHEN promo_sub.discount_type = 'percentage' THEN sib_o.list_price - (sib_o.list_price * promo_sub.discount_value / 100)
-                           WHEN promo_sub.discount_type = 'fixed_amount' THEN sib_o.list_price - promo_sub.discount_value
-                           ELSE sib_o.list_price 
-                       END,
-                       sib_o.list_price
-                   ), 0)::numeric AS price
-               ) p_sib ON true
-               WHERE sib_o.product_id = sib_p.id AND sib_o.is_active = true AND sib_o.quantity > 0
-            )
-          )
-        )
-        FROM public.products sib_p
-        LEFT JOIN public.color_dictionary sib_cd ON sib_p.color = sib_cd.name
-        WHERE sib_p.product_group_id = p.product_group_id AND sib_p.is_active = true
-      ),
-      '[]'::jsonb
-    ) AS sibling_variants
+  p.id AS product_id,
+  p.name AS product_name,
+  p.slug AS product_slug,
+  ARRAY[COALESCE(NULLIF(p.image, ''), MIN(NULLIF(pv.images[1], '')), 'products/generic/default.webp')]::text[] AS product_images,
+  b.name AS brand_name,
+  b.slug AS brand_slug,
+  c.name AS category_name,
+  c.slug AS category_slug,
+  MIN(o.price) AS price_min,
+  MAX(o.price) AS price_max,
+  COUNT(DISTINCT o.id)::bigint AS offer_count,
+  ARRAY(
+    SELECT DISTINCT o2.condition::text
+    FROM public.product_variants pv2
+    JOIN public.offers o2 ON o2.product_id = pv2.id
+    WHERE pv2.product_id = p.id
+      AND o2.status = 'active'::public.offer_status
+      AND o2.quantity > 0
+    ORDER BY o2.condition::text
+  ) AS conditions,
+  ARRAY[COALESCE(NULLIF(p.image, ''), MIN(NULLIF(pv.images[1], '')), 'products/generic/default.webp')]::text[] AS gallery,
+  MIN(o.price) AS representative_price,
+  (
+    SELECT
+      CASE
+        WHEN d.discount_type = 'percentage'
+          THEN d.discount_value::text || '% OFF'
+        WHEN d.discount_type = 'fixed'
+          THEN 'SAVE KES ' || d.discount_value::integer::text
+        ELSE 'DEAL'
+      END
+    FROM public.product_variants pv_badge
+    JOIN public.offers o_badge ON o_badge.product_id = pv_badge.id
+    JOIN public.offer_discounts od ON od.offer_id = o_badge.id
+    JOIN public.discounts d ON od.discount_id = d.id
+    WHERE pv_badge.product_id = p.id
+      AND o_badge.status = 'active'::public.offer_status
+      AND o_badge.quantity > 0
+      AND d.is_active = true
+      AND d.valid_from <= now()
+      AND d.valid_through >= now()
+    ORDER BY CASE WHEN d.discount_type = 'percentage' THEN d.discount_value ELSE 0 END DESC
+    LIMIT 1
+  ) AS discount_badge,
+  COALESCE(bool_or(o.quantity > 0), false) AS in_stock
 FROM public.products p
-JOIN public.product_groups pg ON p.product_group_id = pg.id
-JOIN public.brands b ON pg.brand_id = b.id
-JOIN public.product_group_categories pgc ON pg.id = pgc.product_group_id AND pgc.is_primary = true
-JOIN public.categories c ON pgc.category_id = c.id
-LEFT JOIN public.color_dictionary cd ON p.color = cd.name
-LEFT JOIN public.vw_product_reviews_stats rs ON pg.id = rs.product_group_id
+JOIN public.product_variants pv ON pv.product_id = p.id
+JOIN public.offers o ON o.product_id = pv.id
+LEFT JOIN public.brands b ON p.brand_id = b.id
+LEFT JOIN public.product_categories pc
+  ON p.id = pc.product_id AND pc.is_primary = true
+LEFT JOIN public.categories c ON pc.category_id = c.id
 WHERE p.is_active = true
-  AND pg.is_active = true
-  AND b.is_active = true;
+  AND pv.is_active = true
+  AND (b.id IS NULL OR b.is_active = true)
+  AND o.status = 'active'::public.offer_status
+  AND o.quantity > 0
+GROUP BY
+  p.id, p.name, p.slug,
+  b.name, b.slug,
+  c.name, c.slug;
 
-GRANT SELECT ON public.vw_storefront_pdp TO authenticated, anon;
+GRANT SELECT ON public.vw_storefront_plp TO authenticated, anon;
+
+-- 3. Homepage Collections View
+DROP VIEW IF EXISTS public.vw_homepage_collections CASCADE;
+CREATE OR REPLACE VIEW public.vw_homepage_collections
+WITH (security_invoker = true) AS
+SELECT
+  col.id AS collection_id,
+  col.title,
+  col.slug,
+  col.description,
+  col.type,
+  col.placement,
+  col.display_order,
+  col.max_items,
+  col.starts_at,
+  col.ends_at,
+  col.show_timer,
+  col.badge_text,
+  COALESCE(res.items, '[]'::jsonb) AS items,
+  COALESCE(res.item_count, 0)::bigint AS item_count
+FROM public.collections col
+LEFT JOIN LATERAL (
+  SELECT 
+    jsonb_agg(sub.item_card ORDER BY sub.rn ASC) AS items,
+    COUNT(sub.product_id)::bigint AS item_count
+  FROM (
+    SELECT 
+      jsonb_build_object(
+        'product_id', plp.product_id,
+        'product_name', plp.product_name,
+        'product_slug', plp.product_slug,
+        'product_images', plp.product_images,
+        'brand_name', plp.brand_name,
+        'brand_slug', plp.brand_slug,
+        'category_name', plp.category_name,
+        'category_slug', plp.category_slug,
+        'price_min', plp.price_min,
+        'price_max', plp.price_max,
+        'offer_count', plp.offer_count,
+        'conditions', plp.conditions,
+        'gallery', plp.gallery,
+        'representative_price', plp.representative_price,
+        'discount_badge', plp.discount_badge,
+        'in_stock', plp.in_stock
+      ) AS item_card,
+      plp.product_id,
+      ROW_NUMBER() OVER (
+        ORDER BY 
+          CASE WHEN col.type = 'manual' THEN ci.display_order ELSE 0 END ASC,
+          plp.representative_price ASC,
+          plp.product_id ASC
+      ) AS rn
+    FROM public.collection_items ci
+    JOIN public.vw_storefront_plp plp ON ci.product_id = plp.product_id
+    WHERE ci.collection_id = col.id AND col.type = 'manual'
+
+    UNION ALL
+
+    SELECT 
+      jsonb_build_object(
+        'product_id', plp.product_id,
+        'product_name', plp.product_name,
+        'product_slug', plp.product_slug,
+        'product_images', plp.product_images,
+        'brand_name', plp.brand_name,
+        'brand_slug', plp.brand_slug,
+        'category_name', plp.category_name,
+        'category_slug', plp.category_slug,
+        'price_min', plp.price_min,
+        'price_max', plp.price_max,
+        'offer_count', plp.offer_count,
+        'conditions', plp.conditions,
+        'gallery', plp.gallery,
+        'representative_price', plp.representative_price,
+        'discount_badge', plp.discount_badge,
+        'in_stock', plp.in_stock
+      ) AS item_card,
+      plp.product_id,
+      ROW_NUMBER() OVER (
+        ORDER BY 
+          plp.representative_price ASC,
+          plp.product_id ASC
+      ) AS rn
+    FROM public.vw_storefront_plp plp
+    WHERE col.type IN ('automatic', 'flash_sale')
+      AND (
+        col.auto_rules IS NULL 
+        OR (col.auto_rules->>'has_discount')::boolean IS DISTINCT FROM true 
+        OR plp.discount_badge IS NOT NULL
+      )
+  ) sub
+  WHERE sub.rn <= COALESCE(col.max_items, 12)
+) res ON true
+WHERE col.is_active = true
+  AND (col.starts_at IS NULL OR col.starts_at <= now())
+  AND (col.ends_at IS NULL OR col.ends_at >= now())
+ORDER BY col.display_order ASC;
+
+GRANT SELECT ON public.vw_homepage_collections TO authenticated, anon;
 
 -- 4. Storefront Active Order Items View
 DROP VIEW IF EXISTS public.vw_storefront_active_order_items CASCADE;
@@ -295,10 +190,37 @@ SELECT
     oi.quantity,
     oi.created_at AS added_at,
     oi.updated_at AS item_updated_at,
-    g.*
+    off.id AS offer_id,
+    off.sku,
+    pv.id AS product_variant_id,
+    pv.name AS product_variant_name,
+    pv.slug AS product_variant_slug,
+    off.condition,
+    pv.storage,
+    pv.color,
+    p.id AS product_id,
+    b.name AS brand_name,
+    b.slug AS brand_slug,
+    p.slug AS product_slug,
+    c.name AS category_name,
+    c.slug AS category_slug,
+    COALESCE(
+        NULLIF(off.images, '{}'::text[]),
+        ARRAY[COALESCE(NULLIF(pv.images[1], ''), 'products/generic/default.webp')]::text[]
+    ) AS offer_images,
+    off.msrp,
+    off.list_price,
+    off.price,
+    off.offer_type,
+    off.source_url
 FROM public.order_items oi
 JOIN public.orders o ON oi.order_id = o.id
-LEFT JOIN public.vw_storefront_offer_grid g ON oi.offer_id = g.offer_id
+JOIN public.offers off ON oi.offer_id = off.id
+JOIN public.product_variants pv ON off.product_id = pv.id
+JOIN public.products p ON pv.product_id = p.id
+LEFT JOIN public.brands b ON p.brand_id = b.id
+LEFT JOIN public.product_categories pc ON p.id = pc.product_id AND pc.is_primary = true
+LEFT JOIN public.categories c ON pc.category_id = c.id
 WHERE o.status = 'draft'::public.order_status;
 
 GRANT SELECT ON public.vw_storefront_active_order_items TO authenticated, anon;
@@ -311,15 +233,15 @@ WITH base_totals AS (
         o.id AS order_id,
         o.user_id,
         o.sid,
-        o.promotion_id,
-        COALESCE(SUM(oi.quantity * g.price), 0) AS subtotal,
-        COALESCE(SUM(CASE WHEN g.offer_type = 'preorder' THEN ROUND(g.price * CASE WHEN g.price >= 70000 THEN 0.1 ELSE 0.05 END) * oi.quantity ELSE 0 END), 0) AS deposit_amount,
+        o.discount_id,
+        COALESCE(SUM(oi.quantity * off.price), 0) AS subtotal,
+        0 AS deposit_amount,
         0 AS shipping_cost
     FROM public.orders o
     LEFT JOIN public.order_items oi ON o.id = oi.order_id
-    LEFT JOIN public.vw_storefront_offer_grid g ON oi.offer_id = g.offer_id
+    LEFT JOIN public.offers off ON oi.offer_id = off.id
     WHERE o.status = 'draft'::public.order_status
-    GROUP BY o.id, o.user_id, o.sid, o.promotion_id
+    GROUP BY o.id, o.user_id, o.sid, o.discount_id
 )
 SELECT
     bt.order_id,
@@ -330,22 +252,22 @@ SELECT
     bt.shipping_cost,
     COALESCE(LEAST(
         CASE 
-            WHEN p.discount_type = 'percentage' THEN (bt.subtotal * p.discount_value / 100.0)
-            WHEN p.discount_type = 'fixed_amount' THEN p.discount_value
+            WHEN d.discount_type = 'percentage' THEN (bt.subtotal * d.discount_value / 100.0)
+            WHEN d.discount_type = 'fixed' THEN d.discount_value
             ELSE 0
         END, 
         bt.subtotal
     ), 0) AS discount_total,
     GREATEST(0, bt.subtotal - COALESCE(LEAST(
         CASE 
-            WHEN p.discount_type = 'percentage' THEN (bt.subtotal * p.discount_value / 100.0)
-            WHEN p.discount_type = 'fixed_amount' THEN p.discount_value
+            WHEN d.discount_type = 'percentage' THEN (bt.subtotal * d.discount_value / 100.0)
+            WHEN d.discount_type = 'fixed' THEN d.discount_value
             ELSE 0
         END, 
         bt.subtotal
     ), 0) - bt.deposit_amount) AS balance_due
 FROM base_totals bt
-LEFT JOIN public.promotions p ON bt.promotion_id = p.id;
+LEFT JOIN public.discounts d ON bt.discount_id = d.id;
 
 GRANT SELECT ON public.vw_active_order_totals TO authenticated, anon;
 
@@ -390,7 +312,7 @@ SELECT
                         ),
                         'itemOffered', jsonb_build_object(
                             '@type', 'Product',
-                            'name', pg.name,
+                            'name', p.name,
                             'sku', off.sku,
                             'image', COALESCE(off.images[1], '')
                         )
@@ -398,8 +320,8 @@ SELECT
                 )
                 FROM public.order_items oi
                 JOIN public.offers off ON oi.offer_id = off.id
-                JOIN public.products p ON off.product_id = p.id
-                JOIN public.product_groups pg ON p.product_group_id = pg.id
+                JOIN public.product_variants pv ON off.product_id = pv.id
+                JOIN public.products p ON pv.product_id = p.id
                 WHERE oi.order_id = o.id
             ),
             '[]'::jsonb
@@ -458,28 +380,27 @@ DROP VIEW IF EXISTS public.vw_product_seo_jsonld CASCADE;
 CREATE OR REPLACE VIEW public.vw_product_seo_jsonld
 WITH (security_invoker = true) AS
 SELECT
+    pv.id AS product_variant_id,
+    pv.slug AS product_variant_slug,
     p.id AS product_id,
-    p.slug AS product_slug,
-    pg.id AS product_group_id,
     jsonb_build_object(
         '@context', 'https://schema.org',
         '@type', 'Product',
-        'name', pg.name,
-        'description', COALESCE(pg.description, ''),
+        'name', p.name,
+        'description', COALESCE(p.description, ''),
         'image', 'https://stuff.pedie.tech/' || COALESCE(
             (SELECT off.images[1]
-             FROM public.offers off
-             WHERE off.product_id = p.id
-               AND off.status = 'active'
-               AND off.is_active = true
-             ORDER BY off.list_price ASC
-             LIMIT 1),
-            p.image,
+              FROM public.offers off
+              WHERE off.product_id = pv.id
+                AND off.status = 'active'
+              ORDER BY off.list_price ASC
+              LIMIT 1),
+            pv.images[1],
             ''
         ),
         'sku', (SELECT off.sku
                 FROM public.offers off
-                WHERE off.product_id = p.id
+                WHERE off.product_id = pv.id
                   AND off.status = 'active'
                 ORDER BY off.list_price ASC
                 LIMIT 1),
@@ -491,19 +412,19 @@ SELECT
             jsonb_build_object(
                 '@type', 'PropertyValue',
                 'name', 'Storage',
-                'value', p.storage
+                'value', pv.storage
             ),
             jsonb_build_object(
                 '@type', 'PropertyValue',
                 'name', 'Color',
-                'value', p.color
+                'value', pv.color
             )
         ),
         'offers', COALESCE(
             (SELECT jsonb_agg(
                 jsonb_build_object(
                     '@type', 'Offer',
-                    'url', 'https://pedie.tech/products/' || p.slug,
+                    'url', 'https://pedie.tech/products/' || pv.slug,
                     'sku', off.sku,
                     'price', off.list_price,
                     'priceCurrency', 'KES',
@@ -529,27 +450,26 @@ SELECT
                 ORDER BY off.list_price ASC
             )
             FROM public.offers off
-            WHERE off.product_id = p.id
+            WHERE off.product_id = pv.id
               AND off.status = 'active'
-              AND off.is_active = true
             ),
             '[]'::jsonb
         ),
         'aggregateRating', CASE
-            WHEN COALESCE(pg.review_count, 0) > 0 THEN
+            WHEN COALESCE(p.review_count, 0) > 0 THEN
                 jsonb_build_object(
                     '@type', 'AggregateRating',
-                    'ratingValue', pg.average_rating,
-                    'reviewCount', pg.review_count,
+                    'ratingValue', p.average_rating,
+                    'reviewCount', p.review_count,
                     'bestRating', 5
                 )
             ELSE NULL
         END
     ) AS jsonld
-FROM public.products p
-JOIN public.product_groups pg ON p.product_group_id = pg.id
-JOIN public.brands b ON pg.brand_id = b.id
-WHERE p.is_active = true;
+FROM public.product_variants pv
+JOIN public.products p ON pv.product_id = p.id
+JOIN public.brands b ON p.brand_id = b.id
+WHERE pv.is_active = true;
 
 GRANT SELECT ON public.vw_product_seo_jsonld TO authenticated, anon;
 
@@ -631,7 +551,7 @@ SELECT
         ),
         'mainEntity', jsonb_build_object(
             '@type', 'ItemList',
-            'numberOfItems', COUNT(pgc.product_group_id),
+            'numberOfItems', COUNT(pc.product_id),
             'itemListElement', COALESCE(
                 (SELECT jsonb_agg(
                     jsonb_build_object(
@@ -644,12 +564,11 @@ SELECT
                  FROM (
                      SELECT 
                          p.slug, 
-                         pg.name,
-                         row_number() OVER (ORDER BY pg.name) as pos
-                     FROM public.product_group_categories pgc2
-                     JOIN public.product_groups pg ON pgc2.product_group_id = pg.id
-                     JOIN public.products p ON p.product_group_id = pg.id
-                     WHERE pgc2.category_id = c.id
+                         p.name,
+                         row_number() OVER (ORDER BY p.name) as pos
+                     FROM public.product_categories pc2
+                     JOIN public.products p ON pc2.product_id = p.id
+                     WHERE pc2.category_id = c.id
                        AND p.is_active = true
                  ) item
                 ),
@@ -659,7 +578,8 @@ SELECT
     ) AS jsonld
 FROM public.categories c
 LEFT JOIN breadcrumb_agg ba ON ba.category_id = c.id
-LEFT JOIN public.product_group_categories pgc ON pgc.category_id = c.id
+LEFT JOIN public.product_categories pc ON pc.category_id = c.id
+WHERE c.show_in_nav = true
 GROUP BY c.id, c.slug, c.name, c.description, ba.elements;
 
 GRANT SELECT ON public.vw_category_seo_jsonld TO authenticated, anon;
@@ -704,21 +624,21 @@ DROP VIEW IF EXISTS public.vw_admin_inventory_grid CASCADE;
 CREATE OR REPLACE VIEW public.vw_admin_inventory_grid 
 WITH (security_invoker = true) AS
 SELECT 
-    pg.id AS product_group_id,
-    pg.name AS group_name,
-    pg.slug AS group_slug,
-    pg.is_active,
-    COUNT(DISTINCT p.id)::integer AS total_variants,
+    p.id AS product_id,
+    p.name AS group_name,
+    p.slug AS group_slug,
+    p.is_active,
+    COUNT(DISTINCT pv.id)::integer AS total_variants,
     COUNT(o.id)::integer AS total_offers,
     COALESCE(SUM(o.quantity), 0)::integer AS total_physical_stock,
     COALESCE(SUM(o.landed_cost * o.quantity), 0)::numeric AS total_capital_invested,
     MIN(o.list_price)::numeric AS min_checkout_price,
     MAX(o.list_price)::numeric AS max_checkout_price
-FROM public.product_groups pg
-LEFT JOIN public.products p ON pg.id = p.product_group_id
-LEFT JOIN public.offers o ON p.id = o.product_id AND o.is_active = true
+FROM public.products p
+LEFT JOIN public.product_variants pv ON p.id = pv.product_id
+LEFT JOIN public.offers o ON pv.id = o.product_id AND o.status = 'active'::public.offer_status
 WHERE public.is_admin()
-GROUP BY pg.id, pg.name, pg.slug, pg.is_active;
+GROUP BY p.id, p.name, p.slug, p.is_active;
 
 REVOKE ALL ON public.vw_admin_inventory_grid FROM PUBLIC;
 GRANT SELECT ON public.vw_admin_inventory_grid TO authenticated;
@@ -728,23 +648,23 @@ DROP VIEW IF EXISTS public.vw_admin_products_grid CASCADE;
 CREATE OR REPLACE VIEW public.vw_admin_products_grid 
 WITH (security_invoker = true) AS
 SELECT 
-    p.id AS product_id,
-    p.product_group_id,
-    pg.name AS group_name,
-    p.name AS variant_name,
-    p.slug AS variant_slug,
-    p.storage,
-    p.color,
-    p.is_active,
+    pv.id AS product_variant_id,
+    pv.product_id,
+    p.name AS group_name,
+    pv.name AS variant_name,
+    pv.slug AS variant_slug,
+    pv.storage,
+    pv.color,
+    pv.is_active,
     COUNT(o.id)::integer AS total_offers,
     COALESCE(SUM(o.quantity), 0)::integer AS total_stock,
     MIN(o.list_price)::numeric AS min_checkout_price,
     MAX(o.list_price)::numeric AS max_checkout_price
-FROM public.products p
-JOIN public.product_groups pg ON p.product_group_id = pg.id
-LEFT JOIN public.offers o ON p.id = o.product_id AND o.is_active = true
+FROM public.product_variants pv
+JOIN public.products p ON pv.product_id = p.id
+LEFT JOIN public.offers o ON pv.id = o.product_id AND o.status = 'active'::public.offer_status
 WHERE public.is_admin()
-GROUP BY p.id, p.product_group_id, pg.name, p.name, p.slug, p.storage, p.color, p.is_active;
+GROUP BY pv.id, pv.product_id, p.name, pv.name, pv.slug, pv.storage, pv.color, pv.is_active;
 
 REVOKE ALL ON public.vw_admin_products_grid FROM PUBLIC;
 GRANT SELECT ON public.vw_admin_products_grid TO authenticated;
