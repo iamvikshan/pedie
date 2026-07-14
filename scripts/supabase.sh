@@ -12,7 +12,7 @@ COLOR_ERROR="\033[31m"
 # Ensure we are at project root
 cd "$(dirname "$0")/.."
 
-# Load configuration from .env
+# Load configuration from .env once at the root
 if [ -f .env ]; then
     SUPABASE_ACCESS_TOKEN=$(grep -E "^SUPABASE_ACCESS_TOKEN=" .env | cut -d'=' -f2- | tr -d '"' | tr -d "'" | tr -d '\r')
     SUPABASE_DB_PASSWORD=$(grep -E "^SUPABASE_DB_PASSWORD=" .env | cut -d'=' -f2- | tr -d '"' | tr -d "'" | tr -d '\r')
@@ -20,15 +20,32 @@ if [ -f .env ]; then
     PROJECT_REF=$(echo "$NEXT_PUBLIC_SUPABASE_URL" | sed -E 's|https://([^.]+)\.supabase\..*|\1|' | tr -d '\r\n[:space:]')
 fi
 
-# Function: Ensure project is linked
-ensure_linked() {
-    if [ -z "$PROJECT_REF" ]; then
-        if [ -f .env ]; then
-            NEXT_PUBLIC_SUPABASE_URL=$(grep -E "^NEXT_PUBLIC_SUPABASE_URL=" .env | cut -d'=' -f2- | tr -d '"' | tr -d "'" | tr -d '\r')
-            PROJECT_REF=$(echo "$NEXT_PUBLIC_SUPABASE_URL" | sed -E 's|https://([^.]+)\.supabase\..*|\1|' | tr -d '\r\n[:space:]')
-        fi
-    fi
+# Helper: DRY environment file generation
+update_dev_env() {
+    if bunx supabase status >/dev/null 2>&1; then
+        local STATUS_ENV=$(bunx supabase status -o env)
+        local API_URL=$(echo "$STATUS_ENV" | grep -E "^API_URL=" | cut -d'=' -f2- | tr -d '"')
+        local PUBLISHABLE_KEY=$(echo "$STATUS_ENV" | grep -E "^PUBLISHABLE_KEY=" | cut -d'=' -f2- | tr -d '"')
+        PUBLISHABLE_KEY=${PUBLISHABLE_KEY:-$(echo "$STATUS_ENV" | grep -E "^ANON_KEY=" | cut -d'=' -f2- | tr -d '"')}
+        local SECRET_KEY=$(echo "$STATUS_ENV" | grep -E "^SECRET_KEY=" | cut -d'=' -f2- | tr -d '"')
+        SECRET_KEY=${SECRET_KEY:-$(echo "$STATUS_ENV" | grep -E "^SERVICE_ROLE_KEY=" | cut -d'=' -f2- | tr -d '"')}
 
+        cat <<EOF > .env.development
+# .env.development - Dynamically generated local development configuration
+NEXT_PUBLIC_SUPABASE_URL="${API_URL}"
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="${PUBLISHABLE_KEY}"
+SUPABASE_SECRET_KEY="${SECRET_KEY}"
+EOF
+        echo -e "${COLOR_SUCCESS}.env.development updated with active container credentials.${COLOR_RESET}"
+    else
+        cat <<EOF > .env.development
+# .env.development - local supabase inactive. entirely omitting keys to trigger native fallback to .env
+EOF
+        echo -e "${COLOR_WARN}local supabase inactive. .env.development cleared for remote fallback.${COLOR_RESET}"
+    fi
+}
+
+ensure_linked() {
     if [ -z "$PROJECT_REF" ]; then
         echo -e "${COLOR_ERROR}Error: NEXT_PUBLIC_SUPABASE_URL not found in .env.${COLOR_RESET}"
         exit 1
@@ -78,12 +95,9 @@ pull_seed() {
         echo -e "${COLOR_INFO}Using direct domain for remote connection (IPv6)...${COLOR_RESET}"
     fi
 
-    echo -e "${COLOR_INFO}Dumping data-only records from remote schemas (public, auth)...${COLOR_RESET}"
-    SUPABASE_ACCESS_TOKEN="$SUPABASE_ACCESS_TOKEN" bunx supabase db dump --db-url "$PROD_DB_URL" --data-only --schema public --schema auth -f supabase/seed.sql.tmp
-
-    echo -e "${COLOR_SUCCESS}Remote data successfully exported to supabase/seed.sql.tmp${COLOR_RESET}"
-
-    echo -e "${COLOR_INFO}Prepending database clean-up headers to seed.sql...${COLOR_RESET}"
+    echo -e "${COLOR_INFO}Writing clean-up headers and exporting remote schema data directly to seed.sql...${COLOR_RESET}"
+    
+    # 1. Write headers directly to seed.sql (no temp files!)
     cat <<EOF > supabase/seed.sql
 -- Clean up tables before seeding to prevent duplicate key violations with migration data
 SET session_replication_role = 'replica';
@@ -103,8 +117,8 @@ SET session_replication_role = 'origin';
 
 EOF
 
-    cat supabase/seed.sql.tmp >> supabase/seed.sql
-    rm -f supabase/seed.sql.tmp
+    # 2. Append dumped data directly into seed.sql
+    SUPABASE_ACCESS_TOKEN="$SUPABASE_ACCESS_TOKEN" bunx supabase db dump --db-url "$PROD_DB_URL" --data-only --schema public --schema auth >> supabase/seed.sql
     echo -e "${COLOR_SUCCESS}seed.sql compiled successfully with clean-up triggers!${COLOR_RESET}"
 
     echo -e "${COLOR_INFO}Resetting local database stack to apply migrations and seed...${COLOR_RESET}"
@@ -128,57 +142,9 @@ start_stack() {
         pull_seed "--skip-setup"
     fi
 
-    echo -e "${COLOR_INFO}Extracting container credentials and updating .env.development...${COLOR_RESET}"
-    
-    STATUS_ENV=$(bunx supabase status -o env)
-    
-    API_URL=$(echo "$STATUS_ENV" | grep -E "^API_URL=" | cut -d'=' -f2- | tr -d '"')
-    PUBLISHABLE_KEY=$(echo "$STATUS_ENV" | grep -E "^PUBLISHABLE_KEY=" | cut -d'=' -f2- | tr -d '"')
-    SECRET_KEY=$(echo "$STATUS_ENV" | grep -E "^SECRET_KEY=" | cut -d'=' -f2- | tr -d '"')
-
-    if [ -z "$PUBLISHABLE_KEY" ]; then
-        PUBLISHABLE_KEY=$(echo "$STATUS_ENV" | grep -E "^ANON_KEY=" | cut -d'=' -f2- | tr -d '"')
-    fi
-    if [ -z "$SECRET_KEY" ]; then
-        SECRET_KEY=$(echo "$STATUS_ENV" | grep -E "^SERVICE_ROLE_KEY=" | cut -d'=' -f2- | tr -d '"')
-    fi
-
-    cat <<EOF > .env.development
-# .env.development - Dynamically generated local development configuration
-NEXT_PUBLIC_SUPABASE_URL="${API_URL}"
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="${PUBLISHABLE_KEY}"
-SUPABASE_SECRET_KEY="${SECRET_KEY}"
-EOF
-
-    echo -e "${COLOR_SUCCESS}.env.development has been successfully updated with active container credentials!${COLOR_RESET}"
+    echo -e "${COLOR_INFO}Extracting container credentials...${COLOR_RESET}"
+    update_dev_env
     prune_docker_cache
-}
-
-dev_check() {
-    if bunx supabase status >/dev/null 2>&1; then
-        STATUS_ENV=$(bunx supabase status -o env)
-        API_URL=$(echo "$STATUS_ENV" | grep -E "^API_URL=" | cut -d'=' -f2- | tr -d '"')
-        PUBLISHABLE_KEY=$(echo "$STATUS_ENV" | grep -E "^PUBLISHABLE_KEY=" | cut -d'=' -f2- | tr -d '"')
-        SECRET_KEY=$(echo "$STATUS_ENV" | grep -E "^SECRET_KEY=" | cut -d'=' -f2- | tr -d '"')
-        if [ -z "$PUBLISHABLE_KEY" ]; then
-            PUBLISHABLE_KEY=$(echo "$STATUS_ENV" | grep -E "^ANON_KEY=" | cut -d'=' -f2- | tr -d '"')
-        fi
-        if [ -z "$SECRET_KEY" ]; then
-            SECRET_KEY=$(echo "$STATUS_ENV" | grep -E "^SERVICE_ROLE_KEY=" | cut -d'=' -f2- | tr -d '"')
-        fi
-        cat <<EOF > .env.development
-# .env.development - dynamically generated local development configuration
-NEXT_PUBLIC_SUPABASE_URL="${API_URL}"
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="${PUBLISHABLE_KEY}"
-SUPABASE_SECRET_KEY="${SECRET_KEY}"
-EOF
-        echo -e "${COLOR_SUCCESS}local supabase active. .env.development updated.${COLOR_RESET}"
-    else
-        cat <<EOF > .env.development
-# .env.development - local supabase inactive. entirely omitting keys to trigger native fallback to .env
-EOF
-        echo -e "${COLOR_WARN}local supabase inactive. .env.development cleared for remote fallback.${COLOR_RESET}"
-    fi
 }
 
 generate_types() {
@@ -188,51 +154,59 @@ generate_types() {
     fi
 
     echo -e "${COLOR_INFO}Generating database TypeScript definitions...${COLOR_RESET}"
-    if [ "$use_linked" = true ]; then
+    local header="/* eslint-disable */\n// @ts-nocheck\n// auto-generated by supabase.sh -- manual edits will be overwritten\n"
+
+    # Pipe CLI output directly under our header without temporary files
+    if [ "$use_linked" = "true" ]; then
         ensure_linked
         echo -e "${COLOR_INFO}Fetching types from remote linked project (${PROJECT_REF})...${COLOR_RESET}"
-        SUPABASE_ACCESS_TOKEN="$SUPABASE_ACCESS_TOKEN" bunx supabase gen types typescript --project-id "$PROJECT_REF" --schema public > types/supabase.ts.tmp
+        SUPABASE_ACCESS_TOKEN="$SUPABASE_ACCESS_TOKEN" bunx supabase gen types typescript --project-id "$PROJECT_REF" --schema public | (printf "$header" && cat) > types/supabase.ts
     else
         echo -e "${COLOR_INFO}Fetching types from local database container stack...${COLOR_RESET}"
-        bunx supabase gen types typescript --db-url "postgresql://postgres:postgres@localhost:54322/postgres" --schema public > types/supabase.ts.tmp
+        bunx supabase gen types typescript --db-url "postgresql://postgres:postgres@localhost:54322/postgres" --schema public | (printf "$header" && cat) > types/supabase.ts
     fi
+    echo -e "${COLOR_SUCCESS}supabase.ts generated${COLOR_RESET}"
 
-        # NOTE: supabase.ts and supazod.ts are auto-generated
-    # do not edit them by hand -- changes will be overwritten
-    {
-        printf "/* eslint-disable */\n"
-        printf "// @ts-nocheck\n"
-        printf "// auto-generated by supabase.sh -- manual edits will be overwritten\n"
-        cat types/supabase.ts.tmp
-    } > types/supabase.ts
-    rm -f types/supabase.ts.tmp
-    echo -e "${COLOR_SUCCESS}supabase.ts successfully generated!${COLOR_RESET}"
-
-    # Compile Zod schemas via supazod with TS v7 compatibility shim
     mkdir -p src/schemas
-    bun -e "
-const path = require('path');
-const tsToZodDir = path.dirname(require.resolve('ts-to-zod/package.json'));
-const tsCompilerPath = path.join(tsToZodDir, 'node_modules/typescript/lib/typescript.js');
-const tsCompiler = require(tsCompilerPath);
-tsCompiler.SyntaxKind.JSDocComment = 320;
-const tsDir = path.dirname(require.resolve('typescript/package.json'));
-const tsVersionPath = path.join(tsDir, 'lib/version.cjs');
-const mockModule = { id: tsVersionPath, filename: tsVersionPath, loaded: true, exports: tsCompiler };
-require.cache[tsVersionPath] = mockModule;
-require.cache['typescript'] = mockModule;
-process.argv = [process.argv[0], 'supazod', '-i', 'types/supabase.ts', '-o', 'src/schemas/supazod.ts.tmp', '-I'];
-require(require.resolve('supazod/dist/cli.js'));
-"
 
-    {
-        printf "/* eslint-disable */\n"
-        printf "// @ts-nocheck\n"
-        printf "// auto-generated by supabase.sh -- manual edits will be overwritten\n"
-        printf "import { z } from \"zod\";\n"
-        grep -v 'import { z } from "zod";' src/schemas/supazod.ts.tmp
-    } > src/schemas/supazod.ts
-    rm -f src/schemas/supazod.ts.tmp
+    echo -e "${COLOR_INFO}Generating Zod schemas and coercing money fields using native Bun...${COLOR_RESET}"
+    
+    # 1. Generate schemas
+    bun -e "
+    import { dirname, join } from 'node:path';
+
+    // Setup Supazod + TS v7 syntax compatibility shim
+    const tsToZodDir = dirname(require.resolve('ts-to-zod/package.json'));
+    const tsCompiler = require(join(tsToZodDir, 'node_modules/typescript/lib/typescript.js'));
+    tsCompiler.SyntaxKind.JSDocComment = 320;
+    const tsDir = dirname(require.resolve('typescript/package.json'));
+    const tsVersionPath = join(tsDir, 'lib/version.cjs');
+    require.cache[tsVersionPath] = { id: tsVersionPath, filename: tsVersionPath, loaded: true, exports: tsCompiler };
+    require.cache['typescript'] = require.cache[tsVersionPath];
+
+    // Execute supazod CLI in-process directly to destination
+    process.argv = [process.argv[0], 'supazod', '-i', 'types/supabase.ts', '-o', 'src/schemas/supazod.ts', '-I'];
+    require(require.resolve('supazod/dist/cli.js'));
+    "
+
+    # 2. Post-process using native Bun APIs: coerce money fields and prepend clean header
+    bun -e "
+    let src = await Bun.file('src/schemas/supazod.ts').text();
+    let coercedCount = 0;
+    const moneyRe = /^(\s+)(?!\w*id\w*)(\w*(?:price|amount|cost|msrp|discount_value|minimum_order_value)\w*)\s*:\s*z\.(string|number)\(\)(.*)$/gim;
+    
+    src = src.replace(moneyRe, (_, sp, field, _t, rest) => {
+      coercedCount++;
+      return \`\${sp}\${field}: z.coerce.number().nonnegative()\${rest}\`;
+    });
+
+    // Strip original zod import so we can place it cleanly under our header
+    src = src.replace('import { z } from \"zod\";\n', '');
+    const header = '/* eslint-disable */\n// @ts-nocheck\n// auto-generated by supabase.sh -- manual edits will be overwritten\nimport { z } from \"zod\";\n\n';
+    
+    await Bun.write('src/schemas/supazod.ts', header + src);
+    console.log(\`Coerced \${coercedCount} money field(s)\`);
+    "
     echo -e "${COLOR_SUCCESS}supazod.ts compiled successfully!${COLOR_RESET}"
 }
 
@@ -243,7 +217,7 @@ case "$CMD" in
         start_stack "$2"
         ;;
     "pull")
-        pull_seed
+        pull_seed "$2"
         ;;
     "link")
         ensure_linked
@@ -252,7 +226,7 @@ case "$CMD" in
         generate_types "$2"
         ;;
     "dev-check")
-        dev_check
+        update_dev_env
         ;;
     *)
         echo -e "${COLOR_ERROR}Usage: $0 [start [--pull | -p] | pull | link | types [-l | --linked] | dev-check]${COLOR_RESET}"

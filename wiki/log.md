@@ -3,6 +3,15 @@
 **TL;DR**: Chronological log of documentation ingestion, updates, and lint
 audits.
 
+## [2026-07-14] ingest | review fixes and money architecture
+
+Resolved all P0/P1 code review issues: attributes GRANT SELECT, variant selector
+state inversion, condition filter scoping, discount type checks, RPC parameter
+signatures, SEO view product_slug queries, and e2e test fixture columns.
+Implemented Money Architecture locking numeric(12,2) database fields, Zod
+coercion preprocessors, and a centralized KES formatter wired across the
+storefront and emails. Synchronized the master execution roadmap.
+
 ## [2026-07-14] lint | wiki documentation sync
 
 Synchronized `wiki/catalog.md`, `wiki/database.md`, `wiki/architecture.md`, and

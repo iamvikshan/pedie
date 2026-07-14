@@ -1,3 +1,7 @@
+> [!CAUTION]
+>
+> STALE: DO NOT READ OR RELY ON THIS FILE.
+
 # Database Architecture and Migration Pipeline
 
 **TL;DR**: Database modifications are developed in a local sandbox, and remote
