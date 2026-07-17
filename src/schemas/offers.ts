@@ -109,6 +109,7 @@ export const catalogFiltersSchema = z.object({
   color_family: z.array(publicColorDictionaryRowSchema.shape.family).optional(),
   priceMin: publicOffersRowSchema.shape.list_price.optional(),
   priceMax: publicOffersRowSchema.shape.list_price.optional(),
+  hasDiscount: z.boolean().optional(),
 })
 
 export type CatalogFilters = z.infer<typeof catalogFiltersSchema>

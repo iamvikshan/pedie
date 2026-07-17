@@ -1,6 +1,6 @@
 {
   "name": "Ubuntu + Bun",
-  "image": "ghcr.io/iamvikshan/devcontainers/ubuntu-bun-ai:latest",
+  "image": "ghcr.io/iamvikshan/devcontainer/agents:latest",
   "features": {
     "ghcr.io/devcontainers/features/sshd:1.1.0": {
       "version": "latest"
@@ -15,27 +15,32 @@
   "forwardPorts": [54321, 54322, 54323, 54324, 3000],
   "portsAttributes": {
     "54321": {
-      "label": "Supabase API / Kong",
+      "label": "API / Kong",
       "onAutoForward": "notify",
       "visibility": "private"
     },
     "54322": {
-      "label": "Supabase PostgreSQL DB",
+      "label": "PostgreSQL DB",
       "onAutoForward": "silent",
       "visibility": "private"
     },
     "54323": {
-      "label": "Supabase Studio UI",
+      "label": "Studio UI",
       "onAutoForward": "openBrowser",
       "visibility": "private"
     },
     "54324": {
-      "label": "Inbucket Email Testing",
+      "label": "Email Testing",
       "onAutoForward": "silent",
       "visibility": "private"
     },
     "3000": {
-      "label": "Frontend App",
+      "label": "nextjs",
+      "onAutoForward": "notify",
+      "visibility": "private"
+    },
+    "20128": {
+      "label": "omniroute",
       "onAutoForward": "notify",
       "visibility": "private"
     }
@@ -63,6 +68,6 @@
     "source=/var/run/docker.sock,target=/var/run/docker.sock,type=bind"
   ],
   "remoteUser": "root",
-  "postCreateCommand": "echo 'alias supabase=\"bunx supabase\"' >> ~/.zshrc && bun upd && bun bs --default && (crontab -l 2>/dev/null | grep -v 'cron-backup.sh'; echo '0 * * * * /bin/bash /workspaces/pedie/scripts/cron-backup.sh') | crontab -",
-  "postStartCommand": "service cron start && /bin/bash /workspaces/pedie/scripts/cron-backup.sh &"
+  "postCreateCommand": "chmod +x /workspaces/pedie/scripts/cron-backup.sh && echo 'alias supabase=\"bunx supabase\"' >> ~/.zshrc && bun upd && bun bs --default",
+  "postStartCommand": "pgrep -f 'omniroute serve' > /dev/null || nohup omniroute serve > /tmp/omniroute.log 2>&1 &"
 }

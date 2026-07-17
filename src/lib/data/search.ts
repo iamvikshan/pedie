@@ -54,7 +54,7 @@ function cleanArgs<T extends Record<string, unknown>>(obj: T): Partial<T> {
  * Search products rewired to the new database RPC get_filtered_products.
  */
 export async function searchProducts(
-  query: string,
+  query?: string,
   filters: {
     condition?: string[]
     storage?: string[]
@@ -73,7 +73,7 @@ export async function searchProducts(
   const perPage = pagination.perPage
 
   const productArgs = cleanArgs({
-    p_search_query: query,
+    p_search_query: query ?? undefined,
     p_sort: sort,
     p_limit: perPage,
     p_offset: (page - 1) * perPage,
@@ -97,7 +97,7 @@ export async function searchProducts(
     p_attributes: filters.attributes,
     p_price_min: filters.priceMin,
     p_price_max: filters.priceMax,
-    p_search_query: query,
+    p_search_query: query ?? undefined,
     p_has_discount: filters.hasDiscount,
   }) as Database["public"]["Functions"]["get_facet_counts"]["Args"]
 
@@ -121,7 +121,10 @@ export async function searchProducts(
  * Available filters wrapper rewired to use getFacetCounts RPC.
  */
 export async function getAvailableFilters(
-  query: string,
+  query?: string,
 ): Promise<AvailableFilters> {
-  return await getFacetCounts({ p_search_query: query })
+  const args = cleanArgs({
+    p_search_query: query ?? undefined,
+  }) as Database["public"]["Functions"]["get_facet_counts"]["Args"]
+  return await getFacetCounts(args)
 }

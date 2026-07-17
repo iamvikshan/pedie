@@ -1,10 +1,10 @@
 import type { z } from "zod"
 import type {
   publicOrdersRowSchema,
-  publicVwStorefrontActiveOrderItemsRowSchema,
+  publicVwStorefrontBagItemsRowSchema,
 } from "@schemas/supazod"
 import type { ActiveOrderTotals } from "@/lib/data/orders"
-import { formatKes } from "@/lib/format/price"
+import { formatPrice } from "@/lib/format"
 import { getCdnUrl } from "@/lib/utils/asset"
 import Image from "next/image"
 import { TbPhoto, TbTruck } from "react-icons/tb"
@@ -13,7 +13,7 @@ import { ConditionBadge } from "@/app/(store)/_components/condition-badge"
 
 type OrderSummaryProps = {
   order: z.infer<typeof publicOrdersRowSchema>
-  items: z.infer<typeof publicVwStorefrontActiveOrderItemsRowSchema>[]
+  items: z.infer<typeof publicVwStorefrontBagItemsRowSchema>[]
   totals: ActiveOrderTotals
 }
 
@@ -89,14 +89,14 @@ export function OrderSummary({ order, items, totals }: OrderSummaryProps) {
                 </div>
 
                 <p className='text-[10px] font-semibold text-ink-muted mt-1 tracking-tight'>
-                  {qty} × {formatKes(unitPrice)}
+                  {qty} × {formatPrice(unitPrice)}
                 </p>
               </div>
 
               {/* Line Price */}
               <div className='text-right shrink-0'>
                 <span className='text-xs font-bold text-ink font-mono'>
-                  {formatKes(lineTotal)}
+                  {formatPrice(lineTotal)}
                 </span>
               </div>
             </div>
@@ -114,7 +114,7 @@ export function OrderSummary({ order, items, totals }: OrderSummaryProps) {
         <div className='flex justify-between text-ink-muted text-xs'>
           <span>Subtotal</span>
           <span className='font-semibold text-ink font-mono'>
-            {formatKes(subtotal)}
+            {formatPrice(subtotal)}
           </span>
         </div>
 
@@ -123,7 +123,9 @@ export function OrderSummary({ order, items, totals }: OrderSummaryProps) {
             <span className='flex items-center gap-1'>
               Discount {order.discount_code && `(${order.discount_code})`}
             </span>
-            <span className='font-bold font-mono'>-{formatKes(discount)}</span>
+            <span className='font-bold font-mono'>
+              -{formatPrice(discount)}
+            </span>
           </div>
         )}
 
@@ -132,24 +134,24 @@ export function OrderSummary({ order, items, totals }: OrderSummaryProps) {
             <TbTruck className='h-4 w-4 text-ink-muted/70' /> Shipping
           </span>
           <span className='font-semibold text-primary font-mono'>
-            {shipping === 0 ? "Free" : formatKes(shipping)}
+            {shipping === 0 ? "Free" : formatPrice(shipping)}
           </span>
         </div>
 
         <div className='flex justify-between text-ink font-extrabold border-t border-border/30 pt-3 text-base'>
           <span>Total</span>
-          <span className='font-mono'>{formatKes(total)}</span>
+          <span className='font-mono'>{formatPrice(total)}</span>
         </div>
 
         {/* Deposit Ledger Breakdown */}
         <div className='rounded-2xl bg-primary/5 border border-primary/10 p-3.5 space-y-2 animate-fadeIn'>
           <div className='flex justify-between text-primary font-bold text-xs'>
             <span>Deposit Due Now</span>
-            <span className='font-mono'>{formatKes(deposit)}</span>
+            <span className='font-mono'>{formatPrice(deposit)}</span>
           </div>
           <div className='flex justify-between text-ink-muted/80 text-[10px] font-semibold border-t border-primary/10 pt-2 tracking-tight'>
             <span>Balance to Pay on Delivery</span>
-            <span className='font-mono'>{formatKes(balance)}</span>
+            <span className='font-mono'>{formatPrice(balance)}</span>
           </div>
         </div>
       </div>

@@ -20,7 +20,7 @@ END $$;
 
 DO $$ BEGIN
     CREATE TYPE public.order_status AS ENUM (
-        'draft',
+        'bag',
         'abandoned',
         'payment_due',
         'processing',

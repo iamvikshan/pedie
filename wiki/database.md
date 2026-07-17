@@ -1,7 +1,3 @@
-> [!CAUTION]
->
-> STALE: DO NOT READ OR RELY ON THIS FILE.
-
 # Database Architecture and Migration Pipeline
 
 **TL;DR**: Database modifications are developed in a local sandbox, and remote
@@ -13,17 +9,17 @@ schemas validated through generated Zod validation rules and strict typing.
 Database modifications are compiled bottom-up to maintain strict typing
 alignment from PostgreSQL to client-side components:
 
-1. **Migration Creation**: use `bun db:mg <migration_name>` to write a
+1. **Migration Creation**: Use `bun db:mg <migration_name>` to write a
    UTC-stamped SQL migration file under `supabase/migrations/`.
-2. **Local Sync**: Run `bun db start` (or reset using `bun db:reset`) to start
-   the local container stack and apply migrations, keeping the local sandbox
-   schema updated.
+2. **Local Sync**: Run `bun db start` (or reset using `bunx supabase db reset`)
+   to start the local container stack and apply migrations, keeping the local
+   sandbox schema updated.
 3. **Type Generation**: Run `bun db types` to connect to the local instance,
    compile Postgres schemas into TypeScript definitions in `types/supabase.ts`,
    and automatically output corresponding Zod validation models into
    `src/schemas/supazod.ts` using `supazod`.
-4. **Domain Schemas**: Compose domain validation schemas in domain schemas files
-   (e.g., `src/schemas/offers.ts`) by extending, omitting, or picking from
+4. **Domain Schemas**: Compose domain validation schemas (e.g.,
+   `src/schemas/offers.ts`) by extending, omitting, or picking from
    `src/schemas/supazod.ts`. Do not declare database types or columns manually.
 
 ---
@@ -41,96 +37,112 @@ strictly against the local Supabase container stack.
 
 ---
 
-## Custom Database Enums
+## Relational Integrity & Schema Details
 
-Relational integrity is guarded at the schema level using the following custom
-database enums:
-
-- `user_role`: `customer`, `admin`, `editor`, `support` (defined in
-  [20260707103445_04_tables.sql:9](file:///workspaces/pedie/supabase/migrations/20260707103445_04_tables.sql#L9))
-- `offer_status`: `draft`, `active`, `reserved`, `sold`, `returned`, `archived`
-  (defined in
-  [20260707103445_04_tables.sql:7](file:///workspaces/pedie/supabase/migrations/20260707103445_04_tables.sql#L7))
-- `offer_type`: `standard`, `preorder`, `consignment` (defined in
-  [20260707103445_04_tables.sql:12](file:///workspaces/pedie/supabase/migrations/20260707103445_04_tables.sql#L12))
-- `condition_grade`: `new`, `premium`, `excellent`, `good`, `acceptable`,
-  `for_parts` (defined in
-  [20260707103445_04_tables.sql:17](file:///workspaces/pedie/supabase/migrations/20260707103445_04_tables.sql#L17))
-- `cart_status`: `active`, `converted`, `abandoned` (defined in
-  [20260707103445_04_tables.sql:22](file:///workspaces/pedie/supabase/migrations/20260707103445_04_tables.sql#L22))
-- `order_status`: `payment_due`, `processing`, `in_transit`, `delivered`,
-  `cancelled`, `problem`, `returned` (defined in
-  [20260707103445_04_tables.sql:27](file:///workspaces/pedie/supabase/migrations/20260707103445_04_tables.sql#L27))
+- **Custom Enums**: Relational values are restricted at the database level via
+  custom PG enums: `user_role`, `offer_status`, `offer_type`, `condition_grade`,
+  and `order_status`.
+- **Order Items Total Price**: The column `total_price` in the `order_items`
+  table is a generated storage column, defined as:
+  `total_price NUMERIC(12, 2) GENERATED ALWAYS AS (unit_price * quantity) STORED`.
+- **Attribute Access Grants**: Client/storefront filters query attribute
+  dictionary tables. The database grants explicit select permissions on these
+  tables to support filters:
+  `GRANT SELECT ON public.attributes, public.attribute_options, public.product_attribute_values TO anon, authenticated;`
 
 ---
 
-## Storefront Visibility and Active Filtering
+## Active Triggers List
 
-To prevent empty categories, deactivated brands, or unavailable variants from
-rendering on the storefront and breaking the shopping experience, active state
-filters are enforced dynamically at the query and RLS policy layers instead of
-propagating bottom-up via triggers.
+The system relies on Postgres triggers to enforce business logic and transaction
+integrity:
 
-- **Storefront PLP View (`vw_storefront_plp`)**: Filters out any products where:
-  - The offer status is not `active` or quantity is 0 or less.
-  - The parent product variant `is_active` is false.
-  - The associated brand `is_active` is false (if a brand is assigned).
-- **Row-Level Security (RLS) policies**: Enforce similar constraints:
-  - `product_variants`: Public can select variants ONLY IF `is_active = true`
-    AND the parent `products.is_active = true` (defined in
-    [20260707103448_05_policies.sql](file:///workspaces/pedie/supabase/migrations/20260707103448_05_policies.sql)).
-  - `offers`: Public can select offers ONLY IF `status = 'active'`,
-    `quantity > 0`, and both parent product_variants and grandparent products
-    are active (defined in
-    [20260707103448_05_policies.sql](file:///workspaces/pedie/supabase/migrations/20260707103448_05_policies.sql)).
-
----
-
-## Image Resolution Fallback Hierarchy
-
-The image fallback logic resides at the application utility layer in
-[asset.ts](file:///workspaces/pedie/src/lib/utils/asset.ts) (specifically the
-`resolveItemImages()` function), which resolves images sequentially:
-
-1. **Primary Asset**: First entry in the offer's own `images` array
-   (offer-specific photo gallery).
-2. **Fallback Asset**: Parent product's `images` if the offer's specific image
-   array is empty or undefined.
+1. **`trg_protect_profiles_privileged_columns`**: Restricts editing profile
+   roles/status to administrative users.
+2. **`on_auth_user_created`**: Synchronizes Supabase Auth registrations directly
+   to the `public.profiles` table.
+3. **`trg_validate_active_order_item_stock`**: BEFORE INSERT/UPDATE on
+   `order_items`; validates order is in `draft` status and clamps item quantity
+   to available stock limits.
+4. **`trg_reduce_stock_on_order_conversion`**: Reduces offer inventory levels
+   when an order transitions from `draft` to `payment_due`.
+5. **`trg_restore_stock_on_order_cancel`**: Automatically restores active stock
+   quantities if an order is cancelled or items are returned.
+6. **`trg_increment_discount_uses_on_order`**: Tracks discount code usage
+   counters when orders are successfully converted.
+7. **`trg_decrement_discount_uses_on_order_cancel`**: Recovers promotion usage
+   counts back if an order is cancelled.
+8. **`trg_generate_variant_slug`**: Auto-generates clean variant URL slugs based
+   on brand, name, color, and storage.
+9. **`trg_cascade_variant_slug_on_group_update`**: Cascades slug regenerations
+   down to variants if the parent model name changes.
+10. **`trg_handle_order_payment_state_transition`**: Governs transaction logging
+    and order status updates on payment callback events.
+11. **`trg_check_discount_expiry`**: Disables expired discounts automatically
+    before queries are run.
+12. **Timestamp update triggers**: Enforce automatic `updated_at` modifications
+    on all primary tables.
 
 ---
 
 ## High-Performance Database Views
 
-We avoid slow client-side parsing of nested JSONB fields or deep relational
-mapping by utilizing flattened database views:
+Relational joins and structural JSON-LD schemas are compiled at the database
+layer via views:
 
-1. `vw_storefront_plp`: Pre-joins and flattens active, in-stock offers with
-   parent variant details, products, and brands (defined in
-   [20260707103455_07_views.sql](file:///workspaces/pedie/supabase/migrations/20260707103455_07_views.sql)).
-2. `vw_admin_inventory_grid`: Product-level aggregate exposing total variants,
-   active offers, physical stock levels, and capital investment metrics (defined
-   in
-   [20260707103455_07_views.sql](file:///workspaces/pedie/supabase/migrations/20260707103455_07_views.sql)).
-3. `vw_admin_products_grid`: Product variant-level aggregate exposing stock
-   levels and checkout price spreads (defined in
-   [20260707103455_07_views.sql](file:///workspaces/pedie/supabase/migrations/20260707103455_07_views.sql)).
+1. **`vw_storefront_plp`**: Flattens product variant and brand metadata with
+   active, in-stock offer pricing for storefront grids.
+2. **`vw_homepage_collections`**: Groups featured offers and custom categories
+   for the storefront homepage.
+3. **`vw_storefront_active_order_items`**: Pre-joins current active order items
+   with catalog descriptions and primary product photos.
+4. **`vw_active_order_totals`**: Dynamic, server-invoked view aggregating active
+   order financials (subtotal, shipping, discount, deposit, balance).
+5. **`vw_product_reviews_stats`**: Computes average ratings and total counts per
+   product model.
+6. **SEO JSON-LD Views**: Pre-format Schema.org compliant JSON payloads:
+   - `vw_product_seo_jsonld`
+   - `vw_category_seo_jsonld`
+   - `vw_order_seo_jsonld`
+   - `vw_global_seo_jsonld`
+7. **Admin Grid Views**:
+   - `vw_admin_inventory_grid` (model aggregates and capital metrics)
+   - `vw_admin_products_grid` (variant aggregate list)
 
 ---
 
-## Row-Level Security Rules
+## Row-Level Security (RLS) Rules
 
-Row-Level Security (RLS) is strictly enabled across all tables:
+RLS is strictly enforced on all public tables:
 
-- **Anonymous/Public Users**: Can read active offers (`vw_storefront_plp`),
-  active product variants, products, brands, and categories.
-- **Authenticated Owners / Anonymous Session Holders**: Can read and modify
-  their own profile data, address book, and shopping carts (using secure HTTP
-  session IDs parsed from request headers).
-- **Administrative Users**: Determined by checking `profiles.role = 'admin'` via
-  the database-level helper function `is_admin()` (defined in
-  [20260707103445_04_tables.sql](file:///workspaces/pedie/supabase/migrations/20260707103445_04_tables.sql)).
-  Bypasses all active filters and possesses full read/write capabilities across
-  all domains.
+- **Anonymous / Public**: Can read active offers (`vw_storefront_plp`), active
+  variants, products, brands, and categories.
+- **Authenticated Owners / Anonymous Sessions**: Can read and modify their own
+  profile details, addresses, and order records (bound by secure HTTP session
+  cookies).
+- **Administrative Users**: determined by the database helper function
+  `is_admin()` which queries `profiles.role = 'admin'`. Grants complete access
+  across all namespaces.
+
+---
+
+## Performance Indexes
+
+High-throughput indexes optimize query execution planning:
+
+- **Full-Text & Vectors**:
+  - `idx_products_embedding_hnsw`: Optimize vector cosine similarity matches on
+    product embeddings.
+  - `idx_products_name_trgm`: Fuzzy matching indices on product names.
+- **Foreign Keys**: Index parent relations on `categories`, `product_variants`,
+  `offers`, `attribute_options`, `product_attribute_values`, `orders`, and
+  `order_items`.
+- **Conditional Filters**:
+  - `idx_offers_active_filter`: Indexes available quantities ONLY for active
+    offers.
+  - `idx_postal_addresses_default`: Indexes users' primary default address maps.
+- **Sessions & Tracking**: Index `orders.sid` (guest session tracking) and
+  orders user/status combos.
 
 ## See also
 

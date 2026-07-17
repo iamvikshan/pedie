@@ -13,9 +13,13 @@ import { TbArrowRight } from "react-icons/tb"
 
 type CollectionSectionProps = {
   collection: PublicVwHomepageCollectionsRow
+  isFirstCollection?: boolean
 }
 
-export function CollectionSection({ collection }: CollectionSectionProps) {
+export function CollectionSection({
+  collection,
+  isFirstCollection,
+}: CollectionSectionProps) {
   const [activeCategory, setActiveCategory] = useState<string>("all")
 
   const handleCategoryClick = useCallback(
@@ -134,8 +138,12 @@ export function CollectionSection({ collection }: CollectionSectionProps) {
 
         {/* Grid/List */}
         <div className='grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6'>
-          {filteredItems.map(item => (
-            <CatalogCard key={item.product_id} row={item} />
+          {filteredItems.map((item, index) => (
+            <CatalogCard
+              key={item.product_id}
+              row={item}
+              priority={!!isFirstCollection && index < 4}
+            />
           ))}
         </div>
       </div>

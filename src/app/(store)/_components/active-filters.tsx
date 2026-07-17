@@ -217,6 +217,22 @@ export function ActiveFilters({
       {currentFilters.color_family?.map((color: string) =>
         renderTextBadge("color_family", color, color),
       )}
+      {/* On Sale Badge */}
+      {currentFilters.hasDiscount && (
+        <Badge
+          key='hasDiscount'
+          variant='default'
+          size='lg'
+          className={`gap-1 border border-border bg-surface text-sm font-semibold shadow-sm transition-opacity ${isPending ? "opacity-50" : "opacity-100"}`}
+        >
+          <span>On Sale</span>
+          <RemoveButton
+            filterKey='hasDiscount'
+            onRemove={removeFilter}
+            label='Remove On Sale filter'
+          />
+        </Badge>
+      )}
 
       {/* Price Slider Badge */}
       {(currentFilters.priceMin !== undefined ||

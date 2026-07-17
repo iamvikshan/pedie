@@ -2,7 +2,7 @@
 
 import { Radio } from "@/app/(store)/_components/radio"
 import { Swatch } from "@/app/(store)/_components/swatch"
-import { formatKes } from "@/lib/format/price"
+import { formatPrice } from "@/lib/format"
 import {
   activeOfferAirlockSchema,
   siblingVariantAirlockSchema,
@@ -247,7 +247,7 @@ export default function VariantSelector({
                 >
                   <div className='flex items-center justify-between w-full'>
                     <span className='font-mono font-black text-ink'>
-                      {formatKes(offer.price)}
+                      {formatPrice(offer.price)}
                     </span>
                     {isCheapest && (
                       <span className='text-[10px] font-bold text-success bg-success-bg px-2 py-0.5 rounded-full uppercase tracking-wider'>
@@ -396,7 +396,7 @@ function ConditionButton({
         <span
           className={`text-[11px] font-mono tracking-tight leading-none mt-0.5 ${isSelected ? "text-primary" : "text-ink-muted"}`}
         >
-          {formatKes(offer.price)}
+          {formatPrice(offer.price)}
         </span>
       </div>
     </Radio>

@@ -11,16 +11,14 @@ import { updateOrderItemQuantity, removeOrderItem } from "@lib/actions/orders"
 import { useOptimistic, useTransition, useCallback } from "react"
 import type { z } from "zod"
 import type {
-  publicVwStorefrontActiveOrderItemsRowSchema,
-  publicVwActiveOrderTotalsRowSchema,
+  publicVwStorefrontBagItemsRowSchema,
+  publicVwBagTotalsRowSchema,
 } from "@schemas/supazod"
 
 export type ActiveOrderItemRow = z.infer<
-  typeof publicVwStorefrontActiveOrderItemsRowSchema
+  typeof publicVwStorefrontBagItemsRowSchema
 >
-export type ActiveOrderTotals = z.infer<
-  typeof publicVwActiveOrderTotalsRowSchema
->
+export type ActiveOrderTotals = z.infer<typeof publicVwBagTotalsRowSchema>
 
 export type ActiveOrderDrawerProps = {
   initialItems: ActiveOrderItemRow[]

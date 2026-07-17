@@ -24,6 +24,10 @@ export function parseCatalogParams(
   const getParam = (val: string | string[] | undefined) =>
     Array.isArray(val) ? val[0] : val
 
+  const addMultiValues = (param: string | undefined, key: string) => {
+    if (param) filters[key] = splitUniqueValues(param)
+  }
+
   const conditionParam = getParam(searchParams.condition)
   if (conditionParam) {
     const allowedGrades: PublicConditionGrade[] = [
@@ -39,18 +43,10 @@ export function parseCatalogParams(
     if (validGrades.length > 0) filters.condition = validGrades
   }
 
-  const brandParam = getParam(searchParams.brand)
-  if (brandParam) filters.brand = splitUniqueValues(brandParam)
-
-  const storageParam = getParam(searchParams.storage)
-  if (storageParam) filters.storage = splitUniqueValues(storageParam)
-
-  const colorFamilyParam = getParam(searchParams.color_family)
-  if (colorFamilyParam)
-    filters.color_family = splitUniqueValues(colorFamilyParam)
-
-  const categoryParam = getParam(searchParams.category)
-  if (categoryParam) filters.category = splitUniqueValues(categoryParam)
+  addMultiValues(getParam(searchParams.brand), "brand")
+  addMultiValues(getParam(searchParams.storage), "storage")
+  addMultiValues(getParam(searchParams.color_family), "color_family")
+  addMultiValues(getParam(searchParams.category), "category")
 
   const priceMinParam = getParam(searchParams.priceMin)
   if (priceMinParam) {
@@ -69,6 +65,11 @@ export function parseCatalogParams(
   const sort: SortOption = allowedSorts.includes(sortParam as SortOption)
     ? (sortParam as SortOption)
     : "newest"
+
+  const hasDiscountParam = getParam(searchParams.hasDiscount)
+  if (hasDiscountParam === "true") {
+    filters.hasDiscount = true
+  }
 
   const pageParam = getParam(searchParams.page)
   const parsedPage = parseInt(pageParam ?? "", 10)

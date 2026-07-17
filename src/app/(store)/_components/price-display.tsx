@@ -1,4 +1,5 @@
-import { formatKes, getDisplayPricing } from "@/lib/format/price"
+import { getDisplayPricing } from "@/lib/format/price"
+import { formatPrice } from "@/lib/format"
 import { calculateDeposit } from "@/lib/utils/pricing"
 import { TbFlame } from "react-icons/tb"
 import type { DbPricingFields } from "@/lib/format/price"
@@ -102,7 +103,7 @@ function CardVariant({
     return (
       <div className={`flex flex-col ${className}`}>
         <span className='text-lg font-extrabold tracking-tight text-ink font-mono'>
-          {formatKes(ui.displayPrice)}
+          {formatPrice(ui.displayPrice)}
         </span>
       </div>
     )
@@ -114,7 +115,7 @@ function CardVariant({
         <span
           className={`text-lg font-extrabold tracking-tight font-mono ${styles.text}`}
         >
-          {formatKes(ui.displayPrice)}
+          {formatPrice(ui.displayPrice)}
         </span>
         {showBadge && (
           <span
@@ -125,7 +126,7 @@ function CardVariant({
         )}
       </div>
       <span className='text-xs font-medium text-ink-muted line-through decoration-ink-muted/50 font-mono'>
-        {ui.strikethroughPrice ? formatKes(ui.strikethroughPrice) : ""}
+        {ui.strikethroughPrice ? formatPrice(ui.strikethroughPrice) : ""}
       </span>
     </div>
   )
@@ -169,13 +170,15 @@ function DetailVariant({
           <span
             className={`text-4xl font-extrabold tracking-tight font-mono ${styles.text}`}
           >
-            {formatKes(ui.displayPrice)}
+            {formatPrice(ui.displayPrice)}
           </span>
 
           {ui.badgeText && (
             <div className='flex flex-col pb-1'>
               <span className='text-sm font-medium text-ink-muted line-through decoration-ink-muted/50 font-mono'>
-                {ui.strikethroughPrice ? formatKes(ui.strikethroughPrice) : ""}
+                {ui.strikethroughPrice
+                  ? formatPrice(ui.strikethroughPrice)
+                  : ""}
               </span>
               <span className={`text-sm font-bold ${styles.text}`}>
                 {ui.badgeType === "savings"
@@ -193,7 +196,7 @@ function DetailVariant({
             <p className='text-sm text-ink'>
               <span className='font-bold'>Preorder Deposit:</span>{" "}
               <span className='text-lg font-extrabold tracking-tight text-primary font-mono'>
-                {formatKes(deposit)}
+                {formatPrice(deposit)}
               </span>
             </p>
             <p className='text-xs font-medium text-ink-muted'>

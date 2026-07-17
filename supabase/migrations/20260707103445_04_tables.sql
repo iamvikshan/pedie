@@ -118,7 +118,7 @@ CREATE TABLE IF NOT EXISTS public.offers (
     source_url text DEFAULT ''::text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    status public.offer_status DEFAULT 'draft'::public.offer_status,
+    status public.offer_status DEFAULT 'active'::public.offer_status,
     CONSTRAINT chk_enforce_landed_cost_on_active CHECK (status <> 'active'::public.offer_status OR landed_cost IS NOT NULL)
 );
 
@@ -292,7 +292,7 @@ CREATE TABLE IF NOT EXISTS public.orders (
     shipping_amount NUMERIC(12, 2) NOT NULL DEFAULT 0.00 CHECK (shipping_amount >= 0),
     deposit_amount NUMERIC(12, 2) NOT NULL DEFAULT 0.00 CHECK (deposit_amount >= 0),
     total_amount NUMERIC(12, 2) NOT NULL DEFAULT 0.00 CHECK (total_amount >= 0),
-    status public.order_status DEFAULT 'draft'::public.order_status NOT NULL,
+    status public.order_status DEFAULT 'bag'::public.order_status NOT NULL,
     payment_method public.payment_method DEFAULT 'mpesa'::public.payment_method NOT NULL,
     gateway_transaction_id text UNIQUE,
     payment_metadata jsonb,
@@ -336,8 +336,8 @@ CREATE INDEX IF NOT EXISTS idx_pav_product_id ON public.product_attribute_values
 CREATE INDEX IF NOT EXISTS idx_pav_attribute_id ON public.product_attribute_values(attribute_id);
 CREATE INDEX IF NOT EXISTS idx_pav_option_id ON public.product_attribute_values(option_id);
 
-CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_one_active_per_user ON public.orders (user_id) WHERE (status = 'draft'::public.order_status);
-CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_one_active_per_sid ON public.orders (sid) WHERE (status = 'draft'::public.order_status AND sid IS NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_one_active_per_user ON public.orders (user_id) WHERE (status = 'bag'::public.order_status);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_one_active_per_sid ON public.orders (sid) WHERE (status = 'bag'::public.order_status AND sid IS NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_orders_user_id ON public.orders(user_id);
 CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON public.order_items(order_id);
 CREATE INDEX IF NOT EXISTS idx_order_items_offer_id ON public.order_items(offer_id);

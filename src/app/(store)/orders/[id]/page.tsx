@@ -1,6 +1,6 @@
 import { OrderItemsList } from "@components/orders/order-items"
 import { OrderStatusTimeline } from "@components/orders/status-timeline"
-import { formatKes } from "@/lib/format/price"
+import { formatPrice } from "@/lib/format"
 import { getUser } from "@lib/auth"
 import { getOrderById, getTransactionForOrder } from "@/lib/data/orders"
 import Link from "next/link"
@@ -91,28 +91,28 @@ export default async function OrderPage({
         <div className='space-y-1 text-sm'>
           <div className='flex justify-between text-ink'>
             <span>Subtotal</span>
-            <span>{formatKes(order.subtotal_amount)}</span>
+            <span>{formatPrice(order.subtotal_amount)}</span>
           </div>
           {order.shipping_amount !== null && order.shipping_amount > 0 && (
             <div className='flex justify-between text-ink'>
               <span>Shipping</span>
-              <span>{formatKes(order.shipping_amount)}</span>
+              <span>{formatPrice(order.shipping_amount)}</span>
             </div>
           )}
           <div className='flex justify-between font-semibold text-ink border-t border-border pt-1 mt-1'>
             <span>Total</span>
-            <span>{formatKes(order.total_amount)}</span>
+            <span>{formatPrice(order.total_amount)}</span>
           </div>
           {order.deposit_amount !== null && order.deposit_amount > 0 && (
             <div className='flex justify-between text-primary'>
               <span>Deposit Paid</span>
-              <span>{formatKes(order.deposit_amount)}</span>
+              <span>{formatPrice(order.deposit_amount)}</span>
             </div>
           )}
           {order.balance_due !== null && order.balance_due > 0 && (
             <div className='flex justify-between text-warning'>
               <span>Balance Due</span>
-              <span>{formatKes(order.balance_due)}</span>
+              <span>{formatPrice(order.balance_due)}</span>
             </div>
           )}
         </div>

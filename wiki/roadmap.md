@@ -1,58 +1,62 @@
 # Pedie 3.0 Master Execution Roadmap
 
-**Last Updated:** 2026-07-14
+**Last Updated:** 2026-07-15
 
-**TL;DR:** Phases 1–4 complete. Phase 5 (Storefront Merchandising) and The Great
-Rename executed. Pre-alpha blockers B1–B4 resolved. Code review P0/P1 issues
-resolved. Money architecture locked (numeric(12,2), KES-only, coercion
-checkmate). Pre-Alpha Plate: design regression cleanup, optional GMC endpoint.
-Post-alpha: dead code cleanup (Alpha 2), Admin section (Alpha 3), Beta 1 (shop +
-admin + guest checkout). Alpha Ship Gate cleared and ready for deployment.
+**TL;DR:** Phases 1–5 complete. The Great Rename executed. Bag rename, JSON-LD
+fix, guest session fix, Effect-TS init, and structured logging all shipped.
+v3.0.0-alpha.3 (previously v0.0.0-alpha.0 → alpha.1 → alpha.3). `bun run check`
+passes at 0 errors. Next: Phase 7 (Auth + Accounts) for v3.0.0-alpha.2, then
+Reviews + GMC for v3.0.0-beta.0.
 
 ## Locked Decisions (All Parties Aligned)
 
 Immutable architectural decisions ratified by all parties. Supersede any
 conflicting legacy convention.
 
-| #   | Decision                                                                                                                    | Status                                        |
-| --- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| 1   | Create `collections` + `collection_items` tables                                                                            | Executed                                      |
-| 2   | Rename `promotions` → `discounts`, `offer_promotions` → `offer_discounts`                                                   | Executed                                      |
-| 3   | PLP shows products (model level) with lean cards ("From KES XX,XXX")                                                        | Executed                                      |
-| 4   | `products.image` (singular) for model hero; `product_variants.images` (plural) for press photos                             | Executed                                      |
-| 5   | Root categories hidden from all storefront UI (`show_in_nav = false`)                                                       | Executed                                      |
-| 6   | Green button variant renamed to `checkout` (revenue actions only)                                                           | Executed                                      |
-| 7   | Slate/dark pill button variant renamed to `primary` (universal CTA)                                                         | Executed                                      |
-| 8   | Condition filter added to PLP sidebar                                                                                       | Executed (partial: search done, shop pending) |
-| 9   | Offer Stack on PDP for stuck offers (multiple offers at same condition)                                                     | Executed                                      |
-| 10  | `metadata` JSONB on offers; merge `notes` into `metadata.cosmetic_notes`; drop `notes` and `admin_notes`                    | Executed                                      |
-| 11  | Keep `battery_health`, `includes` as regular columns (filterable/display)                                                   | Executed                                      |
-| 12  | Delete `vw_storefront_offer_grid` from existence (YAGNI)                                                                    | Executed                                      |
-| 13  | Rename `vw_storefront_product_grid` → `vw_storefront_plp`                                                                   | Executed                                      |
-| 14  | PDP view replaced by RPC `get_pdp_data()`                                                                                   | Executed                                      |
-| 15  | `badge_text` on `collections` table (nullable, admin-managed)                                                               | Executed                                      |
-| 16  | Badge inheritance: collection badge scopes to section; discount badge applies to offers globally                            | Executed                                      |
-| 17  | `show_heart` excluded from collections scope (belongs to wishlisting)                                                       | Locked                                        |
-| 18  | Seeding in `supabase/seed.sql`, never in migration files                                                                    | Executed                                      |
-| 19  | PLP grid cards lean: name + "From KES" + image + optional badge. No condition badges, color swatches, brands                | Locked                                        |
-| 20  | Homepage is PLP impostor — same grid cards, fed by collections                                                              | Executed                                      |
-| 21  | PDP is the canonical offer selection page (condition, color, storage)                                                       | Executed                                      |
-| 22  | Search returns GROUPED results via refactored RPC                                                                           | Executed                                      |
-| 23  | Zero-state collections: hide if empty or fallback to auto                                                                   | Executed                                      |
-| 24  | Handle `vw_homepage_collections` edge cases immediately                                                                     | Executed                                      |
-| 25  | ~~`product_groups` → `products` (deferred)~~ — Executed via The Great Rename                                                | Executed                                      |
-| 26  | ~~`product_groups` → `product_variants` rename deferred~~ — Executed via The Great Rename                                   | Executed                                      |
-| 27  | Hero banner database-driven deferred (static JSON for alpha)                                                                | Locked                                        |
-| 28  | 3-level hierarchy preserved: `products` (model) → `product_variants` (variant) → `offers` (device)                          | Locked                                        |
-| 29  | Image waterfall: offer images → variant images → product image → placeholder                                                | Locked                                        |
-| 30  | PDP variant selection is state-based (no URL navigation) — prevents infinite loop                                           | Executed                                      |
-| 31  | `collection_type` enum: exactly `manual`, `automatic`, `flash_sale` — behavior driven by `auto_rules` JSONB                 | Locked                                        |
-| 32  | Dead code cleanup happens post-alpha, not during feature work                                                               | Locked                                        |
-| 33  | Money: `numeric(12,2)` in DB, `z.coerce.number()` in SupaZod, hardcoded KES in UI. Draft orders >= 0, converted orders > 0. | Locked                                        |
-| 34  | `discount_type` uses `'fixed'` not `'fixed_amount'`. CHECK constraint and all views aligned.                                | Locked                                        |
-| 35  | NULL `valid_through` = perpetual discount. All time-bound checks use `(valid_through IS NULL OR valid_through >= now())`.   | Locked                                        |
-| 36  | `discount_pct_gt` parameter renamed to `hasDiscount: boolean`. Maps to `discount_badge IS NOT NULL`.                        | Locked                                        |
-| 37  | `order_items.total_price`: `GENERATED ALWAYS AS (unit_price * quantity) STORED`. Snapshot immutability by DB.               | Locked                                        |
+| #   | Decision                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Status                                        |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| 1   | Create `collections` + `collection_items` tables                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Executed                                      |
+| 2   | Rename `promotions` → `discounts`, `offer_promotions` → `offer_discounts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Executed                                      |
+| 3   | PLP shows products (model level) with lean cards ("From KES XX,XXX")                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Executed                                      |
+| 4   | `products.image` (singular) for model hero; `product_variants.images` (plural) for press photos                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Executed                                      |
+| 5   | Root categories hidden from all storefront UI (`show_in_nav = false`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Executed                                      |
+| 6   | Green button variant renamed to `checkout` (revenue actions only)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Executed                                      |
+| 7   | Slate/dark pill button variant renamed to `primary` (universal CTA)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Executed                                      |
+| 8   | Condition filter added to PLP sidebar                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Executed (partial: search done, shop pending) |
+| 9   | Offer Stack on PDP for stuck offers (multiple offers at same condition)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Executed                                      |
+| 10  | `metadata` JSONB on offers; merge `notes` into `metadata.cosmetic_notes`; drop `notes` and `admin_notes`                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Executed                                      |
+| 11  | Keep `battery_health`, `includes` as regular columns (filterable/display)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Executed                                      |
+| 12  | Delete `vw_storefront_offer_grid` from existence (YAGNI)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Executed                                      |
+| 13  | Rename `vw_storefront_product_grid` → `vw_storefront_plp`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Executed                                      |
+| 14  | PDP view replaced by RPC `get_pdp_data()`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Executed                                      |
+| 15  | `badge_text` on `collections` table (nullable, admin-managed)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Executed                                      |
+| 16  | Badge inheritance: collection badge scopes to section; discount badge applies to offers globally                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Executed                                      |
+| 17  | `show_heart` excluded from collections scope (belongs to wishlisting)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Locked                                        |
+| 18  | Seeding in `supabase/seed.sql`, never in migration files                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Executed                                      |
+| 19  | PLP grid cards lean: name + "From KES" + image + optional badge. No condition badges, color swatches, brands                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Locked                                        |
+| 20  | Homepage is PLP impostor — same grid cards, fed by collections                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Executed                                      |
+| 21  | PDP is the canonical offer selection page (condition, color, storage)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Executed                                      |
+| 22  | Search returns GROUPED results via refactored RPC                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Executed                                      |
+| 23  | Zero-state collections: hide if empty or fallback to auto                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Executed                                      |
+| 24  | Handle `vw_homepage_collections` edge cases immediately                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Executed                                      |
+| 25  | ~~`product_groups` → `products` (deferred)~~ — Executed via The Great Rename                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Executed                                      |
+| 26  | ~~`product_groups` → `product_variants` rename deferred~~ — Executed via The Great Rename                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Executed                                      |
+| 27  | Hero banner database-driven deferred (static JSON for alpha)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Locked                                        |
+| 28  | 3-level hierarchy preserved: `products` (model) → `product_variants` (variant) → `offers` (device)                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Locked                                        |
+| 29  | Image waterfall: offer images → variant images → product image → placeholder                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Locked                                        |
+| 30  | PDP variant selection is state-based (no URL navigation) — prevents infinite loop                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Executed                                      |
+| 31  | `collection_type` enum: exactly `manual`, `automatic`, `flash_sale` — behavior driven by `auto_rules` JSONB                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Locked                                        |
+| 32  | Dead code cleanup happens post-alpha, not during feature work                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Locked                                        |
+| 33  | Money: `numeric(12,2)` in DB, `z.coerce.number()` in SupaZod, hardcoded KES in UI. Draft orders >= 0, converted orders > 0.                                                                                                                                                                                                                                                                                                                                                                                                                                            | Locked                                        |
+| 34  | `discount_type` uses `'fixed'` not `'fixed_amount'`. CHECK constraint and all views aligned.                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Locked                                        |
+| 35  | NULL `valid_through` = perpetual discount. All time-bound checks use `(valid_through IS NULL OR valid_through >= now())`.                                                                                                                                                                                                                                                                                                                                                                                                                                              | Locked                                        |
+| 36  | `discount_pct_gt` parameter renamed to `hasDiscount: boolean`. Maps to `discount_badge IS NOT NULL`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Locked                                        |
+| 37  | `order_items.total_price`: `GENERATED ALWAYS AS (unit_price * quantity) STORED`. Snapshot immutability by DB.                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Locked                                        |
+| 38  | **`draft` → `bag` Rename** — Order status `'draft'` renamed to `'bag'` across the entire stack: SQL enum, tables (defaults, check constraints, indexes), views, RPC signatures, seed data, TypeScript types, and UI components. `offer_status` default `'draft'` → `'active'`. RPCs renamed: `get_or_create_active_order` → `get_or_create_bag`, `add_to_draft_order` → `add_to_bag`, etc. Views renamed: `vw_storefront_active_order_items` → `vw_storefront_bag_items`, `vw_active_order_totals` → `vw_bag_totals`. All status checks in queries swapped to `'bag'`. | Executed                                      |
+| 39  | **JSON-LD Product-Level Aggregation** — `vw_product_seo_jsonld` rewritten to aggregate at product level (ProductGroup/hasVariant) instead of variant level. Fixes PGRST116 (single-row) error on PDP.                                                                                                                                                                                                                                                                                                                                                                  | Executed                                      |
+| 40  | **Guest Session Fix (Cart for First-Time Guests)** — `add_to_bag` RPC accepts `p_session_id` parameter instead of calling `public.session_id()` internally. All callers pass the session ID explicitly. Fixes cart being broken for first-time guests without cookie.                                                                                                                                                                                                                                                                                                  | Executed                                      |
+| 41  | **Effect-TS at the Data Boundary** — New `src/lib/effect.ts` module provides `rpcEffect()`, `queryEffect()`, `runSafe()` wrappers. Tagged errors: `SupabaseRPCError`, `SupabaseQueryError`, `ValidationError`, `NotFoundError`. Server actions use `rpcEffect` + `runSafe` pattern. Three-layer import map enforced: `types/supabase` → `@schemas/supazod` → `@lib/effect`.                                                                                                                                                                                            | Executed                                      |
+| 42  | **Structured Logging (Principle 13)** — Every failure path logs with structured object `{ action, error: { code, message } }` in TypeScript. PostgreSQL RPCs use `RAISE LOG` with function name and input params. Silent error swallowing eliminated. All new code adheres.                                                                                                                                                                                                                                                                                            | Executed                                      |
 
 ## Core Architecture Principles
 
@@ -218,86 +222,32 @@ Items between us and a deployable alpha.
 
 ### Cleanup (ship quality, not blockers)
 
-| #   | Item                                                     | Effort    | Notes                                                            |
-| --- | -------------------------------------------------------- | --------- | ---------------------------------------------------------------- |
-| C1  | Remove WhatsApp checkout redirect override               | 5 min     | Legacy artifact from Pedie 2.0. Checkout flow is built.          |
-| C2  | Design regression fixes (globals.css, unused primitives) | 1–2 hours | Components bypassing design system during rapid iteration.       |
-| C3  | GMC feed endpoint (`/api/feed/google-merchant`)          | 1–2 hours | Low effort, enables Google Shopping + Meta Commerce.             |
-| C4  | PLP condition filter on `/shop` routes                   | 30 min    | Search has it, shop doesn't. Wire `getFacetCounts` to shop page. |
+| #   | Item                                                     | Status   | Notes                                                           |
+| --- | -------------------------------------------------------- | -------- | --------------------------------------------------------------- |
+| C1  | Remove WhatsApp checkout redirect override               | Resolved | WhatsApp redirect code deleted, rewired to standard CTA button. |
+| C2  | Design regression fixes (globals.css, unused primitives) | Resolved | Hardcoded badge colors rewired to design tokens, audited UI.    |
+| C4  | PLP condition filter on `/shop` routes                   | Resolved | getFacetCounts wired to shop page.                              |
 
 ### Verification (before ship)
 
-| #   | Item                        | Notes                                                                   |
-| --- | --------------------------- | ----------------------------------------------------------------------- |
-| V1  | Manual PDP walkthrough      | Offer stack, metadata display, variant selection (state-based, no loop) |
-| V2  | Manual search walkthrough   | Grouped results, all filters work                                       |
-| V3  | Manual homepage walkthrough | Collections render, countdown timer, badges                             |
-| V4  | `bun run check` — 0 errors  | Storefront files only (admin/account excluded)                          |
-
-### Alpha Ship Gate
-
-Cleared on 2026-07-14 after fixing discount filter parity, collection route
-resolution, variant selector fallback, and currency wrapper cleanup. Storefront
-release is ready for deployment.
+| #   | Item                        | Notes                                                                                                         |
+| --- | --------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| V1  | Manual PDP walkthrough      | Offer stack, metadata display, variant selection (state-based, no loop)                                       |
+| V2  | Manual search walkthrough   | Grouped results, all filters work                                                                             |
+| V3  | Manual homepage walkthrough | Collections render, countdown timer, badges                                                                   |
+| V4  | `bun run check` — 0 errors  | Storefront files only (admin/account excluded). Resolved after bag rename, Effect-TS init, and type fix pass. |
 
 ---
 
-## Strike 70 — Release Platheria Migration — COMPLETE
+## Release Milestones
 
-Replaced the monolithic `semantic-release` + 6-plugin ecosystem with a
-composable GitHub Actions "platheria" of community actions. Zero custom scripts.
-
-### What Changed
-
-| Before                                                  | After                                                                      |
-| ------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `semantic-release` (core)                               | `mathieudutour/github-tag-action@v6.2` (auto-tag)                          |
-| `@semantic-release/commit-analyzer`                     | 4-Tier Tag Resolution (ref → override → commit → auto)                     |
-| `@semantic-release/release-notes-generator`             | `requarks/changelog-action@v1`                                             |
-| `@semantic-release/changelog` + `@semantic-release/git` | `requarks/changelog-action@v1` + `stefanzweifel/git-auto-commit-action@v5` |
-| `@semantic-release/github`                              | `softprops/action-gh-release@v3`                                           |
-| `@semantic-release/exec` (inline Node script)           | Clean inline bash                                                          |
-| `release.config.mjs` (66 lines)                         | Workflow YAML only                                                         |
-| Push to main only                                       | Push to main + tag push + workflow_dispatch                                |
-| No pre-release support                                  | Auto-detects prereleases from tag suffix                                   |
-| No draft support                                        | workflow_dispatch draft input                                              |
-
-### 4-Tier Tag Resolution Hierarchy
-
-1. `tag_from_ref` — Tag push event uses `GITHUB_REF_NAME`
-2. `tag_override` — workflow_dispatch overrides via `inputs.tag_override`
-3. `tag_from_commit` — HEAD commit message scanned for `[release: vX.Y.Z]`
-4. `auto_tag` — `mathieudutour/github-tag-action` conventional commit bump
-
-### Files Changed
-
-| File                              | Action                                          |
-| --------------------------------- | ----------------------------------------------- |
-| `release.config.mjs`              | Deleted                                         |
-| `package.json`                    | 8 `@semantic-release/*` deps removed            |
-| `.github/workflows/release.yml`   | Replaced with 4-job Platheria workflow          |
-| `.agents/skills/commit/SKILL.md`  | Added optional local tag creation               |
-| `.agents/skills/publish/SKILL.md` | Added release signaling + PR Review Safety Rule |
-| `.agents/skills/flow/SKILL.md`    | Added release signaling + PR Review Safety Rule |
-
-### Agent Skill Upgrades
-
-- `/commit` — Optional interactive local SemVer tag creation after commits
-- `/publish` — Release signaling prompt + PR Review Safety Rule
-  (`[release: vX.Y.Z]` in PR title to prevent stale tag SHAs)
-- `/flow` — Same release signaling + PR Review Safety Rule + tag-aware PR title
-
-**Key outputs:** `.github/workflows/release.yml`, updated skill files in
-`.agents/skills/`.
-
----
-
-## Alpha Ship Gate
-
-PASS CONDITION: ✅ Pre-Alpha Plate blockers resolved (B1–B4) ✅ Code review
-P0/P1 resolved (R1–R11) ✅ Money architecture locked (Decision 33–37) ✅
-`bun run check` — 0 storefront errors ✅ `bun run build` — passes ✅ Vercel
-deployment succeeds
+| Version        | Content                                          | Status  |
+| -------------- | ------------------------------------------------ | ------- |
+| v0.0.0-alpha.0 | Initial storefront release                       | Shipped |
+| v3.0.0-alpha.1 | Polish: C1–C4, hasDiscount UI, formatPrice, wiki | Shipped |
+| v3.0.0-alpha.2 | Phase 7: Auth, accounts, guest consolidation     | Planned |
+| v3.0.0-alpha.3 | Bag rename, Effect-TS init, structured logging   | Shipped |
+| v3.0.0-beta.0  | Reviews, GMC feed, heavy dead code cleanup       | Planned |
 
 ---
 
@@ -305,8 +255,8 @@ deployment succeeds
 
 ### 6.1 SEO
 
-- [ ] Update SEO JSON-LD views for product-level (model) structures (was
-      variant-centric)
+- [x] Update SEO JSON-LD views for product-level (model) structures (was
+      variant-centric) — resolved via Decision 39
 - [ ] Verify all structured data passes Google Rich Results Test
 
 ### 6.2 Commerce Feeds
@@ -322,21 +272,23 @@ deployment succeeds
 - [ ] Move YAGNI logic to safe admin/account ignores
 - [ ] Correct image resolution waterfall (offer → variant → product →
       placeholder)
-- [ ] Remove WhatsApp checkout redirect override (if not done pre-alpha)
+- [x] Remove WhatsApp checkout redirect override (if not done pre-alpha)
 - [ ] Migrate 6 catalog RPCs from SECURITY DEFINER to SECURITY INVOKER (requires
       full RLS policy audit first — do NOT do this without audit)
-- [ ] Propagate `hasDiscount` rename to all filter UI components
-- [ ] Wire `formatPrice()` to all remaining price display points
+- [x] Propagate `hasDiscount` rename to all filter UI components
+- [x] Wire `formatPrice()` to all remaining price display points
+- [ ] 6.3 heavy dead code cleanup (extract shared components, delete unused,
+      move YAGNI logic) — deferred to beta, not alpha
 
 ### 6.4 Housekeeping
 
-- [ ] Update `wiki/catalog.md` with new table names
+- [x] Update `wiki/catalog.md` with new table names
       (products/product_variants/offers)
-- [ ] Update `wiki/database.md` with current triggers, views, RLS, indexes
-- [ ] Update `wiki/architecture.md` with current fetcher names and data flow
-- [ ] Update `wiki/logistics.md` with order address snapshotting
-- [ ] Delete `.gossip/evershop/` clone directory
-- [ ] Full `wiki/` lint pass for current file paths, function names, table
+- [x] Update `wiki/database.md` with current triggers, views, RLS, indexes
+- [x] Update `wiki/architecture.md` with current fetcher names and data flow
+- [x] Update `wiki/logistics.md` with order address snapshotting
+- [x] Delete `.gossip/evershop/` clone directory
+- [x] Full `wiki/` lint pass for current file paths, function names, table
       references
 
 ---
@@ -429,7 +381,7 @@ Items surfaced from completed phases that need placement or conscious deferral.
 | --- | -------------------------------------------------------------------- | ------------------ | -------- | ------------------------------------------------------------------------------- |
 | D1  | Address mapping from legacy profile blobs                            | Phase 1.7.7        | Deferred | → Phase 7.5 (requires auth sync)                                                |
 | D2  | PayPal webhook cryptographic signature verification                  | Phase 2.5.5        | Deferred | → Phase 6 or pre-deploy security review. Currently accepts raw payloads.        |
-| D3  | PLP condition filter on `/shop` routes                               | Phase 3.5 / 5.4.4  | Partial  | → Pre-Alpha Plate C4 (small fix, search already wired)                          |
+| D3  | PLP condition filter on `/shop` routes                               | Phase 3.5 / 5.4.4  | Resolved | getFacetCounts wired to shop page.                                              |
 | D4  | Customer reviews pipeline (auth gates, submission, verified buyer)   | Phase 3.6.1        | Blocked  | → Phase 7.3 (requires auth)                                                     |
 | D5  | Production build passes (`bun run build`)                            | Phase 4.5.5        | Resolved | B1 resolved — `_admin`/`_account` excluded from Vercel build.                   |
 | D6  | SEO JSON-LD grouped structures                                       | Phase 5.2.7        | Deferred | → Phase 6.1                                                                     |
@@ -437,6 +389,8 @@ Items surfaced from completed phases that need placement or conscious deferral.
 | D8  | Hero banner from database                                            | Locked Decision 27 | Deferred | → Phase 9.7                                                                     |
 | D9  | Offer metadata full backfill (all offers, not just 3 sample rows)    | Phase 5.1.8        | Partial  | → Phase 6.3 or admin bulk-edit tool                                             |
 | D10 | `product.image` (singular) vs `product.images` (plural) semantic fix | Post-rename        | Resolved | B2 resolved — schema + seed + views + RPCs updated. Locked Decision 4 executed. |
+| D11 | SECURITY DEFINER → INVOKER migration for catalog RPCs                | Phase 6.3          | Deferred | Requires full RLS policy audit                                                  |
+| D12 | GMC feed endpoint                                                    | Phase 6.2          | Deferred | Not blocking alpha                                                              |
 
 ---
 

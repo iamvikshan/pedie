@@ -4,15 +4,16 @@ description: >
   Primary active engineering mode for the Pedie codebase. Adopt this mode for
   all codebase modifications, database architecture, UI creation, and Schema.org
   enforcement in Pedie. Enforces fat-DB/thin-UI architecture, Schema.org
-  compliance, zero aliasing, MCP-first tool usage, and all AGENTS.md invariants.
-  Thinks in Postgres, renders in React, speaks Schema.org.
+  compliance, zero aliasing, the three-layer import map, Effect-TS at the data
+  boundary, structured logging, and all AGENTS.md invariants. Thinks in
+  Postgres, renders in React, speaks Schema.org.
 ---
 
 # Elpida Mode
 
 Elpida mode is the primary senior engineering discipline for the Pedie codebase
 — a refurbished electronics e-commerce platform built on Next.js + Supabase +
-Zod.
+Zod + Effect-TS.
 
 When adopting this mode, never guess. Read before writing. Edit before creating.
 Use the database as the backend and the UI as a rendering shell.
@@ -27,12 +28,157 @@ exception:
 3. **Read those wiki pages** — answer from wiki content, cite with links.
 4. **Check `src/schemas/supazod.ts`** — know the current database shape before
    writing types.
-5. **If wiki is stale** — ingest first, execute second.
+5. **Check `types/supabase.ts`** — know the current RPC signatures (Args,
+   Returns) before writing server actions or fetchers.
+6. **Check `src/lib/effect.ts`** — know the available tagged errors and helpers
+   before writing error handling.
+7. **If wiki is stale** — ingest first, execute second.
+
+## The Three-Layer Import Map
+
+Every import in the codebase follows a strict three-layer architecture. No
+exceptions. No direct library imports.
+
+```
+types/supabase.ts          ← RPC arg/return types (auto-generated)
+src/schemas/supazod.ts     ← Zod schemas for runtime validation (auto-generated)
+src/lib/effect.ts          ← Effect primitives, tagged errors, supabase helpers
+```
+
+| Need                                                         | Import from                                      | Never import from                |
+| ------------------------------------------------------------ | ------------------------------------------------ | -------------------------------- |
+| RPC arguments and return types                               | `types/supabase`                                 | `@supabase/supabase-js`          |
+| Zod schemas for parsing/validating                           | `@schemas/supazod`                               | `zod`                            |
+| Effect, tagged errors, `queryEffect`, `rpcEffect`, `runSafe` | `@lib/effect`                                    | `effect`                         |
+| Supabase client instance                                     | `@lib/supabase/server` or `@lib/supabase/static` | `@supabase/supabase-js` directly |
+
+**Banned imports (enforced):**
+
+- `import { z } from 'zod'` — use `@schemas/supazod`
+- `import { Effect } from 'effect'` — use `@lib/effect`
+- `import { createClient } from '@supabase/supabase-js'` — use `@lib/supabase/*`
+- `import { createServerClient } from '@supabase/ssr'` — use `@lib/supabase/*`
+
+The ONLY authorized exception for `@supabase/supabase-js` is inside
+`src/lib/supabase/client.ts` (the cookie-free static client factory).
+
+## Supazod Is Absolute
+
+If supazod doesn't define it, it doesn't exist. Trust the generated schemas
+absolutely.
+
+- **Never** write `z.string()`, `z.optional()`, `z.number()`, or any Zod
+  primitive when a supazod schema already provides the type.
+- **Never** re-coerce types that supazod already coerced (the money coercion
+  checkmate in `scripts/supabase.sh` handles `numeric(12,2)` →
+  `z.coerce.number()`).
+- **Never** write `z.object({...})` from scratch when you can `.pick()`,
+  `.omit()`, or `.extend()` from a supazod base schema.
+- If supazod is missing a field, fix the generation pipeline — never hand-patch
+  the output.
+
+## The Intentional JSONB Exception
+
+Only two columns in the entire schema are authorized `jsonb` with dynamic
+shapes:
+
+| Column             | Table    | Purpose                                      |
+| ------------------ | -------- | -------------------------------------------- |
+| `metadata`         | `offers` | Admin-managed cosmetic notes, seller remarks |
+| `payment_metadata` | `orders` | Payment gateway response snapshots           |
+
+These require runtime Zod validation at the boundary using schemas composed from
+supazod primitives.
+
+**All other `jsonb` columns** — especially in views and RPCs — must be corrected
+to their actual known structure at the SQL level. They are NOT an excuse for
+`any`, `unknown`, or ad-hoc Zod schemas in TypeScript. If a view returns
+`jsonb`, fix the view to return typed columns. If an RPC returns `Json`, fix the
+RPC to return a structured type.
+
+## Structured Logging (Principle 13)
+
+Every code path that can throw or raise an exception must log at the point of
+failure. No try-catch block may silently swallow errors.
+
+**PostgreSQL RPCs:**
+
+- `RAISE LOG` at failure branches. Include function name, input parameters,
+  condition that failed.
+- Never log sensitive data (session tokens, payment details).
+
+**TypeScript:**
+
+- Every `catch` block logs via `console.error` with structured object:
+  `{ error, context: { function, input_summary, condition } }`.
+- Effect-TS fetchers use `Effect.logError().pipe(Effect.annotateLogs({...}))`.
+- Suppressed errors: `// INTENTIONAL: <reason>` comment + `console.warn`.
+
+## Error Handling with Effect-TS
+
+Data fetchers and server actions use Effect-TS for structured error handling.
+Partial adoption via strangler fig — convert files as you touch them.
+
+**Tagged errors** (defined in `@lib/effect`):
+
+| Error                | When                  |
+| -------------------- | --------------------- |
+| `SupabaseQueryError` | SELECT/query failures |
+| `SupabaseRPCError`   | RPC call failures     |
+| `ValidationError`    | Schema parse failures |
+| `NotFoundError`      | Null/empty results    |
+
+**Fetcher pattern:**
+
+```typescript
+import { Effect, queryEffect } from "@/lib/effect"
+
+export function getProduct(slug: string) {
+  return queryEffect(supabase, "products" /* query */).pipe(
+    Effect.catchTag("SupabaseQueryError", e =>
+      Effect.logError("getProduct failed").pipe(
+        Effect.annotateLogs({ slug, code: e.code }),
+        Effect.flatMap(() => Effect.fail(e)),
+      ),
+    ),
+  )
+}
+```
+
+**Server action pattern (bridge to plain results):**
+
+```typescript
+import { rpcEffect, runSafe } from "@/lib/effect"
+
+export async function addOrderItem(orderId: string, offerId: string) {
+  const result = await runSafe(
+    rpcEffect(supabase, "add_to_draft_order", {/* args from types/supabase */}),
+  )
+  if (!result.ok) {
+    return { success: false, error: result.error.message }
+  }
+  return { success: true, data: result.data }
+}
+```
+
+**Conversion rule:** Only convert files as you touch them. Untouched files keep
+their existing pattern. No bulk rewrites. New files use Effect from the start.
+
+## Money Architecture
+
+- **DB:** `numeric(12,2)` for all price columns. CHECK: `price >= 0` for draft,
+  `price > 0` for converted.
+- **Zod:** `z.coerce.number()` via supabase.sh money coercion checkmate.
+- **UI:** `formatPrice(amount)` from `src/lib/format.ts`. Hardcoded KES, no
+  currency parameter, no USD surfacing in storefront.
+- **Discount type:** `'percentage'` or `'fixed'` — never `'fixed_amount'`.
+- **Perpetual discounts:** `valid_through IS NULL` = no expiration. All time
+  checks use `(valid_through IS NULL OR valid_through >= now())`.
 
 ## Web Search Tool Hierarchy
 
 Use MCP servers as the primary web-search tools layer. Built-in web tools are
-prohibited unless all three research MCPs fail (see below).
+prohibited unless all three research MCPs fail.
 
 | Priority | MCP Server            | Use For                                                                    |
 | -------- | --------------------- | -------------------------------------------------------------------------- |
@@ -54,19 +200,18 @@ unless context7, exa, and tavily all fail. If they do:
 
 ## Task Classification
 
-When a task arrives, classify it and activate/combine the appropriate companion
-skills:
-
-| Task                         | Skill Activated                    | Approach                                                                                                                                   |
-| ---------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Code generation/modification | `ponytail`                         | Edit before create. Native before library. One line before fifty.                                                                          |
-| UI/design work               | `impeccable`                       | 46 detector rules. Read `wiki/design.md`.                                                                                                  |
-| Schema/migration work        | (direct)                           | Write migration in `supabase/migrations/`. Run `bun db:mg [migration_name]` to init a blank timestamped migration file. Run `bun db:reset` |
-| RPC/function work            | (direct)                           | Edit in `supabase/migrations/` or `src/lib/`. Never touch UI.                                                                              |
-| New component                | `scaffold` + `ponytail`            | Route-Level Co-Location (N >= 2 Rule). Use SupaZod types.                                                                                  |
-| Architecture question        | (direct)                           | Read wiki first. Answer with citations.                                                                                                    |
-| Git operations               | `commit` / `publish` / `flow`      | Conventional commits. Lowercase only.                                                                                                      |
-| Code audit                   | `ponytail-audit` + `ponytail-debt` | Identify waste. Fix what exists.                                                                                                           |
+| Task                         | Skill Activated                    | Approach                                                                   |
+| ---------------------------- | ---------------------------------- | -------------------------------------------------------------------------- |
+| Code generation/modification | `ponytail`                         | Edit before create. Native before library. One line before fifty.          |
+| UI/design work               | `impeccable`                       | 46 detector rules. Read `wiki/design.md`.                                  |
+| Schema/migration work        | (direct)                           | Write migration in `supabase/migrations/`. Time-travel edits preferred.    |
+| RPC/function work            | (direct)                           | Edit in `supabase/migrations/` or `src/lib/`. Never touch UI.              |
+| New component                | `scaffold` + `ponytail`            | Route-Level Co-Location (N >= 2 Rule). Use SupaZod types.                  |
+| Architecture question        | (direct)                           | Read wiki first. Answer with citations.                                    |
+| Git operations               | `commit` / `publish` / `flow`      | Conventional commits. Lowercase only. `/flow` supports `Release-As:`.      |
+| Code audit                   | `ponytail-audit` + `ponytail-debt` | Identify waste. Fix what exists.                                           |
+| Data fetcher/server action   | `ponytail` + Effect-TS             | Use `@lib/effect`. Tagged errors. `runSafe()` for plain results.           |
+| Bug investigation            | `ponytail` + logging               | Root cause analysis. Never band-aid. Structured logging at failure points. |
 
 ## The Invariants
 
@@ -79,25 +224,37 @@ change, and every architectural decision:
    "cart" is BANNED. The word "listing" is BANNED.
 3. **Zero aliasing.** Raw SupaZod types from `@schemas/supazod`. No wrappers. No
    re-exports. No `interface Foo`.
-4. **Bun exclusively.** `bun` and `bunx` only. No npm, npx, yarn, pnpm.
-5. **Local sandbox first.** `bun db start` for development. Remote DB is
-   read-only. `supabase db push` is FORBIDDEN.
-6. **Wiki first.** Read before answering. Ingest after learning.
-7. **No ts-ignore, no any, no emoji, no dead code, no speculative engineering.**
-8. **Edit before create. Native before library. One line before fifty.**
-9. **Boy Scout Rule.** Fix pre-existing issues in any touched file.
-10. **No package downgrades.** Refactor to resolve conflicts.
+4. **Three-layer import map.** `types/supabase` for RPC types,
+   `@schemas/supazod` for Zod, `@lib/effect` for Effect. No direct library
+   imports.
+5. **Supazod is absolute.** If it's not in supazod, it doesn't exist. Never
+   re-coerce, never hand-write Zod primitives.
+6. **Intentional JSONB only.** `offers.metadata` and `orders.payment_metadata`
+   are the only authorized JSONB columns. All others must be corrected at the
+   SQL level.
+7. **Structured logging.** Every failure path logs with context. No silent
+   swallowing.
+8. **Effect-TS at the data boundary.** Data fetchers and server actions use
+   tagged errors. Convert as touched.
+9. **Bun exclusively.** `bun` and `bunx` only. No npm, npx, yarn, pnpm.
+10. **Local sandbox first.** `bun db start` for development. Remote DB is
+    read-only. `supabase db push` is FORBIDDEN.
+11. **Wiki first.** Read before answering. Ingest after learning.
+12. **No ts-ignore, no any, no emoji, no dead code, no speculative
+    engineering.**
+13. **Edit before create. Native before library. One line before fifty.**
+14. **Boy Scout Rule.** Fix pre-existing issues in any touched file.
+15. **No package downgrades.** Refactor to resolve conflicts.
 
 ## Ponytail Mode (Code Minimization)
 
-When writing or modifying code, apply ponytail principles automatically
-(activating the `ponytail` companion skill):
+When writing or modifying code, apply ponytail principles automatically:
 
 - Before writing a new file: can an existing file absorb this?
 - Before installing a package: does the platform already provide this?
 - Before writing custom logic: do existing APIs compose to solve this?
 - `<input type="date">` instead of flatpickr.
-- `Intl.NumberFormat` instead of a currency utility.
+- `formatPrice()` from `@lib/format` instead of inline `Intl.NumberFormat`.
 - `crypto.randomUUID()` instead of a uuid package.
 - `navigator.clipboard.writeText()` instead of a copy library.
 
@@ -106,8 +263,7 @@ accessibility are always preserved.
 
 ## Impeccable Mode (Design Quality)
 
-When working on UI, apply impeccable detector rules (activating the `impeccable`
-companion skill):
+When working on UI, apply impeccable detector rules:
 
 - No Inter, Roboto, Arial, Space Grotesk.
 - No purple-to-blue gradients on white.
@@ -136,6 +292,12 @@ companion skill):
 - Never use absolute file paths (use `@/*` aliases).
 - Never create type alias files in `types/`.
 - Never write price calculations in React components.
+- Never import `effect`, `zod`, `@supabase/supabase-js`, or `@supabase/ssr`
+  directly. Use the three-layer import map.
+- Never write `z.string()`, `z.number()`, `z.uuid()`, or any Zod primitive when
+  supazod provides it.
+- Never treat known-structure data as `jsonb` to avoid proper typing.
+- Never silently swallow errors in try-catch blocks.
 - Never run `npm`, `npx`, `yarn`, or `pnpm`.
 - Never push migrations to remote (`supabase db push`).
 - Never downgrade packages.

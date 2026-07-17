@@ -226,7 +226,7 @@ export type Database = {
             foreignKeyName: "collection_items_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
-            referencedRelation: "vw_storefront_active_order_items"
+            referencedRelation: "vw_storefront_bag_items"
             referencedColumns: ["product_id"]
           },
           {
@@ -399,7 +399,7 @@ export type Database = {
             foreignKeyName: "offer_discounts_offer_id_fkey"
             columns: ["offer_id"]
             isOneToOne: false
-            referencedRelation: "vw_storefront_active_order_items"
+            referencedRelation: "vw_storefront_bag_items"
             referencedColumns: ["offer_id"]
           },
         ]
@@ -487,14 +487,7 @@ export type Database = {
             foreignKeyName: "offers_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
-            referencedRelation: "vw_product_seo_jsonld"
-            referencedColumns: ["product_variant_id"]
-          },
-          {
-            foreignKeyName: "offers_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "vw_storefront_active_order_items"
+            referencedRelation: "vw_storefront_bag_items"
             referencedColumns: ["product_variant_id"]
           },
         ]
@@ -542,7 +535,7 @@ export type Database = {
             foreignKeyName: "order_items_offer_id_fkey"
             columns: ["offer_id"]
             isOneToOne: false
-            referencedRelation: "vw_storefront_active_order_items"
+            referencedRelation: "vw_storefront_bag_items"
             referencedColumns: ["offer_id"]
           },
           {
@@ -556,7 +549,7 @@ export type Database = {
             foreignKeyName: "order_items_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: false
-            referencedRelation: "vw_active_order_totals"
+            referencedRelation: "vw_bag_totals"
             referencedColumns: ["order_id"]
           },
           {
@@ -791,7 +784,7 @@ export type Database = {
             foreignKeyName: "product_attribute_values_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
-            referencedRelation: "vw_storefront_active_order_items"
+            referencedRelation: "vw_storefront_bag_items"
             referencedColumns: ["product_id"]
           },
           {
@@ -859,7 +852,7 @@ export type Database = {
             foreignKeyName: "product_categories_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
-            referencedRelation: "vw_storefront_active_order_items"
+            referencedRelation: "vw_storefront_bag_items"
             referencedColumns: ["product_id"]
           },
           {
@@ -947,7 +940,7 @@ export type Database = {
             foreignKeyName: "product_variants_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
-            referencedRelation: "vw_storefront_active_order_items"
+            referencedRelation: "vw_storefront_bag_items"
             referencedColumns: ["product_id"]
           },
           {
@@ -1117,7 +1110,7 @@ export type Database = {
             foreignKeyName: "reviews_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
-            referencedRelation: "vw_storefront_active_order_items"
+            referencedRelation: "vw_storefront_bag_items"
             referencedColumns: ["product_id"]
           },
           {
@@ -1138,27 +1131,6 @@ export type Database = {
       }
     }
     Views: {
-      vw_active_order_totals: {
-        Row: {
-          balance_due: number | null
-          deposit_amount: number | null
-          discount_total: number | null
-          order_id: string | null
-          shipping_cost: number | null
-          sid: string | null
-          subtotal: number | null
-          user_id: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "orders_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       vw_admin_inventory_grid: {
         Row: {
           group_name: string | null
@@ -1222,7 +1194,7 @@ export type Database = {
             foreignKeyName: "product_variants_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
-            referencedRelation: "vw_storefront_active_order_items"
+            referencedRelation: "vw_storefront_bag_items"
             referencedColumns: ["product_id"]
           },
           {
@@ -1231,6 +1203,27 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "vw_storefront_plp"
             referencedColumns: ["product_id"]
+          },
+        ]
+      }
+      vw_bag_totals: {
+        Row: {
+          balance_due: number | null
+          deposit_amount: number | null
+          discount_total: number | null
+          order_id: string | null
+          shipping_cost: number | null
+          sid: string | null
+          subtotal: number | null
+          user_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -1315,7 +1308,7 @@ export type Database = {
             foreignKeyName: "reviews_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
-            referencedRelation: "vw_storefront_active_order_items"
+            referencedRelation: "vw_storefront_bag_items"
             referencedColumns: ["product_id"]
           },
           {
@@ -1332,12 +1325,10 @@ export type Database = {
           jsonld: Json | null
           product_id: string | null
           product_slug: string | null
-          product_variant_id: string | null
-          product_variant_slug: string | null
         }
         Relationships: []
       }
-      vw_storefront_active_order_items: {
+      vw_storefront_bag_items: {
         Row: {
           added_at: string | null
           brand_name: string | null
@@ -1377,7 +1368,7 @@ export type Database = {
             foreignKeyName: "order_items_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: false
-            referencedRelation: "vw_active_order_totals"
+            referencedRelation: "vw_bag_totals"
             referencedColumns: ["order_id"]
           },
           {
@@ -1419,15 +1410,23 @@ export type Database = {
       }
     }
     Functions: {
-      add_to_draft_order: {
-        Args: { p_offer_id: string; p_order_id: string; p_quantity?: number }
+      add_to_bag: {
+        Args: {
+          p_offer_id: string
+          p_order_id: string
+          p_quantity?: number
+          p_session_id?: string
+        }
         Returns: undefined
       }
-      apply_active_order_coupon: {
-        Args: { p_code: string; p_order_id: string }
+      apply_bag_coupon: {
+        Args: { p_code: string; p_order_id: string; p_session_id?: string }
         Returns: undefined
       }
-      checkout_active_order: { Args: { p_order_id: string }; Returns: string }
+      checkout_bag: {
+        Args: { p_order_id: string; p_session_id?: string }
+        Returns: string
+      }
       compute_variant_slug: {
         Args: { p_color: string; p_parent_slug: string; p_storage: string }
         Returns: string
@@ -1496,7 +1495,7 @@ export type Database = {
           representative_price: number
         }[]
       }
-      get_or_create_active_order: {
+      get_or_create_bag: {
         Args: { p_session_id?: string; p_user_id?: string }
         Returns: Json
       }
@@ -1557,7 +1556,7 @@ export type Database = {
         | "inactive"
       offer_type: "standard" | "preorder" | "consignment"
       order_status:
-        | "draft"
+        | "bag"
         | "abandoned"
         | "payment_due"
         | "processing"
@@ -1713,7 +1712,7 @@ export const Constants = {
       ],
       offer_type: ["standard", "preorder", "consignment"],
       order_status: [
-        "draft",
+        "bag",
         "abandoned",
         "payment_due",
         "processing",

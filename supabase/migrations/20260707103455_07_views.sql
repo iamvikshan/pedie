@@ -180,9 +180,9 @@ ORDER BY col.display_order ASC;
 
 GRANT SELECT ON public.vw_homepage_collections TO authenticated, anon;
 
--- 4. Storefront Active Order Items View
-DROP VIEW IF EXISTS public.vw_storefront_active_order_items CASCADE;
-CREATE OR REPLACE VIEW public.vw_storefront_active_order_items
+-- 4. Storefront Bag Items View
+DROP VIEW IF EXISTS public.vw_storefront_bag_items CASCADE;
+CREATE OR REPLACE VIEW public.vw_storefront_bag_items
 WITH (security_invoker = true) AS
 SELECT 
     oi.id AS order_item_id,
@@ -221,13 +221,13 @@ JOIN public.products p ON pv.product_id = p.id
 LEFT JOIN public.brands b ON p.brand_id = b.id
 LEFT JOIN public.product_categories pc ON p.id = pc.product_id AND pc.is_primary = true
 LEFT JOIN public.categories c ON pc.category_id = c.id
-WHERE o.status = 'draft'::public.order_status;
+WHERE o.status = 'bag'::public.order_status;
 
-GRANT SELECT ON public.vw_storefront_active_order_items TO authenticated, anon;
+GRANT SELECT ON public.vw_storefront_bag_items TO authenticated, anon;
 
--- 5. Active Order Totals View
-DROP VIEW IF EXISTS public.vw_active_order_totals CASCADE;
-CREATE OR REPLACE VIEW public.vw_active_order_totals WITH (security_invoker = true) AS
+-- 5. Bag Order Totals View
+DROP VIEW IF EXISTS public.vw_bag_totals CASCADE;
+CREATE OR REPLACE VIEW public.vw_bag_totals WITH (security_invoker = true) AS
 WITH base_totals AS (
     SELECT
         o.id AS order_id,
@@ -240,7 +240,7 @@ WITH base_totals AS (
     FROM public.orders o
     LEFT JOIN public.order_items oi ON o.id = oi.order_id
     LEFT JOIN public.offers off ON oi.offer_id = off.id
-    WHERE o.status = 'draft'::public.order_status
+    WHERE o.status = 'bag'::public.order_status
     GROUP BY o.id, o.user_id, o.sid, o.discount_id
 )
 SELECT
@@ -269,7 +269,7 @@ SELECT
 FROM base_totals bt
 LEFT JOIN public.discounts d ON bt.discount_id = d.id;
 
-GRANT SELECT ON public.vw_active_order_totals TO authenticated, anon;
+GRANT SELECT ON public.vw_bag_totals TO authenticated, anon;
 
 -- 5b. Order SEO JSON-LD View
 DROP VIEW IF EXISTS public.vw_order_seo_jsonld CASCADE;
@@ -288,7 +288,7 @@ SELECT
         'orderNumber', o.order_number,
         'orderDate', o.created_at,
         'orderStatus', CASE o.status
-            WHEN 'draft' THEN 'https://schema.org/OrderDraft'
+            WHEN 'bag' THEN 'https://schema.org/OrderDraft'
             WHEN 'abandoned' THEN 'https://schema.org/OrderCancelled'
             WHEN 'payment_due' THEN 'https://schema.org/OrderPaymentDue'
             WHEN 'processing' THEN 'https://schema.org/OrderProcessing'
@@ -375,102 +375,74 @@ FROM public.orders o;
 
 GRANT SELECT ON public.vw_order_seo_jsonld TO authenticated, anon;
 
--- 5c. Product SEO JSON-LD View
+-- 5c. Product SEO JSON-LD View (ProductGroup with hasVariant aggregation)
 DROP VIEW IF EXISTS public.vw_product_seo_jsonld CASCADE;
 CREATE OR REPLACE VIEW public.vw_product_seo_jsonld
 WITH (security_invoker = true) AS
 SELECT
-    pv.id AS product_variant_id,
-    pv.slug AS product_variant_slug,
     p.id AS product_id,
     p.slug AS product_slug,
     jsonb_build_object(
         '@context', 'https://schema.org',
-        '@type', 'Product',
+        '@type', 'ProductGroup',
         'name', p.name,
         'description', COALESCE(p.description, ''),
-        'image', 'https://stuff.pedie.tech/' || COALESCE(
-            (SELECT off.images[1]
-              FROM public.offers off
-              WHERE off.product_id = pv.id
-                AND off.status = 'active'
-              ORDER BY off.list_price ASC
-              LIMIT 1),
-            pv.images[1],
-            ''
-        ),
-        'sku', (SELECT off.sku
-                FROM public.offers off
-                WHERE off.product_id = pv.id
-                  AND off.status = 'active'
-                ORDER BY off.list_price ASC
-                LIMIT 1),
-        'brand', jsonb_build_object(
-            '@type', 'Brand',
-            'name', b.name
-        ),
-        'additionalProperty', jsonb_build_array(
-            jsonb_build_object(
-                '@type', 'PropertyValue',
-                'name', 'Storage',
-                'value', pv.storage
-            ),
-            jsonb_build_object(
-                '@type', 'PropertyValue',
-                'name', 'Color',
-                'value', pv.color
-            )
-        ),
-        'offers', COALESCE(
+        'image', p.image,
+        'brand', jsonb_build_object('@type', 'Brand', 'name', b.name),
+        'url', '/products/' || p.slug,
+        'hasVariant', COALESCE(
             (SELECT jsonb_agg(
                 jsonb_build_object(
-                    '@type', 'Offer',
-                    'url', 'https://pedie.tech/products/' || pv.slug,
-                    'sku', off.sku,
-                    'price', off.list_price,
-                    'priceCurrency', 'KES',
-                    'availability', CASE
-                        WHEN off.quantity > 0
-                            THEN 'https://schema.org/InStock'
-                        ELSE 'https://schema.org/OutOfStock'
-                    END,
-                    'itemCondition', CASE off.condition
-                        WHEN 'new' THEN 'https://schema.org/NewCondition'
-                        WHEN 'premium' THEN 'https://schema.org/RefurbishedCondition'
-                        WHEN 'excellent' THEN 'https://schema.org/RefurbishedCondition'
-                        WHEN 'good' THEN 'https://schema.org/RefurbishedCondition'
-                        WHEN 'acceptable' THEN 'https://schema.org/RefurbishedCondition'
-                        WHEN 'for_parts' THEN 'https://schema.org/DamagedCondition'
-                        ELSE 'https://schema.org/UsedCondition'
-                    END,
-                    'seller', jsonb_build_object(
-                        '@type', 'Organization',
-                        'name', 'Pedie'
+                    '@type', 'Product',
+                    'name', pv.name,
+                    'slug', pv.slug,
+                    'color', pv.color,
+                    'storage', pv.storage,
+                    'image', CASE WHEN pv.images IS NOT NULL AND array_length(pv.images, 1) > 0
+                                  THEN pv.images[1] ELSE p.image END,
+                    'offers', COALESCE(
+                        (SELECT jsonb_agg(
+                            jsonb_build_object(
+                                '@type', 'Offer',
+                                'url', '/products/' || p.slug,
+                                'sku', o.sku,
+                                'price', o.price,
+                                'priceCurrency', 'KES',
+                                'availability', CASE WHEN o.status = 'active'
+                                    THEN 'https://schema.org/InStock'
+                                    ELSE 'https://schema.org/OutOfStock' END,
+                                'itemCondition', 'https://schema.org/' ||
+                                    CASE o.condition
+                                        WHEN 'new' THEN 'NewCondition'
+                                        WHEN 'premium' THEN 'LikeNewCondition'
+                                        WHEN 'excellent' THEN 'RefurbishedCondition'
+                                        WHEN 'good' THEN 'RefurbishedCondition'
+                                        WHEN 'acceptable' THEN 'UsedCondition'
+                                        WHEN 'for_parts' THEN 'DamagedCondition'
+                                        ELSE 'RefurbishedCondition'
+                                    END
+                            )
+                            ORDER BY o.price
+                        )
+                        FROM public.offers o
+                        WHERE o.product_id = pv.id AND o.status = 'active'),
+                        '[]'::jsonb
                     )
                 )
-                ORDER BY off.list_price ASC
+                ORDER BY pv.storage, pv.color
             )
-            FROM public.offers off
-            WHERE off.product_id = pv.id
-              AND off.status = 'active'
-            ),
+            FROM public.product_variants pv
+            WHERE pv.product_id = p.id AND pv.is_active = true),
             '[]'::jsonb
-        ),
-        'aggregateRating', CASE
-            WHEN COALESCE(p.review_count, 0) > 0 THEN
-                jsonb_build_object(
-                    '@type', 'AggregateRating',
-                    'ratingValue', p.average_rating,
-                    'reviewCount', p.review_count,
-                    'bestRating', 5
-                )
-            ELSE NULL
-        END
+        )
     ) AS jsonld
-FROM public.product_variants pv
-JOIN public.products p ON pv.product_id = p.id
+FROM public.products p
 JOIN public.brands b ON p.brand_id = b.id
-WHERE pv.is_active = true;
+WHERE p.is_active = true
+  AND EXISTS (
+    SELECT 1 FROM public.product_variants pv
+    WHERE pv.product_id = p.id AND pv.is_active = true
+  );
 
 GRANT SELECT ON public.vw_product_seo_jsonld TO authenticated, anon;
 

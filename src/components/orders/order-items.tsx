@@ -1,4 +1,4 @@
-import { formatKes } from "@/lib/format/price"
+import { formatPrice } from "@/lib/format"
 import type { OrderItem } from "@app-types/banned/crm"
 
 type OrderItemsListProps = {
@@ -31,12 +31,12 @@ export function OrderItemsList({ items }: OrderItemsListProps) {
             </div>
             <div className='text-right'>
               <p className='text-sm font-medium text-ink'>
-                {formatKes(item.unit_price)}
+                {formatPrice(item.unit_price)}
               </p>
               {/* Restored the UI block since it's back in the DB! */}
               {item.deposit_amount > 0 && (
                 <p className='text-xs text-primary'>
-                  Deposit: {formatKes(item.deposit_amount)}
+                  Deposit: {formatPrice(item.deposit_amount)}
                 </p>
               )}
             </div>

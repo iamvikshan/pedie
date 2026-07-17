@@ -1,7 +1,8 @@
 "use client"
 
 import { ConditionBadge } from "@/app/(store)/_components/condition-badge"
-import { formatKes, getDisplayPricing } from "@/lib/format/price"
+import { getDisplayPricing } from "@/lib/format/price"
+import { formatPrice } from "@/lib/format"
 import { getCdnUrl } from "@/lib/utils/asset"
 import type { ActiveOrderItemRow } from "./active-order-drawer"
 import { Button } from "@components/ui/button"
@@ -116,11 +117,11 @@ export function ActiveOrderItem({
       <div className='flex flex-col items-end gap-2 pr-1'>
         <div className='flex flex-col items-end leading-none'>
           <span className='text-sm font-extrabold text-ink font-mono'>
-            {formatKes(ui.displayPrice)}
+            {formatPrice(ui.displayPrice)}
           </span>
           {ui.strikethroughPrice && (
             <span className='mt-1 text-[10px] font-medium text-ink-muted line-through font-mono'>
-              {formatKes(ui.strikethroughPrice)}
+              {formatPrice(ui.strikethroughPrice)}
             </span>
           )}
         </div>

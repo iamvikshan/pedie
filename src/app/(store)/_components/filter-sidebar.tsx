@@ -187,6 +187,17 @@ function FilterSidebarInner({
     pushUpdate(new URLSearchParams())
   }, [pushUpdate])
 
+  const handleDiscountToggle = useCallback(() => {
+    setActiveFilterId("hasDiscount")
+    const newHasDiscount = currentFilters.hasDiscount ? null : "true"
+    const params = updateFilterParams(
+      new URLSearchParams(searchParams.toString()),
+      "hasDiscount",
+      newHasDiscount,
+    )
+    pushUpdate(params)
+  }, [currentFilters.hasDiscount, searchParams, pushUpdate])
+
   return (
     <div className='w-full flex flex-col gap-8'>
       {/* Header */}
@@ -203,6 +214,20 @@ function FilterSidebarInner({
           </button>
         )}
       </div>
+
+      {/* 0. Special Deals */}
+      <FilterSection title='Deals' defaultOpen={true}>
+        <div className='pt-2 pb-1 space-y-2.5'>
+          <FilterCheckboxItem
+            filterKey='hasDiscount'
+            value='true'
+            label='On Sale'
+            checked={!!currentFilters.hasDiscount}
+            isLoading={isPending && activeFilterId === "hasDiscount"}
+            onChange={handleDiscountToggle}
+          />
+        </div>
+      </FilterSection>
 
       {/* 1. Category */}
       {availableFilters.category.length > 0 && (

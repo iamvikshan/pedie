@@ -15,95 +15,120 @@ import {
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
+import { rpcEffect, runSafe } from "@/lib/effect"
+
 type ActionResponse = { success: true } | { success: false; error: string }
 
 /**
- * Adds an offer variant to the active order. If the item is already present,
+ * Adds an offer variant to the bag. If the item is already present,
  * increments its quantity.
  */
+function validateOrderItemInput(
+  offerId: string,
+  quantity: number,
+): { error: string } | null {
+  const offerIdValidation =
+    publicOrderItemsInsertSchema.shape.offer_id.safeParse(offerId)
+  if (!offerIdValidation.success) return { error: "Invalid offer ID." }
+  const quantityValidation =
+    publicOrderItemsInsertSchema.shape.quantity.safeParse(quantity)
+  if (!quantityValidation.success) return { error: "Invalid quantity." }
+  if (quantityValidation.data <= 0)
+    return { error: "Quantity must be at least 1." }
+  return null
+}
+
 export async function addOrderItem(
   offerId: string,
   quantity: number = 1,
 ): Promise<ActionResponse> {
-  const offerIdValidation =
-    publicOrderItemsInsertSchema.shape.offer_id.safeParse(offerId)
-  if (!offerIdValidation.success) {
-    return { success: false, error: "Invalid offer ID." }
-  }
+  const validationError = validateOrderItemInput(offerId, quantity)
+  if (validationError) return { success: false, error: validationError.error }
 
-  const quantityValidation =
-    publicOrderItemsInsertSchema.shape.quantity.safeParse(quantity)
-  if (!quantityValidation.success) {
-    return { success: false, error: "Invalid quantity." }
-  }
-
-  const validatedOfferId = offerIdValidation.data
-  const validatedQuantity = quantityValidation.data
-  if (validatedQuantity <= 0) {
-    return { success: false, error: "Quantity must be at least 1." }
-  }
+  const validatedOfferId =
+    publicOrderItemsInsertSchema.shape.offer_id.parse(offerId)
+  const validatedQuantity =
+    publicOrderItemsInsertSchema.shape.quantity.parse(quantity)
 
   try {
     const supabase = await createClient()
 
-    // Retrieve the authenticated user (if logged in)
     const {
       data: { user },
     } = await supabase.auth.getUser()
 
-    // Retrieve or lazily create a guest session ID only if not authenticated
     const sessionId = user ? undefined : await getOrCreateSessionId()
 
-    // Build the RPC arguments dynamically to satisfy exactOptionalPropertyTypes
-    const rpcArgs: { p_session_id?: string; p_user_id?: string } = {}
-    if (user?.id) {
-      rpcArgs.p_user_id = user.id
-    }
-    if (sessionId) {
-      rpcArgs.p_session_id = sessionId
-    }
+    const bagArgs: { p_user_id?: string; p_session_id?: string } = {}
+    if (user?.id) bagArgs.p_user_id = user.id
+    if (sessionId) bagArgs.p_session_id = sessionId
 
-    // Initialize or retrieve the active order using get_or_create_active_order RPC
-    const { data: orderRpcRes, error: orderError } = await supabase.rpc(
-      "get_or_create_active_order",
-      rpcArgs,
+    const orderResult = await runSafe(
+      rpcEffect(async () => {
+        const { data, error } = await supabase.rpc("get_or_create_bag", bagArgs)
+        if (error) throw error
+        return data
+      }, "get_or_create_bag"),
     )
 
-    if (orderError || !orderRpcRes) {
-      console.error("Failed to get or create active order:", orderError)
-      return { success: false, error: "Failed to initialize active order." }
+    if (!orderResult.ok) {
+      console.error({
+        action: "addOrderItem.get_or_create_bag",
+        error: {
+          code: orderResult.error.code,
+          message: orderResult.error.message,
+        },
+      })
+      return { success: false, error: "Failed to initialize bag." }
     }
 
-    // Parse jsonb returned fields safely
     const parsedActiveOrder = z
       .object({
         order_id: z.uuid(),
         status: z.string(),
         is_new: z.boolean(),
       })
-      .safeParse(orderRpcRes)
+      .safeParse(orderResult.data)
 
     if (!parsedActiveOrder.success) {
-      console.error(
-        "Invalid active order schema from RPC:",
-        parsedActiveOrder.error,
-      )
-      return { success: false, error: "Failed to initialize active order." }
+      console.error("Invalid bag schema from RPC:", parsedActiveOrder.error)
+      return { success: false, error: "Failed to initialize bag." }
     }
 
     const orderId = parsedActiveOrder.data.order_id
 
-    // Atomic insert/update of the active order item using the owned,
-    // draft-scoped add_to_draft_order RPC (targets order_items)
-    const { error: insertError } = await supabase.rpc("add_to_draft_order", {
+    const addArgs: {
+      p_order_id: string
+      p_offer_id: string
+      p_quantity: number
+      p_session_id?: string
+    } = {
       p_order_id: orderId,
       p_offer_id: validatedOfferId,
       p_quantity: validatedQuantity,
-    })
+    }
+    if (sessionId) addArgs.p_session_id = sessionId
 
-    if (insertError) {
-      console.error("Error adding to active order:", insertError)
-      return { success: false, error: "Failed to add item to active order." }
+    const insertResult = await runSafe(
+      rpcEffect(async () => {
+        const { data, error } = await supabase.rpc("add_to_bag", addArgs)
+        if (error) throw error
+        return data
+      }, "add_to_bag"),
+    )
+
+    if (!insertResult.ok) {
+      console.error({
+        action: "addOrderItem.add_to_bag",
+        orderId,
+        offerId: validatedOfferId,
+        quantity: validatedQuantity,
+        error: {
+          code: insertResult.error.code,
+          message: insertResult.error.message,
+        },
+      })
+      return { success: false, error: "Failed to add item to bag." }
     }
 
     revalidatePath("/", "layout")
@@ -239,7 +264,7 @@ export async function updateDraftContact(
         contact_phone: phoneValidation.data,
       })
       .eq("id", orderId)
-      .eq("status", "draft")
+      .eq("status", "bag")
 
     if (error) {
       console.error("Error updating draft contact:", error)
@@ -277,7 +302,7 @@ export async function updateDraftShipping(
         shipping_address: addressValidation.data,
       })
       .eq("id", orderId)
-      .eq("status", "draft")
+      .eq("status", "bag")
 
     if (error) {
       console.error("Error updating draft shipping address:", error)
@@ -293,7 +318,7 @@ export async function updateDraftShipping(
 }
 
 /**
- * Applies or removes a coupon code for an active draft order.
+ * Applies or removes a coupon code for a bag.
  */
 export async function applyCoupon(
   orderId: string,
@@ -310,15 +335,41 @@ export async function applyCoupon(
   try {
     const supabase = await createClient()
 
-    // Call apply_active_order_coupon RPC
-    const { error } = await supabase.rpc("apply_active_order_coupon", {
+    const sessionId = await getOrCreateSessionId()
+
+    const couponArgs: {
+      p_order_id: string
+      p_code: string
+      p_session_id?: string
+    } = {
       p_order_id: validatedOrderId,
       p_code: trimmedCode ?? "",
-    })
+    }
+    if (sessionId) couponArgs.p_session_id = sessionId
 
-    if (error) {
-      console.error("Database error applying coupon:", error)
-      return { success: false, error: error.message }
+    const result = await runSafe(
+      rpcEffect(async () => {
+        const { data, error } = await supabase.rpc(
+          "apply_bag_coupon",
+          couponArgs,
+        )
+        if (error) throw error
+        return data
+      }, "apply_bag_coupon"),
+    )
+
+    if (!result.ok) {
+      console.error({
+        action: "applyCoupon",
+        orderId: validatedOrderId,
+        code: result.error.code,
+        message: result.error.message,
+      })
+      const userMessage =
+        result.error.code === "P0001"
+          ? result.error.message
+          : "Unable to apply coupon. Please try again."
+      return { success: false, error: userMessage }
     }
 
     revalidatePath("/checkout", "page")
@@ -330,9 +381,7 @@ export async function applyCoupon(
 }
 
 /**
- * Submits the active draft order, transitioning it to payment_due.
- * Performs server-side validation on contact details, shipping address,
- * and items via the database-level transactional trigger checks.
+ * Submits the bag, transitioning it to payment_due.
  */
 export async function submitOrder(
   orderId: string,
@@ -349,7 +398,6 @@ export async function submitOrder(
   try {
     const supabase = await createClient()
 
-    // 1. Secure pre-checks: verify contact and shipping are fully populated
     const { data: order, error: fetchError } = await supabase
       .from("orders")
       .select("contact_email, contact_phone, shipping_address, status")
@@ -357,11 +405,16 @@ export async function submitOrder(
       .single()
 
     if (fetchError) {
+      console.error({
+        action: "submitOrder.fetchError",
+        orderId: validatedOrderId,
+        error: { code: fetchError.code, message: fetchError.message },
+      })
       return { success: false, error: "Order not found." }
     }
 
-    if (order.status !== "draft") {
-      return { success: false, error: "Order is not in active cart state." }
+    if (order.status !== "bag") {
+      return { success: false, error: "Order is not in bag state." }
     }
 
     if (!order.contact_email || !order.contact_phone) {
@@ -372,25 +425,31 @@ export async function submitOrder(
       return { success: false, error: "Shipping address is incomplete." }
     }
 
-    // 2. Call checkout_active_order RPC
-    const { data: submittedOrderId, error: checkoutError } = await supabase.rpc(
-      "checkout_active_order",
-      {
-        p_order_id: validatedOrderId,
-      },
+    const sessionId = await getOrCreateSessionId()
+    const checkoutArgs: { p_order_id: string; p_session_id?: string } = {
+      p_order_id: validatedOrderId,
+    }
+    if (sessionId) checkoutArgs.p_session_id = sessionId
+
+    const result = await runSafe(
+      rpcEffect(async () => {
+        const { data, error } = await supabase.rpc("checkout_bag", checkoutArgs)
+        if (error) throw error
+        return data
+      }, "checkout_bag"),
     )
 
-    if (checkoutError) {
-      console.error("Database error during order checkout:", checkoutError)
-      return { success: false, error: checkoutError.message }
-    }
-
-    if (!submittedOrderId) {
-      return { success: false, error: "Failed to submit order." }
+    if (!result.ok) {
+      console.error({
+        action: "submitOrder.checkout_bag",
+        orderId: validatedOrderId,
+        error: { code: result.error.code, message: result.error.message },
+      })
+      return { success: false, error: result.error.message }
     }
 
     revalidatePath("/checkout", "page")
-    return { success: true, orderId: submittedOrderId }
+    return { success: true, orderId: validatedOrderId }
   } catch (err) {
     console.error("Unexpected error in submitOrder Server Action:", err)
     return { success: false, error: "An unexpected error occurred." }
@@ -418,6 +477,11 @@ export async function initiateMpesaPayment(
       .single()
 
     if (fetchError) {
+      console.error({
+        action: "initiateMpesaPayment.fetchError",
+        orderId: validatedOrderId,
+        error: { code: fetchError.code, message: fetchError.message },
+      })
       return { success: false, error: "Order not found." }
     }
 
@@ -498,6 +562,11 @@ export async function createPayPalOrder(
       .single()
 
     if (fetchError) {
+      console.error({
+        action: "createPayPalOrder.fetchError",
+        orderId: validatedOrderId,
+        error: { code: fetchError.code, message: fetchError.message },
+      })
       return { success: false, error: "Order not found." }
     }
 
@@ -646,6 +715,10 @@ export async function registerGuestAndLinkOrder(
       .single()
 
     if (fetchError) {
+      console.error({
+        action: "registerGuestAndLinkOrder",
+        error: { code: fetchError.code, message: fetchError.message },
+      })
       return { success: false, error: "Order not found." }
     }
 
