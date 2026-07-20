@@ -131,8 +131,8 @@ export default function ProductDetailClient({
   }, [])
 
   const warrantyMonths = getWarrantyMonths(selectedOffer?.condition)
-  // Offer images come from get_pdp_data via the DB waterfall (offer -> variant ->
-  // product -> generic), so they are always present; no UI-side fallback needed.
+  // Selected offer images use the DB waterfall (offer -> variant -> product ->
+  // generic). Without a selected offer, render an empty gallery.
   const displayImages = useMemo(
     () => selectedOffer?.images ?? [],
     [selectedOffer],
