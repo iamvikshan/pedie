@@ -3,7 +3,7 @@
 import type { ColumnDef } from "@tanstack/react-table"
 import Image from "next/image"
 import { Badge } from "@/components/ui/badge"
-import { getCdnUrl } from "@/lib/utils/asset"
+import { getCdnUrl } from "@app-types/banned/asset"
 import { RenameButton } from "@/app/_admin/admin/media/_components/rename-button"
 import { useTransition } from "react"
 import { useRouter } from "next/navigation"
