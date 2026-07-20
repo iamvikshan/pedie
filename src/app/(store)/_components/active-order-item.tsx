@@ -21,7 +21,7 @@ export function ActiveOrderItem({
   onRemove,
 }: ActiveOrderItemProps) {
   const productName = item.product_variant_name ?? "Refurbished Device"
-  const imageUrl = item.offer_images?.[0] ?? "/products/generic/default.webp"
+  const imageUrl = item.offer_images?.[0] ?? ""
 
   const ui = getDisplayPricing({
     price: item.price ?? 0,

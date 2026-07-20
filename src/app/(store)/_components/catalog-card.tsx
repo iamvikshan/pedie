@@ -12,8 +12,7 @@ export type CatalogCardProps = {
 
 export function CatalogCard({ row, priority }: CatalogCardProps) {
   const name = row.product_name ?? ""
-  const imagePath = row.product_images?.[0] ?? ""
-  const imageUrl = imagePath || "/products/generic/default.webp"
+  const imageUrl = row.product_images?.[0] ?? ""
 
   const href = `/products/${row.product_slug}`
 
