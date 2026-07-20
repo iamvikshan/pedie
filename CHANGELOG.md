@@ -1,4 +1,12 @@
 
+## [v0.0.1] - 2026-07-20
+### :bug: Bug Fixes
+- [`8068ff8`](https://github.com/iamvikshan/pedie/commit/8068ff8da27e42cb7f3e8f308b9a09be9a3db47c) - **deps**: update dependency @supabase/supabase-js to ^2.110.7 *(PR [#107](https://github.com/iamvikshan/pedie/pull/107) by [@renovate[bot]](https://github.com/apps/renovate))*
+
+### :wrench: Chores
+- [`0d947d3`](https://github.com/iamvikshan/pedie/commit/0d947d39b0ea853dc651fb726eb52c15fd261b9b) - **deps**: update tailwind css ecosystem to ^4.3.3 *(PR [#106](https://github.com/iamvikshan/pedie/pull/106) by [@renovate[bot]](https://github.com/apps/renovate))*
+
+
 ## [v0.0.0-alpha.0] - 2026-07-14
 ### :boom: BREAKING CHANGES
 - due to [`261be23`](https://github.com/iamvikshan/pedie/commit/261be232416be98132290b28626396bcb68a2e1a) - rewrite database architecture and schema structures *(PR [#83](https://github.com/iamvikshan/pedie/pull/83) by [@iamvikshan](https://github.com/iamvikshan))*:
@@ -375,3 +383,4 @@
 - [`1ef801d`](https://github.com/iamvikshan/pedie/commit/1ef801d58593be0e73ba59a88e63bdab2711b9ad) - **deps**: update supabase and ox dependencies fix(search): refactor searchProducts parameters to use category array [release: v0.0.0-alpha.0] *(commit by [@iamvikshan](https://github.com/iamvikshan))*
 
 [v0.0.0-alpha.0]: https://github.com/iamvikshan/pedie/compare/v0.0.0-0.root...v0.0.0-alpha.0
+[v0.0.1]: https://github.com/iamvikshan/pedie/compare/v0.0.0-alpha.0...v0.0.1
