@@ -206,8 +206,15 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
           <input
             ref={inputRef}
             type='search'
+            role='combobox'
             placeholder='Search for devices...'
             aria-label='Search devices'
+            aria-autocomplete='list'
+            aria-expanded={showDropdown && suggestions.length > 0}
+            aria-controls='search-suggestions'
+            aria-activedescendant={
+              activeIndex >= 0 ? `search-suggestion-${activeIndex}` : undefined
+            }
             value={query}
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}
@@ -234,6 +241,8 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
         <div
           ref={dropdownRef}
           id='search-suggestions'
+          role='listbox'
+          aria-label='Search suggestions'
           data-suggestions
           // All the heavy glass CSS is gone! Just structural layout classes remain.
           className='max-h-80 w-full overflow-y-auto p-2 hide-scrollbar'
@@ -286,6 +295,9 @@ function SuggestionItem({
   return (
     <button
       type='button'
+      role='option'
+      id={`search-suggestion-${index}`}
+      aria-selected={isSelected}
       className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-4 py-3 text-sm transition-colors ${
         isSelected
           ? "bg-primary text-surface shadow-sm"
