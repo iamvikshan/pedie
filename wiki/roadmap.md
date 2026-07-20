@@ -6,9 +6,10 @@ pending)
 
 **TL;DR:** Phases 1–5, The Great Rename, and the alpha.1 polish set (bag rename,
 Effect-TS, structured logging, JSON-LD fix, guest session fix) are complete. 53
-decisions locked. Deployment parity is resolved — the integration-target
-database was reset and reseeded to the current schema, so future deploys are
-no-ops. Storefront hardening is landing on `main` via sequenced PRs: deps +
+decisions locked. The integration-target database's schema drift is resolved (it
+was reset and reseeded to the current schema, so the merge-triggered deploy is a
+no-op) — the live deployment and verification steps (DP1–4) still remain.
+Storefront hardening is landing on `main` via sequenced PRs: deps +
 security + payment recovery + badge (#112) and SEO structured data + DB-level
 CDN urls + search a11y (#113) are merged. Next: faceting + data integrity + the
 CDN-in-DB rollout, then the money model (tiered deposits), then trust pages and
@@ -169,18 +170,19 @@ resolved. JSON-LD ProductGroup aggregation. Guest session `p_session_id` fix.
 
 ## Execution Sequence — Detail
 
-### Now: Verify Alpha.3 Landing
+### Now: Storefront Hardening
 
-The bag rename, Effect-TS init, and bug fixes need verification before we build
-on them.
+Component-by-component cleanup landing on `main` via sequenced PRs. The alpha.1
+set (bag rename, Effect-TS, structured logging, JSON-LD, guest session) is
+verified and shipped.
 
-- [ ] `bun db types` — regenerate types after view rewrite
-- [ ] `bun run build` — production build passes
-- [ ] `bun test` — all tests pass (fixtures updated for `'bag'` status)
-- [ ] Manual: first-time guest Add to Bag (no cookie, no auth)
-- [ ] Manual: PDP JSON-LD (multi-variant product has ProductGroup with
-      hasVariant)
-- [ ] Manual: homepage LCP (no lazy-load warning in console)
+- [x] SEO structured data, aggregate ratings, DB-resolved CDN urls (#113)
+- [x] CDN-in-DB rollout; retire the client-side resolver (#114)
+- [ ] Faceting: hex colors, real filter rows, collection/attribute facets,
+      filter-preserving redirects, single product-fetch path (SP2, SP4)
+- [ ] Data integrity: PAV remap, orphan category, `Unknown` color,
+      `offers.product_id` → `variant_id`
+- [ ] Money model: tiered preorder deposit + amount-due-now, computed in the DB
 
 ### This Week: Deployment Parity Plate
 
