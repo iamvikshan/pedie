@@ -1,126 +1,122 @@
-import type { SupabaseClient } from "@supabase/supabase-js"
-import type { Database } from "@app-types/supabase"
-import type { PublicCategoriesRow } from "@schemas/supazod"
-import { publicCategoriesRowSchema } from "@schemas/supazod"
+import { Effect, queryEffect, rpcEffect, ValidationError } from "@/lib/effect"
 import { createClient } from "@lib/supabase/server"
-import { z } from "zod"
+import {
+  publicCategoriesRowSchema,
+  publicGetCategoryBreadcrumbCteReturnsSchema,
+} from "@schemas/supazod"
+import type {
+  PublicCategoriesRow,
+  PublicGetCategoryBreadcrumbCteReturns,
+} from "@schemas/supazod"
 
-export type CategoryTreeNode = {
-  id: string
-  parent_id: string | null
-  name: string
-  slug: string
-  image: string | null
-  sort_order: number | null
-  children: CategoryTreeNode[]
-}
-
-export const categoryTreeNodeSchema: z.ZodType<CategoryTreeNode> = z.lazy(() =>
-  z.object({
-    id: z.string(),
-    parent_id: z.string().nullable(),
-    name: z.string(),
-    slug: z.string(),
-    image: z.string().nullable(),
-    sort_order: z.number().nullable(),
-    children: z.array(categoryTreeNodeSchema),
-  }),
-)
-
-export async function getCategoryTree(
-  parentId?: string,
-): Promise<CategoryTreeNode[]> {
-  const supabase = await createClient()
-  const { data, error } = await supabase.rpc(
-    "get_category_tree",
-    parentId !== undefined ? { p_parent_id: parentId } : {},
-  )
-
-  if (error) {
-    console.error("Error in getCategoryTree:", error)
-    return []
-  }
-
-  try {
-    return z.array(categoryTreeNodeSchema).parse(data ?? [])
-  } catch (err) {
-    console.error("Parse error in getCategoryTree:", err)
-    return []
-  }
-}
-
+// vw_storefront_categories is a projection of categories with the image resolved
+// to an absolute CDN url (Decision 51). Its columns match the categories row, so
+// results are parsed with publicCategoriesRowSchema — no raw table select needed.
 export async function getStorefrontCategories(
-  client?: SupabaseClient<Database>,
+  client?: Awaited<ReturnType<typeof createClient>>,
 ): Promise<PublicCategoriesRow[]> {
   const supabase = client ?? (await createClient())
-  const { data, error } = await supabase
-    .from("categories")
-    .select("*")
-    .eq("is_active", true)
-    .eq("show_in_nav", true)
-    .order("name")
-
-  if (error) {
-    console.error("Error in getStorefrontCategories:", error)
-    return []
-  }
-
-  try {
-    return z.array(publicCategoriesRowSchema).parse(data)
-  } catch (err) {
-    console.error("Parse error in getStorefrontCategories:", err)
-    return []
-  }
+  return Effect.runPromise(
+    queryEffect(
+      "vw_storefront_categories",
+      supabase
+        .from("vw_storefront_categories")
+        .select("*")
+        .eq("is_active", true)
+        .eq("show_in_nav", true)
+        .order("name"),
+    ).pipe(
+      Effect.flatMap(rows =>
+        Effect.try({
+          try: () => publicCategoriesRowSchema.array().parse(rows),
+          catch: e =>
+            new ValidationError({
+              schema: "vw_storefront_categories",
+              message: String(e),
+              input: rows,
+            }),
+        }),
+      ),
+      Effect.tapError(error =>
+        Effect.logError("getStorefrontCategories failed").pipe(
+          Effect.annotateLogs({ error }),
+        ),
+      ),
+      Effect.orElseSucceed((): PublicCategoriesRow[] => []),
+    ),
+  )
 }
 
 export async function getCategoryBySlug(
   slug: string,
 ): Promise<PublicCategoriesRow | null> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from("categories")
-    .select("*")
-    .eq("slug", slug)
-    .eq("is_active", true)
-    .maybeSingle()
-
-  if (error || !data) {
-    if (error) console.error("Error in getCategoryBySlug:", error)
-    return null
-  }
-
-  try {
-    return publicCategoriesRowSchema.parse(data)
-  } catch (err) {
-    console.error("Parse error in getCategoryBySlug:", err)
-    return null
-  }
+  return Effect.runPromise(
+    queryEffect(
+      "vw_storefront_categories",
+      supabase
+        .from("vw_storefront_categories")
+        .select("*")
+        .eq("slug", slug)
+        .eq("is_active", true)
+        .maybeSingle(),
+    ).pipe(
+      Effect.flatMap(row =>
+        Effect.try({
+          try: () => publicCategoriesRowSchema.parse(row),
+          catch: e =>
+            new ValidationError({
+              schema: "vw_storefront_categories",
+              message: String(e),
+              input: row,
+            }),
+        }),
+      ),
+      // INTENTIONAL: a missing category is a valid empty result, not an error.
+      Effect.catchTag("NotFoundError", () => Effect.succeed(null)),
+      Effect.tapError(error =>
+        Effect.logError("getCategoryBySlug failed").pipe(
+          Effect.annotateLogs({ slug, error }),
+        ),
+      ),
+      Effect.orElseSucceed((): PublicCategoriesRow | null => null),
+    ),
+  )
 }
 
 export async function getCategoryBreadcrumb(
   slug: string,
-): Promise<{ name: string; slug: string }[]> {
+): Promise<PublicGetCategoryBreadcrumbCteReturns> {
   const supabase = await createClient()
-  const { data, error } = await supabase.rpc("get_category_breadcrumb_cte", {
-    p_slug: slug,
-  })
-
-  if (error) {
-    console.error("Error in getCategoryBreadcrumb:", error)
-    return []
-  }
-
-  try {
-    return z
-      .array(
-        z.object({
-          name: z.string(),
-          slug: z.string(),
-        }),
+  return Effect.runPromise(
+    rpcEffect(async () => {
+      const { data, error } = await supabase.rpc(
+        "get_category_breadcrumb_cte",
+        {
+          p_slug: slug,
+        },
       )
-      .parse(data)
-  } catch (err) {
-    console.error("Parse error in getCategoryBreadcrumb:", err)
-    return []
-  }
+      if (error) throw error
+      return data
+    }, "get_category_breadcrumb_cte").pipe(
+      Effect.flatMap(data =>
+        Effect.try({
+          try: () =>
+            publicGetCategoryBreadcrumbCteReturnsSchema.parse(data ?? []),
+          catch: e =>
+            new ValidationError({
+              schema: "get_category_breadcrumb_cte",
+              message: String(e),
+              input: data,
+            }),
+        }),
+      ),
+      Effect.tapError(error =>
+        Effect.logError("getCategoryBreadcrumb failed").pipe(
+          Effect.annotateLogs({ slug, error }),
+        ),
+      ),
+      Effect.orElseSucceed((): PublicGetCategoryBreadcrumbCteReturns => []),
+    ),
+  )
 }
