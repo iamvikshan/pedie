@@ -1,4 +1,23 @@
 
+## [v0.0.3] - 2026-07-20
+### :wrench: Chores
+- [`359e3ef`](https://github.com/iamvikshan/pedie/commit/359e3ef6a1941198438391bc06eef24dc31487f9) - **deps**: update linters and formatters *(PR [#110](https://github.com/iamvikshan/pedie/pull/110) by [@renovate[bot]](https://github.com/apps/renovate))*
+
+
+## [v0.0.2] - 2026-07-20
+### :wrench: Chores
+- [`1f7a01b`](https://github.com/iamvikshan/pedie/commit/1f7a01b199a065a9addf658dad26f978884fd927) - **deps**: update dependency @happy-dom/global-registrator to ^20.11.0 *(PR [#108](https://github.com/iamvikshan/pedie/pull/108) by [@renovate[bot]](https://github.com/apps/renovate))*
+- [`fe8e138`](https://github.com/iamvikshan/pedie/commit/fe8e138a61a2d4d3843dc9eb3d12f1f3a61bf1e5) - **deps**: update dependency react-email to ^6.9.0 *(PR [#109](https://github.com/iamvikshan/pedie/pull/109) by [@renovate[bot]](https://github.com/apps/renovate))*
+
+
+## [v0.0.1] - 2026-07-20
+### :bug: Bug Fixes
+- [`8068ff8`](https://github.com/iamvikshan/pedie/commit/8068ff8da27e42cb7f3e8f308b9a09be9a3db47c) - **deps**: update dependency @supabase/supabase-js to ^2.110.7 *(PR [#107](https://github.com/iamvikshan/pedie/pull/107) by [@renovate[bot]](https://github.com/apps/renovate))*
+
+### :wrench: Chores
+- [`0d947d3`](https://github.com/iamvikshan/pedie/commit/0d947d39b0ea853dc651fb726eb52c15fd261b9b) - **deps**: update tailwind css ecosystem to ^4.3.3 *(PR [#106](https://github.com/iamvikshan/pedie/pull/106) by [@renovate[bot]](https://github.com/apps/renovate))*
+
+
 ## [v0.0.0-alpha.0] - 2026-07-14
 ### :boom: BREAKING CHANGES
 - due to [`261be23`](https://github.com/iamvikshan/pedie/commit/261be232416be98132290b28626396bcb68a2e1a) - rewrite database architecture and schema structures *(PR [#83](https://github.com/iamvikshan/pedie/pull/83) by [@iamvikshan](https://github.com/iamvikshan))*:
@@ -375,3 +394,6 @@
 - [`1ef801d`](https://github.com/iamvikshan/pedie/commit/1ef801d58593be0e73ba59a88e63bdab2711b9ad) - **deps**: update supabase and ox dependencies fix(search): refactor searchProducts parameters to use category array [release: v0.0.0-alpha.0] *(commit by [@iamvikshan](https://github.com/iamvikshan))*
 
 [v0.0.0-alpha.0]: https://github.com/iamvikshan/pedie/compare/v0.0.0-0.root...v0.0.0-alpha.0
+[v0.0.1]: https://github.com/iamvikshan/pedie/compare/v0.0.0-alpha.0...v0.0.1
+[v0.0.2]: https://github.com/iamvikshan/pedie/compare/v0.0.1...v0.0.2
+[v0.0.3]: https://github.com/iamvikshan/pedie/compare/v0.0.2...v0.0.3
