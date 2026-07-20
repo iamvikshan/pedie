@@ -229,6 +229,13 @@ export const publicCategoriesRelationshipsSchema = z.tuple([
     referencedRelation: z.literal("vw_category_seo_jsonld"),
     referencedColumns: z.tuple([z.literal("category_id")]),
   }),
+  z.object({
+    foreignKeyName: z.literal("categories_parent_id_fkey"),
+    columns: z.tuple([z.literal("parent_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("vw_storefront_categories"),
+    referencedColumns: z.tuple([z.literal("id")]),
+  }),
 ]);
 
 export const publicCollectionItemsRowSchema = z.object({
@@ -911,6 +918,13 @@ export const publicProductCategoriesRelationshipsSchema = z.tuple([
     referencedColumns: z.tuple([z.literal("category_id")]),
   }),
   z.object({
+    foreignKeyName: z.literal("product_categories_category_id_fkey"),
+    columns: z.tuple([z.literal("category_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("vw_storefront_categories"),
+    referencedColumns: z.tuple([z.literal("id")]),
+  }),
+  z.object({
     foreignKeyName: z.literal("product_categories_product_id_fkey"),
     columns: z.tuple([z.literal("product_id")]),
     isOneToOne: z.literal(false),
@@ -1463,6 +1477,72 @@ export const publicVwStorefrontBagItemsRelationshipsSchema = z.tuple([
   }),
 ]);
 
+export const publicVwStorefrontCategoriesRowSchema = z.object({
+  created_at: z.string().nullable(),
+  description: z.string().nullable(),
+  id: z.string().nullable(),
+  image: z.string().nullable(),
+  is_active: z.boolean().nullable(),
+  name: z.string().nullable(),
+  parent_id: z.string().nullable(),
+  show_in_nav: z.boolean().nullable(),
+  slug: z.string().nullable(),
+  sort_order: z.number().nullable(),
+  updated_at: z.string().nullable(),
+});
+
+export const publicVwStorefrontCategoriesInsertSchema = z.object({
+  created_at: z.string().optional().nullable(),
+  description: z.string().optional().nullable(),
+  id: z.string().optional().nullable(),
+  image: z.never().optional(),
+  is_active: z.boolean().optional().nullable(),
+  name: z.string().optional().nullable(),
+  parent_id: z.string().optional().nullable(),
+  show_in_nav: z.boolean().optional().nullable(),
+  slug: z.string().optional().nullable(),
+  sort_order: z.number().optional().nullable(),
+  updated_at: z.string().optional().nullable(),
+});
+
+export const publicVwStorefrontCategoriesUpdateSchema = z.object({
+  created_at: z.string().optional().nullable(),
+  description: z.string().optional().nullable(),
+  id: z.string().optional().nullable(),
+  image: z.never().optional(),
+  is_active: z.boolean().optional().nullable(),
+  name: z.string().optional().nullable(),
+  parent_id: z.string().optional().nullable(),
+  show_in_nav: z.boolean().optional().nullable(),
+  slug: z.string().optional().nullable(),
+  sort_order: z.number().optional().nullable(),
+  updated_at: z.string().optional().nullable(),
+});
+
+export const publicVwStorefrontCategoriesRelationshipsSchema = z.tuple([
+  z.object({
+    foreignKeyName: z.literal("categories_parent_id_fkey"),
+    columns: z.tuple([z.literal("parent_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("categories"),
+    referencedColumns: z.tuple([z.literal("id")]),
+  }),
+  z.object({
+    foreignKeyName: z.literal("categories_parent_id_fkey"),
+    columns: z.tuple([z.literal("parent_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("vw_category_seo_jsonld"),
+    referencedColumns: z.tuple([z.literal("category_id")]),
+  }),
+  z.object({
+    foreignKeyName: z.literal("categories_parent_id_fkey"),
+    columns: z.tuple([z.literal("parent_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("vw_storefront_categories"),
+    referencedColumns: z.tuple([z.literal("id")]),
+  }),
+]);
+
 export const publicVwStorefrontPlpRowSchema = z.object({
   brand_name: z.string().nullable(),
   brand_slug: z.string().nullable(),
@@ -1505,6 +1585,12 @@ export const publicAssetUrlArgsSchema = z.object({
 
 export const publicAssetUrlReturnsSchema = z.string();
 
+export const publicAssetUrlsArgsSchema = z.object({
+  p_keys: z.array(z.string()),
+});
+
+export const publicAssetUrlsReturnsSchema = z.array(z.string());
+
 export const publicCheckoutBagArgsSchema = z.object({
   p_order_id: z.string(),
   p_session_id: z.string().optional(),
@@ -1534,13 +1620,6 @@ export const publicGetCategoryBreadcrumbCteReturnsSchema = z.array(
     slug: z.string(),
   }),
 );
-
-export const publicGetCategoryTreeArgsSchema = z.object({
-  p_depth: z.number().optional(),
-  p_parent_id: z.string().optional(),
-});
-
-export const publicGetCategoryTreeReturnsSchema = jsonSchema;
 
 export const publicGetFacetCountsArgsSchema = z.object({
   p_attributes: jsonSchema.optional(),
@@ -1656,6 +1735,14 @@ export const publicMergeGuestOrderArgsSchema = z.object({
 });
 
 export const publicMergeGuestOrderReturnsSchema = z.string();
+
+export const publicOfferImageUrlsArgsSchema = z.object({
+  p_offer_images: z.array(z.string()),
+  p_product_image: z.string(),
+  p_variant_images: z.array(z.string()),
+});
+
+export const publicOfferImageUrlsReturnsSchema = z.array(z.string());
 
 export const publicSessionIdArgsSchema = z.never();
 
@@ -1875,6 +1962,18 @@ export type PublicVwStorefrontBagItemsRow = z.infer<
 export type PublicVwStorefrontBagItemsRelationships = z.infer<
   typeof publicVwStorefrontBagItemsRelationshipsSchema
 >;
+export type PublicVwStorefrontCategoriesRow = z.infer<
+  typeof publicVwStorefrontCategoriesRowSchema
+>;
+export type PublicVwStorefrontCategoriesInsert = z.infer<
+  typeof publicVwStorefrontCategoriesInsertSchema
+>;
+export type PublicVwStorefrontCategoriesUpdate = z.infer<
+  typeof publicVwStorefrontCategoriesUpdateSchema
+>;
+export type PublicVwStorefrontCategoriesRelationships = z.infer<
+  typeof publicVwStorefrontCategoriesRelationshipsSchema
+>;
 export type PublicVwStorefrontPlpRow = z.infer<
   typeof publicVwStorefrontPlpRowSchema
 >;
@@ -1888,6 +1987,10 @@ export type PublicApplyBagCouponReturns = z.infer<
 >;
 export type PublicAssetUrlArgs = z.infer<typeof publicAssetUrlArgsSchema>;
 export type PublicAssetUrlReturns = z.infer<typeof publicAssetUrlReturnsSchema>;
+export type PublicAssetUrlsArgs = z.infer<typeof publicAssetUrlsArgsSchema>;
+export type PublicAssetUrlsReturns = z.infer<
+  typeof publicAssetUrlsReturnsSchema
+>;
 export type PublicCheckoutBagArgs = z.infer<typeof publicCheckoutBagArgsSchema>;
 export type PublicCheckoutBagReturns = z.infer<
   typeof publicCheckoutBagReturnsSchema
@@ -1909,12 +2012,6 @@ export type PublicGetCategoryBreadcrumbCteArgs = z.infer<
 >;
 export type PublicGetCategoryBreadcrumbCteReturns = z.infer<
   typeof publicGetCategoryBreadcrumbCteReturnsSchema
->;
-export type PublicGetCategoryTreeArgs = z.infer<
-  typeof publicGetCategoryTreeArgsSchema
->;
-export type PublicGetCategoryTreeReturns = z.infer<
-  typeof publicGetCategoryTreeReturnsSchema
 >;
 export type PublicGetFacetCountsArgs = z.infer<
   typeof publicGetFacetCountsArgsSchema
@@ -1963,6 +2060,12 @@ export type PublicMergeGuestOrderArgs = z.infer<
 >;
 export type PublicMergeGuestOrderReturns = z.infer<
   typeof publicMergeGuestOrderReturnsSchema
+>;
+export type PublicOfferImageUrlsArgs = z.infer<
+  typeof publicOfferImageUrlsArgsSchema
+>;
+export type PublicOfferImageUrlsReturns = z.infer<
+  typeof publicOfferImageUrlsReturnsSchema
 >;
 export type PublicSessionIdArgs = z.infer<typeof publicSessionIdArgsSchema>;
 export type PublicSessionIdReturns = z.infer<
