@@ -2,6 +2,7 @@
 
 import { Radio } from "@/app/(store)/_components/radio"
 import { Swatch } from "@/app/(store)/_components/swatch"
+import { Badge } from "@components/ui/badge"
 import { formatPrice } from "@/lib/format"
 import {
   activeOfferAirlockSchema,
@@ -255,9 +256,13 @@ export default function VariantSelector({
                       </span>
                     )}
                     {!isCheapest && discountText && (
-                      <span className='text-[10px] font-bold text-error bg-error-bg px-2 py-0.5 rounded-full uppercase tracking-wider'>
+                      <Badge
+                        variant='discount'
+                        size='sm'
+                        className='font-bold uppercase tracking-wider'
+                      >
                         {discountText}
-                      </span>
+                      </Badge>
                     )}
                   </div>
 

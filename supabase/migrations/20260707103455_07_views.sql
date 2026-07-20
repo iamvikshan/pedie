@@ -43,7 +43,7 @@ SELECT
     SELECT
       CASE
         WHEN d.discount_type = 'percentage'
-          THEN d.discount_value::text || '% OFF'
+          THEN trim(trailing '.' from trim(trailing '0' from d.discount_value::text)) || '% OFF'
         WHEN d.discount_type = 'fixed'
           THEN 'SAVE KES ' || d.discount_value::integer::text
         ELSE 'DEAL'
@@ -221,7 +221,7 @@ JOIN public.products p ON pv.product_id = p.id
 LEFT JOIN public.brands b ON p.brand_id = b.id
 LEFT JOIN public.product_categories pc ON p.id = pc.product_id AND pc.is_primary = true
 LEFT JOIN public.categories c ON pc.category_id = c.id
-WHERE o.status = 'bag'::public.order_status;
+WHERE o.status IN ('bag'::public.order_status, 'payment_due'::public.order_status);
 
 GRANT SELECT ON public.vw_storefront_bag_items TO authenticated, anon;
 
@@ -240,7 +240,7 @@ WITH base_totals AS (
     FROM public.orders o
     LEFT JOIN public.order_items oi ON o.id = oi.order_id
     LEFT JOIN public.offers off ON oi.offer_id = off.id
-    WHERE o.status = 'bag'::public.order_status
+    WHERE o.status IN ('bag'::public.order_status, 'payment_due'::public.order_status)
     GROUP BY o.id, o.user_id, o.sid, o.discount_id
 )
 SELECT

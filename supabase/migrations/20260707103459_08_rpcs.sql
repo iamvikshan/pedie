@@ -442,7 +442,7 @@ DECLARE
     v_order_status public.order_status;
     v_is_new boolean := false;
 BEGIN
-    RAISE LOG 'get_or_create_bag: user=%, sid=%', p_user_id, p_session_id;
+    RAISE LOG 'get_or_create_bag: user=%, sid_hash=%', p_user_id, md5(coalesce(p_session_id, ''));
 
     IF p_user_id IS NULL AND p_session_id IS NULL THEN
         RAISE LOG 'get_or_create_bag: DENIED. Neither user nor session provided';
@@ -559,7 +559,7 @@ DECLARE
     v_guest_discount uuid;
     v_auth_discount uuid;
 BEGIN
-    RAISE LOG 'merge_guest_order: user=%, sid=%', p_user_id, p_session_id;
+    RAISE LOG 'merge_guest_order: user=%, sid_hash=%', p_user_id, md5(coalesce(p_session_id, ''));
 
     IF p_user_id IS NULL OR p_session_id IS NULL THEN
         RAISE LOG 'merge_guest_order: DENIED. Missing user or session';
@@ -721,8 +721,8 @@ AS $$
 DECLARE
     v_status public.order_status;
 BEGIN
-    RAISE LOG 'add_to_bag: order=%, offer=%, qty=%, uid=%, sid=%',
-        p_order_id, p_offer_id, p_quantity, auth.uid(), p_session_id;
+    RAISE LOG 'add_to_bag: order=%, offer=%, qty=%, uid=%, sid_hash=%',
+        p_order_id, p_offer_id, p_quantity, auth.uid(), md5(coalesce(p_session_id, ''));
 
     IF p_quantity <= 0 THEN
         RAISE LOG 'add_to_bag: DENIED. Invalid quantity=%', p_quantity;
@@ -737,8 +737,8 @@ BEGIN
     FOR UPDATE;
 
     IF NOT FOUND THEN
-        RAISE LOG 'add_to_bag: DENIED. No matching order=% with uid=% or sid=%',
-            p_order_id, auth.uid(), p_session_id;
+        RAISE LOG 'add_to_bag: DENIED. No matching order=% with uid=% or sid_hash=%',
+            p_order_id, auth.uid(), md5(coalesce(p_session_id, ''));
         RAISE EXCEPTION 'Order not found or access denied';
     END IF;
 
@@ -780,8 +780,8 @@ DECLARE
     v_subtotal numeric;
     v_status public.order_status;
 BEGIN
-    RAISE LOG 'apply_bag_coupon: order=%, code=%, uid=%, sid=%',
-        p_order_id, p_code, auth.uid(), p_session_id;
+    RAISE LOG 'apply_bag_coupon: order=%, code=%, uid=%, sid_hash=%',
+        p_order_id, p_code, auth.uid(), md5(coalesce(p_session_id, ''));
 
     -- Verify bag order is accessible by caller (owner or guest session)
     SELECT status INTO v_status
@@ -883,7 +883,7 @@ DECLARE
     v_dep numeric;
     v_order_number text;
 BEGIN
-    RAISE LOG 'checkout_bag: order=%, uid=%, sid=%', p_order_id, auth.uid(), p_session_id;
+    RAISE LOG 'checkout_bag: order=%, uid=%, sid_hash=%', p_order_id, auth.uid(), md5(coalesce(p_session_id, ''));
 
     -- Verify order exists, is accessible by caller, and status is bag
     SELECT status INTO v_status
@@ -1078,7 +1078,7 @@ BEGIN
                                         'source_url', o.source_url,
                                         'discount_badge', (
                                             SELECT CASE
-                                                WHEN d.discount_type = 'percentage' THEN d.discount_value::text || '% OFF'
+                                                WHEN d.discount_type = 'percentage' THEN trim(trailing '.' from trim(trailing '0' from d.discount_value::text)) || '% OFF'
                                                 WHEN d.discount_type = 'fixed' THEN 'SAVE KES ' || d.discount_value::integer::text
                                                 ELSE 'DEAL'
                                             END
