@@ -65,7 +65,16 @@ SELECT p.id AS product_id,
              JOIN offers o2 ON o2.product_id = pv2.id
           WHERE pv2.product_id = p.id AND o2.status = 'active'::offer_status AND o2.quantity > 0
           ORDER BY (o2.condition::text)) AS conditions,
-    ARRAY[public.asset_url(COALESCE(NULLIF(p.image, ''::text), min(NULLIF(pv.images[1], ''::text)), 'products/generic/default.webp'::text))] AS gallery,
+    COALESCE(
+        ( SELECT array_agg(DISTINCT public.asset_url(gi.img))
+          FROM ( SELECT p.image AS img
+                 UNION ALL
+                 SELECT unnest(pvg.images)
+                 FROM product_variants pvg
+                 WHERE pvg.product_id = p.id AND pvg.is_active = true ) gi
+          WHERE NULLIF(gi.img, ''::text) IS NOT NULL ),
+        ARRAY[public.asset_url('products/generic/default.webp'::text)]
+    ) AS gallery,
     min(o.price) AS representative_price,
     ( SELECT
                 CASE
