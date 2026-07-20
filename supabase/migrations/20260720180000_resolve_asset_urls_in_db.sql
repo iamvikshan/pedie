@@ -1,18 +1,18 @@
 -- 20260720180000_resolve_asset_urls_in_db.sql
 -- CDN resolution moves fully into the database (Decision 51); the app-side
--- resolver src/lib/utils/asset.ts (getCdnUrl) is retired. No direct table
--- selects for image resolution in the app: storefront reads go through views/RPCs.
+-- resolver src/lib/utils/asset.ts (getCdnUrl) is retired. Storefront reads go
+-- through cdn-resolving views/RPCs; no raw table selects for image resolution.
 --
--- asset_urls(text[]): array companion to asset_url(text).
--- offer_image_urls(offer_images, variant_images, product_image): the offer image
---   waterfall (offer images -> variant images -> product image -> generic), absolute.
--- vw_storefront_plp: product_images + gallery -> absolute (cascades to
---   vw_homepage_collections and get_filtered_products, which both read plp).
+-- asset_urls(text[]) + offer_image_urls(offer, variant, product): the offer
+--   image waterfall (offer images -> variant images -> product image -> generic),
+--   never mixing tiers. This is the PDP carousel source (get_pdp_data offers).
+-- vw_storefront_plp: product_images -> absolute (single card thumbnail). The
+--   redundant gallery column is dropped (a PDP concept with no plp consumer; the
+--   real gallery is get_pdp_data.offers[].images). Cascades: vw_homepage_collections
+--   and get_filtered_products are recreated without gallery.
 -- vw_storefront_bag_items + get_pdp_data: offer images via offer_image_urls.
--- vw_storefront_categories: categories projection with asset_url(image) AS image
---   (replaces the raw .from("categories") select in the app).
--- get_top_brands: now RETURNS TABLE with asset_url(logo) AS logo (was SETOF brands).
--- get_category_tree: dropped (YAGNI, no consumer; admin-prep leftover).
+-- vw_storefront_categories view + get_top_brands (resolved logo) replace raw reads.
+-- get_category_tree dropped (YAGNI, no consumer).
 
 -- ============================================================================
 -- Array + waterfall helpers
@@ -46,9 +46,11 @@ $function$;
 GRANT EXECUTE ON FUNCTION public.offer_image_urls(text[], text[], text) TO anon, authenticated, service_role;
 
 -- ============================================================================
--- vw_storefront_plp (cascades to vw_homepage_collections + get_filtered_products)
+-- vw_storefront_plp (gallery dropped). Cascade drops vw_homepage_collections,
+-- recreated below. get_filtered_products (a function) is recreated further down.
 -- ============================================================================
-CREATE OR REPLACE VIEW public.vw_storefront_plp WITH (security_invoker = true) AS
+DROP VIEW IF EXISTS public.vw_storefront_plp CASCADE;
+CREATE VIEW public.vw_storefront_plp WITH (security_invoker = true) AS
 SELECT p.id AS product_id,
     p.name AS product_name,
     p.slug AS product_slug,
@@ -65,16 +67,6 @@ SELECT p.id AS product_id,
              JOIN offers o2 ON o2.product_id = pv2.id
           WHERE pv2.product_id = p.id AND o2.status = 'active'::offer_status AND o2.quantity > 0
           ORDER BY (o2.condition::text)) AS conditions,
-    COALESCE(
-        ( SELECT array_agg(DISTINCT public.asset_url(gi.img))
-          FROM ( SELECT p.image AS img
-                 UNION ALL
-                 SELECT unnest(pvg.images)
-                 FROM product_variants pvg
-                 WHERE pvg.product_id = p.id AND pvg.is_active = true ) gi
-          WHERE NULLIF(gi.img, ''::text) IS NOT NULL ),
-        ARRAY[public.asset_url('products/generic/default.webp'::text)]
-    ) AS gallery,
     min(o.price) AS representative_price,
     ( SELECT
                 CASE
@@ -103,6 +95,48 @@ SELECT p.id AS product_id,
   WHERE p.is_active = true AND pv.is_active = true AND (b.id IS NULL OR b.is_active = true) AND o.status = 'active'::offer_status AND o.quantity > 0
   GROUP BY p.id, p.name, p.slug, b.name, b.slug, c.name, c.slug;
 GRANT SELECT ON public.vw_storefront_plp TO authenticated, anon;
+
+-- ============================================================================
+-- vw_homepage_collections (recreated after the cascade drop; no gallery key)
+-- ============================================================================
+CREATE VIEW public.vw_homepage_collections WITH (security_invoker = true) AS
+SELECT col.id AS collection_id,
+    col.title,
+    col.slug,
+    col.description,
+    col.type,
+    col.placement,
+    col.display_order,
+    col.max_items,
+    col.starts_at,
+    col.ends_at,
+    col.show_timer,
+    col.badge_text,
+    COALESCE(res.items, '[]'::jsonb) AS items,
+    COALESCE(res.item_count, 0::bigint) AS item_count
+   FROM collections col
+     LEFT JOIN LATERAL ( SELECT jsonb_agg(sub.item_card ORDER BY sub.rn) AS items,
+            count(sub.product_id) AS item_count
+           FROM ( SELECT jsonb_build_object('product_id', plp.product_id, 'product_name', plp.product_name, 'product_slug', plp.product_slug, 'product_images', plp.product_images, 'brand_name', plp.brand_name, 'brand_slug', plp.brand_slug, 'category_name', plp.category_name, 'category_slug', plp.category_slug, 'price_min', plp.price_min, 'price_max', plp.price_max, 'offer_count', plp.offer_count, 'conditions', plp.conditions, 'representative_price', plp.representative_price, 'discount_badge', plp.discount_badge, 'in_stock', plp.in_stock) AS item_card,
+                    plp.product_id,
+                    row_number() OVER (ORDER BY (
+                        CASE
+                            WHEN col.type = 'manual'::collection_type THEN ci.display_order
+                            ELSE 0
+                        END), plp.representative_price, plp.product_id) AS rn
+                   FROM collection_items ci
+                     JOIN vw_storefront_plp plp ON ci.product_id = plp.product_id
+                  WHERE ci.collection_id = col.id AND col.type = 'manual'::collection_type
+                UNION ALL
+                 SELECT jsonb_build_object('product_id', plp.product_id, 'product_name', plp.product_name, 'product_slug', plp.product_slug, 'product_images', plp.product_images, 'brand_name', plp.brand_name, 'brand_slug', plp.brand_slug, 'category_name', plp.category_name, 'category_slug', plp.category_slug, 'price_min', plp.price_min, 'price_max', plp.price_max, 'offer_count', plp.offer_count, 'conditions', plp.conditions, 'representative_price', plp.representative_price, 'discount_badge', plp.discount_badge, 'in_stock', plp.in_stock) AS item_card,
+                    plp.product_id,
+                    row_number() OVER (ORDER BY plp.representative_price, plp.product_id) AS rn
+                   FROM vw_storefront_plp plp
+                  WHERE (col.type = ANY (ARRAY['automatic'::collection_type, 'flash_sale'::collection_type])) AND (col.auto_rules IS NULL OR ((col.auto_rules ->> 'has_discount'::text)::boolean) IS DISTINCT FROM true OR plp.discount_badge IS NOT NULL)) sub
+          WHERE sub.rn <= COALESCE(col.max_items, 12)) res ON true
+  WHERE col.is_active = true AND (col.starts_at IS NULL OR col.starts_at <= now()) AND (col.ends_at IS NULL OR col.ends_at >= now())
+  ORDER BY col.display_order;
+GRANT SELECT ON public.vw_homepage_collections TO authenticated, anon;
 
 -- ============================================================================
 -- vw_storefront_bag_items
@@ -311,6 +345,127 @@ AS $function$
     LIMIT limit_count;
 $function$;
 GRANT EXECUTE ON FUNCTION public.get_top_brands(integer) TO anon, authenticated, service_role;
+
+-- ============================================================================
+-- get_filtered_products (recreated without gallery; reads the rebuilt plp)
+-- ============================================================================
+DROP FUNCTION IF EXISTS public.get_filtered_products(text, text[], text[], text[], text[], text[], jsonb, numeric, numeric, boolean, text, integer, integer, text);
+CREATE OR REPLACE FUNCTION public.get_filtered_products(p_category_slug text DEFAULT NULL::text, p_filter_categories text[] DEFAULT NULL::text[], p_filter_brands text[] DEFAULT NULL::text[], p_filter_colors text[] DEFAULT NULL::text[], p_conditions text[] DEFAULT NULL::text[], p_storage text[] DEFAULT NULL::text[], p_attributes jsonb DEFAULT NULL::jsonb, p_price_min numeric DEFAULT NULL::numeric, p_price_max numeric DEFAULT NULL::numeric, p_has_discount boolean DEFAULT NULL::boolean, p_sort text DEFAULT 'newest'::text, p_limit integer DEFAULT 25, p_offset integer DEFAULT 0, p_search_query text DEFAULT NULL::text)
+ RETURNS TABLE(product_id uuid, product_name text, product_slug text, product_images text[], brand_name text, brand_slug text, category_name text, category_slug text, price_min numeric, price_max numeric, offer_count bigint, conditions text[], representative_price numeric, discount_badge text, in_stock boolean)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+    IF p_conditions = '{}'::text[] THEN p_conditions := NULL; END IF;
+    IF p_storage = '{}'::text[] THEN p_storage := NULL; END IF;
+    IF p_filter_colors = '{}'::text[] THEN p_filter_colors := NULL; END IF;
+    IF p_filter_categories = '{}'::text[] THEN p_filter_categories := NULL; END IF;
+    IF p_filter_brands = '{}'::text[] THEN p_filter_brands := NULL; END IF;
+
+    IF p_attributes IS NOT NULL AND jsonb_typeof(p_attributes) != 'object' THEN
+        RAISE EXCEPTION 'p_attributes must be a JSON object';
+    END IF;
+
+    p_limit := LEAST(GREATEST(p_limit, 1), 100);
+    p_offset := GREATEST(p_offset, 0);
+
+    RETURN QUERY
+    SELECT
+        plp.product_id,
+        plp.product_name,
+        plp.product_slug,
+        plp.product_images,
+        plp.brand_name,
+        plp.brand_slug,
+        plp.category_name,
+        plp.category_slug,
+        plp.price_min,
+        plp.price_max,
+        plp.offer_count,
+        plp.conditions,
+        plp.representative_price,
+        plp.discount_badge,
+        plp.in_stock
+    FROM public.vw_storefront_plp plp
+    WHERE
+      (p_price_min IS NULL OR plp.price_max >= p_price_min)
+      AND (p_price_max IS NULL OR plp.price_min <= p_price_max)
+      AND (
+          p_search_query IS NULL
+          OR plp.product_id IN (
+              SELECT id FROM public.products
+              WHERE fts @@ websearch_to_tsquery('english', p_search_query)
+          )
+      )
+      AND (
+          p_conditions IS NULL
+          OR plp.conditions && p_conditions
+      )
+      AND (
+          p_storage IS NULL
+          OR EXISTS (
+              SELECT 1 FROM public.product_variants pv
+              WHERE pv.product_id = plp.product_id
+                AND pv.storage = ANY(p_storage)
+          )
+      )
+      AND (
+          p_filter_colors IS NULL
+          OR EXISTS (
+              SELECT 1
+              FROM public.product_variants pv
+              JOIN public.color_dictionary cd ON pv.color = cd.name
+              WHERE pv.product_id = plp.product_id
+                AND cd.family = ANY(p_filter_colors)
+          )
+      )
+      AND (
+          p_category_slug IS NULL
+          OR plp.category_slug = p_category_slug
+      )
+      AND (
+          p_filter_categories IS NULL
+          OR plp.category_slug = ANY(p_filter_categories)
+      )
+      AND (
+          p_filter_brands IS NULL
+          OR plp.brand_slug = ANY(p_filter_brands)
+      )
+      AND (
+          p_has_discount IS NULL
+          OR (p_has_discount = true AND plp.discount_badge IS NOT NULL)
+          OR (p_has_discount = false AND plp.discount_badge IS NULL)
+      )
+      AND (
+          p_attributes IS NULL
+          OR p_attributes = '{}'::jsonb
+          OR NOT EXISTS (
+              SELECT 1
+              FROM jsonb_each(p_attributes) kv
+              LEFT JOIN public.attributes a ON a.code = kv.key
+              WHERE a.id IS NULL OR NOT EXISTS (
+                  SELECT 1
+              FROM jsonb_array_elements_text(kv.value) val
+              JOIN public.product_attribute_values pav
+                ON pav.product_id IN (SELECT pr.id FROM public.product_variants pr WHERE pr.product_id = plp.product_id)
+                   AND pav.attribute_id = a.id
+                  LEFT JOIN public.attribute_options ao
+                    ON pav.option_id = ao.id
+                  WHERE COALESCE(ao.option_value, pav.text_value) = val
+              )
+          )
+      )
+    ORDER BY
+        CASE WHEN p_sort = 'price-asc'  THEN plp.representative_price END ASC,
+        CASE WHEN p_sort = 'price-desc' THEN plp.representative_price END DESC,
+        CASE WHEN p_sort = 'newest'     THEN plp.product_id      END DESC,
+        plp.product_id DESC
+    LIMIT p_limit
+    OFFSET p_offset;
+END;
+$function$;
+GRANT EXECUTE ON FUNCTION public.get_filtered_products(text, text[], text[], text[], text[], text[], jsonb, numeric, numeric, boolean, text, integer, integer, text) TO anon, authenticated, service_role;
 
 -- ============================================================================
 -- get_category_tree: dropped (YAGNI, no consumer)

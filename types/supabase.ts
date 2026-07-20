@@ -1477,7 +1477,6 @@ export type Database = {
           category_slug: string | null
           conditions: string[] | null
           discount_badge: string | null
-          gallery: string[] | null
           in_stock: boolean | null
           offer_count: number | null
           price_max: number | null
@@ -1563,7 +1562,6 @@ export type Database = {
           category_slug: string
           conditions: string[]
           discount_badge: string
-          gallery: string[]
           in_stock: boolean
           offer_count: number
           price_max: number
