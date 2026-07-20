@@ -10,6 +10,11 @@ export type Json =
   | Json[]
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.5"
+  }
   public: {
     Tables: {
       attribute_options: {
@@ -1237,8 +1242,7 @@ export type Database = {
       }
       vw_global_seo_jsonld: {
         Row: {
-          organization_jsonld: Json | null
-          website_jsonld: Json | null
+          jsonld: Json | null
         }
         Relationships: []
       }
@@ -1423,6 +1427,7 @@ export type Database = {
         Args: { p_code: string; p_order_id: string; p_session_id?: string }
         Returns: undefined
       }
+      asset_url: { Args: { p_key: string }; Returns: string }
       checkout_bag: {
         Args: { p_order_id: string; p_session_id?: string }
         Returns: string
@@ -1725,4 +1730,3 @@ export const Constants = {
     },
   },
 } as const
-
