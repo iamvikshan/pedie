@@ -1,6 +1,5 @@
 "use client"
 
-import { getCdnUrl } from "@/lib/utils/asset"
 import { PublicCategoriesRow } from "@schemas/supazod"
 import Image from "next/image"
 
@@ -25,7 +24,7 @@ export function ShopHero({ category, searchQuery }: ShopHeroProps) {
   } else if (isCategory && category) {
     title = category.name
     description = category.description || defaultText
-    imageUrl = category.image ? getCdnUrl(category.image) : null
+    imageUrl = category.image || null
   }
 
   return (

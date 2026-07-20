@@ -2,7 +2,6 @@ import { useMemo } from "react"
 import { Badge } from "@components/ui/badge"
 import { formatPrice } from "@/lib/format"
 import { ProductCard } from "@/app/(store)/_components/product-card"
-import { getCdnUrl } from "@/lib/utils/asset"
 import { TbFlame } from "react-icons/tb"
 import type { PublicVwStorefrontPlpRow } from "@schemas/supazod"
 
@@ -14,9 +13,7 @@ export type CatalogCardProps = {
 export function CatalogCard({ row, priority }: CatalogCardProps) {
   const name = row.product_name ?? ""
   const imagePath = row.product_images?.[0] ?? ""
-  const imageUrl = imagePath
-    ? getCdnUrl(imagePath)
-    : "/products/generic/default.webp"
+  const imageUrl = imagePath || "/products/generic/default.webp"
 
   const href = `/products/${row.product_slug}`
 

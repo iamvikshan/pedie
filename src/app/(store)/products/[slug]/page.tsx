@@ -1,6 +1,5 @@
 import { ProductPageLayout } from "@/app/(store)/products/[slug]/_components/product-page-layout"
 import { constructMetadata } from "@/lib/seo/metadata"
-import { getCdnUrl } from "@/lib/utils/asset"
 import type { ProductPageProps } from "@app-types/ui/navigation"
 import { getRelatedStorefrontProducts, getStorefrontPDP } from "@data/offers"
 import { getStorefrontReviews } from "@data/reviews"
@@ -41,7 +40,7 @@ export async function generateMetadata({
     meta.description = descVal
   }
   meta.url = `/products/${product.product_slug}`
-  meta.image = getCdnUrl(product.product_image)
+  meta.image = product.product_image
 
   return constructMetadata(meta)
 }
