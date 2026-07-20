@@ -131,13 +131,12 @@ export default function ProductDetailClient({
   }, [])
 
   const warrantyMonths = getWarrantyMonths(selectedOffer?.condition)
-  const displayImages = useMemo(() => {
-    return selectedOffer?.images && selectedOffer.images.length > 0
-      ? selectedOffer.images
-      : product.product_image
-        ? [product.product_image]
-        : []
-  }, [selectedOffer, product])
+  // Offer images come from get_pdp_data via the DB waterfall (offer -> variant ->
+  // product -> generic), so they are always present; no UI-side fallback needed.
+  const displayImages = useMemo(
+    () => selectedOffer?.images ?? [],
+    [selectedOffer],
+  )
 
   const renderMobileHeader = () => (
     <div className='md:hidden flex flex-col gap-1 mb-4'>
