@@ -26,7 +26,7 @@ IMMUTABLE
 PARALLEL SAFE
 AS $function$
     SELECT CASE
-        WHEN p_key IS NULL OR btrim(p_key) = '' THEN NULL
+        WHEN p_key IS NULL OR btrim(p_key) = '' THEN 'https://stuff.pedie.tech/products/generic/default.webp'
         WHEN p_key LIKE 'http%' THEN p_key
         ELSE 'https://stuff.pedie.tech/' || ltrim(p_key, '/')
     END

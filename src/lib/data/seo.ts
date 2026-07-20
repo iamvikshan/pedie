@@ -12,7 +12,7 @@ import {
  * Components: a missing row resolves to null; query/validation failures are
  * logged with structured context and also resolve to null.
  */
-function runJsonldEffect(
+export function runJsonldEffect(
   action: string,
   annotations: Record<string, unknown>,
   effect: Effect.Effect<
@@ -25,8 +25,8 @@ function runJsonldEffect(
       // INTENTIONAL: a missing SEO row is a valid empty result, not an error.
       Effect.catchTag("NotFoundError", () => Effect.succeed(null)),
       Effect.catchAll(error =>
-        Effect.logError(`${action} failed`).pipe(
-          Effect.annotateLogs({ ...annotations, error }),
+        Effect.logError("SEO JSON-LD fetch failed").pipe(
+          Effect.annotateLogs({ action, ...annotations, error }),
           Effect.as(null),
         ),
       ),

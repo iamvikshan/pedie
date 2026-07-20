@@ -211,7 +211,11 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
             aria-label='Search devices'
             aria-autocomplete='list'
             aria-expanded={showDropdown && suggestions.length > 0}
-            aria-controls='search-suggestions'
+            aria-controls={
+              showDropdown && suggestions.length > 0
+                ? "search-suggestions"
+                : undefined
+            }
             aria-activedescendant={
               activeIndex >= 0 ? `search-suggestion-${activeIndex}` : undefined
             }
