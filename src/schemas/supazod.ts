@@ -1319,8 +1319,7 @@ export const publicVwCategorySeoJsonldRowSchema = z.object({
 });
 
 export const publicVwGlobalSeoJsonldRowSchema = z.object({
-  organization_jsonld: jsonSchema.nullable(),
-  website_jsonld: jsonSchema.nullable(),
+  jsonld: jsonSchema.nullable(),
 });
 
 export const publicVwHomepageCollectionsRowSchema = z.object({
@@ -1499,6 +1498,12 @@ export const publicApplyBagCouponArgsSchema = z.object({
 });
 
 export const publicApplyBagCouponReturnsSchema = z.undefined();
+
+export const publicAssetUrlArgsSchema = z.object({
+  p_key: z.string(),
+});
+
+export const publicAssetUrlReturnsSchema = z.string();
 
 export const publicCheckoutBagArgsSchema = z.object({
   p_order_id: z.string(),
@@ -1881,6 +1886,8 @@ export type PublicApplyBagCouponArgs = z.infer<
 export type PublicApplyBagCouponReturns = z.infer<
   typeof publicApplyBagCouponReturnsSchema
 >;
+export type PublicAssetUrlArgs = z.infer<typeof publicAssetUrlArgsSchema>;
+export type PublicAssetUrlReturns = z.infer<typeof publicAssetUrlReturnsSchema>;
 export type PublicCheckoutBagArgs = z.infer<typeof publicCheckoutBagArgsSchema>;
 export type PublicCheckoutBagReturns = z.infer<
   typeof publicCheckoutBagReturnsSchema
