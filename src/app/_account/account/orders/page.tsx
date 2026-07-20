@@ -1,4 +1,4 @@
-import { formatKes } from "@/lib/format/price"
+import { formatPrice } from "@/lib/format"
 import { requireAuth } from "@lib/auth"
 import { getOrdersByUser } from "@/lib/data/orders"
 import Link from "next/link"
@@ -55,7 +55,7 @@ export default async function OrdersListPage() {
                     {order.payment_method}
                   </span>
                   <span className='font-medium text-ink'>
-                    {formatKes(order.total_amount)}
+                    {formatPrice(order.total_amount)}
                   </span>
                 </div>
               </div>

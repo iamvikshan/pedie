@@ -3,6 +3,16 @@
 **TL;DR**: Chronological log of documentation ingestion, updates, and lint
 audits.
 
+## [2026-07-14] lint | alpha 1 storefront polish sprint completed
+
+Completed all tasks for v3.0.0-alpha.1: removed legacy WhatsApp checkout
+redirect redirect-override, cleaned up inline colors to leverage Tailwind v4
+semantic design tokens, wired condition facet counters to /shop pages,
+propagated hasDiscount deals toggle to sidebar filter and badge UIs, rewired all
+storefront and transactional email price displays to consume formatPrice()
+directly, deleted obsolete .gossip/evershop/ directory, and performed a
+comprehensive wiki and master execution roadmap updates.
+
 ## [2026-07-14] ingest | review fixes and money architecture
 
 Resolved all P0/P1 code review issues: attributes GRANT SELECT, variant selector
@@ -292,6 +302,36 @@ Verified B1/B2/B3 execution: all `SET search_path` across migrations now
 groups renamed to `_admin`/`_account` with all import paths updated. Roadmap
 updated (Blockers resolved, D5/D10 resolved, Risk Matrix updated). Report:
 `.gossip/prealpha_blocker_clearance_REPORT.md`.
+
+## [2026-07-15] lint | bag rename + effect-ts + structured logging
+
+Full stack order status rename `draft` → `bag`: 6 SQL files (enum, tables,
+views, RPCs, seed). JSON-LD view rewritten as product-level aggregation. Guest
+cart fix via `p_session_id` parameter. `src/lib/effect.ts` created with
+`rpcEffect`/`runSafe` pattern and tagged errors. Structured logging added to all
+RPCs and server action catch blocks. 38 TypeScript errors fixed across 7 source
+files. `bun run check` passes at 0 errors in touched files. See
+`.gossip/bag_rename_effect_ts_REPORT.md`.
+
+## [2026-07-16] ingest | standalone migrate/ project — prompts ported from in.js
+
+Ported interactive prompt primitives (confirm, select, textInput) from the
+bundled `in.js` into `migrate/src/prompt.ts`. Integrated into CLI: `backup -i`,
+`restore -i`, `init` with credential prompts. Using Bun stdin/stdout with TTY
+detection, no npm prompt library.
+
+## [2026-07-16] ingest | standalone migrate/ project spun off from scripts/migrate.ts
+
+Created `migrate/` as a strictly typesafe standalone workspace backup/restore
+tool. Uses `~/.migraterc` for config. CLI: `backup`, `restore`, `list`,
+`config`, `init`. Bun APIs exclusively. Deps: `aws4fetch` only.
+
+## [2026-07-16] ingest | migrate/ evolved to project-agnostic CLI tool
+
+R2 storage now `projects/[project]/[package]/[key]`. New commands: `switch`,
+`project`, `build`, `publish`. Auto-detects project from git remote origin.
+Ports build/publish from release-cleanup, tooling configs from pedie (stripped
+React). Isolated `bun check` passes with 0 errors.
 
 ## See also
 

@@ -427,12 +427,12 @@ AS $$
 $$;
 GRANT EXECUTE ON FUNCTION public.get_top_brands(int) TO authenticated, anon;
 
--- 6. Initialize or Retrieve Active Order RPC
-CREATE OR REPLACE FUNCTION public.get_or_create_active_order(
+-- 6. Initialize or Retrieve Bag RPC
+CREATE OR REPLACE FUNCTION public.get_or_create_bag(
     p_user_id uuid DEFAULT NULL,
     p_session_id text DEFAULT NULL
 )
-RETURNS jsonb  -- Changed from uuid to jsonb
+RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = 'public'
@@ -442,11 +442,15 @@ DECLARE
     v_order_status public.order_status;
     v_is_new boolean := false;
 BEGIN
+    RAISE LOG 'get_or_create_bag: user=%, sid=%', p_user_id, p_session_id;
+
     IF p_user_id IS NULL AND p_session_id IS NULL THEN
+        RAISE LOG 'get_or_create_bag: DENIED. Neither user nor session provided';
         RAISE EXCEPTION 'Either p_user_id or p_session_id must be provided';
     END IF;
 
     IF p_user_id IS NOT NULL AND p_user_id IS DISTINCT FROM auth.uid() THEN
+        RAISE LOG 'get_or_create_bag: DENIED. uid mismatch: % vs %', p_user_id, auth.uid();
         RAISE EXCEPTION 'Unauthorized order access';
     END IF;
 
@@ -476,22 +480,23 @@ BEGIN
         );
     END IF;
 
-    -- PRIORITY 2: Check for draft order
+    -- PRIORITY 2: Check for bag order
     IF p_user_id IS NOT NULL THEN
         SELECT id, status INTO v_order_id, v_order_status
         FROM public.orders
         WHERE user_id = p_user_id
-          AND status = 'draft'::public.order_status
+          AND status = 'bag'::public.order_status
         LIMIT 1;
     ELSE
         SELECT id, status INTO v_order_id, v_order_status
         FROM public.orders
         WHERE sid = p_session_id
-          AND status = 'draft'::public.order_status
+          AND status = 'bag'::public.order_status
         LIMIT 1;
     END IF;
 
     IF v_order_id IS NOT NULL THEN
+        RAISE LOG 'get_or_create_bag: found existing bag=%', v_order_id;
         RETURN jsonb_build_object(
             'order_id', v_order_id,
             'status', v_order_status::text,
@@ -499,42 +504,43 @@ BEGIN
         );
     END IF;
 
-    -- PRIORITY 3: Create new draft
+    -- PRIORITY 3: Create new bag
     IF p_user_id IS NOT NULL THEN
         BEGIN
             INSERT INTO public.orders (user_id, status)
-            VALUES (p_user_id, 'draft'::public.order_status)
+            VALUES (p_user_id, 'bag'::public.order_status)
             RETURNING id INTO v_order_id;
         EXCEPTION WHEN unique_violation THEN
             SELECT id INTO v_order_id
             FROM public.orders
             WHERE user_id = p_user_id
-              AND status = 'draft'::public.order_status;
+              AND status = 'bag'::public.order_status;
         END;
     ELSE
         BEGIN
             INSERT INTO public.orders (sid, status)
-            VALUES (p_session_id, 'draft'::public.order_status)
+            VALUES (p_session_id, 'bag'::public.order_status)
             RETURNING id INTO v_order_id;
         EXCEPTION WHEN unique_violation THEN
             SELECT id INTO v_order_id
             FROM public.orders
             WHERE sid = p_session_id
-              AND status = 'draft'::public.order_status;
+              AND status = 'bag'::public.order_status;
         END;
     END IF;
 
     v_is_new := true;
+    RAISE LOG 'get_or_create_bag: created new bag=%', v_order_id;
 
     RETURN jsonb_build_object(
         'order_id', v_order_id,
-        'status', 'draft',
+        'status', 'bag',
         'is_new', v_is_new
     );
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION public.get_or_create_active_order(uuid, text) TO authenticated, anon;
+GRANT EXECUTE ON FUNCTION public.get_or_create_bag(uuid, text) TO authenticated, anon;
 
 -- 7. Guest-to-User Order Merge RPC
 CREATE OR REPLACE FUNCTION public.merge_guest_order(
@@ -553,21 +559,25 @@ DECLARE
     v_guest_discount uuid;
     v_auth_discount uuid;
 BEGIN
+    RAISE LOG 'merge_guest_order: user=%, sid=%', p_user_id, p_session_id;
+
     IF p_user_id IS NULL OR p_session_id IS NULL THEN
+        RAISE LOG 'merge_guest_order: DENIED. Missing user or session';
         RAISE EXCEPTION 'Both p_user_id and p_session_id are required for merging';
     END IF;
 
     -- Fetch guest order ID
     SELECT id, discount_id INTO v_guest_order_id, v_guest_discount
     FROM public.orders
-    WHERE sid = p_session_id AND status = 'draft'::public.order_status
+    WHERE sid = p_session_id AND status = 'bag'::public.order_status
     FOR UPDATE;
 
-    -- Fetch or create authenticated active order ID
-    v_auth_order_id := ((public.get_or_create_active_order(p_user_id, NULL)) ->> 'order_id')::uuid;
+    -- Fetch or create authenticated bag
+    v_auth_order_id := ((public.get_or_create_bag(p_user_id, NULL)) ->> 'order_id')::uuid;
 
     -- If guest order doesn't exist, or is same as authenticated order, return auth order
     IF v_guest_order_id IS NULL OR v_guest_order_id = v_auth_order_id THEN
+        RAISE LOG 'merge_guest_order: no-op. No guest order to merge';
         RETURN v_auth_order_id;
     END IF;
 
@@ -602,6 +612,7 @@ BEGIN
 
     -- Delete the guest order
     DELETE FROM public.orders WHERE id = v_guest_order_id;
+    RAISE LOG 'merge_guest_order: merged guest order % into %', v_guest_order_id, v_auth_order_id;
 
     RETURN v_auth_order_id;
 END;
@@ -622,6 +633,8 @@ AS $$
 DECLARE
     v_receipt json;
 BEGIN
+    RAISE LOG 'get_order_receipt_json: order=%', p_order_id;
+
     SELECT json_build_object(
         'id', o.id,
         'order_number', o.order_number,
@@ -680,6 +693,11 @@ BEGIN
     LEFT JOIN public.profiles p ON o.user_id = p.id
     WHERE o.id = p_order_id AND (o.user_id IS NULL OR o.user_id = auth.uid() OR public.is_admin());
 
+    IF NOT FOUND THEN
+        RAISE LOG 'get_order_receipt_json: DENIED. No order=% with uid=%', p_order_id, auth.uid();
+        RAISE EXCEPTION 'Order not found or access denied';
+    END IF;
+
     RETURN v_receipt;
 END;
 $$;
@@ -689,10 +707,11 @@ GRANT EXECUTE ON FUNCTION public.get_order_receipt_json(uuid) TO authenticated, 
 -- ==========================================
 -- ATOMIC CART UPSERT
 -- ==========================================
-CREATE OR REPLACE FUNCTION public.add_to_draft_order(
+CREATE OR REPLACE FUNCTION public.add_to_bag(
     p_order_id uuid,
     p_offer_id uuid,
-    p_quantity int DEFAULT 1
+    p_quantity int DEFAULT 1,
+    p_session_id text DEFAULT NULL
 )
 RETURNS void
 LANGUAGE plpgsql
@@ -702,19 +721,31 @@ AS $$
 DECLARE
     v_status public.order_status;
 BEGIN
-    -- Verify the draft order is accessible by caller (owner or guest session)
+    RAISE LOG 'add_to_bag: order=%, offer=%, qty=%, uid=%, sid=%',
+        p_order_id, p_offer_id, p_quantity, auth.uid(), p_session_id;
+
+    IF p_quantity <= 0 THEN
+        RAISE LOG 'add_to_bag: DENIED. Invalid quantity=%', p_quantity;
+        RAISE EXCEPTION 'Quantity must be positive' USING ERRCODE = 'check_violation';
+    END IF;
+
+    -- Verify the bag order is accessible by caller (owner or guest session)
     SELECT status INTO v_status
     FROM public.orders
     WHERE id = p_order_id
-      AND (user_id = auth.uid() OR sid = public.session_id())
+      AND (user_id = auth.uid() OR sid = p_session_id)
     FOR UPDATE;
 
     IF NOT FOUND THEN
+        RAISE LOG 'add_to_bag: DENIED. No matching order=% with uid=% or sid=%',
+            p_order_id, auth.uid(), p_session_id;
         RAISE EXCEPTION 'Order not found or access denied';
     END IF;
 
-    IF v_status IS DISTINCT FROM 'draft'::public.order_status THEN
-        RAISE EXCEPTION 'Order is not in active draft state';
+    IF v_status IS DISTINCT FROM 'bag'::public.order_status THEN
+        RAISE LOG 'add_to_bag: DENIED. Order=% has status=%, expected bag',
+            p_order_id, v_status;
+        RAISE EXCEPTION 'Order is not a bag';
     END IF;
 
     INSERT INTO public.order_items (order_id, offer_id, quantity)
@@ -723,14 +754,15 @@ BEGIN
     DO UPDATE SET quantity = public.order_items.quantity + EXCLUDED.quantity;
 END;
 $$;
-GRANT EXECUTE ON FUNCTION public.add_to_draft_order(uuid, uuid, int) TO authenticated, anon;
+GRANT EXECUTE ON FUNCTION public.add_to_bag(uuid, uuid, int, text) TO authenticated, anon;
 
 -- ==========================================
--- ATOMIC ACTIVE-ORDER COUPON APPLICATION
+-- ATOMIC BAG COUPON APPLICATION
 -- ==========================================
-CREATE OR REPLACE FUNCTION public.apply_active_order_coupon(
+CREATE OR REPLACE FUNCTION public.apply_bag_coupon(
     p_order_id uuid,
-    p_code text
+    p_code text,
+    p_session_id text DEFAULT NULL
 )
 RETURNS void
 LANGUAGE plpgsql
@@ -748,20 +780,24 @@ DECLARE
     v_subtotal numeric;
     v_status public.order_status;
 BEGIN
-    -- Verify active order is accessible by caller (owner or guest session)
-    -- and is still a draft before mutating discount fields.
+    RAISE LOG 'apply_bag_coupon: order=%, code=%, uid=%, sid=%',
+        p_order_id, p_code, auth.uid(), p_session_id;
+
+    -- Verify bag order is accessible by caller (owner or guest session)
     SELECT status INTO v_status
     FROM public.orders
     WHERE id = p_order_id
-      AND (user_id = auth.uid() OR (user_id IS NULL AND sid = public.session_id()))
+      AND (user_id = auth.uid() OR (user_id IS NULL AND sid = p_session_id))
     FOR UPDATE;
 
     IF NOT FOUND THEN
+        RAISE LOG 'apply_bag_coupon: DENIED. Order not found or access denied for order=%', p_order_id;
         RAISE EXCEPTION 'Order not found or access denied';
     END IF;
 
-    IF v_status IS DISTINCT FROM 'draft'::public.order_status THEN
-        RAISE EXCEPTION 'Order is not in active draft state';
+    IF v_status IS DISTINCT FROM 'bag'::public.order_status THEN
+        RAISE LOG 'apply_bag_coupon: DENIED. Order=% has status=%, expected bag', p_order_id, v_status;
+        RAISE EXCEPTION 'Order is not a bag';
     END IF;
 
     IF p_code IS NULL OR trim(p_code) = '' THEN
@@ -780,22 +816,27 @@ BEGIN
     WHERE lower(discount_code) = lower(trim(p_code));
 
     IF NOT FOUND THEN
+        RAISE LOG 'apply_bag_coupon: DENIED. Invalid code=%', p_code;
         RAISE EXCEPTION 'Invalid promo code';
     END IF;
 
     IF NOT v_is_active THEN
+        RAISE LOG 'apply_bag_coupon: DENIED. Code=% is inactive', p_code;
         RAISE EXCEPTION 'Promo code is inactive';
     END IF;
 
     IF v_valid_from > now() THEN
+        RAISE LOG 'apply_bag_coupon: DENIED. Code=% not active yet (starts %)', p_code, v_valid_from;
         RAISE EXCEPTION 'Promo code is not active yet';
     END IF;
 
     IF v_valid_through IS NOT NULL AND v_valid_through < now() THEN
+        RAISE LOG 'apply_bag_coupon: DENIED. Code=% expired at %', p_code, v_valid_through;
         RAISE EXCEPTION 'Promo code has expired';
     END IF;
 
     IF v_max_uses IS NOT NULL AND v_current_uses >= v_max_uses THEN
+        RAISE LOG 'apply_bag_coupon: DENIED. Code=% usage limit reached (%)', p_code, v_max_uses;
         RAISE EXCEPTION 'Promo code usage limit reached';
     END IF;
 
@@ -806,6 +847,8 @@ BEGIN
     WHERE oi.order_id = p_order_id;
 
     IF v_subtotal < v_min_value THEN
+        RAISE LOG 'apply_bag_coupon: DENIED. Subtotal=% below minimum=% for code=%',
+            v_subtotal, v_min_value, p_code;
         RAISE EXCEPTION 'Order value does not meet the minimum requirement of %', v_min_value;
     END IF;
 
@@ -818,13 +861,14 @@ BEGIN
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION public.apply_active_order_coupon(uuid, text) TO authenticated, anon;
+GRANT EXECUTE ON FUNCTION public.apply_bag_coupon(uuid, text, text) TO authenticated, anon;
 
 -- ==========================================
--- ATOMIC ACTIVE-ORDER STATE CHECKOUT
+-- ATOMIC BAG STATE CHECKOUT
 -- ==========================================
-CREATE OR REPLACE FUNCTION public.checkout_active_order(
-    p_order_id uuid
+CREATE OR REPLACE FUNCTION public.checkout_bag(
+    p_order_id uuid,
+    p_session_id text DEFAULT NULL
 )
 RETURNS uuid
 LANGUAGE plpgsql
@@ -839,19 +883,23 @@ DECLARE
     v_dep numeric;
     v_order_number text;
 BEGIN
-    -- Verify order exists, is accessible by caller, and status is draft
+    RAISE LOG 'checkout_bag: order=%, uid=%, sid=%', p_order_id, auth.uid(), p_session_id;
+
+    -- Verify order exists, is accessible by caller, and status is bag
     SELECT status INTO v_status
     FROM public.orders
     WHERE id = p_order_id
-      AND (user_id = auth.uid() OR sid = public.session_id())
+      AND (user_id = auth.uid() OR sid = p_session_id)
     FOR UPDATE;
 
     IF NOT FOUND THEN
+        RAISE LOG 'checkout_bag: DENIED. Order not found or access denied for order=%', p_order_id;
         RAISE EXCEPTION 'Order not found or access denied';
     END IF;
 
-    IF v_status IS DISTINCT FROM 'draft'::public.order_status THEN
-        RAISE EXCEPTION 'Order is not in active draft state';
+    IF v_status IS DISTINCT FROM 'bag'::public.order_status THEN
+        RAISE LOG 'checkout_bag: DENIED. Order=% has status=%, expected bag', p_order_id, v_status;
+        RAISE EXCEPTION 'Order is not a bag';
     END IF;
 
     -- Ensure there are items in the order
@@ -860,6 +908,7 @@ BEGIN
         FROM public.order_items 
         WHERE order_id = p_order_id
     ) THEN
+        RAISE LOG 'checkout_bag: DENIED. Empty order=%', p_order_id;
         RAISE EXCEPTION 'Cannot checkout an empty order';
     END IF;
 
@@ -876,6 +925,7 @@ BEGIN
         LEFT JOIN public.offers off ON oi.offer_id = off.id AND off.status = 'active'::public.offer_status AND off.quantity > 0
         WHERE oi.order_id = p_order_id AND off.id IS NULL
     ) THEN
+        RAISE LOG 'checkout_bag: DENIED. One or more items in order=% unavailable', p_order_id;
         RAISE EXCEPTION 'One or more items in your cart are no longer available';
     END IF;
 
@@ -889,10 +939,11 @@ BEGIN
     -- Fetch exact math from view:
     SELECT subtotal, discount_total, shipping_cost, deposit_amount 
     INTO v_sub, v_disc, v_ship, v_dep
-    FROM public.vw_active_order_totals
+    FROM public.vw_bag_totals
     WHERE order_id = p_order_id;
 
     IF v_sub = 0 THEN
+        RAISE LOG 'checkout_bag: DENIED. Empty order=% (zero subtotal)', p_order_id;
         RAISE EXCEPTION 'Cannot checkout an empty order';
     END IF;
 
@@ -903,7 +954,6 @@ BEGIN
     END IF;
 
     -- Flip state and store frozen totals
-    -- This update will trigger reduce_stock_on_order_conversion and increment_discount_uses_on_order
     UPDATE public.orders
     SET status = 'payment_due'::public.order_status,
         order_number = v_order_number,
@@ -915,11 +965,12 @@ BEGIN
         updated_at = now()
     WHERE id = p_order_id;
 
+    RAISE LOG 'checkout_bag: success. order=% transitioned to payment_due', p_order_id;
     RETURN p_order_id;
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION public.checkout_active_order(uuid) TO authenticated, anon;
+GRANT EXECUTE ON FUNCTION public.checkout_bag(uuid, text) TO authenticated, anon;
 
 
 

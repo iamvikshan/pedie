@@ -1,18 +1,10 @@
-import {
-  deleteAsset,
-  downloadAsset,
-  listAssets,
-  uploadAsset,
-} from "@/lib/admin/r2Edge"
+import { AwsClient } from "aws4fetch"
 
+const R2_BUCKET = "pedie-stuff"
 const TEMP_TAR_PATH = "/tmp/migration.tar.gz"
 const EVERSHOP_REPO = "https://github.com/evershopcommerce/evershop.git"
 
-const s = (p: string) => (p.startsWith("/") ? p.slice(1) : p)
-
-async function runBackup(): Promise<void> {
-  console.log("Starting workspace migration backup...")
-
+function getR2Client(): AwsClient {
   const accountId = process.env.R2_ACCOUNT_ID
   const accessKeyId = process.env.R2_ACCESS_KEY_ID
   const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY
@@ -21,6 +13,102 @@ async function runBackup(): Promise<void> {
       "Missing Cloudflare R2 credentials (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY) in environment.",
     )
   }
+  return new AwsClient({
+    accessKeyId,
+    secretAccessKey,
+    service: "s3",
+    region: "auto",
+  })
+}
+
+function r2Endpoint(key: string): string {
+  const sanitized = key.replace(/^\/+/, "")
+  const encoded = sanitized.split("/").map(encodeURIComponent).join("/")
+  return `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${R2_BUCKET}/${encoded}`
+}
+
+type R2Asset = { key: string; size: number; etag: string; lastModified: string }
+
+function parseContentBlock(b: string): R2Asset | null {
+  const getVal = (re: RegExp) => {
+    const m = b.match(re)
+    return m?.[1] ?? ""
+  }
+  const key = getVal(/<Key>(.*?)<\/Key>/)
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+  if (!key) return null
+  return {
+    key,
+    size: Number(getVal(/<Size>(.*?)<\/Size>/) || 0),
+    etag: getVal(/<ETag>(.*?)<\/ETag>/).replace(/"/g, ""),
+    lastModified: getVal(/<LastModified>(.*?)<\/LastModified>/),
+  }
+}
+
+async function r2List(prefix?: string): Promise<R2Asset[]> {
+  const client = getR2Client()
+  const results: R2Asset[] = []
+  let token: string | null = null
+  for (;;) {
+    const q = new URLSearchParams({ "list-type": "2" })
+    if (prefix) q.append("prefix", prefix)
+    if (token) q.append("continuation-token", token)
+    const url = `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${R2_BUCKET}?${q}`
+    const res = await client.fetch(url, { method: "GET" })
+    if (!res.ok)
+      throw new Error(`R2 list failed: ${res.status} ${await res.text()}`)
+    const xml = await res.text()
+    for (const m of xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)) {
+      const asset = parseContentBlock(m[1] ?? "")
+      if (asset) results.push(asset)
+    }
+    if (!xml.includes("<IsTruncated>true</IsTruncated>")) break
+    token = (xml.match(
+      /<NextContinuationToken>(.*?)<\/NextContinuationToken>/,
+    ) ?? ["", null])[1]
+    if (!token) break
+  }
+  return results
+}
+
+async function r2Download(key: string): Promise<ArrayBuffer> {
+  const client = getR2Client()
+  const res = await client.fetch(r2Endpoint(key), { method: "GET" })
+  if (!res.ok)
+    throw new Error(`R2 download failed: ${res.status} ${await res.text()}`)
+  return res.arrayBuffer()
+}
+
+async function r2Upload(
+  key: string,
+  body: ArrayBuffer | string,
+  contentType: string,
+): Promise<void> {
+  const client = getR2Client()
+  const res = await client.fetch(r2Endpoint(key), {
+    method: "PUT",
+    headers: {
+      "Content-Type": contentType,
+      "x-amz-content-sha256": "UNSIGNED-PAYLOAD",
+    },
+    body: body as BodyInit,
+  })
+  if (!res.ok)
+    throw new Error(`R2 upload failed: ${res.status} ${await res.text()}`)
+}
+
+async function r2Delete(key: string): Promise<void> {
+  const client = getR2Client()
+  const res = await client.fetch(r2Endpoint(key), { method: "DELETE" })
+  if (!res.ok)
+    throw new Error(`R2 delete failed: ${res.status} ${await res.text()}`)
+}
+
+const s = (p: string) => (p.startsWith("/") ? p.slice(1) : p)
+
+async function runBackup(): Promise<void> {
+  console.log("Starting workspace migration backup...")
 
   const homeDir = process.env.HOME ?? "/root"
   const workspaceDir = process.cwd()
@@ -28,17 +116,15 @@ async function runBackup(): Promise<void> {
   const includePaths = [
     s(`${homeDir}/.gemini/config`),
     s(`${homeDir}/.gemini/antigravity-cli/antigravity-oauth-token`),
-    s(`${homeDir}/.cursor/mcp.json`),
-    s(`${homeDir}/.cursor/cli-config.json`),
-    s(`${homeDir}/.hermes/.env`),
-    s(`${homeDir}/.hermes/SOUL.md`),
-    s(`${homeDir}/.hermes/auth.json`),
-    s(`${homeDir}/.hermes/config.yaml`),
+    s(`${homeDir}/.gemini/antigravity-cli/settings.json`),
     s(`${homeDir}/.atlasrc`),
+    s(`${homeDir}/.rlscleanerrc `),
+    s(`${homeDir}/.omniroute`),
+    s(`${homeDir}/.openwiki`),
     s(`${workspaceDir}/.env`),
     s(`${workspaceDir}/supabase/.temp`),
     s(`${workspaceDir}/supabase/seed.sql`),
-    s(`${homeDir}/.config/opencode/opencode.jsonc`),
+    s(`${homeDir}/.config/opencode/opencode.json`),
     s(`${workspaceDir}/.opencode/plugins`),
     s(`${workspaceDir}/.opencode/package.json`),
     s(`${workspaceDir}/opencode.json`),
@@ -73,7 +159,7 @@ async function runBackup(): Promise<void> {
   try {
     const file = Bun.file(TEMP_TAR_PATH)
     const fileBuffer = await file.arrayBuffer()
-    await uploadAsset(backupKey, fileBuffer, "application/gzip")
+    await r2Upload(backupKey, fileBuffer, "application/gzip")
     console.log("Archive uploaded to R2 successfully.")
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
@@ -89,7 +175,7 @@ async function runBackup(): Promise<void> {
     "Checking and cleaning up older remote backup packages in R2 (keeping the 5 most recent)...",
   )
   try {
-    const assets = await listAssets("migration/")
+    const assets = await r2List("migration/")
     const migrationAssets = assets
       .filter(
         asset =>
@@ -110,7 +196,7 @@ async function runBackup(): Promise<void> {
         console.log(
           `Deleting old remote backup: ${asset.key} (modified: ${asset.lastModified})`,
         )
-        await deleteAsset(asset.key)
+        await r2Delete(asset.key)
       }
     } else {
       console.log(
@@ -127,21 +213,9 @@ async function runBackup(): Promise<void> {
   console.log("Workspace migration backup completed successfully!")
 }
 
-function requireR2Credentials(): void {
-  const accountId = process.env.R2_ACCOUNT_ID
-  const accessKeyId = process.env.R2_ACCESS_KEY_ID
-  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY
-  if (!accountId || !accessKeyId || !secretAccessKey) {
-    throw new Error(
-      "Missing Cloudflare R2 credentials (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY) in environment.",
-    )
-  }
-}
-
 async function fetchLatestBackup(): Promise<string> {
-  // Find the migration backup in R2 under migration/
   console.log("Listing migration backups in R2...")
-  const assets = await listAssets("migration/")
+  const assets = await r2List("migration/")
   const latest = assets
     .filter(
       asset =>
@@ -163,7 +237,7 @@ async function fetchLatestBackup(): Promise<string> {
 
   console.log(`Downloading archive from R2 at key: ${latest.key}...`)
   try {
-    const arrayBuffer = await downloadAsset(latest.key)
+    const arrayBuffer = await r2Download(latest.key)
     await Bun.write(TEMP_TAR_PATH, arrayBuffer)
     console.log(`Archive downloaded successfully to ${TEMP_TAR_PATH}`)
     return TEMP_TAR_PATH
@@ -200,7 +274,6 @@ async function runRestore(supabaseOnly = false): Promise<void> {
       : "Starting workspace migration restore...",
   )
 
-  requireR2Credentials()
   const homeDir = process.env.HOME ?? "/root"
   const workspaceDir = process.cwd()
 

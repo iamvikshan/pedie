@@ -16,7 +16,11 @@ export async function getProductSeoJsonLd(
     .maybeSingle()
 
   if (error) {
-    console.error("Error in getProductSeoJsonLd:", error)
+    console.error({
+      action: "getProductSeoJsonLd",
+      slug: productSlug,
+      error: { code: error.code, message: error.message },
+    })
     return null
   }
 

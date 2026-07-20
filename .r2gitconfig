@@ -1,0 +1,23 @@
+{
+  "project": "iamvikshan/pedie",
+  "backup": {
+    "retention": 5,
+    "paths": [
+      "{cwd}/.env",
+      "{home}/.gemini/config",
+      "{home}/.gemini/antigravity-cli/antigravity-oauth-token",
+      "{home}/.gemini/antigravity-cli/settings.json",
+      "{home}/.atlasrc",
+      "{home}/.rlscleanerrc ",
+      "{home}/.omniroute",
+      "{home}/.openwiki",
+      "{cwd}/supabase/.temp",
+      "{cwd}/supabase/seed.sql",
+      "{home}/.config/opencode/opencode.json",
+      "{cwd}/.opencode/plugins",
+      "{cwd}/.opencode/package.json",
+      "{cwd}/opencode.json",
+      "{cwd}/.gossip"
+    ]
+  }
+}

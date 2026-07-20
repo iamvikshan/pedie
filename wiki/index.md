@@ -26,6 +26,9 @@ wiki:
   nesting, liquid glass specifications, and admin sandboxing.
 - [logistics.md](logistics.md) - Order status lifecycle, decoupled payment
   ledgers, and delivery zone validation logic.
+- [migrate.md](migrate.md) - The standalone `migrate/` project: workspace
+  backup/restore tool to Cloudflare R2, with `~/.migraterc` config and CLI
+  subcommands.
 
 ## See also
 

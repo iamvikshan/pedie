@@ -5,21 +5,19 @@ import {
   publicOrdersRowSchema,
   publicPostalAddressesRowSchema,
   publicProfilesRowSchema,
-  publicVwActiveOrderTotalsRowSchema,
-  publicVwStorefrontActiveOrderItemsRowSchema,
+  publicVwBagTotalsRowSchema,
+  publicVwStorefrontBagItemsRowSchema,
   publicOffersRowSchema,
   publicProductsRowSchema,
   publicProductVariantsRowSchema,
 } from "@schemas/supazod"
 import { z } from "zod"
 
-export type ActiveOrderTotals = z.infer<
-  typeof publicVwActiveOrderTotalsRowSchema
->
+export type ActiveOrderTotals = z.infer<typeof publicVwBagTotalsRowSchema>
 
 export async function getActiveOrder(orderId: string): Promise<{
   order: z.infer<typeof publicOrdersRowSchema>
-  items: z.infer<typeof publicVwStorefrontActiveOrderItemsRowSchema>[]
+  items: z.infer<typeof publicVwStorefrontBagItemsRowSchema>[]
   totals: ActiveOrderTotals
 } | null> {
   const supabase = await createClient()
@@ -27,14 +25,10 @@ export async function getActiveOrder(orderId: string): Promise<{
   const [orderRes, itemsRes, totalsRes] = await Promise.all([
     supabase.from("orders").select("*").eq("id", orderId).single(),
     supabase
-      .from("vw_storefront_active_order_items")
+      .from("vw_storefront_bag_items")
       .select("*")
       .eq("order_id", orderId),
-    supabase
-      .from("vw_active_order_totals")
-      .select("*")
-      .eq("order_id", orderId)
-      .single(),
+    supabase.from("vw_bag_totals").select("*").eq("order_id", orderId).single(),
   ])
 
   if (orderRes.error || itemsRes.error || totalsRes.error) {
@@ -49,10 +43,8 @@ export async function getActiveOrder(orderId: string): Promise<{
   try {
     return {
       order: publicOrdersRowSchema.parse(orderRes.data),
-      items: z
-        .array(publicVwStorefrontActiveOrderItemsRowSchema)
-        .parse(itemsRes.data),
-      totals: publicVwActiveOrderTotalsRowSchema.parse(totalsRes.data),
+      items: z.array(publicVwStorefrontBagItemsRowSchema).parse(itemsRes.data),
+      totals: publicVwBagTotalsRowSchema.parse(totalsRes.data),
     }
   } catch (err) {
     console.error("Schema validation error inside getActiveOrder:", err)
@@ -62,7 +54,7 @@ export async function getActiveOrder(orderId: string): Promise<{
 
 export async function getActiveOrderBySessionId(sessionId: string): Promise<{
   order: z.infer<typeof publicOrdersRowSchema>
-  items: z.infer<typeof publicVwStorefrontActiveOrderItemsRowSchema>[]
+  items: z.infer<typeof publicVwStorefrontBagItemsRowSchema>[]
   totals: ActiveOrderTotals
 } | null> {
   const supabase = await createClient()
@@ -71,7 +63,7 @@ export async function getActiveOrderBySessionId(sessionId: string): Promise<{
     .from("orders")
     .select("id")
     .eq("sid", sessionId)
-    .in("status", ["draft", "payment_due"])
+    .in("status", ["bag", "payment_due"])
     .order("created_at", { ascending: false })
     .limit(1)
 
@@ -86,7 +78,7 @@ export async function getActiveOrderBySessionId(sessionId: string): Promise<{
 
 export async function getActiveOrderByUserId(userId: string): Promise<{
   order: z.infer<typeof publicOrdersRowSchema>
-  items: z.infer<typeof publicVwStorefrontActiveOrderItemsRowSchema>[]
+  items: z.infer<typeof publicVwStorefrontBagItemsRowSchema>[]
   totals: ActiveOrderTotals
 } | null> {
   const supabase = await createClient()
@@ -95,7 +87,7 @@ export async function getActiveOrderByUserId(userId: string): Promise<{
     .from("orders")
     .select("id")
     .eq("user_id", userId)
-    .in("status", ["draft", "payment_due"])
+    .in("status", ["bag", "payment_due"])
     .order("created_at", { ascending: false })
     .limit(1)
 
@@ -217,7 +209,7 @@ export async function getOrdersByUser(userId: string) {
     .from("orders")
     .select("*")
     .eq("user_id", userId)
-    .neq("status", "draft")
+    .neq("status", "bag")
     .order("created_at", { ascending: false })
 
   if (error) return []
@@ -447,13 +439,10 @@ export async function getOrCreateActiveOrder(
   if (userId) rpcArgs.p_user_id = userId
   if (sessionId) rpcArgs.p_session_id = sessionId
 
-  const { data, error } = await supabase.rpc(
-    "get_or_create_active_order",
-    rpcArgs,
-  )
+  const { data, error } = await supabase.rpc("get_or_create_bag", rpcArgs)
 
   if (error || !data) {
-    console.error("Error calling get_or_create_active_order RPC:", error)
+    console.error("Error calling get_or_create_bag RPC:", error)
     return null
   }
 

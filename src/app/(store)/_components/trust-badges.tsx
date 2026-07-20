@@ -9,16 +9,6 @@ import {
   TbLock,
 } from "react-icons/tb"
 
-// Brand color constants for payment badges
-const MPESA_COLOR = "#52B44B"
-const PAYPAL_COLOR = "#00457C"
-// 10% opaque background equivalents (rgba)
-const MPESA_BG = "rgba(82,180,75,0.1)"
-const PAYPAL_BG = "rgba(0,69,124,0.1)"
-
-const MPESA_STYLE = { color: MPESA_COLOR, backgroundColor: MPESA_BG }
-const PAYPAL_STYLE = { color: PAYPAL_COLOR, backgroundColor: PAYPAL_BG }
-
 // 1. 100% Truthful, highly specific copy.
 const BADGES = [
   { title: "3-Month Warranty", icon: TbShieldCheck },
@@ -82,16 +72,10 @@ export function TrustBadges() {
 
           {/* Reusing our high-trust payment pills from the Footer */}
           <div className='flex items-center gap-2'>
-            <span
-              className='flex h-6 items-center justify-center rounded px-2 text-[10px] font-bold tracking-wide'
-              style={MPESA_STYLE}
-            >
+            <span className='flex h-6 items-center justify-center rounded px-2 text-[10px] font-bold tracking-wide text-brand-mpesa bg-brand-mpesa/10'>
               M-PESA
             </span>
-            <span
-              className='flex h-6 items-center justify-center rounded px-2 text-[10px] font-bold tracking-wide'
-              style={PAYPAL_STYLE}
-            >
+            <span className='flex h-6 items-center justify-center rounded px-2 text-[10px] font-bold tracking-wide text-brand-paypal bg-brand-paypal/10'>
               PayPal
             </span>
           </div>

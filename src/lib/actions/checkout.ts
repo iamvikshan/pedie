@@ -3,6 +3,8 @@
 import { PAYPAL_API_URL, SITE_URL } from "@/config"
 import { kesToUsd } from "@/lib/utils/pricing"
 import { createClient } from "@/lib/supabase/server"
+import { getOrCreateSessionId } from "@/lib/session"
+import { rpcEffect, runSafe } from "@/lib/effect"
 import { publicPostalAddressesInsertSchema } from "@schemas/supazod"
 
 const checkoutAddressSchema = publicPostalAddressesInsertSchema.omit({
@@ -47,7 +49,6 @@ export async function createCheckoutSession(
   try {
     const supabase = await createClient()
 
-    // 2. Verify the user is authenticated
     const {
       data: { user },
       error: authError,
@@ -57,7 +58,8 @@ export async function createCheckoutSession(
       return { success: false, error: "Authentication required for checkout." }
     }
 
-    // Update the active order with validated shipping and billing addresses
+    const sessionId = await getOrCreateSessionId()
+
     const { error: addressError } = await supabase
       .from("orders")
       .update({
@@ -71,27 +73,32 @@ export async function createCheckoutSession(
       return { success: false, error: "Failed to save delivery address." }
     }
 
-    // 3. Call the atomic checkout_active_order database RPC
-    const { data: orderId, error: checkoutError } = await supabase.rpc(
-      "checkout_active_order",
-      {
-        p_order_id: activeOrderId,
-      },
+    const checkoutArgs: { p_order_id: string; p_session_id?: string } = {
+      p_order_id: activeOrderId,
+    }
+    if (sessionId) checkoutArgs.p_session_id = sessionId
+
+    const result = await runSafe(
+      rpcEffect(async () => {
+        const { data, error } = await supabase.rpc("checkout_bag", checkoutArgs)
+        if (error) throw error
+        return data
+      }, "checkout_bag"),
     )
 
-    if (checkoutError || !orderId) {
-      console.error("checkout_active_order RPC failure:", checkoutError)
-      return {
-        success: false,
-        error: checkoutError?.message ?? "Failed to process checkout.",
-      }
+    if (!result.ok) {
+      console.error({
+        action: "createCheckoutSession.checkout_bag",
+        orderId: activeOrderId,
+        error: { code: result.error.code, message: result.error.message },
+      })
+      return { success: false, error: result.error.message }
     }
 
-    // 4. Retrieve the newly created order's totals and order number
     const { data: order, error: orderError } = await supabase
       .from("orders")
       .select("order_number, total_amount, deposit_amount")
-      .eq("id", orderId)
+      .eq("id", activeOrderId)
       .single()
 
     if (orderError) {
@@ -105,7 +112,7 @@ export async function createCheckoutSession(
     const approveUrl = await generatePaypalCheckoutUrl(
       totalDue,
       order.order_number ?? "ORDER",
-      orderId,
+      activeOrderId,
     )
 
     return { success: true, url: approveUrl }

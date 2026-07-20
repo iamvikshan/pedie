@@ -42,8 +42,6 @@
   /* Brand Trust Colors */
   --color-brand-mpesa: #52b44b;
   --color-brand-paypal: #00457c;
-  --color-brand-whatsapp: #25d366;
-  --color-brand-whatsapp-dark: #128c7e;
 
   /* Status / Alert Colors */
   --color-success: var(--color-green-dark);

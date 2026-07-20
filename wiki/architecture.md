@@ -1,15 +1,13 @@
 # Application Architecture and Boundaries
 
-TL;DR: **Pedie enforces a Fat DB, Dumb UI boundary where client components are
-decoupled from raw queries, utilizing path-aliased imports and parallelized data
-fetchers.**
+**TL;DR**: Pedie enforces a Fat DB, Dumb UI boundary where client components are
+decoupled from raw queries, utilizing path-aliased imports, parallelized data
+fetchers, and type coercion logic at the generation boundary.
 
 ## Directory and Import Boundaries
 
 To maintain a zero-cost clean architectural boundary, a strict separation of
-concerns is enforced via absolute path import constraints. We never use absolute
-file paths or deeply nested relative imports (e.g. `../../../../lib/`). Path
-mappings from `tsconfig.json` must be used exclusively:
+concerns is enforced via absolute path import constraints:
 
 | Alias           | Target Directory   | Rules & Usage                                                            |
 | :-------------- | :----------------- | :----------------------------------------------------------------------- |
@@ -17,88 +15,88 @@ mappings from `tsconfig.json` must be used exclusively:
 | `@components/*` | `src/components/*` | UI elements. Organized by feature or scope.                              |
 | `@lib/*`        | `src/lib/*`        | Single shared utility and helper tree. Sub-barrels grouped by domain.    |
 | `@data/*`       | `src/lib/data/*`   | **Server-side data fetchers only.** Contains raw Supabase queries.       |
-| _None_          | `src/data/`        | Static, compiler-owned typed JSON maps (e.g. `brands.json`).             |
 
 ---
 
-## Rendering Patterns
+## Server Data Fetchers Directory Index
 
-We default to React Server Components (RSC) for maximum performance and SEO.
-Interactive elements are integrated using three strict paradigms:
+All server-side database access logic resides strictly inside `@data/*` files:
 
-### The Client-Server Wrapper Pattern
+1. **Brands (`src/lib/data/brands.ts`)**: Retrieves active storefront brand
+   logs.
+2. **Categories (`src/lib/data/categories.ts`)**: Resolves category paths,
+   sitemaps, and breadcrumbs.
+3. **Offers (`src/lib/data/offers.ts`)**: Resolves PDP data
+   (`getStorefrontPDP`), storefront products (`getStorefrontProducts`), related
+   models, and raw query fetchers.
+4. **Orders (`src/lib/data/orders.ts`)**: Retrieves order histories, transaction
+   logs, and details.
+5. **Reviews (`src/lib/data/reviews.ts`)**: Resolves ratings and reviews
+   aggregates per product.
+6. **Search (`src/lib/data/search.ts`)**: Auto-suggestions and full-page
+   multi-facet queries.
+7. **SEO (`src/lib/data/seo.ts`)**: Resolves JSON-LD structured schema entities.
 
-Never tag a data-fetching component with `"use client"` just to add interactive
-filters or tabs. Instead, fetch data in a parent Server Component and pass the
-resulting elements as `children` or `props` to a Client Component wrapper:
+---
 
-```tsx
-// Server Component (RSC)
-export default async function CatalogPage() {
-  const offers = await fetchCatalogData()
-  return (
-    <InteractiveFilterWrapper>
-      <CatalogGrid rows={offers} />
-    </InteractiveFilterWrapper>
-  )
-}
+## Architecture Data Flow
+
+Storefront data flows unidirectionally down the stack:
+
+```mermaid
+graph TD
+    Client[React Client Component] -->|Triggers Action| Action[Server Action / Route Handler]
+    Server[React Server Component] -->|Invokes Fetcher| Fetcher[Data Fetcher in @data/*]
+    Action -->|Invokes Fetcher| Fetcher
+    Fetcher -->|Calls RPC / Views| Supabase[Supabase Database Client]
+    Supabase -->|Returns Data| Fetcher
+    Fetcher -->|Zod Parsing Output Boundary| Server
+    Server -->|Renders| Client
 ```
 
-### Global Overlay Architecture
+---
 
-Ephemeral checkout flows, shopping carts, and global navigation docks are never
-given standalone `/routes`. They are built as sliding sheets or modals injected
-at the root `layout.tsx` level and triggered globally using Zustand client
-state. This keeps the consumer shopping funnel unbroken.
+## Image Resolution Waterfall
 
-### Animation Nesting
+To guarantee a valid image is always shown, assets are resolved fallback-style
+in this priority:
 
-Keep parent layouts clean of client-side animation libraries (Framer Motion,
-etc.). Wrap individual layout blocks in small client animation components (e.g.,
-`<MotionFadeIn>`) rather than making the layout itself a Client Component.
+1. **Offer specific images** (`offers.images` / gallery - if available).
+2. **Variant configuration images** (`product_variants.images` / gallery - if
+   offer has no images).
+3. **Parent model image** (`products.image` - if variant has no images).
+4. **Default fallback placeholder** (`products/generic/default.webp` - if all
+   tables returned NULL).
 
 ---
 
-## Typing & Interface Coupling Boundaries ("Fat DB, Dumb UI")
+## Variant Selection & Presentation (Decision 30)
 
-Front-end components and client modules must remain completely decoupled from
-raw database queries. All UI data must conform to domain interfaces derived from
-Zod validation schemas.
+Variant configuration switches (e.g., storage, color, condition) on the product
+page are designed to be completely state-based and client-side (Decision 30):
 
-1. **No Frankenstein/Inline Types**: Never define custom, transient inline
-   object shapes inside UI components or API responses. All UI types must be
-   cleanly composed using TypeScript utility types (e.g., `Pick<>`, `Omit<>`,
-   `Partial<>`) over compiled domain schemas.
-2. **No Aliasing for Translation**: Never use import aliasing (such as
-   `import { OrderRow as CRMOrderRow }`) to hide domain translation or resolve
-   naming collisions. If a naming collision exists, refactor the types or file
-   structure to enforce clear domain isolation.
-3. **No Raw Database Couplings**: UI files (`src/components/`) and
-   consumer-facing API routes must never import or couple directly to
-   `Database['public']`. All storefront and admin interfaces must derive from
-   centralized domain Zod schemas.
-4. **Strict I/O Validation**: All data mutation entry-points, form submissions,
-   and API payloads must be validated at runtime using `<Schema>.safeParse()`.
-5. **No Compiler Bypassing**: The use of `any`, `as unknown`, `@ts-ignore`, and
-   `@ts-expect-error` is strictly prohibited. Schema misalignments must be
-   resolved structurally at the domain type level rather than bypassed using
-   compiler directives.
+- Clicking color or storage updates local component state to switch the active
+  offer view.
+- It does **not** trigger page reloads, layout transitions, or browser-history
+  pushes.
+- The Buy Box, sticky bottom sheet, and pricing summaries update instantly,
+  maintaining layout focus.
 
 ---
 
-## Query Parallelization
+## Type Coercion Checkmate in `supabase.sh`
 
-Multiple independent Supabase queries executing inside a single function must be
-wrapped in `Promise.all`. Sequential `await` statements are considered a bug
-unless a strict data dependency exists:
+PostgreSQL returns `numeric` fields as strings in raw API payloads to prevent
+rounding errors or javascript floating-point issues. To keep typescript
+interfaces safe without writing manual type coercions, `scripts/supabase.sh`
+injects parsing rules:
 
-```typescript
-// Correct Parallel execution
-const [offers, categories] = await Promise.all([
-  fetchOffers(),
-  fetchCategories(),
-])
-```
+- An internal regex (`moneyRe`) scans the generated schema properties for fields
+  containing `price` or `amount`.
+- It replaces default Zod validation definitions with:
+  `z.coerce.number().nonnegative()`.
+- This guarantees all prices and transaction amounts are automatically cast and
+  verified as typescript numbers upon entering the application layer.
 
 ## See also
 
@@ -106,3 +104,4 @@ const [offers, categories] = await Promise.all([
   architecture.
 - [design.md](design.md) - Design system tokens, styling specifications, and
   viewport isolation.
+- [logistics.md](logistics.md) - Checkout steps and payment ledgers.

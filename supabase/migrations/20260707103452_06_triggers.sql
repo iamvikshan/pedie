@@ -64,8 +64,8 @@ BEGIN
     FROM public.orders
     WHERE id = NEW.order_id;
 
-    -- Check that parent order is still draft before allowing modifications
-    IF v_order_status IS DISTINCT FROM 'draft'::public.order_status THEN
+    -- Check that parent order is still bag before allowing modifications
+    IF v_order_status IS DISTINCT FROM 'bag'::public.order_status THEN
         RAISE EXCEPTION 'Cannot modify items on a non-active order (current status: %)', v_order_status;
     END IF;
 
@@ -146,7 +146,7 @@ DROP TRIGGER IF EXISTS trg_reduce_stock_on_order_conversion ON public.orders;
 CREATE TRIGGER trg_reduce_stock_on_order_conversion
     BEFORE UPDATE ON public.orders
     FOR EACH ROW
-    WHEN (OLD.status = 'draft'::public.order_status AND NEW.status IN ('payment_due'::public.order_status, 'processing'::public.order_status))
+    WHEN (OLD.status = 'bag'::public.order_status AND NEW.status IN ('payment_due'::public.order_status, 'processing'::public.order_status))
     EXECUTE FUNCTION public.reduce_stock_on_order_conversion();
 
 -- 5. Order Discount Usage Trigger
@@ -208,7 +208,7 @@ DROP TRIGGER IF EXISTS trg_increment_discount_uses_on_order ON public.orders;
 CREATE TRIGGER trg_increment_discount_uses_on_order
     BEFORE UPDATE ON public.orders
     FOR EACH ROW
-    WHEN (OLD.status = 'draft'::public.order_status AND NEW.status IN ('payment_due'::public.order_status, 'processing'::public.order_status))
+    WHEN (OLD.status = 'bag'::public.order_status AND NEW.status IN ('payment_due'::public.order_status, 'processing'::public.order_status))
     EXECUTE FUNCTION public.increment_discount_uses_on_order();
 
 -- 7. Variant Slug Helpers & Collision Resolver Trigger

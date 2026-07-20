@@ -1,65 +1,36 @@
-# Pedie 3.0 Master Execution Roadmap
+# Pedie 3.0 — Master Execution Roadmap
 
-**Last Updated:** 2026-07-14
+**Last Updated:** 2026-07-20 **Current Branch:** `main` **Current Version:**
+v3.0.0-alpha.3
 
-**TL;DR:** Phases 1–4 complete. Phase 5 (Storefront Merchandising) and The Great
-Rename executed. Pre-alpha blockers B1–B4 resolved. Code review P0/P1 issues
-resolved. Money architecture locked (numeric(12,2), KES-only, coercion
-checkmate). Pre-Alpha Plate: design regression cleanup, optional GMC endpoint.
-Post-alpha: dead code cleanup (Alpha 2), Admin section (Alpha 3), Beta 1 (shop +
-admin + guest checkout). Alpha Ship Gate cleared and ready for deployment.
+**TL;DR:** Phases 1–5, The Great Rename, and Alpha.3 (bag rename, Effect-TS,
+structured logging, JSON-LD fix, guest session fix) are complete. 50 decisions
+locked. Next: deploy the current codebase, polish the storefront
+component-by-component until guest shopping is premium and compliant, then port
+the admin.
 
-## Locked Decisions (All Parties Aligned)
+## Execution Sequence
 
-Immutable architectural decisions ratified by all parties. Supersede any
-conflicting legacy convention.
+```
+Verify Alpha.3          ← now
+  → DP1–4               ← this week (deploy parity)
+    → SP0–12            ← next (storefront polish)
+      → Phase 11a       ← trust pages & messaging
+        → Phase 7       ← auth + accounts
+          → Phase 11b   ← trust features (admin-dependent)
+            → Phase 8   ← admin rewrite
+              → Phase 6 ← SEO, feeds, cleanup
+                → Phase 9–15 ← growth
+```
 
-| #   | Decision                                                                                                                    | Status                                        |
-| --- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| 1   | Create `collections` + `collection_items` tables                                                                            | Executed                                      |
-| 2   | Rename `promotions` → `discounts`, `offer_promotions` → `offer_discounts`                                                   | Executed                                      |
-| 3   | PLP shows products (model level) with lean cards ("From KES XX,XXX")                                                        | Executed                                      |
-| 4   | `products.image` (singular) for model hero; `product_variants.images` (plural) for press photos                             | Executed                                      |
-| 5   | Root categories hidden from all storefront UI (`show_in_nav = false`)                                                       | Executed                                      |
-| 6   | Green button variant renamed to `checkout` (revenue actions only)                                                           | Executed                                      |
-| 7   | Slate/dark pill button variant renamed to `primary` (universal CTA)                                                         | Executed                                      |
-| 8   | Condition filter added to PLP sidebar                                                                                       | Executed (partial: search done, shop pending) |
-| 9   | Offer Stack on PDP for stuck offers (multiple offers at same condition)                                                     | Executed                                      |
-| 10  | `metadata` JSONB on offers; merge `notes` into `metadata.cosmetic_notes`; drop `notes` and `admin_notes`                    | Executed                                      |
-| 11  | Keep `battery_health`, `includes` as regular columns (filterable/display)                                                   | Executed                                      |
-| 12  | Delete `vw_storefront_offer_grid` from existence (YAGNI)                                                                    | Executed                                      |
-| 13  | Rename `vw_storefront_product_grid` → `vw_storefront_plp`                                                                   | Executed                                      |
-| 14  | PDP view replaced by RPC `get_pdp_data()`                                                                                   | Executed                                      |
-| 15  | `badge_text` on `collections` table (nullable, admin-managed)                                                               | Executed                                      |
-| 16  | Badge inheritance: collection badge scopes to section; discount badge applies to offers globally                            | Executed                                      |
-| 17  | `show_heart` excluded from collections scope (belongs to wishlisting)                                                       | Locked                                        |
-| 18  | Seeding in `supabase/seed.sql`, never in migration files                                                                    | Executed                                      |
-| 19  | PLP grid cards lean: name + "From KES" + image + optional badge. No condition badges, color swatches, brands                | Locked                                        |
-| 20  | Homepage is PLP impostor — same grid cards, fed by collections                                                              | Executed                                      |
-| 21  | PDP is the canonical offer selection page (condition, color, storage)                                                       | Executed                                      |
-| 22  | Search returns GROUPED results via refactored RPC                                                                           | Executed                                      |
-| 23  | Zero-state collections: hide if empty or fallback to auto                                                                   | Executed                                      |
-| 24  | Handle `vw_homepage_collections` edge cases immediately                                                                     | Executed                                      |
-| 25  | ~~`product_groups` → `products` (deferred)~~ — Executed via The Great Rename                                                | Executed                                      |
-| 26  | ~~`product_groups` → `product_variants` rename deferred~~ — Executed via The Great Rename                                   | Executed                                      |
-| 27  | Hero banner database-driven deferred (static JSON for alpha)                                                                | Locked                                        |
-| 28  | 3-level hierarchy preserved: `products` (model) → `product_variants` (variant) → `offers` (device)                          | Locked                                        |
-| 29  | Image waterfall: offer images → variant images → product image → placeholder                                                | Locked                                        |
-| 30  | PDP variant selection is state-based (no URL navigation) — prevents infinite loop                                           | Executed                                      |
-| 31  | `collection_type` enum: exactly `manual`, `automatic`, `flash_sale` — behavior driven by `auto_rules` JSONB                 | Locked                                        |
-| 32  | Dead code cleanup happens post-alpha, not during feature work                                                               | Locked                                        |
-| 33  | Money: `numeric(12,2)` in DB, `z.coerce.number()` in SupaZod, hardcoded KES in UI. Draft orders >= 0, converted orders > 0. | Locked                                        |
-| 34  | `discount_type` uses `'fixed'` not `'fixed_amount'`. CHECK constraint and all views aligned.                                | Locked                                        |
-| 35  | NULL `valid_through` = perpetual discount. All time-bound checks use `(valid_through IS NULL OR valid_through >= now())`.   | Locked                                        |
-| 36  | `discount_pct_gt` parameter renamed to `hasDiscount: boolean`. Maps to `discount_badge IS NOT NULL`.                        | Locked                                        |
-| 37  | `order_items.total_price`: `GENERATED ALWAYS AS (unit_price * quantity) STORED`. Snapshot immutability by DB.               | Locked                                        |
+---
 
 ## Core Architecture Principles
 
 1. **Zero Trust** — RLS on every table, invoker views, least-privilege helpers.
 2. **No Mercy** — Delete dead code, deprecated wrappers, legacy layers on sight.
-3. **YAGNI** — Build only what's required. Drop speculative
-   tables/columns/helpers.
+3. **YAGNI** — Build only what's required. No speculative tables, columns, or
+   helpers.
 4. **External Standards First** — Schema.org vocabulary. Industry patterns
    before internal preferences.
 5. **Single Source of Truth** — Auto-generated types/schemas only. Zero
@@ -72,391 +43,313 @@ conflicting legacy convention.
 10. **Seed Separation** — Seed data in `supabase/seed.sql` only.
 11. **Badge Integrity** — Collection badge scopes to section; discount badge
     applies globally.
-12. **Money Architecture** — All prices stored as `numeric(12,2)`. SupaZod
-    coerces to `z.coerce.number()`. Storefront surfaces KES only via hardcoded
-    `formatPrice()`. No currency parameter, no USD surfacing.
+12. **Money Architecture** — `numeric(12,2)` in DB, `z.coerce.number()` in
+    SupaZod, hardcoded KES in UI.
+13. **Structured Logging** — Every failure path logs with structured context. No
+    silent error swallowing. PostgreSQL: `RAISE LOG`. TypeScript: structured
+    objects.
 
 ---
 
-## Phase 1: Database Foundation — COMPLETE
+## Locked Decisions
 
-Created the full Schema.org-compliant relational schema: 17 tables, 6 enums, EAV
-attribute engine, cart/checkout persistence, order pipeline, RLS on all tables,
-performance indexes, flattened views, and transactional triggers. Migrated
-legacy data from Pedie 2.0 via ETL scripts.
+Decisions 1–37 governed the catalog schema (3-level hierarchy: products →
+product_variants → offers), storefront UX (lean PLP cards, PDP as canonical
+offer page, state-based variant selection, collection system with badge
+inheritance), naming conventions (promotions → discounts, product_groups →
+products), and data architecture (money as `numeric(12,2)`, offer metadata
+JSONB, image waterfall). All executed or locked.
 
-**Key outputs:** `04_tables.sql`, `05_policies.sql`, `06_triggers.sql`,
-`07_views.sql`, `08_rpcs.sql`, `seed.sql`
-
----
-
-## Phase 2: Frontend Bootstrapping — COMPLETE
-
-Regenerated types, killed all re-export wrappers, rewired data fetchers to new
-views/tables, built server actions for cart/checkout, implemented Zustand store,
-and established the SupaZod type pipeline.
-
-**Key outputs:** `types/supabase.ts`, `src/schemas/supazod.ts`, data fetchers in
-`src/lib/data/`, cart/checkout server actions
-
----
-
-## Phase 3: Storefront Resurrection — COMPLETE
-
-Rewired all public-facing routes to the new data model. Implemented PLP, PDP,
-search, deals, category navigation, SEO JSON-LD pipeline, and sitemap.
-Established the E2E test suite with 16 colocated Playwright spec files.
-
-**Deferred from Phase 3:**
-
-- 3.5.1–3.5.2: Facet counter on PLP sidebar → partially done (search wired, shop
-  pending). See Pre-Alpha Plate.
-- 3.6.1: Customer reviews pipeline → blocked on auth. Mapped to Phase 7.3.
+| #   | Decision                                                                                                                                                                                                | Status   |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| 38  | **`draft` → `bag`** — Order status renamed across SQL enum, tables, views, RPCs, seed data, TypeScript. RPCs renamed: `get_or_create_active_order` → `get_or_create_bag`, etc.                          | Executed |
+| 39  | **JSON-LD product-level aggregation** — `vw_product_seo_jsonld` rewritten for ProductGroup/hasVariant. Fixes PGRST116.                                                                                  | Executed |
+| 40  | **Guest session fix** — `add_to_bag` accepts `p_session_id` instead of relying on `public.session_id()` cookie. Fixes cart for first-time guests.                                                       | Executed |
+| 41  | **Effect-TS at the data boundary** — `src/lib/effect.ts` with `rpcEffect()`, `queryEffect()`, `runSafe()`. Tagged errors: `SupabaseRPCError`, `SupabaseQueryError`, `ValidationError`, `NotFoundError`. | Executed |
+| 42  | **Structured logging** — Every failure path logs with structured object. RPCs use `RAISE LOG`. Silent error swallowing eliminated.                                                                      | Executed |
+| 43  | **JSON-LD `<script>` tags** — Entities emitted as separate `<script>` tags or single `@graph`. Never wrap in custom keys.                                                                               | Locked   |
+| 44  | **UI vocabulary "Bag"** — Labels, store names, components, aria-labels all say "Bag." "Order" reserved for post-checkout entities.                                                                      | Locked   |
+| 45  | **Named condition grades** — Customer-facing tiers with plain-language wear definitions, visible-distance thresholds. Consistent across PDP, filters, marketing. All grades 100% functional.            | Locked   |
+| 46  | **Battery health ≥80% guaranteed** — `battery_health` % disclosed on every offer. ≥80% guaranteed or free replacement. Customer-facing.                                                                 | Locked   |
+| 47  | **IMEI verification** — Every offer verified against GSMA-level blacklists before listing. Sourcing statement on PDP. No KRA DIRS references (struck down 2025-07-18).                                  | Locked   |
+| 48  | **Real per-device photos** — Non-New offers ship with photos of the actual unit. Falls back through Decision 29 waterfall. Inversion of Back Market's generic-imagery policy.                           | Locked   |
+| 49  | **No dead links** — Every footer/nav href resolves to a real page or is removed from the component.                                                                                                     | Locked   |
+| 50  | **`noindex` staging** — Non-production hostnames serve `noindex` until cutover. Production canonical remains pedie.tech.                                                                                | Locked   |
 
 ---
 
-## Phase 4: High-Conversion Checkout Pipeline — COMPLETE
+## Completed Work
 
-Built the full checkout flow: contact/shipping forms, M-Pesa STK Push + PayPal
-integration, coupon system, order submission, success page, retry payment for
-dangling orders. Guest session management with PKCE cart merge. Payment
-hardening with COMPLETED guard, security logging, receipt capture.
+### Phases 1–3: Database, Frontend, Storefront
 
-**Deferred from Phase 4:**
+Schema.org-compliant relational schema: 17 tables, 6 enums, EAV attribute
+engine, RLS on all tables, transactional triggers, flattened views. Frontend
+bootstrapped with SupaZod type pipeline, data fetchers, server actions, Zustand
+store. All public routes wired: PLP, PDP, search, deals, category navigation,
+SEO JSON-LD, sitemap. 16 Playwright spec files.
 
-- 2.5.5: PayPal webhook cryptographic signature verification → security concern,
-  see Deferred Registry.
-- 4.5.5: Production build passes → blocked by admin/account exclusion. See
-  Pre-Alpha Plate.
+### Phase 4: Checkout Pipeline
 
----
+Full checkout flow: contact/shipping forms, M-Pesa STK Push + PayPal, coupon
+system, order submission, success page, retry payment. Guest session management
+with PKCE cart merge. Payment hardening with COMPLETED guard, security logging,
+receipt capture.
 
-## Phase 5: Storefront Merchandising Refactoring — COMPLETE
+### Phase 5: Merchandising
 
-Executed the 27 locked decisions governing collections, discounts rename, lean
-PLP cards, offer stack, badge inheritance, and category navigation. Verified by
-Thalia (Chunk 1), Elpida (Chunks 2–3), and fix pass (Chunk 3.5).
+Collections system (manual, automatic, flash_sale), discounts rename, lean PLP
+cards, offer stack, badge inheritance, category navigation. Verified across
+three review passes (Thalia, Elpida, fix pass).
 
-**Key outputs:**
+### The Great Rename
 
-- `collections`, `collection_items` tables with `discounts` rename
-- `vw_storefront_plp` (grouped PLP view with discount badge)
-- `vw_homepage_collections` (dynamic homepage sections)
-- `get_pdp_data()` RPC (PDP with offer stack)
-- `get_filtered_products` RPC (grouped search)
-- `CollectionSection` + `CountdownTimer` components
-- Button variant rename (`primary` / `checkout`)
-- Category navigation (`show_in_nav` filter)
+`product_groups` → `products`, `products` → `product_variants`. All SQL files,
+TypeScript types, components, seed data. PDP infinite loop fixed (state-based
+variant selection). 180 tests pass.
 
-**Open items from Phase 5:**
+### Pre-Alpha Resolution
 
-- 5.1.8: Seed backfill — collections/discounts/images done; metadata sample rows
-  added. Partial.
-- 5.2.7: SEO JSON-LD grouped structures — views exist but variant-centric. →
-  Phase 6.1
-- 5.4.4: PLP condition filter on `/shop` routes — search wired, shop pending.
-  See Pre-Alpha Plate.
-- 5.4.5: PDP offer stack — code done, RPC repaired. Needs manual verification.
-- 5.4.7: Search grouped — code done, RPC repaired. Needs manual verification.
+All blockers resolved: admin build exclusion (B1), image columns (B2), Supabase
+linter (B3), sitemap generation (B4). All review issues resolved: attribute
+GRANT (R1), variant selector (R2), condition filter (R3), discount CHECK (R4),
+perpetual discount (R5), facet counts (R6), JSON-LD slug (R7), test fixtures
+(R8), money architecture (R9), hasDiscount rename (R11). Cleanup done: WhatsApp
+redirect (C1), design tokens (C2), PLP filters (C4).
 
----
+### Alpha.3: Bag Rename + Effect-TS + Logging
 
-## The Great Rename — COMPLETE
-
-Renamed the 3-level catalog taxonomy to match industry standards.
-
-```
-product_groups          → products          (model: iPhone 15 Pro)
-products                → product_variants  (variant: 256GB Blue)
-product_group_categories → product_categories
-product_group_id        → product_id        (everywhere)
-```
-
-All SQL files, TypeScript types, data fetchers, storefront components, and seed
-data updated. PDP infinite loop fixed (variant selection is state-based, not
-URL-based). 180 tests pass. Zero stale references in storefront code.
-
-**Key outputs:** All 6 SQL files rewritten, `types/supabase.ts` regenerated,
-`src/schemas/supazod.ts` regenerated, all storefront data fetchers and
-components updated.
+`draft` → `bag` across 6 SQL files + 8 TypeScript files. Effect-TS initialized
+with tagged errors and `rpcEffect`/`queryEffect`/`runSafe` wrappers. Structured
+logging on all 13 RPCs (entry, exception, silent-failure). 38+ lint errors
+resolved. JSON-LD ProductGroup aggregation. Guest session `p_session_id` fix.
+`bun run check` passes at 0 errors.
 
 ---
 
-## Pre-Alpha Plate
+## Release Milestones
 
-Items between us and a deployable alpha.
-
-### Blockers (resolved)
-
-| #   | Item                                                       | Status   | Notes                              |
-| --- | ---------------------------------------------------------- | -------- | ---------------------------------- |
-| B1  | Exclude admin/account from Vercel build                    | Resolved | Directory rename + tsconfig update |
-| B2  | Image column fix (products.image, product_variants.images) | Resolved | Schema + views + RPCs updated      |
-| B3  | Supabase linter remediation                                | Resolved | search_path + revokes              |
-| B4  | Sitemap static generation fix                              | Resolved | Cookie-free static client          |
-
-### Review Issues (P0 — resolved)
-
-| #   | Issue                            | Status   | Notes                      |
-| --- | -------------------------------- | -------- | -------------------------- |
-| R1  | Attribute GRANT SELECT missing   | Resolved | 05_policies.sql            |
-| R2  | Variant selector state inversion | Resolved | selectedOffer-first lookup |
-| R3  | Condition filter hijack          | Resolved | Scoped to currentSibling   |
-| R4  | Discount type CHECK mismatch     | Resolved | 'fixed_amount' → 'fixed'   |
-| R5  | Perpetual discount dropped       | Resolved | NULL valid_through handled |
-
-### Review Issues (P1 — resolved)
-
-| #   | Issue                               | Status   | Notes                     |
-| --- | ----------------------------------- | -------- | ------------------------- |
-| R6  | getFacetCounts RPC signature crash  | Resolved | Filter-only args          |
-| R7  | JSON-LD slug mismatch               | Resolved | product_slug in view      |
-| R8  | Test fixtures broken columns        | Resolved | price + total_price       |
-| R9  | Money architecture                  | Resolved | numeric(12,2) + coercion  |
-| R10 | getFacetCounts port to new taxonomy | Resolved | Products/product_variants |
-| R11 | hasDiscount rename                  | Resolved | discount_pct_gt purged    |
-
-### Cleanup (ship quality, not blockers)
-
-| #   | Item                                                     | Effort    | Notes                                                            |
-| --- | -------------------------------------------------------- | --------- | ---------------------------------------------------------------- |
-| C1  | Remove WhatsApp checkout redirect override               | 5 min     | Legacy artifact from Pedie 2.0. Checkout flow is built.          |
-| C2  | Design regression fixes (globals.css, unused primitives) | 1–2 hours | Components bypassing design system during rapid iteration.       |
-| C3  | GMC feed endpoint (`/api/feed/google-merchant`)          | 1–2 hours | Low effort, enables Google Shopping + Meta Commerce.             |
-| C4  | PLP condition filter on `/shop` routes                   | 30 min    | Search has it, shop doesn't. Wire `getFacetCounts` to shop page. |
-
-### Verification (before ship)
-
-| #   | Item                        | Notes                                                                   |
-| --- | --------------------------- | ----------------------------------------------------------------------- |
-| V1  | Manual PDP walkthrough      | Offer stack, metadata display, variant selection (state-based, no loop) |
-| V2  | Manual search walkthrough   | Grouped results, all filters work                                       |
-| V3  | Manual homepage walkthrough | Collections render, countdown timer, badges                             |
-| V4  | `bun run check` — 0 errors  | Storefront files only (admin/account excluded)                          |
-
-### Alpha Ship Gate
-
-Cleared on 2026-07-14 after fixing discount filter parity, collection route
-resolution, variant selector fallback, and currency wrapper cleanup. Storefront
-release is ready for deployment.
+| Version        | Content                                                                                                                          | Status   |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| v0.0.0-alpha.0 | Initial storefront                                                                                                               | Shipped  |
+| v0.0.0-alpha.1 | Polish: design tokens, hasDiscount, formatPrice, wiki, Bag rename, Effect-TS, structured logging, JSON-LD fix, guest session fix | wip      |
+| v0.0.0-alpha.4 | Deployment parity + storefront polish (DP1–4, SP0–12)                                                                            | **Next** |
+| v0.0.0-alpha.5 | Trust surfaces (Phase 11a)                                                                                                       | Planned  |
+| v0.0.0-beta.0  | Auth + accounts + trust features (Phase 7, 11b)                                                                                  | Planned  |
+| v0.0.0-beta.1  | Admin rewrite (Phase 8)                                                                                                          | Planned  |
+| v0.0.1-rc.0    | SEO cleanup, feeds, advanced storefront (Phase 6, 9)                                                                             | Planned  |
+| v0.0.1         | Multi-platform, growth (Phase 10–15)                                                                                             | Planned  |
 
 ---
 
-## Strike 70 — Release Platheria Migration — COMPLETE
+## Execution Sequence — Detail
 
-Replaced the monolithic `semantic-release` + 6-plugin ecosystem with a
-composable GitHub Actions "platheria" of community actions. Zero custom scripts.
+### Now: Verify Alpha.3 Landing
 
-### What Changed
+The bag rename, Effect-TS init, and bug fixes need verification before we build
+on them.
 
-| Before                                                  | After                                                                      |
-| ------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `semantic-release` (core)                               | `mathieudutour/github-tag-action@v6.2` (auto-tag)                          |
-| `@semantic-release/commit-analyzer`                     | 4-Tier Tag Resolution (ref → override → commit → auto)                     |
-| `@semantic-release/release-notes-generator`             | `requarks/changelog-action@v1`                                             |
-| `@semantic-release/changelog` + `@semantic-release/git` | `requarks/changelog-action@v1` + `stefanzweifel/git-auto-commit-action@v5` |
-| `@semantic-release/github`                              | `softprops/action-gh-release@v3`                                           |
-| `@semantic-release/exec` (inline Node script)           | Clean inline bash                                                          |
-| `release.config.mjs` (66 lines)                         | Workflow YAML only                                                         |
-| Push to main only                                       | Push to main + tag push + workflow_dispatch                                |
-| No pre-release support                                  | Auto-detects prereleases from tag suffix                                   |
-| No draft support                                        | workflow_dispatch draft input                                              |
+- [ ] `bun db types` — regenerate types after view rewrite
+- [ ] `bun run build` — production build passes
+- [ ] `bun test` — all tests pass (fixtures updated for `'bag'` status)
+- [ ] Manual: first-time guest Add to Bag (no cookie, no auth)
+- [ ] Manual: PDP JSON-LD (multi-variant product has ProductGroup with
+      hasVariant)
+- [ ] Manual: homepage LCP (no lazy-load warning in console)
 
-### 4-Tier Tag Resolution Hierarchy
+### This Week: Deployment Parity Plate
 
-1. `tag_from_ref` — Tag push event uses `GITHUB_REF_NAME`
-2. `tag_override` — workflow_dispatch overrides via `inputs.tag_override`
-3. `tag_from_commit` — HEAD commit message scanned for `[release: vX.Y.Z]`
-4. `auto_tag` — `mathieudutour/github-tag-action` conventional commit bump
+The live build predates alpha.1. Everything we've built is invisible until it
+ships.
 
-### Files Changed
+| #   | Item                                                                                                           | Effort | Notes                                        |
+| --- | -------------------------------------------------------------------------------------------------------------- | ------ | -------------------------------------------- |
+| DP1 | Deploy `mg/csp` to v3.pedie.tech                                                                               | 30 min | Live build has WhatsApp CTA, no shop filters |
+| DP2 | Point production at merge-candidate branch                                                                     | 15 min | Prevents stale-main → stale-prod recurrence  |
+| DP3 | Post-deploy verification: shop filters, Add to Bag → STK checkout, search counter, homepage padding, countdown | 1 hr   | Re-test live-only bug list from audit        |
+| DP4 | `noindex` v3 subdomain (Decision 50)                                                                           | 15 min | Before Google indexes staging                |
 
-| File                              | Action                                          |
-| --------------------------------- | ----------------------------------------------- |
-| `release.config.mjs`              | Deleted                                         |
-| `package.json`                    | 8 `@semantic-release/*` deps removed            |
-| `.github/workflows/release.yml`   | Replaced with 4-job Platheria workflow          |
-| `.agents/skills/commit/SKILL.md`  | Added optional local tag creation               |
-| `.agents/skills/publish/SKILL.md` | Added release signaling + PR Review Safety Rule |
-| `.agents/skills/flow/SKILL.md`    | Added release signaling + PR Review Safety Rule |
+**Gate:** Live site is current. We can audit what users actually see.
 
-### Agent Skill Upgrades
+### Next: Storefront Polish Plate
 
-- `/commit` — Optional interactive local SemVer tag creation after commits
-- `/publish` — Release signaling prompt + PR Review Safety Rule
-  (`[release: vX.Y.Z]` in PR title to prevent stale tag SHAs)
-- `/flow` — Same release signaling + PR Review Safety Rule + tag-aware PR title
+Component-by-component audit. Button by button, card by card. Kill every PoC
+artifact. Unify the design language. Premium mobile-first quality.
 
-**Key outputs:** `.github/workflows/release.yml`, updated skill files in
-`.agents/skills/`.
+| #    | Item                                                                                                                                                                                  | Effort   | Notes                                                                                                    |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------- |
+| SP0  | **Full UI audit** — every button, card, layout, typography choice, spacing, and interaction examined for premium quality. Kill PoC artifacts. Unify design language across all pages. | 1–2 days | The real work. SP1–12 below are specific items surfaced.                                                 |
+| SP1  | Global JSON-LD emission (Decision 43)                                                                                                                                                 | 30 min   | `@graph` in layout.tsx for Organization + WebSite. PDP gets ProductGroup. Verify with Rich Results Test. |
+| SP2  | Normalize attribute values ("256 GB" vs "256GB")                                                                                                                                      | 1–2 hrs  | DB constraint + migration to normalize existing data. UI re-verify after.                                |
+| SP3  | Discount badge formatting (`10.00% OFF` → `10% OFF`)                                                                                                                                  | 15 min   | Trim trailing zeros in formatter.                                                                        |
+| SP4  | Search result counter parity                                                                                                                                                          | 30 min   | "0 Results" over 4 cards = counter reads wrong source.                                                   |
+| SP5  | `/search` in sitemap or document the cut                                                                                                                                              | 15 min   | Legacy parity.                                                                                           |
+| SP6  | ARIA combobox/listbox in search-bar                                                                                                                                                   | 1 hr     | Screen-reader UX. Legacy parity.                                                                         |
+| SP7  | UI rename Order → Bag (Decision 44)                                                                                                                                                   | 1–2 hrs  | Labels, aria-labels, store names, component file names.                                                  |
+| SP8  | Retire "Pedie 2.0 (Beta)" toast copy                                                                                                                                                  | 5 min    | Version-accurate or delete.                                                                              |
+| SP9  | Mobile header overflow ≤390px                                                                                                                                                         | 30 min   | Icon labels truncate at viewport edge on small phones.                                                   |
+| SP10 | Custom `not-found.tsx` with header/footer/search                                                                                                                                      | 1 hr     | Default Next.js 404 is unbranded. Decision 49 dependency.                                                |
+| SP11 | Metadata/copy audit: remove laptops/tablets claims                                                                                                                                    | 30 min   | Site descriptions promise absent categories.                                                             |
+| SP12 | `/track-order` page (order number + phone lookup)                                                                                                                                     | 2–3 hrs  | Footer already links to it. Dead link until built. Decision 49.                                          |
 
----
+**Gate:** Every component is audited. The storefront looks and feels premium on
+mobile and desktop. Guest shopping flow (browse → PDP → bag → checkout → pay →
+confirmation) is polished end-to-end.
 
-## Alpha Ship Gate
+### Then: Phase 11 — Trust & Assurance Architecture
 
-PASS CONDITION: ✅ Pre-Alpha Plate blockers resolved (B1–B4) ✅ Code review
-P0/P1 resolved (R1–R11) ✅ Money architecture locked (Decision 33–37) ✅
-`bun run check` — 0 storefront errors ✅ `bun run build` — passes ✅ Vercel
-deployment succeeds
+The moat. "Refurbished" is legally meaningless in Kenya — Pedie's grading system
+IS the brand. Split into content-first (11a) and backend-dependent (11b).
 
----
+#### 11a: Trust Pages & Messaging
 
-## Phase 6: SEO, Commerce Feeds & Storefront Cleanup (Post-Alpha 2)
+No backend work required. Pages and messaging that build trust.
 
-### 6.1 SEO
+| #    | Item                                              | Effort  | Notes                                                           |
+| ---- | ------------------------------------------------- | ------- | --------------------------------------------------------------- |
+| 11.1 | Grading system page (Decision 45)                 | 2–3 hrs | Named tiers, wear definitions, "all grades 100% functional."    |
+| 11.2 | Battery health on PDP/badges (Decision 46)        | 1–2 hrs | Read `battery_health` from offers. Display %. Guarantee banner. |
+| 11.3 | Warranty & Returns page                           | 2 hrs   | Concrete SLAs. "7-day refund, 6-month warranty."                |
+| 11.4 | 50-point inspection charter page                  | 2 hrs   | Checklist per category. Shows the process.                      |
+| 11.5 | Data-wipe/factory-reset guarantee per offer       | 30 min  | Statement on PDP.                                               |
+| 11.6 | "Refurbished vs Ex-UK vs Used" education hub      | 3 hrs   | Own the vocabulary buyers are confused by. Content moat.        |
+| 11.7 | Company pages: About, Contact, FAQ, Shipping Info | 3 hrs   | Physical location, pickup info. Kills footer 404s.              |
+| 11.8 | Editorial voice pass on all copy                  | 2 hrs   | Kill template copy. Confident, Kenya-aware voice.               |
 
-- [ ] Update SEO JSON-LD views for product-level (model) structures (was
-      variant-centric)
-- [ ] Verify all structured data passes Google Rich Results Test
+**Gate:** Trust pages live. Every footer link resolves. Grading system
+explained. Battery guarantee visible. Warranty SLAs concrete.
 
-### 6.2 Commerce Feeds
+#### 11b: Trust Features
 
-- [ ] Ship Google Merchant Center feed endpoint (`/api/feed/google-merchant`)
-- [ ] Meta Commerce catalog integration (consumes GMC feed format)
+Requires backend pipelines, admin tooling, or external integrations.
 
-### 6.3 Storefront Dead Code Cleanup
+| #     | Item                                         | Effort   | Notes                                                                         |
+| ----- | -------------------------------------------- | -------- | ----------------------------------------------------------------------------- |
+| 11.9  | IMEI blacklist verification (Decision 47)    | 1–2 days | GSMA Device Check API. Admin bulk check. PDP sourcing statement.              |
+| 11.10 | Real per-device photo pipeline (Decision 48) | 1–2 days | Admin bulk upload. Offer images in waterfall. Blocked on Phase 8.             |
+| 11.11 | Reviews read-path display                    | 3–4 hrs  | Wire existing v2 review data for display only. Submission gated on Phase 7.3. |
 
-- [ ] Extract shared components used by admin/account to their parent file trees
-- [ ] Clean aliases, correct function names and constants vocabulary
-- [ ] Delete everything the storefront does not use
-- [ ] Move YAGNI logic to safe admin/account ignores
-- [ ] Correct image resolution waterfall (offer → variant → product →
-      placeholder)
-- [ ] Remove WhatsApp checkout redirect override (if not done pre-alpha)
-- [ ] Migrate 6 catalog RPCs from SECURITY DEFINER to SECURITY INVOKER (requires
-      full RLS policy audit first — do NOT do this without audit)
-- [ ] Propagate `hasDiscount` rename to all filter UI components
-- [ ] Wire `formatPrice()` to all remaining price display points
+**Gate:** IMEI verification working. Real photos uploading via admin. Reviews
+displaying.
 
-### 6.4 Housekeeping
+### Then: Phase 7 — User Accounts & Dashboard
 
-- [ ] Update `wiki/catalog.md` with new table names
-      (products/product_variants/offers)
-- [ ] Update `wiki/database.md` with current triggers, views, RLS, indexes
-- [ ] Update `wiki/architecture.md` with current fetcher names and data flow
-- [ ] Update `wiki/logistics.md` with order address snapshotting
-- [ ] Delete `.gossip/evershop/` clone directory
-- [ ] Full `wiki/` lint pass for current file paths, function names, table
-      references
+| #   | Item                                              | Notes                                           |
+| --- | ------------------------------------------------- | ----------------------------------------------- |
+| 7.1 | Restore authentication flows (remove auth bypass) | Supabase Auth with PKCE. Guest → account merge. |
+| 7.2 | Account dashboard                                 | Order history, addresses, profile settings.     |
+| 7.3 | Review submission workflows                       | Unblocks 11.11 submission.                      |
+| 7.4 | Guest order consolidation on login                | Merge guest orders into account on sign-in.     |
+| 7.5 | Address mapping from legacy profile blobs         | Deferred from Phase 1.7.7.                      |
 
----
+### Then: Phase 8 — Admin & Operations Engine
 
-## Phase 7: User Accounts & Dashboard (Post-Alpha)
+Full admin rewrite from scratch. 1:1 EverShop back-office reference.
 
-- [ ] **7.1** Restore authentication flows (remove auth bypass)
-- [ ] **7.2** Account dashboard (order history, addresses, profile settings)
-- [ ] **7.3** Review submission workflows (unblocks 3.6.1)
-- [ ] **7.4** Guest order consolidation on login
-- [ ] **7.5** Address mapping from legacy profile blobs (deferred from 1.7.7)
+| #   | Item                           | Notes                                                                       |
+| --- | ------------------------------ | --------------------------------------------------------------------------- |
+| 8.1 | Shared admin components        | EntityEditorLayout, FilterSidebar, RelatedEntitiesPanel, ActivityTimeline   |
+| 8.2 | Admin data fetchers            | Refactored for renamed tables (products, product_variants)                  |
+| 8.3 | Product admin module           | Grid from `vw_admin_inventory_grid`, create/edit with variant management    |
+| 8.4 | Product variant admin module   | Grid from `vw_admin_products_grid`, EAV attribute editor, offers panel      |
+| 8.5 | Offer admin module             | Grid from `vw_admin_offers_grid`, offer editor with metadata, device photos |
+| 8.6 | Category admin module          | CRUD with `product_categories` junction                                     |
+| 8.7 | New entity modules             | Attributes, Collections, Discounts CRUD. Collection auto_rules UI.          |
+| 8.8 | Order & customer detail routes | Order detail (summary, items, payment, timeline). Customer detail.          |
+| 8.9 | Admin validation gate          | `bun run check` 0 errors, `bun test` pass, `bun run build` clean            |
 
----
+**Gate:** Admin is fully functional. Products, variants, offers, categories,
+orders, and customers manageable. Unblocks 11.9 (IMEI pipeline) and 11.10 (photo
+pipeline).
 
-## Phase 8: Admin & Operations Engine (Post-Alpha)
+### Then: Phase 6 — SEO, Commerce Feeds & Cleanup
 
-Full admin rewrite from scratch (1:1 EverShop back-office reference).
+Moved to post-admin: cleanup needs clarity on what's shared vs admin-only, and
+feeds need admin management.
 
-### 8.1 Shared Admin Components
+| #   | Item                                 | Notes                                                                 |
+| --- | ------------------------------------ | --------------------------------------------------------------------- |
+| 6.1 | Google Merchant Center feed endpoint | `/api/feed/google-merchant`. Admin manages feed.                      |
+| 6.2 | Meta Commerce catalog integration    | Consumes GMC feed format.                                             |
+| 6.3 | Dead code cleanup                    | Extract shared components, delete unused, move YAGNI to safe ignores. |
+| 6.4 | SECURITY DEFINER → INVOKER migration | Requires full RLS policy audit. Do NOT without audit.                 |
 
-- [ ] `EntityEditorLayout`, `FilterSidebar`, `RelatedEntitiesPanel`,
-      `ActivityTimeline`
+### Then: Phase 9 — Advanced Storefront & Conversion
 
-### 8.2 Admin Data Fetchers
+| #   | Item                                  | Notes                                  |
+| --- | ------------------------------------- | -------------------------------------- |
+| 9.1 | Bag buttons on individual offer cards | Hover desktop, always mobile.          |
+| 9.2 | Wishlist hearts on cards + PDP        | Requires Phase 7 auth for persistence. |
+| 9.3 | Bag drawer conversion nudges          | "Added!" feedback animation.           |
+| 9.4 | Recently viewed tracking              | Zustand anon, DB authed.               |
+| 9.5 | Continue Shopping auto-collection     | Browsing history.                      |
+| 9.6 | Personalized recommendations          | Requires auth + browsing data.         |
+| 9.7 | Database-driven hero banner           | Unlocks Decision 27.                   |
+| 9.8 | Advanced search                       | Fuzzy matching, typo tolerance.        |
 
-- [ ] Refactor `src/lib/data/admin/` for renamed tables (`products`,
-      `product_variants`, `product_categories`)
+### Later: Phases 10–15
 
-### 8.3 Product Admin Module (model level)
+**Phase 10: Multi-Platform** — Flutter mobile app, push notifications, WhatsApp
+Business API, SMS OTP.
 
-- [ ] Grid from `vw_admin_inventory_grid`, create/edit with variant management
+**Phase 12: Payments Hardening** — PayPal webhook signature verification
+(pre-production hard gate), M-Pesa UX hardening (STK retry, timeout, paybill
+fallback), COD/pay-on-pickup decision memo, financing partnerships evaluation
+(M-KOPA, Watu Simu, Aspira — no Lipa Later or Wabeh references).
 
-### 8.4 Product Variant Admin Module
+**Phase 13: Fulfillment & Logistics** — Zone-based delivery SLAs (1hr CBD / 2hr
+Nairobi / 24hr upcountry), courier tiering (Sendy, G4S, Pickup Mtaani), delivery
+notifications via WhatsApp Business API.
 
-- [ ] Grid from `vw_admin_products_grid`, EAV attribute editor, offers panel
+**Phase 14: Trade-In & Repairs** — Transparent buyback calculator, M-Pesa
+instant payout, trade-in-toward-purchase, repairs booking, optional
+accidental-damage protection plan. Separate product line; detailed planning
+deferred until Phase 8 admin is done.
 
-### 8.5 Offer Admin Module
-
-- [ ] Grid from `vw_admin_offers_grid`, offer editor with metadata, device
-      photos
-
-### 8.6 Category Admin Module
-
-- [ ] CRUD with `product_categories` junction
-
-### 8.7 New Entity Modules
-
-- [ ] Attributes, Collections CRUD, Discounts management
-- [ ] Collection auto_rules UI (visual rule builder or JSON editor)
-
-### 8.8 Order & Customer Detail Routes
-
-- [ ] Order detail (summary, items, payment, timeline)
-- [ ] Customer detail (profile, addresses, order history)
-
-### 8.9 Admin Validation Gate
-
-- [ ] `bun run check` 0 errors, `bun test` pass, `bun run build` clean
-
----
-
-## Phase 9: Advanced Storefront & Conversion
-
-- [ ] **9.1** Bag buttons on individual offer cards (hover desktop, always
-      mobile)
-- [ ] **9.2** Wishlist hearts on offer cards + PDP (next to "Add to Bag")
-- [ ] **9.3** Bag drawer conversion nudges ("Added! ✓" feedback)
-- [ ] **9.4** Recently viewed tracking (Zustand anon, DB authed)
-- [ ] **9.5** Continue Shopping auto-collection (browsing history)
-- [ ] **9.6** Personalized recommendations
-- [ ] **9.7** Database-driven hero banner (unlocks Locked Decision 27)
-- [ ] **9.8** Advanced search (fuzzy matching, typo tolerance)
-
----
-
-## Phase 10: Multi-Platform Expansion
-
-- [ ] **10.1** Flutter mobile app (consumes same Supabase + config)
-- [ ] **10.2** Push notifications
-- [ ] **10.3** WhatsApp Business API integration
-- [ ] **10.4** SMS OTP authentication
+**Phase 15: Merchandising & Brand Ops** — Collection seeding cadence (≥8 items
+per section), flash-sale program, real impact stats (DB-derived, not hardcoded),
+hero art direction (real photography), PWA manifest + install prompt.
 
 ---
 
 ## Deferred Items Registry
 
-Items surfaced from completed phases that need placement or conscious deferral.
-
-| #   | Item                                                                 | Origin             | Status   | Recommendation                                                                  |
-| --- | -------------------------------------------------------------------- | ------------------ | -------- | ------------------------------------------------------------------------------- |
-| D1  | Address mapping from legacy profile blobs                            | Phase 1.7.7        | Deferred | → Phase 7.5 (requires auth sync)                                                |
-| D2  | PayPal webhook cryptographic signature verification                  | Phase 2.5.5        | Deferred | → Phase 6 or pre-deploy security review. Currently accepts raw payloads.        |
-| D3  | PLP condition filter on `/shop` routes                               | Phase 3.5 / 5.4.4  | Partial  | → Pre-Alpha Plate C4 (small fix, search already wired)                          |
-| D4  | Customer reviews pipeline (auth gates, submission, verified buyer)   | Phase 3.6.1        | Blocked  | → Phase 7.3 (requires auth)                                                     |
-| D5  | Production build passes (`bun run build`)                            | Phase 4.5.5        | Resolved | B1 resolved — `_admin`/`_account` excluded from Vercel build.                   |
-| D6  | SEO JSON-LD grouped structures                                       | Phase 5.2.7        | Deferred | → Phase 6.1                                                                     |
-| D7  | Bag/wishlist on PLP cards                                            | Phase 9.1–9.2      | Deferred | → Phase 9 (requires auth for wishlist, UX decisions for bag button)             |
-| D8  | Hero banner from database                                            | Locked Decision 27 | Deferred | → Phase 9.7                                                                     |
-| D9  | Offer metadata full backfill (all offers, not just 3 sample rows)    | Phase 5.1.8        | Partial  | → Phase 6.3 or admin bulk-edit tool                                             |
-| D10 | `product.image` (singular) vs `product.images` (plural) semantic fix | Post-rename        | Resolved | B2 resolved — schema + seed + views + RPCs updated. Locked Decision 4 executed. |
+| #   | Item                                        | Origin      | Recommendation                    |
+| --- | ------------------------------------------- | ----------- | --------------------------------- |
+| D1  | Address mapping from legacy profile blobs   | Phase 1.7.7 | → 7.5                             |
+| D2  | PayPal webhook signature verification       | Phase 2.5.5 | → 12.1 (pre-production hard gate) |
+| D4  | Customer reviews submission                 | Phase 3.6.1 | → 7.3                             |
+| D7  | Bag/wishlist on PLP cards                   | Phase 9     | → 9.1, 9.2                        |
+| D8  | Hero banner from database                   | Decision 27 | → 9.7                             |
+| D9  | Offer metadata full backfill                | Phase 5.1.8 | → 6.3 or admin bulk-edit          |
+| D11 | SECURITY DEFINER → INVOKER for catalog RPCs | Phase 6.4   | Requires RLS audit                |
+| D12 | GMC feed endpoint                           | Phase 6.1   | → 6.1                             |
+| D13 | Reviews read-path display                   | Audit       | → 11.11                           |
+| D14 | `category-showcase-dynamic.tsx` replacement | Code diff   | Compare after DP3                 |
+| D15 | `api/orders/*` orphaned consumers           | Code diff   | Grep clients; close if clean      |
 
 ---
 
 ## Risk Matrix
 
-| Risk                                                | Severity | Mitigation                                    |
-| --------------------------------------------------- | -------- | --------------------------------------------- |
-| ~~Admin/account build breaks Vercel deployment~~    | Critical | Resolved (B1: `_admin`/`_account` excluded)   |
-| ~~Image column semantics inverted after rename~~    | High     | Resolved (B2: schema + views + seed fixed)    |
-| Stale wiki documentation causes agent confusion     | Medium   | H.1–H.6: Wiki update pass in Phase 6.3        |
-| Dead storefront code slows future development       | Medium   | Phase 6.3: Dedicated cleanup sprint           |
-| PayPal webhook spoofing (no signature verification) | Medium   | D2: Security review before production traffic |
-| PLP condition filter missing on shop routes         | Low      | C4: Wire `getFacetCounts` to shop page        |
+| Risk                                                   | Severity | Mitigation                       |
+| ------------------------------------------------------ | -------- | -------------------------------- |
+| Production deploys drift from merge-candidate branch   | Critical | DP2: pin deployment branch       |
+| Invalid global JSON-LD suppresses rich results         | High     | SP1 / Decision 43                |
+| Footer dead links + default 404 destroy purchase trust | High     | SP10, 11.7, Decision 49          |
+| Attribute value duplication corrupts variant selection | Medium   | SP2: normalize + constrain       |
+| Trust messaging built on dead KRA DIRS scheme          | Medium   | Decision 47: GSMA-level only     |
+| Financing references to collapsed BNPL providers       | Medium   | Phase 12: live partners only     |
+| Stale wiki causes agent confusion                      | Low      | Wiki updates at phase boundaries |
 
 ---
 
-## See also
+## See Also
 
-- [catalog.md](catalog.md) — Schema.org vocabulary and pricing trigger docs
-- [database.md](database.md) — Database sandbox constraints and migration
-  protocols
-- [architecture.md](architecture.md) — Directory boundaries and data flow rules
-- [logistics.md](logistics.md) — Order lifecycle and payment ledger docs
+- [catalog.md](catalog.md) — Schema.org vocabulary, 3-level hierarchy, pricing
+  trigger docs
+- [database.md](database.md) — Migration protocols, sandbox constraints, RLS
+  patterns
+- [architecture.md](architecture.md) — Directory boundaries, data flow, import
+  map rules
+- [logistics.md](logistics.md) — Order lifecycle, payment ledger, bag → order
+  pipeline
