@@ -1,3 +1,5 @@
+import { Effect, queryEffect, ValidationError } from "@/lib/effect"
+import type { SupabaseQueryError, NotFoundError } from "@/lib/effect"
 import { createClient } from "@lib/supabase/server"
 import {
   publicVwProductSeoJsonldRowSchema,
@@ -5,100 +7,122 @@ import {
   publicVwGlobalSeoJsonldRowSchema,
 } from "@schemas/supazod"
 
+/**
+ * Finalizes a JSON-LD fetch effect into an awaitable result for Server
+ * Components: a missing row resolves to null; query/validation failures are
+ * logged with structured context and also resolve to null.
+ */
+function runJsonldEffect(
+  action: string,
+  annotations: Record<string, unknown>,
+  effect: Effect.Effect<
+    Record<string, unknown> | null,
+    SupabaseQueryError | NotFoundError | ValidationError
+  >,
+): Promise<Record<string, unknown> | null> {
+  return Effect.runPromise(
+    effect.pipe(
+      // INTENTIONAL: a missing SEO row is a valid empty result, not an error.
+      Effect.catchTag("NotFoundError", () => Effect.succeed(null)),
+      Effect.catchAll(error =>
+        Effect.logError(`${action} failed`).pipe(
+          Effect.annotateLogs({ ...annotations, error }),
+          Effect.as(null),
+        ),
+      ),
+    ),
+  )
+}
+
 export async function getProductSeoJsonLd(
   productSlug: string,
 ): Promise<Record<string, unknown> | null> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from("vw_product_seo_jsonld")
-    .select("jsonld")
-    .eq("product_slug", productSlug)
-    .maybeSingle()
-
-  if (error) {
-    console.error({
-      action: "getProductSeoJsonLd",
-      slug: productSlug,
-      error: { code: error.code, message: error.message },
-    })
-    return null
-  }
-
-  if (!data) {
-    return null
-  }
-
-  try {
-    const parsed = publicVwProductSeoJsonldRowSchema
-      .pick({ jsonld: true })
-      .parse(data)
-    return parsed.jsonld as Record<string, unknown>
-  } catch (err) {
-    console.error("Parse error in getProductSeoJsonLd:", err)
-    return null
-  }
+  return runJsonldEffect(
+    "getProductSeoJsonLd",
+    { slug: productSlug },
+    queryEffect(
+      "vw_product_seo_jsonld",
+      supabase
+        .from("vw_product_seo_jsonld")
+        .select("jsonld")
+        .eq("product_slug", productSlug)
+        .maybeSingle(),
+    ).pipe(
+      Effect.flatMap(row =>
+        Effect.try({
+          try: () =>
+            publicVwProductSeoJsonldRowSchema.pick({ jsonld: true }).parse(row)
+              .jsonld as Record<string, unknown>,
+          catch: e =>
+            new ValidationError({
+              schema: "vw_product_seo_jsonld",
+              message: String(e),
+              input: row,
+            }),
+        }),
+      ),
+    ),
+  )
 }
 
 export async function getCategorySeoJsonLd(
   categorySlug: string,
 ): Promise<Record<string, unknown> | null> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from("vw_category_seo_jsonld")
-    .select("jsonld")
-    .eq("category_slug", categorySlug)
-    .maybeSingle()
-
-  if (error) {
-    console.error("Error in getCategorySeoJsonLd:", error)
-    return null
-  }
-
-  if (!data) {
-    return null
-  }
-
-  try {
-    const parsed = publicVwCategorySeoJsonldRowSchema
-      .pick({ jsonld: true })
-      .parse(data)
-    return parsed.jsonld as Record<string, unknown>
-  } catch (err) {
-    console.error("Parse error in getCategorySeoJsonLd:", err)
-    return null
-  }
+  return runJsonldEffect(
+    "getCategorySeoJsonLd",
+    { slug: categorySlug },
+    queryEffect(
+      "vw_category_seo_jsonld",
+      supabase
+        .from("vw_category_seo_jsonld")
+        .select("jsonld")
+        .eq("category_slug", categorySlug)
+        .maybeSingle(),
+    ).pipe(
+      Effect.flatMap(row =>
+        Effect.try({
+          try: () =>
+            publicVwCategorySeoJsonldRowSchema.pick({ jsonld: true }).parse(row)
+              .jsonld as Record<string, unknown>,
+          catch: e =>
+            new ValidationError({
+              schema: "vw_category_seo_jsonld",
+              message: String(e),
+              input: row,
+            }),
+        }),
+      ),
+    ),
+  )
 }
 
-export async function getGlobalSeoJsonLd(): Promise<{
-  organization_jsonld: Record<string, unknown> | null
-  website_jsonld: Record<string, unknown> | null
-} | null> {
+export async function getGlobalSeoJsonLd(): Promise<Record<
+  string,
+  unknown
+> | null> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from("vw_global_seo_jsonld")
-    .select("organization_jsonld, website_jsonld")
-    .maybeSingle()
-
-  if (error) {
-    console.error("Error in getGlobalSeoJsonLd:", error)
-    return null
-  }
-
-  if (!data) {
-    return null
-  }
-
-  try {
-    const parsed = publicVwGlobalSeoJsonldRowSchema.parse(data)
-    return {
-      organization_jsonld: parsed.organization_jsonld as Record<
-        string,
-        unknown
-      > | null,
-      website_jsonld: parsed.website_jsonld as Record<string, unknown> | null,
-    }
-  } catch (err) {
-    console.error("Parse error in getGlobalSeoJsonLd:", err)
-    return null
-  }
+  return runJsonldEffect(
+    "getGlobalSeoJsonLd",
+    {},
+    queryEffect(
+      "vw_global_seo_jsonld",
+      supabase.from("vw_global_seo_jsonld").select("jsonld").maybeSingle(),
+    ).pipe(
+      Effect.flatMap(row =>
+        Effect.try({
+          try: () =>
+            publicVwGlobalSeoJsonldRowSchema.pick({ jsonld: true }).parse(row)
+              .jsonld as Record<string, unknown>,
+          catch: e =>
+            new ValidationError({
+              schema: "vw_global_seo_jsonld",
+              message: String(e),
+              input: row,
+            }),
+        }),
+      ),
+    ),
+  )
 }
