@@ -71,7 +71,7 @@
     "oxlint": "^1.74.0",
     "oxlint-tsgolint": "^0.24.0",
     "postgres": "^3.4.9",
-    "react-email": "^6.8.1",
+    "react-email": "^6.9.0",
     "supabase": "^2.109.1",
     "supazod": "^4.5.0",
     "tailwindcss": "^4.3.3"
