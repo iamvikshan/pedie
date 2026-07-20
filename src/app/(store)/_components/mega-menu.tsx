@@ -6,7 +6,6 @@ import Image from "next/image"
 import Link from "next/link"
 import { TbArrowRight } from "react-icons/tb"
 import { GlassPopout } from "@/app/(store)/_components/glass-popout"
-import { getCdnUrl } from "@/lib/utils/asset"
 
 type MegaMenuProps = {
   categories: PublicCategoriesRow[]
@@ -80,7 +79,7 @@ export function MegaMenu({
               <div className='relative h-40 w-full overflow-hidden bg-surface-sunken'>
                 {activeData.image && (
                   <Image
-                    src={getCdnUrl(activeData.image)}
+                    src={activeData.image}
                     alt={activeData.name}
                     fill
                     className='object-cover transition-transform duration-500 group-hover:scale-105'

@@ -167,6 +167,13 @@ export type Database = {
             referencedRelation: "vw_category_seo_jsonld"
             referencedColumns: ["category_id"]
           },
+          {
+            foreignKeyName: "categories_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "vw_storefront_categories"
+            referencedColumns: ["id"]
+          },
         ]
       }
       collection_items: {
@@ -833,6 +840,13 @@ export type Database = {
             referencedColumns: ["category_id"]
           },
           {
+            foreignKeyName: "product_categories_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "vw_storefront_categories"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "product_categories_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
@@ -1391,6 +1405,70 @@ export type Database = {
           },
         ]
       }
+      vw_storefront_categories: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          id: string | null
+          image: string | null
+          is_active: boolean | null
+          name: string | null
+          parent_id: string | null
+          show_in_nav: boolean | null
+          slug: string | null
+          sort_order: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          id?: string | null
+          image?: never
+          is_active?: boolean | null
+          name?: string | null
+          parent_id?: string | null
+          show_in_nav?: boolean | null
+          slug?: string | null
+          sort_order?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          id?: string | null
+          image?: never
+          is_active?: boolean | null
+          name?: string | null
+          parent_id?: string | null
+          show_in_nav?: boolean | null
+          slug?: string | null
+          sort_order?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "categories_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "categories_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "vw_category_seo_jsonld"
+            referencedColumns: ["category_id"]
+          },
+          {
+            foreignKeyName: "categories_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "vw_storefront_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vw_storefront_plp: {
         Row: {
           brand_name: string | null
@@ -1399,7 +1477,6 @@ export type Database = {
           category_slug: string | null
           conditions: string[] | null
           discount_badge: string | null
-          gallery: string[] | null
           in_stock: boolean | null
           offer_count: number | null
           price_max: number | null
@@ -1428,6 +1505,7 @@ export type Database = {
         Returns: undefined
       }
       asset_url: { Args: { p_key: string }; Returns: string }
+      asset_urls: { Args: { p_keys: string[] }; Returns: string[] }
       checkout_bag: {
         Args: { p_order_id: string; p_session_id?: string }
         Returns: string
@@ -1443,10 +1521,6 @@ export type Database = {
           name: string
           slug: string
         }[]
-      }
-      get_category_tree: {
-        Args: { p_depth?: number; p_parent_id?: string }
-        Returns: Json
       }
       get_facet_counts: {
         Args: {
@@ -1488,7 +1562,6 @@ export type Database = {
           category_slug: string
           conditions: string[]
           discount_badge: string
-          gallery: string[]
           in_stock: boolean
           offer_count: number
           price_max: number
@@ -1528,17 +1601,19 @@ export type Database = {
           updated_at: string
           website: string
         }[]
-        SetofOptions: {
-          from: "*"
-          to: "brands"
-          isOneToOne: false
-          isSetofReturn: true
-        }
       }
       is_admin: { Args: never; Returns: boolean }
       merge_guest_order: {
         Args: { p_session_id: string; p_user_id: string }
         Returns: string
+      }
+      offer_image_urls: {
+        Args: {
+          p_offer_images: string[]
+          p_product_image: string
+          p_variant_images: string[]
+        }
+        Returns: string[]
       }
       session_id: { Args: never; Returns: string }
     }

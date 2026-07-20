@@ -3,7 +3,6 @@ import Image from "next/image"
 import Link from "next/link"
 import { Button } from "@components/ui/button"
 import { TbArrowRight } from "react-icons/tb"
-import { getCdnUrl } from "@/lib/utils/asset"
 import { PublicCategoriesRow } from "@schemas/supazod"
 
 export async function PopularCategories() {
@@ -84,7 +83,7 @@ export async function PopularCategories() {
 function CategoryImage({ src, name }: { src: string; name: string }) {
   return (
     <Image
-      src={getCdnUrl(src)}
+      src={src}
       alt={name}
       fill
       className='rounded-2xl object-contain p-2.5 transition-transform duration-500 ease-out group-hover:scale-110'

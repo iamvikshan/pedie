@@ -6,7 +6,7 @@ import Image from "next/image"
 import { CardShell } from "@/components/ui/card-shell"
 import { Badge } from "@/components/ui/badge"
 import { RenameButton } from "./rename-button"
-import { getCdnUrl } from "@/lib/utils/asset"
+import { getCdnUrl } from "@app-types/banned/asset"
 import { deleteMediaAction } from "@/lib/actions/admin/media"
 
 type AssetCardProps = {

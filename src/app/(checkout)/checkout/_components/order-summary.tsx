@@ -5,7 +5,6 @@ import type {
 } from "@schemas/supazod"
 import type { ActiveOrderTotals } from "@/lib/data/orders"
 import { formatPrice } from "@/lib/format"
-import { getCdnUrl } from "@/lib/utils/asset"
 import Image from "next/image"
 import { TbPhoto, TbTruck } from "react-icons/tb"
 import { CouponInput } from "./coupon-input"
@@ -40,7 +39,7 @@ export function OrderSummary({ order, items, totals }: OrderSummaryProps) {
       <div className='max-h-[320px] overflow-y-auto pr-1 space-y-3.5 scrollbar-thin scrollbar-thumb-border/30 scrollbar-track-transparent'>
         {items.map(item => {
           const productName = item.product_variant_name ?? "Refurbished Device"
-          const imageUrl = getCdnUrl(item.offer_images?.[0] ?? null)
+          const imageUrl = item.offer_images?.[0]
           const qty = item.quantity ?? 1
           const unitPrice = item.price ?? 0
           const lineTotal = qty * unitPrice

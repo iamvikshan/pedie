@@ -15,7 +15,6 @@ import { ImageGallery } from "@/app/(store)/products/[slug]/_components/image-ga
 import VariantSelector from "@/app/(store)/products/[slug]/_components/variant-selector"
 import { CheckoutModule } from "./checkout-module"
 import { OfferMetadata } from "@/app/(store)/products/[slug]/_components/offer-metadata"
-import { getCdnUrl } from "@/lib/utils/asset"
 
 function getWarrantyMonths(condition?: string): number {
   switch (condition) {
@@ -132,13 +131,12 @@ export default function ProductDetailClient({
   }, [])
 
   const warrantyMonths = getWarrantyMonths(selectedOffer?.condition)
-  const displayImages = useMemo(() => {
-    return selectedOffer?.images && selectedOffer.images.length > 0
-      ? selectedOffer.images.map(getCdnUrl)
-      : product.product_image
-        ? [getCdnUrl(product.product_image)]
-        : []
-  }, [selectedOffer, product])
+  // Selected offer images use the DB waterfall (offer -> variant -> product ->
+  // generic). Without a selected offer, render an empty gallery.
+  const displayImages = useMemo(
+    () => selectedOffer?.images ?? [],
+    [selectedOffer],
+  )
 
   const renderMobileHeader = () => (
     <div className='md:hidden flex flex-col gap-1 mb-4'>

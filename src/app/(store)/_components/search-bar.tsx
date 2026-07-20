@@ -5,24 +5,20 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import type { SyntheticEvent } from "react"
 import { TbSearch, TbLoader2 } from "react-icons/tb"
 import { useDebouncedCallback } from "use-debounce"
+import Image from "next/image"
 import { GlassPopout } from "@/app/(store)/_components/glass-popout"
+import { publicGetSearchSuggestionsReturnsSchema } from "@schemas/supazod"
+import type { PublicGetSearchSuggestionsReturns } from "@schemas/supazod"
 
 type SearchBarProps = {
   defaultExpanded?: boolean
 }
 
-type Suggestion = {
-  brandName?: string
-  name: string
-  slug: string
-  category?: string
-  minPrice?: number
-}
-
 export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
   const [isExpanded, setIsExpanded] = useState(defaultExpanded)
   const [query, setQuery] = useState("")
-  const [suggestions, setSuggestions] = useState<Suggestion[]>([])
+  const [suggestions, setSuggestions] =
+    useState<PublicGetSearchSuggestionsReturns>([])
   const [showDropdown, setShowDropdown] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
   const [isLoading, setIsLoading] = useState(false)
@@ -45,7 +41,9 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
         `/api/search/suggestions?q=${encodeURIComponent(q)}`,
       )
       if (res.ok) {
-        const data = (await res.json()) as unknown as Suggestion[]
+        const data = publicGetSearchSuggestionsReturnsSchema.parse(
+          await res.json(),
+        )
         setSuggestions(data)
         setShowDropdown(data.length > 0)
         setActiveIndex(-1)
@@ -53,7 +51,8 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
         setSuggestions([])
         setShowDropdown(false)
       }
-    } catch {
+    } catch (error) {
+      console.error({ action: "fetchSuggestions", error })
       setSuggestions([])
       setShowDropdown(false)
     } finally {
@@ -116,7 +115,7 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
           if (activeIndex >= 0 && activeIndex < suggestions.length) {
             const s = suggestions[activeIndex]
             if (s) {
-              navigateToSearch([s.brandName, s.name].filter(Boolean).join(" "))
+              navigateToSearch(s.name)
             }
           } else {
             navigateToSearch(query)
@@ -253,7 +252,7 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
         >
           {suggestions.map((s, i) => (
             <SuggestionItem
-              key={`${s.slug}-${i}`}
+              key={s.id}
               s={s}
               index={i}
               activeIndex={activeIndex}
@@ -268,7 +267,7 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
 }
 
 type SuggestionItemProps = {
-  s: Suggestion
+  s: PublicGetSearchSuggestionsReturns[number]
   index: number
   activeIndex: number
   onSelect: (value: string) => void
@@ -287,9 +286,9 @@ function SuggestionItem({
   const handleMouseDown = useCallback(
     (e: React.MouseEvent) => {
       e.preventDefault()
-      onSelect([s.brandName, s.name].filter(Boolean).join(" "))
+      onSelect(s.name)
     },
-    [onSelect, s.brandName, s.name],
+    [onSelect, s.name],
   )
 
   const handleMouseEnter = useCallback(() => {
@@ -302,7 +301,7 @@ function SuggestionItem({
       role='option'
       id={`search-suggestion-${index}`}
       aria-selected={isSelected}
-      className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-4 py-3 text-sm transition-colors ${
+      className={`flex w-full cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-sm transition-colors ${
         isSelected
           ? "bg-primary text-surface shadow-sm"
           : "text-ink hover:bg-surface-variant bg-transparent"
@@ -310,16 +309,16 @@ function SuggestionItem({
       onMouseDown={handleMouseDown}
       onMouseEnter={handleMouseEnter}
     >
+      <Image
+        src={s.image}
+        alt=''
+        width={36}
+        height={36}
+        className='h-9 w-9 shrink-0 rounded-lg object-contain'
+      />
       <span className={`font-semibold ${isSelected ? "text-surface" : ""}`}>
-        {[s.brandName, s.name].filter(Boolean).join(" ")}
+        {s.name}
       </span>
-      {s.category && (
-        <span
-          className={`text-xs capitalize tracking-wide ${isSelected ? "text-surface/90 font-medium" : "text-ink-muted font-bold"}`}
-        >
-          {s.category}
-        </span>
-      )}
     </button>
   )
 }

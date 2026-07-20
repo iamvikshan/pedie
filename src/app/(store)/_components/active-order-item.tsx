@@ -3,7 +3,6 @@
 import { ConditionBadge } from "@/app/(store)/_components/condition-badge"
 import { getDisplayPricing } from "@/lib/format/price"
 import { formatPrice } from "@/lib/format"
-import { getCdnUrl } from "@/lib/utils/asset"
 import type { ActiveOrderItemRow } from "./active-order-drawer"
 import { Button } from "@components/ui/button"
 import Image from "next/image"
@@ -22,7 +21,7 @@ export function ActiveOrderItem({
   onRemove,
 }: ActiveOrderItemProps) {
   const productName = item.product_variant_name ?? "Refurbished Device"
-  const imageUrl = getCdnUrl(item.offer_images?.[0] ?? null)
+  const imageUrl = item.offer_images?.[0]
 
   const ui = getDisplayPricing({
     price: item.price ?? 0,

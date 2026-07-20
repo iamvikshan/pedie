@@ -9,7 +9,6 @@ import { formatPrice } from "@/lib/format"
 import { PriceDisplay } from "@/app/(store)/_components/price-display"
 import { AddToOrder } from "@/app/(store)/products/[slug]/_components/add-to-order"
 import { IncludesList } from "./includes-list"
-import { getCdnUrl } from "@/lib/utils/asset"
 import type { getStorefrontPDP } from "@data/offers"
 
 export type CheckoutModuleProps = {
@@ -46,7 +45,7 @@ export function CheckoutModule({
   )
 
   const stickyPricing = getDisplayPricing(pricingData)
-  const displayImages = activeOffer.images.map(getCdnUrl)
+  const displayImages = activeOffer.images
 
   // ==========================================
   // STATE A: The In-Page Buy Box (Desktop Only)

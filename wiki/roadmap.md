@@ -1,20 +1,26 @@
-# Pedie 3.0 — Master Execution Roadmap
+# Pedie — Master Execution Roadmap
 
 **Last Updated:** 2026-07-20 **Current Branch:** `main` **Current Version:**
-v3.0.0-alpha.3
+v0.0.3 (v0 scheme; storefront-hardening PRs #112-#113 merged, next release
+pending)
 
-**TL;DR:** Phases 1–5, The Great Rename, and Alpha.3 (bag rename, Effect-TS,
-structured logging, JSON-LD fix, guest session fix) are complete. 50 decisions
-locked. Next: deploy the current codebase, polish the storefront
-component-by-component until guest shopping is premium and compliant, then port
-the admin.
+**TL;DR:** Phases 1–5, The Great Rename, and the alpha.1 polish set (bag rename,
+Effect-TS, structured logging, JSON-LD fix, guest session fix) are complete. 53
+decisions locked. The integration-target database's schema drift is resolved (it
+was reset and reseeded to the current schema, so the merge-triggered deploy is a
+no-op) — the live deployment and verification steps (DP1–4) still remain.
+Storefront hardening is landing on `main` via sequenced PRs: deps +
+security + payment recovery + badge (#112) and SEO structured data + DB-level
+CDN urls + search a11y (#113) are merged. Next: faceting + data integrity + the
+CDN-in-DB rollout, then the money model (tiered deposits), then trust pages and
+the admin port.
 
 ## Execution Sequence
 
 ```
-Verify Alpha.3          ← now
-  → DP1–4               ← this week (deploy parity)
-    → SP0–12            ← next (storefront polish)
+Storefront hardening    ← now (SP polish landing via sequenced PRs)
+  → DP1–4               ← deploy parity (integration-target reconciled)
+    → SP0–12            ← in progress (SP1/3/5/6 shipped; SP2/4 next)
       → Phase 11a       ← trust pages & messaging
         → Phase 7       ← auth + accounts
           → Phase 11b   ← trust features (admin-dependent)
@@ -60,21 +66,24 @@ inheritance), naming conventions (promotions → discounts, product_groups →
 products), and data architecture (money as `numeric(12,2)`, offer metadata
 JSONB, image waterfall). All executed or locked.
 
-| #   | Decision                                                                                                                                                                                                | Status   |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| 38  | **`draft` → `bag`** — Order status renamed across SQL enum, tables, views, RPCs, seed data, TypeScript. RPCs renamed: `get_or_create_active_order` → `get_or_create_bag`, etc.                          | Executed |
-| 39  | **JSON-LD product-level aggregation** — `vw_product_seo_jsonld` rewritten for ProductGroup/hasVariant. Fixes PGRST116.                                                                                  | Executed |
-| 40  | **Guest session fix** — `add_to_bag` accepts `p_session_id` instead of relying on `public.session_id()` cookie. Fixes cart for first-time guests.                                                       | Executed |
-| 41  | **Effect-TS at the data boundary** — `src/lib/effect.ts` with `rpcEffect()`, `queryEffect()`, `runSafe()`. Tagged errors: `SupabaseRPCError`, `SupabaseQueryError`, `ValidationError`, `NotFoundError`. | Executed |
-| 42  | **Structured logging** — Every failure path logs with structured object. RPCs use `RAISE LOG`. Silent error swallowing eliminated.                                                                      | Executed |
-| 43  | **JSON-LD `<script>` tags** — Entities emitted as separate `<script>` tags or single `@graph`. Never wrap in custom keys.                                                                               | Locked   |
-| 44  | **UI vocabulary "Bag"** — Labels, store names, components, aria-labels all say "Bag." "Order" reserved for post-checkout entities.                                                                      | Locked   |
-| 45  | **Named condition grades** — Customer-facing tiers with plain-language wear definitions, visible-distance thresholds. Consistent across PDP, filters, marketing. All grades 100% functional.            | Locked   |
-| 46  | **Battery health ≥80% guaranteed** — `battery_health` % disclosed on every offer. ≥80% guaranteed or free replacement. Customer-facing.                                                                 | Locked   |
-| 47  | **IMEI verification** — Every offer verified against GSMA-level blacklists before listing. Sourcing statement on PDP. No KRA DIRS references (struck down 2025-07-18).                                  | Locked   |
-| 48  | **Real per-device photos** — Non-New offers ship with photos of the actual unit. Falls back through Decision 29 waterfall. Inversion of Back Market's generic-imagery policy.                           | Locked   |
-| 49  | **No dead links** — Every footer/nav href resolves to a real page or is removed from the component.                                                                                                     | Locked   |
-| 50  | **`noindex` staging** — Non-production hostnames serve `noindex` until cutover. Production canonical remains pedie.tech.                                                                                | Locked   |
+| #   | Decision                                                                                                                                                                                                                                                                   | Status   |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| 38  | **`draft` → `bag`** — Order status renamed across SQL enum, tables, views, RPCs, seed data, TypeScript. RPCs renamed: `get_or_create_active_order` → `get_or_create_bag`, etc.                                                                                             | Executed |
+| 39  | **JSON-LD product-level aggregation** — `vw_product_seo_jsonld` rewritten for ProductGroup/hasVariant. Fixes PGRST116.                                                                                                                                                     | Executed |
+| 40  | **Guest session fix** — `add_to_bag` accepts `p_session_id` instead of relying on `public.session_id()` cookie. Fixes cart for first-time guests.                                                                                                                          | Executed |
+| 41  | **Effect-TS at the data boundary** — `src/lib/effect.ts` with `rpcEffect()`, `queryEffect()`, `runSafe()`. Tagged errors: `SupabaseRPCError`, `SupabaseQueryError`, `ValidationError`, `NotFoundError`.                                                                    | Executed |
+| 42  | **Structured logging** — Every failure path logs with structured object. RPCs use `RAISE LOG`. Silent error swallowing eliminated.                                                                                                                                         | Executed |
+| 43  | **JSON-LD `<script>` tags** — Entities emitted as separate `<script>` tags or single `@graph`. Never wrap in custom keys.                                                                                                                                                  | Executed |
+| 44  | **UI vocabulary "Bag"** — Labels, store names, components, aria-labels all say "Bag." "Order" reserved for post-checkout entities.                                                                                                                                         | Locked   |
+| 45  | **Named condition grades** — Customer-facing tiers with plain-language wear definitions, visible-distance thresholds. Consistent across PDP, filters, marketing. All grades 100% functional.                                                                               | Locked   |
+| 46  | **Battery health ≥80% guaranteed** — `battery_health` % disclosed on every offer. ≥80% guaranteed or free replacement. Customer-facing.                                                                                                                                    | Locked   |
+| 47  | **IMEI verification** — Every offer verified against GSMA-level blacklists before listing. Sourcing statement on PDP. No KRA DIRS references (struck down 2025-07-18).                                                                                                     | Locked   |
+| 48  | **Real per-device photos** — Non-New offers ship with photos of the actual unit. Falls back through Decision 29 waterfall. Inversion of Back Market's generic-imagery policy.                                                                                              | Locked   |
+| 49  | **No dead links** — Every footer/nav href resolves to a real page or is removed from the component.                                                                                                                                                                        | Locked   |
+| 50  | **`noindex` staging** — Non-production hostnames serve `noindex` until cutover. Production canonical remains pedie.tech.                                                                                                                                                   | Locked   |
+| 51  | **CDN resolution is DB-only** — `asset_url(text)` resolves storage keys to absolute CDN urls in SQL; JSON-LD and storefront views emit absolute urls. `asset.ts`/`getCdnUrl` retired as views are absolutized (no stubs; broken admin imports parked in `types/banned/*`). | Locked   |
+| 52  | **Tiered preorder deposit** — Deposit computed in the DB on the offer selling `price`: 5% under KES 70,000, 10% at/above. Standard/consignment pay in full. Rates hardcoded until the admin back office can edit them; shipping stays 0 until zones.                       | Locked   |
+| 53  | **No affixes in identifiers** — No `pedie_` prefix, no `_kes` suffix on DB objects/columns/functions. Existing `deposit_amount_kes` is a smell to reconcile, not a pattern.                                                                                                | Locked   |
 
 ---
 
@@ -124,37 +133,56 @@ logging on all 13 RPCs (entry, exception, silent-failure). 38+ lint errors
 resolved. JSON-LD ProductGroup aggregation. Guest session `p_session_id` fix.
 `bun run check` passes at 0 errors.
 
+### Storefront Hardening (post-alpha.1, on `main`)
+
+- **Deps + security + payment recovery (#112):** dropped unused `g` and `pm2`,
+  regenerated the lockfile, restored the payment-recovery totals path
+  (`payment_due` orders included in the bag views), redacted guest session ids
+  to `md5` in RPC logs, and fixed discount-badge formatting (`10% OFF`) — SP3.
+- **Integration-target reconcile:** the integration database carried a stale
+  pre-`bag`-rename schema (the GitHub integration skips already-applied
+  timestamps, so in-place migration edits never reached it). Reset + replayed
+  all migrations fresh + reseeded the PII-free catalog + restored team profiles;
+  the ledger now matches the repo. Resolves the DP2 stale-schema risk.
+- **SEO structured data + DB CDN + search a11y (#113):** `vw_global_seo_jsonld`
+  emits one valid `@graph` (SP1, Decision 43); `vw_product_seo_jsonld` gained
+  schema.org `aggregateRating`; `asset_url()` resolves CDN urls in the DB
+  (Decision 51); `seo.ts` moved onto Effect-TS (first `data/` fetcher on
+  Effect); restored the `/search` sitemap route (SP5) and search combobox ARIA
+  (SP6).
+
 ---
 
 ## Release Milestones
 
-| Version        | Content                                                                                                                          | Status   |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| v0.0.0-alpha.0 | Initial storefront                                                                                                               | Shipped  |
-| v0.0.0-alpha.1 | Polish: design tokens, hasDiscount, formatPrice, wiki, Bag rename, Effect-TS, structured logging, JSON-LD fix, guest session fix | wip      |
-| v0.0.0-alpha.4 | Deployment parity + storefront polish (DP1–4, SP0–12)                                                                            | **Next** |
-| v0.0.0-alpha.5 | Trust surfaces (Phase 11a)                                                                                                       | Planned  |
-| v0.0.0-beta.0  | Auth + accounts + trust features (Phase 7, 11b)                                                                                  | Planned  |
-| v0.0.0-beta.1  | Admin rewrite (Phase 8)                                                                                                          | Planned  |
-| v0.0.1-rc.0    | SEO cleanup, feeds, advanced storefront (Phase 6, 9)                                                                             | Planned  |
-| v0.0.1         | Multi-platform, growth (Phase 10–15)                                                                                             | Planned  |
+| Version        | Content                                                                                                                          | Status      |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| v0.0.0-alpha.0 | Initial storefront                                                                                                               | Shipped     |
+| v0.0.0-alpha.1 | Polish: design tokens, hasDiscount, formatPrice, wiki, Bag rename, Effect-TS, structured logging, JSON-LD fix, guest session fix | Shipped     |
+| v0.0.0-alpha.4 | Deployment parity + storefront polish (DP1–4, SP0–12)                                                                            | In progress |
+| v0.0.0-alpha.5 | Trust surfaces (Phase 11a)                                                                                                       | Planned     |
+| v0.0.0-beta.0  | Auth + accounts + trust features (Phase 7, 11b)                                                                                  | Planned     |
+| v0.0.0-beta.1  | Admin rewrite (Phase 8)                                                                                                          | Planned     |
+| v0.0.1-rc.0    | SEO cleanup, feeds, advanced storefront (Phase 6, 9)                                                                             | Planned     |
+| v0.0.1         | Multi-platform, growth (Phase 10–15)                                                                                             | Planned     |
 
 ---
 
 ## Execution Sequence — Detail
 
-### Now: Verify Alpha.3 Landing
+### Now: Storefront Hardening
 
-The bag rename, Effect-TS init, and bug fixes need verification before we build
-on them.
+Component-by-component cleanup landing on `main` via sequenced PRs. The alpha.1
+set (bag rename, Effect-TS, structured logging, JSON-LD, guest session) is
+verified and shipped.
 
-- [ ] `bun db types` — regenerate types after view rewrite
-- [ ] `bun run build` — production build passes
-- [ ] `bun test` — all tests pass (fixtures updated for `'bag'` status)
-- [ ] Manual: first-time guest Add to Bag (no cookie, no auth)
-- [ ] Manual: PDP JSON-LD (multi-variant product has ProductGroup with
-      hasVariant)
-- [ ] Manual: homepage LCP (no lazy-load warning in console)
+- [x] SEO structured data, aggregate ratings, DB-resolved CDN urls (#113)
+- [x] CDN-in-DB rollout; retire the client-side resolver (#114)
+- [ ] Faceting: hex colors, real filter rows, collection/attribute facets,
+      filter-preserving redirects, single product-fetch path (SP2, SP4)
+- [ ] Data integrity: PAV remap, orphan category, `Unknown` color,
+      `offers.product_id` → `variant_id`
+- [ ] Money model: tiered preorder deposit + amount-due-now, computed in the DB
 
 ### This Week: Deployment Parity Plate
 
@@ -174,6 +202,10 @@ ships.
 
 Component-by-component audit. Button by button, card by card. Kill every PoC
 artifact. Unify the design language. Premium mobile-first quality.
+
+**Status:** SP1, SP5, SP6 shipped in #113; SP3 shipped in #112. SP2 (attribute
+normalization) and SP4 (search counter) are next, with faceting and the
+CDN-in-DB rollout.
 
 | #    | Item                                                                                                                                                                                  | Effort   | Notes                                                                                                    |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------- |

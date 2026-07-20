@@ -17,7 +17,6 @@ import { Logo } from "@components/ui/logo"
 import { GlassDrawer } from "@components/ui/glass-drawer"
 import { UserEntryLink } from "@/app/(store)/_components/user-entry-link"
 import { PublicCategoriesRow, PublicBrandsRow } from "@schemas/supazod"
-import { getCdnUrl } from "@/lib/utils/asset"
 
 type MobileDrawerProps = {
   isOpen: boolean
@@ -126,7 +125,7 @@ export function MobileDrawer({
               >
                 {brand.logo ? (
                   <Image
-                    src={getCdnUrl(brand.logo)}
+                    src={brand.logo}
                     alt={brand.name}
                     width={60}
                     height={24}
