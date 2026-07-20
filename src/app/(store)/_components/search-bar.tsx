@@ -51,7 +51,8 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
         setSuggestions([])
         setShowDropdown(false)
       }
-    } catch {
+    } catch (error) {
+      console.error({ action: "fetchSuggestions", error })
       setSuggestions([])
       setShowDropdown(false)
     } finally {
