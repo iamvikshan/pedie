@@ -1,4 +1,9 @@
 
+## [v0.0.3] - 2026-07-20
+### :wrench: Chores
+- [`359e3ef`](https://github.com/iamvikshan/pedie/commit/359e3ef6a1941198438391bc06eef24dc31487f9) - **deps**: update linters and formatters *(PR [#110](https://github.com/iamvikshan/pedie/pull/110) by [@renovate[bot]](https://github.com/apps/renovate))*
+
+
 ## [v0.0.2] - 2026-07-20
 ### :wrench: Chores
 - [`1f7a01b`](https://github.com/iamvikshan/pedie/commit/1f7a01b199a065a9addf658dad26f978884fd927) - **deps**: update dependency @happy-dom/global-registrator to ^20.11.0 *(PR [#108](https://github.com/iamvikshan/pedie/pull/108) by [@renovate[bot]](https://github.com/apps/renovate))*
@@ -391,3 +396,4 @@
 [v0.0.0-alpha.0]: https://github.com/iamvikshan/pedie/compare/v0.0.0-0.root...v0.0.0-alpha.0
 [v0.0.1]: https://github.com/iamvikshan/pedie/compare/v0.0.0-alpha.0...v0.0.1
 [v0.0.2]: https://github.com/iamvikshan/pedie/compare/v0.0.1...v0.0.2
+[v0.0.3]: https://github.com/iamvikshan/pedie/compare/v0.0.2...v0.0.3
