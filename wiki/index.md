@@ -29,6 +29,9 @@ wiki:
 - [migrate.md](migrate.md) - The standalone `migrate/` project: workspace
   backup/restore tool to Cloudflare R2, with `~/.migraterc` config and CLI
   subcommands.
+- [seo.md](seo.md) - SEO strategy: DB-driven JSON-LD, canonical URLs, sitemap,
+  Kenya-specific signals, and the phased roadmap for content authority and
+  commerce feeds.
 
 ## See also
 
