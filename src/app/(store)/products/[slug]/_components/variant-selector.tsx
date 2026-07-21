@@ -46,14 +46,26 @@ export default function VariantSelector({
     ...new Set(siblings.map(s => s.color).filter(Boolean)),
   ] as string[]
 
+  // Find the best matching offer for the given axes. If the exact triple
+  // (storage + color + condition) has no offer, relax the condition and pick
+  // the cheapest offer at that storage + color pair. This prevents "freezing"
+  // where switching storage/color with a pinned condition silently no-ops.
   const findMatchingOffer = useCallback(
     (storage?: string, color?: string, condition?: string) => {
-      const filtered = offers
+      const byPair = offers
         .filter(o => !storage || o.storage === storage)
         .filter(o => !color || o.color === color)
-        .filter(o => !condition || o.condition === condition)
 
-      return filtered.sort((a, b) => a.price - b.price)[0]
+      // Try exact triple first (preserves the user's current condition).
+      if (condition) {
+        const exact = byPair.filter(o => o.condition === condition)
+        if (exact.length > 0) {
+          return exact.sort((a, b) => a.price - b.price)[0]
+        }
+      }
+
+      // Fallback: any condition at this storage + color (cheapest).
+      return byPair.sort((a, b) => a.price - b.price)[0]
     },
     [offers],
   )
