@@ -34,49 +34,92 @@ export default function VariantSelector({
   const siblingBySlug = siblings.find(s => s.slug === currentSlug)
   const currentSibling = siblingBySelectedOffer ?? siblingBySlug ?? siblings[0]
 
-  const variantOffers = useMemo(() => {
-    if (!currentSibling) return []
-    return offers.filter(o => o.product_id === currentSibling.product_id)
-  }, [offers, currentSibling])
+  // ── Persistent axes (always show all family options) ──────────────────
 
-  const storages = [
-    ...new Set(siblings.map(s => s.storage).filter(Boolean)),
-  ] as string[]
-  const colors = [
-    ...new Set(siblings.map(s => s.color).filter(Boolean)),
-  ] as string[]
+  // Conditions: every condition grade the product family has, across ALL
+  // variants. Not filtered by storage or color — always clickable.
+  const uniqueConditions = useMemo(() => {
+    const map = new Map<string, (typeof offers)[number]>()
+    const sorted = [...offers].sort((a, b) => a.price - b.price)
+    for (const offer of sorted) {
+      if (!map.has(offer.condition)) {
+        map.set(offer.condition, offer)
+      }
+    }
+    return [...map.values()]
+  }, [offers])
 
-  // Find the best matching offer for the given axes. If the exact triple
-  // (storage + color + condition) has no offer, relax the condition and pick
-  // the cheapest offer at that storage + color pair. This prevents "freezing"
-  // where switching storage/color with a pinned condition silently no-ops.
+  // Storages: every storage option across ALL siblings. Not filtered by
+  // condition or color — always clickable.
+  const storages = useMemo(
+    () =>
+      [...new Set(siblings.map(s => s.storage).filter(Boolean))] as string[],
+    [siblings],
+  )
+
+  // ── Dependent axis (filtered by the persistent duo) ───────────────────
+
+  // Colors: only show colors that have at least one offer matching the
+  // currently selected condition + storage. Unavailable colors are hidden
+  // entirely (not grayed out) so the user can never select a dead-end.
+  const availableColors = useMemo(() => {
+    const condition = selectedOffer?.condition
+    const storage = currentSibling?.storage
+    const colorSet = new Set<string>()
+    for (const o of offers) {
+      if (condition && o.condition !== condition) continue
+      if (storage && o.storage !== storage) continue
+      if (o.color) colorSet.add(o.color)
+    }
+    return [...colorSet]
+  }, [offers, selectedOffer?.condition, currentSibling?.storage])
+
+  // ── Offer matching ────────────────────────────────────────────────────
+
+  // Find the best offer for the given axes. Tries exact triple first, then
+  // relaxes color (for condition/storage switches), then any match.
   const findMatchingOffer = useCallback(
-    (storage?: string, color?: string, condition?: string) => {
-      const byPair = offers
+    (condition?: string, storage?: string, color?: string) => {
+      const byCondStorage = offers
+        .filter(o => !condition || o.condition === condition)
         .filter(o => !storage || o.storage === storage)
-        .filter(o => !color || o.color === color)
 
-      // Try exact triple first (preserves the user's current condition).
-      if (condition) {
-        const exact = byPair.filter(o => o.condition === condition)
+      // Try exact triple (preserves the user's current color).
+      if (color) {
+        const exact = byCondStorage.filter(o => o.color === color)
         if (exact.length > 0) {
           return exact.sort((a, b) => a.price - b.price)[0]
         }
       }
 
-      // Fallback: any condition at this storage + color (cheapest).
-      return byPair.sort((a, b) => a.price - b.price)[0]
+      // Fallback: any color at this condition + storage (cheapest).
+      return byCondStorage.sort((a, b) => a.price - b.price)[0]
     },
     [offers],
+  )
+
+  // ── Handlers ──────────────────────────────────────────────────────────
+
+  const handleSelectCondition = useCallback(
+    (condOffer: (typeof offers)[number]) => {
+      if (disabled) return
+      const match = findMatchingOffer(
+        condOffer.condition,
+        currentSibling?.storage,
+        currentSibling?.color,
+      )
+      if (match) onSelectOffer(match)
+    },
+    [disabled, currentSibling, findMatchingOffer, onSelectOffer],
   )
 
   const handleSelectStorage = useCallback(
     (storage: string) => {
       if (disabled) return
       const match = findMatchingOffer(
+        selectedOffer?.condition,
         storage,
         currentSibling?.color,
-        selectedOffer?.condition,
       )
       if (match) onSelectOffer(match)
     },
@@ -86,39 +129,23 @@ export default function VariantSelector({
   const handleSelectColor = useCallback(
     (color: string) => {
       if (disabled) return
+      // Color is always available (we only show available ones), so the
+      // exact triple is guaranteed to exist.
       const match = findMatchingOffer(
+        selectedOffer?.condition,
         currentSibling?.storage,
         color,
-        selectedOffer?.condition,
       )
       if (match) onSelectOffer(match)
     },
     [disabled, currentSibling, selectedOffer, findMatchingOffer, onSelectOffer],
   )
 
-  const uniqueConditions = useMemo(() => {
-    const conditionsMap = new Map<string, (typeof offers)[number]>()
-    const sortedOffers = [...variantOffers].sort((a, b) => a.price - b.price)
-    for (const offer of sortedOffers) {
-      if (!conditionsMap.has(offer.condition)) {
-        conditionsMap.set(offer.condition, offer)
-      }
-    }
-    return [...conditionsMap.values()]
-  }, [variantOffers])
-
-  const handleSelectCondition = useCallback(
-    (selectedCondOffer: (typeof offers)[number]) => {
-      const matching = variantOffers
-        .filter(o => o.condition === selectedCondOffer.condition)
-        .sort((a, b) => a.price - b.price)
-
-      if (matching[0]) {
-        onSelectOffer(matching[0])
-      }
-    },
-    [variantOffers, onSelectOffer],
-  )
+  // Offers at the current condition for the current variant (price stack).
+  const variantOffers = useMemo(() => {
+    if (!currentSibling) return []
+    return offers.filter(o => o.product_id === currentSibling.product_id)
+  }, [offers, currentSibling])
 
   const matchingOffersForCondition = useMemo(() => {
     if (!selectedOffer) return []
@@ -138,8 +165,39 @@ export default function VariantSelector({
     [disabled, offers, onSelectOffer],
   )
 
+  // ── Render ────────────────────────────────────────────────────────────
+
   return (
     <div className='flex flex-col gap-8'>
+      {/* 1. Condition — persistent, always shows all grades */}
+      {uniqueConditions.length > 0 && (
+        <fieldset>
+          <legend className='flex items-center gap-2 mb-3'>
+            <span className='text-sm font-bold uppercase tracking-widest text-ink'>
+              Condition
+            </span>
+            <span className='text-sm font-medium text-ink-muted capitalize'>
+              {selectedOffer?.condition.replace(/_/g, " ")}
+            </span>
+          </legend>
+          <div className='flex flex-wrap gap-2.5'>
+            {uniqueConditions.map(offer => {
+              const isSelected = selectedOffer?.condition === offer.condition
+              return (
+                <ConditionButton
+                  key={offer.condition}
+                  offer={offer}
+                  isSelected={isSelected}
+                  disabled={disabled}
+                  onChange={handleSelectCondition}
+                />
+              )
+            })}
+          </div>
+        </fieldset>
+      )}
+
+      {/* 2. Storage — persistent, always shows all options */}
       {storages.length > 1 && (
         <fieldset>
           <legend className='flex items-center gap-2 mb-3'>
@@ -167,7 +225,9 @@ export default function VariantSelector({
         </fieldset>
       )}
 
-      {colors.length > 1 && (
+      {/* 3. Color — dependent: only shows colors available for the selected
+             condition + storage. Unavailable colors are hidden entirely. */}
+      {availableColors.length > 1 && (
         <fieldset>
           <legend className='flex items-center gap-2 mb-3'>
             <span className='text-sm font-bold uppercase tracking-widest text-ink'>
@@ -178,7 +238,7 @@ export default function VariantSelector({
             </span>
           </legend>
           <div className='flex flex-wrap gap-3'>
-            {colors.map(color => {
+            {availableColors.map(color => {
               const isSelected = currentSibling?.color === color
               const matchingSibling = siblings.find(s => s.color === color)
               const hex = matchingSibling?.color_hex ?? "#cccccc"
@@ -200,33 +260,7 @@ export default function VariantSelector({
         </fieldset>
       )}
 
-      {offers.length > 0 && (
-        <fieldset>
-          <legend className='flex items-center gap-2 mb-3'>
-            <span className='text-sm font-bold uppercase tracking-widest text-ink'>
-              Condition
-            </span>
-            <span className='text-sm font-medium text-ink-muted capitalize'>
-              {selectedOffer?.condition.replace(/_/g, " ")}
-            </span>
-          </legend>
-          <div className='flex flex-wrap gap-2.5'>
-            {uniqueConditions.map(offer => {
-              const isSelected = selectedOffer?.condition === offer.condition
-              return (
-                <ConditionButton
-                  key={offer.condition}
-                  offer={offer}
-                  isSelected={isSelected}
-                  disabled={disabled}
-                  onChange={handleSelectCondition}
-                />
-              )
-            })}
-          </div>
-        </fieldset>
-      )}
-
+      {/* 4. Price stack — individual offers at the selected condition */}
       {matchingOffersForCondition.length > 1 && (
         <div className='flex flex-col gap-3 mt-4 pt-4 border-t border-border/30'>
           <div className='flex flex-col gap-1'>
@@ -413,7 +447,7 @@ function ConditionButton({
         <span
           className={`text-[11px] font-mono tracking-tight leading-none mt-0.5 ${isSelected ? "text-primary" : "text-ink-muted"}`}
         >
-          {formatPrice(offer.price)}
+          from {formatPrice(offer.price)}
         </span>
       </div>
     </Radio>
