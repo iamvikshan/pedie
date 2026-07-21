@@ -5,7 +5,7 @@ const mockFrom = mock((_table?: string): Record<string, unknown> => ({}))
 
 beforeAll(async () => {
   await mock.module("@lib/supabase/server", () => ({
-    createClient: mock(async () => ({ from: mockFrom })),
+    createClient: mock(() => Promise.resolve({ from: mockFrom })),
   }))
 })
 

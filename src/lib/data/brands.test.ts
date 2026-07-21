@@ -3,18 +3,16 @@ import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test"
 // ── Mocks ──────────────────────────────────────────────────────────────────
 const mockFrom = mock((_table?: string): Record<string, unknown> => ({}))
 const mockRpc = mock(
-  async (
-    _fn?: string,
-    _args?: unknown,
-  ): Promise<{ data: unknown; error: unknown }> => ({
-    data: null,
-    error: null,
-  }),
+  (_fn?: string, _args?: unknown): Promise<{ data: unknown; error: unknown }> =>
+    Promise.resolve({
+      data: null,
+      error: null,
+    }),
 )
 
 beforeAll(async () => {
   await mock.module("@lib/supabase/server", () => ({
-    createClient: mock(async () => ({ from: mockFrom, rpc: mockRpc })),
+    createClient: mock(() => Promise.resolve({ from: mockFrom, rpc: mockRpc })),
   }))
 })
 

@@ -136,7 +136,7 @@ export function preserveSearchParams(
   const params = new URLSearchParams()
   for (const [key, raw] of Object.entries(searchParams)) {
     if (raw === undefined) continue
-    if (Object.prototype.hasOwnProperty.call(overrides, key)) continue
+    if (Object.hasOwn(overrides, key)) continue
     const val = Array.isArray(raw) ? raw[0] : raw
     if (val !== undefined && val !== "") params.set(key, val)
   }

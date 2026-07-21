@@ -24,6 +24,13 @@ type CollectionPageProps = {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }
 
+function createBreadcrumbSegments(title: string, slug: string) {
+  return [
+    { name: "Shop", href: "/shop" },
+    { name: title, href: `/shop/collection/${slug}` },
+  ]
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -34,9 +41,9 @@ export async function generateMetadata({
 
   if (!collection) return { title: "Collection Not Found | Pedie" }
 
-  const description =
-    collection.description ||
-    `Curated ${collection.title.toLowerCase()} at Pedie — refurbished electronics with warranty.`
+  const description = collection.description?.trim()
+    ? collection.description
+    : `Curated ${collection.title.toLowerCase()} at Pedie — refurbished electronics with warranty.`
   const canonical = `/shop/collection/${collection.slug}`
 
   return {
@@ -90,13 +97,7 @@ export default async function CollectionPage({
       )}
 
       <Breadcrumbs
-        segments={[
-          { name: "Shop", href: "/shop" },
-          {
-            name: collection.title,
-            href: `/shop/collection/${collection.slug}`,
-          },
-        ]}
+        segments={createBreadcrumbSegments(collection.title, collection.slug)}
       />
 
       <div className='mb-8 mt-4'>

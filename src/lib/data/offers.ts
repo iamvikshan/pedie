@@ -17,6 +17,21 @@ function createEmptyStorefrontProducts(): StorefrontProductsResult {
   return { data: [], count: 0 }
 }
 
+function parseStorefrontProducts(
+  data: unknown,
+  count: number | null,
+): StorefrontProductsResult | null {
+  try {
+    return {
+      data: z.array(publicVwStorefrontPlpRowSchema).parse(data),
+      count: count ?? 0,
+    }
+  } catch (err) {
+    console.error("Parse error in getStorefrontProducts:", err)
+    return null
+  }
+}
+
 export async function getFilteredProducts(
   args: Database["public"]["Functions"]["get_filtered_products"]["Args"],
 ): Promise<z.infer<typeof publicVwStorefrontPlpRowSchema>[]> {
@@ -191,15 +206,7 @@ async function fetchStorefrontProducts(params?: {
     return null
   }
 
-  try {
-    return {
-      data: z.array(publicVwStorefrontPlpRowSchema).parse(data),
-      count: count ?? 0,
-    }
-  } catch (err) {
-    console.error("Parse error in getStorefrontProducts:", err)
-    return null
-  }
+  return parseStorefrontProducts(data, count)
 }
 
 export async function getStorefrontProducts(params?: {
