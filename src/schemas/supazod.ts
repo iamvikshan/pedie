@@ -511,13 +511,13 @@ export const publicOffersRowSchema = z.object({
   msrp: z.number().nullable(),
   offer_type: publicOfferTypeSchema,
   price: z.coerce.number().nonnegative(),
-  product_id: z.string(),
   quantity: z.number(),
   sku: z.string(),
   source: z.string(),
   source_url: z.string(),
   status: publicOfferStatusSchema.nullable(),
   updated_at: z.string(),
+  variant_id: z.string(),
 });
 
 export const publicOffersInsertSchema = z.object({
@@ -533,13 +533,13 @@ export const publicOffersInsertSchema = z.object({
   msrp: z.number().optional().nullable(),
   offer_type: publicOfferTypeSchema.optional(),
   price: z.coerce.number().nonnegative().optional(),
-  product_id: z.string(),
   quantity: z.number().optional(),
   sku: z.string(),
   source: z.string().optional(),
   source_url: z.string().optional(),
   status: publicOfferStatusSchema.optional().nullable(),
   updated_at: z.string().optional(),
+  variant_id: z.string(),
 });
 
 export const publicOffersUpdateSchema = z.object({
@@ -555,33 +555,33 @@ export const publicOffersUpdateSchema = z.object({
   msrp: z.number().optional().nullable(),
   offer_type: publicOfferTypeSchema.optional(),
   price: z.coerce.number().nonnegative().optional(),
-  product_id: z.string().optional(),
   quantity: z.number().optional(),
   sku: z.string().optional(),
   source: z.string().optional(),
   source_url: z.string().optional(),
   status: publicOfferStatusSchema.optional().nullable(),
   updated_at: z.string().optional(),
+  variant_id: z.string().optional(),
 });
 
 export const publicOffersRelationshipsSchema = z.tuple([
   z.object({
-    foreignKeyName: z.literal("offers_product_id_fkey"),
-    columns: z.tuple([z.literal("product_id")]),
+    foreignKeyName: z.literal("offers_variant_id_fkey"),
+    columns: z.tuple([z.literal("variant_id")]),
     isOneToOne: z.literal(false),
     referencedRelation: z.literal("product_variants"),
     referencedColumns: z.tuple([z.literal("id")]),
   }),
   z.object({
-    foreignKeyName: z.literal("offers_product_id_fkey"),
-    columns: z.tuple([z.literal("product_id")]),
+    foreignKeyName: z.literal("offers_variant_id_fkey"),
+    columns: z.tuple([z.literal("variant_id")]),
     isOneToOne: z.literal(false),
     referencedRelation: z.literal("vw_admin_products_grid"),
     referencedColumns: z.tuple([z.literal("product_variant_id")]),
   }),
   z.object({
-    foreignKeyName: z.literal("offers_product_id_fkey"),
-    columns: z.tuple([z.literal("product_id")]),
+    foreignKeyName: z.literal("offers_variant_id_fkey"),
+    columns: z.tuple([z.literal("variant_id")]),
     isOneToOne: z.literal(false),
     referencedRelation: z.literal("vw_storefront_bag_items"),
     referencedColumns: z.tuple([z.literal("product_variant_id")]),
