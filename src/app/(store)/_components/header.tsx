@@ -41,7 +41,7 @@ export function Header({ itemCount }: { itemCount: number }) {
         <div className='w-full pedie-container flex h-12 items-center justify-between gap-4 xl:gap-6'>
           {/* LEFT ANCHOR: Deals */}
           <Link
-            href='/deals'
+            href='/shop/collection/hot-deals'
             className='flex shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-bold text-warning transition-colors hover:bg-warning/10'
           >
             <TbFlame className='h-[18px] w-[18px]' />
