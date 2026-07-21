@@ -3,24 +3,7 @@
 import { Button } from "@components/ui/button"
 import { Input } from "@/components/ui/inputs/field"
 import { useCallback, useState } from "react"
-import { z } from "zod"
-import { publicPostalAddressesInsertSchema } from "@/schemas/supazod"
-
-// Composed Zod schema leveraging the database base schema under the JSON Airlock Exception
-export const shippingAddressSchema = publicPostalAddressesInsertSchema.pick({
-  recipient_name: true,
-  recipient_phone: true,
-  county: true,
-  city_or_town: true,
-  building_name: true,
-  road_or_street: true,
-  landmark: true,
-  estate_or_suburb: true,
-  house_or_office_number: true,
-  alternative_phone: true,
-})
-
-export type ShippingAddress = z.infer<typeof shippingAddressSchema>
+import { shippingAddressSchema, type ShippingAddress } from "@schemas/checkout"
 
 export type ShippingFormProps = {
   onSubmit: (address: ShippingAddress) => void

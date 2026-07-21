@@ -7,7 +7,6 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
 
   experimental: {
-    // turbopackFileSystemCacheForBuild: true,
     serverActions: {
       bodySizeLimit: "50mb",
     },
@@ -31,37 +30,18 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: CDN_HOSTNAME,
       },
-      {
-        protocol: "https",
-        hostname: "**.swappa.com",
-      },
-      {
-        protocol: "https",
-        hostname: "**.backmarket.com",
-      },
-      {
-        protocol: "https",
-        hostname: "**.reebelo.com",
-      },
-      {
-        protocol: "https",
-        hostname: "**.jijistatic.com",
-      },
-      {
-        protocol: "https",
-        hostname: "**.jiji.co.ke",
-      },
     ],
   },
   allowedDevOrigins: ["local-origin.dev", "*.local-origin.dev", "127.0.0.1"],
   headers() {
+    const vercelScripts = "https://va.vercel-scripts.com"
     const cspHeader = [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com",
+      `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com ${vercelScripts}`,
       "style-src 'self' 'unsafe-inline'",
-      `img-src 'self' blob: data: https://${SUPABASE_HOSTNAME} https://${CDN_HOSTNAME} https://*.swappa.com https://*.backmarket.com https://*.reebelo.com https://*.jijistatic.com https://*.jiji.co.ke`,
+      `img-src 'self' blob: data: https://${SUPABASE_HOSTNAME} https://${CDN_HOSTNAME}`,
       "font-src 'self' data:",
-      `connect-src 'self' https://${SUPABASE_HOSTNAME} wss://${SUPABASE_HOSTNAME} https://api.paypal.com https://api-m.sandbox.paypal.com https://challenges.cloudflare.com`,
+      `connect-src 'self' https://${SUPABASE_HOSTNAME} wss://${SUPABASE_HOSTNAME} https://api.paypal.com https://api-m.sandbox.paypal.com https://challenges.cloudflare.com https://vitals.vercel-insights.com`,
       "frame-src 'self' https://www.sandbox.paypal.com https://www.paypal.com https://challenges.cloudflare.com",
       "media-src 'self'",
       "object-src 'none'",
@@ -73,7 +53,7 @@ const nextConfig: NextConfig = {
 
     return [
       {
-        source: "/((?!api|_next/static|_next/image|favicon.ico).*)",
+        source: "/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
         headers: [
           {
             key: "Content-Security-Policy",
@@ -98,6 +78,10 @@ const nextConfig: NextConfig = {
           {
             key: "Referrer-Policy",
             value: "strict-origin-when-cross-origin",
+          },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=()",
           },
         ],
       },

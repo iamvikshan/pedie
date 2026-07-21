@@ -7,14 +7,10 @@ import { Button } from "@components/ui/button"
 import { TbShoppingBag, TbGhost2 } from "react-icons/tb"
 import { GlassDrawer } from "@components/ui/glass-drawer"
 import type { z } from "zod"
-import type {
-  publicVwStorefrontBagItemsRowSchema,
-  publicVwBagTotalsRowSchema,
-} from "@schemas/supazod"
+import type { publicVwStorefrontBagItemsRowSchema } from "@schemas/supazod"
 import type { ActiveBag } from "@data/orders"
 
 export type BagItemRow = z.infer<typeof publicVwStorefrontBagItemsRowSchema>
-export type ActiveOrderTotals = z.infer<typeof publicVwBagTotalsRowSchema>
 
 export type BagDrawerProps = {
   bags: ActiveBag[]

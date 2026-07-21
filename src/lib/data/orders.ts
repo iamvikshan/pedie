@@ -14,7 +14,7 @@ import {
 } from "@schemas/supazod"
 import type { PublicOrdersRow } from "@schemas/supazod"
 import { z } from "@schemas/supazod"
-import { shippingAddressSchema } from "@/app/(checkout)/checkout/_components/shipping-form"
+import { shippingAddressSchema } from "@schemas/checkout"
 
 type OrderDetailItem = {
   id: string
