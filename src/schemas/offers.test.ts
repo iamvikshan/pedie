@@ -144,6 +144,7 @@ describe("catalogFiltersSchema", () => {
       condition: ["excellent"],
       storage: ["128GB"],
       color_family: ["black"],
+      attributes: { memory: ["8GB", "16GB"] },
       priceMin: 1000,
       priceMax: 90000,
     })

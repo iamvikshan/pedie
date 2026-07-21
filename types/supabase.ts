@@ -444,13 +444,13 @@ export type Database = {
           msrp: number | null
           offer_type: Database["public"]["Enums"]["offer_type"]
           price: number
-          product_id: string
           quantity: number
           sku: string
           source: string
           source_url: string
           status: Database["public"]["Enums"]["offer_status"] | null
           updated_at: string
+          variant_id: string
         }
         Insert: {
           battery_health?: number | null
@@ -465,13 +465,13 @@ export type Database = {
           msrp?: number | null
           offer_type?: Database["public"]["Enums"]["offer_type"]
           price?: number
-          product_id: string
           quantity?: number
           sku: string
           source?: string
           source_url?: string
           status?: Database["public"]["Enums"]["offer_status"] | null
           updated_at?: string
+          variant_id: string
         }
         Update: {
           battery_health?: number | null
@@ -486,32 +486,32 @@ export type Database = {
           msrp?: number | null
           offer_type?: Database["public"]["Enums"]["offer_type"]
           price?: number
-          product_id?: string
           quantity?: number
           sku?: string
           source?: string
           source_url?: string
           status?: Database["public"]["Enums"]["offer_status"] | null
           updated_at?: string
+          variant_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "offers_product_id_fkey"
-            columns: ["product_id"]
+            foreignKeyName: "offers_variant_id_fkey"
+            columns: ["variant_id"]
             isOneToOne: false
             referencedRelation: "product_variants"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "offers_product_id_fkey"
-            columns: ["product_id"]
+            foreignKeyName: "offers_variant_id_fkey"
+            columns: ["variant_id"]
             isOneToOne: false
             referencedRelation: "vw_admin_products_grid"
             referencedColumns: ["product_variant_id"]
           },
           {
-            foreignKeyName: "offers_product_id_fkey"
-            columns: ["product_id"]
+            foreignKeyName: "offers_variant_id_fkey"
+            columns: ["variant_id"]
             isOneToOne: false
             referencedRelation: "vw_storefront_bag_items"
             referencedColumns: ["product_variant_id"]

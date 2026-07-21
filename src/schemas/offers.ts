@@ -107,6 +107,7 @@ export const catalogFiltersSchema = z.object({
   condition: z.array(publicConditionGradeSchema).optional(),
   storage: z.array(publicProductVariantsRowSchema.shape.storage).optional(),
   color_family: z.array(publicColorDictionaryRowSchema.shape.family).optional(),
+  attributes: z.record(z.string(), z.array(z.string())).optional(),
   priceMin: publicOffersRowSchema.shape.list_price.optional(),
   priceMax: publicOffersRowSchema.shape.list_price.optional(),
   hasDiscount: z.boolean().optional(),

@@ -11,7 +11,7 @@ import {
   publicProductsRowSchema,
   publicProductVariantsRowSchema,
 } from "@schemas/supazod"
-import { z } from "zod"
+import { z } from "@schemas/supazod"
 
 export type ActiveOrderTotals = z.infer<typeof publicVwBagTotalsRowSchema>
 

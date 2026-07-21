@@ -60,6 +60,18 @@ export function parseCatalogParams(
   addMultiValues(getParam(searchParams.color_family), "color_family")
   addMultiValues(getParam(searchParams.category), "category")
 
+  // Attribute filters are encoded as ?attr_<code>=val1,val2 (one param per
+  // attribute code). Collect into a { code: string[] } object for the RPC's
+  // p_attributes JSONB parameter.
+  const attributes: Record<string, string[]> = {}
+  for (const [key, raw] of Object.entries(searchParams)) {
+    if (!key.startsWith("attr_")) continue
+    const code = key.slice(5) // strip "attr_" prefix
+    const val = getParam(raw)
+    if (val) attributes[code] = splitUniqueValues(val)
+  }
+  if (Object.keys(attributes).length > 0) filters.attributes = attributes
+
   const priceMinParam = getParam(searchParams.priceMin)
   if (priceMinParam) {
     const parsed = parseInt(priceMinParam, 10)
@@ -200,12 +212,16 @@ export type ColorFacetOption = Pick<
   "name" | "hex_code" | "is_light"
 >
 
+// Attribute facet: keyed by attribute code, each value maps option → count.
+export type AttributeFacets = Record<string, Record<string, number>>
+
 export type UiFacets = {
   category: CategoryFacetOption[]
   brand: BrandFacetOption[]
   condition: PublicConditionGrade[]
   storage: string[]
   color_family: ColorFacetOption[]
+  attributes: AttributeFacets
   priceRange: { min: number; max: number }
 }
 
@@ -231,6 +247,7 @@ export function mapAvailableFilters(available: AvailableFilters): UiFacets {
       hex_code: c.hex_code,
       is_light: c.is_light,
     })),
+    attributes: available.attributes,
     priceRange: {
       min: available.price_range.min,
       max: available.price_range.max,
