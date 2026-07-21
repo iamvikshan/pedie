@@ -681,7 +681,8 @@ Below is the directory tree of tracked files in this repository:
 │       ├── 20260720094500_fix_payment_recovery_badge_session_logs.sql
 │       ├── 20260720120000_fix_seo_jsonld_graph_and_ratings.sql
 │       ├── 20260720180000_resolve_asset_urls_in_db.sql
-│       └── 20260721001000_collection_route_and_facet_correctness.sql
+│       ├── 20260721001000_collection_route_and_facet_correctness.sql
+│       └── 20260721050000_normalize_storage_and_rename_offers_variant_id.sql
 ├── tests
 │   ├── e2eUtils.ts
 │   ├── globalSetup.ts
@@ -706,5 +707,5 @@ Below is the directory tree of tracked files in this repository:
         ├── navigation.ts
         └── store.ts
 
-147 directories, 555 files
+147 directories, 556 files
 ```

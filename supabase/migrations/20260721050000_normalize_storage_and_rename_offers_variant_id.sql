@@ -85,7 +85,7 @@ SELECT p.id AS product_id,
      LEFT JOIN product_categories pc ON (((p.id = pc.product_id) AND (pc.is_primary = true))))
      LEFT JOIN categories c ON ((pc.category_id = c.id)))
   WHERE ((p.is_active = true) AND (pv.is_active = true) AND ((b.id IS NULL) OR (b.is_active = true)) AND (o.status = 'active'::offer_status) AND (o.quantity > 0))
-  GROUP BY p.id, p.name, p.slug, b.name, b.slug, c.name, c.slug;;
+  GROUP BY p.id, p.name, p.slug, b.name, b.slug, c.name, c.slug;
 GRANT SELECT ON public.vw_storefront_plp TO authenticated, anon;
 
 -- ============================================================================
@@ -127,7 +127,7 @@ SELECT oi.id AS order_item_id,
      LEFT JOIN brands b ON ((p.brand_id = b.id)))
      LEFT JOIN product_categories pc ON (((p.id = pc.product_id) AND (pc.is_primary = true))))
      LEFT JOIN categories c ON ((pc.category_id = c.id)))
-  WHERE (o.status = ANY (ARRAY['bag'::order_status, 'payment_due'::order_status]));;
+  WHERE (o.status = ANY (ARRAY['bag'::order_status, 'payment_due'::order_status]));
 GRANT SELECT ON public.vw_storefront_bag_items TO authenticated, anon;
 
 CREATE OR REPLACE VIEW public.vw_admin_inventory_grid
@@ -146,7 +146,7 @@ SELECT p.id AS product_id,
      LEFT JOIN product_variants pv ON ((p.id = pv.product_id)))
      LEFT JOIN offers o ON (((pv.id = o.variant_id) AND (o.status = 'active'::offer_status))))
   WHERE is_admin()
-  GROUP BY p.id, p.name, p.slug, p.is_active;;
+  GROUP BY p.id, p.name, p.slug, p.is_active;
 GRANT SELECT ON public.vw_admin_inventory_grid TO authenticated, anon;
 
 CREATE OR REPLACE VIEW public.vw_admin_products_grid
@@ -167,7 +167,7 @@ SELECT pv.id AS product_variant_id,
      JOIN products p ON ((pv.product_id = p.id)))
      LEFT JOIN offers o ON (((pv.id = o.variant_id) AND (o.status = 'active'::offer_status))))
   WHERE is_admin()
-  GROUP BY pv.id, pv.product_id, p.name, pv.name, pv.slug, pv.storage, pv.color, pv.is_active;;
+  GROUP BY pv.id, pv.product_id, p.name, pv.name, pv.slug, pv.storage, pv.color, pv.is_active;
 GRANT SELECT ON public.vw_admin_products_grid TO authenticated, anon;
 
 CREATE OR REPLACE VIEW public.vw_product_seo_jsonld
@@ -205,7 +205,7 @@ SELECT p.id AS product_id,
      LEFT JOIN vw_product_reviews_stats rs ON ((rs.product_id = p.id)))
   WHERE ((p.is_active = true) AND (EXISTS ( SELECT 1
            FROM product_variants pv
-          WHERE ((pv.product_id = p.id) AND (pv.is_active = true)))));;
+          WHERE ((pv.product_id = p.id) AND (pv.is_active = true)))));
 GRANT SELECT ON public.vw_product_seo_jsonld TO authenticated, anon;
 
 CREATE OR REPLACE VIEW public.vw_order_seo_jsonld
@@ -244,7 +244,7 @@ SELECT id AS order_id,
             WHEN 'paypal'::payment_method THEN 'PayPal'::text
             ELSE (payment_method)::text
         END) AS jsonld
-   FROM orders o;;
+   FROM orders o;
 GRANT SELECT ON public.vw_order_seo_jsonld TO authenticated, anon;
 
 -- ============================================================================
@@ -289,7 +289,7 @@ SELECT col.id AS collection_id,
                   WHERE ((col.type = ANY (ARRAY['automatic'::collection_type, 'flash_sale'::collection_type])) AND ((col.auto_rules IS NULL) OR (((col.auto_rules ->> 'has_discount'::text))::boolean IS DISTINCT FROM true) OR (plp.discount_badge IS NOT NULL)))) sub
           WHERE (sub.rn <= COALESCE(col.max_items, 12))) res ON (true))
   WHERE ((col.is_active = true) AND ((col.starts_at IS NULL) OR (col.starts_at <= now())) AND ((col.ends_at IS NULL) OR (col.ends_at >= now())))
-  ORDER BY col.display_order;;
+  ORDER BY col.display_order;
 GRANT SELECT ON public.vw_homepage_collections TO authenticated, anon;
 
 -- vw_collection_seo_jsonld uses collection_product_ids() which reads
@@ -350,7 +350,6 @@ GRANT SELECT ON public.vw_collection_seo_jsonld TO authenticated, anon;
 -- 2f. Recreate RPCs that referenced offers.product_id
 -- ============================================================================
 
-DROP FUNCTION IF EXISTS public.get_pdp_data(text);
 CREATE OR REPLACE FUNCTION public.get_pdp_data(p_slug text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -460,7 +459,6 @@ END;
 $function$;
 GRANT EXECUTE ON FUNCTION public.get_pdp_data(text) TO anon, authenticated, service_role;
 
-DROP FUNCTION IF EXISTS public.get_top_brands(integer);
 CREATE OR REPLACE FUNCTION public.get_top_brands(limit_count integer DEFAULT 6)
  RETURNS TABLE(id uuid, name text, slug text, logo text, website text, is_active boolean, sort_order integer, created_at timestamp with time zone, updated_at timestamp with time zone)
  LANGUAGE sql
@@ -483,7 +481,6 @@ AS $function$
 $function$;
 GRANT EXECUTE ON FUNCTION public.get_top_brands(integer) TO anon, authenticated, service_role;
 
-DROP FUNCTION IF EXISTS public.get_order_receipt_json(uuid);
 CREATE OR REPLACE FUNCTION public.get_order_receipt_json(p_order_id uuid)
  RETURNS json
  LANGUAGE plpgsql
