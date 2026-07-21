@@ -73,7 +73,8 @@ jobs:
         if: steps.tag_override.outputs.new_tag == ''
         run: |
           COMMIT_MSG=$(git log -1 --pretty=%B)
-          TAG=$(echo "$COMMIT_MSG" | grep -oE '\[release:\s*v?[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.]+)?\]' | head -1 | sed -E 's/\[release:\s*//; s/\]//')
+          # Bracketed directive: accept both [v1.2.3] and [release: v1.2.3].
+          TAG=$(echo "$COMMIT_MSG" | grep -oE '\[(release:\s*)?v?[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.]+)?\]' | head -1 | sed -E 's/\[(release:\s*)?//; s/\]//')
           if [ -z "$TAG" ]; then
             TAG=$(echo "$COMMIT_MSG" | grep -oE '^release:\s*v?[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.]+)?' | head -1 | sed -E 's/^release:\s*//')
           fi
@@ -172,6 +173,7 @@ jobs:
           git push -f "$TEMP_URL" ${{ needs.prepare.outputs.new_tag }}
 
       - name: Generate release changelog
+        id: changelog
         uses: requarks/changelog-action@v1.10.3
         with:
           token: ${{ secrets.GH_TOKEN }}
@@ -203,7 +205,7 @@ jobs:
           token: ${{ secrets.GH_TOKEN }}
           tag_name: ${{ needs.prepare.outputs.new_tag }}
           name: ${{ needs.prepare.outputs.new_tag }}
-          body_path: CHANGELOG.md
+          body: ${{ steps.changelog.outputs.changes }}
           prerelease: ${{ needs.prepare.outputs.is_prerelease == 'true' }}
           draft: ${{ needs.prepare.outputs.is_draft == 'true' }}
           make_latest: ${{ needs.prepare.outputs.make_latest }}
