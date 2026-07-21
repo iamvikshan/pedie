@@ -1,6 +1,6 @@
 import { Header } from "@/app/(store)/_components/header"
 import { Footer } from "@/app/(store)/_components/footer"
-import { ActiveOrderDrawer } from "@/app/(store)/_components/active-order-drawer"
+import { BagDrawer } from "@/app/(store)/_components/bag-drawer"
 import { Toaster } from "@/app/(store)/_components/toaster"
 import { BetaWarning } from "@/app/(store)/_components/beta-warning"
 import { getActiveBags } from "@data/orders"
@@ -29,7 +29,7 @@ export default async function StoreLayout({
       <Header itemCount={itemCount} />
       <main className='flex-1'>{children}</main>
       <Footer />
-      <ActiveOrderDrawer bags={bags} />
+      <BagDrawer bags={bags} />
       <Toaster />
       <BetaWarning />
     </>

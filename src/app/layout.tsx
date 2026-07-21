@@ -5,7 +5,7 @@ import { AuthProvider } from "@/providers/auth-provider"
 import { safeJsonLd } from "@lib/seo/structuredData"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import { ThemeProvider } from "@teispace/next-themes"
-import { SITE_URL } from "@/config"
+import { SITE_URL, SITE_DESCRIPTION } from "@/config"
 import { getGlobalSeoJsonLd } from "@data/seo"
 
 // 1. The Body Font (Highly readable, neutral)
@@ -26,8 +26,7 @@ export const metadata: Metadata = {
     default: "Pedie | Quality Refurbished Electronics in Kenya",
     template: "%s | Pedie",
   },
-  description:
-    "Shop quality refurbished smartphones, laptops, and electronics at affordable prices in Kenya. Every device tested, graded, and backed by a 3-month warranty.",
+  description: SITE_DESCRIPTION,
   openGraph: {
     type: "website",
     siteName: "Pedie",
