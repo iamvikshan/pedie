@@ -1,4 +1,9 @@
 
+## [v0.1.2] - 2026-07-21
+### :recycle: Refactors
+- [`ab413f2`](https://github.com/iamvikshan/pedie/commit/ab413f274ce7210ea0b51269764f90425f9ec532) - **data**: storage normalization, offers.variant_id rename, attribute facets e2e *(PR [#117](https://github.com/iamvikshan/pedie/pull/117) by [@iamvikshan](https://github.com/iamvikshan))*
+
+
 ## [v0.1.1] - 2026-07-21
 ### :bug: Bug Fixes
 - [`ce97b2a`](https://github.com/iamvikshan/pedie/commit/ce97b2ab63db890b4618ac66b184cafc55beddcd) - facet type-safety + restore rpcEffect null-guard *(PR [#116](https://github.com/iamvikshan/pedie/pull/116) by [@iamvikshan](https://github.com/iamvikshan))*
@@ -418,3 +423,4 @@
 [v0.0.3]: https://github.com/iamvikshan/pedie/compare/v0.0.2...v0.0.3
 [v0.1.0]: https://github.com/iamvikshan/pedie/compare/v0.0.3...v0.1.0
 [v0.1.1]: https://github.com/iamvikshan/pedie/compare/v0.1.0...v0.1.1
+[v0.1.2]: https://github.com/iamvikshan/pedie/compare/v0.1.1...v0.1.2
