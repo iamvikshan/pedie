@@ -5,7 +5,10 @@
 -- 2) checkout_bag: exempt preorder from the availability check (no physical stock).
 -- 3) vw_bag_totals: cap amount_due_now at net total; for payment_due orders,
 --    return the frozen columns (not live recalculation).
--- 4) order detail pages: use bag_type for deposit/balance display (not balance_due > 0).
+-- 4) reduce_stock_on_order_conversion: skip stock check + decrement for non-standard.
+-- 5) restore_stock_on_order_cancel: skip stock restore for non-standard.
+-- 6) merge_guest_order: skip physical-inventory cap for non-standard offers.
+-- 7) order detail pages: use amount_due_now < total_amount for deposit display.
 
 -- ============================================================================
 -- 1. Stock trigger: skip clamp for non-standard offers
@@ -234,3 +237,156 @@ SELECT
 FROM public.orders o
 WHERE o.status = 'payment_due'::public.order_status;
 GRANT SELECT ON public.vw_bag_totals TO authenticated, anon;
+
+-- ============================================================================
+-- 4. reduce_stock_on_order_conversion: skip for non-standard offers
+-- ============================================================================
+CREATE OR REPLACE FUNCTION public.reduce_stock_on_order_conversion()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+    v_item record;
+    v_offer_record record;
+BEGIN
+    FOR v_item IN
+        SELECT oi.offer_id, oi.quantity
+        FROM public.order_items oi
+        WHERE oi.order_id = NEW.id
+    LOOP
+        SELECT id, quantity, offer_type
+        INTO v_offer_record
+        FROM public.offers
+        WHERE id = v_item.offer_id
+          AND status = 'active'::public.offer_status;
+
+        IF NOT FOUND THEN
+            RAISE EXCEPTION 'Offer with ID % is not active in the storefront', v_item.offer_id;
+        END IF;
+
+        -- Only standard offers carry physical stock; preorder/affiliate/offsite
+        -- are not Pedie-stocked and skip stock validation + decrement entirely.
+        IF v_offer_record.offer_type = 'standard'::public.offer_type THEN
+            IF v_offer_record.quantity <= 0 THEN
+                RAISE EXCEPTION 'Offer with ID % is out of stock', v_item.offer_id;
+            END IF;
+            IF v_offer_record.quantity < v_item.quantity THEN
+                RAISE EXCEPTION 'Insufficient inventory for offer %. Requested: %, Available: %',
+                    v_item.offer_id, v_item.quantity, v_offer_record.quantity;
+            END IF;
+            UPDATE public.offers
+            SET quantity = quantity - v_item.quantity, updated_at = now()
+            WHERE id = v_item.offer_id;
+        END IF;
+    END LOOP;
+
+    RETURN NEW;
+END;
+$function$;
+
+-- ============================================================================
+-- 5. restore_stock_on_order_cancel: skip for non-standard offers
+-- ============================================================================
+CREATE OR REPLACE FUNCTION public.restore_stock_on_order_cancel()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+    v_item record;
+    v_offer_type public.offer_type;
+BEGIN
+    IF OLD.status IN ('cancelled'::public.order_status, 'refunded'::public.order_status) THEN
+        RETURN NEW;
+    END IF;
+
+    IF NEW.status IN ('cancelled'::public.order_status, 'refunded'::public.order_status) THEN
+        FOR v_item IN
+            SELECT offer_id, quantity
+            FROM public.order_items
+            WHERE order_id = NEW.id
+            FOR UPDATE
+        LOOP
+            SELECT offer_type INTO v_offer_type FROM public.offers WHERE id = v_item.offer_id;
+            -- Only restore stock for standard offers (the only type that decremented it).
+            IF v_offer_type = 'standard'::public.offer_type THEN
+                UPDATE public.offers
+                SET quantity = quantity + v_item.quantity, updated_at = now()
+                WHERE id = v_item.offer_id;
+            END IF;
+        END LOOP;
+    END IF;
+
+    RETURN NEW;
+END;
+$function$;
+
+-- ============================================================================
+-- 6. merge_guest_order: skip physical-inventory cap for non-standard offers
+-- ============================================================================
+CREATE OR REPLACE FUNCTION public.merge_guest_order(p_user_id uuid, p_session_id text)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+    v_guest_order RECORD;
+    v_auth_order_id uuid;
+    v_auth_discount uuid;
+    v_item RECORD;
+    v_offer_type public.offer_type;
+BEGIN
+    RAISE LOG 'merge_guest_order: user=%, sid_hash=%', p_user_id, md5(coalesce(p_session_id, ''));
+
+    IF p_user_id IS NULL OR p_session_id IS NULL THEN
+        RAISE EXCEPTION 'Both p_user_id and p_session_id are required for merging';
+    END IF;
+
+    FOR v_guest_order IN
+        SELECT id, discount_id, bag_type
+        FROM public.orders
+        WHERE sid = p_session_id AND status = 'bag'::public.order_status
+        FOR UPDATE
+    LOOP
+        v_auth_order_id := ((public.get_or_create_bag(p_user_id, NULL, v_guest_order.bag_type)) ->> 'order_id')::uuid;
+
+        IF v_auth_order_id = v_guest_order.id THEN
+            CONTINUE;
+        END IF;
+
+        SELECT discount_id INTO v_auth_discount FROM public.orders WHERE id = v_auth_order_id;
+        IF v_auth_discount IS NULL AND v_guest_order.discount_id IS NOT NULL THEN
+            UPDATE public.orders SET discount_id = v_guest_order.discount_id WHERE id = v_auth_order_id;
+        END IF;
+
+        FOR v_item IN
+            SELECT offer_id, quantity FROM public.order_items WHERE order_id = v_guest_order.id
+        LOOP
+            SELECT offer_type INTO v_offer_type FROM public.offers WHERE id = v_item.offer_id;
+
+            INSERT INTO public.order_items (order_id, offer_id, quantity)
+            VALUES (v_auth_order_id, v_item.offer_id, v_item.quantity)
+            ON CONFLICT (order_id, offer_id)
+            DO UPDATE SET
+                quantity = CASE
+                    -- Standard offers cap at physical inventory; non-standard merge freely.
+                    WHEN v_offer_type = 'standard'::public.offer_type THEN
+                        LEAST(
+                            public.order_items.quantity + EXCLUDED.quantity,
+                            (SELECT quantity FROM public.offers WHERE id = EXCLUDED.offer_id)
+                        )
+                    ELSE public.order_items.quantity + EXCLUDED.quantity
+                END,
+                updated_at = now();
+        END LOOP;
+
+        DELETE FROM public.orders WHERE id = v_guest_order.id;
+        RAISE LOG 'merge_guest_order: merged guest % (%) into %', v_guest_order.id, v_guest_order.bag_type, v_auth_order_id;
+    END LOOP;
+END;
+$function$;
+GRANT EXECUTE ON FUNCTION public.merge_guest_order(uuid, text) TO anon, authenticated, service_role;
