@@ -70,7 +70,7 @@
     "lint-staged": "^17.1.0",
     "oxfmt": "^0.59.0",
     "oxlint": "^1.74.0",
-    "oxlint-tsgolint": "^0.25.0",
+    "oxlint-tsgolint": "^7.0.2001",
     "postgres": "^3.4.9",
     "react-email": "^6.9.0",
     "supabase": "^2.109.1",
