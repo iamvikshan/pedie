@@ -80,7 +80,7 @@ export function CheckoutAccordion({
         shippingAddress={shippingAddress}
         itemsCount={itemsCount}
         orderStatus={order.status}
-        depositAmount={order.deposit_amount}
+        amountDueNow={order.amount_due_now}
       />
     </div>
   )
@@ -289,7 +289,7 @@ type PaymentStepProps = {
   > | null
   itemsCount: number
   orderStatus: string
-  depositAmount: number
+  amountDueNow: number
 }
 
 function PaymentStep({
@@ -300,7 +300,7 @@ function PaymentStep({
   shippingAddress,
   itemsCount,
   orderStatus,
-  depositAmount,
+  amountDueNow,
 }: PaymentStepProps) {
   const router = useRouter()
   const [selectedMethod, setSelectedMethod] = useState<
@@ -379,7 +379,7 @@ function PaymentStep({
               {selectedMethod === "mpesa" && (
                 <div className='border-t border-border/30 pt-6 animate-fadeIn'>
                   <MpesaPayment
-                    amount={depositAmount}
+                    amount={amountDueNow}
                     order_id={orderId}
                     phone={contactPhone}
                     onSuccess={handleMpesaSuccess}

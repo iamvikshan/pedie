@@ -188,7 +188,6 @@ export default function ProductDetailClient({
               product={product}
               activeOffer={selectedOffer}
               warrantyMonths={warrantyMonths}
-              isPreorder={false}
               siteUrl={siteUrl}
             />
           </div>,
@@ -219,7 +218,6 @@ export default function ProductDetailClient({
                 product={product}
                 activeOffer={selectedOffer}
                 warrantyMonths={warrantyMonths}
-                isPreorder={false}
                 siteUrl={siteUrl}
               />
             </div>

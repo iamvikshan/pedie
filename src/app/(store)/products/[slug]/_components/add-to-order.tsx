@@ -8,7 +8,12 @@ import { useCallback, useTransition } from "react"
 import { addOrderItem } from "@lib/actions/orders"
 import { useActiveOrderStore } from "@/store/activeOrderStore"
 import { useToastStore } from "@/store/toastStore"
-import { TbLoader2, TbShoppingBag } from "react-icons/tb"
+import {
+  TbLoader2,
+  TbShoppingBag,
+  TbExternalLink,
+  TbBrandWhatsapp,
+} from "react-icons/tb"
 
 export type AddToOrderProps = {
   product: NonNullable<Awaited<ReturnType<typeof getStorefrontPDP>>>
@@ -16,21 +21,28 @@ export type AddToOrderProps = {
   siteUrl?: string
 }
 
+/**
+ * Renders the offer's call-to-action. The DB resolves every offer to exactly
+ * one CTA descriptor (offer.cta); this component renders it verbatim:
+ *  - add_to_bag: a button that adds the offer to its (standard/preorder) bag
+ *  - external:   an anchor to the affiliate source
+ *  - whatsapp:   an anchor to the DB-assembled wa.me deep link
+ */
 export function AddToOrder({ product, offer }: AddToOrderProps) {
-  const quantity = offer.inventory_level
+  const { cta } = offer
   const [isPending, startTransition] = useTransition()
   const openActiveOrderDrawer = useActiveOrderStore(
     s => s.openActiveOrderDrawer,
   )
   const addToast = useToastStore(s => s.addToast)
 
-  const handleAddToOrder = useCallback(() => {
+  const handleAddToBag = useCallback(() => {
     startTransition(async () => {
       const res = await addOrderItem(offer.offer_id)
       if (res.success) {
         addToast({
-          title: "Added to order",
-          description: `${product.product_name} has been added to your order.`,
+          title: "Added to bag",
+          description: `${product.product_name} has been added to your bag.`,
           type: "success",
         })
         openActiveOrderDrawer()
@@ -44,7 +56,27 @@ export function AddToOrder({ product, offer }: AddToOrderProps) {
     })
   }, [addToast, openActiveOrderDrawer, offer.offer_id, product.product_name])
 
-  if (quantity <= 0) {
+  // Off-platform routes (affiliate / WhatsApp) render as external links.
+  if (cta.kind !== "add_to_bag") {
+    if (!cta.url) return null
+    const Icon = cta.kind === "whatsapp" ? TbBrandWhatsapp : TbExternalLink
+    return (
+      <Button
+        href={cta.url}
+        target='_blank'
+        rel='noopener noreferrer nofollow'
+        variant='checkout'
+        size='lg'
+        className='w-full text-lg h-14'
+        leadingIcon={<Icon className='h-5 w-5' />}
+      >
+        {cta.label}
+      </Button>
+    )
+  }
+
+  // Baggable (standard / preorder). Standard offers only reach here in stock.
+  if (offer.inventory_level <= 0 && cta.bag_type === "standard") {
     return (
       <Button
         variant='secondary'
@@ -62,7 +94,7 @@ export function AddToOrder({ product, offer }: AddToOrderProps) {
       variant='checkout'
       size='lg'
       className='w-full text-lg h-14 flex items-center justify-center gap-2'
-      onClick={handleAddToOrder}
+      onClick={handleAddToBag}
       disabled={isPending}
     >
       {isPending ? (
@@ -70,7 +102,7 @@ export function AddToOrder({ product, offer }: AddToOrderProps) {
       ) : (
         <TbShoppingBag className='h-5 w-5' />
       )}
-      <span>Add to Order</span>
+      <span>{cta.label}</span>
     </Button>
   )
 }

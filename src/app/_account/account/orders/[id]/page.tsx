@@ -118,10 +118,10 @@ export default async function AccountOrderDetailPage({
             <span>Total</span>
             <span>{formatPrice(order.total_amount)}</span>
           </div>
-          {order.deposit_amount !== null && order.deposit_amount > 0 && (
+          {order.balance_due !== null && order.balance_due > 0 && (
             <div className='flex justify-between text-primary'>
               <span>Deposit Paid</span>
-              <span>{formatPrice(order.deposit_amount)}</span>
+              <span>{formatPrice(order.amount_due_now)}</span>
             </div>
           )}
           {order.balance_due !== null && order.balance_due > 0 && (

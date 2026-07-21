@@ -19,7 +19,7 @@ type PaymentRecoveryProps = {
   orderId: string
   orderNumber: string | null
   totalAmount: number
-  depositAmount: number
+  amountDueNow: number
   paymentMethod: string | null
   contactPhone: string | null
 }
@@ -28,7 +28,7 @@ export function PaymentRecovery({
   orderId,
   orderNumber,
   totalAmount,
-  depositAmount,
+  amountDueNow,
   paymentMethod,
   contactPhone,
 }: PaymentRecoveryProps) {
@@ -36,7 +36,7 @@ export function PaymentRecovery({
     id: orderId,
     order_number: orderNumber,
     total_amount: totalAmount,
-    deposit_amount: depositAmount,
+    amount_due_now: amountDueNow,
     payment_method: paymentMethod,
     contact_phone: contactPhone,
   }
@@ -101,7 +101,7 @@ export function PaymentRecovery({
 
   const formattedTotal = formatPrice(order.total_amount)
 
-  const formattedDeposit = formatPrice(order.deposit_amount)
+  const formattedDeposit = formatPrice(order.amount_due_now)
 
   const paymentMethodLabel =
     order.payment_method === "mpesa"
@@ -193,7 +193,7 @@ export function PaymentRecovery({
 
           {order.payment_method === "mpesa" && (
             <MpesaPayment
-              amount={order.deposit_amount}
+              amount={order.amount_due_now}
               order_id={order.id}
               phone={order.contact_phone}
               onSuccess={handleMpesaSuccess}

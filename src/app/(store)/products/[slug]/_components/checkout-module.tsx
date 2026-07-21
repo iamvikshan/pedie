@@ -16,7 +16,6 @@ export type CheckoutModuleProps = {
   product: NonNullable<Awaited<ReturnType<typeof getStorefrontPDP>>>
   activeOffer: z.infer<typeof activeOfferAirlockSchema>
   warrantyMonths: number
-  isPreorder?: boolean
   siteUrl: string
 }
 
@@ -25,7 +24,6 @@ export function CheckoutModule({
   product,
   activeOffer,
   warrantyMonths,
-  isPreorder = false,
   siteUrl,
 }: CheckoutModuleProps) {
   const pricingData = useMemo(
@@ -47,6 +45,9 @@ export function CheckoutModule({
   const stickyPricing = getDisplayPricing(pricingData)
   const displayImages = activeOffer.images
 
+  // Preorder state + deposit are driven by the offer (DB), not a prop.
+  const offerIsPreorder = activeOffer.offer_type === "preorder"
+
   // ==========================================
   // STATE A: The In-Page Buy Box (Desktop Only)
   // ==========================================
@@ -67,7 +68,8 @@ export function CheckoutModule({
           <PriceDisplay
             variant='detail'
             pricing={pricingData}
-            isPreorder={isPreorder}
+            isPreorder={offerIsPreorder}
+            deposit={activeOffer.deposit}
           />
         </div>
 
