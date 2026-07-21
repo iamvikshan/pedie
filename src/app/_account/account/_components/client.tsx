@@ -46,7 +46,7 @@ export function DashboardOrderCard() {
     <DashboardActionCard
       icon={<TbShoppingBag className='h-5 w-5' />}
       iconContainerClass='bg-primary/10 text-primary'
-      title='Active Order'
+      title='Your Bag'
       action={
         itemCount !== null && itemCount > 0 ? (
           <Button variant='checkout' href='/checkout' className='w-full'>
@@ -63,8 +63,8 @@ export function DashboardOrderCard() {
         {itemCount === null
           ? "Loading..."
           : itemCount === 1
-            ? "1 item in your order"
-            : `${itemCount} items in your order`}
+            ? "1 item in your bag"
+            : `${itemCount} items in your bag`}
       </p>
     </DashboardActionCard>
   )
