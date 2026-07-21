@@ -653,13 +653,6 @@ export const publicOrderItemsRelationshipsSchema = z.tuple([
     foreignKeyName: z.literal("order_items_order_id_fkey"),
     columns: z.tuple([z.literal("order_id")]),
     isOneToOne: z.literal(false),
-    referencedRelation: z.literal("vw_bag_totals"),
-    referencedColumns: z.tuple([z.literal("order_id")]),
-  }),
-  z.object({
-    foreignKeyName: z.literal("order_items_order_id_fkey"),
-    columns: z.tuple([z.literal("order_id")]),
-    isOneToOne: z.literal(false),
     referencedRelation: z.literal("vw_order_seo_jsonld"),
     referencedColumns: z.tuple([z.literal("order_id")]),
   }),
@@ -1366,16 +1359,6 @@ export const publicVwBagTotalsRowSchema = z.object({
   user_id: z.string().nullable(),
 });
 
-export const publicVwBagTotalsRelationshipsSchema = z.tuple([
-  z.object({
-    foreignKeyName: z.literal("orders_user_id_fkey"),
-    columns: z.tuple([z.literal("user_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("profiles"),
-    referencedColumns: z.tuple([z.literal("id")]),
-  }),
-]);
-
 export const publicVwCategorySeoJsonldRowSchema = z.object({
   category_id: z.string().nullable(),
   category_slug: z.string().nullable(),
@@ -1508,13 +1491,6 @@ export const publicVwStorefrontBagItemsRelationshipsSchema = z.tuple([
     isOneToOne: z.literal(false),
     referencedRelation: z.literal("orders"),
     referencedColumns: z.tuple([z.literal("id")]),
-  }),
-  z.object({
-    foreignKeyName: z.literal("order_items_order_id_fkey"),
-    columns: z.tuple([z.literal("order_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("vw_bag_totals"),
-    referencedColumns: z.tuple([z.literal("order_id")]),
   }),
   z.object({
     foreignKeyName: z.literal("order_items_order_id_fkey"),
@@ -2083,9 +2059,6 @@ export type PublicVwAdminProductsGridRelationships = z.infer<
   typeof publicVwAdminProductsGridRelationshipsSchema
 >;
 export type PublicVwBagTotalsRow = z.infer<typeof publicVwBagTotalsRowSchema>;
-export type PublicVwBagTotalsRelationships = z.infer<
-  typeof publicVwBagTotalsRelationshipsSchema
->;
 export type PublicVwCategorySeoJsonldRow = z.infer<
   typeof publicVwCategorySeoJsonldRowSchema
 >;
