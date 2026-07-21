@@ -1,18 +1,21 @@
 # Pedie — Master Execution Roadmap
 
 **Last Updated:** 2026-07-21 **Current Branch:** `main` **Current Version:**
-v0.1.2 (storefront hardening PRs #112-#118 merged, offer acquisition + payment
-model in PR #119)
+tagging **v0.0.0-alpha.1** now (PRs #112–#120 merged). The auto-generated tags
+between alpha.0 and now (`v0.0.1`–`v0.2.1`) were release-workflow noise and have
+been purged — alpha.1 is the first hand-cut tag since alpha.0.
 
-**TL;DR:** The storefront is near e2e-ready for v0.0.0-alpha.1. Catalog
-faceting, collection routes, CDN-in-DB, SEO structured data, data integrity
-(storage normalization, variant_id rename, attribute facets), and the offer
+**TL;DR:** The storefront is e2e-ready for v0.0.0-alpha.1. Catalog faceting,
+collection routes, CDN-in-DB, SEO structured data, data integrity (storage
+normalization, `variant_id` rename, attribute facets), and the offer
 acquisition + payment model (two-bag, DB-driven CTA, tiered deposit, affiliate +
-offsite channels) are all implemented. 57 decisions locked. The PDP CTA
-resolves from the DB, the gallery shows per-color waterfall images, and the
-two-bag drawer + per-bag checkout flow is wired. Preorder/affiliate/offsite
-stock exemptions are in place. Finishing touches on the PDP variant selector
-and e2e guest checkout validation before alpha.1 tag.
+offsite channels) are all implemented and merged. 57 decisions locked. The PDP
+CTA resolves from the DB, the gallery shows per-color waterfall images, the
+variant selector is condition-first with dependent color, and the two-bag
+drawer + per-bag checkout flow is wired. Every footer/nav link resolves
+(Decision 49), the 404 is branded, and guest checkout works end-to-end (browse →
+PDP → bag → checkout → pay → confirmation). Tagging alpha.1 now; next up is
+Phase 11a (trust-page real content).
 
 ## Execution Sequence
 
@@ -146,7 +149,10 @@ resolved. JSON-LD ProductGroup aggregation. Guest session `p_session_id` fix.
   timestamps, so in-place migration edits never reached it). Reset + replayed
   all migrations fresh + reseeded the PII-free catalog + restored team profiles;
   the ledger now matches the repo. Resolves the DP2 stale-schema risk.
-- **Faceting + collection route (in PR):** `collection_product_ids(slug)` DB helper (manual + automatic + flash_sale membership in one place); `get_filtered_products` + `get_facet_counts` gain `p_collection_slug`; color facet emits real hex + `is_light`; new `vw_storefront_collections` + `vw_collection_seo_jsonld` views; `/shop/collection/[slug]` page with static generation, breadcrumbs, JSON-LD, and full filter sidebar; shared `mapAvailableFilters` retires the fake filter rows and hardcoded swatch color; robust results counter; out-of-range redirect preserves query params; `/deals` deleted (Decision 49); `asset.ts` retirement dependencies cleared.
+- **Faceting + collection route (#115):** `collection_product_ids(slug)` DB helper (manual + automatic + flash_sale membership in one place); `get_filtered_products` + `get_facet_counts` gain `p_collection_slug`; color facet emits real hex + `is_light`; new `vw_storefront_collections` + `vw_collection_seo_jsonld` views; `/shop/collection/[slug]` page with static generation, breadcrumbs, JSON-LD, and full filter sidebar; shared `mapAvailableFilters` retires the fake filter rows and hardcoded swatch color; robust results counter; out-of-range redirect preserves query params; the `/deals` route deleted (Decision 49); `asset.ts` retirement dependencies cleared.
+- **Data integrity 2c (#118):** storage normalized to short form (`256GB`) with a `CHECK` guard against re-introduction; `offers.product_id` → `variant_id` renamed and cascaded through every view + RPC that joined on it; attribute facet remap; SP2 (attribute normalization) + SP4 (search counter parity) closed.
+- **Offer acquisition + payment model 3a (#119):** two-bag model (`bag_type` enum; one standard + one preorder bag coexist, each checked out independently); DB-driven per-offer `cta` descriptor (`add_to_bag`/`external`/`whatsapp`) so the UI renders one button verbatim; `orders.deposit_amount` → `amount_due_now` with frozen `balance_due`; tiered preorder deposit in `store_config`; affiliate + offsite channels; preorder/affiliate/offsite stock-trigger exemptions; deposit capped at the net total. Zero client-side money math — `calculateDeposit` + config constants deleted.
+- **PDP polish + alpha.1 blockers (#119 follow-ups on `main` + #120):** variant selector rewritten condition-first (Condition + Storage persistent, Color dependent — unavailable colors hidden, current selection always shown); `?sku=` deep-linking; per-color image waterfall from `product_variants.images`; Vercel preview reads `NEXT_PUBLIC_SUPABASE_*` from env when present; 12 trust-page stubs mirroring `/trade-in`; branded `not-found.tsx`; Bag-vocabulary sweep (header aria-label, account widget); the `/deals` nav anchor in the header repointed to `/shop/collection/hot-deals`. Every footer/nav link now resolves (Decision 49).
 - **SEO structured data + DB CDN + search a11y (#113):** `vw_global_seo_jsonld`
   emits one valid `@graph` (SP1, Decision 43); `vw_product_seo_jsonld` gained
   schema.org `aggregateRating`; `asset_url()` resolves CDN urls in the DB
@@ -158,16 +164,21 @@ resolved. JSON-LD ProductGroup aggregation. Guest session `p_session_id` fix.
 
 ## Release Milestones
 
-| Version        | Content                                                                                                                          | Status      |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| v0.0.0-alpha.0 | Initial storefront                                                                                                               | Shipped     |
-| v0.0.0-alpha.1 | Polish: design tokens, hasDiscount, formatPrice, wiki, Bag rename, Effect-TS, structured logging, JSON-LD fix, guest session fix | Shipped     |
-| v0.0.0-alpha.4 | Deployment parity + storefront polish (DP1–4, SP0–12)                                                                            | In progress |
-| v0.0.0-alpha.5 | Trust surfaces (Phase 11a)                                                                                                       | Planned     |
-| v0.0.0-beta.0  | Auth + accounts + trust features (Phase 7, 11b)                                                                                  | Planned     |
-| v0.0.0-beta.1  | Admin rewrite (Phase 8)                                                                                                          | Planned     |
-| v0.0.1-rc.0    | SEO cleanup, feeds, advanced storefront (Phase 6, 9)                                                                             | Planned     |
-| v0.0.1         | Multi-platform, growth (Phase 10–15)                                                                                             | Planned     |
+> The tags between alpha.0 and alpha.1 (`v0.0.1`–`v0.2.1`) were auto-increment
+> noise from the release workflow and have been deleted. Versioning resumes from
+> alpha.1 as the first intentional tag. The release workflow now scopes the
+> release body to the current version's changes and honours a `[vX.Y.Z]` (or
+> `[release: vX.Y.Z]`) directive in the commit message.
+
+| Version        | Content                                                                                                                                                                                                                                    | Status      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- |
+| v0.0.0-alpha.0 | Initial storefront                                                                                                                                                                                                                        | Shipped     |
+| v0.0.0-alpha.1 | E2E guest storefront: catalog + faceting, collection routes, CDN-in-DB, SEO JSON-LD, data integrity (2c), DB-driven offer/CTA + two-bag payment model (3a), condition-first variant selector, per-color image waterfall, trust-page stubs, branded 404, all links resolve (#112–#120) | Tagging now |
+| v0.0.0-alpha.2 | Trust surfaces — real content for the stubbed pages (Phase 11a)                                                                                                                                                                          | Planned     |
+| v0.0.0-beta.0  | Auth + accounts + trust features (Phase 7, 11b)                                                                                                                                                                                           | Planned     |
+| v0.0.0-beta.1  | Admin rewrite (Phase 8)                                                                                                                                                                                                                   | Planned     |
+| v0.0.1-rc.0    | SEO cleanup, feeds, advanced storefront (Phase 6, 9)                                                                                                                                                                                      | Planned     |
+| v0.0.1         | Multi-platform, growth (Phase 10–15)                                                                                                                                                                                                      | Planned     |
 
 ---
 
@@ -181,12 +192,15 @@ verified and shipped.
 
 - [x] SEO structured data, aggregate ratings, DB-resolved CDN urls (#113)
 - [x] CDN-in-DB rollout; retire the client-side resolver (#114)
-- [x] Facet correctness + collection route (`/shop/collection/[slug]`) — in
-      PR review
-- [ ] Data integrity: attribute normalization (SP2), search counter parity
-      (SP4), PAV remap, orphan category, `Unknown` color,
-      `offers.product_id` → `variant_id`
-- [ ] Money model: tiered preorder deposit + amount-due-now, computed in the DB
+- [x] Facet correctness + collection route (`/shop/collection/[slug]`) (#115)
+- [x] Data integrity: attribute normalization (SP2), search counter parity
+      (SP4), storage normalization, `offers.product_id` → `variant_id` (#118)
+- [x] Money model: two-bag + `amount_due_now` + DB-driven offer CTA, computed
+      in the DB (#119)
+- [x] PDP polish (condition-first selector, per-color waterfall) + alpha.1
+      blockers (trust stubs, branded 404, Bag vocabulary, `/deals` nav) (#120)
+
+**Storefront hardening is complete. Tagging v0.0.0-alpha.1.**
 
 ### This Week: Deployment Parity Plate
 
@@ -207,10 +221,14 @@ ships.
 Component-by-component audit. Button by button, card by card. Kill every PoC
 artifact. Unify the design language. Premium mobile-first quality.
 
-**Status:** SP1, SP5, SP6 shipped in #113; SP3 shipped in #112; CDN-in-DB
-rollout shipped in #114; facet correctness + the `/shop/collection/[slug]`
-route land in the next PR. SP2 (attribute normalization) and SP4 (search
-counter parity) remain — they land with the 2c data-integrity migrations.
+**Status:** SP1, SP5, SP6 shipped in #113; SP3 in #112; CDN-in-DB in #114;
+facet correctness + `/shop/collection/[slug]` in #115; SP2 (attribute
+normalization) + SP4 (search counter parity) in the 2c data-integrity
+migrations (#118); the two-bag + DB-CTA money model in #119. SP7 (Order → Bag),
+SP10 (branded `not-found.tsx`), and SP12 (`/track` — stubbed, Decision 49)
+shipped in #120. **Remaining:** SP8 (retire "Pedie 2.0 (Beta)" toast copy), SP9
+(mobile header overflow ≤390px), SP11 (metadata copy claims laptops/tablets) —
+minor polish, not alpha.1 blockers.
 
 | #    | Item                                                                                                                                                                                  | Effort   | Notes                                                                                                    |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------- |
