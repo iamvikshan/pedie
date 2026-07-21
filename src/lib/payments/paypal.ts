@@ -4,7 +4,6 @@
  */
 
 import { config, SITE_URL } from "@/config"
-import { kesToUsd } from "@/lib/utils/pricing"
 
 const PAYPAL_BASE = config.paypalApiUrl
 
@@ -43,7 +42,7 @@ export async function getPayPalAccessToken(): Promise<string> {
 }
 
 export type CreateOrderRequest = {
-  amountKes: number
+  gatewayAmount: number
   orderId: string
   description?: string
 }
@@ -59,7 +58,7 @@ export async function createPayPalOrder(
   req: CreateOrderRequest,
 ): Promise<PayPalOrder> {
   const token = await getPayPalAccessToken()
-  const amountUsd = kesToUsd(req.amountKes)
+  const amountUsd = req.gatewayAmount.toFixed(2)
 
   const res = await fetch(`${PAYPAL_BASE}/v2/checkout/orders`, {
     method: "POST",

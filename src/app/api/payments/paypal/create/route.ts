@@ -1,8 +1,10 @@
 import { getOrderById } from "@/lib/data/orders"
-import { getUser } from "@lib/auth"
+import { getUser } from "@/lib/auth"
 import { createPayPalOrder, getApprovalUrl } from "@lib/payments/paypal"
 import { createRateLimiter } from "@lib/security/rateLimit"
 import { NextResponse } from "next/server"
+import { Effect } from "@/lib/effect"
+import { z, publicOrdersRowSchema } from "@schemas/supazod"
 
 const rateLimiter = createRateLimiter("paypal-create", {
   requests: 5,
@@ -10,74 +12,94 @@ const rateLimiter = createRateLimiter("paypal-create", {
 })
 
 export async function POST(request: Request) {
-  try {
-    const user = await getUser()
-    if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
+  return Effect.runPromise(
+    Effect.gen(function* () {
+      const user = yield* Effect.promise(() => getUser())
+      if (!user) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+      }
 
-    const { success } = await rateLimiter.limit(user.id)
-    if (!success) {
-      return NextResponse.json({ error: "Too many requests" }, { status: 429 })
-    }
-
-    const { order_id } = (await request.json()) as { order_id: string }
-
-    if (!order_id) {
-      return NextResponse.json(
-        { error: "order_id is required" },
-        { status: 400 },
+      const { success } = yield* Effect.promise(() =>
+        rateLimiter.limit(user.id),
       )
-    }
+      if (!success) {
+        return NextResponse.json(
+          { error: "Too many requests" },
+          { status: 429 },
+        )
+      }
 
-    const order = await getOrderById(order_id)
-    if (order?.user_id !== user.id) {
-      return NextResponse.json(
-        { error: "Order not available" },
-        { status: 400 },
+      const json = (yield* Effect.promise(() => request.json())) as unknown
+      const parsedBody = z
+        .object({
+          order_id: publicOrdersRowSchema.shape.id,
+        })
+        .safeParse(json)
+
+      if (!parsedBody.success) {
+        return NextResponse.json(
+          { error: "order_id is required" },
+          { status: 400 },
+        )
+      }
+      const { order_id } = parsedBody.data
+
+      const order = yield* Effect.promise(() => getOrderById(order_id))
+      if (!order || order.user_id !== user.id) {
+        return NextResponse.json(
+          { error: "Order not available" },
+          { status: 400 },
+        )
+      }
+
+      if (order.status !== "payment_due") {
+        return NextResponse.json(
+          { error: "Order is not in payment_due status" },
+          { status: 400 },
+        )
+      }
+
+      const gatewayAmount = order.gateway_amount
+
+      if (!gatewayAmount || gatewayAmount <= 0) {
+        return NextResponse.json(
+          { error: "Order deposit amount must be positive" },
+          { status: 400 },
+        )
+      }
+
+      const paypalOrder = yield* Effect.promise(() =>
+        createPayPalOrder({
+          gatewayAmount,
+          orderId: order_id,
+        }),
       )
-    }
 
-    if (order.status !== "payment_due") {
-      return NextResponse.json(
-        { error: "Order is not in payment_due status" },
-        { status: 400 },
-      )
-    }
+      const approvalUrl = getApprovalUrl(paypalOrder)
 
-    const amountKes = order.amount_due_now
+      if (!approvalUrl) {
+        return NextResponse.json(
+          { error: "Failed to get PayPal approval URL" },
+          { status: 502 },
+        )
+      }
 
-    if (amountKes <= 0) {
-      return NextResponse.json(
-        { error: "Order deposit amount must be positive" },
-        { status: 400 },
-      )
-    }
-
-    const paypalOrder = await createPayPalOrder({
-      amountKes,
-      orderId: order_id,
-    })
-    const approvalUrl = getApprovalUrl(paypalOrder)
-
-    if (!approvalUrl) {
-      return NextResponse.json(
-        { error: "Failed to get PayPal approval URL" },
-        { status: 502 },
-      )
-    }
-
-    return NextResponse.json({
-      paypal_order_id: paypalOrder.id,
-      approval_url: approvalUrl,
-      status: paypalOrder.status,
-    })
-  } catch (error) {
-    const errorName = error instanceof Error ? error.name : "UnknownError"
-    console.error("PayPal create error:", { errorType: errorName })
-    return NextResponse.json(
-      { error: "Failed to create PayPal order" },
-      { status: 500 },
-    )
-  }
+      return NextResponse.json({
+        paypal_order_id: paypalOrder.id,
+        approval_url: approvalUrl,
+        status: paypalOrder.status,
+      })
+    }).pipe(
+      Effect.catchAllDefect(error => {
+        const errorName = error instanceof Error ? error.name : "UnknownError"
+        console.error("PayPal create error:", { errorType: errorName })
+        return Effect.succeed(
+          NextResponse.json(
+            { error: "Failed to create PayPal order" },
+            { status: 500 },
+          ),
+        )
+      }),
+    ),
+  )
 }

@@ -677,8 +677,6 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |-- static.ts
 |   |   |   `-- utils.ts
 |   |   `-- utils
-|   |       |-- pricing.test.ts
-|   |       |-- pricing.ts
 |   |       |-- url.ts
 |   |       `-- user.ts
 |   |-- providers
@@ -736,5 +734,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-159 directories, 573 files
+159 directories, 571 files
 ```
