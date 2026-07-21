@@ -5,10 +5,12 @@ import { Pagination } from "@/app/(store)/_components/pagination"
 import { SortDropdown } from "@/app/(store)/_components/sort-dropdown"
 import { CatalogPageLayout } from "@/app/(store)/_components/catalog-page-layout"
 import { getAvailableFilters, searchProducts } from "@data/search"
-import { parseCatalogParams } from "@data/filters"
-import type { AvailableFilters } from "@data/filters"
+import {
+  mapAvailableFilters,
+  parseCatalogParams,
+  preserveSearchParams,
+} from "@data/filters"
 import type { Metadata } from "next"
-import type { PublicConditionGrade } from "@schemas/supazod"
 import { redirect } from "next/navigation"
 
 export const metadata: Metadata = {
@@ -22,49 +24,6 @@ type ShopPageProps = {
 }
 
 const EMPTY_SEGMENTS: { name: string; href: string }[] = []
-
-function mapAvailableFilters(availableFilters: AvailableFilters) {
-  return {
-    category: Object.entries(availableFilters.categories).map(
-      ([slug, cat]) => ({
-        slug,
-        name: cat.name,
-        image: cat.image,
-        id: "",
-        parent_id: null,
-        description: "",
-        is_active: true,
-        sort_order: 0,
-        show_in_nav: false,
-        created_at: "",
-        updated_at: "",
-      }),
-    ),
-    brand: Object.entries(availableFilters.brands).map(([slug, b]) => ({
-      slug,
-      name: b.name,
-      id: "",
-      is_active: true,
-      logo: "",
-      created_at: "",
-      sort_order: 0,
-      updated_at: "",
-      website: "",
-    })),
-    condition: Object.keys(
-      availableFilters.conditions,
-    ) as PublicConditionGrade[],
-    storage: Object.keys(availableFilters.storages),
-    color_family: Object.keys(availableFilters.colors).map(color => ({
-      name: color,
-      hex_code: "#000000",
-    })),
-    priceRange: {
-      min: availableFilters.price_range.min,
-      max: availableFilters.price_range.max,
-    },
-  }
-}
 
 export default async function ShopPage({ searchParams }: ShopPageProps) {
   const resolvedSearchParams = await searchParams
@@ -85,7 +44,10 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
     pagination.page > paginatedResult.totalPages &&
     paginatedResult.totalPages > 0
   ) {
-    redirect(`/shop?page=${paginatedResult.totalPages}`)
+    const qs = preserveSearchParams(resolvedSearchParams, {
+      page: paginatedResult.totalPages,
+    })
+    redirect(`/shop?${qs}`)
   }
 
   return (
