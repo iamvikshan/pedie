@@ -97,7 +97,7 @@ export async function createCheckoutSession(
 
     const { data: order, error: orderError } = await supabase
       .from("orders")
-      .select("order_number, total_amount, deposit_amount")
+      .select("order_number, amount_due_now")
       .eq("id", activeOrderId)
       .single()
 
@@ -106,8 +106,9 @@ export async function createCheckoutSession(
       return { success: false, error: "Failed to retrieve order details." }
     }
 
-    const totalDue =
-      order.deposit_amount > 0 ? order.deposit_amount : order.total_amount
+    // amount_due_now is the authoritative charge for this checkout, frozen by
+    // checkout_bag (full price for standard bags, deposit for preorder bags).
+    const totalDue = order.amount_due_now
 
     const approveUrl = await generatePaypalCheckoutUrl(
       totalDue,

@@ -59,68 +59,32 @@ export async function addOrderItem(
 
     const sessionId = user ? undefined : await getOrCreateSessionId()
 
-    const bagArgs: { p_user_id?: string; p_session_id?: string } = {}
-    if (user?.id) bagArgs.p_user_id = user.id
-    if (sessionId) bagArgs.p_session_id = sessionId
-
-    const orderResult = await runSafe(
-      rpcEffect(async () => {
-        const { data, error } = await supabase.rpc("get_or_create_bag", bagArgs)
-        if (error) throw error
-        return data
-      }, "get_or_create_bag"),
-    )
-
-    if (!orderResult.ok) {
-      console.error({
-        action: "addOrderItem.get_or_create_bag",
-        error: {
-          code: orderResult.error.code,
-          message: orderResult.error.message,
-        },
-      })
-      return { success: false, error: "Failed to initialize bag." }
-    }
-
-    const parsedActiveOrder = z
-      .object({
-        order_id: z.uuid(),
-        status: z.string(),
-        is_new: z.boolean(),
-      })
-      .safeParse(orderResult.data)
-
-    if (!parsedActiveOrder.success) {
-      console.error("Invalid bag schema from RPC:", parsedActiveOrder.error)
-      return { success: false, error: "Failed to initialize bag." }
-    }
-
-    const orderId = parsedActiveOrder.data.order_id
-
+    // Single fat RPC: the DB resolves the offer's bag (standard vs preorder)
+    // from its offer_type, gets/creates that bag, and adds the item. The client
+    // never picks a bag. Off-platform offers (affiliate/offsite) are rejected.
     const addArgs: {
-      p_order_id: string
       p_offer_id: string
       p_quantity: number
+      p_user_id?: string
       p_session_id?: string
     } = {
-      p_order_id: orderId,
       p_offer_id: validatedOfferId,
       p_quantity: validatedQuantity,
     }
+    if (user?.id) addArgs.p_user_id = user.id
     if (sessionId) addArgs.p_session_id = sessionId
 
     const insertResult = await runSafe(
       rpcEffect(async () => {
-        const { data, error } = await supabase.rpc("add_to_bag", addArgs)
+        const { data, error } = await supabase.rpc("add_offer_to_bag", addArgs)
         if (error) throw error
         return data
-      }, "add_to_bag"),
+      }, "add_offer_to_bag"),
     )
 
     if (!insertResult.ok) {
       console.error({
-        action: "addOrderItem.add_to_bag",
-        orderId,
+        action: "addOrderItem.add_offer_to_bag",
         offerId: validatedOfferId,
         quantity: validatedQuantity,
         error: {
@@ -472,7 +436,7 @@ export async function initiateMpesaPayment(
     // 1. Get the order details
     const { data: order, error: fetchError } = await supabase
       .from("orders")
-      .select("deposit_amount, contact_phone, status, order_number")
+      .select("amount_due_now, contact_phone, status, order_number")
       .eq("id", validatedOrderId)
       .single()
 
@@ -493,9 +457,9 @@ export async function initiateMpesaPayment(
       return { success: false, error: "Order contact phone is missing." }
     }
 
-    const amountKes = order.deposit_amount
+    const amountKes = order.amount_due_now
     if (amountKes <= 0) {
-      return { success: false, error: "Order deposit amount must be positive." }
+      return { success: false, error: "Order amount due must be positive." }
     }
 
     // 2. Call initiateSTKPush utility
@@ -557,7 +521,7 @@ export async function createPayPalOrder(
     // 1. Get order details
     const { data: order, error: fetchError } = await supabase
       .from("orders")
-      .select("deposit_amount, status, order_number")
+      .select("amount_due_now, status, order_number")
       .eq("id", validatedOrderId)
       .single()
 
@@ -574,9 +538,9 @@ export async function createPayPalOrder(
       return { success: false, error: "Order is not in payment_due status." }
     }
 
-    const amountKes = order.deposit_amount
+    const amountKes = order.amount_due_now
     if (amountKes <= 0) {
-      return { success: false, error: "Order deposit amount must be positive." }
+      return { success: false, error: "Order amount due must be positive." }
     }
 
     // 2. Call our payment utility

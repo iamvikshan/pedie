@@ -33,9 +33,6 @@ export const publicConfigSchema = z.object({
   r2Bucket: z.string().min(1),
 
   kesUsdRate: z.number().positive(),
-  depositThresholdKes: z.number().positive(),
-  depositRateLow: z.number().min(0).max(1),
-  depositRateHigh: z.number().min(0).max(1),
   shippingDaysMin: z.number().int().positive(),
   shippingDaysMax: z.number().int().positive(),
 

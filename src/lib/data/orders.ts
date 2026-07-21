@@ -52,52 +52,36 @@ export async function getActiveOrder(orderId: string): Promise<{
   }
 }
 
-export async function getActiveOrderBySessionId(sessionId: string): Promise<{
+export type ActiveBag = {
   order: z.infer<typeof publicOrdersRowSchema>
   items: z.infer<typeof publicVwStorefrontBagItemsRowSchema>[]
   totals: ActiveOrderTotals
-} | null> {
-  const supabase = await createClient()
-
-  const { data, error } = await supabase
-    .from("orders")
-    .select("id")
-    .eq("sid", sessionId)
-    .in("status", ["bag", "payment_due"])
-    .order("created_at", { ascending: false })
-    .limit(1)
-
-  const firstOrder = data?.[0]
-
-  if (error || !firstOrder) {
-    return null
-  }
-
-  return getActiveOrder(firstOrder.id)
 }
 
-export async function getActiveOrderByUserId(userId: string): Promise<{
-  order: z.infer<typeof publicOrdersRowSchema>
-  items: z.infer<typeof publicVwStorefrontBagItemsRowSchema>[]
-  totals: ActiveOrderTotals
-} | null> {
+/**
+ * All active bags (standard + preorder) for the shopper. Two bags may coexist;
+ * each is checked out independently. Standard bag is ordered first.
+ */
+export async function getActiveBags(
+  userId?: string,
+  sessionId?: string,
+): Promise<ActiveBag[]> {
+  if (!userId && !sessionId) return []
   const supabase = await createClient()
 
-  const { data, error } = await supabase
+  let query = supabase
     .from("orders")
-    .select("id")
-    .eq("user_id", userId)
+    .select("id, bag_type")
     .in("status", ["bag", "payment_due"])
-    .order("created_at", { ascending: false })
-    .limit(1)
+  query = userId
+    ? query.eq("user_id", userId)
+    : query.eq("sid", sessionId as string)
 
-  const firstOrder = data?.[0]
+  const { data, error } = await query.order("bag_type", { ascending: true })
+  if (error || !data) return []
 
-  if (error || !firstOrder) {
-    return null
-  }
-
-  return getActiveOrder(firstOrder.id)
+  const bags = await Promise.all(data.map(row => getActiveOrder(row.id)))
+  return bags.filter((b): b is ActiveBag => b !== null && b.items.length > 0)
 }
 
 /** Get historical or pending order by ID for the storefront/checkout */
@@ -164,38 +148,27 @@ export async function getOrderById(orderId: string) {
     const productName = offer?.product.product.name
       ? `${offer.product.product.name} (${offer.product.storage} • ${offer.product.color})`
       : "Unknown Product"
-    const isPreorder = offer?.offer_type === "preorder"
-    const price = item.unit_price
-    const depositAmount = isPreorder
-      ? Math.round(price * (price >= 70000 ? 0.1 : 0.05)) * item.quantity
-      : 0
 
     return {
       id: item.id,
       product_name: productName,
       listing_sku: offer?.sku ?? "N/A",
-      unit_price: price,
-      deposit_amount: depositAmount,
+      unit_price: item.unit_price,
     }
   })
 
-  const subtotal_amount = order.subtotal_amount
-  const shipping_amount = order.shipping_amount
-  const total_amount = order.total_amount
-  const deposit_amount = order.deposit_amount
-  const balance_due = total_amount - deposit_amount
-
+  // Money amounts are frozen on the order at checkout (no client math).
   return {
     id: order.id,
     user_id: order.user_id,
     status: order.status,
     created_at: order.created_at,
     payment_method: order.payment_method,
-    subtotal_amount,
-    shipping_amount,
-    total_amount,
-    deposit_amount,
-    balance_due,
+    subtotal_amount: order.subtotal_amount,
+    shipping_amount: order.shipping_amount,
+    total_amount: order.total_amount,
+    amount_due_now: order.amount_due_now,
+    balance_due: order.balance_due,
     shipping_address: order.shipping_address,
     items: formattedItems,
   }
@@ -235,23 +208,18 @@ export async function getOrderByPaymentRef(paymentRef: string) {
 
   if (error) return null
 
-  const subtotal_amount = order.subtotal_amount
-  const shipping_amount = order.shipping_amount
-  const total_amount = order.total_amount
-  const deposit_amount = order.deposit_amount
-  const balance_due = total_amount - deposit_amount
-
+  // Money amounts are frozen on the order at checkout (no client math).
   return {
     id: order.id,
     user_id: order.user_id,
     status: order.status,
     created_at: order.created_at,
     payment_method: order.payment_method,
-    subtotal_amount,
-    shipping_amount,
-    total_amount,
-    deposit_amount,
-    balance_due,
+    subtotal_amount: order.subtotal_amount,
+    shipping_amount: order.shipping_amount,
+    total_amount: order.total_amount,
+    amount_due_now: order.amount_due_now,
+    balance_due: order.balance_due,
     shipping_address: order.shipping_address,
     gateway_transaction_id: order.gateway_transaction_id,
   }
