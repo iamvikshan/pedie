@@ -85,11 +85,13 @@ export function ActiveOrderDrawer({ bags }: ActiveOrderDrawerProps) {
         </div>
       ) : (
         <div className='flex flex-col gap-6'>
-          {bags.map(bag => (
+          {bags.map((bag, i) => (
             <BagSection
               key={bag.order.id}
               bag={bag}
               onClose={closeActiveOrderDrawer}
+              // Bags are oldest-first; expand only the most recent one.
+              defaultExpanded={i === bags.length - 1}
             />
           ))}
         </div>
