@@ -1,4 +1,18 @@
 
+## [v0.1.0] - 2026-07-21
+### :sparkles: New Features
+- [`818935d`](https://github.com/iamvikshan/pedie/commit/818935dd89a12f6a22f81a6588d05b0a9e698748) - **storefront**: collection route, facet correctness, and single fetch path *(PR [#115](https://github.com/iamvikshan/pedie/pull/115) by [@iamvikshan](https://github.com/iamvikshan))*
+
+### :bug: Bug Fixes
+- [`d6a10f6`](https://github.com/iamvikshan/pedie/commit/d6a10f6c43298c3453772c6f6c87c3f120b2981c) - **seo**: valid structured data, db-resolved cdn urls, and search a11y *(PR [#113](https://github.com/iamvikshan/pedie/pull/113) by [@iamvikshan](https://github.com/iamvikshan))*
+
+### :recycle: Refactors
+- [`fcd158e`](https://github.com/iamvikshan/pedie/commit/fcd158eb3732e724fb66cd9f28f2e80a4977fb5c) - **cdn**: resolve image urls in the database and retire the client-side resolver *(PR [#114](https://github.com/iamvikshan/pedie/pull/114) by [@iamvikshan](https://github.com/iamvikshan))*
+
+### :wrench: Chores
+- [`1b5b70c`](https://github.com/iamvikshan/pedie/commit/1b5b70cda47cb26cb8da474b56d1da62328ec704) - **deps**: lock file maintenance *(PR [#111](https://github.com/iamvikshan/pedie/pull/111) by [@renovate[bot]](https://github.com/apps/renovate))*
+
+
 ## [v0.0.3] - 2026-07-20
 ### :wrench: Chores
 - [`359e3ef`](https://github.com/iamvikshan/pedie/commit/359e3ef6a1941198438391bc06eef24dc31487f9) - **deps**: update linters and formatters *(PR [#110](https://github.com/iamvikshan/pedie/pull/110) by [@renovate[bot]](https://github.com/apps/renovate))*
@@ -397,3 +411,4 @@
 [v0.0.1]: https://github.com/iamvikshan/pedie/compare/v0.0.0-alpha.0...v0.0.1
 [v0.0.2]: https://github.com/iamvikshan/pedie/compare/v0.0.1...v0.0.2
 [v0.0.3]: https://github.com/iamvikshan/pedie/compare/v0.0.2...v0.0.3
+[v0.1.0]: https://github.com/iamvikshan/pedie/compare/v0.0.3...v0.1.0
