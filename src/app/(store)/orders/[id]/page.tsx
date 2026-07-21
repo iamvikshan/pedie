@@ -103,7 +103,7 @@ export default async function OrderPage({
             <span>Total</span>
             <span>{formatPrice(order.total_amount)}</span>
           </div>
-          {order.balance_due !== null && order.balance_due > 0 && (
+          {order.amount_due_now < order.total_amount && (
             <>
               <div className='flex justify-between text-primary'>
                 <span>Deposit Paid</span>
