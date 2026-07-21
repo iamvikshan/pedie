@@ -447,7 +447,7 @@ export type Database = {
           quantity: number
           sku: string
           source: string
-          source_url: string
+          source_url: string | null
           status: Database["public"]["Enums"]["offer_status"] | null
           updated_at: string
           variant_id: string
@@ -468,7 +468,7 @@ export type Database = {
           quantity?: number
           sku: string
           source?: string
-          source_url?: string
+          source_url?: string | null
           status?: Database["public"]["Enums"]["offer_status"] | null
           updated_at?: string
           variant_id: string
@@ -489,7 +489,7 @@ export type Database = {
           quantity?: number
           sku?: string
           source?: string
-          source_url?: string
+          source_url?: string | null
           status?: Database["public"]["Enums"]["offer_status"] | null
           updated_at?: string
           variant_id?: string
@@ -589,12 +589,14 @@ export type Database = {
       }
       orders: {
         Row: {
+          amount_due_now: number
+          bag_type: Database["public"]["Enums"]["bag_type"]
+          balance_due: number
           billing_address: Json | null
           contact_email: string | null
           contact_phone: string | null
           created_at: string
           currency: string
-          deposit_amount: number
           discount_amount: number
           discount_code: string | null
           discount_id: string | null
@@ -613,12 +615,14 @@ export type Database = {
           user_id: string | null
         }
         Insert: {
+          amount_due_now?: number
+          bag_type?: Database["public"]["Enums"]["bag_type"]
+          balance_due?: number
           billing_address?: Json | null
           contact_email?: string | null
           contact_phone?: string | null
           created_at?: string
           currency?: string
-          deposit_amount?: number
           discount_amount?: number
           discount_code?: string | null
           discount_id?: string | null
@@ -637,12 +641,14 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          amount_due_now?: number
+          bag_type?: Database["public"]["Enums"]["bag_type"]
+          balance_due?: number
           billing_address?: Json | null
           contact_email?: string | null
           contact_phone?: string | null
           created_at?: string
           currency?: string
-          deposit_amount?: number
           discount_amount?: number
           discount_code?: string | null
           discount_id?: string | null
@@ -1162,6 +1168,27 @@ export type Database = {
           },
         ]
       }
+      store_config: {
+        Row: {
+          description: string | null
+          key: string
+          updated_at: string
+          value: string
+        }
+        Insert: {
+          description?: string | null
+          key: string
+          updated_at?: string
+          value: string
+        }
+        Update: {
+          description?: string | null
+          key?: string
+          updated_at?: string
+          value?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       vw_admin_inventory_grid: {
@@ -1241,8 +1268,9 @@ export type Database = {
       }
       vw_bag_totals: {
         Row: {
+          amount_due_now: number | null
+          bag_type: Database["public"]["Enums"]["bag_type"] | null
           balance_due: number | null
-          deposit_amount: number | null
           discount_total: number | null
           order_id: string | null
           shipping_cost: number | null
@@ -1393,7 +1421,6 @@ export type Database = {
           product_variant_slug: string | null
           quantity: number | null
           sku: string | null
-          source_url: string | null
           storage: string | null
         }
         Relationships: [
@@ -1570,6 +1597,15 @@ export type Database = {
       }
     }
     Functions: {
+      add_offer_to_bag: {
+        Args: {
+          p_offer_id: string
+          p_quantity?: number
+          p_session_id?: string
+          p_user_id?: string
+        }
+        Returns: Json
+      }
       add_to_bag: {
         Args: {
           p_offer_id: string
@@ -1605,6 +1641,7 @@ export type Database = {
           slug: string
         }[]
       }
+      get_deposit_rate: { Args: { p_price: number }; Returns: number }
       get_facet_counts: {
         Args: {
           p_attributes?: Json
@@ -1659,7 +1696,11 @@ export type Database = {
         }[]
       }
       get_or_create_bag: {
-        Args: { p_session_id?: string; p_user_id?: string }
+        Args: {
+          p_bag_type?: Database["public"]["Enums"]["bag_type"]
+          p_session_id?: string
+          p_user_id?: string
+        }
         Returns: Json
       }
       get_order_receipt_json: { Args: { p_order_id: string }; Returns: Json }
@@ -1690,7 +1731,7 @@ export type Database = {
       is_admin: { Args: never; Returns: boolean }
       merge_guest_order: {
         Args: { p_session_id: string; p_user_id: string }
-        Returns: string
+        Returns: undefined
       }
       offer_image_urls: {
         Args: {
@@ -1701,8 +1742,19 @@ export type Database = {
         Returns: string[]
       }
       session_id: { Args: never; Returns: string }
+      url_encode: { Args: { p_input: string }; Returns: string }
+      whatsapp_offer_url: {
+        Args: {
+          p_product_name: string
+          p_sku: string
+          p_slug: string
+          p_variant: string
+        }
+        Returns: string
+      }
     }
     Enums: {
+      bag_type: "standard" | "preorder"
       collection_type: "manual" | "automatic" | "flash_sale"
       condition_grade:
         | "new"
@@ -1719,7 +1771,7 @@ export type Database = {
         | "returned"
         | "archived"
         | "inactive"
-      offer_type: "standard" | "preorder" | "consignment"
+      offer_type: "standard" | "preorder" | "affiliate" | "offsite"
       order_status:
         | "bag"
         | "abandoned"
@@ -1857,6 +1909,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      bag_type: ["standard", "preorder"],
       collection_type: ["manual", "automatic", "flash_sale"],
       condition_grade: [
         "new",
@@ -1875,7 +1928,7 @@ export const Constants = {
         "archived",
         "inactive",
       ],
-      offer_type: ["standard", "preorder", "consignment"],
+      offer_type: ["standard", "preorder", "affiliate", "offsite"],
       order_status: [
         "bag",
         "abandoned",

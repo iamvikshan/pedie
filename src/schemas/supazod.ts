@@ -12,6 +12,11 @@ export { z };
  */
 
 
+export const publicBagTypeSchema = z.union([
+  z.literal("standard"),
+  z.literal("preorder"),
+]);
+
 export const publicCollectionTypeSchema = z.union([
   z.literal("manual"),
   z.literal("automatic"),
@@ -40,7 +45,8 @@ export const publicOfferStatusSchema = z.union([
 export const publicOfferTypeSchema = z.union([
   z.literal("standard"),
   z.literal("preorder"),
-  z.literal("consignment"),
+  z.literal("affiliate"),
+  z.literal("offsite"),
 ]);
 
 export const publicOrderStatusSchema = z.union([
@@ -514,7 +520,7 @@ export const publicOffersRowSchema = z.object({
   quantity: z.number(),
   sku: z.string(),
   source: z.string(),
-  source_url: z.string(),
+  source_url: z.string().nullable(),
   status: publicOfferStatusSchema.nullable(),
   updated_at: z.string(),
   variant_id: z.string(),
@@ -536,7 +542,7 @@ export const publicOffersInsertSchema = z.object({
   quantity: z.number().optional(),
   sku: z.string(),
   source: z.string().optional(),
-  source_url: z.string().optional(),
+  source_url: z.string().optional().nullable(),
   status: publicOfferStatusSchema.optional().nullable(),
   updated_at: z.string().optional(),
   variant_id: z.string(),
@@ -558,7 +564,7 @@ export const publicOffersUpdateSchema = z.object({
   quantity: z.number().optional(),
   sku: z.string().optional(),
   source: z.string().optional(),
-  source_url: z.string().optional(),
+  source_url: z.string().optional().nullable(),
   status: publicOfferStatusSchema.optional().nullable(),
   updated_at: z.string().optional(),
   variant_id: z.string().optional(),
@@ -660,12 +666,14 @@ export const publicOrderItemsRelationshipsSchema = z.tuple([
 ]);
 
 export const publicOrdersRowSchema = z.object({
+  amount_due_now: z.coerce.number().nonnegative(),
+  bag_type: publicBagTypeSchema,
+  balance_due: z.number(),
   billing_address: jsonSchema.nullable(),
   contact_email: z.string().nullable(),
   contact_phone: z.string().nullable(),
   created_at: z.string(),
   currency: z.string(),
-  deposit_amount: z.coerce.number().nonnegative(),
   discount_amount: z.coerce.number().nonnegative(),
   discount_code: z.string().nullable(),
   discount_id: z.string().nullable(),
@@ -685,12 +693,14 @@ export const publicOrdersRowSchema = z.object({
 });
 
 export const publicOrdersInsertSchema = z.object({
+  amount_due_now: z.coerce.number().nonnegative().optional(),
+  bag_type: publicBagTypeSchema.optional(),
+  balance_due: z.number().optional(),
   billing_address: jsonSchema.optional().nullable(),
   contact_email: z.string().optional().nullable(),
   contact_phone: z.string().optional().nullable(),
   created_at: z.string().optional(),
   currency: z.string().optional(),
-  deposit_amount: z.coerce.number().nonnegative().optional(),
   discount_amount: z.coerce.number().nonnegative().optional(),
   discount_code: z.string().optional().nullable(),
   discount_id: z.string().optional().nullable(),
@@ -710,12 +720,14 @@ export const publicOrdersInsertSchema = z.object({
 });
 
 export const publicOrdersUpdateSchema = z.object({
+  amount_due_now: z.coerce.number().nonnegative().optional(),
+  bag_type: publicBagTypeSchema.optional(),
+  balance_due: z.number().optional(),
   billing_address: jsonSchema.optional().nullable(),
   contact_email: z.string().optional().nullable(),
   contact_phone: z.string().optional().nullable(),
   created_at: z.string().optional(),
   currency: z.string().optional(),
-  deposit_amount: z.coerce.number().nonnegative().optional(),
   discount_amount: z.coerce.number().nonnegative().optional(),
   discount_code: z.string().optional().nullable(),
   discount_id: z.string().optional().nullable(),
@@ -1248,6 +1260,27 @@ export const publicReviewsRelationshipsSchema = z.tuple([
   }),
 ]);
 
+export const publicStoreConfigRowSchema = z.object({
+  description: z.string().nullable(),
+  key: z.string(),
+  updated_at: z.string(),
+  value: z.string(),
+});
+
+export const publicStoreConfigInsertSchema = z.object({
+  description: z.string().optional().nullable(),
+  key: z.string(),
+  updated_at: z.string().optional(),
+  value: z.string(),
+});
+
+export const publicStoreConfigUpdateSchema = z.object({
+  description: z.string().optional().nullable(),
+  key: z.string().optional(),
+  updated_at: z.string().optional(),
+  value: z.string().optional(),
+});
+
 export const publicVwAdminInventoryGridRowSchema = z.object({
   group_name: z.string().nullable(),
   group_slug: z.string().nullable(),
@@ -1322,8 +1355,9 @@ export const publicVwAdminProductsGridRelationshipsSchema = z.tuple([
 ]);
 
 export const publicVwBagTotalsRowSchema = z.object({
+  amount_due_now: z.coerce.number().nonnegative().nullable(),
+  bag_type: publicBagTypeSchema.nullable(),
   balance_due: z.number().nullable(),
-  deposit_amount: z.coerce.number().nonnegative().nullable(),
   discount_total: z.number().nullable(),
   order_id: z.string().nullable(),
   shipping_cost: z.number().nullable(),
@@ -1464,7 +1498,6 @@ export const publicVwStorefrontBagItemsRowSchema = z.object({
   product_variant_slug: z.string().nullable(),
   quantity: z.number().nullable(),
   sku: z.string().nullable(),
-  source_url: z.string().nullable(),
   storage: z.string().nullable(),
 });
 
@@ -1640,6 +1673,15 @@ export const publicVwStorefrontPlpRowSchema = z.object({
   representative_price: z.coerce.number().nonnegative().nullable(),
 });
 
+export const publicAddOfferToBagArgsSchema = z.object({
+  p_offer_id: z.string(),
+  p_quantity: z.number().optional(),
+  p_session_id: z.string().optional(),
+  p_user_id: z.string().optional(),
+});
+
+export const publicAddOfferToBagReturnsSchema = jsonSchema;
+
 export const publicAddToBagArgsSchema = z.object({
   p_offer_id: z.string(),
   p_order_id: z.string(),
@@ -1705,6 +1747,12 @@ export const publicGetCategoryBreadcrumbCteReturnsSchema = z.array(
   }),
 );
 
+export const publicGetDepositRateArgsSchema = z.object({
+  p_price: z.coerce.number().nonnegative(),
+});
+
+export const publicGetDepositRateReturnsSchema = z.number();
+
 export const publicGetFacetCountsArgsSchema = z.object({
   p_attributes: jsonSchema.optional(),
   p_category_slug: z.string().optional(),
@@ -1761,6 +1809,7 @@ export const publicGetFilteredProductsReturnsSchema = z.array(
 );
 
 export const publicGetOrCreateBagArgsSchema = z.object({
+  p_bag_type: publicBagTypeSchema.optional(),
   p_session_id: z.string().optional(),
   p_user_id: z.string().optional(),
 });
@@ -1819,7 +1868,7 @@ export const publicMergeGuestOrderArgsSchema = z.object({
   p_user_id: z.string(),
 });
 
-export const publicMergeGuestOrderReturnsSchema = z.string();
+export const publicMergeGuestOrderReturnsSchema = z.undefined();
 
 export const publicOfferImageUrlsArgsSchema = z.object({
   p_offer_images: z.array(z.string()),
@@ -1833,6 +1882,22 @@ export const publicSessionIdArgsSchema = z.never();
 
 export const publicSessionIdReturnsSchema = z.string();
 
+export const publicUrlEncodeArgsSchema = z.object({
+  p_input: z.string(),
+});
+
+export const publicUrlEncodeReturnsSchema = z.string();
+
+export const publicWhatsappOfferUrlArgsSchema = z.object({
+  p_product_name: z.string(),
+  p_sku: z.string(),
+  p_slug: z.string(),
+  p_variant: z.string(),
+});
+
+export const publicWhatsappOfferUrlReturnsSchema = z.string();
+
+export type PublicBagType = z.infer<typeof publicBagTypeSchema>;
 export type PublicCollectionType = z.infer<typeof publicCollectionTypeSchema>;
 export type PublicConditionGrade = z.infer<typeof publicConditionGradeSchema>;
 export type PublicOfferStatus = z.infer<typeof publicOfferStatusSchema>;
@@ -2001,6 +2066,13 @@ export type PublicReviewsUpdate = z.infer<typeof publicReviewsUpdateSchema>;
 export type PublicReviewsRelationships = z.infer<
   typeof publicReviewsRelationshipsSchema
 >;
+export type PublicStoreConfigRow = z.infer<typeof publicStoreConfigRowSchema>;
+export type PublicStoreConfigInsert = z.infer<
+  typeof publicStoreConfigInsertSchema
+>;
+export type PublicStoreConfigUpdate = z.infer<
+  typeof publicStoreConfigUpdateSchema
+>;
 export type PublicVwAdminInventoryGridRow = z.infer<
   typeof publicVwAdminInventoryGridRowSchema
 >;
@@ -2074,6 +2146,12 @@ export type PublicVwStorefrontCollectionsUpdate = z.infer<
 export type PublicVwStorefrontPlpRow = z.infer<
   typeof publicVwStorefrontPlpRowSchema
 >;
+export type PublicAddOfferToBagArgs = z.infer<
+  typeof publicAddOfferToBagArgsSchema
+>;
+export type PublicAddOfferToBagReturns = z.infer<
+  typeof publicAddOfferToBagReturnsSchema
+>;
 export type PublicAddToBagArgs = z.infer<typeof publicAddToBagArgsSchema>;
 export type PublicAddToBagReturns = z.infer<typeof publicAddToBagReturnsSchema>;
 export type PublicApplyBagCouponArgs = z.infer<
@@ -2115,6 +2193,12 @@ export type PublicGetCategoryBreadcrumbCteArgs = z.infer<
 >;
 export type PublicGetCategoryBreadcrumbCteReturns = z.infer<
   typeof publicGetCategoryBreadcrumbCteReturnsSchema
+>;
+export type PublicGetDepositRateArgs = z.infer<
+  typeof publicGetDepositRateArgsSchema
+>;
+export type PublicGetDepositRateReturns = z.infer<
+  typeof publicGetDepositRateReturnsSchema
 >;
 export type PublicGetFacetCountsArgs = z.infer<
   typeof publicGetFacetCountsArgsSchema
@@ -2173,4 +2257,14 @@ export type PublicOfferImageUrlsReturns = z.infer<
 export type PublicSessionIdArgs = z.infer<typeof publicSessionIdArgsSchema>;
 export type PublicSessionIdReturns = z.infer<
   typeof publicSessionIdReturnsSchema
+>;
+export type PublicUrlEncodeArgs = z.infer<typeof publicUrlEncodeArgsSchema>;
+export type PublicUrlEncodeReturns = z.infer<
+  typeof publicUrlEncodeReturnsSchema
+>;
+export type PublicWhatsappOfferUrlArgs = z.infer<
+  typeof publicWhatsappOfferUrlArgsSchema
+>;
+export type PublicWhatsappOfferUrlReturns = z.infer<
+  typeof publicWhatsappOfferUrlReturnsSchema
 >;
