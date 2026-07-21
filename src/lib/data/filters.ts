@@ -165,7 +165,7 @@ const brandFacetSchema = publicBrandsRowSchema
   .extend({ count: z.number() })
 
 const categoryFacetSchema = publicCategoriesRowSchema
-  .pick({ name: true, image: true })
+  .pick({ name: true })
   .extend({ count: z.number() })
 
 const colorFacetSchema = publicColorDictionaryRowSchema
@@ -193,10 +193,7 @@ export type AvailableFilters = z.infer<typeof availableFiltersSchema>
 
 // Minimal facet-option types the sidebar and active-filters actually render.
 // Composed from origin supazod schemas via Pick — no padded rows.
-export type CategoryFacetOption = Pick<
-  PublicCategoriesRow,
-  "slug" | "name" | "image"
->
+export type CategoryFacetOption = Pick<PublicCategoriesRow, "slug" | "name">
 export type BrandFacetOption = Pick<PublicBrandsRow, "slug" | "name" | "logo">
 export type ColorFacetOption = Pick<
   PublicColorDictionaryRow,
@@ -222,7 +219,6 @@ export function mapAvailableFilters(available: AvailableFilters): UiFacets {
     category: Object.entries(available.categories).map(([slug, cat]) => ({
       slug,
       name: cat.name,
-      image: cat.image,
     })),
     brand: Object.entries(available.brands).map(([slug, b]) => ({
       slug,

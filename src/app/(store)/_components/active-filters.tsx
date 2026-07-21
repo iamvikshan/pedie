@@ -180,15 +180,10 @@ export function ActiveFilters({
 
   return (
     <div className='flex flex-wrap items-center gap-2.5'>
-      {/* Categories (Rich) */}
+      {/* Categories */}
       {currentFilters.category?.map((catSlug: string) => {
         const catData = availableFilters.category.find(c => c.slug === catSlug)
-        return renderRichBadge(
-          "category",
-          catSlug,
-          catData?.name ?? catSlug,
-          catData?.image ?? null,
-        )
+        return renderTextBadge("category", catSlug, catData?.name ?? catSlug)
       })}
 
       {/* Brands (Rich) */}
