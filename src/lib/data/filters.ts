@@ -24,6 +24,29 @@ const splitUniqueValues = (value: string) => [
   ),
 ]
 
+function parseCondition(
+  param: string | undefined,
+): PublicConditionGrade[] | undefined {
+  if (!param) return undefined
+  const allowedGrades: PublicConditionGrade[] = [
+    "acceptable",
+    "good",
+    "excellent",
+    "premium",
+  ]
+  const validGrades = splitUniqueValues(param).filter(
+    (g): g is PublicConditionGrade =>
+      allowedGrades.includes(g as PublicConditionGrade),
+  )
+  return validGrades.length > 0 ? validGrades : undefined
+}
+
+function parseNumericParam(param: string | undefined): number | undefined {
+  if (!param) return undefined
+  const parsed = parseInt(param, 10)
+  return Number.isFinite(parsed) ? parsed : undefined
+}
+
 /**
  * SERVER UTILITY: Parses Next.js searchParams into strict, typed backend filters.
  */
@@ -41,19 +64,8 @@ export function parseCatalogParams(
   }
 
   const conditionParam = getParam(searchParams.condition)
-  if (conditionParam) {
-    const allowedGrades: PublicConditionGrade[] = [
-      "acceptable",
-      "good",
-      "excellent",
-      "premium",
-    ]
-    const validGrades = splitUniqueValues(conditionParam).filter(
-      (g): g is PublicConditionGrade =>
-        allowedGrades.includes(g as PublicConditionGrade),
-    )
-    if (validGrades.length > 0) filters.condition = validGrades
-  }
+  const condition = parseCondition(conditionParam)
+  if (condition) filters.condition = condition
 
   addMultiValues(getParam(searchParams.brand), "brand")
   addMultiValues(getParam(searchParams.storage), "storage")
@@ -72,17 +84,11 @@ export function parseCatalogParams(
   }
   if (Object.keys(attributes).length > 0) filters.attributes = attributes
 
-  const priceMinParam = getParam(searchParams.priceMin)
-  if (priceMinParam) {
-    const parsed = parseInt(priceMinParam, 10)
-    if (Number.isFinite(parsed)) filters.priceMin = parsed
-  }
+  const priceMin = parseNumericParam(getParam(searchParams.priceMin))
+  if (priceMin !== undefined) filters.priceMin = priceMin
 
-  const priceMaxParam = getParam(searchParams.priceMax)
-  if (priceMaxParam) {
-    const parsed = parseInt(priceMaxParam, 10)
-    if (Number.isFinite(parsed)) filters.priceMax = parsed
-  }
+  const priceMax = parseNumericParam(getParam(searchParams.priceMax))
+  if (priceMax !== undefined) filters.priceMax = priceMax
 
   const sortParam = getParam(searchParams.sort)
   const allowedSorts: SortOption[] = ["newest", "price-asc", "price-desc"]
@@ -96,9 +102,9 @@ export function parseCatalogParams(
   }
 
   const pageParam = getParam(searchParams.page)
-  const parsedPage = parseInt(pageParam ?? "", 10)
+  const parsedPage = parseNumericParam(pageParam)
   const pagination: PaginationParams = {
-    page: Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1,
+    page: parsedPage !== undefined && parsedPage >= 1 ? parsedPage : 1,
     perPage: CATALOG_PAGE_SIZE,
   }
 

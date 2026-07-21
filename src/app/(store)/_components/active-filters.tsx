@@ -146,38 +146,6 @@ export function ActiveFilters({
     </Badge>
   )
 
-  // A rich renderer for media-based pills (Brands, Categories)
-  const renderRichBadge = (
-    key: string,
-    value: string,
-    label: string,
-    imageUrl: string | null,
-  ) => (
-    <Badge
-      key={`${key}-${value}`}
-      variant='default'
-      size='lg'
-      className={`gap-2 border border-border bg-surface text-sm font-semibold shadow-sm transition-opacity ${isPending ? "opacity-50" : "opacity-100"}`}
-    >
-      {imageUrl && (
-        /* eslint-disable-next-line @next/next/no-img-element */
-        <img
-          src={imageUrl}
-          alt={label}
-          className='h-4 w-4 object-contain rounded-full'
-          loading='lazy'
-        />
-      )}
-      <span>{label}</span>
-      <RemoveButton
-        filterKey={key}
-        value={value}
-        onRemove={removeFilter}
-        label={`Remove ${key} filter: ${value}`}
-      />
-    </Badge>
-  )
-
   return (
     <div className='flex flex-wrap items-center gap-2.5'>
       {/* Categories */}
