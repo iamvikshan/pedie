@@ -32,11 +32,20 @@ export const publicConfigSchema = z.object({
 
   r2Bucket: z.string().min(1),
 
-  kesUsdRate: z.number().positive(),
-  shippingDaysMin: z.number().int().positive(),
-  shippingDaysMax: z.number().int().positive(),
-
   authDisabled: z.boolean(),
 })
 
 export type PublicConfig = z.infer<typeof publicConfigSchema>
+
+export const envSpecificConfigSchema = z.object({
+  environment: z.enum(["local", "production"]),
+  siteUrl: z.url(),
+  supabaseUrl: z.url(),
+  supabaseAnonKey: z.string().min(1),
+  paypalApiUrl: z.url(),
+  mpesaApiUrl: z.url(),
+  paypalClientId: z.string().min(1),
+  turnstileSiteKey: z.string().min(1),
+})
+
+export type EnvSpecificConfig = z.infer<typeof envSpecificConfigSchema>

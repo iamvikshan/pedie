@@ -104,10 +104,7 @@ export async function getCategoryBreadcrumb(
           // rpcEffect passes null through when the RPC returns no rows (it
           // does not null-guard like queryEffect). Coerce to [] so the schema
           // parse succeeds without a spurious ValidationError log.
-          try: () =>
-            publicGetCategoryBreadcrumbCteReturnsSchema.parse(
-              data === null ? [] : data,
-            ),
+          try: () => publicGetCategoryBreadcrumbCteReturnsSchema.parse(data),
           catch: e =>
             new ValidationError({
               schema: "get_category_breadcrumb_cte",

@@ -4,15 +4,12 @@ import { formatPrice } from "@/lib/format"
 import type { publicVwBagTotalsRowSchema } from "@schemas/supazod"
 import type { z } from "zod"
 
-export type ActiveOrderSummaryProps = {
+export type BagSummaryProps = {
   totals: z.infer<typeof publicVwBagTotalsRowSchema>
   isPending?: boolean
 }
 
-export function ActiveOrderSummary({
-  totals,
-  isPending = false,
-}: ActiveOrderSummaryProps) {
+export function BagSummary({ totals, isPending = false }: BagSummaryProps) {
   const subtotal = totals.subtotal ?? 0
   const dueNow = totals.amount_due_now ?? 0
   const balanceDue = totals.balance_due ?? 0

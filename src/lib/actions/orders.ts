@@ -518,10 +518,9 @@ export async function createPayPalOrder(
     const validatedOrderId = z.uuid().parse(orderId)
     const supabase = await createClient()
 
-    // 1. Get order details
     const { data: order, error: fetchError } = await supabase
       .from("orders")
-      .select("amount_due_now, status, order_number")
+      .select("amount_due_now, status, order_number, gateway_amount")
       .eq("id", validatedOrderId)
       .single()
 
@@ -538,14 +537,14 @@ export async function createPayPalOrder(
       return { success: false, error: "Order is not in payment_due status." }
     }
 
-    const amountKes = order.amount_due_now
-    if (amountKes <= 0) {
+    const gatewayAmount = order.gateway_amount
+    if (gatewayAmount === null || gatewayAmount <= 0) {
       return { success: false, error: "Order amount due must be positive." }
     }
 
     // 2. Call our payment utility
     const paypalOrder = await createPayPalOrderUtil({
-      amountKes,
+      gatewayAmount,
       orderId: order.order_number ?? validatedOrderId,
       description: `Order ${order.order_number ?? ""}`,
     })

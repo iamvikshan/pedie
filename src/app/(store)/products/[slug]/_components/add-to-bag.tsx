@@ -6,7 +6,7 @@ import { Button } from "@components/ui/button"
 import type { getStorefrontPDP } from "@data/offers"
 import { useCallback, useTransition } from "react"
 import { addOrderItem } from "@lib/actions/orders"
-import { useActiveOrderStore } from "@/store/activeOrderStore"
+import { useBagStore } from "@/store/bagStore"
 import { useToastStore } from "@/store/toastStore"
 import {
   TbLoader2,
@@ -15,7 +15,7 @@ import {
   TbBrandWhatsapp,
 } from "react-icons/tb"
 
-export type AddToOrderProps = {
+export type AddToBagProps = {
   product: NonNullable<Awaited<ReturnType<typeof getStorefrontPDP>>>
   offer: z.infer<typeof activeOfferAirlockSchema>
   siteUrl?: string
@@ -28,12 +28,10 @@ export type AddToOrderProps = {
  *  - external:   an anchor to the affiliate source
  *  - whatsapp:   an anchor to the DB-assembled wa.me deep link
  */
-export function AddToOrder({ product, offer }: AddToOrderProps) {
+export function AddToBag({ product, offer }: AddToBagProps) {
   const { cta } = offer
   const [isPending, startTransition] = useTransition()
-  const openActiveOrderDrawer = useActiveOrderStore(
-    s => s.openActiveOrderDrawer,
-  )
+  const openBagDrawer = useBagStore(s => s.openBagDrawer)
   const addToast = useToastStore(s => s.addToast)
 
   const handleAddToBag = useCallback(() => {
@@ -45,7 +43,7 @@ export function AddToOrder({ product, offer }: AddToOrderProps) {
           description: `${product.product_name} has been added to your bag.`,
           type: "success",
         })
-        openActiveOrderDrawer()
+        openBagDrawer()
       } else {
         addToast({
           title: "Failed to add",
@@ -54,7 +52,7 @@ export function AddToOrder({ product, offer }: AddToOrderProps) {
         })
       }
     })
-  }, [addToast, openActiveOrderDrawer, offer.offer_id, product.product_name])
+  }, [addToast, openBagDrawer, offer.offer_id, product.product_name])
 
   // Off-platform routes (affiliate / WhatsApp) render as external links.
   if (cta.kind !== "add_to_bag") {

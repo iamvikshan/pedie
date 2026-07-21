@@ -7,7 +7,7 @@ import { activeOfferAirlockSchema } from "@schemas/offers"
 import { getDisplayPricing } from "@/lib/format/price"
 import { formatPrice } from "@/lib/format"
 import { PriceDisplay } from "@/app/(store)/_components/price-display"
-import { AddToOrder } from "@/app/(store)/products/[slug]/_components/add-to-order"
+import { AddToBag } from "@/app/(store)/products/[slug]/_components/add-to-bag"
 import { IncludesList } from "./includes-list"
 import type { getStorefrontPDP } from "@data/offers"
 
@@ -74,7 +74,7 @@ export function CheckoutModule({
         </div>
 
         <div className='flex flex-col gap-4 pt-2'>
-          <AddToOrder product={product} offer={activeOffer} siteUrl={siteUrl} />
+          <AddToBag product={product} offer={activeOffer} siteUrl={siteUrl} />
 
           {/* THE NEW DYNAMIC INCLUDES LIST */}
           <IncludesList
@@ -140,7 +140,7 @@ export function CheckoutModule({
           )}
         </div>
         <div className='flex items-center gap-3 shrink-0'>
-          <AddToOrder product={product} offer={activeOffer} siteUrl={siteUrl} />
+          <AddToBag product={product} offer={activeOffer} siteUrl={siteUrl} />
         </div>
       </div>
     </div>

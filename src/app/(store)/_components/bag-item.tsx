@@ -3,23 +3,19 @@
 import { ConditionBadge } from "@/app/(store)/_components/condition-badge"
 import { getDisplayPricing } from "@/lib/format/price"
 import { formatPrice } from "@/lib/format"
-import type { ActiveOrderItemRow } from "./active-order-drawer"
+import type { BagItemRow } from "./bag-drawer"
 import { Button } from "@components/ui/button"
 import Image from "next/image"
 import { TbPhoto, TbTrash } from "react-icons/tb"
 import { useCallback } from "react"
 
-export type ActiveOrderItemProps = {
-  item: ActiveOrderItemRow
+export type BagItemProps = {
+  item: BagItemRow
   onUpdateQuantity: (orderItemId: string, quantity: number) => void
   onRemove: (orderItemId: string) => void
 }
 
-export function ActiveOrderItem({
-  item,
-  onUpdateQuantity,
-  onRemove,
-}: ActiveOrderItemProps) {
+export function BagItem({ item, onUpdateQuantity, onRemove }: BagItemProps) {
   const productName = item.product_variant_name ?? "Refurbished Device"
   const imageUrl = item.offer_images?.[0]
 
@@ -56,7 +52,7 @@ export function ActiveOrderItem({
         {imageUrl ? (
           <Image
             src={imageUrl}
-            alt={`Refurbished ${productName} in active order`}
+            alt={`Refurbished ${productName} in bag`}
             fill
             className='object-contain p-1 mix-blend-multiply dark:mix-blend-normal transition-transform duration-500 group-hover:scale-110'
             sizes='72px'
@@ -132,7 +128,7 @@ export function ActiveOrderItem({
           variant='ghost'
           size='icon'
           className='text-ink-muted hover:text-error hover:bg-error/10'
-          aria-label={`Remove ${productName} from active order`}
+          aria-label={`Remove ${productName} from bag`}
         >
           <TbTrash className='h-3.5 w-3.5' aria-hidden='true' />
         </Button>

@@ -1,4 +1,4 @@
-import { type PublicConfig, publicConfigSchema } from "./schema"
+import { publicConfigSchema } from "./schema"
 import { localConfig } from "./envs/local"
 import { productionConfig } from "./envs/production"
 
@@ -13,9 +13,28 @@ function detectEnvironment(): "local" | "production" {
   return "production"
 }
 
-const envConfigs: Record<string, PublicConfig> = {
-  local: localConfig,
-  production: productionConfig,
+const sharedConfig = {
+  siteName: "Pedie",
+  siteDescription:
+    "Shop quality refurbished smartphones and electronics in Kenya at Pedie. 100% functional devices backed by 3-12 month warranty, guaranteed battery health ≥80%, GSMA-level blacklist check, and real photos of actual units.",
+  cdnUrl: "https://stuff.pedie.tech",
+  resendSenderEmail: "noreply@pedie.com",
+  supportEmail: "pedietech@gmail.com",
+  whatsappNumber: "+254799020421",
+  socialUrls: {
+    x: "https://x.com/thepedie",
+    youtube: "https://youtube.com/@thepedie",
+    instagram: "https://instagram.com/thepedie",
+    whatsapp: "https://whatsapp.com/channel/0029Vb7XcLqId7nJV5ztVs2C",
+    tiktok: "https://tiktok.com/@thepedie",
+  },
+  r2Bucket: "pedie-stuff",
+  authDisabled: true,
+}
+
+const envConfigs = {
+  local: { ...sharedConfig, ...localConfig },
+  production: { ...sharedConfig, ...productionConfig },
 }
 
 const environment = detectEnvironment()
@@ -33,22 +52,14 @@ export const SUPPORT_EMAIL = config.supportEmail
 export const WHATSAPP_NUMBER = config.whatsappNumber
 export const URLS = { social: config.socialUrls } as const
 export const R2_BUCKET = config.r2Bucket
-export const KES_USD_RATE = config.kesUsdRate
-export const SHIPPING_DAYS_MIN = config.shippingDaysMin
-export const SHIPPING_DAYS_MAX = config.shippingDaysMax
 export const PAYPAL_API_URL = config.paypalApiUrl
 export const MPESA_API_URL = config.mpesaApiUrl
 export const AUTH_DISABLED = config.authDisabled
 
-export const SHEETS_TAB = {
-  listings: "Listings",
-  brands: "Brands",
-  categories: "Categories",
-  products: "Products",
-  promotions: "Promotions",
-} as const
-
-export const URGENCY_TEXT = "Selling fast — limited stock!"
+// Pre-resolved hostnames (DRY)
+export const SITE_DOMAIN = new URL(SITE_URL).hostname
+export const SUPABASE_HOSTNAME = new URL(SUPABASE_URL).hostname
+export const CDN_HOSTNAME = new URL(CDN_URL).hostname
 
 export function getSiteUrl(): string {
   if (typeof window !== "undefined") {

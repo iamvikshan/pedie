@@ -6,6 +6,7 @@ Below is the directory tree of tracked files in this repository:
 .
 ├── .eslintignore
 ├── .r2gitconfig
+├── CLAUDE.md
 ├── bucket
 │   ├── brands
 │   │   ├── apple-13.webp
@@ -117,7 +118,6 @@ Below is the directory tree of tracked files in this repository:
 │   ├── deploy.sh
 │   ├── migrate.ts
 │   ├── mock-mpesa-callback.ts
-│   ├── seed-variant-images.sql
 │   ├── supabase.sh
 │   ├── testing.d.ts
 │   └── translate-profiles.ts
@@ -164,10 +164,10 @@ Below is the directory tree of tracked files in this repository:
 │   │   ├── (store)
 │   │   │   ├── _components
 │   │   │   │   ├── active-filters.tsx
-│   │   │   │   ├── active-order-bag-section.tsx
-│   │   │   │   ├── active-order-drawer.tsx
-│   │   │   │   ├── active-order-item.tsx
-│   │   │   │   ├── active-order-summary.tsx
+│   │   │   │   ├── bag-drawer.tsx
+│   │   │   │   ├── bag-item.tsx
+│   │   │   │   ├── bag-section.tsx
+│   │   │   │   ├── bag-summary.tsx
 │   │   │   │   ├── beta-warning.tsx
 │   │   │   │   ├── breadcrumbs.tsx
 │   │   │   │   ├── catalog-card.tsx
@@ -226,6 +226,18 @@ Below is the directory tree of tracked files in this repository:
 │   │   │   │   ├── toaster.tsx
 │   │   │   │   ├── trust-badges.tsx
 │   │   │   │   └── user-entry-link.tsx
+│   │   │   ├── about
+│   │   │   │   └── page.tsx
+│   │   │   ├── blog
+│   │   │   │   └── page.tsx
+│   │   │   ├── careers
+│   │   │   │   └── page.tsx
+│   │   │   ├── contact
+│   │   │   │   └── page.tsx
+│   │   │   ├── cookies
+│   │   │   │   └── page.tsx
+│   │   │   ├── faq
+│   │   │   │   └── page.tsx
 │   │   │   ├── layout.tsx
 │   │   │   ├── loading.tsx
 │   │   │   ├── orders
@@ -241,7 +253,7 @@ Below is the directory tree of tracked files in this repository:
 │   │   │   ├── products
 │   │   │   │   └── [slug]
 │   │   │   │       ├── _components
-│   │   │   │       │   ├── add-to-order.tsx
+│   │   │   │       │   ├── add-to-bag.tsx
 │   │   │   │       │   ├── checkout-module.tsx
 │   │   │   │       │   ├── customer-reviews.tsx
 │   │   │   │       │   ├── image-gallery.tsx
@@ -262,9 +274,13 @@ Below is the directory tree of tracked files in this repository:
 │   │   │   ├── repairs
 │   │   │   │   ├── page.spec.ts
 │   │   │   │   └── page.tsx
+│   │   │   ├── returns
+│   │   │   │   └── page.tsx
 │   │   │   ├── search
 │   │   │   │   ├── loading.tsx
 │   │   │   │   ├── page.spec.ts
+│   │   │   │   └── page.tsx
+│   │   │   ├── shipping
 │   │   │   │   └── page.tsx
 │   │   │   ├── shop
 │   │   │   │   ├── [slug]
@@ -278,6 +294,14 @@ Below is the directory tree of tracked files in this repository:
 │   │   │   │   │       └── page.tsx
 │   │   │   │   ├── loading.tsx
 │   │   │   │   ├── page.spec.ts
+│   │   │   │   └── page.tsx
+│   │   │   ├── story
+│   │   │   │   └── page.tsx
+│   │   │   ├── sustainability
+│   │   │   │   └── page.tsx
+│   │   │   ├── terms
+│   │   │   │   └── page.tsx
+│   │   │   ├── track
 │   │   │   │   └── page.tsx
 │   │   │   └── trade-in
 │   │   │       ├── page.spec.ts
@@ -505,6 +529,7 @@ Below is the directory tree of tracked files in this repository:
 │   │   ├── globals.css
 │   │   ├── icon.tsx
 │   │   ├── layout.tsx
+│   │   ├── not-found.tsx
 │   │   ├── opengraph-image.tsx
 │   │   ├── robots.ts
 │   │   ├── sitemap.ts
@@ -653,8 +678,6 @@ Below is the directory tree of tracked files in this repository:
 │   │   │   ├── static.ts
 │   │   │   └── utils.ts
 │   │   └── utils
-│   │       ├── pricing.test.ts
-│   │       ├── pricing.ts
 │   │       ├── url.ts
 │   │       └── user.ts
 │   ├── providers
@@ -666,7 +689,7 @@ Below is the directory tree of tracked files in this repository:
 │   │   ├── offers.ts
 │   │   └── supazod.ts
 │   └── store
-│       ├── activeOrderStore.ts
+│       ├── bagStore.ts
 │       ├── filterStore.ts
 │       └── toastStore.ts
 ├── supabase
@@ -686,7 +709,8 @@ Below is the directory tree of tracked files in this repository:
 │       ├── 20260721001000_collection_route_and_facet_correctness.sql
 │       ├── 20260721050000_normalize_storage_and_rename_offers_variant_id.sql
 │       ├── 20260721080000_offer_acquisition_and_payment_model.sql
-│       └── 20260721090000_fix_preorder_stock_and_totals.sql
+│       ├── 20260721090000_fix_preorder_stock_and_totals.sql
+│       └── 20260721150000_add_usd_pricing_to_orders.sql
 ├── tests
 │   ├── e2eUtils.ts
 │   ├── globalSetup.ts
@@ -711,5 +735,5 @@ Below is the directory tree of tracked files in this repository:
         ├── navigation.ts
         └── store.ts
 
-147 directories, 560 files
+159 directories, 572 files
 ```

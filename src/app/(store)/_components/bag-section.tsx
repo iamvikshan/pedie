@@ -1,7 +1,7 @@
 "use client"
 
-import { ActiveOrderItem } from "./active-order-item"
-import { ActiveOrderSummary } from "./active-order-summary"
+import { BagItem } from "./bag-item"
+import { BagSummary } from "./bag-summary"
 import { Button } from "@components/ui/button"
 import { TbLoader2, TbChevronDown } from "react-icons/tb"
 import { updateOrderItemQuantity, removeOrderItem } from "@lib/actions/orders"
@@ -32,7 +32,9 @@ export function BagSection({
 }: BagSectionProps) {
   const [isPending, startTransition] = useTransition()
   const [expanded, setExpanded] = useState(defaultExpanded)
-  const toggleExpanded = useCallback(() => setExpanded(prev => !prev), [])
+  const toggleExpanded = useCallback(() => {
+    setExpanded(prev => !prev)
+  }, [])
   const bagType = bag.order.bag_type
 
   const [optimisticItems, setOptimisticItems] = useOptimistic(
@@ -102,7 +104,7 @@ export function BagSection({
         <>
           <div className='flex flex-col gap-4'>
             {optimisticItems.map(item => (
-              <ActiveOrderItem
+              <BagItem
                 key={item.order_item_id ?? item.offer_id}
                 item={item}
                 onUpdateQuantity={handleUpdateQuantity}
@@ -111,7 +113,7 @@ export function BagSection({
             ))}
           </div>
 
-          <ActiveOrderSummary totals={bag.totals} isPending={isPending} />
+          <BagSummary totals={bag.totals} isPending={isPending} />
 
           <Button
             href={`/checkout?orderId=${bag.order.id}`}

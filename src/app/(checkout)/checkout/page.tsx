@@ -10,19 +10,16 @@ import { CheckoutAccordion } from "./_components/checkout-accordion"
 import { OrderSummary } from "./_components/order-summary"
 import { PaymentRecovery } from "./_components/payment-recovery"
 
-export default async function CheckoutPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ orderId?: string | string[] }>
-}) {
-  const user = await getUser()
-  const sessionId = await getSessionId()
-  const { orderId } = await searchParams
-  const targetOrderId = Array.isArray(orderId) ? orderId[0] : orderId
-
-  // A specific bag was chosen for checkout (?orderId=); otherwise fall back to
-  // the shopper's standard bag.
+async function resolveAndVerifyOrder(
+  orderIdParam: string | string[] | undefined,
+  user: { id: string } | null,
+  sessionId: string | null,
+) {
+  const targetOrderId = Array.isArray(orderIdParam)
+    ? orderIdParam[0]
+    : orderIdParam
   let resolvedOrderId = targetOrderId
+
   if (!resolvedOrderId) {
     const rpcResult = await getOrCreateActiveOrder(
       user?.id,
@@ -37,14 +34,12 @@ export default async function CheckoutPage({
     user ? getCheckoutPrefillData(user.id) : null,
   ])
 
-  // Redirect if no order or cart items exist
   if (!activeOrder || activeOrder.items.length === 0) {
     redirect("/")
   }
 
   const { order, totals, items } = activeOrder
 
-  // Ownership guard: a URL-supplied orderId must belong to this shopper.
   const owns =
     (user != null && order.user_id === user.id) ||
     (sessionId != null && order.sid === sessionId)
@@ -52,12 +47,29 @@ export default async function CheckoutPage({
     redirect("/")
   }
 
-  const status = order.status
-
-  // If subtotal is invalid or 0, redirect
   if (!totals.subtotal || totals.subtotal === 0) {
     redirect("/")
   }
+
+  return { order, totals, items, prefillData }
+}
+
+export default async function CheckoutPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ orderId?: string | string[] }>
+}) {
+  const user = await getUser()
+  const sessionId = await getSessionId()
+  const { orderId } = await searchParams
+
+  const { order, totals, items, prefillData } = await resolveAndVerifyOrder(
+    orderId,
+    user,
+    sessionId,
+  )
+
+  const status = order.status
 
   return (
     <div className='mx-auto max-w-5xl'>

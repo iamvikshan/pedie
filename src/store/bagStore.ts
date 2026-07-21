@@ -1,18 +1,18 @@
 import { create } from "zustand"
 import { useEffect, useState } from "react"
 
-export type ActiveOrderOverlayState = {
+export type BagOverlayState = {
   isOpen: boolean
-  openActiveOrderDrawer: () => void
-  closeActiveOrderDrawer: () => void
+  openBagDrawer: () => void
+  closeBagDrawer: () => void
 }
 
-export const useActiveOrderStore = create<ActiveOrderOverlayState>()(set => ({
+export const useBagStore = create<BagOverlayState>()(set => ({
   isOpen: false,
-  openActiveOrderDrawer: () => {
+  openBagDrawer: () => {
     set({ isOpen: true })
   },
-  closeActiveOrderDrawer: () => {
+  closeBagDrawer: () => {
     set({ isOpen: false })
   },
 }))

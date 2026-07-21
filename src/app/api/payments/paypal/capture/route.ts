@@ -3,16 +3,16 @@ import { sendPaymentConfirmation } from "@lib/email/send"
 import { formatUserName } from "@lib/utils/user"
 import { capturePayPalPayment } from "@lib/payments/paypal"
 import { createAdminClient } from "@lib/supabase/admin"
-import { kesToUsd } from "@/lib/utils/pricing"
 import type { Json } from "@app-types/supabase"
 import { NextResponse } from "next/server"
+import { Effect } from "@/lib/effect"
 
 const AMOUNT_TOLERANCE_USD = 0.5
 
 type OrderCaptureInfo = {
   id: string
   user_id: string | null
-  amount_due_now: number
+  gateway_amount: number | null
   status: string
 }
 
@@ -41,7 +41,7 @@ async function processCapture(
   const preCaptureCheck = checkPreCaptureState(order)
   if (preCaptureCheck) return preCaptureCheck
 
-  const expectedUsd = parseFloat(kesToUsd(order.amount_due_now))
+  const expectedUsd = order.gateway_amount ?? 0
   const captureValue = capturedAmount?.value ?? "0"
   const capturedUsd = parseFloat(captureValue)
 
@@ -187,50 +187,68 @@ async function handlePaypalApiPayload(request: Request) {
 }
 
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url)
-  const token = searchParams.get("token")
-  const orderId = searchParams.get("order_id")
+  return Effect.runPromise(
+    Effect.gen(function* () {
+      const { searchParams } = new URL(request.url)
+      const token = searchParams.get("token")
+      const orderId = searchParams.get("order_id")
 
-  if (!token || !orderId) {
-    return NextResponse.redirect(
-      new URL("/checkout?error=missing_params", request.url),
-    )
-  }
-
-  try {
-    return await handlePaypalRedirect(request, token, orderId)
-  } catch (error) {
-    console.error("PayPal GET redirect capture failed:", error)
-    return NextResponse.redirect(
-      new URL("/checkout?error=payment_failed", request.url),
-    )
-  }
+      if (!token || !orderId) {
+        return NextResponse.redirect(
+          new URL("/checkout?error=missing_params", request.url),
+        )
+      }
+      return yield* Effect.promise(() =>
+        handlePaypalRedirect(request, token, orderId),
+      )
+    }).pipe(
+      Effect.catchAllDefect(error => {
+        console.error("PayPal GET redirect capture failed:", error)
+        return Effect.succeed(
+          NextResponse.redirect(
+            new URL("/checkout?error=payment_failed", request.url),
+          ),
+        )
+      }),
+    ),
+  )
 }
 
 export async function POST(request: Request) {
-  const { searchParams } = new URL(request.url)
-  const token = searchParams.get("token")
-  const orderIdFromQuery = searchParams.get("order_id")
+  return Effect.runPromise(
+    Effect.gen(function* () {
+      const { searchParams } = new URL(request.url)
+      const token = searchParams.get("token")
+      const orderIdFromQuery = searchParams.get("order_id")
 
-  if (token && orderIdFromQuery) {
-    try {
-      return await handlePaypalRedirect(request, token, orderIdFromQuery)
-    } catch (error) {
-      console.error("PayPal redirect capture failed:", error)
-      return NextResponse.redirect(
-        new URL("/checkout?error=payment_failed", request.url),
-      )
-    }
-  }
+      if (token && orderIdFromQuery) {
+        return yield* Effect.promise(() =>
+          handlePaypalRedirect(request, token, orderIdFromQuery),
+        )
+      }
 
-  try {
-    return await handlePaypalApiPayload(request)
-  } catch (error) {
-    const errorName = error instanceof Error ? error.name : "UnknownError"
-    console.error("PayPal capture error:", { errorType: errorName })
-    return NextResponse.json(
-      { error: "Failed to capture PayPal payment" },
-      { status: 500 },
-    )
-  }
+      return yield* Effect.promise(() => handlePaypalApiPayload(request))
+    }).pipe(
+      Effect.catchAllDefect(error => {
+        const errorName = error instanceof Error ? error.name : "UnknownError"
+        console.error("PayPal capture error:", { errorType: errorName })
+        if (
+          request.url.includes("token=") &&
+          request.url.includes("order_id=")
+        ) {
+          return Effect.succeed(
+            NextResponse.redirect(
+              new URL("/checkout?error=payment_failed", request.url),
+            ),
+          )
+        }
+        return Effect.succeed(
+          NextResponse.json(
+            { error: "Failed to capture PayPal payment" },
+            { status: 500 },
+          ),
+        )
+      }),
+    ),
+  )
 }

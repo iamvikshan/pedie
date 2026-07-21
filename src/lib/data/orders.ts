@@ -14,6 +14,7 @@ import {
 } from "@schemas/supazod"
 import type { PublicOrdersRow } from "@schemas/supazod"
 import { z } from "@schemas/supazod"
+import { shippingAddressSchema } from "@schemas/checkout"
 
 type OrderDetailItem = {
   id: string
@@ -38,6 +39,8 @@ type OrderDetail = Pick<
   | "amount_due_now"
   | "balance_due"
   | "shipping_address"
+  | "gateway_amount"
+  | "gateway_currency"
 > & { items: OrderDetailItem[] }
 
 type OrderByPaymentRef = Pick<
@@ -54,6 +57,8 @@ type OrderByPaymentRef = Pick<
   | "balance_due"
   | "shipping_address"
   | "gateway_transaction_id"
+  | "gateway_amount"
+  | "gateway_currency"
 >
 
 // Shared hydrated order-item shape (offer + variant + product joined).
@@ -94,18 +99,18 @@ export async function getActiveOrder(orderId: string): Promise<{
   const supabase = await createClient()
   return Effect.runPromise(
     Effect.all({
-      order: queryEffect(
+      order: queryEffect<z.infer<typeof publicOrdersRowSchema>>(
         "orders",
         supabase.from("orders").select("*").eq("id", orderId).maybeSingle(),
       ),
-      items: queryEffect(
+      items: queryEffect<z.infer<typeof publicVwStorefrontBagItemsRowSchema>[]>(
         "vw_storefront_bag_items",
         supabase
           .from("vw_storefront_bag_items")
           .select("*")
           .eq("order_id", orderId),
       ),
-      totals: queryEffect(
+      totals: queryEffect<z.infer<typeof publicVwBagTotalsRowSchema>>(
         "vw_bag_totals",
         supabase
           .from("vw_bag_totals")
@@ -224,7 +229,11 @@ export async function getOrderById(
                   total_amount: parsedOrder.total_amount,
                   amount_due_now: parsedOrder.amount_due_now,
                   balance_due: parsedOrder.balance_due,
-                  shipping_address: parsedOrder.shipping_address,
+                  shipping_address: shippingAddressSchema
+                    .nullable()
+                    .parse(parsedOrder.shipping_address),
+                  gateway_amount: parsedOrder.gateway_amount,
+                  gateway_currency: parsedOrder.gateway_currency,
                   items: buildOrderDetailItems(items),
                 }
               },
@@ -301,8 +310,12 @@ export async function getOrderByPaymentRef(
               total_amount: o.total_amount,
               amount_due_now: o.amount_due_now,
               balance_due: o.balance_due,
-              shipping_address: o.shipping_address,
+              shipping_address: shippingAddressSchema
+                .nullable()
+                .parse(o.shipping_address),
               gateway_transaction_id: o.gateway_transaction_id,
+              gateway_amount: o.gateway_amount,
+              gateway_currency: o.gateway_currency,
             }
           },
           catch: e =>

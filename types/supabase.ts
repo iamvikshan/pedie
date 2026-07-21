@@ -10,11 +10,6 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.5"
-  }
   public: {
     Tables: {
       attribute_options: {
@@ -593,8 +588,11 @@ export type Database = {
           discount_amount: number
           discount_code: string | null
           discount_id: string | null
+          gateway_amount: number | null
+          gateway_currency: string | null
           gateway_transaction_id: string | null
           id: string
+          kes_usd_rate: number | null
           order_number: string | null
           payment_metadata: Json | null
           payment_method: Database["public"]["Enums"]["payment_method"]
@@ -619,8 +617,11 @@ export type Database = {
           discount_amount?: number
           discount_code?: string | null
           discount_id?: string | null
+          gateway_amount?: number | null
+          gateway_currency?: string | null
           gateway_transaction_id?: string | null
           id?: string
+          kes_usd_rate?: number | null
           order_number?: string | null
           payment_metadata?: Json | null
           payment_method?: Database["public"]["Enums"]["payment_method"]
@@ -645,8 +646,11 @@ export type Database = {
           discount_amount?: number
           discount_code?: string | null
           discount_id?: string | null
+          gateway_amount?: number | null
+          gateway_currency?: string | null
           gateway_transaction_id?: string | null
           id?: string
+          kes_usd_rate?: number | null
           order_number?: string | null
           payment_metadata?: Json | null
           payment_method?: Database["public"]["Enums"]["payment_method"]
@@ -1265,6 +1269,9 @@ export type Database = {
           bag_type: Database["public"]["Enums"]["bag_type"] | null
           balance_due: number | null
           discount_total: number | null
+          gateway_amount: number | null
+          gateway_currency: string | null
+          kes_usd_rate: number | null
           order_id: string | null
           shipping_cost: number | null
           sid: string | null
@@ -1921,3 +1928,4 @@ export const Constants = {
     },
   },
 } as const
+
