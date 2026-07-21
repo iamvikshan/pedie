@@ -94,7 +94,7 @@ export async function POST(request: Request) {
                   meta.full_name as string | undefined,
                 ),
                 orderId: order.id,
-                amount: order.deposit_amount,
+                amount: order.amount_due_now,
                 paymentMethod: "mpesa",
                 receiptNumber: result.mpesaReceiptNumber ?? "N/A",
               })

@@ -18,7 +18,7 @@ async function main() {
     // 1. Fetch the order
     const { data: order, error: fetchError } = await supabase
       .from("orders")
-      .select("id, gateway_transaction_id, deposit_amount")
+      .select("id, gateway_transaction_id, amount_due_now")
       .eq("id", validatedOrderId)
       .single()
 
@@ -52,7 +52,7 @@ async function main() {
 
     console.log(`Mocking M-Pesa STK Callback for Order: ${order.id}`)
     console.log(`CheckoutRequestID: ${checkoutRequestId}`)
-    console.log(`Amount: ${order.deposit_amount}`)
+    console.log(`Amount: ${order.amount_due_now}`)
 
     // 2. Build Callback Payload
     const callbackPayload = {
@@ -64,7 +64,7 @@ async function main() {
           ResultDesc: "The service request is processed successfully.",
           CallbackMetadata: {
             Item: [
-              { Name: "Amount", Value: order.deposit_amount },
+              { Name: "Amount", Value: order.amount_due_now },
               {
                 Name: "MpesaReceiptNumber",
                 Value: `NL${Math.random().toString().substring(2, 12).toUpperCase()}`,
