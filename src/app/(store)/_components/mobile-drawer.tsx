@@ -56,7 +56,7 @@ export function MobileDrawer({
       {/* Search Header placeholder if we add one later, currently links */}
       <div className='mb-8 mt-4 grid grid-cols-3 gap-3'>
         <Link
-          href='/deals'
+          href='/shop/collection/hot-deals'
           onClick={onClose}
           className='flex flex-col items-center justify-center gap-2 rounded-2xl bg-error-bg/30 border border-error/10 p-4 transition-colors hover:bg-error-bg/50'
         >

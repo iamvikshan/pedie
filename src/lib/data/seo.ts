@@ -4,6 +4,7 @@ import { createClient } from "@lib/supabase/server"
 import {
   publicVwProductSeoJsonldRowSchema,
   publicVwCategorySeoJsonldRowSchema,
+  publicVwCollectionSeoJsonldRowSchema,
   publicVwGlobalSeoJsonldRowSchema,
 } from "@schemas/supazod"
 
@@ -89,6 +90,39 @@ export async function getCategorySeoJsonLd(
           catch: e =>
             new ValidationError({
               schema: "vw_category_seo_jsonld",
+              message: String(e),
+              input: row,
+            }),
+        }),
+      ),
+    ),
+  )
+}
+
+export async function getCollectionSeoJsonLd(
+  collectionSlug: string,
+): Promise<Record<string, unknown> | null> {
+  const supabase = await createClient()
+  return runJsonldEffect(
+    "getCollectionSeoJsonLd",
+    { slug: collectionSlug },
+    queryEffect(
+      "vw_collection_seo_jsonld",
+      supabase
+        .from("vw_collection_seo_jsonld")
+        .select("jsonld")
+        .eq("collection_slug", collectionSlug)
+        .maybeSingle(),
+    ).pipe(
+      Effect.flatMap(row =>
+        Effect.try({
+          try: () =>
+            publicVwCollectionSeoJsonldRowSchema
+              .pick({ jsonld: true })
+              .parse(row).jsonld as Record<string, unknown>,
+          catch: e =>
+            new ValidationError({
+              schema: "vw_collection_seo_jsonld",
               message: String(e),
               input: row,
             }),

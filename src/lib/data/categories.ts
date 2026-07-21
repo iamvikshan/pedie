@@ -101,8 +101,7 @@ export async function getCategoryBreadcrumb(
     }, "get_category_breadcrumb_cte").pipe(
       Effect.flatMap(data =>
         Effect.try({
-          try: () =>
-            publicGetCategoryBreadcrumbCteReturnsSchema.parse(data ?? []),
+          try: () => publicGetCategoryBreadcrumbCteReturnsSchema.parse(data),
           catch: e =>
             new ValidationError({
               schema: "get_category_breadcrumb_cte",

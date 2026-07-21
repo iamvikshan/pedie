@@ -5,11 +5,9 @@ import { SortDropdown } from "@/app/(store)/_components/sort-dropdown"
 import { CatalogPageLayout } from "@/app/(store)/_components/catalog-page-layout"
 import { ShopHero } from "@/app/(store)/_components/shop-hero"
 import { getAvailableFilters, searchProducts } from "@data/search"
-import { parseCatalogParams } from "@data/filters"
-import type { AvailableFilters } from "@data/filters"
+import { mapAvailableFilters, parseCatalogParams } from "@data/filters"
 import type { SearchPageProps } from "@app-types/ui/navigation"
 import type { Metadata } from "next"
-import type { PublicConditionGrade } from "@schemas/supazod"
 
 export async function generateMetadata({
   searchParams,
@@ -19,49 +17,6 @@ export async function generateMetadata({
 
   return {
     title: query ? `Search: ${query} | Pedie` : "Search | Pedie",
-  }
-}
-
-function mapAvailableFilters(availableFilters: AvailableFilters) {
-  return {
-    category: Object.entries(availableFilters.categories).map(
-      ([slug, cat]) => ({
-        slug,
-        name: cat.name,
-        image: cat.image,
-        id: "",
-        parent_id: null,
-        description: "",
-        is_active: true,
-        sort_order: 0,
-        show_in_nav: false,
-        created_at: "",
-        updated_at: "",
-      }),
-    ),
-    brand: Object.entries(availableFilters.brands).map(([slug, b]) => ({
-      slug,
-      name: b.name,
-      id: "",
-      is_active: true,
-      logo: "",
-      created_at: "",
-      sort_order: 0,
-      updated_at: "",
-      website: "",
-    })),
-    condition: Object.keys(
-      availableFilters.conditions,
-    ) as PublicConditionGrade[],
-    storage: Object.keys(availableFilters.storages),
-    color_family: Object.keys(availableFilters.colors).map(color => ({
-      name: color,
-      hex_code: "#000000",
-    })),
-    priceRange: {
-      min: availableFilters.price_range.min,
-      max: availableFilters.price_range.max,
-    },
   }
 }
 
@@ -107,17 +62,16 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
 
   // 3. FETCH
   const [availableFilters, paginatedResult] = await Promise.all([
-    getAvailableFilters(query),
+    getAvailableFilters({ query }),
     searchProducts(query, filters, sort, pagination),
   ])
 
-  // 3.5 MAP BACKEND FACETS TO FRONTEND FILTER SHAPES
+  // 4. MAP BACKEND FACETS TO FRONTEND FILTER SHAPES
   const uiFilters = mapAvailableFilters(availableFilters)
 
-  // 4. RENDER
+  // 5. RENDER
   return (
     <div className='w-full pedie-container'>
-      {/* Universal Hero handles the "Search results for X" state automatically */}
       <ShopHero searchQuery={query} />
 
       <div className='mt-10'>

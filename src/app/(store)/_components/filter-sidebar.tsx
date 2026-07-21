@@ -4,11 +4,10 @@ import { FilterCheckbox } from "@/app/(store)/_components/filter-checkbox"
 import { FilterSection } from "@/app/(store)/_components/filter-section"
 import { RangeSlider } from "@/app/(store)/_components/range-slider"
 import type { CatalogFilters } from "@schemas/offers"
+import type { UiFacets } from "@data/filters"
 import { useFilterStore } from "@/store/filterStore"
-import {
-  PublicBrandsRow,
+import type {
   PublicCategoriesRow,
-  PublicColorDictionaryRow,
   PublicConditionGrade,
 } from "@schemas/supazod"
 import { useRouter, useSearchParams, usePathname } from "next/navigation"
@@ -25,17 +24,7 @@ import {
 export type CatalogFilterSidebarProps = {
   category_slug?: PublicCategoriesRow["slug"]
   currentFilters: CatalogFilters
-  availableFilters: {
-    category: PublicCategoriesRow[]
-    brand: PublicBrandsRow[]
-    condition: PublicConditionGrade[]
-    storage: string[]
-    color_family: Pick<PublicColorDictionaryRow, "name" | "hex_code">[]
-    priceRange: {
-      min: number
-      max: number
-    }
-  }
+  availableFilters: UiFacets
 }
 
 function updateFilterParams(
@@ -233,7 +222,7 @@ function FilterSidebarInner({
       {availableFilters.category.length > 0 && (
         <FilterSection title='Category' defaultOpen={false}>
           <div className='pt-2 pb-1 space-y-2.5'>
-            {availableFilters.category.map((cat: PublicCategoriesRow) => (
+            {availableFilters.category.map(cat => (
               <FilterCheckboxItem
                 key={cat.slug}
                 filterKey='category'
@@ -277,7 +266,7 @@ function FilterSidebarInner({
       {availableFilters.brand.length > 0 && (
         <FilterSection title='Brand' defaultOpen={true}>
           <div className='pt-2 pb-1 space-y-2.5'>
-            {availableFilters.brand.map((brand: PublicBrandsRow) => (
+            {availableFilters.brand.map(brand => (
               <FilterCheckboxItem
                 key={brand.slug}
                 filterKey='brand'
@@ -317,25 +306,23 @@ function FilterSidebarInner({
       {availableFilters.color_family.length > 0 && (
         <FilterSection title='Color' defaultOpen={false}>
           <div className='pt-2 pb-1 space-y-2.5 flex flex-wrap gap-x-4 gap-y-2.5'>
-            {availableFilters.color_family.map(
-              (colorFamily: { name: string; hex_code: string }) => (
-                <FilterCheckboxItem
-                  key={colorFamily.name}
-                  filterKey='color_family'
-                  value={colorFamily.name}
-                  label={colorFamily.name}
-                  tintHex={colorFamily.hex_code}
-                  checked={(currentFilters.color_family ?? []).includes(
-                    colorFamily.name,
-                  )}
-                  isLoading={
-                    isPending &&
-                    activeFilterId === `color_family-${colorFamily.name}`
-                  }
-                  onChange={handleCheckboxChange}
-                />
-              ),
-            )}
+            {availableFilters.color_family.map(colorFamily => (
+              <FilterCheckboxItem
+                key={colorFamily.name}
+                filterKey='color_family'
+                value={colorFamily.name}
+                label={colorFamily.name}
+                tintHex={colorFamily.hex_code}
+                checked={(currentFilters.color_family ?? []).includes(
+                  colorFamily.name,
+                )}
+                isLoading={
+                  isPending &&
+                  activeFilterId === `color_family-${colorFamily.name}`
+                }
+                onChange={handleCheckboxChange}
+              />
+            ))}
           </div>
         </FilterSection>
       )}

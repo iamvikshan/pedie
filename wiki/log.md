@@ -333,6 +333,16 @@ R2 storage now `projects/[project]/[package]/[key]`. New commands: `switch`,
 Ports build/publish from release-cleanup, tooling configs from pedie (stripped
 React). Isolated `bun check` passes with 0 errors.
 
+## [2026-07-21] ingest | seo strategy
+
+Added `wiki/seo.md` as the living SEO strategy page. Documents the DB-driven
+JSON-LD architecture (all structured data emitted from `vw_*_seo_jsonld`
+views), the shipped fundamentals (canonical URLs, sitemap, Open Graph, Twitter,
+robots, ARIA), the Batch 2b collection-page additions, the near-term roadmap
+aligned to Phases 11a/6/9/12, Kenya-specific signals (`LocalBusiness`,
+`hreflang="en-KE"`, Google Business Profile), measurement stack, and blocked
+dependencies. Index and see-also links updated.
+
 ## See also
 
 - [index.md](index.md) - Sitemap catalog of all wiki pages.

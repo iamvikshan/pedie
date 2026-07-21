@@ -210,8 +210,22 @@ export type Database = {
             foreignKeyName: "collection_items_collection_id_fkey"
             columns: ["collection_id"]
             isOneToOne: false
+            referencedRelation: "vw_collection_seo_jsonld"
+            referencedColumns: ["collection_id"]
+          },
+          {
+            foreignKeyName: "collection_items_collection_id_fkey"
+            columns: ["collection_id"]
+            isOneToOne: false
             referencedRelation: "vw_homepage_collections"
             referencedColumns: ["collection_id"]
+          },
+          {
+            foreignKeyName: "collection_items_collection_id_fkey"
+            columns: ["collection_id"]
+            isOneToOne: false
+            referencedRelation: "vw_storefront_collections"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "collection_items_product_id_fkey"
@@ -1254,6 +1268,14 @@ export type Database = {
         }
         Relationships: []
       }
+      vw_collection_seo_jsonld: {
+        Row: {
+          collection_id: string | null
+          collection_slug: string | null
+          jsonld: Json | null
+        }
+        Relationships: []
+      }
       vw_global_seo_jsonld: {
         Row: {
           jsonld: Json | null
@@ -1469,6 +1491,63 @@ export type Database = {
           },
         ]
       }
+      vw_storefront_collections: {
+        Row: {
+          auto_rules: Json | null
+          badge_text: string | null
+          created_at: string | null
+          description: string | null
+          display_order: number | null
+          ends_at: string | null
+          id: string | null
+          is_active: boolean | null
+          max_items: number | null
+          placement: string | null
+          show_timer: boolean | null
+          slug: string | null
+          starts_at: string | null
+          title: string | null
+          type: Database["public"]["Enums"]["collection_type"] | null
+          updated_at: string | null
+        }
+        Insert: {
+          auto_rules?: Json | null
+          badge_text?: string | null
+          created_at?: string | null
+          description?: string | null
+          display_order?: number | null
+          ends_at?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          max_items?: number | null
+          placement?: string | null
+          show_timer?: boolean | null
+          slug?: string | null
+          starts_at?: string | null
+          title?: string | null
+          type?: Database["public"]["Enums"]["collection_type"] | null
+          updated_at?: string | null
+        }
+        Update: {
+          auto_rules?: Json | null
+          badge_text?: string | null
+          created_at?: string | null
+          description?: string | null
+          display_order?: number | null
+          ends_at?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          max_items?: number | null
+          placement?: string | null
+          show_timer?: boolean | null
+          slug?: string | null
+          starts_at?: string | null
+          title?: string | null
+          type?: Database["public"]["Enums"]["collection_type"] | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       vw_storefront_plp: {
         Row: {
           brand_name: string | null
@@ -1510,6 +1589,10 @@ export type Database = {
         Args: { p_order_id: string; p_session_id?: string }
         Returns: string
       }
+      collection_product_ids: {
+        Args: { p_collection_slug: string }
+        Returns: string[]
+      }
       compute_variant_slug: {
         Args: { p_color: string; p_parent_slug: string; p_storage: string }
         Returns: string
@@ -1526,6 +1609,7 @@ export type Database = {
         Args: {
           p_attributes?: Json
           p_category_slug?: string
+          p_collection_slug?: string
           p_conditions?: string[]
           p_filter_brands?: string[]
           p_filter_categories?: string[]
@@ -1542,6 +1626,7 @@ export type Database = {
         Args: {
           p_attributes?: Json
           p_category_slug?: string
+          p_collection_slug?: string
           p_conditions?: string[]
           p_filter_brands?: string[]
           p_filter_categories?: string[]

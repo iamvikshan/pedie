@@ -1,5 +1,17 @@
 import type { PaginationParams, SortOption } from "@app-types/ui/filters"
-import type { PublicConditionGrade } from "@schemas/supazod"
+import type {
+  PublicConditionGrade,
+  PublicBrandsRow,
+  PublicCategoriesRow,
+  PublicColorDictionaryRow,
+} from "@schemas/supazod"
+import {
+  publicBrandsRowSchema,
+  publicCategoriesRowSchema,
+  publicColorDictionaryRowSchema,
+  publicConditionGradeSchema,
+  z,
+} from "@schemas/supazod"
 
 export const CATALOG_PAGE_SIZE = 25
 
@@ -113,7 +125,30 @@ export function updateFilterParams(
 }
 
 /**
+ * SERVER UTILITY: Builds a query string preserving every incoming searchParam
+ * except those in `overrides`, which are applied last. Used for out-of-range
+ * page redirects so filter/sort selections survive the redirect.
+ */
+export function preserveSearchParams(
+  searchParams: Record<string, string | string[] | undefined>,
+  overrides: Record<string, string | number>,
+): string {
+  const params = new URLSearchParams()
+  for (const [key, raw] of Object.entries(searchParams)) {
+    if (raw === undefined) continue
+    if (Object.hasOwn(overrides, key)) continue
+    const val = Array.isArray(raw) ? raw[0] : raw
+    if (val !== undefined && val !== "") params.set(key, val)
+  }
+  for (const [key, val] of Object.entries(overrides)) {
+    params.set(key, String(val))
+  }
+  return params.toString()
+}
+
+/**
  * Checks if a hex color is considered "light" to determine text/icon contrast.
+ * Used as a fallback when the DB does not surface color_dictionary.is_light.
  */
 export function isLightHex(hex?: string): boolean {
   if (!hex) return false
@@ -122,29 +157,28 @@ export function isLightHex(hex?: string): boolean {
   )
 }
 
-// Composed Zod schema strictly using base sub-schemas from supazod.ts
-import {
-  publicBrandsRowSchema,
-  publicCategoriesRowSchema,
-  publicConditionGradeSchema,
-} from "@schemas/supazod"
-import { z } from "zod"
+// Facet result shape emitted by get_facet_counts. Types are composed from
+// origin-table supazod schemas (z.pick / z.extend) so there is no frankenstein
+// re-declaration of primitives (AGENTS: Zero Aliasing).
+const brandFacetSchema = publicBrandsRowSchema
+  .pick({ name: true })
+  .extend({ count: z.number() })
+
+const categoryFacetSchema = publicCategoriesRowSchema
+  .pick({ name: true })
+  .extend({ count: z.number() })
+
+const colorFacetSchema = publicColorDictionaryRowSchema
+  .pick({ hex_code: true, is_light: true })
+  .extend({ count: z.number() })
 
 export const availableFiltersSchema = z
   .object({
     conditions: z.record(publicConditionGradeSchema, z.number()),
-    brands: z.record(
-      z.string(),
-      publicBrandsRowSchema.pick({ name: true }).extend({ count: z.number() }),
-    ),
-    categories: z.record(
-      z.string(),
-      publicCategoriesRowSchema
-        .pick({ name: true, image: true })
-        .extend({ count: z.number() }),
-    ),
+    brands: z.record(z.string(), brandFacetSchema),
+    categories: z.record(z.string(), categoryFacetSchema),
     storages: z.record(z.string(), z.number()),
-    colors: z.record(z.string(), z.number()),
+    colors: z.record(z.string(), colorFacetSchema),
     attributes: z.record(z.string(), z.record(z.string(), z.number())),
     discount_status: z.record(z.string(), z.number()),
     price_range: z.object({
@@ -156,3 +190,52 @@ export const availableFiltersSchema = z
   .strict()
 
 export type AvailableFilters = z.infer<typeof availableFiltersSchema>
+
+// Minimal facet-option types the sidebar and active-filters actually render.
+// Composed from origin supazod schemas via Pick — no padded rows.
+export type CategoryFacetOption = Pick<PublicCategoriesRow, "slug" | "name">
+export type BrandFacetOption = Pick<PublicBrandsRow, "slug" | "name" | "logo">
+export type ColorFacetOption = Pick<
+  PublicColorDictionaryRow,
+  "name" | "hex_code" | "is_light"
+>
+
+export type UiFacets = {
+  category: CategoryFacetOption[]
+  brand: BrandFacetOption[]
+  condition: PublicConditionGrade[]
+  storage: string[]
+  color_family: ColorFacetOption[]
+  priceRange: { min: number; max: number }
+}
+
+/**
+ * Shared mapper: transforms get_facet_counts output into the minimal facet
+ * options the UI renders. Single source of truth (both /shop and /search page
+ * variants previously duplicated this with hardcoded placeholder padding).
+ */
+export function mapAvailableFilters(available: AvailableFilters): UiFacets {
+  return {
+    category: Object.entries(available.categories).map(([slug, cat]) => ({
+      slug,
+      name: cat.name,
+    })),
+    brand: Object.entries(available.brands).map(([slug, b]) => ({
+      slug,
+      name: b.name,
+      // The facet payload does not carry brand logos; render pills without a logo.
+      logo: "",
+    })),
+    condition: Object.keys(available.conditions) as PublicConditionGrade[],
+    storage: Object.keys(available.storages),
+    color_family: Object.entries(available.colors).map(([name, c]) => ({
+      name,
+      hex_code: c.hex_code,
+      is_light: c.is_light,
+    })),
+    priceRange: {
+      min: available.price_range.min,
+      max: available.price_range.max,
+    },
+  }
+}

@@ -1,5 +1,6 @@
 import { SITE_URL } from "@/config"
 import { getStorefrontCategories } from "@data/categories"
+import { getStorefrontCollections } from "@data/collections"
 import { getAllStorefrontProductSlugs } from "@data/offers"
 import { createStaticClient } from "@lib/supabase/static"
 import type { MetadataRoute } from "next"
@@ -8,14 +9,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticClient = createStaticClient()
 
   let categories: Awaited<ReturnType<typeof getStorefrontCategories>> = []
+  let collections: Awaited<ReturnType<typeof getStorefrontCollections>> = []
   let products: Awaited<ReturnType<typeof getAllStorefrontProductSlugs>> = []
   try {
-    const [fetchedProducts, fetchedCategories] = await Promise.all([
-      getAllStorefrontProductSlugs(staticClient),
-      getStorefrontCategories(staticClient),
-    ])
+    const [fetchedProducts, fetchedCategories, fetchedCollections] =
+      await Promise.all([
+        getAllStorefrontProductSlugs(staticClient),
+        getStorefrontCategories(staticClient),
+        getStorefrontCollections(staticClient),
+      ])
     products = fetchedProducts
     categories = fetchedCategories
+    collections = fetchedCollections
   } catch (error) {
     console.error("Failed to build dynamic sitemap routes", error)
   }
@@ -30,12 +35,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     {
       url: `${SITE_URL}/shop`,
-      lastModified: new Date(),
-      changeFrequency: "daily",
-      priority: 0.8,
-    },
-    {
-      url: `${SITE_URL}/deals`,
       lastModified: new Date(),
       changeFrequency: "daily",
       priority: 0.8,
@@ -56,7 +55,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }))
 
-  // 3. Active Product Slugs
+  // 3. Active Collection Slugs (flash_sale collections change often)
+  const collectionRoutes: MetadataRoute.Sitemap = collections.map(col => ({
+    url: `${SITE_URL}/shop/collection/${col.slug}`,
+    lastModified: col.updated_at ? new Date(col.updated_at) : new Date(),
+    changeFrequency: col.type === "flash_sale" ? "daily" : "weekly",
+    priority: 0.7,
+  }))
+
+  // 4. Active Product Slugs
   const productRoutes: MetadataRoute.Sitemap = products.map(prod => ({
     url: `${SITE_URL}/products/${prod.product_slug}`,
     lastModified: new Date(),
@@ -64,5 +71,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }))
 
-  return [...staticRoutes, ...categoryRoutes, ...productRoutes]
+  return [
+    ...staticRoutes,
+    ...categoryRoutes,
+    ...collectionRoutes,
+    ...productRoutes,
+  ]
 }

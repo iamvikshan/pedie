@@ -1,6 +1,7 @@
 "use client"
 
-import { PublicCategoriesRow, PublicBrandsRow } from "@schemas/supazod"
+import { PublicCategoriesRow } from "@schemas/supazod"
+import type { UiFacets } from "@data/filters"
 import { Badge } from "@components/ui/badge"
 import { formatPrice } from "@/lib/format"
 import { Button } from "@components/ui/button"
@@ -42,10 +43,7 @@ function RemoveButton({
 
 export type ActiveFiltersProps = {
   currentFilters: CatalogFilters
-  availableFilters: {
-    category: PublicCategoriesRow[]
-    brand: PublicBrandsRow[]
-  }
+  availableFilters: Pick<UiFacets, "category" | "brand">
   category_slug?: PublicCategoriesRow["slug"]
 }
 
@@ -182,15 +180,10 @@ export function ActiveFilters({
 
   return (
     <div className='flex flex-wrap items-center gap-2.5'>
-      {/* Categories (Rich) */}
+      {/* Categories */}
       {currentFilters.category?.map((catSlug: string) => {
         const catData = availableFilters.category.find(c => c.slug === catSlug)
-        return renderRichBadge(
-          "category",
-          catSlug,
-          catData?.name ?? catSlug,
-          catData?.image ?? null,
-        )
+        return renderTextBadge("category", catSlug, catData?.name ?? catSlug)
       })}
 
       {/* Brands (Rich) */}

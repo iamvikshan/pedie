@@ -8,7 +8,7 @@ import { getSeoHtml } from "@lib/seo/structuredData"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
-type CollectionPageProps = {
+type CategoryPageProps = {
   params: Promise<{ slug: string }>
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }
@@ -48,10 +48,10 @@ function buildSegments(trail: { name: string; slug: string }[]) {
   ]
 }
 
-export default async function CollectionPage({
+export default async function CategoryPage({
   params,
   searchParams,
-}: CollectionPageProps) {
+}: CategoryPageProps) {
   const { slug } = await params
   const resolvedSearchParams = await searchParams
 

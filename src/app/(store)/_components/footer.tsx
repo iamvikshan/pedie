@@ -28,7 +28,7 @@ export const FOOTER_LINKS = [
       { label: "Laptops", href: "/shop/laptops" },
       { label: "Tablets", href: "/shop/tablets" },
       { label: "Accessories", href: "/shop/accessories" },
-      { label: "Deals", href: "/deals" },
+      { label: "Deals", href: "/shop/collection/hot-deals" },
     ],
   },
   {
