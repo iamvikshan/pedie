@@ -1,4 +1,12 @@
 
+## [v0.2.1] - 2026-07-21
+### :bug: Bug Fixes
+- [`43a6ca6`](https://github.com/iamvikshan/pedie/commit/43a6ca6157caa53686076c8ee83104156e113d55) - **pdp**: show color section when only one color is available for the duo *(commit by [@iamvikshan](https://github.com/iamvikshan))*
+
+### :wrench: Chores
+- [`8987127`](https://github.com/iamvikshan/pedie/commit/89871275814c35079b02b68816e14947a0cd8bb2) - add variant image seed SQL for prod DB *(commit by [@iamvikshan](https://github.com/iamvikshan))*
+
+
 ## [v0.2.0] - 2026-07-21
 ### :sparkles: New Features
 - [`eafa036`](https://github.com/iamvikshan/pedie/commit/eafa036ad7e7b0b8fd461322c37b1e532689732f) - offer acquisition + payment model (two bags, DB-driven CTA, tiered deposit) *(PR [#119](https://github.com/iamvikshan/pedie/pull/119) by [@iamvikshan](https://github.com/iamvikshan))*
@@ -436,3 +444,4 @@
 [v0.1.2]: https://github.com/iamvikshan/pedie/compare/v0.1.1...v0.1.2
 [v0.1.3]: https://github.com/iamvikshan/pedie/compare/v0.1.2...v0.1.3
 [v0.2.0]: https://github.com/iamvikshan/pedie/compare/v0.1.3...v0.2.0
+[v0.2.1]: https://github.com/iamvikshan/pedie/compare/v0.2.0...v0.2.1

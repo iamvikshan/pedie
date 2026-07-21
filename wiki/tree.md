@@ -117,6 +117,7 @@ Below is the directory tree of tracked files in this repository:
 │   ├── deploy.sh
 │   ├── migrate.ts
 │   ├── mock-mpesa-callback.ts
+│   ├── seed-variant-images.sql
 │   ├── supabase.sh
 │   ├── testing.d.ts
 │   └── translate-profiles.ts
@@ -710,5 +711,5 @@ Below is the directory tree of tracked files in this repository:
         ├── navigation.ts
         └── store.ts
 
-147 directories, 559 files
+147 directories, 560 files
 ```
