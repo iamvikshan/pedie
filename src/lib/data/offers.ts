@@ -6,9 +6,7 @@ import type {
   PublicConditionGrade,
   PublicVwStorefrontPlpRow,
 } from "@schemas/supazod"
-import { publicVwStorefrontPlpRowSchema } from "@schemas/supazod"
-import type { SupabaseClient } from "@supabase/supabase-js"
-import { z } from "zod"
+import { publicVwStorefrontPlpRowSchema, z } from "@schemas/supazod"
 
 type StorefrontProductsResult = {
   data: PublicVwStorefrontPlpRow[]
@@ -217,7 +215,7 @@ export async function getStorefrontProducts(params?: {
 }
 
 export async function getAllStorefrontProductSlugs(
-  client?: SupabaseClient<Database>,
+  client?: Awaited<ReturnType<typeof createClient>>,
 ): Promise<Pick<PublicVwStorefrontPlpRow, "product_slug">[]> {
   const supabase = client ?? (await createClient())
   const { data, error } = await supabase

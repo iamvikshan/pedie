@@ -10,8 +10,8 @@ import {
   publicCategoriesRowSchema,
   publicColorDictionaryRowSchema,
   publicConditionGradeSchema,
+  z,
 } from "@schemas/supazod"
-import { z } from "zod"
 
 export const CATALOG_PAGE_SIZE = 25
 

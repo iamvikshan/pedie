@@ -1,7 +1,5 @@
 import { Effect, queryEffect, ValidationError } from "@/lib/effect"
 import { createClient } from "@lib/supabase/server"
-import type { SupabaseClient } from "@supabase/supabase-js"
-import type { Database } from "@app-types/supabase"
 import {
   publicCollectionsRowSchema,
   publicVwHomepageCollectionsRowSchema,
@@ -53,7 +51,7 @@ export async function getHomepageCollections(): Promise<
  * sitemap, collection page metadata). Reads vw_storefront_collections.
  */
 export async function getStorefrontCollections(
-  client?: SupabaseClient<Database>,
+  client?: Awaited<ReturnType<typeof createClient>>,
 ): Promise<PublicCollectionsRow[]> {
   const supabase = client ?? (await createClient())
   return Effect.runPromise(
