@@ -227,7 +227,7 @@ export default function VariantSelector({
 
       {/* 3. Color — dependent: only shows colors available for the selected
              condition + storage. Unavailable colors are hidden entirely. */}
-      {availableColors.length > 1 && (
+      {availableColors.length > 0 && (
         <fieldset>
           <legend className='flex items-center gap-2 mb-3'>
             <span className='text-sm font-bold uppercase tracking-widest text-ink'>
