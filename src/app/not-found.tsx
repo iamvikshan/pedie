@@ -1,5 +1,5 @@
 import { TbMoodSad } from "react-icons/tb"
-import Link from "next/link"
+import { Button } from "@components/ui/button"
 
 export const metadata = {
   title: "Page Not Found — Pedie",
@@ -25,14 +25,6 @@ export default function NotFound() {
         <Button href='/shop' variant='secondary'>
           Browse Shop
         </Button>
-          Go Home
-        </Link>
-        <Link
-          href='/shop'
-          className='inline-flex h-11 items-center justify-center rounded-full border-2 border-border bg-surface px-6 text-sm font-bold text-ink transition-all hover:bg-surface-variant active:scale-95'
-        >
-          Browse Shop
-        </Link>
       </div>
     </section>
   )
