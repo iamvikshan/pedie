@@ -163,10 +163,10 @@ Below is the directory tree of tracked files in this repository:
 |   |   |-- (store)
 |   |   |   |-- _components
 |   |   |   |   |-- active-filters.tsx
-|   |   |   |   |-- active-order-bag-section.tsx
-|   |   |   |   |-- active-order-drawer.tsx
-|   |   |   |   |-- active-order-item.tsx
-|   |   |   |   |-- active-order-summary.tsx
+|   |   |   |   |-- bag-drawer.tsx
+|   |   |   |   |-- bag-item.tsx
+|   |   |   |   |-- bag-section.tsx
+|   |   |   |   |-- bag-summary.tsx
 |   |   |   |   |-- beta-warning.tsx
 |   |   |   |   |-- breadcrumbs.tsx
 |   |   |   |   |-- catalog-card.tsx
@@ -252,7 +252,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |-- products
 |   |   |   |   `-- [slug]
 |   |   |   |       |-- _components
-|   |   |   |       |   |-- add-to-order.tsx
+|   |   |   |       |   |-- add-to-bag.tsx
 |   |   |   |       |   |-- checkout-module.tsx
 |   |   |   |       |   |-- customer-reviews.tsx
 |   |   |   |       |   |-- image-gallery.tsx
@@ -690,7 +690,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |-- offers.ts
 |   |   `-- supazod.ts
 |   `-- store
-|       |-- activeOrderStore.ts
+|       |-- bagStore.ts
 |       |-- filterStore.ts
 |       `-- toastStore.ts
 |-- supabase

@@ -13,7 +13,7 @@ export function BetaWarning() {
     if (!hasSeenWarning) {
       // Fire the toast on initial load
       addToast({
-        title: "Welcome to Pedie 2.0 (Beta)",
+        title: "Welcome to Pedie 3.0 (Beta)",
         description:
           "We are currently under active development. Some features or links may be incomplete.",
         type: "info",

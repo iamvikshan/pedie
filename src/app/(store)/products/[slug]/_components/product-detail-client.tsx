@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useRef, useMemo, useCallback } from "react"
+import { useState, useEffect, useRef, useMemo } from "react"
 import { useSearchParams } from "next/navigation"
 import { createPortal } from "react-dom"
 import { TbShieldCheck, TbBattery4 } from "react-icons/tb"

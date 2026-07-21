@@ -1,8 +1,8 @@
 "use client"
 
-import { useActiveOrderStore, useHasHydrated } from "@/store/activeOrderStore"
+import { useBagStore, useHasHydrated } from "@/store/bagStore"
 import { useMediaQuery } from "@/hooks/useMediaQuery"
-import { BagSection } from "./active-order-bag-section"
+import { BagSection } from "./bag-section"
 import { Button } from "@components/ui/button"
 import { TbShoppingBag, TbGhost2 } from "react-icons/tb"
 import { GlassDrawer } from "@components/ui/glass-drawer"
@@ -13,17 +13,15 @@ import type {
 } from "@schemas/supazod"
 import type { ActiveBag } from "@data/orders"
 
-export type ActiveOrderItemRow = z.infer<
-  typeof publicVwStorefrontBagItemsRowSchema
->
+export type BagItemRow = z.infer<typeof publicVwStorefrontBagItemsRowSchema>
 export type ActiveOrderTotals = z.infer<typeof publicVwBagTotalsRowSchema>
 
-export type ActiveOrderDrawerProps = {
+export type BagDrawerProps = {
   bags: ActiveBag[]
 }
 
-export function ActiveOrderDrawer({ bags }: ActiveOrderDrawerProps) {
-  const { isOpen, closeActiveOrderDrawer } = useActiveOrderStore()
+export function BagDrawer({ bags }: BagDrawerProps) {
+  const { isOpen, closeBagDrawer } = useBagStore()
   const hydrated = useHasHydrated()
   const isMobile = useMediaQuery("(max-width: 768px)")
   const side = isMobile ? "bottom" : "right"
@@ -39,7 +37,7 @@ export function ActiveOrderDrawer({ bags }: ActiveOrderDrawerProps) {
   return (
     <GlassDrawer
       isOpen={isOpen}
-      onClose={closeActiveOrderDrawer}
+      onClose={closeBagDrawer}
       side={side}
       dragToDismiss={isMobile}
       header={
@@ -57,7 +55,7 @@ export function ActiveOrderDrawer({ bags }: ActiveOrderDrawerProps) {
         bags.length > 0 ? (
           <Button
             variant='ghost'
-            onClick={closeActiveOrderDrawer}
+            onClick={closeBagDrawer}
             className='w-full text-sm text-ink-muted hover:text-ink'
           >
             Continue Shopping
@@ -76,7 +74,7 @@ export function ActiveOrderDrawer({ bags }: ActiveOrderDrawerProps) {
           </p>
           <Button
             href='/shop'
-            onClick={closeActiveOrderDrawer}
+            onClick={closeBagDrawer}
             variant='secondary'
             className='w-full'
           >
@@ -89,7 +87,7 @@ export function ActiveOrderDrawer({ bags }: ActiveOrderDrawerProps) {
             <BagSection
               key={bag.order.id}
               bag={bag}
-              onClose={closeActiveOrderDrawer}
+              onClose={closeBagDrawer}
               // Bags are oldest-first; expand only the most recent one.
               defaultExpanded={i === bags.length - 1}
             />
