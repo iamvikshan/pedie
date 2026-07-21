@@ -1,4 +1,5 @@
 import { createClient } from "@lib/supabase/server"
+import { Effect, queryEffect, ValidationError } from "@/lib/effect"
 
 import {
   publicOrderItemsRowSchema,
@@ -11,7 +12,77 @@ import {
   publicProductsRowSchema,
   publicProductVariantsRowSchema,
 } from "@schemas/supazod"
+import type { PublicOrdersRow } from "@schemas/supazod"
 import { z } from "@schemas/supazod"
+
+type OrderDetailItem = {
+  id: string
+  product_name: string
+  listing_sku: string
+  unit_price: number
+}
+
+// Explicit, strict return type. Composed from the orders origin schema so a
+// renamed/removed column is caught by tsgo (a loose inferred type previously
+// let dead-field reads slip past the compiler).
+type OrderDetail = Pick<
+  PublicOrdersRow,
+  | "id"
+  | "user_id"
+  | "status"
+  | "created_at"
+  | "payment_method"
+  | "subtotal_amount"
+  | "shipping_amount"
+  | "total_amount"
+  | "amount_due_now"
+  | "balance_due"
+  | "shipping_address"
+> & { items: OrderDetailItem[] }
+
+type OrderByPaymentRef = Pick<
+  PublicOrdersRow,
+  | "id"
+  | "user_id"
+  | "status"
+  | "created_at"
+  | "payment_method"
+  | "subtotal_amount"
+  | "shipping_amount"
+  | "total_amount"
+  | "amount_due_now"
+  | "balance_due"
+  | "shipping_address"
+  | "gateway_transaction_id"
+>
+
+// Shared hydrated order-item shape (offer + variant + product joined).
+const hydratedOrderItemSchema = publicOrderItemsRowSchema.extend({
+  offer: publicOffersRowSchema
+    .pick({ sku: true, offer_type: true })
+    .extend({
+      product: publicProductVariantsRowSchema
+        .pick({ storage: true, color: true })
+        .extend({ product: publicProductsRowSchema.pick({ name: true }) }),
+    })
+    .nullable(),
+})
+
+function buildOrderDetailItems(rawItems: unknown): OrderDetailItem[] {
+  const parsed = z.array(hydratedOrderItemSchema).parse(rawItems ?? [])
+  return parsed.map(item => {
+    const offer = item.offer
+    const productName = offer?.product.product.name
+      ? `${offer.product.product.name} (${offer.product.storage} • ${offer.product.color})`
+      : "Unknown Product"
+    return {
+      id: item.id,
+      product_name: productName,
+      listing_sku: offer?.sku ?? "N/A",
+      unit_price: item.unit_price,
+    }
+  })
+}
 
 export type ActiveOrderTotals = z.infer<typeof publicVwBagTotalsRowSchema>
 
@@ -21,35 +92,59 @@ export async function getActiveOrder(orderId: string): Promise<{
   totals: ActiveOrderTotals
 } | null> {
   const supabase = await createClient()
-
-  const [orderRes, itemsRes, totalsRes] = await Promise.all([
-    supabase.from("orders").select("*").eq("id", orderId).single(),
-    supabase
-      .from("vw_storefront_bag_items")
-      .select("*")
-      .eq("order_id", orderId),
-    supabase.from("vw_bag_totals").select("*").eq("order_id", orderId).single(),
-  ])
-
-  if (orderRes.error || itemsRes.error || totalsRes.error) {
-    console.error("Error fetching active order data:", {
-      orderError: orderRes.error,
-      itemsError: itemsRes.error,
-      totalsError: totalsRes.error,
-    })
-    return null
-  }
-
-  try {
-    return {
-      order: publicOrdersRowSchema.parse(orderRes.data),
-      items: z.array(publicVwStorefrontBagItemsRowSchema).parse(itemsRes.data),
-      totals: publicVwBagTotalsRowSchema.parse(totalsRes.data),
-    }
-  } catch (err) {
-    console.error("Schema validation error inside getActiveOrder:", err)
-    return null
-  }
+  return Effect.runPromise(
+    Effect.all({
+      order: queryEffect(
+        "orders",
+        supabase.from("orders").select("*").eq("id", orderId).maybeSingle(),
+      ),
+      items: queryEffect(
+        "vw_storefront_bag_items",
+        supabase
+          .from("vw_storefront_bag_items")
+          .select("*")
+          .eq("order_id", orderId),
+      ),
+      totals: queryEffect(
+        "vw_bag_totals",
+        supabase
+          .from("vw_bag_totals")
+          .select("*")
+          .eq("order_id", orderId)
+          .maybeSingle(),
+      ),
+    }).pipe(
+      Effect.flatMap(({ order, items, totals }) =>
+        Effect.try({
+          try: () => ({
+            order: publicOrdersRowSchema.parse(order),
+            items: z.array(publicVwStorefrontBagItemsRowSchema).parse(items),
+            totals: publicVwBagTotalsRowSchema.parse(totals),
+          }),
+          catch: e =>
+            new ValidationError({
+              schema: "active_order",
+              message: String(e),
+              input: { order, items, totals },
+            }),
+        }),
+      ),
+      // INTENTIONAL: a missing order is a valid empty result, not an error.
+      Effect.catchTag("NotFoundError", () => Effect.succeed(null)),
+      Effect.tapError(error =>
+        Effect.logError("getActiveOrder failed").pipe(
+          Effect.annotateLogs({ orderId, error }),
+        ),
+      ),
+      Effect.orElseSucceed(
+        (): {
+          order: z.infer<typeof publicOrdersRowSchema>
+          items: z.infer<typeof publicVwStorefrontBagItemsRowSchema>[]
+          totals: ActiveOrderTotals
+        } | null => null,
+      ),
+    ),
+  )
 }
 
 export type ActiveBag = {
@@ -77,101 +172,82 @@ export async function getActiveBags(
     ? query.eq("user_id", userId)
     : query.eq("sid", sessionId as string)
 
-  const { data, error } = await query.order("bag_type", { ascending: true })
-  if (error || !data) return []
+  // Oldest first: the drawer stacks the stale bag on top (collapsed) and the
+  // most recent one at the bottom (expanded).
+  const rows = await Effect.runPromise(
+    queryEffect("orders", query.order("created_at", { ascending: true })).pipe(
+      Effect.tapError(error =>
+        Effect.logError("getActiveBags failed").pipe(
+          Effect.annotateLogs({ error }),
+        ),
+      ),
+      Effect.orElseSucceed((): { id: string; bag_type: string }[] => []),
+    ),
+  )
 
-  const bags = await Promise.all(data.map(row => getActiveOrder(row.id)))
+  const bags = await Promise.all(rows.map(row => getActiveOrder(row.id)))
   return bags.filter((b): b is ActiveBag => b !== null && b.items.length > 0)
 }
 
 /** Get historical or pending order by ID for the storefront/checkout */
-export async function getOrderById(orderId: string) {
+export async function getOrderById(
+  orderId: string,
+): Promise<OrderDetail | null> {
   const supabase = await createClient()
-
-  const { data: order, error: orderError } = await supabase
-    .from("orders")
-    .select("*")
-    .eq("id", orderId)
-    .single()
-
-  if (orderError) return null
-
-  const { data: items, error: itemsError } = await supabase
-    .from("order_items")
-    .select(`
-      *,
-      offer:offers (
-        *,
-        product:product_variants (
-          *,
-          product:products (*)
-        )
-      )
-    `)
-    .eq("order_id", orderId)
-
-  if (itemsError) {
-    console.error("Error fetching order items:", itemsError)
-  }
-
-  const hydratedOrderItemSchema = publicOrderItemsRowSchema.extend({
-    offer: publicOffersRowSchema
-      .pick({
-        sku: true,
-        offer_type: true,
-      })
-      .extend({
-        product: publicProductVariantsRowSchema
-          .pick({
-            storage: true,
-            color: true,
-          })
-          .extend({
-            product: publicProductsRowSchema.pick({
-              name: true,
+  return Effect.runPromise(
+    queryEffect(
+      "orders",
+      supabase.from("orders").select("*").eq("id", orderId).maybeSingle(),
+    ).pipe(
+      Effect.flatMap(order =>
+        queryEffect(
+          "order_items",
+          supabase
+            .from("order_items")
+            .select(
+              `*, offer:offers ( *, product:product_variants ( *, product:products (*) ) )`,
+            )
+            .eq("order_id", orderId),
+        ).pipe(
+          Effect.flatMap(items =>
+            Effect.try({
+              try: (): OrderDetail => {
+                const parsedOrder = publicOrdersRowSchema.parse(order)
+                return {
+                  id: parsedOrder.id,
+                  user_id: parsedOrder.user_id,
+                  status: parsedOrder.status,
+                  created_at: parsedOrder.created_at,
+                  payment_method: parsedOrder.payment_method,
+                  subtotal_amount: parsedOrder.subtotal_amount,
+                  shipping_amount: parsedOrder.shipping_amount,
+                  total_amount: parsedOrder.total_amount,
+                  amount_due_now: parsedOrder.amount_due_now,
+                  balance_due: parsedOrder.balance_due,
+                  shipping_address: parsedOrder.shipping_address,
+                  items: buildOrderDetailItems(items),
+                }
+              },
+              catch: e =>
+                new ValidationError({
+                  schema: "order_detail",
+                  message: String(e),
+                  input: { order, items },
+                }),
             }),
-          }),
-      })
-      .nullable(),
-  })
-
-  let parsedItems
-  try {
-    parsedItems = z.array(hydratedOrderItemSchema).parse(items ?? [])
-  } catch (e) {
-    console.error("Order item schema mismatch:", e)
-    return null
-  }
-
-  const formattedItems = parsedItems.map(item => {
-    const offer = item.offer
-    const productName = offer?.product.product.name
-      ? `${offer.product.product.name} (${offer.product.storage} • ${offer.product.color})`
-      : "Unknown Product"
-
-    return {
-      id: item.id,
-      product_name: productName,
-      listing_sku: offer?.sku ?? "N/A",
-      unit_price: item.unit_price,
-    }
-  })
-
-  // Money amounts are frozen on the order at checkout (no client math).
-  return {
-    id: order.id,
-    user_id: order.user_id,
-    status: order.status,
-    created_at: order.created_at,
-    payment_method: order.payment_method,
-    subtotal_amount: order.subtotal_amount,
-    shipping_amount: order.shipping_amount,
-    total_amount: order.total_amount,
-    amount_due_now: order.amount_due_now,
-    balance_due: order.balance_due,
-    shipping_address: order.shipping_address,
-    items: formattedItems,
-  }
+          ),
+        ),
+      ),
+      // INTENTIONAL: a missing order is a valid empty result, not an error.
+      Effect.catchTag("NotFoundError", () => Effect.succeed(null)),
+      Effect.tapError(error =>
+        Effect.logError("getOrderById failed").pipe(
+          Effect.annotateLogs({ orderId, error }),
+        ),
+      ),
+      Effect.orElseSucceed((): OrderDetail | null => null),
+    ),
+  )
 }
 
 /** List all orders for a specific user */
@@ -197,32 +273,56 @@ export async function getOrdersByUser(userId: string) {
 }
 
 /** Find order by gateway checkout or transaction reference */
-export async function getOrderByPaymentRef(paymentRef: string) {
+export async function getOrderByPaymentRef(
+  paymentRef: string,
+): Promise<OrderByPaymentRef | null> {
   const supabase = await createClient()
-
-  const { data: order, error } = await supabase
-    .from("orders")
-    .select("*")
-    .eq("gateway_transaction_id", paymentRef)
-    .single()
-
-  if (error) return null
-
-  // Money amounts are frozen on the order at checkout (no client math).
-  return {
-    id: order.id,
-    user_id: order.user_id,
-    status: order.status,
-    created_at: order.created_at,
-    payment_method: order.payment_method,
-    subtotal_amount: order.subtotal_amount,
-    shipping_amount: order.shipping_amount,
-    total_amount: order.total_amount,
-    amount_due_now: order.amount_due_now,
-    balance_due: order.balance_due,
-    shipping_address: order.shipping_address,
-    gateway_transaction_id: order.gateway_transaction_id,
-  }
+  return Effect.runPromise(
+    queryEffect(
+      "orders",
+      supabase
+        .from("orders")
+        .select("*")
+        .eq("gateway_transaction_id", paymentRef)
+        .maybeSingle(),
+    ).pipe(
+      Effect.flatMap(order =>
+        Effect.try({
+          try: (): OrderByPaymentRef => {
+            const o = publicOrdersRowSchema.parse(order)
+            return {
+              id: o.id,
+              user_id: o.user_id,
+              status: o.status,
+              created_at: o.created_at,
+              payment_method: o.payment_method,
+              subtotal_amount: o.subtotal_amount,
+              shipping_amount: o.shipping_amount,
+              total_amount: o.total_amount,
+              amount_due_now: o.amount_due_now,
+              balance_due: o.balance_due,
+              shipping_address: o.shipping_address,
+              gateway_transaction_id: o.gateway_transaction_id,
+            }
+          },
+          catch: e =>
+            new ValidationError({
+              schema: "order_by_payment_ref",
+              message: String(e),
+              input: order,
+            }),
+        }),
+      ),
+      // INTENTIONAL: a missing order is a valid empty result, not an error.
+      Effect.catchTag("NotFoundError", () => Effect.succeed(null)),
+      Effect.tapError(error =>
+        Effect.logError("getOrderByPaymentRef failed").pipe(
+          Effect.annotateLogs({ error }),
+        ),
+      ),
+      Effect.orElseSucceed((): OrderByPaymentRef | null => null),
+    ),
+  )
 }
 
 /** Stub for transaction helper to maintain compatibilities */
