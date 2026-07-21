@@ -1,29 +1,30 @@
 # Pedie — Master Execution Roadmap
 
-**Last Updated:** 2026-07-20 **Current Branch:** `main` **Current Version:**
-v0.0.4 (v0 scheme; storefront-hardening PRs #112-#114 merged, collection route + facet correctness pending)
+**Last Updated:** 2026-07-21 **Current Branch:** `main` **Current Version:**
+v0.1.2 (storefront hardening PRs #112-#118 merged, offer acquisition + payment
+model in PR #119)
 
-**TL;DR:** Phases 1–5, The Great Rename, and the alpha.1 polish set (bag rename,
-Effect-TS, structured logging, JSON-LD fix, guest session fix) are complete. 53
-decisions locked. The integration-target database's schema drift is resolved (it
-was reset and reseeded to the current schema, so the merge-triggered deploy is a
-no-op) — the live deployment and verification steps (DP1–4) still remain.
-Storefront hardening is landing on `main` via sequenced PRs: deps +
-security + payment recovery + badge (#112) and SEO structured data + DB-level
-CDN urls + search a11y (#113) are merged. Next: data-integrity migrations (attribute normalization, PAV remap, offers.product_id rename), then the money model (tiered deposits), then trust pages and the admin port.
+**TL;DR:** The storefront is near e2e-ready for v0.0.0-alpha.1. Catalog
+faceting, collection routes, CDN-in-DB, SEO structured data, data integrity
+(storage normalization, variant_id rename, attribute facets), and the offer
+acquisition + payment model (two-bag, DB-driven CTA, tiered deposit, affiliate +
+offsite channels) are all implemented. 57 decisions locked. The PDP CTA
+resolves from the DB, the gallery shows per-color waterfall images, and the
+two-bag drawer + per-bag checkout flow is wired. Preorder/affiliate/offsite
+stock exemptions are in place. Finishing touches on the PDP variant selector
+and e2e guest checkout validation before alpha.1 tag.
 
 ## Execution Sequence
 
 ```
-Storefront hardening    ← now (SP polish landing via sequenced PRs)
-  → DP1–4               ← deploy parity (integration-target reconciled)
-    → SP0–12            ← in progress (SP1/3/5/6 shipped; SP2/4 next)
-      → Phase 11a       ← trust pages & messaging
-        → Phase 7       ← auth + accounts
-          → Phase 11b   ← trust features (admin-dependent)
-            → Phase 8   ← admin rewrite
-              → Phase 6 ← SEO, feeds, cleanup
-                → Phase 9–15 ← growth
+Storefront finishing    ← now (PDP polish + e2e checkout validation)
+  → v0.0.0-alpha.1      ← first shippable tag (guest checkout works)
+    → Phase 11a         ← trust pages & messaging
+      → Phase 7         ← auth + accounts
+        → Phase 11b     ← trust features (admin-dependent)
+          → Phase 8     ← admin rewrite
+            → Phase 6   ← SEO, feeds, cleanup
+              → Phase 9–15 ← growth
 ```
 
 ---
