@@ -1,4 +1,9 @@
 
+## [v0.1.3] - 2026-07-21
+### :bug: Bug Fixes
+- [`20b1795`](https://github.com/iamvikshan/pedie/commit/20b1795d3cd06d83fc6851e6716453a18901fb4e) - stabilize optimistic filter state and URL normalization *(PR [#118](https://github.com/iamvikshan/pedie/pull/118) by [@iamvikshan](https://github.com/iamvikshan))*
+
+
 ## [v0.1.2] - 2026-07-21
 ### :recycle: Refactors
 - [`ab413f2`](https://github.com/iamvikshan/pedie/commit/ab413f274ce7210ea0b51269764f90425f9ec532) - **data**: storage normalization, offers.variant_id rename, attribute facets e2e *(PR [#117](https://github.com/iamvikshan/pedie/pull/117) by [@iamvikshan](https://github.com/iamvikshan))*
@@ -424,3 +429,4 @@
 [v0.1.0]: https://github.com/iamvikshan/pedie/compare/v0.0.3...v0.1.0
 [v0.1.1]: https://github.com/iamvikshan/pedie/compare/v0.1.0...v0.1.1
 [v0.1.2]: https://github.com/iamvikshan/pedie/compare/v0.1.1...v0.1.2
+[v0.1.3]: https://github.com/iamvikshan/pedie/compare/v0.1.2...v0.1.3
