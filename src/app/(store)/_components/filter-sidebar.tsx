@@ -118,10 +118,12 @@ function FilterSidebarInner({
     (key: string, value: string) => {
       setActiveFilterId(`${key}-${value}`)
 
-      const currentValues =
-        (currentFilters[key as keyof typeof currentFilters] as
-          | string[]
-          | undefined) ?? []
+      const attributeCode = key.startsWith("attr_") ? key.slice(5) : null
+      const currentValues = attributeCode
+        ? (currentFilters.attributes?.[attributeCode] ?? [])
+        : ((currentFilters[key as keyof typeof currentFilters] as
+            | string[]
+            | undefined) ?? [])
       const newValues = currentValues.includes(value)
         ? currentValues.filter(v => v !== value)
         : [...currentValues, value]
@@ -339,11 +341,7 @@ function FilterSidebarInner({
               {Object.keys(optionCounts).map(optionValue => {
                 const filterKey = `attr_${attrCode}`
                 const currentAttrValues =
-                  (
-                    (currentFilters as Record<string, unknown>).attributes as
-                      | Record<string, string[]>
-                      | undefined
-                  )?.[attrCode] ?? []
+                  currentFilters.attributes?.[attrCode] ?? []
                 return (
                   <FilterCheckboxItem
                     key={optionValue}
