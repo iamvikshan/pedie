@@ -45,7 +45,7 @@ describe("PaymentRecovery Component", () => {
         orderId={order.id}
         orderNumber={order.order_number}
         totalAmount={order.total_amount}
-        depositAmount={order.deposit_amount}
+        amountDueNow={order.deposit_amount}
         paymentMethod={order.payment_method}
         contactPhone={order.contact_phone}
       />,

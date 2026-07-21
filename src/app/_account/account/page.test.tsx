@@ -129,7 +129,6 @@ beforeAll(async () => {
     formatKes: mock(
       (amount: number) => `KES ${amount.toLocaleString("en-KE")}`,
     ),
-    calculateDeposit: mock((price: number) => Math.round(price * 0.05)),
     KES_USD_RATE: 130,
   }))
 })

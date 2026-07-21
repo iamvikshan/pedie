@@ -28,7 +28,9 @@ const baseRow = (overrides: Record<string, unknown> = {}) => ({
   subtotal_amount: 2500,
   discount_amount: 0,
   shipping_amount: 0,
-  deposit_amount: 2500,
+  amount_due_now: 2500,
+  balance_due: 0,
+  bag_type: "standard",
   total_amount: 2500,
   status: "payment_due",
   payment_method: "mpesa",
@@ -115,7 +117,7 @@ beforeEach(() => {
   orderRow = {
     user_id: USER_ID,
     status: "payment_due",
-    deposit_amount: 2500,
+    amount_due_now: 2500,
   }
 })
 
@@ -137,7 +139,7 @@ describe("POST /api/payments/mpesa/stkpush", () => {
     expect(res.status).toBe(409)
   })
 
-  test("derives amount from deposit_amount, ignoring client-supplied amount", async () => {
+  test("derives amount from amount_due_now, ignoring client-supplied amount", async () => {
     const res = await POST(
       makeRequest({ phone: "254712345678", amount: 99999, order_id: ORDER_ID }),
     )
