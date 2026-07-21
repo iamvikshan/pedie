@@ -19,10 +19,12 @@ export default function NotFound() {
         help you find what you need.
       </p>
       <div className='flex flex-wrap items-center justify-center gap-3'>
-        <Link
-          href='/'
-          className='inline-flex h-11 items-center justify-center rounded-full bg-ink px-6 text-sm font-bold text-surface transition-all hover:bg-ink/90 active:scale-95'
-        >
+        <Button href='/' variant='primary'>
+          Go Home
+        </Button>
+        <Button href='/shop' variant='secondary'>
+          Browse Shop
+        </Button>
           Go Home
         </Link>
         <Link
