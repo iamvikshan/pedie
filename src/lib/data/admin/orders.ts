@@ -13,7 +13,7 @@ import {
 } from "@app-types/banned/crm"
 import type { AdminPaginatedResult } from "@app-types/ui/admin"
 import { createAdminClient } from "@lib/supabase/admin"
-import { z } from "zod"
+import { z } from "@schemas/supazod"
 
 export type AdminOrderFilters = {
   status?: string | undefined

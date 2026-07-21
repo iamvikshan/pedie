@@ -7,7 +7,7 @@ import type {
   ProductRow as AdminProductGridRow,
 } from "@app-types/ui/admin"
 import { createAdminClient } from "@lib/supabase/admin"
-import { z } from "zod"
+import { z } from "@schemas/supazod"
 export type { ProductRow as AdminProductGridRow } from "@app-types/ui/admin"
 
 type ProductInsert = Database["public"]["Tables"]["products"]["Insert"]

@@ -51,7 +51,8 @@ export async function getTopHeaderBrands(
     }, "get_top_brands").pipe(
       Effect.flatMap(data =>
         Effect.try({
-          try: () => publicBrandsRowSchema.array().parse(data ?? []),
+          try: () =>
+            publicBrandsRowSchema.array().parse(data === null ? [] : data),
           catch: e =>
             new ValidationError({
               schema: "get_top_brands",

@@ -105,7 +105,9 @@ export async function getCategoryBreadcrumb(
           // does not null-guard like queryEffect). Coerce to [] so the schema
           // parse succeeds without a spurious ValidationError log.
           try: () =>
-            publicGetCategoryBreadcrumbCteReturnsSchema.parse(data ?? []),
+            publicGetCategoryBreadcrumbCteReturnsSchema.parse(
+              data === null ? [] : data,
+            ),
           catch: e =>
             new ValidationError({
               schema: "get_category_breadcrumb_cte",

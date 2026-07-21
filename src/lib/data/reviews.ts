@@ -4,7 +4,7 @@ import {
   publicProductsRowSchema,
 } from "@schemas/supazod"
 import { createClient } from "@lib/supabase/server"
-import { z } from "zod"
+import { z } from "@schemas/supazod"
 
 export const socialProofReviewSchema = publicReviewsRowSchema
   .pick({
