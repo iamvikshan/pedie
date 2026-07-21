@@ -8,7 +8,7 @@ import { getFacetCounts, getFilteredProducts } from "./offers"
 
 /**
  * Fetch autocomplete search suggestions using get_search_suggestions RPC.
- * Strictly adheres to the Output Boundary Doctrine by validating returns via local Zod schema.
+ * Adheres to the Output Boundary: return type parsed by the origin supazod schema.
  */
 export async function getSearchSuggestions(
   query: string,
@@ -33,13 +33,6 @@ export async function getSearchSuggestions(
   }
 }
 
-/**
- * Thin compatibility wrapper around getFilteredProducts for full-page search.
- */
-export async function getSearchResults(query: string) {
-  return getFilteredProducts({ p_search_query: query })
-}
-
 function cleanArgs<T extends Record<string, unknown>>(obj: T): Partial<T> {
   const result: Partial<T> = {}
   for (const key of Object.keys(obj) as Array<keyof T>) {
@@ -50,22 +43,28 @@ function cleanArgs<T extends Record<string, unknown>>(obj: T): Partial<T> {
   return result
 }
 
+export type SearchFilters = {
+  condition?: string[]
+  storage?: string[]
+  color_family?: string[]
+  brand?: string[]
+  attributes?: Record<string, string[]>
+  priceMin?: number
+  priceMax?: number
+  category?: string[]
+  collection_slug?: string
+  hasDiscount?: boolean
+}
+
 /**
- * Search products rewired to the new database RPC get_filtered_products.
+ * Search + filter the storefront catalog. Fires get_filtered_products (rows)
+ * and get_facet_counts (facets + total) against the same filter set in
+ * parallel. Both RPCs share the same collection membership + facet logic in the
+ * DB, so their counts stay aligned by construction.
  */
 export async function searchProducts(
   query?: string,
-  filters: {
-    condition?: string[]
-    storage?: string[]
-    color_family?: string[]
-    brand?: string[]
-    attributes?: Record<string, string[]>
-    priceMin?: number
-    priceMax?: number
-    category?: string[]
-    hasDiscount?: boolean
-  } = {},
+  filters: SearchFilters = {},
   sort = "newest",
   pagination: PaginationParams = { page: 1, perPage: 20 },
 ) {
@@ -85,6 +84,7 @@ export async function searchProducts(
     p_price_min: filters.priceMin,
     p_price_max: filters.priceMax,
     p_filter_categories: filters.category,
+    p_collection_slug: filters.collection_slug,
     p_has_discount: filters.hasDiscount,
   }) as Database["public"]["Functions"]["get_filtered_products"]["Args"]
 
@@ -99,6 +99,7 @@ export async function searchProducts(
     p_price_max: filters.priceMax,
     p_search_query: query ?? undefined,
     p_has_discount: filters.hasDiscount,
+    p_collection_slug: filters.collection_slug,
   }) as Database["public"]["Functions"]["get_facet_counts"]["Args"]
 
   const [data, facets] = await Promise.all([
@@ -106,8 +107,12 @@ export async function searchProducts(
     getFacetCounts(facetArgs),
   ])
 
-  const total = facets.total
-  const totalPages = Math.ceil(total / perPage)
+  // Robust counter: the two RPCs share the same filter logic, so facets.total
+  // and data are aligned by construction. If the facet call fails and its
+  // fallback is total=0 while data has rows, floor the counter at the rendered
+  // page length so the UI never shows "0 Results" over N cards.
+  const total = Math.max(facets.total, data.length)
+  const totalPages = perPage > 0 ? Math.ceil(total / perPage) : 0
 
   return {
     data,
