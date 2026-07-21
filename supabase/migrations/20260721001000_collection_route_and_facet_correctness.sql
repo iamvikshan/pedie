@@ -156,7 +156,7 @@ BEGIN
                   SELECT 1
               FROM jsonb_array_elements_text(kv.value) val
               JOIN public.product_attribute_values pav
-                ON pav.product_id IN (SELECT pr.id FROM public.product_variants pr WHERE pr.product_id = plp.product_id)
+                ON pav.product_id = plp.product_id
                    AND pav.attribute_id = a.id
                   LEFT JOIN public.attribute_options ao
                     ON pav.option_id = ao.id
@@ -239,7 +239,7 @@ BEGIN
                   WHERE a.id IS NULL OR NOT EXISTS (
                       SELECT 1 FROM jsonb_array_elements_text(kv.value) val
                       JOIN public.product_attribute_values pav
-                        ON pav.product_id IN (SELECT id FROM public.product_variants WHERE product_id = plp.product_id)
+                        ON pav.product_id = plp.product_id
                        AND pav.attribute_id = a.id
                       LEFT JOIN public.attribute_options ao ON pav.option_id = ao.id
                       WHERE COALESCE(ao.option_value, pav.text_value) = val
@@ -281,10 +281,11 @@ BEGIN
         GROUP BY f.category_slug, f.category_name
     ),
     attribute_counts AS (
+        -- product_attribute_values is keyed by product (FK -> products.id), so
+        -- join directly on the PLP product id (no product_variants bridge).
         SELECT a.code AS attr_code, COALESCE(ao.option_value, pav.text_value) AS attr_value, count(DISTINCT f.product_id)::int AS cnt
         FROM filtered f
-        JOIN public.product_variants pv ON pv.product_id = f.product_id
-        JOIN public.product_attribute_values pav ON pv.id = pav.product_id
+        JOIN public.product_attribute_values pav ON pav.product_id = f.product_id
         JOIN public.attributes a ON pav.attribute_id = a.id AND a.is_filterable = true
         LEFT JOIN public.attribute_options ao ON pav.option_id = ao.id
         GROUP BY a.code, COALESCE(ao.option_value, pav.text_value)
@@ -431,13 +432,15 @@ LEFT JOIN LATERAL (
             ORDER BY pos
         ) AS items
     FROM (
+        -- Source from vw_storefront_plp (not products) so the ItemList matches
+        -- exactly what the collection route renders: only products with a
+        -- storefront-visible offer appear, and numberOfItems stays in sync.
         SELECT
-            p.slug,
-            p.name,
-            row_number() OVER (ORDER BY p.name) AS pos
-        FROM public.products p
-        WHERE p.id IN (SELECT public.collection_product_ids(col.slug))
-          AND p.is_active = true
+            plp.product_slug AS slug,
+            plp.product_name AS name,
+            row_number() OVER (ORDER BY plp.product_name) AS pos
+        FROM public.vw_storefront_plp plp
+        WHERE plp.product_id IN (SELECT public.collection_product_ids(col.slug))
     ) ranked
 ) members ON true
 WHERE col.is_active = true
