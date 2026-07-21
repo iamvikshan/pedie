@@ -50,7 +50,7 @@ export function HeaderActions({ itemCount }: { itemCount: number }) {
         shape='rounded'
         variant='ghost'
         className='relative text-ink hover:text-primary !h-auto px-3 py-1.5'
-        aria-label='Open Active Order'
+        aria-label='Open Bag'
       >
         <TbShoppingBag className='h-5 w-5' />
         {itemCount > 0 && (
