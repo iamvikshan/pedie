@@ -7,14 +7,14 @@ import { SustainabilitySection } from "@/app/(store)/_components/sustainability-
 import { ErrorBoundary } from "@/app/(store)/_components/error-boundary"
 import { PediePromise } from "@/app/(store)/_components/pedie-promise"
 import { HeroBannerSkeleton } from "@/app/(store)/_components/hero-banner-skeleton"
-import { getCollections } from "@data/offers"
+import { getHomepageCollections } from "@data/collections"
 import { CollectionSection } from "@/app/(store)/_components/collection-section"
 import { GradingExplainer } from "@/app/(store)/_components/grading-explainer"
 import { SocialProof } from "@/app/(store)/_components/social-proof"
 import { SocialProofSkeleton } from "@/app/(store)/_components/social-proof-skeleton"
 
 export default async function Home() {
-  const collections = await getCollections()
+  const collections = await getHomepageCollections()
 
   return (
     <div className='flex flex-col gap-8 md:gap-12'>

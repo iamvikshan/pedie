@@ -4,10 +4,7 @@ import { CatalogPageLayout } from "@/app/(store)/_components/catalog-page-layout
 import { FilterSidebar } from "@/app/(store)/_components/filter-sidebar"
 import { Pagination } from "@/app/(store)/_components/pagination"
 import { SortDropdown } from "@/app/(store)/_components/sort-dropdown"
-import {
-  getStorefrontCollections,
-  getStorefrontCollectionBySlug,
-} from "@data/collections"
+import { getStorefrontCollectionBySlug } from "@data/collections"
 import {
   mapAvailableFilters,
   parseCatalogParams,
@@ -19,14 +16,12 @@ import { getSeoHtml } from "@lib/seo/structuredData"
 import type { Metadata } from "next"
 import { notFound, redirect } from "next/navigation"
 
+// No generateStaticParams: like the category route, collection pages render
+// dynamically (they read the session cookie via searchProducts). Collection
+// slugs are still enumerated for crawlers in sitemap.ts via the static client.
 type CollectionPageProps = {
   params: Promise<{ slug: string }>
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
-}
-
-export async function generateStaticParams(): Promise<{ slug: string }[]> {
-  const collections = await getStorefrontCollections()
-  return collections.map(c => ({ slug: c.slug }))
 }
 
 export async function generateMetadata({
@@ -70,7 +65,7 @@ export default async function CollectionPage({
   const filtersWithCollection = { ...filters, collection_slug: slug }
 
   const [availableFilters, paginatedResult, seoJsonLd] = await Promise.all([
-    getAvailableFilters(),
+    getAvailableFilters({ collection_slug: slug }),
     searchProducts(undefined, filtersWithCollection, sort, pagination),
     getCollectionSeoJsonLd(slug),
   ])

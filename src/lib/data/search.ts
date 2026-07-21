@@ -109,9 +109,10 @@ export async function searchProducts(
 
   // Robust counter: the two RPCs share the same filter logic, so facets.total
   // and data are aligned by construction. If the facet call fails and its
-  // fallback is total=0 while data has rows, floor the counter at the rendered
-  // page length so the UI never shows "0 Results" over N cards.
-  const total = Math.max(facets.total, data.length)
+  // fallback is total=0 while rows loaded, floor the counter at the last item
+  // on the current page (offset + rendered length) so totalPages can never fall
+  // below the page being viewed and trigger a spurious redirect to page 1.
+  const total = Math.max(facets.total, (page - 1) * perPage + data.length)
   const totalPages = perPage > 0 ? Math.ceil(total / perPage) : 0
 
   return {
@@ -123,13 +124,16 @@ export async function searchProducts(
 }
 
 /**
- * Available filters wrapper rewired to use getFacetCounts RPC.
+ * Available filters wrapper rewired to use getFacetCounts RPC. Scope options
+ * (search query, collection) constrain the facet universe so the sidebar only
+ * offers values that can return results in the current context.
  */
 export async function getAvailableFilters(
-  query?: string,
+  opts: { query?: string; collection_slug?: string } = {},
 ): Promise<AvailableFilters> {
   const args = cleanArgs({
-    p_search_query: query ?? undefined,
+    p_search_query: opts.query ?? undefined,
+    p_collection_slug: opts.collection_slug ?? undefined,
   }) as Database["public"]["Functions"]["get_facet_counts"]["Args"]
   return await getFacetCounts(args)
 }

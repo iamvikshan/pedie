@@ -62,7 +62,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
 
   // 3. FETCH
   const [availableFilters, paginatedResult] = await Promise.all([
-    getAvailableFilters(query),
+    getAvailableFilters({ query }),
     searchProducts(query, filters, sort, pagination),
   ])
 
