@@ -1,8 +1,7 @@
 # Pedie — Master Execution Roadmap
 
 **Last Updated:** 2026-07-20 **Current Branch:** `main` **Current Version:**
-v0.0.3 (v0 scheme; storefront-hardening PRs #112-#113 merged, next release
-pending)
+v0.0.4 (v0 scheme; storefront-hardening PRs #112-#114 merged, collection route + facet correctness pending)
 
 **TL;DR:** Phases 1–5, The Great Rename, and the alpha.1 polish set (bag rename,
 Effect-TS, structured logging, JSON-LD fix, guest session fix) are complete. 53
@@ -11,9 +10,7 @@ was reset and reseeded to the current schema, so the merge-triggered deploy is a
 no-op) — the live deployment and verification steps (DP1–4) still remain.
 Storefront hardening is landing on `main` via sequenced PRs: deps +
 security + payment recovery + badge (#112) and SEO structured data + DB-level
-CDN urls + search a11y (#113) are merged. Next: faceting + data integrity + the
-CDN-in-DB rollout, then the money model (tiered deposits), then trust pages and
-the admin port.
+CDN urls + search a11y (#113) are merged. Next: data-integrity migrations (attribute normalization, PAV remap, offers.product_id rename), then the money model (tiered deposits), then trust pages and the admin port.
 
 ## Execution Sequence
 
@@ -84,6 +81,8 @@ JSONB, image waterfall). All executed or locked.
 | 51  | **CDN resolution is DB-only** — `asset_url(text)` resolves storage keys to absolute CDN urls in SQL; JSON-LD and storefront views emit absolute urls. `asset.ts`/`getCdnUrl` retired as views are absolutized (no stubs; broken admin imports parked in `types/banned/*`). | Locked   |
 | 52  | **Tiered preorder deposit** — Deposit computed in the DB on the offer selling `price`: 5% under KES 70,000, 10% at/above. Standard/consignment pay in full. Rates hardcoded until the admin back office can edit them; shipping stays 0 until zones.                       | Locked   |
 | 53  | **No affixes in identifiers** — No `pedie_` prefix, no `_kes` suffix on DB objects/columns/functions. Existing `deposit_amount_kes` is a smell to reconcile, not a pattern.                                                                                                | Locked   |
+| 54  | **Collection page as canonical route** — Collections live at `/shop/collection/[slug]` (not a filter param) with SEO-canonical URLs, per-collection metadata + JSON-LD, breadcrumbs, and `generateStaticParams`. The legacy `/deals` route is deleted; `hot-deals` is the flash-sale collection at that URL. Facet-blind fetchers are retired; both `get_filtered_products` and `get_facet_counts` accept `p_collection_slug` through the shared `collection_product_ids(slug)` DB helper. | Locked   |
+| 55  | **Facets emit real color hex** — `get_facet_counts` joins `color_dictionary` and returns `{ count, hex_code, is_light }` per color family; the hardcoded `#000000` swatch is retired. The shared `mapAvailableFilters` uses minimal facet-option types composed from origin supazod schemas — no more padded `PublicCategoriesRow`/`PublicBrandsRow` placeholders.                                                                                                                          | Locked   |
 
 ---
 
@@ -144,6 +143,7 @@ resolved. JSON-LD ProductGroup aggregation. Guest session `p_session_id` fix.
   timestamps, so in-place migration edits never reached it). Reset + replayed
   all migrations fresh + reseeded the PII-free catalog + restored team profiles;
   the ledger now matches the repo. Resolves the DP2 stale-schema risk.
+- **Faceting + collection route (in PR):** `collection_product_ids(slug)` DB helper (manual + automatic + flash_sale membership in one place); `get_filtered_products` + `get_facet_counts` gain `p_collection_slug`; color facet emits real hex + `is_light`; new `vw_storefront_collections` + `vw_collection_seo_jsonld` views; `/shop/collection/[slug]` page with static generation, breadcrumbs, JSON-LD, and full filter sidebar; shared `mapAvailableFilters` retires the fake filter rows and hardcoded swatch color; robust results counter; out-of-range redirect preserves query params; `/deals` deleted (Decision 49); `asset.ts` retirement dependencies cleared.
 - **SEO structured data + DB CDN + search a11y (#113):** `vw_global_seo_jsonld`
   emits one valid `@graph` (SP1, Decision 43); `vw_product_seo_jsonld` gained
   schema.org `aggregateRating`; `asset_url()` resolves CDN urls in the DB
@@ -178,9 +178,10 @@ verified and shipped.
 
 - [x] SEO structured data, aggregate ratings, DB-resolved CDN urls (#113)
 - [x] CDN-in-DB rollout; retire the client-side resolver (#114)
-- [ ] Faceting: hex colors, real filter rows, collection/attribute facets,
-      filter-preserving redirects, single product-fetch path (SP2, SP4)
-- [ ] Data integrity: PAV remap, orphan category, `Unknown` color,
+- [x] Facet correctness + collection route (`/shop/collection/[slug]`) — in
+      PR review
+- [ ] Data integrity: attribute normalization (SP2), search counter parity
+      (SP4), PAV remap, orphan category, `Unknown` color,
       `offers.product_id` → `variant_id`
 - [ ] Money model: tiered preorder deposit + amount-due-now, computed in the DB
 
@@ -203,9 +204,10 @@ ships.
 Component-by-component audit. Button by button, card by card. Kill every PoC
 artifact. Unify the design language. Premium mobile-first quality.
 
-**Status:** SP1, SP5, SP6 shipped in #113; SP3 shipped in #112. SP2 (attribute
-normalization) and SP4 (search counter) are next, with faceting and the
-CDN-in-DB rollout.
+**Status:** SP1, SP5, SP6 shipped in #113; SP3 shipped in #112; CDN-in-DB
+rollout shipped in #114; facet correctness + the `/shop/collection/[slug]`
+route land in the next PR. SP2 (attribute normalization) and SP4 (search
+counter parity) remain — they land with the 2c data-integrity migrations.
 
 | #    | Item                                                                                                                                                                                  | Effort   | Notes                                                                                                    |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------- |
