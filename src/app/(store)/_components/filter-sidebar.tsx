@@ -6,10 +6,7 @@ import { RangeSlider } from "@/app/(store)/_components/range-slider"
 import type { CatalogFilters } from "@schemas/offers"
 import type { UiFacets } from "@data/filters"
 import { useFilterStore } from "@/store/filterStore"
-import type {
-  PublicCategoriesRow,
-  PublicConditionGrade,
-} from "@schemas/supazod"
+import type { PublicCategoriesRow } from "@schemas/supazod"
 import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import {
   Suspense,
@@ -49,6 +46,20 @@ function updateFilterParams(
     }
   }
   return newParams
+}
+
+function getFilterValues(params: URLSearchParams, key: string): string[] {
+  const value = params.get(key)
+  if (!value) return []
+
+  return [
+    ...new Set(
+      value
+        .split(",")
+        .map(part => part.trim())
+        .filter(Boolean),
+    ),
+  ]
 }
 
 type FilterCheckboxItemProps = {
@@ -105,13 +116,15 @@ function FilterSidebarInner({
 
   // Optimistic params: accumulates rapid clicks during a pending transition so
   // each click reads the latest intended state, not the stale server props.
-  // Reset to the committed searchParams whenever they change (transition lands).
+  // Reconcile with the committed URL after all queued transitions settle.
   const [optimisticParams, setOptimisticParams] = useState(
     () => new URLSearchParams(searchParams.toString()),
   )
   useEffect(() => {
-    setOptimisticParams(new URLSearchParams(searchParams.toString()))
-  }, [searchParams])
+    if (!isPending) {
+      setOptimisticParams(new URLSearchParams(searchParams.toString()))
+    }
+  }, [isPending, searchParams])
 
   const pushUpdate = useCallback(
     (params: URLSearchParams) => {
@@ -131,7 +144,7 @@ function FilterSidebarInner({
 
       // Read from optimisticParams (not stale currentFilters) so rapid clicks
       // accumulate correctly during a pending transition.
-      const current = optimisticParams.get(key)?.split(",") ?? []
+      const current = getFilterValues(optimisticParams, key)
       const newValues = current.includes(value)
         ? current.filter(v => v !== value)
         : [...current, value]
@@ -188,7 +201,7 @@ function FilterSidebarInner({
   // immediately, even before the server transition commits.
   const isChecked = useCallback(
     (key: string, value: string) =>
-      (optimisticParams.get(key)?.split(",") ?? []).includes(value),
+      getFilterValues(optimisticParams, key).includes(value),
     [optimisticParams],
   )
 
