@@ -53,7 +53,9 @@ mirroring `/shop/[slug]` (category).
 - Per-collection metadata via `generateMetadata`, canonical
   `https://pedie.tech/shop/collection/[slug]`, OG image (from the collection
   hero or the first item image).
-- `generateStaticParams` — build-time render of every active collection.
+- Rendered dynamically like the category route (the page reads the session
+  cookie). Collection slugs are enumerated for crawlers in the sitemap, not via
+  `generateStaticParams`.
 - Sitemap gains active collections with `lastModified` from `col.updated_at`.
   `changeFrequency` is `daily` for `flash_sale` type collections and `weekly`
   otherwise.
