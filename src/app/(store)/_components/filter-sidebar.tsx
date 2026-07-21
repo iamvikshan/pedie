@@ -6,10 +6,7 @@ import { RangeSlider } from "@/app/(store)/_components/range-slider"
 import type { CatalogFilters } from "@schemas/offers"
 import type { UiFacets } from "@data/filters"
 import { useFilterStore } from "@/store/filterStore"
-import type {
-  PublicCategoriesRow,
-  PublicConditionGrade,
-} from "@schemas/supazod"
+import type { PublicCategoriesRow } from "@schemas/supazod"
 import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import {
   Suspense,
@@ -49,6 +46,20 @@ function updateFilterParams(
     }
   }
   return newParams
+}
+
+function getFilterValues(params: URLSearchParams, key: string): string[] {
+  const value = params.get(key)
+  if (!value) return []
+
+  return [
+    ...new Set(
+      value
+        .split(",")
+        .map(part => part.trim())
+        .filter(Boolean),
+    ),
+  ]
 }
 
 type FilterCheckboxItemProps = {
@@ -103,9 +114,22 @@ function FilterSidebarInner({
 
   const [activeFilterId, setActiveFilterId] = useState<string | null>(null)
 
+  // Optimistic params: accumulates rapid clicks during a pending transition so
+  // each click reads the latest intended state, not the stale server props.
+  // Reconcile with the committed URL after all queued transitions settle.
+  const [optimisticParams, setOptimisticParams] = useState(
+    () => new URLSearchParams(searchParams.toString()),
+  )
+  useEffect(() => {
+    if (!isPending) {
+      setOptimisticParams(new URLSearchParams(searchParams.toString()))
+    }
+  }, [isPending, searchParams])
+
   const pushUpdate = useCallback(
     (params: URLSearchParams) => {
       params.delete("page")
+      setOptimisticParams(params)
       const basePath = pathname
       startTransition(() => {
         router.push(`${basePath}?${params.toString()}`, { scroll: false })
@@ -118,29 +142,26 @@ function FilterSidebarInner({
     (key: string, value: string) => {
       setActiveFilterId(`${key}-${value}`)
 
-      const attributeCode = key.startsWith("attr_") ? key.slice(5) : null
-      const currentValues = attributeCode
-        ? (currentFilters.attributes?.[attributeCode] ?? [])
-        : ((currentFilters[key as keyof typeof currentFilters] as
-            | string[]
-            | undefined) ?? [])
-      const newValues = currentValues.includes(value)
-        ? currentValues.filter(v => v !== value)
-        : [...currentValues, value]
+      // Read from optimisticParams (not stale currentFilters) so rapid clicks
+      // accumulate correctly during a pending transition.
+      const current = getFilterValues(optimisticParams, key)
+      const newValues = current.includes(value)
+        ? current.filter(v => v !== value)
+        : [...current, value]
 
       const params = updateFilterParams(
-        new URLSearchParams(searchParams.toString()),
+        new URLSearchParams(optimisticParams.toString()),
         key,
         newValues,
       )
       pushUpdate(params)
     },
-    [currentFilters, searchParams, pushUpdate],
+    [optimisticParams, pushUpdate],
   )
 
   const handlePriceCommit = useCallback(
     (value: [number, number]) => {
-      let params = new URLSearchParams(searchParams.toString())
+      let params = new URLSearchParams(optimisticParams.toString())
       params = updateFilterParams(
         params,
         "priceMin",
@@ -154,24 +175,34 @@ function FilterSidebarInner({
       pushUpdate(params)
     },
     [
-      searchParams,
+      optimisticParams,
       availableFilters.priceRange.min,
       availableFilters.priceRange.max,
       pushUpdate,
     ],
   )
 
-  const priceValue: [number, number] = useMemo(
-    () => [
-      currentFilters.priceMin ?? availableFilters.priceRange.min,
-      currentFilters.priceMax ?? availableFilters.priceRange.max,
-    ],
-    [
-      currentFilters.priceMin,
-      currentFilters.priceMax,
-      availableFilters.priceRange.min,
-      availableFilters.priceRange.max,
-    ],
+  const priceValue: [number, number] = useMemo(() => {
+    const minStr = optimisticParams.get("priceMin")
+    const maxStr = optimisticParams.get("priceMax")
+    const min = minStr ? parseInt(minStr, 10) : availableFilters.priceRange.min
+    const max = maxStr ? parseInt(maxStr, 10) : availableFilters.priceRange.max
+    return [
+      Number.isFinite(min) ? min : availableFilters.priceRange.min,
+      Number.isFinite(max) ? max : availableFilters.priceRange.max,
+    ]
+  }, [
+    optimisticParams,
+    availableFilters.priceRange.min,
+    availableFilters.priceRange.max,
+  ])
+
+  // Derive checked state from optimisticParams so the UI reflects rapid clicks
+  // immediately, even before the server transition commits.
+  const isChecked = useCallback(
+    (key: string, value: string) =>
+      getFilterValues(optimisticParams, key).includes(value),
+    [optimisticParams],
   )
 
   const handleClearAll = useCallback(() => {
@@ -180,14 +211,14 @@ function FilterSidebarInner({
 
   const handleDiscountToggle = useCallback(() => {
     setActiveFilterId("hasDiscount")
-    const newHasDiscount = currentFilters.hasDiscount ? null : "true"
+    const current = optimisticParams.get("hasDiscount")
     const params = updateFilterParams(
-      new URLSearchParams(searchParams.toString()),
+      new URLSearchParams(optimisticParams.toString()),
       "hasDiscount",
-      newHasDiscount,
+      current === "true" ? null : "true",
     )
     pushUpdate(params)
-  }, [currentFilters.hasDiscount, searchParams, pushUpdate])
+  }, [optimisticParams, pushUpdate])
 
   return (
     <div className='w-full flex flex-col gap-8'>
@@ -213,7 +244,7 @@ function FilterSidebarInner({
             filterKey='hasDiscount'
             value='true'
             label='On Sale'
-            checked={!!currentFilters.hasDiscount}
+            checked={optimisticParams.get("hasDiscount") === "true"}
             isLoading={isPending && activeFilterId === "hasDiscount"}
             onChange={handleDiscountToggle}
           />
@@ -230,7 +261,7 @@ function FilterSidebarInner({
                 filterKey='category'
                 value={cat.slug}
                 label={cat.name}
-                checked={(currentFilters.category ?? []).includes(cat.slug)}
+                checked={isChecked("category", cat.slug)}
                 isLoading={
                   isPending && activeFilterId === `category-${cat.slug}`
                 }
@@ -251,9 +282,7 @@ function FilterSidebarInner({
                 filterKey='condition'
                 value={condition}
                 label={condition}
-                checked={(currentFilters.condition ?? []).includes(
-                  condition as PublicConditionGrade,
-                )}
+                checked={isChecked("condition", condition)}
                 isLoading={
                   isPending && activeFilterId === `condition-${condition}`
                 }
@@ -274,7 +303,7 @@ function FilterSidebarInner({
                 filterKey='brand'
                 value={brand.slug}
                 label={brand.name}
-                checked={(currentFilters.brand ?? []).includes(brand.slug)}
+                checked={isChecked("brand", brand.slug)}
                 isLoading={
                   isPending && activeFilterId === `brand-${brand.slug}`
                 }
@@ -295,7 +324,7 @@ function FilterSidebarInner({
                 filterKey='storage'
                 value={storage}
                 label={storage}
-                checked={(currentFilters.storage ?? []).includes(storage)}
+                checked={isChecked("storage", storage)}
                 isLoading={isPending && activeFilterId === `storage-${storage}`}
                 onChange={handleCheckboxChange}
               />
@@ -315,9 +344,7 @@ function FilterSidebarInner({
                 value={colorFamily.name}
                 label={colorFamily.name}
                 tintHex={colorFamily.hex_code}
-                checked={(currentFilters.color_family ?? []).includes(
-                  colorFamily.name,
-                )}
+                checked={isChecked("color_family", colorFamily.name)}
                 isLoading={
                   isPending &&
                   activeFilterId === `color_family-${colorFamily.name}`
@@ -340,15 +367,13 @@ function FilterSidebarInner({
             <div className='pt-2 pb-1 space-y-2.5'>
               {Object.keys(optionCounts).map(optionValue => {
                 const filterKey = `attr_${attrCode}`
-                const currentAttrValues =
-                  currentFilters.attributes?.[attrCode] ?? []
                 return (
                   <FilterCheckboxItem
                     key={optionValue}
                     filterKey={filterKey}
                     value={optionValue}
                     label={optionValue}
-                    checked={currentAttrValues.includes(optionValue)}
+                    checked={isChecked(filterKey, optionValue)}
                     isLoading={
                       isPending &&
                       activeFilterId === `${filterKey}-${optionValue}`
