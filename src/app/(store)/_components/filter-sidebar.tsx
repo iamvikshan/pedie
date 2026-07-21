@@ -327,7 +327,44 @@ function FilterSidebarInner({
         </FilterSection>
       )}
 
-      {/* 6. Price Filter */}
+      {/* 6. Dynamic Attribute Filters */}
+      {Object.entries(availableFilters.attributes).map(
+        ([attrCode, optionCounts]) => (
+          <FilterSection
+            key={attrCode}
+            title={attrCode.charAt(0).toUpperCase() + attrCode.slice(1)}
+            defaultOpen={false}
+          >
+            <div className='pt-2 pb-1 space-y-2.5'>
+              {Object.keys(optionCounts).map(optionValue => {
+                const filterKey = `attr_${attrCode}`
+                const currentAttrValues =
+                  (
+                    (currentFilters as Record<string, unknown>).attributes as
+                      | Record<string, string[]>
+                      | undefined
+                  )?.[attrCode] ?? []
+                return (
+                  <FilterCheckboxItem
+                    key={optionValue}
+                    filterKey={filterKey}
+                    value={optionValue}
+                    label={optionValue}
+                    checked={currentAttrValues.includes(optionValue)}
+                    isLoading={
+                      isPending &&
+                      activeFilterId === `${filterKey}-${optionValue}`
+                    }
+                    onChange={handleCheckboxChange}
+                  />
+                )
+              })}
+            </div>
+          </FilterSection>
+        ),
+      )}
+
+      {/* 7. Price Filter */}
       {availableFilters.priceRange.max > 0 && (
         <FilterSection title='Price Range' defaultOpen={true}>
           <RangeSlider
