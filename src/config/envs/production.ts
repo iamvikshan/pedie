@@ -1,5 +1,12 @@
 import type { PublicConfig } from "../schema"
 
+// Public Supabase config is hardcoded for production, but a preview/staging
+// deployment may point at a different project by setting the standard
+// NEXT_PUBLIC_SUPABASE_* env vars. Prefer the env when present, else fall back
+// to the production values. Scoped to these two keys only — no wider override.
+const envOr = (value: string | undefined, fallback: string): string =>
+  value != null && value.length > 0 ? value : fallback
+
 export const productionConfig: PublicConfig = {
   environment: "production",
   siteUrl: "https://pedie.tech",
@@ -7,8 +14,14 @@ export const productionConfig: PublicConfig = {
   siteName: "Pedie",
   siteDescription:
     "Quality refurbished electronics in Kenya — phones, laptops & tablets with warranty.",
-  supabaseUrl: "https://ufrjlhenaolisyyyiuwa.supabase.co",
-  supabaseAnonKey: "sb_publishable_DD4hbVUBXhoKYlfijQpMOw_3T-30eDe",
+  supabaseUrl: envOr(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    "https://ufrjlhenaolisyyyiuwa.supabase.co",
+  ),
+  supabaseAnonKey: envOr(
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    "sb_publishable_DD4hbVUBXhoKYlfijQpMOw_3T-30eDe",
+  ),
   paypalApiUrl: "https://api-m.paypal.com",
   mpesaApiUrl: "https://api.safaricom.co.ke",
   paypalClientId:
@@ -26,9 +39,6 @@ export const productionConfig: PublicConfig = {
   },
   r2Bucket: "pedie-stuff",
   kesUsdRate: 130,
-  depositThresholdKes: 70_000,
-  depositRateLow: 0.05,
-  depositRateHigh: 0.1,
   shippingDaysMin: 7,
   shippingDaysMax: 14,
   authDisabled: true,

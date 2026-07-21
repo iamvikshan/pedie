@@ -1,29 +1,30 @@
 # Pedie — Master Execution Roadmap
 
-**Last Updated:** 2026-07-20 **Current Branch:** `main` **Current Version:**
-v0.0.4 (v0 scheme; storefront-hardening PRs #112-#114 merged, collection route + facet correctness pending)
+**Last Updated:** 2026-07-21 **Current Branch:** `main` **Current Version:**
+v0.1.2 (storefront hardening PRs #112-#118 merged, offer acquisition + payment
+model in PR #119)
 
-**TL;DR:** Phases 1–5, The Great Rename, and the alpha.1 polish set (bag rename,
-Effect-TS, structured logging, JSON-LD fix, guest session fix) are complete. 53
-decisions locked. The integration-target database's schema drift is resolved (it
-was reset and reseeded to the current schema, so the merge-triggered deploy is a
-no-op) — the live deployment and verification steps (DP1–4) still remain.
-Storefront hardening is landing on `main` via sequenced PRs: deps +
-security + payment recovery + badge (#112) and SEO structured data + DB-level
-CDN urls + search a11y (#113) are merged. Next: data-integrity migrations (attribute normalization, PAV remap, offers.product_id rename), then the money model (tiered deposits), then trust pages and the admin port.
+**TL;DR:** The storefront is near e2e-ready for v0.0.0-alpha.1. Catalog
+faceting, collection routes, CDN-in-DB, SEO structured data, data integrity
+(storage normalization, variant_id rename, attribute facets), and the offer
+acquisition + payment model (two-bag, DB-driven CTA, tiered deposit, affiliate +
+offsite channels) are all implemented. 57 decisions locked. The PDP CTA
+resolves from the DB, the gallery shows per-color waterfall images, and the
+two-bag drawer + per-bag checkout flow is wired. Preorder/affiliate/offsite
+stock exemptions are in place. Finishing touches on the PDP variant selector
+and e2e guest checkout validation before alpha.1 tag.
 
 ## Execution Sequence
 
 ```
-Storefront hardening    ← now (SP polish landing via sequenced PRs)
-  → DP1–4               ← deploy parity (integration-target reconciled)
-    → SP0–12            ← in progress (SP1/3/5/6 shipped; SP2/4 next)
-      → Phase 11a       ← trust pages & messaging
-        → Phase 7       ← auth + accounts
-          → Phase 11b   ← trust features (admin-dependent)
-            → Phase 8   ← admin rewrite
-              → Phase 6 ← SEO, feeds, cleanup
-                → Phase 9–15 ← growth
+Storefront finishing    ← now (PDP polish + e2e checkout validation)
+  → v0.0.0-alpha.1      ← first shippable tag (guest checkout works)
+    → Phase 11a         ← trust pages & messaging
+      → Phase 7         ← auth + accounts
+        → Phase 11b     ← trust features (admin-dependent)
+          → Phase 8     ← admin rewrite
+            → Phase 6   ← SEO, feeds, cleanup
+              → Phase 9–15 ← growth
 ```
 
 ---
@@ -79,10 +80,12 @@ JSONB, image waterfall). All executed or locked.
 | 49  | **No dead links** — Every footer/nav href resolves to a real page or is removed from the component.                                                                                                                                                                        | Locked   |
 | 50  | **`noindex` staging** — Non-production hostnames serve `noindex` until cutover. Production canonical remains pedie.tech.                                                                                                                                                   | Locked   |
 | 51  | **CDN resolution is DB-only** — `asset_url(text)` resolves storage keys to absolute CDN urls in SQL; JSON-LD and storefront views emit absolute urls. `asset.ts`/`getCdnUrl` retired as views are absolutized (no stubs; broken admin imports parked in `types/banned/*`). | Locked   |
-| 52  | **Tiered preorder deposit** — Deposit computed in the DB on the offer selling `price`: 5% under KES 70,000, 10% at/above. Standard/consignment pay in full. Rates hardcoded until the admin back office can edit them; shipping stays 0 until zones.                       | Locked   |
+| 52  | **Tiered preorder deposit** — Deposit computed in the DB (`get_deposit_rate`) on the offer selling `price`: 5% under KES 70,000, 10% at/above. Standard pays in full. Rates + threshold live in the `store_config` KV table (admin-editable, no deploy). Superseded in part by Decisions 56/57. Shipping stays 0 until zones.                       | Locked   |
 | 53  | **No affixes in identifiers** — No `pedie_` prefix, no `_kes` suffix on DB objects/columns/functions. Existing `deposit_amount_kes` is a smell to reconcile, not a pattern.                                                                                                | Locked   |
 | 54  | **Collection page as canonical route** — Collections live at `/shop/collection/[slug]` (not a filter param) with SEO-canonical URLs, per-collection metadata + JSON-LD, and breadcrumbs. Rendered dynamically like the category route (session cookie); slugs are enumerated for crawlers in the sitemap. The legacy `/deals` route is deleted; `hot-deals` is the flash-sale collection at that URL. Facet-blind fetchers are retired; both `get_filtered_products` and `get_facet_counts` accept `p_collection_slug` through the shared `collection_product_ids(slug)` DB helper. | Locked   |
 | 55  | **Facets emit real color hex** — `get_facet_counts` joins `color_dictionary` and returns `{ count, hex_code, is_light }` per color family; the hardcoded `#000000` swatch is retired. The shared `mapAvailableFilters` uses minimal facet-option types composed from origin supazod schemas — no more padded `PublicCategoriesRow`/`PublicBrandsRow` placeholders.                                                                                                                          | Locked   |
+| 56  | **Two-bag model + amount_due_now** — Standard and preorder items never mix: `bag_type` enum + `orders.bag_type` let one standard bag and one preorder bag coexist per shopper; `add_to_bag`/`add_offer_to_bag` reject cross-type and off-platform offers; each bag checks out independently (`/checkout?orderId`). `orders.deposit_amount` renamed to `amount_due_now` (+ frozen `balance_due`); `vw_bag_totals` emits both. Gateways charge `amount_due_now`. No client-side money math anywhere; `calculateDeposit` + config constants deleted. | Locked   |
+| 57  | **Offer CTA resolved in the DB** — `offer_type` drops `consignment`, adds `affiliate` + `offsite`. `get_pdp_data` emits a per-offer `cta` descriptor (`add_to_bag`/`external`/`whatsapp`, label, url) so the UI renders one button verbatim: Add to Bag, Preorder, Get it on {Source} (affiliate link), or Order on WhatsApp (DB-assembled `wa.me` deep link, missing-URL safety net). `source`/`source_url` are provenance and never leak to the customer for standard/preorder. WhatsApp number lives in `store_config`. | Locked   |
 
 ---
 

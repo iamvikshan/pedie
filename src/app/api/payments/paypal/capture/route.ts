@@ -12,7 +12,7 @@ const AMOUNT_TOLERANCE_USD = 0.5
 type OrderCaptureInfo = {
   id: string
   user_id: string | null
-  deposit_amount: number
+  amount_due_now: number
   status: string
 }
 
@@ -41,7 +41,7 @@ async function processCapture(
   const preCaptureCheck = checkPreCaptureState(order)
   if (preCaptureCheck) return preCaptureCheck
 
-  const expectedUsd = parseFloat(kesToUsd(order.deposit_amount))
+  const expectedUsd = parseFloat(kesToUsd(order.amount_due_now))
   const captureValue = capturedAmount?.value ?? "0"
   const capturedUsd = parseFloat(captureValue)
 

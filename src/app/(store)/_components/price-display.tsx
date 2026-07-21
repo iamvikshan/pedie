@@ -1,6 +1,5 @@
 import { getDisplayPricing } from "@/lib/format/price"
 import { formatPrice } from "@/lib/format"
-import { calculateDeposit } from "@/lib/utils/pricing"
 import { TbFlame } from "react-icons/tb"
 import type { DbPricingFields } from "@/lib/format/price"
 
@@ -9,6 +8,9 @@ export type PriceDisplayProps = {
   row?: DbPricingFields | null
   pricing?: DbPricingFields
   isPreorder?: boolean
+  // DB-computed preorder deposit for the selected offer. The UI never
+  // calculates it (Batch 3a). Null/undefined for non-preorder offers.
+  deposit?: number | null | undefined
   className?: string
 }
 
@@ -68,6 +70,7 @@ export function PriceDisplay({
   row,
   pricing,
   isPreorder = false,
+  deposit,
   className = "",
 }: PriceDisplayProps) {
   const pricingData = buildPricingData(row, pricing)
@@ -79,6 +82,7 @@ export function PriceDisplay({
       <DetailVariant
         pricing={pricingData}
         isPreorder={isPreorder}
+        deposit={deposit}
         className={className}
       />
     )
@@ -135,15 +139,16 @@ function CardVariant({
 function DetailVariant({
   pricing,
   isPreorder,
+  deposit,
   className = "",
 }: {
   pricing: DbPricingFields
   isPreorder?: boolean
+  deposit?: number | null | undefined
   className?: string
 }) {
   const ui = getDisplayPricing(pricing)
   const styles = getSemanticStyles(ui.badgeType)
-  const deposit = calculateDeposit(ui.displayPrice)
   const label = getDetailLabel(ui.badgeType)
 
   const msrp = pricing.msrp ?? 0
@@ -190,7 +195,7 @@ function DetailVariant({
         </div>
       </div>
 
-      {isPreorder && (
+      {isPreorder && deposit != null && deposit > 0 && (
         <div className='mt-5 flex items-start gap-4 rounded-xl border border-primary/20 bg-primary/5 p-4'>
           <div className='flex flex-col gap-1'>
             <p className='text-sm text-ink'>

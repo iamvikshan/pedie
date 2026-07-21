@@ -33,12 +33,6 @@ export function OrderItemsList({ items }: OrderItemsListProps) {
               <p className='text-sm font-medium text-ink'>
                 {formatPrice(item.unit_price)}
               </p>
-              {/* Restored the UI block since it's back in the DB! */}
-              {item.deposit_amount > 0 && (
-                <p className='text-xs text-primary'>
-                  Deposit: {formatPrice(item.deposit_amount)}
-                </p>
-              )}
             </div>
           </div>
         ))}

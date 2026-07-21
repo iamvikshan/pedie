@@ -1,6 +1,7 @@
 import { z } from "zod"
 import {
   publicAttributesRowSchema,
+  publicBagTypeSchema,
   publicBrandsRowSchema,
   publicCategoriesRowSchema,
   publicColorDictionaryRowSchema,
@@ -31,8 +32,22 @@ export const offerMetadataSchema = z.object({
   battery_cycle_count: z.number().nullable().optional(),
 })
 
+// Per-offer call-to-action, resolved entirely in get_pdp_data. The UI renders
+// this verbatim (JSON Airlock Exception: hand-authored shape for jsonb output).
+// - add_to_bag: bag_type says which bag; url is null
+// - external:   url is the affiliate link (source_url), label "Get it on {Source}"
+// - whatsapp:   url is the DB-assembled wa.me deep link
+export const pdpOfferCtaSchema = z.object({
+  kind: z.enum(["add_to_bag", "external", "whatsapp"]),
+  bag_type: publicBagTypeSchema.nullable(),
+  label: z.string(),
+  url: z.string().nullable(),
+})
+
 // get_pdp_data RPC returns an untyped jsonb. Composed exclusively from
 // generated SupaZod base sub-schemas under the JSON Airlock Exception.
+// source_url is intentionally absent: provenance never reaches the customer.
+// The affiliate link (when applicable) is surfaced only through cta.url.
 export const pdpActiveOfferSchema = z.object({
   offer_id: publicOffersRowSchema.shape.id,
   sku: publicOffersRowSchema.shape.sku,
@@ -46,7 +61,9 @@ export const pdpActiveOfferSchema = z.object({
   metadata: offerMetadataSchema.nullable().optional(),
   includes: publicOffersRowSchema.shape.includes,
   offer_type: publicOffersRowSchema.shape.offer_type,
-  source_url: publicOffersRowSchema.shape.source_url,
+  // Preorder deposit, DB-computed (null for non-preorder). No client math.
+  deposit: publicOffersRowSchema.shape.price.nullable(),
+  cta: pdpOfferCtaSchema,
   discount_badge:
     publicVwStorefrontPlpRowSchema.shape.discount_badge.optional(),
 })

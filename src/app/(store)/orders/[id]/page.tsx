@@ -103,17 +103,17 @@ export default async function OrderPage({
             <span>Total</span>
             <span>{formatPrice(order.total_amount)}</span>
           </div>
-          {order.deposit_amount !== null && order.deposit_amount > 0 && (
-            <div className='flex justify-between text-primary'>
-              <span>Deposit Paid</span>
-              <span>{formatPrice(order.deposit_amount)}</span>
-            </div>
-          )}
-          {order.balance_due !== null && order.balance_due > 0 && (
-            <div className='flex justify-between text-warning'>
-              <span>Balance Due</span>
-              <span>{formatPrice(order.balance_due)}</span>
-            </div>
+          {order.amount_due_now < order.total_amount && (
+            <>
+              <div className='flex justify-between text-primary'>
+                <span>Deposit Paid</span>
+                <span>{formatPrice(order.amount_due_now)}</span>
+              </div>
+              <div className='flex justify-between text-warning'>
+                <span>Balance Due</span>
+                <span>{formatPrice(order.balance_due)}</span>
+              </div>
+            </>
           )}
         </div>
       </div>

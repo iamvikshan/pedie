@@ -1,6 +1,7 @@
 "use client"
 
-import { useState, useEffect, useRef, useMemo } from "react"
+import { useState, useEffect, useRef, useMemo, useCallback } from "react"
+import { useSearchParams } from "next/navigation"
 import { createPortal } from "react-dom"
 import { TbShieldCheck, TbBattery4 } from "react-icons/tb"
 import { z } from "zod"
@@ -109,9 +110,21 @@ export default function ProductDetailClient({
   offers,
   siteUrl,
 }: ProductDetailClientProps) {
+  // Resolve the initial offer from the ?sku= URL param so deep links and
+  // variant-selector navigations land on the correct offer (and its CTA).
+  const searchParams = useSearchParams()
+  const initialOffer = useMemo(() => {
+    const skuParam = searchParams.get("sku")
+    if (skuParam) {
+      const match = offers.find(o => o.sku === skuParam)
+      if (match) return match
+    }
+    return offers[0]
+  }, [offers, searchParams])
+
   const [selectedOffer, setSelectedOffer] = useState<
     z.infer<typeof activeOfferAirlockSchema> | undefined
-  >(offers[0])
+  >(initialOffer)
   const [isMounted, setIsMounted] = useState(false)
 
   const buyBoxRef = useRef<HTMLDivElement>(null)
@@ -188,7 +201,6 @@ export default function ProductDetailClient({
               product={product}
               activeOffer={selectedOffer}
               warrantyMonths={warrantyMonths}
-              isPreorder={false}
               siteUrl={siteUrl}
             />
           </div>,
@@ -219,7 +231,6 @@ export default function ProductDetailClient({
                 product={product}
                 activeOffer={selectedOffer}
                 warrantyMonths={warrantyMonths}
-                isPreorder={false}
                 siteUrl={siteUrl}
               />
             </div>

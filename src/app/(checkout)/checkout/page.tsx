@@ -10,22 +10,30 @@ import { CheckoutAccordion } from "./_components/checkout-accordion"
 import { OrderSummary } from "./_components/order-summary"
 import { PaymentRecovery } from "./_components/payment-recovery"
 
-export default async function CheckoutPage() {
+export default async function CheckoutPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ orderId?: string | string[] }>
+}) {
   const user = await getUser()
   const sessionId = await getSessionId()
+  const { orderId } = await searchParams
+  const targetOrderId = Array.isArray(orderId) ? orderId[0] : orderId
 
-  const rpcResult = await getOrCreateActiveOrder(
-    user?.id,
-    sessionId ?? undefined,
-  )
-  if (!rpcResult) {
-    redirect("/")
+  // A specific bag was chosen for checkout (?orderId=); otherwise fall back to
+  // the shopper's standard bag.
+  let resolvedOrderId = targetOrderId
+  if (!resolvedOrderId) {
+    const rpcResult = await getOrCreateActiveOrder(
+      user?.id,
+      sessionId ?? undefined,
+    )
+    if (!rpcResult) redirect("/")
+    resolvedOrderId = rpcResult.order_id
   }
 
-  const { order_id, status } = rpcResult
-
   const [activeOrder, prefillData] = await Promise.all([
-    getActiveOrder(order_id),
+    getActiveOrder(resolvedOrderId),
     user ? getCheckoutPrefillData(user.id) : null,
   ])
 
@@ -35,6 +43,16 @@ export default async function CheckoutPage() {
   }
 
   const { order, totals, items } = activeOrder
+
+  // Ownership guard: a URL-supplied orderId must belong to this shopper.
+  const owns =
+    (user != null && order.user_id === user.id) ||
+    (sessionId != null && order.sid === sessionId)
+  if (!owns) {
+    redirect("/")
+  }
+
+  const status = order.status
 
   // If subtotal is invalid or 0, redirect
   if (!totals.subtotal || totals.subtotal === 0) {
@@ -51,7 +69,7 @@ export default async function CheckoutPage() {
               orderId={order.id}
               orderNumber={order.order_number}
               totalAmount={order.total_amount}
-              depositAmount={order.deposit_amount}
+              amountDueNow={order.amount_due_now}
               paymentMethod={order.payment_method}
               contactPhone={order.contact_phone}
             />

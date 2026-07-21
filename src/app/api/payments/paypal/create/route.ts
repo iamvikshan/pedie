@@ -45,7 +45,7 @@ export async function POST(request: Request) {
       )
     }
 
-    const amountKes = order.deposit_amount
+    const amountKes = order.amount_due_now
 
     if (amountKes <= 0) {
       return NextResponse.json(

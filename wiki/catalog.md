@@ -85,6 +85,35 @@ Server Actions using direct, secure HTTP requests to the Firecrawl REST API.
   the boundary of the Server Action, returning the triaged draft results
   directly to the calling client interface.
 
+## Offer Acquisition Channels
+
+`offer_type` declares how an offer is fulfilled, and the DB resolves each offer
+to exactly one call-to-action (`get_pdp_data` emits a `cta` descriptor the UI
+renders verbatim — no client branching):
+
+- **standard** — Pedie holds stock. CTA: Add to Bag (standard bag). In stock only.
+- **preorder** — Pedie will stock it; a tiered deposit is due now. CTA: Preorder
+  (preorder bag). Shown regardless of stock.
+- **affiliate** — an external merchant (Samsung, Oraimo …) with a commission
+  link. CTA: Get it on {Source}, linking out to `source_url`.
+- **offsite** — websiteless referral routed to Pedie's WhatsApp (Pedie witnesses
+  + settles offsite; multitenancy not yet supported). CTA: Order on WhatsApp,
+  a DB-assembled `wa.me` deep link carrying the canonical PDP URL for OpenGraph
+  unfurl. This is also the safety net for any misconfigured non-baggable offer.
+
+`source` / `source_url` are internal **provenance** for standard/preorder offers
+and are never surfaced to the customer; only affiliate offers expose the link
+(via `cta.url`).
+
+## Payment Model (Two Bags)
+
+Standard and preorder items never mix. A shopper can hold one **standard bag**
+(pay in full) and one **preorder bag** (pay a tiered deposit, balance on
+delivery) at once; each checks out independently. All money is computed in the
+DB — `get_deposit_rate` reads rates from `store_config`; `vw_bag_totals` emits
+`amount_due_now` + `balance_due`; `checkout_bag` freezes them onto the order and
+the gateways charge `amount_due_now`. The UI performs no pricing math.
+
 ## See also
 
 - [database.md](database.md) - Postgres triggers, views, and sandbox

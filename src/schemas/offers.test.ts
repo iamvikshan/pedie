@@ -49,7 +49,13 @@ const samplePdp = {
           },
           includes: ["Charger"],
           offer_type: "standard",
-          source_url: "https://example.com",
+          deposit: null,
+          cta: {
+            kind: "add_to_bag",
+            bag_type: "standard",
+            label: "Add to Bag",
+            url: null,
+          },
           discount_badge: "10% OFF",
         },
       ],
@@ -65,6 +71,9 @@ describe("getPdpDataRpcResponseSchema", () => {
       expect(result.data.product_id).toBe("pg-1")
       expect(result.data.brand.name).toBe("Apple")
       expect(result.data.variants[0]?.offers[0]?.offer_type).toBe("standard")
+      // CTA descriptor is DB-resolved and required; source_url never surfaces.
+      expect(result.data.variants[0]?.offers[0]?.cta.kind).toBe("add_to_bag")
+      expect(result.data.variants[0]?.offers[0]?.cta.label).toBe("Add to Bag")
     }
   })
 

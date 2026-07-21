@@ -51,7 +51,7 @@ async function resolvePayableOrder(
       ),
     }
   }
-  const { user_id, status, deposit_amount } = parsed.data
+  const { user_id, status, amount_due_now } = parsed.data
 
   if (user_id !== userId) {
     return {
@@ -70,7 +70,7 @@ async function resolvePayableOrder(
     }
   }
 
-  if (!deposit_amount || deposit_amount <= 0) {
+  if (!amount_due_now || amount_due_now <= 0) {
     return {
       ok: false,
       response: NextResponse.json(
@@ -80,7 +80,7 @@ async function resolvePayableOrder(
     }
   }
 
-  return { ok: true, amount: deposit_amount }
+  return { ok: true, amount: amount_due_now }
 }
 
 export async function POST(request: Request) {

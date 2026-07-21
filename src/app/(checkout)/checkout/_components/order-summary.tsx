@@ -20,7 +20,7 @@ export function OrderSummary({ order, items, totals }: OrderSummaryProps) {
   const subtotal = totals.subtotal ?? 0
   const discount = totals.discount_total ?? 0
   const shipping = totals.shipping_cost ?? 0
-  const deposit = totals.deposit_amount ?? 0
+  const dueNow = totals.amount_due_now ?? 0
   const balance = totals.balance_due ?? 0
   const total = subtotal - discount + shipping
 
@@ -142,17 +142,19 @@ export function OrderSummary({ order, items, totals }: OrderSummaryProps) {
           <span className='font-mono'>{formatPrice(total)}</span>
         </div>
 
-        {/* Deposit Ledger Breakdown */}
-        <div className='rounded-2xl bg-primary/5 border border-primary/10 p-3.5 space-y-2 animate-fadeIn'>
-          <div className='flex justify-between text-primary font-bold text-xs'>
-            <span>Deposit Due Now</span>
-            <span className='font-mono'>{formatPrice(deposit)}</span>
+        {/* Preorder deposit breakdown — only when a balance is owed later */}
+        {balance > 0 && (
+          <div className='rounded-2xl bg-primary/5 border border-primary/10 p-3.5 space-y-2 animate-fadeIn'>
+            <div className='flex justify-between text-primary font-bold text-xs'>
+              <span>Deposit Due Now</span>
+              <span className='font-mono'>{formatPrice(dueNow)}</span>
+            </div>
+            <div className='flex justify-between text-ink-muted/80 text-[10px] font-semibold border-t border-primary/10 pt-2 tracking-tight'>
+              <span>Balance to Pay on Delivery</span>
+              <span className='font-mono'>{formatPrice(balance)}</span>
+            </div>
           </div>
-          <div className='flex justify-between text-ink-muted/80 text-[10px] font-semibold border-t border-primary/10 pt-2 tracking-tight'>
-            <span>Balance to Pay on Delivery</span>
-            <span className='font-mono'>{formatPrice(balance)}</span>
-          </div>
-        </div>
+        )}
       </div>
     </div>
   )
