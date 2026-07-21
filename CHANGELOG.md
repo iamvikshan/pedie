@@ -1,4 +1,9 @@
 
+## [v0.1.1] - 2026-07-21
+### :bug: Bug Fixes
+- [`ce97b2a`](https://github.com/iamvikshan/pedie/commit/ce97b2ab63db890b4618ac66b184cafc55beddcd) - facet type-safety + restore rpcEffect null-guard *(PR [#116](https://github.com/iamvikshan/pedie/pull/116) by [@iamvikshan](https://github.com/iamvikshan))*
+
+
 ## [v0.1.0] - 2026-07-21
 ### :sparkles: New Features
 - [`818935d`](https://github.com/iamvikshan/pedie/commit/818935dd89a12f6a22f81a6588d05b0a9e698748) - **storefront**: collection route, facet correctness, and single fetch path *(PR [#115](https://github.com/iamvikshan/pedie/pull/115) by [@iamvikshan](https://github.com/iamvikshan))*
@@ -412,3 +417,4 @@
 [v0.0.2]: https://github.com/iamvikshan/pedie/compare/v0.0.1...v0.0.2
 [v0.0.3]: https://github.com/iamvikshan/pedie/compare/v0.0.2...v0.0.3
 [v0.1.0]: https://github.com/iamvikshan/pedie/compare/v0.0.3...v0.1.0
+[v0.1.1]: https://github.com/iamvikshan/pedie/compare/v0.1.0...v0.1.1
