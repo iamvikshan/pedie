@@ -1,4 +1,9 @@
 
+## [v0.2.0] - 2026-07-21
+### :sparkles: New Features
+- [`eafa036`](https://github.com/iamvikshan/pedie/commit/eafa036ad7e7b0b8fd461322c37b1e532689732f) - offer acquisition + payment model (two bags, DB-driven CTA, tiered deposit) *(PR [#119](https://github.com/iamvikshan/pedie/pull/119) by [@iamvikshan](https://github.com/iamvikshan))*
+
+
 ## [v0.1.3] - 2026-07-21
 ### :bug: Bug Fixes
 - [`20b1795`](https://github.com/iamvikshan/pedie/commit/20b1795d3cd06d83fc6851e6716453a18901fb4e) - stabilize optimistic filter state and URL normalization *(PR [#118](https://github.com/iamvikshan/pedie/pull/118) by [@iamvikshan](https://github.com/iamvikshan))*
@@ -430,3 +435,4 @@
 [v0.1.1]: https://github.com/iamvikshan/pedie/compare/v0.1.0...v0.1.1
 [v0.1.2]: https://github.com/iamvikshan/pedie/compare/v0.1.1...v0.1.2
 [v0.1.3]: https://github.com/iamvikshan/pedie/compare/v0.1.2...v0.1.3
+[v0.2.0]: https://github.com/iamvikshan/pedie/compare/v0.1.3...v0.2.0

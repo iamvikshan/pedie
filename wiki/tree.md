@@ -163,6 +163,7 @@ Below is the directory tree of tracked files in this repository:
 │   │   ├── (store)
 │   │   │   ├── _components
 │   │   │   │   ├── active-filters.tsx
+│   │   │   │   ├── active-order-bag-section.tsx
 │   │   │   │   ├── active-order-drawer.tsx
 │   │   │   │   ├── active-order-item.tsx
 │   │   │   │   ├── active-order-summary.tsx
@@ -682,7 +683,9 @@ Below is the directory tree of tracked files in this repository:
 │       ├── 20260720120000_fix_seo_jsonld_graph_and_ratings.sql
 │       ├── 20260720180000_resolve_asset_urls_in_db.sql
 │       ├── 20260721001000_collection_route_and_facet_correctness.sql
-│       └── 20260721050000_normalize_storage_and_rename_offers_variant_id.sql
+│       ├── 20260721050000_normalize_storage_and_rename_offers_variant_id.sql
+│       ├── 20260721080000_offer_acquisition_and_payment_model.sql
+│       └── 20260721090000_fix_preorder_stock_and_totals.sql
 ├── tests
 │   ├── e2eUtils.ts
 │   ├── globalSetup.ts
@@ -707,5 +710,5 @@ Below is the directory tree of tracked files in this repository:
         ├── navigation.ts
         └── store.ts
 
-147 directories, 556 files
+147 directories, 559 files
 ```
