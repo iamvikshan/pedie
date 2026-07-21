@@ -1,4 +1,43 @@
 
+## [v0.0.0-alpha.1] - 2026-07-21
+### :sparkles: New Features
+- [`818935d`](https://github.com/iamvikshan/pedie/commit/818935dd89a12f6a22f81a6588d05b0a9e698748) - **storefront**: collection route, facet correctness, and single fetch path *(PR [#115](https://github.com/iamvikshan/pedie/pull/115) by [@iamvikshan](https://github.com/iamvikshan))*
+- [`eafa036`](https://github.com/iamvikshan/pedie/commit/eafa036ad7e7b0b8fd461322c37b1e532689732f) - offer acquisition + payment model (two bags, DB-driven CTA, tiered deposit) *(PR [#119](https://github.com/iamvikshan/pedie/pull/119) by [@iamvikshan](https://github.com/iamvikshan))*
+- [`436e125`](https://github.com/iamvikshan/pedie/commit/436e125e9c6347e9fb006b490cd5a46152cb61c1) - trust page stubs, branded 404, bag vocabulary (alpha.1 blocker) *(PR [#120](https://github.com/iamvikshan/pedie/pull/120) by [@iamvikshan](https://github.com/iamvikshan))*
+
+### :bug: Bug Fixes
+- [`8068ff8`](https://github.com/iamvikshan/pedie/commit/8068ff8da27e42cb7f3e8f308b9a09be9a3db47c) - **deps**: update dependency @supabase/supabase-js to ^2.110.7 *(PR [#107](https://github.com/iamvikshan/pedie/pull/107) by [@renovate[bot]](https://github.com/apps/renovate))*
+- [`d6a10f6`](https://github.com/iamvikshan/pedie/commit/d6a10f6c43298c3453772c6f6c87c3f120b2981c) - **seo**: valid structured data, db-resolved cdn urls, and search a11y *(PR [#113](https://github.com/iamvikshan/pedie/pull/113) by [@iamvikshan](https://github.com/iamvikshan))*
+- [`ce97b2a`](https://github.com/iamvikshan/pedie/commit/ce97b2ab63db890b4618ac66b184cafc55beddcd) - facet type-safety + restore rpcEffect null-guard *(PR [#116](https://github.com/iamvikshan/pedie/pull/116) by [@iamvikshan](https://github.com/iamvikshan))*
+- [`20b1795`](https://github.com/iamvikshan/pedie/commit/20b1795d3cd06d83fc6851e6716453a18901fb4e) - stabilize optimistic filter state and URL normalization *(PR [#118](https://github.com/iamvikshan/pedie/pull/118) by [@iamvikshan](https://github.com/iamvikshan))*
+- [`43a6ca6`](https://github.com/iamvikshan/pedie/commit/43a6ca6157caa53686076c8ee83104156e113d55) - **pdp**: show color section when only one color is available for the duo *(commit by [@iamvikshan](https://github.com/iamvikshan))*
+- [`e5ad312`](https://github.com/iamvikshan/pedie/commit/e5ad31253a8871f25fa083e73c94a7c43b498a2d) - repoint header deals anchor to hot-deals collection *(commit by [@iamvikshan](https://github.com/iamvikshan))*
+- [`dbfd558`](https://github.com/iamvikshan/pedie/commit/dbfd558c18d13519a87a19af1fb00f310610cea5) - complete not-found Button migration *(commit by [@iamvikshan](https://github.com/iamvikshan))*
+
+### :recycle: Refactors
+- [`fcd158e`](https://github.com/iamvikshan/pedie/commit/fcd158eb3732e724fb66cd9f28f2e80a4977fb5c) - **cdn**: resolve image urls in the database and retire the client-side resolver *(PR [#114](https://github.com/iamvikshan/pedie/pull/114) by [@iamvikshan](https://github.com/iamvikshan))*
+- [`ab413f2`](https://github.com/iamvikshan/pedie/commit/ab413f274ce7210ea0b51269764f90425f9ec532) - **data**: storage normalization, offers.variant_id rename, attribute facets e2e *(PR [#117](https://github.com/iamvikshan/pedie/pull/117) by [@iamvikshan](https://github.com/iamvikshan))*
+- [`b0aa36f`](https://github.com/iamvikshan/pedie/commit/b0aa36f7c424a62d78e1bf8ad1471d7ed09db7dc) - usd gateway pricing and storefront bag nomenclature polish ([#121](https://github.com/iamvikshan/pedie/pull/121)) [v0.0.0-alpha.1] *(commit by [@iamvikshan](https://github.com/iamvikshan))*
+
+### :wrench: Chores
+- [`0d947d3`](https://github.com/iamvikshan/pedie/commit/0d947d39b0ea853dc651fb726eb52c15fd261b9b) - **deps**: update tailwind css ecosystem to ^4.3.3 *(PR [#106](https://github.com/iamvikshan/pedie/pull/106) by [@renovate[bot]](https://github.com/apps/renovate))*
+- [`27a36b0`](https://github.com/iamvikshan/pedie/commit/27a36b0ebd09e50edd39d26f7f93c73b629604e8) - **release**: v0.0.1 [skip ci] *(commit by [@iamvikshan](https://github.com/iamvikshan))*
+- [`1f7a01b`](https://github.com/iamvikshan/pedie/commit/1f7a01b199a065a9addf658dad26f978884fd927) - **deps**: update dependency @happy-dom/global-registrator to ^20.11.0 *(PR [#108](https://github.com/iamvikshan/pedie/pull/108) by [@renovate[bot]](https://github.com/apps/renovate))*
+- [`fe8e138`](https://github.com/iamvikshan/pedie/commit/fe8e138a61a2d4d3843dc9eb3d12f1f3a61bf1e5) - **deps**: update dependency react-email to ^6.9.0 *(PR [#109](https://github.com/iamvikshan/pedie/pull/109) by [@renovate[bot]](https://github.com/apps/renovate))*
+- [`61bddd8`](https://github.com/iamvikshan/pedie/commit/61bddd87b95686aa70e136d945b355143c17fe98) - **release**: v0.0.2 [skip ci] *(commit by [@iamvikshan](https://github.com/iamvikshan))*
+- [`359e3ef`](https://github.com/iamvikshan/pedie/commit/359e3ef6a1941198438391bc06eef24dc31487f9) - **deps**: update linters and formatters *(PR [#110](https://github.com/iamvikshan/pedie/pull/110) by [@renovate[bot]](https://github.com/apps/renovate))*
+- [`b379b3a`](https://github.com/iamvikshan/pedie/commit/b379b3a940c8d0c38ae84cea97b78a9c61485725) - **release**: v0.0.3 [skip ci] *(commit by [@iamvikshan](https://github.com/iamvikshan))*
+- [`1b5b70c`](https://github.com/iamvikshan/pedie/commit/1b5b70cda47cb26cb8da474b56d1da62328ec704) - **deps**: lock file maintenance *(PR [#111](https://github.com/iamvikshan/pedie/pull/111) by [@renovate[bot]](https://github.com/apps/renovate))*
+- [`c681152`](https://github.com/iamvikshan/pedie/commit/c68115295f229e3bc8a63537d41beddac3d4d347) - **release**: v0.1.0 [skip ci] *(commit by [@iamvikshan](https://github.com/iamvikshan))*
+- [`dc304cf`](https://github.com/iamvikshan/pedie/commit/dc304cfd3ada69b200677d5983b1ae78722a294c) - **release**: v0.1.1 [skip ci] *(commit by [@iamvikshan](https://github.com/iamvikshan))*
+- [`e6990a4`](https://github.com/iamvikshan/pedie/commit/e6990a43a35d3d8aa3939e85e74abaa6cce366f0) - **release**: v0.1.2 [skip ci] *(commit by [@iamvikshan](https://github.com/iamvikshan))*
+- [`fbca352`](https://github.com/iamvikshan/pedie/commit/fbca3521ad0f4c4c4ad009e57ae99966dd66ae17) - **release**: v0.1.3 [skip ci] *(commit by [@iamvikshan](https://github.com/iamvikshan))*
+- [`c5c9158`](https://github.com/iamvikshan/pedie/commit/c5c91583a1369b8e999b32e53a75d2254c215a30) - **release**: v0.2.0 [skip ci] *(commit by [@iamvikshan](https://github.com/iamvikshan))*
+- [`8987127`](https://github.com/iamvikshan/pedie/commit/89871275814c35079b02b68816e14947a0cd8bb2) - add variant image seed SQL for prod DB *(commit by [@iamvikshan](https://github.com/iamvikshan))*
+- [`3e73175`](https://github.com/iamvikshan/pedie/commit/3e7317565b5043480bf991db07b76bbd3bb32135) - **release**: v0.2.1 [skip ci] *(commit by [@iamvikshan](https://github.com/iamvikshan))*
+- [`b2376e6`](https://github.com/iamvikshan/pedie/commit/b2376e6d6fb50a9a89fd7b9940ecc5466a50f1f9) - symlink CLAUDE.md to AGENTS.md *(commit by [@iamvikshan](https://github.com/iamvikshan))*
+
+
 ## [v0.2.1] - 2026-07-21
 ### :bug: Bug Fixes
 - [`43a6ca6`](https://github.com/iamvikshan/pedie/commit/43a6ca6157caa53686076c8ee83104156e113d55) - **pdp**: show color section when only one color is available for the duo *(commit by [@iamvikshan](https://github.com/iamvikshan))*
@@ -445,3 +484,4 @@
 [v0.1.3]: https://github.com/iamvikshan/pedie/compare/v0.1.2...v0.1.3
 [v0.2.0]: https://github.com/iamvikshan/pedie/compare/v0.1.3...v0.2.0
 [v0.2.1]: https://github.com/iamvikshan/pedie/compare/v0.2.0...v0.2.1
+[v0.0.0-alpha.1]: https://github.com/iamvikshan/pedie/compare/v0.0.0-alpha.0...v0.0.0-alpha.1
