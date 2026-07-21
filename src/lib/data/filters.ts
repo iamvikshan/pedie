@@ -194,7 +194,7 @@ export type AvailableFilters = z.infer<typeof availableFiltersSchema>
 // Minimal facet-option types the sidebar and active-filters actually render.
 // Composed from origin supazod schemas via Pick — no padded rows.
 export type CategoryFacetOption = Pick<PublicCategoriesRow, "slug" | "name">
-export type BrandFacetOption = Pick<PublicBrandsRow, "slug" | "name" | "logo">
+export type BrandFacetOption = Pick<PublicBrandsRow, "slug" | "name">
 export type ColorFacetOption = Pick<
   PublicColorDictionaryRow,
   "name" | "hex_code" | "is_light"
@@ -223,8 +223,6 @@ export function mapAvailableFilters(available: AvailableFilters): UiFacets {
     brand: Object.entries(available.brands).map(([slug, b]) => ({
       slug,
       name: b.name,
-      // The facet payload does not carry brand logos; render pills without a logo.
-      logo: "",
     })),
     condition: Object.keys(available.conditions) as PublicConditionGrade[],
     storage: Object.keys(available.storages),
