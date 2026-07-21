@@ -186,15 +186,10 @@ export function ActiveFilters({
         return renderTextBadge("category", catSlug, catData?.name ?? catSlug)
       })}
 
-      {/* Brands (Rich) */}
+      {/* Brands */}
       {currentFilters.brand?.map((brandSlug: string) => {
         const brandData = availableFilters.brand.find(b => b.slug === brandSlug)
-        return renderRichBadge(
-          "brand",
-          brandSlug,
-          brandData?.name ?? brandSlug,
-          brandData?.logo ?? null,
-        )
+        return renderTextBadge("brand", brandSlug, brandData?.name ?? brandSlug)
       })}
       {/* Standard Text Badges */}
       {currentFilters.condition?.map((condition: string) =>
