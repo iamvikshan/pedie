@@ -56,6 +56,10 @@ export const pdpActiveOfferSchema = z.object({
   list_price: publicOffersRowSchema.shape.list_price,
   price: publicOffersRowSchema.shape.price,
   msrp: publicOffersRowSchema.shape.msrp,
+  // DB-computed savings vs new (msrp - price). get_pdp_data always emits these;
+  // optional because sibling offers (get_bag_item_siblings) don't. No client math.
+  savings_amount: publicOffersRowSchema.shape.price.optional(),
+  savings_pct: z.number().optional(),
   inventory_level: publicOffersRowSchema.shape.quantity,
   images: publicOffersRowSchema.shape.images,
   metadata: offerMetadataSchema.nullable().optional(),
