@@ -600,7 +600,7 @@ export type Database = {
           kes_usd_rate: number | null
           order_number: string | null
           payment_metadata: Json | null
-          payment_method: Database["public"]["Enums"]["payment_method"]
+          payment_method: Database["public"]["Enums"]["payment_method"] | null
           shipping_address: Json | null
           shipping_amount: number
           sid: string | null
@@ -629,7 +629,7 @@ export type Database = {
           kes_usd_rate?: number | null
           order_number?: string | null
           payment_metadata?: Json | null
-          payment_method?: Database["public"]["Enums"]["payment_method"]
+          payment_method?: Database["public"]["Enums"]["payment_method"] | null
           shipping_address?: Json | null
           shipping_amount?: number
           sid?: string | null
@@ -658,7 +658,7 @@ export type Database = {
           kes_usd_rate?: number | null
           order_number?: string | null
           payment_metadata?: Json | null
-          payment_method?: Database["public"]["Enums"]["payment_method"]
+          payment_method?: Database["public"]["Enums"]["payment_method"] | null
           shipping_address?: Json | null
           shipping_amount?: number
           sid?: string | null
