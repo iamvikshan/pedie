@@ -89,15 +89,6 @@ export function BagItem({ item, onUpdateQuantity, onRemove }: BagItemProps) {
               {[item.storage, item.color].filter(Boolean).join(" • ")}
             </span>
           )}
-
-          {item.offer_type === "preorder" && (
-            // Preorder is informational (blue-info), not a warning. The old
-            // `text-warning-dark` class resolved to an undefined CSS var and
-            // fell back to browser default (visible as red-ish in Chrome).
-            <span className='flex h-6 items-center rounded-full bg-info/10 px-2.5 text-[10px] font-bold text-info'>
-              Preorder
-            </span>
-          )}
         </div>
 
         {/* Quantity Stepper — replaces native <select>. The native option:checked
