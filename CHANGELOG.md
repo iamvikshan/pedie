@@ -1,4 +1,13 @@
 
+## [v0.0.2] - 2026-07-22
+### :bug: Bug Fixes
+- [`25da4a3`](https://github.com/iamvikshan/pedie/commit/25da4a3d8906648bef4217419c742c67bfa90871) - unblock guest checkout + payment killswitches + bag/PDP polish *(PR [#128](https://github.com/iamvikshan/pedie/pull/128) by [@iamvikshan](https://github.com/iamvikshan))*
+
+### :wrench: Chores
+- [`7ec7e2b`](https://github.com/iamvikshan/pedie/commit/7ec7e2b757b474b3ae31f8ec1ea142b88745fc61) - **deps**: update github-actions *(PR [#125](https://github.com/iamvikshan/pedie/pull/125) by [@renovate[bot]](https://github.com/apps/renovate))*
+- [`e34d655`](https://github.com/iamvikshan/pedie/commit/e34d6559b3fa4a382507a795691191a40fc3f1ee) - **config**: migrate config .github/renovate.json *(PR [#127](https://github.com/iamvikshan/pedie/pull/127) by [@renovate[bot]](https://github.com/apps/renovate))*
+
+
 ## [v0.0.1] - 2026-07-22
 ### :wrench: Chores
 - [`3a6901b`](https://github.com/iamvikshan/pedie/commit/3a6901b946c9e3a00849538ef71ba2ae542253c9) - **deps**: update actions/checkout action to v7.0.1 *(PR [#122](https://github.com/iamvikshan/pedie/pull/122) by [@renovate[bot]](https://github.com/apps/renovate))*
@@ -492,3 +501,4 @@
 [v0.2.1]: https://github.com/iamvikshan/pedie/compare/v0.2.0...v0.2.1
 [v0.0.0-alpha.1]: https://github.com/iamvikshan/pedie/compare/v0.0.0-alpha.0...v0.0.0-alpha.1
 [v0.0.1]: https://github.com/iamvikshan/pedie/compare/v0.0.0-alpha.1...v0.0.1
+[v0.0.2]: https://github.com/iamvikshan/pedie/compare/v0.0.1...v0.0.2
