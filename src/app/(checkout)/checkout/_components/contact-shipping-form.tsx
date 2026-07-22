@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useCallback } from "react"
 import { Input } from "@/components/ui/inputs/field"
+import { Dropdown } from "@/components/ui/inputs/dropdown"
+import { KENYA_COUNTY_OPTIONS } from "@/config/counties"
 import { Button } from "@/components/ui/button"
 import { Alert } from "@/components/ui/alert"
 import { updateDraftContact, updateDraftShipping } from "@/lib/actions/orders"
@@ -446,11 +448,6 @@ export function ShippingForm({
     void autoSave()
   }, [city_or_town, validateField, autoSave])
 
-  const handleBlurAddressRegion = useCallback(() => {
-    validateField("county", county)
-    void autoSave()
-  }, [county, validateField, autoSave])
-
   const handleChangeRecipientName = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const val = e.target.value
@@ -506,15 +503,12 @@ export function ShippingForm({
     [errors.city_or_town, validateField],
   )
 
-  const handleChangeAddressRegion = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const val = e.target.value
+  const handleSelectCounty = useCallback(
+    (val: string) => {
       setAddressRegion(val)
-      if (errors.county) {
-        validateField("county", val)
-      }
+      validateField("county", val)
     },
-    [errors.county, validateField],
+    [validateField],
   )
 
   const handleSubmit = useCallback(
@@ -687,14 +681,12 @@ export function ShippingForm({
           >
             County
           </label>
-          <Input
-            id='county'
-            type='text'
+          <Dropdown
+            name='county'
+            options={KENYA_COUNTY_OPTIONS}
             value={county}
-            onChange={handleChangeAddressRegion}
-            onBlur={handleBlurAddressRegion}
-            placeholder='e.g. Nairobi County'
-            size='lg'
+            onChange={handleSelectCounty}
+            placeholder='Select your county'
             required
           />
           {errors.county && (

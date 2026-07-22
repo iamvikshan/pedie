@@ -76,7 +76,12 @@ export default async function CheckoutPage({
       <div className='grid grid-cols-1 gap-10 lg:grid-cols-12'>
         {/* Accordion Flow Column */}
         <div className='lg:col-span-8 space-y-6'>
-          {status === "payment_due" && (
+          {/* Recovery banner is for a genuinely INCOMPLETE payment — one that
+              was initiated (gateway_transaction_id set) but never finished, so
+              a returning shopper can resume or cancel. It must NOT show on a
+              fresh order that merely reached the payment step, which is why we
+              gate on gateway_transaction_id rather than status alone. */}
+          {status === "payment_due" && order.gateway_transaction_id && (
             <PaymentRecovery
               orderId={order.id}
               orderNumber={order.order_number}
