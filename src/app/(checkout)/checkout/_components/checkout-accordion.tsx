@@ -137,7 +137,7 @@ function ContactStep({
             {isCompleted ? <TbCheck className='h-5 w-5' /> : "1"}
           </div>
           <div>
-            <h3 className='text-lg font-bold tracking-tight text-ink flex items-center gap-2'>
+            <h3 className='font-heading text-lg font-bold tracking-tight text-ink flex items-center gap-2'>
               <TbMail className='h-5 w-5 text-primary' />
               Contact Information
             </h3>
@@ -244,7 +244,7 @@ function DeliveryStep({
             {isCompleted ? <TbCheck className='h-5 w-5' /> : "2"}
           </div>
           <div>
-            <h3 className='text-lg font-bold tracking-tight text-ink flex items-center gap-2'>
+            <h3 className='font-heading text-lg font-bold tracking-tight text-ink flex items-center gap-2'>
               <TbTruck className='h-5 w-5 text-primary' />
               Delivery Address
             </h3>
@@ -348,9 +348,9 @@ function PaymentStep({
             3
           </div>
           <div>
-            <h3 className='text-lg font-bold tracking-tight text-ink flex items-center gap-2'>
+            <h3 className='font-heading text-lg font-bold tracking-tight text-ink flex items-center gap-2'>
               <TbCreditCard className='h-5 w-5 text-primary' />
-              Secure Deposit Payment
+              Payment
             </h3>
             {activeStep !== "payment" && (
               <p className='text-sm text-ink-muted mt-1'>
