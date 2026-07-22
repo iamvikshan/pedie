@@ -1,4 +1,10 @@
 
+## [v0.0.1] - 2026-07-22
+### :wrench: Chores
+- [`3a6901b`](https://github.com/iamvikshan/pedie/commit/3a6901b946c9e3a00849538ef71ba2ae542253c9) - **deps**: update actions/checkout action to v7.0.1 *(PR [#122](https://github.com/iamvikshan/pedie/pull/122) by [@renovate[bot]](https://github.com/apps/renovate))*
+- [`9c011b0`](https://github.com/iamvikshan/pedie/commit/9c011b092d0ec1ef923dd289850068004f328b5d) - **deps**: update dependency node to v22.23.1 *(PR [#123](https://github.com/iamvikshan/pedie/pull/123) by [@renovate[bot]](https://github.com/apps/renovate))*
+
+
 ## [v0.0.0-alpha.1] - 2026-07-21
 ### :sparkles: New Features
 - [`818935d`](https://github.com/iamvikshan/pedie/commit/818935dd89a12f6a22f81a6588d05b0a9e698748) - **storefront**: collection route, facet correctness, and single fetch path *(PR [#115](https://github.com/iamvikshan/pedie/pull/115) by [@iamvikshan](https://github.com/iamvikshan))*
@@ -485,3 +491,4 @@
 [v0.2.0]: https://github.com/iamvikshan/pedie/compare/v0.1.3...v0.2.0
 [v0.2.1]: https://github.com/iamvikshan/pedie/compare/v0.2.0...v0.2.1
 [v0.0.0-alpha.1]: https://github.com/iamvikshan/pedie/compare/v0.0.0-alpha.0...v0.0.0-alpha.1
+[v0.0.1]: https://github.com/iamvikshan/pedie/compare/v0.0.0-alpha.1...v0.0.1
