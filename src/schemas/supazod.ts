@@ -1720,9 +1720,22 @@ export const publicComputeVariantSlugArgsSchema = z.object({
 
 export const publicComputeVariantSlugReturnsSchema = z.string();
 
+export const publicConditionRankArgsSchema = z.object({
+  p_condition: publicConditionGradeSchema,
+});
+
+export const publicConditionRankReturnsSchema = z.number();
+
 export const publicGenRandomUuidV7ArgsSchema = z.never();
 
 export const publicGenRandomUuidV7ReturnsSchema = z.string();
+
+export const publicGetBagItemSiblingsArgsSchema = z.object({
+  p_order_item_id: z.string(),
+  p_session_id: z.string().optional(),
+});
+
+export const publicGetBagItemSiblingsReturnsSchema = jsonSchema;
 
 export const publicGetCategoryBreadcrumbCteArgsSchema = z.object({
   p_slug: z.string(),
@@ -1865,6 +1878,13 @@ export const publicOfferImageUrlsArgsSchema = z.object({
 });
 
 export const publicOfferImageUrlsReturnsSchema = z.array(z.string());
+
+export const publicRemoveBagItemArgsSchema = z.object({
+  p_order_item_id: z.string(),
+  p_session_id: z.string().optional(),
+});
+
+export const publicRemoveBagItemReturnsSchema = jsonSchema;
 
 export const publicSessionIdArgsSchema = z.never();
 
@@ -2167,11 +2187,23 @@ export type PublicComputeVariantSlugArgs = z.infer<
 export type PublicComputeVariantSlugReturns = z.infer<
   typeof publicComputeVariantSlugReturnsSchema
 >;
+export type PublicConditionRankArgs = z.infer<
+  typeof publicConditionRankArgsSchema
+>;
+export type PublicConditionRankReturns = z.infer<
+  typeof publicConditionRankReturnsSchema
+>;
 export type PublicGenRandomUuidV7Args = z.infer<
   typeof publicGenRandomUuidV7ArgsSchema
 >;
 export type PublicGenRandomUuidV7Returns = z.infer<
   typeof publicGenRandomUuidV7ReturnsSchema
+>;
+export type PublicGetBagItemSiblingsArgs = z.infer<
+  typeof publicGetBagItemSiblingsArgsSchema
+>;
+export type PublicGetBagItemSiblingsReturns = z.infer<
+  typeof publicGetBagItemSiblingsReturnsSchema
 >;
 export type PublicGetCategoryBreadcrumbCteArgs = z.infer<
   typeof publicGetCategoryBreadcrumbCteArgsSchema
@@ -2238,6 +2270,12 @@ export type PublicOfferImageUrlsArgs = z.infer<
 >;
 export type PublicOfferImageUrlsReturns = z.infer<
   typeof publicOfferImageUrlsReturnsSchema
+>;
+export type PublicRemoveBagItemArgs = z.infer<
+  typeof publicRemoveBagItemArgsSchema
+>;
+export type PublicRemoveBagItemReturns = z.infer<
+  typeof publicRemoveBagItemReturnsSchema
 >;
 export type PublicSessionIdArgs = z.infer<typeof publicSessionIdArgsSchema>;
 export type PublicSessionIdReturns = z.infer<

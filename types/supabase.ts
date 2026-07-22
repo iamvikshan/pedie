@@ -10,6 +10,11 @@ export type Json =
   | Json[]
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.5"
+  }
   public: {
     Tables: {
       attribute_options: {
@@ -1618,7 +1623,15 @@ export type Database = {
         Args: { p_color: string; p_parent_slug: string; p_storage: string }
         Returns: string
       }
+      condition_rank: {
+        Args: { p_condition: Database["public"]["Enums"]["condition_grade"] }
+        Returns: number
+      }
       gen_random_uuid_v7: { Args: never; Returns: string }
+      get_bag_item_siblings: {
+        Args: { p_order_item_id: string; p_session_id?: string }
+        Returns: Json
+      }
       get_category_breadcrumb_cte: {
         Args: { p_slug: string }
         Returns: {
@@ -1725,6 +1738,10 @@ export type Database = {
           p_variant_images: string[]
         }
         Returns: string[]
+      }
+      remove_bag_item: {
+        Args: { p_order_item_id: string; p_session_id?: string }
+        Returns: Json
       }
       session_id: { Args: never; Returns: string }
       url_encode: { Args: { p_input: string }; Returns: string }
@@ -1928,4 +1945,3 @@ export const Constants = {
     },
   },
 } as const
-

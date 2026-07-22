@@ -169,17 +169,41 @@ export async function removeOrderItem(
   try {
     const supabase = await createClient()
 
-    const { error: deleteError } = await supabase
-      .from("order_items")
-      .delete()
-      .eq("id", validatedOrderItemId)
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    const sessionId = user ? undefined : await getOrCreateSessionId()
 
-    if (deleteError) {
-      console.error("Error removing active order item:", deleteError)
-      return {
-        success: false,
-        error: "Failed to remove item from active order.",
-      }
+    // Guest-safe removal via SECURITY DEFINER RPC. A direct RLS-bound delete
+    // silently no-ops for guest bags (owned by sid, not user_id) — the old
+    // "cannot remove from bag" bug. The RPC validates ownership (user OR sid)
+    // and that the order is still an active bag.
+    const removeArgs: { p_order_item_id: string; p_session_id?: string } = {
+      p_order_item_id: validatedOrderItemId,
+    }
+    if (sessionId) removeArgs.p_session_id = sessionId
+
+    const removeResult = await runSafe(
+      rpcEffect(async () => {
+        const { data, error } = await supabase.rpc(
+          "remove_bag_item",
+          removeArgs,
+        )
+        if (error) throw error
+        return data
+      }, "remove_bag_item"),
+    )
+
+    if (!removeResult.ok) {
+      console.error({
+        action: "removeOrderItem.remove_bag_item",
+        orderItemId: validatedOrderItemId,
+        error: {
+          code: removeResult.error.code,
+          message: removeResult.error.message,
+        },
+      })
+      return { success: false, error: "Failed to remove item from bag." }
     }
 
     revalidatePath("/", "layout")
