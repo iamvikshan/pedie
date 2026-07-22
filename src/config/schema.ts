@@ -33,6 +33,12 @@ export const publicConfigSchema = z.object({
   r2Bucket: z.string().min(1),
 
   authDisabled: z.boolean(),
+
+  // Payment method feature flags — flip off during outages without a deploy.
+  // Both default to on; set NEXT_PUBLIC_MPESA_ENABLED=false (or paypal) to
+  // hide the option in the picker and short-circuit the server route.
+  mpesaEnabled: z.boolean(),
+  paypalEnabled: z.boolean(),
 })
 
 export type PublicConfig = z.infer<typeof publicConfigSchema>

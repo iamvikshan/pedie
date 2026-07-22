@@ -30,6 +30,12 @@ const sharedConfig = {
   },
   r2Bucket: "pedie-stuff",
   authDisabled: true,
+
+  // Payment killswitches. NEXT_PUBLIC_* so the flag reaches the client
+  // bundle at build time; default TRUE unless the env var is literally
+  // the string "false". Flip on Vercel and redeploy to disable a method.
+  mpesaEnabled: process.env.NEXT_PUBLIC_MPESA_ENABLED !== "false",
+  paypalEnabled: process.env.NEXT_PUBLIC_PAYPAL_ENABLED !== "false",
 }
 
 const envConfigs = {
@@ -55,6 +61,8 @@ export const R2_BUCKET = config.r2Bucket
 export const PAYPAL_API_URL = config.paypalApiUrl
 export const MPESA_API_URL = config.mpesaApiUrl
 export const AUTH_DISABLED = config.authDisabled
+export const MPESA_ENABLED = config.mpesaEnabled
+export const PAYPAL_ENABLED = config.paypalEnabled
 
 // Pre-resolved hostnames (DRY)
 export const SITE_DOMAIN = new URL(SITE_URL).hostname
