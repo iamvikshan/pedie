@@ -54,7 +54,7 @@
   },
   "devDependencies": {
     "@e18e/eslint-plugin": "^0.5.1",
-    "@happy-dom/global-registrator": "^20.11.0",
+    "@happy-dom/global-registrator": "^20.11.1",
     "@playwright/test": "^1.61.1",
     "@tailwindcss/postcss": "^4.3.3",
     "@testing-library/dom": "^10.4.1",
