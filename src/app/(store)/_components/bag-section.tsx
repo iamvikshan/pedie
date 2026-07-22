@@ -1,12 +1,13 @@
 "use client"
 
-import { BagItem } from "./bag-item"
+import { ProductStack } from "./product-stack"
 import { BagSummary } from "./bag-summary"
 import { Button } from "@components/ui/button"
 import { TbLoader2, TbChevronDown } from "react-icons/tb"
-import { updateOrderItemQuantity, removeOrderItem } from "@lib/actions/orders"
+import { removeOrderItem } from "@lib/actions/orders"
 import { useOptimistic, useTransition, useCallback, useState } from "react"
 import type { ActiveBag } from "@data/orders"
+import type { BagItemRow } from "./bag-drawer"
 
 const BAG_LABEL: Record<string, string> = {
   standard: "In-Stock",
@@ -19,11 +20,30 @@ export type BagSectionProps = {
   defaultExpanded?: boolean
 }
 
+// Group a bag's lines by product, preserving first-seen order. Units of the
+// same product form one 3D stack; distinct products render as separate stacks.
+function groupByProduct(items: BagItemRow[]): BagItemRow[][] {
+  const order: string[] = []
+  const groups = new Map<string, BagItemRow[]>()
+  for (const item of items) {
+    const key = item.product_id ?? item.order_item_id ?? item.offer_id ?? ""
+    const existing = groups.get(key)
+    if (existing) {
+      existing.push(item)
+    } else {
+      groups.set(key, [item])
+      order.push(key)
+    }
+  }
+  return order.map(key => groups.get(key) ?? [])
+}
+
 /**
  * One bag in the drawer. Standard and preorder bags never mix, so each is a
  * self-contained section with its own optimistic item state, totals, and
- * checkout button (bags are checked out independently). Collapsible so the
- * stale bag can sit collapsed above the active one.
+ * checkout button (bags are checked out independently). Lines are grouped by
+ * product into stacks. Collapsible so the stale bag can sit collapsed above
+ * the active one.
  */
 export function BagSection({
   bag,
@@ -37,38 +57,18 @@ export function BagSection({
   }, [])
   const bagType = bag.order.bag_type
 
+  // Optimistic removal only — quantity is not editable (unique units); adding a
+  // sibling goes through the server action + revalidation, not optimistic state.
   const [optimisticItems, setOptimisticItems] = useOptimistic(
     bag.items,
-    (
-      state,
-      action: { type: "update" | "delete"; id: string; quantity?: number },
-    ) => {
-      if (action.type === "delete") {
-        return state.filter(item => item.order_item_id !== action.id)
-      }
-      return state.map(item =>
-        item.order_item_id === action.id
-          ? { ...item, quantity: action.quantity ?? 1 }
-          : item,
-      )
-    },
-  )
-
-  const handleUpdateQuantity = useCallback(
-    (orderItemId: string, quantity: number) => {
-      startTransition(async () => {
-        setOptimisticItems({ type: "update", id: orderItemId, quantity })
-        const res = await updateOrderItemQuantity(orderItemId, quantity)
-        if (!res.success) console.error("Failed to update item quantity:", res)
-      })
-    },
-    [setOptimisticItems],
+    (state, removedId: string) =>
+      state.filter(item => item.order_item_id !== removedId),
   )
 
   const handleRemove = useCallback(
     (orderItemId: string) => {
       startTransition(async () => {
-        setOptimisticItems({ type: "delete", id: orderItemId })
+        setOptimisticItems(orderItemId)
         const res = await removeOrderItem(orderItemId)
         if (!res.success) console.error("Failed to remove item:", res)
       })
@@ -78,7 +78,8 @@ export function BagSection({
 
   if (optimisticItems.length === 0) return null
 
-  const count = optimisticItems.reduce((s, i) => s + (i.quantity ?? 1), 0)
+  const count = optimisticItems.length
+  const groups = groupByProduct(optimisticItems)
 
   return (
     <section className='flex flex-col gap-4 border-b border-border/40 pb-6 last:border-0'>
@@ -103,11 +104,10 @@ export function BagSection({
       {expanded && (
         <>
           <div className='flex flex-col gap-4'>
-            {optimisticItems.map(item => (
-              <BagItem
-                key={item.order_item_id ?? item.offer_id}
-                item={item}
-                onUpdateQuantity={handleUpdateQuantity}
+            {groups.map(group => (
+              <ProductStack
+                key={group[0]?.product_id ?? group[0]?.order_item_id}
+                items={group}
                 onRemove={handleRemove}
               />
             ))}

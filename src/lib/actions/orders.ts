@@ -9,6 +9,10 @@ import { getOrCreateSessionId } from "@lib/session"
 import { createClient } from "@lib/supabase/server"
 import { postalAddressSchema } from "@schemas/checkout"
 import {
+  bagItemSiblingsResponseSchema,
+  type BagItemSibling,
+} from "@schemas/offers"
+import {
   publicOrderItemsInsertSchema,
   publicOrderItemsRowSchema,
 } from "@schemas/supazod"
@@ -104,49 +108,70 @@ export async function addOrderItem(
 }
 
 /**
- * Updates the quantity of a specific active order item. If the quantity is set to 0,
- * delegates the operation to removeOrderItem.
+ * Ranked sibling units for a bag line — alternate physical units of the same
+ * product the shopper can add. All ranking (same variant first, then nearest
+ * condition, then cheapest) is computed by the get_bag_item_siblings RPC; this
+ * action resolves the caller (user OR guest session) and parses the DB-emitted
+ * list. Guest-safe via the SECURITY DEFINER RPC.
  */
-export async function updateOrderItemQuantity(
+export async function getBagItemSiblings(
   orderItemId: string,
-  quantity: number,
-): Promise<ActionResponse> {
+): Promise<
+  | { success: true; siblings: BagItemSibling[] }
+  | { success: false; error: string }
+> {
   const idValidation = publicOrderItemsRowSchema.shape.id.safeParse(orderItemId)
   if (!idValidation.success) {
     return { success: false, error: "Invalid order item ID." }
   }
-
-  const quantityValidation =
-    publicOrderItemsInsertSchema.shape.quantity.safeParse(quantity)
-  if (!quantityValidation.success) {
-    return { success: false, error: "Invalid quantity." }
-  }
-
   const validatedOrderItemId = idValidation.data
-  const validatedQuantity = quantityValidation.data
-
-  if (validatedQuantity === 0) {
-    return removeOrderItem(validatedOrderItemId)
-  }
 
   try {
     const supabase = await createClient()
 
-    const { error: updateError } = await supabase
-      .from("order_items")
-      .update({ quantity: validatedQuantity })
-      .eq("id", validatedOrderItemId)
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    const sessionId = user ? undefined : await getOrCreateSessionId()
 
-    if (updateError) {
-      console.error("Error updating active order item quantity:", updateError)
-      return { success: false, error: "Failed to update quantity." }
+    const siblingArgs: { p_order_item_id: string; p_session_id?: string } = {
+      p_order_item_id: validatedOrderItemId,
+    }
+    if (sessionId) siblingArgs.p_session_id = sessionId
+
+    const result = await runSafe(
+      rpcEffect(async () => {
+        const { data, error } = await supabase.rpc(
+          "get_bag_item_siblings",
+          siblingArgs,
+        )
+        if (error) throw error
+        return data
+      }, "get_bag_item_siblings"),
+    )
+
+    if (!result.ok) {
+      console.error({
+        action: "getBagItemSiblings.get_bag_item_siblings",
+        orderItemId: validatedOrderItemId,
+        error: { code: result.error.code, message: result.error.message },
+      })
+      return { success: false, error: "Failed to load similar units." }
     }
 
-    revalidatePath("/", "layout")
-    return { success: true }
+    const parsed = bagItemSiblingsResponseSchema.safeParse(result.data)
+    if (!parsed.success) {
+      console.error({
+        action: "getBagItemSiblings.parse",
+        issues: parsed.error.issues,
+      })
+      return { success: false, error: "Unexpected siblings payload." }
+    }
+
+    return { success: true, siblings: parsed.data }
   } catch (error) {
     console.error(
-      "Unexpected error in updateOrderItemQuantity Server Action:",
+      "Unexpected error in getBagItemSiblings Server Action:",
       error,
     )
     return { success: false, error: "An unexpected error occurred." }

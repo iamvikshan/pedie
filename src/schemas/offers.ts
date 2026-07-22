@@ -112,6 +112,12 @@ export const activeOfferAirlockSchema = pdpActiveOfferSchema.extend({
   product_id: publicProductVariantsRowSchema.shape.id.optional(),
 })
 
+// get_bag_item_siblings emits the same per-offer shape as get_pdp_data (offer
+// fields + the variant's color/storage), so a bag sibling suggestion IS an
+// active offer. The picker renders the DB-ranked list verbatim.
+export type BagItemSibling = z.infer<typeof activeOfferAirlockSchema>
+export const bagItemSiblingsResponseSchema = z.array(activeOfferAirlockSchema)
+
 // Sibling variant after flattening: offers are hoisted into active_offers.
 export const siblingVariantAirlockSchema = pdpSiblingVariantSchema.omit({
   offers: true,
