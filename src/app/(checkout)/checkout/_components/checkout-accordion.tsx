@@ -28,16 +28,34 @@ export function CheckoutAccordion({
   isAuthenticated,
 }: CheckoutAccordionProps) {
   const [showInlineSignIn, setShowInlineSignIn] = useState(false)
+  // A shopper can reopen a completed step to fix a typo. This override wins
+  // over the DB-derived step, but only while the order is still an editable
+  // bag — once it freezes to payment_due, contact/address are locked.
+  const [editingStep, setEditingStep] = useState<"contact" | "delivery" | null>(
+    null,
+  )
 
   // Zombie UI - Derive active states purely from DB row data
   const isContactCompleted = !!order.contact_email
   const isDeliveryCompleted = !!order.contact_email && !!order.shipping_address
+  const isEditable = order.status === "bag"
 
-  const activeStep: "contact" | "delivery" | "payment" = !order.contact_email
+  const derivedStep: "contact" | "delivery" | "payment" = !order.contact_email
     ? "contact"
     : !order.shipping_address
       ? "delivery"
       : "payment"
+  const activeStep = editingStep && isEditable ? editingStep : derivedStep
+
+  const clearEditing = useCallback(() => {
+    setEditingStep(null)
+  }, [])
+  const handleEditContact = useCallback(() => {
+    setEditingStep("contact")
+  }, [])
+  const handleEditDelivery = useCallback(() => {
+    setEditingStep("delivery")
+  }, [])
 
   const parsedAddressResult = postalAddressSchema
     .partial()
@@ -53,6 +71,9 @@ export function CheckoutAccordion({
         orderId={order.id}
         activeStep={activeStep}
         isCompleted={isContactCompleted}
+        isEditable={isEditable}
+        onEdit={handleEditContact}
+        onEditComplete={clearEditing}
         email={order.contact_email}
         phone={order.contact_phone}
         prefillData={prefillData}
@@ -66,6 +87,9 @@ export function CheckoutAccordion({
         orderId={order.id}
         activeStep={activeStep}
         isCompleted={isDeliveryCompleted}
+        isEditable={isEditable}
+        onEdit={handleEditDelivery}
+        onEditComplete={clearEditing}
         shippingAddress={shippingAddress}
         contactPhone={order.contact_phone}
         prefillData={prefillData}
@@ -90,6 +114,9 @@ type ContactStepProps = {
   orderId: string
   activeStep: "contact" | "delivery" | "payment"
   isCompleted: boolean
+  isEditable: boolean
+  onEdit: () => void
+  onEditComplete: () => void
   email: string | null
   phone: string | null
   prefillData: CheckoutPrefillData | null
@@ -102,6 +129,9 @@ function ContactStep({
   orderId,
   activeStep,
   isCompleted,
+  isEditable,
+  onEdit,
+  onEditComplete,
   email,
   phone,
   prefillData,
@@ -153,6 +183,15 @@ function ContactStep({
             )}
           </div>
         </div>
+        {isEditable && isCompleted && activeStep !== "contact" && (
+          <button
+            type='button'
+            onClick={onEdit}
+            className='shrink-0 text-xs font-semibold text-primary underline-offset-4 hover:underline'
+          >
+            Edit
+          </button>
+        )}
       </div>
 
       {activeStep === "contact" && (
@@ -180,6 +219,7 @@ function ContactStep({
             defaultEmail={email}
             defaultPhone={phone}
             prefillData={prefillData}
+            onSuccess={onEditComplete}
           />
         </div>
       )}
@@ -191,6 +231,9 @@ type DeliveryStepProps = {
   orderId: string
   activeStep: "contact" | "delivery" | "payment"
   isCompleted: boolean
+  isEditable: boolean
+  onEdit: () => void
+  onEditComplete: () => void
   shippingAddress: z.infer<
     ReturnType<typeof postalAddressSchema.partial>
   > | null
@@ -202,6 +245,9 @@ function DeliveryStep({
   orderId,
   activeStep,
   isCompleted,
+  isEditable,
+  onEdit,
+  onEditComplete,
   shippingAddress,
   contactPhone,
   prefillData,
@@ -260,6 +306,15 @@ function DeliveryStep({
             )}
           </div>
         </div>
+        {isEditable && isCompleted && activeStep !== "delivery" && (
+          <button
+            type='button'
+            onClick={onEdit}
+            className='shrink-0 text-xs font-semibold text-primary underline-offset-4 hover:underline'
+          >
+            Edit
+          </button>
+        )}
       </div>
 
       {activeStep === "delivery" && (
@@ -272,6 +327,7 @@ function DeliveryStep({
             defaultAddress={shippingAddress}
             defaultPhone={contactPhone}
             prefillData={prefillData}
+            onSuccess={onEditComplete}
           />
         </div>
       )}
