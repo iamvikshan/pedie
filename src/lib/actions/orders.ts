@@ -426,6 +426,11 @@ export async function submitOrder(
       return { success: false, error: "Order not found." }
     }
 
+    // Idempotent for freeze-on-pay: an already-frozen order is a no-op success,
+    // so the payment components can call this at pay time (and on retry) safely.
+    if (order.status === "payment_due") {
+      return { success: true, orderId: validatedOrderId }
+    }
     if (order.status !== "bag") {
       return { success: false, error: "Order is not in bag state." }
     }

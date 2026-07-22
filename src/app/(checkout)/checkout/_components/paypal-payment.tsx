@@ -1,6 +1,7 @@
 "use client"
 
 import { Button } from "@components/ui/button"
+import { submitOrder } from "@lib/actions/orders"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { z } from "zod"
 
@@ -53,9 +54,20 @@ export function PaypalPayment({
 
   const handlePay = useCallback(async () => {
     setStatus("creating")
-    setMessage("Creating PayPal order...")
+    setMessage("Confirming your order...")
 
     try {
+      // Freeze-on-pay: the order stayed an editable bag until now. Freeze it to
+      // payment_due (idempotent) right before creating the PayPal order.
+      const freeze = await submitOrder(order_id)
+      if (!freeze.success) {
+        setStatus("failed")
+        setMessage(freeze.error)
+        onError(freeze.error)
+        return
+      }
+
+      setMessage("Creating PayPal order...")
       const res = await fetch("/api/payments/paypal/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation"
 import { useCallback, useState } from "react"
 import { TbCheck, TbCreditCard, TbMail, TbTruck } from "react-icons/tb"
 import type { z } from "zod"
-import { CheckoutSubmit } from "./checkout-submit"
 import { ContactForm, ShippingForm } from "./contact-shipping-form"
 import { InlineSignIn } from "./inline-sign-in"
 import { MpesaPayment } from "./mpesa-payment"
@@ -17,14 +16,17 @@ import { PaypalPayment } from "./paypal-payment"
 type CheckoutAccordionProps = {
   order: z.infer<typeof publicOrdersRowSchema>
   prefillData: CheckoutPrefillData | null
-  itemsCount: number
+  // Live deposit/total from vw_bag_totals — correct for a bag (live) and a
+  // frozen order alike. Freeze-on-pay needs the live value before the order
+  // is committed, so we never read order.amount_due_now (0 until frozen).
+  amountDueNow: number
   isAuthenticated: boolean
 }
 
 export function CheckoutAccordion({
   order,
   prefillData,
-  itemsCount,
+  amountDueNow,
   isAuthenticated,
 }: CheckoutAccordionProps) {
   const [showInlineSignIn, setShowInlineSignIn] = useState(false)
@@ -99,12 +101,8 @@ export function CheckoutAccordion({
       <PaymentStep
         activeStep={activeStep}
         orderId={order.id}
-        contactEmail={order.contact_email}
         contactPhone={order.contact_phone}
-        shippingAddress={shippingAddress}
-        itemsCount={itemsCount}
-        orderStatus={order.status}
-        amountDueNow={order.amount_due_now}
+        amountDueNow={amountDueNow}
       />
     </div>
   )
@@ -338,24 +336,14 @@ function DeliveryStep({
 type PaymentStepProps = {
   activeStep: "contact" | "delivery" | "payment"
   orderId: string
-  contactEmail: string | null
   contactPhone: string | null
-  shippingAddress: z.infer<
-    ReturnType<typeof postalAddressSchema.partial>
-  > | null
-  itemsCount: number
-  orderStatus: string
   amountDueNow: number
 }
 
 function PaymentStep({
   activeStep,
   orderId,
-  contactEmail,
   contactPhone,
-  shippingAddress,
-  itemsCount,
-  orderStatus,
   amountDueNow,
 }: PaymentStepProps) {
   const router = useRouter()
@@ -419,55 +407,40 @@ function PaymentStep({
 
       {activeStep === "payment" && (
         <div className='mt-6 border-t border-border/30 pt-6 animate-fadeIn space-y-6'>
-          {orderStatus === "payment_due" ? (
-            <>
-              {paymentError && (
-                <div className='rounded-lg bg-error-bg text-error p-3 text-sm'>
-                  {paymentError}
-                </div>
-              )}
+          {paymentError && (
+            <div className='rounded-lg bg-error-bg text-error p-3 text-sm'>
+              {paymentError}
+            </div>
+          )}
 
-              <PaymentSelector
-                selected={selectedMethod}
-                onSelect={setSelectedMethod}
+          {/* Freeze-on-pay: methods show as soon as delivery is done. The order
+              stays an editable bag until the shopper initiates payment, at which
+              point the payment component freezes it (submitOrder). */}
+          <PaymentSelector
+            selected={selectedMethod}
+            onSelect={setSelectedMethod}
+          />
+
+          {selectedMethod === "mpesa" && (
+            <div className='border-t border-border/30 pt-6 animate-fadeIn'>
+              <MpesaPayment
+                amount={amountDueNow}
+                order_id={orderId}
+                phone={contactPhone}
+                onSuccess={handleMpesaSuccess}
+                onError={handlePaymentError}
               />
+            </div>
+          )}
 
-              {selectedMethod === "mpesa" && (
-                <div className='border-t border-border/30 pt-6 animate-fadeIn'>
-                  <MpesaPayment
-                    amount={amountDueNow}
-                    order_id={orderId}
-                    phone={contactPhone}
-                    onSuccess={handleMpesaSuccess}
-                    onError={handlePaymentError}
-                  />
-                </div>
-              )}
-
-              {selectedMethod === "paypal" && (
-                <div className='border-t border-border/30 pt-6 animate-fadeIn'>
-                  <PaypalPayment
-                    order_id={orderId}
-                    onSuccess={handlePaypalSuccess}
-                    onError={handlePaymentError}
-                  />
-                </div>
-              )}
-            </>
-          ) : (
-            <>
-              <p className='text-sm text-ink-muted mb-4'>
-                Review your information above, then proceed to finalize your
-                order.
-              </p>
-              <CheckoutSubmit
-                orderId={orderId}
-                contactEmail={contactEmail}
-                contactPhone={contactPhone}
-                shippingAddress={shippingAddress}
-                itemsCount={itemsCount}
+          {selectedMethod === "paypal" && (
+            <div className='border-t border-border/30 pt-6 animate-fadeIn'>
+              <PaypalPayment
+                order_id={orderId}
+                onSuccess={handlePaypalSuccess}
+                onError={handlePaymentError}
               />
-            </>
+            </div>
           )}
         </div>
       )}

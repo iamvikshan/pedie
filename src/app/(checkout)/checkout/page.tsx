@@ -9,6 +9,7 @@ import { redirect } from "next/navigation"
 import { CheckoutAccordion } from "./_components/checkout-accordion"
 import { OrderSummary } from "./_components/order-summary"
 import { PaymentRecovery } from "./_components/payment-recovery"
+import { CheckoutTrust } from "./_components/checkout-trust"
 
 async function resolveAndVerifyOrder(
   orderIdParam: string | string[] | undefined,
@@ -95,14 +96,15 @@ export default async function CheckoutPage({
           <CheckoutAccordion
             order={order}
             prefillData={prefillData}
-            itemsCount={items.length}
+            amountDueNow={totals.amount_due_now ?? 0}
             isAuthenticated={Boolean(user)}
           />
         </div>
 
         {/* Sticky Summary Column */}
-        <div className='lg:col-span-4 lg:sticky lg:top-28 h-fit'>
+        <div className='lg:col-span-4 lg:sticky lg:top-28 h-fit space-y-4'>
           <OrderSummary order={order} items={items} totals={totals} />
+          <CheckoutTrust />
         </div>
       </div>
     </div>
