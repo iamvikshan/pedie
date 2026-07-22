@@ -1,5 +1,7 @@
 import { getOrderById } from "@/lib/data/orders"
 import { getUser } from "@/lib/auth"
+import { getSessionId } from "@/lib/session"
+import { PAYPAL_ENABLED } from "@/config"
 import { createPayPalOrder, getApprovalUrl } from "@lib/payments/paypal"
 import { createRateLimiter } from "@lib/security/rateLimit"
 import { NextResponse } from "next/server"
@@ -12,15 +14,28 @@ const rateLimiter = createRateLimiter("paypal-create", {
 })
 
 export async function POST(request: Request) {
+  // Killswitch: fail fast before touching the PayPal SDK.
+  if (!PAYPAL_ENABLED) {
+    return NextResponse.json(
+      { error: "PayPal payments are temporarily unavailable." },
+      { status: 503 },
+    )
+  }
+
   return Effect.runPromise(
     Effect.gen(function* () {
+      // Guest-friendly auth: identity is (user OR session id) — same pattern the
+      // checkout page's resolveAndVerifyOrder uses. DB enforces that every order
+      // has one owner via CHECK (user_id IS NOT NULL OR sid IS NOT NULL).
       const user = yield* Effect.promise(() => getUser())
-      if (!user) {
+      const sid = user ? null : yield* Effect.promise(() => getSessionId())
+      if (!user && !sid) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
       }
+      const rateLimitKey = user?.id ?? sid!
 
       const { success } = yield* Effect.promise(() =>
-        rateLimiter.limit(user.id),
+        rateLimiter.limit(rateLimitKey),
       )
       if (!success) {
         return NextResponse.json(
@@ -45,7 +60,11 @@ export async function POST(request: Request) {
       const { order_id } = parsedBody.data
 
       const order = yield* Effect.promise(() => getOrderById(order_id))
-      if (!order || order.user_id !== user.id) {
+      const owned =
+        !!order &&
+        ((user != null && order.user_id === user.id) ||
+          (sid != null && order.sid === sid))
+      if (!owned) {
         return NextResponse.json(
           { error: "Order not available" },
           { status: 400 },

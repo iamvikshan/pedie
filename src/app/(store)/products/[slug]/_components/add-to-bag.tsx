@@ -6,7 +6,6 @@ import { Button } from "@components/ui/button"
 import type { getStorefrontPDP } from "@data/offers"
 import { useCallback, useTransition } from "react"
 import { addOrderItem } from "@lib/actions/orders"
-import { useBagStore } from "@/store/bagStore"
 import { useToastStore } from "@/store/toastStore"
 import {
   TbLoader2,
@@ -31,9 +30,14 @@ export type AddToBagProps = {
 export function AddToBag({ product, offer }: AddToBagProps) {
   const { cta } = offer
   const [isPending, startTransition] = useTransition()
-  const openBagDrawer = useBagStore(s => s.openBagDrawer)
   const addToast = useToastStore(s => s.addToast)
 
+  // NOTE: We intentionally do NOT open the bag drawer on add. Toast + the
+  // header bag counter (which updates via revalidatePath on the server action)
+  // are the only signals — the drawer opens only when the user clicks the
+  // bag icon. This kills two symptoms at once: the "bag draws empty then
+  // items appear" race (drawer no longer opens ahead of the revalidation)
+  // and the "flow-breaking auto-slide" that interrupted continued shopping.
   const handleAddToBag = useCallback(() => {
     startTransition(async () => {
       const res = await addOrderItem(offer.offer_id)
@@ -43,7 +47,6 @@ export function AddToBag({ product, offer }: AddToBagProps) {
           description: `${product.product_name} has been added to your bag.`,
           type: "success",
         })
-        openBagDrawer()
       } else {
         addToast({
           title: "Failed to add",
@@ -52,7 +55,7 @@ export function AddToBag({ product, offer }: AddToBagProps) {
         })
       }
     })
-  }, [addToast, openBagDrawer, offer.offer_id, product.product_name])
+  }, [addToast, offer.offer_id, product.product_name])
 
   // Off-platform routes (affiliate / WhatsApp) render as external links.
   if (cta.kind !== "add_to_bag") {

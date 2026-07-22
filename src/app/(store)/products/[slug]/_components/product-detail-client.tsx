@@ -153,7 +153,7 @@ export default function ProductDetailClient({
 
   const renderMobileHeader = () => (
     <div className='md:hidden flex flex-col gap-1 mb-4'>
-      <h1 className='text-3xl font-extrabold tracking-tight text-ink'>
+      <h1 className='font-heading text-3xl font-extrabold tracking-tight text-ink'>
         {product.brand_name} {product.product_name}
       </h1>
       <span className='text-sm font-semibold text-ink-muted capitalize'>

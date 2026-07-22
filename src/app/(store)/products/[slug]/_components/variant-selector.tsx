@@ -20,6 +20,22 @@ type VariantSelectorProps = {
   disabled?: boolean
 }
 
+// Best-to-worst quality tiers for the condition chip order. Matches the
+// DESIGN.md condition palette (new = teal, premium = violet, excellent = green,
+// good = sky, acceptable = amber, for_parts = slate). Grades not in this map
+// sort to the end so unknown enum values remain visible.
+const CONDITION_QUALITY_ORDER: Record<string, number> = {
+  brand_new: 0,
+  new: 0,
+  like_new: 1,
+  premium: 2,
+  excellent: 3,
+  very_good: 4,
+  good: 5,
+  acceptable: 6,
+  for_parts: 7,
+}
+
 export default function VariantSelector({
   siblings,
   currentSlug,
@@ -37,16 +53,24 @@ export default function VariantSelector({
   // ── Persistent axes (always show all family options) ──────────────────
 
   // Conditions: every condition grade the product family has, across ALL
-  // variants. Not filtered by storage or color — always clickable.
+  // variants. Not filtered by storage or color — always clickable. We keep
+  // the cheapest offer per condition (so the "from KES X" label reflects
+  // that grade's entry price), then order the chips by CONDITION QUALITY
+  // rather than by price so "New" doesn't land awkwardly in the middle of
+  // the list. Order matches DESIGN.md's condition palette (new → for_parts).
   const uniqueConditions = useMemo(() => {
     const map = new Map<string, (typeof offers)[number]>()
-    const sorted = [...offers].sort((a, b) => a.price - b.price)
-    for (const offer of sorted) {
+    const cheapestFirst = [...offers].sort((a, b) => a.price - b.price)
+    for (const offer of cheapestFirst) {
       if (!map.has(offer.condition)) {
         map.set(offer.condition, offer)
       }
     }
-    return [...map.values()]
+    return [...map.values()].sort(
+      (a, b) =>
+        (CONDITION_QUALITY_ORDER[a.condition] ?? 99) -
+        (CONDITION_QUALITY_ORDER[b.condition] ?? 99),
+    )
   }, [offers])
 
   // Storages: every storage option across ALL siblings. Not filtered by

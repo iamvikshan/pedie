@@ -30,6 +30,7 @@ type OrderDetail = Pick<
   PublicOrdersRow,
   | "id"
   | "user_id"
+  | "sid"
   | "status"
   | "created_at"
   | "payment_method"
@@ -221,6 +222,7 @@ export async function getOrderById(
                 return {
                   id: parsedOrder.id,
                   user_id: parsedOrder.user_id,
+                  sid: parsedOrder.sid,
                   status: parsedOrder.status,
                   created_at: parsedOrder.created_at,
                   payment_method: parsedOrder.payment_method,
