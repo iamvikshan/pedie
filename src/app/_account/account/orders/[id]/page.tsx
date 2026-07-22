@@ -5,7 +5,7 @@ import { requireAuth } from "@lib/auth"
 import { getOrderById, getTransactionForOrder } from "@/lib/data/orders"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { shippingAddressSchema } from "@/app/(checkout)/checkout/_components/shipping-form"
+import { shippingAddressSchema } from "@schemas/checkout"
 
 export default async function AccountOrderDetailPage({
   params,

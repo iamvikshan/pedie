@@ -7,6 +7,7 @@
       "{home}/.gemini/config",
       "{home}/.gemini/antigravity-cli/antigravity-oauth-token",
       "{home}/.gemini/antigravity-cli/settings.json",
+      "{home}/.gemini/antigravity-cli/jetski_state.pbtxt",
       "{home}/.atlasrc",
       "{home}/.rlscleanerrc ",
       "{home}/.omniroute",

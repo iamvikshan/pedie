@@ -2,9 +2,9 @@
 set -euo pipefail
 
 # Inject wiki index
-if [[ -f "wiki/index.md" ]]; then
+if [[ -f "openwiki/index.md" ]]; then
   echo "--- WIKI INDEX (reference) ---"
-  head -50 "wiki/index.md"
+  head -50 "openwiki/index.md"
   echo "--- END WIKI INDEX ---"
 fi
 

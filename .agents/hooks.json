@@ -6,13 +6,13 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun \".agents/skills/impeccable/scripts/hook.mjs\"",
+            "command": "bun \"${WORKSPACE_ROOT}/.agents/skills/impeccable/scripts/hook.mjs\"",
             "timeout": 5,
             "statusMessage": "Checking UI changes"
           },
           {
             "type": "command",
-            "command": ".agents/hooks/post-format.sh",
+            "command": "${WORKSPACE_ROOT}/.agents/hooks/post-format.sh",
             "timeout": 15
           }
         ]
@@ -24,24 +24,25 @@
         "hooks": [
           {
             "type": "command",
-            "command": ".agents/hooks/verify-naming.sh",
+            "command": "${WORKSPACE_ROOT}/.agents/hooks/verify-naming.sh",
             "timeout": 5
           },
           {
             "type": "command",
-            "command": ".agents/hooks/verify-no-ban.sh",
+            "command": "${WORKSPACE_ROOT}/.agents/hooks/verify-no-ban.sh",
             "timeout": 5
           }
         ]
       }
     ],
 
-    "PreInvocation": [
+    "SessionStart": [
       {
+        "matcher": "startup|clear|compact",
         "hooks": [
           {
             "type": "command",
-            "command": ".agents/hooks/load-context.sh",
+            "command": "${WORKSPACE_ROOT}/.agents/hooks/load-context.sh",
             "timeout": 5
           }
         ]

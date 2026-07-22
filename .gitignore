@@ -57,3 +57,4 @@ scripts/extract_legacy.ts
 .opencode/
 opencode.json
 .cursor
+conversation_history/

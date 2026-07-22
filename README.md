@@ -16,15 +16,16 @@ and Zod.
 ## Project Hub
 
 This repository consolidates system guidelines and technical documentation
-inside the wiki directory.
+inside the openwiki/ directory.
 
-- **Wiki Sitemap**: Refer to [wiki/index.md](wiki/index.md) for the sitemap and
-  indexing of all content pages (including Design System, Application
-  Architecture, Database relational schemas, and Logistics processes).
-- **Workspace Roadmap**: Refer to [wiki/roadmap.md](wiki/roadmap.md) for active
+- **Wiki Sitemap**: Refer to [openwiki/index.md](openwiki/index.md) for the
+  sitemap and indexing of all content pages (including Design System,
+  Application Architecture, Database relational schemas, and Logistics
+  processes).
+- **Workspace Roadmap**: Refer to [ROADMAP.md](ROADMAP.md) for active
   implementation phases and detours (max 254 lines).
-- **Directory Structure**: Refer to [wiki/tree.md](wiki/tree.md) for the tree of
-  tracked files.
+- **Directory Structure**: Refer to [openwiki/tree.md](openwiki/tree.md) for the
+  tree of tracked files.
 
 ## Developer Quick Start
 

@@ -18,77 +18,72 @@
 Refurbished electronics e-commerce platform built on Next.js + Supabase + Zod +
 EffectJS. All operations and development adhere to the protocols below.
 
-## Wiki
+## Wiki & Rules Architecture
 
-A curated wiki lives in `wiki/`. Relevant pages are read before answering
-architectural questions, creating tables, or modifying data pipelines.
-
-- `wiki/index.md` — Sitemap with one-line summaries. Read first.
-- `wiki/log.md` — Chronological ingestion, update, and lint audit log.
-- `wiki/roadmap.md` — High-level milestone and feature completion log.
-- `wiki/<topic>.md` — Content pages.
-
-Missing pages signal an ingestion opportunity.
+- **`openwiki/*` (Context Layer)**: Provides codebase context, architecture
+  overviews, sitemaps, domain concepts, runbooks, and generated documentation.
+  - **Fire-and-Forget Protocol**: `openwiki` is out of the agent's direct
+    control. The agent **never** manually hand-edits pages in `openwiki/*`. If
+    the wiki is outdated relative to code, the agent fires
+    `openwiki code --update --print` as an asynchronous background task
+    (fire-and-forget) and immediately reads the actual codebase directly.
+  - **Log Write Exception**: `openwiki/log.md` is the ONLY file agents can write
+    inside `openwiki/`. It logs:
+    - Reads from `openwiki/*`, `ROADMAP.md`, and `DESIGN.md`.
+    - Edits to `ROADMAP.md` and `DESIGN.md` or core decisions.
+    - `openwiki code --update --print` fire-and-forget invocations.
 
 ## Operations
 
 ### Query
 
-1. Open `wiki/index.md`, identify candidate pages.
+1. Open `openwiki/index.md`, identify candidate pages.
 2. Read those pages.
 3. Answer from wiki content with clickable markdown links (e.g.
-   `[Product Group Topology](file:///workspaces/pedie/wiki/catalog.md)`).
-4. If wiki content is outdated relative to code, proceed to Ingest.
+   `[Product Group Topology](file:///workspaces/pedie/openwiki/domain/concepts.md)`).
+4. Log reads in `openwiki/log.md`.
+5. If wiki content is outdated relative to code: fire
+   `openwiki code --update --print` as a background task, log the invocation in
+   `openwiki/log.md`, and proceed to read the codebase directly.
 
-### Ingest
-
-Triggered when a non-obvious aspect of the codebase is explained or an
-unfamiliar subsystem is investigated and the answer is worth preserving.
+### Ingest & Log Protocol
 
 1. Key takeaways are discussed inline with the user.
-2. Knowledge is placed in an existing wiki page or a new one. Pages follow
-   formatting conventions.
-3. `wiki/index.md` is updated when pages are added or descriptions change.
-4. A one-line entry is appended to `wiki/log.md`:
-   `## [YYYY-MM-DD] ingest | <topic>`
+2. Core decisions or edits to `ROADMAP.md` and `DESIGN.md` are appended to
+   `openwiki/log.md`: `## [YYYY-MM-DD] ingest | <topic>`
 
 ### Lint
 
 Documentation alignment with the codebase is checked proactively:
 
-1. All file paths and line references in `wiki/` resolve.
+1. All file paths and line references resolve.
 2. Named functions, constants, and tables referenced in markdown exist in code.
 3. Unused files, commented-out logic, and contradictions are pruned immediately.
-4. A one-line entry is appended to `wiki/log.md`:
+4. A one-line entry is appended to `openwiki/log.md`:
    `## [YYYY-MM-DD] lint | <scope>`
 
-### Page conventions
+## Report & Gossip Protocols
 
-Every `wiki/` file follows this structure:
+All task-level planning, auditing, and execution reporting take place inside
+`.gossip/*`:
 
-- `# [Header Title]` — H1 heading.
-- `**TL;DR**` — One bold paragraph stating the core design decision, API
-  signature, or rule.
-- `## [Sections]` — Body. Code in fenced blocks with language tags. File paths
-  in `relative/path:line` format.
-- `## See also` — Bulleted list of linked wiki pages with one-line descriptions.
-
-## Report
-
-One `.gossip/[TASK_NAME]_[PLAN|AUDIT|BLUEPRINT|REPORT].md` is output per
-execution run, only when needed. Otherwise, summaries are inline.
-
-1. **Gossip Phase (Read-Only):** Brainstorming, audits, and execution plans are
-   written to `.gossip/[TASK_NAME]_[PLAN|AUDIT|BLUEPRINT].md`.
-2. **Execution Phase (Write/Validate):** Post-task validation is written to
-   `.gossip/[TASK_NAME]_REPORT.md`.
-3. **Trivial Bypass:** PLAN, AUDIT, and BLUEPRINT generation is skipped for
-   trivial fixes unless explicitly instructed. REPORT generation is gated by
-   whether documented history is warranted.
-4. **Milestone Assessment (Roadmap):** Completed REPORTS introducing new
+1. **Gossip Phase (Read-Only)**:
+   - Implementation plans: `.gossip/[TASK_NAME]_PLAN.md` (featuring TDD steps,
+     bite-sized tasks, exact file paths, and interfaces).
+   - Architecture blueprints: `.gossip/[TASK_NAME]_BLUEPRINT.md` (for major
+     refactors or structural additions).
+   - Audits: `.gossip/[TASK_NAME]_AUDIT.md` (for over-engineering and complexity
+     scans).
+2. **Execution Phase (Write/Validate)**:
+   - Post-task validation: `.gossip/[TASK_NAME]_REPORT.md` (containing empirical
+     test logs from `bun run check` and `bun test`, code review self-audits, and
+     milestone assessment entries for `ROADMAP.md`).
+3. **Trivial Bypass**: PLAN, AUDIT, and BLUEPRINT generation is skipped for
+   trivial fixes unless explicitly instructed.
+4. **Milestone Assessment (living roadmap)**: Completed REPORTS introducing new
    features, architectural shifts, or major pipeline resolutions are serialized
-   as detailed milestone entries appended to `wiki/roadmap.md`. Bug fixes,
-   refactors, and minor tweaks are excluded.
+   as detailed milestone entries appended to `ROADMAP.md`. Bug fixes, refactors,
+   and minor tweaks are excluded.
 
 ## Pedie quick reference
 

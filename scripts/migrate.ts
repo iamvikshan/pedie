@@ -117,6 +117,7 @@ async function runBackup(): Promise<void> {
     s(`${homeDir}/.gemini/config`),
     s(`${homeDir}/.gemini/antigravity-cli/antigravity-oauth-token`),
     s(`${homeDir}/.gemini/antigravity-cli/settings.json`),
+    s(`${homeDir}/.gemini/antigravity-cli/jetski_state.pbtxt`),
     s(`${homeDir}/.atlasrc`),
     s(`${homeDir}/.rlscleanerrc `),
     s(`${homeDir}/.omniroute`),

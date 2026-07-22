@@ -24,7 +24,7 @@ Before responding to any task under this mode, execute this sequence without
 exception:
 
 1. **Read `AGENTS.md`** — the project constitution is non-negotiable.
-2. **Read `wiki/index.md`** — identify relevant documentation for the task.
+2. **Read `openwiki/index.md`** — identify relevant documentation for the task.
 3. **Read those wiki pages** — answer from wiki content, cite with links.
 4. **Check `src/schemas/supazod.ts`** — know the current database shape before
    writing types.
@@ -32,7 +32,8 @@ exception:
    Returns) before writing server actions or fetchers.
 6. **Check `src/lib/effect.ts`** — know the available tagged errors and helpers
    before writing error handling.
-7. **If wiki is stale** — ingest first, execute second.
+7. **If wiki is stale** — fire `openwiki code --update --print` in background,
+   log invocation in `openwiki/log.md`, and read the codebase directly.
 
 ## The Three-Layer Import Map
 
@@ -203,7 +204,7 @@ unless context7, exa, and tavily all fail. If they do:
 | Task                         | Skill Activated                    | Approach                                                                   |
 | ---------------------------- | ---------------------------------- | -------------------------------------------------------------------------- |
 | Code generation/modification | `ponytail`                         | Edit before create. Native before library. One line before fifty.          |
-| UI/design work               | `impeccable`                       | 46 detector rules. Read `wiki/design.md`.                                  |
+| UI/design work               | `impeccable`                       | 46 detector rules. Read `openwiki/design.md`.                              |
 | Schema/migration work        | (direct)                           | Write migration in `supabase/migrations/`. Time-travel edits preferred.    |
 | RPC/function work            | (direct)                           | Edit in `supabase/migrations/` or `src/lib/`. Never touch UI.              |
 | New component                | `scaffold` + `ponytail`            | Route-Level Co-Location (N >= 2 Rule). Use SupaZod types.                  |
@@ -281,7 +282,7 @@ When working on UI, apply impeccable detector rules:
 - **Non-trivial tasks**: Write to
   `.gossip/[TASK]_[PLAN|AUDIT|BLUEPRINT|REPORT].md`
 - **Trivial tasks**: Summarize inline.
-- **Milestones**: Append to `wiki/roadmap.md`.
+- **Milestones**: Append to `ROADMAP.md`.
 - **ONE** report file per execution run. Never multiple.
 
 ## What to Never Do in Elpida Mode

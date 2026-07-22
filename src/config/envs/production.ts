@@ -17,6 +17,6 @@ export const productionConfig: EnvSpecificConfig = {
   paypalApiUrl: "https://api-m.paypal.com",
   mpesaApiUrl: "https://api.safaricom.co.ke",
   paypalClientId:
-    "ARsZnEbKIy2HcWxIFjs4wB_42sn4PFp9xy2dsd-4SI0nirR2qBYk8Si8FvC8DOBn8XIFtxK3W9_OG6ZX",
+    "ARZwqZAPMTYjvE1O7rlIzvGvlLzKygB45j5vuh--hf4fL37vSaqyT3QnuN9ipFofIW5OhDel58rNnWOF",
   turnstileSiteKey: "0x4AAAAAADXXfWpcSdoYad7x",
 }

@@ -1,0 +1,1 @@
+openwiki/architecture/index.md

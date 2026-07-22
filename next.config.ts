@@ -7,13 +7,13 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
 
   experimental: {
+    turbopackFileSystemCacheForBuild: true,
     serverActions: {
       bodySizeLimit: "50mb",
     },
     cpus: 1,
   },
 
-  // Prevent Next.js from aggressively bundling Sharp's C++ binaries
   serverExternalPackages: ["sharp"],
 
   images: {
@@ -48,12 +48,15 @@ const nextConfig: NextConfig = {
       "base-uri 'self'",
       "form-action 'self'",
       "frame-ancestors 'none'",
-      "upgrade-insecure-requests"
-    ].join("; ").trim()
+      "upgrade-insecure-requests",
+    ]
+      .join("; ")
+      .trim()
 
     return [
       {
-        source: "/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+        source:
+          "/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
         headers: [
           {
             key: "Content-Security-Policy",
@@ -86,7 +89,7 @@ const nextConfig: NextConfig = {
         ],
       },
     ]
-  }
+  },
 }
 
 export default nextConfig
