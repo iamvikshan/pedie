@@ -13,16 +13,17 @@
     },
     {
       "description": "Group Tailwind CSS ecosystem",
-      "matchPackageNames": ["tailwindcss"],
-      "matchPackagePatterns": ["^@tailwindcss/"],
+      "matchPackageNames": ["tailwindcss", "/^@tailwindcss//"],
       "groupName": "Tailwind CSS ecosystem",
       "labels": ["dependencies", "tailwind", "ui"]
     },
     {
       "description": "Group Upstash Redis and Ratelimit tools",
-      "matchPackagePatterns": ["^@upstash/"],
       "groupName": "Upstash ecosystem",
-      "labels": ["dependencies", "redis", "backend"]
+      "labels": ["dependencies", "redis", "backend"],
+      "matchPackageNames": [
+        "/^@upstash//"
+      ]
     },
     {
       "description": "Group customer communication and external API services",
