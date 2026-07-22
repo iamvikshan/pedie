@@ -55,7 +55,7 @@ export function CheckoutModule({
     return (
       <div className='flex flex-col bg-surface p-5 md:p-6 rounded-2xl md:rounded-3xl border border-border shadow-sm gap-5 md:gap-6'>
         <div className='hidden md:flex flex-col gap-2'>
-          <h2 className='text-3xl font-extrabold tracking-tight text-ink md:text-4xl'>
+          <h2 className='font-heading text-3xl font-extrabold tracking-tight text-ink md:text-4xl'>
             {product.product_name}
           </h2>
           <span className='text-sm font-semibold text-ink-muted capitalize tracking-wide'>

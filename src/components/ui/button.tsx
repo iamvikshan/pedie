@@ -93,8 +93,11 @@ export const Button = React.forwardRef<
     const variants = {
       primary:
         "bg-ink text-surface shadow-md hover:bg-ink/90 hover:shadow-lg border border-transparent",
+      // "checkout" is the storefront's primary CTA — buy/add-to-bag/preorder.
+      // Uses the Pedie primary token (green #22c55e) per DESIGN.md rather than
+      // a raw hex; the token adapts to light and dark themes via globals.css.
       checkout:
-        "bg-[#00A859] text-white shadow-md hover:bg-[#00A859]/90 hover:shadow-lg border border-transparent",
+        "bg-primary text-on-primary shadow-md hover:bg-primary/90 hover:shadow-lg border border-transparent",
       secondary:
         "bg-surface text-ink border border-border hover:bg-surface-variant",
       outline:
