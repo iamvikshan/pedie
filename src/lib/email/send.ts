@@ -1,11 +1,11 @@
-import { resend, isEmailConfigured } from "./client"
-import { WelcomeEmail } from "../../emails/WelcomeEmail"
-import { OrderConfirmationEmail } from "../../emails/OrderConfirmationEmail"
-import { PaymentConfirmationEmail } from "../../emails/PaymentConfirmationEmail"
-import { ShippingUpdateEmail } from "../../emails/ShippingUpdateEmail"
-import { DeliveryConfirmationEmail } from "../../emails/DeliveryConfirmationEmail"
-import { OrderCancelledEmail } from "../../emails/OrderCancelledEmail"
-import { RefundConfirmationEmail } from "../../emails/RefundConfirmationEmail"
+import { DeliveryConfirmationEmail } from "@/emails/DeliveryConfirmationEmail"
+import { OrderCancelledEmail } from "@/emails/OrderCancelledEmail"
+import { OrderConfirmationEmail } from "@/emails/OrderConfirmationEmail"
+import { PaymentConfirmationEmail } from "@/emails/PaymentConfirmationEmail"
+import { RefundConfirmationEmail } from "@/emails/RefundConfirmationEmail"
+import { ShippingUpdateEmail } from "@/emails/ShippingUpdateEmail"
+import { WelcomeEmail } from "@/emails/WelcomeEmail"
+import { isEmailConfigured, resend } from "@lib/email/client"
 import React from "react"
 
 export type OrderConfirmationData = {
@@ -17,12 +17,19 @@ export type OrderConfirmationData = {
   paymentMethod: string
 }
 
+export type PaymentAccountAction = {
+  url: string
+  label: string
+  description: string
+}
+
 export type PaymentConfirmationData = {
   userName: string
   orderId: string
   amount: number
   paymentMethod: string
   receiptNumber: string
+  accountAction?: PaymentAccountAction | undefined
 }
 
 export type ShippingUpdateData = {
@@ -141,6 +148,7 @@ export async function sendPaymentConfirmation(
       amount: data.amount,
       paymentMethod: data.paymentMethod,
       receiptNumber: data.receiptNumber,
+      ...(data.accountAction ? { accountAction: data.accountAction } : {}),
     }),
   })
 }

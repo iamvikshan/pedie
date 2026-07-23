@@ -1706,6 +1706,13 @@ export const publicCheckoutBagArgsSchema = z.object({
 
 export const publicCheckoutBagReturnsSchema = z.string();
 
+export const publicClaimGuestOrdersArgsSchema = z.object({
+  p_session_id: z.string(),
+  p_user_id: z.string(),
+});
+
+export const publicClaimGuestOrdersReturnsSchema = z.number();
+
 export const publicCollectionProductIdsArgsSchema = z.object({
   p_collection_slug: z.string(),
 });
@@ -1725,6 +1732,12 @@ export const publicConditionRankArgsSchema = z.object({
 });
 
 export const publicConditionRankReturnsSchema = z.number();
+
+export const publicEmailHasAccountArgsSchema = z.object({
+  p_email: z.string(),
+});
+
+export const publicEmailHasAccountReturnsSchema = z.boolean();
 
 export const publicGenRandomUuidV7ArgsSchema = z.never();
 
@@ -1819,6 +1832,7 @@ export const publicGetOrCreateBagReturnsSchema = jsonSchema;
 
 export const publicGetOrderReceiptJsonArgsSchema = z.object({
   p_order_id: z.string(),
+  p_session_id: z.string().optional(),
 });
 
 export const publicGetOrderReceiptJsonReturnsSchema = jsonSchema;
@@ -1863,13 +1877,6 @@ export const publicGetTopBrandsReturnsSchema = z.array(
 export const publicIsAdminArgsSchema = z.never();
 
 export const publicIsAdminReturnsSchema = z.boolean();
-
-export const publicMergeGuestOrderArgsSchema = z.object({
-  p_session_id: z.string(),
-  p_user_id: z.string(),
-});
-
-export const publicMergeGuestOrderReturnsSchema = z.undefined();
 
 export const publicOfferImageUrlsArgsSchema = z.object({
   p_offer_images: z.array(z.string()),
@@ -2175,6 +2182,12 @@ export type PublicCheckoutBagArgs = z.infer<typeof publicCheckoutBagArgsSchema>;
 export type PublicCheckoutBagReturns = z.infer<
   typeof publicCheckoutBagReturnsSchema
 >;
+export type PublicClaimGuestOrdersArgs = z.infer<
+  typeof publicClaimGuestOrdersArgsSchema
+>;
+export type PublicClaimGuestOrdersReturns = z.infer<
+  typeof publicClaimGuestOrdersReturnsSchema
+>;
 export type PublicCollectionProductIdsArgs = z.infer<
   typeof publicCollectionProductIdsArgsSchema
 >;
@@ -2192,6 +2205,12 @@ export type PublicConditionRankArgs = z.infer<
 >;
 export type PublicConditionRankReturns = z.infer<
   typeof publicConditionRankReturnsSchema
+>;
+export type PublicEmailHasAccountArgs = z.infer<
+  typeof publicEmailHasAccountArgsSchema
+>;
+export type PublicEmailHasAccountReturns = z.infer<
+  typeof publicEmailHasAccountReturnsSchema
 >;
 export type PublicGenRandomUuidV7Args = z.infer<
   typeof publicGenRandomUuidV7ArgsSchema
@@ -2259,12 +2278,6 @@ export type PublicGetTopBrandsReturns = z.infer<
 >;
 export type PublicIsAdminArgs = z.infer<typeof publicIsAdminArgsSchema>;
 export type PublicIsAdminReturns = z.infer<typeof publicIsAdminReturnsSchema>;
-export type PublicMergeGuestOrderArgs = z.infer<
-  typeof publicMergeGuestOrderArgsSchema
->;
-export type PublicMergeGuestOrderReturns = z.infer<
-  typeof publicMergeGuestOrderReturnsSchema
->;
 export type PublicOfferImageUrlsArgs = z.infer<
   typeof publicOfferImageUrlsArgsSchema
 >;

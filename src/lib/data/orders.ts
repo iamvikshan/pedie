@@ -1,5 +1,6 @@
-import { createClient } from "@lib/supabase/server"
 import { Effect, queryEffect, ValidationError } from "@/lib/effect"
+import { getSessionId } from "@lib/session"
+import { createClient } from "@lib/supabase/server"
 
 import {
   publicOrderItemsRowSchema,
@@ -31,6 +32,8 @@ type OrderDetail = Pick<
   | "id"
   | "user_id"
   | "sid"
+  | "order_number"
+  | "contact_email"
   | "status"
   | "created_at"
   | "payment_method"
@@ -40,6 +43,7 @@ type OrderDetail = Pick<
   | "amount_due_now"
   | "balance_due"
   | "shipping_address"
+  | "gateway_transaction_id"
   | "gateway_amount"
   | "gateway_currency"
 > & { items: OrderDetailItem[] }
@@ -48,6 +52,7 @@ type OrderByPaymentRef = Pick<
   PublicOrdersRow,
   | "id"
   | "user_id"
+  | "contact_email"
   | "status"
   | "created_at"
   | "payment_method"
@@ -223,6 +228,8 @@ export async function getOrderById(
                   id: parsedOrder.id,
                   user_id: parsedOrder.user_id,
                   sid: parsedOrder.sid,
+                  order_number: parsedOrder.order_number,
+                  contact_email: parsedOrder.contact_email,
                   status: parsedOrder.status,
                   created_at: parsedOrder.created_at,
                   payment_method: parsedOrder.payment_method,
@@ -234,6 +241,7 @@ export async function getOrderById(
                   shipping_address: shippingAddressSchema
                     .nullable()
                     .parse(parsedOrder.shipping_address),
+                  gateway_transaction_id: parsedOrder.gateway_transaction_id,
                   gateway_amount: parsedOrder.gateway_amount,
                   gateway_currency: parsedOrder.gateway_currency,
                   items: buildOrderDetailItems(items),
@@ -304,6 +312,7 @@ export async function getOrderByPaymentRef(
             return {
               id: o.id,
               user_id: o.user_id,
+              contact_email: o.contact_email,
               status: o.status,
               created_at: o.created_at,
               payment_method: o.payment_method,
@@ -338,26 +347,6 @@ export async function getOrderByPaymentRef(
       Effect.orElseSucceed((): OrderByPaymentRef | null => null),
     ),
   )
-}
-
-/** Stub for transaction helper to maintain compatibilities */
-export async function getTransactionForOrder(orderId: string) {
-  const supabase = await createClient()
-
-  const { data: order, error } = await supabase
-    .from("orders")
-    .select("gateway_transaction_id")
-    .eq("id", orderId)
-    .single()
-
-  if (error || !order.gateway_transaction_id) {
-    return null
-  }
-
-  return {
-    checkout_request_id: order.gateway_transaction_id,
-    receipt_number: order.gateway_transaction_id,
-  }
 }
 
 export type CheckoutPrefillData = {
@@ -493,6 +482,7 @@ export const orderReceiptSchema = publicOrdersRowSchema
     order_number: true,
     discount_code: true,
     status: true,
+    payment_method: true,
     created_at: true,
     updated_at: true,
   })
@@ -549,10 +539,19 @@ export async function getConfirmedOrder(
     return null
   }
 
-  const supabase = await createClient()
-  const { data, error } = await supabase.rpc("get_order_receipt_json", {
+  const [supabase, sessionId] = await Promise.all([
+    createClient(),
+    getSessionId(),
+  ])
+  const receiptArgs: { p_order_id: string; p_session_id?: string } = {
     p_order_id: uuidValidation.data,
-  })
+  }
+  if (sessionId) receiptArgs.p_session_id = sessionId
+
+  const { data, error } = await supabase.rpc(
+    "get_order_receipt_json",
+    receiptArgs,
+  )
 
   if (error || !data) {
     console.error("Error calling get_order_receipt_json RPC:", error)

@@ -12,6 +12,7 @@ import { TbArrowLeft } from "react-icons/tb"
 type AuthPortalProps = {
   initialTab?: "signin" | "signup"
   redirectTo?: string | undefined
+  defaultEmail?: string | undefined
   nonce?: string | undefined
 }
 
@@ -43,6 +44,7 @@ const TAG_EXIT = { opacity: 0, y: -15 }
 export function AuthPortal({
   initialTab = "signin",
   redirectTo,
+  defaultEmail,
   nonce,
 }: AuthPortalProps) {
   const [activeTab, setActiveTab] = useState<"signin" | "signup">(initialTab)
@@ -103,7 +105,11 @@ export function AuthPortal({
                   exit={FORM_SIGNIN_EXIT}
                   transition={FORM_TRANSITION}
                 >
-                  <SignInForm redirectTo={redirectTo} nonce={nonce} />
+                  <SignInForm
+                    redirectTo={redirectTo}
+                    defaultEmail={defaultEmail}
+                    nonce={nonce}
+                  />
                 </motion.div>
               ) : (
                 <motion.div
@@ -116,7 +122,11 @@ export function AuthPortal({
                   exit={FORM_SIGNUP_EXIT}
                   transition={FORM_TRANSITION}
                 >
-                  <SignUpForm redirectTo={redirectTo} nonce={nonce} />
+                  <SignUpForm
+                    redirectTo={redirectTo}
+                    defaultEmail={defaultEmail}
+                    nonce={nonce}
+                  />
                 </motion.div>
               )}
             </AnimatePresence>

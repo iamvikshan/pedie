@@ -52,6 +52,14 @@ describe("SignUpForm", () => {
     expect(html).toContain("password")
   })
 
+  test("prefills the checkout contact email", async () => {
+    const { SignUpForm } =
+      await import("@/app/(auth)/auth/_components/signup-form")
+    const html = renderToString(<SignUpForm defaultEmail='buyer@example.com' />)
+
+    expect(html).toContain('value="buyer@example.com"')
+  })
+
   test("renders Google sign up button", async () => {
     const { SignUpForm } =
       await import("@/app/(auth)/auth/_components/signup-form")

@@ -2,33 +2,22 @@
 
 import { submitOrder } from "@lib/actions/orders"
 import { PaypalMark } from "@components/ui/brand-logos"
+import {
+  getPaymentError,
+  paypalCaptureResponseSchema,
+  paypalCreateResponseSchema,
+  paypalStatusResponseSchema,
+} from "@schemas/payment"
 import { TbLoader2 } from "react-icons/tb"
 import { useCallback, useEffect, useRef, useState } from "react"
-import { z } from "zod"
 
 export type PaypalPaymentStatus = "idle" | "creating" | "redirecting" | "failed"
 
 export type PaypalPaymentProps = {
   order_id: string
   onSuccess: (paypal_order_id: string) => void
-  onError: (error: string) => void
+  onError?: ((error: string) => void) | undefined
 }
-
-const paypalCreateResponseSchema = z.object({
-  approval_url: z.string().nullable().optional(),
-  paypal_order_id: z.string().nullable().optional(),
-  error: z.string().nullable().optional(),
-})
-
-const paypalStatusResponseSchema = z.object({
-  status: z.string(),
-  error: z.string().nullable().optional(),
-})
-
-const paypalCaptureResponseSchema = z.object({
-  status: z.string(),
-  error: z.string().nullable().optional(),
-})
 
 export function PaypalPayment({
   order_id,
@@ -64,7 +53,7 @@ export function PaypalPayment({
       if (!freeze.success) {
         setStatus("failed")
         setMessage(freeze.error)
-        onError(freeze.error)
+        onError?.(freeze.error)
         return
       }
 
@@ -75,10 +64,13 @@ export function PaypalPayment({
         body: JSON.stringify({ order_id }),
       })
 
-      const rawData = (await res.json()) as unknown
+      const rawData: unknown = await res.json()
+      if (!res.ok) {
+        throw new Error(
+          getPaymentError(rawData, "Failed to create PayPal order"),
+        )
+      }
       const data = paypalCreateResponseSchema.parse(rawData)
-      if (!res.ok)
-        throw new Error(data.error ?? "Failed to create PayPal order")
 
       if (data.approval_url) {
         setStatus("redirecting")
@@ -111,16 +103,24 @@ export function PaypalPayment({
               // Check payment status instead of capturing (redirect handler captures)
               try {
                 const statusRes = await fetch(
-                  `/api/payments/paypal/status?paypalOrderId=${data.paypal_order_id ?? ""}`,
+                  `/api/payments/paypal/status?paypalOrderId=${data.paypal_order_id}`,
                   { signal: controller.signal },
                 )
-                const rawStatusData = (await statusRes.json()) as unknown
+                const rawStatusData: unknown = await statusRes.json()
+                if (!statusRes.ok) {
+                  throw new Error(
+                    getPaymentError(
+                      rawStatusData,
+                      "Failed to verify payment status",
+                    ),
+                  )
+                }
                 const statusData =
                   paypalStatusResponseSchema.parse(rawStatusData)
 
                 if (statusData.status === "COMPLETED") {
                   setStatus("idle")
-                  onSuccess(data.paypal_order_id ?? "")
+                  onSuccess(data.paypal_order_id)
                 } else if (statusData.status === "APPROVED") {
                   // Funds not yet captured — trigger capture
                   try {
@@ -138,38 +138,56 @@ export function PaypalPayment({
                         signal: captureController.signal,
                       },
                     )
-                    const rawCaptureData = (await captureRes.json()) as unknown
+                    const rawCaptureData: unknown = await captureRes.json()
+                    if (!captureRes.ok) {
+                      throw new Error(
+                        getPaymentError(
+                          rawCaptureData,
+                          "Failed to capture payment",
+                        ),
+                      )
+                    }
                     const captureData =
                       paypalCaptureResponseSchema.parse(rawCaptureData)
 
                     if (captureData.status === "COMPLETED") {
                       setStatus("idle")
-                      onSuccess(data.paypal_order_id ?? "")
+                      onSuccess(data.paypal_order_id)
                     } else {
                       setStatus("failed")
                       const msg = "Payment capture failed. Please try again."
                       setMessage(msg)
-                      onError(msg)
+                      onError?.(msg)
                     }
-                  } catch (err) {
-                    if ((err as Error).name === "AbortError") return
+                  } catch (error) {
+                    if (error instanceof Error && error.name === "AbortError") {
+                      return
+                    }
                     setStatus("failed")
-                    const msg = "Failed to capture payment"
-                    setMessage(msg)
-                    onError(msg)
+                    const message =
+                      error instanceof Error
+                        ? error.message
+                        : "Failed to capture payment"
+                    setMessage(message)
+                    onError?.(message)
                   }
                 } else {
                   setStatus("failed")
                   const msg = "Payment was not completed. Please try again."
                   setMessage(msg)
-                  onError(msg)
+                  onError?.(msg)
                 }
-              } catch (err) {
-                if ((err as Error).name === "AbortError") return
+              } catch (error) {
+                if (error instanceof Error && error.name === "AbortError") {
+                  return
+                }
                 setStatus("failed")
-                const msg = "Failed to verify payment status"
-                setMessage(msg)
-                onError(msg)
+                const message =
+                  error instanceof Error
+                    ? error.message
+                    : "Failed to verify payment status"
+                setMessage(message)
+                onError?.(message)
               }
             }
           })()
@@ -182,7 +200,7 @@ export function PaypalPayment({
       const msg =
         error instanceof Error ? error.message : "PayPal payment failed"
       setMessage(msg)
-      onError(msg)
+      onError?.(msg)
     }
   }, [order_id, onSuccess, onError])
 

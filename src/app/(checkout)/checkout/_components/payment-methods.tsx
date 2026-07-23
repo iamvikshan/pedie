@@ -11,7 +11,6 @@ export type PaymentMethodsProps = {
   phone: string | null
   onMpesaSuccess: (receiptNumber: string) => void
   onPaypalSuccess: (paypalOrderId: string) => void
-  onError: (error: string) => void
 }
 
 /**
@@ -29,7 +28,6 @@ export function PaymentMethods({
   phone,
   onMpesaSuccess,
   onPaypalSuccess,
-  onError,
 }: PaymentMethodsProps) {
   if (!MPESA_ENABLED && !PAYPAL_ENABLED) {
     return (
@@ -44,11 +42,7 @@ export function PaymentMethods({
   return (
     <div className='space-y-5'>
       {PAYPAL_ENABLED && (
-        <PaypalPayment
-          order_id={orderId}
-          onSuccess={onPaypalSuccess}
-          onError={onError}
-        />
+        <PaypalPayment order_id={orderId} onSuccess={onPaypalSuccess} />
       )}
 
       {bothEnabled && (
@@ -81,7 +75,6 @@ export function PaymentMethods({
             order_id={orderId}
             phone={phone}
             onSuccess={onMpesaSuccess}
-            onError={onError}
           />
         </div>
       )}

@@ -6,7 +6,7 @@ import type { publicOrdersRowSchema } from "@schemas/supazod"
 import { useRouter } from "next/navigation"
 import { useCallback, useState } from "react"
 import { TbCreditCard, TbMail, TbTruck } from "react-icons/tb"
-import type { z } from "zod"
+import type { z } from "@schemas/supazod"
 import { StepIndicator, type Step } from "@components/ui/step-indicator"
 import { ContactForm, ShippingForm } from "./contact-shipping-form"
 import { InlineSignIn } from "./inline-sign-in"
@@ -49,7 +49,6 @@ export function CheckoutFlow({
   const router = useRouter()
   const [showInlineSignIn, setShowInlineSignIn] = useState(false)
   const [editingStep, setEditingStep] = useState<StepKey | null>(null)
-  const [paymentError, setPaymentError] = useState<string | null>(null)
 
   const isEditable = order.status === "bag"
   const derivedStep: StepKey = !order.contact_email
@@ -105,10 +104,6 @@ export function CheckoutFlow({
     },
     [order.id, router],
   )
-  const handlePaymentError = useCallback((error: string) => {
-    setPaymentError(error)
-  }, [])
-
   const parsedAddressResult = postalAddressSchema
     .partial()
     .safeParse(order.shipping_address)
@@ -181,18 +176,12 @@ export function CheckoutFlow({
             title='Payment'
             description='Choose how to pay — your payment is encrypted.'
           />
-          {paymentError && (
-            <div className='rounded-xl bg-error-bg p-3 text-sm text-error'>
-              {paymentError}
-            </div>
-          )}
           <PaymentMethods
             orderId={order.id}
             amount={amountDueNow}
             phone={order.contact_phone}
             onMpesaSuccess={handleMpesaSuccess}
             onPaypalSuccess={handlePaypalSuccess}
-            onError={handlePaymentError}
           />
         </section>
       )}

@@ -1615,6 +1615,10 @@ export type Database = {
         Args: { p_order_id: string; p_session_id?: string }
         Returns: string
       }
+      claim_guest_orders: {
+        Args: { p_session_id: string; p_user_id: string }
+        Returns: number
+      }
       collection_product_ids: {
         Args: { p_collection_slug: string }
         Returns: string[]
@@ -1627,6 +1631,7 @@ export type Database = {
         Args: { p_condition: Database["public"]["Enums"]["condition_grade"] }
         Returns: number
       }
+      email_has_account: { Args: { p_email: string }; Returns: boolean }
       gen_random_uuid_v7: { Args: never; Returns: string }
       get_bag_item_siblings: {
         Args: { p_order_item_id: string; p_session_id?: string }
@@ -1701,7 +1706,10 @@ export type Database = {
         }
         Returns: Json
       }
-      get_order_receipt_json: { Args: { p_order_id: string }; Returns: Json }
+      get_order_receipt_json: {
+        Args: { p_order_id: string; p_session_id?: string }
+        Returns: Json
+      }
       get_pdp_data: { Args: { p_slug: string }; Returns: Json }
       get_search_suggestions: {
         Args: { p_query: string }
@@ -1727,10 +1735,6 @@ export type Database = {
         }[]
       }
       is_admin: { Args: never; Returns: boolean }
-      merge_guest_order: {
-        Args: { p_session_id: string; p_user_id: string }
-        Returns: undefined
-      }
       offer_image_urls: {
         Args: {
           p_offer_images: string[]

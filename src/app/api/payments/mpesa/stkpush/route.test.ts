@@ -1,17 +1,24 @@
 import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test"
+import {
+  getOrderCallerKey,
+  ownsOrder,
+  type OrderCaller,
+} from "@lib/order-ownership"
 
 const USER_ID = "22222222-2222-4222-8222-222222222222"
 const ORDER_ID = "11111111-1111-4111-8111-111111111111"
+const SESSION_ID = "33333333-3333-4333-8333-333333333333"
 
 // Force the real rate limiter into its no-op (allow-all) path so the
 // mocked createRateLimiter import is not required for determinism.
-process.env.UPSTASH_REDIS_REST_URL = undefined as unknown as string
-process.env.UPSTASH_REDIS_REST_TOKEN = undefined as unknown as string
+delete process.env.UPSTASH_REDIS_REST_URL
+delete process.env.UPSTASH_REDIS_REST_TOKEN
 
 let capturedUpdate: Record<string, unknown> | null = null
 let stkPushArgs: { phone: string; amount: number; orderId: string } | null =
   null
 let orderRow: Record<string, unknown> | null
+let activeCaller: OrderCaller
 
 const baseRow = (overrides: Record<string, unknown> = {}) => ({
   id: ORDER_ID,
@@ -99,8 +106,10 @@ beforeAll(async () => {
     })),
   }))
 
-  await mock.module("@lib/auth", () => ({
-    getUser: mock(() => Promise.resolve({ id: USER_ID })),
+  await mock.module("@lib/order-ownership.server", () => ({
+    getOrderCallerKey,
+    ownsOrder,
+    resolveOrderCaller: mock(() => Promise.resolve(activeCaller)),
   }))
 })
 
@@ -117,6 +126,7 @@ function makeRequest(body: unknown) {
 beforeEach(() => {
   capturedUpdate = null
   stkPushArgs = null
+  activeCaller = { userId: USER_ID, sessionId: null }
   orderRow = {
     user_id: USER_ID,
     status: "payment_due",
@@ -132,6 +142,18 @@ describe("POST /api/payments/mpesa/stkpush", () => {
     )
     expect(res.status).toBe(403)
     expect(initiateSTKPush).not.toHaveBeenCalled()
+  })
+
+  test("accepts a sid-owned order when the caller is also authenticated", async () => {
+    activeCaller = { userId: USER_ID, sessionId: SESSION_ID }
+    orderRow = { user_id: null, sid: SESSION_ID }
+
+    const res = await POST(
+      makeRequest({ phone: "254712345678", order_id: ORDER_ID }),
+    )
+
+    expect(res.status).toBe(200)
+    expect(initiateSTKPush).toHaveBeenCalledTimes(1)
   })
 
   test("rejects when order is not in payment_due state", async () => {

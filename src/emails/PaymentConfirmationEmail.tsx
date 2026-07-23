@@ -1,13 +1,15 @@
-import React from "react"
 import { formatPrice } from "@/lib/format"
+import type { PaymentAccountAction } from "@lib/email/send"
+import React from "react"
 import {
-  Html,
-  Head,
   Body,
+  Button,
   Container,
-  Text,
-  Tailwind,
+  Head,
+  Html,
   Preview,
+  Tailwind,
+  Text,
 } from "react-email"
 
 type PaymentConfirmationProps = {
@@ -16,6 +18,7 @@ type PaymentConfirmationProps = {
   amount: number
   paymentMethod: string
   receiptNumber: string
+  accountAction?: PaymentAccountAction | undefined
 }
 
 export const PaymentConfirmationEmail: React.FC<PaymentConfirmationProps> = ({
@@ -24,6 +27,7 @@ export const PaymentConfirmationEmail: React.FC<PaymentConfirmationProps> = ({
   amount,
   paymentMethod,
   receiptNumber,
+  accountAction,
 }) => {
   return (
     <Html>
@@ -60,6 +64,23 @@ export const PaymentConfirmationEmail: React.FC<PaymentConfirmationProps> = ({
                 {receiptNumber}
               </Text>
             </div>
+
+            {accountAction && (
+              <div className='border border-[#27272a] rounded-md p-4 mt-6'>
+                <Text className='text-white text-sm font-bold m-0'>
+                  Keep this order with you
+                </Text>
+                <Text className='text-[#a1a1aa] text-sm leading-relaxed'>
+                  {accountAction.description}
+                </Text>
+                <Button
+                  href={accountAction.url}
+                  className='bg-[#f5b800] text-[#111827] rounded-full px-5 py-3 text-sm font-bold'
+                >
+                  {accountAction.label}
+                </Button>
+              </div>
+            )}
 
             <Text className='text-[#71717a] text-xs mt-8 pb-4 border-b border-[#27272a]'>
               By order of,

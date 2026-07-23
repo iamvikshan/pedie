@@ -2,7 +2,7 @@
 
 import { Input } from "@/components/ui/inputs/field"
 import { config } from "@/config"
-import { mergeGuestOrder } from "@/lib/actions/orders"
+import { claimGuestOrders } from "@lib/actions/order-claim"
 import { Alert } from "@components/ui/alert"
 import { Button } from "@components/ui/button"
 import { createClient } from "@lib/supabase/client"
@@ -73,12 +73,10 @@ export function InlineSignIn({ onDismiss }: InlineSignInProps) {
           return
         }
 
-        const mergeResult = await mergeGuestOrder()
-        if (!mergeResult.success) {
-          console.error(
-            "Failed to merge guest order after sign in",
-            mergeResult.error,
-          )
+        const claimResult = await claimGuestOrders()
+        if (!claimResult.success) {
+          setError(claimResult.error)
+          return
         }
 
         router.refresh()

@@ -21,8 +21,8 @@ beforeAll(async () => {
     })),
   }))
 
-  await mock.module("@/lib/actions/orders", () => ({
-    mergeGuestOrder: mock(() => Promise.resolve({ success: true })),
+  await mock.module("@lib/actions/order-claim", () => ({
+    claimGuestOrders: mock(() => Promise.resolve({ success: true })),
   }))
 })
 

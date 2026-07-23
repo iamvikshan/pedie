@@ -1,6 +1,5 @@
-import type { PublicProfilesRow } from "@schemas/supazod"
 import { createClient } from "@lib/supabase/server"
-import type { User } from "@supabase/supabase-js"
+import type { PublicProfilesRow } from "@schemas/supazod"
 
 /**
  * Server-only authentication helpers.
@@ -17,6 +16,8 @@ export async function getUser() {
   } = await supabase.auth.getUser()
   return user
 }
+
+export type AuthUser = NonNullable<Awaited<ReturnType<typeof getUser>>>
 
 /** Get the current user's profile, or null */
 export async function getProfile(): Promise<PublicProfilesRow | null> {
@@ -47,7 +48,7 @@ export async function isAdmin(): Promise<boolean> {
 }
 
 /** Require authentication — returns user or redirects */
-export async function requireAuth(): Promise<User> {
+export async function requireAuth(): Promise<AuthUser> {
   const user = await getUser()
   if (!user) {
     const { redirect } = await import("next/navigation")

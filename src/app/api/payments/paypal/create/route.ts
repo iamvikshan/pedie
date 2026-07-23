@@ -1,7 +1,10 @@
-import { getOrderById } from "@/lib/data/orders"
-import { getUser } from "@/lib/auth"
-import { getSessionId } from "@/lib/session"
 import { PAYPAL_ENABLED } from "@/config"
+import { getOrderById } from "@/lib/data/orders"
+import {
+  getOrderCallerKey,
+  ownsOrder,
+  resolveOrderCaller,
+} from "@lib/order-ownership.server"
 import { createPayPalOrder, getApprovalUrl } from "@lib/payments/paypal"
 import { createRateLimiter } from "@lib/security/rateLimit"
 import { NextResponse } from "next/server"
@@ -24,15 +27,11 @@ export async function POST(request: Request) {
 
   return Effect.runPromise(
     Effect.gen(function* () {
-      // Guest-friendly auth: identity is (user OR session id) — same pattern the
-      // checkout page's resolveAndVerifyOrder uses. DB enforces that every order
-      // has one owner via CHECK (user_id IS NOT NULL OR sid IS NOT NULL).
-      const user = yield* Effect.promise(() => getUser())
-      const sid = user ? null : yield* Effect.promise(() => getSessionId())
-      if (!user && !sid) {
+      const caller = yield* Effect.promise(() => resolveOrderCaller())
+      const rateLimitKey = getOrderCallerKey(caller)
+      if (!rateLimitKey) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
       }
-      const rateLimitKey = user?.id ?? sid!
 
       const { success } = yield* Effect.promise(() =>
         rateLimiter.limit(rateLimitKey),
@@ -44,7 +43,7 @@ export async function POST(request: Request) {
         )
       }
 
-      const json = (yield* Effect.promise(() => request.json())) as unknown
+      const json: unknown = yield* Effect.promise(() => request.json())
       const parsedBody = z
         .object({
           order_id: publicOrdersRowSchema.shape.id,
@@ -60,11 +59,7 @@ export async function POST(request: Request) {
       const { order_id } = parsedBody.data
 
       const order = yield* Effect.promise(() => getOrderById(order_id))
-      const owned =
-        !!order &&
-        ((user != null && order.user_id === user.id) ||
-          (sid != null && order.sid === sid))
-      if (!owned) {
+      if (!order || !ownsOrder(order, caller)) {
         return NextResponse.json(
           { error: "Order not available" },
           { status: 400 },

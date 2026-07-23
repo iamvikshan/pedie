@@ -1,3 +1,4 @@
+import { getUser } from "@lib/auth"
 import { formatPrice } from "@/lib/format"
 import { Button } from "@components/ui/button"
 import {
@@ -15,7 +16,7 @@ import {
   TbTruck,
   TbUser,
 } from "react-icons/tb"
-import { GuestSignUpForm } from "./_components/guest-signup-form"
+import { GuestAccountAccess } from "./_components/guest-account-access"
 
 type ConfirmationPageProps = {
   searchParams: Promise<{
@@ -60,7 +61,10 @@ export default async function ConfirmationPage({
     redirect("/")
   }
 
-  const order = await getConfirmedOrder(orderId)
+  const [order, user] = await Promise.all([
+    getConfirmedOrder(orderId),
+    getUser(),
+  ])
 
   if (!order) {
     // Elegant fallback if order is not yet updated or not found
@@ -92,8 +96,15 @@ export default async function ConfirmationPage({
   const { streetAddress, cityTown, recipientName, recipientPhone } =
     getAddressDetails(order.shipping_address)
   const isProcessing = order.status === "processing"
-  const depositText = isProcessing ? "Deposit Cleared" : "Awaiting Clearing"
-  const selectedMethod = isProcessing ? "M-Pesa STK Push" : "PayPal Express"
+  const paymentStatusText = isProcessing
+    ? "Payment Cleared"
+    : "Awaiting Clearing"
+  const selectedMethod =
+    order.payment_method === "mpesa"
+      ? "M-Pesa STK Push"
+      : order.payment_method === "paypal"
+        ? "PayPal Express"
+        : "Not recorded"
 
   const seoHtml = getSeoHtml(jsonLd)
 
@@ -223,7 +234,7 @@ export default async function ConfirmationPage({
               </h3>
               <div className='text-xs text-ink-muted space-y-1 font-medium'>
                 <p className='font-bold text-ink mb-1 uppercase tracking-wider'>
-                  {depositText}
+                  {paymentStatusText}
                 </p>
                 <p className='flex items-center gap-1 text-ink font-semibold'>
                   Selected: {selectedMethod}
@@ -241,11 +252,11 @@ export default async function ConfirmationPage({
 
         {/* Right Column: Account Creation / History Links */}
         <div className='md:col-span-5 space-y-6'>
-          {/* Guest Sign Up Block */}
           {!order.customer.id ? (
-            <GuestSignUpForm
+            <GuestAccountAccess
               orderId={order.id}
               email={order.customer.email ?? ""}
+              isAuthenticated={Boolean(user)}
             />
           ) : (
             /* Member Link Block */

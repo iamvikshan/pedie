@@ -1,20 +1,30 @@
 import { getOrderById } from "@/lib/data/orders"
-import { sendPaymentConfirmation } from "@lib/email/send"
-import { formatUserName } from "@lib/utils/user"
+import { sendOrderPaymentConfirmation } from "@lib/email/payment-confirmation"
+import {
+  ownsOrder,
+  resolveOrderCaller,
+  type OrderCaller,
+} from "@lib/order-ownership.server"
 import { capturePayPalPayment } from "@lib/payments/paypal"
 import { createAdminClient } from "@lib/supabase/admin"
 import type { Json } from "@app-types/supabase"
+import { paypalCaptureRequestSchema } from "@schemas/payment"
+import type { PublicOrdersRow } from "@schemas/supazod"
 import { NextResponse } from "next/server"
 import { Effect } from "@/lib/effect"
 
 const AMOUNT_TOLERANCE_USD = 0.5
 
-type OrderCaptureInfo = {
-  id: string
-  user_id: string | null
-  gateway_amount: number | null
-  status: string
-}
+type OrderCaptureInfo = Pick<
+  PublicOrdersRow,
+  | "id"
+  | "user_id"
+  | "sid"
+  | "contact_email"
+  | "amount_due_now"
+  | "gateway_amount"
+  | "status"
+>
 
 type CaptureOutcome =
   | { ok: true; captureId: string | undefined; status: string }
@@ -56,22 +66,28 @@ async function processCapture(
 
   const supabase = createAdminClient()
 
-  await supabase
+  const { error: updateError } = await supabase
     .from("orders")
     .update({
       gateway_transaction_id: captureId ?? gatewayTxId,
       payment_metadata: result as Json,
+      payment_method: "paypal",
       updated_at: new Date().toISOString(),
     })
     .eq("id", order.id)
 
-  void sendPaymentConfirmationEmail(
-    supabase,
-    order,
-    order.id,
-    captureValue,
-    captureId ?? "N/A",
-  )
+  if (updateError) {
+    console.error("PayPal capture state persistence failed", {
+      error: { code: updateError.code, message: updateError.message },
+      context: { function: "processCapture", orderId: order.id },
+    })
+    return { ok: false, error: "capture_persistence_failed" }
+  }
+
+  void sendOrderPaymentConfirmation(order, {
+    method: "paypal",
+    receiptNumber: captureId ?? "N/A",
+  })
 
   return { ok: true, captureId, status: result.status }
 }
@@ -89,51 +105,21 @@ function checkPreCaptureState(order: OrderCaptureInfo): CaptureOutcome | null {
     : { ok: false, error: "order_not_capturable" }
 }
 
-async function sendPaymentConfirmationEmail(
-  supabase: ReturnType<typeof createAdminClient>,
-  order: OrderCaptureInfo,
-  orderId: string,
-  amount: string,
-  receiptNumber: string,
-) {
-  if (!order.user_id) return
-  try {
-    const { data: userData } = await supabase.auth.admin.getUserById(
-      order.user_id,
-    )
-    if (userData.user?.email) {
-      const meta = userData.user.user_metadata as Record<string, unknown>
-      await sendPaymentConfirmation(userData.user.email, {
-        userName: formatUserName(
-          meta.first_name as string | undefined,
-          meta.last_name as string | undefined,
-          meta.full_name as string | undefined,
-        ),
-        orderId,
-        amount: parseFloat(amount),
-        paymentMethod: "paypal",
-        receiptNumber,
-      })
-    }
-  } catch (err) {
-    console.error("Failed to send PayPal payment confirmation email:", err)
-  }
-}
-
 async function handlePaypalRedirect(
   request: Request,
   token: string,
   orderId: string,
+  caller: OrderCaller,
 ) {
   const order = await getOrderById(orderId)
-  if (!order) {
+  if (!order || !ownsOrder(order, caller)) {
     return NextResponse.redirect(
       new URL("/checkout?error=order_not_found", request.url),
     )
   }
 
   const result = await capturePayPalPayment(token)
-  const outcome = await processCapture(order as OrderCaptureInfo, result, token)
+  const outcome = await processCapture(order, result, token)
 
   if (!outcome.ok) {
     return NextResponse.redirect(
@@ -146,30 +132,24 @@ async function handlePaypalRedirect(
   )
 }
 
-async function handlePaypalApiPayload(request: Request) {
-  const { paypal_order_id, order_id } = (await request.json()) as {
-    paypal_order_id: string
-    order_id: string
-  }
+async function handlePaypalApiPayload(request: Request, caller: OrderCaller) {
+  const payload = paypalCaptureRequestSchema.safeParse(await request.json())
 
-  if (!paypal_order_id || !order_id) {
+  if (!payload.success) {
     return NextResponse.json(
       { error: "paypal_order_id and order_id are required" },
       { status: 400 },
     )
   }
 
+  const { paypal_order_id, order_id } = payload.data
   const order = await getOrderById(order_id)
-  if (!order) {
+  if (!order || !ownsOrder(order, caller)) {
     return NextResponse.json({ error: "Order not found" }, { status: 404 })
   }
 
   const result = await capturePayPalPayment(paypal_order_id)
-  const outcome = await processCapture(
-    order as OrderCaptureInfo,
-    result,
-    paypal_order_id,
-  )
+  const outcome = await processCapture(order, result, paypal_order_id)
 
   if (!outcome.ok) {
     console.error("[SECURITY] PayPal API capture failed", {
@@ -198,8 +178,9 @@ export async function GET(request: Request) {
           new URL("/checkout?error=missing_params", request.url),
         )
       }
+      const caller = yield* Effect.promise(() => resolveOrderCaller())
       return yield* Effect.promise(() =>
-        handlePaypalRedirect(request, token, orderId),
+        handlePaypalRedirect(request, token, orderId, caller),
       )
     }).pipe(
       Effect.catchAllDefect(error => {
@@ -221,13 +202,16 @@ export async function POST(request: Request) {
       const token = searchParams.get("token")
       const orderIdFromQuery = searchParams.get("order_id")
 
+      const caller = yield* Effect.promise(() => resolveOrderCaller())
       if (token && orderIdFromQuery) {
         return yield* Effect.promise(() =>
-          handlePaypalRedirect(request, token, orderIdFromQuery),
+          handlePaypalRedirect(request, token, orderIdFromQuery, caller),
         )
       }
 
-      return yield* Effect.promise(() => handlePaypalApiPayload(request))
+      return yield* Effect.promise(() =>
+        handlePaypalApiPayload(request, caller),
+      )
     }).pipe(
       Effect.catchAllDefect(error => {
         const errorName = error instanceof Error ? error.name : "UnknownError"
