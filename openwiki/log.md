@@ -363,6 +363,16 @@ capture verifies ownership, and confirmation renders the persisted payment metho
 The dev migration, generated Supabase types, focused tests, and full storefront
 suite were verified; only the known order-dependent admin test baseline remains.
 
+## [2026-07-23] lint | preview payment lookup and CSP
+
+Traced PR #132's exact PayPal failure to the legacy shippingAddressSchema rejecting
+the canonical postal-address snapshot after checkout; no database race existed.
+Unified order consumers on postalAddressSchema, removed the dead legacy shipping
+form, stopped data-boundary validation failures from masquerading as not-found,
+and secured payment-status lookups by caller identity. Preview CSP now allows the
+complete Vercel Toolbar surface without widening production, while analytics
+sources remain enabled. Preview metadata and robots now enforce noindex/nofollow.
+
 ## See also
 
 - [index.md](index.md) - Sitemap catalog of all wiki pages.
