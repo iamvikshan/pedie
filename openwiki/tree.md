@@ -150,6 +150,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |-- _components
 |   |   |   |   |   |-- checkout-flow.tsx
 |   |   |   |   |   |-- checkout-trust.tsx
+|   |   |   |   |   |-- contact-shipping-form.test.tsx
 |   |   |   |   |   |-- contact-shipping-form.tsx
 |   |   |   |   |   |-- coupon-input.test.tsx
 |   |   |   |   |   |-- coupon-input.tsx
@@ -781,5 +782,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-159 directories, 611 files
+159 directories, 612 files
 ```
