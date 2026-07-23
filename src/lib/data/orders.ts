@@ -1,4 +1,5 @@
 import { Effect, queryEffect, ValidationError } from "@/lib/effect"
+import { getOrderOwnerFilter } from "@lib/order-ownership"
 import { getSessionId } from "@lib/session"
 import { createAdminClient } from "@lib/supabase/admin"
 import { createClient } from "@lib/supabase/server"
@@ -174,16 +175,18 @@ export async function getActiveBags(
   userId?: string,
   sessionId?: string,
 ): Promise<ActiveBag[]> {
-  if (!userId && !sessionId) return []
-  const supabase = await createClient()
+  const ownerFilter = getOrderOwnerFilter({
+    userId: userId ?? null,
+    sessionId: sessionId ?? null,
+  })
+  if (!ownerFilter) return []
 
-  let query = supabase
+  const supabase = await createClient()
+  const query = supabase
     .from("orders")
     .select("id, bag_type")
     .in("status", ["bag", "payment_due"])
-  query = userId
-    ? query.eq("user_id", userId)
-    : query.eq("sid", sessionId as string)
+    .or(ownerFilter)
 
   // Oldest first: the drawer stacks the stale bag on top (collapsed) and the
   // most recent one at the bottom (expanded).

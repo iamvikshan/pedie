@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import {
   getOrderCallerKey,
+  getOrderOwnerFilter,
   ownsOrder,
   type OrderCaller,
 } from "./order-ownership"
@@ -9,6 +10,7 @@ const USER_ID = "11111111-1111-4111-8111-111111111111"
 const OTHER_USER_ID = "22222222-2222-4222-8222-222222222222"
 const SESSION_ID = "33333333-3333-4333-8333-333333333333"
 const OTHER_SESSION_ID = "44444444-4444-4444-8444-444444444444"
+const ordersSource = await Bun.file(`${import.meta.dir}/data/orders.ts`).text()
 
 function caller(userId: string | null, sessionId: string | null): OrderCaller {
   return { userId, sessionId }
@@ -66,5 +68,31 @@ describe("getOrderCallerKey", () => {
 
   test("returns null without either identity", () => {
     expect(getOrderCallerKey(caller(null, null))).toBeNull()
+  })
+})
+
+describe("getOrderOwnerFilter", () => {
+  test("includes both user and sid when both identities exist", () => {
+    expect(getOrderOwnerFilter(caller(USER_ID, SESSION_ID))).toBe(
+      `user_id.eq.${USER_ID},sid.eq.${SESSION_ID}`,
+    )
+  })
+
+  test("uses the one identity that exists", () => {
+    expect(getOrderOwnerFilter(caller(USER_ID, null))).toBe(
+      `user_id.eq.${USER_ID}`,
+    )
+    expect(getOrderOwnerFilter(caller(null, SESSION_ID))).toBe(
+      `sid.eq.${SESSION_ID}`,
+    )
+  })
+
+  test("returns null without an identity", () => {
+    expect(getOrderOwnerFilter(caller(null, null))).toBeNull()
+  })
+
+  test("drives the active-bag query through a combined owner filter", () => {
+    expect(ordersSource).toContain(".or(ownerFilter)")
+    expect(ordersSource).not.toContain("query = userId")
   })
 })
