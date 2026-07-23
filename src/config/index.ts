@@ -1,16 +1,16 @@
-import { publicConfigSchema } from "./schema"
 import { localConfig } from "./envs/local"
+import { previewConfig } from "./envs/preview"
 import { productionConfig } from "./envs/production"
+import {
+  resolveBrowserEnvironment,
+  resolveServerEnvironment,
+} from "./environment"
+import { publicConfigSchema } from "./schema"
 
-function detectEnvironment(): "local" | "production" {
-  if (typeof window === "undefined") {
-    if (process.env.VERCEL_ENV === "production") return "production"
-    if (process.env.NODE_ENV === "production") return "production"
-    return "local"
-  }
-  const host = window.location.hostname
-  if (host === "localhost" || host === "127.0.0.1") return "local"
-  return "production"
+function detectEnvironment() {
+  return typeof window === "undefined"
+    ? resolveServerEnvironment(process.env.VERCEL_ENV, process.env.NODE_ENV)
+    : resolveBrowserEnvironment(window.location.hostname)
 }
 
 const sharedConfig = {
@@ -40,6 +40,7 @@ const sharedConfig = {
 
 const envConfigs = {
   local: { ...sharedConfig, ...localConfig },
+  preview: { ...sharedConfig, ...previewConfig },
   production: { ...sharedConfig, ...productionConfig },
 }
 
@@ -71,17 +72,9 @@ export const CDN_HOSTNAME = new URL(CDN_URL).hostname
 
 export function getSiteUrl(): string {
   if (typeof window !== "undefined") {
-    const { hostname, origin } = window.location
-    if (hostname === "localhost" || hostname === "127.0.0.1") {
-      return origin
-    }
-    if (
-      hostname.endsWith(".vercel.app") &&
-      !hostname.startsWith("pedie-store-")
-    ) {
-      return origin
-    }
-    return config.siteUrl
+    return CURRENT_ENV === "production"
+      ? config.siteUrl
+      : window.location.origin
   }
 
   if (
