@@ -151,12 +151,10 @@ function DetailVariant({
   const styles = getSemanticStyles(ui.badgeType)
   const label = getDetailLabel(ui.badgeType)
 
-  const msrp = pricing.msrp ?? 0
-  const checkout_price = pricing.price
-  const save_w_pedie_pct =
-    msrp > 0 && msrp > checkout_price
-      ? Math.round(((msrp - checkout_price) / msrp) * 100)
-      : 0
+  // Savings vs new are DB-computed (get_pdp_data emits savings_amount /
+  // savings_pct). Rendered verbatim — no client-side price math (Law 1).
+  const savingsAmount = pricing.savings_amount ?? 0
+  const savingsPct = pricing.savings_pct ?? 0
 
   return (
     <div className={`rounded-2xl glass p-5 ${className}`}>
@@ -187,13 +185,22 @@ function DetailVariant({
               </span>
               <span className={`text-sm font-bold ${styles.text}`}>
                 {ui.badgeType === "savings"
-                  ? `Save ${save_w_pedie_pct.toString()}% with Pedie`
+                  ? `Save ${savingsPct.toString()}% with Pedie`
                   : ui.badgeText}
               </span>
             </div>
           )}
         </div>
       </div>
+
+      {/* Savings-vs-new anchor (Back Market's top conversion lever) — the
+          amount and % are DB-emitted; the UI only formats and renders them. */}
+      {savingsAmount > 0 && (
+        <div className='mt-4 inline-flex items-center gap-1.5 self-start rounded-full bg-success-bg px-3 py-1.5 text-xs font-bold text-success'>
+          Save {formatPrice(savingsAmount)}
+          {savingsPct > 0 ? ` · ${savingsPct.toString()}% off` : ""} vs new
+        </div>
+      )}
 
       {isPreorder && deposit != null && deposit > 0 && (
         <div className='mt-5 flex items-start gap-4 rounded-xl border border-primary/20 bg-primary/5 p-4'>

@@ -56,6 +56,10 @@ export const pdpActiveOfferSchema = z.object({
   list_price: publicOffersRowSchema.shape.list_price,
   price: publicOffersRowSchema.shape.price,
   msrp: publicOffersRowSchema.shape.msrp,
+  // DB-computed savings vs new (msrp - price). get_pdp_data always emits these;
+  // optional because sibling offers (get_bag_item_siblings) don't. No client math.
+  savings_amount: publicOffersRowSchema.shape.price.optional(),
+  savings_pct: z.number().optional(),
   inventory_level: publicOffersRowSchema.shape.quantity,
   images: publicOffersRowSchema.shape.images,
   metadata: offerMetadataSchema.nullable().optional(),
@@ -111,6 +115,12 @@ export const activeOfferAirlockSchema = pdpActiveOfferSchema.extend({
   storage: publicProductVariantsRowSchema.shape.storage.optional(),
   product_id: publicProductVariantsRowSchema.shape.id.optional(),
 })
+
+// get_bag_item_siblings emits the same per-offer shape as get_pdp_data (offer
+// fields + the variant's color/storage), so a bag sibling suggestion IS an
+// active offer. The picker renders the DB-ranked list verbatim.
+export type BagItemSibling = z.infer<typeof activeOfferAirlockSchema>
+export const bagItemSiblingsResponseSchema = z.array(activeOfferAirlockSchema)
 
 // Sibling variant after flattening: offers are hoisted into active_offers.
 export const siblingVariantAirlockSchema = pdpSiblingVariantSchema.omit({

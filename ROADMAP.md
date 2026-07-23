@@ -1,33 +1,38 @@
 # Pedie — Master Execution Roadmap
 
-**Last Updated:** 2026-07-21 **Current Branch:** `main` **Current Version:**
-tagging **v0.0.0-alpha.1** now (PRs #112–#120 merged). The auto-generated tags
-between alpha.0 and now (`v0.0.1`–`v0.2.1`) were release-workflow noise and have
-been purged — alpha.1 is the first hand-cut tag since alpha.0.
+**Last Updated:** 2026-07-23 **Current Branch:** `feat/bag-hardening` (PR #129,
+open) **Current Version:** `v0.0.0-alpha.1` shipped (package `0.0.1`). The
+release workflow auto-cut a `v0.0.2` tag on the #128 merge — treated as noise;
+intentional versioning still resumes from alpha.1.
 
-**TL;DR:** The storefront is e2e-ready for v0.0.0-alpha.1. Catalog faceting,
-collection routes, CDN-in-DB, SEO structured data, data integrity (storage
-normalization, `variant_id` rename, attribute facets), and the offer
-acquisition + payment model (two-bag, DB-driven CTA, tiered deposit, affiliate +
-offsite channels) are all implemented and merged. 57 decisions locked. The PDP
-CTA resolves from the DB, the gallery shows per-color waterfall images, the
-variant selector is condition-first with dependent color, and the two-bag
-drawer + per-bag checkout flow is wired. Every footer/nav link resolves
-(Decision 49), the 404 is branded, and guest checkout works end-to-end (browse →
-PDP → bag → checkout → pay → confirmation). Tagging alpha.1 now; next up is
-Phase 11a (trust-page real content).
+**TL;DR:** The e2e guest storefront shipped as **v0.0.0-alpha.1** — catalog +
+faceting, collection routes, CDN-in-DB, SEO JSON-LD, data integrity (2c),
+DB-driven offer/CTA + two-bag payment model (3a), condition-first variant
+selector, per-color image waterfall, trust-page stubs, branded 404, every
+footer/nav link resolving. 57 decisions locked. Since then, two hardening
+passes: **#128 (merged)** fixed guest checkout at the payment endpoints (the
+PayPal/M-Pesa routes now authorize by user **or** guest `sid`, not user-only),
+added the M-Pesa killswitch, forgiving phone normalization, and a Kenya county
+picker, and reconciled the `payment_method` default. **#129 (in review)**
+hardens the bag as unique one-of-one inventory (a duplicate add is a no-op;
+preorder/affiliate offers reach checkout) and redesigns checkout: tabbed steps,
+real M-Pesa/PayPal SVG marks (theme-responsive), a one-screen payment section
+(gold PayPal button + "or" + M-Pesa pre-expanded), a back-to-shop escape hatch,
+true-circle icon buttons, and freeze-on-pay data-loss hardening. Next up is the
+final storefront revamp (vs Pedie 2.0) and Phase 11a (trust-page real content).
 
 ## Execution Sequence
 
 ```
-Storefront finishing    ← now (PDP polish + e2e checkout validation)
-  → v0.0.0-alpha.1      ← first shippable tag (guest checkout works)
-    → Phase 11a         ← trust pages & messaging
-      → Phase 7         ← auth + accounts
-        → Phase 11b     ← trust features (admin-dependent)
-          → Phase 8     ← admin rewrite
-            → Phase 6   ← SEO, feeds, cleanup
-              → Phase 9–15 ← growth
+Storefront finishing                 ← shipped as v0.0.0-alpha.1
+  → Guest-checkout + bag/checkout hardening  ← now (#128 merged, #129 in review)
+    → Final storefront revamp (vs Pedie 2.0) ← queued
+      → Phase 11a                    ← trust pages & messaging
+        → Phase 7                    ← auth + accounts
+          → Phase 11b                ← trust features (admin-dependent)
+            → Phase 8                ← admin rewrite
+              → Phase 6              ← SEO, feeds, cleanup
+                → Phase 9–15         ← growth
 ```
 
 ---
@@ -189,6 +194,34 @@ resolved. JSON-LD ProductGroup aggregation. Guest session `p_session_id` fix.
   Effect); restored the `/search` sitemap route (SP5) and search combobox ARIA
   (SP6).
 
+### Post-alpha.1: Guest Checkout + Bag/Checkout Hardening
+
+- **Guest checkout payment fix + bag polish (#128, merged):** the PayPal
+  (`/api/payments/paypal/create`) and M-Pesa (`/api/payments/mpesa/stkpush`)
+  routes authorized by `user.id` only, so guest orders (owned by `sid`) hit a
+  silent 401 at "Pay". Both now authorize by user **or** session id, with rate
+  limits keyed the same way. Added the `NEXT_PUBLIC_MPESA_ENABLED` killswitch,
+  forgiving phone normalization (accepts `+254…`/`0…`, coerces to Daraja shape),
+  a Kenya 47-county picker, and reconciled the `orders.payment_method` default.
+  Condition badges retained in the bag (explicitly not deprecated).
+
+- **Bag hardening + checkout redesign (#129, in review):** unique one-of-one
+  inventory — `add_to_bag` is now `ON CONFLICT (order_id, offer_id) DO NOTHING`
+  (a repeat add of the same offer is a no-op instead of climbing quantity), and
+  `checkout_bag` only gates `quantity > 0` for standard offers so
+  preorder/affiliate reach payment. The PDP CTA flips to "Remove from bag" once
+  an offer is in a bag (server-seeded in-bag map). PayPal data-loss fixed: no
+  mid-payment `revalidatePath` during freeze-on-pay, and the empty-subtotal
+  home-redirect is scoped to `status = 'bag'` (a `payment_due` order is never
+  bounced home). Icon buttons render as true circles (`size="icon"` counts as an
+  explicit width). Checkout gained a non-sticky header + back-to-shop escape
+  hatch, and was redesigned to **tabbed steps** with the real M-Pesa/PayPal SVG
+  marks (theme-responsive on light plates), a **one-screen payment section**
+  (canonical gold PayPal button + "or" + M-Pesa pre-expanded with its phone
+  field inline — flag-aware, DRY across the flow and the recovery banner), and
+  the trust strip relocated to the checkout footer. Migration
+  `20260722120000_fix_bag_add_conflict_and_checkout_availability.sql`.
+
 ---
 
 ## Release Milestones
@@ -202,7 +235,8 @@ resolved. JSON-LD ProductGroup aggregation. Guest session `p_session_id` fix.
 | Version        | Content                                                                                                                                                                                                                                                                               | Status      |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
 | v0.0.0-alpha.0 | Initial storefront                                                                                                                                                                                                                                                                    | Shipped     |
-| v0.0.0-alpha.1 | E2E guest storefront: catalog + faceting, collection routes, CDN-in-DB, SEO JSON-LD, data integrity (2c), DB-driven offer/CTA + two-bag payment model (3a), condition-first variant selector, per-color image waterfall, trust-page stubs, branded 404, all links resolve (#112–#120) | Tagging now |
+| v0.0.0-alpha.1 | E2E guest storefront: catalog + faceting, collection routes, CDN-in-DB, SEO JSON-LD, data integrity (2c), DB-driven offer/CTA + two-bag payment model (3a), condition-first variant selector, per-color image waterfall, trust-page stubs, branded 404, all links resolve (#112–#120) | Shipped     |
+| _post-alpha.1_ | Hardening: guest-checkout payment auth fix + M-Pesa killswitch + county picker (#128, merged); bag one-of-one inventory + checkout redesign — tabbed steps, real M-Pesa/PayPal marks, one-screen payment, escape hatch, freeze-on-pay fixes (#129, in review)                         | In progress |
 | v0.0.0-alpha.2 | Trust surfaces — real content for the stubbed pages (Phase 11a)                                                                                                                                                                                                                       | Planned     |
 | v0.0.0-beta.0  | Auth + accounts + trust features (Phase 7, 11b)                                                                                                                                                                                                                                       | Planned     |
 | v0.0.0-beta.1  | Admin rewrite (Phase 8)                                                                                                                                                                                                                                                               | Planned     |
@@ -255,9 +289,10 @@ correctness + `/shop/collection/[slug]` in #115; SP2 (attribute normalization) +
 SP4 (search counter parity) in the 2c data-integrity migrations (#118); the
 two-bag + DB-CTA money model in #119. SP7 (Order → Bag), SP10 (branded
 `not-found.tsx`), and SP12 (`/track` — stubbed, Decision 49) shipped in #120.
-**Remaining:** SP8 (retire "Pedie 2.0 (Beta)" toast copy), SP9 (mobile header
-overflow ≤390px), SP11 (metadata copy claims laptops/tablets) — minor polish,
-not alpha.1 blockers.
+SP8 (beta copy is now version-accurate — "Pedie 3.0 (Beta)") done post-alpha.1.
+**Remaining:** SP9 (mobile header overflow ≤390px) and SP11 (metadata copy
+claims laptops/tablets — owner call: phones-only vs multi-category) — minor
+polish, folded into the final storefront revamp vs Pedie 2.0.
 
 | #    | Item                                                                                                                                                                                  | Effort   | Notes                                                                                                    |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------- |

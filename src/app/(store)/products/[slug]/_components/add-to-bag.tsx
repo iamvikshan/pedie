@@ -5,13 +5,15 @@ import { activeOfferAirlockSchema } from "@schemas/offers"
 import { Button } from "@components/ui/button"
 import type { getStorefrontPDP } from "@data/offers"
 import { useCallback, useTransition } from "react"
-import { addOrderItem } from "@lib/actions/orders"
+import { addOrderItem, removeOrderItem } from "@lib/actions/orders"
 import { useToastStore } from "@/store/toastStore"
+import { useBagContentsStore } from "@/store/bagContentsStore"
 import {
   TbLoader2,
   TbShoppingBag,
   TbExternalLink,
   TbBrandWhatsapp,
+  TbTrash,
 } from "react-icons/tb"
 
 export type AddToBagProps = {
@@ -57,6 +59,31 @@ export function AddToBag({ product, offer }: AddToBagProps) {
     })
   }, [addToast, offer.offer_id, product.product_name])
 
+  // If this exact offer is already in a bag, the CTA becomes "Remove" — a
+  // second add is a no-op (units are one-of-one), so the button must offer the
+  // inverse action instead of looking dead. The in-bag map is server-seeded.
+  const inBagItemId = useBagContentsStore(s => s.offerToItem[offer.offer_id])
+
+  const handleRemove = useCallback(() => {
+    if (!inBagItemId) return
+    startTransition(async () => {
+      const res = await removeOrderItem(inBagItemId)
+      if (res.success) {
+        addToast({
+          title: "Removed from bag",
+          description: `${product.product_name} was removed from your bag.`,
+          type: "success",
+        })
+      } else {
+        addToast({
+          title: "Couldn't remove",
+          description: res.error || "An unexpected error occurred.",
+          type: "error",
+        })
+      }
+    })
+  }, [inBagItemId, addToast, product.product_name])
+
   // Off-platform routes (affiliate / WhatsApp) render as external links.
   if (cta.kind !== "add_to_bag") {
     if (!cta.url) return null
@@ -72,6 +99,27 @@ export function AddToBag({ product, offer }: AddToBagProps) {
         leadingIcon={<Icon className='h-5 w-5' />}
       >
         {cta.label}
+      </Button>
+    )
+  }
+
+  // Already in a bag → offer removal (undo). Shown even if stock has since
+  // dropped, so the shopper can always take it back out.
+  if (inBagItemId) {
+    return (
+      <Button
+        variant='secondary'
+        size='lg'
+        className='w-full text-lg h-14 flex items-center justify-center gap-2'
+        onClick={handleRemove}
+        disabled={isPending}
+      >
+        {isPending ? (
+          <TbLoader2 className='h-5 w-5 animate-spin' />
+        ) : (
+          <TbTrash className='h-5 w-5' />
+        )}
+        <span>Remove from bag</span>
       </Button>
     )
   }

@@ -18,6 +18,10 @@ export type DbPricingFields = {
   msrp?: number | null
   primary_badge_type?: string | null
   primary_badge_pct?: number | null
+  // DB-computed savings vs new (msrp - price), emitted by get_pdp_data. Rendered
+  // verbatim — the client never derives these (Law 1: no client-side price math).
+  savings_amount?: number | null
+  savings_pct?: number | null
 }
 
 /**

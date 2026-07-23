@@ -6,6 +6,7 @@ import { formatPrice } from "@/lib/format"
 import { Input } from "@/components/ui/inputs/field"
 import { Spinner } from "@/app/_account/account/_components/spinner"
 import { formatPhoneForDaraja } from "@lib/payments/mpesa"
+import { submitOrder } from "@lib/actions/orders"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { z } from "zod"
 
@@ -61,9 +62,20 @@ export function MpesaPayment({
     }
 
     setStatus("sending")
-    setMessage("Sending STK Push to your phone...")
+    setMessage("Confirming your order...")
 
     try {
+      // Freeze-on-pay: the order stayed an editable bag until now. Freeze it to
+      // payment_due (idempotent) right before initiating the gateway.
+      const freeze = await submitOrder(order_id)
+      if (!freeze.success) {
+        setStatus("failed")
+        setMessage(freeze.error)
+        onError(freeze.error)
+        return
+      }
+
+      setMessage("Sending STK Push to your phone...")
       const res = await fetch("/api/payments/mpesa/stkpush", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

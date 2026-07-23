@@ -1,6 +1,8 @@
 "use client"
 
-import { Button } from "@components/ui/button"
+import { submitOrder } from "@lib/actions/orders"
+import { PaypalMark } from "@components/ui/brand-logos"
+import { TbLoader2 } from "react-icons/tb"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { z } from "zod"
 
@@ -53,9 +55,20 @@ export function PaypalPayment({
 
   const handlePay = useCallback(async () => {
     setStatus("creating")
-    setMessage("Creating PayPal order...")
+    setMessage("Confirming your order...")
 
     try {
+      // Freeze-on-pay: the order stayed an editable bag until now. Freeze it to
+      // payment_due (idempotent) right before creating the PayPal order.
+      const freeze = await submitOrder(order_id)
+      if (!freeze.success) {
+        setStatus("failed")
+        setMessage(freeze.error)
+        onError(freeze.error)
+        return
+      }
+
+      setMessage("Creating PayPal order...")
       const res = await fetch("/api/payments/paypal/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -177,65 +190,52 @@ export function PaypalPayment({
     void handlePay()
   }, [handlePay])
 
-  return (
-    <div className='space-y-4'>
-      <div className='rounded-lg border border-border bg-surface-variant p-4'>
-        <p className='text-sm text-ink-muted'>
-          You will be redirected to PayPal to complete your deposit payment.
-        </p>
-      </div>
+  const isBusy = status === "creating" || status === "redirecting"
 
-      {message && (
+  return (
+    <div className='space-y-3'>
+      {message && (status === "failed" || isBusy) && (
         <div
-          className={`rounded-lg p-3 text-sm ${
+          className={`rounded-xl p-3 text-sm ${
             status === "failed"
               ? "bg-error-bg text-error"
               : "bg-info-bg text-info"
           }`}
         >
-          {(status === "creating" || status === "redirecting") && (
-            <div className='flex items-center gap-2'>
-              <svg
-                className='h-4 w-4 animate-spin'
-                viewBox='0 0 24 24'
-                fill='none'
-                aria-hidden='true'
-              >
-                <circle
-                  className='opacity-25'
-                  cx='12'
-                  cy='12'
-                  r='10'
-                  stroke='currentColor'
-                  strokeWidth='4'
-                />
-                <path
-                  className='opacity-75'
-                  fill='currentColor'
-                  d='M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z'
-                />
-              </svg>
+          {isBusy ? (
+            <span className='flex items-center gap-2'>
+              <TbLoader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
               {message}
-            </div>
+            </span>
+          ) : (
+            message
           )}
-          {status === "failed" && message}
         </div>
       )}
 
-      <Button
-        variant='checkout'
-        className='w-full'
+      {/* Canonical PayPal button: brand gold with the real PayPal mark, no
+          explainer. Gold carries its own background, so it reads correctly in
+          both light and dark themes. */}
+      <button
+        type='button'
         onClick={handlePayClick}
-        disabled={status === "creating" || status === "redirecting"}
+        disabled={isBusy}
+        aria-label='Pay with PayPal'
+        className='flex h-14 w-full items-center justify-center gap-2 rounded-full bg-brand-paypal-gold font-bold text-brand-paypal shadow-md transition-all duration-200 hover:bg-brand-paypal-gold/90 hover:shadow-lg active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-paypal-gold/60 disabled:pointer-events-none disabled:opacity-60'
       >
-        {status === "creating"
-          ? "Creating Order..."
-          : status === "redirecting"
-            ? "Opening PayPal..."
-            : status === "failed"
-              ? "Retry with PayPal"
-              : "Pay with PayPal"}
-      </Button>
+        {isBusy ? (
+          <>
+            <TbLoader2 className='h-5 w-5 animate-spin' aria-hidden='true' />
+            <span>
+              {status === "redirecting" ? "Opening PayPal…" : "Processing…"}
+            </span>
+          </>
+        ) : status === "failed" ? (
+          <span>Retry with PayPal</span>
+        ) : (
+          <PaypalMark height={22} />
+        )}
+      </button>
     </div>
   )
 }

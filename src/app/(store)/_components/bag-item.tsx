@@ -6,19 +6,21 @@ import { formatPrice } from "@/lib/format"
 import type { BagItemRow } from "./bag-drawer"
 import { Button } from "@components/ui/button"
 import Image from "next/image"
-import { TbMinus, TbPhoto, TbPlus, TbTrash } from "react-icons/tb"
+import { TbPhoto, TbTrash } from "react-icons/tb"
 import { useCallback } from "react"
 
 export type BagItemProps = {
   item: BagItemRow
-  onUpdateQuantity: (orderItemId: string, quantity: number) => void
   onRemove: (orderItemId: string) => void
 }
 
-const MIN_QTY = 1
-const MAX_QTY = 5
-
-export function BagItem({ item, onUpdateQuantity, onRemove }: BagItemProps) {
+/**
+ * A single bag line = one unique physical unit. There is no quantity control:
+ * offers are one-of-one (order_items UNIQUE(order_id, offer_id)), so "more"
+ * means adding a different sibling unit (handled by the enclosing
+ * ProductStack), never incrementing a count here.
+ */
+export function BagItem({ item, onRemove }: BagItemProps) {
   const productName = item.product_variant_name ?? "Refurbished Device"
   const imageUrl = item.offer_images?.[0]
 
@@ -31,19 +33,6 @@ export function BagItem({ item, onUpdateQuantity, onRemove }: BagItemProps) {
   })
 
   const orderItemId = item.order_item_id
-  const quantity = item.quantity ?? 1
-
-  const handleDecrement = useCallback(() => {
-    if (orderItemId && quantity > MIN_QTY) {
-      onUpdateQuantity(orderItemId, quantity - 1)
-    }
-  }, [orderItemId, quantity, onUpdateQuantity])
-
-  const handleIncrement = useCallback(() => {
-    if (orderItemId && quantity < MAX_QTY) {
-      onUpdateQuantity(orderItemId, quantity + 1)
-    }
-  }, [orderItemId, quantity, onUpdateQuantity])
 
   const handleRemoveClick = useCallback(() => {
     if (orderItemId) {
@@ -89,52 +78,6 @@ export function BagItem({ item, onUpdateQuantity, onRemove }: BagItemProps) {
               {[item.storage, item.color].filter(Boolean).join(" • ")}
             </span>
           )}
-
-          {item.offer_type === "preorder" && (
-            // Preorder is informational (blue-info), not a warning. The old
-            // `text-warning-dark` class resolved to an undefined CSS var and
-            // fell back to browser default (visible as red-ish in Chrome).
-            <span className='flex h-6 items-center rounded-full bg-info/10 px-2.5 text-[10px] font-bold text-info'>
-              Preorder
-            </span>
-          )}
-        </div>
-
-        {/* Quantity Stepper — replaces native <select>. The native option:checked
-            highlight in Chrome/macOS renders as bright magenta, which is off the
-            palette entirely (see DESIGN.md). A custom stepper is more premium
-            (Apple/Stripe register) and gives mono numerics as DESIGN.md mandates
-            for stock quantities. */}
-        <div className='mt-1 flex items-center gap-2'>
-          <span className='text-[10px] font-semibold uppercase tracking-wider text-ink-muted'>
-            Qty:
-          </span>
-          <div className='inline-flex h-7 items-center gap-1 rounded-full border border-border/50 bg-surface-variant/50 px-1'>
-            <button
-              type='button'
-              onClick={handleDecrement}
-              disabled={quantity <= MIN_QTY}
-              aria-label={`Decrease quantity of ${productName}`}
-              className='flex h-5 w-5 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface hover:text-ink disabled:cursor-not-allowed disabled:opacity-40'
-            >
-              <TbMinus className='h-3 w-3' />
-            </button>
-            <span
-              aria-live='polite'
-              className='min-w-[1.25rem] text-center font-mono text-xs font-bold text-ink tabular-nums'
-            >
-              {quantity}
-            </span>
-            <button
-              type='button'
-              onClick={handleIncrement}
-              disabled={quantity >= MAX_QTY}
-              aria-label={`Increase quantity of ${productName}`}
-              className='flex h-5 w-5 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface hover:text-ink disabled:cursor-not-allowed disabled:opacity-40'
-            >
-              <TbPlus className='h-3 w-3' />
-            </button>
-          </div>
         </div>
       </div>
 
