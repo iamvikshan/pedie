@@ -5,7 +5,7 @@ import { requireAuth } from "@lib/auth"
 import { getOrderById } from "@/lib/data/orders"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { shippingAddressSchema } from "@schemas/checkout"
+import { postalAddressSchema } from "@schemas/checkout"
 
 export default async function AccountOrderDetailPage({
   params,
@@ -28,7 +28,7 @@ export default async function AccountOrderDetailPage({
     return Number.isNaN(date.getTime()) ? null : date
   })()
 
-  const parsedAddress = shippingAddressSchema.safeParse(order.shipping_address)
+  const parsedAddress = postalAddressSchema.safeParse(order.shipping_address)
   const shipping = parsedAddress.success ? parsedAddress.data : null
 
   return (

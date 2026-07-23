@@ -7,6 +7,7 @@ import {
 } from "@lib/order-ownership.server"
 import { createPayPalOrder, getApprovalUrl } from "@lib/payments/paypal"
 import { createRateLimiter } from "@lib/security/rateLimit"
+import { createAdminClient } from "@lib/supabase/admin"
 import { NextResponse } from "next/server"
 import { Effect } from "@/lib/effect"
 import { z, publicOrdersRowSchema } from "@schemas/supazod"
@@ -95,6 +96,31 @@ export async function POST(request: Request) {
         return NextResponse.json(
           { error: "Failed to get PayPal approval URL" },
           { status: 502 },
+        )
+      }
+
+      const supabase = createAdminClient()
+      const { error: persistenceError } = yield* Effect.promise(() =>
+        supabase
+          .from("orders")
+          .update({
+            gateway_transaction_id: paypalOrder.id,
+            payment_method: "paypal",
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", order_id),
+      )
+      if (persistenceError) {
+        console.error("PayPal order state persistence failed", {
+          error: {
+            code: persistenceError.code,
+            message: persistenceError.message,
+          },
+          context: { function: "POST", orderId: order_id },
+        })
+        return NextResponse.json(
+          { error: "Failed to save PayPal order" },
+          { status: 500 },
         )
       }
 

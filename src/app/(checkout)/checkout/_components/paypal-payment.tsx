@@ -103,7 +103,7 @@ export function PaypalPayment({
               // Check payment status instead of capturing (redirect handler captures)
               try {
                 const statusRes = await fetch(
-                  `/api/payments/paypal/status?paypalOrderId=${data.paypal_order_id}`,
+                  `/api/payments/paypal/status?paypalOrderId=${data.paypal_order_id}&orderId=${order_id}`,
                   { signal: controller.signal },
                 )
                 const rawStatusData: unknown = await statusRes.json()

@@ -5,7 +5,7 @@ import { formatPrice } from "@/lib/format"
 import { ownsOrder, resolveOrderCaller } from "@lib/order-ownership.server"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { shippingAddressSchema } from "@schemas/checkout"
+import { postalAddressSchema } from "@schemas/checkout"
 
 export default async function OrderPage({
   params,
@@ -22,7 +22,7 @@ export default async function OrderPage({
     return notFound()
   }
 
-  const parsedAddress = shippingAddressSchema.safeParse(order.shipping_address)
+  const parsedAddress = postalAddressSchema.safeParse(order.shipping_address)
   const shipping = parsedAddress.success ? parsedAddress.data : null
 
   return (

@@ -35,6 +35,7 @@ function getAddressDetails(shipping: OrderReceipt["shipping_address"]) {
   }
 
   const streetAddress = [
+    shipping.road_or_street,
     shipping.estate_or_suburb,
     shipping.building_name,
     shipping.landmark ? `Near ${shipping.landmark}` : null,

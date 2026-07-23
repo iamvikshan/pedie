@@ -1,4 +1,5 @@
 import { getOrderByPaymentRef } from "@/lib/data/orders"
+import { ownsOrder, resolveOrderCaller } from "@lib/order-ownership.server"
 import { querySTKStatus } from "@lib/payments/mpesa"
 import { createAdminClient } from "@lib/supabase/admin"
 import { NextResponse } from "next/server"
@@ -10,7 +11,7 @@ async function findOrderByCheckoutRequestId(checkoutRequestId: string) {
   const supabase = createAdminClient()
   const { data } = await supabase
     .from("orders")
-    .select("gateway_transaction_id, status")
+    .select("id, user_id, sid, gateway_transaction_id, status")
     .filter("payment_metadata->>checkout_request_id", "eq", checkoutRequestId)
     .single()
 
@@ -33,8 +34,15 @@ export async function GET(request: Request) {
   }
 
   try {
+    const [caller, order] = await Promise.all([
+      resolveOrderCaller(),
+      findOrderByCheckoutRequestId(checkoutRequestId),
+    ])
+    if (!order || !ownsOrder(order, caller)) {
+      return NextResponse.json({ error: "Order not found" }, { status: 404 })
+    }
+
     const result = await querySTKStatus(checkoutRequestId)
-    const order = await findOrderByCheckoutRequestId(checkoutRequestId)
     const receiptNumber =
       order?.status === "processing" ? order.gateway_transaction_id : null
 

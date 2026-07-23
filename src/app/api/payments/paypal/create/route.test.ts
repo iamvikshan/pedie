@@ -11,6 +11,7 @@ const SESSION_ID = "33333333-3333-4333-8333-333333333333"
 
 let activeCaller: OrderCaller
 let order: Record<string, unknown> | null
+let capturedUpdate: Record<string, unknown> | null
 const createPayPalOrder = mock(() =>
   Promise.resolve({
     id: "PAYPAL-123",
@@ -31,11 +32,27 @@ beforeAll(async () => {
   await mock.module("@lib/payments/paypal", () => ({
     createPayPalOrder,
     getApprovalUrl: mock(() => "https://paypal.test/approve"),
+    capturePayPalPayment: mock(),
+    getPayPalOrderStatus: mock(() =>
+      Promise.resolve({ id: "PAYPAL-123", status: "APPROVED" }),
+    ),
   }))
   await mock.module("@lib/security/rateLimit", () => ({
     createRateLimiter: mock(() => ({
       limit: mock(() => Promise.resolve({ success: true })),
     })),
+  }))
+  await mock.module("@lib/supabase/admin", () => ({
+    createAdminClient: mock(() => {
+      const query = {
+        update: mock((payload: Record<string, unknown>) => {
+          capturedUpdate = payload
+          return query
+        }),
+        eq: mock(() => Promise.resolve({ error: null })),
+      }
+      return { from: mock(() => query) }
+    }),
   }))
 })
 
@@ -51,6 +68,7 @@ function makeRequest() {
 
 beforeEach(() => {
   createPayPalOrder.mockClear()
+  capturedUpdate = null
   activeCaller = { userId: USER_ID, sessionId: null }
   order = {
     id: ORDER_ID,
@@ -70,6 +88,11 @@ describe("POST /api/payments/paypal/create", () => {
 
     expect(response.status).toBe(200)
     expect(createPayPalOrder).toHaveBeenCalledTimes(1)
+    expect(capturedUpdate).toHaveProperty(
+      "gateway_transaction_id",
+      "PAYPAL-123",
+    )
+    expect(capturedUpdate).toHaveProperty("payment_method", "paypal")
   })
 
   test("rejects a caller whose user and sid both differ", async () => {

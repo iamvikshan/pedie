@@ -1,5 +1,6 @@
 import { Effect, queryEffect, ValidationError } from "@/lib/effect"
 import { getSessionId } from "@lib/session"
+import { createAdminClient } from "@lib/supabase/admin"
 import { createClient } from "@lib/supabase/server"
 
 import {
@@ -15,7 +16,7 @@ import {
 } from "@schemas/supazod"
 import type { PublicOrdersRow } from "@schemas/supazod"
 import { z } from "@schemas/supazod"
-import { shippingAddressSchema } from "@schemas/checkout"
+import { postalAddressSchema } from "@schemas/checkout"
 
 type OrderDetailItem = {
   id: string
@@ -52,6 +53,7 @@ type OrderByPaymentRef = Pick<
   PublicOrdersRow,
   | "id"
   | "user_id"
+  | "sid"
   | "contact_email"
   | "status"
   | "created_at"
@@ -238,7 +240,7 @@ export async function getOrderById(
                   total_amount: parsedOrder.total_amount,
                   amount_due_now: parsedOrder.amount_due_now,
                   balance_due: parsedOrder.balance_due,
-                  shipping_address: shippingAddressSchema
+                  shipping_address: postalAddressSchema
                     .nullable()
                     .parse(parsedOrder.shipping_address),
                   gateway_transaction_id: parsedOrder.gateway_transaction_id,
@@ -264,7 +266,6 @@ export async function getOrderById(
           Effect.annotateLogs({ orderId, error }),
         ),
       ),
-      Effect.orElseSucceed((): OrderDetail | null => null),
     ),
   )
 }
@@ -295,7 +296,7 @@ export async function getOrdersByUser(userId: string) {
 export async function getOrderByPaymentRef(
   paymentRef: string,
 ): Promise<OrderByPaymentRef | null> {
-  const supabase = await createClient()
+  const supabase = createAdminClient()
   return Effect.runPromise(
     queryEffect(
       "orders",
@@ -312,6 +313,7 @@ export async function getOrderByPaymentRef(
             return {
               id: o.id,
               user_id: o.user_id,
+              sid: o.sid,
               contact_email: o.contact_email,
               status: o.status,
               created_at: o.created_at,
@@ -321,7 +323,7 @@ export async function getOrderByPaymentRef(
               total_amount: o.total_amount,
               amount_due_now: o.amount_due_now,
               balance_due: o.balance_due,
-              shipping_address: shippingAddressSchema
+              shipping_address: postalAddressSchema
                 .nullable()
                 .parse(o.shipping_address),
               gateway_transaction_id: o.gateway_transaction_id,
@@ -344,7 +346,6 @@ export async function getOrderByPaymentRef(
           Effect.annotateLogs({ error }),
         ),
       ),
-      Effect.orElseSucceed((): OrderByPaymentRef | null => null),
     ),
   )
 }
@@ -422,29 +423,17 @@ const activeOrderRpcResultSchema = z.object({
   is_new: z.boolean(),
 })
 
-export const orderReceiptAddressSchema = publicPostalAddressesRowSchema
-  .pick({
-    estate_or_suburb: true,
-    building_name: true,
-    landmark: true,
-    city_or_town: true,
-    county: true,
-  })
-  .partial()
-  .extend({
-    recipientName: publicPostalAddressesRowSchema.shape.recipient_name
-      .nullable()
-      .optional(),
-    recipientPhone: publicPostalAddressesRowSchema.shape.recipient_phone
-      .nullable()
-      .optional(),
-    recipient_name: publicPostalAddressesRowSchema.shape.recipient_name
-      .nullable()
-      .optional(),
-    recipient_phone: publicPostalAddressesRowSchema.shape.recipient_phone
-      .nullable()
-      .optional(),
-  })
+export const orderReceiptAddressSchema = postalAddressSchema.partial().extend({
+  estate_or_suburb:
+    publicPostalAddressesRowSchema.shape.estate_or_suburb.optional(),
+  building_name: publicPostalAddressesRowSchema.shape.building_name.optional(),
+  recipientName: publicPostalAddressesRowSchema.shape.recipient_name
+    .nullable()
+    .optional(),
+  recipientPhone: publicPostalAddressesRowSchema.shape.recipient_phone
+    .nullable()
+    .optional(),
+})
 
 export const orderReceiptCustomerSchema = publicProfilesRowSchema
   .pick({

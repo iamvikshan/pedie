@@ -35,7 +35,14 @@ beforeAll(async () => {
     ownsOrder,
     resolveOrderCaller: mock(() => Promise.resolve(activeCaller)),
   }))
-  await mock.module("@lib/payments/paypal", () => ({ capturePayPalPayment }))
+  await mock.module("@lib/payments/paypal", () => ({
+    capturePayPalPayment,
+    createPayPalOrder: mock(),
+    getApprovalUrl: mock(),
+    getPayPalOrderStatus: mock(() =>
+      Promise.resolve({ id: "PAYPAL-123", status: "APPROVED" }),
+    ),
+  }))
   await mock.module("@lib/email/payment-confirmation", () => ({
     sendOrderPaymentConfirmation,
   }))
