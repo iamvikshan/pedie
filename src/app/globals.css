@@ -42,6 +42,10 @@
   /* Brand Trust Colors */
   --color-brand-mpesa: #52b44b;
   --color-brand-paypal: #00457c;
+  /* PayPal's canonical button gold (#FFC439). Theme-agnostic: the gold button
+     carries its own background, so the blue PayPal mark stays legible in both
+     light and dark themes — no dark-mode override needed. */
+  --color-brand-paypal-gold: #ffc439;
 
   /* Status / Alert Colors */
   --color-success: var(--color-green-dark);

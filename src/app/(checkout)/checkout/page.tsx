@@ -6,7 +6,7 @@ import {
 import { getUser } from "@lib/auth"
 import { getSessionId } from "@lib/session"
 import { redirect } from "next/navigation"
-import { CheckoutAccordion } from "./_components/checkout-accordion"
+import { CheckoutFlow } from "./_components/checkout-flow"
 import { OrderSummary } from "./_components/order-summary"
 import { PaymentRecovery } from "./_components/payment-recovery"
 import { CheckoutTrust } from "./_components/checkout-trust"
@@ -78,7 +78,7 @@ export default async function CheckoutPage({
   return (
     <div className='mx-auto max-w-5xl'>
       <div className='grid grid-cols-1 gap-10 lg:grid-cols-12'>
-        {/* Accordion Flow Column */}
+        {/* Checkout Flow Column */}
         <div className='lg:col-span-8 space-y-6'>
           {/* Recovery banner is for a genuinely INCOMPLETE payment — one that
               was initiated (gateway_transaction_id set) but never finished, so
@@ -96,18 +96,21 @@ export default async function CheckoutPage({
             />
           )}
 
-          <CheckoutAccordion
+          <CheckoutFlow
             order={order}
             prefillData={prefillData}
             amountDueNow={totals.amount_due_now ?? 0}
             isAuthenticated={Boolean(user)}
           />
+
+          {/* Trust strip lives at the FOOTER of the checkout column so it
+              reassures without obstructing the form or the order summary. */}
+          <CheckoutTrust />
         </div>
 
         {/* Sticky Summary Column */}
         <div className='lg:col-span-4 lg:sticky lg:top-28 h-fit space-y-4'>
           <OrderSummary order={order} items={items} totals={totals} />
-          <CheckoutTrust />
         </div>
       </div>
     </div>
