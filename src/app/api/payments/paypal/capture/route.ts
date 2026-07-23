@@ -23,6 +23,7 @@ type OrderCaptureInfo = Pick<
   | "contact_email"
   | "amount_due_now"
   | "gateway_amount"
+  | "gateway_transaction_id"
   | "status"
 >
 
@@ -30,39 +31,96 @@ type CaptureOutcome =
   | { ok: true; captureId: string | undefined; status: string }
   | { ok: false; error: string }
 
+export function checkCaptureBinding(
+  order: Pick<PublicOrdersRow, "id" | "gateway_transaction_id">,
+  result: { purchase_units?: { reference_id?: string }[] },
+  gatewayTxId: string,
+): CaptureOutcome | null {
+  const referenceId = result.purchase_units?.[0]?.reference_id
+  if (referenceId && referenceId !== order.id) {
+    console.error("[SECURITY] PayPal capture reference ID mismatch", {
+      orderId: order.id,
+      paypalReferenceId: referenceId,
+    })
+    return { ok: false, error: "reference_mismatch" }
+  }
+
+  if (
+    order.gateway_transaction_id &&
+    order.gateway_transaction_id !== gatewayTxId
+  ) {
+    console.error("[SECURITY] PayPal capture transaction ID mismatch", {
+      orderId: order.id,
+      expectedTxId: order.gateway_transaction_id,
+      receivedTxId: gatewayTxId,
+    })
+    return { ok: false, error: "transaction_mismatch" }
+  }
+
+  return null
+}
+
+function extractCaptureDetails(result: {
+  purchase_units?: {
+    payments?: { captures?: { id?: string; amount?: { value?: string } }[] }
+  }[]
+}) {
+  const units = result.purchase_units
+  if (!units || units.length === 0)
+    return { captureId: undefined, captureValue: "0" }
+  const payments = units[0]?.payments
+  if (!payments || !payments.captures || payments.captures.length === 0) {
+    return { captureId: undefined, captureValue: "0" }
+  }
+  const firstCapture = payments.captures[0]
+  return {
+    captureId: firstCapture?.id,
+    captureValue: firstCapture?.amount?.value ?? "0",
+  }
+}
+
+function checkCaptureAmount(
+  expectedUsd: number,
+  captureValue: string,
+  orderId: string,
+): CaptureOutcome | null {
+  const capturedUsd = parseFloat(captureValue)
+  if (Math.abs(capturedUsd - expectedUsd) > AMOUNT_TOLERANCE_USD) {
+    console.error("[SECURITY] PayPal capture amount mismatch", {
+      orderId,
+      expected: expectedUsd,
+      captured: capturedUsd,
+    })
+    return { ok: false, error: "amount_mismatch" }
+  }
+  return null
+}
+
 async function processCapture(
   order: OrderCaptureInfo,
   result: {
     purchase_units?: {
+      reference_id?: string
       payments?: { captures?: { id?: string; amount?: { value?: string } }[] }
     }[]
     status: string
   },
   gatewayTxId: string,
 ): Promise<CaptureOutcome> {
+  const bindingCheck = checkCaptureBinding(order, result, gatewayTxId)
+  if (bindingCheck) return bindingCheck
+
   if (result.status !== "COMPLETED") {
     return { ok: false, error: "payment_not_completed" }
   }
 
-  const capture = result.purchase_units?.[0]?.payments?.captures?.[0]
-  const captureId = capture?.id
-  const capturedAmount = capture?.amount
-
   const preCaptureCheck = checkPreCaptureState(order)
   if (preCaptureCheck) return preCaptureCheck
 
+  const { captureId, captureValue } = extractCaptureDetails(result)
   const expectedUsd = order.gateway_amount ?? 0
-  const captureValue = capturedAmount?.value ?? "0"
-  const capturedUsd = parseFloat(captureValue)
-
-  if (Math.abs(capturedUsd - expectedUsd) > AMOUNT_TOLERANCE_USD) {
-    console.error("[SECURITY] PayPal capture amount mismatch", {
-      orderId: order.id,
-      expected: expectedUsd,
-      captured: capturedUsd,
-    })
-    return { ok: false, error: "amount_mismatch" }
-  }
+  const amountCheck = checkCaptureAmount(expectedUsd, captureValue, order.id)
+  if (amountCheck) return amountCheck
 
   const supabase = createAdminClient()
 
