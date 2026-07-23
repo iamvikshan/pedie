@@ -5,7 +5,8 @@ import { AuthProvider } from "@/providers/auth-provider"
 import { safeJsonLd } from "@lib/seo/structuredData"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import { ThemeProvider } from "@teispace/next-themes"
-import { SITE_URL, SITE_DESCRIPTION } from "@/config"
+import { CURRENT_ENV, SITE_DESCRIPTION, SITE_URL } from "@/config"
+import { isIndexableEnvironment } from "@/config/environment"
 import { getGlobalSeoJsonLd } from "@data/seo"
 
 // 1. The Body Font (Highly readable, neutral)
@@ -19,6 +20,8 @@ const plusJakarta = Plus_Jakarta_Sans({
   variable: "--font-plus-jakarta",
   subsets: ["latin"],
 })
+
+const isIndexable = isIndexableEnvironment(CURRENT_ENV)
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -36,8 +39,8 @@ export const metadata: Metadata = {
     card: "summary_large_image",
   },
   robots: {
-    index: true,
-    follow: true,
+    index: isIndexable,
+    follow: isIndexable,
   },
 }
 

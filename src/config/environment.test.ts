@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import {
+  isIndexableEnvironment,
   resolveBrowserEnvironment,
   resolveServerEnvironment,
 } from "./environment"
@@ -15,6 +16,12 @@ describe("environment resolution", () => {
   test("treats production NODE_ENV as a fallback only outside Vercel", () => {
     expect(resolveServerEnvironment(undefined, "production")).toBe("production")
     expect(resolveServerEnvironment(undefined, "test")).toBe("local")
+  })
+
+  test("allows indexing only in production", () => {
+    expect(isIndexableEnvironment("production")).toBe(true)
+    expect(isIndexableEnvironment("preview")).toBe(false)
+    expect(isIndexableEnvironment("local")).toBe(false)
   })
 
   test("uses canonical production hosts and treats other deployments as preview", () => {

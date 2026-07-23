@@ -10,6 +10,10 @@ export function resolveServerEnvironment(
   return nodeEnvironment === "production" ? "production" : "local"
 }
 
+export function isIndexableEnvironment(environment: AppEnvironment): boolean {
+  return environment === "production"
+}
+
 export function resolveBrowserEnvironment(hostname: string): AppEnvironment {
   if (
     hostname === "localhost" ||
