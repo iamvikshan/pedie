@@ -175,8 +175,10 @@ export async function getPayPalOrderStatus(
   return (await res.json()) as PaypalStatusResponse
 }
 
-/** Get the approval URL from a PayPal order */
+/** Get the approval URL from a PayPal order (supports both modern payer-action and legacy approve rels) */
 export function getApprovalUrl(order: PayPalOrder): string | null {
-  const approveLink = order.links.find(l => l.rel === "approve")
+  const approveLink = order.links.find(
+    l => l.rel === "payer-action" || l.rel === "approve",
+  )
   return approveLink?.href ?? null
 }
