@@ -466,7 +466,11 @@ export async function submitOrder(
       return { success: false, error: result.error.message }
     }
 
-    revalidatePath("/checkout", "page")
+    // Deliberately NO revalidatePath here. submitOrder runs mid-payment
+    // (freeze-on-pay) from the checkout page itself; revalidating "/checkout"
+    // would re-render the page under the in-flight payment and could interrupt
+    // the PayPal popup or reset the flow. The client redirects to the
+    // confirmation page (which reads fresh state) once payment succeeds.
     return { success: true, orderId: validatedOrderId }
   } catch (err) {
     console.error("Unexpected error in submitOrder Server Action:", err)

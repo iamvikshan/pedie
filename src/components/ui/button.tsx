@@ -71,7 +71,11 @@ export const Button = React.forwardRef<
     },
     ref,
   ) => {
-    const hasWidthClass = /\bw-\S+/.test(className)
+    // size="icon" sets its own w-10; without treating that as an explicit
+    // width, the default "w-fit" was ALSO emitted and won, collapsing icon
+    // buttons into a tall oval. Icon buttons are square (→ perfect circle
+    // with the default full radius).
+    const hasWidthClass = size === "icon" || /\bw-\S+/.test(className)
 
     const baseStyles =
       "group relative inline-flex items-center font-bold transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 overflow-hidden whitespace-nowrap"

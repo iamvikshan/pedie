@@ -48,7 +48,10 @@ async function resolveAndVerifyOrder(
     redirect("/")
   }
 
-  if (!totals.subtotal || totals.subtotal === 0) {
+  // Only an empty BAG is worth bouncing home. A payment_due order (mid-payment
+  // or a resumed one) must render the payment step even if its live subtotal
+  // reads oddly — never redirect it home (that manifested as an "emptied bag").
+  if (order.status === "bag" && (!totals.subtotal || totals.subtotal === 0)) {
     redirect("/")
   }
 
