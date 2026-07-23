@@ -1,4 +1,9 @@
 
+## [v0.1.0] - 2026-07-23
+### :sparkles: New Features
+- [`955a6c4`](https://github.com/iamvikshan/pedie/commit/955a6c460b467bb7aa5dc08d2152a7d24931af74) - bag unique-inventory model + checkout revamp (freeze-on-pay, savings, editable steps) *(PR [#129](https://github.com/iamvikshan/pedie/pull/129) by [@iamvikshan](https://github.com/iamvikshan))*
+
+
 ## [v0.0.3] - 2026-07-23
 ### :wrench: Chores
 - [`8aa8c97`](https://github.com/iamvikshan/pedie/commit/8aa8c97b8087e3d45e0a0eeb9de9c0eb47d98e2b) - **deps**: update dependency @happy-dom/global-registrator to ^20.11.1 *(PR [#130](https://github.com/iamvikshan/pedie/pull/130) by [@renovate[bot]](https://github.com/apps/renovate))*
@@ -509,3 +514,4 @@
 [v0.0.1]: https://github.com/iamvikshan/pedie/compare/v0.0.0-alpha.1...v0.0.1
 [v0.0.2]: https://github.com/iamvikshan/pedie/compare/v0.0.1...v0.0.2
 [v0.0.3]: https://github.com/iamvikshan/pedie/compare/v0.0.2...v0.0.3
+[v0.1.0]: https://github.com/iamvikshan/pedie/compare/v0.0.3...v0.1.0

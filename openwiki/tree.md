@@ -121,6 +121,8 @@ Below is the directory tree of tracked files in this repository:
 │       │   └── warranty.jpg
 │       ├── listings
 │       │   └── apple-iphone-15-1.jpg
+│       ├── mpesa.svg
+│       ├── paypal.svg
 │       └── pedie-logo.svg
 ├── scripts
 │   ├── agents.sh
@@ -148,9 +150,8 @@ Below is the directory tree of tracked files in this repository:
 │   │   ├── (checkout)
 │   │   │   ├── checkout
 │   │   │   │   ├── _components
-│   │   │   │   │   ├── checkout-accordion.tsx
-│   │   │   │   │   ├── checkout-steps.tsx
-│   │   │   │   │   ├── checkout-submit.tsx
+│   │   │   │   │   ├── checkout-flow.tsx
+│   │   │   │   │   ├── checkout-trust.tsx
 │   │   │   │   │   ├── contact-shipping-form.tsx
 │   │   │   │   │   ├── coupon-input.test.tsx
 │   │   │   │   │   ├── coupon-input.tsx
@@ -158,9 +159,9 @@ Below is the directory tree of tracked files in this repository:
 │   │   │   │   │   ├── inline-sign-in.tsx
 │   │   │   │   │   ├── mpesa-payment.tsx
 │   │   │   │   │   ├── order-summary.tsx
+│   │   │   │   │   ├── payment-methods.tsx
 │   │   │   │   │   ├── payment-recovery.test.tsx
 │   │   │   │   │   ├── payment-recovery.tsx
-│   │   │   │   │   ├── payment-selector.tsx
 │   │   │   │   │   ├── paypal-payment.tsx
 │   │   │   │   │   └── shipping-form.tsx
 │   │   │   │   ├── confirmation
@@ -174,6 +175,7 @@ Below is the directory tree of tracked files in this repository:
 │   │   ├── (store)
 │   │   │   ├── _components
 │   │   │   │   ├── active-filters.tsx
+│   │   │   │   ├── bag-contents-sync.tsx
 │   │   │   │   ├── bag-drawer.tsx
 │   │   │   │   ├── bag-item.tsx
 │   │   │   │   ├── bag-section.tsx
@@ -219,6 +221,7 @@ Below is the directory tree of tracked files in this repository:
 │   │   │   │   ├── product-card.tsx
 │   │   │   │   ├── product-carousel-skeleton.tsx
 │   │   │   │   ├── product-page-skeleton.tsx
+│   │   │   │   ├── product-stack.tsx
 │   │   │   │   ├── promise-card.tsx
 │   │   │   │   ├── radio.tsx
 │   │   │   │   ├── range-slider.tsx
@@ -227,6 +230,7 @@ Below is the directory tree of tracked files in this repository:
 │   │   │   │   ├── shop-grid-skeleton.tsx
 │   │   │   │   ├── shop-hero.tsx
 │   │   │   │   ├── shop-page-skeleton.tsx
+│   │   │   │   ├── sibling-picker.tsx
 │   │   │   │   ├── social-proof-skeleton.tsx
 │   │   │   │   ├── social-proof.tsx
 │   │   │   │   ├── sort-dropdown.tsx
@@ -551,6 +555,7 @@ Below is the directory tree of tracked files in this repository:
 │   │   └── ui
 │   │       ├── alert.tsx
 │   │       ├── badge.tsx
+│   │       ├── brand-logos.tsx
 │   │       ├── button.tsx
 │   │       ├── card-shell.tsx
 │   │       ├── empty-state.tsx
@@ -572,6 +577,7 @@ Below is the directory tree of tracked files in this repository:
 │   │       ├── ui.test.tsx
 │   │       └── user-anchor.tsx
 │   ├── config
+│   │   ├── counties.ts
 │   │   ├── envs
 │   │   │   ├── local.ts
 │   │   │   └── production.ts
@@ -595,7 +601,8 @@ Below is the directory tree of tracked files in this repository:
 │   │   ├── useGridSelection.ts
 │   │   ├── useMediaQuery.ts
 │   │   ├── useNewsletter.ts
-│   │   └── useScrollDirection.ts
+│   │   ├── useScrollDirection.ts
+│   │   └── useSwipeCycler.ts
 │   ├── lib
 │   │   ├── actions
 │   │   │   ├── admin
@@ -699,6 +706,7 @@ Below is the directory tree of tracked files in this repository:
 │   │   ├── offers.ts
 │   │   └── supazod.ts
 │   └── store
+│       ├── bagContentsStore.ts
 │       ├── bagStore.ts
 │       ├── filterStore.ts
 │       └── toastStore.ts
@@ -720,7 +728,10 @@ Below is the directory tree of tracked files in this repository:
 │       ├── 20260721050000_normalize_storage_and_rename_offers_variant_id.sql
 │       ├── 20260721080000_offer_acquisition_and_payment_model.sql
 │       ├── 20260721090000_fix_preorder_stock_and_totals.sql
-│       └── 20260721150000_add_usd_pricing_to_orders.sql
+│       ├── 20260721150000_add_usd_pricing_to_orders.sql
+│       ├── 20260722100000_bag_item_remove_and_siblings.sql
+│       ├── 20260722110000_pdp_savings_and_nullable_payment_method.sql
+│       └── 20260722120000_fix_bag_add_conflict_and_checkout_availability.sql
 ├── tests
 │   ├── e2eUtils.ts
 │   ├── globalSetup.ts
@@ -745,5 +756,5 @@ Below is the directory tree of tracked files in this repository:
         ├── navigation.ts
         └── store.ts
 
-159 directories, 575 files
+159 directories, 586 files
 ```
