@@ -1,4 +1,10 @@
 
+## [v0.0.3] - 2026-07-23
+### :wrench: Chores
+- [`8aa8c97`](https://github.com/iamvikshan/pedie/commit/8aa8c97b8087e3d45e0a0eeb9de9c0eb47d98e2b) - **deps**: update dependency @happy-dom/global-registrator to ^20.11.1 *(PR [#130](https://github.com/iamvikshan/pedie/pull/130) by [@renovate[bot]](https://github.com/apps/renovate))*
+- [`8b8782e`](https://github.com/iamvikshan/pedie/commit/8b8782e5b2416fd9abcd735742229c48b59aee3d) - **deps**: update dependency lint-staged to ^17.1.1 *(PR [#131](https://github.com/iamvikshan/pedie/pull/131) by [@renovate[bot]](https://github.com/apps/renovate))*
+
+
 ## [v0.0.2] - 2026-07-22
 ### :bug: Bug Fixes
 - [`25da4a3`](https://github.com/iamvikshan/pedie/commit/25da4a3d8906648bef4217419c742c67bfa90871) - unblock guest checkout + payment killswitches + bag/PDP polish *(PR [#128](https://github.com/iamvikshan/pedie/pull/128) by [@iamvikshan](https://github.com/iamvikshan))*
@@ -502,3 +508,4 @@
 [v0.0.0-alpha.1]: https://github.com/iamvikshan/pedie/compare/v0.0.0-alpha.0...v0.0.0-alpha.1
 [v0.0.1]: https://github.com/iamvikshan/pedie/compare/v0.0.0-alpha.1...v0.0.1
 [v0.0.2]: https://github.com/iamvikshan/pedie/compare/v0.0.1...v0.0.2
+[v0.0.3]: https://github.com/iamvikshan/pedie/compare/v0.0.2...v0.0.3
