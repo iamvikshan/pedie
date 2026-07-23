@@ -1,38 +1,39 @@
 # Pedie — Master Execution Roadmap
 
-**Last Updated:** 2026-07-23 **Current Branch:** `feat/bag-hardening` (PR #129,
-open) **Current Version:** `v0.0.0-alpha.1` shipped (package `0.0.1`). The
-release workflow auto-cut a `v0.0.2` tag on the #128 merge — treated as noise;
-intentional versioning still resumes from alpha.1.
+**Last Updated:** 2026-07-23 **Current Branch:** `fix/payment-identity`
+(post-#129 payment hardening) **Current Version:** `v0.1.0` (package `0.1.0`).
+Workflow-generated release ghosts are owner-managed and intentionally ignored by
+agents; release-reference cleanup remains manual.
 
 **TL;DR:** The e2e guest storefront shipped as **v0.0.0-alpha.1** — catalog +
 faceting, collection routes, CDN-in-DB, SEO JSON-LD, data integrity (2c),
 DB-driven offer/CTA + two-bag payment model (3a), condition-first variant
 selector, per-color image waterfall, trust-page stubs, branded 404, every
 footer/nav link resolving. 57 decisions locked. Since then, two hardening
-passes: **#128 (merged)** fixed guest checkout at the payment endpoints (the
-PayPal/M-Pesa routes now authorize by user **or** guest `sid`, not user-only),
-added the M-Pesa killswitch, forgiving phone normalization, and a Kenya county
-picker, and reconciled the `payment_method` default. **#129 (in review)**
-hardens the bag as unique one-of-one inventory (a duplicate add is a no-op;
-preorder/affiliate offers reach checkout) and redesigns checkout: tabbed steps,
-real M-Pesa/PayPal SVG marks (theme-responsive), a one-screen payment section
-(gold PayPal button + "or" + M-Pesa pre-expanded), a back-to-shop escape hatch,
-true-circle icon buttons, and freeze-on-pay data-loss hardening. Next up is the
-final storefront revamp (vs Pedie 2.0) and Phase 11a (trust-page real content).
+passes: **#128 (merged)** fixed guest checkout at the payment endpoints, added
+the M-Pesa killswitch, forgiving phone normalization, and a Kenya county picker,
+and reconciled the `payment_method` default. **#129 (merged)** shipped unique
+one-of-one bags and the tabbed, freeze-on-pay checkout redesign. The immediate
+post-#129 hardening closes a deeper identity edge case: user and guest `sid` are
+resolved independently at every payment boundary, guest orders can be claimed
+only after authentication, existing-account and true-guest emails receive the
+correct post-payment account path, Preview uses sandbox gateways, and method
+errors remain isolated. Next up is the final storefront revamp (vs Pedie 2.0)
+and Phase 11a (trust-page real content).
 
 ## Execution Sequence
 
 ```
 Storefront finishing                 ← shipped as v0.0.0-alpha.1
-  → Guest-checkout + bag/checkout hardening  ← now (#128 merged, #129 in review)
-    → Final storefront revamp (vs Pedie 2.0) ← queued
-      → Phase 11a                    ← trust pages & messaging
-        → Phase 7                    ← auth + accounts
-          → Phase 11b                ← trust features (admin-dependent)
-            → Phase 8                ← admin rewrite
-              → Phase 6              ← SEO, feeds, cleanup
-                → Phase 9–15         ← growth
+  → Guest-checkout + bag/checkout hardening  ← #128/#129 shipped
+    → Payment identity + account claim hardening ← now
+      → Final storefront revamp (vs Pedie 2.0)   ← queued
+        → Phase 11a                    ← trust pages & messaging
+          → Phase 7                    ← auth + accounts
+            → Phase 11b                ← trust features (admin-dependent)
+              → Phase 8                ← admin rewrite
+                → Phase 6              ← SEO, feeds, cleanup
+                  → Phase 9–15         ← growth
 ```
 
 ---
@@ -205,7 +206,7 @@ resolved. JSON-LD ProductGroup aggregation. Guest session `p_session_id` fix.
   a Kenya 47-county picker, and reconciled the `orders.payment_method` default.
   Condition badges retained in the bag (explicitly not deprecated).
 
-- **Bag hardening + checkout redesign (#129, in review):** unique one-of-one
+- **Bag hardening + checkout redesign (#129, merged):** unique one-of-one
   inventory — `add_to_bag` is now `ON CONFLICT (order_id, offer_id) DO NOTHING`
   (a repeat add of the same offer is a no-op instead of climbing quantity), and
   `checkout_bag` only gates `quantity > 0` for standard offers so
@@ -222,22 +223,33 @@ resolved. JSON-LD ProductGroup aggregation. Guest session `p_session_id` fix.
   the trust strip relocated to the checkout footer. Migration
   `20260722120000_fix_bag_add_conflict_and_checkout_availability.sql`.
 
+- **Payment identity + account claims (post-#129):** payment routes resolve the
+  authenticated user and guest `sid` independently, so a sid-owned checkout
+  remains payable after sign-in. `claim_guest_orders` securely reassigns every
+  sid-owned bag and historical order only after authentication, preserving the
+  active guest bag id and deduplicating unique offer units. Guest receipts require
+  the matching sid. Post-payment email and confirmation UI distinguish real guests
+  from emails with existing accounts without treating email as proof of ownership.
+  PayPal capture now checks caller ownership, Preview uses sandbox configuration,
+  API errors parse before success-only schemas, payment-method error state is
+  isolated, and confirmation labels use `payment_method`.
+
 ---
 
 ## Release Milestones
 
-> The tags between alpha.0 and alpha.1 (`v0.0.1`–`v0.2.1`) were auto-increment
-> noise from the release workflow and have been deleted. Versioning resumes from
-> alpha.1 as the first intentional tag. The release workflow now scopes the
-> release body to the current version's changes and honours a `[vX.Y.Z]` (or
-> `[release: vX.Y.Z]`) directive in the commit message.
+> Workflow-generated release refs may reappear as synchronization ghosts. The
+> owner manages those refs manually; agents ignore them and do not perform tag or
+> release cleanup. Product work continues from the current `main` commit and uses
+> `[vX.Y.Z]` or `[release: vX.Y.Z]` only when the owner directs a release.
 
 | Version        | Content                                                                                                                                                                                                                                                                               | Status      |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
 | v0.0.0-alpha.0 | Initial storefront                                                                                                                                                                                                                                                                    | Shipped     |
 | v0.0.0-alpha.1 | E2E guest storefront: catalog + faceting, collection routes, CDN-in-DB, SEO JSON-LD, data integrity (2c), DB-driven offer/CTA + two-bag payment model (3a), condition-first variant selector, per-color image waterfall, trust-page stubs, branded 404, all links resolve (#112–#120) | Shipped     |
-| _post-alpha.1_ | Hardening: guest-checkout payment auth fix + M-Pesa killswitch + county picker (#128, merged); bag one-of-one inventory + checkout redesign — tabbed steps, real M-Pesa/PayPal marks, one-screen payment, escape hatch, freeze-on-pay fixes (#129, in review)                         | In progress |
-| v0.0.0-alpha.2 | Trust surfaces — real content for the stubbed pages (Phase 11a)                                                                                                                                                                                                                       | Planned     |
+| v0.1.0          | Guest-checkout payment baseline + M-Pesa killswitch + county picker (#128); one-of-one bags + tabbed freeze-on-pay checkout (#129)                                                                                                                               | Shipped     |
+| _post-v0.1.0_   | Symmetric user/sid ownership, secure guest-order claims, existing-account guest handling, preview sandbox config, payment error isolation, capture and confirmation hardening                                                                                     | In progress |
+| v0.1.1          | Trust surfaces — real content for the stubbed pages (Phase 11a)                                                                                                                                                                                                   | Planned     |
 | v0.0.0-beta.0  | Auth + accounts + trust features (Phase 7, 11b)                                                                                                                                                                                                                                       | Planned     |
 | v0.0.0-beta.1  | Admin rewrite (Phase 8)                                                                                                                                                                                                                                                               | Planned     |
 | v0.0.1-rc.0    | SEO cleanup, feeds, advanced storefront (Phase 6, 9)                                                                                                                                                                                                                                  | Planned     |
@@ -263,7 +275,22 @@ verified and shipped.
 - [x] PDP polish (condition-first selector, per-color waterfall) + alpha.1
       blockers (trust stubs, branded 404, Bag vocabulary, `/deals` nav) (#120)
 
-**Storefront hardening is complete. Tagging v0.0.0-alpha.1.**
+**Storefront hardening is complete.**
+
+### Now: Payment Identity and Account Claims
+
+- [x] Resolve authenticated user and guest sid independently at payment routes
+- [x] Require ownership on both PayPal capture entry paths
+- [x] Replace bag-only guest merge with authenticated all-order claiming
+- [x] Require the matching sid for guest receipt access
+- [x] Route true guests to signup and existing-account guests to sign-in after payment
+- [x] Send guest payment confirmations with the correct account action
+- [x] Add a real Preview config using sandbox payment endpoints
+- [x] Parse API errors before success schemas and isolate per-method error state
+- [x] Render confirmation payment labels from persisted payment_method
+
+**Gate:** Dev migration and generated types are current; focused ownership and
+payment tests pass. Production receives the migration only through merge to main.
 
 ### This Week: Deployment Parity Plate
 

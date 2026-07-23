@@ -351,6 +351,18 @@ Phases 11a/6/9/12, Kenya-specific signals (`LocalBusiness`, `hreflang="en-KE"`,
 Google Business Profile), measurement stack, and blocked dependencies. Index and
 see-also links updated.
 
+## [2026-07-23] ingest | payment identity and guest claims
+
+Post-PR #129 payment hardening unified authenticated-user and guest-session
+ownership checks, replaced bag-only guest merging with authenticated claiming for
+all sid-owned orders, secured guest receipt access, and added existing-account vs
+true-guest post-payment account routing without treating email as ownership.
+Preview now resolves through VERCEL_ENV to sandbox gateway defaults; payment error
+payloads parse before success schemas, each method owns its error state, PayPal
+capture verifies ownership, and confirmation renders the persisted payment method.
+The dev migration, generated Supabase types, focused tests, and full storefront
+suite were verified; only the known order-dependent admin test baseline remains.
+
 ## See also
 
 - [index.md](index.md) - Sitemap catalog of all wiki pages.
