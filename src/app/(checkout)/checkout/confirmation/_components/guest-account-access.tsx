@@ -1,6 +1,7 @@
 "use client"
 
 import { claimGuestOrders } from "@lib/actions/order-claim"
+import { AUTH_DISABLED } from "@/config"
 import { Button } from "@components/ui/button"
 import { useRouter } from "next/navigation"
 import { useCallback, useState } from "react"
@@ -47,6 +48,27 @@ export function GuestAccountAccess({
         <h4 className='text-base font-bold text-ink'>Order linked</h4>
         <p className='text-sm text-ink-muted'>
           This order is now available from your account.
+        </p>
+      </div>
+    )
+  }
+
+  // Accounts are disabled: don't offer sign-in/create. Reassure instead —
+  // mirrors the receipt email's note.
+  if (AUTH_DISABLED) {
+    return (
+      <div className='rounded-3xl border border-border/50 bg-surface p-6 shadow-sm space-y-3'>
+        <div className='flex items-center gap-3'>
+          <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary'>
+            <TbLock className='h-5 w-5' />
+          </div>
+          <h4 className='text-sm font-bold text-ink'>Your order is safe</h4>
+        </div>
+        <p className='text-sm leading-relaxed text-ink-muted'>
+          No account needed right now — we've emailed your receipt to{" "}
+          <span className='font-semibold text-ink'>{email}</span> and we'll keep
+          you posted on every update. Account sign-in is coming soon; just reply
+          to that email if you need anything.
         </p>
       </div>
     )
