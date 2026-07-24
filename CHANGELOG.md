@@ -1,4 +1,28 @@
 
+## [v0.0.0-alpha.2] - 2026-07-24
+### :sparkles: New Features
+- [`955a6c4`](https://github.com/iamvikshan/pedie/commit/955a6c460b467bb7aa5dc08d2152a7d24931af74) - bag unique-inventory model + checkout revamp (freeze-on-pay, savings, editable steps) *(PR [#129](https://github.com/iamvikshan/pedie/pull/129) by [@iamvikshan](https://github.com/iamvikshan))*
+
+### :bug: Bug Fixes
+- [`25da4a3`](https://github.com/iamvikshan/pedie/commit/25da4a3d8906648bef4217419c742c67bfa90871) - unblock guest checkout + payment killswitches + bag/PDP polish *(PR [#128](https://github.com/iamvikshan/pedie/pull/128) by [@iamvikshan](https://github.com/iamvikshan))*
+- [`ac03359`](https://github.com/iamvikshan/pedie/commit/ac0335922e3ac160196e7e1857fdf0ed12039d95) - harden payment identity across guest and account checkout ([#132](https://github.com/iamvikshan/pedie/pull/132)) [v0.0.0-alpha.2] *(commit by [@iamvikshan](https://github.com/iamvikshan))*
+
+### :wrench: Chores
+- [`3a6901b`](https://github.com/iamvikshan/pedie/commit/3a6901b946c9e3a00849538ef71ba2ae542253c9) - **deps**: update actions/checkout action to v7.0.1 *(PR [#122](https://github.com/iamvikshan/pedie/pull/122) by [@renovate[bot]](https://github.com/apps/renovate))*
+- [`9c011b0`](https://github.com/iamvikshan/pedie/commit/9c011b092d0ec1ef923dd289850068004f328b5d) - **deps**: update dependency node to v22.23.1 *(PR [#123](https://github.com/iamvikshan/pedie/pull/123) by [@renovate[bot]](https://github.com/apps/renovate))*
+- [`e0317e8`](https://github.com/iamvikshan/pedie/commit/e0317e8b3249d03d05af00cd2c52592beb43f0b7) - **release**: v0.0.1 [skip ci] *(commit by [@iamvikshan](https://github.com/iamvikshan))*
+- [`7ec7e2b`](https://github.com/iamvikshan/pedie/commit/7ec7e2b757b474b3ae31f8ec1ea142b88745fc61) - **deps**: update github-actions *(PR [#125](https://github.com/iamvikshan/pedie/pull/125) by [@renovate[bot]](https://github.com/apps/renovate))*
+- [`e34d655`](https://github.com/iamvikshan/pedie/commit/e34d6559b3fa4a382507a795691191a40fc3f1ee) - **config**: migrate config .github/renovate.json *(PR [#127](https://github.com/iamvikshan/pedie/pull/127) by [@renovate[bot]](https://github.com/apps/renovate))*
+- [`f0f73e5`](https://github.com/iamvikshan/pedie/commit/f0f73e552b1879d6b047105934229971b258c4bf) - **release**: v0.0.2 [skip ci] *(commit by [@iamvikshan](https://github.com/iamvikshan))*
+- [`8aa8c97`](https://github.com/iamvikshan/pedie/commit/8aa8c97b8087e3d45e0a0eeb9de9c0eb47d98e2b) - **deps**: update dependency @happy-dom/global-registrator to ^20.11.1 *(PR [#130](https://github.com/iamvikshan/pedie/pull/130) by [@renovate[bot]](https://github.com/apps/renovate))*
+- [`8b8782e`](https://github.com/iamvikshan/pedie/commit/8b8782e5b2416fd9abcd735742229c48b59aee3d) - **deps**: update dependency lint-staged to ^17.1.1 *(PR [#131](https://github.com/iamvikshan/pedie/pull/131) by [@renovate[bot]](https://github.com/apps/renovate))*
+- [`cef1e50`](https://github.com/iamvikshan/pedie/commit/cef1e50f7baaf7f124ee8bfdb1288a34ebf590e0) - **release**: v0.0.3 [skip ci] *(commit by [@iamvikshan](https://github.com/iamvikshan))*
+- [`5a3c507`](https://github.com/iamvikshan/pedie/commit/5a3c5078cc922efc834b5643f3486ac160ea00bf) - **release**: v0.1.0 [skip ci] *(commit by [@iamvikshan](https://github.com/iamvikshan))*
+- [`fad476b`](https://github.com/iamvikshan/pedie/commit/fad476b5e387c16748a16fe3829fa58141a61dcd) - **deps**: update dependency react-email to ^6.9.1 *(PR [#134](https://github.com/iamvikshan/pedie/pull/134) by [@renovate[bot]](https://github.com/apps/renovate))*
+- [`562bdad`](https://github.com/iamvikshan/pedie/commit/562bdadb61d821914f4f2192a7a85ec38ced74f2) - **deps**: update dependency lint-staged to ^17.2.0 *(PR [#135](https://github.com/iamvikshan/pedie/pull/135) by [@renovate[bot]](https://github.com/apps/renovate))*
+- [`d2c4e00`](https://github.com/iamvikshan/pedie/commit/d2c4e001e6be173faef60a4b782fb21698b1bf46) - **release**: v0.0.1 [skip ci] *(commit by [@iamvikshan](https://github.com/iamvikshan))*
+
+
 ## [v0.0.0-alpha.1] - 2026-07-21
 ### :sparkles: New Features
 - [`818935d`](https://github.com/iamvikshan/pedie/commit/818935dd89a12f6a22f81a6588d05b0a9e698748) - **storefront**: collection route, facet correctness, and single fetch path *(PR [#115](https://github.com/iamvikshan/pedie/pull/115) by [@iamvikshan](https://github.com/iamvikshan))*
@@ -429,3 +453,4 @@
 [v0.0.3]: https://github.com/iamvikshan/pedie/compare/v0.0.2...v0.0.3
 [v0.1.0]: https://github.com/iamvikshan/pedie/compare/v0.0.3...v0.1.0
 [v0.0.1]: https://github.com/iamvikshan/pedie/compare/v0.0.0-alpha.1...v0.0.1
+[v0.0.0-alpha.2]: https://github.com/iamvikshan/pedie/compare/v0.0.0-alpha.1...v0.0.0-alpha.2
