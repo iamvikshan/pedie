@@ -3,17 +3,13 @@
 import { useState, useCallback } from "react"
 import { TbChevronDown } from "react-icons/tb"
 import { AnimatePresence, motion } from "motion/react"
+import { accordionTransition, accordionVariants } from "@lib/motion"
 
 type FilterSectionProps = {
   title: string
   defaultOpen?: boolean
   children: React.ReactNode
 }
-
-const HEIGHT_FADE_INITIAL = { height: 0, opacity: 0 }
-const HEIGHT_FADE_ANIMATE = { height: "auto", opacity: 1 }
-const HEIGHT_FADE_EXIT = { height: 0, opacity: 0 }
-const HEIGHT_FADE_TRANSITION = { duration: 0.2, ease: "easeInOut" as const }
 
 export function FilterSection({
   title,
@@ -44,10 +40,11 @@ export function FilterSection({
       <AnimatePresence initial={false}>
         {isOpen && (
           <motion.div
-            initial={HEIGHT_FADE_INITIAL}
-            animate={HEIGHT_FADE_ANIMATE}
-            exit={HEIGHT_FADE_EXIT}
-            transition={HEIGHT_FADE_TRANSITION}
+            variants={accordionVariants}
+            initial='hidden'
+            animate='visible'
+            exit='exit'
+            transition={accordionTransition}
             className='overflow-hidden'
           >
             {/* The children prop is where we will inject our checkboxes/swatches */}

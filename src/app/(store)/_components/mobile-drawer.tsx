@@ -16,6 +16,7 @@ import {
 import { Logo } from "@components/ui/logo"
 import { GlassDrawer } from "@components/ui/glass-drawer"
 import { UserEntryLink } from "@/app/(store)/_components/user-entry-link"
+import { accordionTransition, accordionVariants } from "@lib/motion"
 import { PublicCategoriesRow, PublicBrandsRow } from "@schemas/supazod"
 
 type MobileDrawerProps = {
@@ -153,11 +154,6 @@ type CategoryAccordionItemProps = {
   onClose: () => void
 }
 
-const ACCORDION_INITIAL = { height: 0, opacity: 0 }
-const ACCORDION_ANIMATE = { height: "auto", opacity: 1 }
-const ACCORDION_EXIT = { height: 0, opacity: 0 }
-const ACCORDION_TRANSITION = { duration: 0.3, ease: "easeInOut" as const }
-
 function CategoryAccordionItem({
   cat,
   expandedCategory,
@@ -222,10 +218,11 @@ function CategoryAccordionItem({
       <AnimatePresence>
         {isExpanded && hasChildren && (
           <motion.div
-            initial={ACCORDION_INITIAL}
-            animate={ACCORDION_ANIMATE}
-            exit={ACCORDION_EXIT}
-            transition={ACCORDION_TRANSITION}
+            variants={accordionVariants}
+            initial='hidden'
+            animate='visible'
+            exit='exit'
+            transition={accordionTransition}
             className='overflow-hidden'
           >
             <div className='mt-5 flex flex-col gap-5 pl-5 border-l-2 border-border'>

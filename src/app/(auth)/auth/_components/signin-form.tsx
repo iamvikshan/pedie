@@ -53,9 +53,11 @@ export function SignInForm({
 
         const claimResult = await claimGuestOrders()
         if (!claimResult.success) {
-          setError(claimResult.error)
-          setLoading(false)
-          return
+          // INTENTIONAL: claim failure is best-effort; auth succeeded, so proceed.
+          console.warn("Guest order claim failed post-signin", {
+            error: claimResult.error,
+            context: { function: "SignInForm.handleEmailSignIn" },
+          })
         }
 
         router.push(redirectTo ?? "/")

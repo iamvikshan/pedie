@@ -1,6 +1,6 @@
 import { forwardRef, useMemo, type InputHTMLAttributes } from "react"
 import { TbCheck } from "react-icons/tb"
-import { Radio } from "./radio"
+import { Radio } from "@components/ui/inputs/radio"
 
 // Omit 'type' to strictly enforce this as a radio button
 type SwatchProps = {

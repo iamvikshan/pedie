@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "motion/react"
 import { createPortal } from "react-dom"
 import { useDismiss } from "@/hooks/useDismiss"
 import { Overlay } from "@/components/ui/overlay"
-import { springTransition } from "@lib/motion"
+import { popoverVariants, springTransition } from "@lib/motion"
 
 type GlassPopoutProps = {
   isOpen: boolean
@@ -15,9 +15,6 @@ type GlassPopoutProps = {
   className?: string
 }
 
-const POP_INITIAL = { opacity: 0, y: -10, scale: 0.98 }
-const POP_ANIMATE = { opacity: 1, y: 0, scale: 1 }
-const POP_EXIT = { opacity: 0, y: -10, scale: 0.98 }
 const POINTER_EVENTS_AUTO = { pointerEvents: "auto" as const }
 
 /**
@@ -45,9 +42,10 @@ export function GlassPopout({
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={POP_INITIAL}
-            animate={POP_ANIMATE}
-            exit={POP_EXIT}
+            variants={popoverVariants}
+            initial='hidden'
+            animate='visible'
+            exit='exit'
             transition={springTransition}
             className={`absolute z-[50] overflow-hidden rounded-2xl glass-depth ${className}`}
             style={POINTER_EVENTS_AUTO}

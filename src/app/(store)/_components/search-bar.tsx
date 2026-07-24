@@ -9,6 +9,7 @@ import Image from "next/image"
 import { GlassPopout } from "@/app/(store)/_components/glass-popout"
 import { publicGetSearchSuggestionsReturnsSchema } from "@schemas/supazod"
 import type { PublicGetSearchSuggestionsReturns } from "@schemas/supazod"
+import { Input } from "@components/ui/inputs/field"
 
 type SearchBarProps = {
   defaultExpanded?: boolean
@@ -25,7 +26,7 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
 
   const router = useRouter()
   const inputRef = useRef<HTMLInputElement>(null)
-  const dropdownRef = useRef<HTMLDivElement>(null)
+  const dropdownRef = useRef<HTMLUListElement>(null)
   const blurTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const fetchSuggestions = useDebouncedCallback(async (q: string) => {
@@ -202,10 +203,9 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
             )}
           </button>
 
-          <input
+          <Input
             ref={inputRef}
             type='search'
-            role='combobox'
             placeholder='Search for devices...'
             aria-label='Search devices'
             aria-autocomplete='list'
@@ -241,13 +241,11 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
         // Positioning it right under the bar with a top-origin for the spring animation
         className='top-full left-0 right-0 mt-3 w-full origin-top'
       >
-        <div
+        <ul
           ref={dropdownRef}
           id='search-suggestions'
-          role='listbox'
           aria-label='Search suggestions'
           data-suggestions
-          // All the heavy glass CSS is gone! Just structural layout classes remain.
           className='max-h-80 w-full overflow-y-auto p-2 hide-scrollbar'
         >
           {suggestions.map((s, i) => (
@@ -260,7 +258,7 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
               onHover={setActiveIndex}
             />
           ))}
-        </div>
+        </ul>
       </GlassPopout>
     </div>
   )
@@ -296,29 +294,30 @@ function SuggestionItem({
   }, [onHover, index])
 
   return (
-    <button
-      type='button'
-      role='option'
-      id={`search-suggestion-${index}`}
-      aria-selected={isSelected}
-      className={`flex w-full cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-sm transition-colors ${
-        isSelected
-          ? "bg-primary text-surface shadow-sm"
-          : "text-ink hover:bg-surface-variant bg-transparent"
-      }`}
-      onMouseDown={handleMouseDown}
-      onMouseEnter={handleMouseEnter}
-    >
-      <Image
-        src={s.image}
-        alt=''
-        width={36}
-        height={36}
-        className='h-9 w-9 shrink-0 rounded-lg object-contain'
-      />
-      <span className={`font-semibold ${isSelected ? "text-surface" : ""}`}>
-        {s.name}
-      </span>
-    </button>
+    <li>
+      <button
+        type='button'
+        id={`search-suggestion-${index}`}
+        aria-pressed={isSelected}
+        className={`flex w-full cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-sm transition-colors ${
+          isSelected
+            ? "bg-primary text-surface shadow-sm"
+            : "text-ink hover:bg-surface-variant bg-transparent"
+        }`}
+        onMouseDown={handleMouseDown}
+        onMouseEnter={handleMouseEnter}
+      >
+        <Image
+          src={s.image}
+          alt=''
+          width={36}
+          height={36}
+          className='h-9 w-9 shrink-0 rounded-lg object-contain'
+        />
+        <span className={`font-semibold ${isSelected ? "text-surface" : ""}`}>
+          {s.name}
+        </span>
+      </button>
+    </li>
   )
 }

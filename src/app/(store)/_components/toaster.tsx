@@ -4,7 +4,8 @@ import { AnimatePresence, motion } from "motion/react"
 import { TbCheck, TbInfoCircle, TbAlertTriangle, TbX } from "react-icons/tb"
 import { useToastStore } from "@/store/toastStore"
 import type { ToastType } from "@app-types/ui/store"
-import { springTransition } from "@lib/motion"
+import { springTransition, toastVariants } from "@lib/motion"
+import { Button } from "@components/ui/button"
 import { useCallback } from "react"
 
 const iconMap: Record<ToastType, React.ReactNode> = {
@@ -13,10 +14,6 @@ const iconMap: Record<ToastType, React.ReactNode> = {
   info: <TbInfoCircle className='h-5 w-5 text-info' />,
   warning: <TbAlertTriangle className='h-5 w-5 text-warning' />,
 }
-
-const TOAST_INITIAL = { opacity: 0, y: 20, scale: 0.95 }
-const TOAST_ANIMATE = { opacity: 1, y: 0, scale: 1 }
-const TOAST_EXIT = { opacity: 0, scale: 0.95, transition: { duration: 0.2 } }
 
 export function Toaster() {
   const { toasts, dismissToast } = useToastStore()
@@ -54,9 +51,10 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
   return (
     <motion.div
       layout
-      initial={TOAST_INITIAL}
-      animate={TOAST_ANIMATE}
-      exit={TOAST_EXIT}
+      variants={toastVariants}
+      initial='hidden'
+      animate='visible'
+      exit='exit'
       transition={springTransition}
       className='glass pointer-events-auto relative flex w-full items-start gap-4 rounded-2xl p-4 shadow-xl'
     >
@@ -73,14 +71,16 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
         )}
       </div>
 
-      <button
+      <Button
         type='button'
         onClick={handleDismiss}
-        className='flex shrink-0 items-center justify-center rounded-full p-1 text-ink-muted transition-colors hover:bg-surface-variant hover:text-ink'
+        variant='ghost'
+        size='icon'
         aria-label='Close toast'
+        className='shrink-0 rounded-full !h-8 !w-8'
       >
         <TbX className='h-4 w-4' />
-      </button>
+      </Button>
     </motion.div>
   )
 }

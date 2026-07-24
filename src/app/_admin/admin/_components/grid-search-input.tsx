@@ -1,5 +1,6 @@
 import React from "react"
 import { TbSearch } from "react-icons/tb"
+import { Input } from "@components/ui/inputs/field"
 
 type GridSearchInputProps = {
   value: string
@@ -20,7 +21,7 @@ export function GridSearchInput({
   return (
     <div className='relative max-w-sm w-full'>
       <TbSearch className='absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted' />
-      <input
+      <Input
         type='text'
         value={value}
         onChange={e => {

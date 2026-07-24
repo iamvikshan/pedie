@@ -1,7 +1,6 @@
 "use client"
 
 import { useState, useMemo, useCallback } from "react"
-import Link from "next/link"
 import { CatalogCard } from "@/app/(store)/_components/catalog-card"
 import { CountdownTimer } from "@/app/(store)/_components/countdown-timer"
 import type { PublicVwHomepageCollectionsRow } from "@schemas/supazod"
@@ -91,15 +90,18 @@ export function CollectionSection({
             )}
           </div>
 
-          <Link
+          <Button
             href={
               collection.slug ? `/shop?collection=${collection.slug}` : "/shop"
             }
-            className='group flex items-center gap-1 text-sm font-bold text-primary transition-colors hover:text-primary-dark'
+            variant='ghost'
+            trailingIcon={
+              <TbArrowRight className='h-4 w-4 transition-transform group-hover:translate-x-1' />
+            }
+            className='!px-2 text-primary hover:text-primary'
           >
-            <span>View All</span>
-            <TbArrowRight className='h-4 w-4 transition-transform group-hover:translate-x-1' />
-          </Link>
+            View All
+          </Button>
         </div>
 
         {/* Description */}

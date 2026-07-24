@@ -4,7 +4,7 @@ import { forwardRef, type HTMLAttributes } from "react"
 import { LayoutScroller } from "@/app/(store)/_components/layout-scroller"
 import { CatalogCard } from "@/app/(store)/_components/catalog-card"
 import { motion } from "motion/react"
-import { staggerItem } from "@lib/motion"
+import { fadeInUp } from "@lib/motion"
 import type { PublicVwStorefrontPlpRow } from "@schemas/supazod"
 
 export type CatalogCarouselProps = {
@@ -22,7 +22,7 @@ export const CatalogCarousel = forwardRef<HTMLDivElement, CatalogCarouselProps>(
             <motion.div
               key={row.product_id}
               className='flex w-[240px] shrink-0 snap-start md:w-[280px]'
-              variants={staggerItem}
+              variants={fadeInUp}
             >
               <CatalogCard row={row} />
             </motion.div>
