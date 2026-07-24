@@ -1,6 +1,7 @@
 
 
 
+-- IDEMPOTENT: enums/policies guarded (duplicate_object), constraints guarded (pg_constraint), indexes IF NOT EXISTS
 SET statement_timeout = 0;
 SET lock_timeout = 0;
 SET idle_in_transaction_session_timeout = 0;
@@ -23,25 +24,32 @@ COMMENT ON SCHEMA "public" IS 'standard public schema';
 
 
 
+DO $$ BEGIN
 CREATE TYPE "public"."bag_type" AS ENUM (
     'standard',
     'preorder'
 );
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 ALTER TYPE "public"."bag_type" OWNER TO "postgres";
 
 
+DO $$ BEGIN
 CREATE TYPE "public"."collection_type" AS ENUM (
     'manual',
     'automatic',
     'flash_sale'
 );
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 ALTER TYPE "public"."collection_type" OWNER TO "postgres";
 
 
+DO $$ BEGIN
 CREATE TYPE "public"."condition_grade" AS ENUM (
     'new',
     'premium',
@@ -50,11 +58,14 @@ CREATE TYPE "public"."condition_grade" AS ENUM (
     'acceptable',
     'for_parts'
 );
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 ALTER TYPE "public"."condition_grade" OWNER TO "postgres";
 
 
+DO $$ BEGIN
 CREATE TYPE "public"."offer_status" AS ENUM (
     'draft',
     'active',
@@ -64,22 +75,28 @@ CREATE TYPE "public"."offer_status" AS ENUM (
     'archived',
     'inactive'
 );
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 ALTER TYPE "public"."offer_status" OWNER TO "postgres";
 
 
+DO $$ BEGIN
 CREATE TYPE "public"."offer_type" AS ENUM (
     'standard',
     'preorder',
     'affiliate',
     'offsite'
 );
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 ALTER TYPE "public"."offer_type" OWNER TO "postgres";
 
 
+DO $$ BEGIN
 CREATE TYPE "public"."order_status" AS ENUM (
     'bag',
     'abandoned',
@@ -89,26 +106,34 @@ CREATE TYPE "public"."order_status" AS ENUM (
     'cancelled',
     'refunded'
 );
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 ALTER TYPE "public"."order_status" OWNER TO "postgres";
 
 
+DO $$ BEGIN
 CREATE TYPE "public"."payment_method" AS ENUM (
     'mpesa',
     'paypal'
 );
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 ALTER TYPE "public"."payment_method" OWNER TO "postgres";
 
 
+DO $$ BEGIN
 CREATE TYPE "public"."user_role" AS ENUM (
     'customer',
     'admin',
     'editor',
     'support'
 );
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 ALTER TYPE "public"."user_role" OWNER TO "postgres";
@@ -2751,278 +2776,418 @@ CREATE OR REPLACE VIEW "public"."vw_storefront_collections" WITH ("security_invo
 ALTER VIEW "public"."vw_storefront_collections" OWNER TO "postgres";
 
 
-ALTER TABLE ONLY "public"."attribute_options"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'attribute_options_attribute_id_option_value_key' AND conrelid = '"public"."attribute_options"'::regclass) THEN
+    ALTER TABLE ONLY "public"."attribute_options"
     ADD CONSTRAINT "attribute_options_attribute_id_option_value_key" UNIQUE ("attribute_id", "option_value");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."attribute_options"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'attribute_options_pkey' AND conrelid = '"public"."attribute_options"'::regclass) THEN
+    ALTER TABLE ONLY "public"."attribute_options"
     ADD CONSTRAINT "attribute_options_pkey" PRIMARY KEY ("id");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."attributes"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'attributes_code_key' AND conrelid = '"public"."attributes"'::regclass) THEN
+    ALTER TABLE ONLY "public"."attributes"
     ADD CONSTRAINT "attributes_code_key" UNIQUE ("code");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."attributes"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'attributes_pkey' AND conrelid = '"public"."attributes"'::regclass) THEN
+    ALTER TABLE ONLY "public"."attributes"
     ADD CONSTRAINT "attributes_pkey" PRIMARY KEY ("id");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."brands"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'brands_pkey' AND conrelid = '"public"."brands"'::regclass) THEN
+    ALTER TABLE ONLY "public"."brands"
     ADD CONSTRAINT "brands_pkey" PRIMARY KEY ("id");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."brands"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'brands_slug_key' AND conrelid = '"public"."brands"'::regclass) THEN
+    ALTER TABLE ONLY "public"."brands"
     ADD CONSTRAINT "brands_slug_key" UNIQUE ("slug");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."categories"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'categories_pkey' AND conrelid = '"public"."categories"'::regclass) THEN
+    ALTER TABLE ONLY "public"."categories"
     ADD CONSTRAINT "categories_pkey" PRIMARY KEY ("id");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."categories"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'categories_slug_key' AND conrelid = '"public"."categories"'::regclass) THEN
+    ALTER TABLE ONLY "public"."categories"
     ADD CONSTRAINT "categories_slug_key" UNIQUE ("slug");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."collection_items"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'collection_items_pkey' AND conrelid = '"public"."collection_items"'::regclass) THEN
+    ALTER TABLE ONLY "public"."collection_items"
     ADD CONSTRAINT "collection_items_pkey" PRIMARY KEY ("id");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."collections"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'collections_pkey' AND conrelid = '"public"."collections"'::regclass) THEN
+    ALTER TABLE ONLY "public"."collections"
     ADD CONSTRAINT "collections_pkey" PRIMARY KEY ("id");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."collections"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'collections_slug_key' AND conrelid = '"public"."collections"'::regclass) THEN
+    ALTER TABLE ONLY "public"."collections"
     ADD CONSTRAINT "collections_slug_key" UNIQUE ("slug");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."color_dictionary"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'color_dictionary_pkey' AND conrelid = '"public"."color_dictionary"'::regclass) THEN
+    ALTER TABLE ONLY "public"."color_dictionary"
     ADD CONSTRAINT "color_dictionary_pkey" PRIMARY KEY ("name");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."discounts"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'discounts_discount_code_key' AND conrelid = '"public"."discounts"'::regclass) THEN
+    ALTER TABLE ONLY "public"."discounts"
     ADD CONSTRAINT "discounts_discount_code_key" UNIQUE ("discount_code");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."discounts"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'discounts_pkey' AND conrelid = '"public"."discounts"'::regclass) THEN
+    ALTER TABLE ONLY "public"."discounts"
     ADD CONSTRAINT "discounts_pkey" PRIMARY KEY ("id");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."offer_discounts"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'offer_discounts_pkey' AND conrelid = '"public"."offer_discounts"'::regclass) THEN
+    ALTER TABLE ONLY "public"."offer_discounts"
     ADD CONSTRAINT "offer_discounts_pkey" PRIMARY KEY ("offer_id", "discount_id");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."offers"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'offers_pkey' AND conrelid = '"public"."offers"'::regclass) THEN
+    ALTER TABLE ONLY "public"."offers"
     ADD CONSTRAINT "offers_pkey" PRIMARY KEY ("id");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."offers"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'offers_sku_key' AND conrelid = '"public"."offers"'::regclass) THEN
+    ALTER TABLE ONLY "public"."offers"
     ADD CONSTRAINT "offers_sku_key" UNIQUE ("sku");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."order_items"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'order_items_pkey' AND conrelid = '"public"."order_items"'::regclass) THEN
+    ALTER TABLE ONLY "public"."order_items"
     ADD CONSTRAINT "order_items_pkey" PRIMARY KEY ("id");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."orders"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'orders_gateway_transaction_id_key' AND conrelid = '"public"."orders"'::regclass) THEN
+    ALTER TABLE ONLY "public"."orders"
     ADD CONSTRAINT "orders_gateway_transaction_id_key" UNIQUE ("gateway_transaction_id");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."orders"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'orders_order_number_key' AND conrelid = '"public"."orders"'::regclass) THEN
+    ALTER TABLE ONLY "public"."orders"
     ADD CONSTRAINT "orders_order_number_key" UNIQUE ("order_number");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."orders"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'orders_pkey' AND conrelid = '"public"."orders"'::regclass) THEN
+    ALTER TABLE ONLY "public"."orders"
     ADD CONSTRAINT "orders_pkey" PRIMARY KEY ("id");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."postal_addresses"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'postal_addresses_pkey' AND conrelid = '"public"."postal_addresses"'::regclass) THEN
+    ALTER TABLE ONLY "public"."postal_addresses"
     ADD CONSTRAINT "postal_addresses_pkey" PRIMARY KEY ("id");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."product_attribute_values"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'product_attribute_values_pkey' AND conrelid = '"public"."product_attribute_values"'::regclass) THEN
+    ALTER TABLE ONLY "public"."product_attribute_values"
     ADD CONSTRAINT "product_attribute_values_pkey" PRIMARY KEY ("id");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."product_attribute_values"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'product_attribute_values_product_id_attribute_id_key' AND conrelid = '"public"."product_attribute_values"'::regclass) THEN
+    ALTER TABLE ONLY "public"."product_attribute_values"
     ADD CONSTRAINT "product_attribute_values_product_id_attribute_id_key" UNIQUE ("product_id", "attribute_id");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."product_categories"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'product_categories_pkey' AND conrelid = '"public"."product_categories"'::regclass) THEN
+    ALTER TABLE ONLY "public"."product_categories"
     ADD CONSTRAINT "product_categories_pkey" PRIMARY KEY ("product_id", "category_id");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."product_variants"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'product_variants_pkey' AND conrelid = '"public"."product_variants"'::regclass) THEN
+    ALTER TABLE ONLY "public"."product_variants"
     ADD CONSTRAINT "product_variants_pkey" PRIMARY KEY ("id");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."product_variants"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'product_variants_slug_key' AND conrelid = '"public"."product_variants"'::regclass) THEN
+    ALTER TABLE ONLY "public"."product_variants"
     ADD CONSTRAINT "product_variants_slug_key" UNIQUE ("slug");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."products"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'products_pkey' AND conrelid = '"public"."products"'::regclass) THEN
+    ALTER TABLE ONLY "public"."products"
     ADD CONSTRAINT "products_pkey" PRIMARY KEY ("id");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."products"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'products_slug_key' AND conrelid = '"public"."products"'::regclass) THEN
+    ALTER TABLE ONLY "public"."products"
     ADD CONSTRAINT "products_slug_key" UNIQUE ("slug");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."profiles"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'profiles_pkey' AND conrelid = '"public"."profiles"'::regclass) THEN
+    ALTER TABLE ONLY "public"."profiles"
     ADD CONSTRAINT "profiles_pkey" PRIMARY KEY ("id");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."reviews"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'reviews_pkey' AND conrelid = '"public"."reviews"'::regclass) THEN
+    ALTER TABLE ONLY "public"."reviews"
     ADD CONSTRAINT "reviews_pkey" PRIMARY KEY ("id");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."store_config"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'store_config_pkey' AND conrelid = '"public"."store_config"'::regclass) THEN
+    ALTER TABLE ONLY "public"."store_config"
     ADD CONSTRAINT "store_config_pkey" PRIMARY KEY ("key");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."attribute_options"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'uq_attribute_options_composite' AND conrelid = '"public"."attribute_options"'::regclass) THEN
+    ALTER TABLE ONLY "public"."attribute_options"
     ADD CONSTRAINT "uq_attribute_options_composite" UNIQUE ("attribute_id", "id");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."collection_items"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'uq_collection_item' AND conrelid = '"public"."collection_items"'::regclass) THEN
+    ALTER TABLE ONLY "public"."collection_items"
     ADD CONSTRAINT "uq_collection_item" UNIQUE ("collection_id", "product_id");
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."order_items"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'uq_order_items_order_offer' AND conrelid = '"public"."order_items"'::regclass) THEN
+    ALTER TABLE ONLY "public"."order_items"
     ADD CONSTRAINT "uq_order_items_order_offer" UNIQUE ("order_id", "offer_id");
+  END IF;
+END $$;
 
 
 
-CREATE INDEX "idx_attribute_options_attr_id" ON "public"."attribute_options" USING "btree" ("attribute_id");
+CREATE INDEX IF NOT EXISTS "idx_attribute_options_attr_id" ON "public"."attribute_options" USING "btree" ("attribute_id");
 
 
 
-CREATE INDEX "idx_categories_parent_id" ON "public"."categories" USING "btree" ("parent_id");
+CREATE INDEX IF NOT EXISTS "idx_categories_parent_id" ON "public"."categories" USING "btree" ("parent_id");
 
 
 
-CREATE INDEX "idx_offers_active_filter" ON "public"."offers" USING "btree" ("quantity") WHERE ("status" = 'active'::"public"."offer_status");
+CREATE INDEX IF NOT EXISTS "idx_offers_active_filter" ON "public"."offers" USING "btree" ("quantity") WHERE ("status" = 'active'::"public"."offer_status");
 
 
 
-CREATE INDEX "idx_offers_product_id" ON "public"."offers" USING "btree" ("variant_id");
+CREATE INDEX IF NOT EXISTS "idx_offers_product_id" ON "public"."offers" USING "btree" ("variant_id");
 
 
 
-CREATE INDEX "idx_order_items_offer_id" ON "public"."order_items" USING "btree" ("offer_id");
+CREATE INDEX IF NOT EXISTS "idx_order_items_offer_id" ON "public"."order_items" USING "btree" ("offer_id");
 
 
 
-CREATE INDEX "idx_order_items_order_id" ON "public"."order_items" USING "btree" ("order_id");
+CREATE INDEX IF NOT EXISTS "idx_order_items_order_id" ON "public"."order_items" USING "btree" ("order_id");
 
 
 
-CREATE INDEX "idx_orders_discount_id" ON "public"."orders" USING "btree" ("discount_id");
+CREATE INDEX IF NOT EXISTS "idx_orders_discount_id" ON "public"."orders" USING "btree" ("discount_id");
 
 
 
-CREATE UNIQUE INDEX "idx_orders_one_active_per_sid" ON "public"."orders" USING "btree" ("sid", "bag_type") WHERE (("status" = 'bag'::"public"."order_status") AND ("sid" IS NOT NULL));
+CREATE UNIQUE INDEX IF NOT EXISTS "idx_orders_one_active_per_sid" ON "public"."orders" USING "btree" ("sid", "bag_type") WHERE (("status" = 'bag'::"public"."order_status") AND ("sid" IS NOT NULL));
 
 
 
-CREATE UNIQUE INDEX "idx_orders_one_active_per_user" ON "public"."orders" USING "btree" ("user_id", "bag_type") WHERE ("status" = 'bag'::"public"."order_status");
+CREATE UNIQUE INDEX IF NOT EXISTS "idx_orders_one_active_per_user" ON "public"."orders" USING "btree" ("user_id", "bag_type") WHERE ("status" = 'bag'::"public"."order_status");
 
 
 
-CREATE INDEX "idx_orders_sid" ON "public"."orders" USING "btree" ("sid");
+CREATE INDEX IF NOT EXISTS "idx_orders_sid" ON "public"."orders" USING "btree" ("sid");
 
 
 
-CREATE INDEX "idx_orders_user_id" ON "public"."orders" USING "btree" ("user_id");
+CREATE INDEX IF NOT EXISTS "idx_orders_user_id" ON "public"."orders" USING "btree" ("user_id");
 
 
 
-CREATE INDEX "idx_orders_user_status" ON "public"."orders" USING "btree" ("user_id", "status");
+CREATE INDEX IF NOT EXISTS "idx_orders_user_status" ON "public"."orders" USING "btree" ("user_id", "status");
 
 
 
-CREATE INDEX "idx_pav_attribute_id" ON "public"."product_attribute_values" USING "btree" ("attribute_id");
+CREATE INDEX IF NOT EXISTS "idx_pav_attribute_id" ON "public"."product_attribute_values" USING "btree" ("attribute_id");
 
 
 
-CREATE INDEX "idx_pav_option_id" ON "public"."product_attribute_values" USING "btree" ("option_id");
+CREATE INDEX IF NOT EXISTS "idx_pav_option_id" ON "public"."product_attribute_values" USING "btree" ("option_id");
 
 
 
-CREATE INDEX "idx_pav_product_id" ON "public"."product_attribute_values" USING "btree" ("product_id");
+CREATE INDEX IF NOT EXISTS "idx_pav_product_id" ON "public"."product_attribute_values" USING "btree" ("product_id");
 
 
 
-CREATE INDEX "idx_postal_addresses_default" ON "public"."postal_addresses" USING "btree" ("user_id") WHERE ("is_default" = true);
+CREATE INDEX IF NOT EXISTS "idx_postal_addresses_default" ON "public"."postal_addresses" USING "btree" ("user_id") WHERE ("is_default" = true);
 
 
 
-CREATE UNIQUE INDEX "idx_postal_addresses_one_default" ON "public"."postal_addresses" USING "btree" ("user_id", "address_type") WHERE ("is_default" = true);
+CREATE UNIQUE INDEX IF NOT EXISTS "idx_postal_addresses_one_default" ON "public"."postal_addresses" USING "btree" ("user_id", "address_type") WHERE ("is_default" = true);
 
 
 
-CREATE INDEX "idx_postal_addresses_user_id" ON "public"."postal_addresses" USING "btree" ("user_id");
+CREATE INDEX IF NOT EXISTS "idx_postal_addresses_user_id" ON "public"."postal_addresses" USING "btree" ("user_id");
 
 
 
-CREATE INDEX "idx_product_variants_product_id" ON "public"."product_variants" USING "btree" ("product_id");
+CREATE INDEX IF NOT EXISTS "idx_product_variants_product_id" ON "public"."product_variants" USING "btree" ("product_id");
 
 
 
-CREATE INDEX "idx_products_embedding_hnsw" ON "public"."products" USING "hnsw" ("embedding" "extensions"."vector_cosine_ops");
+CREATE INDEX IF NOT EXISTS "idx_products_embedding_hnsw" ON "public"."products" USING "hnsw" ("embedding" "extensions"."vector_cosine_ops");
 
 
 
-CREATE INDEX "idx_products_name_trgm" ON "public"."products" USING "gist" ("name" "extensions"."gist_trgm_ops");
+CREATE INDEX IF NOT EXISTS "idx_products_name_trgm" ON "public"."products" USING "gist" ("name" "extensions"."gist_trgm_ops");
 
 
 
-CREATE UNIQUE INDEX "idx_products_one_primary" ON "public"."product_categories" USING "btree" ("product_id") WHERE ("is_primary" = true);
+CREATE UNIQUE INDEX IF NOT EXISTS "idx_products_one_primary" ON "public"."product_categories" USING "btree" ("product_id") WHERE ("is_primary" = true);
 
 
 
-CREATE UNIQUE INDEX "idx_profiles_unique_phone" ON "public"."profiles" USING "btree" ("phone") WHERE ("phone" <> ''::"text");
+CREATE UNIQUE INDEX IF NOT EXISTS "idx_profiles_unique_phone" ON "public"."profiles" USING "btree" ("phone") WHERE ("phone" <> ''::"text");
 
 
 
-CREATE INDEX "idx_reviews_product_status" ON "public"."reviews" USING "btree" ("product_id", "status");
+CREATE INDEX IF NOT EXISTS "idx_reviews_product_status" ON "public"."reviews" USING "btree" ("product_id", "status");
 
 
 
-CREATE INDEX "idx_reviews_user_id" ON "public"."reviews" USING "btree" ("user_id");
+CREATE INDEX IF NOT EXISTS "idx_reviews_user_id" ON "public"."reviews" USING "btree" ("user_id");
 
 
 
@@ -3173,118 +3338,210 @@ CREATE OR REPLACE TRIGGER "update_reviews_updated_at" BEFORE UPDATE ON "public".
 
 
 
-ALTER TABLE ONLY "public"."attribute_options"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'attribute_options_attribute_id_fkey' AND conrelid = '"public"."attribute_options"'::regclass) THEN
+    ALTER TABLE ONLY "public"."attribute_options"
     ADD CONSTRAINT "attribute_options_attribute_id_fkey" FOREIGN KEY ("attribute_id") REFERENCES "public"."attributes"("id") ON DELETE CASCADE;
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."categories"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'categories_parent_id_fkey' AND conrelid = '"public"."categories"'::regclass) THEN
+    ALTER TABLE ONLY "public"."categories"
     ADD CONSTRAINT "categories_parent_id_fkey" FOREIGN KEY ("parent_id") REFERENCES "public"."categories"("id") ON DELETE CASCADE;
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."collection_items"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'collection_items_collection_id_fkey' AND conrelid = '"public"."collection_items"'::regclass) THEN
+    ALTER TABLE ONLY "public"."collection_items"
     ADD CONSTRAINT "collection_items_collection_id_fkey" FOREIGN KEY ("collection_id") REFERENCES "public"."collections"("id") ON DELETE CASCADE;
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."collection_items"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'collection_items_product_id_fkey' AND conrelid = '"public"."collection_items"'::regclass) THEN
+    ALTER TABLE ONLY "public"."collection_items"
     ADD CONSTRAINT "collection_items_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE CASCADE;
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."product_attribute_values"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_product_attribute_values_composite' AND conrelid = '"public"."product_attribute_values"'::regclass) THEN
+    ALTER TABLE ONLY "public"."product_attribute_values"
     ADD CONSTRAINT "fk_product_attribute_values_composite" FOREIGN KEY ("attribute_id", "option_id") REFERENCES "public"."attribute_options"("attribute_id", "id") ON DELETE CASCADE;
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."offer_discounts"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'offer_discounts_discount_id_fkey' AND conrelid = '"public"."offer_discounts"'::regclass) THEN
+    ALTER TABLE ONLY "public"."offer_discounts"
     ADD CONSTRAINT "offer_discounts_discount_id_fkey" FOREIGN KEY ("discount_id") REFERENCES "public"."discounts"("id") ON DELETE CASCADE;
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."offer_discounts"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'offer_discounts_offer_id_fkey' AND conrelid = '"public"."offer_discounts"'::regclass) THEN
+    ALTER TABLE ONLY "public"."offer_discounts"
     ADD CONSTRAINT "offer_discounts_offer_id_fkey" FOREIGN KEY ("offer_id") REFERENCES "public"."offers"("id") ON DELETE CASCADE;
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."offers"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'offers_variant_id_fkey' AND conrelid = '"public"."offers"'::regclass) THEN
+    ALTER TABLE ONLY "public"."offers"
     ADD CONSTRAINT "offers_variant_id_fkey" FOREIGN KEY ("variant_id") REFERENCES "public"."product_variants"("id") ON DELETE RESTRICT;
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."order_items"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'order_items_offer_id_fkey' AND conrelid = '"public"."order_items"'::regclass) THEN
+    ALTER TABLE ONLY "public"."order_items"
     ADD CONSTRAINT "order_items_offer_id_fkey" FOREIGN KEY ("offer_id") REFERENCES "public"."offers"("id") ON DELETE RESTRICT;
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."order_items"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'order_items_order_id_fkey' AND conrelid = '"public"."order_items"'::regclass) THEN
+    ALTER TABLE ONLY "public"."order_items"
     ADD CONSTRAINT "order_items_order_id_fkey" FOREIGN KEY ("order_id") REFERENCES "public"."orders"("id") ON DELETE CASCADE;
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."orders"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'orders_discount_id_fkey' AND conrelid = '"public"."orders"'::regclass) THEN
+    ALTER TABLE ONLY "public"."orders"
     ADD CONSTRAINT "orders_discount_id_fkey" FOREIGN KEY ("discount_id") REFERENCES "public"."discounts"("id") ON DELETE RESTRICT;
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."orders"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'orders_user_id_fkey' AND conrelid = '"public"."orders"'::regclass) THEN
+    ALTER TABLE ONLY "public"."orders"
     ADD CONSTRAINT "orders_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."profiles"("id") ON DELETE RESTRICT;
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."postal_addresses"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'postal_addresses_user_id_fkey' AND conrelid = '"public"."postal_addresses"'::regclass) THEN
+    ALTER TABLE ONLY "public"."postal_addresses"
     ADD CONSTRAINT "postal_addresses_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."profiles"("id") ON DELETE CASCADE;
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."product_attribute_values"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'product_attribute_values_attribute_id_fkey' AND conrelid = '"public"."product_attribute_values"'::regclass) THEN
+    ALTER TABLE ONLY "public"."product_attribute_values"
     ADD CONSTRAINT "product_attribute_values_attribute_id_fkey" FOREIGN KEY ("attribute_id") REFERENCES "public"."attributes"("id") ON DELETE CASCADE;
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."product_attribute_values"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'product_attribute_values_product_id_fkey' AND conrelid = '"public"."product_attribute_values"'::regclass) THEN
+    ALTER TABLE ONLY "public"."product_attribute_values"
     ADD CONSTRAINT "product_attribute_values_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE CASCADE;
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."product_categories"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'product_categories_category_id_fkey' AND conrelid = '"public"."product_categories"'::regclass) THEN
+    ALTER TABLE ONLY "public"."product_categories"
     ADD CONSTRAINT "product_categories_category_id_fkey" FOREIGN KEY ("category_id") REFERENCES "public"."categories"("id") ON DELETE CASCADE;
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."product_categories"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'product_categories_product_id_fkey' AND conrelid = '"public"."product_categories"'::regclass) THEN
+    ALTER TABLE ONLY "public"."product_categories"
     ADD CONSTRAINT "product_categories_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE CASCADE;
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."product_variants"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'product_variants_color_fkey' AND conrelid = '"public"."product_variants"'::regclass) THEN
+    ALTER TABLE ONLY "public"."product_variants"
     ADD CONSTRAINT "product_variants_color_fkey" FOREIGN KEY ("color") REFERENCES "public"."color_dictionary"("name") ON DELETE RESTRICT;
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."product_variants"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'product_variants_product_id_fkey' AND conrelid = '"public"."product_variants"'::regclass) THEN
+    ALTER TABLE ONLY "public"."product_variants"
     ADD CONSTRAINT "product_variants_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE CASCADE;
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."products"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'products_brand_id_fkey' AND conrelid = '"public"."products"'::regclass) THEN
+    ALTER TABLE ONLY "public"."products"
     ADD CONSTRAINT "products_brand_id_fkey" FOREIGN KEY ("brand_id") REFERENCES "public"."brands"("id") ON DELETE RESTRICT;
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."profiles"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'profiles_id_fkey' AND conrelid = '"public"."profiles"'::regclass) THEN
+    ALTER TABLE ONLY "public"."profiles"
     ADD CONSTRAINT "profiles_id_fkey" FOREIGN KEY ("id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."reviews"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'reviews_product_id_fkey' AND conrelid = '"public"."reviews"'::regclass) THEN
+    ALTER TABLE ONLY "public"."reviews"
     ADD CONSTRAINT "reviews_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE CASCADE;
+  END IF;
+END $$;
 
 
 
-ALTER TABLE ONLY "public"."reviews"
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'reviews_user_id_fkey' AND conrelid = '"public"."reviews"'::regclass) THEN
+    ALTER TABLE ONLY "public"."reviews"
     ADD CONSTRAINT "reviews_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."profiles"("id") ON DELETE CASCADE;
+  END IF;
+END $$;
 
 
 
@@ -3294,172 +3551,265 @@ ALTER TABLE "public"."attribute_options" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."attributes" ENABLE ROW LEVEL SECURITY;
 
 
+DO $$ BEGIN
 CREATE POLICY "attributes_admin_all" ON "public"."attributes" TO "authenticated" USING ("public"."is_admin"()) WITH CHECK ("public"."is_admin"());
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
+DO $$ BEGIN
 CREATE POLICY "attributes_public_read" ON "public"."attributes" FOR SELECT USING (true);
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
 ALTER TABLE "public"."brands" ENABLE ROW LEVEL SECURITY;
 
 
+DO $$ BEGIN
 CREATE POLICY "brands_admin_all" ON "public"."brands" TO "authenticated" USING ("public"."is_admin"()) WITH CHECK ("public"."is_admin"());
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
+DO $$ BEGIN
 CREATE POLICY "brands_public_read" ON "public"."brands" FOR SELECT USING (("is_active" = true));
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
 ALTER TABLE "public"."categories" ENABLE ROW LEVEL SECURITY;
 
 
+DO $$ BEGIN
 CREATE POLICY "categories_admin_all" ON "public"."categories" TO "authenticated" USING ("public"."is_admin"()) WITH CHECK ("public"."is_admin"());
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
+DO $$ BEGIN
 CREATE POLICY "categories_public_read" ON "public"."categories" FOR SELECT USING (("is_active" = true));
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
 ALTER TABLE "public"."collection_items" ENABLE ROW LEVEL SECURITY;
 
 
+DO $$ BEGIN
 CREATE POLICY "collection_items_admin_all" ON "public"."collection_items" TO "authenticated" USING ("public"."is_admin"()) WITH CHECK ("public"."is_admin"());
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
+DO $$ BEGIN
 CREATE POLICY "collection_items_public_read" ON "public"."collection_items" FOR SELECT USING (true);
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
 ALTER TABLE "public"."collections" ENABLE ROW LEVEL SECURITY;
 
 
+DO $$ BEGIN
 CREATE POLICY "collections_admin_all" ON "public"."collections" TO "authenticated" USING ("public"."is_admin"()) WITH CHECK ("public"."is_admin"());
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
+DO $$ BEGIN
 CREATE POLICY "collections_public_read" ON "public"."collections" FOR SELECT USING (("is_active" = true));
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
 ALTER TABLE "public"."color_dictionary" ENABLE ROW LEVEL SECURITY;
 
 
+DO $$ BEGIN
 CREATE POLICY "color_dictionary_admin_all" ON "public"."color_dictionary" TO "authenticated" USING ("public"."is_admin"()) WITH CHECK ("public"."is_admin"());
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
+DO $$ BEGIN
 CREATE POLICY "color_dictionary_public_read" ON "public"."color_dictionary" FOR SELECT USING (true);
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
 ALTER TABLE "public"."discounts" ENABLE ROW LEVEL SECURITY;
 
 
+DO $$ BEGIN
 CREATE POLICY "discounts_admin_all" ON "public"."discounts" TO "authenticated" USING ("public"."is_admin"()) WITH CHECK ("public"."is_admin"());
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
+DO $$ BEGIN
 CREATE POLICY "discounts_storefront_read" ON "public"."discounts" FOR SELECT USING ((("is_active" = true) AND ("discount_code" IS NULL)));
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
 ALTER TABLE "public"."offer_discounts" ENABLE ROW LEVEL SECURITY;
 
 
+DO $$ BEGIN
 CREATE POLICY "offer_discounts_admin_all" ON "public"."offer_discounts" TO "authenticated" USING ("public"."is_admin"()) WITH CHECK ("public"."is_admin"());
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
+DO $$ BEGIN
 CREATE POLICY "offer_discounts_public_read" ON "public"."offer_discounts" FOR SELECT USING (true);
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
 ALTER TABLE "public"."offers" ENABLE ROW LEVEL SECURITY;
 
 
+DO $$ BEGIN
 CREATE POLICY "offers_admin_all" ON "public"."offers" TO "authenticated" USING ("public"."is_admin"()) WITH CHECK ("public"."is_admin"());
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
+DO $$ BEGIN
 CREATE POLICY "offers_public_read" ON "public"."offers" FOR SELECT USING ((("status" = 'active'::"public"."offer_status") AND ("quantity" > 0) AND (EXISTS ( SELECT 1
    FROM ("public"."product_variants" "pv"
      JOIN "public"."products" "p" ON (("pv"."product_id" = "p"."id")))
   WHERE (("pv"."id" = "offers"."variant_id") AND ("pv"."is_active" = true) AND ("p"."is_active" = true))))));
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
+DO $$ BEGIN
 CREATE POLICY "options_admin_all" ON "public"."attribute_options" TO "authenticated" USING ("public"."is_admin"()) WITH CHECK ("public"."is_admin"());
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
+DO $$ BEGIN
 CREATE POLICY "options_public_read" ON "public"."attribute_options" FOR SELECT USING (true);
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
 ALTER TABLE "public"."order_items" ENABLE ROW LEVEL SECURITY;
 
 
+DO $$ BEGIN
 CREATE POLICY "order_items_admin_all" ON "public"."order_items" TO "authenticated" USING ("public"."is_admin"()) WITH CHECK ("public"."is_admin"());
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
+DO $$ BEGIN
 CREATE POLICY "order_items_owner_read" ON "public"."order_items" FOR SELECT USING ((EXISTS ( SELECT 1
    FROM "public"."orders" "o"
   WHERE (("o"."id" = "order_items"."order_id") AND (("o"."user_id" = "auth"."uid"()) OR ("o"."sid" = "public"."session_id"()))))));
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
 ALTER TABLE "public"."orders" ENABLE ROW LEVEL SECURITY;
 
 
+DO $$ BEGIN
 CREATE POLICY "orders_admin_all" ON "public"."orders" TO "authenticated" USING ("public"."is_admin"()) WITH CHECK ("public"."is_admin"());
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
+DO $$ BEGIN
 CREATE POLICY "orders_owner_read" ON "public"."orders" FOR SELECT USING ((("auth"."uid"() = "user_id") OR ("sid" = "public"."session_id"())));
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
+DO $$ BEGIN
 CREATE POLICY "orders_owner_update" ON "public"."orders" FOR UPDATE USING ((("auth"."uid"() = "user_id") OR ("sid" = "public"."session_id"()))) WITH CHECK ((("auth"."uid"() = "user_id") OR ("sid" = "public"."session_id"())));
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
+DO $$ BEGIN
 CREATE POLICY "pav_admin_all" ON "public"."product_attribute_values" TO "authenticated" USING ("public"."is_admin"()) WITH CHECK ("public"."is_admin"());
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
+DO $$ BEGIN
 CREATE POLICY "pav_public_read" ON "public"."product_attribute_values" FOR SELECT USING ((EXISTS ( SELECT 1
    FROM ("public"."product_variants" "pv"
      JOIN "public"."products" "p" ON (("pv"."product_id" = "p"."id")))
   WHERE (("pv"."id" = "pv"."product_id") AND ("pv"."is_active" = true) AND ("p"."is_active" = true)))));
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
+DO $$ BEGIN
 CREATE POLICY "pc_admin_all" ON "public"."product_categories" TO "authenticated" USING ("public"."is_admin"()) WITH CHECK ("public"."is_admin"());
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
+DO $$ BEGIN
 CREATE POLICY "pc_public_read" ON "public"."product_categories" FOR SELECT USING (((EXISTS ( SELECT 1
    FROM "public"."products" "p"
   WHERE (("p"."id" = "product_categories"."product_id") AND ("p"."is_active" = true)))) AND (EXISTS ( SELECT 1
    FROM "public"."categories" "c"
   WHERE (("c"."id" = "product_categories"."category_id") AND ("c"."is_active" = true))))));
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
 ALTER TABLE "public"."postal_addresses" ENABLE ROW LEVEL SECURITY;
 
 
+DO $$ BEGIN
 CREATE POLICY "postal_addresses_admin_all" ON "public"."postal_addresses" TO "authenticated" USING ("public"."is_admin"()) WITH CHECK ("public"."is_admin"());
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
+DO $$ BEGIN
 CREATE POLICY "postal_addresses_owner_all" ON "public"."postal_addresses" TO "authenticated" USING (("auth"."uid"() = "user_id")) WITH CHECK (("auth"."uid"() = "user_id"));
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
@@ -3472,65 +3822,101 @@ ALTER TABLE "public"."product_categories" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."product_variants" ENABLE ROW LEVEL SECURITY;
 
 
+DO $$ BEGIN
 CREATE POLICY "product_variants_admin_all" ON "public"."product_variants" TO "authenticated" USING ("public"."is_admin"()) WITH CHECK ("public"."is_admin"());
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
+DO $$ BEGIN
 CREATE POLICY "product_variants_public_read" ON "public"."product_variants" FOR SELECT USING ((("is_active" = true) AND (EXISTS ( SELECT 1
    FROM "public"."products" "p"
   WHERE (("p"."id" = "product_variants"."product_id") AND ("p"."is_active" = true))))));
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
 ALTER TABLE "public"."products" ENABLE ROW LEVEL SECURITY;
 
 
+DO $$ BEGIN
 CREATE POLICY "products_admin_all" ON "public"."products" TO "authenticated" USING ("public"."is_admin"()) WITH CHECK ("public"."is_admin"());
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
+DO $$ BEGIN
 CREATE POLICY "products_public_read" ON "public"."products" FOR SELECT USING (("is_active" = true));
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
 ALTER TABLE "public"."profiles" ENABLE ROW LEVEL SECURITY;
 
 
+DO $$ BEGIN
 CREATE POLICY "profiles_admin_all" ON "public"."profiles" TO "authenticated" USING ("public"."is_admin"()) WITH CHECK ("public"."is_admin"());
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
+DO $$ BEGIN
 CREATE POLICY "profiles_owner_read" ON "public"."profiles" FOR SELECT TO "authenticated" USING (("auth"."uid"() = "id"));
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
+DO $$ BEGIN
 CREATE POLICY "profiles_owner_update" ON "public"."profiles" FOR UPDATE TO "authenticated" USING (("auth"."uid"() = "id")) WITH CHECK (("auth"."uid"() = "id"));
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
 ALTER TABLE "public"."reviews" ENABLE ROW LEVEL SECURITY;
 
 
+DO $$ BEGIN
 CREATE POLICY "reviews_admin_all" ON "public"."reviews" TO "authenticated" USING ("public"."is_admin"()) WITH CHECK ("public"."is_admin"());
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
+DO $$ BEGIN
 CREATE POLICY "reviews_owner_insert" ON "public"."reviews" FOR INSERT TO "authenticated" WITH CHECK ((("auth"."uid"() = "user_id") AND ("status" = 'pending'::"text")));
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
+DO $$ BEGIN
 CREATE POLICY "reviews_read_policy" ON "public"."reviews" FOR SELECT USING ((("status" = 'approved'::"text") OR ("auth"."uid"() = "user_id")));
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
 ALTER TABLE "public"."store_config" ENABLE ROW LEVEL SECURITY;
 
 
+DO $$ BEGIN
 CREATE POLICY "store_config_admin_write" ON "public"."store_config" USING ("public"."is_admin"());
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
+DO $$ BEGIN
 CREATE POLICY "store_config_read" ON "public"."store_config" FOR SELECT USING (true);
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 
 
