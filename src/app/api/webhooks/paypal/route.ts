@@ -84,7 +84,7 @@ export async function POST(request: Request) {
       .eq("order_number", orderNumber)
       .single()
 
-    if (existing?.status !== "payment_due" || existing.gateway_transaction_id) {
+    if (existing?.status !== "payment_due") {
       return NextResponse.json({ received: true })
     }
 
