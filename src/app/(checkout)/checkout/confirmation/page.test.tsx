@@ -87,6 +87,13 @@ beforeAll(async () => {
   await mock.module("@lib/actions/order-claim", () => ({
     claimGuestOrders: mock(() => Promise.resolve({ success: true })),
   }))
+  await mock.module("@lib/order-ownership.server", () => ({
+    resolveOrderCaller: mock(() =>
+      Promise.resolve({ userId: null, sessionId: null }),
+    ),
+    ownsOrder: () => false,
+    getOrderCallerKey: () => null,
+  }))
 })
 
 describe("checkout confirmation", () => {

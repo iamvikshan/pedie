@@ -1,5 +1,9 @@
 import { Effect, queryEffect, ValidationError } from "@/lib/effect"
-import { getOrderOwnerFilter } from "@lib/order-ownership"
+import {
+  getOrderOwnerFilter,
+  ownsOrder,
+  type OrderCaller,
+} from "@lib/order-ownership"
 import { createAdminClient } from "@lib/supabase/admin"
 import { createClient } from "@lib/supabase/server"
 
@@ -432,6 +436,7 @@ export type OrderReceiptDetails = {
 
 export async function getConfirmedOrder(
   orderId: string,
+  caller?: OrderCaller,
 ): Promise<OrderReceiptDetails | null> {
   const uuidValidation = z.uuid().safeParse(orderId)
   if (!uuidValidation.success) {
@@ -483,8 +488,26 @@ export async function getConfirmedOrder(
   const result = await Effect.runPromise(clientFetch)
   if (result) return result
 
-  // Fall back to admin client if cookie was stripped / access denied
+  if (!caller) return null
+
   const adminClient = createAdminClient()
+
+  const ownershipRow = await adminClient
+    .from("orders")
+    .select("user_id, sid")
+    .eq("id", uuidValidation.data)
+    .maybeSingle()
+
+  if (ownershipRow.error || !ownershipRow.data) {
+    console.error("getConfirmedOrder admin ownership lookup failed", {
+      orderId,
+      error: ownershipRow.error,
+    })
+    return null
+  }
+
+  if (!ownsOrder(ownershipRow.data, caller)) return null
+
   const adminFetch = Effect.all({
     order: queryEffect<z.infer<typeof publicVwOrderReceiptsRowSchema> | null>(
       "vw_order_receipts",
