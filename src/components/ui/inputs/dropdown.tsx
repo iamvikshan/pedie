@@ -90,7 +90,7 @@ export function Dropdown({
 
       {isOpen && (
         <ul
-          className='glass absolute right-0 top-full z-50 mt-2 flex min-w-full flex-col gap-1 overflow-hidden rounded-3xl p-2 shadow-xl animate-in fade-in slide-in-from-top-1 duration-200'
+          className='glass absolute right-0 top-full z-50 mt-2 flex max-h-64 min-w-full flex-col gap-1 overflow-y-auto overscroll-contain rounded-3xl p-2 shadow-xl animate-in fade-in slide-in-from-top-1 duration-200'
           role='listbox'
         >
           {options.map(option => {
