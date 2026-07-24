@@ -124,10 +124,16 @@ async function processCapture(
 
   const supabase = createAdminClient()
 
+  // Keep the PayPal *order* id in gateway_transaction_id — it is the binding
+  // key that checkCaptureBinding matches on a duplicate redirect/retry (so an
+  // already-paid order confirms idempotently instead of failing
+  // transaction_mismatch) and the ref the getOrderByPaymentRef redirect
+  // fallback looks up. The capture id is preserved inside payment_metadata
+  // (result.purchase_units[].payments.captures[].id) and is still returned to
+  // the caller / used as the receipt number.
   const { error: updateError } = await supabase
     .from("orders")
     .update({
-      gateway_transaction_id: captureId ?? gatewayTxId,
       payment_metadata: result as Json,
       payment_method: "paypal",
       updated_at: new Date().toISOString(),
