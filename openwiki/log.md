@@ -443,3 +443,13 @@ primitives. (2) Inline Motion: all `Variants`/`Transition` come from
 `src/lib/motion.ts`; extend the store if an animation is missing. Applied while
 making the search bar a shell (new `Input variant="bare"`) and giving the
 `Dropdown` primitive max-height + scroll.
+
+## [2026-07-24] ingest | master execution roadmap realignment: admin alpha priority & cleanup
+
+Realigned `ROADMAP.md` to reflect current codebase reality: summarized completed
+phases and Storefront Polish items (SP1–SP8, SP10, SP12) into concise historical
+milestone blocks, purged dead/orphan entries (D14
+`category-showcase-dynamic.tsx` and D15 `api/orders/*`), and elevated Phase 8
+(**Admin Back Office**) to `v0.0.0-alpha.3` as the active priority to deliver a
+working Admin Alpha for `beta.0`. Re-ordered non-critical storefront UI polish,
+Phase 11a trust copy, and Phase 7 auth UI behind Phase 8.

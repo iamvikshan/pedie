@@ -53,12 +53,7 @@ function PaymentRetryForm({
   }
 
   if (paymentMethod === "paypal" && PAYPAL_ENABLED) {
-    return (
-      <PaypalPayment
-        order_id={orderId}
-        onError={onError}
-      />
-    )
+    return <PaypalPayment order_id={orderId} onError={onError} />
   }
 
   return (

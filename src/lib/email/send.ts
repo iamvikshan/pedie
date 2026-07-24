@@ -12,7 +12,11 @@ import React from "react"
 
 type NotificationKind = Database["public"]["Enums"]["notification_kind"]
 
-type NotificationLogRow = { id: string; status: string; resend_count: number } | null
+type NotificationLogRow = {
+  id: string
+  status: string
+  resend_count: number
+} | null
 
 export type PaymentAccountAction = {
   url: string

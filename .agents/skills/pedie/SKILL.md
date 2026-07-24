@@ -65,7 +65,7 @@ Read next, in order: `openwiki/quickstart.md` -> `ROADMAP.md` -> `AGENTS.md`
 
 > [!IMPORTANT] **Staleness convention.** This doc carries a dated state
 > snapshot. The "Context" and "Current frontier" sections are point-in-time
-> (last refreshed 2026-07-23). Before trusting them, re-ground:
+> (last refreshed 2026-07-24). Before trusting them, re-ground:
 >
 > 1. Run `github__list_commits` on `main` (and on the active branch).
 > 2. Read the head of `ROADMAP.md` + `openwiki/log.md`.
@@ -83,19 +83,47 @@ electronics for Kenya (KES display, M-Pesa-first, PayPal for USD). Owner steers
 all product/design decisions; never re-litigate locked decisions (`ROADMAP.md`
 -> "Locked Decisions", currently 1-57).
 
-### State snapshot (2026-07-23)
+### State snapshot (2026-07-24)
 
-Owner intent — the version line is `alpha.0` -> `alpha.1` (shipped) -> preparing
-`v0.0.0-alpha.2` (the next real, hand-cut release). `package.json` currently
-reads `0.1.0`; any non-alpha numeric tags/releases (`v0.1.x`, `v0.2.x`, ...) are
-auto-release-workflow noise the owner periodically cleans — NOT real milestones,
-even where they surface as ROADMAP milestone rows.
+Owner intent — the version line is `alpha.0` -> `alpha.1` (shipped) -> **cutting
+`v0.0.0-alpha.2` now** (PR #132) -> `alpha.3` = the admin back office (elevated
+above the storefront revamp now that e2e checkout works). `package.json` reads
+`0.1.0`; any non-alpha numeric tags/releases (`v0.1.x`, `v0.2.x`, ...) are
+auto-release-workflow ghosts the owner cleans manually — NOT milestones, even
+where they surface as ROADMAP rows.
 
-`alpha.1` (e2e guest storefront) shipped; `#128` (guest-checkout payment fix,
-M-Pesa killswitch, county picker) and `#129` (one-of-one bags + tabbed
-freeze-on-pay checkout) merged. Active branch `fix/payment-identity` = PR `#132`
-(head `dd05f94`, base `main` `5a3c507`) — payment-identity + secure guest-order
-claims. Both databases (ephemeral + prod) are up to date.
+`alpha.1` (e2e guest storefront) shipped; `#128`/`#129` merged. Active branch
+`fix/payment-identity` = PR `#132` — payment identity + secure guest-order
+claims, PLUS the alpha.2 reliability/polish plate landed this session:
+
+- **One consolidated receipt email**, rebranded onto `DESIGN.md` tokens (was an
+  off-brand dark template — "looked like a separate shop"), from a real
+  reply-able domain (`support@pedie.tech`, no `noreply`). The YAGNI
+  OrderConfirmation flow was deleted.
+- **Durable delivery:** `after()` (from `next/server`) so sends survive
+  serverless teardown (they were fire-and-forget and never arrived); bounded
+  retry; Resend idempotency key; a `notification_log` outbox; and a customer
+  "resend receipt" action with cooldown + per-order cap.
+- **RLS-independent receipts:** the "Unknown Product" bug was a
+  `security_invoker` view + a sold-out offer (`quantity 0`) hidden from the
+  guest by `offers_public_read` RLS (admin/email bypassed RLS, so the email
+  looked right). Fixed by snapshotting `product_name`/`listing_sku` onto
+  `order_items` (trigger + backfill; `vw_order_items` COALESCEs the snapshot).
+  Then the admin-client receipt fallback was removed (RLS-only), reducing
+  admin-client surface now that snapshots make receipts self-sufficient.
+- **PAV RLS fix** (attribute visibility join), **killswitch "temporarily
+  unavailable" notice** + **auth-disabled** confirmation/email (no
+  sign-in/create while accounts are off), **official M-Pesa/PayPal marks**
+  everywhere (footer, hero strip, checkout — never the custom text pills) + the
+  **Lipa na M-Pesa** pay button, a reusable **`SearchField`** primitive, and
+  **PayPal capture order-binding** hardening.
+
+All greptile/pullfrog review threads to date are resolved. Ephemeral + prod DBs
+carry the payment-identity snapshot; the new forward migrations
+(`notification_log` outbox, order-item snapshot + resend cap, PAV visibility
+fix) are applied to the ephemeral. HEAD drifts as pullfrog pushes auto-fix
+commits — **always `git fetch` + fast-forward and re-read reviews before every
+push.**
 
 ## The Laws (non-negotiable)
 
@@ -268,16 +296,25 @@ bun db:reset   # bunx supabase db reset && bun db types
 bun mock:mpesa # scripts/mock-mpesa-callback.ts
 ```
 
-> [!NOTE] **Codespace environment notes.** In this GitHub Codespace:
+> [!NOTE] **Execution environments differ — know which you're in.** Two have
+> been used; the laws/recipes are identical but the tooling access differs.
 >
-> - `oxlint` runs normally (the historical allocator-panic/SIGABRT crash in
->   constrained sandboxes does not apply here). `bun lint` and `bun run check`
->   both work.
-> - `openwiki` CLI is available at `/usr/local/bin/openwiki`. Use
->   `openwiki code --update --print` per the AGENTS.md fire-and-forget protocol.
-> - `bun types` (tsgo) is the real local gate for type correctness.
-> - If deploying to a sandbox where oxlint does crash, commit with
->   `git commit --no-verify` and rely on CI for lint.
+> - **GitHub Codespace:** `oxlint` runs normally (`bun lint` / `bun run check`
+>   work); `openwiki` CLI at `/usr/local/bin/openwiki`; git remote tokenized;
+>   `pedie/.env` carries `SUPABASE_ACCESS_TOKEN`, so `bun db types` and the curl
+>   Management API path work.
+> - **Constrained sandbox (this session):** `bun` is at `/agent/.bun/bin` —
+>   `export PATH="/agent/.bun/bin:$PATH"` in every shell (NOT persisted).
+>   `oxlint` SIGABRTs (allocator panic), so `bun lint` / `bun run check` are
+>   unusable → gate on `bun types` (tsgo) + `bun test` + `bun run f`, and commit
+>   with `git commit --no-verify` (CI runs lint). No `openwiki` CLI (edit
+>   `openwiki/*` markdown directly if needed). No `SUPABASE_ACCESS_TOKEN` → use
+>   the Supabase MCP for SQL + type regen (see "Sandbox operations" below).
+>   `git` needs an owner-provided PAT via credential helper; `bun install`
+>   needed a one-time network grant for `registry.npmjs.org`. Chromium for
+>   screenshots is at `/agent/.cache/ms-playwright`.
+>
+> `bun types` (tsgo) is the real local type gate in either environment.
 
 ### Prod is READ-ONLY for agents
 
@@ -340,6 +377,31 @@ curl -sS -X POST \
 >   `src/schemas/supazod.ts`.
 > - Verify real behavior by calling the RPCs with realistic payloads (add ->
 >   checkout -> settle) before opening the PR.
+
+### Sandbox operations — no Supabase CLI, no access token
+
+In a constrained sandbox the `bunx supabase ...` CLI and `SUPABASE_ACCESS_TOKEN`
+are absent, so `bun db types`, `bun db:reset`, and the curl Management API path
+above do NOT work. Use the **Supabase MCP** instead (two accounts connected;
+target the ephemeral `pckcmfvqsqwcgfybweos`, NEVER prod `ufrjlhenaolisyyyiuwa`):
+
+- **SQL / migrations:** MCP `execute_sql` (reads/verification) and
+  `apply_migration` (DDL). Migrations are idempotent, so re-applying is safe.
+  Verify RLS behavior along the **guest** path, not just as admin/service role —
+  the "Unknown Product" bug lived in exactly that gap.
+- **Type regen without the CLI:** MCP `generate_typescript_types` -> overwrite
+  `types/supabase.ts` (keep the repo header `/* eslint-disable */` +
+  `// @ts-nocheck` + `// auto-generated by supabase.sh`), then regenerate
+  `src/schemas/supazod.ts` with the repo's local supazod transform (the `bun -e`
+  ts-to-zod shim + the money `z.coerce.number()` regex). Never hand-edit either
+  file; run `bun types` after.
+- **Visual checks:** the cloud Browser tools cannot reach sandbox `localhost`.
+  Run `next dev` in the sandbox (bypass `bun db dev-check`;
+  `NODE_ENV=development` -> local env -> ephemeral DB; the public fallbacks in
+  `src/config/envs/*` mean rendering needs no secrets) and screenshot with the
+  in-sandbox Playwright (`@playwright/test`; Chromium at
+  `/agent/.cache/ms-playwright`). Email templates render to HTML offline and
+  screenshot the same way.
 
 ## Database recipes
 
@@ -415,71 +477,47 @@ curl -sS -X POST \
 
 ## Known-bug & open-review ledger
 
-### PayPal "Failed to get PayPal approval URL" — 502 (OPEN as of PR #132)
+### PayPal "Failed to get PayPal approval URL" — 502 (RESOLVED)
 
-**Symptom:** checkout Payment step shows red "Failed to get PayPal approval
-URL"; network shows 502 body `{"error":"Failed to get PayPal approval URL"}`
-after ~2.3s. Reproduced on preview for a `payment_due` preorder.
+`createPayPalOrder()` builds the create body with the modern
+`payment_source.paypal.experience_context` shape, so PayPal returns the
+buyer-approval link as `rel: "payer-action"` (not the legacy `rel: "approve"`).
+`getApprovalUrl()` matched only `approve` -> null -> `create/route.ts` returned
+its own 502. **Fixed:** `getApprovalUrl` now accepts
+`l.rel === "payer-action" || l.rel === "approve"`
+(`src/lib/payments/paypal.ts`). If it recurs, log the linkless-success path and
+the raw non-2xx body in `createPayPalOrder`.
 
-**Root cause (source-audited — approval-link rel mismatch):**
+### PR #132 reviewer notes — ALL RESOLVED (as of 2026-07-24)
 
-1. `src/app/api/payments/paypal/create/route.ts` returns that 502 only when
-   `getApprovalUrl(paypalOrder)` is falsy — i.e. `createPayPalOrder()` returned
-   successfully but the response carried no matching link.
+Auto-reviewed by greptile + pullfrog. Reproduce findings before applying, and
+**re-fetch reviews before every push** — pullfrog auto-applies fixes and pushes
+commits, so `origin/fix/payment-identity` drifts (fast-forward first). All
+threads to date are resolved:
 
-2. `src/lib/payments/paypal.ts` -> `createPayPalOrder()` builds the create body
-   with the modern `payment_source.paypal.experience_context` shape. In that
-   flow PayPal returns the buyer-approval link as `rel: "payer-action"` (status
-   `PAYER_ACTION_REQUIRED`), NOT `rel: "approve"`.
+- **Capture binding (2 greptile P1s):** both entry paths now verify
+  `purchase_units[0].reference_id === order.id` and the token ===
+  `order.gateway_transaction_id` via `checkCaptureBinding` before
+  `processCapture`; the redirect path resets `order` to null on a failed
+  ref-order fallback so an unowned order can't slip through.
+- **Preserve PayPal order binding (follow-up greptile P1, fixed this session):**
+  the successful-capture update overwrote `gateway_transaction_id` (the PayPal
+  _order_ id) with the _capture_ id, breaking idempotent duplicate captures
+  (`transaction_mismatch`) and the `getOrderByPaymentRef` redirect fallback. The
+  order id now stays as the binding key; the capture id lives in
+  `payment_metadata`.
+- **Idempotent schema snapshot (greptile P1):** enum/policy/constraint/index
+  creation guarded — note a PK re-add throws `42P16 invalid_table_definition`,
+  NOT `duplicate_object`, so constraints use `pg_constraint` existence checks.
+- **bun.lock drift, dead paypal `onSuccess`, `fetchOrderReceipt` DRY, test-mock
+  signature drift, `MpesaPayment` complexity:** all addressed.
 
-3. `getApprovalUrl()` does `order.links.find(l => l.rel === "approve")` (the
-   legacy `application_context` rel) -> finds nothing -> returns null -> 502.
-
-**Ruled out:** preview `config.paypalApiUrl` =
-`https://api-m.sandbox.paypal.com` and `paypalClientId` matches the owner's
-sandbox ID, secret from `process.env.PAYPAL_CLIENT_SECRET`. Bad creds/base-URL
-would fail OAuth -> throw -> `catchAllDefect` -> 500 "Failed to create PayPal
-order", not this 502. The ~2.3s = two successful PayPal round-trips. The "502
-Bad Gateway" is the app's own status code, not infra/timeout.
-
-**Fix direction** (do NOT apply unless directed): make `getApprovalUrl` accept
-`l.rel === "payer-action" || l.rel === "approve"` (minimal, forward-correct), OR
-switch the create body to legacy `application_context`. Also add logging on the
-linkless-success path (currently logs nothing) and the raw non-2xx body in
-`createPayPalOrder`.
-
-### PR #132 reviewer notes (as of head `dd05f94`)
-
-Two greptile P1 SECURITY findings, UNRESOLVED — both in
-`src/app/api/payments/paypal/capture/route.ts` (capture is not bound to the
-specific gateway order, enabling cross-order capture fraud when amounts match):
-
-1. **Bind captures to orders** (`handlePaypalApiPayload`, ~L151-152): captures
-   the supplied `paypal_order_id` for any order the caller owns, but never
-   verifies the token matches `order.gateway_transaction_id` or that PayPal's
-   `purchase_units[0].reference_id === order.id`. A caller with one payable
-   order can submit a different approved PayPal order ID of the same amount and
-   mark their order paid. -> Add gateway/reference binding before
-   `processCapture`.
-
-2. **Validate redirect token ownership** (redirect path, ~L121-122): only checks
-   ownership of `orderId`, not that the returned PayPal token is the gateway
-   order created for it; `processCapture` also accepts results without checking
-   `reference_id`. -> Reject when `order.gateway_transaction_id !== token`
-   and/or PayPal `reference_id !== order.id` before persisting. (greptile
-   verified both via T-Rex repro tests; treat callouts as potentially stale if
-   commits landed past `dd05f94` — re-diff.)
-
-**pullfrog** approved across three incremental passes and validated: ownership
-checks now on PayPal + M-Pesa status endpoints; `postalAddressSchema` unified
-across order consumers (retired `shippingAddressSchema`); `payment_method` +
-`gateway_transaction_id` persisted on PayPal create; CSP extracted to
-`buildContentSecurityPolicy`; preview SEO guards (`isIndexableEnvironment` +
-robots disallow); removed dead `getTransactionForOrder` + `ShippingForm`;
-`getActiveBags()` fixed to match user OR sid via `.or(ownerFilter)`.
-Resolved/acknowledged (correct-by-design): M-Pesa callback returns 200 on
-persistence failure (prevents Safaricom retries/dupes); preview shares the
-ephemeral Supabase URL intentionally.
+pullfrog validated the standing posture: ownership on PayPal + M-Pesa status
+endpoints; `postalAddressSchema` unified (retired `shippingAddressSchema`);
+`payment_method` + `gateway_transaction_id` persisted on PayPal create; CSP
+extracted; preview SEO guards. Correct-by-design (don't re-report): M-Pesa
+callback returns 200 on persistence failure (prevents Safaricom retries/dupes);
+preview shares the ephemeral Supabase URL intentionally.
 
 ## Gotcha ledger
 
@@ -504,25 +542,56 @@ ephemeral Supabase URL intentionally.
   (`@lib/security/rateLimit`), noindex on non-prod via `isIndexableEnvironment`.
   Vercel region `cpt1`.
 
+- **Post-response work in serverless routes must use `after()`** (from
+  `next/server`). Email sends were fire-and-forget (`void send(...)`) in the
+  PayPal capture + M-Pesa callback and silently died on function teardown, so
+  receipts never arrived automatically. Wrap any send/log/side-effect that
+  should outlive the response in `after(() => ...)`.
+
+- **Extend primitives; don't bolt bespoke chrome onto them.** A quick "add a
+  `bare` variant and hand-roll the shell" pass on the search bar was rejected as
+  low-effort. The right shape is a real primitive (`SearchField` in
+  `src/components/ui/inputs/`) that owns the pill/icon/loading/clear, with the
+  storefront + admin search bars as thin shells (state + slots only). Same rule
+  for Buttons/Links/inputs and motion (AGENTS.md bans inline versions).
+
+- **Guest-vs-admin RLS is the first suspect for "data looks wrong only for
+  shoppers."** The "Unknown Product" label was a `security_invoker` view reading
+  a sold-out offer that `offers_public_read` hid from the guest, while the email
+  (admin client) bypassed RLS and looked correct. When receipts/labels must not
+  depend on live RLS-visible rows, snapshot the needed columns at write time
+  (order-item `product_name`/`listing_sku` trigger + backfill).
+
+- **Payment brand marks are real SVGs on light plates, never text pills.** Use
+  `BrandPlate` + `MpesaMark`/`PaypalMark` from `@components/ui/brand-logos`
+  (never recolored). "Lipa na M-Pesa" is a SEPARATE asset from the M-Pesa mark —
+  neither replaces the other.
+
 ## Current frontier & next steps
 
 > [!WARNING] **Dated section.** Re-ground before trusting: run
 > `github__list_commits` on `main` + the active branch, read `ROADMAP.md` head +
 > `openwiki/log.md`, check `package.json` version.
 
-- Preparing `v0.0.0-alpha.2`. PR `#132` `fix/payment-identity` (head `dd05f94`)
-  carries symmetric user/sid ownership at payment routes, secure
-  `claim_guest_orders`, existing-account-vs-true-guest post-payment paths,
-  preview sandbox gateways, per-method error isolation, capture ownership check.
+- **Cutting `v0.0.0-alpha.2`** from PR `#132` `fix/payment-identity`. Carries
+  symmetric user/sid ownership at payment routes, secure `claim_guest_orders`,
+  existing-account-vs-true-guest post-payment paths, preview sandbox gateways,
+  per-method error isolation, capture ownership + order-binding, the one
+  consolidated durable receipt email, RLS-independent receipts, the killswitch
+  notice + auth-disabled surfaces, official payment marks + the Lipa button, and
+  the `SearchField` primitive.
 
-- **Open blockers before `alpha.2`:** (1) the PayPal create-route 502 (rel
-  mismatch) above; (2) the two greptile P1 capture-binding security findings
-  above.
+- **Prior alpha.2 blockers — CLOSED:** the PayPal create-route 502
+  (approval-link rel mismatch) is fixed; the two greptile P1 capture-binding
+  findings and the follow-up "preserve PayPal order binding" P1 are resolved.
+  **Remaining before the cut:** full gate + e2e guest-checkout validation on the
+  preview.
 
-- **Then:** final storefront revamp vs Pedie 2.0 (`DESIGN.md`-conformant; fold
-  in SP9 mobile-header-overflow <=390px and the SP11 laptops/tablets copy call)
-  -> ground-up admin rebuild (Phase 8, high priority) -> Phase 11a trust-page
-  real content -> Phase 7 auth/accounts.
+- **Then `alpha.3` = the admin back office** (Phase 8 — ground-up, no-mercy,
+  unbiased rebuild; the owner elevated it above the storefront revamp now that
+  e2e checkout works). Then the final storefront revamp vs Pedie 2.0
+  (`DESIGN.md`-conformant; fold in SP9 mobile-header-overflow <=390px + the SP11
+  laptops/tablets copy call) -> Phase 11a trust content -> Phase 7 auth.
 
 - **Competitive north star** (vs Reebelo / Back Market / local): savings-vs-new
   anchoring on cards+PDP (DB-emitted), sticky mobile PDP CTA + delivery-promise

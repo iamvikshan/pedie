@@ -373,9 +373,9 @@ existing patterns. No bulk rewrites.
 - **Inline Primitives:** Hand-rolled buttons, links, and inputs are forbidden.
   Every `<button>`, `<a>`/`Link`, and `<input>` comes from the primitive store —
   `Button` in `src/components/ui/` and the field primitives in
-  `src/components/ui/inputs/` (`Input`, `Dropdown`, `Checkbox`, `Textarea`, ...).
-  A component that needs something a primitive lacks extends the primitive with a
-  new variant/prop; it never re-styles a raw element inline. Route-level
+  `src/components/ui/inputs/` (`Input`, `Dropdown`, `Checkbox`, `Textarea`,
+  ...). A component that needs something a primitive lacks extends the primitive
+  with a new variant/prop; it never re-styles a raw element inline. Route-level
   components are shells that compose primitives, not places to re-implement
   chrome. The search bar is the canonical shell: its glass pill owns the chrome,
   the nested `Input` is `variant="bare"`.
