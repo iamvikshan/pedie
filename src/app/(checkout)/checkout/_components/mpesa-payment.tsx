@@ -2,6 +2,7 @@
 
 import { Alert } from "@components/ui/alert"
 import { Button } from "@components/ui/button"
+import { LipaNaMpesaMark } from "@components/ui/brand-logos"
 import { formatPrice } from "@/lib/format"
 import { Input } from "@/components/ui/inputs/field"
 import { Spinner } from "@/app/_account/account/_components/spinner"
@@ -222,22 +223,29 @@ export function MpesaPayment({
       )}
 
       <Button
-        variant='checkout'
-        className='w-full'
+        variant='inverse'
+        className='h-14 w-full'
         onClick={handlePayClick}
         disabled={
           status === "sending" || status === "polling" || status === "success"
         }
+        aria-label={
+          status === "idle" || status === "failed"
+            ? `Pay ${formatPrice(amount)} with M-Pesa`
+            : undefined
+        }
       >
-        {status === "sending"
-          ? "Sending..."
-          : status === "polling"
-            ? "Waiting for Payment..."
-            : status === "success"
-              ? "Paid"
-              : status === "failed"
-                ? "Retry Payment"
-                : `Pay ${formatPrice(amount)} with M-Pesa`}
+        {status === "sending" ? (
+          "Sending…"
+        ) : status === "polling" ? (
+          "Waiting for payment…"
+        ) : status === "success" ? (
+          "Paid"
+        ) : status === "failed" ? (
+          "Retry payment"
+        ) : (
+          <LipaNaMpesaMark height={24} />
+        )}
       </Button>
     </div>
   )
