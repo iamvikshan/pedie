@@ -4,7 +4,7 @@ import type { STKCallback } from "@lib/payments/mpesa"
 import { parseCallback } from "@lib/payments/mpesa"
 import { createAdminClient } from "@lib/supabase/admin"
 import type { Json } from "@app-types/supabase"
-import { NextResponse } from "next/server"
+import { after, NextResponse } from "next/server"
 
 const TERMINAL_STATES = new Set(["processing", "delivered", "cancelled"])
 
@@ -83,10 +83,14 @@ export async function POST(request: Request) {
         return NextResponse.json({ ResultCode: 0, ResultDesc: "Accepted" })
       }
 
-      void sendOrderPaymentConfirmation(order, {
-        method: "mpesa",
-        receiptNumber: result.mpesaReceiptNumber ?? "N/A",
-      })
+      // after(): the receipt send runs past the fast Safaricom 200 ack instead
+      // of being killed on serverless teardown.
+      after(() =>
+        sendOrderPaymentConfirmation(order, {
+          method: "mpesa",
+          receiptNumber: result.mpesaReceiptNumber ?? "N/A",
+        }),
+      )
     } else {
       console.warn("M-Pesa payment failed:", result.resultDesc)
     }

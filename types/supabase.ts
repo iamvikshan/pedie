@@ -405,6 +405,7 @@ export type Database = {
           order_id: string | null
           provider_message_id: string | null
           recipient: string
+          resend_count: number
           sent_at: string | null
           status: Database["public"]["Enums"]["notification_status"]
           updated_at: string
@@ -420,6 +421,7 @@ export type Database = {
           order_id?: string | null
           provider_message_id?: string | null
           recipient: string
+          resend_count?: number
           sent_at?: string | null
           status?: Database["public"]["Enums"]["notification_status"]
           updated_at?: string
@@ -435,6 +437,7 @@ export type Database = {
           order_id?: string | null
           provider_message_id?: string | null
           recipient?: string
+          resend_count?: number
           sent_at?: string | null
           status?: Database["public"]["Enums"]["notification_status"]
           updated_at?: string
@@ -592,8 +595,10 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          listing_sku: string | null
           offer_id: string
           order_id: string
+          product_name: string | null
           quantity: number
           total_price: number | null
           unit_price: number
@@ -602,8 +607,10 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          listing_sku?: string | null
           offer_id: string
           order_id: string
+          product_name?: string | null
           quantity: number
           total_price?: number | null
           unit_price?: number
@@ -612,8 +619,10 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          listing_sku?: string | null
           offer_id?: string
           order_id?: string
+          product_name?: string | null
           quantity?: number
           total_price?: number | null
           unit_price?: number

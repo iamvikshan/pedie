@@ -12,6 +12,9 @@ type ResendResponse =
 // Matches the outbox cadence: one auto-send happens at payment, so the button
 // starts in cooldown right on the confirmation page and gates spam thereafter.
 const RESEND_COOLDOWN_SECONDS = 60
+// Hard cap on customer-triggered resends per order (on top of the per-send
+// cooldown) so the button can't be used to send unbounded mail.
+const MAX_CUSTOMER_RESENDS = 3
 
 /**
  * Re-sends the consolidated payment receipt for an order the caller owns.
@@ -52,9 +55,17 @@ export async function resendPaymentReceipt(
 
   const { data: last } = await admin
     .from("notification_log")
-    .select("last_attempt_at")
+    .select("last_attempt_at, resend_count")
     .eq("dedupe_key", `payment_confirmation:${order.id}`)
     .maybeSingle()
+
+  if ((last?.resend_count ?? 0) >= MAX_CUSTOMER_RESENDS) {
+    return {
+      success: false,
+      error:
+        "You've reached the resend limit for this order. Reply to this email and we'll help.",
+    }
+  }
 
   if (last?.last_attempt_at) {
     const elapsed =

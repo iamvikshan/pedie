@@ -101,7 +101,7 @@ async function sendProjectEmail({
 
   const { data: existing } = await admin
     .from("notification_log")
-    .select("id, status")
+    .select("id, status, resend_count")
     .eq("dedupe_key", dedupeKey)
     .maybeSingle()
 
@@ -158,6 +158,9 @@ async function sendProjectEmail({
     .update({
       status: succeeded ? "sent" : "failed",
       attempts: attemptsUsed,
+      resend_count: force
+        ? (existing?.resend_count ?? 0) + 1
+        : (existing?.resend_count ?? 0),
       provider_message_id: messageId,
       last_error: lastError,
       sent_at: succeeded ? finishedAt : null,

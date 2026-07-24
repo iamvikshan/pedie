@@ -10,7 +10,7 @@ import { createAdminClient } from "@lib/supabase/admin"
 import type { Json } from "@app-types/supabase"
 import { paypalCaptureRequestSchema } from "@schemas/payment"
 import type { PublicOrdersRow } from "@schemas/supazod"
-import { NextResponse } from "next/server"
+import { after, NextResponse } from "next/server"
 import { Effect } from "@/lib/effect"
 
 const AMOUNT_TOLERANCE_USD = 0.5
@@ -142,10 +142,15 @@ async function processCapture(
     return { ok: false, error: "capture_persistence_failed" }
   }
 
-  void sendOrderPaymentConfirmation(order, {
-    method: "paypal",
-    receiptNumber: captureId ?? "N/A",
-  })
+  // after(): the receipt send survives past the response instead of being
+  // killed on serverless teardown (previously fire-and-forget, so it never
+  // arrived automatically).
+  after(() =>
+    sendOrderPaymentConfirmation(order, {
+      method: "paypal",
+      receiptNumber: captureId ?? "N/A",
+    }),
+  )
 
   return { ok: true, captureId, status: result.status }
 }

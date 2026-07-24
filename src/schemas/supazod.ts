@@ -32,6 +32,21 @@ export const publicConditionGradeSchema = z.union([
   z.literal("for_parts"),
 ]);
 
+export const publicNotificationKindSchema = z.union([
+  z.literal("payment_confirmation"),
+  z.literal("welcome"),
+  z.literal("shipping_update"),
+  z.literal("delivery_confirmation"),
+  z.literal("order_cancelled"),
+  z.literal("refund_confirmation"),
+]);
+
+export const publicNotificationStatusSchema = z.union([
+  z.literal("pending"),
+  z.literal("sent"),
+  z.literal("failed"),
+]);
+
 export const publicOfferStatusSchema = z.union([
   z.literal("draft"),
   z.literal("active"),
@@ -465,6 +480,81 @@ export const publicDiscountsUpdateSchema = z.object({
   valid_through: z.string().optional().nullable(),
 });
 
+export const publicNotificationLogRowSchema = z.object({
+  attempts: z.number(),
+  created_at: z.string(),
+  dedupe_key: z.string(),
+  id: z.string(),
+  kind: publicNotificationKindSchema,
+  last_attempt_at: z.string().nullable(),
+  last_error: z.string().nullable(),
+  order_id: z.string().nullable(),
+  provider_message_id: z.string().nullable(),
+  recipient: z.string(),
+  resend_count: z.number(),
+  sent_at: z.string().nullable(),
+  status: publicNotificationStatusSchema,
+  updated_at: z.string(),
+});
+
+export const publicNotificationLogInsertSchema = z.object({
+  attempts: z.number().optional(),
+  created_at: z.string().optional(),
+  dedupe_key: z.string(),
+  id: z.string().optional(),
+  kind: publicNotificationKindSchema,
+  last_attempt_at: z.string().optional().nullable(),
+  last_error: z.string().optional().nullable(),
+  order_id: z.string().optional().nullable(),
+  provider_message_id: z.string().optional().nullable(),
+  recipient: z.string(),
+  resend_count: z.number().optional(),
+  sent_at: z.string().optional().nullable(),
+  status: publicNotificationStatusSchema.optional(),
+  updated_at: z.string().optional(),
+});
+
+export const publicNotificationLogUpdateSchema = z.object({
+  attempts: z.number().optional(),
+  created_at: z.string().optional(),
+  dedupe_key: z.string().optional(),
+  id: z.string().optional(),
+  kind: publicNotificationKindSchema.optional(),
+  last_attempt_at: z.string().optional().nullable(),
+  last_error: z.string().optional().nullable(),
+  order_id: z.string().optional().nullable(),
+  provider_message_id: z.string().optional().nullable(),
+  recipient: z.string().optional(),
+  resend_count: z.number().optional(),
+  sent_at: z.string().optional().nullable(),
+  status: publicNotificationStatusSchema.optional(),
+  updated_at: z.string().optional(),
+});
+
+export const publicNotificationLogRelationshipsSchema = z.tuple([
+  z.object({
+    foreignKeyName: z.literal("notification_log_order_id_fkey"),
+    columns: z.tuple([z.literal("order_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("orders"),
+    referencedColumns: z.tuple([z.literal("id")]),
+  }),
+  z.object({
+    foreignKeyName: z.literal("notification_log_order_id_fkey"),
+    columns: z.tuple([z.literal("order_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("vw_order_receipts"),
+    referencedColumns: z.tuple([z.literal("id")]),
+  }),
+  z.object({
+    foreignKeyName: z.literal("notification_log_order_id_fkey"),
+    columns: z.tuple([z.literal("order_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("vw_order_seo_jsonld"),
+    referencedColumns: z.tuple([z.literal("order_id")]),
+  }),
+]);
+
 export const publicOfferDiscountsRowSchema = z.object({
   discount_id: z.string(),
   offer_id: z.string(),
@@ -597,8 +687,10 @@ export const publicOffersRelationshipsSchema = z.tuple([
 export const publicOrderItemsRowSchema = z.object({
   created_at: z.string(),
   id: z.string(),
+  listing_sku: z.string().nullable(),
   offer_id: z.string(),
   order_id: z.string(),
+  product_name: z.string().nullable(),
   quantity: z.number(),
   total_price: z.coerce.number().nonnegative().nullable(),
   unit_price: z.coerce.number().nonnegative(),
@@ -608,8 +700,10 @@ export const publicOrderItemsRowSchema = z.object({
 export const publicOrderItemsInsertSchema = z.object({
   created_at: z.string().optional(),
   id: z.string().optional(),
+  listing_sku: z.string().optional().nullable(),
   offer_id: z.string(),
   order_id: z.string(),
+  product_name: z.string().optional().nullable(),
   quantity: z.number(),
   total_price: z.coerce.number().nonnegative().optional().nullable(),
   unit_price: z.coerce.number().nonnegative().optional(),
@@ -619,8 +713,10 @@ export const publicOrderItemsInsertSchema = z.object({
 export const publicOrderItemsUpdateSchema = z.object({
   created_at: z.string().optional(),
   id: z.string().optional(),
+  listing_sku: z.string().optional().nullable(),
   offer_id: z.string().optional(),
   order_id: z.string().optional(),
+  product_name: z.string().optional().nullable(),
   quantity: z.number().optional(),
   total_price: z.coerce.number().nonnegative().optional().nullable(),
   unit_price: z.coerce.number().nonnegative().optional(),
@@ -2024,6 +2120,12 @@ export const publicWhatsappOfferUrlReturnsSchema = z.string();
 export type PublicBagType = z.infer<typeof publicBagTypeSchema>;
 export type PublicCollectionType = z.infer<typeof publicCollectionTypeSchema>;
 export type PublicConditionGrade = z.infer<typeof publicConditionGradeSchema>;
+export type PublicNotificationKind = z.infer<
+  typeof publicNotificationKindSchema
+>;
+export type PublicNotificationStatus = z.infer<
+  typeof publicNotificationStatusSchema
+>;
 export type PublicOfferStatus = z.infer<typeof publicOfferStatusSchema>;
 export type PublicOfferType = z.infer<typeof publicOfferTypeSchema>;
 export type PublicOrderStatus = z.infer<typeof publicOrderStatusSchema>;
@@ -2093,6 +2195,18 @@ export type PublicColorDictionaryUpdate = z.infer<
 export type PublicDiscountsRow = z.infer<typeof publicDiscountsRowSchema>;
 export type PublicDiscountsInsert = z.infer<typeof publicDiscountsInsertSchema>;
 export type PublicDiscountsUpdate = z.infer<typeof publicDiscountsUpdateSchema>;
+export type PublicNotificationLogRow = z.infer<
+  typeof publicNotificationLogRowSchema
+>;
+export type PublicNotificationLogInsert = z.infer<
+  typeof publicNotificationLogInsertSchema
+>;
+export type PublicNotificationLogUpdate = z.infer<
+  typeof publicNotificationLogUpdateSchema
+>;
+export type PublicNotificationLogRelationships = z.infer<
+  typeof publicNotificationLogRelationshipsSchema
+>;
 export type PublicOfferDiscountsRow = z.infer<
   typeof publicOfferDiscountsRowSchema
 >;
