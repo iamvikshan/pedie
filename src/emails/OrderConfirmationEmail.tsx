@@ -1,29 +1,21 @@
 import React from "react"
 import { formatPrice } from "@/lib/format"
+import { SITE_URL } from "@/config"
 import {
-  Html,
-  Head,
-  Body,
-  Container,
-  Text,
-  Tailwind,
-  Preview,
-} from "react-email"
+  Cta,
+  EmailHeading,
+  EmailLayout,
+  EmailText,
+  InfoCard,
+  InfoRow,
+  Signoff,
+} from "./_components/email-layout"
 
 type OrderConfirmationProps = {
   userName: string
   orderId: string
   items: { name: string; price: number }[]
   total: number
-}
-
-const TABLE_STYLE = {
-  borderCollapse: "separate" as const,
-  borderSpacing: "0 8px",
-}
-
-const TD_STYLE = {
-  padding: "6px 0",
 }
 
 export const OrderConfirmationEmail: React.FC<OrderConfirmationProps> = ({
@@ -33,55 +25,37 @@ export const OrderConfirmationEmail: React.FC<OrderConfirmationProps> = ({
   total,
 }) => {
   return (
-    <Html>
-      <Tailwind>
-        <Head />
-        <Preview>Your hardware is secured.</Preview>
-        <Body className='bg-[#0f1117] font-sans text-[#f4f4f5] my-auto mx-auto px-2'>
-          <Container className='border border-[#27272a] rounded-lg my-10 mx-auto p-8 w-[465px] bg-[#18181b] shadow-2xl'>
-            <Text className='text-2xl font-black text-white tracking-tight mb-4'>
-              Your hardware is secured.
-            </Text>
+    <EmailLayout preview={`Order ${orderId} confirmed — we're on it.`}>
+      <EmailHeading>Thanks, {userName} — your order is in</EmailHeading>
+      <EmailText>
+        We've received your order and started getting it ready. Here's a quick
+        summary for order <strong className='text-ink'>#{orderId}</strong>.
+      </EmailText>
 
-            <Text className='text-[#a1a1aa] text-base leading-relaxed mb-2'>
-              {userName},
-            </Text>
-            <Text className='text-[#a1a1aa] text-sm mb-4'>
-              Order #{orderId}
-            </Text>
+      <InfoCard>
+        {items.map((item, i) => (
+          <InfoRow
+            key={i}
+            label={item.name}
+            value={formatPrice(item.price)}
+            divider={i > 0}
+          />
+        ))}
+        <InfoRow
+          label='Total'
+          value={formatPrice(total)}
+          emphasis='strong'
+          divider
+        />
+      </InfoCard>
 
-            <table className='w-full text-sm mb-4' style={TABLE_STYLE}>
-              <tbody>
-                {items.map((it, i) => (
-                  <tr key={i}>
-                    <td style={TD_STYLE} className='text-[#a1a1aa]'>
-                      {it.name}
-                    </td>
-                    <td
-                      style={TD_STYLE}
-                      className='text-white text-right font-mono'
-                    >
-                      {formatPrice(it.price)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-
-            <Text className='text-[#a1a1aa] text-sm font-mono text-right mb-6'>
-              Total:{" "}
-              <span className='text-white font-bold'>{formatPrice(total)}</span>
-            </Text>
-
-            <Text className='text-[#71717a] text-xs mt-8 pb-4 border-b border-[#27272a]'>
-              By order of,
-              <br />
-              The Pedie Tech Team.
-            </Text>
-          </Container>
-        </Body>
-      </Tailwind>
-    </Html>
+      <EmailText>
+        We'll email you again the moment it ships. You can track everything from
+        your orders page.
+      </EmailText>
+      <Cta href={`${SITE_URL}/account`}>View your order</Cta>
+      <Signoff />
+    </EmailLayout>
   )
 }
 
