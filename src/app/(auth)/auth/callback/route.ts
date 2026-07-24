@@ -3,7 +3,7 @@ import { sendWelcomeEmail } from "@lib/email/send"
 import { claimGuestOrdersForUser } from "@lib/order-claim"
 import { clearSessionId, getSessionId } from "@lib/session"
 import { createClient } from "@lib/supabase/server"
-import { NextResponse } from "next/server"
+import { after, NextResponse } from "next/server"
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>
 
@@ -30,7 +30,7 @@ async function waitForProfileCreation(
   return false
 }
 
-function sendNewUserWelcomeEmail(user: AuthUser): void {
+async function sendNewUserWelcomeEmail(user: AuthUser): Promise<void> {
   const isNewUser =
     user.created_at && Date.now() - new Date(user.created_at).getTime() < 10000
   if (!isNewUser || !user.email) {
@@ -44,7 +44,9 @@ function sendNewUserWelcomeEmail(user: AuthUser): void {
     typeof metadata.given_name === "string" ? metadata.given_name : null
   const userName = firstName ?? givenName ?? "there"
 
-  sendWelcomeEmail(user.email, userName).catch(console.error)
+  // Durable dispatch (notification_log + retries) awaited inside after() so it
+  // survives past the redirect instead of being killed on function teardown.
+  await sendWelcomeEmail(user.email, userName)
 }
 
 function getRedirectUrl(
@@ -97,7 +99,7 @@ export async function GET(request: Request) {
         if (claimResult.success && sessionId) {
           await clearSessionId()
         }
-        sendNewUserWelcomeEmail(user)
+        after(() => sendNewUserWelcomeEmail(user))
       }
 
       const forwardedHost = request.headers.get("x-forwarded-host")

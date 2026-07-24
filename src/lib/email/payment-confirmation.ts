@@ -3,6 +3,7 @@ import { buildGuestAccountAction } from "@lib/email/account-action"
 import {
   type PaymentAccountAction,
   type PaymentConfirmationData,
+  type SendOptions,
   sendPaymentConfirmation,
 } from "@lib/email/send"
 import { createAdminClient } from "@lib/supabase/admin"
@@ -47,6 +48,7 @@ async function getGuestAccountAction(
 export async function sendOrderPaymentConfirmation(
   order: PaymentEmailOrder,
   details: PaymentDetails,
+  opts: SendOptions = {},
 ): Promise<void> {
   const supabase = createAdminClient()
 
@@ -75,6 +77,7 @@ export async function sendOrderPaymentConfirmation(
   }))
 
   const receiptBase = {
+    orderId: order.id,
     orderNumber: receipt.order_number ?? order.id,
     items,
     subtotal: receipt.subtotal ?? 0,
@@ -103,16 +106,24 @@ export async function sendOrderPaymentConfirmation(
     }
 
     const metadata = data.user.user_metadata
-    await sendPaymentConfirmation(data.user.email, {
-      userName: formatUserName(
-        typeof metadata.first_name === "string"
-          ? metadata.first_name
-          : undefined,
-        typeof metadata.last_name === "string" ? metadata.last_name : undefined,
-        typeof metadata.full_name === "string" ? metadata.full_name : undefined,
-      ),
-      ...receiptBase,
-    })
+    await sendPaymentConfirmation(
+      data.user.email,
+      {
+        userName: formatUserName(
+          typeof metadata.first_name === "string"
+            ? metadata.first_name
+            : undefined,
+          typeof metadata.last_name === "string"
+            ? metadata.last_name
+            : undefined,
+          typeof metadata.full_name === "string"
+            ? metadata.full_name
+            : undefined,
+        ),
+        ...receiptBase,
+      },
+      opts,
+    )
     return
   }
 
@@ -130,9 +141,13 @@ export async function sendOrderPaymentConfirmation(
     ? undefined
     : await getGuestAccountAction(order.contact_email, order.id)
 
-  await sendPaymentConfirmation(order.contact_email, {
-    userName: receipt.customer_first_name || "there",
-    ...receiptBase,
-    ...(accountAction ? { accountAction } : {}),
-  })
+  await sendPaymentConfirmation(
+    order.contact_email,
+    {
+      userName: receipt.customer_first_name || "there",
+      ...receiptBase,
+      ...(accountAction ? { accountAction } : {}),
+    },
+    opts,
+  )
 }

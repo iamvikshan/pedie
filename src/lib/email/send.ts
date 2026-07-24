@@ -1,3 +1,4 @@
+import { config } from "@/config"
 import { DeliveryConfirmationEmail } from "@/emails/DeliveryConfirmationEmail"
 import { OrderCancelledEmail } from "@/emails/OrderCancelledEmail"
 import { PaymentConfirmationEmail } from "@/emails/PaymentConfirmationEmail"
@@ -5,7 +6,11 @@ import { RefundConfirmationEmail } from "@/emails/RefundConfirmationEmail"
 import { ShippingUpdateEmail } from "@/emails/ShippingUpdateEmail"
 import { WelcomeEmail } from "@/emails/WelcomeEmail"
 import { isEmailConfigured, resend } from "@lib/email/client"
+import { createAdminClient } from "@lib/supabase/admin"
+import type { Database } from "@app-types/supabase"
 import React from "react"
+
+type NotificationKind = Database["public"]["Enums"]["notification_kind"]
 
 export type PaymentAccountAction = {
   url: string
@@ -15,6 +20,7 @@ export type PaymentAccountAction = {
 
 export type PaymentConfirmationData = {
   userName: string
+  orderId: string
   orderNumber: string
   items: { name: string; quantity: number; total: number }[]
   subtotal: number
@@ -51,47 +57,119 @@ export type RefundConfirmationData = {
   orderId: string
 }
 
-import { config } from "@/config"
+/** Extra dispatch controls (resend forces re-delivery past the idempotency skip). */
+export type SendOptions = { force?: boolean }
 
 export const RESEND_SENDER_EMAIL = config.resendSenderEmail
 
+const MAX_EMAIL_ATTEMPTS = 3
+
+type SendArgs = {
+  to: string
+  subject: string
+  react: React.ReactElement
+  kind: NotificationKind
+  dedupeKey: string
+  orderId?: string | null
+  force?: boolean
+}
+
 /**
- * Shared internal utility to dispatch emails via Resend.
+ * Durable dispatch: record the send in notification_log, attempt delivery with
+ * bounded retries, and persist the outcome. The unique dedupe_key gives
+ * idempotency (a double webhook can't send twice); `force` lets a customer
+ * resend re-deliver past a prior success. Failures are logged with structured
+ * context and left as a `failed` row — never silently swallowed.
  */
 async function sendProjectEmail({
   to,
   subject,
   react,
-}: {
-  to: string
-  subject: string
-  react: React.ReactElement
-}): Promise<void> {
-  try {
-    if (!isEmailConfigured()) {
-      console.warn(`Email not configured. Skipping email: "${subject}"`)
-      return
-    }
+  kind,
+  dedupeKey,
+  orderId = null,
+  force = false,
+}: SendArgs): Promise<void> {
+  if (!isEmailConfigured() || !RESEND_SENDER_EMAIL) {
+    console.warn(
+      `Email not configured. Skipping "${subject}" (dedupe_key=${dedupeKey}).`,
+    )
+    return
+  }
 
-    if (!RESEND_SENDER_EMAIL) {
-      console.warn(
-        `RESEND_SENDER_EMAIL is not set. Skipping email: "${subject}"`,
-      )
-      return
-    }
+  const admin = createAdminClient()
 
-    const { error } = await resend.emails.send({
-      from: `${config.siteName} <${RESEND_SENDER_EMAIL}>`,
-      to,
-      subject,
-      react,
+  const { data: existing } = await admin
+    .from("notification_log")
+    .select("id, status")
+    .eq("dedupe_key", dedupeKey)
+    .maybeSingle()
+
+  // Idempotency: an already-sent notification is never auto-sent again.
+  if (existing?.status === "sent" && !force) return
+
+  const claimedAt = new Date().toISOString()
+  await admin.from("notification_log").upsert(
+    {
+      dedupe_key: dedupeKey,
+      kind,
+      order_id: orderId,
+      recipient: to,
+      status: "pending",
+      last_attempt_at: claimedAt,
+      updated_at: claimedAt,
+    },
+    { onConflict: "dedupe_key" },
+  )
+
+  // A forced resend needs a fresh provider key so Resend re-delivers instead of
+  // returning the original (deduped) message.
+  const idempotencyKey = force ? `${dedupeKey}:${Date.now()}` : dedupeKey
+
+  let lastError: string | null = null
+  let messageId: string | null = null
+  let attemptsUsed = 0
+  for (let attempt = 1; attempt <= MAX_EMAIL_ATTEMPTS; attempt++) {
+    attemptsUsed = attempt
+    const { data, error } = await resend.emails.send(
+      {
+        from: `${config.siteName} <${RESEND_SENDER_EMAIL}>`,
+        to,
+        subject,
+        react,
+      },
+      { idempotencyKey },
+    )
+    if (!error) {
+      messageId = data?.id ?? null
+      lastError = null
+      break
+    }
+    lastError = `${error.name}: ${error.message}`
+    if (attempt < MAX_EMAIL_ATTEMPTS) {
+      await new Promise(resolve => setTimeout(resolve, 300 * attempt))
+    }
+  }
+
+  const succeeded = lastError === null
+  const finishedAt = new Date().toISOString()
+  await admin
+    .from("notification_log")
+    .update({
+      status: succeeded ? "sent" : "failed",
+      attempts: attemptsUsed,
+      provider_message_id: messageId,
+      last_error: lastError,
+      sent_at: succeeded ? finishedAt : null,
+      updated_at: finishedAt,
     })
+    .eq("dedupe_key", dedupeKey)
 
-    if (error) {
-      console.error(`Resend API Error (${subject}):`, error)
-    }
-  } catch (err) {
-    console.error(`Failed to dispatch email (${subject}):`, err)
+  if (!succeeded) {
+    console.error("Email dispatch failed after retries", {
+      error: lastError,
+      context: { subject, kind, dedupeKey, orderId, attempts: attemptsUsed },
+    })
   }
 }
 
@@ -106,6 +184,8 @@ export async function sendWelcomeEmail(
     to: email,
     subject: "Welcome to Pedie",
     react: React.createElement(WelcomeEmail, { userName }),
+    kind: "welcome",
+    dedupeKey: `welcome:${email}`,
   })
 }
 
@@ -116,6 +196,7 @@ export async function sendWelcomeEmail(
 export async function sendPaymentConfirmation(
   email: string,
   data: PaymentConfirmationData,
+  opts: SendOptions = {},
 ): Promise<void> {
   const subject = data.isPreorder
     ? `Preorder deposit received — order #${data.orderNumber}`
@@ -138,6 +219,10 @@ export async function sendPaymentConfirmation(
       receiptNumber: data.receiptNumber,
       ...(data.accountAction ? { accountAction: data.accountAction } : {}),
     }),
+    kind: "payment_confirmation",
+    dedupeKey: `payment_confirmation:${data.orderId}`,
+    orderId: data.orderId,
+    ...(opts.force ? { force: true } : {}),
   })
 }
 
@@ -161,6 +246,9 @@ export async function sendShippingUpdate(
       ...(data.trackingInfo ? { trackingInfo: data.trackingInfo } : {}),
       ...(data.carrier ? { carrier: data.carrier } : {}),
     }),
+    kind: "shipping_update",
+    dedupeKey: `shipping_update:${data.orderId}`,
+    orderId: data.orderId,
   })
 }
 
@@ -178,6 +266,9 @@ export async function sendDeliveryConfirmation(
       userName: data.userName,
       orderId: data.orderId,
     }),
+    kind: "delivery_confirmation",
+    dedupeKey: `delivery_confirmation:${data.orderId}`,
+    orderId: data.orderId,
   })
 }
 
@@ -196,6 +287,9 @@ export async function sendOrderCancelled(
       orderId: data.orderId,
       ...(data.reason ? { reason: data.reason } : {}),
     }),
+    kind: "order_cancelled",
+    dedupeKey: `order_cancelled:${data.orderId}`,
+    orderId: data.orderId,
   })
 }
 
@@ -213,5 +307,8 @@ export async function sendRefundConfirmation(
       userName: data.userName,
       orderId: data.orderId,
     }),
+    kind: "refund_confirmation",
+    dedupeKey: `refund_confirmation:${data.orderId}`,
+    orderId: data.orderId,
   })
 }

@@ -393,6 +393,76 @@ export type Database = {
         }
         Relationships: []
       }
+      notification_log: {
+        Row: {
+          attempts: number
+          created_at: string
+          dedupe_key: string
+          id: string
+          kind: Database["public"]["Enums"]["notification_kind"]
+          last_attempt_at: string | null
+          last_error: string | null
+          order_id: string | null
+          provider_message_id: string | null
+          recipient: string
+          sent_at: string | null
+          status: Database["public"]["Enums"]["notification_status"]
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          created_at?: string
+          dedupe_key: string
+          id?: string
+          kind: Database["public"]["Enums"]["notification_kind"]
+          last_attempt_at?: string | null
+          last_error?: string | null
+          order_id?: string | null
+          provider_message_id?: string | null
+          recipient: string
+          sent_at?: string | null
+          status?: Database["public"]["Enums"]["notification_status"]
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          dedupe_key?: string
+          id?: string
+          kind?: Database["public"]["Enums"]["notification_kind"]
+          last_attempt_at?: string | null
+          last_error?: string | null
+          order_id?: string | null
+          provider_message_id?: string | null
+          recipient?: string
+          sent_at?: string | null
+          status?: Database["public"]["Enums"]["notification_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_log_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_log_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "vw_order_receipts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_log_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "vw_order_seo_jsonld"
+            referencedColumns: ["order_id"]
+          },
+        ]
+      }
       offer_discounts: {
         Row: {
           discount_id: string
@@ -1881,6 +1951,14 @@ export type Database = {
         | "good"
         | "acceptable"
         | "for_parts"
+      notification_kind:
+        | "payment_confirmation"
+        | "welcome"
+        | "shipping_update"
+        | "delivery_confirmation"
+        | "order_cancelled"
+        | "refund_confirmation"
+      notification_status: "pending" | "sent" | "failed"
       offer_status:
         | "draft"
         | "active"
@@ -2037,6 +2115,15 @@ export const Constants = {
         "acceptable",
         "for_parts",
       ],
+      notification_kind: [
+        "payment_confirmation",
+        "welcome",
+        "shipping_update",
+        "delivery_confirmation",
+        "order_cancelled",
+        "refund_confirmation",
+      ],
+      notification_status: ["pending", "sent", "failed"],
       offer_status: [
         "draft",
         "active",

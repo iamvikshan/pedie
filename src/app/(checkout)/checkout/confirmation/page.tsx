@@ -13,6 +13,7 @@ import {
   TbUser,
 } from "react-icons/tb"
 import { GuestAccountAccess } from "./_components/guest-account-access"
+import { ResendReceiptButton } from "./_components/resend-receipt-button"
 import { resolveOrderCaller } from "@lib/order-ownership.server"
 import type {
   publicVwOrderItemsRowSchema,
@@ -438,6 +439,16 @@ export default async function ConfirmationPage({
           ) : (
             <RegisteredAccountBlock />
           )}
+
+          <div className='rounded-2xl border border-border/10 bg-surface-variant/30 p-5 text-xs leading-relaxed text-ink-muted space-y-2'>
+            <h5 className='font-bold text-ink'>Your receipt</h5>
+            <p>
+              We emailed your receipt to{" "}
+              <span className='font-semibold text-ink'>{s.customerEmail}</span>.
+              Not there? Check spam, or resend it below.
+            </p>
+            <ResendReceiptButton orderId={order.id ?? orderId} />
+          </div>
 
           <CustomerSupportNotice />
         </div>
