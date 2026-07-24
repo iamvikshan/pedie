@@ -434,32 +434,31 @@ export type OrderReceiptDetails = {
   items: z.infer<typeof publicVwOrderItemsRowSchema>[]
 }
 
-export async function getConfirmedOrder(
+type ReceiptClient = Awaited<ReturnType<typeof createClient>>
+
+/**
+ * Shared receipt query pipeline for getConfirmedOrder: identical
+ * vw_order_receipts + vw_order_items fetch/parse/error handling for both the
+ * RLS-scoped client and the ownership-gated admin fallback. `label` names the
+ * path in the ValidationError schema and the failure log.
+ */
+function fetchOrderReceipt(
+  client: ReceiptClient,
   orderId: string,
-  caller?: OrderCaller,
-): Promise<OrderReceiptDetails | null> {
-  const uuidValidation = z.uuid().safeParse(orderId)
-  if (!uuidValidation.success) {
-    return null
-  }
-
-  const supabase = await createClient()
-
-  const clientFetch = Effect.all({
+  label: string,
+) {
+  return Effect.all({
     order: queryEffect<z.infer<typeof publicVwOrderReceiptsRowSchema> | null>(
       "vw_order_receipts",
-      supabase
+      client
         .from("vw_order_receipts")
         .select("*")
-        .eq("id", uuidValidation.data)
+        .eq("id", orderId)
         .maybeSingle(),
     ),
     items: queryEffect<z.infer<typeof publicVwOrderItemsRowSchema>[]>(
       "vw_order_items",
-      supabase
-        .from("vw_order_items")
-        .select("*")
-        .eq("order_id", uuidValidation.data),
+      client.from("vw_order_items").select("*").eq("order_id", orderId),
     ),
   }).pipe(
     Effect.flatMap(({ order, items }) => {
@@ -471,21 +470,35 @@ export async function getConfirmedOrder(
         }),
         catch: e =>
           new ValidationError({
-            schema: "order_receipt_details",
+            schema: label,
             message: String(e),
             input: { order, items },
           }),
       })
     }),
     Effect.tapError(error =>
-      Effect.logError("getConfirmedOrder client fetch failed").pipe(
+      Effect.logError(`getConfirmedOrder ${label} failed`).pipe(
         Effect.annotateLogs({ orderId, error }),
       ),
     ),
     Effect.orElseSucceed((): OrderReceiptDetails | null => null),
   )
+}
 
-  const result = await Effect.runPromise(clientFetch)
+export async function getConfirmedOrder(
+  orderId: string,
+  caller?: OrderCaller,
+): Promise<OrderReceiptDetails | null> {
+  const uuidValidation = z.uuid().safeParse(orderId)
+  if (!uuidValidation.success) {
+    return null
+  }
+
+  const supabase = await createClient()
+
+  const result = await Effect.runPromise(
+    fetchOrderReceipt(supabase, uuidValidation.data, "order_receipt_details"),
+  )
   if (result) return result
 
   if (!caller) return null
@@ -508,47 +521,13 @@ export async function getConfirmedOrder(
 
   if (!ownsOrder(ownershipRow.data, caller)) return null
 
-  const adminFetch = Effect.all({
-    order: queryEffect<z.infer<typeof publicVwOrderReceiptsRowSchema> | null>(
-      "vw_order_receipts",
-      adminClient
-        .from("vw_order_receipts")
-        .select("*")
-        .eq("id", uuidValidation.data)
-        .maybeSingle(),
+  return Effect.runPromise(
+    fetchOrderReceipt(
+      adminClient,
+      uuidValidation.data,
+      "admin_order_receipt_details",
     ),
-    items: queryEffect<z.infer<typeof publicVwOrderItemsRowSchema>[]>(
-      "vw_order_items",
-      adminClient
-        .from("vw_order_items")
-        .select("*")
-        .eq("order_id", uuidValidation.data),
-    ),
-  }).pipe(
-    Effect.flatMap(({ order, items }) => {
-      if (!order) return Effect.succeed(null)
-      return Effect.try({
-        try: (): OrderReceiptDetails => ({
-          order: publicVwOrderReceiptsRowSchema.parse(order),
-          items: z.array(publicVwOrderItemsRowSchema).parse(items),
-        }),
-        catch: e =>
-          new ValidationError({
-            schema: "admin_order_receipt_details",
-            message: String(e),
-            input: { order, items },
-          }),
-      })
-    }),
-    Effect.tapError(error =>
-      Effect.logError("getConfirmedOrder admin fallback failed").pipe(
-        Effect.annotateLogs({ orderId, error }),
-      ),
-    ),
-    Effect.orElseSucceed((): OrderReceiptDetails | null => null),
   )
-
-  return Effect.runPromise(adminFetch)
 }
 
 export async function getOrderSeoJsonLd(
