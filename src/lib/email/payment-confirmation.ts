@@ -95,7 +95,7 @@ export async function sendOrderPaymentConfirmation(
     return
   }
 
-  await sendGuestPayment(order, supabase, receiptBase, opts)
+  await sendGuestPayment(order, receiptBase, opts, receipt.customer_first_name)
 }
 
 async function sendAuthenticatedPayment(
@@ -128,12 +128,8 @@ async function sendAuthenticatedPayment(
         typeof metadata.first_name === "string"
           ? metadata.first_name
           : undefined,
-        typeof metadata.last_name === "string"
-          ? metadata.last_name
-          : undefined,
-        typeof metadata.full_name === "string"
-          ? metadata.full_name
-          : undefined,
+        typeof metadata.last_name === "string" ? metadata.last_name : undefined,
+        typeof metadata.full_name === "string" ? metadata.full_name : undefined,
       ),
       ...receiptBase,
     },
@@ -143,9 +139,9 @@ async function sendAuthenticatedPayment(
 
 async function sendGuestPayment(
   order: PaymentEmailOrder,
-  supabase: ReturnType<typeof createAdminClient>,
   receiptBase: Omit<PaymentConfirmationData, "userName" | "accountAction">,
   opts: SendOptions,
+  guestName: string | null,
 ) {
   if (!order.contact_email) {
     console.error("Guest payment confirmation has no recipient", {
@@ -161,7 +157,7 @@ async function sendGuestPayment(
   await sendPaymentConfirmation(
     order.contact_email,
     {
-      userName: "there",
+      userName: guestName?.trim() ? guestName : "there",
       ...receiptBase,
       ...(accountAction ? { accountAction } : {}),
     },
