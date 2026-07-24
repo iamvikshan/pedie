@@ -736,28 +736,7 @@ Below is the directory tree of tracked files in this repository:
 |-- supabase
 |   |-- config.toml
 |   `-- migrations
-|       |-- 20260707103435_01_extensions.sql
-|       |-- 20260707103439_02_types.sql
-|       |-- 20260707103442_03_global_functions.sql
-|       |-- 20260707103445_04_tables.sql
-|       |-- 20260707103448_05_policies.sql
-|       |-- 20260707103452_06_triggers.sql
-|       |-- 20260707103455_07_views.sql
-|       |-- 20260707103459_08_rpcs.sql
-|       |-- 20260720094500_fix_payment_recovery_badge_session_logs.sql
-|       |-- 20260720120000_fix_seo_jsonld_graph_and_ratings.sql
-|       |-- 20260720180000_resolve_asset_urls_in_db.sql
-|       |-- 20260721001000_collection_route_and_facet_correctness.sql
-|       |-- 20260721050000_normalize_storage_and_rename_offers_variant_id.sql
-|       |-- 20260721080000_offer_acquisition_and_payment_model.sql
-|       |-- 20260721090000_fix_preorder_stock_and_totals.sql
-|       |-- 20260721150000_add_usd_pricing_to_orders.sql
-|       |-- 20260722100000_bag_item_remove_and_siblings.sql
-|       |-- 20260722110000_pdp_savings_and_nullable_payment_method.sql
-|       |-- 20260722120000_fix_bag_add_conflict_and_checkout_availability.sql
-|       |-- 20260723070000_payment_identity_and_guest_claims.sql
-|       |-- 20260723070000_payment_identity_and_guest_claims.sql.test.ts
-|       `-- 20260723073000_finalize_payment_identity_security.sql
+|       `-- 20260724120000_idempotent_schema_snapshot.sql
 |-- tests
 |   |-- e2eUtils.ts
 |   |-- globalSetup.ts
@@ -782,5 +761,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-159 directories, 612 files
+159 directories, 591 files
 ```

@@ -653,6 +653,13 @@ export const publicOrderItemsRelationshipsSchema = z.tuple([
     foreignKeyName: z.literal("order_items_order_id_fkey"),
     columns: z.tuple([z.literal("order_id")]),
     isOneToOne: z.literal(false),
+    referencedRelation: z.literal("vw_order_receipts"),
+    referencedColumns: z.tuple([z.literal("id")]),
+  }),
+  z.object({
+    foreignKeyName: z.literal("order_items_order_id_fkey"),
+    columns: z.tuple([z.literal("order_id")]),
+    isOneToOne: z.literal(false),
     referencedRelation: z.literal("vw_order_seo_jsonld"),
     referencedColumns: z.tuple([z.literal("order_id")]),
   }),
@@ -763,6 +770,13 @@ export const publicOrdersRelationshipsSchema = z.tuple([
     referencedRelation: z.literal("profiles"),
     referencedColumns: z.tuple([z.literal("id")]),
   }),
+  z.object({
+    foreignKeyName: z.literal("orders_user_id_fkey"),
+    columns: z.tuple([z.literal("user_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("vw_order_receipts"),
+    referencedColumns: z.tuple([z.literal("customer_id")]),
+  }),
 ]);
 
 export const publicPostalAddressesRowSchema = z.object({
@@ -829,6 +843,13 @@ export const publicPostalAddressesRelationshipsSchema = z.tuple([
     isOneToOne: z.literal(false),
     referencedRelation: z.literal("profiles"),
     referencedColumns: z.tuple([z.literal("id")]),
+  }),
+  z.object({
+    foreignKeyName: z.literal("postal_addresses_user_id_fkey"),
+    columns: z.tuple([z.literal("user_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("vw_order_receipts"),
+    referencedColumns: z.tuple([z.literal("customer_id")]),
   }),
 ]);
 
@@ -1260,6 +1281,13 @@ export const publicReviewsRelationshipsSchema = z.tuple([
     referencedRelation: z.literal("profiles"),
     referencedColumns: z.tuple([z.literal("id")]),
   }),
+  z.object({
+    foreignKeyName: z.literal("reviews_user_id_fkey"),
+    columns: z.tuple([z.literal("user_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("vw_order_receipts"),
+    referencedColumns: z.tuple([z.literal("customer_id")]),
+  }),
 ]);
 
 export const publicStoreConfigRowSchema = z.object({
@@ -1404,6 +1432,81 @@ export const publicVwHomepageCollectionsRowSchema = z.object({
   type: publicCollectionTypeSchema.nullable(),
 });
 
+export const publicVwOrderItemsRowSchema = z.object({
+  id: z.string().nullable(),
+  offer_id: z.string().nullable(),
+  offer_images: z.array(z.string()).nullable(),
+  order_id: z.string().nullable(),
+  order_quantity: z.number().nullable(),
+  product_name: z.string().nullable(),
+  sku: z.string().nullable(),
+  total_price: z.coerce.number().nonnegative().nullable(),
+  unit_price: z.coerce.number().nonnegative().nullable(),
+});
+
+export const publicVwOrderItemsRelationshipsSchema = z.tuple([
+  z.object({
+    foreignKeyName: z.literal("order_items_offer_id_fkey"),
+    columns: z.tuple([z.literal("offer_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("offers"),
+    referencedColumns: z.tuple([z.literal("id")]),
+  }),
+  z.object({
+    foreignKeyName: z.literal("order_items_offer_id_fkey"),
+    columns: z.tuple([z.literal("offer_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("vw_storefront_bag_items"),
+    referencedColumns: z.tuple([z.literal("offer_id")]),
+  }),
+  z.object({
+    foreignKeyName: z.literal("order_items_order_id_fkey"),
+    columns: z.tuple([z.literal("order_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("orders"),
+    referencedColumns: z.tuple([z.literal("id")]),
+  }),
+  z.object({
+    foreignKeyName: z.literal("order_items_order_id_fkey"),
+    columns: z.tuple([z.literal("order_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("vw_order_receipts"),
+    referencedColumns: z.tuple([z.literal("id")]),
+  }),
+  z.object({
+    foreignKeyName: z.literal("order_items_order_id_fkey"),
+    columns: z.tuple([z.literal("order_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("vw_order_seo_jsonld"),
+    referencedColumns: z.tuple([z.literal("order_id")]),
+  }),
+]);
+
+export const publicVwOrderReceiptsRowSchema = z.object({
+  amount_due_now: z.coerce.number().nonnegative().nullable(),
+  bag_type: publicBagTypeSchema.nullable(),
+  balance_due: z.number().nullable(),
+  billing_address: jsonSchema.nullable(),
+  created_at: z.string().nullable(),
+  customer_avatar_url: z.string().nullable(),
+  customer_email: z.string().nullable(),
+  customer_first_name: z.string().nullable(),
+  customer_id: z.string().nullable(),
+  customer_last_name: z.string().nullable(),
+  customer_phone: z.string().nullable(),
+  discount_code: z.string().nullable(),
+  discount_value: z.number().nullable(),
+  id: z.string().nullable(),
+  order_number: z.string().nullable(),
+  payment_method: publicPaymentMethodSchema.nullable(),
+  shipping_address: jsonSchema.nullable(),
+  shipping_cost: z.number().nullable(),
+  status: publicOrderStatusSchema.nullable(),
+  subtotal: z.number().nullable(),
+  total_due: z.number().nullable(),
+  updated_at: z.string().nullable(),
+});
+
 export const publicVwOrderSeoJsonldRowSchema = z.object({
   jsonld: jsonSchema.nullable(),
   order_id: z.string().nullable(),
@@ -1502,6 +1605,13 @@ export const publicVwStorefrontBagItemsRelationshipsSchema = z.tuple([
     columns: z.tuple([z.literal("order_id")]),
     isOneToOne: z.literal(false),
     referencedRelation: z.literal("orders"),
+    referencedColumns: z.tuple([z.literal("id")]),
+  }),
+  z.object({
+    foreignKeyName: z.literal("order_items_order_id_fkey"),
+    columns: z.tuple([z.literal("order_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("vw_order_receipts"),
     referencedColumns: z.tuple([z.literal("id")]),
   }),
   z.object({
@@ -1739,6 +1849,12 @@ export const publicEmailHasAccountArgsSchema = z.object({
 
 export const publicEmailHasAccountReturnsSchema = z.boolean();
 
+export const publicExpireStalePaymentDueOrdersArgsSchema = z.object({
+  p_interval_minutes: z.number().optional(),
+});
+
+export const publicExpireStalePaymentDueOrdersReturnsSchema = z.number();
+
 export const publicGenRandomUuidV7ArgsSchema = z.never();
 
 export const publicGenRandomUuidV7ReturnsSchema = z.string();
@@ -1829,13 +1945,6 @@ export const publicGetOrCreateBagArgsSchema = z.object({
 });
 
 export const publicGetOrCreateBagReturnsSchema = jsonSchema;
-
-export const publicGetOrderReceiptJsonArgsSchema = z.object({
-  p_order_id: z.string(),
-  p_session_id: z.string().optional(),
-});
-
-export const publicGetOrderReceiptJsonReturnsSchema = jsonSchema;
 
 export const publicGetPdpDataArgsSchema = z.object({
   p_slug: z.string(),
@@ -2110,6 +2219,13 @@ export type PublicVwGlobalSeoJsonldRow = z.infer<
 export type PublicVwHomepageCollectionsRow = z.infer<
   typeof publicVwHomepageCollectionsRowSchema
 >;
+export type PublicVwOrderItemsRow = z.infer<typeof publicVwOrderItemsRowSchema>;
+export type PublicVwOrderItemsRelationships = z.infer<
+  typeof publicVwOrderItemsRelationshipsSchema
+>;
+export type PublicVwOrderReceiptsRow = z.infer<
+  typeof publicVwOrderReceiptsRowSchema
+>;
 export type PublicVwOrderSeoJsonldRow = z.infer<
   typeof publicVwOrderSeoJsonldRowSchema
 >;
@@ -2212,6 +2328,12 @@ export type PublicEmailHasAccountArgs = z.infer<
 export type PublicEmailHasAccountReturns = z.infer<
   typeof publicEmailHasAccountReturnsSchema
 >;
+export type PublicExpireStalePaymentDueOrdersArgs = z.infer<
+  typeof publicExpireStalePaymentDueOrdersArgsSchema
+>;
+export type PublicExpireStalePaymentDueOrdersReturns = z.infer<
+  typeof publicExpireStalePaymentDueOrdersReturnsSchema
+>;
 export type PublicGenRandomUuidV7Args = z.infer<
   typeof publicGenRandomUuidV7ArgsSchema
 >;
@@ -2253,12 +2375,6 @@ export type PublicGetOrCreateBagArgs = z.infer<
 >;
 export type PublicGetOrCreateBagReturns = z.infer<
   typeof publicGetOrCreateBagReturnsSchema
->;
-export type PublicGetOrderReceiptJsonArgs = z.infer<
-  typeof publicGetOrderReceiptJsonArgsSchema
->;
-export type PublicGetOrderReceiptJsonReturns = z.infer<
-  typeof publicGetOrderReceiptJsonReturnsSchema
 >;
 export type PublicGetPdpDataArgs = z.infer<typeof publicGetPdpDataArgsSchema>;
 export type PublicGetPdpDataReturns = z.infer<

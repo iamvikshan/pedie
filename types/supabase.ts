@@ -575,6 +575,13 @@ export type Database = {
             foreignKeyName: "order_items_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: false
+            referencedRelation: "vw_order_receipts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
             referencedRelation: "vw_order_seo_jsonld"
             referencedColumns: ["order_id"]
           },
@@ -683,6 +690,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "orders_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "vw_order_receipts"
+            referencedColumns: ["customer_id"]
+          },
         ]
       }
       postal_addresses: {
@@ -747,6 +761,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "postal_addresses_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "vw_order_receipts"
+            referencedColumns: ["customer_id"]
           },
         ]
       }
@@ -1168,6 +1189,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "reviews_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "vw_order_receipts"
+            referencedColumns: ["customer_id"]
+          },
         ]
       }
       store_config: {
@@ -1326,6 +1354,83 @@ export type Database = {
         }
         Relationships: []
       }
+      vw_order_items: {
+        Row: {
+          id: string | null
+          offer_id: string | null
+          offer_images: string[] | null
+          order_id: string | null
+          order_quantity: number | null
+          product_name: string | null
+          sku: string | null
+          total_price: number | null
+          unit_price: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_items_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "offers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "vw_storefront_bag_items"
+            referencedColumns: ["offer_id"]
+          },
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "vw_order_receipts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "vw_order_seo_jsonld"
+            referencedColumns: ["order_id"]
+          },
+        ]
+      }
+      vw_order_receipts: {
+        Row: {
+          amount_due_now: number | null
+          bag_type: Database["public"]["Enums"]["bag_type"] | null
+          balance_due: number | null
+          billing_address: Json | null
+          created_at: string | null
+          customer_avatar_url: string | null
+          customer_email: string | null
+          customer_first_name: string | null
+          customer_id: string | null
+          customer_last_name: string | null
+          customer_phone: string | null
+          discount_code: string | null
+          discount_value: number | null
+          id: string | null
+          order_number: string | null
+          payment_method: Database["public"]["Enums"]["payment_method"] | null
+          shipping_address: Json | null
+          shipping_cost: number | null
+          status: Database["public"]["Enums"]["order_status"] | null
+          subtotal: number | null
+          total_due: number | null
+          updated_at: string | null
+        }
+        Relationships: []
+      }
       vw_order_seo_jsonld: {
         Row: {
           jsonld: Json | null
@@ -1426,6 +1531,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "vw_order_receipts"
             referencedColumns: ["id"]
           },
           {
@@ -1632,6 +1744,10 @@ export type Database = {
         Returns: number
       }
       email_has_account: { Args: { p_email: string }; Returns: boolean }
+      expire_stale_payment_due_orders: {
+        Args: { p_interval_minutes?: number }
+        Returns: number
+      }
       gen_random_uuid_v7: { Args: never; Returns: string }
       get_bag_item_siblings: {
         Args: { p_order_item_id: string; p_session_id?: string }
@@ -1704,10 +1820,6 @@ export type Database = {
           p_session_id?: string
           p_user_id?: string
         }
-        Returns: Json
-      }
-      get_order_receipt_json: {
-        Args: { p_order_id: string; p_session_id?: string }
         Returns: Json
       }
       get_pdp_data: { Args: { p_slug: string }; Returns: Json }

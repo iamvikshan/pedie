@@ -109,6 +109,11 @@ TRUNCATE TABLE
   public.products,
   public.product_variants,
   public.offers,
+  public.store_config,
+  public.collections,
+  public.discounts,
+  public.attributes,
+  public.color_dictionary,
   auth.users,
   auth.identities
 CASCADE;

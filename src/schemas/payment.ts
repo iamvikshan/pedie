@@ -37,6 +37,31 @@ export const paypalCaptureRequestSchema = z.object({
   order_id: publicOrdersRowSchema.shape.id,
 })
 
+export const paypalWebhookSchema = z.object({
+  event_type: z.string(),
+  resource: z.object({
+    id: z.string().optional(),
+    status: z.string().optional(),
+    custom_id: z.string().optional(),
+    purchase_units: z
+      .array(
+        z.object({
+          reference_id: z.string().optional(),
+        }),
+      )
+      .optional(),
+    supplementary_data: z
+      .object({
+        related_ids: z
+          .object({
+            order_id: z.string().optional(),
+          })
+          .optional(),
+      })
+      .optional(),
+  }),
+})
+
 export function getPaymentError(payload: unknown, fallback: string): string {
   const parsed = paymentErrorResponseSchema.safeParse(payload)
   return parsed.success && parsed.data.error ? parsed.data.error : fallback
