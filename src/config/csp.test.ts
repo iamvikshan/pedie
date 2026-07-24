@@ -36,4 +36,19 @@ describe("buildContentSecurityPolicy", () => {
     expect(productionPolicy).not.toContain("https://vercel.live")
     expect(productionPolicy).not.toContain("wss://ws-us3.pusher.com")
   })
+
+  test("excludes unsafe-eval by default in production and includes in development", () => {
+    const prodPolicy = buildContentSecurityPolicy({
+      ...BASE_OPTIONS,
+      includeVercelToolbar: false,
+    })
+    const devPolicy = buildContentSecurityPolicy({
+      ...BASE_OPTIONS,
+      includeVercelToolbar: false,
+      isDev: true,
+    })
+
+    expect(prodPolicy).not.toContain("'unsafe-eval'")
+    expect(devPolicy).toContain("'unsafe-eval'")
+  })
 })

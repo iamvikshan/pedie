@@ -1,4 +1,4 @@
-import { getOrderById } from "@/lib/data/orders"
+import { getOrderById, getOrderByPaymentRef } from "@/lib/data/orders"
 import { sendOrderPaymentConfirmation } from "@lib/email/payment-confirmation"
 import {
   ownsOrder,
@@ -169,8 +169,17 @@ async function handlePaypalRedirect(
   orderId: string,
   caller: OrderCaller,
 ) {
-  const order = await getOrderById(orderId)
+  let order: OrderCaptureInfo | null = await getOrderById(orderId)
   if (!order || !ownsOrder(order, caller)) {
+    // Cross-site GET redirect from PayPal can strip session cookies.
+    // Fall back to verifying token binding via admin client.
+    const refOrder = await getOrderByPaymentRef(token)
+    if (refOrder?.id === orderId) {
+      order = refOrder
+    }
+  }
+
+  if (!order) {
     return NextResponse.redirect(
       new URL("/checkout?error=order_not_found", request.url),
     )
@@ -186,7 +195,7 @@ async function handlePaypalRedirect(
   }
 
   return NextResponse.redirect(
-    new URL(`/orders/${orderId}?status=success`, request.url),
+    new URL(`/checkout/confirmation?orderId=${orderId}`, request.url),
   )
 }
 

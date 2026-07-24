@@ -149,32 +149,6 @@ export type PaypalStatusResponse = {
   status: string
 }
 
-/** Get PayPal order status without capturing */
-export async function getPayPalOrderStatus(
-  paypalOrderId: string,
-): Promise<PaypalStatusResponse> {
-  if (!PAYPAL_ORDER_ID_PATTERN.test(paypalOrderId)) {
-    throw new Error("Invalid PayPal order ID format")
-  }
-
-  const token = await getPayPalAccessToken()
-
-  const res = await fetch(
-    `${PAYPAL_BASE}/v2/checkout/orders/${paypalOrderId}`,
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    },
-  )
-
-  if (!res.ok) {
-    throw new Error(`PayPal status check failed: ${res.status}`)
-  }
-
-  return (await res.json()) as PaypalStatusResponse
-}
-
 /** Get the approval URL from a PayPal order (supports both modern payer-action and legacy approve rels) */
 export function getApprovalUrl(order: PayPalOrder): string | null {
   const approveLink = order.links.find(

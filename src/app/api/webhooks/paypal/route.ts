@@ -1,62 +1,10 @@
 import { PAYPAL_API_URL } from "@/config"
 import type { Database, Json } from "@app-types/supabase"
+import { getPayPalAccessToken } from "@lib/payments/paypal"
 import { createAdminClient } from "@lib/supabase/admin"
+import { paypalWebhookSchema } from "@schemas/payment"
+import { z } from "@schemas/supazod"
 import { NextResponse } from "next/server"
-import { z } from "zod"
-
-const paypalWebhookSchema = z.object({
-  event_type: z.string(),
-  resource: z.object({
-    id: z.string().optional(),
-    status: z.string().optional(),
-    custom_id: z.string().optional(),
-    purchase_units: z
-      .array(
-        z.object({
-          reference_id: z.string().optional(),
-        }),
-      )
-      .optional(),
-    supplementary_data: z
-      .object({
-        related_ids: z
-          .object({
-            order_id: z.string().optional(),
-          })
-          .optional(),
-      })
-      .optional(),
-  }),
-})
-
-async function getPayPalAccessToken(): Promise<string> {
-  const clientId = process.env.PAYPAL_CLIENT_ID
-  const clientSecret = process.env.PAYPAL_CLIENT_SECRET
-
-  if (!clientId || !clientSecret) {
-    throw new Error("PayPal client credentials are not configured.")
-  }
-
-  const basicAuth = Buffer.from(`${clientId}:${clientSecret}`).toString(
-    "base64",
-  )
-  const res = await fetch(`${PAYPAL_API_URL}/v1/oauth2/token`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-      Authorization: `Basic ${basicAuth}`,
-    },
-    body: "grant_type=client_credentials",
-  })
-
-  if (!res.ok) {
-    const errorText = await res.text()
-    throw new Error(`Failed to fetch PayPal token: ${errorText}`)
-  }
-
-  const data = (await res.json()) as { access_token: string }
-  return data.access_token
-}
 
 export async function POST(request: Request) {
   try {

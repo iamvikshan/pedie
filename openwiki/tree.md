@@ -530,10 +530,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |       |-- capture
 |   |   |   |       |   |-- route.test.ts
 |   |   |   |       |   `-- route.ts
-|   |   |   |       |-- create
-|   |   |   |       |   |-- route.test.ts
-|   |   |   |       |   `-- route.ts
-|   |   |   |       `-- status
+|   |   |   |       `-- create
 |   |   |   |           |-- route.test.ts
 |   |   |   |           `-- route.ts
 |   |   |   |-- revalidate
@@ -594,6 +591,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |-- production.ts
 |   |   |   `-- utils.ts
 |   |   |-- hero.ts
+|   |   |-- index.test.ts
 |   |   |-- index.ts
 |   |   |-- promises.ts
 |   |   `-- schema.ts
@@ -760,5 +758,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-159 directories, 590 files
+158 directories, 589 files
 ```

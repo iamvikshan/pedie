@@ -2,13 +2,16 @@ type ContentSecurityPolicyOptions = {
   supabaseHostname: string
   cdnHostname: string
   includeVercelToolbar: boolean
+  isDev?: boolean | undefined
 }
 
 export function buildContentSecurityPolicy({
   supabaseHostname,
   cdnHostname,
   includeVercelToolbar,
+  isDev = false,
 }: ContentSecurityPolicyOptions): string {
+  const devEval = isDev ? " 'unsafe-eval'" : ""
   const toolbarScript = includeVercelToolbar ? " https://vercel.live" : ""
   const toolbarConnect = includeVercelToolbar
     ? " https://vercel.live wss://ws-us3.pusher.com"
@@ -24,7 +27,7 @@ export function buildContentSecurityPolicy({
 
   return [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com https://va.vercel-scripts.com${toolbarScript}`,
+    `script-src 'self' 'unsafe-inline'${devEval} https://challenges.cloudflare.com https://va.vercel-scripts.com${toolbarScript}`,
     `style-src 'self' 'unsafe-inline'${toolbarStyles}`,
     `img-src 'self' blob: data: https://${supabaseHostname} https://${cdnHostname}${toolbarImages}`,
     `font-src 'self' data:${toolbarFonts}`,

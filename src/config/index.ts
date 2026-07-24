@@ -1,10 +1,10 @@
-import { localConfig } from "./envs/local"
-import { previewConfig } from "./envs/preview"
-import { productionConfig } from "./envs/production"
 import {
   resolveBrowserEnvironment,
   resolveServerEnvironment,
 } from "./environment"
+import { localConfig } from "./envs/local"
+import { previewConfig } from "./envs/preview"
+import { productionConfig } from "./envs/production"
 import { publicConfigSchema } from "./schema"
 
 function detectEnvironment() {
@@ -18,7 +18,7 @@ const sharedConfig = {
   siteDescription:
     "Shop quality refurbished smartphones and electronics in Kenya at Pedie. 100% functional devices backed by 3-12 month warranty, guaranteed battery health ≥80%, GSMA-level blacklist check, and real photos of actual units.",
   cdnUrl: "https://stuff.pedie.tech",
-  resendSenderEmail: "noreply@pedie.com",
+  resendSenderEmail: "noreply@pedie.tech",
   supportEmail: "pedietech@gmail.com",
   whatsappNumber: "+254799020421",
   socialUrls: {
