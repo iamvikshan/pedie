@@ -213,7 +213,7 @@ export async function getOrderById(
                   gateway_currency: parsedOrder.gateway_currency,
                   items: parsedItems.map(item => ({
                     id: item.id ?? "",
-                    product_name: item.product_name ?? "Unknown Product",
+                    product_name: item.product_name ?? "",
                     listing_sku: item.sku ?? "N/A",
                     unit_price: item.unit_price ?? 0,
                   })),
