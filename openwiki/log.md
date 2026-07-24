@@ -432,3 +432,14 @@ flags are not checked, a bug (inverted PayPal default on line 38 of
 config/index.ts), dead code (createCheckoutSession with zero callers), and Boy
 Scout violations (direct zod import + duplicated getPayPalAccessToken in PayPal
 webhook). Plan: `.gossip/PAYMENT_KILLSWITCHES_PLAN.md`.
+
+## [2026-07-24] ingest | AGENTS.md core rules: inline primitives + inline motion banned
+
+Added two Strict Anti-Patterns to AGENTS.md. (1) Inline Primitives: buttons,
+links, and inputs must come from the primitive store (`src/components/ui` +
+`src/components/ui/inputs`); components extend a primitive (variant/prop) rather
+than re-styling raw elements, and route components are shells composing
+primitives. (2) Inline Motion: all `Variants`/`Transition` come from
+`src/lib/motion.ts`; extend the store if an animation is missing. Applied while
+making the search bar a shell (new `Input variant="bare"`) and giving the
+`Dropdown` primitive max-height + scroll.
