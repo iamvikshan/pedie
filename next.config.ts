@@ -39,6 +39,7 @@ const nextConfig: NextConfig = {
       supabaseHostname: SUPABASE_HOSTNAME,
       cdnHostname: CDN_HOSTNAME,
       includeVercelToolbar: process.env.VERCEL_ENV === "preview",
+      isDev: process.env.NODE_ENV === "development",
     })
 
     return [

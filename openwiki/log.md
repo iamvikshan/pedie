@@ -354,26 +354,81 @@ see-also links updated.
 ## [2026-07-23] ingest | payment identity and guest claims
 
 Post-PR #129 payment hardening unified authenticated-user and guest-session
-ownership checks, replaced bag-only guest merging with authenticated claiming for
-all sid-owned orders, secured guest receipt access, and added existing-account vs
-true-guest post-payment account routing without treating email as ownership.
-Preview now resolves through VERCEL_ENV to sandbox gateway defaults; payment error
-payloads parse before success schemas, each method owns its error state, PayPal
-capture verifies ownership, and confirmation renders the persisted payment method.
-The dev migration, generated Supabase types, focused tests, and full storefront
-suite were verified; only the known order-dependent admin test baseline remains.
+ownership checks, replaced bag-only guest merging with authenticated claiming
+for all sid-owned orders, secured guest receipt access, and added
+existing-account vs true-guest post-payment account routing without treating
+email as ownership. Preview now resolves through VERCEL_ENV to sandbox gateway
+defaults; payment error payloads parse before success schemas, each method owns
+its error state, PayPal capture verifies ownership, and confirmation renders the
+persisted payment method. The dev migration, generated Supabase types, focused
+tests, and full storefront suite were verified; only the known order-dependent
+admin test baseline remains.
 
 ## [2026-07-23] lint | preview payment lookup and CSP
 
-Traced PR #132's exact PayPal failure to the legacy shippingAddressSchema rejecting
-the canonical postal-address snapshot after checkout; no database race existed.
-Unified order consumers on postalAddressSchema, removed the dead legacy shipping
-form, stopped data-boundary validation failures from masquerading as not-found,
-and secured payment-status lookups by caller identity. Preview CSP now allows the
-complete Vercel Toolbar surface without widening production, while analytics
-sources remain enabled. Preview metadata and robots now enforce noindex/nofollow.
+Traced PR #132's exact PayPal failure to the legacy shippingAddressSchema
+rejecting the canonical postal-address snapshot after checkout; no database race
+existed. Unified order consumers on postalAddressSchema, removed the dead legacy
+shipping form, stopped data-boundary validation failures from masquerading as
+not-found, and secured payment-status lookups by caller identity. Preview CSP
+now allows the complete Vercel Toolbar surface without widening production,
+while analytics sources remain enabled. Preview metadata and robots now enforce
+noindex/nofollow.
+
+## [2026-07-23] lint | seed.sql db:reset store_config audit
+
+Audited failure of `bun db:reset` during `supabase db reset`. Identified
+duplicate key violation on `public.store_config_pkey` caused by migrations
+populating `store_config` default rows prior to `supabase/seed.sql` running
+without a corresponding `TRUNCATE` for `store_config`. Documented detailed root
+cause and resolution pathways in `.gossip/SEED_RESET_AUDIT.md`. Per user
+request, no code/seed modifications were made.
 
 ## See also
 
 - [index.md](index.md) - Sitemap catalog of all wiki pages.
 - [roadmap.md](roadmap.md) - Administrative overhaul roadmap.
+
+## [2026-07-23] audit | PayPal callback redirect bug + popup non-closure
+
+Read: capture/route.ts, create/route.ts, paypal.ts, paypal-payment.tsx,
+checkout-flow.tsx, checkout/page.tsx, order-ownership.ts,
+order-ownership.server.ts, session.ts, auth/index.ts, data/orders.ts,
+supabase/server.ts, 05_policies.sql. Root-caused two bugs: (1) order_not_found
+from RLS-enforced query in popup context missing guest cookies, (2) popup never
+closed (no window.close logic). Audit artifact written, no fixes applied.
+
+## [2026-07-23] audit | Root cause audit of PayPal redirect cookie stripping on GET capture callback
+
+Audited capture/route.ts, session.ts, orders.ts. Found root cause: cross-site
+GET redirect from PayPal strips store_session cookie, causing RLS and ownsOrder
+to fail on getOrderById. Plan written in artifact.
+
+## [2026-07-23] audit | Root cause audit of P0001 get_order_receipt_json access denial on confirmation page
+
+Audited session.ts, orders.ts, and
+20260723073000_finalize_payment_identity_security.sql. Found root cause:
+store_session cookie uses secure: NODE_ENV === 'production', which causes modern
+browsers on HTTPS preview deployments to reject non-secure cookies, dropping
+sessionId and triggering P0001 in get_order_receipt_json. Audit artifact
+written, no fixes applied.
+
+## [2026-07-23] audit | Root cause audit of http://localhost:3000 Cross-Scheme cookie stripping on confirmation receipt
+
+Audited getConfirmedOrder in orders.ts and get_order_receipt_json. Found root
+cause: HTTPS (PayPal) to HTTP (localhost:3000) redirect causes modern browsers
+to strip SameSite cookies. Capture token-binding fallback worked, but
+confirmation page receipt lookup failed P0001 due to missing cookie. Plan
+written in artifact.
+
+## [2026-07-24] audit | payment killswitches dead code wiring plan
+
+Read: config/index.ts, config/schema.ts, payment-methods.tsx, checkout-flow.tsx,
+payment-recovery.tsx, mpesa-payment.tsx, paypal-payment.tsx, checkout.ts,
+orders.ts, mpesa/stkpush/route.ts, mpesa/callback/route.ts,
+mpesa/status/route.ts, paypal/create/route.ts, paypal/capture/route.ts,
+webhooks/paypal/route.ts, checkout/page.tsx. Identified 8 gaps where killswitch
+flags are not checked, a bug (inverted PayPal default on line 38 of
+config/index.ts), dead code (createCheckoutSession with zero callers), and Boy
+Scout violations (direct zod import + duplicated getPayPalAccessToken in PayPal
+webhook). Plan: `.gossip/PAYMENT_KILLSWITCHES_PLAN.md`.

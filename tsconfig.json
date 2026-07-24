@@ -1,5 +1,6 @@
 {
   "compilerOptions": {
+    "importHelpers": true,
     "target": "ESNext",
     "lib": ["dom", "dom.iterable", "esnext"],
     "types": ["bun"],

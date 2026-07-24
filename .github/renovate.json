@@ -21,9 +21,7 @@
       "description": "Group Upstash Redis and Ratelimit tools",
       "groupName": "Upstash ecosystem",
       "labels": ["dependencies", "redis", "backend"],
-      "matchPackageNames": [
-        "/^@upstash//"
-      ]
+      "matchPackageNames": ["/^@upstash//"]
     },
     {
       "description": "Group customer communication and external API services",

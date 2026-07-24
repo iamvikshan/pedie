@@ -739,6 +739,7 @@ Below is the directory tree of tracked files in this repository:
 |-- tests
 |   |-- e2eUtils.ts
 |   |-- globalSetup.ts
+|   |-- payment_identity_and_guest_claims.test.ts
 |   |-- setup.ts
 |   `-- utils.tsx
 |-- tsconfig.dev.json
@@ -760,5 +761,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-158 directories, 591 files
+158 directories, 592 files
 ```

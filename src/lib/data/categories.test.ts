@@ -19,19 +19,17 @@ beforeAll(async () => {
 const { getStorefrontCategories, getCategoryBySlug } =
   await import("@data/categories")
 
-// A chainable, awaitable Supabase query-builder stub. Chain methods return the
-// builder; awaiting it (or calling maybeSingle) resolves to { data, error }.
 function builder(result: {
   data: unknown
   error: unknown
 }): Record<string, unknown> {
-  const b: Record<string, unknown> = {}
-  for (const m of ["select", "eq", "order"]) {
-    b[m] = mock(() => b)
-  }
-  b.maybeSingle = mock(() => Promise.resolve(result))
-  b.then = (onFulfilled: (v: unknown) => unknown) => onFulfilled(result)
-  return b
+  const p = Promise.resolve(result)
+  return Object.assign(p, {
+    select: mock(() => p),
+    eq: mock(() => p),
+    order: mock(() => p),
+    maybeSingle: mock(() => Promise.resolve(result)),
+  }) as unknown as Record<string, unknown>
 }
 
 const CATEGORY = {
