@@ -1,6 +1,4 @@
-import React from "react"
-import { TbSearch } from "react-icons/tb"
-import { Input } from "@components/ui/inputs/field"
+import { SearchField } from "@components/ui/inputs/search-field"
 
 type GridSearchInputProps = {
   value: string
@@ -10,7 +8,9 @@ type GridSearchInputProps = {
 }
 
 /**
- * Reusable stylized search bar with built-in search icon and pending state spinner.
+ * Admin grid search — a thin shell over the SearchField primitive. The leading
+ * search icon (with a pending spinner), the bare input, and the clear button
+ * all come from the primitive; no bespoke chrome or absolute-positioned icon.
  */
 export function GridSearchInput({
   value,
@@ -19,21 +19,20 @@ export function GridSearchInput({
   isPending = false,
 }: GridSearchInputProps) {
   return (
-    <div className='relative max-w-sm w-full'>
-      <TbSearch className='absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted' />
-      <Input
-        type='text'
-        value={value}
-        onChange={e => {
-          onChange(e.target.value)
-        }}
-        placeholder={placeholder}
-        aria-label={placeholder}
-        className='w-full rounded-full border border-border bg-surface py-1.5 pr-3 pl-9 text-xs text-ink outline-none placeholder:text-ink-muted focus:border-primary'
-      />
-      {isPending && (
-        <div className='absolute top-1/2 right-3 size-3 -translate-y-1/2 animate-spin rounded-full border border-primary border-t-transparent' />
-      )}
-    </div>
+    <SearchField
+      type='text'
+      fieldSize='sm'
+      containerClassName='w-full max-w-sm'
+      value={value}
+      onChange={e => {
+        onChange(e.target.value)
+      }}
+      onClear={() => {
+        onChange("")
+      }}
+      isLoading={isPending}
+      placeholder={placeholder}
+      aria-label={placeholder}
+    />
   )
 }

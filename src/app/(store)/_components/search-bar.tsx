@@ -9,7 +9,7 @@ import Image from "next/image"
 import { GlassPopout } from "@/app/(store)/_components/glass-popout"
 import { publicGetSearchSuggestionsReturnsSchema } from "@schemas/supazod"
 import type { PublicGetSearchSuggestionsReturns } from "@schemas/supazod"
-import { Input } from "@components/ui/inputs/field"
+import { SearchField } from "@components/ui/inputs/search-field"
 
 type SearchBarProps = {
   defaultExpanded?: boolean
@@ -184,56 +184,53 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
       className={`relative flex w-full items-center transition-all ${showDropdown ? "z-50" : ""}`}
     >
       <form onSubmit={handleSubmit} className='w-full'>
-        <label
-          // Shell owns the chrome: one border/ring lives here (glass pill +
-          // a single focus-within ring). The Input inside is a bare primitive,
-          // so there is no doubled border/ring.
-          className={`flex cursor-text items-center overflow-hidden rounded-full glass-search transition-all duration-300 focus-within:ring-2 focus-within:ring-primary/50 ${
+        {/* Thin shell over the SearchField primitive: the pill chrome, bare
+            input, and focus ring live in the primitive. The submit/expand
+            button rides in the leading slot; this file owns only search state
+            (suggestions, debounce, keyboard nav, expand/collapse). */}
+        <SearchField
+          ref={inputRef}
+          type='search'
+          unstyled
+          containerClassName={`overflow-hidden glass-search transition-all duration-300 focus-within:ring-2 focus-within:ring-primary/50 ${
             isExpanded ? "w-full" : "w-10 lg:w-full lg:max-w-lg"
           } ${showDropdown ? "shadow-lg" : ""}`}
-        >
-          <button
-            type='submit'
-            className='flex h-10 w-10 shrink-0 items-center justify-center text-ink-muted hover:text-primary transition-colors lg:pointer-events-none'
-            onClick={handleButtonClick}
-            aria-label='Search'
-          >
-            {isLoading ? (
-              <TbLoader2 className='h-[18px] w-[18px] animate-spin text-primary' />
-            ) : (
-              <TbSearch className='h-[18px] w-[18px]' />
-            )}
-          </button>
-
-          <Input
-            ref={inputRef}
-            variant='bare'
-            type='search'
-            placeholder='Search for devices...'
-            aria-label='Search devices'
-            aria-autocomplete='list'
-            aria-expanded={showDropdown && suggestions.length > 0}
-            aria-controls={
-              showDropdown && suggestions.length > 0
-                ? "search-suggestions"
-                : undefined
-            }
-            aria-activedescendant={
-              activeIndex >= 0 ? `search-suggestion-${activeIndex}` : undefined
-            }
-            value={query}
-            onChange={handleInputChange}
-            onKeyDown={handleKeyDown}
-            onBlur={handleBlur}
-            onFocus={handleFocus}
-            className={`h-10 w-full pr-2 text-sm ${
-              isExpanded
-                ? "opacity-100"
-                : "sr-only lg:not-sr-only lg:opacity-100"
-            }`}
-            tabIndex={0}
-          />
-        </label>
+          leading={
+            <button
+              type='submit'
+              className='flex h-10 w-10 shrink-0 items-center justify-center text-ink-muted hover:text-primary transition-colors lg:pointer-events-none'
+              onClick={handleButtonClick}
+              aria-label='Search'
+            >
+              {isLoading ? (
+                <TbLoader2 className='h-[18px] w-[18px] animate-spin text-primary' />
+              ) : (
+                <TbSearch className='h-[18px] w-[18px]' />
+              )}
+            </button>
+          }
+          placeholder='Search for devices...'
+          aria-label='Search devices'
+          aria-autocomplete='list'
+          aria-expanded={showDropdown && suggestions.length > 0}
+          aria-controls={
+            showDropdown && suggestions.length > 0
+              ? "search-suggestions"
+              : undefined
+          }
+          aria-activedescendant={
+            activeIndex >= 0 ? `search-suggestion-${activeIndex}` : undefined
+          }
+          value={query}
+          onChange={handleInputChange}
+          onKeyDown={handleKeyDown}
+          onBlur={handleBlur}
+          onFocus={handleFocus}
+          className={`pr-2 ${
+            isExpanded ? "opacity-100" : "sr-only lg:not-sr-only lg:opacity-100"
+          }`}
+          tabIndex={0}
+        />
       </form>
 
       {/* 4. The Spotlight Takeover */}
