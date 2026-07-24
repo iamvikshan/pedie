@@ -10,7 +10,6 @@ export type PaypalPaymentStatus = "idle" | "creating" | "redirecting" | "failed"
 
 export type PaypalPaymentProps = {
   order_id: string
-  onSuccess?: ((paypal_order_id: string) => void) | undefined
   onError?: ((error: string) => void) | undefined
 }
 

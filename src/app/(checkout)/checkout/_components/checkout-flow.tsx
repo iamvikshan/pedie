@@ -96,14 +96,6 @@ export function CheckoutFlow({
     },
     [order.id, router],
   )
-  const handlePaypalSuccess = useCallback(
-    (paypalOrderId: string) => {
-      router.push(
-        `/checkout/confirmation?orderId=${order.id}&paypalId=${paypalOrderId}`,
-      )
-    },
-    [order.id, router],
-  )
   const parsedAddressResult = postalAddressSchema
     .partial()
     .safeParse(order.shipping_address)
@@ -181,7 +173,6 @@ export function CheckoutFlow({
             amount={amountDueNow}
             phone={order.contact_phone}
             onMpesaSuccess={handleMpesaSuccess}
-            onPaypalSuccess={handlePaypalSuccess}
           />
         </section>
       )}

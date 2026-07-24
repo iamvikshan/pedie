@@ -31,7 +31,6 @@ function PaymentRetryForm({
   paymentMethod,
   contactPhone,
   onMpesaSuccess,
-  onPaypalSuccess,
   onError,
 }: {
   orderId: string
@@ -39,7 +38,6 @@ function PaymentRetryForm({
   paymentMethod: string | null
   contactPhone: string | null
   onMpesaSuccess: (receiptNumber: string) => void
-  onPaypalSuccess: (paypalOrderId: string) => void
   onError: (err: string) => void
 }) {
   if (paymentMethod === "mpesa" && MPESA_ENABLED) {
@@ -58,7 +56,6 @@ function PaymentRetryForm({
     return (
       <PaypalPayment
         order_id={orderId}
-        onSuccess={onPaypalSuccess}
         onError={onError}
       />
     )
@@ -116,15 +113,6 @@ export function PaymentRecovery({
     (receiptNumber: string) => {
       router.push(
         `/checkout/confirmation?orderId=${order.id}&receipt=${receiptNumber}`,
-      )
-    },
-    [order.id, router],
-  )
-
-  const handlePaypalSuccess = useCallback(
-    (paypalOrderId: string) => {
-      router.push(
-        `/checkout/confirmation?orderId=${order.id}&paypalId=${paypalOrderId}`,
       )
     },
     [order.id, router],
@@ -245,7 +233,6 @@ export function PaymentRecovery({
             paymentMethod={paymentMethod}
             contactPhone={contactPhone}
             onMpesaSuccess={handleMpesaSuccess}
-            onPaypalSuccess={handlePaypalSuccess}
             onError={handlePaymentError}
           />
         </div>
