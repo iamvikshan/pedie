@@ -1,6 +1,6 @@
 "use client"
 
-import { fadeInUp } from "@lib/motion"
+import { easeTransition, fadeInUp } from "@lib/motion"
 import { motion, useInView } from "motion/react"
 import type { ComponentType } from "react"
 import { useEffect, useRef, useState } from "react"
@@ -74,7 +74,6 @@ function AnimatedCounter({ target, suffix }: AnimatedCounterProps) {
 }
 
 const VIEWPORT_ONCE = { once: true }
-const TRANSITION_DURATION_05 = { duration: 0.5 }
 
 export function SustainabilitySection() {
   return (
@@ -85,7 +84,7 @@ export function SustainabilitySection() {
       initial='hidden'
       whileInView='visible'
       viewport={VIEWPORT_ONCE}
-      transition={TRANSITION_DURATION_05}
+      transition={easeTransition}
     >
       {/* The Floating Island Wrapper (40px border radius!) */}
       <div className='relative overflow-hidden rounded-[40px] border border-border/50 bg-surface-variant/50 p-8 md:p-16 lg:p-24 shadow-sm'>

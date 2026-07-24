@@ -1,6 +1,7 @@
 "use client"
 
 import { AnimatePresence, motion } from "motion/react"
+import { fadeTransition, fadeVariants } from "@lib/motion"
 
 type OverlayProps = {
   isOpen: boolean
@@ -16,10 +17,11 @@ export function Overlay({ isOpen, onClick, zIndex = "z-[70]" }: OverlayProps) {
     <AnimatePresence>
       {isOpen && (
         <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
+          variants={fadeVariants}
+          initial='hidden'
+          animate='visible'
+          exit='exit'
+          transition={fadeTransition}
           onClick={onClick}
           className={`fixed inset-0 bg-black/60 backdrop-blur-md cursor-pointer ${zIndex}`}
           aria-hidden='true'

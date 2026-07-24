@@ -1,20 +1,19 @@
-import { createClient } from "@lib/supabase/server"
 import { Effect, queryEffect, ValidationError } from "@/lib/effect"
+import { getOrderOwnerFilter } from "@lib/order-ownership"
+import { createAdminClient } from "@lib/supabase/admin"
+import { createClient } from "@lib/supabase/server"
 
 import {
-  publicOrderItemsRowSchema,
   publicOrdersRowSchema,
   publicPostalAddressesRowSchema,
-  publicProfilesRowSchema,
   publicVwBagTotalsRowSchema,
   publicVwStorefrontBagItemsRowSchema,
-  publicOffersRowSchema,
-  publicProductsRowSchema,
-  publicProductVariantsRowSchema,
+  publicVwOrderReceiptsRowSchema,
+  publicVwOrderItemsRowSchema,
 } from "@schemas/supazod"
 import type { PublicOrdersRow } from "@schemas/supazod"
 import { z } from "@schemas/supazod"
-import { shippingAddressSchema } from "@schemas/checkout"
+import { postalAddressSchema } from "@schemas/checkout"
 
 type OrderDetailItem = {
   id: string
@@ -23,14 +22,13 @@ type OrderDetailItem = {
   unit_price: number
 }
 
-// Explicit, strict return type. Composed from the orders origin schema so a
-// renamed/removed column is caught by tsgo (a loose inferred type previously
-// let dead-field reads slip past the compiler).
 type OrderDetail = Pick<
   PublicOrdersRow,
   | "id"
   | "user_id"
   | "sid"
+  | "order_number"
+  | "contact_email"
   | "status"
   | "created_at"
   | "payment_method"
@@ -40,6 +38,7 @@ type OrderDetail = Pick<
   | "amount_due_now"
   | "balance_due"
   | "shipping_address"
+  | "gateway_transaction_id"
   | "gateway_amount"
   | "gateway_currency"
 > & { items: OrderDetailItem[] }
@@ -48,6 +47,8 @@ type OrderByPaymentRef = Pick<
   PublicOrdersRow,
   | "id"
   | "user_id"
+  | "sid"
+  | "contact_email"
   | "status"
   | "created_at"
   | "payment_method"
@@ -61,34 +62,6 @@ type OrderByPaymentRef = Pick<
   | "gateway_amount"
   | "gateway_currency"
 >
-
-// Shared hydrated order-item shape (offer + variant + product joined).
-const hydratedOrderItemSchema = publicOrderItemsRowSchema.extend({
-  offer: publicOffersRowSchema
-    .pick({ sku: true, offer_type: true })
-    .extend({
-      product: publicProductVariantsRowSchema
-        .pick({ storage: true, color: true })
-        .extend({ product: publicProductsRowSchema.pick({ name: true }) }),
-    })
-    .nullable(),
-})
-
-function buildOrderDetailItems(rawItems: unknown): OrderDetailItem[] {
-  const parsed = z.array(hydratedOrderItemSchema).parse(rawItems ?? [])
-  return parsed.map(item => {
-    const offer = item.offer
-    const productName = offer?.product.product.name
-      ? `${offer.product.product.name} (${offer.product.storage} • ${offer.product.color})`
-      : "Unknown Product"
-    return {
-      id: item.id,
-      product_name: productName,
-      listing_sku: offer?.sku ?? "N/A",
-      unit_price: item.unit_price,
-    }
-  })
-}
 
 export type ActiveOrderTotals = z.infer<typeof publicVwBagTotalsRowSchema>
 
@@ -167,21 +140,22 @@ export async function getActiveBags(
   userId?: string,
   sessionId?: string,
 ): Promise<ActiveBag[]> {
-  if (!userId && !sessionId) return []
-  const supabase = await createClient()
+  const ownerFilter = getOrderOwnerFilter({
+    userId: userId ?? null,
+    sessionId: sessionId ?? null,
+  })
+  if (!ownerFilter) return []
 
-  let query = supabase
+  const supabase = await createClient()
+  const query = supabase
     .from("orders")
     .select("id, bag_type")
     .in("status", ["bag", "payment_due"])
-  query = userId
-    ? query.eq("user_id", userId)
-    : query.eq("sid", sessionId as string)
+    .or(ownerFilter)
 
-  // Oldest first: the drawer stacks the stale bag on top (collapsed) and the
-  // most recent one at the bottom (expanded).
+  // Most recent first: active bag is top (expanded), stale bag is below (collapsed).
   const rows = await Effect.runPromise(
-    queryEffect("orders", query.order("created_at", { ascending: true })).pipe(
+    queryEffect("orders", query.order("updated_at", { ascending: false })).pipe(
       Effect.tapError(error =>
         Effect.logError("getActiveBags failed").pipe(
           Effect.annotateLogs({ error }),
@@ -207,22 +181,22 @@ export async function getOrderById(
     ).pipe(
       Effect.flatMap(order =>
         queryEffect(
-          "order_items",
-          supabase
-            .from("order_items")
-            .select(
-              `*, offer:offers ( *, product:product_variants ( *, product:products (*) ) )`,
-            )
-            .eq("order_id", orderId),
+          "vw_order_items",
+          supabase.from("vw_order_items").select("*").eq("order_id", orderId),
         ).pipe(
           Effect.flatMap(items =>
             Effect.try({
               try: (): OrderDetail => {
                 const parsedOrder = publicOrdersRowSchema.parse(order)
+                const parsedItems = z
+                  .array(publicVwOrderItemsRowSchema)
+                  .parse(items)
                 return {
                   id: parsedOrder.id,
                   user_id: parsedOrder.user_id,
                   sid: parsedOrder.sid,
+                  order_number: parsedOrder.order_number,
+                  contact_email: parsedOrder.contact_email,
                   status: parsedOrder.status,
                   created_at: parsedOrder.created_at,
                   payment_method: parsedOrder.payment_method,
@@ -231,12 +205,18 @@ export async function getOrderById(
                   total_amount: parsedOrder.total_amount,
                   amount_due_now: parsedOrder.amount_due_now,
                   balance_due: parsedOrder.balance_due,
-                  shipping_address: shippingAddressSchema
+                  shipping_address: postalAddressSchema
                     .nullable()
                     .parse(parsedOrder.shipping_address),
+                  gateway_transaction_id: parsedOrder.gateway_transaction_id,
                   gateway_amount: parsedOrder.gateway_amount,
                   gateway_currency: parsedOrder.gateway_currency,
-                  items: buildOrderDetailItems(items),
+                  items: parsedItems.map(item => ({
+                    id: item.id ?? "",
+                    product_name: item.product_name ?? "",
+                    listing_sku: item.sku ?? "N/A",
+                    unit_price: item.unit_price ?? 0,
+                  })),
                 }
               },
               catch: e =>
@@ -256,7 +236,6 @@ export async function getOrderById(
           Effect.annotateLogs({ orderId, error }),
         ),
       ),
-      Effect.orElseSucceed((): OrderDetail | null => null),
     ),
   )
 }
@@ -287,7 +266,7 @@ export async function getOrdersByUser(userId: string) {
 export async function getOrderByPaymentRef(
   paymentRef: string,
 ): Promise<OrderByPaymentRef | null> {
-  const supabase = await createClient()
+  const supabase = createAdminClient()
   return Effect.runPromise(
     queryEffect(
       "orders",
@@ -304,6 +283,8 @@ export async function getOrderByPaymentRef(
             return {
               id: o.id,
               user_id: o.user_id,
+              sid: o.sid,
+              contact_email: o.contact_email,
               status: o.status,
               created_at: o.created_at,
               payment_method: o.payment_method,
@@ -312,7 +293,7 @@ export async function getOrderByPaymentRef(
               total_amount: o.total_amount,
               amount_due_now: o.amount_due_now,
               balance_due: o.balance_due,
-              shipping_address: shippingAddressSchema
+              shipping_address: postalAddressSchema
                 .nullable()
                 .parse(o.shipping_address),
               gateway_transaction_id: o.gateway_transaction_id,
@@ -335,29 +316,8 @@ export async function getOrderByPaymentRef(
           Effect.annotateLogs({ error }),
         ),
       ),
-      Effect.orElseSucceed((): OrderByPaymentRef | null => null),
     ),
   )
-}
-
-/** Stub for transaction helper to maintain compatibilities */
-export async function getTransactionForOrder(orderId: string) {
-  const supabase = await createClient()
-
-  const { data: order, error } = await supabase
-    .from("orders")
-    .select("gateway_transaction_id")
-    .eq("id", orderId)
-    .single()
-
-  if (error || !order.gateway_transaction_id) {
-    return null
-  }
-
-  return {
-    checkout_request_id: order.gateway_transaction_id,
-    receipt_number: order.gateway_transaction_id,
-  }
 }
 
 export type CheckoutPrefillData = {
@@ -433,82 +393,6 @@ const activeOrderRpcResultSchema = z.object({
   is_new: z.boolean(),
 })
 
-export const orderReceiptAddressSchema = publicPostalAddressesRowSchema
-  .pick({
-    estate_or_suburb: true,
-    building_name: true,
-    landmark: true,
-    city_or_town: true,
-    county: true,
-  })
-  .partial()
-  .extend({
-    recipientName: publicPostalAddressesRowSchema.shape.recipient_name
-      .nullable()
-      .optional(),
-    recipientPhone: publicPostalAddressesRowSchema.shape.recipient_phone
-      .nullable()
-      .optional(),
-    recipient_name: publicPostalAddressesRowSchema.shape.recipient_name
-      .nullable()
-      .optional(),
-    recipient_phone: publicPostalAddressesRowSchema.shape.recipient_phone
-      .nullable()
-      .optional(),
-  })
-
-export const orderReceiptCustomerSchema = publicProfilesRowSchema
-  .pick({
-    id: true,
-    email: true,
-    first_name: true,
-    last_name: true,
-    phone: true,
-    avatar_url: true,
-  })
-  .partial()
-  .extend({
-    email: publicProfilesRowSchema.shape.email.nullable().optional(),
-    first_name: publicProfilesRowSchema.shape.first_name.nullable().optional(),
-    last_name: publicProfilesRowSchema.shape.last_name.nullable().optional(),
-  })
-
-export const orderReceiptItemSchema = publicOrderItemsRowSchema
-  .pick({
-    id: true,
-    offer_id: true,
-  })
-  .extend({
-    order_quantity: publicOrderItemsRowSchema.shape.quantity,
-    unit_price: publicOrderItemsRowSchema.shape.unit_price,
-    total_price: publicOrderItemsRowSchema.shape.total_price,
-    product_name: z.string().nullable().optional(),
-    offer_images: z.array(z.string()).optional(),
-    sku: z.string().optional(),
-  })
-
-export const orderReceiptSchema = publicOrdersRowSchema
-  .pick({
-    id: true,
-    order_number: true,
-    discount_code: true,
-    status: true,
-    created_at: true,
-    updated_at: true,
-  })
-  .extend({
-    shipping_address: orderReceiptAddressSchema.nullable().optional(),
-    billing_address: orderReceiptAddressSchema.nullable().optional(),
-    subtotal: publicOrdersRowSchema.shape.subtotal_amount,
-    shipping_cost: publicOrdersRowSchema.shape.shipping_amount,
-    discount_value: publicOrdersRowSchema.shape.discount_amount,
-    total_due: publicOrdersRowSchema.shape.total_amount,
-    customer: orderReceiptCustomerSchema,
-    items: z.array(orderReceiptItemSchema),
-  })
-
-export type OrderReceipt = z.infer<typeof orderReceiptSchema>
-
 export async function getOrCreateActiveOrder(
   userId?: string,
   sessionId?: string,
@@ -541,34 +425,76 @@ export async function getOrCreateActiveOrder(
   return parsed.data
 }
 
+export type OrderReceiptDetails = {
+  order: z.infer<typeof publicVwOrderReceiptsRowSchema>
+  items: z.infer<typeof publicVwOrderItemsRowSchema>[]
+}
+
+type ReceiptClient = Awaited<ReturnType<typeof createClient>>
+
+/**
+ * Receipt query pipeline for getConfirmedOrder: vw_order_receipts +
+ * vw_order_items fetch/parse/error handling under the RLS-scoped client.
+ */
+function fetchOrderReceipt(
+  client: ReceiptClient,
+  orderId: string,
+  label: string,
+) {
+  return Effect.all({
+    order: queryEffect<z.infer<typeof publicVwOrderReceiptsRowSchema> | null>(
+      "vw_order_receipts",
+      client
+        .from("vw_order_receipts")
+        .select("*")
+        .eq("id", orderId)
+        .maybeSingle(),
+    ),
+    items: queryEffect<z.infer<typeof publicVwOrderItemsRowSchema>[]>(
+      "vw_order_items",
+      client.from("vw_order_items").select("*").eq("order_id", orderId),
+    ),
+  }).pipe(
+    Effect.flatMap(({ order, items }) => {
+      if (!order) return Effect.succeed(null)
+      return Effect.try({
+        try: (): OrderReceiptDetails => ({
+          order: publicVwOrderReceiptsRowSchema.parse(order),
+          items: z.array(publicVwOrderItemsRowSchema).parse(items),
+        }),
+        catch: e =>
+          new ValidationError({
+            schema: label,
+            message: String(e),
+            input: { order, items },
+          }),
+      })
+    }),
+    Effect.tapError(error =>
+      Effect.logError(`getConfirmedOrder ${label} failed`).pipe(
+        Effect.annotateLogs({ orderId, error }),
+      ),
+    ),
+    Effect.orElseSucceed((): OrderReceiptDetails | null => null),
+  )
+}
+
 export async function getConfirmedOrder(
   orderId: string,
-): Promise<OrderReceipt | null> {
+): Promise<OrderReceiptDetails | null> {
   const uuidValidation = z.uuid().safeParse(orderId)
   if (!uuidValidation.success) {
     return null
   }
 
+  // RLS-only: a guest reads their own receipt via the x-store-session header
+  // (session_id() -> orders_owner_read) and an authenticated buyer via
+  // auth.uid(). No service-role bypass — the sid/uid the RLS client already
+  // carries is the sole ownership boundary, so there is nothing to leak.
   const supabase = await createClient()
-  const { data, error } = await supabase.rpc("get_order_receipt_json", {
-    p_order_id: uuidValidation.data,
-  })
-
-  if (error || !data) {
-    console.error("Error calling get_order_receipt_json RPC:", error)
-    return null
-  }
-
-  const parsed = orderReceiptSchema.safeParse(data)
-  if (!parsed.success) {
-    console.error(
-      "Schema validation error on get_order_receipt_json:",
-      parsed.error,
-    )
-    return null
-  }
-
-  return parsed.data
+  return Effect.runPromise(
+    fetchOrderReceipt(supabase, uuidValidation.data, "order_receipt_details"),
+  )
 }
 
 export async function getOrderSeoJsonLd(

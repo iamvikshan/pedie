@@ -8,6 +8,7 @@ import {
   TbTruck,
   TbLock,
 } from "react-icons/tb"
+import { BrandPlate, MpesaMark, PaypalMark } from "@components/ui/brand-logos"
 
 // 1. 100% Truthful, highly specific copy.
 const BADGES = [
@@ -70,14 +71,15 @@ export function TrustBadges() {
             </span>
           </div>
 
-          {/* Reusing our high-trust payment pills from the Footer */}
+          {/* The real accepted-payment marks — shared with the footer and the
+              checkout trust strip (never the custom text pills). */}
           <div className='flex items-center gap-2'>
-            <span className='flex h-6 items-center justify-center rounded px-2 text-[10px] font-bold tracking-wide text-brand-mpesa bg-brand-mpesa/10'>
-              M-PESA
-            </span>
-            <span className='flex h-6 items-center justify-center rounded px-2 text-[10px] font-bold tracking-wide text-brand-paypal bg-brand-paypal/10'>
-              PayPal
-            </span>
+            <BrandPlate label='M-Pesa'>
+              <MpesaMark height={16} />
+            </BrandPlate>
+            <BrandPlate label='PayPal'>
+              <PaypalMark height={14} />
+            </BrandPlate>
           </div>
         </motion.div>
       </div>

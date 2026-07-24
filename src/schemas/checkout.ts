@@ -1,8 +1,7 @@
-import { z } from "zod"
 import {
   publicOrdersRowSchema,
-  publicPostalAddressesInsertSchema,
   publicPostalAddressesRowSchema,
+  z,
 } from "./supazod"
 
 /**
@@ -50,21 +49,6 @@ export const postalAddressSchema = publicPostalAddressesRowSchema
   })
 
 export type PostalAddress = z.infer<typeof postalAddressSchema>
-
-export const shippingAddressSchema = publicPostalAddressesInsertSchema.pick({
-  recipient_name: true,
-  recipient_phone: true,
-  county: true,
-  city_or_town: true,
-  building_name: true,
-  road_or_street: true,
-  landmark: true,
-  estate_or_suburb: true,
-  house_or_office_number: true,
-  alternative_phone: true,
-})
-
-export type ShippingAddress = z.infer<typeof shippingAddressSchema>
 
 export const contactSchema = publicOrdersRowSchema
   .pick({

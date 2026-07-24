@@ -1,7 +1,10 @@
 import { describe, expect, test, mock, beforeEach } from "bun:test"
 import React from "react"
-import { render, screen, fireEvent, waitFor } from "@tests/utils"
+import { mockNextImage, render, screen, fireEvent, waitFor } from "@tests/utils"
 import { PaymentRecovery } from "./payment-recovery"
+
+// The M-Pesa retry button renders the Lipa na M-Pesa mark (next/image).
+mockNextImage()
 
 // Mock cancelOrder action
 const mockCancelOrder = mock((orderId: string) => {
@@ -110,5 +113,20 @@ describe("PaymentRecovery Component", () => {
     // Should show "Complete Payment via M-Pesa" and phone input field
     expect(screen.getByText("Complete Payment via M-Pesa")).toBeInTheDocument()
     expect(screen.getByPlaceholderText(/\+254 7XX/i)).toBeInTheDocument()
+  })
+
+  test("displays disabled provider message when retry is attempted on disabled gateway", () => {
+    const disabledOrder = {
+      ...dummyOrder,
+      payment_method: "unknown_provider",
+    }
+    renderPaymentRecovery(disabledOrder)
+
+    const retryBtn = screen.getByRole("button", { name: /retry payment/i })
+    fireEvent.click(retryBtn)
+
+    expect(
+      screen.getByText(/payment method is currently unavailable/i),
+    ).toBeInTheDocument()
   })
 })

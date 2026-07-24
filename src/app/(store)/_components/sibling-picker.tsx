@@ -12,8 +12,8 @@ import {
   TbX,
 } from "react-icons/tb"
 import { Button } from "@components/ui/button"
-import { ConditionBadge } from "@/app/(store)/_components/condition-badge"
-import { formatPrice } from "@/lib/format"
+import { ConditionBadge } from "./condition-badge"
+import { formatPrice } from "@lib/format"
 import {
   useSwipeCycler,
   swipeVariants,
@@ -28,6 +28,88 @@ type SiblingPickerProps = {
   productName: string
   onClose: () => void
   onAdded: () => void
+}
+
+import type { PanInfo } from "motion/react"
+
+const DRAG_CONSTRAINTS = { left: 0, right: 0 } as const
+
+type SiblingCardProps = {
+  current: BagItemSibling
+  productName: string
+  direction: number
+  handleDragEnd: (
+    event: MouseEvent | TouchEvent | PointerEvent,
+    info: PanInfo,
+  ) => void
+}
+
+function SiblingCard({
+  current,
+  productName,
+  direction,
+  handleDragEnd,
+}: SiblingCardProps) {
+  return (
+    <AnimatePresence mode='wait' custom={direction} initial={false}>
+      <motion.div
+        key={current.offer_id}
+        custom={direction}
+        variants={swipeVariants}
+        initial='enter'
+        animate='center'
+        exit='exit'
+        transition={SWIPE_TRANSITION}
+        drag='x'
+        dragConstraints={DRAG_CONSTRAINTS}
+        dragElastic={0.2}
+        onDragEnd={handleDragEnd}
+        className='flex cursor-grab items-center gap-3 rounded-2xl border border-border/50 bg-surface p-3 active:cursor-grabbing'
+      >
+        <div className='relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-surface-variant/50 p-1.5'>
+          {current.images[0] ? (
+            <Image
+              src={current.images[0]}
+              alt={productName}
+              fill
+              className='object-contain p-1 mix-blend-multiply dark:mix-blend-normal'
+              sizes='64px'
+            />
+          ) : (
+            <div className='flex h-full w-full items-center justify-center text-ink-muted/50'>
+              <TbPhoto className='h-5 w-5' />
+            </div>
+          )}
+        </div>
+
+        <div className='flex min-w-0 flex-1 flex-col gap-1'>
+          <div className='flex flex-wrap items-center gap-1.5'>
+            <ConditionBadge condition={current.condition} variant='circle' />
+            {(current.storage ?? current.color) && (
+              <span className='flex h-5 items-center rounded-full border border-border/50 bg-surface-variant px-2 text-[10px] font-medium text-ink-muted'>
+                {[current.storage, current.color].filter(Boolean).join(" • ")}
+              </span>
+            )}
+          </div>
+          <div className='flex items-baseline gap-2'>
+            <span className='font-mono text-sm font-extrabold text-ink'>
+              {formatPrice(current.price)}
+            </span>
+            {current.deposit != null && current.deposit > 0 && (
+              <span className='text-[10px] font-semibold text-primary'>
+                {formatPrice(current.deposit)} deposit
+              </span>
+            )}
+          </div>
+          {current.battery_health != null && (
+            <span className='text-[10px] font-medium text-ink-muted'>
+              Battery {current.battery_health}%
+            </span>
+          )}
+        </div>
+      </motion.div>
+    </AnimatePresence>
+  )
 }
 
 /**
@@ -53,10 +135,10 @@ export function SiblingPicker({
   )
 
   useEffect(() => {
-    let active = true
+    const controller = new AbortController()
     void (async () => {
       const res = await getBagItemSiblings(anchorOrderItemId)
-      if (!active) return
+      if (controller.signal.aborted) return
       if (!res.success) {
         setStatus("error")
         return
@@ -69,7 +151,7 @@ export function SiblingPicker({
       setStatus("ready")
     })()
     return () => {
-      active = false
+      controller.abort()
     }
   }, [anchorOrderItemId])
 
@@ -145,71 +227,12 @@ export function SiblingPicker({
             )}
 
             <div className='relative flex-1 overflow-hidden'>
-              <AnimatePresence mode='wait' custom={direction} initial={false}>
-                <motion.div
-                  key={current.offer_id}
-                  custom={direction}
-                  variants={swipeVariants}
-                  initial='enter'
-                  animate='center'
-                  exit='exit'
-                  transition={SWIPE_TRANSITION}
-                  drag='x'
-                  dragConstraints={{ left: 0, right: 0 }}
-                  dragElastic={0.2}
-                  onDragEnd={handleDragEnd}
-                  className='flex cursor-grab items-center gap-3 rounded-2xl border border-border/50 bg-surface p-3 active:cursor-grabbing'
-                >
-                  <div className='relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-surface-variant/50 p-1.5'>
-                    {current.images?.[0] ? (
-                      <Image
-                        src={current.images[0]}
-                        alt={productName}
-                        fill
-                        className='object-contain p-1 mix-blend-multiply dark:mix-blend-normal'
-                        sizes='64px'
-                      />
-                    ) : (
-                      <div className='flex h-full w-full items-center justify-center text-ink-muted/50'>
-                        <TbPhoto className='h-5 w-5' />
-                      </div>
-                    )}
-                  </div>
-
-                  <div className='flex min-w-0 flex-1 flex-col gap-1'>
-                    <div className='flex flex-wrap items-center gap-1.5'>
-                      {current.condition && (
-                        <ConditionBadge
-                          condition={current.condition}
-                          variant='circle'
-                        />
-                      )}
-                      {(current.storage ?? current.color) && (
-                        <span className='flex h-5 items-center rounded-full border border-border/50 bg-surface-variant px-2 text-[10px] font-medium text-ink-muted'>
-                          {[current.storage, current.color]
-                            .filter(Boolean)
-                            .join(" • ")}
-                        </span>
-                      )}
-                    </div>
-                    <div className='flex items-baseline gap-2'>
-                      <span className='font-mono text-sm font-extrabold text-ink'>
-                        {formatPrice(current.price)}
-                      </span>
-                      {current.deposit != null && current.deposit > 0 && (
-                        <span className='text-[10px] font-semibold text-primary'>
-                          {formatPrice(current.deposit)} deposit
-                        </span>
-                      )}
-                    </div>
-                    {current.battery_health != null && (
-                      <span className='text-[10px] font-medium text-ink-muted'>
-                        Battery {current.battery_health}%
-                      </span>
-                    )}
-                  </div>
-                </motion.div>
-              </AnimatePresence>
+              <SiblingCard
+                current={current}
+                productName={productName}
+                direction={direction}
+                handleDragEnd={handleDragEnd}
+              />
             </div>
 
             {siblings.length > 1 && (

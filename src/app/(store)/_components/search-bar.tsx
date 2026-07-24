@@ -9,6 +9,7 @@ import Image from "next/image"
 import { GlassPopout } from "@/app/(store)/_components/glass-popout"
 import { publicGetSearchSuggestionsReturnsSchema } from "@schemas/supazod"
 import type { PublicGetSearchSuggestionsReturns } from "@schemas/supazod"
+import { SearchField } from "@components/ui/inputs/search-field"
 
 type SearchBarProps = {
   defaultExpanded?: boolean
@@ -25,7 +26,7 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
 
   const router = useRouter()
   const inputRef = useRef<HTMLInputElement>(null)
-  const dropdownRef = useRef<HTMLDivElement>(null)
+  const dropdownRef = useRef<HTMLUListElement>(null)
   const blurTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const fetchSuggestions = useDebouncedCallback(async (q: string) => {
@@ -183,54 +184,53 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
       className={`relative flex w-full items-center transition-all ${showDropdown ? "z-50" : ""}`}
     >
       <form onSubmit={handleSubmit} className='w-full'>
-        <label
-          // 3. Ensuring the search bar itself looks grounded and premium
-          className={`flex cursor-text items-center overflow-hidden rounded-full glass-search transition-all duration-300 ${
+        {/* Thin shell over the SearchField primitive: the pill chrome, bare
+            input, and focus ring live in the primitive. The submit/expand
+            button rides in the leading slot; this file owns only search state
+            (suggestions, debounce, keyboard nav, expand/collapse). */}
+        <SearchField
+          ref={inputRef}
+          type='search'
+          unstyled
+          containerClassName={`overflow-hidden glass-search transition-all duration-300 focus-within:ring-2 focus-within:ring-primary/50 ${
             isExpanded ? "w-full" : "w-10 lg:w-full lg:max-w-lg"
-          } ${showDropdown ? "ring-2 ring-primary/50 shadow-lg" : ""}`}
-        >
-          <button
-            type='submit'
-            className='flex h-10 w-10 shrink-0 items-center justify-center text-ink-muted hover:text-primary transition-colors lg:pointer-events-none'
-            onClick={handleButtonClick}
-            aria-label='Search'
-          >
-            {isLoading ? (
-              <TbLoader2 className='h-[18px] w-[18px] animate-spin text-primary' />
-            ) : (
-              <TbSearch className='h-[18px] w-[18px]' />
-            )}
-          </button>
-
-          <input
-            ref={inputRef}
-            type='search'
-            role='combobox'
-            placeholder='Search for devices...'
-            aria-label='Search devices'
-            aria-autocomplete='list'
-            aria-expanded={showDropdown && suggestions.length > 0}
-            aria-controls={
-              showDropdown && suggestions.length > 0
-                ? "search-suggestions"
-                : undefined
-            }
-            aria-activedescendant={
-              activeIndex >= 0 ? `search-suggestion-${activeIndex}` : undefined
-            }
-            value={query}
-            onChange={handleInputChange}
-            onKeyDown={handleKeyDown}
-            onBlur={handleBlur}
-            onFocus={handleFocus}
-            className={`h-10 w-full bg-transparent pr-2 text-sm text-ink placeholder:text-ink-muted focus:outline-none ${
-              isExpanded
-                ? "opacity-100"
-                : "sr-only lg:not-sr-only lg:opacity-100"
-            }`}
-            tabIndex={0}
-          />
-        </label>
+          } ${showDropdown ? "shadow-lg" : ""}`}
+          leading={
+            <button
+              type='submit'
+              className='flex h-10 w-10 shrink-0 items-center justify-center text-ink-muted hover:text-primary transition-colors lg:pointer-events-none'
+              onClick={handleButtonClick}
+              aria-label='Search'
+            >
+              {isLoading ? (
+                <TbLoader2 className='h-[18px] w-[18px] animate-spin text-primary' />
+              ) : (
+                <TbSearch className='h-[18px] w-[18px]' />
+              )}
+            </button>
+          }
+          placeholder='Search for devices...'
+          aria-label='Search devices'
+          aria-autocomplete='list'
+          aria-expanded={showDropdown && suggestions.length > 0}
+          aria-controls={
+            showDropdown && suggestions.length > 0
+              ? "search-suggestions"
+              : undefined
+          }
+          aria-activedescendant={
+            activeIndex >= 0 ? `search-suggestion-${activeIndex}` : undefined
+          }
+          value={query}
+          onChange={handleInputChange}
+          onKeyDown={handleKeyDown}
+          onBlur={handleBlur}
+          onFocus={handleFocus}
+          className={`pr-2 ${
+            isExpanded ? "opacity-100" : "sr-only lg:not-sr-only lg:opacity-100"
+          }`}
+          tabIndex={0}
+        />
       </form>
 
       {/* 4. The Spotlight Takeover */}
@@ -241,13 +241,11 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
         // Positioning it right under the bar with a top-origin for the spring animation
         className='top-full left-0 right-0 mt-3 w-full origin-top'
       >
-        <div
+        <ul
           ref={dropdownRef}
           id='search-suggestions'
-          role='listbox'
           aria-label='Search suggestions'
           data-suggestions
-          // All the heavy glass CSS is gone! Just structural layout classes remain.
           className='max-h-80 w-full overflow-y-auto p-2 hide-scrollbar'
         >
           {suggestions.map((s, i) => (
@@ -260,7 +258,7 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
               onHover={setActiveIndex}
             />
           ))}
-        </div>
+        </ul>
       </GlassPopout>
     </div>
   )
@@ -296,29 +294,30 @@ function SuggestionItem({
   }, [onHover, index])
 
   return (
-    <button
-      type='button'
-      role='option'
-      id={`search-suggestion-${index}`}
-      aria-selected={isSelected}
-      className={`flex w-full cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-sm transition-colors ${
-        isSelected
-          ? "bg-primary text-surface shadow-sm"
-          : "text-ink hover:bg-surface-variant bg-transparent"
-      }`}
-      onMouseDown={handleMouseDown}
-      onMouseEnter={handleMouseEnter}
-    >
-      <Image
-        src={s.image}
-        alt=''
-        width={36}
-        height={36}
-        className='h-9 w-9 shrink-0 rounded-lg object-contain'
-      />
-      <span className={`font-semibold ${isSelected ? "text-surface" : ""}`}>
-        {s.name}
-      </span>
-    </button>
+    <li>
+      <button
+        type='button'
+        id={`search-suggestion-${index}`}
+        aria-pressed={isSelected}
+        className={`flex w-full cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-sm transition-colors ${
+          isSelected
+            ? "bg-primary text-surface shadow-sm"
+            : "text-ink hover:bg-surface-variant bg-transparent"
+        }`}
+        onMouseDown={handleMouseDown}
+        onMouseEnter={handleMouseEnter}
+      >
+        <Image
+          src={s.image}
+          alt=''
+          width={36}
+          height={36}
+          className='h-9 w-9 shrink-0 rounded-lg object-contain'
+        />
+        <span className={`font-semibold ${isSelected ? "text-surface" : ""}`}>
+          {s.name}
+        </span>
+      </button>
+    </li>
   )
 }

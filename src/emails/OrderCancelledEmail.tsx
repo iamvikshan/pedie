@@ -1,13 +1,12 @@
 import React from "react"
 import {
-  Html,
-  Head,
-  Body,
-  Container,
-  Text,
-  Tailwind,
-  Preview,
-} from "react-email"
+  EmailHeading,
+  EmailLayout,
+  EmailText,
+  InfoCard,
+  InfoRow,
+  Signoff,
+} from "./_components/email-layout"
 
 type OrderCancelledProps = {
   userName: string
@@ -21,42 +20,26 @@ export const OrderCancelledEmail: React.FC<OrderCancelledProps> = ({
   reason,
 }) => {
   return (
-    <Html>
-      <Head />
-      <Preview>Order voided. Your allocation has been released.</Preview>
-      <Tailwind>
-        <Body className='bg-[#0f1117] font-sans text-[#f4f4f5] my-auto mx-auto px-2'>
-          <Container className='border border-[#27272a] rounded-lg my-10 mx-auto p-8 w-[465px] bg-[#18181b] shadow-2xl'>
-            <Text className='text-2xl font-black text-white tracking-tight mb-4'>
-              Order voided. Your allocation has been released.
-            </Text>
+    <EmailLayout preview={`Order ${orderId} has been cancelled.`}>
+      <EmailHeading>Your order has been cancelled</EmailHeading>
+      <EmailText>
+        Order <strong className='text-ink'>#{orderId}</strong> has been
+        cancelled, {userName}. Any hold on your payment will be released, and
+        anything already captured will be refunded.
+      </EmailText>
 
-            <Text className='text-[#a1a1aa] text-base leading-relaxed mb-2'>
-              {userName},
-            </Text>
-            <Text className='text-[#a1a1aa] text-sm mb-4'>
-              Order #{orderId}
-            </Text>
+      {reason && (
+        <InfoCard>
+          <InfoRow label='Reason' value={reason} emphasis='strong' />
+        </InfoCard>
+      )}
 
-            {reason ? (
-              <Text className='text-[#a1a1aa] text-sm mb-4'>
-                Reason: {reason}
-              </Text>
-            ) : (
-              <Text className='text-[#a1a1aa] text-sm mb-4'>
-                No reason provided.
-              </Text>
-            )}
-
-            <Text className='text-[#71717a] text-xs mt-8 pb-4 border-b border-[#27272a]'>
-              By order of,
-              <br />
-              The Pedie Tech Team.
-            </Text>
-          </Container>
-        </Body>
-      </Tailwind>
-    </Html>
+      <EmailText>
+        Changed your mind or think this was a mistake? Reply to this email and
+        we'll sort it out.
+      </EmailText>
+      <Signoff />
+    </EmailLayout>
   )
 }
 

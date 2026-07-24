@@ -1,7 +1,7 @@
-import { z } from "zod"
+import { z } from "../schemas/supazod"
 
 export const publicConfigSchema = z.object({
-  environment: z.enum(["local", "production"]),
+  environment: z.enum(["local", "preview", "production"]),
 
   siteUrl: z.url(),
   cdnUrl: z.url(),
@@ -44,7 +44,7 @@ export const publicConfigSchema = z.object({
 export type PublicConfig = z.infer<typeof publicConfigSchema>
 
 export const envSpecificConfigSchema = z.object({
-  environment: z.enum(["local", "production"]),
+  environment: z.enum(["local", "preview", "production"]),
   siteUrl: z.url(),
   supabaseUrl: z.url(),
   supabaseAnonKey: z.string().min(1),

@@ -2,8 +2,13 @@
 
 import type { DataTablePaginationProps } from "@app-types/ui/components"
 import { Button } from "@components/ui/button"
+import { Dropdown } from "@components/ui/inputs/dropdown"
 
-const perPageOptions = [10, 20, 50]
+const perPageOptions = [
+  { label: "10", value: "10" },
+  { label: "20", value: "20" },
+  { label: "50", value: "50" },
+]
 
 export function DataTablePagination({
   currentPage,
@@ -16,20 +21,14 @@ export function DataTablePagination({
     <div className='flex items-center justify-between px-2 py-4'>
       <div className='flex items-center gap-2 text-sm text-ink-muted'>
         <span>Rows per page</span>
-        <select
-          value={perPage}
-          onChange={e => {
-            onPerPageChange(Number(e.target.value))
+        <Dropdown
+          options={perPageOptions}
+          value={String(perPage)}
+          onChange={val => {
+            onPerPageChange(Number(val))
           }}
-          className='rounded border border-border bg-surface-variant px-2 py-1 text-ink'
-          aria-label='Rows per page'
-        >
-          {perPageOptions.map(opt => (
-            <option key={opt} value={opt}>
-              {opt}
-            </option>
-          ))}
-        </select>
+          className='w-20'
+        />
       </div>
       <div className='flex items-center gap-2'>
         <span className='text-sm text-ink-muted'>

@@ -41,6 +41,26 @@ export function MpesaMark({ height = 22 }: { height?: number }) {
   )
 }
 
+const LIPA_MPESA_ASPECT = 466.6 / 85.3
+
+/**
+ * The "Lipa na M-Pesa" lockup — a distinct asset from MpesaMark (neither
+ * replaces the other). Green on its intended light ground; never recolored, so
+ * it belongs on a light button rather than the storefront green.
+ */
+export function LipaNaMpesaMark({ height = 24 }: { height?: number }) {
+  return (
+    <Image
+      src='/images/lipa-na-mpesa.svg'
+      alt='Lipa na M-Pesa'
+      width={Math.round(height * LIPA_MPESA_ASPECT)}
+      height={height}
+      unoptimized
+      priority
+    />
+  )
+}
+
 /**
  * A light "chip" that backs a full-color brand mark so it stays legible in both
  * light and dark themes. Intentionally white in dark mode — brand marks read on

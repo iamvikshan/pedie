@@ -84,8 +84,8 @@ export function BagDrawer({ bags }: BagDrawerProps) {
               key={bag.order.id}
               bag={bag}
               onClose={closeBagDrawer}
-              // Bags are oldest-first; expand only the most recent one.
-              defaultExpanded={i === bags.length - 1}
+              // Bags are most-recent-first; expand the primary top bag.
+              defaultExpanded={i === 0}
             />
           ))}
         </div>

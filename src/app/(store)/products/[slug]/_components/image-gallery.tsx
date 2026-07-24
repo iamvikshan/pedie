@@ -5,10 +5,7 @@ import { useState, useCallback } from "react"
 import { TbPhoto } from "react-icons/tb"
 import { motion, AnimatePresence } from "motion/react"
 
-const ANIMATION_INITIAL = { opacity: 0, scale: 0.98 }
-const ANIMATION_ANIMATE = { opacity: 1, scale: 1 }
-const ANIMATION_EXIT = { opacity: 0, scale: 1.02 }
-const ANIMATION_TRANSITION = { duration: 0.2, ease: "easeOut" as const }
+import { easeTransition, galleryStageVariants } from "@lib/motion"
 
 type ImageGalleryProps = {
   images: string[]
@@ -65,10 +62,11 @@ export function ImageGallery({ images, productName }: ImageGalleryProps) {
         <AnimatePresence mode='wait'>
           <motion.div
             key={currentImage}
-            initial={ANIMATION_INITIAL}
-            animate={ANIMATION_ANIMATE}
-            exit={ANIMATION_EXIT}
-            transition={ANIMATION_TRANSITION}
+            variants={galleryStageVariants}
+            initial='hidden'
+            animate='visible'
+            exit='exit'
+            transition={easeTransition}
             className='absolute inset-0'
           >
             <Image

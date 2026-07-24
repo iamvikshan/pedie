@@ -22,12 +22,12 @@ function builder(result: {
   data: unknown
   error: unknown
 }): Record<string, unknown> {
-  const b: Record<string, unknown> = {}
-  for (const m of ["select", "eq", "order"]) {
-    b[m] = mock(() => b)
-  }
-  b.then = (onFulfilled: (v: unknown) => unknown) => onFulfilled(result)
-  return b
+  const p = Promise.resolve(result)
+  return Object.assign(p, {
+    select: mock(() => p),
+    eq: mock(() => p),
+    order: mock(() => p),
+  }) as unknown as Record<string, unknown>
 }
 
 const BRAND = {

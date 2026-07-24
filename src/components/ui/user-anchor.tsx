@@ -6,7 +6,7 @@ import type { Profile } from "@app-types/banned/crm"
 import { GlassDock } from "@components/ui/glass-dock"
 import { Identicon } from "@components/ui/identicon"
 import { ThemeToggle } from "@components/ui/theme-toggle"
-import { springTransition } from "@lib/motion"
+import { popoverVariants, springTransition } from "@lib/motion"
 import { createClient } from "@lib/supabase/client"
 import { AnimatePresence, motion } from "motion/react"
 import Link from "next/link"
@@ -125,9 +125,10 @@ export function SpatialUserAnchor({ profile }: SpatialUserAnchorProps) {
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ scale: 0.95, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.95, opacity: 0 }}
+            variants={popoverVariants}
+            initial='hidden'
+            animate='visible'
+            exit='exit'
             transition={springTransition}
             className='absolute top-12 right-0 md:top-auto md:bottom-14 md:left-0 md:right-auto origin-top-right md:origin-bottom-left w-64 bg-surface/95 backdrop-blur-xl border border-border/50 rounded-2xl overflow-hidden shadow-2xl z-50'
           >

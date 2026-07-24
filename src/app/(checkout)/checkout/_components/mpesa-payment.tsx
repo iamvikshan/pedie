@@ -2,13 +2,19 @@
 
 import { Alert } from "@components/ui/alert"
 import { Button } from "@components/ui/button"
+import { LipaNaMpesaMark } from "@components/ui/brand-logos"
 import { formatPrice } from "@/lib/format"
 import { Input } from "@/components/ui/inputs/field"
 import { Spinner } from "@/app/_account/account/_components/spinner"
 import { formatPhoneForDaraja } from "@lib/payments/mpesa"
 import { submitOrder } from "@lib/actions/orders"
+import type { z } from "@schemas/supazod"
+import {
+  getPaymentError,
+  stkPushResponseSchema,
+  stkStatusResponseSchema,
+} from "@schemas/payment"
 import { useCallback, useEffect, useRef, useState } from "react"
-import { z } from "zod"
 
 export type MpesaPaymentStatus =
   | "idle"
@@ -22,19 +28,49 @@ export type MpesaPaymentProps = {
   order_id: string
   phone?: string | null
   onSuccess: (receipt_number: string) => void
-  onError: (error: string) => void
+  onError?: ((error: string) => void) | undefined
 }
 
-const stkPushResponseSchema = z.object({
-  CheckoutRequestID: z.string(),
-  error: z.string().nullable().optional(),
-})
+type MpesaCallbacks = {
+  setStatus: (s: MpesaPaymentStatus) => void
+  setMessage: (m: string) => void
+  onSuccess: (receiptNumber: string) => void
+  onError?: ((error: string) => void) | undefined
+}
 
-const stkStatusResponseSchema = z.object({
-  ResultCode: z.union([z.string(), z.number()]).nullable().optional(),
-  MpesaReceiptNumber: z.string().nullable().optional(),
-  ResultDesc: z.string().nullable().optional(),
-})
+function variantForStatus(status: MpesaPaymentStatus) {
+  if (status === "success") return "success" as const
+  if (status === "failed") return "error" as const
+  return "info" as const
+}
+
+function handleMpesaPollResult(
+  statusData: z.infer<typeof stkStatusResponseSchema>,
+  checkoutRequestId: string,
+  pollRef: React.RefObject<ReturnType<typeof setInterval> | null>,
+  callbacks: MpesaCallbacks,
+): void {
+  if (statusData.ResultCode === "0" || statusData.ResultCode === 0) {
+    if (pollRef.current) {
+      clearInterval(pollRef.current)
+      pollRef.current = null
+    }
+    callbacks.setStatus("success")
+    callbacks.setMessage("Payment successful!")
+    callbacks.onSuccess(statusData.MpesaReceiptNumber ?? checkoutRequestId)
+  } else if (
+    statusData.ResultCode != null &&
+    Number(statusData.ResultCode) !== 0
+  ) {
+    if (pollRef.current) {
+      clearInterval(pollRef.current)
+      pollRef.current = null
+    }
+    callbacks.setStatus("failed")
+    callbacks.setMessage(statusData.ResultDesc ?? "Payment failed")
+    callbacks.onError?.(statusData.ResultDesc ?? "Payment failed")
+  }
+}
 
 export function MpesaPayment({
   amount,
@@ -71,7 +107,7 @@ export function MpesaPayment({
       if (!freeze.success) {
         setStatus("failed")
         setMessage(freeze.error)
-        onError(freeze.error)
+        onError?.(freeze.error)
         return
       }
 
@@ -85,9 +121,11 @@ export function MpesaPayment({
         }),
       })
 
-      const rawData = (await res.json()) as unknown
+      const rawData: unknown = await res.json()
+      if (!res.ok) {
+        throw new Error(getPaymentError(rawData, "STK Push failed"))
+      }
       const data = stkPushResponseSchema.parse(rawData)
-      if (!res.ok) throw new Error(data.error ?? "STK Push failed")
 
       checkoutIdRef.current = data.CheckoutRequestID
       setStatus("polling")
@@ -105,7 +143,7 @@ export function MpesaPayment({
             }
             setStatus("failed")
             setMessage("Payment timed out. Please try again.")
-            onError("Payment timed out")
+            onError?.("Payment timed out")
             return
           }
 
@@ -113,38 +151,35 @@ export function MpesaPayment({
             const statusRes = await fetch(
               `/api/payments/mpesa/status?checkoutRequestId=${checkoutIdRef.current}`,
             )
-            const rawStatusData = (await statusRes.json()) as unknown
-            const statusData = stkStatusResponseSchema.parse(rawStatusData)
-
-            if (statusData.ResultCode === "0" || statusData.ResultCode === 0) {
-              if (pollRef.current) {
-                clearInterval(pollRef.current)
-                pollRef.current = null
-              }
-              setStatus("success")
-              setMessage("Payment successful!")
-              onSuccess(statusData.MpesaReceiptNumber ?? checkoutIdRef.current)
-            } else if (
-              statusData.ResultCode != null &&
-              Number(statusData.ResultCode) !== 0
-            ) {
-              if (pollRef.current) {
-                clearInterval(pollRef.current)
-                pollRef.current = null
-              }
-              setStatus("failed")
-              setMessage(statusData.ResultDesc ?? "Payment failed")
-              onError(statusData.ResultDesc ?? "Payment failed")
+            const rawStatusData: unknown = await statusRes.json()
+            if (!statusRes.ok) {
+              throw new Error(
+                getPaymentError(rawStatusData, "Payment status unavailable"),
+              )
             }
-          } catch {
-            // Continue polling on network errors
+            const statusData = stkStatusResponseSchema.parse(rawStatusData)
+            handleMpesaPollResult(statusData, checkoutIdRef.current, pollRef, {
+              setStatus,
+              setMessage,
+              onSuccess,
+              onError,
+            })
+          } catch (error) {
+            // INTENTIONAL: transient status failures are retried until the poll limit.
+            console.warn("M-Pesa status poll failed", {
+              error,
+              context: {
+                function: "MpesaPayment.handlePay",
+                checkoutRequestId: checkoutIdRef.current,
+              },
+            })
           }
         })()
       }, 5000)
     } catch (error) {
       setStatus("failed")
       setMessage(error instanceof Error ? error.message : "Payment failed")
-      onError(error instanceof Error ? error.message : "Payment failed")
+      onError?.(error instanceof Error ? error.message : "Payment failed")
     }
   }, [phone, order_id, onSuccess, onError])
 
@@ -159,8 +194,7 @@ export function MpesaPayment({
     void handlePay()
   }, [handlePay])
 
-  const messageVariant =
-    status === "success" ? "success" : status === "failed" ? "error" : "info"
+  const messageVariant = variantForStatus(status)
 
   return (
     <div className='space-y-4'>
@@ -194,22 +228,29 @@ export function MpesaPayment({
       )}
 
       <Button
-        variant='checkout'
-        className='w-full'
+        variant='inverse'
+        className='h-14 w-full'
         onClick={handlePayClick}
         disabled={
           status === "sending" || status === "polling" || status === "success"
         }
+        aria-label={
+          status === "idle" || status === "failed"
+            ? `Pay ${formatPrice(amount)} with M-Pesa`
+            : undefined
+        }
       >
-        {status === "sending"
-          ? "Sending..."
-          : status === "polling"
-            ? "Waiting for Payment..."
-            : status === "success"
-              ? "Paid ✓"
-              : status === "failed"
-                ? "Retry Payment"
-                : `Pay ${formatPrice(amount)} with M-Pesa`}
+        {status === "sending" ? (
+          "Sending…"
+        ) : status === "polling" ? (
+          "Waiting for payment…"
+        ) : status === "success" ? (
+          "Paid"
+        ) : status === "failed" ? (
+          "Retry payment"
+        ) : (
+          <LipaNaMpesaMark height={24} />
+        )}
       </Button>
     </div>
   )

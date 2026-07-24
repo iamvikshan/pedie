@@ -1,12 +1,14 @@
+import type { AuthUser } from "@lib/auth"
 import { sendWelcomeEmail } from "@lib/email/send"
+import { claimGuestOrdersForUser } from "@lib/order-claim"
 import { clearSessionId, getSessionId } from "@lib/session"
 import { createClient } from "@lib/supabase/server"
-import type { User } from "@supabase/auth-js"
-import type { SupabaseClient } from "@supabase/supabase-js"
-import { NextResponse } from "next/server"
+import { after, NextResponse } from "next/server"
+
+type ServerClient = Awaited<ReturnType<typeof createClient>>
 
 async function waitForProfileCreation(
-  supabase: SupabaseClient,
+  supabase: ServerClient,
   userId: string,
 ): Promise<boolean> {
   // Polling loop to wait for the profile to be created by the DB trigger
@@ -28,35 +30,7 @@ async function waitForProfileCreation(
   return false
 }
 
-async function mergeGuestOrder(
-  supabase: SupabaseClient,
-  userId: string,
-): Promise<boolean> {
-  const sessionId = await getSessionId()
-  if (!sessionId) {
-    return true
-  }
-
-  try {
-    const { error: orderError } = await supabase.rpc("merge_guest_order", {
-      p_session_id: sessionId,
-      p_user_id: userId,
-    })
-
-    if (orderError) {
-      console.error("Failed to merge guest order:", orderError)
-      return false
-    }
-
-    await clearSessionId()
-    return true
-  } catch (mergeErr) {
-    console.error("Unexpected error merging guest order:", mergeErr)
-    return false
-  }
-}
-
-function sendNewUserWelcomeEmail(user: User): void {
+async function sendNewUserWelcomeEmail(user: AuthUser): Promise<void> {
   const isNewUser =
     user.created_at && Date.now() - new Date(user.created_at).getTime() < 10000
   if (!isNewUser || !user.email) {
@@ -70,7 +44,9 @@ function sendNewUserWelcomeEmail(user: User): void {
     typeof metadata.given_name === "string" ? metadata.given_name : null
   const userName = firstName ?? givenName ?? "there"
 
-  sendWelcomeEmail(user.email, userName).catch(console.error)
+  // Durable dispatch (notification_log + retries) awaited inside after() so it
+  // survives past the redirect instead of being killed on function teardown.
+  await sendWelcomeEmail(user.email, userName)
 }
 
 function getRedirectUrl(
@@ -114,8 +90,16 @@ export async function GET(request: Request) {
           )
         }
 
-        await mergeGuestOrder(supabase, user.id)
-        sendNewUserWelcomeEmail(user)
+        const sessionId = await getSessionId()
+        const claimResult = await claimGuestOrdersForUser(
+          supabase,
+          user.id,
+          sessionId,
+        )
+        if (claimResult.success && sessionId) {
+          await clearSessionId()
+        }
+        after(() => sendNewUserWelcomeEmail(user))
       }
 
       const forwardedHost = request.headers.get("x-forwarded-host")

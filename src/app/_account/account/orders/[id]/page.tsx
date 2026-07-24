@@ -2,10 +2,10 @@ import { OrderItemsList } from "@components/orders/order-items"
 import { OrderStatusTimeline } from "@components/orders/status-timeline"
 import { formatPrice } from "@/lib/format"
 import { requireAuth } from "@lib/auth"
-import { getOrderById, getTransactionForOrder } from "@/lib/data/orders"
+import { getOrderById } from "@/lib/data/orders"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { shippingAddressSchema } from "@schemas/checkout"
+import { postalAddressSchema } from "@schemas/checkout"
 
 export default async function AccountOrderDetailPage({
   params,
@@ -15,11 +15,7 @@ export default async function AccountOrderDetailPage({
   const user = await requireAuth()
   const { id } = await params
 
-  // Fetch order and associated transaction in parallel
-  const [order, transaction] = await Promise.all([
-    getOrderById(id),
-    getTransactionForOrder(id),
-  ])
+  const order = await getOrderById(id)
 
   if (!order) notFound()
   if (order.user_id !== user.id) notFound()
@@ -32,7 +28,7 @@ export default async function AccountOrderDetailPage({
     return Number.isNaN(date.getTime()) ? null : date
   })()
 
-  const parsedAddress = shippingAddressSchema.safeParse(order.shipping_address)
+  const parsedAddress = postalAddressSchema.safeParse(order.shipping_address)
   const shipping = parsedAddress.success ? parsedAddress.data : null
 
   return (
@@ -96,11 +92,11 @@ export default async function AccountOrderDetailPage({
               {order.payment_method}
             </span>
           </div>
-          {transaction && (
+          {order.gateway_transaction_id && (
             <div className='flex justify-between text-sm text-ink-muted'>
               <span>Reference Code</span>
               <span className='font-mono font-semibold text-ink'>
-                {transaction.receipt_number ?? "Pending"}
+                {order.gateway_transaction_id}
               </span>
             </div>
           )}

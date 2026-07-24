@@ -1,9 +1,13 @@
-import { getUser } from "@lib/auth"
-import { getSessionId } from "@/lib/session"
 import { MPESA_ENABLED } from "@/config"
 import { initiateSTKPush } from "@lib/payments/mpesa"
 import { createRateLimiter } from "@lib/security/rateLimit"
+import {
+  getOrderCallerKey,
+  ownsOrder,
+  resolveOrderCaller,
+} from "@lib/order-ownership.server"
 import { createAdminClient } from "@lib/supabase/admin"
+import { mpesaStkRequestSchema } from "@schemas/payment"
 import { publicOrdersRowSchema } from "@schemas/supazod"
 import { NextResponse } from "next/server"
 import { Effect, queryEffect } from "@/lib/effect"
@@ -12,11 +16,6 @@ const rateLimiter = createRateLimiter("mpesa-stkpush", {
   requests: 3,
   window: "1 m",
 })
-
-// Caller identity: a signed-in user (owns orders via `user_id`) OR a guest with
-// a session cookie (owns orders via `sid`). The DB enforces exactly one owner
-// per order via CHECK (user_id IS NOT NULL OR sid IS NOT NULL).
-type OrderCaller = { userId?: string; sid?: string }
 
 export async function POST(request: Request) {
   // Killswitch: hide M-Pesa during outages without a code deploy. The Safaricom
@@ -34,14 +33,11 @@ export async function POST(request: Request) {
 
   return Effect.runPromise(
     Effect.gen(function* () {
-      // ── Auth (guest-friendly): user OR session id ──────────────────────
-      const user = yield* Effect.promise(() => getUser())
-      const sid = user ? null : yield* Effect.promise(() => getSessionId())
-      if (!user && !sid) {
+      const caller = yield* Effect.promise(() => resolveOrderCaller())
+      const rateLimitKey = getOrderCallerKey(caller)
+      if (!rateLimitKey) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
       }
-      const caller: OrderCaller = user ? { userId: user.id } : { sid: sid! }
-      const rateLimitKey = user?.id ?? sid!
 
       const { success } = yield* Effect.promise(() =>
         rateLimiter.limit(rateLimitKey),
@@ -53,19 +49,16 @@ export async function POST(request: Request) {
         )
       }
 
-      // ── Input ──────────────────────────────────────────────────────────
-      const body = (yield* Effect.promise(() => request.json())) as {
-        phone?: string
-        order_id?: string
-      }
-      const { phone, order_id } = body
-      if (!phone || !order_id) {
+      const body = yield* Effect.promise(() => request.json())
+      const payload = mpesaStkRequestSchema.safeParse(body)
+      if (!payload.success) {
         return NextResponse.json(
           { error: "phone and order_id are required" },
           { status: 400 },
         )
       }
 
+      const { phone, order_id } = payload.data
       const supabase = createAdminClient()
 
       // ── Resolve order (admin client bypasses RLS for guest orders) ───────
@@ -101,12 +94,9 @@ export async function POST(request: Request) {
       if (!parsed.success) {
         return NextResponse.json({ error: "Order not found" }, { status: 404 })
       }
-      const { user_id, sid: orderSid, status, amount_due_now } = parsed.data
+      const { status, amount_due_now } = parsed.data
 
-      // ── Ownership + state guards ─────────────────────────────────────────
-      const ownedByUser = caller.userId != null && user_id === caller.userId
-      const ownedBySession = caller.sid != null && orderSid === caller.sid
-      if (!ownedByUser && !ownedBySession) {
+      if (!ownsOrder(parsed.data, caller)) {
         return NextResponse.json({ error: "Forbidden" }, { status: 403 })
       }
       if (status !== "payment_due") {

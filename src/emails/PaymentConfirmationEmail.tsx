@@ -1,75 +1,147 @@
-import React from "react"
 import { formatPrice } from "@/lib/format"
+import type { PaymentAccountAction } from "@lib/email/send"
+import React from "react"
+import { Section, Text } from "react-email"
 import {
-  Html,
-  Head,
-  Body,
-  Container,
-  Text,
-  Tailwind,
-  Preview,
-} from "react-email"
+  Cta,
+  EmailHeading,
+  EmailLayout,
+  EmailText,
+  InfoCard,
+  InfoRow,
+  Signoff,
+} from "./_components/email-layout"
 
 type PaymentConfirmationProps = {
   userName: string
-  orderId: string
-  amount: number
+  orderNumber: string
+  items: { name: string; quantity: number; total: number }[]
+  subtotal: number
+  shipping: number
+  total: number
+  amountPaid: number
+  balanceDue?: number | undefined
+  isPreorder?: boolean | undefined
   paymentMethod: string
   receiptNumber: string
+  accountAction?: PaymentAccountAction | undefined
+}
+
+const METHOD_LABEL: Record<string, string> = {
+  mpesa: "M-Pesa",
+  paypal: "PayPal",
 }
 
 export const PaymentConfirmationEmail: React.FC<PaymentConfirmationProps> = ({
   userName,
-  orderId,
-  amount,
+  orderNumber,
+  items,
+  subtotal,
+  shipping,
+  total,
+  amountPaid,
+  balanceDue,
+  isPreorder = false,
   paymentMethod,
   receiptNumber,
+  accountAction,
 }) => {
+  const methodLabel = METHOD_LABEL[paymentMethod] ?? paymentMethod
   return (
-    <Html>
-      <Head />
-      <Preview>Funds cleared. Transaction verified.</Preview>
-      <Tailwind>
-        <Body className='bg-[#0f1117] font-sans text-[#f4f4f5] my-auto mx-auto px-2'>
-          <Container className='border border-[#27272a] rounded-lg my-10 mx-auto p-8 w-[465px] bg-[#18181b] shadow-2xl'>
-            <Text className='text-2xl font-black text-white tracking-tight mb-4'>
-              Funds cleared. Transaction verified.
-            </Text>
+    <EmailLayout
+      preview={
+        isPreorder
+          ? `Deposit received for order #${orderNumber}.`
+          : `Payment received for order #${orderNumber}.`
+      }
+    >
+      <EmailHeading>
+        {isPreorder ? "Deposit received" : "Payment received"}
+      </EmailHeading>
+      <EmailText>
+        Thanks, {userName} — here's your receipt for order{" "}
+        <strong className='text-ink'>#{orderNumber}</strong>. We've started
+        getting it ready and will email you at every step.
+      </EmailText>
 
-            <Text className='text-[#a1a1aa] text-base leading-relaxed mb-2'>
-              {userName},
-            </Text>
-            <Text className='text-[#a1a1aa] text-sm mb-4'>
-              Order #{orderId}
-            </Text>
+      <InfoCard>
+        {items.map((item, i) => (
+          <InfoRow
+            key={i}
+            label={
+              item.quantity > 1 ? `${item.name}  ×${item.quantity}` : item.name
+            }
+            value={formatPrice(item.total)}
+            divider={i > 0}
+          />
+        ))}
+        <InfoRow
+          label='Subtotal'
+          value={formatPrice(subtotal)}
+          emphasis='muted'
+          divider
+        />
+        <InfoRow
+          label='Shipping'
+          value={shipping > 0 ? formatPrice(shipping) : "Free"}
+          emphasis='muted'
+        />
+        <InfoRow
+          label='Total'
+          value={formatPrice(total)}
+          emphasis='strong'
+          divider
+        />
+      </InfoCard>
 
-            <div className='bg-[#0b0c0f] p-4 rounded-md mb-4'>
-              <Text className='text-[#a1a1aa] text-xs'>Amount</Text>
-              <Text className='text-white text-lg font-bold'>
-                {formatPrice(amount)}
-              </Text>
-            </div>
+      <InfoCard>
+        <InfoRow
+          label={isPreorder ? "Deposit paid now" : "Amount paid"}
+          value={formatPrice(amountPaid)}
+          emphasis='primary'
+        />
+        {isPreorder && balanceDue != null && balanceDue > 0 && (
+          <InfoRow
+            label='Balance on delivery'
+            value={formatPrice(balanceDue)}
+            emphasis='strong'
+            divider
+          />
+        )}
+        <InfoRow
+          label='Payment method'
+          value={methodLabel}
+          emphasis='strong'
+          divider
+        />
+        <InfoRow
+          label='Reference'
+          value={receiptNumber}
+          emphasis='muted'
+          divider
+        />
+      </InfoCard>
 
-            <div className='bg-[#0b0c0f] p-3 rounded-md mb-4'>
-              <Text className='text-[#a1a1aa] text-xs'>Payment method</Text>
-              <Text className='text-white text-sm font-bold'>
-                {paymentMethod.toUpperCase()}
-              </Text>
-              <Text className='text-[#a1a1aa] text-xs mt-2'>Receipt</Text>
-              <Text className='text-white text-sm font-mono'>
-                {receiptNumber}
-              </Text>
-            </div>
+      {accountAction ? (
+        <Section className='my-5 rounded-box border border-solid border-border bg-sunken p-5 text-center'>
+          <Text className='m-0 mb-1 text-sm font-bold text-ink'>
+            Keep this order with you
+          </Text>
+          <Text className='m-0 mb-4 text-[13px] leading-5 text-ink-muted'>
+            {accountAction.description}
+          </Text>
+          <Cta href={accountAction.url}>{accountAction.label}</Cta>
+        </Section>
+      ) : (
+        <EmailText>
+          No account needed — your order is confirmed and safe with us, and
+          we'll keep you posted by email. Have a question about this order? Just
+          reply to this message and a real person will help.
+        </EmailText>
+      )}
 
-            <Text className='text-[#71717a] text-xs mt-8 pb-4 border-b border-[#27272a]'>
-              By order of,
-              <br />
-              The Pedie Tech Team.
-            </Text>
-          </Container>
-        </Body>
-      </Tailwind>
-    </Html>
+      <Signoff />
+    </EmailLayout>
   )
 }
 

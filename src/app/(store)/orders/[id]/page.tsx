@@ -1,34 +1,28 @@
 import { OrderItemsList } from "@components/orders/order-items"
 import { OrderStatusTimeline } from "@components/orders/status-timeline"
+import { getOrderById } from "@/lib/data/orders"
 import { formatPrice } from "@/lib/format"
-import { getUser } from "@lib/auth"
-import { getOrderById, getTransactionForOrder } from "@/lib/data/orders"
+import { ownsOrder, resolveOrderCaller } from "@lib/order-ownership.server"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { shippingAddressSchema } from "@schemas/checkout"
+import { postalAddressSchema } from "@schemas/checkout"
 
 export default async function OrderPage({
   params,
 }: {
   params: Promise<{ id: string }>
 }) {
-  const user = await getUser()
   const { id } = await params
-
-  // Parallel fetch Order and its associated Transaction
-  const [order, transaction] = await Promise.all([
+  const [caller, order] = await Promise.all([
+    resolveOrderCaller(),
     getOrderById(id),
-    getTransactionForOrder(id),
   ])
 
-  if (!order) {
-    return notFound()
-  }
-  if (user && order.user_id !== user.id) {
+  if (!order || !ownsOrder(order, caller)) {
     return notFound()
   }
 
-  const parsedAddress = shippingAddressSchema.safeParse(order.shipping_address)
+  const parsedAddress = postalAddressSchema.safeParse(order.shipping_address)
   const shipping = parsedAddress.success ? parsedAddress.data : null
 
   return (
@@ -65,17 +59,14 @@ export default async function OrderPage({
               {order.payment_method || "N/A"}
             </p>
           </div>
-          {/* Pull reference from the transaction ledger, preferring receipt_number */}
-          {transaction &&
-            (transaction.receipt_number || transaction.checkout_request_id) && (
-              <div>
-                <span className='text-ink-muted'>Reference</span>
-                <p className='font-mono text-ink'>
-                  {transaction.receipt_number ||
-                    transaction.checkout_request_id}
-                </p>
-              </div>
-            )}
+          {order.gateway_transaction_id && (
+            <div>
+              <span className='text-ink-muted'>Reference</span>
+              <p className='font-mono text-ink'>
+                {order.gateway_transaction_id}
+              </p>
+            </div>
+          )}
         </div>
       </div>
 

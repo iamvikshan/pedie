@@ -1,6 +1,7 @@
 "use client"
 import React from "react"
 import { motion } from "motion/react"
+import { springTransition } from "@lib/motion"
 
 export type TabOption = {
   id: string
@@ -90,7 +91,7 @@ export function AnimatedTabSlider({
               <motion.div
                 layoutId={resolvedLayoutId}
                 className='absolute inset-0 -z-10 rounded-full bg-ink shadow-sm'
-                transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                transition={springTransition}
               />
             )}
           </button>

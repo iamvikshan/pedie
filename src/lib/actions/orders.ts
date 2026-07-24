@@ -1,11 +1,6 @@
 "use server"
 
-import { initiateSTKPush } from "@lib/payments/mpesa"
-import {
-  createPayPalOrder as createPayPalOrderUtil,
-  getApprovalUrl,
-} from "@lib/payments/paypal"
-import { getOrCreateSessionId } from "@lib/session"
+import { getOrCreateSessionId, getSessionId } from "@lib/session"
 import { createClient } from "@lib/supabase/server"
 import { postalAddressSchema } from "@schemas/checkout"
 import {
@@ -15,18 +10,15 @@ import {
 import {
   publicOrderItemsInsertSchema,
   publicOrderItemsRowSchema,
+  z,
 } from "@schemas/supazod"
 import { revalidatePath } from "next/cache"
-import { z } from "zod"
 
 import { rpcEffect, runSafe } from "@/lib/effect"
 
 type ActionResponse = { success: true } | { success: false; error: string }
 
-/**
- * Adds an offer variant to the bag. If the item is already present,
- * increments its quantity.
- */
+/** Adds one unique offer unit to its database-selected bag. */
 function validateOrderItemInput(
   offerId: string,
   quantity: number,
@@ -61,7 +53,8 @@ export async function addOrderItem(
       data: { user },
     } = await supabase.auth.getUser()
 
-    const sessionId = user ? undefined : await getOrCreateSessionId()
+    const sessionId =
+      (await getSessionId()) ?? (user ? null : await getOrCreateSessionId())
 
     // Single fat RPC: the DB resolves the offer's bag (standard vs preorder)
     // from its offer_type, gets/creates that bag, and adds the item. The client
@@ -132,7 +125,8 @@ export async function getBagItemSiblings(
     const {
       data: { user },
     } = await supabase.auth.getUser()
-    const sessionId = user ? undefined : await getOrCreateSessionId()
+    const sessionId =
+      (await getSessionId()) ?? (user ? null : await getOrCreateSessionId())
 
     const siblingArgs: { p_order_item_id: string; p_session_id?: string } = {
       p_order_item_id: validatedOrderItemId,
@@ -197,7 +191,8 @@ export async function removeOrderItem(
     const {
       data: { user },
     } = await supabase.auth.getUser()
-    const sessionId = user ? undefined : await getOrCreateSessionId()
+    const sessionId =
+      (await getSessionId()) ?? (user ? null : await getOrCreateSessionId())
 
     // Guest-safe removal via SECURITY DEFINER RPC. A direct RLS-bound delete
     // silently no-ops for guest bags (owned by sid, not user_id) — the old
@@ -479,175 +474,6 @@ export async function submitOrder(
 }
 
 /**
- * Initiates an M-Pesa STK push payment for an order in 'payment_due' status.
- */
-export async function initiateMpesaPayment(
-  orderId: string,
-): Promise<
-  | { success: true; checkoutRequestId: string }
-  | { success: false; error: string }
-> {
-  try {
-    const validatedOrderId = z.uuid().parse(orderId)
-    const supabase = await createClient()
-
-    // 1. Get the order details
-    const { data: order, error: fetchError } = await supabase
-      .from("orders")
-      .select("amount_due_now, contact_phone, status, order_number")
-      .eq("id", validatedOrderId)
-      .single()
-
-    if (fetchError) {
-      console.error({
-        action: "initiateMpesaPayment.fetchError",
-        orderId: validatedOrderId,
-        error: { code: fetchError.code, message: fetchError.message },
-      })
-      return { success: false, error: "Order not found." }
-    }
-
-    if (order.status !== "payment_due") {
-      return { success: false, error: "Order is not in payment_due status." }
-    }
-
-    if (!order.contact_phone) {
-      return { success: false, error: "Order contact phone is missing." }
-    }
-
-    const amountKes = order.amount_due_now
-    if (amountKes <= 0) {
-      return { success: false, error: "Order amount due must be positive." }
-    }
-
-    // 2. Call initiateSTKPush utility
-    const response = await initiateSTKPush({
-      phone: order.contact_phone,
-      amount: amountKes,
-      orderId: order.order_number ?? validatedOrderId,
-      description: `Order ${order.order_number ?? ""}`,
-    })
-
-    if (response.ResponseCode !== "0") {
-      return {
-        success: false,
-        error: response.ResponseDescription || "STK Push initiation failed.",
-      }
-    }
-
-    // 3. Save checkoutRequestId into gateway_transaction_id so callback can locate the order
-    const { error: updateError } = await supabase
-      .from("orders")
-      .update({
-        gateway_transaction_id: response.CheckoutRequestID,
-        payment_method: "mpesa",
-      })
-      .eq("id", validatedOrderId)
-
-    if (updateError) {
-      console.error(
-        "Failed to update order with checkout request ID:",
-        updateError,
-      )
-      return { success: false, error: "Failed to bind payment reference." }
-    }
-
-    return { success: true, checkoutRequestId: response.CheckoutRequestID }
-  } catch (err) {
-    console.error("Unexpected error in initiateMpesaPayment action:", err)
-    return {
-      success: false,
-      error:
-        err instanceof Error ? err.message : "An unexpected error occurred.",
-    }
-  }
-}
-
-/**
- * Creates a PayPal order for an order in 'payment_due' status and returns its approval URL.
- */
-export async function createPayPalOrder(
-  orderId: string,
-): Promise<
-  | { success: true; paypalOrderId: string; approvalUrl: string }
-  | { success: false; error: string }
-> {
-  try {
-    const validatedOrderId = z.uuid().parse(orderId)
-    const supabase = await createClient()
-
-    const { data: order, error: fetchError } = await supabase
-      .from("orders")
-      .select("amount_due_now, status, order_number, gateway_amount")
-      .eq("id", validatedOrderId)
-      .single()
-
-    if (fetchError) {
-      console.error({
-        action: "createPayPalOrder.fetchError",
-        orderId: validatedOrderId,
-        error: { code: fetchError.code, message: fetchError.message },
-      })
-      return { success: false, error: "Order not found." }
-    }
-
-    if (order.status !== "payment_due") {
-      return { success: false, error: "Order is not in payment_due status." }
-    }
-
-    const gatewayAmount = order.gateway_amount
-    if (gatewayAmount === null || gatewayAmount <= 0) {
-      return { success: false, error: "Order amount due must be positive." }
-    }
-
-    // 2. Call our payment utility
-    const paypalOrder = await createPayPalOrderUtil({
-      gatewayAmount,
-      orderId: order.order_number ?? validatedOrderId,
-      description: `Order ${order.order_number ?? ""}`,
-    })
-
-    const approvalUrl = getApprovalUrl(paypalOrder)
-    if (!approvalUrl) {
-      return {
-        success: false,
-        error: "Failed to generate PayPal approval URL.",
-      }
-    }
-
-    // 3. Bind paypal order ID as the transient gateway transaction reference
-    const { error: updateError } = await supabase
-      .from("orders")
-      .update({
-        gateway_transaction_id: paypalOrder.id,
-        payment_method: "paypal",
-      })
-      .eq("id", validatedOrderId)
-
-    if (updateError) {
-      console.error(
-        "Failed to update order with PayPal reference:",
-        updateError,
-      )
-      return { success: false, error: "Failed to bind payment reference." }
-    }
-
-    return {
-      success: true,
-      paypalOrderId: paypalOrder.id,
-      approvalUrl,
-    }
-  } catch (err) {
-    console.error("Unexpected error in createPayPalOrder action:", err)
-    return {
-      success: false,
-      error:
-        err instanceof Error ? err.message : "An unexpected error occurred.",
-    }
-  }
-}
-
-/**
  * Cancels an order that is in 'payment_due' status, automatically restoring stock and reclaiming promotions.
  */
 export async function cancelOrder(orderId: string): Promise<ActionResponse> {
@@ -675,118 +501,6 @@ export async function cancelOrder(orderId: string): Promise<ActionResponse> {
     return { success: true }
   } catch (err) {
     console.error("Unexpected error in cancelOrder server action:", err)
-    return { success: false, error: "An unexpected error occurred." }
-  }
-}
-
-/**
- * Signs up a guest user with their contact email and links the order to their new profile.
- */
-export async function mergeGuestOrder(): Promise<ActionResponse> {
-  try {
-    const supabase = await createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
-
-    if (!user) {
-      return { success: false, error: "You must be signed in." }
-    }
-
-    const sessionId = await getOrCreateSessionId()
-    const { error } = await supabase.rpc("merge_guest_order", {
-      p_user_id: user.id,
-      p_session_id: sessionId,
-    })
-
-    if (error) {
-      console.error("Failed to merge guest order:", error)
-      return { success: false, error: "Failed to merge your order." }
-    }
-
-    return { success: true }
-  } catch (err) {
-    console.error("Unexpected error in mergeGuestOrder:", err)
-    return { success: false, error: "An unexpected error occurred." }
-  }
-}
-
-export async function registerGuestAndLinkOrder(
-  orderId: string,
-  password: string,
-): Promise<ActionResponse> {
-  const orderIdValidation = z.uuid().safeParse(orderId)
-  if (!orderIdValidation.success) {
-    return { success: false, error: "Invalid order ID." }
-  }
-
-  const passwordValidation = z.string().min(6).safeParse(password)
-  if (!passwordValidation.success) {
-    return { success: false, error: "Password must be at least 6 characters." }
-  }
-
-  try {
-    const supabase = await createClient()
-
-    // 1. Fetch order to get contact_email
-    const { data: order, error: fetchError } = await supabase
-      .from("orders")
-      .select("contact_email, user_id")
-      .eq("id", orderIdValidation.data)
-      .single()
-
-    if (fetchError) {
-      console.error({
-        action: "registerGuestAndLinkOrder",
-        error: { code: fetchError.code, message: fetchError.message },
-      })
-      return { success: false, error: "Order not found." }
-    }
-
-    if (order.user_id) {
-      return {
-        success: false,
-        error: "Order is already linked to a user account.",
-      }
-    }
-
-    if (!order.contact_email) {
-      return { success: false, error: "Contact email is missing on order." }
-    }
-
-    // 2. Sign up user with contact_email and password
-    const { data: signUpData, error: signUpError } = await supabase.auth.signUp(
-      {
-        email: order.contact_email,
-        password: passwordValidation.data,
-      },
-    )
-
-    if (signUpError || !signUpData.user) {
-      console.error("Sign up error:", signUpError)
-      return {
-        success: false,
-        error: signUpError?.message ?? "Sign up failed.",
-      }
-    }
-
-    const newUserId = signUpData.user.id
-
-    // 3. Update the order with the new user_id
-    const { error: updateError } = await supabase
-      .from("orders")
-      .update({ user_id: newUserId })
-      .eq("id", orderIdValidation.data)
-
-    if (updateError) {
-      console.error("Error linking order to user_id:", updateError)
-      return { success: false, error: "Failed to link order to account." }
-    }
-
-    revalidatePath("/checkout/confirmation", "page")
-    return { success: true }
-  } catch (err) {
-    console.error("Unexpected error in registerGuestAndLinkOrder:", err)
     return { success: false, error: "An unexpected error occurred." }
   }
 }

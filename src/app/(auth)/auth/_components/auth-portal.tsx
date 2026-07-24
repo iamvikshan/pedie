@@ -12,6 +12,7 @@ import { TbArrowLeft } from "react-icons/tb"
 type AuthPortalProps = {
   initialTab?: "signin" | "signup"
   redirectTo?: string | undefined
+  defaultEmail?: string | undefined
   nonce?: string | undefined
 }
 
@@ -20,29 +21,18 @@ const AUTH_TABS = [
   { id: "signup", label: "Sign Up" },
 ]
 
-const FORM_TRANSITION = { duration: 0.25 }
-const IMAGE_TRANSITION = { duration: 0.4 }
-const TAG_TRANSITION = { duration: 0.3 }
-
-const FORM_SIGNIN_INITIAL = { opacity: 0, x: -20 }
-const FORM_SIGNIN_ANIMATE = { opacity: 1, x: 0 }
-const FORM_SIGNIN_EXIT = { opacity: 0, x: 20 }
-
-const FORM_SIGNUP_INITIAL = { opacity: 0, x: 20 }
-const FORM_SIGNUP_ANIMATE = { opacity: 1, x: 0 }
-const FORM_SIGNUP_EXIT = { opacity: 0, x: -20 }
-
-const IMAGE_INITIAL = { opacity: 0, scale: 1.05 }
-const IMAGE_ANIMATE = { opacity: 1, scale: 1 }
-const IMAGE_EXIT = { opacity: 0, scale: 1.05 }
-
-const TAG_INITIAL = { opacity: 0, y: 15 }
-const TAG_ANIMATE = { opacity: 1, y: 0 }
-const TAG_EXIT = { opacity: 0, y: -15 }
+import {
+  easeTransition,
+  fadeInUp,
+  scaleFadeVariants,
+  tabSlideLeftVariants,
+  tabSlideRightVariants,
+} from "@lib/motion"
 
 export function AuthPortal({
   initialTab = "signin",
   redirectTo,
+  defaultEmail,
   nonce,
 }: AuthPortalProps) {
   const [activeTab, setActiveTab] = useState<"signin" | "signup">(initialTab)
@@ -98,12 +88,17 @@ export function AuthPortal({
                   id='panel-signin'
                   role='tabpanel'
                   aria-labelledby='tab-signin'
-                  initial={FORM_SIGNIN_INITIAL}
-                  animate={FORM_SIGNIN_ANIMATE}
-                  exit={FORM_SIGNIN_EXIT}
-                  transition={FORM_TRANSITION}
+                  variants={tabSlideLeftVariants}
+                  initial='hidden'
+                  animate='visible'
+                  exit='exit'
+                  transition={easeTransition}
                 >
-                  <SignInForm redirectTo={redirectTo} nonce={nonce} />
+                  <SignInForm
+                    redirectTo={redirectTo}
+                    defaultEmail={defaultEmail}
+                    nonce={nonce}
+                  />
                 </motion.div>
               ) : (
                 <motion.div
@@ -111,12 +106,17 @@ export function AuthPortal({
                   id='panel-signup'
                   role='tabpanel'
                   aria-labelledby='tab-signup'
-                  initial={FORM_SIGNUP_INITIAL}
-                  animate={FORM_SIGNUP_ANIMATE}
-                  exit={FORM_SIGNUP_EXIT}
-                  transition={FORM_TRANSITION}
+                  variants={tabSlideRightVariants}
+                  initial='hidden'
+                  animate='visible'
+                  exit='exit'
+                  transition={easeTransition}
                 >
-                  <SignUpForm redirectTo={redirectTo} nonce={nonce} />
+                  <SignUpForm
+                    redirectTo={redirectTo}
+                    defaultEmail={defaultEmail}
+                    nonce={nonce}
+                  />
                 </motion.div>
               )}
             </AnimatePresence>
@@ -131,10 +131,11 @@ export function AuthPortal({
           {isSignIn ? (
             <motion.div
               key='signin-img'
-              initial={IMAGE_INITIAL}
-              animate={IMAGE_ANIMATE}
-              exit={IMAGE_EXIT}
-              transition={IMAGE_TRANSITION}
+              variants={scaleFadeVariants}
+              initial='hidden'
+              animate='visible'
+              exit='exit'
+              transition={easeTransition}
               className='absolute inset-0 h-full w-full'
             >
               <Image
@@ -149,10 +150,11 @@ export function AuthPortal({
           ) : (
             <motion.div
               key='signup-img'
-              initial={IMAGE_INITIAL}
-              animate={IMAGE_ANIMATE}
-              exit={IMAGE_EXIT}
-              transition={IMAGE_TRANSITION}
+              variants={scaleFadeVariants}
+              initial='hidden'
+              animate='visible'
+              exit='exit'
+              transition={easeTransition}
               className='absolute inset-0 h-full w-full'
             >
               <Image
@@ -176,10 +178,11 @@ export function AuthPortal({
             {isSignIn ? (
               <motion.div
                 key='signin-tag'
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -15 }}
-                transition={TAG_TRANSITION}
+                variants={fadeInUp}
+                initial='hidden'
+                animate='visible'
+                exit='hidden'
+                transition={easeTransition}
                 className='glass max-w-md rounded-3xl p-8'
               >
                 <span className='mb-3 inline-block rounded-full bg-primary px-3 py-1 text-xs font-bold uppercase tracking-wider text-on-primary'>
@@ -197,10 +200,11 @@ export function AuthPortal({
             ) : (
               <motion.div
                 key='signup-tag'
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -15 }}
-                transition={TAG_TRANSITION}
+                variants={fadeInUp}
+                initial='hidden'
+                animate='visible'
+                exit='hidden'
+                transition={easeTransition}
                 className='glass max-w-md rounded-3xl p-8'
               >
                 <span className='mb-3 inline-block rounded-full bg-badge-premium px-3 py-1 text-xs font-bold uppercase tracking-wider text-on-primary'>

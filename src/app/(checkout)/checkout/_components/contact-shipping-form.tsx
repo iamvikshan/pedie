@@ -180,6 +180,9 @@ export function ContactForm({
             className='block text-sm font-medium text-ink mb-1'
           >
             Email Address
+            <span className='text-error font-medium ml-0.5' aria-hidden='true'>
+              *
+            </span>
           </label>
           <Input
             id='contact_email'
@@ -202,6 +205,9 @@ export function ContactForm({
             className='block text-sm font-medium text-ink mb-1'
           >
             Contact Phone Number
+            <span className='text-error font-medium ml-0.5' aria-hidden='true'>
+              *
+            </span>
           </label>
           <Input
             id='contact_phone'
@@ -566,6 +572,9 @@ export function ShippingForm({
             className='block text-sm font-medium text-ink mb-1'
           >
             Recipient Full Name
+            <span className='text-error font-medium ml-0.5' aria-hidden='true'>
+              *
+            </span>
           </label>
           <Input
             id='recipient_name'
@@ -588,6 +597,9 @@ export function ShippingForm({
             className='block text-sm font-medium text-ink mb-1'
           >
             Recipient Phone Number
+            <span className='text-error font-medium ml-0.5' aria-hidden='true'>
+              *
+            </span>
           </label>
           <Input
             id='recipient_phone'
@@ -612,6 +624,9 @@ export function ShippingForm({
             className='block text-sm font-medium text-ink mb-1'
           >
             Street Address / Road
+            <span className='text-error font-medium ml-0.5' aria-hidden='true'>
+              *
+            </span>
           </label>
           <Input
             id='road_or_street'
@@ -634,6 +649,9 @@ export function ShippingForm({
             className='block text-sm font-medium text-ink mb-1'
           >
             Delivery Landmark
+            <span className='text-error font-medium ml-0.5' aria-hidden='true'>
+              *
+            </span>
           </label>
           <Input
             id='landmark'
@@ -658,6 +676,9 @@ export function ShippingForm({
             className='block text-sm font-medium text-ink mb-1'
           >
             City or Town
+            <span className='text-error font-medium ml-0.5' aria-hidden='true'>
+              *
+            </span>
           </label>
           <Input
             id='city_or_town'
@@ -680,6 +701,9 @@ export function ShippingForm({
             className='block text-sm font-medium text-ink mb-1'
           >
             County
+            <span className='text-error font-medium ml-0.5' aria-hidden='true'>
+              *
+            </span>
           </label>
           <Dropdown
             name='county'

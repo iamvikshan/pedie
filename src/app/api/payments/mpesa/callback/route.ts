@@ -1,11 +1,10 @@
 import { getOrderByPaymentRef } from "@/lib/data/orders"
-import { sendPaymentConfirmation } from "@lib/email/send"
-import { formatUserName } from "@lib/utils/user"
+import { sendOrderPaymentConfirmation } from "@lib/email/payment-confirmation"
 import type { STKCallback } from "@lib/payments/mpesa"
 import { parseCallback } from "@lib/payments/mpesa"
 import { createAdminClient } from "@lib/supabase/admin"
 import type { Json } from "@app-types/supabase"
-import { NextResponse } from "next/server"
+import { after, NextResponse } from "next/server"
 
 const TERMINAL_STATES = new Set(["processing", "delivered", "cancelled"])
 
@@ -62,7 +61,7 @@ export async function POST(request: Request) {
     if (result.success) {
       // Update order table columns with the receipt number and raw payload metadata
       // (The database handle_order_payment_state_transition trigger automatically transitions status to 'processing')
-      await supabase
+      const { error: updateError } = await supabase
         .from("orders")
         .update({
           gateway_transaction_id:
@@ -76,37 +75,22 @@ export async function POST(request: Request) {
         })
         .eq("id", order.id)
 
-      if (order.user_id) {
-        const userId = order.user_id
-        void (async () => {
-          try {
-            const { data: userData } =
-              await supabase.auth.admin.getUserById(userId)
-            if (userData.user?.email) {
-              const meta = userData.user.user_metadata as Record<
-                string,
-                unknown
-              >
-              await sendPaymentConfirmation(userData.user.email, {
-                userName: formatUserName(
-                  meta.first_name as string | undefined,
-                  meta.last_name as string | undefined,
-                  meta.full_name as string | undefined,
-                ),
-                orderId: order.id,
-                amount: order.amount_due_now,
-                paymentMethod: "mpesa",
-                receiptNumber: result.mpesaReceiptNumber ?? "N/A",
-              })
-            }
-          } catch (err) {
-            console.error(
-              "Failed to send M-Pesa payment confirmation email:",
-              err,
-            )
-          }
-        })()
+      if (updateError) {
+        console.error("M-Pesa payment state persistence failed", {
+          error: { code: updateError.code, message: updateError.message },
+          context: { function: "POST", orderId: order.id },
+        })
+        return NextResponse.json({ ResultCode: 0, ResultDesc: "Accepted" })
       }
+
+      // after(): the receipt send runs past the fast Safaricom 200 ack instead
+      // of being killed on serverless teardown.
+      after(() =>
+        sendOrderPaymentConfirmation(order, {
+          method: "mpesa",
+          receiptNumber: result.mpesaReceiptNumber ?? "N/A",
+        }),
+      )
     } else {
       console.warn("M-Pesa payment failed:", result.resultDesc)
     }

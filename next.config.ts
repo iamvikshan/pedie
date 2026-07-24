@@ -1,5 +1,6 @@
 import type { NextConfig } from "next"
 import { SUPABASE_HOSTNAME, CDN_HOSTNAME } from "./src/config"
+import { buildContentSecurityPolicy } from "./src/config/csp"
 
 const nextConfig: NextConfig = {
   output: "standalone",
@@ -34,24 +35,12 @@ const nextConfig: NextConfig = {
   },
   allowedDevOrigins: ["local-origin.dev", "*.local-origin.dev", "127.0.0.1"],
   headers() {
-    const vercelScripts = "https://va.vercel-scripts.com"
-    const cspHeader = [
-      "default-src 'self'",
-      `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com ${vercelScripts}`,
-      "style-src 'self' 'unsafe-inline'",
-      `img-src 'self' blob: data: https://${SUPABASE_HOSTNAME} https://${CDN_HOSTNAME}`,
-      "font-src 'self' data:",
-      `connect-src 'self' https://${SUPABASE_HOSTNAME} wss://${SUPABASE_HOSTNAME} https://api.paypal.com https://api-m.sandbox.paypal.com https://challenges.cloudflare.com https://vitals.vercel-insights.com`,
-      "frame-src 'self' https://www.sandbox.paypal.com https://www.paypal.com https://challenges.cloudflare.com",
-      "media-src 'self'",
-      "object-src 'none'",
-      "base-uri 'self'",
-      "form-action 'self'",
-      "frame-ancestors 'none'",
-      "upgrade-insecure-requests",
-    ]
-      .join("; ")
-      .trim()
+    const cspHeader = buildContentSecurityPolicy({
+      supabaseHostname: SUPABASE_HOSTNAME,
+      cdnHostname: CDN_HOSTNAME,
+      includeVercelToolbar: process.env.VERCEL_ENV === "preview",
+      isDev: process.env.NODE_ENV === "development",
+    })
 
     return [
       {

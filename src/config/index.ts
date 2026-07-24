@@ -1,16 +1,16 @@
-import { publicConfigSchema } from "./schema"
+import {
+  resolveBrowserEnvironment,
+  resolveServerEnvironment,
+} from "./environment"
 import { localConfig } from "./envs/local"
+import { previewConfig } from "./envs/preview"
 import { productionConfig } from "./envs/production"
+import { publicConfigSchema } from "./schema"
 
-function detectEnvironment(): "local" | "production" {
-  if (typeof window === "undefined") {
-    if (process.env.VERCEL_ENV === "production") return "production"
-    if (process.env.NODE_ENV === "production") return "production"
-    return "local"
-  }
-  const host = window.location.hostname
-  if (host === "localhost" || host === "127.0.0.1") return "local"
-  return "production"
+function detectEnvironment() {
+  return typeof window === "undefined"
+    ? resolveServerEnvironment(process.env.VERCEL_ENV, process.env.NODE_ENV)
+    : resolveBrowserEnvironment(window.location.hostname)
 }
 
 const sharedConfig = {
@@ -18,8 +18,8 @@ const sharedConfig = {
   siteDescription:
     "Shop quality refurbished smartphones and electronics in Kenya at Pedie. 100% functional devices backed by 3-12 month warranty, guaranteed battery health ≥80%, GSMA-level blacklist check, and real photos of actual units.",
   cdnUrl: "https://stuff.pedie.tech",
-  resendSenderEmail: "noreply@pedie.com",
-  supportEmail: "pedietech@gmail.com",
+  resendSenderEmail: "support@pedie.tech",
+  supportEmail: "support@pedie.tech",
   whatsappNumber: "+254799020421",
   socialUrls: {
     x: "https://x.com/thepedie",
@@ -40,6 +40,7 @@ const sharedConfig = {
 
 const envConfigs = {
   local: { ...sharedConfig, ...localConfig },
+  preview: { ...sharedConfig, ...previewConfig },
   production: { ...sharedConfig, ...productionConfig },
 }
 
@@ -71,17 +72,9 @@ export const CDN_HOSTNAME = new URL(CDN_URL).hostname
 
 export function getSiteUrl(): string {
   if (typeof window !== "undefined") {
-    const { hostname, origin } = window.location
-    if (hostname === "localhost" || hostname === "127.0.0.1") {
-      return origin
-    }
-    if (
-      hostname.endsWith(".vercel.app") &&
-      !hostname.startsWith("pedie-store-")
-    ) {
-      return origin
-    }
-    return config.siteUrl
+    return CURRENT_ENV === "production"
+      ? config.siteUrl
+      : window.location.origin
   }
 
   if (

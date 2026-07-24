@@ -11,24 +11,31 @@ import { OrderSummary } from "./_components/order-summary"
 import { PaymentRecovery } from "./_components/payment-recovery"
 import { CheckoutTrust } from "./_components/checkout-trust"
 
+async function resolveOrderId(
+  orderIdParam: string | string[] | undefined,
+  userId: string | undefined,
+  sessionId: string | null,
+): Promise<string> {
+  const targetOrderId = Array.isArray(orderIdParam)
+    ? orderIdParam[0]
+    : orderIdParam
+  if (targetOrderId) return targetOrderId
+
+  const rpcResult = await getOrCreateActiveOrder(userId, sessionId ?? undefined)
+  if (!rpcResult) redirect("/")
+  return rpcResult.order_id
+}
+
 async function resolveAndVerifyOrder(
   orderIdParam: string | string[] | undefined,
   user: { id: string } | null,
   sessionId: string | null,
 ) {
-  const targetOrderId = Array.isArray(orderIdParam)
-    ? orderIdParam[0]
-    : orderIdParam
-  let resolvedOrderId = targetOrderId
-
-  if (!resolvedOrderId) {
-    const rpcResult = await getOrCreateActiveOrder(
-      user?.id,
-      sessionId ?? undefined,
-    )
-    if (!rpcResult) redirect("/")
-    resolvedOrderId = rpcResult.order_id
-  }
+  const resolvedOrderId = await resolveOrderId(
+    orderIdParam,
+    user?.id,
+    sessionId,
+  )
 
   const [activeOrder, prefillData] = await Promise.all([
     getActiveOrder(resolvedOrderId),
@@ -48,9 +55,6 @@ async function resolveAndVerifyOrder(
     redirect("/")
   }
 
-  // Only an empty BAG is worth bouncing home. A payment_due order (mid-payment
-  // or a resumed one) must render the payment step even if its live subtotal
-  // reads oddly — never redirect it home (that manifested as an "emptied bag").
   if (order.status === "bag" && (!totals.subtotal || totals.subtotal === 0)) {
     redirect("/")
   }
@@ -80,11 +84,6 @@ export default async function CheckoutPage({
       <div className='grid grid-cols-1 gap-10 lg:grid-cols-12'>
         {/* Checkout Flow Column */}
         <div className='lg:col-span-8 space-y-6'>
-          {/* Recovery banner is for a genuinely INCOMPLETE payment — one that
-              was initiated (gateway_transaction_id set) but never finished, so
-              a returning shopper can resume or cancel. It must NOT show on a
-              fresh order that merely reached the payment step, which is why we
-              gate on gateway_transaction_id rather than status alone. */}
           {status === "payment_due" && order.gateway_transaction_id && (
             <PaymentRecovery
               orderId={order.id}

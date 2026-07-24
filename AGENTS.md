@@ -370,6 +370,21 @@ existing patterns. No bulk rewrites.
   proper typing is forbidden. Only `offers.metadata` and
   `orders.payment_metadata` are authorized JSONB columns. All other JSONB is
   corrected at the SQL level.
+- **Inline Primitives:** Hand-rolled buttons, links, and inputs are forbidden.
+  Every `<button>`, `<a>`/`Link`, and `<input>` comes from the primitive store —
+  `Button` in `src/components/ui/` and the field primitives in
+  `src/components/ui/inputs/` (`Input`, `Dropdown`, `Checkbox`, `Textarea`,
+  ...). A component that needs something a primitive lacks extends the primitive
+  with a new variant/prop; it never re-styles a raw element inline. Route-level
+  components are shells that compose primitives, not places to re-implement
+  chrome. The search bar is the canonical shell: its glass pill owns the chrome,
+  the nested `Input` is `variant="bare"`.
+- **Inline Motion:** Ad-hoc animation is forbidden. Every `Variants` and
+  `Transition` is imported from `src/lib/motion.ts` (`fadeInUp`,
+  `popoverVariants`, `springTransition`, `drawerSlideVariants`, ...). Components
+  never define animation objects inline. If an animation does not exist, extend
+  `motion.ts` with a named export and consume it, so motion stays consistent and
+  tunable in one place.
 
 ### YAGNI and Speculative Coding
 

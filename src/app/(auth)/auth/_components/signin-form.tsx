@@ -3,6 +3,7 @@
 import { GoogleIcon } from "@/app/(auth)/auth/_components/google-icon"
 import { Input } from "@/components/ui/inputs/field"
 import { config, getSiteUrl } from "@/config"
+import { claimGuestOrders } from "@lib/actions/order-claim"
 import { Alert } from "@components/ui/alert"
 import { Button } from "@components/ui/button"
 import { createClient } from "@lib/supabase/client"
@@ -13,12 +14,17 @@ import { useCallback, useState } from "react"
 
 type SignInFormProps = {
   redirectTo?: string | undefined
+  defaultEmail?: string | undefined
   nonce?: string | undefined
 }
 
-export function SignInForm({ redirectTo, nonce }: SignInFormProps) {
+export function SignInForm({
+  redirectTo,
+  defaultEmail = "",
+  nonce,
+}: SignInFormProps) {
   const router = useRouter()
-  const [identifier, setIdentifier] = useState("")
+  const [identifier, setIdentifier] = useState(defaultEmail)
   const [password, setPassword] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -43,6 +49,15 @@ export function SignInForm({ redirectTo, nonce }: SignInFormProps) {
           setError(error.message)
           setLoading(false)
           return
+        }
+
+        const claimResult = await claimGuestOrders()
+        if (!claimResult.success) {
+          // INTENTIONAL: claim failure is best-effort; auth succeeded, so proceed.
+          console.warn("Guest order claim failed post-signin", {
+            error: claimResult.error,
+            context: { function: "SignInForm.handleEmailSignIn" },
+          })
         }
 
         router.push(redirectTo ?? "/")

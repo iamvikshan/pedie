@@ -8,6 +8,7 @@ import {
   TbChevronDown,
 } from "react-icons/tb"
 import { URLS } from "@/config"
+import { BrandPlate, MpesaMark, PaypalMark } from "@components/ui/brand-logos"
 import { FooterNewsletter } from "./footer-newsletter"
 
 export const FOOTER_LINKS = [
@@ -117,12 +118,12 @@ export function Footer() {
           </p>
 
           <div className='flex items-center gap-3'>
-            <span className='flex h-8 items-center justify-center rounded-md border border-brand-mpesa/20 bg-brand-mpesa/10 px-3 text-xs font-bold tracking-wide text-brand-mpesa'>
-              M-PESA
-            </span>
-            <span className='flex h-8 items-center justify-center rounded-md border border-brand-paypal/20 bg-brand-paypal/10 px-3 text-xs font-bold tracking-wide text-brand-paypal'>
-              PayPal
-            </span>
+            <BrandPlate label='M-Pesa'>
+              <MpesaMark height={18} />
+            </BrandPlate>
+            <BrandPlate label='PayPal'>
+              <PaypalMark height={18} />
+            </BrandPlate>
           </div>
 
           <div className='flex items-center gap-5 text-ink-muted'>

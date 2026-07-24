@@ -12,13 +12,18 @@ import { useCallback, useState } from "react"
 
 type SignUpFormProps = {
   redirectTo?: string | undefined
+  defaultEmail?: string | undefined
   nonce?: string | undefined
 }
 
-export function SignUpForm({ redirectTo, nonce }: SignUpFormProps) {
+export function SignUpForm({
+  redirectTo,
+  defaultEmail = "",
+  nonce,
+}: SignUpFormProps) {
   const [firstName, setFirstName] = useState("")
   const [lastName, setLastName] = useState("")
-  const [email, setEmail] = useState("")
+  const [email, setEmail] = useState(defaultEmail)
   const [password, setPassword] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -47,10 +52,9 @@ export function SignUpForm({ redirectTo, nonce }: SignUpFormProps) {
       })
 
       if (error) {
-        // Handle account linking scenario
         if (error.message.includes("already registered")) {
           setError(
-            "An account with this email already exists. Try signing in instead, or use Google if you signed up with Google.",
+            "Use the Sign In tab if this email already has an account. Otherwise, try creating the account again.",
           )
         } else {
           setError(error.message)
@@ -88,11 +92,13 @@ export function SignUpForm({ redirectTo, nonce }: SignUpFormProps) {
         variant='success'
         className='border border-primary/30 p-6 text-center'
       >
-        <h2 className='text-lg font-semibold text-ink'>Check your email</h2>
+        <h2 className='text-lg font-semibold text-ink'>
+          Continue with your email
+        </h2>
         <p className='mt-2 text-sm text-ink-muted'>
-          We&apos;ve sent a confirmation link to{" "}
-          <strong className='text-ink'>{email}</strong>. Click the link to
-          activate your account.
+          If <strong className='text-ink'>{email}</strong> is new, use the
+          confirmation link we sent. If it already has an account, switch to
+          Sign In. The order links only after authentication.
         </p>
       </Alert>
     )

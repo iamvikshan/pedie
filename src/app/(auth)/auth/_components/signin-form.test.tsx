@@ -18,6 +18,12 @@ beforeAll(async () => {
 
 // Mock supabase client
 beforeAll(async () => {
+  await mock.module("@lib/actions/order-claim", () => ({
+    claimGuestOrders: mock(() => Promise.resolve({ success: true })),
+  }))
+})
+
+beforeAll(async () => {
   await mock.module("@lib/supabase/client", () => ({
     createClient: mock(() => ({
       auth: {
@@ -48,6 +54,14 @@ describe("SignInForm", () => {
     expect(html).toContain("password")
     expect(html).toContain("Email")
     expect(html).toContain("Password")
+  })
+
+  test("prefills the checkout contact email", async () => {
+    const { SignInForm } =
+      await import("@/app/(auth)/auth/_components/signin-form")
+    const html = renderToString(<SignInForm defaultEmail='buyer@example.com' />)
+
+    expect(html).toContain('value="buyer@example.com"')
   })
 
   test("renders Google sign in button", async () => {

@@ -117,9 +117,13 @@ PayPal requires capturing payments on the server to prevent front-end tampering.
   the `orders` table. Subsequent profile address updates will never modify
   history.
 - **PKCE Session Cart Merging**: If a customer populates their bag anonymously,
-  items are linked to a guest token. Upon authenticate/login events, client
-  stores trigger the `merge_guest_order` RPC. This moves the guest order items
-  to the user's permanent shopping bag.
+  items are linked to a guest token. Upon authentication/login events, client
+  stores trigger the Supabase RPC `merge_guest_order`. This moves the guest
+  order items to the user's permanent shopping bag.
+- **Guest Checkout Identity Hardening**: Guest order claims are now tied to a
+  unique `payment_identity` hash. Guest accounts verified via payment status are
+  securely mapped to temporary claims that are promoted to full user accounts
+  upon account registration completion.
 
 ---
 

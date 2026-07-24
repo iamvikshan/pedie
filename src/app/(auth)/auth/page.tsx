@@ -1,5 +1,8 @@
 import { AuthPortal } from "@/app/(auth)/auth/_components/auth-portal"
 import { getUser } from "@lib/auth"
+import { claimGuestOrdersForUser } from "@lib/order-claim"
+import { clearSessionId, getSessionId } from "@lib/session"
+import { createClient } from "@lib/supabase/server"
 import type { Metadata } from "next"
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
@@ -13,19 +16,41 @@ export const metadata: Metadata = {
 export default async function AuthPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; error?: string; tab?: string }>
+  searchParams: Promise<{
+    next?: string
+    error?: string
+    tab?: string
+    email?: string
+  }>
 }) {
+  const { next, tab, email } = await searchParams
+  const redirectTo =
+    next?.startsWith("/") && !next.startsWith("//") ? next : "/account"
   const user = await getUser()
   if (user) {
-    redirect("/account")
+    const [supabase, sessionId] = await Promise.all([
+      createClient(),
+      getSessionId(),
+    ])
+    const claimResult = await claimGuestOrdersForUser(
+      supabase,
+      user.id,
+      sessionId,
+    )
+    if (claimResult.success && sessionId) await clearSessionId()
+    redirect(redirectTo)
   }
 
-  const { next, tab } = await searchParams
-  const redirectTo = next ?? "/account"
   const initialTab = tab === "signup" ? "signup" : "signin"
+  const defaultEmail = email?.trim() ?? ""
   const nonce = (await headers()).get("x-nonce") ?? undefined
 
   return (
-    <AuthPortal initialTab={initialTab} redirectTo={redirectTo} nonce={nonce} />
+    <AuthPortal
+      initialTab={initialTab}
+      redirectTo={redirectTo}
+      defaultEmail={defaultEmail}
+      nonce={nonce}
+    />
   )
 }

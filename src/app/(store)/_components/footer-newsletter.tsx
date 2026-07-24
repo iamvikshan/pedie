@@ -5,6 +5,7 @@ import type { SyntheticEvent } from "react"
 import { TbArrowRight } from "react-icons/tb"
 import { useNewsletter } from "@/hooks/useNewsletter"
 import { Button } from "@components/ui/button"
+import { Input } from "@components/ui/inputs/field"
 
 export function FooterNewsletter() {
   const { email, setEmail, status, subscribe } = useNewsletter()
@@ -44,13 +45,13 @@ export function FooterNewsletter() {
         <label htmlFor='footer-newsletter-email' className='sr-only'>
           Email address
         </label>
-        <input
+        <Input
           id='footer-newsletter-email'
           type='email'
           value={email}
           onChange={handleEmailChange}
           placeholder='Enter your email address'
-          className='h-12 flex-1 bg-transparent pl-5 pr-32 text-sm text-ink placeholder:text-ink-muted focus:outline-none'
+          className='h-12 flex-1 border-none bg-transparent pl-5 pr-32 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:ring-0'
           required
           disabled={status === "loading" || status === "success"}
         />

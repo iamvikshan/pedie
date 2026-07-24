@@ -94,7 +94,6 @@ beforeAll(async () => {
   await mock.module("@data/orders", () => ({
     getOrdersByUser: mockGetOrdersByUser,
     getOrderById: mockGetOrderById,
-    getTransactionForOrder: mock(() => Promise.resolve(null)),
     createOrder: mock(() =>
       Promise.resolve({ id: "order-1", status: "pending" }),
     ),

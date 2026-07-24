@@ -19,7 +19,7 @@ export type MpesaTokenResponse = {
 }
 
 /** Get OAuth access token */
-export async function getOAuthToken(): Promise<string> {
+async function getOAuthToken(): Promise<string> {
   const consumerKey = process.env.MPESA_CONSUMER_KEY
   const consumerSecret = process.env.MPESA_CONSUMER_SECRET
   if (!consumerKey || !consumerSecret) {

@@ -1,7 +1,14 @@
 import type { MetadataRoute } from "next"
-import { SITE_URL } from "@/config"
+import { CURRENT_ENV, SITE_URL } from "@/config"
+import { isIndexableEnvironment } from "@/config/environment"
 
 export default function robots(): MetadataRoute.Robots {
+  if (!isIndexableEnvironment(CURRENT_ENV)) {
+    return {
+      rules: [{ userAgent: "*", disallow: "/" }],
+    }
+  }
+
   return {
     rules: [
       {

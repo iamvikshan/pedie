@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useMemo, useCallback } from "react"
+import { Input } from "@components/ui/inputs/field"
 
 type RangeSliderProps = {
   min: number
@@ -135,7 +136,7 @@ export function RangeSlider({
           <span className='pointer-events-none shrink-0 select-none text-[10px] font-bold uppercase tracking-wider text-ink-muted transition-colors group-focus-within:text-primary'>
             Min
           </span>
-          <input
+          <Input
             type='number'
             min={min}
             max={max}
@@ -143,7 +144,7 @@ export function RangeSlider({
             onChange={handleMinTextChange}
             onBlur={handleInputCommit}
             onKeyDown={handleKeyDown}
-            className='hide-spin-button w-full bg-transparent p-0 text-sm font-semibold text-ink outline-none'
+            className='hide-spin-button w-full border-none bg-transparent p-0 text-sm font-semibold text-ink outline-none focus:ring-0'
             aria-label='Minimum price'
           />
         </div>
@@ -155,7 +156,7 @@ export function RangeSlider({
           <span className='pointer-events-none shrink-0 select-none text-[10px] font-bold uppercase tracking-wider text-ink-muted transition-colors group-focus-within:text-primary'>
             Max
           </span>
-          <input
+          <Input
             type='number'
             min={min}
             max={max}
@@ -163,7 +164,7 @@ export function RangeSlider({
             onChange={handleMaxTextChange}
             onBlur={handleInputCommit}
             onKeyDown={handleKeyDown}
-            className='hide-spin-button w-full bg-transparent p-0 text-sm font-semibold text-ink outline-none'
+            className='hide-spin-button w-full border-none bg-transparent p-0 text-sm font-semibold text-ink outline-none focus:ring-0'
             aria-label='Maximum price'
           />
         </div>

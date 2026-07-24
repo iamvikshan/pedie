@@ -6,7 +6,8 @@ import { AnimatePresence, motion, type PanInfo } from "motion/react"
 import { TbX } from "react-icons/tb"
 import { useDismiss } from "@/hooks/useDismiss"
 import { Overlay } from "@/components/ui/overlay"
-import { springTransition } from "@lib/motion"
+import { Button } from "@components/ui/button"
+import { drawerSlideVariants, springTransition } from "@lib/motion"
 
 type GlassDrawerProps = {
   isOpen: boolean
@@ -47,12 +48,6 @@ export function GlassDrawer({
 
   if (!mounted) return null
 
-  const slideVariants = {
-    right: { initial: { x: "100%" }, animate: { x: 0 }, exit: { x: "100%" } },
-    left: { initial: { x: "-100%" }, animate: { x: 0 }, exit: { x: "-100%" } },
-    bottom: { initial: { y: "100%" }, animate: { y: 0 }, exit: { y: "100%" } },
-  }
-
   const layoutClasses = {
     right:
       "fixed bottom-0 right-0 top-0 w-full max-w-md border-l border-border/50 rounded-l-3xl shadow-2xl",
@@ -79,7 +74,7 @@ export function GlassDrawer({
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            {...slideVariants[side]}
+            {...drawerSlideVariants[side]}
             {...dragProps}
             transition={springTransition}
             className={`${layoutClasses[side]} z-[71] flex flex-col bg-surface`}
@@ -94,13 +89,15 @@ export function GlassDrawer({
             <div className='flex shrink-0 items-center justify-between border-b border-border/50 px-6 py-4 bg-surface-variant/10'>
               <div className='flex-1'>{header}</div>
 
-              <button
+              <Button
                 onClick={onClose}
-                className='ml-4 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-variant hover:text-ink active:scale-95'
+                variant='ghost'
+                size='icon'
                 aria-label='Close drawer'
+                className='ml-4 shrink-0 rounded-full'
               >
                 <TbX className='h-5 w-5' />
-              </button>
+              </Button>
             </div>
 
             {/* Content area */}
