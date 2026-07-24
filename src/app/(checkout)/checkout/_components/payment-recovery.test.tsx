@@ -111,4 +111,19 @@ describe("PaymentRecovery Component", () => {
     expect(screen.getByText("Complete Payment via M-Pesa")).toBeInTheDocument()
     expect(screen.getByPlaceholderText(/\+254 7XX/i)).toBeInTheDocument()
   })
+
+  test("displays disabled provider message when retry is attempted on disabled gateway", () => {
+    const disabledOrder = {
+      ...dummyOrder,
+      payment_method: "unknown_provider",
+    }
+    renderPaymentRecovery(disabledOrder)
+
+    const retryBtn = screen.getByRole("button", { name: /retry payment/i })
+    fireEvent.click(retryBtn)
+
+    expect(
+      screen.getByText(/payment method is currently unavailable/i),
+    ).toBeInTheDocument()
+  })
 })

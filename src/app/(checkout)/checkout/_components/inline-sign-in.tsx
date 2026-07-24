@@ -75,8 +75,11 @@ export function InlineSignIn({ onDismiss }: InlineSignInProps) {
 
         const claimResult = await claimGuestOrders()
         if (!claimResult.success) {
-          setError(claimResult.error)
-          return
+          // INTENTIONAL: claim failure is best-effort; auth succeeded, so proceed.
+          console.warn("Guest order claim failed post-signin", {
+            error: claimResult.error,
+            context: { function: "InlineSignIn.handleSubmit" },
+          })
         }
 
         router.refresh()

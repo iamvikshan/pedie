@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/inputs/field"
 import { Spinner } from "@/app/_account/account/_components/spinner"
 import { formatPhoneForDaraja } from "@lib/payments/mpesa"
 import { submitOrder } from "@lib/actions/orders"
+import type { z } from "@schemas/supazod"
 import {
   getPaymentError,
   stkPushResponseSchema,
@@ -27,6 +28,41 @@ export type MpesaPaymentProps = {
   phone?: string | null
   onSuccess: (receipt_number: string) => void
   onError?: ((error: string) => void) | undefined
+}
+
+type MpesaCallbacks = {
+  setStatus: (s: MpesaPaymentStatus) => void
+  setMessage: (m: string) => void
+  onSuccess: (receiptNumber: string) => void
+  onError?: ((error: string) => void) | undefined
+}
+
+function handleMpesaPollResult(
+  statusData: z.infer<typeof stkStatusResponseSchema>,
+  checkoutRequestId: string,
+  pollRef: React.RefObject<ReturnType<typeof setInterval> | null>,
+  callbacks: MpesaCallbacks,
+): void {
+  if (statusData.ResultCode === "0" || statusData.ResultCode === 0) {
+    if (pollRef.current) {
+      clearInterval(pollRef.current)
+      pollRef.current = null
+    }
+    callbacks.setStatus("success")
+    callbacks.setMessage("Payment successful!")
+    callbacks.onSuccess(statusData.MpesaReceiptNumber ?? checkoutRequestId)
+  } else if (
+    statusData.ResultCode != null &&
+    Number(statusData.ResultCode) !== 0
+  ) {
+    if (pollRef.current) {
+      clearInterval(pollRef.current)
+      pollRef.current = null
+    }
+    callbacks.setStatus("failed")
+    callbacks.setMessage(statusData.ResultDesc ?? "Payment failed")
+    callbacks.onError?.(statusData.ResultDesc ?? "Payment failed")
+  }
 }
 
 export function MpesaPayment({
@@ -115,27 +151,12 @@ export function MpesaPayment({
               )
             }
             const statusData = stkStatusResponseSchema.parse(rawStatusData)
-
-            if (statusData.ResultCode === "0" || statusData.ResultCode === 0) {
-              if (pollRef.current) {
-                clearInterval(pollRef.current)
-                pollRef.current = null
-              }
-              setStatus("success")
-              setMessage("Payment successful!")
-              onSuccess(statusData.MpesaReceiptNumber ?? checkoutIdRef.current)
-            } else if (
-              statusData.ResultCode != null &&
-              Number(statusData.ResultCode) !== 0
-            ) {
-              if (pollRef.current) {
-                clearInterval(pollRef.current)
-                pollRef.current = null
-              }
-              setStatus("failed")
-              setMessage(statusData.ResultDesc ?? "Payment failed")
-              onError?.(statusData.ResultDesc ?? "Payment failed")
-            }
+            handleMpesaPollResult(statusData, checkoutIdRef.current, pollRef, {
+              setStatus,
+              setMessage,
+              onSuccess,
+              onError,
+            })
           } catch (error) {
             // INTENTIONAL: transient status failures are retried until the poll limit.
             console.warn("M-Pesa status poll failed", {

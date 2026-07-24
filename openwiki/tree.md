@@ -627,7 +627,6 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |   `-- schemas.ts
 |   |   |   |   |-- reconciliation.ts
 |   |   |   |   `-- sourcing.ts
-|   |   |   |-- checkout.ts
 |   |   |   |-- order-claim.ts
 |   |   |   `-- orders.ts
 |   |   |-- admin
@@ -761,5 +760,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-159 directories, 591 files
+159 directories, 590 files
 ```

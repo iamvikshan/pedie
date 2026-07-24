@@ -2,45 +2,21 @@
 
 import { submitOrder } from "@lib/actions/orders"
 import { PaypalMark } from "@components/ui/brand-logos"
-import {
-  getPaymentError,
-  paypalCaptureResponseSchema,
-  paypalCreateResponseSchema,
-  paypalStatusResponseSchema,
-} from "@schemas/payment"
+import { getPaymentError, paypalCreateResponseSchema } from "@schemas/payment"
 import { TbLoader2 } from "react-icons/tb"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useState } from "react"
 
 export type PaypalPaymentStatus = "idle" | "creating" | "redirecting" | "failed"
 
 export type PaypalPaymentProps = {
   order_id: string
-  onSuccess: (paypal_order_id: string) => void
+  onSuccess?: ((paypal_order_id: string) => void) | undefined
   onError?: ((error: string) => void) | undefined
 }
 
-export function PaypalPayment({
-  order_id,
-  onSuccess,
-  onError,
-}: PaypalPaymentProps) {
+export function PaypalPayment({ order_id, onError }: PaypalPaymentProps) {
   const [status, setStatus] = useState<PaypalPaymentStatus>("idle")
   const [message, setMessage] = useState("")
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
-  const abortRef = useRef<AbortController | null>(null)
-
-  useEffect(() => {
-    return () => {
-      if (timerRef.current) {
-        clearInterval(timerRef.current)
-        timerRef.current = null
-      }
-      if (abortRef.current) {
-        abortRef.current.abort()
-        abortRef.current = null
-      }
-    }
-  }, [])
 
   const handlePay = useCallback(async () => {
     setStatus("creating")
@@ -70,128 +46,16 @@ export function PaypalPayment({
           getPaymentError(rawData, "Failed to create PayPal order"),
         )
       }
-      const data = paypalCreateResponseSchema.parse(rawData)
+      const parsedCreate = paypalCreateResponseSchema.safeParse(rawData)
+      if (!parsedCreate.success) {
+        throw new Error("Invalid PayPal create response")
+      }
+      const data = parsedCreate.data
 
       if (data.approval_url) {
         setStatus("redirecting")
         setMessage("Redirecting to PayPal...")
-        // Open PayPal in a popup
-        const popup = window.open(
-          data.approval_url,
-          "paypal-checkout",
-          "width=500,height=700,scrollbars=yes",
-        )
-
-        if (!popup) {
-          // Fallback to redirect if popup blocked
-          window.location.href = data.approval_url
-          return
-        }
-
-        // Poll for popup closure
-        timerRef.current = setInterval(() => {
-          void (async () => {
-            if (popup.closed) {
-              if (timerRef.current) {
-                clearInterval(timerRef.current)
-                timerRef.current = null
-              }
-
-              const controller = new AbortController()
-              abortRef.current = controller
-
-              // Check payment status instead of capturing (redirect handler captures)
-              try {
-                const statusRes = await fetch(
-                  `/api/payments/paypal/status?paypalOrderId=${data.paypal_order_id}&orderId=${order_id}`,
-                  { signal: controller.signal },
-                )
-                const rawStatusData: unknown = await statusRes.json()
-                if (!statusRes.ok) {
-                  throw new Error(
-                    getPaymentError(
-                      rawStatusData,
-                      "Failed to verify payment status",
-                    ),
-                  )
-                }
-                const statusData =
-                  paypalStatusResponseSchema.parse(rawStatusData)
-
-                if (statusData.status === "COMPLETED") {
-                  setStatus("idle")
-                  onSuccess(data.paypal_order_id)
-                } else if (statusData.status === "APPROVED") {
-                  // Funds not yet captured — trigger capture
-                  try {
-                    const captureController = new AbortController()
-                    abortRef.current = captureController
-                    const captureRes = await fetch(
-                      "/api/payments/paypal/capture",
-                      {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({
-                          paypal_order_id: data.paypal_order_id,
-                          order_id,
-                        }),
-                        signal: captureController.signal,
-                      },
-                    )
-                    const rawCaptureData: unknown = await captureRes.json()
-                    if (!captureRes.ok) {
-                      throw new Error(
-                        getPaymentError(
-                          rawCaptureData,
-                          "Failed to capture payment",
-                        ),
-                      )
-                    }
-                    const captureData =
-                      paypalCaptureResponseSchema.parse(rawCaptureData)
-
-                    if (captureData.status === "COMPLETED") {
-                      setStatus("idle")
-                      onSuccess(data.paypal_order_id)
-                    } else {
-                      setStatus("failed")
-                      const msg = "Payment capture failed. Please try again."
-                      setMessage(msg)
-                      onError?.(msg)
-                    }
-                  } catch (error) {
-                    if (error instanceof Error && error.name === "AbortError") {
-                      return
-                    }
-                    setStatus("failed")
-                    const message =
-                      error instanceof Error
-                        ? error.message
-                        : "Failed to capture payment"
-                    setMessage(message)
-                    onError?.(message)
-                  }
-                } else {
-                  setStatus("failed")
-                  const msg = "Payment was not completed. Please try again."
-                  setMessage(msg)
-                  onError?.(msg)
-                }
-              } catch (error) {
-                if (error instanceof Error && error.name === "AbortError") {
-                  return
-                }
-                setStatus("failed")
-                const message =
-                  error instanceof Error
-                    ? error.message
-                    : "Failed to verify payment status"
-                setMessage(message)
-                onError?.(message)
-              }
-            }
-          })()
-        }, 1000)
+        window.location.href = data.approval_url
       } else {
         throw new Error("No PayPal approval URL received")
       }
@@ -202,7 +66,7 @@ export function PaypalPayment({
       setMessage(msg)
       onError?.(msg)
     }
-  }, [order_id, onSuccess, onError])
+  }, [order_id, onError])
 
   const handlePayClick = useCallback(() => {
     void handlePay()
@@ -231,9 +95,7 @@ export function PaypalPayment({
         </div>
       )}
 
-      {/* Canonical PayPal button: brand gold with the real PayPal mark, no
-          explainer. Gold carries its own background, so it reads correctly in
-          both light and dark themes. */}
+      {/* Canonical PayPal button: brand gold with the real PayPal mark */}
       <button
         type='button'
         onClick={handlePayClick}

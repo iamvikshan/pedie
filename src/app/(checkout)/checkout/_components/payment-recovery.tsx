@@ -13,6 +13,7 @@ import { Button } from "@components/ui/button"
 import { cancelOrder } from "@lib/actions/orders"
 import { MpesaPayment } from "./mpesa-payment"
 import { PaypalPayment } from "./paypal-payment"
+import { MPESA_ENABLED, PAYPAL_ENABLED } from "@/config"
 import { formatPrice } from "@/lib/format"
 
 type PaymentRecoveryProps = {
@@ -22,6 +23,53 @@ type PaymentRecoveryProps = {
   amountDueNow: number
   paymentMethod: string | null
   contactPhone: string | null
+}
+
+function PaymentRetryForm({
+  orderId,
+  amountDueNow,
+  paymentMethod,
+  contactPhone,
+  onMpesaSuccess,
+  onPaypalSuccess,
+  onError,
+}: {
+  orderId: string
+  amountDueNow: number
+  paymentMethod: string | null
+  contactPhone: string | null
+  onMpesaSuccess: (receiptNumber: string) => void
+  onPaypalSuccess: (paypalOrderId: string) => void
+  onError: (err: string) => void
+}) {
+  if (paymentMethod === "mpesa" && MPESA_ENABLED) {
+    return (
+      <MpesaPayment
+        amount={amountDueNow}
+        order_id={orderId}
+        phone={contactPhone}
+        onSuccess={onMpesaSuccess}
+        onError={onError}
+      />
+    )
+  }
+
+  if (paymentMethod === "paypal" && PAYPAL_ENABLED) {
+    return (
+      <PaypalPayment
+        order_id={orderId}
+        onSuccess={onPaypalSuccess}
+        onError={onError}
+      />
+    )
+  }
+
+  return (
+    <div className='rounded-xl bg-error-bg text-error p-4 text-sm font-medium border border-error/20'>
+      This payment method is currently unavailable. Please contact support or
+      cancel the order.
+    </div>
+  )
 }
 
 export function PaymentRecovery({
@@ -191,23 +239,15 @@ export function PaymentRecovery({
             </Button>
           </div>
 
-          {order.payment_method === "mpesa" && (
-            <MpesaPayment
-              amount={order.amount_due_now}
-              order_id={order.id}
-              phone={order.contact_phone}
-              onSuccess={handleMpesaSuccess}
-              onError={handlePaymentError}
-            />
-          )}
-
-          {order.payment_method === "paypal" && (
-            <PaypalPayment
-              order_id={order.id}
-              onSuccess={handlePaypalSuccess}
-              onError={handlePaymentError}
-            />
-          )}
+          <PaymentRetryForm
+            orderId={orderId}
+            amountDueNow={amountDueNow}
+            paymentMethod={paymentMethod}
+            contactPhone={contactPhone}
+            onMpesaSuccess={handleMpesaSuccess}
+            onPaypalSuccess={handlePaypalSuccess}
+            onError={handlePaymentError}
+          />
         </div>
       ) : (
         /* Call to Action Buttons */
