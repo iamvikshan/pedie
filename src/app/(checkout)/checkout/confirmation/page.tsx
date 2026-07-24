@@ -167,7 +167,7 @@ function ReceiptItemsList({ items }: { items: OrderItemRow[] }) {
         >
           <div className='space-y-0.5'>
             <h4 className='text-sm font-bold text-ink leading-snug'>
-              {item.product_name ?? "Unknown Product"}
+              {item.product_name}
             </h4>
             {item.sku && (
               <p className='text-xs text-ink-muted font-medium'>

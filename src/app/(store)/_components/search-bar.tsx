@@ -185,10 +185,12 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
     >
       <form onSubmit={handleSubmit} className='w-full'>
         <label
-          // 3. Ensuring the search bar itself looks grounded and premium
-          className={`flex cursor-text items-center overflow-hidden rounded-full glass-search transition-all duration-300 ${
+          // Shell owns the chrome: one border/ring lives here (glass pill +
+          // a single focus-within ring). The Input inside is a bare primitive,
+          // so there is no doubled border/ring.
+          className={`flex cursor-text items-center overflow-hidden rounded-full glass-search transition-all duration-300 focus-within:ring-2 focus-within:ring-primary/50 ${
             isExpanded ? "w-full" : "w-10 lg:w-full lg:max-w-lg"
-          } ${showDropdown ? "ring-2 ring-primary/50 shadow-lg" : ""}`}
+          } ${showDropdown ? "shadow-lg" : ""}`}
         >
           <button
             type='submit'
@@ -205,6 +207,7 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
 
           <Input
             ref={inputRef}
+            variant='bare'
             type='search'
             placeholder='Search for devices...'
             aria-label='Search devices'
@@ -223,7 +226,7 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
             onKeyDown={handleKeyDown}
             onBlur={handleBlur}
             onFocus={handleFocus}
-            className={`h-10 w-full bg-transparent pr-2 text-sm text-ink placeholder:text-ink-muted focus:outline-none ${
+            className={`h-10 w-full pr-2 text-sm ${
               isExpanded
                 ? "opacity-100"
                 : "sr-only lg:not-sr-only lg:opacity-100"
