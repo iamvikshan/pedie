@@ -18,8 +18,8 @@ const sharedConfig = {
   siteDescription:
     "Shop quality refurbished smartphones and electronics in Kenya at Pedie. 100% functional devices backed by 3-12 month warranty, guaranteed battery health ≥80%, GSMA-level blacklist check, and real photos of actual units.",
   cdnUrl: "https://stuff.pedie.tech",
-  resendSenderEmail: "noreply@pedie.tech",
-  supportEmail: "pedietech@gmail.com",
+  resendSenderEmail: "support@pedie.tech",
+  supportEmail: "support@pedie.tech",
   whatsappNumber: "+254799020421",
   socialUrls: {
     x: "https://x.com/thepedie",

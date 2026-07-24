@@ -14,9 +14,12 @@ import {
 
 type PaymentConfirmationProps = {
   userName: string
-  orderId: string
-  amount: number
-  totalAmount?: number | undefined
+  orderNumber: string
+  items: { name: string; quantity: number; total: number }[]
+  subtotal: number
+  shipping: number
+  total: number
+  amountPaid: number
   balanceDue?: number | undefined
   isPreorder?: boolean | undefined
   paymentMethod: string
@@ -31,9 +34,12 @@ const METHOD_LABEL: Record<string, string> = {
 
 export const PaymentConfirmationEmail: React.FC<PaymentConfirmationProps> = ({
   userName,
-  orderId,
-  amount,
-  totalAmount,
+  orderNumber,
+  items,
+  subtotal,
+  shipping,
+  total,
+  amountPaid,
   balanceDue,
   isPreorder = false,
   paymentMethod,
@@ -45,28 +51,54 @@ export const PaymentConfirmationEmail: React.FC<PaymentConfirmationProps> = ({
     <EmailLayout
       preview={
         isPreorder
-          ? "Deposit received — your preorder is reserved."
-          : "Payment received — thank you."
+          ? `Deposit received for order #${orderNumber}.`
+          : `Payment received for order #${orderNumber}.`
       }
     >
       <EmailHeading>
         {isPreorder ? "Deposit received" : "Payment received"}
       </EmailHeading>
       <EmailText>
-        Thanks, {userName} — we've confirmed your{" "}
-        {isPreorder ? "preorder deposit" : "payment"} for order{" "}
-        <strong className='text-ink'>#{orderId}</strong>.
+        Thanks, {userName} — here's your receipt for order{" "}
+        <strong className='text-ink'>#{orderNumber}</strong>. We've started
+        getting it ready and will email you at every step.
       </EmailText>
 
       <InfoCard>
-        {isPreorder && totalAmount != null && (
-          <InfoRow label='Total order value' value={formatPrice(totalAmount)} />
-        )}
+        {items.map((item, i) => (
+          <InfoRow
+            key={i}
+            label={
+              item.quantity > 1 ? `${item.name}  ×${item.quantity}` : item.name
+            }
+            value={formatPrice(item.total)}
+            divider={i > 0}
+          />
+        ))}
+        <InfoRow
+          label='Subtotal'
+          value={formatPrice(subtotal)}
+          emphasis='muted'
+          divider
+        />
+        <InfoRow
+          label='Shipping'
+          value={shipping > 0 ? formatPrice(shipping) : "Free"}
+          emphasis='muted'
+        />
+        <InfoRow
+          label='Total'
+          value={formatPrice(total)}
+          emphasis='strong'
+          divider
+        />
+      </InfoCard>
+
+      <InfoCard>
         <InfoRow
           label={isPreorder ? "Deposit paid now" : "Amount paid"}
-          value={formatPrice(amount)}
+          value={formatPrice(amountPaid)}
           emphasis='primary'
-          divider={isPreorder && totalAmount != null}
         />
         {isPreorder && balanceDue != null && balanceDue > 0 && (
           <InfoRow
@@ -76,10 +108,12 @@ export const PaymentConfirmationEmail: React.FC<PaymentConfirmationProps> = ({
             divider
           />
         )}
-      </InfoCard>
-
-      <InfoCard>
-        <InfoRow label='Payment method' value={methodLabel} emphasis='strong' />
+        <InfoRow
+          label='Payment method'
+          value={methodLabel}
+          emphasis='strong'
+          divider
+        />
         <InfoRow
           label='Reference'
           value={receiptNumber}
@@ -88,7 +122,7 @@ export const PaymentConfirmationEmail: React.FC<PaymentConfirmationProps> = ({
         />
       </InfoCard>
 
-      {accountAction && (
+      {accountAction ? (
         <Section className='my-5 rounded-box border border-solid border-border bg-sunken p-5 text-center'>
           <Text className='m-0 mb-1 text-sm font-bold text-ink'>
             Keep this order with you
@@ -98,6 +132,12 @@ export const PaymentConfirmationEmail: React.FC<PaymentConfirmationProps> = ({
           </Text>
           <Cta href={accountAction.url}>{accountAction.label}</Cta>
         </Section>
+      ) : (
+        <EmailText>
+          No account needed — your order is confirmed and safe with us, and
+          we'll keep you posted by email. Have a question about this order? Just
+          reply to this message and a real person will help.
+        </EmailText>
       )}
 
       <Signoff />

@@ -1,8 +1,9 @@
-import { SITE_URL } from "@/config"
+import { AUTH_DISABLED, SITE_URL } from "@/config"
 import { buildGuestAccountAction } from "@lib/email/account-action"
 import {
-  sendPaymentConfirmation,
   type PaymentAccountAction,
+  type PaymentConfirmationData,
+  sendPaymentConfirmation,
 } from "@lib/email/send"
 import { createAdminClient } from "@lib/supabase/admin"
 import { formatUserName } from "@lib/utils/user"
@@ -11,11 +12,7 @@ import type { PublicOrdersRow } from "@schemas/supazod"
 type PaymentEmailOrder = Pick<
   PublicOrdersRow,
   "id" | "user_id" | "contact_email" | "amount_due_now"
-> & {
-  bag_type?: PublicOrdersRow["bag_type"] | null
-  balance_due?: PublicOrdersRow["balance_due"] | null
-  total_amount?: PublicOrdersRow["total_amount"] | null
-}
+>
 
 type PaymentDetails = {
   method: "mpesa" | "paypal"
@@ -42,13 +39,55 @@ async function getGuestAccountAction(
   return buildGuestAccountAction(SITE_URL, hasAccount, email, orderId)
 }
 
+/**
+ * Dispatches the single consolidated purchase receipt. The order items and
+ * totals are read from the fat-DB receipt views here (rather than threaded
+ * through every payment route), so the email always carries the full details.
+ */
 export async function sendOrderPaymentConfirmation(
   order: PaymentEmailOrder,
   details: PaymentDetails,
 ): Promise<void> {
   const supabase = createAdminClient()
-  const isPreorder = order.bag_type === "preorder"
 
+  const [receiptRes, itemsRes] = await Promise.all([
+    supabase
+      .from("vw_order_receipts")
+      .select("*")
+      .eq("id", order.id)
+      .maybeSingle(),
+    supabase.from("vw_order_items").select("*").eq("order_id", order.id),
+  ])
+
+  const receipt = receiptRes.data
+  if (receiptRes.error || !receipt) {
+    console.error("Failed to load receipt for payment confirmation", {
+      error: receiptRes.error,
+      context: { function: "sendOrderPaymentConfirmation", orderId: order.id },
+    })
+    return
+  }
+
+  const items = (itemsRes.data ?? []).map(item => ({
+    name: item.product_name ?? "",
+    quantity: item.order_quantity ?? 1,
+    total: item.total_price ?? 0,
+  }))
+
+  const receiptBase = {
+    orderNumber: receipt.order_number ?? order.id,
+    items,
+    subtotal: receipt.subtotal ?? 0,
+    shipping: receipt.shipping_cost ?? 0,
+    total: receipt.total_due ?? 0,
+    amountPaid: order.amount_due_now ?? 0,
+    balanceDue: receipt.balance_due ?? 0,
+    isPreorder: receipt.bag_type === "preorder",
+    paymentMethod: details.method,
+    receiptNumber: details.receiptNumber,
+  } satisfies Omit<PaymentConfirmationData, "userName" | "accountAction">
+
+  // Authenticated buyer: resolve recipient + name from auth.
   if (order.user_id) {
     const { data, error } = await supabase.auth.admin.getUserById(order.user_id)
     if (error || !data.user.email) {
@@ -72,40 +111,28 @@ export async function sendOrderPaymentConfirmation(
         typeof metadata.last_name === "string" ? metadata.last_name : undefined,
         typeof metadata.full_name === "string" ? metadata.full_name : undefined,
       ),
-      orderId: order.id,
-      amount: order.amount_due_now,
-      totalAmount: order.total_amount ?? order.amount_due_now,
-      balanceDue: order.balance_due ?? 0,
-      isPreorder,
-      paymentMethod: details.method,
-      receiptNumber: details.receiptNumber,
+      ...receiptBase,
     })
     return
   }
 
+  // Guest buyer.
   if (!order.contact_email) {
     console.error("Guest payment confirmation has no recipient", {
-      context: {
-        function: "sendOrderPaymentConfirmation",
-        orderId: order.id,
-      },
+      context: { function: "sendOrderPaymentConfirmation", orderId: order.id },
     })
     return
   }
 
-  const accountAction = await getGuestAccountAction(
-    order.contact_email,
-    order.id,
-  )
+  // The account CTA only makes sense while auth is enabled; otherwise the email
+  // shows a reassurance note instead (see PaymentConfirmationEmail).
+  const accountAction = AUTH_DISABLED
+    ? undefined
+    : await getGuestAccountAction(order.contact_email, order.id)
+
   await sendPaymentConfirmation(order.contact_email, {
-    userName: "there",
-    orderId: order.id,
-    amount: order.amount_due_now,
-    totalAmount: order.total_amount ?? order.amount_due_now,
-    balanceDue: order.balance_due ?? 0,
-    isPreorder,
-    paymentMethod: details.method,
-    receiptNumber: details.receiptNumber,
+    userName: receipt.customer_first_name || "there",
+    ...receiptBase,
     ...(accountAction ? { accountAction } : {}),
   })
 }

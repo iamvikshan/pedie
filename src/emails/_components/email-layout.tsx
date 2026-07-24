@@ -144,11 +144,11 @@ export function InfoRow({
     <>
       {divider && <Hr className='my-3 border-border' />}
       <Row>
-        <Column className='text-[13px] leading-5 text-ink-muted'>
+        <Column className='py-1 text-[13px] leading-5 text-ink-muted'>
           {label}
         </Column>
         <Column
-          className={`text-right font-mono text-[13px] leading-5 ${valueTone}`}
+          className={`py-1 text-right font-mono text-[13px] leading-5 ${valueTone}`}
         >
           {value}
         </Column>

@@ -1,21 +1,11 @@
 import { DeliveryConfirmationEmail } from "@/emails/DeliveryConfirmationEmail"
 import { OrderCancelledEmail } from "@/emails/OrderCancelledEmail"
-import { OrderConfirmationEmail } from "@/emails/OrderConfirmationEmail"
 import { PaymentConfirmationEmail } from "@/emails/PaymentConfirmationEmail"
 import { RefundConfirmationEmail } from "@/emails/RefundConfirmationEmail"
 import { ShippingUpdateEmail } from "@/emails/ShippingUpdateEmail"
 import { WelcomeEmail } from "@/emails/WelcomeEmail"
 import { isEmailConfigured, resend } from "@lib/email/client"
 import React from "react"
-
-export type OrderConfirmationData = {
-  userName: string
-  orderId: string
-  items: { name: string; price: number }[]
-  total: number
-  depositAmount: number
-  paymentMethod: string
-}
 
 export type PaymentAccountAction = {
   url: string
@@ -25,9 +15,12 @@ export type PaymentAccountAction = {
 
 export type PaymentConfirmationData = {
   userName: string
-  orderId: string
-  amount: number
-  totalAmount?: number | undefined
+  orderNumber: string
+  items: { name: string; quantity: number; total: number }[]
+  subtotal: number
+  shipping: number
+  total: number
+  amountPaid: number
   balanceDue?: number | undefined
   isPreorder?: boolean | undefined
   paymentMethod: string
@@ -88,7 +81,7 @@ async function sendProjectEmail({
     }
 
     const { error } = await resend.emails.send({
-      from: `Pedie Tech <${RESEND_SENDER_EMAIL}>`,
+      from: `${config.siteName} <${RESEND_SENDER_EMAIL}>`,
       to,
       subject,
       react,
@@ -111,49 +104,34 @@ export async function sendWelcomeEmail(
 ): Promise<void> {
   await sendProjectEmail({
     to: email,
-    subject: "Access granted. Welcome to Pedie.",
+    subject: "Welcome to Pedie",
     react: React.createElement(WelcomeEmail, { userName }),
   })
 }
 
 /**
- * Sends an order confirmation email to the buyer.
- */
-export async function sendOrderConfirmation(
-  email: string,
-  data: OrderConfirmationData,
-): Promise<void> {
-  await sendProjectEmail({
-    to: email,
-    subject: `Your Pedie Tech order ${data.orderId} — Receipt`,
-    react: React.createElement(OrderConfirmationEmail, {
-      userName: data.userName,
-      orderId: data.orderId,
-      items: data.items,
-      total: data.total,
-    }),
-  })
-}
-
-/**
- * Sends a payment confirmation email.
+ * Sends the consolidated payment receipt — the single email a buyer receives
+ * for a purchase: order items, totals, and payment/deposit details in one.
  */
 export async function sendPaymentConfirmation(
   email: string,
   data: PaymentConfirmationData,
 ): Promise<void> {
   const subject = data.isPreorder
-    ? `Preorder deposit received — Order ${data.orderId}`
-    : `Payment received — Order ${data.orderId}`
+    ? `Preorder deposit received — order #${data.orderNumber}`
+    : `Payment received — order #${data.orderNumber}`
 
   await sendProjectEmail({
     to: email,
     subject,
     react: React.createElement(PaymentConfirmationEmail, {
       userName: data.userName,
-      orderId: data.orderId,
-      amount: data.amount,
-      totalAmount: data.totalAmount,
+      orderNumber: data.orderNumber,
+      items: data.items,
+      subtotal: data.subtotal,
+      shipping: data.shipping,
+      total: data.total,
+      amountPaid: data.amountPaid,
       balanceDue: data.balanceDue,
       isPreorder: data.isPreorder,
       paymentMethod: data.paymentMethod,
