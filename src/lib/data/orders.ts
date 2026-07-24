@@ -1,9 +1,5 @@
 import { Effect, queryEffect, ValidationError } from "@/lib/effect"
-import {
-  getOrderOwnerFilter,
-  ownsOrder,
-  type OrderCaller,
-} from "@lib/order-ownership"
+import { getOrderOwnerFilter } from "@lib/order-ownership"
 import { createAdminClient } from "@lib/supabase/admin"
 import { createClient } from "@lib/supabase/server"
 
@@ -437,10 +433,8 @@ export type OrderReceiptDetails = {
 type ReceiptClient = Awaited<ReturnType<typeof createClient>>
 
 /**
- * Shared receipt query pipeline for getConfirmedOrder: identical
- * vw_order_receipts + vw_order_items fetch/parse/error handling for both the
- * RLS-scoped client and the ownership-gated admin fallback. `label` names the
- * path in the ValidationError schema and the failure log.
+ * Receipt query pipeline for getConfirmedOrder: vw_order_receipts +
+ * vw_order_items fetch/parse/error handling under the RLS-scoped client.
  */
 function fetchOrderReceipt(
   client: ReceiptClient,
@@ -487,46 +481,19 @@ function fetchOrderReceipt(
 
 export async function getConfirmedOrder(
   orderId: string,
-  caller?: OrderCaller,
 ): Promise<OrderReceiptDetails | null> {
   const uuidValidation = z.uuid().safeParse(orderId)
   if (!uuidValidation.success) {
     return null
   }
 
+  // RLS-only: a guest reads their own receipt via the x-store-session header
+  // (session_id() -> orders_owner_read) and an authenticated buyer via
+  // auth.uid(). No service-role bypass — the sid/uid the RLS client already
+  // carries is the sole ownership boundary, so there is nothing to leak.
   const supabase = await createClient()
-
-  const result = await Effect.runPromise(
-    fetchOrderReceipt(supabase, uuidValidation.data, "order_receipt_details"),
-  )
-  if (result) return result
-
-  if (!caller) return null
-
-  const adminClient = createAdminClient()
-
-  const ownershipRow = await adminClient
-    .from("orders")
-    .select("user_id, sid")
-    .eq("id", uuidValidation.data)
-    .maybeSingle()
-
-  if (ownershipRow.error || !ownershipRow.data) {
-    console.error("getConfirmedOrder admin ownership lookup failed", {
-      orderId,
-      error: ownershipRow.error,
-    })
-    return null
-  }
-
-  if (!ownsOrder(ownershipRow.data, caller)) return null
-
   return Effect.runPromise(
-    fetchOrderReceipt(
-      adminClient,
-      uuidValidation.data,
-      "admin_order_receipt_details",
-    ),
+    fetchOrderReceipt(supabase, uuidValidation.data, "order_receipt_details"),
   )
 }
 

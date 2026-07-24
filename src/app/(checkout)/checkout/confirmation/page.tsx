@@ -14,7 +14,6 @@ import {
 } from "react-icons/tb"
 import { GuestAccountAccess } from "./_components/guest-account-access"
 import { ResendReceiptButton } from "./_components/resend-receipt-button"
-import { resolveOrderCaller } from "@lib/order-ownership.server"
 import type {
   publicVwOrderItemsRowSchema,
   publicVwOrderReceiptsRowSchema,
@@ -359,9 +358,9 @@ export default async function ConfirmationPage({
     redirect("/")
   }
 
-  const [caller, user] = await Promise.all([resolveOrderCaller(), getUser()])
+  const user = await getUser()
 
-  const receipt = await getConfirmedOrder(orderId, caller)
+  const receipt = await getConfirmedOrder(orderId)
 
   if (!receipt) {
     return <ReceiptNotFoundState />

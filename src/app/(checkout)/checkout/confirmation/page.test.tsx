@@ -1,6 +1,5 @@
 import { beforeAll, describe, expect, mock, test } from "bun:test"
 import { renderToString } from "react-dom/server"
-import type { OrderCaller } from "@lib/order-ownership"
 
 const confirmedReceipt = {
   order: {
@@ -55,7 +54,7 @@ const confirmedReceipt = {
 
 beforeAll(async () => {
   await mock.module("@data/orders", () => ({
-    getConfirmedOrder: mock((orderId: string, _caller?: OrderCaller) => {
+    getConfirmedOrder: mock((orderId: string) => {
       if (orderId === "preorder-123") {
         return Promise.resolve({
           ...confirmedReceipt,
