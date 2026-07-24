@@ -11,7 +11,11 @@ import type { PublicOrdersRow } from "@schemas/supazod"
 type PaymentEmailOrder = Pick<
   PublicOrdersRow,
   "id" | "user_id" | "contact_email" | "amount_due_now"
->
+> & {
+  bag_type?: PublicOrdersRow["bag_type"] | null
+  balance_due?: PublicOrdersRow["balance_due"] | null
+  total_amount?: PublicOrdersRow["total_amount"] | null
+}
 
 type PaymentDetails = {
   method: "mpesa" | "paypal"
@@ -43,10 +47,11 @@ export async function sendOrderPaymentConfirmation(
   details: PaymentDetails,
 ): Promise<void> {
   const supabase = createAdminClient()
+  const isPreorder = order.bag_type === "preorder"
 
   if (order.user_id) {
     const { data, error } = await supabase.auth.admin.getUserById(order.user_id)
-    if (error || !data.user?.email) {
+    if (error || !data.user.email) {
       console.error("Failed to resolve payment confirmation recipient", {
         error,
         context: {
@@ -69,6 +74,9 @@ export async function sendOrderPaymentConfirmation(
       ),
       orderId: order.id,
       amount: order.amount_due_now,
+      totalAmount: order.total_amount ?? order.amount_due_now,
+      balanceDue: order.balance_due ?? 0,
+      isPreorder,
       paymentMethod: details.method,
       receiptNumber: details.receiptNumber,
     })
@@ -93,6 +101,9 @@ export async function sendOrderPaymentConfirmation(
     userName: "there",
     orderId: order.id,
     amount: order.amount_due_now,
+    totalAmount: order.total_amount ?? order.amount_due_now,
+    balanceDue: order.balance_due ?? 0,
+    isPreorder,
     paymentMethod: details.method,
     receiptNumber: details.receiptNumber,
     ...(accountAction ? { accountAction } : {}),

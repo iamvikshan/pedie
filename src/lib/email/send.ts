@@ -27,6 +27,9 @@ export type PaymentConfirmationData = {
   userName: string
   orderId: string
   amount: number
+  totalAmount?: number | undefined
+  balanceDue?: number | undefined
+  isPreorder?: boolean | undefined
   paymentMethod: string
   receiptNumber: string
   accountAction?: PaymentAccountAction | undefined
@@ -139,13 +142,20 @@ export async function sendPaymentConfirmation(
   email: string,
   data: PaymentConfirmationData,
 ): Promise<void> {
+  const subject = data.isPreorder
+    ? `Preorder deposit received — Order ${data.orderId}`
+    : `Payment received — Order ${data.orderId}`
+
   await sendProjectEmail({
     to: email,
-    subject: `Payment received — Order ${data.orderId}`,
+    subject,
     react: React.createElement(PaymentConfirmationEmail, {
       userName: data.userName,
       orderId: data.orderId,
       amount: data.amount,
+      totalAmount: data.totalAmount,
+      balanceDue: data.balanceDue,
+      isPreorder: data.isPreorder,
       paymentMethod: data.paymentMethod,
       receiptNumber: data.receiptNumber,
       ...(data.accountAction ? { accountAction: data.accountAction } : {}),

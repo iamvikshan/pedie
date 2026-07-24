@@ -22,9 +22,9 @@ export const OrderCancelledEmail: React.FC<OrderCancelledProps> = ({
 }) => {
   return (
     <Html>
-      <Head />
-      <Preview>Order voided. Your allocation has been released.</Preview>
       <Tailwind>
+        <Head />
+        <Preview>Order voided. Your allocation has been released.</Preview>
         <Body className='bg-[#0f1117] font-sans text-[#f4f4f5] my-auto mx-auto px-2'>
           <Container className='border border-[#27272a] rounded-lg my-10 mx-auto p-8 w-[465px] bg-[#18181b] shadow-2xl'>
             <Text className='text-2xl font-black text-white tracking-tight mb-4'>
