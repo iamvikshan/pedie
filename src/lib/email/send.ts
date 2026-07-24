@@ -12,6 +12,8 @@ import React from "react"
 
 type NotificationKind = Database["public"]["Enums"]["notification_kind"]
 
+type NotificationLogRow = { id: string; status: string; resend_count: number } | null
+
 export type PaymentAccountAction = {
   url: string
   label: string
@@ -81,6 +83,45 @@ type SendArgs = {
  * resend re-deliver past a prior success. Failures are logged with structured
  * context and left as a `failed` row — never silently swallowed.
  */
+type RetryResult = {
+  messageId: string | null
+  lastError: string | null
+  attemptsUsed: number
+}
+
+async function retrySend(
+  to: string,
+  subject: string,
+  react: React.ReactElement,
+  idempotencyKey: string,
+): Promise<RetryResult> {
+  let lastError: string | null = null
+  let messageId: string | null = null
+  let attemptsUsed = 0
+  for (let attempt = 1; attempt <= MAX_EMAIL_ATTEMPTS; attempt++) {
+    attemptsUsed = attempt
+    const { data, error } = await resend.emails.send(
+      {
+        from: `${config.siteName} <${RESEND_SENDER_EMAIL}>`,
+        to,
+        subject,
+        react,
+      },
+      { idempotencyKey },
+    )
+    if (!error) {
+      messageId = data.id
+      lastError = null
+      break
+    }
+    lastError = `${error.name}: ${error.message}`
+    if (attempt < MAX_EMAIL_ATTEMPTS) {
+      await new Promise(resolve => setTimeout(resolve, 300 * attempt))
+    }
+  }
+  return { messageId, lastError, attemptsUsed }
+}
+
 async function sendProjectEmail({
   to,
   subject,
@@ -98,75 +139,36 @@ async function sendProjectEmail({
   }
 
   const admin = createAdminClient()
-
-  const { data: existing } = await admin
-    .from("notification_log")
-    .select("id, status, resend_count")
-    .eq("dedupe_key", dedupeKey)
-    .maybeSingle()
+  const existing = await claimPendingSlot(admin, {
+    dedupeKey,
+    kind,
+    orderId,
+    to,
+  })
 
   // Idempotency: an already-sent notification is never auto-sent again.
   if (existing?.status === "sent" && !force) return
 
-  const claimedAt = new Date().toISOString()
-  await admin.from("notification_log").upsert(
-    {
-      dedupe_key: dedupeKey,
-      kind,
-      order_id: orderId,
-      recipient: to,
-      status: "pending",
-      last_attempt_at: claimedAt,
-      updated_at: claimedAt,
-    },
-    { onConflict: "dedupe_key" },
-  )
-
-  // A forced resend needs a fresh provider key so Resend re-delivers instead of
-  // returning the original (deduped) message.
   const idempotencyKey = force ? `${dedupeKey}:${Date.now()}` : dedupeKey
-
-  let lastError: string | null = null
-  let messageId: string | null = null
-  let attemptsUsed = 0
-  for (let attempt = 1; attempt <= MAX_EMAIL_ATTEMPTS; attempt++) {
-    attemptsUsed = attempt
-    const { data, error } = await resend.emails.send(
-      {
-        from: `${config.siteName} <${RESEND_SENDER_EMAIL}>`,
-        to,
-        subject,
-        react,
-      },
-      { idempotencyKey },
-    )
-    if (!error) {
-      messageId = data?.id ?? null
-      lastError = null
-      break
-    }
-    lastError = `${error.name}: ${error.message}`
-    if (attempt < MAX_EMAIL_ATTEMPTS) {
-      await new Promise(resolve => setTimeout(resolve, 300 * attempt))
-    }
-  }
+  const { messageId, lastError, attemptsUsed } = await retrySend(
+    to,
+    subject,
+    react,
+    idempotencyKey,
+  )
 
   const succeeded = lastError === null
   const finishedAt = new Date().toISOString()
-  await admin
-    .from("notification_log")
-    .update({
-      status: succeeded ? "sent" : "failed",
-      attempts: attemptsUsed,
-      resend_count: force
-        ? (existing?.resend_count ?? 0) + 1
-        : (existing?.resend_count ?? 0),
-      provider_message_id: messageId,
-      last_error: lastError,
-      sent_at: succeeded ? finishedAt : null,
-      updated_at: finishedAt,
-    })
-    .eq("dedupe_key", dedupeKey)
+  await recordOutcome(admin, {
+    dedupeKey,
+    succeeded,
+    finishedAt,
+    messageId,
+    lastError,
+    attemptsUsed,
+    existing,
+    force,
+  })
 
   if (!succeeded) {
     console.error("Email dispatch failed after retries", {
@@ -174,6 +176,67 @@ async function sendProjectEmail({
       context: { subject, kind, dedupeKey, orderId, attempts: attemptsUsed },
     })
   }
+}
+
+async function claimPendingSlot(
+  admin: ReturnType<typeof createAdminClient>,
+  args: {
+    dedupeKey: string
+    kind: NotificationKind
+    orderId: string | null
+    to: string
+  },
+): Promise<NotificationLogRow> {
+  const { data } = await admin
+    .from("notification_log")
+    .select("id, status, resend_count")
+    .eq("dedupe_key", args.dedupeKey)
+    .maybeSingle()
+
+  const claimedAt = new Date().toISOString()
+  await admin.from("notification_log").upsert(
+    {
+      dedupe_key: args.dedupeKey,
+      kind: args.kind,
+      order_id: args.orderId,
+      recipient: args.to,
+      status: "pending",
+      last_attempt_at: claimedAt,
+      updated_at: claimedAt,
+    },
+    { onConflict: "dedupe_key" },
+  )
+
+  return data
+}
+
+async function recordOutcome(
+  admin: ReturnType<typeof createAdminClient>,
+  args: {
+    dedupeKey: string
+    succeeded: boolean
+    finishedAt: string
+    messageId: string | null
+    lastError: string | null
+    attemptsUsed: number
+    existing: NotificationLogRow
+    force: boolean
+  },
+) {
+  await admin
+    .from("notification_log")
+    .update({
+      status: args.succeeded ? "sent" : "failed",
+      attempts: args.attemptsUsed,
+      resend_count: args.force
+        ? (args.existing?.resend_count ?? 0) + 1
+        : (args.existing?.resend_count ?? 0),
+      provider_message_id: args.messageId,
+      last_error: args.lastError,
+      sent_at: args.succeeded ? args.finishedAt : null,
+      updated_at: args.finishedAt,
+    })
+    .eq("dedupe_key", args.dedupeKey)
 }
 
 /**

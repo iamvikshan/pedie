@@ -83,51 +83,70 @@ export async function sendOrderPaymentConfirmation(
     subtotal: receipt.subtotal ?? 0,
     shipping: receipt.shipping_cost ?? 0,
     total: receipt.total_due ?? 0,
-    amountPaid: order.amount_due_now ?? 0,
+    amountPaid: order.amount_due_now,
     balanceDue: receipt.balance_due ?? 0,
     isPreorder: receipt.bag_type === "preorder",
     paymentMethod: details.method,
     receiptNumber: details.receiptNumber,
   } satisfies Omit<PaymentConfirmationData, "userName" | "accountAction">
 
-  // Authenticated buyer: resolve recipient + name from auth.
   if (order.user_id) {
-    const { data, error } = await supabase.auth.admin.getUserById(order.user_id)
-    if (error || !data.user.email) {
-      console.error("Failed to resolve payment confirmation recipient", {
-        error,
-        context: {
-          function: "sendOrderPaymentConfirmation",
-          orderId: order.id,
-          userId: order.user_id,
-        },
-      })
-      return
-    }
-
-    const metadata = data.user.user_metadata
-    await sendPaymentConfirmation(
-      data.user.email,
-      {
-        userName: formatUserName(
-          typeof metadata.first_name === "string"
-            ? metadata.first_name
-            : undefined,
-          typeof metadata.last_name === "string"
-            ? metadata.last_name
-            : undefined,
-          typeof metadata.full_name === "string"
-            ? metadata.full_name
-            : undefined,
-        ),
-        ...receiptBase,
-      },
-      opts,
-    )
+    await sendAuthenticatedPayment(order, supabase, receiptBase, opts)
     return
   }
 
-  // Guest buyer.
+  await sendGuestPayment(order, supabase, receiptBase, opts)
+}
+
+async function sendAuthenticatedPayment(
+  order: PaymentEmailOrder,
+  supabase: ReturnType<typeof createAdminClient>,
+  receiptBase: Omit<PaymentConfirmationData, "userName" | "accountAction">,
+  opts: SendOptions,
+) {
+  const userId = order.user_id
+  if (!userId) return
+
+  const { data, error } = await supabase.auth.admin.getUserById(userId)
+  if (error || !data.user.email) {
+    console.error("Failed to resolve payment confirmation recipient", {
+      error,
+      context: {
+        function: "sendOrderPaymentConfirmation",
+        orderId: order.id,
+        userId,
+      },
+    })
+    return
+  }
+
+  const metadata = data.user.user_metadata
+  await sendPaymentConfirmation(
+    data.user.email,
+    {
+      userName: formatUserName(
+        typeof metadata.first_name === "string"
+          ? metadata.first_name
+          : undefined,
+        typeof metadata.last_name === "string"
+          ? metadata.last_name
+          : undefined,
+        typeof metadata.full_name === "string"
+          ? metadata.full_name
+          : undefined,
+      ),
+      ...receiptBase,
+    },
+    opts,
+  )
+}
+
+async function sendGuestPayment(
+  order: PaymentEmailOrder,
+  supabase: ReturnType<typeof createAdminClient>,
+  receiptBase: Omit<PaymentConfirmationData, "userName" | "accountAction">,
+  opts: SendOptions,
+) {
   if (!order.contact_email) {
     console.error("Guest payment confirmation has no recipient", {
       context: { function: "sendOrderPaymentConfirmation", orderId: order.id },
@@ -135,8 +154,6 @@ export async function sendOrderPaymentConfirmation(
     return
   }
 
-  // The account CTA only makes sense while auth is enabled; otherwise the email
-  // shows a reassurance note instead (see PaymentConfirmationEmail).
   const accountAction = AUTH_DISABLED
     ? undefined
     : await getGuestAccountAction(order.contact_email, order.id)
@@ -144,7 +161,7 @@ export async function sendOrderPaymentConfirmation(
   await sendPaymentConfirmation(
     order.contact_email,
     {
-      userName: receipt.customer_first_name || "there",
+      userName: "there",
       ...receiptBase,
       ...(accountAction ? { accountAction } : {}),
     },
