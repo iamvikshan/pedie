@@ -38,6 +38,12 @@ type MpesaCallbacks = {
   onError?: ((error: string) => void) | undefined
 }
 
+function variantForStatus(status: MpesaPaymentStatus) {
+  if (status === "success") return "success" as const
+  if (status === "failed") return "error" as const
+  return "info" as const
+}
+
 function handleMpesaPollResult(
   statusData: z.infer<typeof stkStatusResponseSchema>,
   checkoutRequestId: string,
@@ -188,8 +194,7 @@ export function MpesaPayment({
     void handlePay()
   }, [handlePay])
 
-  const messageVariant =
-    status === "success" ? "success" : status === "failed" ? "error" : "info"
+  const messageVariant = variantForStatus(status)
 
   return (
     <div className='space-y-4'>
