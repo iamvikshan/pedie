@@ -1,14 +1,24 @@
+import { notFound } from "next/navigation"
 import type { ReactNode } from "react"
-import { AdminProviders } from "@components/admin/providers"
 import { AdminShell } from "@components/admin/admin-shell"
+import { AdminProviders } from "@components/admin/providers"
+import { getActiveStaffRole } from "@lib/auth/staff"
 
 /**
- * Route-group layout for the /elpida back office. Access is gated by proxy.ts
- * off the JWT `app_metadata.staff_role` (added in the auth-wiring step), so this
- * layout assumes an authorized staff caller. Wraps the shell in the admin-scoped
- * React Query provider; the `.elpida` token scope is applied on the shell root.
+ * Route-group layout for the /elpida back office.
+ *
+ * Authoritative access gate: a roster-backed check (`current_staff_role()`), so
+ * revoking a staff member takes effect immediately — not when their JWT expires.
+ * proxy.ts is only the coarse edge pre-filter. Non-staff never see the shell.
  */
-export default function ElpidaLayout({ children }: { children: ReactNode }) {
+export default async function ElpidaLayout({
+  children,
+}: {
+  children: ReactNode
+}) {
+  const role = await getActiveStaffRole()
+  if (!role) notFound()
+
   return (
     <AdminProviders>
       <AdminShell>{children}</AdminShell>

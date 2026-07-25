@@ -1,10 +1,10 @@
 import { getUser } from "@lib/auth"
-import { isStaff } from "@lib/auth/staff"
+import { isActiveStaff } from "@lib/auth/staff"
 import { isEmailConfigured, sendRawEmail } from "@lib/email/client"
 import { RESEND_SENDER_EMAIL } from "@lib/email/send"
 import { createRateLimiter } from "@lib/security/rateLimit"
 import { NextResponse } from "next/server"
-import { z } from "zod"
+import { z } from "@schemas/supazod"
 
 const rateLimiter = createRateLimiter("email-send", {
   requests: 10,
@@ -24,7 +24,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const staff = await isStaff()
+    // Roster-backed check (not the JWT claim) so a revoked staff member can't
+    // keep sending on a still-valid token — honours instant revocation.
+    const staff = await isActiveStaff()
     if (!staff) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     }

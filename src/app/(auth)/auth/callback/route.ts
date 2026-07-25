@@ -102,11 +102,19 @@ export async function GET(request: Request) {
         after(() => sendNewUserWelcomeEmail(user))
       }
 
+      // Staff land on their role's console (post_auth_landing → role_landing);
+      // everyone else follows the validated `next`. Never silently home.
+      let dest = next
+      const { data: landing } = await supabase.rpc("post_auth_landing")
+      if (typeof landing === "string" && landing.startsWith("/")) {
+        dest = landing
+      }
+
       const forwardedHost = request.headers.get("x-forwarded-host")
       const isLocalEnv = process.env.NODE_ENV === "development"
       const redirectUrl = getRedirectUrl(
         origin,
-        next,
+        dest,
         isLocalEnv,
         forwardedHost,
       )

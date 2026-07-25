@@ -1,27 +1,28 @@
+import type { PublicStaffRole } from "@schemas/supazod"
 import { getUser } from "@lib/auth"
+import { createClient } from "@lib/supabase/server"
 
 /**
  * Server-only staff helpers.
  *
- * Staff identity is the `staff_members` roster (migration 20260725170000),
- * mirrored into the JWT `app_metadata` by the custom access-token hook. We read
- * the claim — never `profiles.role`, which no longer exists. Import from
- * '@lib/auth/staff'; these read cookies via next/headers and must never be
- * imported into a client component.
+ * Two tiers, by design:
+ *  - JWT tier (`getStaffRole` / `isStaff`) reads the `staff_role` claim the
+ *    access-token hook mirrored into `app_metadata`. Cheap, no DB round-trip —
+ *    use it for the coarse edge gate (proxy) and UI hints. It reflects the
+ *    last-issued token, so it can be up to one token lifetime stale.
+ *  - Roster tier (`getActiveStaffRole` / `isActiveStaff`) consults the
+ *    `staff_members` roster at request time via `current_staff_role()`. This is
+ *    authoritative and honours instant revocation (deactivating a row takes
+ *    effect immediately) — use it for privileged server actions and any
+ *    real authorization decision.
+ *
+ * Import from '@lib/auth/staff'; these read cookies and must never be imported
+ * into a client component.
  */
 
-// Mirror of the public.staff_role enum. Swap to PublicStaffRole from
-// @schemas/supazod once types are regenerated against the new schema.
-export type StaffRole =
-  | "owner"
-  | "manager"
-  | "ops"
-  | "finance"
-  | "inspector"
-  | "dispatch"
-  | "viewer"
+export type StaffRole = PublicStaffRole
 
-/** The caller's active staff role from the JWT, or null when not staff. */
+/** The caller's staff role from the JWT claim, or null. Coarse — may be stale. */
 export async function getStaffRole(): Promise<StaffRole | null> {
   const user = await getUser()
   const meta = user?.app_metadata as
@@ -32,7 +33,26 @@ export async function getStaffRole(): Promise<StaffRole | null> {
   return (meta.staff_role as StaffRole | undefined) ?? null
 }
 
-/** True when the caller is active staff. */
+/** True when the JWT claims active staff. Coarse — may be stale. */
 export async function isStaff(): Promise<boolean> {
   return (await getStaffRole()) !== null
+}
+
+/**
+ * The caller's active staff role from the roster (authoritative; instant
+ * revoke). Null when the caller is not currently active staff.
+ */
+export async function getActiveStaffRole(): Promise<StaffRole | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc("current_staff_role")
+  if (error) {
+    console.error("current_staff_role RPC failed:", error.message)
+    return null
+  }
+  return data ?? null
+}
+
+/** True when the roster shows the caller as active staff. Use for authorization. */
+export async function isActiveStaff(): Promise<boolean> {
+  return (await getActiveStaffRole()) !== null
 }
