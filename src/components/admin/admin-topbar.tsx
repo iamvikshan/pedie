@@ -58,7 +58,9 @@ export function AdminTopbar() {
         )}
       </button>
 
-      <Separator orientation='vertical' className='mx-1 h-6' />
+      <div className='mx-1 h-6'>
+        <Separator orientation='vertical' />
+      </div>
 
       <div className='flex items-center gap-2'>
         <span className='grid h-8 w-8 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground'>
