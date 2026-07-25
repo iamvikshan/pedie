@@ -13,6 +13,11 @@ SET xmloption = content;
 SET client_min_messages = warning;
 SET row_security = off;
 
+-- pgvector must exist before public.products (embedding extensions.vector(1536))
+-- and the HNSW index below. Fresh applies (Supabase preview branch DB, db reset)
+-- start without it, so create it up front. Idempotent.
+CREATE EXTENSION IF NOT EXISTS "vector" WITH SCHEMA "extensions";
+
 
 CREATE SCHEMA IF NOT EXISTS "public";
 
