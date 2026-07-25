@@ -1,60 +1,67 @@
 # Pedie — Master Execution Roadmap
 
-**Last Updated:** 2026-07-25  
-**Version line:** `v0.0.0-alpha.x` · **Shipped:** alpha.1, alpha.2 · **Active
-Priority 0:** **`v0.0.0-alpha.3` — Admin Back Office.**
+**Last Updated:** 2026-07-26  
+**Version line:** `v0.0.0-alpha.x` → `v0.0.1-beta.0` → `v0.0.1` (no `v1.0.0`
+planned) · **Shipped:** alpha.1, alpha.2 · **Active Priority 0:**
+**`v0.0.0-alpha.3` — Admin Back Office.**
 
-> This is a lean, **priority-0 reference**. The full specifications live in
-> `openwiki/`:
->
-> - **Admin architecture + build plan → `openwiki/architecture/admin.md`**
->   (locked decisions, stack, module map, phasing, separation rules).
-> - Design tokens → `DESIGN.md`.
-> - App architecture, source map, runbooks → `openwiki/architecture/*`,
->   `openwiki/operations/*`.
-> - History & decision log → `openwiki/log.md`.
+> Living, priority-0 reference — **this doc leads.** `openwiki/architecture/*`
+> is background context and may lag; when they disagree, trust the code and this
+> roadmap.
 
 **TL;DR:** The e2e guest storefront shipped (**alpha.1**) and was hardened
-through payment identity, durable branded receipts, RLS-independent receipts,
-and official M-Pesa/PayPal marks (**alpha.2**, #132). Priority now is the
-**Admin Back Office** (**alpha.3**) — a ground-up admin in a dedicated `/elpida`
-route group of the single Next app, built on shadcn/ui + TanStack + Supabase,
-with a dedicated `admin` DB schema. A functional Admin Alpha is the gate to
-`beta.0` (it unblocks IMEI verification, per-device photos, and commerce feeds).
+through payment identity, durable branded receipts, and official M-Pesa/PayPal
+marks (**alpha.2**, #132). Priority now is the **Admin Back Office**
+(**alpha.3**) — a ground-up admin at `/elpida` in the single Next app, on
+shadcn/ui + TanStack + Supabase. The **foundation has landed on `main`** (#136,
+squash-merged, **release uncut**); the alpha.3 release is cut only once the
+admin is **functional**. A functional Admin Alpha gates `v0.0.1-beta.0` (it
+unblocks IMEI verification, per-device photos, and commerce feeds).
 
 ---
 
 ## Priority 0 — Admin Back Office (`v0.0.0-alpha.3`)
 
-**Canonical spec: `openwiki/architecture/admin.md`.** (This supersedes the
-earlier "EverShop-aligned / un-gate `src/app/_admin`" framing — the admin is a
-clean-sheet separate app, not a revival of the PoC.)
+### Foundation — SHIPPED (#136, on `main`, release uncut)
 
-**Phase A = the alpha.3 definition of done** (functional core; the team can
-retire Supabase Studio):
+- [x] `(elpida)` route group + shell (sidebar + topbar); unified DESIGN.md
+      tokens scoped to `.elpida`; `cn` + `card`/`separator` shadcn primitives;
+      `@tanstack/react-query` foundation; storefront ⇏ admin import-boundary
+      lint.
+- [x] Staff RBAC — `staff_members` roster, `role_permissions` matrix,
+      `authorize()` / `current_staff_role()` / `post_auth_landing()`, custom
+      access-token hook (`staff_role` → JWT). **Folded into `public`** (RLS +
+      `authorize()` are the security boundary — _not_ a separate `admin`
+      schema). Legacy `is_admin()` / `user_role` / `profiles.role` purged.
+- [x] Staff gate — `proxy.ts` JWT edge gate + roster-backed `(elpida)` layout
+      (instant revoke) + role-based post-auth landing (staff → their console;
+      non-staff → validated `next`; never home).
+- [x] Hygiene — old admin PoC deleted; `googleapis` + dead `api/sync` /
+      `api/email` ghosts removed; pgvector fix (fresh applies); three-layer
+      import-map compliance; supazod regen.
 
-- [ ] Admin scaffold (single app) — `(elpida)`/`(account)` route groups,
-      shadcn/ui in `components/ui`, unified tokens in `globals.css`, and an
-      import-boundary lint rule (storefront ⇏ admin) (scaffold PR)
-- [ ] Auth portal + access gate (lands Refine safely) — `/auth` gets the Refine
-      authProvider upgrade + boy-scout; post-auth redirect becomes role-based
-      (staff → `/elpida`; fallback → an error page, not home); `/elpida` (=
-      `/admin`) route group is `proxy.ts`-gated; account-killswitch deep
-      integration out of scope (auth PR)
-- [ ] Admin shell + IA + the 5 page archetypes (client-forward Next + shadcn/ui)
-- [ ] Staff auth + RBAC (dedicated `admin` schema, `authorize()` + JWT role
-      hook) + reliable audit log
-- [ ] Orders (IMEI-bound fulfilment)
-- [ ] Products + **Units** — intake · IMEI/GSMA + quarantine · grading ·
-      inspection + wipe attestation · photography · ledger
-- [ ] Collections
-- [ ] Payments core — M-Pesa monitor, C2B unmatched queue, reconciliation,
-      reversals, B2C payouts + per-unit COGS/margin
-- [ ] Settings · Customers · core analytics
+### Remaining — the alpha.3 definition of done (functional admin)
+
+Each module is a focused PR off `main`. **Refine is adopted per-module** (not up
+front) on the react-query foundation; **supazod-direct** types + **Effect** at
+the data boundary; **co-located tests**.
+
+- [ ] **Orders** (IMEI-bound fulfilment) — first CRUD module; **lands Refine**
+      (`@refinedev/supabase` + `@ferdiunal/refine-shadcn`) + the data-table
+      archetype, gated by `authorize('orders.read')`.
+- [ ] **Units** — intake · IMEI/GSMA + quarantine · grading · inspection + wipe
+      attestation · photography · per-unit ledger.
+- [ ] Products · Collections (catalog).
+- [ ] **Payments core** — M-Pesa monitor, C2B unmatched queue, reconciliation,
+      reversals, B2C payouts + per-unit COGS/margin.
+- [ ] Customers · Settings · Staff management · core analytics · audit log.
+- [ ] Auth cycle completion — a proper logout endpoint (currently only
+      cookie-clear) so the staff sign-in/out/revoke loop is fully testable.
+- [ ] Prod owner seed at go-live (done on the eph dev DB; prod has no staff yet,
+      so `/elpida` 404s for all on prod — safe).
 
 **Then:** Phase B (eTIMS — hard gate — deliveries, RMA, WhatsApp/SMS, discounts,
 CMS) → Phase C (premium UX, trade-in, repairs) → Phase D (deferred / YAGNI).
-Full detail in the admin doc.
 
 ---
 
@@ -64,20 +71,34 @@ Full detail in the admin doc.
 | ------------------ | ------------------------------------------------------------------------------- | --------------- |
 | **v0.0.0-alpha.1** | E2E guest storefront (catalog, faceting, collections, two-bag model, PDP)       | **Shipped**     |
 | **v0.0.0-alpha.2** | Payment identity, durable receipts, RLS receipts, official payment marks (#132) | **Shipped**     |
-| **v0.0.0-alpha.3** | **Admin Back Office** — ground-up (`openwiki/architecture/admin.md`)            | **Active (P0)** |
-| **v0.0.0-beta.0**  | Admin-unblocked: IMEI verification, per-device photos, commerce feeds           | Planned         |
-| **v1.0.0**         | Account dashboard UI, storefront revamp (+ DESIGN.md rebrand), trade-in, launch | Planned         |
+| **v0.0.0-alpha.3** | **Admin Back Office** — foundation shipped (#136); release cut once functional  | **Active (P0)** |
+| **v0.0.1-beta.0**  | Admin-unblocked: IMEI verification, per-device photos, commerce feeds           | Planned         |
+| **v0.0.1**         | Account dashboard UI, storefront revamp (unified DESIGN.md rebrand), trade-in   | Planned         |
 
 ---
 
-## After the admin (pointers)
+## Next batch (scoped) — `/elpida` Orders
 
-- **beta.0** — IMEI verification (11.9), real per-device photo pipeline (11.10),
-  commerce feeds + SEO cleanup (Phase 6).
-- **v1.0.0** — account dashboard UI (Phase 7), storefront revamp onto the
-  unified DESIGN.md tokens, trade-in & repairs platform.
-- **Growth (Phases 9–15)** — advanced storefront, Flutter + WhatsApp clients,
-  payments hardening, fulfilment/logistics, brand ops. See `openwiki/log.md`.
+The first functional module and Refine's landing spot:
+
+- Mount **Refine** (`@refinedev/core` + `@refinedev/supabase` +
+  `@ferdiunal/refine-shadcn`) on the react-query provider at the `(elpida)`
+  layout.
+- **Orders list** — TanStack-table data grid over `public.orders` (supazod row
+  types), gated by `authorize('orders.read')`; add the staff read RLS policy on
+  `public.orders`.
+- **Order detail** — read-only first; fulfilment actions (status, IMEI binding)
+  follow in a later slice.
+- Co-located tests; supazod-direct types; Effect at the data boundary.
+
+---
+
+## Known storefront debt (non-blocking, ~85% → 100% when addressed)
+
+- `OrderDetailItem` / `OrderItem` and the newsletter insert type are
+  hand-written / banned-stub typed; the fix is supazod-deriving them (fold into
+  the storefront rebuild). `(store)/orders/[id]` is legit guest order-tracking;
+  the `_account/orders` duplicate is dead and gets cleaned with `_account`.
 
 ---
 
@@ -85,5 +106,7 @@ Full detail in the admin doc.
 
 Fat-DB / dumb-UI · no client-side money math · no affixes on identifiers · RLS
 on every table · colocated tests · `DESIGN.md` tokens only (no raw hex) · no
-dead links · structured logging (no silent failures). Full principles + the
-numbered decision log (1–57) live in `openwiki/`.
+dead links · structured logging (no silent failures) · **three-layer import
+map** (`types/supabase`, `@schemas/supazod`, `@lib/effect`) · **supazod-direct**
+(no ad-hoc Zod primitives) · no direct `effect` / `zod` / `@supabase` imports.
+Full numbered decision log lives in `openwiki/`.

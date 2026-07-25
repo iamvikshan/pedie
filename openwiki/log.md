@@ -11,6 +11,20 @@ tags: [log, audit, ingestion, maintenance]
 **TL;DR**: Chronological log of documentation ingestion, updates, and lint
 audits.
 
+## [2026-07-26] update | alpha.3 admin foundation shipped (#136); orders batch scoped
+
+Squash-merged the `/elpida` admin foundation to main (#136, `[skip ci]`, release
+uncut — alpha.3 cuts when the admin is functional): staff RBAC folded into
+`public` (`staff_members` roster, `authorize()`/`current_staff_role()`/
+`post_auth_landing()`, access-token hook) with `is_admin()`/`user_role`/
+`profiles.role` purged; `(elpida)` scaffold on unified DESIGN.md tokens + `cn` +
+react-query + shadcn primitives; staff gate (proxy JWT edge + roster-backed
+layout, instant revoke); pgvector fresh-apply fix; three-layer import-map
+compliance. Owner elevated on the eph dev DB. ROADMAP refreshed: schema fold
+(`public`, not a separate `admin` schema), Refine adopted per-module, version
+line corrected (no `v1.0.0`; `alpha.x` → `v0.0.1-beta.0` → `v0.0.1`). Next
+batch: `/elpida` orders module.
+
 ## [2026-07-14] lint | alpha 1 storefront polish sprint completed
 
 Completed all tasks for v3.0.0-alpha.1: removed legacy WhatsApp checkout
