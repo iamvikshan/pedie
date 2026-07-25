@@ -42,6 +42,32 @@
     "eslint/no-dupe-else-if": "error",
     "eslint/complexity": ["error", 15],
 
+    // Import boundary: storefront + shared code MUST NOT import admin (elpida)
+    // modules. Admin lives behind lib/admin, components/admin, lib/{actions,data}/admin,
+    // and the (elpida) route group; only admin may import it (see `overrides`).
+    // See openwiki/architecture/admin.md → separation rules.
+    "eslint/no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": [
+              "@components/admin",
+              "@components/admin/**",
+              "@lib/admin",
+              "@lib/admin/**",
+              "@lib/actions/admin",
+              "@lib/actions/admin/**",
+              "@data/admin",
+              "@data/admin/**",
+              "@/app/(elpida)/**",
+            ],
+            "message": "Import boundary: storefront/shared code must not import admin (elpida) modules. Only admin code may import admin. See openwiki/architecture/admin.md.",
+          },
+        ],
+      },
+    ],
+
     "e18e/prefer-array-some": "error",
     "e18e/prefer-object-has-own": "error",
     "e18e/prefer-timer-args": "error",
@@ -103,4 +129,20 @@
       },
     ],
   },
+  // Admin code is allowed to import admin — turn the boundary off inside the
+  // admin dirs. Everyone else stays blocked by the global rule above.
+  "overrides": [
+    {
+      "files": [
+        "src/app/(elpida)/**",
+        "src/components/admin/**",
+        "src/lib/admin/**",
+        "src/lib/actions/admin/**",
+        "src/lib/data/admin/**",
+      ],
+      "rules": {
+        "eslint/no-restricted-imports": "off",
+      },
+    },
+  ],
 }
