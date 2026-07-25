@@ -1,0 +1,37 @@
+import { Badge, type BadgeProps } from "@components/ui/badge"
+import type { PublicOrdersRow } from "@schemas/supazod"
+
+// Maps each order lifecycle state to a Badge tone. Keyed by the supazod status
+// union, so a new DB status stops compiling here until it's given a tone.
+const STATUS_VARIANT: Record<
+  PublicOrdersRow["status"],
+  NonNullable<BadgeProps["variant"]>
+> = {
+  bag: "outline",
+  abandoned: "outline",
+  payment_due: "warning",
+  processing: "info",
+  fulfilled: "success",
+  cancelled: "error",
+  refunded: "default",
+}
+
+/** Order status pill, shared by the orders list and the order detail. */
+export function OrderStatusBadge({
+  status,
+}: {
+  status: PublicOrdersRow["status"] | null
+}) {
+  if (!status) {
+    return (
+      <Badge variant='outline' className='capitalize'>
+        —
+      </Badge>
+    )
+  }
+  return (
+    <Badge variant={STATUS_VARIANT[status]} className='capitalize'>
+      {status.replace(/_/g, " ")}
+    </Badge>
+  )
+}

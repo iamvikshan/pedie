@@ -13,14 +13,7 @@ import {
 } from "@components/ui/table"
 import { formatPrice } from "@lib/format"
 import type { PublicOrdersRow } from "@schemas/supazod"
-
-function StatusBadge({ status }: { status: PublicOrdersRow["status"] }) {
-  return (
-    <span className='inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground capitalize'>
-      {status}
-    </span>
-  )
-}
+import { OrderStatusBadge } from "./order-status-badge"
 
 const columns: ColumnDef<PublicOrdersRow>[] = [
   {
@@ -34,7 +27,7 @@ const columns: ColumnDef<PublicOrdersRow>[] = [
     accessorKey: "status",
     header: "Status",
     cell: ({ getValue }) => (
-      <StatusBadge status={getValue<PublicOrdersRow["status"]>()} />
+      <OrderStatusBadge status={getValue<PublicOrdersRow["status"]>()} />
     ),
   },
   {
