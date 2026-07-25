@@ -18,5 +18,4 @@ src/app/api/newsletter/**
 src/app/api/orders/**
 src/app/api/revalidate/**
 src/app/api/search/**
-src/app/api/sync/**
 src/app/api/webhooks/**
