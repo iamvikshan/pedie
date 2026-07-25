@@ -9,10 +9,12 @@ function isIgnored(filePath) {
 
   const exactIgnores = [
     "scripts/testing.d.ts",
-    "src/lib/actions/admin/media.ts",
-    "src/app/(admin)/admin/_components/recent-orders.tsx",
     "playwright.config.ts",
     "next.config.ts",
+    // Generated files — oxfmt ignores these (.oxfmtrc.json), so lint-staged must
+    // skip them too, otherwise oxfmt errors on an all-ignored target set.
+    "types/supabase.ts",
+    "src/schemas/supazod.ts",
   ]
   if (exactIgnores.includes(relativePath)) return true
 

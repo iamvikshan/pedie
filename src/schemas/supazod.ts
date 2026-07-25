@@ -79,11 +79,14 @@ export const publicPaymentMethodSchema = z.union([
   z.literal("paypal"),
 ]);
 
-export const publicUserRoleSchema = z.union([
-  z.literal("customer"),
-  z.literal("admin"),
-  z.literal("editor"),
-  z.literal("support"),
+export const publicStaffRoleSchema = z.union([
+  z.literal("owner"),
+  z.literal("manager"),
+  z.literal("ops"),
+  z.literal("finance"),
+  z.literal("inspector"),
+  z.literal("dispatch"),
+  z.literal("viewer"),
 ]);
 
 export const jsonSchema = z.lazy(() =>
@@ -320,13 +323,6 @@ export const publicCollectionItemsRelationshipsSchema = z.tuple([
     isOneToOne: z.literal(false),
     referencedRelation: z.literal("products"),
     referencedColumns: z.tuple([z.literal("id")]),
-  }),
-  z.object({
-    foreignKeyName: z.literal("collection_items_product_id_fkey"),
-    columns: z.tuple([z.literal("product_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("vw_admin_inventory_grid"),
-    referencedColumns: z.tuple([z.literal("product_id")]),
   }),
   z.object({
     foreignKeyName: z.literal("collection_items_product_id_fkey"),
@@ -672,13 +668,6 @@ export const publicOffersRelationshipsSchema = z.tuple([
     foreignKeyName: z.literal("offers_variant_id_fkey"),
     columns: z.tuple([z.literal("variant_id")]),
     isOneToOne: z.literal(false),
-    referencedRelation: z.literal("vw_admin_products_grid"),
-    referencedColumns: z.tuple([z.literal("product_variant_id")]),
-  }),
-  z.object({
-    foreignKeyName: z.literal("offers_variant_id_fkey"),
-    columns: z.tuple([z.literal("variant_id")]),
-    isOneToOne: z.literal(false),
     referencedRelation: z.literal("vw_storefront_bag_items"),
     referencedColumns: z.tuple([z.literal("product_variant_id")]),
   }),
@@ -1005,13 +994,6 @@ export const publicProductAttributeValuesRelationshipsSchema = z.tuple([
     foreignKeyName: z.literal("product_attribute_values_product_id_fkey"),
     columns: z.tuple([z.literal("product_id")]),
     isOneToOne: z.literal(false),
-    referencedRelation: z.literal("vw_admin_inventory_grid"),
-    referencedColumns: z.tuple([z.literal("product_id")]),
-  }),
-  z.object({
-    foreignKeyName: z.literal("product_attribute_values_product_id_fkey"),
-    columns: z.tuple([z.literal("product_id")]),
-    isOneToOne: z.literal(false),
     referencedRelation: z.literal("vw_product_seo_jsonld"),
     referencedColumns: z.tuple([z.literal("product_id")]),
   }),
@@ -1077,13 +1059,6 @@ export const publicProductCategoriesRelationshipsSchema = z.tuple([
     isOneToOne: z.literal(false),
     referencedRelation: z.literal("products"),
     referencedColumns: z.tuple([z.literal("id")]),
-  }),
-  z.object({
-    foreignKeyName: z.literal("product_categories_product_id_fkey"),
-    columns: z.tuple([z.literal("product_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("vw_admin_inventory_grid"),
-    referencedColumns: z.tuple([z.literal("product_id")]),
   }),
   z.object({
     foreignKeyName: z.literal("product_categories_product_id_fkey"),
@@ -1167,13 +1142,6 @@ export const publicProductVariantsRelationshipsSchema = z.tuple([
     isOneToOne: z.literal(false),
     referencedRelation: z.literal("products"),
     referencedColumns: z.tuple([z.literal("id")]),
-  }),
-  z.object({
-    foreignKeyName: z.literal("product_variants_product_id_fkey"),
-    columns: z.tuple([z.literal("product_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("vw_admin_inventory_grid"),
-    referencedColumns: z.tuple([z.literal("product_id")]),
   }),
   z.object({
     foreignKeyName: z.literal("product_variants_product_id_fkey"),
@@ -1266,7 +1234,6 @@ export const publicProfilesRowSchema = z.object({
   last_login_at: z.string().nullable(),
   last_name: z.string(),
   phone: z.string(),
-  role: publicUserRoleSchema,
   updated_at: z.string(),
 });
 
@@ -1280,7 +1247,6 @@ export const publicProfilesInsertSchema = z.object({
   last_login_at: z.string().optional().nullable(),
   last_name: z.string().optional(),
   phone: z.string().optional(),
-  role: publicUserRoleSchema.optional(),
   updated_at: z.string().optional(),
 });
 
@@ -1294,7 +1260,6 @@ export const publicProfilesUpdateSchema = z.object({
   last_login_at: z.string().optional().nullable(),
   last_name: z.string().optional(),
   phone: z.string().optional(),
-  role: publicUserRoleSchema.optional(),
   updated_at: z.string().optional(),
 });
 
@@ -1346,13 +1311,6 @@ export const publicReviewsRelationshipsSchema = z.tuple([
     foreignKeyName: z.literal("reviews_product_id_fkey"),
     columns: z.tuple([z.literal("product_id")]),
     isOneToOne: z.literal(false),
-    referencedRelation: z.literal("vw_admin_inventory_grid"),
-    referencedColumns: z.tuple([z.literal("product_id")]),
-  }),
-  z.object({
-    foreignKeyName: z.literal("reviews_product_id_fkey"),
-    columns: z.tuple([z.literal("product_id")]),
-    isOneToOne: z.literal(false),
     referencedRelation: z.literal("vw_product_seo_jsonld"),
     referencedColumns: z.tuple([z.literal("product_id")]),
   }),
@@ -1386,6 +1344,63 @@ export const publicReviewsRelationshipsSchema = z.tuple([
   }),
 ]);
 
+export const publicRoleLandingRowSchema = z.object({
+  path: z.string(),
+  role: publicStaffRoleSchema,
+});
+
+export const publicRoleLandingInsertSchema = z.object({
+  path: z.string(),
+  role: publicStaffRoleSchema,
+});
+
+export const publicRoleLandingUpdateSchema = z.object({
+  path: z.string().optional(),
+  role: publicStaffRoleSchema.optional(),
+});
+
+export const publicRolePermissionsRowSchema = z.object({
+  permission: z.string(),
+  role: publicStaffRoleSchema,
+});
+
+export const publicRolePermissionsInsertSchema = z.object({
+  permission: z.string(),
+  role: publicStaffRoleSchema,
+});
+
+export const publicRolePermissionsUpdateSchema = z.object({
+  permission: z.string().optional(),
+  role: publicStaffRoleSchema.optional(),
+});
+
+export const publicStaffMembersRowSchema = z.object({
+  created_at: z.string(),
+  created_by: z.string().nullable(),
+  is_active: z.boolean(),
+  role: publicStaffRoleSchema,
+  updated_at: z.string(),
+  user_id: z.string(),
+});
+
+export const publicStaffMembersInsertSchema = z.object({
+  created_at: z.string().optional(),
+  created_by: z.string().optional().nullable(),
+  is_active: z.boolean().optional(),
+  role: publicStaffRoleSchema,
+  updated_at: z.string().optional(),
+  user_id: z.string(),
+});
+
+export const publicStaffMembersUpdateSchema = z.object({
+  created_at: z.string().optional(),
+  created_by: z.string().optional().nullable(),
+  is_active: z.boolean().optional(),
+  role: publicStaffRoleSchema.optional(),
+  updated_at: z.string().optional(),
+  user_id: z.string().optional(),
+});
+
 export const publicStoreConfigRowSchema = z.object({
   description: z.string().nullable(),
   key: z.string(),
@@ -1406,79 +1421,6 @@ export const publicStoreConfigUpdateSchema = z.object({
   updated_at: z.string().optional(),
   value: z.string().optional(),
 });
-
-export const publicVwAdminInventoryGridRowSchema = z.object({
-  group_name: z.string().nullable(),
-  group_slug: z.string().nullable(),
-  is_active: z.boolean().nullable(),
-  max_checkout_price: z.coerce.number().nonnegative().nullable(),
-  min_checkout_price: z.coerce.number().nonnegative().nullable(),
-  product_id: z.string().nullable(),
-  total_capital_invested: z.number().nullable(),
-  total_offers: z.number().nullable(),
-  total_physical_stock: z.number().nullable(),
-  total_variants: z.number().nullable(),
-});
-
-export const publicVwAdminProductsGridRowSchema = z.object({
-  color: z.string().nullable(),
-  group_name: z.string().nullable(),
-  is_active: z.boolean().nullable(),
-  max_checkout_price: z.coerce.number().nonnegative().nullable(),
-  min_checkout_price: z.coerce.number().nonnegative().nullable(),
-  product_id: z.string().nullable(),
-  product_variant_id: z.string().nullable(),
-  storage: z.string().nullable(),
-  total_offers: z.number().nullable(),
-  total_stock: z.number().nullable(),
-  variant_name: z.string().nullable(),
-  variant_slug: z.string().nullable(),
-});
-
-export const publicVwAdminProductsGridRelationshipsSchema = z.tuple([
-  z.object({
-    foreignKeyName: z.literal("product_variants_color_fkey"),
-    columns: z.tuple([z.literal("color")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("color_dictionary"),
-    referencedColumns: z.tuple([z.literal("name")]),
-  }),
-  z.object({
-    foreignKeyName: z.literal("product_variants_product_id_fkey"),
-    columns: z.tuple([z.literal("product_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("products"),
-    referencedColumns: z.tuple([z.literal("id")]),
-  }),
-  z.object({
-    foreignKeyName: z.literal("product_variants_product_id_fkey"),
-    columns: z.tuple([z.literal("product_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("vw_admin_inventory_grid"),
-    referencedColumns: z.tuple([z.literal("product_id")]),
-  }),
-  z.object({
-    foreignKeyName: z.literal("product_variants_product_id_fkey"),
-    columns: z.tuple([z.literal("product_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("vw_product_seo_jsonld"),
-    referencedColumns: z.tuple([z.literal("product_id")]),
-  }),
-  z.object({
-    foreignKeyName: z.literal("product_variants_product_id_fkey"),
-    columns: z.tuple([z.literal("product_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("vw_storefront_bag_items"),
-    referencedColumns: z.tuple([z.literal("product_id")]),
-  }),
-  z.object({
-    foreignKeyName: z.literal("product_variants_product_id_fkey"),
-    columns: z.tuple([z.literal("product_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("vw_storefront_plp"),
-    referencedColumns: z.tuple([z.literal("product_id")]),
-  }),
-]);
 
 export const publicVwBagTotalsRowSchema = z.object({
   amount_due_now: z.coerce.number().nonnegative().nullable(),
@@ -1631,13 +1573,6 @@ export const publicVwProductReviewsStatsRelationshipsSchema = z.tuple([
     isOneToOne: z.literal(false),
     referencedRelation: z.literal("products"),
     referencedColumns: z.tuple([z.literal("id")]),
-  }),
-  z.object({
-    foreignKeyName: z.literal("reviews_product_id_fkey"),
-    columns: z.tuple([z.literal("product_id")]),
-    isOneToOne: z.literal(false),
-    referencedRelation: z.literal("vw_admin_inventory_grid"),
-    referencedColumns: z.tuple([z.literal("product_id")]),
   }),
   z.object({
     foreignKeyName: z.literal("reviews_product_id_fkey"),
@@ -1905,6 +1840,12 @@ export const publicAssetUrlsArgsSchema = z.object({
 
 export const publicAssetUrlsReturnsSchema = z.array(z.string());
 
+export const publicAuthorizeArgsSchema = z.object({
+  p_permission: z.string(),
+});
+
+export const publicAuthorizeReturnsSchema = z.boolean();
+
 export const publicCheckoutBagArgsSchema = z.object({
   p_order_id: z.string(),
   p_session_id: z.string().optional(),
@@ -1938,6 +1879,16 @@ export const publicConditionRankArgsSchema = z.object({
 });
 
 export const publicConditionRankReturnsSchema = z.number();
+
+export const publicCurrentStaffRoleArgsSchema = z.never();
+
+export const publicCurrentStaffRoleReturnsSchema = publicStaffRoleSchema;
+
+export const publicCustomAccessTokenHookArgsSchema = z.object({
+  event: jsonSchema,
+});
+
+export const publicCustomAccessTokenHookReturnsSchema = jsonSchema;
 
 export const publicEmailHasAccountArgsSchema = z.object({
   p_email: z.string(),
@@ -2079,10 +2030,6 @@ export const publicGetTopBrandsReturnsSchema = z.array(
   }),
 );
 
-export const publicIsAdminArgsSchema = z.never();
-
-export const publicIsAdminReturnsSchema = z.boolean();
-
 export const publicOfferImageUrlsArgsSchema = z.object({
   p_offer_images: z.array(z.string()),
   p_product_image: z.string(),
@@ -2090,6 +2037,10 @@ export const publicOfferImageUrlsArgsSchema = z.object({
 });
 
 export const publicOfferImageUrlsReturnsSchema = z.array(z.string());
+
+export const publicPostAuthLandingArgsSchema = z.never();
+
+export const publicPostAuthLandingReturnsSchema = z.string();
 
 export const publicRemoveBagItemArgsSchema = z.object({
   p_order_item_id: z.string(),
@@ -2130,7 +2081,7 @@ export type PublicOfferStatus = z.infer<typeof publicOfferStatusSchema>;
 export type PublicOfferType = z.infer<typeof publicOfferTypeSchema>;
 export type PublicOrderStatus = z.infer<typeof publicOrderStatusSchema>;
 export type PublicPaymentMethod = z.infer<typeof publicPaymentMethodSchema>;
-export type PublicUserRole = z.infer<typeof publicUserRoleSchema>;
+export type PublicStaffRole = z.infer<typeof publicStaffRoleSchema>;
 export type Json = z.infer<typeof jsonSchema>;
 export type PublicAttributeOptionsRow = z.infer<
   typeof publicAttributeOptionsRowSchema
@@ -2304,21 +2255,35 @@ export type PublicReviewsUpdate = z.infer<typeof publicReviewsUpdateSchema>;
 export type PublicReviewsRelationships = z.infer<
   typeof publicReviewsRelationshipsSchema
 >;
+export type PublicRoleLandingRow = z.infer<typeof publicRoleLandingRowSchema>;
+export type PublicRoleLandingInsert = z.infer<
+  typeof publicRoleLandingInsertSchema
+>;
+export type PublicRoleLandingUpdate = z.infer<
+  typeof publicRoleLandingUpdateSchema
+>;
+export type PublicRolePermissionsRow = z.infer<
+  typeof publicRolePermissionsRowSchema
+>;
+export type PublicRolePermissionsInsert = z.infer<
+  typeof publicRolePermissionsInsertSchema
+>;
+export type PublicRolePermissionsUpdate = z.infer<
+  typeof publicRolePermissionsUpdateSchema
+>;
+export type PublicStaffMembersRow = z.infer<typeof publicStaffMembersRowSchema>;
+export type PublicStaffMembersInsert = z.infer<
+  typeof publicStaffMembersInsertSchema
+>;
+export type PublicStaffMembersUpdate = z.infer<
+  typeof publicStaffMembersUpdateSchema
+>;
 export type PublicStoreConfigRow = z.infer<typeof publicStoreConfigRowSchema>;
 export type PublicStoreConfigInsert = z.infer<
   typeof publicStoreConfigInsertSchema
 >;
 export type PublicStoreConfigUpdate = z.infer<
   typeof publicStoreConfigUpdateSchema
->;
-export type PublicVwAdminInventoryGridRow = z.infer<
-  typeof publicVwAdminInventoryGridRowSchema
->;
-export type PublicVwAdminProductsGridRow = z.infer<
-  typeof publicVwAdminProductsGridRowSchema
->;
-export type PublicVwAdminProductsGridRelationships = z.infer<
-  typeof publicVwAdminProductsGridRelationshipsSchema
 >;
 export type PublicVwBagTotalsRow = z.infer<typeof publicVwBagTotalsRowSchema>;
 export type PublicVwCategorySeoJsonldRow = z.infer<
@@ -2408,6 +2373,10 @@ export type PublicAssetUrlsArgs = z.infer<typeof publicAssetUrlsArgsSchema>;
 export type PublicAssetUrlsReturns = z.infer<
   typeof publicAssetUrlsReturnsSchema
 >;
+export type PublicAuthorizeArgs = z.infer<typeof publicAuthorizeArgsSchema>;
+export type PublicAuthorizeReturns = z.infer<
+  typeof publicAuthorizeReturnsSchema
+>;
 export type PublicCheckoutBagArgs = z.infer<typeof publicCheckoutBagArgsSchema>;
 export type PublicCheckoutBagReturns = z.infer<
   typeof publicCheckoutBagReturnsSchema
@@ -2435,6 +2404,18 @@ export type PublicConditionRankArgs = z.infer<
 >;
 export type PublicConditionRankReturns = z.infer<
   typeof publicConditionRankReturnsSchema
+>;
+export type PublicCurrentStaffRoleArgs = z.infer<
+  typeof publicCurrentStaffRoleArgsSchema
+>;
+export type PublicCurrentStaffRoleReturns = z.infer<
+  typeof publicCurrentStaffRoleReturnsSchema
+>;
+export type PublicCustomAccessTokenHookArgs = z.infer<
+  typeof publicCustomAccessTokenHookArgsSchema
+>;
+export type PublicCustomAccessTokenHookReturns = z.infer<
+  typeof publicCustomAccessTokenHookReturnsSchema
 >;
 export type PublicEmailHasAccountArgs = z.infer<
   typeof publicEmailHasAccountArgsSchema
@@ -2506,13 +2487,17 @@ export type PublicGetTopBrandsArgs = z.infer<
 export type PublicGetTopBrandsReturns = z.infer<
   typeof publicGetTopBrandsReturnsSchema
 >;
-export type PublicIsAdminArgs = z.infer<typeof publicIsAdminArgsSchema>;
-export type PublicIsAdminReturns = z.infer<typeof publicIsAdminReturnsSchema>;
 export type PublicOfferImageUrlsArgs = z.infer<
   typeof publicOfferImageUrlsArgsSchema
 >;
 export type PublicOfferImageUrlsReturns = z.infer<
   typeof publicOfferImageUrlsReturnsSchema
+>;
+export type PublicPostAuthLandingArgs = z.infer<
+  typeof publicPostAuthLandingArgsSchema
+>;
+export type PublicPostAuthLandingReturns = z.infer<
+  typeof publicPostAuthLandingReturnsSchema
 >;
 export type PublicRemoveBagItemArgs = z.infer<
   typeof publicRemoveBagItemArgsSchema
