@@ -113,7 +113,7 @@ export async function GET(request: Request) {
         }, "post_auth_landing"),
       )
       const landing = landingResult.ok ? landingResult.data : null
-      const dest = landing && landing.startsWith("/") ? landing : next
+      const dest = landing?.startsWith("/") ? landing : next
 
       const forwardedHost = request.headers.get("x-forwarded-host")
       const isLocalEnv = process.env.NODE_ENV === "development"
