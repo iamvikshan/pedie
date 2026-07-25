@@ -41,12 +41,6 @@ export async function getProfile(): Promise<PublicProfilesRow | null> {
   return data
 }
 
-/** Check if the current user is an admin */
-export async function isAdmin(): Promise<boolean> {
-  const profile = await getProfile()
-  return profile?.role === "admin"
-}
-
 /** Require authentication — returns user or redirects */
 export async function requireAuth(): Promise<AuthUser> {
   const user = await getUser()

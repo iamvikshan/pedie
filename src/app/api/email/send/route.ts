@@ -1,4 +1,5 @@
-import { getUser, isAdmin } from "@lib/auth"
+import { getUser } from "@lib/auth"
+import { isStaff } from "@lib/auth/staff"
 import { isEmailConfigured, sendRawEmail } from "@lib/email/client"
 import { RESEND_SENDER_EMAIL } from "@lib/email/send"
 import { createRateLimiter } from "@lib/security/rateLimit"
@@ -23,8 +24,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const admin = await isAdmin()
-    if (!admin) {
+    const staff = await isStaff()
+    if (!staff) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     }
 
