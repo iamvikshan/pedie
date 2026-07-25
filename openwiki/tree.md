@@ -132,6 +132,7 @@ Below is the directory tree of tracked files in this repository:
 │   ├── migrate.ts
 │   ├── mock-mpesa-callback.ts
 │   ├── supabase.sh
+│   ├── supazod.ts
 │   ├── testing.d.ts
 │   └── translate-profiles.ts
 ├── src
@@ -176,6 +177,10 @@ Below is the directory tree of tracked files in this repository:
 │   │   │   │   │   ├── page.test.tsx
 │   │   │   │   │   └── page.tsx
 │   │   │   │   ├── page.spec.ts
+│   │   │   │   └── page.tsx
+│   │   │   └── layout.tsx
+│   │   ├── (elpida)
+│   │   │   ├── elpida
 │   │   │   │   └── page.tsx
 │   │   │   └── layout.tsx
 │   │   ├── (store)
@@ -354,166 +359,7 @@ Below is the directory tree of tracked files in this repository:
 │   │   │           ├── _components
 │   │   │           │   └── profile-form.tsx
 │   │   │           └── page.tsx
-│   │   ├── _admin
-│   │   │   └── admin
-│   │   │       ├── _components
-│   │   │       │   ├── admin-page-layout.tsx
-│   │   │       │   ├── admin-pagination.tsx
-│   │   │       │   ├── admin-user-menu-dropdown.tsx
-│   │   │       │   ├── admin-workspace-shell.tsx
-│   │   │       │   ├── brand-form.tsx
-│   │   │       │   ├── category-form.tsx
-│   │   │       │   ├── command-palette.tsx
-│   │   │       │   ├── data-table-pagination.tsx
-│   │   │       │   ├── data-table.tsx
-│   │   │       │   ├── glass-modal.tsx
-│   │   │       │   ├── grid-bulk-action-dock.tsx
-│   │   │       │   ├── grid-search-input.tsx
-│   │   │       │   ├── kpi-cards.tsx
-│   │   │       │   ├── listing-form.tsx
-│   │   │       │   ├── pim-trigger.tsx
-│   │   │       │   ├── product-form.tsx
-│   │   │       │   ├── recent-orders.tsx
-│   │   │       │   ├── revenue-chart.tsx
-│   │   │       │   ├── sidebar.tsx
-│   │   │       │   ├── table-utils.tsx
-│   │   │       │   ├── telemetry-terminal.tsx
-│   │   │       │   └── universal-importer.tsx
-│   │   │       ├── _store
-│   │   │       │   └── sourcingStore.ts
-│   │   │       ├── brands
-│   │   │       │   ├── brands-grid-client.tsx
-│   │   │       │   ├── columns.tsx
-│   │   │       │   └── page.tsx
-│   │   │       ├── categories
-│   │   │       │   ├── client.tsx
-│   │   │       │   ├── columns.tsx
-│   │   │       │   ├── page.test.tsx
-│   │   │       │   └── page.tsx
-│   │   │       ├── color-dictionary
-│   │   │       │   └── page.tsx
-│   │   │       ├── customers
-│   │   │       │   ├── _components
-│   │   │       │   │   └── customer-role-switcher.tsx
-│   │   │       │   ├── columns.tsx
-│   │   │       │   ├── customers-grid-client.tsx
-│   │   │       │   ├── page.test.tsx
-│   │   │       │   └── page.tsx
-│   │   │       ├── delivery-zones
-│   │   │       │   └── page.tsx
-│   │   │       ├── import-metadata
-│   │   │       │   └── page.tsx
-│   │   │       ├── layout.test.tsx
-│   │   │       ├── layout.tsx
-│   │   │       ├── listings
-│   │   │       │   ├── _components
-│   │   │       │   │   ├── sourcing-importer.tsx
-│   │   │       │   │   └── sourcing-trigger.tsx
-│   │   │       │   ├── columns.tsx
-│   │   │       │   ├── listings-grid-client.tsx
-│   │   │       │   ├── page.test.tsx
-│   │   │       │   └── page.tsx
-│   │   │       ├── logistics
-│   │   │       │   └── page.tsx
-│   │   │       ├── media
-│   │   │       │   ├── _components
-│   │   │       │   │   ├── asset-card.tsx
-│   │   │       │   │   ├── media-view-controller.tsx
-│   │   │       │   │   ├── reconciliation-dashboard.tsx
-│   │   │       │   │   ├── rename-button.tsx
-│   │   │       │   │   └── smart-uploader.tsx
-│   │   │       │   ├── client.tsx
-│   │   │       │   ├── columns.tsx
-│   │   │       │   ├── maintenance-columns.tsx
-│   │   │       │   ├── media-grid-client.tsx
-│   │   │       │   ├── new
-│   │   │       │   │   └── page.tsx
-│   │   │       │   └── page.tsx
-│   │   │       ├── new
-│   │   │       │   ├── drafts
-│   │   │       │   │   ├── client.tsx
-│   │   │       │   │   └── page.tsx
-│   │   │       │   ├── loaders
-│   │   │       │   │   ├── create-brand-client.tsx
-│   │   │       │   │   ├── create-brand-loader.tsx
-│   │   │       │   │   ├── create-category-client.tsx
-│   │   │       │   │   ├── create-category-loader.tsx
-│   │   │       │   │   ├── create-listing-client.tsx
-│   │   │       │   │   ├── create-listing-loader.tsx
-│   │   │       │   │   ├── create-product-client.tsx
-│   │   │       │   │   └── create-product-loader.tsx
-│   │   │       │   └── page.tsx
-│   │   │       ├── newsletter
-│   │   │       │   ├── columns.tsx
-│   │   │       │   ├── newsletter-grid-client.tsx
-│   │   │       │   ├── page.test.tsx
-│   │   │       │   └── page.tsx
-│   │   │       ├── orders
-│   │   │       │   ├── _components
-│   │   │       │   │   ├── order-status-updater.tsx
-│   │   │       │   │   └── tracking-form.tsx
-│   │   │       │   ├── columns.tsx
-│   │   │       │   ├── orders-grid-client.tsx
-│   │   │       │   ├── page.test.tsx
-│   │   │       │   └── page.tsx
-│   │   │       ├── page.test.tsx
-│   │   │       ├── page.tsx
-│   │   │       ├── products
-│   │   │       │   ├── columns.tsx
-│   │   │       │   ├── page.test.tsx
-│   │   │       │   ├── page.tsx
-│   │   │       │   └── products-grid-client.tsx
-│   │   │       ├── promotions
-│   │   │       │   └── page.tsx
-│   │   │       ├── reviews
-│   │   │       │   ├── columns.tsx
-│   │   │       │   ├── page.test.tsx
-│   │   │       │   ├── page.tsx
-│   │   │       │   └── reviews-grid-client.tsx
-│   │   │       ├── suppliers
-│   │   │       │   └── page.tsx
-│   │   │       ├── sync
-│   │   │       │   ├── _components
-│   │   │       │   │   ├── sync-log.tsx
-│   │   │       │   │   └── sync-status.tsx
-│   │   │       │   ├── page.test.tsx
-│   │   │       │   └── page.tsx
-│   │   │       └── transactions
-│   │   │           └── page.tsx
 │   │   ├── api
-│   │   │   ├── admin
-│   │   │   │   ├── brands
-│   │   │   │   │   ├── [id]
-│   │   │   │   │   │   └── route.ts
-│   │   │   │   │   └── route.ts
-│   │   │   │   ├── categories
-│   │   │   │   │   ├── [id]
-│   │   │   │   │   │   └── route.ts
-│   │   │   │   │   └── route.ts
-│   │   │   │   ├── customers
-│   │   │   │   │   ├── [id]
-│   │   │   │   │   │   └── route.ts
-│   │   │   │   │   └── route.ts
-│   │   │   │   ├── listings
-│   │   │   │   │   ├── [id]
-│   │   │   │   │   │   └── route.ts
-│   │   │   │   │   ├── preview
-│   │   │   │   │   │   └── route.ts
-│   │   │   │   │   └── route.ts
-│   │   │   │   ├── newsletter
-│   │   │   │   │   └── route.ts
-│   │   │   │   ├── orders
-│   │   │   │   │   ├── [id]
-│   │   │   │   │   │   └── route.ts
-│   │   │   │   │   └── route.ts
-│   │   │   │   ├── products
-│   │   │   │   │   ├── [id]
-│   │   │   │   │   │   └── route.ts
-│   │   │   │   │   └── route.ts
-│   │   │   │   ├── reviews
-│   │   │   │   │   └── route.ts
-│   │   │   │   └── upload
-│   │   │   │       └── route.ts
 │   │   │   ├── email
 │   │   │   │   └── send
 │   │   │   │       └── route.ts
@@ -541,8 +387,6 @@ Below is the directory tree of tracked files in this repository:
 │   │   │   ├── search
 │   │   │   │   └── suggestions
 │   │   │   │       └── route.ts
-│   │   │   ├── sync
-│   │   │   │   └── route.ts
 │   │   │   └── webhooks
 │   │   │       └── paypal
 │   │   │           └── route.ts
@@ -555,6 +399,12 @@ Below is the directory tree of tracked files in this repository:
 │   │   ├── sitemap.ts
 │   │   └── twitter-image.tsx
 │   ├── components
+│   │   ├── admin
+│   │   │   ├── admin-shell.tsx
+│   │   │   ├── admin-sidebar.tsx
+│   │   │   ├── admin-topbar.tsx
+│   │   │   ├── nav.ts
+│   │   │   └── providers.tsx
 │   │   ├── orders
 │   │   │   ├── order-items.tsx
 │   │   │   └── status-timeline.tsx
@@ -564,6 +414,7 @@ Below is the directory tree of tracked files in this repository:
 │   │       ├── brand-logos.tsx
 │   │       ├── button.tsx
 │   │       ├── card-shell.tsx
+│   │       ├── card.tsx
 │   │       ├── empty-state.tsx
 │   │       ├── glass-dock.tsx
 │   │       ├── glass-drawer.tsx
@@ -581,6 +432,7 @@ Below is the directory tree of tracked files in this repository:
 │   │       ├── list-tile.tsx
 │   │       ├── logo.tsx
 │   │       ├── overlay.tsx
+│   │       ├── separator.tsx
 │   │       ├── slider.tsx
 │   │       ├── step-indicator.tsx
 │   │       ├── theme-toggle.test.tsx
@@ -625,50 +477,15 @@ Below is the directory tree of tracked files in this repository:
 │   │   └── useSwipeCycler.ts
 │   ├── lib
 │   │   ├── actions
-│   │   │   ├── admin
-│   │   │   │   ├── listings.ts
-│   │   │   │   ├── media.ts
-│   │   │   │   ├── offers.ts
-│   │   │   │   ├── pim
-│   │   │   │   │   ├── index.ts
-│   │   │   │   │   ├── mediaProcessor.ts
-│   │   │   │   │   └── schemas.ts
-│   │   │   │   ├── reconciliation.ts
-│   │   │   │   └── sourcing.ts
 │   │   │   ├── notifications.ts
 │   │   │   ├── order-claim.ts
 │   │   │   └── orders.ts
-│   │   ├── admin
-│   │   │   ├── export.ts
-│   │   │   ├── formatDate.ts
-│   │   │   └── r2Edge.ts
 │   │   ├── api
 │   │   │   └── handler.ts
 │   │   ├── auth
-│   │   │   ├── admin.ts
-│   │   │   ├── adminActionGuard.ts
-│   │   │   ├── adminGuard.ts
 │   │   │   ├── index.ts
-│   │   │   └── roles.ts
+│   │   │   └── staff.ts
 │   │   ├── data
-│   │   │   ├── admin
-│   │   │   │   ├── admin.test.ts
-│   │   │   │   ├── audit.test.ts
-│   │   │   │   ├── audit.ts
-│   │   │   │   ├── customers.ts
-│   │   │   │   ├── dashboard.ts
-│   │   │   │   ├── index.ts
-│   │   │   │   ├── inventory.ts
-│   │   │   │   ├── orders.ts
-│   │   │   │   ├── sourcing
-│   │   │   │   │   ├── backmarket.ts
-│   │   │   │   │   ├── firecrawl.ts
-│   │   │   │   │   ├── index.ts
-│   │   │   │   │   ├── jiji.ts
-│   │   │   │   │   ├── mpb.ts
-│   │   │   │   │   ├── reebelo.ts
-│   │   │   │   │   └── swappa.ts
-│   │   │   │   └── system.ts
 │   │   │   ├── brands.test.ts
 │   │   │   ├── brands.ts
 │   │   │   ├── categories.test.ts
@@ -723,6 +540,7 @@ Below is the directory tree of tracked files in this repository:
 │   │   │   ├── static.ts
 │   │   │   └── utils.ts
 │   │   └── utils
+│   │       ├── cn.ts
 │   │       ├── url.ts
 │   │       └── user.ts
 │   ├── providers
@@ -748,7 +566,10 @@ Below is the directory tree of tracked files in this repository:
 │       ├── 20260724130000_harden_order_item_labels.sql
 │       ├── 20260724170000_notification_log_outbox.sql
 │       ├── 20260724180000_order_item_snapshot_and_resend_cap.sql
-│       └── 20260724200000_fix_pav_visibility_policy.sql
+│       ├── 20260724200000_fix_pav_visibility_policy.sql
+│       ├── 20260725170000_admin_rbac.sql
+│       ├── 20260725180000_drop_legacy_admin_guards.sql
+│       └── 20260725190000_drop_profiles_role.sql
 ├── tests
 │   ├── e2eUtils.ts
 │   ├── globalSetup.ts
@@ -763,8 +584,7 @@ Below is the directory tree of tracked files in this repository:
     │   ├── audit.ts
     │   ├── crm.ts
     │   ├── inventory.ts
-    │   ├── pim.ts
-    │   └── sync.ts
+    │   └── pim.ts
     ├── supabase.ts
     └── ui
         ├── admin.ts
@@ -774,5 +594,5 @@ Below is the directory tree of tracked files in this repository:
         ├── navigation.ts
         └── store.ts
 
-159 directories, 604 files
+109 directories, 474 files
 ```

@@ -27,7 +27,8 @@ export async function getStaffRole(): Promise<StaffRole | null> {
   const meta = user?.app_metadata as
     | { staff_role?: string; is_staff?: boolean }
     | undefined
-  if (!meta || meta.is_staff !== true) return null
+  const isStaff = meta?.is_staff
+  if (!meta || isStaff !== true) return null
   return (meta.staff_role as StaffRole | undefined) ?? null
 }
 
