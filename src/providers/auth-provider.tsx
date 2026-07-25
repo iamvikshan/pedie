@@ -20,7 +20,6 @@ type AuthContextValue = {
     last_name: string | null
     full_name: string | null
     avatar_url: string | null
-    role: string | null
   } | null
 }
 
@@ -62,7 +61,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         last_name: data.last_name,
         full_name: synthesizedFullName,
         avatar_url: data.avatar_url,
-        role: data.role,
       })
     } catch (err) {
       console.error("Profile fetch error:", err)

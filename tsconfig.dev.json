@@ -4,12 +4,6 @@
     "node_modules",
     ".next",
     "src/app/_account",
-    "src/app/_admin",
-    "src/app/(auth)",
-    "src/app/api/admin",
-    "src/app/api/admin/**",
-    "src/app/api/email",
-    "src/app/api/email/**",
     "src/app/api/newsletter",
     "src/app/api/newsletter/**",
     "src/app/api/orders",
@@ -18,8 +12,6 @@
     "src/app/api/revalidate/**",
     "src/app/api/search",
     "src/app/api/search/**",
-    "src/app/api/sync",
-    "src/app/api/sync/**",
     "src/app/api/webhooks",
     "src/app/api/webhooks/**",
     "src/app/(store)/orders",
@@ -55,9 +47,6 @@
     "src/components/ui/theme-toggle.tsx",
     "src/components/ui/theme-toggle.test.tsx",
     "src/components/ui/ui.test.tsx",
-    "src/components/ui/user-anchor.tsx",
-    "src/lib/admin",
-    "src/lib/actions/admin",
-    "src/lib/data/admin"
+    "src/components/ui/user-anchor.tsx"
   ]
 }

@@ -7,7 +7,7 @@ import { Alert } from "@components/ui/alert"
 import { Button } from "@components/ui/button"
 import { createClient } from "@lib/supabase/client"
 import { Turnstile } from "@marsidev/react-turnstile"
-import type { ChangeEventHandler, FormEventHandler } from "react"
+import type { ChangeEventHandler } from "react"
 import { useCallback, useState } from "react"
 
 type SignUpFormProps = {
@@ -31,59 +31,62 @@ export function SignUpForm({
   const [captchaToken, setCaptchaToken] = useState<string | null>(null)
   const turnstileSiteKey = config.turnstileSiteKey
 
-  const handleSignUp = useCallback<FormEventHandler<HTMLFormElement>>(
-    async e => {
+  const handleSignUp = useCallback(
+    (e: React.SyntheticEvent<HTMLFormElement>) => {
       e.preventDefault()
       setLoading(true)
       setError(null)
 
-      const supabase = createClient()
-      const { error } = await supabase.auth.signUp({
-        email: email.trim(),
-        password,
-        options: {
-          data: {
-            first_name: firstName.trim(),
-            last_name: lastName.trim(),
+      void (async () => {
+        const supabase = createClient()
+        const { error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            data: {
+              first_name: firstName.trim(),
+              last_name: lastName.trim(),
+            },
+            emailRedirectTo: `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(redirectTo ?? "/")}`,
+            ...(captchaToken ? { captchaToken } : {}),
           },
-          emailRedirectTo: `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(redirectTo ?? "/")}`,
-          ...(captchaToken ? { captchaToken } : {}),
-        },
-      })
+        })
 
-      if (error) {
-        if (error.message.includes("already registered")) {
-          setError(
-            "Use the Sign In tab if this email already has an account. Otherwise, try creating the account again.",
-          )
-        } else {
-          setError(error.message)
+        if (error) {
+          if (error.message.includes("already registered")) {
+            setError(
+              "Use the Sign In tab if this email already has an account. Otherwise, try creating the account again.",
+            )
+          } else {
+            setError(error.message)
+          }
+          setLoading(false)
+          return
         }
-        setLoading(false)
-        return
-      }
 
-      setSuccess(true)
-      setLoading(false)
+        setSuccess(true)
+        setLoading(false)
+      })()
     },
     [email, password, firstName, lastName, captchaToken, redirectTo],
   )
 
-  const handleGoogleSignIn = useCallback(async () => {
+  const handleGoogleSignIn = useCallback(() => {
     if (loading) return
     setLoading(true)
     const supabase = createClient()
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(redirectTo ?? "/")}`,
-      },
-    })
-
-    if (error) {
-      setError(error.message)
-      setLoading(false)
-    }
+    void (async () => {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(redirectTo ?? "/")}`,
+        },
+      })
+      if (error) {
+        setError(error.message)
+        setLoading(false)
+      }
+    })()
   }, [loading, redirectTo])
 
   if (success) {

@@ -9,7 +9,7 @@ import { Button } from "@components/ui/button"
 import { createClient } from "@lib/supabase/client"
 import { Turnstile } from "@marsidev/react-turnstile"
 import { useRouter } from "next/navigation"
-import type { ChangeEventHandler, FormEventHandler } from "react"
+import type { ChangeEventHandler } from "react"
 import { useCallback, useState } from "react"
 
 type SignInFormProps = {
@@ -31,57 +31,58 @@ export function SignInForm({
   const [captchaToken, setCaptchaToken] = useState<string | null>(null)
   const turnstileSiteKey = config.turnstileSiteKey
 
-  const handleEmailSignIn = useCallback<FormEventHandler<HTMLFormElement>>(
-    async e => {
+  const handleEmailSignIn = useCallback(
+    (e: React.SyntheticEvent<HTMLFormElement>) => {
       e.preventDefault()
       setLoading(true)
       setError(null)
 
-      try {
-        const supabase = createClient()
-        const { error } = await supabase.auth.signInWithPassword({
-          email: identifier.trim(),
-          password,
-          options: captchaToken ? { captchaToken } : {},
-        })
-
-        if (error) {
-          setError(error.message)
-          setLoading(false)
-          return
-        }
-
-        const claimResult = await claimGuestOrders()
-        if (!claimResult.success) {
-          // INTENTIONAL: claim failure is best-effort; auth succeeded, so proceed.
-          console.warn("Guest order claim failed post-signin", {
-            error: claimResult.error,
-            context: { function: "SignInForm.handleEmailSignIn" },
+      void (async () => {
+        try {
+          const supabase = createClient()
+          const { error } = await supabase.auth.signInWithPassword({
+            email: identifier.trim(),
+            password,
+            options: captchaToken ? { captchaToken } : {},
           })
-        }
 
-        router.push(redirectTo ?? "/")
-        router.refresh()
-      } catch {
-        setError("Invalid email or password")
-        setLoading(false)
-      }
+          if (error) {
+            setError(error.message)
+            setLoading(false)
+            return
+          }
+
+          const claimResult = await claimGuestOrders()
+          if (!claimResult.success) {
+            // INTENTIONAL: claim failure is best-effort; auth succeeded, so proceed.
+            console.warn("Guest order claim failed post-signin", {
+              error: claimResult.error,
+              context: { function: "SignInForm.handleEmailSignIn" },
+            })
+          }
+
+          router.push(redirectTo ?? "/")
+          router.refresh()
+        } catch {
+          setError("Invalid email or password")
+          setLoading(false)
+        }
+      })()
     },
     [identifier, password, captchaToken, redirectTo, router],
   )
 
-  const handleGoogleSignIn = useCallback(async () => {
+  const handleGoogleSignIn = useCallback(() => {
     const supabase = createClient()
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(redirectTo ?? "/")}`,
-      },
-    })
-
-    if (error) {
-      setError(error.message)
-    }
+    void (async () => {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(redirectTo ?? "/")}`,
+        },
+      })
+      if (error) setError(error.message)
+    })()
   }, [redirectTo])
 
   return (

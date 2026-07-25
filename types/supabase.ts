@@ -238,13 +238,6 @@ export type Database = {
             foreignKeyName: "collection_items_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
-            referencedRelation: "vw_admin_inventory_grid"
-            referencedColumns: ["product_id"]
-          },
-          {
-            foreignKeyName: "collection_items_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
             referencedRelation: "vw_product_seo_jsonld"
             referencedColumns: ["product_id"]
           },
@@ -579,13 +572,6 @@ export type Database = {
             foreignKeyName: "offers_variant_id_fkey"
             columns: ["variant_id"]
             isOneToOne: false
-            referencedRelation: "vw_admin_products_grid"
-            referencedColumns: ["product_variant_id"]
-          },
-          {
-            foreignKeyName: "offers_variant_id_fkey"
-            columns: ["variant_id"]
-            isOneToOne: false
             referencedRelation: "vw_storefront_bag_items"
             referencedColumns: ["product_variant_id"]
           },
@@ -904,13 +890,6 @@ export type Database = {
             foreignKeyName: "product_attribute_values_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
-            referencedRelation: "vw_admin_inventory_grid"
-            referencedColumns: ["product_id"]
-          },
-          {
-            foreignKeyName: "product_attribute_values_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
             referencedRelation: "vw_product_seo_jsonld"
             referencedColumns: ["product_id"]
           },
@@ -974,13 +953,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "products"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "product_categories_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "vw_admin_inventory_grid"
-            referencedColumns: ["product_id"]
           },
           {
             foreignKeyName: "product_categories_product_id_fkey"
@@ -1062,13 +1034,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "products"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "product_variants_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "vw_admin_inventory_grid"
-            referencedColumns: ["product_id"]
           },
           {
             foreignKeyName: "product_variants_product_id_fkey"
@@ -1160,7 +1125,6 @@ export type Database = {
           last_login_at: string | null
           last_name: string
           phone: string
-          role: Database["public"]["Enums"]["user_role"]
           updated_at: string
         }
         Insert: {
@@ -1173,7 +1137,6 @@ export type Database = {
           last_login_at?: string | null
           last_name?: string
           phone?: string
-          role?: Database["public"]["Enums"]["user_role"]
           updated_at?: string
         }
         Update: {
@@ -1186,7 +1149,6 @@ export type Database = {
           last_login_at?: string | null
           last_name?: string
           phone?: string
-          role?: Database["public"]["Enums"]["user_role"]
           updated_at?: string
         }
         Relationships: []
@@ -1237,13 +1199,6 @@ export type Database = {
             foreignKeyName: "reviews_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
-            referencedRelation: "vw_admin_inventory_grid"
-            referencedColumns: ["product_id"]
-          },
-          {
-            foreignKeyName: "reviews_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
             referencedRelation: "vw_product_seo_jsonld"
             referencedColumns: ["product_id"]
           },
@@ -1277,6 +1232,63 @@ export type Database = {
           },
         ]
       }
+      role_landing: {
+        Row: {
+          path: string
+          role: Database["public"]["Enums"]["staff_role"]
+        }
+        Insert: {
+          path: string
+          role: Database["public"]["Enums"]["staff_role"]
+        }
+        Update: {
+          path?: string
+          role?: Database["public"]["Enums"]["staff_role"]
+        }
+        Relationships: []
+      }
+      role_permissions: {
+        Row: {
+          permission: string
+          role: Database["public"]["Enums"]["staff_role"]
+        }
+        Insert: {
+          permission: string
+          role: Database["public"]["Enums"]["staff_role"]
+        }
+        Update: {
+          permission?: string
+          role?: Database["public"]["Enums"]["staff_role"]
+        }
+        Relationships: []
+      }
+      staff_members: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          is_active: boolean
+          role: Database["public"]["Enums"]["staff_role"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          is_active?: boolean
+          role: Database["public"]["Enums"]["staff_role"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          is_active?: boolean
+          role?: Database["public"]["Enums"]["staff_role"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       store_config: {
         Row: {
           description: string | null
@@ -1300,81 +1312,6 @@ export type Database = {
       }
     }
     Views: {
-      vw_admin_inventory_grid: {
-        Row: {
-          group_name: string | null
-          group_slug: string | null
-          is_active: boolean | null
-          max_checkout_price: number | null
-          min_checkout_price: number | null
-          product_id: string | null
-          total_capital_invested: number | null
-          total_offers: number | null
-          total_physical_stock: number | null
-          total_variants: number | null
-        }
-        Relationships: []
-      }
-      vw_admin_products_grid: {
-        Row: {
-          color: string | null
-          group_name: string | null
-          is_active: boolean | null
-          max_checkout_price: number | null
-          min_checkout_price: number | null
-          product_id: string | null
-          product_variant_id: string | null
-          storage: string | null
-          total_offers: number | null
-          total_stock: number | null
-          variant_name: string | null
-          variant_slug: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "product_variants_color_fkey"
-            columns: ["color"]
-            isOneToOne: false
-            referencedRelation: "color_dictionary"
-            referencedColumns: ["name"]
-          },
-          {
-            foreignKeyName: "product_variants_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "product_variants_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "vw_admin_inventory_grid"
-            referencedColumns: ["product_id"]
-          },
-          {
-            foreignKeyName: "product_variants_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "vw_product_seo_jsonld"
-            referencedColumns: ["product_id"]
-          },
-          {
-            foreignKeyName: "product_variants_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "vw_storefront_bag_items"
-            referencedColumns: ["product_id"]
-          },
-          {
-            foreignKeyName: "product_variants_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "vw_storefront_plp"
-            referencedColumns: ["product_id"]
-          },
-        ]
-      }
       vw_bag_totals: {
         Row: {
           amount_due_now: number | null
@@ -1538,13 +1475,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "products"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "reviews_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "vw_admin_inventory_grid"
-            referencedColumns: ["product_id"]
           },
           {
             foreignKeyName: "reviews_product_id_fkey"
@@ -1802,6 +1732,7 @@ export type Database = {
       }
       asset_url: { Args: { p_key: string }; Returns: string }
       asset_urls: { Args: { p_keys: string[] }; Returns: string[] }
+      authorize: { Args: { p_permission: string }; Returns: boolean }
       checkout_bag: {
         Args: { p_order_id: string; p_session_id?: string }
         Returns: string
@@ -1822,6 +1753,11 @@ export type Database = {
         Args: { p_condition: Database["public"]["Enums"]["condition_grade"] }
         Returns: number
       }
+      current_staff_role: {
+        Args: never
+        Returns: Database["public"]["Enums"]["staff_role"]
+      }
+      custom_access_token_hook: { Args: { event: Json }; Returns: Json }
       email_has_account: { Args: { p_email: string }; Returns: boolean }
       expire_stale_payment_due_orders: {
         Args: { p_interval_minutes?: number }
@@ -1925,7 +1861,6 @@ export type Database = {
           website: string
         }[]
       }
-      is_admin: { Args: never; Returns: boolean }
       offer_image_urls: {
         Args: {
           p_offer_images: string[]
@@ -1934,6 +1869,7 @@ export type Database = {
         }
         Returns: string[]
       }
+      post_auth_landing: { Args: never; Returns: string }
       remove_bag_item: {
         Args: { p_order_item_id: string; p_session_id?: string }
         Returns: Json
@@ -1986,7 +1922,14 @@ export type Database = {
         | "cancelled"
         | "refunded"
       payment_method: "mpesa" | "paypal"
-      user_role: "customer" | "admin" | "editor" | "support"
+      staff_role:
+        | "owner"
+        | "manager"
+        | "ops"
+        | "finance"
+        | "inspector"
+        | "dispatch"
+        | "viewer"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -2153,7 +2096,15 @@ export const Constants = {
         "refunded",
       ],
       payment_method: ["mpesa", "paypal"],
-      user_role: ["customer", "admin", "editor", "support"],
+      staff_role: [
+        "owner",
+        "manager",
+        "ops",
+        "finance",
+        "inspector",
+        "dispatch",
+        "viewer",
+      ],
     },
   },
 } as const

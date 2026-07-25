@@ -25,7 +25,7 @@
     },
     {
       "description": "Group customer communication and external API services",
-      "matchPackageNames": ["resend", "react-email", "googleapis", "aws4fetch"],
+      "matchPackageNames": ["resend", "react-email", "aws4fetch"],
       "groupName": "Storefront APIs & Email",
       "labels": ["dependencies", "services", "api"]
     }
