@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ADMIN_NAV } from "./nav"
+import { ADMIN_NAV } from "@lib/admin/nav"
 
 function isActive(pathname: string, href: string): boolean {
   if (href === "/elpida") return pathname === "/elpida"

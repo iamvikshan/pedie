@@ -1,58 +1,31 @@
-import type { PublicStaffRole } from "@schemas/supazod"
-import { getUser } from "@lib/auth"
+import { rpcEffect, runSafe } from "@lib/effect"
 import { createClient } from "@lib/supabase/server"
+import type { PublicStaffRole } from "@schemas/supazod"
 
 /**
- * Server-only staff helpers.
+ * Server-only staff authorization. The staff_members roster is the source of
+ * truth, read at request time via current_staff_role(), so deactivating a row
+ * takes effect immediately (instant revoke) — unlike a JWT claim, which lingers
+ * until the token refreshes. Use for every real authorization decision (route
+ * gates, privileged server actions).
  *
- * Two tiers, by design:
- *  - JWT tier (`getStaffRole` / `isStaff`) reads the `staff_role` claim the
- *    access-token hook mirrored into `app_metadata`. Cheap, no DB round-trip —
- *    use it for the coarse edge gate (proxy) and UI hints. It reflects the
- *    last-issued token, so it can be up to one token lifetime stale.
- *  - Roster tier (`getActiveStaffRole` / `isActiveStaff`) consults the
- *    `staff_members` roster at request time via `current_staff_role()`. This is
- *    authoritative and honours instant revocation (deactivating a row takes
- *    effect immediately) — use it for privileged server actions and any
- *    real authorization decision.
- *
- * Import from '@lib/auth/staff'; these read cookies and must never be imported
- * into a client component.
+ * Import from '@lib/auth/staff'; reads cookies, so never import into a client
+ * component.
  */
-
-export type StaffRole = PublicStaffRole
-
-/** The caller's staff role from the JWT claim, or null. Coarse — may be stale. */
-export async function getStaffRole(): Promise<StaffRole | null> {
-  const user = await getUser()
-  const meta = user?.app_metadata as
-    | { staff_role?: string; is_staff?: boolean }
-    | undefined
-  const isStaff = meta?.is_staff
-  if (!meta || isStaff !== true) return null
-  return (meta.staff_role as StaffRole | undefined) ?? null
-}
-
-/** True when the JWT claims active staff. Coarse — may be stale. */
-export async function isStaff(): Promise<boolean> {
-  return (await getStaffRole()) !== null
-}
-
-/**
- * The caller's active staff role from the roster (authoritative; instant
- * revoke). Null when the caller is not currently active staff.
- */
-export async function getActiveStaffRole(): Promise<StaffRole | null> {
+export async function getActiveStaffRole(): Promise<PublicStaffRole | null> {
   const supabase = await createClient()
-  const { data, error } = await supabase.rpc("current_staff_role")
-  if (error) {
-    console.error("current_staff_role RPC failed:", error.message)
+  const result = await runSafe(
+    rpcEffect(async () => {
+      const { data, error } = await supabase.rpc("current_staff_role")
+      if (error) throw error
+      return data
+    }, "current_staff_role"),
+  )
+  if (!result.ok) {
+    console.error("getActiveStaffRole: current_staff_role RPC failed", {
+      error: result.error,
+    })
     return null
   }
-  return data ?? null
-}
-
-/** True when the roster shows the caller as active staff. Use for authorization. */
-export async function isActiveStaff(): Promise<boolean> {
-  return (await getActiveStaffRole()) !== null
+  return result.data
 }
