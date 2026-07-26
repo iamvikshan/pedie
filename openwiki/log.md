@@ -70,6 +70,149 @@ compliance. Owner elevated on the eph dev DB. ROADMAP refreshed: schema fold
 line corrected (no `v1.0.0`; `alpha.x` → `v0.0.1-beta.0` → `v0.0.1`). Next
 batch: `/elpida` orders module.
 
+## [2026-07-24] audit | payment killswitches dead code wiring plan
+
+Read: config/index.ts, config/schema.ts, payment-methods.tsx, checkout-flow.tsx,
+payment-recovery.tsx, mpesa-payment.tsx, paypal-payment.tsx, checkout.ts,
+orders.ts, mpesa/stkpush/route.ts, mpesa/callback/route.ts,
+mpesa/status/route.ts, paypal/create/route.ts, paypal/capture/route.ts,
+webhooks/paypal/route.ts, checkout/page.tsx. Identified 8 gaps where killswitch
+flags are not checked, a bug (inverted PayPal default on line 38 of
+config/index.ts), dead code (createCheckoutSession with zero callers), and Boy
+Scout violations (direct zod import + duplicated getPayPalAccessToken in PayPal
+webhook). Plan: `.gossip/PAYMENT_KILLSWITCHES_PLAN.md`.
+
+## [2026-07-24] ingest | AGENTS.md core rules: inline primitives + inline motion banned
+
+Added two Strict Anti-Patterns to AGENTS.md. (1) Inline Primitives: buttons,
+links, and inputs must come from the primitive store (`src/components/ui` +
+`src/components/ui/inputs`); components extend a primitive (variant/prop) rather
+than re-styling raw elements, and route components are shells composing
+primitives. (2) Inline Motion: all `Variants`/`Transition` come from
+`src/lib/motion.ts`; extend the store if an animation is missing. Applied while
+making the search bar a shell (new `Input variant="bare"`) and giving the
+`Dropdown` primitive max-height + scroll.
+
+## [2026-07-24] ingest | master execution roadmap realignment: admin alpha priority & cleanup
+
+Realigned `ROADMAP.md` to reflect current codebase reality: summarized completed
+phases and Storefront Polish items (SP1–SP8, SP10, SP12) into concise historical
+milestone blocks, purged dead/orphan entries (D14
+`category-showcase-dynamic.tsx` and D15 `api/orders/*`), and elevated Phase 8
+(**Admin Back Office**) to `v0.0.0-alpha.3` as the active priority to deliver a
+working Admin Alpha for `beta.0`. Re-ordered non-critical storefront UI polish,
+Phase 11a trust copy, and Phase 7 auth UI behind Phase 8.
+
+## [2026-07-23] ingest | payment identity and guest claims
+
+Post-PR #129 payment hardening unified authenticated-user and guest-session
+ownership checks, replaced bag-only guest merging with authenticated claiming
+for all sid-owned orders, secured guest receipt access, and added
+existing-account vs true-guest post-payment account routing without treating
+email as ownership. Preview now resolves through VERCEL_ENV to sandbox gateway
+defaults; payment error payloads parse before success schemas, each method owns
+its error state, PayPal capture verifies ownership, and confirmation renders the
+persisted payment method. The dev migration, generated Supabase types, focused
+tests, and full storefront suite were verified; only the known order-dependent
+admin test baseline remains.
+
+## [2026-07-23] lint | preview payment lookup and CSP
+
+Traced PR #132's exact PayPal failure to the legacy shippingAddressSchema
+rejecting the canonical postal-address snapshot after checkout; no database race
+existed. Unified order consumers on postalAddressSchema, removed the dead legacy
+shipping form, stopped data-boundary validation failures from masquerading as
+not-found, and secured payment-status lookups by caller identity. Preview CSP
+now allows the complete Vercel Toolbar surface without widening production,
+while analytics sources remain enabled. Preview metadata and robots now enforce
+noindex/nofollow.
+
+## [2026-07-23] lint | seed.sql db:reset store_config audit
+
+Audited failure of `bun db:reset` during `supabase db reset`. Identified
+duplicate key violation on `public.store_config_pkey` caused by migrations
+populating `store_config` default rows prior to `supabase/seed.sql` running
+without a corresponding `TRUNCATE` for `store_config`. Documented detailed root
+cause and resolution pathways in `.gossip/SEED_RESET_AUDIT.md`. Per user
+request, no code/seed modifications were made.
+
+## See also
+
+- [index.md](index.md) - Sitemap catalog of all wiki pages.
+- [roadmap.md](roadmap.md) - Administrative overhaul roadmap.
+
+## [2026-07-23] audit | PayPal callback redirect bug + popup non-closure
+
+Read: capture/route.ts, create/route.ts, paypal.ts, paypal-payment.tsx,
+checkout-flow.tsx, checkout/page.tsx, order-ownership.ts,
+order-ownership.server.ts, session.ts, auth/index.ts, data/orders.ts,
+supabase/server.ts, 05_policies.sql. Root-caused two bugs: (1) order_not_found
+from RLS-enforced query in popup context missing guest cookies, (2) popup never
+closed (no window.close logic). Audit artifact written, no fixes applied.
+
+## [2026-07-23] audit | Root cause audit of PayPal redirect cookie stripping on GET capture callback
+
+Audited capture/route.ts, session.ts, orders.ts. Found root cause: cross-site
+GET redirect from PayPal strips store_session cookie, causing RLS and ownsOrder
+to fail on getOrderById. Plan written in artifact.
+
+## [2026-07-23] audit | Root cause audit of P0001 get_order_receipt_json access denial on confirmation page
+
+Audited session.ts, orders.ts, and
+20260723073000_finalize_payment_identity_security.sql. Found root cause:
+store_session cookie uses secure: NODE_ENV === 'production', which causes modern
+browsers on HTTPS preview deployments to reject non-secure cookies, dropping
+sessionId and triggering P0001 in get_order_receipt_json. Audit artifact
+written, no fixes applied.
+
+## [2026-07-23] audit | Root cause audit of http://localhost:3000 Cross-Scheme cookie stripping on confirmation receipt
+
+Audited getConfirmedOrder in orders.ts and get_order_receipt_json. Found root
+cause: HTTPS (PayPal) to HTTP (localhost:3000) redirect causes modern browsers
+to strip SameSite cookies. Capture token-binding fallback worked, but
+confirmation page receipt lookup failed P0001 due to missing cookie. Plan
+written in artifact.
+
+## [2026-07-21] ingest | seo strategy
+
+Added `wiki/seo.md` as the living SEO strategy page. Documents the DB-driven
+JSON-LD architecture (all structured data emitted from `vw_*_seo_jsonld` views),
+the shipped fundamentals (canonical URLs, sitemap, Open Graph, Twitter, robots,
+ARIA), the Batch 2b collection-page additions, the near-term roadmap aligned to
+Phases 11a/6/9/12, Kenya-specific signals (`LocalBusiness`, `hreflang="en-KE"`,
+Google Business Profile), measurement stack, and blocked dependencies. Index and
+see-also links updated.
+
+## [2026-07-16] ingest | standalone migrate/ project — prompts ported from in.js
+
+Ported interactive prompt primitives (confirm, select, textInput) from the
+bundled `in.js` into `migrate/src/prompt.ts`. Integrated into CLI: `backup -i`,
+`restore -i`, `init` with credential prompts. Using Bun stdin/stdout with TTY
+detection, no npm prompt library.
+
+## [2026-07-16] ingest | standalone migrate/ project spun off from scripts/migrate.ts
+
+Created `migrate/` as a strictly typesafe standalone workspace backup/restore
+tool. Uses `~/.migraterc` for config. CLI: `backup`, `restore`, `list`,
+`config`, `init`. Bun APIs exclusively. Deps: `aws4fetch` only.
+
+## [2026-07-16] ingest | migrate/ evolved to project-agnostic CLI tool
+
+R2 storage now `projects/[project]/[package]/[key]`. New commands: `switch`,
+`project`, `build`, `publish`. Auto-detects project from git remote origin.
+Ports build/publish from release-cleanup, tooling configs from pedie (stripped
+React). Isolated `bun check` passes with 0 errors.
+
+## [2026-07-15] lint | bag rename + effect-ts + structured logging
+
+Full stack order status rename `draft` → `bag`: 6 SQL files (enum, tables,
+views, RPCs, seed). JSON-LD view rewritten as product-level aggregation. Guest
+cart fix via `p_session_id` parameter. `src/lib/effect.ts` created with
+`rpcEffect`/`runSafe` pattern and tagged errors. Structured logging added to all
+RPCs and server action catch blocks. 38 TypeScript errors fixed across 7 source
+files. `bun run check` passes at 0 errors in touched files. See
+`.gossip/bag_rename_effect_ts_REPORT.md`.
+
 ## [2026-07-14] lint | alpha 1 storefront polish sprint completed
 
 Completed all tasks for v3.0.0-alpha.1: removed legacy WhatsApp checkout
@@ -137,6 +280,23 @@ fetchers, and UI components). Verified that bun db:reset compiles and seeds
 cleanly on the local container stack, all storefront unit tests pass (180/180),
 and the Next.js production build compiles successfully.
 
+## [2026-07-14] lint | pre-alpha blocker clearance
+
+Verified B1/B2/B3 execution: all `SET search_path` across migrations now
+`'public'`, three internal functions revoked (`is_admin`, `merge_guest_order`,
+`session_id`), image column semantics corrected per Locked Decision 4, route
+groups renamed to `_admin`/`_account` with all import paths updated. Roadmap
+updated (Blockers resolved, D5/D10 resolved, Risk Matrix updated). Report:
+`.gossip/prealpha_blocker_clearance_REPORT.md`.
+
+## [2026-07-13] lint | chunk 1 database verification
+
+Thalia post-mortem verified Storefront Refactoring Chunk 1 against local
+Supabase: schema renames, new tables, PLP/homepage views, PDP/search RPCs, RLS,
+and discount triggers pass; seed image/metadata backfill and two stale SQL
+comments flagged. Report: `.gossip/CHUNK_1_VERIFICATION.md`. Roadmap Phase 5.1
+and 5.2 Chunk 1 items checked off.
+
 ## [2026-07-12] ingest | pre-compiled database seo pipeline integration
 
 Completed the full database-backed SEO pipeline migration across all storefront
@@ -149,6 +309,27 @@ Resolved all three deferred Wave 1 code quality cleanups, safely parsing prefill
 default addresses and order shipping addresses using
 `postalAddressSchema.partial()`, and consolidating PayPal API environment
 checks.
+
+## [2026-07-12] ingest | alpha ship — config system, auth bypass, payment hardening
+
+Architected a Zod-validated dynamic config system decoupling public
+configuration from `.env` into version-controlled
+`src/config/envs/{local,production}.ts`. Implemented auth bypass flag
+(`config.authDisabled`) for all-guest-orders mode. Added COMPLETED status guard
+and security logging to PayPal capture route. Fixed M-Pesa receipt number
+survival across callback boundary via JSONB fallback lookup. Propagated actual
+error types into capture redirect URLs. Migrated `RESEND_SENDER_EMAIL` from
+process.env to config system. Cleaned 6 public vars from all remote Doppler
+configs (dev/stg/prd) via REST API. Added roadmap milestone entry.
+
+## [2026-07-12] ingest | database schema cleanup — security invoker + offers.is_active drop
+
+Flipped `vw_storefront_offer_grid` to SECURITY INVOKER with a dedicated
+`promotions_storefront_read` RLS policy, removing redundant `is_active` checks
+from 4 joined tables. Dropped the deprecated `offers.is_active` boolean column,
+consolidating into the `offer_status` enum (added `'inactive'`). Updated 3
+views, 2 RPCs, 1 trigger, 1 CHECK constraint, and seed data. All validation
+passes cleanly.
 
 ## [2026-07-11] ingest | phase 4 course correction and schema.org alignment
 
@@ -331,184 +512,3 @@ Assimilated fragmented legacy documentation into the new structured root-level
 - Deprecated and removed all files under the legacy `docs/` directory and root
   `REPORT.md`.
 - Configured Husky hook to auto-generate project tree under `wiki/tree.md`.
-
-## [2026-07-12] ingest | alpha ship — config system, auth bypass, payment hardening
-
-Architected a Zod-validated dynamic config system decoupling public
-configuration from `.env` into version-controlled
-`src/config/envs/{local,production}.ts`. Implemented auth bypass flag
-(`config.authDisabled`) for all-guest-orders mode. Added COMPLETED status guard
-and security logging to PayPal capture route. Fixed M-Pesa receipt number
-survival across callback boundary via JSONB fallback lookup. Propagated actual
-error types into capture redirect URLs. Migrated `RESEND_SENDER_EMAIL` from
-process.env to config system. Cleaned 6 public vars from all remote Doppler
-configs (dev/stg/prd) via REST API. Added roadmap milestone entry.
-
-## [2026-07-12] ingest | database schema cleanup — security invoker + offers.is_active drop
-
-Flipped `vw_storefront_offer_grid` to SECURITY INVOKER with a dedicated
-`promotions_storefront_read` RLS policy, removing redundant `is_active` checks
-from 4 joined tables. Dropped the deprecated `offers.is_active` boolean column,
-consolidating into the `offer_status` enum (added `'inactive'`). Updated 3
-views, 2 RPCs, 1 trigger, 1 CHECK constraint, and seed data. All validation
-passes cleanly.
-
-## [2026-07-13] lint | chunk 1 database verification
-
-Thalia post-mortem verified Storefront Refactoring Chunk 1 against local
-Supabase: schema renames, new tables, PLP/homepage views, PDP/search RPCs, RLS,
-and discount triggers pass; seed image/metadata backfill and two stale SQL
-comments flagged. Report: `.gossip/CHUNK_1_VERIFICATION.md`. Roadmap Phase 5.1
-and 5.2 Chunk 1 items checked off.
-
-## [2026-07-14] lint | pre-alpha blocker clearance
-
-Verified B1/B2/B3 execution: all `SET search_path` across migrations now
-`'public'`, three internal functions revoked (`is_admin`, `merge_guest_order`,
-`session_id`), image column semantics corrected per Locked Decision 4, route
-groups renamed to `_admin`/`_account` with all import paths updated. Roadmap
-updated (Blockers resolved, D5/D10 resolved, Risk Matrix updated). Report:
-`.gossip/prealpha_blocker_clearance_REPORT.md`.
-
-## [2026-07-15] lint | bag rename + effect-ts + structured logging
-
-Full stack order status rename `draft` → `bag`: 6 SQL files (enum, tables,
-views, RPCs, seed). JSON-LD view rewritten as product-level aggregation. Guest
-cart fix via `p_session_id` parameter. `src/lib/effect.ts` created with
-`rpcEffect`/`runSafe` pattern and tagged errors. Structured logging added to all
-RPCs and server action catch blocks. 38 TypeScript errors fixed across 7 source
-files. `bun run check` passes at 0 errors in touched files. See
-`.gossip/bag_rename_effect_ts_REPORT.md`.
-
-## [2026-07-16] ingest | standalone migrate/ project — prompts ported from in.js
-
-Ported interactive prompt primitives (confirm, select, textInput) from the
-bundled `in.js` into `migrate/src/prompt.ts`. Integrated into CLI: `backup -i`,
-`restore -i`, `init` with credential prompts. Using Bun stdin/stdout with TTY
-detection, no npm prompt library.
-
-## [2026-07-16] ingest | standalone migrate/ project spun off from scripts/migrate.ts
-
-Created `migrate/` as a strictly typesafe standalone workspace backup/restore
-tool. Uses `~/.migraterc` for config. CLI: `backup`, `restore`, `list`,
-`config`, `init`. Bun APIs exclusively. Deps: `aws4fetch` only.
-
-## [2026-07-16] ingest | migrate/ evolved to project-agnostic CLI tool
-
-R2 storage now `projects/[project]/[package]/[key]`. New commands: `switch`,
-`project`, `build`, `publish`. Auto-detects project from git remote origin.
-Ports build/publish from release-cleanup, tooling configs from pedie (stripped
-React). Isolated `bun check` passes with 0 errors.
-
-## [2026-07-21] ingest | seo strategy
-
-Added `wiki/seo.md` as the living SEO strategy page. Documents the DB-driven
-JSON-LD architecture (all structured data emitted from `vw_*_seo_jsonld` views),
-the shipped fundamentals (canonical URLs, sitemap, Open Graph, Twitter, robots,
-ARIA), the Batch 2b collection-page additions, the near-term roadmap aligned to
-Phases 11a/6/9/12, Kenya-specific signals (`LocalBusiness`, `hreflang="en-KE"`,
-Google Business Profile), measurement stack, and blocked dependencies. Index and
-see-also links updated.
-
-## [2026-07-23] ingest | payment identity and guest claims
-
-Post-PR #129 payment hardening unified authenticated-user and guest-session
-ownership checks, replaced bag-only guest merging with authenticated claiming
-for all sid-owned orders, secured guest receipt access, and added
-existing-account vs true-guest post-payment account routing without treating
-email as ownership. Preview now resolves through VERCEL_ENV to sandbox gateway
-defaults; payment error payloads parse before success schemas, each method owns
-its error state, PayPal capture verifies ownership, and confirmation renders the
-persisted payment method. The dev migration, generated Supabase types, focused
-tests, and full storefront suite were verified; only the known order-dependent
-admin test baseline remains.
-
-## [2026-07-23] lint | preview payment lookup and CSP
-
-Traced PR #132's exact PayPal failure to the legacy shippingAddressSchema
-rejecting the canonical postal-address snapshot after checkout; no database race
-existed. Unified order consumers on postalAddressSchema, removed the dead legacy
-shipping form, stopped data-boundary validation failures from masquerading as
-not-found, and secured payment-status lookups by caller identity. Preview CSP
-now allows the complete Vercel Toolbar surface without widening production,
-while analytics sources remain enabled. Preview metadata and robots now enforce
-noindex/nofollow.
-
-## [2026-07-23] lint | seed.sql db:reset store_config audit
-
-Audited failure of `bun db:reset` during `supabase db reset`. Identified
-duplicate key violation on `public.store_config_pkey` caused by migrations
-populating `store_config` default rows prior to `supabase/seed.sql` running
-without a corresponding `TRUNCATE` for `store_config`. Documented detailed root
-cause and resolution pathways in `.gossip/SEED_RESET_AUDIT.md`. Per user
-request, no code/seed modifications were made.
-
-## See also
-
-- [index.md](index.md) - Sitemap catalog of all wiki pages.
-- [roadmap.md](roadmap.md) - Administrative overhaul roadmap.
-
-## [2026-07-23] audit | PayPal callback redirect bug + popup non-closure
-
-Read: capture/route.ts, create/route.ts, paypal.ts, paypal-payment.tsx,
-checkout-flow.tsx, checkout/page.tsx, order-ownership.ts,
-order-ownership.server.ts, session.ts, auth/index.ts, data/orders.ts,
-supabase/server.ts, 05_policies.sql. Root-caused two bugs: (1) order_not_found
-from RLS-enforced query in popup context missing guest cookies, (2) popup never
-closed (no window.close logic). Audit artifact written, no fixes applied.
-
-## [2026-07-23] audit | Root cause audit of PayPal redirect cookie stripping on GET capture callback
-
-Audited capture/route.ts, session.ts, orders.ts. Found root cause: cross-site
-GET redirect from PayPal strips store_session cookie, causing RLS and ownsOrder
-to fail on getOrderById. Plan written in artifact.
-
-## [2026-07-23] audit | Root cause audit of P0001 get_order_receipt_json access denial on confirmation page
-
-Audited session.ts, orders.ts, and
-20260723073000_finalize_payment_identity_security.sql. Found root cause:
-store_session cookie uses secure: NODE_ENV === 'production', which causes modern
-browsers on HTTPS preview deployments to reject non-secure cookies, dropping
-sessionId and triggering P0001 in get_order_receipt_json. Audit artifact
-written, no fixes applied.
-
-## [2026-07-23] audit | Root cause audit of http://localhost:3000 Cross-Scheme cookie stripping on confirmation receipt
-
-Audited getConfirmedOrder in orders.ts and get_order_receipt_json. Found root
-cause: HTTPS (PayPal) to HTTP (localhost:3000) redirect causes modern browsers
-to strip SameSite cookies. Capture token-binding fallback worked, but
-confirmation page receipt lookup failed P0001 due to missing cookie. Plan
-written in artifact.
-
-## [2026-07-24] audit | payment killswitches dead code wiring plan
-
-Read: config/index.ts, config/schema.ts, payment-methods.tsx, checkout-flow.tsx,
-payment-recovery.tsx, mpesa-payment.tsx, paypal-payment.tsx, checkout.ts,
-orders.ts, mpesa/stkpush/route.ts, mpesa/callback/route.ts,
-mpesa/status/route.ts, paypal/create/route.ts, paypal/capture/route.ts,
-webhooks/paypal/route.ts, checkout/page.tsx. Identified 8 gaps where killswitch
-flags are not checked, a bug (inverted PayPal default on line 38 of
-config/index.ts), dead code (createCheckoutSession with zero callers), and Boy
-Scout violations (direct zod import + duplicated getPayPalAccessToken in PayPal
-webhook). Plan: `.gossip/PAYMENT_KILLSWITCHES_PLAN.md`.
-
-## [2026-07-24] ingest | AGENTS.md core rules: inline primitives + inline motion banned
-
-Added two Strict Anti-Patterns to AGENTS.md. (1) Inline Primitives: buttons,
-links, and inputs must come from the primitive store (`src/components/ui` +
-`src/components/ui/inputs`); components extend a primitive (variant/prop) rather
-than re-styling raw elements, and route components are shells composing
-primitives. (2) Inline Motion: all `Variants`/`Transition` come from
-`src/lib/motion.ts`; extend the store if an animation is missing. Applied while
-making the search bar a shell (new `Input variant="bare"`) and giving the
-`Dropdown` primitive max-height + scroll.
-
-## [2026-07-24] ingest | master execution roadmap realignment: admin alpha priority & cleanup
-
-Realigned `ROADMAP.md` to reflect current codebase reality: summarized completed
-phases and Storefront Polish items (SP1–SP8, SP10, SP12) into concise historical
-milestone blocks, purged dead/orphan entries (D14
-`category-showcase-dynamic.tsx` and D15 `api/orders/*`), and elevated Phase 8
-(**Admin Back Office**) to `v0.0.0-alpha.3` as the active priority to deliver a
-working Admin Alpha for `beta.0`. Re-ordered non-critical storefront UI polish,
-Phase 11a trust copy, and Phase 7 auth UI behind Phase 8.

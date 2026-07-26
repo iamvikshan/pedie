@@ -28,7 +28,9 @@ EffectJS. All operations and development adhere to the protocols below.
     `openwiki code --update --print` as an asynchronous background task
     (fire-and-forget) and immediately reads the actual codebase directly.
   - **Log Write Exception**: `openwiki/log.md` is the ONLY file agents can write
-    inside `openwiki/`. It logs:
+    inside `openwiki/`. It is **strictly reverse-chronological — newest entry
+    first**: always **prepend** a new `## [YYYY-MM-DD] …` block directly under
+    the `**TL;DR**` line; never append to the bottom. It logs:
     - Reads from `openwiki/*`, `ROADMAP.md`, and `DESIGN.md`.
     - Edits to `ROADMAP.md` and `DESIGN.md` or core decisions.
     - `openwiki code --update --print` fire-and-forget invocations.
@@ -49,8 +51,8 @@ EffectJS. All operations and development adhere to the protocols below.
 ### Ingest & Log Protocol
 
 1. Key takeaways are discussed inline with the user.
-2. Core decisions or edits to `ROADMAP.md` and `DESIGN.md` are appended to
-   `openwiki/log.md`: `## [YYYY-MM-DD] ingest | <topic>`
+2. Core decisions or edits to `ROADMAP.md` and `DESIGN.md` are **prepended
+   (newest-first)** to `openwiki/log.md`: `## [YYYY-MM-DD] ingest | <topic>`
 
 ### Lint
 
@@ -59,7 +61,7 @@ Documentation alignment with the codebase is checked proactively:
 1. All file paths and line references resolve.
 2. Named functions, constants, and tables referenced in markdown exist in code.
 3. Unused files, commented-out logic, and contradictions are pruned immediately.
-4. A one-line entry is appended to `openwiki/log.md`:
+4. A one-line entry is **prepended (newest-first)** to `openwiki/log.md`:
    `## [YYYY-MM-DD] lint | <scope>`
 
 ## Report & Gossip Protocols

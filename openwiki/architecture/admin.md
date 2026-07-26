@@ -96,6 +96,21 @@ at the end is a candidate shelf only — it changed no decisions.
 Locked decisions evolve; changes are recorded here with dates so the numbered
 list stays readable. On conflict, the newest amendment wins.
 
+**2026-07-26 — Admin views read display data from the order snapshot, not live
+catalog/profile RLS.** The `/elpida` order views are `security_invoker`, so
+their joins run under the staff caller's RLS. Critical display columns are
+therefore sourced from immutable, staff-readable data: `vw_order_items`
+COALESCEs the order-item snapshot (`order_items.product_name` / `listing_sku`,
+migration `20260724180000`) BEFORE the live catalog, so name + SKU resolve even
+for delisted offers (`offers_public_read` needs active + in-stock — verified on
+eph: 0 generic-fallback names / 0 null SKUs across 18 delisted-offer line items
+for a staff reader); `vw_order_receipts` COALESCEs customer email/name/phone
+from the order's own contact columns before `profiles`. Only cosmetic, join-only
+extras (`offer_images`, `customer_avatar_url`) can be null for staff on
+delisted/absent rows — intentional; do NOT grant broad catalog/profile RLS to
+resolve a thumbnail. New admin views MUST follow this: snapshot or order-column
+the data the UI must show; never depend on live catalog RLS for it.
+
 **2026-07-26 — Doc model (hand-authored vs generated).** This doc (`admin.md`)
 and `ROADMAP.md` are **hand-authored, living** references — edited **in place**
 (inline, not append-only); they hold the canonical decisions and back inline
@@ -164,6 +179,12 @@ Recorded so nothing is silently dropped; each waits on a named unlock.
   (owner tested via cookie-clear).
 - **Shell colocation** — the four `components/admin` shell files stay put (n=1
   consumer today); revisit at a second consumer.
+- **Order-item thumbnails (`offer_images`)** — `vw_order_items.offer_images` is
+  join-only (no snapshot), so it is null for delisted offers under staff/guest
+  RLS. Not rendered by the order detail today; if the admin/storefront renders
+  order-line thumbnails, snapshot the image ref onto `order_items` (as with
+  name/SKU). Same shape for `vw_order_receipts.customer_avatar_url` (from
+  `profiles`).
 - **Account killswitch deep integration** — the `/account` notice/404 (see
   §Access & auth portal).
 
