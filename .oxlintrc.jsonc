@@ -15,7 +15,9 @@
     "jsdoc",
     "promise",
   ],
-  "jsPlugins": ["@e18e/eslint-plugin"],
+  // `pedie` is our own plugin (scripts/oxlint-plugin-pedie.ts) — oxlint has no
+  // `no-restricted-syntax`, so the AST-shaped AGENTS.md laws are real rules.
+  "jsPlugins": ["@e18e/eslint-plugin", "./scripts/oxlint-plugin-pedie.ts"],
   "env": {
     "browser": true,
     "node": true,
@@ -157,6 +159,14 @@
       },
     ],
 
+    // Local plugin — the AGENTS.md laws with no built-in equivalent. See
+    // scripts/oxlint-plugin-pedie.ts for what each one matches (and, more
+    // importantly, what it deliberately does not).
+    "pedie/no-inline-motion": "error",
+    "pedie/no-ad-hoc-zod": "error",
+    "pedie/no-legacy-tokens": "error",
+    "pedie/no-emoji": "error",
+
     "e18e/prefer-array-some": "error",
     "e18e/prefer-object-has-own": "error",
     "e18e/prefer-timer-args": "error",
@@ -249,6 +259,33 @@
       ],
       "rules": {
         "eslint/no-restricted-imports": "off",
+      },
+    },
+    // Zod primitives are legitimate where the shape is NOT database-derived:
+    // env-var validation, and the jsonb airlock columns (offers.metadata,
+    // orders.payment_metadata) which AGENTS.md authorizes as dynamic and
+    // therefore require hand-written runtime validation.
+    {
+      "files": [
+        "**/src/config/schema.ts",
+        "**/src/schemas/**",
+        "**/scripts/**",
+      ],
+      "rules": {
+        "pedie/no-ad-hoc-zod": "off",
+      },
+    },
+    // Email templates are rendered by mail clients, which do not support CSS
+    // custom properties — hex is the only option there. Brand marks (Google,
+    // payment logos) must reproduce the vendor's exact colours.
+    {
+      "files": [
+        "**/src/emails/**",
+        "**/*google-icon.tsx",
+        "**/src/components/ui/brand-logos.tsx",
+      ],
+      "rules": {
+        "pedie/no-legacy-tokens": "off",
       },
     },
     // The primitive store defines the primitives, so it renders the raw

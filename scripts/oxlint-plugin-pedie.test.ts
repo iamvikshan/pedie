@@ -1,0 +1,148 @@
+import { describe, expect, it } from "bun:test"
+import { mkdtemp, rm, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+
+/**
+ * Behavioural tests for the local oxlint plugin: each rule is exercised by
+ * running the REAL oxlint against a fixture, so the tests verify what CI will
+ * actually report (rule id, and that compliant code stays silent) rather than
+ * re-implementing the visitor logic.
+ *
+ * The plugin path in a config is resolved relative to the CONFIG file, so the
+ * fixture config points back at the plugin by absolute path.
+ */
+
+const PLUGIN = join(import.meta.dir, "oxlint-plugin-pedie.ts")
+const OXLINT = join(
+  import.meta.dir,
+  "..",
+  "node_modules",
+  "oxlint",
+  "dist",
+  "cli.js",
+)
+
+const RULES = {
+  "pedie/no-inline-motion": "error",
+  "pedie/no-ad-hoc-zod": "error",
+  "pedie/no-legacy-tokens": "error",
+  "pedie/no-emoji": "error",
+} as const
+
+/** Lints `source` with only the pedie rules on, returning the raw diagnostics. */
+async function lint(source: string, filename = "fixture.tsx"): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), "pedie-lint-"))
+  try {
+    await writeFile(join(dir, filename), source)
+    await writeFile(
+      join(dir, ".oxlintrc.json"),
+      JSON.stringify({ jsPlugins: [PLUGIN], rules: RULES }),
+    )
+    const proc = Bun.spawn(
+      [process.execPath, OXLINT, "-c", ".oxlintrc.json", filename],
+      { cwd: dir, stdout: "pipe", stderr: "pipe" },
+    )
+    const [stdout, stderr] = await Promise.all([
+      new Response(proc.stdout).text(),
+      new Response(proc.stderr).text(),
+    ])
+    await proc.exited
+    return stdout + stderr
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+}
+
+/** Diagnostic lines attributable to one pedie rule. */
+function hits(output: string, rule: string): string[] {
+  return output.split("\n").filter(line => line.includes(`pedie(${rule})`))
+}
+
+describe("pedie/no-inline-motion", () => {
+  it("flags an inline variants or transition object", async () => {
+    const out = await lint(
+      `export const C = () => <motion.div variants={{ hidden: { opacity: 0 } }} transition={{ duration: 0.2 }} />`,
+    )
+    expect(hits(out, "no-inline-motion")).toHaveLength(2)
+  })
+
+  it("allows a named export from @lib/motion", async () => {
+    const out = await lint(
+      `export const C = () => <motion.div variants={fadeInUp} transition={springTransition} />`,
+    )
+    expect(hits(out, "no-inline-motion")).toHaveLength(0)
+  })
+})
+
+describe("pedie/no-ad-hoc-zod", () => {
+  it("flags a hand-written zod primitive", async () => {
+    const out = await lint(`export const s = z.string()`)
+    expect(hits(out, "no-ad-hoc-zod")).toHaveLength(1)
+  })
+
+  it("allows type-level use of the namespace", async () => {
+    // `z.infer<typeof schema>` is how a narrowed type is derived from supazod;
+    // only CALLS re-coerce, so type position must stay legal.
+    const out = await lint(
+      `import type { z } from "zod"\nexport type Row = z.infer<typeof rowSchema>`,
+      "fixture.ts",
+    )
+    expect(hits(out, "no-ad-hoc-zod")).toHaveLength(0)
+  })
+})
+
+describe("pedie/no-legacy-tokens", () => {
+  it("flags legacy ink and surface token names", async () => {
+    // Assembled rather than written literally: a literal legacy class here
+    // would make this test file violate the very rule it is testing.
+    const legacy = `"text-${"ink"}", "bg-${"surface"}-variant"`
+    const out = await lint(
+      `export const C = () => <div className={cn(${legacy})} />`,
+    )
+    expect(hits(out, "no-legacy-tokens")).toHaveLength(2)
+  })
+
+  it("flags raw hex used to style an element", async () => {
+    const out = await lint(
+      `export const C = () => <path fill="#4285F4" className="bg-[#22c55e]" />`,
+    )
+    expect(hits(out, "no-legacy-tokens")).toHaveLength(2)
+  })
+
+  it("allows hex carried as data, not styling", async () => {
+    // Catalog colour swatches (`color_hex`) and fixtures are data.
+    const out = await lint(
+      `export const swatch = { color_hex: "#cccccc" }\nexport const list = ["#ffffff", "#f5e6d3"]`,
+      "fixture.ts",
+    )
+    expect(hits(out, "no-legacy-tokens")).toHaveLength(0)
+  })
+
+  it("allows the standard semantic tokens", async () => {
+    const out = await lint(
+      `export const C = () => <div className="bg-card text-muted-foreground border-border" />`,
+    )
+    expect(hits(out, "no-legacy-tokens")).toHaveLength(0)
+  })
+})
+
+describe("pedie/no-emoji", () => {
+  it("flags emoji in a string and in a comment", async () => {
+    const out = await lint(
+      `// celebrate\u{1F389}\nexport const label = "done \u{2705}"`,
+      "fixture.ts",
+    )
+    expect(hits(out, "no-emoji")).toHaveLength(2)
+  })
+
+  it("allows typographic arrows used in prose", async () => {
+    // `role -> permission` style comments are everywhere in this codebase and
+    // are not emoji; a naive symbol range would flag them.
+    const out = await lint(
+      `// maps role\u{2192}permission, and a\u{2194}b\nexport const x = 1`,
+      "fixture.ts",
+    )
+    expect(hits(out, "no-emoji")).toHaveLength(0)
+  })
+})
