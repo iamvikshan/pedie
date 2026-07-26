@@ -1,14 +1,13 @@
 ---
 name: pedie
 description: >
-  Execution playbook for the Pedie repo's /elpida admin back office (Next.js 16
-  + Supabase + Refine + Effect-TS) and the agent sandbox it is built in. Covers
-  the admin architecture (public-schema RBAC + authorize(), layered staff gate,
-  Refine-vs-native/Effect boundary, SECURITY DEFINER RPC writes, snapshot-read
-  views, shadcn Base UI primitives) and the toolchain gotchas an agent cannot
-  get elsewhere (the oxlint SIGABRT shim, CLI-less MCP type regen,
-  prod-read-only and ephemeral-drift Supabase). Defers the storefront laws and
-  general conventions to AGENTS.md, openwiki/, DESIGN.md, and ROADMAP.md.
+  Session-startup playbook for working in the Pedie /elpida admin and its agent
+  sandbox. Carries the elpida architecture (public-schema RBAC + authorize(),
+  layered staff gate, Refine-vs-native/Effect boundary, SECURITY DEFINER RPC
+  writes, snapshot-read views, shadcn Base UI primitives) and the toolchain
+  gotchas an agent cannot get elsewhere (the oxlint SIGABRT shim, CLI-less MCP
+  type regen, prod-read-only and ephemeral-drift Supabase). Storefront laws and
+  general conventions live in AGENTS.md, openwiki/, DESIGN.md, and ROADMAP.md.
 tags:
   - pedie
   - elpida
@@ -132,7 +131,10 @@ seccomp-blocked: panic at `crates/oxc_allocator/src/pool/fixed_size.rs`, exit
 134). An honest wrapper at `node_modules/.bin/oxlint` (gitignored, so repo/CI
 are untouched) runs the real oxlint and absorbs ONLY that panic.
 **`bun add`/`bun remove` clobber it — reinstall verbatim after any dependency
-change**, then verify (a real file → exit 0; a bogus flag → nonzero):
+change**, then verify (a real file → exit 0; a bogus flag → nonzero). **Clobber
+signature:** a commit that was working suddenly dies during hooks with the
+`fixed_size.rs` panic / exit 134 — that means the shim is gone, not that your
+code is broken. Reinstall and retry:
 
 ```bash
 cat > node_modules/.bin/oxlint <<'SHIM'
@@ -203,6 +205,23 @@ No Supabase CLI / access token in the sandbox — use the MCP:
 5. bun types
 ```
 
+**Expected output — how to know it worked** (this is the confirmation that the
+externalized-file parsing succeeded, rather than guessing):
+
+```
+$ git diff --stat types/supabase.ts src/schemas/supazod.ts
+ src/schemas/supazod.ts |  13 +++++++++++++
+ types/supabase.ts      |   7 +++++++
+ 2 files changed, 20 insertions(+)
+
+$ bun types        # tsgo --project tsconfig.dev.json --noEmit
+$                  # (silent, exit 0)
+```
+
+A diff touching hundreds of lines means the header was dropped or the JSON
+unwrap grabbed the wrong slice — `git checkout` both files and redo step 2. An
+empty diff means the DDL never landed on eph.
+
 Never hand-edit `types/supabase.ts` or `src/schemas/supazod.ts`.
 
 ### GitHub (MCP)
@@ -234,7 +253,14 @@ before every push.** Docs: `admin.md` + `ROADMAP.md` are hand-authored living
 docs (edited inline); `openwiki/log.md` is append-**at-top** (strictly
 newest-first); other `openwiki/*` are pipeline-generated.
 
-## Current frontier (dated — re-ground)
+## Appendix — VOLATILE (verify against git before acting)
+
+> Everything above is durable architecture + toolchain knowledge. Everything
+> below is perishable status that goes stale between sessions. **Verify against
+> `github__list_commits`, `ROADMAP.md`, and `openwiki/log.md` before acting on
+> it** — never treat these priorities as current on their own authority.
+
+### Current frontier (dated 2026-07-26)
 
 1. **Merge PR #137** (orders module + RLS hardening + docs) — squash, no release
    directive (alpha.3 stays uncut until the admin is functional).
