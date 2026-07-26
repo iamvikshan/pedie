@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, mock, test } from "bun:test"
 import React from "react"
+import { useForm as realUseForm } from "react-hook-form"
 import { render, screen } from "@testing-library/react"
 import { formatPrice } from "@lib/format"
 import type {
@@ -56,9 +57,13 @@ function makeItem(over: Partial<PublicVwOrderItemsRow>): PublicVwOrderItemsRow {
 
 let receipt: PublicVwOrderReceiptsRow | undefined
 let items: PublicVwOrderItemsRow[] = []
+// Whether the caller holds orders.write (drives the status control vs badge).
+let canWrite = false
 
+// One shared mock setup for the whole [id] detail feature (detail + its status
+// control). Kept in a single file because bun's mock.module is process-global —
+// two files mocking the same modules would leak into each other.
 beforeAll(async () => {
-  // Keep the unit isolated from Next's router.
   await mock.module("next/link", () => ({
     default: ({
       href,
@@ -69,18 +74,32 @@ beforeAll(async () => {
       children: React.ReactNode
     }) => React.createElement("a", { href, ...props }, children),
   }))
-  // Drive the detail off local fixtures instead of a data provider.
   await mock.module("@refinedev/core", () => ({
     useShow: () => ({ result: receipt, query: { isLoading: false } }),
     useList: () => ({
       result: { data: items, total: items.length },
       query: { isLoading: false },
     }),
+    useCan: () => ({ data: { can: canWrite }, isLoading: false }),
+    useInvalidate: () => () => {},
+  }))
+  // Back the Refine form with a real react-hook-form instance (so Controller +
+  // the Dropdown wire up), stubbing the refineCore surface the form reads.
+  await mock.module("@refinedev/react-hook-form", () => ({
+    useForm: (props: Parameters<typeof realUseForm>[0]) => {
+      const form = realUseForm(props)
+      return {
+        ...form,
+        refineCore: { onFinish: async () => {}, formLoading: false },
+        saveButtonProps: { disabled: false, onClick: () => {} },
+      }
+    },
   }))
 })
 
 describe("OrderDetail", () => {
   test("renders header, customer, payment and line items", async () => {
+    canWrite = false
     receipt = makeReceipt({
       order_number: "PED-0001",
       subtotal: 12500,
@@ -110,6 +129,7 @@ describe("OrderDetail", () => {
   })
 
   test("shows an empty state when there are no line items", async () => {
+    canWrite = false
     receipt = makeReceipt({})
     items = []
     const { OrderDetail } = await import("./order-detail")
@@ -119,6 +139,7 @@ describe("OrderDetail", () => {
   })
 
   test("shows a not-found state when the order is missing", async () => {
+    canWrite = false
     receipt = undefined
     items = []
     const { OrderDetail } = await import("./order-detail")
@@ -129,5 +150,27 @@ describe("OrderDetail", () => {
         "This order could not be found, or you do not have access to it.",
       ),
     ).toBeDefined()
+  })
+})
+
+describe("OrderStatusForm", () => {
+  test("a caller with orders.write sees an editable status control", async () => {
+    canWrite = true
+    const { OrderStatusForm } = await import("./order-status-form")
+    render(<OrderStatusForm id='order-1' currentStatus='processing' />)
+
+    // Dropdown trigger shows the current status (title-cased) + a submit button.
+    expect(screen.getByText("Processing")).toBeDefined()
+    expect(screen.getByText("Update")).toBeDefined()
+  })
+
+  test("a caller without orders.write sees a read-only badge", async () => {
+    canWrite = false
+    const { OrderStatusForm } = await import("./order-status-form")
+    render(<OrderStatusForm id='order-1' currentStatus='fulfilled' />)
+
+    // Badge renders the raw status; no editable control.
+    expect(screen.getByText("fulfilled")).toBeDefined()
+    expect(screen.queryByText("Update")).toBeNull()
   })
 })

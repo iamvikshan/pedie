@@ -19,7 +19,7 @@ import {
   publicVwOrderItemsRowSchema,
   publicVwOrderReceiptsRowSchema,
 } from "@schemas/supazod"
-import { OrderStatusBadge } from "../../_components/order-status-badge"
+import { OrderStatusForm } from "./order-status-form"
 
 // Refine's BaseRecord requires a non-null id, but the supazod view schemas type
 // id as nullable (Postgres views can't declare NOT NULL). Re-derive each row
@@ -165,7 +165,7 @@ export function OrderDetail({ id }: { id: string }) {
             {formatDateTime(order.updated_at)}
           </p>
         </div>
-        <OrderStatusBadge status={order.status} />
+        <OrderStatusForm id={id} currentStatus={order.status} />
       </header>
 
       <div className='grid gap-6 md:grid-cols-2'>
