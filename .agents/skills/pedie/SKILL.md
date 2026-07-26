@@ -262,20 +262,24 @@ newest-first); other `openwiki/*` are pipeline-generated.
 
 ### Current frontier (dated 2026-07-26)
 
-1. **Merge PR #137** (orders module + RLS hardening + docs) — squash, no release
-   directive (alpha.3 stays uncut until the admin is functional).
-2. **NEXT: the legacy-primitive ban → shadcn Base UI** (separate PR off `main`;
-   sits just below the review fixes, above the other modules). Fetch the exact
-   Base UI sources, `@base-ui-components/react`, build themed
-   button/badge/select (+ card already shadcn), rename legacy → `banned-*` +
-   repoint, retire the Radix separator, land the `AGENTS.md` primitives rule +
-   `DESIGN.md` button/label/icon conventions.
+1. **Orders module MERGED** to `main` (#137, `[skip ci]`, alpha.3 release still
+   uncut): list, read-only detail, status transitions, write-RLS hardened to a
+   source+target-validated `SECURITY DEFINER` RPC.
+2. **IN PROGRESS: the legacy-primitive ban → shadcn Base UI** on branch
+   `feat/elpida-shadcn`. Bootstrap landed — `@base-ui-components/react` + `cva`,
+   themed `button`/`badge`/`select`, legacy `button`/`badge`/`inputs/dropdown`
+   renamed `banned-*` with all 53 consumers rewritten, `/elpida` migrated as the
+   exemplar. **The remaining work + per-primitive recipe live in
+   `openwiki/architecture/shadcn-migration.md`** — read that before continuing.
+   Still open there: Field/Checkbox/RadioGroup/Textarea, the `separator` swap
+   (retires the last Radix dep), and deleting each `banned-*` once its importers
+   are gone.
 3. **Then the remaining alpha.3 modules:** Units (intake · IMEI/GSMA · grading ·
    inspection/wipe · per-unit ledger — unblocks IMEI on orders), Payments core,
    Products/Collections, Customers/Settings/Staff, analytics/audit; logout
    endpoint; prod owner seed at go-live. Cut alpha.3 when functional.
 4. **Deferments** (full list: `admin.md §Deferments`): IMEI/units,
-   `orders.refund` (finance), status state-machine, storefront
+   `orders.refund` (finance), status side-effects, storefront
    supazod-derivation, `offer_images` snapshot, shell colocation.
 
 ## Elpida gotcha ledger
