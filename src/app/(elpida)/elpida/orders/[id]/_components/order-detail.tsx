@@ -3,7 +3,8 @@
 import { useList, useShow } from "@refinedev/core"
 import { TbArrowLeft } from "react-icons/tb"
 import { Badge } from "@components/ui/badge"
-import { Button } from "@components/ui/button"
+import Link from "next/link"
+import { buttonVariants } from "@components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@components/ui/card"
 import { Separator } from "@components/ui/separator"
 import {
@@ -113,14 +114,13 @@ export function OrderDetail({ id }: { id: string }) {
   })
 
   const backLink = (
-    <Button
+    <Link
       href='/elpida/orders'
-      variant='ghost'
-      size='sm'
-      leadingIcon={<TbArrowLeft />}
+      className={buttonVariants({ variant: "ghost", size: "sm" })}
     >
-      Back to orders
-    </Button>
+      <TbArrowLeft />
+      Orders
+    </Link>
   )
 
   if (query.isLoading) {

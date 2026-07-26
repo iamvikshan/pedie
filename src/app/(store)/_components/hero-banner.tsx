@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react"
 import Image from "next/image"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import { useCallback, useEffect, useState } from "react"
 import {
   TbArrowRight,

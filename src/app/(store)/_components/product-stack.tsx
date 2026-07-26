@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react"
 import { TbChevronDown, TbPlus, TbStack2 } from "react-icons/tb"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import { BagItem } from "./bag-item"
 import { SiblingPicker } from "./sibling-picker"
 import type { BagItemRow } from "./bag-drawer"

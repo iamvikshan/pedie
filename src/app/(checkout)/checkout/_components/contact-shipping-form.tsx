@@ -2,9 +2,9 @@
 
 import { useState, useEffect, useCallback } from "react"
 import { Input } from "@/components/ui/inputs/field"
-import { Dropdown } from "@/components/ui/inputs/dropdown"
+import { Dropdown } from "@/components/ui/inputs/banned-dropdown"
 import { KENYA_COUNTY_OPTIONS } from "@/config/counties"
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/ui/banned-button"
 import { Alert } from "@/components/ui/alert"
 import { updateDraftContact, updateDraftShipping } from "@/lib/actions/orders"
 import type { CheckoutPrefillData } from "@/lib/data/orders"

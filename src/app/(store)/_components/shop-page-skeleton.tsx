@@ -2,7 +2,7 @@ import { Breadcrumbs } from "@/app/(store)/_components/breadcrumbs"
 import type { BreadcrumbSegment } from "@/app/(store)/_components/breadcrumbs"
 import { ShopHero } from "@/app/(store)/_components/shop-hero"
 import { CatalogGridSkeleton } from "@/app/(store)/_components/shop-grid-skeleton"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import { TbFilter } from "react-icons/tb"
 
 const EMPTY_SEGMENTS: BreadcrumbSegment[] = []

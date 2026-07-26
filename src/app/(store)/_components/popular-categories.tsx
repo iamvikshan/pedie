@@ -1,7 +1,7 @@
 import { getStorefrontCategories } from "@lib/data/categories"
 import Image from "next/image"
 import Link from "next/link"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import { TbArrowRight } from "react-icons/tb"
 import { PublicCategoriesRow } from "@schemas/supazod"
 

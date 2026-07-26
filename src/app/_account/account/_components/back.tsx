@@ -1,6 +1,6 @@
 "use client"
 
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import { TbArrowLeft } from "react-icons/tb"
 
 export function SpatialEscapeHatch() {

@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useTransition } from "react"
 import { Input } from "@/components/ui/inputs/field"
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/ui/banned-button"
 import { Alert } from "@/components/ui/alert"
 import { applyCoupon } from "@/lib/actions/orders"
 import { TbLoader2, TbTicket, TbTrash } from "react-icons/tb"

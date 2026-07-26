@@ -1,6 +1,6 @@
 "use client"
 
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import { useCallback, useMemo } from "react"
 import { TbChevronLeft, TbChevronRight } from "react-icons/tb"

@@ -1,4 +1,4 @@
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import type { Metadata } from "next"
 import { TbTool, TbArrowLeft } from "react-icons/tb"
 

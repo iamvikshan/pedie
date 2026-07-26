@@ -3,7 +3,7 @@
 import { SignInForm } from "@/app/(auth)/auth/_components/signin-form"
 import { SignUpForm } from "@/app/(auth)/auth/_components/signup-form"
 import { AnimatedTabSlider } from "@/components/ui/slider"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import { AnimatePresence, motion } from "motion/react"
 import Image from "next/image"
 import { useCallback, useState } from "react"

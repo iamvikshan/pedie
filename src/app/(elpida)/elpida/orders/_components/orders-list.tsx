@@ -11,7 +11,8 @@ import {
   TableHeader,
   TableRow,
 } from "@components/ui/table"
-import { Button } from "@components/ui/button"
+import Link from "next/link"
+import { buttonVariants } from "@components/ui/button"
 import { formatPrice } from "@lib/format"
 import type { PublicOrdersRow } from "@schemas/supazod"
 import { OrderStatusBadge } from "./order-status-badge"
@@ -22,15 +23,16 @@ const columns: ColumnDef<PublicOrdersRow>[] = [
     header: "Order",
     // The order number is the row's entry point into the detail/fulfilment view.
     cell: ({ row, getValue }) => (
-      <Button
+      <Link
         href={`/elpida/orders/${row.original.id}`}
-        variant='ghost'
-        size='sm'
-        justify='start'
-        className='font-mono'
+        className={buttonVariants({
+          variant: "link",
+          size: "sm",
+          className: "px-0 font-mono",
+        })}
       >
         {getValue<string | null>() ?? "—"}
-      </Button>
+      </Link>
     ),
   },
   {

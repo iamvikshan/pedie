@@ -4,7 +4,13 @@ import { useCan, useInvalidate } from "@refinedev/core"
 import { type SyntheticEvent, useCallback, useState } from "react"
 import { Controller, useForm } from "react-hook-form"
 import { Button } from "@components/ui/button"
-import { Dropdown, type DropdownOption } from "@components/ui/inputs/dropdown"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@components/ui/select"
 import { rpcEffect, runSafe } from "@lib/effect"
 import { createClient } from "@lib/supabase/client"
 import type { PublicOrdersRow } from "@schemas/supazod"
@@ -30,7 +36,7 @@ function statusLabel(status: string): string {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1)
 }
 
-const STATUS_OPTIONS: DropdownOption[] = WRITABLE_STATUSES.map(status => ({
+const STATUS_OPTIONS = WRITABLE_STATUSES.map(status => ({
   value: status,
   label: statusLabel(status),
 }))
@@ -107,11 +113,25 @@ export function OrderStatusForm({
     }: {
       field: { value: string; onChange: (value: string) => void }
     }) => (
-      <Dropdown
-        options={STATUS_OPTIONS}
+      <Select
         value={field.value}
-        onChange={field.onChange}
-      />
+        // Base UI emits `string | null` (it supports clearing); our status field
+        // is never empty, so ignore a null and keep the current selection.
+        onValueChange={value => {
+          if (value !== null) field.onChange(value)
+        }}
+      >
+        <SelectTrigger aria-label='Order status'>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {STATUS_OPTIONS.map(option => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     ),
     [],
   )
@@ -125,19 +145,17 @@ export function OrderStatusForm({
   return (
     <div className='flex flex-col items-end gap-1'>
       <form onSubmit={handleSubmitEvent} className='flex items-center gap-2'>
-        <div className='w-44'>
-          <Controller control={control} name='status' render={renderStatus} />
-        </div>
+        <Controller control={control} name='status' render={renderStatus} />
         <Button
           type='submit'
           size='sm'
           variant='secondary'
-          status={isSubmitting ? "loading" : "idle"}
+          loading={isSubmitting}
         >
-          Update
+          Save
         </Button>
       </form>
-      {error ? <p className='text-xs text-error'>{error}</p> : null}
+      {error ? <p className='text-xs text-destructive'>{error}</p> : null}
     </div>
   )
 }

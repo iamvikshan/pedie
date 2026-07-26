@@ -11,7 +11,7 @@ import {
   TbPlus,
   TbX,
 } from "react-icons/tb"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import { ConditionBadge } from "./condition-badge"
 import { formatPrice } from "@lib/format"
 import {

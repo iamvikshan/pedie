@@ -2,7 +2,7 @@
 
 import { Radio } from "@components/ui/inputs/radio"
 import { Swatch } from "@/app/(store)/_components/swatch"
-import { Badge } from "@components/ui/badge"
+import { Badge } from "@components/ui/banned-badge"
 import { formatPrice } from "@/lib/format"
 import {
   activeOfferAirlockSchema,

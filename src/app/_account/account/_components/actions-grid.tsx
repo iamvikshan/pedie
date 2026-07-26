@@ -1,6 +1,6 @@
 import React from "react"
 import { DashboardActionCard } from "@/app/_account/account/_components/action-card"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import { TbArrowsExchange, TbTool, TbLayoutDashboard } from "react-icons/tb"
 
 type DashboardActionsGridProps = {

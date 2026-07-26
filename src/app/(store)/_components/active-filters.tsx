@@ -2,9 +2,9 @@
 
 import { PublicCategoriesRow } from "@schemas/supazod"
 import type { UiFacets } from "@data/filters"
-import { Badge } from "@components/ui/badge"
+import { Badge } from "@components/ui/banned-badge"
 import { formatPrice } from "@/lib/format"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import { useTransition, useCallback } from "react"
 import { TbX } from "react-icons/tb"

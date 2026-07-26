@@ -1,6 +1,6 @@
 import { getUser } from "@lib/auth"
 import { formatPrice } from "@/lib/format"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import { getConfirmedOrder, getOrderSeoJsonLd } from "@data/orders"
 import { getSeoHtml } from "@lib/seo/structuredData"
 import { redirect } from "next/navigation"

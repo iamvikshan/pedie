@@ -1,5 +1,5 @@
 import { Logo } from "@/components/ui/logo"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import { TbArrowLeft, TbLock } from "react-icons/tb"
 
 type CheckoutLayoutProps = {

@@ -5,7 +5,7 @@ import { motion, useInView } from "motion/react"
 import type { ComponentType } from "react"
 import { useEffect, useRef, useState } from "react"
 import { TbLeaf, TbRecycle, TbShieldCheck } from "react-icons/tb"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 
 export const SUSTAINABILITY_STATS = [
   { label: "Devices Saved", value: 1000, suffix: "+", icon: "TbRecycle" },

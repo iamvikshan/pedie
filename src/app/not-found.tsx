@@ -1,5 +1,5 @@
 import { TbMoodSad } from "react-icons/tb"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 
 export const metadata = {
   title: "Page Not Found — Pedie",

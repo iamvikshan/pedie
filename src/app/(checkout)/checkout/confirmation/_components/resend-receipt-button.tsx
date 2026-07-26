@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from "react"
 import { TbMailForward } from "react-icons/tb"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import { resendPaymentReceipt } from "@lib/actions/notifications"
 
 export function ResendReceiptButton({ orderId }: { orderId: string }) {

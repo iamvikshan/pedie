@@ -1,4 +1,4 @@
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import { TbArrowRight } from "react-icons/tb"
 import type { ReactNode } from "react"
 

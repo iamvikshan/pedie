@@ -1,5 +1,5 @@
 import type { PromiseData } from "@/config/promises"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import { CardShell } from "@components/ui/card-shell"
 import {
   TbShieldCheck,

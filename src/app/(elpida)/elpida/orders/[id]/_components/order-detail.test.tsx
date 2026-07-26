@@ -147,9 +147,9 @@ describe("OrderStatusForm", () => {
     const { OrderStatusForm } = await import("./order-status-form")
     render(<OrderStatusForm id='order-1' currentStatus='processing' />)
 
-    // Dropdown trigger shows the current status (title-cased) + a submit button.
-    expect(screen.getByText("Processing")).toBeDefined()
-    expect(screen.getByText("Update")).toBeDefined()
+    // The Select trigger exposes the status control + a submit button.
+    expect(screen.getByLabelText("Order status")).toBeDefined()
+    expect(screen.getByText("Save")).toBeDefined()
   })
 
   test("a caller without orders.write sees a read-only badge", async () => {
@@ -159,7 +159,7 @@ describe("OrderStatusForm", () => {
 
     // Badge renders the raw status; no editable control.
     expect(screen.getByText("fulfilled")).toBeDefined()
-    expect(screen.queryByText("Update")).toBeNull()
+    expect(screen.queryByText("Save")).toBeNull()
   })
 
   test("a system-managed status is read-only even with write access", async () => {
@@ -170,6 +170,6 @@ describe("OrderStatusForm", () => {
     // payment_due isn't a hand-transitionable target → badge, no control (so we
     // never submit a value the set_order_status RPC would reject).
     expect(screen.getByText("payment due")).toBeDefined()
-    expect(screen.queryByText("Update")).toBeNull()
+    expect(screen.queryByText("Save")).toBeNull()
   })
 })

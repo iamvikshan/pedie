@@ -2,7 +2,7 @@ import { formatPrice } from "@/lib/format"
 import { requireAuth } from "@lib/auth"
 import { getOrdersByUser } from "@/lib/data/orders"
 import Link from "next/link"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 
 const STATUS_COLORS: Record<string, string> = {
   pending: "bg-warning-bg text-warning",

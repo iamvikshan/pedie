@@ -12,8 +12,8 @@ const STATUS_VARIANT: Record<
   payment_due: "warning",
   processing: "info",
   fulfilled: "success",
-  cancelled: "error",
-  refunded: "default",
+  cancelled: "destructive",
+  refunded: "ghost",
 }
 
 /** Order status pill, shared by the orders list and the order detail. */

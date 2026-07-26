@@ -1,7 +1,7 @@
 "use client"
 
 import { Alert } from "@components/ui/alert"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import { LipaNaMpesaMark } from "@components/ui/brand-logos"
 import { formatPrice } from "@/lib/format"
 import { Input } from "@/components/ui/inputs/field"

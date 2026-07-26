@@ -1,7 +1,7 @@
 "use client"
 
 import { Alert } from "@components/ui/alert"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import { Input } from "@/components/ui/inputs/field"
 import { createClient } from "@lib/supabase/client"
 import type { Json } from "@app-types/supabase"

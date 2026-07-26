@@ -1,6 +1,6 @@
 import { DashboardActionCard } from "@/app/_account/account/_components/action-card"
 import type { Profile } from "@app-types/banned/crm"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import { TbMapPin } from "react-icons/tb"
 
 type DashboardShippingAddressProps = {

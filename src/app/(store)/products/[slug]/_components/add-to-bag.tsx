@@ -2,7 +2,7 @@
 
 import { z } from "zod"
 import { activeOfferAirlockSchema } from "@schemas/offers"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import type { getStorefrontPDP } from "@data/offers"
 import { useCallback, useTransition } from "react"
 import { addOrderItem, removeOrderItem } from "@lib/actions/orders"

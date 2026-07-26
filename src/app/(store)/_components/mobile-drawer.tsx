@@ -4,7 +4,7 @@ import { ThemeToggle } from "@components/ui/theme-toggle"
 import { AnimatePresence, motion } from "motion/react"
 import Image from "next/image"
 import Link from "next/link"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import { useState, useCallback } from "react"
 import {
   TbChevronDown,

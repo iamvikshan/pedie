@@ -1,7 +1,7 @@
 "use client"
 
 import { motion } from "motion/react"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import { ListTile } from "@components/ui/list-tile"
 import {
   TbArrowRight,

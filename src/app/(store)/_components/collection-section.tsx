@@ -6,8 +6,8 @@ import { CountdownTimer } from "@/app/(store)/_components/countdown-timer"
 import type { PublicVwHomepageCollectionsRow } from "@schemas/supazod"
 import { publicVwStorefrontPlpRowSchema } from "@schemas/supazod"
 import { z } from "zod"
-import { Badge } from "@components/ui/badge"
-import { Button } from "@components/ui/button"
+import { Badge } from "@components/ui/banned-badge"
+import { Button } from "@components/ui/banned-button"
 import { TbArrowRight } from "react-icons/tb"
 
 type CollectionSectionProps = {

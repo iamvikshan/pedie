@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react"
 import { TbShoppingBag } from "react-icons/tb"
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/ui/banned-button"
 import { DashboardActionCard } from "@/app/_account/account/_components/action-card"
 import { createClient } from "@lib/supabase/client"
 

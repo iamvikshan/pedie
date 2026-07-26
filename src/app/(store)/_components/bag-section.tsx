@@ -2,7 +2,7 @@
 
 import { ProductStack } from "./product-stack"
 import { BagSummary } from "./bag-summary"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import { TbLoader2, TbChevronDown } from "react-icons/tb"
 import { removeOrderItem } from "@lib/actions/orders"
 import { useOptimistic, useTransition, useCallback, useState } from "react"

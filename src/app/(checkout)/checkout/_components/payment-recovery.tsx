@@ -9,7 +9,7 @@ import {
   TbX,
   TbLoader,
 } from "react-icons/tb"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import { cancelOrder } from "@lib/actions/orders"
 import { MpesaPayment } from "./mpesa-payment"
 import { PaypalPayment } from "./paypal-payment"

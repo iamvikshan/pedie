@@ -2,7 +2,7 @@
 
 import { UserEntryLink } from "@/app/(store)/_components/user-entry-link"
 import { useBagStore } from "@/store/bagStore"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import { ThemeToggle } from "@components/ui/theme-toggle"
 import { TbArrowsExchange, TbShoppingBag, TbTool } from "react-icons/tb"
 

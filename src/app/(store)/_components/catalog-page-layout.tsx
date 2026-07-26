@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from "react"
 import { TbFilter, TbLoader2 } from "react-icons/tb"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import { GlassDrawer } from "@components/ui/glass-drawer"
 import { CatalogGrid } from "@/app/(store)/_components/catalog-grid"
 import { PublicVwStorefrontPlpRow, PublicCategoriesRow } from "@schemas/supazod"

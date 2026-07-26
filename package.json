@@ -26,6 +26,7 @@
     "mock:mpesa": "bun run scripts/mock-mpesa-callback.ts"
   },
   "dependencies": {
+    "@base-ui-components/react": "^1.0.0-rc.0",
     "@marsidev/react-turnstile": "^1.5.3",
     "@radix-ui/react-separator": "^1.1.15",
     "@refinedev/core": "^5.0.12",
@@ -42,6 +43,7 @@
     "@upstash/redis": "^1.38.0",
     "@vercel/speed-insights": "^2.0.0",
     "aws4fetch": "^1.0.20",
+    "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
     "effect": "^3.22.0",

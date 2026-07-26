@@ -6,7 +6,7 @@ import { AnimatePresence, motion, type PanInfo } from "motion/react"
 import { TbX } from "react-icons/tb"
 import { useDismiss } from "@/hooks/useDismiss"
 import { Overlay } from "@/components/ui/overlay"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import { drawerSlideVariants, springTransition } from "@lib/motion"
 
 type GlassDrawerProps = {

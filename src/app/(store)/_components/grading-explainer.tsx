@@ -9,7 +9,7 @@ import {
   TbCheck,
   TbArrowRight,
 } from "react-icons/tb"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 
 const gradingTiers = [
   {

@@ -3,7 +3,7 @@
 import { useBagStore, useHasHydrated } from "@/store/bagStore"
 import { useMediaQuery } from "@/hooks/useMediaQuery"
 import { BagSection } from "./bag-section"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import { TbShoppingBag, TbGhost2 } from "react-icons/tb"
 import { GlassDrawer } from "@components/ui/glass-drawer"
 import type { z } from "zod"

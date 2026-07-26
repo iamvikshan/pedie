@@ -2,7 +2,7 @@
 
 import { claimGuestOrders } from "@lib/actions/order-claim"
 import { AUTH_DISABLED } from "@/config"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import { useRouter } from "next/navigation"
 import { useCallback, useState } from "react"
 import { TbAlertCircle, TbCheck, TbLock, TbLoader } from "react-icons/tb"

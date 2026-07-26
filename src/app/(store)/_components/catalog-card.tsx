@@ -1,5 +1,5 @@
 import { useMemo } from "react"
-import { Badge } from "@components/ui/badge"
+import { Badge } from "@components/ui/banned-badge"
 import { formatPrice } from "@/lib/format"
 import { ProductCard } from "@/app/(store)/_components/product-card"
 import { TbFlame } from "react-icons/tb"

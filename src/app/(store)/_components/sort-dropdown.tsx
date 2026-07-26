@@ -2,7 +2,7 @@
 
 import { useCallback } from "react"
 import { useRouter, useSearchParams, usePathname } from "next/navigation"
-import { Dropdown } from "@components/ui/inputs/dropdown"
+import { Dropdown } from "@components/ui/inputs/banned-dropdown"
 
 export type SortDropdownProps = {
   currentSort?: string

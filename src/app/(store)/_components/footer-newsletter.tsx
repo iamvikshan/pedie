@@ -4,7 +4,7 @@ import { useCallback } from "react"
 import type { SyntheticEvent } from "react"
 import { TbArrowRight } from "react-icons/tb"
 import { useNewsletter } from "@/hooks/useNewsletter"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import { Input } from "@components/ui/inputs/field"
 
 export function FooterNewsletter() {

@@ -44,8 +44,8 @@ jobs:
     # github-actions[bot]) so dependency bumps never trigger a release.
     # Manual workflow_dispatch always runs.
     if: >-
-      github.event_name == 'workflow_dispatch' ||
-      !endsWith(github.actor, '[bot]')
+      github.event_name == 'workflow_dispatch' || !endsWith(github.actor,
+      '[bot]')
     runs-on: ubuntu-latest
     permissions:
       contents: read

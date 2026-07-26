@@ -5,7 +5,7 @@ import { TbCheck, TbInfoCircle, TbAlertTriangle, TbX } from "react-icons/tb"
 import { useToastStore } from "@/store/toastStore"
 import type { ToastType } from "@app-types/ui/store"
 import { springTransition, toastVariants } from "@lib/motion"
-import { Button } from "@components/ui/button"
+import { Button } from "@components/ui/banned-button"
 import { useCallback } from "react"
 
 const iconMap: Record<ToastType, React.ReactNode> = {
