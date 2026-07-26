@@ -42,13 +42,37 @@
     "eslint/no-dupe-else-if": "error",
     "eslint/complexity": ["error", 15],
 
-    // Import boundary: storefront + shared code MUST NOT import admin (elpida)
-    // modules. Admin lives behind lib/admin, components/admin, lib/{actions,data}/admin,
-    // and the (elpida) route group; only admin may import it (see `overrides`).
-    // See openwiki/architecture/admin.md → separation rules.
+    // AGENTS.md guards. Two independent boundaries live in this one rule
+    // (oxlint permits a single `no-restricted-imports` config per scope):
+    //
+    //  1. Import boundary — storefront + shared code MUST NOT import admin
+    //     (elpida) modules. Admin lives behind lib/admin, components/admin,
+    //     lib/{actions,data}/admin, and the (elpida) route group; only admin
+    //     may import it. See openwiki/architecture/admin.md → separation rules.
+    //  2. Three-layer import map — `zod`, `effect`, and `@supabase/*` are
+    //     reached through their single wrapper, never directly. The wrappers
+    //     themselves are exempted in `overrides` below.
+    //
+    // NOTE ON GLOBS: `(` and `)` are glob metacharacters, so a route-group
+    // path must be escaped (`\\(elpida\\)`) or the pattern silently never
+    // matches. That bug previously disabled every override in this file.
     "eslint/no-restricted-imports": [
       "error",
       {
+        "paths": [
+          {
+            "name": "zod",
+            "message": "Three-layer import map: import schemas and `z` from @schemas/supazod, never from zod. Supazod is absolute — if a field is missing, fix the generation pipeline. See AGENTS.md.",
+          },
+          {
+            "name": "effect",
+            "message": "Three-layer import map: import Effect, tagged errors, queryEffect/rpcEffect/runSafe from @lib/effect, never from effect. See AGENTS.md.",
+          },
+          {
+            "name": "lucide-react",
+            "message": "Icons are Tabler only: import from react-icons/tb. See AGENTS.md → Stack.",
+          },
+        ],
         "patterns": [
           {
             "group": [
@@ -60,11 +84,76 @@
               "@lib/actions/admin/**",
               "@data/admin",
               "@data/admin/**",
-              "@/app/(elpida)/**",
+              "@/app/\\(elpida\\)/**",
             ],
             "message": "Import boundary: storefront/shared code must not import admin (elpida) modules. Only admin code may import admin. See openwiki/architecture/admin.md.",
           },
+          {
+            "group": ["@supabase/*", "@supabase/**"],
+            "message": "Three-layer import map: get the Supabase client from @lib/supabase/{client,server,admin,middleware} and row/RPC types from types/supabase. See AGENTS.md.",
+          },
+          {
+            "group": ["**/banned-*", "**/banned/**", "@app-types/banned/**"],
+            "message": "banned-* is legacy kept alive only for existing call sites. New code uses the shadcn Base UI primitive (or the supazod-derived type). See openwiki/architecture/shadcn-migration.md.",
+          },
         ],
+      },
+    ],
+
+    // Inline primitives are forbidden — every button/link/input comes from the
+    // primitive store. The primitives themselves are exempted in `overrides`.
+    "react/forbid-elements": [
+      "error",
+      {
+        "forbid": [
+          {
+            "element": "button",
+            "message": "Inline primitive: use Button from @components/ui/button (extend it with a variant if it lacks something). See AGENTS.md.",
+          },
+          {
+            "element": "input",
+            "message": "Inline primitive: use the field primitives in @components/ui/inputs. See AGENTS.md.",
+          },
+          {
+            "element": "textarea",
+            "message": "Inline primitive: use Textarea from @components/ui/inputs. See AGENTS.md.",
+          },
+          {
+            "element": "select",
+            "message": "Inline primitive: use Select from @components/ui/select. See AGENTS.md.",
+          },
+          {
+            "element": "marquee",
+            "message": "Deprecated element.",
+          },
+        ],
+      },
+    ],
+
+    // Linter-appeasement panic: type escapes are resolved by composing supazod
+    // utility types, never by silencing the compiler or the linter.
+    "typescript/ban-ts-comment": [
+      "error",
+      {
+        "ts-ignore": true,
+        "ts-nocheck": true,
+        "ts-expect-error": "allow-with-description",
+        "minimumDescriptionLength": 10,
+      },
+    ],
+    "unicorn/no-abusive-eslint-disable": "error",
+
+    // Structured logging (Principle 13): a bare console.log is not a log line.
+    // console.error/warn carry the structured context object.
+    "eslint/no-console": ["error", { "allow": ["error", "warn", "info"] }],
+    "eslint/no-alert": "error",
+
+    // Naming conventions: .ts is camelCase, .tsx is kebab-case.
+    "unicorn/filename-case": [
+      "error",
+      {
+        "cases": { "camelCase": true, "kebabCase": true },
+        "ignore": ["^README\\.md$"],
       },
     ],
 
@@ -129,19 +218,86 @@
       },
     ],
   },
-  // Admin code is allowed to import admin — turn the boundary off inside the
-  // admin dirs. Everyone else stays blocked by the global rule above.
+  // Every glob below that names a Next.js route group escapes its parentheses
+  // (`\\(elpida\\)`) — unescaped, `(` and `)` are glob metacharacters and the
+  // pattern silently matches nothing.
   "overrides": [
+    // Admin code is allowed to import admin. Everyone else stays blocked by
+    // the global rule above.
     {
       "files": [
-        "src/app/(elpida)/**",
-        "src/components/admin/**",
-        "src/lib/admin/**",
-        "src/lib/actions/admin/**",
-        "src/lib/data/admin/**",
+        "**/src/app/\\(elpida\\)/**",
+        "**/src/components/admin/**",
+        "**/src/lib/admin/**",
+        "**/src/lib/actions/admin/**",
+        "**/src/lib/data/admin/**",
       ],
       "rules": {
         "eslint/no-restricted-imports": "off",
+      },
+    },
+    // The three-layer wrappers ARE the authorized boundary — they must import
+    // the real library. Turning the rule off here is the point of the layer.
+    {
+      "files": [
+        "**/src/lib/effect.ts",
+        "**/src/lib/supabase/**",
+        "**/src/schemas/**",
+        "**/src/providers/auth-provider.tsx",
+        "**/types/**",
+        "**/scripts/**",
+      ],
+      "rules": {
+        "eslint/no-restricted-imports": "off",
+      },
+    },
+    // The primitive store defines the primitives, so it renders the raw
+    // elements. banned-* files are legacy kept alive for existing call sites.
+    {
+      "files": [
+        "**/src/components/ui/**",
+        "**/src/components/**/banned-*.tsx",
+        "**/src/emails/**",
+      ],
+      "rules": {
+        "react/forbid-elements": "off",
+      },
+    },
+    // Tests and scripts are allowed console output and raw elements in
+    // fixtures; stubs are an explicit carve-out in AGENTS.md.
+    {
+      "files": [
+        "**/*.test.ts",
+        "**/*.test.tsx",
+        "**/tests/**",
+        "**/scripts/**",
+      ],
+      "rules": {
+        "eslint/no-console": "off",
+        "react/forbid-elements": "off",
+      },
+    },
+    // Next.js reserves these filenames; they are neither camelCase nor
+    // kebab-case by our convention but are mandated by the framework.
+    {
+      "files": [
+        "**/src/app/**/page.tsx",
+        "**/src/app/**/layout.tsx",
+        "**/src/app/**/route.ts",
+        "**/src/app/**/loading.tsx",
+        "**/src/app/**/error.tsx",
+        "**/src/app/**/not-found.tsx",
+        "**/src/app/**/template.tsx",
+        "**/src/app/**/default.tsx",
+        "**/src/app/**/opengraph-image.tsx",
+        "**/src/app/**/twitter-image.tsx",
+        "**/src/app/**/icon.tsx",
+        "**/src/app/**/sitemap.ts",
+        "**/src/app/**/robots.ts",
+        "**/*.d.ts",
+      ],
+      "rules": {
+        "unicorn/filename-case": "off",
       },
     },
   ],

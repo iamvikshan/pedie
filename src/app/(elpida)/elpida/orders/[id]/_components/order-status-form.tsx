@@ -42,6 +42,43 @@ const STATUS_OPTIONS = WRITABLE_STATUSES.map(status => ({
 }))
 
 /**
+ * The status control itself. Split out so its change handler can be memoised
+ * against react-hook-form's stable `field.onChange` rather than rebuilt inside
+ * the Controller render prop on every render.
+ */
+function StatusSelect({
+  value,
+  onChange,
+}: {
+  value: string
+  onChange: (value: string) => void
+}) {
+  const handleValueChange = useCallback(
+    // Base UI emits `string | null` (it supports clearing); our status field is
+    // never empty, so ignore a null and keep the current selection.
+    (next: string | null) => {
+      if (next !== null) onChange(next)
+    },
+    [onChange],
+  )
+
+  return (
+    <Select value={value} onValueChange={handleValueChange}>
+      <SelectTrigger aria-label='Order status'>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {STATUS_OPTIONS.map(option => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+/**
  * Inline order status transition. Renders a read-only badge unless the caller
  * holds orders.write AND the order is already in a hand-transitionable state, so
  * the control never offers a transition the set_order_status RPC would reject
@@ -112,27 +149,7 @@ export function OrderStatusForm({
       field,
     }: {
       field: { value: string; onChange: (value: string) => void }
-    }) => (
-      <Select
-        value={field.value}
-        // Base UI emits `string | null` (it supports clearing); our status field
-        // is never empty, so ignore a null and keep the current selection.
-        onValueChange={value => {
-          if (value !== null) field.onChange(value)
-        }}
-      >
-        <SelectTrigger aria-label='Order status'>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {STATUS_OPTIONS.map(option => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    ),
+    }) => <StatusSelect value={field.value} onChange={field.onChange} />,
     [],
   )
 
