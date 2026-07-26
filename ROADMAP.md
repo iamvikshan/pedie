@@ -63,6 +63,34 @@ the data boundary; **co-located tests**.
   `@radix-ui/react-separator` dep (single-system). Standard tokens themed to our
   palette; no-inline-primitive rule holds. Conventions land in `AGENTS.md` and
   `DESIGN.md`; details in `admin.md` §Amendments.
+- [x] **Convention enforcement — SHIPPED** (branch `feat/elpida-shadcn`). The
+      `AGENTS.md` laws are machine-checked rather than review-checked. Native
+      oxlint carries the three-layer import map, the lucide ban, `banned-*`
+      flagging, inline primitives (`react/forbid-elements`), type escapes
+      (`ban-ts-comment`, `no-abusive-eslint-disable`), `no-console` and filename
+      casing. A local plugin (`scripts/oxlint-plugin-pedie.ts`, no new
+      dependency) adds the seven AST-shaped laws oxlint has no rule for: supazod
+      re-coercion, inline motion, raw hex and legacy `ink`/`surface` tokens,
+      emoji, silent catches, DB-shaped UI enums, client-side money math.
+      `scripts/guards.ts` covers the three needing more than one file: colocated
+      tests, `.rpc()` outside Effect, and `RAISE LOG` before `RAISE EXCEPTION`
+      in `SECURITY DEFINER` bodies. 192 pre-existing violations are frozen in
+      `scripts/guards.baseline.json`; guards fail only on **new** debt. The Code
+      Health workflow runs every gate, annotates findings on the offending line,
+      and posts one self-updating PR comment; `release.yml` calls it so a
+      release runs the same gates a PR does. **Two config bugs fixed on the
+      way:** oxlint matches `overrides` globs against absolute paths (a
+      repo-relative glob needs a leading `**/`), and `(`/`)` are glob
+      metacharacters, so every route-group override in `.oxlintrc.jsonc` had
+      been silently matching nothing.
+- [ ] **Pay down the surfaced debt** — 657 lint findings, all pre-existing and
+      now visible. Mostly mechanical: 523 legacy `ink`/`surface` classes
+      (find-and-replace onto semantic tokens), 136 hand-written zod primitives,
+      52 `banned-*` or direct-`zod` imports, 22 raw `<button>`s in storefront
+      shells, 6 PascalCase email templates. Plus the 192 baselined items: 155
+      missing colocated tests, 7 unwrapped `.rpc()` fetchers, 30 unlogged
+      `RAISE EXCEPTION`s. Retire in batches, shrinking the baseline as each
+      lands.
 - [ ] **Units** — intake · IMEI/GSMA + quarantine · grading · inspection + wipe
       attestation · photography · per-unit ledger.
 - [ ] Products · Collections (catalog).

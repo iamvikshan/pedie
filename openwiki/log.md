@@ -11,6 +11,64 @@ tags: [log, audit, ingestion, maintenance]
 **TL;DR**: Chronological log of documentation ingestion, updates, and lint
 audits.
 
+## [2026-07-26] ingest | conventions codified into oxlint, guards and CI
+
+**AGENTS.md is now machine-checked.** What was review-only is enforced:
+
+- **Native oxlint** — three-layer import map (direct
+  `zod`/`effect`/`@supabase/*` blocked, wrappers exempt), lucide ban, `banned-*`
+  flagging, inline primitives via `react/forbid-elements`, type escapes via
+  `ban-ts-comment` and `no-abusive-eslint-disable`, `no-console`, `no-alert`,
+  filename casing.
+- **Local plugin** (`scripts/oxlint-plugin-pedie.ts`, no new dependency) for the
+  seven AST-shaped laws oxlint cannot express — it does **not** implement
+  `eslint/no-restricted-syntax` (oxc#7342, closed `not_planned`): supazod
+  re-coercion, inline motion, raw hex and legacy `ink`/`surface` tokens, emoji,
+  silent catches, DB-shaped UI enums, client-side money math. Written in
+  TypeScript, which oxlint loads directly; as plain JS the file tripped 72
+  type-aware violations of its own rules.
+- **`scripts/guards.ts`** for the three laws needing more than one file at a
+  time: colocated tests, `.rpc()` outside an Effect wrapper, and `RAISE LOG`
+  before `RAISE EXCEPTION` in `SECURITY DEFINER` bodies.
+
+**Effect was the real gap.** The earlier work enforced only the `effect` import
+path, which misses the symptom entirely; the guard found 7 genuinely unwrapped
+`.rpc()` fetchers (`data/offers` x3, `data/orders`, `data/search`,
+`email/payment-confirmation`, `order-claim`).
+
+**Baseline, not bankruptcy.** 192 pre-existing violations frozen in
+`scripts/guards.baseline.json` (155 missing tests, 7 Effect, 30 SQL). Known
+findings report as known; anything new fails. The colocated-test set was
+narrowed from a raw 243 to 155 by exempting what a unit test cannot meaningfully
+assert: Next.js framework shells, `.d.ts`, the dead `_account` tombstone,
+generated supazod, and modules with no callable at all.
+
+**CI reports, it does not block.** The Code Health workflow runs lint, types,
+guards, tests and build; findings become annotations on the offending line and
+one self-updating PR comment with a per-rule table. Off a PR it applies the safe
+autofixes and opens a PR carrying them. `release.yml` now calls it, so a release
+runs the same gates a PR does from one definition. Bought rather than built:
+`marocchino/sticky-pull-request-comment`, `peter-evans/create-pull-request`, and
+oxlint's own `--format=github` (SARIF upload needs paid Code Security on a
+private repo).
+
+**Two silently-dead config bugs fixed.** oxlint matches `overrides` globs
+against **absolute** paths, so every repo-relative glob needs a leading `**/`;
+and `(`/`)` are glob metacharacters, so `src/app/(elpida)/**` matched nothing.
+Every scope exemption in `.oxlintrc.jsonc` had been inert, which is why the
+admin route group was still subject to the storefront-only import boundary.
+
+**Doc conventions applied** (this entry included): `openwiki/*` is hand-editable
+by agents, and `ROADMAP.md` was updated **inline** — the enforcement item is
+ticked in place under the alpha.3 remaining list, with the surfaced debt added
+as its own item rather than appended as a new milestone block.
+
+**Surfaced debt, all pre-existing:** 657 lint findings — 523 legacy
+`ink`/`surface` classes (mechanical find-and-replace), 136 hand-written zod
+primitives, 52 `banned-*`/direct-`zod` imports, 22 raw `<button>`s, 6 PascalCase
+email templates. `components/admin`, `(elpida)`, `lib/admin` and `scripts/` are
+clean; admin violations found during the work were fixed rather than exempted.
+
 ## [2026-07-26] ingest | doc conventions opened up; oxlint SIGABRT root-caused
 
 **Doc conventions (owner directive, resolves two dangling questions).**
