@@ -46,9 +46,11 @@ Each module is a focused PR off `main`. **Refine is adopted per-module** (not up
 front) on the react-query foundation; **supazod-direct** types + **Effect** at
 the data boundary; **co-located tests**.
 
-- [ ] **Orders** (IMEI-bound fulfilment) — first CRUD module; **lands Refine**
-      (`@refinedev/supabase` + `@ferdiunal/refine-shadcn`) + the data-table
-      archetype, gated by `authorize('orders.read')`.
+- [~] **Orders** — first CRUD module (on `feat/elpida-orders`, unpushed): list +
+  read-only detail (`vw_order_receipts` + `vw_order_items`) + status-transition
+  write via the `set_order_status` RPC; **landed Refine** (core + supabase +
+  nextjs-router + react-table + react-hook-form; `@ferdiunal/refine-shadcn`
+  rejected, shadcn hand-written). IMEI-bound fulfilment deferred to Units.
 - [ ] **Units** — intake · IMEI/GSMA + quarantine · grading · inspection + wipe
       attestation · photography · per-unit ledger.
 - [ ] Products · Collections (catalog).
@@ -77,19 +79,27 @@ CMS) → Phase C (premium UX, trade-in, repairs) → Phase D (deferred / YAGNI).
 
 ---
 
-## Next batch (scoped) — `/elpida` Orders
+## `/elpida` Orders — shipped on branch (`feat/elpida-orders`, unpushed)
 
 The first functional module and Refine's landing spot:
 
-- Mount **Refine** (`@refinedev/core` + `@refinedev/supabase` +
-  `@ferdiunal/refine-shadcn`) on the react-query provider at the `(elpida)`
-  layout.
-- **Orders list** — TanStack-table data grid over `public.orders` (supazod row
-  types), gated by `authorize('orders.read')`; add the staff read RLS policy on
-  `public.orders`.
-- **Order detail** — read-only first; fulfilment actions (status, IMEI binding)
-  follow in a later slice.
+- **Refine landed** per-module: core + `@refinedev/supabase` +
+  `@refinedev/nextjs-router` + `@refinedev/react-table` +
+  `@refinedev/react-hook-form`. `@ferdiunal/refine-shadcn` **rejected** (Refine
+  v4 pin + lucide + next-themes); shadcn hand-written.
+- **List** over `public.orders` (supazod row types), `orders_staff_read` RLS,
+  `authorize('orders.read')`.
+- **Detail** — `useShow` on `vw_order_receipts` + `useList` on `vw_order_items`
+  (one bounded read each, no per-row); `order_items_staff_read` RLS.
+- **Status write** — `set_order_status` RPC (`SECURITY DEFINER`, column-scoped
+  to status, `authorize('orders.write')`); the blanket `orders_staff_write`
+  policy was dropped (rogue-staff hardening). UI-gated by `useCan`.
 - Co-located tests; supazod-direct types; Effect at the data boundary.
+
+**Deferred** (full list + unlocks in `openwiki/architecture/admin.md`
+§Deferments): IMEI/units capture (→ Units), `orders.refund` (finance), status
+state-machine + side-effects, storefront supazod-derivation, logout endpoint,
+shell colocation.
 
 ---
 
@@ -110,3 +120,13 @@ dead links · structured logging (no silent failures) · **three-layer import
 map** (`types/supabase`, `@schemas/supazod`, `@lib/effect`) · **supazod-direct**
 (no ad-hoc Zod primitives) · no direct `effect` / `zod` / `@supabase` imports.
 Full numbered decision log lives in `openwiki/`.
+
+**Codified 2026-07-26** (details in `admin.md` §Amendments): **Refine =
+CRUD-screen accelerator only** (single resource / view); workflow verbs,
+aggregations, transactions, cross-service fan-out → **native
+Supabase-in-Effect**; N+1 beaten in the DB first (views/RPCs), then embeds /
+`useMany` batching, never per-row hooks in a list. **Staff writes go through
+column-scoped `SECURITY DEFINER` RPCs**, not blanket UPDATE policies.
+**Primitives:** elpida uses themed shadcn Base UI in `components/ui` (standard
+tokens themed to our palette); legacy storefront primitives are renamed
+`banned-*` and never used in new code; the no-inline-primitive rule holds.

@@ -11,6 +11,28 @@ tags: [log, audit, ingestion, maintenance]
 **TL;DR**: Chronological log of documentation ingestion, updates, and lint
 audits.
 
+## [2026-07-26] update | elpida orders module + fulfilment-write hardening + docs
+
+Built the `/elpida` Orders module on `feat/elpida-orders` (unpushed): list
+(`useTable` over `public.orders`), read-only detail (`useShow` on
+`vw_order_receipts` + `useList` on `vw_order_items`, one bounded read each), and
+status transitions. Landed Refine per-module (core + supabase + nextjs-router +
+react-table + react-hook-form); **rejected `@ferdiunal/refine-shadcn`** (Refine
+v4 pin + lucide + next-themes) — shadcn hand-written. RLS: `orders_staff_read`,
+`order_items_staff_read`.
+
+**Fulfilment-write hardening:** replaced the blanket `orders_staff_write` UPDATE
+policy with `public.set_order_status(order_id, status)` — `SECURITY DEFINER`,
+re-checks `authorize('orders.write')`, writes only `status` to a validated
+target set (processing/fulfilled/cancelled). Verified on eph: RPC status write
+succeeds, arbitrary-column PATCH affects 0 rows, invalid target rejected.
+
+**Docs:** codified the changed rules in `admin.md` §Amendments (schema fold →
+`public`; Refine-vs-native/Effect boundary + 3-tier N+1 doctrine; RPC-scoped
+staff writes; primitives → shadcn Base UI, legacy `banned-*`) and recorded all
+Deferments; ROADMAP refreshed. Primitive ban + AGENTS.md/DESIGN.md land next
+commit.
+
 ## [2026-07-26] update | alpha.3 admin foundation shipped (#136); orders batch scoped
 
 Squash-merged the `/elpida` admin foundation to main (#136, `[skip ci]`, release

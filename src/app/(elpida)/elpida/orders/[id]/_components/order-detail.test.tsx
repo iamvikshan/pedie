@@ -1,6 +1,5 @@
 import { beforeAll, describe, expect, mock, test } from "bun:test"
 import React from "react"
-import { useForm as realUseForm } from "react-hook-form"
 import { render, screen } from "@testing-library/react"
 import { formatPrice } from "@lib/format"
 import type {
@@ -82,18 +81,6 @@ beforeAll(async () => {
     }),
     useCan: () => ({ data: { can: canWrite }, isLoading: false }),
     useInvalidate: () => () => {},
-  }))
-  // Back the Refine form with a real react-hook-form instance (so Controller +
-  // the Dropdown wire up), stubbing the refineCore surface the form reads.
-  await mock.module("@refinedev/react-hook-form", () => ({
-    useForm: (props: Parameters<typeof realUseForm>[0]) => {
-      const form = realUseForm(props)
-      return {
-        ...form,
-        refineCore: { onFinish: async () => {}, formLoading: false },
-        saveButtonProps: { disabled: false, onClick: () => {} },
-      }
-    },
   }))
 })
 

@@ -1,16 +1,19 @@
 "use client"
 
-import { type HttpError, useCan, useInvalidate } from "@refinedev/core"
-import { useForm } from "@refinedev/react-hook-form"
-import { Controller } from "react-hook-form"
+import { useCan, useInvalidate } from "@refinedev/core"
+import { useState } from "react"
+import { Controller, useForm } from "react-hook-form"
 import { Button } from "@components/ui/button"
 import { Dropdown, type DropdownOption } from "@components/ui/inputs/dropdown"
+import { rpcEffect, runSafe } from "@lib/effect"
+import { createClient } from "@lib/supabase/client"
 import type { PublicOrdersRow } from "@schemas/supazod"
 import { OrderStatusBadge } from "../../_components/order-status-badge"
 
-// Statuses a fulfilment operator (orders.write) may set by hand. Refunds are
-// gated by orders.refund (finance) and handled elsewhere; the cart/gateway
-// states (bag, abandoned, payment_due) are system-managed, not hand-set.
+// Statuses a fulfilment operator (orders.write) may set by hand. Kept in sync
+// with public.set_order_status — the RPC rejects anything outside this set.
+// Refunds are gated by orders.refund (finance); cart/gateway states (bag,
+// abandoned, payment_due) are system-managed.
 const WRITABLE_STATUSES: PublicOrdersRow["status"][] = [
   "processing",
   "fulfilled",
@@ -24,13 +27,10 @@ function statusLabel(status: string): string {
 
 /**
  * Inline order status transition. Gated by orders.write: staff without it see a
- * read-only badge (accessControlProvider → authorize('orders.write')). The write
- * itself rides Refine's edit form (RHF) against the orders table, then
- * invalidates the receipt view + list so the detail reflects the new status.
- *
- * A single-column status PATCH is generic CRUD, so the Refine form path fits. If
- * transition rules or side-effects (notifications, inventory allocation) land,
- * this graduates to a SECURITY DEFINER set_order_status() RPC via Effect.
+ * read-only badge. The write goes through the set_order_status RPC (SECURITY
+ * DEFINER, column-scoped to status, value-validated, re-checks
+ * authorize('orders.write')) — not a raw table PATCH — so it is the single,
+ * tight staff write path into orders. Runs through Effect at the data boundary.
  */
 export function OrderStatusForm({
   id,
@@ -41,34 +41,13 @@ export function OrderStatusForm({
 }) {
   const { data: access } = useCan({ resource: "orders", action: "edit" })
   const invalidate = useInvalidate()
+  const [error, setError] = useState<string | null>(null)
 
   const {
     control,
     handleSubmit,
     formState: { isSubmitting },
-    refineCore: { onFinish, formLoading },
-  } = useForm<
-    PublicOrdersRow,
-    HttpError,
-    { status: PublicOrdersRow["status"] }
-  >({
-    refineCoreProps: {
-      resource: "orders",
-      id,
-      action: "edit",
-      redirect: false,
-      // The detail already loaded this order via vw_order_receipts, so skip the
-      // form's own getOne and seed from currentStatus — one fewer round trip.
-      queryOptions: { enabled: false },
-      onMutationSuccess: () => {
-        invalidate({
-          resource: "vw_order_receipts",
-          invalidates: ["detail"],
-          id,
-        })
-        invalidate({ resource: "orders", invalidates: ["list"] })
-      },
-    },
+  } = useForm<{ status: PublicOrdersRow["status"] }>({
     defaultValues: { status: currentStatus ?? "processing" },
   })
 
@@ -76,6 +55,27 @@ export function OrderStatusForm({
   if (!access?.can) {
     return <OrderStatusBadge status={currentStatus} />
   }
+
+  const onSubmit = handleSubmit(async ({ status }) => {
+    setError(null)
+    const supabase = createClient()
+    const result = await runSafe(
+      rpcEffect(async () => {
+        const { data, error: rpcError } = await supabase.rpc(
+          "set_order_status",
+          { p_order_id: id, p_status: status },
+        )
+        if (rpcError) throw rpcError
+        return data
+      }, "set_order_status"),
+    )
+    if (!result.ok) {
+      setError("Could not update the status. Please try again.")
+      return
+    }
+    invalidate({ resource: "vw_order_receipts", invalidates: ["detail"], id })
+    invalidate({ resource: "orders", invalidates: ["list"] })
+  })
 
   const values =
     currentStatus && !WRITABLE_STATUSES.includes(currentStatus)
@@ -87,31 +87,31 @@ export function OrderStatusForm({
   }))
 
   return (
-    <form
-      onSubmit={handleSubmit(values => onFinish(values))}
-      className='flex items-center gap-2'
-    >
-      <div className='w-44'>
-        <Controller
-          control={control}
-          name='status'
-          render={({ field }) => (
-            <Dropdown
-              options={options}
-              value={field.value}
-              onChange={field.onChange}
-            />
-          )}
-        />
-      </div>
-      <Button
-        type='submit'
-        size='sm'
-        variant='secondary'
-        status={isSubmitting || formLoading ? "loading" : "idle"}
-      >
-        Update
-      </Button>
-    </form>
+    <div className='flex flex-col items-end gap-1'>
+      <form onSubmit={onSubmit} className='flex items-center gap-2'>
+        <div className='w-44'>
+          <Controller
+            control={control}
+            name='status'
+            render={({ field }) => (
+              <Dropdown
+                options={options}
+                value={field.value}
+                onChange={field.onChange}
+              />
+            )}
+          />
+        </div>
+        <Button
+          type='submit'
+          size='sm'
+          variant='secondary'
+          status={isSubmitting ? "loading" : "idle"}
+        >
+          Update
+        </Button>
+      </form>
+      {error ? <p className='text-xs text-error'>{error}</p> : null}
+    </div>
   )
 }

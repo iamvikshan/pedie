@@ -1875,6 +1875,13 @@ export type Database = {
         Returns: Json
       }
       session_id: { Args: never; Returns: string }
+      set_order_status: {
+        Args: {
+          p_order_id: string
+          p_status: Database["public"]["Enums"]["order_status"]
+        }
+        Returns: undefined
+      }
       url_encode: { Args: { p_input: string }; Returns: string }
       whatsapp_offer_url: {
         Args: {
