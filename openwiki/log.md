@@ -11,6 +11,19 @@ tags: [log, audit, ingestion, maintenance]
 **TL;DR**: Chronological log of documentation ingestion, updates, and lint
 audits.
 
+## [2026-07-26] ingest | shadcn Base UI bootstrap + legacy primitive ban
+
+Merged #137, branched `feat/elpida-shadcn`. Installed
+`@base-ui-components/react@1.0.0-rc.0` (v1 `latest`) + `cva` and built themed
+`button` (+ `buttonVariants`), `badge`, and a Base UI `select` on standard
+shadcn tokens. Renamed `button`/`badge`/`inputs/dropdown` to `banned-*.tsx` and
+rewrote all 53 consumer files, so the storefront is behaviourally untouched
+while every legacy usage is loudly named. Migrated `/elpida` to the new
+primitives as the exemplar (status badge, status form Dropdown -> Select with a
+terse "Save", list + detail links via `buttonVariants` on `next/link`). Plan for
+the rest: `openwiki/architecture/shadcn-migration.md` (per-primitive recipe,
+remaining inventory with call-site counts, API deltas, definition of done).
+
 ## [2026-07-26] fix | set_order_status validates source state (fat-DB, red-level)
 
 greptile flagged that `set_order_status` validated only the target status, so a

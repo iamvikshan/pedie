@@ -51,16 +51,18 @@ the data boundary; **co-located tests**.
   write via the `set_order_status` RPC; **landed Refine** (core + supabase +
   nextjs-router + react-table + react-hook-form; `@ferdiunal/refine-shadcn`
   rejected, shadcn hand-written). IMEI-bound fulfilment deferred to Units.
-- [ ] **Legacy-primitive ban → shadcn Base UI — NEXT** (separate PR off `main`
-      once #137 merges; sits just below the review fixes, above the modules
-      below). Base UI is **LOCKED** as elpida's single headless system (shadcn's
-      2026 default; v1-stable; one package). Build themed shadcn Base UI
-      primitives (`button`, `badge`, `select`, `card`, …) as elpida demands
-      them; for each, rename the storefront legacy to `banned-<name>.tsx` and
-      repoint. Retire the lone `@radix-ui/react-separator` dep (single-system).
-      Standard tokens themed to our palette; no-inline-primitive rule holds.
-      Conventions land in `AGENTS.md` and `DESIGN.md`; details in `admin.md`
-      §Amendments.
+- [~] **Legacy-primitive ban → shadcn Base UI — IN PROGRESS** (branch
+  `feat/elpida-shadcn`; bootstrap landed: button/badge/select built, legacy
+  renamed `banned-*`, elpida migrated. Plan + remaining inventory:
+  `openwiki/architecture/shadcn-migration.md`.) (PR off `main` once #137 merges;
+  sits just below the review fixes, above the modules below). Base UI is
+  **LOCKED** as elpida's single headless system (shadcn's 2026 default;
+  v1-stable; one package). Build themed shadcn Base UI primitives (`button`,
+  `badge`, `select`, `card`, …) as elpida demands them; for each, rename the
+  storefront legacy to `banned-<name>.tsx` and repoint. Retire the lone
+  `@radix-ui/react-separator` dep (single-system). Standard tokens themed to our
+  palette; no-inline-primitive rule holds. Conventions land in `AGENTS.md` and
+  `DESIGN.md`; details in `admin.md` §Amendments.
 - [ ] **Units** — intake · IMEI/GSMA + quarantine · grading · inspection + wipe
       attestation · photography · per-unit ledger.
 - [ ] Products · Collections (catalog).
