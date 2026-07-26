@@ -286,8 +286,8 @@ export function OrderDetail({ id }: { id: string }) {
                   </TableCell>
                 </TableRow>
               ) : (
-                lineItems.map((item, index) => (
-                  <TableRow key={item.id ?? item.offer_id ?? String(index)}>
+                lineItems.map(item => (
+                  <TableRow key={item.id}>
                     <TableCell className='font-medium text-foreground'>
                       {item.product_name ?? "Unknown product"}
                     </TableCell>

@@ -80,6 +80,7 @@ beforeAll(async () => {
       query: { isLoading: false },
     }),
     useCan: () => ({ data: { can: canWrite }, isLoading: false }),
+    // eslint-disable-next-line @typescript-eslint/no-empty-function -- no-op mock
     useInvalidate: () => () => {},
   }))
 })

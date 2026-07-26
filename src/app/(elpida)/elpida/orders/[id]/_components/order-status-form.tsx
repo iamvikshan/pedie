@@ -1,7 +1,7 @@
 "use client"
 
 import { useCan, useInvalidate } from "@refinedev/core"
-import { useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { Controller, useForm } from "react-hook-form"
 import { Button } from "@components/ui/button"
 import { Dropdown, type DropdownOption } from "@components/ui/inputs/dropdown"
@@ -73,34 +73,50 @@ export function OrderStatusForm({
       setError("Could not update the status. Please try again.")
       return
     }
-    invalidate({ resource: "vw_order_receipts", invalidates: ["detail"], id })
-    invalidate({ resource: "orders", invalidates: ["list"] })
+    void invalidate({
+      resource: "vw_order_receipts",
+      invalidates: ["detail"],
+      id,
+    })
+    void invalidate({ resource: "orders", invalidates: ["list"] })
   })
 
-  const values =
-    currentStatus && !WRITABLE_STATUSES.includes(currentStatus)
-      ? [currentStatus, ...WRITABLE_STATUSES]
-      : WRITABLE_STATUSES
-  const options: DropdownOption[] = values.map(status => ({
-    value: status,
-    label: statusLabel(status),
-  }))
+  const options: DropdownOption[] = useMemo(() => {
+    const values =
+      currentStatus && !WRITABLE_STATUSES.includes(currentStatus)
+        ? [currentStatus, ...WRITABLE_STATUSES]
+        : WRITABLE_STATUSES
+    return values.map(status => ({
+      value: status,
+      label: statusLabel(status),
+    }))
+  }, [currentStatus])
+
+  const renderStatus = useCallback(
+    ({
+      field,
+    }: {
+      field: { value: string; onChange: (v: string) => void }
+    }) => (
+      <Dropdown
+        options={options}
+        value={field.value}
+        onChange={field.onChange}
+      />
+    ),
+    [options],
+  )
+
+  const handleSubmitEvent = useCallback(
+    (e: React.SyntheticEvent<HTMLFormElement>) => void onSubmit(e),
+    [onSubmit],
+  )
 
   return (
     <div className='flex flex-col items-end gap-1'>
-      <form onSubmit={onSubmit} className='flex items-center gap-2'>
+      <form onSubmit={handleSubmitEvent} className='flex items-center gap-2'>
         <div className='w-44'>
-          <Controller
-            control={control}
-            name='status'
-            render={({ field }) => (
-              <Dropdown
-                options={options}
-                value={field.value}
-                onChange={field.onChange}
-              />
-            )}
-          />
+          <Controller control={control} name='status' render={renderStatus} />
         </div>
         <Button
           type='submit'
