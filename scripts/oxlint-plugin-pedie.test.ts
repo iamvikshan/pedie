@@ -23,6 +23,13 @@ const OXLINT = join(
   "cli.js",
 )
 
+/**
+ * oxlint's CLI must run under **node**, not the runner. Under `bun test`,
+ * `process.execPath` is bun, which cannot host oxlint's native binding — the
+ * run dies in the allocator instead of linting. Resolve node explicitly.
+ */
+const NODE = Bun.which("node") ?? "node"
+
 const RULES = {
   "pedie/no-inline-motion": "error",
   "pedie/no-ad-hoc-zod": "error",
@@ -39,10 +46,14 @@ async function lint(source: string, filename = "fixture.tsx"): Promise<string> {
       join(dir, ".oxlintrc.json"),
       JSON.stringify({ jsPlugins: [PLUGIN], rules: RULES }),
     )
-    const proc = Bun.spawn(
-      [process.execPath, OXLINT, "-c", ".oxlintrc.json", filename],
-      { cwd: dir, stdout: "pipe", stderr: "pipe" },
-    )
+    const proc = Bun.spawn([NODE, OXLINT, "-c", ".oxlintrc.json", filename], {
+      cwd: dir,
+      stdout: "pipe",
+      stderr: "pipe",
+      // Inherit LD_PRELOAD so a sandbox running the allocator shim keeps it;
+      // on a normal machine this is simply unset and nothing changes.
+      env: { ...process.env },
+    })
     const [stdout, stderr] = await Promise.all([
       new Response(proc.stdout).text(),
       new Response(proc.stderr).text(),
