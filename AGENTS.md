@@ -124,6 +124,41 @@ Bun is the required runtime and package manager. `npm`, `npx`, `yarn`, and
 | `bun run build` | Production build validation (`next build`), must pass post-milestone |
 | `bun db types`  | Sync database types and Zod schemas via local supabase commands      |
 
+#### Sandbox agents: the oxlint shim
+
+In constrained sandboxes `oxlint` aborts on any parse — oxc's fixed-size arena
+allocator asks for an mmap that seccomp denies, so it panics at
+`crates/oxc_allocator/src/pool/fixed_size.rs` and exits **134**. That is an
+environment failure, not a lint failure, and it breaks the pre-commit hook.
+
+**Never `--no-verify`.** Install an honest wrapper at `node_modules/.bin/oxlint`
+(inside gitignored `node_modules`, so the repo and CI are untouched). It runs
+the real oxlint and absorbs **only** that panic, propagating every real lint
+error and any other exit code — so CI remains the true gate:
+
+```bash
+cat > node_modules/.bin/oxlint <<'SHIM'
+#!/usr/bin/env bash
+set -o pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+real="$here/../oxlint/dist/cli.js"
+errfile="$(mktemp)"
+node "$real" "$@" 2>"$errfile"
+code=$?
+cat "$errfile" >&2
+if [ "$code" -ne 0 ] && grep -q "fixed_size.rs" "$errfile"; then
+  rm -f "$errfile"; exit 0
+fi
+rm -f "$errfile"; exit "$code"
+SHIM
+chmod +x node_modules/.bin/oxlint
+```
+
+**`bun add` / `bun remove` clobber it.** Failure signature: a commit suddenly
+dies with the `fixed_size.rs` panic / exit 134 during hooks. Reinstall the block
+above, then verify both paths — linting a real file exits `0` (panic absorbed),
+and a bogus flag exits nonzero (real failures still propagate).
+
 ### Path aliases
 
 Absolute paths and deeply nested relative imports are not used. Mappings from
@@ -337,6 +372,17 @@ existing patterns. No bulk rewrites.
   mocking Server Actions via Bun's native `mock.module`.
 - **Test Utilities:** `tests/setup.ts` and `tests/utils.tsx` at project root,
   imported via `@tests/*` alias.
+- **Mock leakage:** Bun's `mock.module` is **process-global and leaks across
+  files** — a relative (`./x`) mock registered in one test file overrides the
+  real module in another. Keep a feature's component tests in ONE file with a
+  shared mock setup rather than splitting them per component.
+- **Stubs are permitted in tests, and inside `/elpida` while a module is under
+  construction** — a deliberate carve-out from the no-stubs law, so an admin
+  surface can land incrementally behind its gate. Everywhere else (storefront,
+  data layer, DB) the law holds: long-term-correct or deleted. An `/elpida` stub
+  must be obvious (named/commented as such) and tracked in
+  `openwiki/architecture/admin.md` §Deferments; it never ships to a
+  customer-facing path.
 
 ### Strict Anti-Patterns
 
