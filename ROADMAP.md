@@ -67,6 +67,19 @@ CMS) → Phase C (premium UX, trade-in, repairs) → Phase D (deferred / YAGNI).
 
 ---
 
+## Priority 1 — housekeeping (after P0, not deferred)
+
+- [ ] **Legacy-primitive ban → shadcn Base UI.** Base UI is **LOCKED** as the
+      single headless system for elpida (shadcn's 2026 default; v1-stable; one
+      package). Build themed shadcn Base UI primitives (`button`, `badge`,
+      `select`, `card`, …) as elpida demands them; for each, rename the
+      storefront legacy to `banned-<name>.tsx` and repoint. Retire the lone
+      `@radix-ui/react-separator` dep (single-system). Standard tokens themed to
+      our palette; no-inline-primitive rule holds. Details: `admin.md`
+      §Amendments; conventions land in `AGENTS.md` + `DESIGN.md`.
+
+---
+
 ## Release Milestones
 
 | Version            | Focus                                                                           | Status          |
@@ -127,6 +140,10 @@ aggregations, transactions, cross-service fan-out → **native
 Supabase-in-Effect**; N+1 beaten in the DB first (views/RPCs), then embeds /
 `useMany` batching, never per-row hooks in a list. **Staff writes go through
 column-scoped `SECURITY DEFINER` RPCs**, not blanket UPDATE policies.
-**Primitives:** elpida uses themed shadcn Base UI in `components/ui` (standard
-tokens themed to our palette); legacy storefront primitives are renamed
-`banned-*` and never used in new code; the no-inline-primitive rule holds.
+**Primitives:** **Base UI LOCKED** as elpida's single headless system (retire
+the lone `@radix-ui/react-separator`); elpida uses themed shadcn Base UI in
+`components/ui` (standard tokens themed to our palette); legacy storefront
+primitives are renamed `banned-*` and never used in new code; the
+no-inline-primitive rule holds. **Docs:** `admin.md` + `ROADMAP.md` are
+hand-authored living docs (edited inline); `openwiki/log.md` is append-only;
+other `openwiki/*` are pipeline-generated (not hand-edited).

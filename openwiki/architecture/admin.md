@@ -95,18 +95,35 @@ at the end is a candidate shelf only — it changed no decisions.
 Locked decisions evolve; changes are recorded here with dates so the numbered
 list stays readable. On conflict, the newest amendment wins.
 
+**2026-07-26 — Doc model (hand-authored vs generated).** This doc (`admin.md`)
+and `ROADMAP.md` are **hand-authored, living** references — edited **in place**
+(inline, not append-only); they hold the canonical decisions and back inline
+edits elsewhere. `openwiki/log.md` is the **append-only** agent change log
+(newest-first). Other `openwiki/*` reference docs (e.g. `tree.md`) are
+**pipeline-generated** — never hand-edited. So editing `admin.md` / `ROADMAP.md`
+directly is expected; the "only `log.md` is agent-writable under `openwiki/`"
+guard applies to the generated set, not to this hand-authored architecture doc.
+
 **2026-07-26 — Fulfilment writes are RPC-scoped.** Staff order writes no longer
 use a blanket table-UPDATE RLS policy.
 `public.set_order_status(order_id, status)` (`SECURITY DEFINER`, re-checks
 `authorize('orders.write')`, writes only `status` to a validated target set) is
 the sole staff write path into `orders`; the blanket `orders_staff_write` policy
 was dropped. This is the general pattern for staff writes carrying
-rules/side-effects (workflow verb → RPC + Effect).
+rules/side-effects (workflow verb → RPC + Effect). The RPC is an
+**existence-checked set, not a transition validator**: re-submitting the current
+status is a harmless no-op success (the from→to state machine is deferred — see
+§Deferments), so no `IS DISTINCT FROM` guard is added — intentional, to avoid
+scope creep.
 
-**2026-07-26 — Primitives: shadcn Base UI in elpida; legacy is `banned-*`.** The
-old storefront primitives are being retired. As elpida needs a primitive we
-build the themed shadcn **Base UI** version in `components/ui` (standard tokens
-— `primary`/`secondary`/… — themed to our palette, never the legacy
+**2026-07-26 — Primitives: shadcn Base UI in elpida; legacy is `banned-*`
+(LOCKED; scheduled Priority 1, after the P0 functional admin).** Base UI is the
+**single** headless primitive system for elpida — shadcn's default for new
+projects as of 2026, v1-stable, one package, better complex-component APIs. The
+lone existing Radix dep (`@radix-ui/react-separator`) is retired during the ban
+so we never run two headless libraries. As elpida needs a primitive we build the
+themed shadcn **Base UI** version in `components/ui` (standard tokens —
+`primary`/`secondary`/… — themed to our palette, never the legacy
 `ink`/`surface` names, never raw) and rename the storefront's legacy version to
 `banned-<name>.tsx` (a loud "do not use in new code" marker; storefront keeps
 working via the renamed import). The no-inline-primitive rule still holds. Rule:

@@ -11,6 +11,29 @@ tags: [log, audit, ingestion, maintenance]
 **TL;DR**: Chronological log of documentation ingestion, updates, and lint
 audits.
 
+## [2026-07-26] update | PR #137 review fixes + Base UI lock + primitive-ban demotion
+
+Opened PR #137 (orders module + RLS hardening + docs) and folded the review
+findings. Fixed: greptile P1 stale status control (RHF `values` re-sync); qodo +
+pullfrog Principle-13 logging (`RAISE LOG` before each raise in
+`set_order_status`); qodo action-required — **deleted** the intermediate
+`20260726030000_orders_staff_write.sql` (its blanket UPDATE policy left an
+unsafe window; `set_order_status` is the sole staff write path); qodo
+invalid-status submit (status control is read-only for system-managed states,
+offers only writable targets, typed `WritableStatus`); qodo access-control
+fail-open → fail-closed for unmapped actions. Owner-reported: added
+`CREATE EXTENSION pg_trgm` to the schema snapshot (`extensions.gist_trgm_ops`
+needed by `idx_products_name_trgm` on fresh applies). Folded pullfrog `5cacf72`
+lint hygiene. eph synced.
+
+Decisions: **Base UI LOCKED** as elpida's single headless primitive system
+(shadcn's 2026 default; v1-stable; retire the lone `@radix-ui/react-separator`
+during the ban). The legacy-primitive **ban is demoted to Priority 1** (after
+the P0 functional admin — not deferred). Doc model codified in `admin.md`
+§Amendments: `admin.md` + `ROADMAP.md` are hand-authored living docs (edited
+inline); `set_order_status` is an existence-checked set, not a transition
+validator (no-op is a harmless, intentional no-op — state machine deferred).
+
 ## [2026-07-26] update | elpida orders module + fulfilment-write hardening + docs
 
 Built the `/elpida` Orders module on `feat/elpida-orders` (unpushed): list
