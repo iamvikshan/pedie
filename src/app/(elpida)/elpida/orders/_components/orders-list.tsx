@@ -11,6 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@components/ui/table"
+import { Button } from "@components/ui/button"
 import { formatPrice } from "@lib/format"
 import type { PublicOrdersRow } from "@schemas/supazod"
 import { OrderStatusBadge } from "./order-status-badge"
@@ -19,8 +20,17 @@ const columns: ColumnDef<PublicOrdersRow>[] = [
   {
     accessorKey: "order_number",
     header: "Order",
-    cell: ({ getValue }) => (
-      <span className='font-mono'>{getValue<string | null>() ?? "—"}</span>
+    // The order number is the row's entry point into the detail/fulfilment view.
+    cell: ({ row, getValue }) => (
+      <Button
+        href={`/elpida/orders/${row.original.id}`}
+        variant='ghost'
+        size='sm'
+        justify='start'
+        className='font-mono'
+      >
+        {getValue<string | null>() ?? "—"}
+      </Button>
     ),
   },
   {

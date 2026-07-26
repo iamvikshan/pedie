@@ -49,6 +49,16 @@ let rows: PublicOrdersRow[] = []
 // Mock Refine's useTable to drive a real TanStack table over local fixtures, so
 // the test exercises the actual columns/rendering without a data provider.
 beforeAll(async () => {
+  await mock.module("next/link", () => ({
+    default: ({
+      href,
+      children,
+      ...props
+    }: {
+      href: string
+      children: React.ReactNode
+    }) => React.createElement("a", { href, ...props }, children),
+  }))
   await mock.module("@refinedev/react-table", () => ({
     useTable: (props: { columns: ColumnDef<PublicOrdersRow>[] }) => {
       const table = useReactTable<PublicOrdersRow>({
@@ -72,9 +82,12 @@ describe("OrdersList", () => {
 
     expect(screen.getByText("Order")).toBeDefined()
     expect(screen.getByText("Total")).toBeDefined()
-    expect(screen.getByText("PED-0001")).toBeDefined()
     expect(screen.getByText(formatPrice(12500))).toBeDefined()
     expect(screen.getByText("fulfilled")).toBeDefined()
+    // The order number links into the detail route (greptile: detail was
+    // otherwise unreachable from the list).
+    const orderLink = screen.getByText("PED-0001").closest("a")
+    expect(orderLink?.getAttribute("href")).toBe("/elpida/orders/order-1")
   })
 
   test("shows an empty state when there are no orders", async () => {

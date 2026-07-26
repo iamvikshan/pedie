@@ -4,10 +4,11 @@ title: Admin Workspace Architecture
 description: >
   Canonical architecture and build plan for the Pedie admin back office
   (v0.0.0-alpha.3+): single-app route-group layout and separation rules, the
-  decided stack, database isolation via a dedicated admin schema, staff RBAC,
-  the tiered module map, the unified design-token contract, phasing, and vetted
-  reference good-to-haves. This page is the source of truth for the admin;
-  ROADMAP.md carries only the lean priority-0 pointer.
+  decided stack, database security via RLS + authorize() (admin objects folded
+  into public, not a separate schema), staff RBAC, the tiered module map, the
+  unified design-token contract, phasing, and vetted reference good-to-haves.
+  This page is the source of truth for the admin; ROADMAP.md carries only the
+  lean priority-0 pointer.
 tags:
   [
     architecture,

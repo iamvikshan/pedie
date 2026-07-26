@@ -46,11 +46,21 @@ Each module is a focused PR off `main`. **Refine is adopted per-module** (not up
 front) on the react-query foundation; **supazod-direct** types + **Effect** at
 the data boundary; **co-located tests**.
 
-- [~] **Orders** — first CRUD module (on `feat/elpida-orders`, unpushed): list +
+- [~] **Orders** — first CRUD module (PR #137, in review → merge): list +
   read-only detail (`vw_order_receipts` + `vw_order_items`) + status-transition
   write via the `set_order_status` RPC; **landed Refine** (core + supabase +
   nextjs-router + react-table + react-hook-form; `@ferdiunal/refine-shadcn`
   rejected, shadcn hand-written). IMEI-bound fulfilment deferred to Units.
+- [ ] **Legacy-primitive ban → shadcn Base UI — NEXT** (separate PR off `main`
+      once #137 merges; sits just below the review fixes, above the modules
+      below). Base UI is **LOCKED** as elpida's single headless system (shadcn's
+      2026 default; v1-stable; one package). Build themed shadcn Base UI
+      primitives (`button`, `badge`, `select`, `card`, …) as elpida demands
+      them; for each, rename the storefront legacy to `banned-<name>.tsx` and
+      repoint. Retire the lone `@radix-ui/react-separator` dep (single-system).
+      Standard tokens themed to our palette; no-inline-primitive rule holds.
+      Conventions land in `AGENTS.md` and `DESIGN.md`; details in `admin.md`
+      §Amendments.
 - [ ] **Units** — intake · IMEI/GSMA + quarantine · grading · inspection + wipe
       attestation · photography · per-unit ledger.
 - [ ] Products · Collections (catalog).
@@ -64,19 +74,6 @@ the data boundary; **co-located tests**.
 
 **Then:** Phase B (eTIMS — hard gate — deliveries, RMA, WhatsApp/SMS, discounts,
 CMS) → Phase C (premium UX, trade-in, repairs) → Phase D (deferred / YAGNI).
-
----
-
-## Priority 1 — housekeeping (after P0, not deferred)
-
-- [ ] **Legacy-primitive ban → shadcn Base UI.** Base UI is **LOCKED** as the
-      single headless system for elpida (shadcn's 2026 default; v1-stable; one
-      package). Build themed shadcn Base UI primitives (`button`, `badge`,
-      `select`, `card`, …) as elpida demands them; for each, rename the
-      storefront legacy to `banned-<name>.tsx` and repoint. Retire the lone
-      `@radix-ui/react-separator` dep (single-system). Standard tokens themed to
-      our palette; no-inline-primitive rule holds. Details: `admin.md`
-      §Amendments; conventions land in `AGENTS.md` + `DESIGN.md`.
 
 ---
 
