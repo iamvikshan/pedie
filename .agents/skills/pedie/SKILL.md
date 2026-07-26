@@ -5,9 +5,10 @@ description: >
   sandbox. Carries the elpida architecture (public-schema RBAC + authorize(),
   layered staff gate, Refine-vs-native/Effect boundary, SECURITY DEFINER RPC
   writes, snapshot-read views, shadcn Base UI primitives) and the toolchain
-  gotchas an agent cannot get elsewhere (the oxlint SIGABRT shim, CLI-less MCP
-  type regen, prod-read-only and ephemeral-drift Supabase). Storefront laws and
-  general conventions live in AGENTS.md, openwiki/, DESIGN.md, and ROADMAP.md.
+  gotchas an agent cannot get elsewhere (the oxlint allocator preload, CLI-less
+  MCP type regen, prod-read-only and ephemeral-drift Supabase). Storefront laws
+  and general conventions live in AGENTS.md, openwiki/, DESIGN.md, and
+  ROADMAP.md.
 tags:
   - pedie
   - elpida
@@ -121,41 +122,46 @@ elpida-forward.
 
 `export PATH="$HOME/.bun/bin:$PATH"` (sandbox bun at `/agent/.bun/bin`; not
 persisted). The local gate is **`bun types`** (tsgo) + **`bun test`** +
-**`bun run f`** (oxfmt). **Never `git commit --no-verify`** — the oxlint shim
-makes hooks pass.
+**`bun run f`** (oxfmt) + **`bun lint`** (oxlint, via the preload below).
+**Never `git commit --no-verify`.**
 
-### oxlint SIGABRT shim (sandbox)
+### oxlint in a memory-capped sandbox (allocator preload)
 
-Real oxlint SIGABRTs here (oxc fixed-size arena allocator's mmap is
-seccomp-blocked: panic at `crates/oxc_allocator/src/pool/fixed_size.rs`, exit
-134). An honest wrapper at `node_modules/.bin/oxlint` (gitignored, so repo/CI
-are untouched) runs the real oxlint and absorbs ONLY that panic.
-**`bun add`/`bun remove` clobber it — reinstall verbatim after any dependency
-change**, then verify (a real file → exit 0; a bogus flag → nonzero). **Clobber
-signature:** a commit that was working suddenly dies during hooks with the
-`fixed_size.rs` panic / exit 134 — that means the shim is gone, not that your
-code is broken. Reinstall and retry:
+**Corrected 2026-07-26 — the long-standing "oxlint SIGABRTs on any parse /
+seccomp blocks mmap" note was a misdiagnosis.** Measured facts:
+
+- Plain `oxlint` **works** here — it lints the whole repo and returns real
+  diagnostics with honest exit codes.
+- The exit-**134** panic at `crates/oxc_allocator/src/pool/fixed_size.rs` fires
+  **only when `jsPlugins` is configured** (this repo configures them, which is
+  why every local lint looked broken). JS plugins use oxc's raw-transfer arena.
+- That arena wants a **2 GiB block aligned to 4 GiB** (`BLOCK_SIZE=2147483632`,
+  `BLOCK_ALIGN=4294967296`). Rust sends that alignment to glibc
+  `aligned_alloc`/`posix_memalign`, which need **committed** memory and return
+  `ENOMEM` on a 4 GiB box. The same geometry via `mmap(..., MAP_NORESERVE)`
+  succeeds (several concurrently). So it is **commit accounting, not a blocked
+  syscall**.
+
+**Fix — satisfy the allocation instead of hiding the crash.** `shimalloc.c` sits
+next to this file; build once per sandbox (needs `sudo dnf install -y gcc`) and
+preload it:
 
 ```bash
-cat > node_modules/.bin/oxlint <<'SHIM'
-#!/usr/bin/env bash
-# Honest oxlint shim (sandbox-only; gitignored). Real oxlint SIGABRTs here (oxc
-# fixed-size arena mmap is seccomp-blocked). Run the REAL oxlint; absorb ONLY the
-# fixed_size.rs panic; propagate every real lint error + other exit code.
-set -o pipefail
-here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-real="$here/../oxlint/dist/cli.js"
-errfile="$(mktemp)"
-node "$real" "$@" 2>"$errfile"
-code=$?
-cat "$errfile" >&2
-if [ "$code" -ne 0 ] && grep -q "fixed_size.rs" "$errfile"; then
-  rm -f "$errfile"; exit 0
-fi
-rm -f "$errfile"; exit "$code"
-SHIM
-chmod +x node_modules/.bin/oxlint
+gcc -shared -fPIC -O2 -o /tmp/shimalloc.so \
+  .agents/skills/pedie/shimalloc.c -ldl -lpthread
+LD_PRELOAD=/tmp/shimalloc.so bun lint
 ```
+
+It interposes `aligned_alloc`/`memalign`/`posix_memalign`, routing alignment >=
+2 GiB to `mmap(MAP_NORESERVE)`, and **tracks those pointers** so
+`free`/`realloc` `munmap` them — omit the tracking and glibc aborts with
+`double free or corruption`. Verify both directions: a known violation reports
+`file:line:col` and exits **1**; clean input exits **0**.
+
+Gotchas: don't test the shim through Python `ctypes` (it binds libc directly and
+bypasses `LD_PRELOAD` interposition) — test the real `oxlint`. And always lint
+an explicit target (`bun lint` / `oxlint src`); linting `.` gets OOM-killed
+(exit 137) on a 2-core/4 GiB box.
 
 ### Supabase (MCP) — prod is READ-ONLY, eph is the target
 

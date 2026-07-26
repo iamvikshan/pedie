@@ -22,18 +22,31 @@ EffectJS. All operations and development adhere to the protocols below.
 
 - **`openwiki/*` (Context Layer)**: Provides codebase context, architecture
   overviews, sitemaps, domain concepts, runbooks, and generated documentation.
-  - **Fire-and-Forget Protocol**: `openwiki` is out of the agent's direct
-    control. The agent **never** manually hand-edits pages in `openwiki/*`. If
-    the wiki is outdated relative to code, the agent fires
-    `openwiki code --update --print` as an asynchronous background task
-    (fire-and-forget) and immediately reads the actual codebase directly.
-  - **Log Write Exception**: `openwiki/log.md` is the ONLY file agents can write
-    inside `openwiki/`. It is **strictly reverse-chronological — newest entry
+  - **The docs are alive.** Agents may hand-edit `openwiki/*` and are
+    **encouraged to fix drift on contact** — a page that contradicts the code is
+    a bug, and the agent that noticed it is the one that fixes it. Read
+    `openwiki/INSTRUCTIONS.md` first (it defines what the wiki is for), preserve
+    each page's **YAML frontmatter** (`type`, `title`, `description`, `tags` —
+    openwiki auto-indexes from it), and keep the edit grounded in the code you
+    just read rather than in prose you assumed.
+  - **Generated vs hand-authored.** `openwiki/tree.md` and the pipeline-produced
+    survey pages are regenerated — do not hand-edit them; fire
+    `openwiki code --update --print` (fire-and-forget) and read the codebase
+    directly. Hand-authored pages (`openwiki/architecture/admin.md`,
+    `openwiki/architecture/shadcn-migration.md`) are living specs: edit them
+    **inline**, and record dated entries in their `§Amendments` / `§Deferments`
+    sections so the numbered decisions stay readable.
+  - **`openwiki/log.md`** is **strictly reverse-chronological — newest entry
     first**: always **prepend** a new `## [YYYY-MM-DD] …` block directly under
     the `**TL;DR**` line; never append to the bottom. It logs:
     - Reads from `openwiki/*`, `ROADMAP.md`, and `DESIGN.md`.
-    - Edits to `ROADMAP.md` and `DESIGN.md` or core decisions.
+    - Edits to `openwiki/*`, `ROADMAP.md`, `DESIGN.md`, or core decisions.
     - `openwiki code --update --print` fire-and-forget invocations.
+  - **`ROADMAP.md` is edited inline as we ship** — tick the boxes and rewrite
+    the affected section in place; do **not** append a new milestone block at
+    the bottom for work that belongs to an existing section. The requirement is
+    that a supporting `openwiki/*` page carries the detail the roadmap
+    summarises, so the lean roadmap always has somewhere deeper to point.
 
 ## Operations
 
@@ -124,40 +137,39 @@ Bun is the required runtime and package manager. `npm`, `npx`, `yarn`, and
 | `bun run build` | Production build validation (`next build`), must pass post-milestone |
 | `bun db types`  | Sync database types and Zod schemas via local supabase commands      |
 
-#### Sandbox agents: the oxlint shim
+#### Sandbox agents: making oxlint run (allocator preload)
 
-In constrained sandboxes `oxlint` aborts on any parse — oxc's fixed-size arena
-allocator asks for an mmap that seccomp denies, so it panics at
-`crates/oxc_allocator/src/pool/fixed_size.rs` and exits **134**. That is an
-environment failure, not a lint failure, and it breaks the pre-commit hook.
+In memory-capped sandboxes `oxlint` can abort with exit **134**, panicking at
+`crates/oxc_allocator/src/pool/fixed_size.rs`. The cause is narrow and worth
+knowing precisely, because the obvious diagnosis is wrong:
 
-**Never `--no-verify`.** Install an honest wrapper at `node_modules/.bin/oxlint`
-(inside gitignored `node_modules`, so the repo and CI are untouched). It runs
-the real oxlint and absorbs **only** that panic, propagating every real lint
-error and any other exit code — so CI remains the true gate:
+- It is **not** all linting, and **not** seccomp blocking `mmap`. Plain `oxlint`
+  runs fine. The panic fires **only when `jsPlugins` is configured** (this repo
+  configures them), because JS plugins use oxc's raw-transfer arena.
+- That arena needs a 2 GiB block **aligned to 4 GiB**. Rust routes an allocation
+  of that alignment to glibc `aligned_alloc` / `posix_memalign`, which demand
+  _committed_ memory and return `ENOMEM` on a small box. `mmap` with
+  `MAP_NORESERVE` for the same geometry succeeds — so it is commit accounting,
+  not a blocked syscall.
+
+**The fix is to satisfy the allocation, not to hide the crash.** Build a tiny
+`LD_PRELOAD` shim that routes huge-alignment requests to `mmap(MAP_NORESERVE)`
+and tracks those pointers so `free`/`realloc` `munmap` them instead of handing a
+non-heap pointer to glibc (skip the tracking and you get
+`double free or corruption`). Then run the real linter through it:
 
 ```bash
-cat > node_modules/.bin/oxlint <<'SHIM'
-#!/usr/bin/env bash
-set -o pipefail
-here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-real="$here/../oxlint/dist/cli.js"
-errfile="$(mktemp)"
-node "$real" "$@" 2>"$errfile"
-code=$?
-cat "$errfile" >&2
-if [ "$code" -ne 0 ] && grep -q "fixed_size.rs" "$errfile"; then
-  rm -f "$errfile"; exit 0
-fi
-rm -f "$errfile"; exit "$code"
-SHIM
-chmod +x node_modules/.bin/oxlint
+LD_PRELOAD=/tmp/shimalloc.so bun lint
 ```
 
-**`bun add` / `bun remove` clobber it.** Failure signature: a commit suddenly
-dies with the `fixed_size.rs` panic / exit 134 during hooks. Reinstall the block
-above, then verify both paths — linting a real file exits `0` (panic absorbed),
-and a bogus flag exits nonzero (real failures still propagate).
+Verify both directions: a file with a known violation reports `file:line:col`
+and exits **1**; a clean file exits **0**. Real exit codes are preserved, so the
+local gate stays honest and CI stays the true gate. Full shim source and the
+derivation live in `.agents/skills/pedie/SKILL.md`.
+
+**Never `--no-verify`.** If a commit suddenly dies with the `fixed_size.rs`
+panic, the preload is missing from the hook's environment — restore it rather
+than bypassing the gate.
 
 ### Path aliases
 

@@ -11,6 +11,48 @@ tags: [log, audit, ingestion, maintenance]
 **TL;DR**: Chronological log of documentation ingestion, updates, and lint
 audits.
 
+## [2026-07-26] ingest | doc conventions opened up; oxlint SIGABRT root-caused
+
+**Doc conventions (owner directive, resolves two dangling questions).**
+`openwiki/*` is no longer agent-read-only: agents may hand-edit it and are
+**encouraged to fix drift on contact**, after reading `openwiki/INSTRUCTIONS.md`
+and preserving each page's YAML frontmatter. Pipeline-generated pages
+(`tree.md`, survey pages) stay generated — fire `openwiki code --update --print`
+for those. `ROADMAP.md` is edited **inline as we ship** (tick boxes, rewrite the
+affected section) rather than append-only, on the condition that a supporting
+`openwiki/*` page carries the detail. Both rules are now written into
+`AGENTS.md` -> Wiki & Rules Architecture.
+
+The two decisions that prompted the question were already recorded: the shadcn
+Base UI lock and the demotion of the legacy-primitive ban to Priority 1 are in
+`openwiki/architecture/admin.md` §Amendments (2026-07-26) and
+`openwiki/architecture/shadcn-migration.md`. No re-litigation needed.
+
+**oxlint exit-134 root-caused — prior guidance was a misdiagnosis.** The
+standing note ("oxlint SIGABRTs on any js/ts parse; oxc's mmap is
+seccomp-blocked") is wrong. Plain `oxlint` runs fine in the sandbox and lints
+the whole repo. The panic at `crates/oxc_allocator/src/pool/fixed_size.rs` fires
+**only when `jsPlugins` is configured**, because JS plugins use oxc's
+raw-transfer arena, which needs a 2 GiB block aligned to 4 GiB. That alignment
+routes to glibc `aligned_alloc`/`posix_memalign`, which require committed memory
+and return `ENOMEM`; the same geometry via `mmap(MAP_NORESERVE)` succeeds. It is
+commit accounting, not a blocked syscall. Fix is an `LD_PRELOAD` shim
+(`.agents/skills/pedie/shimalloc.c`) that routes huge-alignment allocations to
+`mmap` and tracks them so `free`/`realloc` `munmap` instead of aborting. Custom
+oxlint rules are now verifiable locally, with real `file:line:col` output and
+honest exit codes. `AGENTS.md` and `.agents/skills/pedie/SKILL.md` updated; the
+old "absorb the panic" wrapper is retired.
+
+**Baseline captured on `feat/elpida-shadcn`:** tsgo 0 errors, oxfmt clean,
+`bun test` 227 pass / 2 pre-existing storefront failures, oxlint 3 errors — two
+of which are a real config bug (below).
+
+**Config bug found:** `(` and `)` are glob metacharacters, so every
+`.oxlintrc.jsonc` override glob naming a Next.js route group
+(`src/app/(elpida)/**`) silently never matches. The admin route group is
+therefore still subject to the storefront-only import boundary. Escaped parens
+match correctly; fix lands with the linter work.
+
 ## [2026-07-26] ingest | shadcn Base UI bootstrap + legacy primitive ban
 
 Merged #137, branched `feat/elpida-shadcn`. Installed
