@@ -2053,6 +2053,13 @@ export const publicSessionIdArgsSchema = z.never();
 
 export const publicSessionIdReturnsSchema = z.string();
 
+export const publicSetOrderStatusArgsSchema = z.object({
+  p_order_id: z.string(),
+  p_status: publicOrderStatusSchema,
+});
+
+export const publicSetOrderStatusReturnsSchema = z.undefined();
+
 export const publicUrlEncodeArgsSchema = z.object({
   p_input: z.string(),
 });
@@ -2508,6 +2515,12 @@ export type PublicRemoveBagItemReturns = z.infer<
 export type PublicSessionIdArgs = z.infer<typeof publicSessionIdArgsSchema>;
 export type PublicSessionIdReturns = z.infer<
   typeof publicSessionIdReturnsSchema
+>;
+export type PublicSetOrderStatusArgs = z.infer<
+  typeof publicSetOrderStatusArgsSchema
+>;
+export type PublicSetOrderStatusReturns = z.infer<
+  typeof publicSetOrderStatusReturnsSchema
 >;
 export type PublicUrlEncodeArgs = z.infer<typeof publicUrlEncodeArgsSchema>;
 export type PublicUrlEncodeReturns = z.infer<

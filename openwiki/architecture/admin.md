@@ -4,10 +4,11 @@ title: Admin Workspace Architecture
 description: >
   Canonical architecture and build plan for the Pedie admin back office
   (v0.0.0-alpha.3+): single-app route-group layout and separation rules, the
-  decided stack, database isolation via a dedicated admin schema, staff RBAC,
-  the tiered module map, the unified design-token contract, phasing, and vetted
-  reference good-to-haves. This page is the source of truth for the admin;
-  ROADMAP.md carries only the lean priority-0 pointer.
+  decided stack, database security via RLS + authorize() (admin objects folded
+  into public, not a separate schema), staff RBAC, the tiered module map, the
+  unified design-token contract, phasing, and vetted reference good-to-haves.
+  This page is the source of truth for the admin; ROADMAP.md carries only the
+  lean priority-0 pointer.
 tags:
   [
     architecture,
@@ -55,18 +56,24 @@ at the end is a candidate shelf only — it changed no decisions.
    for dense grids · **shadcn/ui** (in `components/ui`) · react-hook-form + Zod
    (reuse SupaZod) · cmdk · nuqs · Recharts (via shadcn charts). Effect-TS stays
    on the server/data boundary, never in React.
-4. **Refine scoped:** `@refinedev/supabase` + `@ferdiunal/refine-shadcn` for
-   generic CRUD + auth + account/user areas (+ future CMS/blog). Custom
-   RPC-first modules (Units, Payments, Dispatch, Inspection) run on plain
-   TanStack Query + Supabase.
+4. **Refine scoped (accelerator, not spine).** `@refinedev/core`,
+   `@refinedev/supabase`, `@refinedev/nextjs-router`, `@refinedev/react-table`,
+   and `@refinedev/react-hook-form` for single-resource CRUD screens
+   (list/detail/form over a table or a purpose-built view).
+   **`@ferdiunal/refine-shadcn` was rejected** (pins Refine core v4, drags
+   lucide and next-themes); we hand-write shadcn. Workflow verbs, aggregations,
+   transactions, and cross-service fan-out run native Supabase-in-Effect, never
+   through Refine — see the boundary in §Amendments.
 5. **Supabase-first data access:** PostgREST + RPCs + Edge Functions; Next.js
    API routes are a last resort. Shared payment/webhook logic (M-Pesa/PayPal)
    migrates to Edge Functions (or Hono + Cloudflare) so web/Flutter/WhatsApp
    share one brain.
-6. **Dedicated `admin` Postgres schema** for admin-only RPCs/views/tables;
-   `public` stays storefront/shared; the storefront never reads `admin.*`;
-   `admin.*` is **not** in PostgREST's exposed schemas by default; RLS on
-   `admin.*` keyed to staff roles; the service-role key is server-side only.
+6. **Admin objects live in `public`** (schema fold — supersedes the earlier
+   dedicated-`admin`-schema plan; see §Amendments). A separate schema would have
+   to be PostgREST-exposed for Refine/supabase-js anyway (killing its only
+   benefit), so RLS + `authorize()` are the boundary and the
+   storefront-never-touches-admin rule is enforced in app code (import-boundary
+   lint), not by the DB. The service-role key stays server-side only.
 7. **Storage split:** Cloudflare R2 (public) for catalog/marketing media;
    Supabase Storage (private, RLS) for evidence/sensitive assets — inspection
    photos, data-wipe certificates, IMEI-labelled shots, user documents — plus
@@ -81,6 +88,122 @@ at the end is a candidate shelf only — it changed no decisions.
 10. **Docs:** this page is canonical; `ROADMAP.md` stays lean (priority-0). The
     finalization commits straight to `main`; the release workflow runs only on
     `main` and ignores `*bot` authors (so Renovate can't trigger releases).
+
+---
+
+## Amendments (living · newest first)
+
+Locked decisions evolve; changes are recorded here with dates so the numbered
+list stays readable. On conflict, the newest amendment wins.
+
+**2026-07-26 — Staff write RPCs validate the SOURCE state, not just the target
+(fat-DB, red-level).** `set_order_status` originally checked only `p_status`, so
+a caller holding `orders.write` could invoke the RPC directly and mark an unpaid
+`bag`/`payment_due` order `fulfilled` — the UI hid those source states, but
+**the RPC is the write boundary, so the rule must live in the DB**. Migration
+`20260726050000` reads the current status under definer rights with `FOR UPDATE`
+(no race) and permits only: `processing → fulfilled|cancelled`,
+`fulfilled → cancelled`, `cancelled → processing`, plus same-status no-ops.
+`bag`, `abandoned`, `payment_due` are system/gateway-owned sources (an order
+reaches `processing` only when payment attaches, via
+`handle_order_payment_state_transition`), and `refunded` stays with
+`orders.refund` (finance). **General rule: if the front end is the only thing
+preventing an illegal state change, that is a DB failure — every staff-write RPC
+validates source state, target state, and permission.**
+
+**2026-07-26 — Admin views read display data from the order snapshot, not live
+catalog/profile RLS.** The `/elpida` order views are `security_invoker`, so
+their joins run under the staff caller's RLS. Critical display columns are
+therefore sourced from immutable, staff-readable data: `vw_order_items`
+COALESCEs the order-item snapshot (`order_items.product_name` / `listing_sku`,
+migration `20260724180000`) BEFORE the live catalog, so name + SKU resolve even
+for delisted offers (`offers_public_read` needs active + in-stock — verified on
+eph: 0 generic-fallback names / 0 null SKUs across 18 delisted-offer line items
+for a staff reader); `vw_order_receipts` COALESCEs customer email/name/phone
+from the order's own contact columns before `profiles`. Only cosmetic, join-only
+extras (`offer_images`, `customer_avatar_url`) can be null for staff on
+delisted/absent rows — intentional; do NOT grant broad catalog/profile RLS to
+resolve a thumbnail. New admin views MUST follow this: snapshot or order-column
+the data the UI must show; never depend on live catalog RLS for it.
+
+**2026-07-26 — Doc model (hand-authored vs generated).** This doc (`admin.md`)
+and `ROADMAP.md` are **hand-authored, living** references — edited **in place**
+(inline, not append-only); they hold the canonical decisions and back inline
+edits elsewhere. `openwiki/log.md` is the **append-only** agent change log
+(newest-first). Other `openwiki/*` reference docs (e.g. `tree.md`) are
+**pipeline-generated** — never hand-edited. So editing `admin.md` / `ROADMAP.md`
+directly is expected; the "only `log.md` is agent-writable under `openwiki/`"
+guard applies to the generated set, not to this hand-authored architecture doc.
+
+**2026-07-26 — Fulfilment writes are RPC-scoped.** Staff order writes no longer
+use a blanket table-UPDATE RLS policy.
+`public.set_order_status(order_id, status)` (`SECURITY DEFINER`, re-checks
+`authorize('orders.write')`, writes only `status` to a validated target set) is
+the sole staff write path into `orders`; the blanket `orders_staff_write` policy
+was dropped. This is the general pattern for staff writes carrying
+rules/side-effects (workflow verb → RPC + Effect). Re-submitting the current
+status stays a harmless no-op success (no `IS DISTINCT FROM` guard —
+intentional, to avoid scope creep). **Superseded in part:** the RPC now DOES
+validate the source state (see the source-guard amendment above); what remains
+deferred is the richer machine (side-effects/hooks per transition).
+
+**2026-07-26 — Primitives: shadcn Base UI in elpida; legacy is `banned-*`
+(LOCKED; scheduled Priority 1, after the P0 functional admin).** Base UI is the
+**single** headless primitive system for elpida — shadcn's default for new
+projects as of 2026, v1-stable, one package, better complex-component APIs. The
+lone existing Radix dep (`@radix-ui/react-separator`) is retired during the ban
+so we never run two headless libraries. As elpida needs a primitive we build the
+themed shadcn **Base UI** version in `components/ui` (standard tokens —
+`primary`/`secondary`/… — themed to our palette, never the legacy
+`ink`/`surface` names, never raw) and rename the storefront's legacy version to
+`banned-<name>.tsx` (a loud "do not use in new code" marker; storefront keeps
+working via the renamed import). The no-inline-primitive rule still holds. Rule:
+`AGENTS.md`; button/label/icon/placement conventions: `DESIGN.md`.
+
+**2026-07-26 — Refine vs native/Effect boundary + N+1 doctrine.** Refine is the
+CRUD-screen accelerator over a single resource (table or purpose-built view);
+everything else (workflow verbs, aggregations, transactions, cross-service
+fan-out) is native Supabase-in-Effect. N+1 is beaten in the DB first
+(views/RPCs), then PostgREST embeds / `useMany` batching, then Effect
+request-batching for imperative fan-out — never per-row hooks in a list. Refine
+depth: core + supabase + nextjs-router + react-table + react-hook-form; no
+Refine UI kit ever. Auth: a thin authProvider over our Effect-wrapped Supabase
+auth for UX only — `proxy.ts` + roster + RLS remain the gate.
+
+**2026-07-25 — Schema fold.** Admin/staff objects live in `public`, not a
+dedicated `admin` schema (decision #6 as amended). RLS + `authorize()` are the
+boundary.
+
+## Deferments
+
+Recorded so nothing is silently dropped; each waits on a named unlock.
+
+- **IMEI / serialized-unit capture** — no `imei`/`serial`/`units` storage exists
+  yet. Unblocks with the **Units module** (unit intake/grading,
+  `units ↔ order_items` link). Order status transitions shipped without it.
+- **`orders.refund` action** — a finance permission distinct from
+  `orders.write`; `set_order_status` deliberately rejects `refunded`. Unblocks
+  with the Payments/refund slice.
+- **Order status side-effects** (notify on transition, inventory allocation) —
+  the from→to guard itself now lives in `set_order_status` (migration
+  `20260726050000`: source + target + permission). What remains is the
+  side-effect layer (customer notification, stock/allocation hooks) and any
+  richer per-transition rules, which land when fulfilment policy is specified.
+- **Storefront supazod-derivation** — `(store)/orders/[id]` + `api/newsletter`
+  still use hand-written types (`OrderDetailItem`/`OrderItem`/newsletter
+  insert); supazod-derive them in the storefront rebuild (non-blocking).
+- **Logout endpoint** — none yet; needed for the full staff auth-cycle test
+  (owner tested via cookie-clear).
+- **Shell colocation** — the four `components/admin` shell files stay put (n=1
+  consumer today); revisit at a second consumer.
+- **Order-item thumbnails (`offer_images`)** — `vw_order_items.offer_images` is
+  join-only (no snapshot), so it is null for delisted offers under staff/guest
+  RLS. Not rendered by the order detail today; if the admin/storefront renders
+  order-line thumbnails, snapshot the image ref onto `order_items` (as with
+  name/SKU). Same shape for `vw_order_receipts.customer_avatar_url` (from
+  `profiles`).
+- **Account killswitch deep integration** — the `/account` notice/404 (see
+  §Access & auth portal).
 
 ---
 
@@ -178,31 +301,35 @@ virtualization only for the dense, Supabase-Studio-like grids.
 
 ## Data & security architecture
 
-### The `admin` schema
+### Schema layout (folded to `public`)
 
-- Admin-only RPCs/views/tables live in `admin.*`; `public.*` is storefront +
-  shared. `admin` views may read `public`; `public` must never read `admin`.
-- `admin` is **excluded from PostgREST's exposed schemas by default** — it is
-  unreachable from the browser (anon/authenticated) until explicitly exposed and
-  granted to the staff/service role. Respects the no-affixes law (the schema
-  _is_ the namespace).
-- The admin client calls `supabase.schema('admin').rpc(...)` (or a client pinned
-  to `db: { schema: 'admin' }`). Type-gen includes both schemas
-  (`--schema public,admin`); Refine admin resources set
-  `meta: { schema: 'admin' }`.
+- **Admin/staff objects live in `public`, not a separate `admin` schema**
+  (2026-07-25 fold). The boundary is RLS + `public.authorize()`, not a schema: a
+  staff schema would have to be PostgREST-exposed for Refine/supabase-js, which
+  removes its only benefit. The storefront-never-touches-admin rule is enforced
+  in app code (`lib/admin`, `components/admin`, import-boundary lint), never by
+  the DB.
+- No `--schema public,admin`, no `.schema('admin')`, no Refine `meta.schema`.
+  Type-gen stays `--schema public`; the no-affixes law still holds
+  (`staff_members`, `role_permissions`, `authorize`, …).
 - `SECURITY DEFINER` functions keep `search_path = ''` and fully-qualify.
 
 ### Staff RBAC
 
-- Staff are `auth.users` rows + a `staff_roles` table (roles: owner, manager,
-  ops/support, finance, inspector, dispatch, viewer).
-- A **custom access-token hook** injects the role claim into the JWT
-  (`app_metadata` — never `user_metadata`); an `authorize(permission)`
-  security-definer function powers both RLS policies and Refine's
-  `accessControlProvider`.
-- RLS on `admin.*` is keyed to those claims; `WITH CHECK` on every update. The
-  **service-role key is server-side only** (Edge Functions / Next server) —
-  never in the browser.
+- Staff are `auth.users` rows + a **`public.staff_members`** roster (roles:
+  owner, manager, ops, finance, inspector, dispatch, viewer) with a
+  **`public.role_permissions`** matrix. `current_staff_role()` reads the roster
+  (roster-backed ⇒ instant revocation); `authorize(permission)` is the single
+  gate for both RLS policies and Refine's `accessControlProvider`; owner holds
+  every permission implicitly.
+- A **custom access-token hook** mirrors the role into the JWT (`app_metadata` —
+  never `user_metadata`) for the coarse `proxy.ts` edge gate; the authoritative
+  gate is the roster (`current_staff_role`) + RLS.
+- RLS on staff-readable `public` tables keys to `authorize(...)`. **Staff writes
+  go through column-scoped `SECURITY DEFINER` RPCs** (e.g. `set_order_status`),
+  not blanket table-UPDATE policies — the RPC re-checks `authorize`, validates
+  the change, and touches only its columns. `WITH CHECK` on any remaining
+  direct-update policy. Service-role key server-side only.
 
 ### Access & auth portal (elpida)
 

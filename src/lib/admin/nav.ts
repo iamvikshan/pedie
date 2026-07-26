@@ -56,7 +56,6 @@ export const ADMIN_NAV: NavSection[] = [
         href: "/elpida/orders",
         icon: TbShoppingCart,
         permission: "orders.read",
-        soon: true,
       },
       {
         label: "Units",

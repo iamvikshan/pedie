@@ -1,0 +1,143 @@
+"use client"
+
+import { useCan, useInvalidate } from "@refinedev/core"
+import { type SyntheticEvent, useCallback, useState } from "react"
+import { Controller, useForm } from "react-hook-form"
+import { Button } from "@components/ui/button"
+import { Dropdown, type DropdownOption } from "@components/ui/inputs/dropdown"
+import { rpcEffect, runSafe } from "@lib/effect"
+import { createClient } from "@lib/supabase/client"
+import type { PublicOrdersRow } from "@schemas/supazod"
+import { OrderStatusBadge } from "../../_components/order-status-badge"
+
+// Statuses a fulfilment operator (orders.write) may set by hand — kept in sync
+// with public.set_order_status, which rejects anything outside this set. Refunds
+// are gated by orders.refund (finance); cart/gateway states (bag, abandoned,
+// payment_due) are system-managed and only ever shown read-only here.
+const WRITABLE_STATUSES = ["processing", "fulfilled", "cancelled"] as const
+type WritableStatus = (typeof WRITABLE_STATUSES)[number]
+
+function isWritableStatus(
+  status: PublicOrdersRow["status"] | null,
+): status is WritableStatus {
+  return (
+    status !== null && (WRITABLE_STATUSES as readonly string[]).includes(status)
+  )
+}
+
+function statusLabel(status: string): string {
+  const spaced = status.replace(/_/g, " ")
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1)
+}
+
+const STATUS_OPTIONS: DropdownOption[] = WRITABLE_STATUSES.map(status => ({
+  value: status,
+  label: statusLabel(status),
+}))
+
+/**
+ * Inline order status transition. Renders a read-only badge unless the caller
+ * holds orders.write AND the order is already in a hand-transitionable state, so
+ * the control never offers a transition the set_order_status RPC would reject
+ * (system states bag/abandoned/payment_due are shown read-only).
+ *
+ * This is UX only — the rule itself is enforced in the DB: set_order_status is
+ * SECURITY DEFINER, re-checks authorize('orders.write'), and validates BOTH the
+ * source and target status (an unpaid bag/payment_due order can never be marked
+ * fulfilled, even by a direct RPC call). Called via Effect.
+ */
+export function OrderStatusForm({
+  id,
+  currentStatus,
+}: {
+  id: string
+  currentStatus: PublicOrdersRow["status"] | null
+}) {
+  const { data: access } = useCan({ resource: "orders", action: "edit" })
+  const invalidate = useInvalidate()
+  const [error, setError] = useState<string | null>(null)
+
+  const writable = isWritableStatus(currentStatus)
+  const {
+    control,
+    handleSubmit,
+    formState: { isSubmitting },
+  } = useForm<{ status: WritableStatus }>({
+    // `values` (not defaultValues) re-syncs the control when currentStatus
+    // changes after a successful write + cache invalidation — no stale selection.
+    values: { status: writable ? currentStatus : WRITABLE_STATUSES[0] },
+  })
+
+  const onSubmit = useCallback(
+    async ({ status }: { status: WritableStatus }) => {
+      setError(null)
+      const supabase = createClient()
+      const result = await runSafe(
+        rpcEffect(async () => {
+          const { data, error: rpcError } = await supabase.rpc(
+            "set_order_status",
+            { p_order_id: id, p_status: status },
+          )
+          if (rpcError) throw rpcError
+          return data
+        }, "set_order_status"),
+      )
+      if (!result.ok) {
+        setError("Could not update the status. Please try again.")
+        return
+      }
+      void invalidate({
+        resource: "vw_order_receipts",
+        invalidates: ["detail"],
+        id,
+      })
+      void invalidate({ resource: "orders", invalidates: ["list"] })
+    },
+    [id, invalidate],
+  )
+
+  const handleSubmitEvent = useCallback(
+    (e: SyntheticEvent<HTMLFormElement>) => void handleSubmit(onSubmit)(e),
+    [handleSubmit, onSubmit],
+  )
+
+  const renderStatus = useCallback(
+    ({
+      field,
+    }: {
+      field: { value: string; onChange: (value: string) => void }
+    }) => (
+      <Dropdown
+        options={STATUS_OPTIONS}
+        value={field.value}
+        onChange={field.onChange}
+      />
+    ),
+    [],
+  )
+
+  // Read-only when the caller can't write, or the order sits in a system-managed
+  // state that isn't hand-transitionable.
+  if (!access?.can || !writable) {
+    return <OrderStatusBadge status={currentStatus} />
+  }
+
+  return (
+    <div className='flex flex-col items-end gap-1'>
+      <form onSubmit={handleSubmitEvent} className='flex items-center gap-2'>
+        <div className='w-44'>
+          <Controller control={control} name='status' render={renderStatus} />
+        </div>
+        <Button
+          type='submit'
+          size='sm'
+          variant='secondary'
+          status={isSubmitting ? "loading" : "idle"}
+        >
+          Update
+        </Button>
+      </form>
+      {error ? <p className='text-xs text-error'>{error}</p> : null}
+    </div>
+  )
+}
