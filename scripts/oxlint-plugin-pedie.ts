@@ -43,8 +43,10 @@ type Comment = { value: string }
 type Context = {
   report: (descriptor: { message: string; node: unknown }) => void
   sourceCode?: {
+    text?: string
     getAllComments?: () => Comment[]
     getAncestors?: (node: unknown) => Node[]
+    getText?: (node?: unknown) => string
   }
 }
 
@@ -311,6 +313,163 @@ const noEmoji = {
   },
 }
 
+/** Calls that constitute logging a caught error with context. */
+const LOG_CALLS = /\b(?:console\.(?:error|warn|info)|Effect\.log\w*|logError)\b/
+
+const noSilentCatch = {
+  meta: {
+    docs: {
+      description:
+        "Every catch block logs with structured context; silent swallowing is forbidden.",
+    },
+  },
+  create(context: Context) {
+    return {
+      CatchClause(node: Node & { body?: Node }) {
+        const source = context.sourceCode?.getText?.(node) ?? ""
+        if (source === "") return
+        if (LOG_CALLS.test(source)) return
+        // An intentional swallow is declared and still logs at warn level; the
+        // marker alone is not a licence to stay silent.
+        if (/INTENTIONAL:/.test(source)) return
+        // Re-raising hands the error to a caller that will log it.
+        if (/\bthrow\b/.test(source)) return
+        context.report({
+          message:
+            "Silent error swallowing: log in the catch with a structured object (console.error with { error, context: { function, input_summary, condition} }), or annotate a deliberate swallow with `// INTENTIONAL: <reason>` and log at console.warn. See AGENTS.md, Structured Logging (Principle 13).",
+          node,
+        })
+      },
+    }
+  },
+}
+
+/**
+ * Type names whose values a Postgres ENUM owns. A hand-written union of these
+ * drifts from the database the moment a value is added there.
+ *
+ * Deliberately narrow: genuinely UI-local unions (a `sm | md` size, an
+ * `up | down` scroll direction) describe presentation, not domain state, and are
+ * not flagged.
+ */
+const DB_SHAPED_UNION =
+  /(?:status|state|role|permission|kind|type|method|tier|grade|condition|stage|step)$/i
+
+const noUiEnums = {
+  meta: {
+    docs: {
+      description:
+        "Domain value sets are Postgres ENUMs surfaced through supazod, never hand-written unions.",
+    },
+  },
+  create(context: Context) {
+    return {
+      TSTypeAliasDeclaration(
+        node: Node & { id?: Ident; typeAnnotation?: Node & { types?: Node[] } },
+      ) {
+        const name = node.id?.name
+        if (typeof name !== "string" || !DB_SHAPED_UNION.test(name)) return
+        const annotation = node.typeAnnotation
+        if (annotation?.type !== "TSUnionType") return
+        const members = annotation.types ?? []
+        // Two or more string literals is a value set, not a nullable alias.
+        const literals = members.filter(m => m.type === "TSLiteralType")
+        if (literals.length < 2) return
+        context.report({
+          message: `No UI-side enums: \`${name}\` is a domain value set, so it belongs in Postgres as an ENUM, generated into supazod and inferred here (\`PublicOrdersRow["status"]\`). A hand-written union drifts the moment a value is added to the database. See AGENTS.md.`,
+          node,
+        })
+      },
+    }
+  },
+}
+
+/** Identifiers that name money, as opposed to counts, indexes, or page totals. */
+const MONEY_NAME =
+  /^(?:.*_)?(?:price|amount|subtotal|total|discount|shipping|deposit|balance|fee|tax|refund)(?:_.*)?$/i
+
+/**
+ * Money-adjacent names that are NOT money: `totalPages`, `total_items`,
+ * `priceIndex`. The separator (an underscore, or a camelCase hump) is required
+ * so `discount` is not excluded for merely ending in "count".
+ */
+const NOT_MONEY =
+  /(?:_|[a-z])(?:Pages?|Count|Index|Items?|Steps?|Quantity|Qty|Ratio)$|_(?:pages?|count|index|items?|steps?|quantity|qty|ratio)$/
+
+function isMoneyIdentifier(node: Node | undefined): boolean {
+  if (node === undefined) return false
+  if (node.type === "Identifier") {
+    const name = (node as Ident).name
+    if (typeof name !== "string") return false
+    return MONEY_NAME.test(name) && !NOT_MONEY.test(name)
+  }
+  // `totals.subtotal`, `order.amount_due_now`
+  if (node.type === "MemberExpression") {
+    const property = (node as Node & { property?: Ident }).property
+    const name = property?.name
+    if (typeof name !== "string") return false
+    return MONEY_NAME.test(name) && !NOT_MONEY.test(name)
+  }
+  return false
+}
+
+/** The property name on a member expression, if it is a plain one. */
+function memberProperty(node: Node | undefined): string | undefined {
+  if (node?.type !== "MemberExpression") return undefined
+  const name = (node as Node & { property?: Ident }).property?.name
+  return typeof name === "string" ? name : undefined
+}
+
+/**
+ * `a.price - b.price` is a sort comparator, not a derivation: it compares the
+ * same field across two records. Subtracting a field from itself never produces
+ * a new monetary value, so it is not the fat-DB violation this rule targets.
+ */
+function isSameFieldComparison(
+  left: Node | undefined,
+  right: Node | undefined,
+) {
+  const leftProperty = memberProperty(left)
+  return leftProperty !== undefined && leftProperty === memberProperty(right)
+}
+
+const noClientMoneyMath = {
+  meta: {
+    docs: {
+      description:
+        "Money is computed in the database; the client formats what it is given.",
+    },
+  },
+  create(context: Context) {
+    return {
+      BinaryExpression(
+        node: Node & { operator?: string; left?: Node; right?: Node },
+      ) {
+        const operator = node.operator
+        if (
+          operator !== "+" &&
+          operator !== "-" &&
+          operator !== "*" &&
+          operator !== "/"
+        ) {
+          return
+        }
+        // Both sides money-ish means a real derivation, not a formatting nudge
+        // or a comparator on a single field.
+        if (!isMoneyIdentifier(node.left) || !isMoneyIdentifier(node.right)) {
+          return
+        }
+        if (isSameFieldComparison(node.left, node.right)) return
+        context.report({
+          message:
+            "Client-side money math: totals, discounts, and balances are computed at the database layer and surfaced as columns the UI only formats. Add or extend the view/RPC instead. See AGENTS.md, Fat DB Dumb UI and Money Architecture.",
+          node,
+        })
+      },
+    }
+  },
+}
+
 export default {
   meta: { name: "pedie" },
   rules: {
@@ -318,5 +477,8 @@ export default {
     "no-ad-hoc-zod": noAdHocZod,
     "no-legacy-tokens": noLegacyTokens,
     "no-emoji": noEmoji,
+    "no-silent-catch": noSilentCatch,
+    "no-ui-enums": noUiEnums,
+    "no-client-money-math": noClientMoneyMath,
   },
 }

@@ -166,6 +166,9 @@
     "pedie/no-ad-hoc-zod": "error",
     "pedie/no-legacy-tokens": "error",
     "pedie/no-emoji": "error",
+    "pedie/no-silent-catch": "error",
+    "pedie/no-ui-enums": "error",
+    "pedie/no-client-money-math": "error",
 
     "e18e/prefer-array-some": "error",
     "e18e/prefer-object-has-own": "error",

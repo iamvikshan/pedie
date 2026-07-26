@@ -137,39 +137,10 @@ Bun is the required runtime and package manager. `npm`, `npx`, `yarn`, and
 | `bun run build` | Production build validation (`next build`), must pass post-milestone |
 | `bun db types`  | Sync database types and Zod schemas via local supabase commands      |
 
-#### Sandbox agents: making oxlint run (allocator preload)
-
-In memory-capped sandboxes `oxlint` can abort with exit **134**, panicking at
-`crates/oxc_allocator/src/pool/fixed_size.rs`. The cause is narrow and worth
-knowing precisely, because the obvious diagnosis is wrong:
-
-- It is **not** all linting, and **not** seccomp blocking `mmap`. Plain `oxlint`
-  runs fine. The panic fires **only when `jsPlugins` is configured** (this repo
-  configures them), because JS plugins use oxc's raw-transfer arena.
-- That arena needs a 2 GiB block **aligned to 4 GiB**. Rust routes an allocation
-  of that alignment to glibc `aligned_alloc` / `posix_memalign`, which demand
-  _committed_ memory and return `ENOMEM` on a small box. `mmap` with
-  `MAP_NORESERVE` for the same geometry succeeds — so it is commit accounting,
-  not a blocked syscall.
-
-**The fix is to satisfy the allocation, not to hide the crash.** Build a tiny
-`LD_PRELOAD` shim that routes huge-alignment requests to `mmap(MAP_NORESERVE)`
-and tracks those pointers so `free`/`realloc` `munmap` them instead of handing a
-non-heap pointer to glibc (skip the tracking and you get
-`double free or corruption`). Then run the real linter through it:
-
-```bash
-LD_PRELOAD=/tmp/shimalloc.so bun lint
-```
-
-Verify both directions: a file with a known violation reports `file:line:col`
-and exits **1**; a clean file exits **0**. Real exit codes are preserved, so the
-local gate stays honest and CI stays the true gate. Full shim source and the
-derivation live in `.agents/skills/pedie/SKILL.md`.
-
-**Never `--no-verify`.** If a commit suddenly dies with the `fixed_size.rs`
-panic, the preload is missing from the hook's environment — restore it rather
-than bypassing the gate.
+**Never `--no-verify`.** A failing hook is a finding, not an obstacle. If a gate
+misbehaves for environmental reasons rather than because the code is wrong, fix
+the environment — sandbox-specific toolchain setup is in
+`.agents/skills/pedie/SKILL.md`.
 
 ### Path aliases
 

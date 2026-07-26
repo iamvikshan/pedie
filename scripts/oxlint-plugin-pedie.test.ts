@@ -35,6 +35,9 @@ const RULES = {
   "pedie/no-ad-hoc-zod": "error",
   "pedie/no-legacy-tokens": "error",
   "pedie/no-emoji": "error",
+  "pedie/no-silent-catch": "error",
+  "pedie/no-ui-enums": "error",
+  "pedie/no-client-money-math": "error",
 } as const
 
 /** Lints `source` with only the pedie rules on, returning the raw diagnostics. */
@@ -155,5 +158,101 @@ describe("pedie/no-emoji", () => {
       "fixture.ts",
     )
     expect(hits(out, "no-emoji")).toHaveLength(0)
+  })
+})
+
+describe("pedie/no-silent-catch", () => {
+  it("flags a catch that swallows without logging", async () => {
+    const out = await lint(
+      `export function f() {
+  try {
+    risky()
+  } catch {
+    setError("failed")
+  }
+}`,
+      "fixture.ts",
+    )
+    expect(hits(out, "no-silent-catch")).toHaveLength(1)
+  })
+
+  it("allows a catch that logs with context", async () => {
+    const out = await lint(
+      `export function f() {
+  try {
+    risky()
+  } catch (error) {
+    console.error("f failed", { error, context: { function: "f" } })
+  }
+}`,
+      "fixture.ts",
+    )
+    expect(hits(out, "no-silent-catch")).toHaveLength(0)
+  })
+
+  it("allows a catch that rethrows to a logging caller", async () => {
+    const out = await lint(
+      `export function f() {
+  try {
+    risky()
+  } catch (error) {
+    throw error
+  }
+}`,
+      "fixture.ts",
+    )
+    expect(hits(out, "no-silent-catch")).toHaveLength(0)
+  })
+})
+
+describe("pedie/no-ui-enums", () => {
+  it("flags a hand-written union of domain values", async () => {
+    const out = await lint(
+      `export type OrderStatus = "bag" | "processing" | "fulfilled"`,
+      "fixture.ts",
+    )
+    expect(hits(out, "no-ui-enums")).toHaveLength(1)
+  })
+
+  it("allows presentational unions that no ENUM owns", async () => {
+    // A control size and a scroll direction describe presentation, not domain
+    // state, so Postgres has no opinion about them.
+    const out = await lint(
+      `export type SearchFieldSize = "sm" | "md"
+export type ScrollDirection = "up" | "down"`,
+      "fixture.ts",
+    )
+    expect(hits(out, "no-ui-enums")).toHaveLength(0)
+  })
+})
+
+describe("pedie/no-client-money-math", () => {
+  it("flags a total derived in the client", async () => {
+    const out = await lint(
+      `export function f(totals: Totals) {
+  return totals.subtotal - totals.discount
+}`,
+      "fixture.ts",
+    )
+    expect(hits(out, "no-client-money-math")).toHaveLength(1)
+  })
+
+  it("allows a sort comparator on one money field", async () => {
+    // `a.price - b.price` compares the same field across two records; it never
+    // produces a new monetary value.
+    const out = await lint(
+      `export const cheapest = (offers: Offer[]) =>
+  [...offers].sort((a, b) => a.price - b.price)`,
+      "fixture.ts",
+    )
+    expect(hits(out, "no-client-money-math")).toHaveLength(0)
+  })
+
+  it("allows arithmetic on counts that merely sound monetary", async () => {
+    const out = await lint(
+      `export const f = (totalPages: number) => totalPages - 2`,
+      "fixture.ts",
+    )
+    expect(hits(out, "no-client-money-math")).toHaveLength(0)
   })
 })

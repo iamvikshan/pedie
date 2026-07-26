@@ -120,48 +120,56 @@ elpida-forward.
 
 ## Agent environment & toolchain
 
-`export PATH="$HOME/.bun/bin:$PATH"` (sandbox bun at `/agent/.bun/bin`; not
-persisted). The local gate is **`bun types`** (tsgo) + **`bun test`** +
-**`bun run f`** (oxfmt) + **`bun lint`** (oxlint, via the preload below).
-**Never `git commit --no-verify`.**
-
-### oxlint in a memory-capped sandbox (allocator preload)
-
-**Corrected 2026-07-26 — the long-standing "oxlint SIGABRTs on any parse /
-seccomp blocks mmap" note was a misdiagnosis.** Measured facts:
-
-- Plain `oxlint` **works** here — it lints the whole repo and returns real
-  diagnostics with honest exit codes.
-- The exit-**134** panic at `crates/oxc_allocator/src/pool/fixed_size.rs` fires
-  **only when `jsPlugins` is configured** (this repo configures them, which is
-  why every local lint looked broken). JS plugins use oxc's raw-transfer arena.
-- That arena wants a **2 GiB block aligned to 4 GiB** (`BLOCK_SIZE=2147483632`,
-  `BLOCK_ALIGN=4294967296`). Rust sends that alignment to glibc
-  `aligned_alloc`/`posix_memalign`, which need **committed** memory and return
-  `ENOMEM` on a 4 GiB box. The same geometry via `mmap(..., MAP_NORESERVE)`
-  succeeds (several concurrently). So it is **commit accounting, not a blocked
-  syscall**.
-
-**Fix — satisfy the allocation instead of hiding the crash.** `shimalloc.c` sits
-next to this file; build once per sandbox (needs `sudo dnf install -y gcc`) and
-preload it:
+### Do this first, before reading further
 
 ```bash
+export PATH="$HOME/.bun/bin:$PATH"   # sandbox bun at /agent/.bun/bin; not persisted
+bun install
+bun lint                             # smoke-test the toolchain
+```
+
+`bun lint` either prints diagnostics (or nothing) and exits **0/1** — in which
+case the toolchain is fine and you can ignore the rest of this section — or it
+dies with **exit 134** and a panic in `oxc_allocator`. Only then does the next
+subsection concern you.
+
+The local gate is **`bun lint`** + **`bun types`** (tsgo) + **`bun test`** +
+**`bun guards`**, or just **`bun check`** for the first three. Formatting is
+**`bun run f`** (oxfmt). **Never `git commit --no-verify`.**
+
+Always lint an explicit target (`bun lint` is scoped to `src scripts types`);
+linting `.` gets OOM-killed (exit 137) on a small box.
+
+### If and only if `bun lint` exits 134 (allocator preload)
+
+Cause, measured: the panic fires **only when `jsPlugins` is configured** (this
+repo configures them) because JS plugins use oxc's raw-transfer arena, which
+wants a **2 GiB block aligned to 4 GiB** (`BLOCK_SIZE=2147483632`,
+`BLOCK_ALIGN=4294967296`). Rust routes that alignment to glibc
+`aligned_alloc`/`posix_memalign`, which need **committed** memory and return
+`ENOMEM` on a small box; the same geometry via `mmap(..., MAP_NORESERVE)`
+succeeds. It is commit accounting, not a blocked syscall — so satisfy the
+allocation rather than hiding the crash:
+
+```bash
+sudo dnf install -y gcc   # or the local package manager
 gcc -shared -fPIC -O2 -o /tmp/shimalloc.so \
   .agents/skills/pedie/shimalloc.c -ldl -lpthread
 LD_PRELOAD=/tmp/shimalloc.so bun lint
 ```
 
-It interposes `aligned_alloc`/`memalign`/`posix_memalign`, routing alignment >=
-2 GiB to `mmap(MAP_NORESERVE)`, and **tracks those pointers** so
-`free`/`realloc` `munmap` them — omit the tracking and glibc aborts with
+`shimalloc.c` sits next to this file. It interposes
+`aligned_alloc`/`memalign`/`posix_memalign`, routing alignment >= 2 GiB to
+`mmap(MAP_NORESERVE)`, and **tracks those pointers** so `free`/`realloc`
+`munmap` them — omit the tracking and glibc aborts with
 `double free or corruption`. Verify both directions: a known violation reports
-`file:line:col` and exits **1**; clean input exits **0**.
+`file:line:col` and exits **1**; clean input exits **0**. Export `LD_PRELOAD`
+for the session so git hooks inherit it.
 
-Gotchas: don't test the shim through Python `ctypes` (it binds libc directly and
-bypasses `LD_PRELOAD` interposition) — test the real `oxlint`. And always lint
-an explicit target (`bun lint` / `oxlint src`); linting `.` gets OOM-killed
-(exit 137) on a 2-core/4 GiB box.
+Two traps: don't test the shim through Python `ctypes` (it binds libc directly
+and bypasses `LD_PRELOAD` interposition) — test the real `oxlint`. And when
+spawning oxlint from `bun test`, invoke **node** explicitly: under bun
+`process.execPath` is bun, which cannot host oxlint's native binding.
 
 ### Supabase (MCP) — prod is READ-ONLY, eph is the target
 
