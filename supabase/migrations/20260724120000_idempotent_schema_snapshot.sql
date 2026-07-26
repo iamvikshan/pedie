@@ -18,6 +18,10 @@ SET row_security = off;
 -- start without it, so create it up front. Idempotent.
 CREATE EXTENSION IF NOT EXISTS "vector" WITH SCHEMA "extensions";
 
+-- pg_trgm provides extensions.gist_trgm_ops, required by idx_products_name_trgm
+-- (GiST on products.name) further below. Same fresh-apply gap as pgvector.
+CREATE EXTENSION IF NOT EXISTS "pg_trgm" WITH SCHEMA "extensions";
+
 
 CREATE SCHEMA IF NOT EXISTS "public";
 

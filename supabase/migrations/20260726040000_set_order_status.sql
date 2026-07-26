@@ -19,6 +19,7 @@ as $$
 begin
   -- Gate: only staff holding orders.write may transition status.
   if not (select public.authorize('orders.write')) then
+    raise log 'set_order_status denied: order=%, reason=missing orders.write', p_order_id;
     raise exception 'not authorized to change order status'
       using errcode = '42501';
   end if;
@@ -27,6 +28,7 @@ begin
   -- by orders.refund (finance) and handled elsewhere; the cart/gateway states
   -- (bag, abandoned, payment_due) are system-managed and never hand-set here.
   if p_status not in ('processing', 'fulfilled', 'cancelled') then
+    raise log 'set_order_status rejected: order=%, reason=% is not a permitted transition target', p_order_id, p_status;
     raise exception 'order status % is not a permitted transition target', p_status
       using errcode = '22023';
   end if;
@@ -36,6 +38,7 @@ begin
     where id = p_order_id;
 
   if not found then
+    raise log 'set_order_status failed: order=%, reason=order not found', p_order_id;
     raise exception 'order % not found', p_order_id using errcode = 'P0002';
   end if;
 end
@@ -47,8 +50,11 @@ revoke all on function public.set_order_status(uuid, public.order_status)
 grant execute on function public.set_order_status(uuid, public.order_status)
   to authenticated, service_role;
 
--- Retire the blanket staff UPDATE policy — set_order_status is now the only
--- staff write path into orders, so arbitrary-column PATCH via the data API is no
--- longer possible. orders_owner_update (customers editing their own orders) and
+-- Defensive: ensure no blanket staff UPDATE policy exists. The earlier
+-- 20260726030000_orders_staff_write migration that introduced one was removed
+-- pre-merge (it left an unsafe window where staff could PATCH arbitrary columns
+-- until this migration ran), so on a fresh apply this drop is a no-op; it still
+-- cleans any environment where that policy was already applied. set_order_status
+-- is the only staff write path into orders; orders_owner_update and
 -- orders_staff_read are untouched.
 drop policy if exists orders_staff_write on public.orders;

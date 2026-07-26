@@ -22,7 +22,10 @@ const ACTION_PERMISSION: Record<string, string> = {
 export const accessControlProvider: AccessControlProvider = {
   can: async ({ resource, action }) => {
     if (!resource) return { can: false }
-    const permission = `${resource}.${ACTION_PERMISSION[action] ?? "read"}`
+    // Fail closed: an unmapped action must not silently inherit read access.
+    const permissionSuffix = ACTION_PERMISSION[action]
+    if (!permissionSuffix) return { can: false }
+    const permission = `${resource}.${permissionSuffix}`
     const supabase = createClient()
     const result = await runSafe(
       rpcEffect(async () => {

@@ -161,4 +161,15 @@ describe("OrderStatusForm", () => {
     expect(screen.getByText("fulfilled")).toBeDefined()
     expect(screen.queryByText("Update")).toBeNull()
   })
+
+  test("a system-managed status is read-only even with write access", async () => {
+    canWrite = true
+    const { OrderStatusForm } = await import("./order-status-form")
+    render(<OrderStatusForm id='order-1' currentStatus='payment_due' />)
+
+    // payment_due isn't a hand-transitionable target → badge, no control (so we
+    // never submit a value the set_order_status RPC would reject).
+    expect(screen.getByText("payment due")).toBeDefined()
+    expect(screen.queryByText("Update")).toBeNull()
+  })
 })
