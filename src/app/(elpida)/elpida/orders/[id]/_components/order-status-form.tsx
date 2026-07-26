@@ -38,10 +38,13 @@ const STATUS_OPTIONS: DropdownOption[] = WRITABLE_STATUSES.map(status => ({
 /**
  * Inline order status transition. Renders a read-only badge unless the caller
  * holds orders.write AND the order is already in a hand-transitionable state, so
- * the control never offers a target the set_order_status RPC would reject
- * (system states bag/abandoned/payment_due are shown read-only). The write goes
- * through that RPC (SECURITY DEFINER, column-scoped, re-checks authorize) via
- * Effect.
+ * the control never offers a transition the set_order_status RPC would reject
+ * (system states bag/abandoned/payment_due are shown read-only).
+ *
+ * This is UX only — the rule itself is enforced in the DB: set_order_status is
+ * SECURITY DEFINER, re-checks authorize('orders.write'), and validates BOTH the
+ * source and target status (an unpaid bag/payment_due order can never be marked
+ * fulfilled, even by a direct RPC call). Called via Effect.
  */
 export function OrderStatusForm({
   id,

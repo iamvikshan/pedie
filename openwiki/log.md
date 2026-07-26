@@ -11,6 +11,26 @@ tags: [log, audit, ingestion, maintenance]
 **TL;DR**: Chronological log of documentation ingestion, updates, and lint
 audits.
 
+## [2026-07-26] fix | set_order_status validates source state (fat-DB, red-level)
+
+greptile flagged that `set_order_status` validated only the target status, so a
+caller holding `orders.write` could call the RPC directly and mark an unpaid
+`bag`/`payment_due` order `fulfilled` — the `/elpida` UI hid those source
+states, but the RPC is the write boundary, so the rule belonged in the DB
+(front-end-only guarding is a fat-DB violation and a security gap). Migration
+`20260726050000` reads the current status under definer rights with `FOR UPDATE`
+and permits only `processing → fulfilled|cancelled`, `fulfilled → cancelled`,
+`cancelled → processing`, plus same-status no-ops;
+`bag`/`abandoned`/`payment_due` are system/gateway-owned (payment attaching
+flips `payment_due → processing` via `handle_order_payment_state_transition`)
+and `refunded` stays with `orders.refund`. Verified on eph as a staff caller:
+`payment_due → fulfilled` and `bag → fulfilled` rejected (42501),
+`fulfilled → processing` rejected (22023), while `processing → fulfilled` and
+`cancelled → processing` succeed. Codified the general rule in `admin.md`
+§Amendments (every staff-write RPC validates source + target + permission) and
+narrowed the state-machine deferment to side-effects only. `set_order_status` is
+still the only staff-write RPC (audited).
+
 ## [2026-07-26] update | PR #137 review fixes + Base UI lock + primitive-ban demotion
 
 Opened PR #137 (orders module + RLS hardening + docs) and folded the review

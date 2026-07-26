@@ -89,7 +89,7 @@ CMS) → Phase C (premium UX, trade-in, repairs) → Phase D (deferred / YAGNI).
 
 ---
 
-## `/elpida` Orders — shipped on branch (`feat/elpida-orders`, unpushed)
+## `/elpida` Orders — in review (PR #137, `feat/elpida-orders`)
 
 The first functional module and Refine's landing spot:
 
@@ -102,14 +102,16 @@ The first functional module and Refine's landing spot:
 - **Detail** — `useShow` on `vw_order_receipts` + `useList` on `vw_order_items`
   (one bounded read each, no per-row); `order_items_staff_read` RLS.
 - **Status write** — `set_order_status` RPC (`SECURITY DEFINER`, column-scoped
-  to status, `authorize('orders.write')`); the blanket `orders_staff_write`
-  policy was dropped (rogue-staff hardening). UI-gated by `useCan`.
+  to status, `authorize('orders.write')`, and **source-state validated** so an
+  unpaid `bag`/`payment_due` order can never be marked fulfilled — the DB, not
+  the UI, enforces it); the blanket `orders_staff_write` policy was dropped
+  (rogue-staff hardening). UI-gated by `useCan`.
 - Co-located tests; supazod-direct types; Effect at the data boundary.
 
 **Deferred** (full list + unlocks in `openwiki/architecture/admin.md`
 §Deferments): IMEI/units capture (→ Units), `orders.refund` (finance), status
-state-machine + side-effects, storefront supazod-derivation, logout endpoint,
-shell colocation.
+side-effects (the from→to guard itself now lives in the RPC), storefront
+supazod-derivation, `offer_images` snapshot, logout endpoint, shell colocation.
 
 ---
 

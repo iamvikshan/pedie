@@ -96,6 +96,21 @@ at the end is a candidate shelf only — it changed no decisions.
 Locked decisions evolve; changes are recorded here with dates so the numbered
 list stays readable. On conflict, the newest amendment wins.
 
+**2026-07-26 — Staff write RPCs validate the SOURCE state, not just the target
+(fat-DB, red-level).** `set_order_status` originally checked only `p_status`, so
+a caller holding `orders.write` could invoke the RPC directly and mark an unpaid
+`bag`/`payment_due` order `fulfilled` — the UI hid those source states, but
+**the RPC is the write boundary, so the rule must live in the DB**. Migration
+`20260726050000` reads the current status under definer rights with `FOR UPDATE`
+(no race) and permits only: `processing → fulfilled|cancelled`,
+`fulfilled → cancelled`, `cancelled → processing`, plus same-status no-ops.
+`bag`, `abandoned`, `payment_due` are system/gateway-owned sources (an order
+reaches `processing` only when payment attaches, via
+`handle_order_payment_state_transition`), and `refunded` stays with
+`orders.refund` (finance). **General rule: if the front end is the only thing
+preventing an illegal state change, that is a DB failure — every staff-write RPC
+validates source state, target state, and permission.**
+
 **2026-07-26 — Admin views read display data from the order snapshot, not live
 catalog/profile RLS.** The `/elpida` order views are `security_invoker`, so
 their joins run under the staff caller's RLS. Critical display columns are
@@ -126,11 +141,11 @@ use a blanket table-UPDATE RLS policy.
 `authorize('orders.write')`, writes only `status` to a validated target set) is
 the sole staff write path into `orders`; the blanket `orders_staff_write` policy
 was dropped. This is the general pattern for staff writes carrying
-rules/side-effects (workflow verb → RPC + Effect). The RPC is an
-**existence-checked set, not a transition validator**: re-submitting the current
-status is a harmless no-op success (the from→to state machine is deferred — see
-§Deferments), so no `IS DISTINCT FROM` guard is added — intentional, to avoid
-scope creep.
+rules/side-effects (workflow verb → RPC + Effect). Re-submitting the current
+status stays a harmless no-op success (no `IS DISTINCT FROM` guard —
+intentional, to avoid scope creep). **Superseded in part:** the RPC now DOES
+validate the source state (see the source-guard amendment above); what remains
+deferred is the richer machine (side-effects/hooks per transition).
 
 **2026-07-26 — Primitives: shadcn Base UI in elpida; legacy is `banned-*`
 (LOCKED; scheduled Priority 1, after the P0 functional admin).** Base UI is the
@@ -169,9 +184,11 @@ Recorded so nothing is silently dropped; each waits on a named unlock.
 - **`orders.refund` action** — a finance permission distinct from
   `orders.write`; `set_order_status` deliberately rejects `refunded`. Unblocks
   with the Payments/refund slice.
-- **Order status state-machine + side-effects** (notify on transition, inventory
-  allocation) — `set_order_status` validates the target set today; the from→to
-  machine + hooks land when fulfilment rules are specified.
+- **Order status side-effects** (notify on transition, inventory allocation) —
+  the from→to guard itself now lives in `set_order_status` (migration
+  `20260726050000`: source + target + permission). What remains is the
+  side-effect layer (customer notification, stock/allocation hooks) and any
+  richer per-transition rules, which land when fulfilment policy is specified.
 - **Storefront supazod-derivation** — `(store)/orders/[id]` + `api/newsletter`
   still use hand-written types (`OrderDetailItem`/`OrderItem`/newsletter
   insert); supazod-derive them in the storefront rebuild (non-blocking).
