@@ -55,14 +55,14 @@ at the end is a candidate shelf only — it changed no decisions.
    for dense grids · **shadcn/ui** (in `components/ui`) · react-hook-form + Zod
    (reuse SupaZod) · cmdk · nuqs · Recharts (via shadcn charts). Effect-TS stays
    on the server/data boundary, never in React.
-4. **Refine scoped (accelerator, not spine).** `@refinedev/core` +
-   `@refinedev/supabase` + `@refinedev/nextjs-router` + `@refinedev/react-table`
-   - `@refinedev/react-hook-form` for single-resource CRUD screens (list/detail/
-     form over a table or a purpose-built view). **`@ferdiunal/refine-shadcn`
-     was rejected** (pins Refine core v4, drags lucide + next-themes); we
-     hand-write shadcn. Workflow verbs, aggregations, transactions, and
-     cross-service fan-out run native Supabase-in-Effect, never through Refine —
-     see the boundary in §Amendments.
+4. **Refine scoped (accelerator, not spine).** `@refinedev/core`,
+   `@refinedev/supabase`, `@refinedev/nextjs-router`, `@refinedev/react-table`,
+   and `@refinedev/react-hook-form` for single-resource CRUD screens
+   (list/detail/form over a table or a purpose-built view).
+   **`@ferdiunal/refine-shadcn` was rejected** (pins Refine core v4, drags
+   lucide and next-themes); we hand-write shadcn. Workflow verbs, aggregations,
+   transactions, and cross-service fan-out run native Supabase-in-Effect, never
+   through Refine — see the boundary in §Amendments.
 5. **Supabase-first data access:** PostgREST + RPCs + Edge Functions; Next.js
    API routes are a last resort. Shared payment/webhook logic (M-Pesa/PayPal)
    migrates to Edge Functions (or Hono + Cloudflare) so web/Flutter/WhatsApp
