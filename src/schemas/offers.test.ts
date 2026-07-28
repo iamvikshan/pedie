@@ -1,12 +1,12 @@
-import { describe, expect, it } from "bun:test"
 import {
-  activeOfferAirlockSchema,
+  activeOfferSchema,
   catalogFiltersSchema,
   getPdpDataRpcResponseSchema,
   pdpActiveOfferSchema,
   pdpSiblingVariantSchema,
-  siblingVariantAirlockSchema,
+  siblingVariantSchema,
 } from "@schemas/offers"
+import { describe, expect, it } from "bun:test"
 
 const samplePdp = {
   product_id: "pg-1",
@@ -111,7 +111,7 @@ describe("pdpSiblingVariantSchema", () => {
   })
 })
 
-describe("activeOfferAirlockSchema", () => {
+describe("activeOfferSchema", () => {
   it("accepts a flattened offer enriched with color/storage (notes deprecated)", () => {
     const flatBase = samplePdp.variants[0]?.offers[0]
     expect(flatBase).toBeDefined()
@@ -120,11 +120,11 @@ describe("activeOfferAirlockSchema", () => {
       color: "Midnight",
       storage: "128GB",
     }
-    expect(activeOfferAirlockSchema.safeParse(flat).success).toBe(true)
+    expect(activeOfferSchema.safeParse(flat).success).toBe(true)
   })
 
   it("surfaces cosmetic_notes via metadata, not a top-level notes field", () => {
-    const parsed = activeOfferAirlockSchema.safeParse({
+    const parsed = activeOfferSchema.safeParse({
       ...samplePdp.variants[0]?.offers[0],
       color: "Midnight",
       storage: "128GB",
@@ -137,11 +137,11 @@ describe("activeOfferAirlockSchema", () => {
   })
 })
 
-describe("siblingVariantAirlockSchema", () => {
+describe("siblingVariantSchema", () => {
   it("accepts a sibling variant with offers hoisted out", () => {
     const variantSrc = samplePdp.variants[0]
     const { offers: _offers, ...sibling } = variantSrc ?? {}
-    expect(siblingVariantAirlockSchema.safeParse(sibling).success).toBe(true)
+    expect(siblingVariantSchema.safeParse(sibling).success).toBe(true)
   })
 })
 

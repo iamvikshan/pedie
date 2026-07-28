@@ -15,7 +15,7 @@
  *
  * Annotations: printed as `::error file=...,line=...,col=...::message` on
  * stdout, which GitHub renders inline on the diff. `oxlint --format=github`
- * already emits these; tsc/tsgo and the guards are translated here.
+ * already emits these; tsc/tsc and the guards are translated here.
  */
 
 import { writeFileSync } from "node:fs"
@@ -134,7 +134,7 @@ const GATES: Gate[] = [
   },
   {
     name: "types",
-    blurb: "tsgo against `tsconfig.dev.json`",
+    blurb: "tsc type check",
     command: ["bun", "run", "types"],
     annotate: annotateTypes,
   },

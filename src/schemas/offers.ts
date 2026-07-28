@@ -1,4 +1,3 @@
-import { z } from "zod"
 import {
   publicAttributesRowSchema,
   publicBagTypeSchema,
@@ -12,10 +11,10 @@ import {
   publicVwProductReviewsStatsRowSchema,
   publicVwStorefrontPlpRowSchema,
 } from "@schemas/supazod"
+import { z } from "zod"
 
 // The RPC emits attributes as an array of { label, value } spec pairs; label
-// is the public.attributes catalog entry's name. Composed from the generated
-// attribute base under the JSON Airlock Exception.
+// is the public.attributes catalog entry's name.
 export const pdpAttributeSchema = z.object({
   label: publicAttributesRowSchema.shape.name,
   value: z.unknown(),
@@ -23,8 +22,7 @@ export const pdpAttributeSchema = z.object({
 
 export const pdpAttributesSchema = z.array(pdpAttributeSchema).nullish()
 
-// Known JSON payload — the only hand-authored shape permitted under the
-// JSON Airlock Exception (untyped offer.metadata jsonb).
+// Known JSON payload — the only hand-authored shape permitted
 export const offerMetadataSchema = z.object({
   cosmetic_notes: z.string().nullable().optional(),
   defects: z.array(z.string()).nullable().optional(),
@@ -33,7 +31,7 @@ export const offerMetadataSchema = z.object({
 })
 
 // Per-offer call-to-action, resolved entirely in get_pdp_data. The UI renders
-// this verbatim (JSON Airlock Exception: hand-authored shape for jsonb output).
+// this verbatim (known JSON Exception: hand-authored shape for jsonb output).
 // - add_to_bag: bag_type says which bag; url is null
 // - external:   url is the affiliate link (source_url), label "Get it on {Source}"
 // - whatsapp:   url is the DB-assembled wa.me deep link
@@ -45,7 +43,7 @@ export const pdpOfferCtaSchema = z.object({
 })
 
 // get_pdp_data RPC returns an untyped jsonb. Composed exclusively from
-// generated SupaZod base sub-schemas under the JSON Airlock Exception.
+// generated SupaZod base sub-schemas under the known JSON Exception.
 // source_url is intentionally absent: provenance never reaches the customer.
 // The affiliate link (when applicable) is surfaced only through cta.url.
 export const pdpActiveOfferSchema = z.object({
@@ -110,7 +108,7 @@ export const getPdpDataRpcResponseSchema = z.object({
 // Flattened output of getStorefrontPDP (src/lib/data/offers.ts): offers are
 // spread from the RPC and enriched with the parent variant's color/storage
 // plus notes extracted from metadata.
-export const activeOfferAirlockSchema = pdpActiveOfferSchema.extend({
+export const activeOfferSchema = pdpActiveOfferSchema.extend({
   color: publicProductVariantsRowSchema.shape.color.optional(),
   storage: publicProductVariantsRowSchema.shape.storage.optional(),
   product_id: publicProductVariantsRowSchema.shape.id.optional(),
@@ -119,11 +117,11 @@ export const activeOfferAirlockSchema = pdpActiveOfferSchema.extend({
 // get_bag_item_siblings emits the same per-offer shape as get_pdp_data (offer
 // fields + the variant's color/storage), so a bag sibling suggestion IS an
 // active offer. The picker renders the DB-ranked list verbatim.
-export type BagItemSibling = z.infer<typeof activeOfferAirlockSchema>
-export const bagItemSiblingsResponseSchema = z.array(activeOfferAirlockSchema)
+export type BagItemSibling = z.infer<typeof activeOfferSchema>
+export const bagItemSiblingsResponseSchema = z.array(activeOfferSchema)
 
 // Sibling variant after flattening: offers are hoisted into active_offers.
-export const siblingVariantAirlockSchema = pdpSiblingVariantSchema.omit({
+export const siblingVariantSchema = pdpSiblingVariantSchema.omit({
   offers: true,
 })
 

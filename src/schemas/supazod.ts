@@ -1991,7 +1991,13 @@ export const publicGetOrCreateBagArgsSchema = z.object({
   p_user_id: z.string().optional(),
 });
 
-export const publicGetOrCreateBagReturnsSchema = jsonSchema;
+export const publicGetOrCreateBagReturnsSchema = z.array(
+  z.object({
+    is_new: z.boolean(),
+    order_id: z.string(),
+    status: publicOrderStatusSchema,
+  }),
+);
 
 export const publicGetPdpDataArgsSchema = z.object({
   p_slug: z.string(),

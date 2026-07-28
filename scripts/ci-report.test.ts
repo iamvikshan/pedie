@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test"
-import { mkdtemp, readFile, rm, writeFile, mkdir } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
@@ -9,7 +9,7 @@ import { join } from "node:path"
  * The parsers are the risky part: a regex that silently matches nothing turns
  * the whole report into a row of zeroes that looks like a green build. Each
  * translation is therefore exercised against real tool output, captured verbatim
- * from oxlint, tsgo, and the guards.
+ * from oxlint, tsc, and the guards.
  *
  * The script runs the real gates, so these tests drive it through a fixture
  * package whose gate commands are stubs with known output — fast, and it lets a
@@ -85,9 +85,9 @@ describe("oxlint annotations", () => {
   })
 })
 
-describe("tsc/tsgo annotations", () => {
+describe("tsc/tsc annotations", () => {
   it("translates a tsc error into a file/line annotation", async () => {
-    // Verbatim tsgo output shape.
+    // Verbatim tsc output shape.
     const line =
       "src/lib/x.ts(12,5): error TS2322: Type 'string' is not assignable to type 'number'."
     const run = await runReport({ types: `echo "${line}"` })

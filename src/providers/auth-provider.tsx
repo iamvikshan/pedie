@@ -1,7 +1,7 @@
 "use client"
 
 import { createClient } from "@lib/supabase/client"
-import { formatUserName } from "@lib/utils/user"
+import { formatUserName } from "@utils/user"
 import type { User } from "@supabase/supabase-js"
 import {
   createContext,

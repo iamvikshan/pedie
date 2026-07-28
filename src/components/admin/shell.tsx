@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
-import { AdminSidebar } from "./admin-sidebar"
-import { AdminTopbar } from "./admin-topbar"
+import { AdminSidebar } from "./sidebar"
+import { AdminTopbar } from "./topbar"
 
 /**
  * The /elpida back-office shell: a fixed navigation rail, a sticky top bar, and
