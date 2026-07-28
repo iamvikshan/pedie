@@ -1,10 +1,12 @@
 "use client"
 
 import { useTheme } from "@teispace/next-themes"
-import { useSyncExternalStore } from "react"
+import { useCallback, useSyncExternalStore } from "react"
 import { TbMoonFilled, TbSun } from "react-icons/tb"
 
-const emptySubscribe = () => () => {}
+const emptySubscribe = () => () => {
+  // INTENTIONAL: no-op unsubscribe — useSyncExternalStore requires a return
+}
 
 type ThemeToggleProps = {
   variant?: "default" | "menuRow"
@@ -18,36 +20,38 @@ export function ThemeToggle({ variant = "default" }: ThemeToggleProps) {
     () => false,
   )
 
+  const isDark = resolvedTheme === "dark"
+
+  const handleToggle = useCallback(() => {
+    setTheme(isDark ? "light" : "dark")
+  }, [setTheme, isDark])
+
   if (!mounted) {
     if (variant === "menuRow") {
       return (
-        <div className='h-10 w-full rounded-xl bg-surface-variant/20 animate-pulse' />
+        <div className='h-10 w-full rounded-xl bg-muted/20 animate-pulse' />
       )
     }
-    return <div className='h-9 w-9' /> // Placeholder to prevent layout shift
+    return <div className='h-9 w-9' />
   }
-
-  const isDark = resolvedTheme === "dark"
 
   if (variant === "menuRow") {
     return (
       <button
         type='button'
-        onClick={() => {
-          setTheme(isDark ? "light" : "dark")
-        }}
-        className='flex items-center justify-between w-full px-3 py-2 rounded-xl hover:bg-surface-variant transition-colors group'
+        onClick={handleToggle}
+        className='flex items-center justify-between w-full px-3 py-2 rounded-xl hover:bg-muted transition-colors group'
         aria-label='Toggle theme'
       >
-        <span className='flex items-center gap-3 text-sm font-medium text-ink'>
-          {resolvedTheme === "dark" ? (
-            <TbMoonFilled className='h-4 w-4 text-ink-muted group-hover:text-ink transition-colors' />
+        <span className='flex items-center gap-3 text-sm font-medium text-foreground'>
+          {isDark ? (
+            <TbMoonFilled className='h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors' />
           ) : (
-            <TbSun className='h-4 w-4 text-ink-muted group-hover:text-ink transition-colors' />
+            <TbSun className='h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors' />
           )}
           Theme
         </span>
-        <span className='text-xs text-ink-muted capitalize'>
+        <span className='text-xs text-muted-foreground capitalize'>
           {resolvedTheme}
         </span>
       </button>
@@ -57,10 +61,8 @@ export function ThemeToggle({ variant = "default" }: ThemeToggleProps) {
   return (
     <button
       type='button'
-      onClick={() => {
-        setTheme(isDark ? "light" : "dark")
-      }}
-      className='flex h-9 w-9 items-center justify-center rounded-xl text-ink-muted hover:text-ink hover:bg-surface-variant/80 transition-colors'
+      onClick={handleToggle}
+      className='flex h-9 w-9 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors'
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
     >
       {isDark ? (

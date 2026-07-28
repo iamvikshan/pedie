@@ -425,35 +425,34 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   `-- status-timeline.tsx
 |   |   `-- ui
 |   |       |-- alert.tsx
+|   |       |-- badge.test.tsx
 |   |       |-- badge.tsx
-|   |       |-- banned-badge.tsx
-|   |       |-- banned-button.tsx
 |   |       |-- brand-logos.tsx
+|   |       |-- button.test.tsx
 |   |       |-- button.tsx
 |   |       |-- card-shell.tsx
 |   |       |-- card.tsx
+|   |       |-- checkbox.tsx
 |   |       |-- empty-state.tsx
+|   |       |-- field.tsx
 |   |       |-- glass-dock.tsx
 |   |       |-- glass-drawer.tsx
 |   |       |-- identicon.tsx
-|   |       |-- inputs
-|   |       |   |-- banned-dropdown.tsx
-|   |       |   |-- checkbox.tsx
-|   |       |   |-- field.tsx
-|   |       |   |-- form-field.tsx
-|   |       |   |-- radio.test.tsx
-|   |       |   |-- radio.tsx
-|   |       |   |-- search-field.test.tsx
-|   |       |   |-- search-field.tsx
-|   |       |   `-- textarea.tsx
+|   |       |-- input-group.tsx
+|   |       |-- input.test.tsx
+|   |       |-- input.tsx
 |   |       |-- list-tile.tsx
 |   |       |-- logo.tsx
 |   |       |-- overlay.tsx
+|   |       |-- radio-group.tsx
+|   |       |-- select.test.tsx
 |   |       |-- select.tsx
+|   |       |-- separator.test.tsx
 |   |       |-- separator.tsx
 |   |       |-- slider.tsx
 |   |       |-- step-indicator.tsx
 |   |       |-- table.tsx
+|   |       |-- textarea.tsx
 |   |       |-- theme-toggle.test.tsx
 |   |       |-- theme-toggle.tsx
 |   |       |-- ui.test.tsx
@@ -624,5 +623,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-113 directories, 500 files
+112 directories, 500 files
 ```

@@ -1,9 +1,9 @@
 "use client"
 
-import { Select as BaseSelect } from "@base-ui-components/react/select"
+import { Select as BaseSelect } from "@base-ui/react/select"
+import { cn } from "@utils/cn"
 import type { ComponentProps } from "react"
 import { TbCheck, TbChevronDown } from "react-icons/tb"
-import { cn } from "@lib/utils/cn"
 
 /**
  * shadcn Select on Base UI, hand-authored on Pedie's semantic tokens.
@@ -34,17 +34,20 @@ export function SelectTrigger({
     <BaseSelect.Trigger
       data-slot='select-trigger'
       className={cn(
-        "flex h-9 w-fit min-w-36 items-center justify-between gap-2 rounded-md border border-border bg-transparent px-3 py-2 text-sm",
+        // w-full max-w-full prevents table columns from blowing out; min-w-36 sets a sensible standalone floor
+        "flex h-10 w-full min-w-36 max-w-full items-center justify-between gap-2 rounded-xl border border-border bg-background px-3.5 py-2 text-sm",
         "shadow-xs outline-none transition-[color,box-shadow]",
-        "focus-visible:ring-[3px] focus-visible:ring-ring/50",
+        // 100% opacity ring to satisfy WCAG AA contrast rules over white/black canvases
+        "focus-visible:ring-[3px] focus-visible:ring-ring",
         "disabled:cursor-not-allowed disabled:opacity-50",
         "data-[popup-open]:border-ring",
         className,
       )}
       {...props}
     >
-      {children}
-      <BaseSelect.Icon className='text-muted-foreground'>
+      {/* truncate ensures long strings like 'Pending M-Pesa Verification' clip cleanly with an ellipsis */}
+      <span className='truncate'>{children}</span>
+      <BaseSelect.Icon className='text-muted-foreground shrink-0'>
         <TbChevronDown className='size-4' />
       </BaseSelect.Icon>
     </BaseSelect.Trigger>
@@ -66,7 +69,11 @@ export function SelectContent({
         <BaseSelect.Popup
           data-slot='select-content'
           className={cn(
-            "z-50 max-h-64 min-w-[var(--anchor-width)] overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md",
+            "z-50 max-h-64 min-w-[var(--anchor-width)] overflow-y-auto rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-md outline-none",
+            // Base UI native transitions: smooth 150ms zoom/fade for modern desktop feel
+            "transition-[transform,opacity] duration-150 ease-out",
+            "data-[starting-style]:scale-95 data-[starting-style]:opacity-0",
+            "data-[ending-style]:scale-95 data-[ending-style]:opacity-0",
             className,
           )}
           {...props}
@@ -94,9 +101,10 @@ export function SelectItem({
       )}
       {...props}
     >
-      <BaseSelect.ItemText>{children}</BaseSelect.ItemText>
-      <BaseSelect.ItemIndicator className='absolute right-2 flex size-3.5 items-center justify-center'>
-        <TbCheck className='size-4' />
+      {/* truncate prevents long labels from sliding underneath the absolute indicator checkmark */}
+      <BaseSelect.ItemText className='truncate'>{children}</BaseSelect.ItemText>
+      <BaseSelect.ItemIndicator className='absolute right-2 flex size-4 items-center justify-center'>
+        <TbCheck className='size-4 shrink-0' />
       </BaseSelect.ItemIndicator>
     </BaseSelect.Item>
   )
@@ -109,7 +117,10 @@ export function SelectLabel({
   return (
     <BaseSelect.GroupLabel
       data-slot='select-label'
-      className={cn("px-2 py-1.5 text-xs text-muted-foreground", className)}
+      className={cn(
+        "px-2 py-1.5 text-xs text-muted-foreground font-medium",
+        className,
+      )}
       {...props}
     />
   )

@@ -47,7 +47,7 @@ export function StepIndicator({
             className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium transition-colors ${
               reached
                 ? "bg-primary text-on-primary"
-                : "bg-border text-ink-muted"
+                : "bg-border text-muted-foreground"
             } ${clickable ? "group-hover:ring-2 group-hover:ring-primary/40" : ""}`}
           >
             {index < currentIndex ? (
@@ -60,7 +60,7 @@ export function StepIndicator({
         const label = (
           <span
             className={`mt-1 text-xs ${
-              reached ? "text-ink font-medium" : "text-ink-muted"
+              reached ? "text-foreground font-medium" : "text-muted-foreground"
             }`}
           >
             {step.label}

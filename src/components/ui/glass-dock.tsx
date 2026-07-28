@@ -31,7 +31,7 @@ export function GlassDock({
 
   return (
     <motion.div
-      className={`z-20 flex items-center ${pillClasses} ${variantClass} ${className || ""}`}
+      className={`z-20 flex items-center ${pillClasses} ${variantClass} ${className ?? ""}`}
       {...props}
     >
       {children}
@@ -64,11 +64,11 @@ export function DockItem<T extends ElementType = "button">({
   fill = false,
   ...props
 }: DockItemProps<T>) {
-  const Component = as || "button"
+  const Component = as ?? "button"
   const variantClass =
     variant === "inverse"
       ? "text-white/70 hover:bg-white/20 hover:text-white"
-      : "text-ink-muted hover:bg-surface-variant hover:text-ink"
+      : "text-muted-foreground hover:bg-muted hover:text-foreground"
 
   const sizeClass = fill ? "h-full w-full" : "h-8 w-8"
 
@@ -83,7 +83,7 @@ export function DockItem<T extends ElementType = "button">({
 
   return (
     <Component
-      className={`group relative flex ${sizeClass} items-center justify-center rounded-full transition-colors ${hitAreaClass} ${variantClass} ${className || ""}`}
+      className={`group relative flex ${sizeClass} items-center justify-center rounded-full transition-colors ${hitAreaClass} ${variantClass} ${className ?? ""}`}
       {...props}
     >
       {children}

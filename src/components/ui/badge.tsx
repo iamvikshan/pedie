@@ -1,49 +1,58 @@
 import { cva, type VariantProps } from "class-variance-authority"
 import type { ComponentProps } from "react"
-import { cn } from "@lib/utils/cn"
+import { cn } from "@utils/cn"
 
 /**
- * shadcn Badge, hand-authored on Pedie's semantic tokens. Status/label pill.
+ * Standard shadcn variants plus domain-specific lifecycle tones (success/warning/info).
+ * Icons come from `react-icons/tb` and are sized by the `[&_svg]` rules.
  *
- * Standard shadcn variants only (default/secondary/destructive/outline/ghost) —
- * semantic meaning is the caller's job (see `OrderStatusBadge`, which maps the
- * order lifecycle onto these). Icons come from `react-icons/tb` and are sized by
- * the `[&_svg]` rules.
+ * Interactive Ready: Includes focus-visible rings and hover transitions so consuming
+ * components can safely pass `badgeVariants()` to `<Link>` or `<button>` filter chips.
  */
 export const badgeVariants = cva(
   cn(
-    "inline-flex w-fit shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-medium",
+    "inline-flex w-fit max-w-full shrink-0 items-center justify-center gap-1 whitespace-nowrap border px-2.5 py-0.5 text-xs font-medium",
+    "transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
     "[&_svg]:pointer-events-none [&_svg]:size-3 [&_svg]:shrink-0",
   ),
   {
     variants: {
       variant: {
-        default: "border-transparent bg-primary text-primary-foreground",
-        secondary: "border-transparent bg-secondary text-secondary-foreground",
+        default:
+          "border-transparent bg-primary text-primary-foreground hover:bg-primary/80",
+        secondary:
+          "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
         destructive:
-          "border-transparent bg-destructive text-destructive-foreground",
-        outline: "border-border text-foreground",
-        ghost: "border-transparent bg-muted text-muted-foreground",
-        // Semantic status tones. Beyond stock shadcn, but our domain (order and
-        // payment lifecycles) needs them, and they resolve to the same token
-        // contract — extend the primitive rather than re-styling at call sites.
-        success: "border-transparent bg-success-bg text-success",
-        warning: "border-transparent bg-warning-bg text-warning",
-        info: "border-transparent bg-info-bg text-info",
+          "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
+        outline:
+          "border-border text-foreground hover:bg-accent hover:text-accent-foreground",
+        ghost:
+          "border-transparent bg-muted text-muted-foreground hover:bg-muted/80",
+        // Domain Lifecycle Tones: Uses verified token opacity modifiers (/15 fill, /30 border)
+        // to achieve clean, subtle status badges without inventing unmapped *-bg tokens.
+        success:
+          "border-success/30 bg-success/15 text-success dark:bg-success/20 hover:bg-success/25",
+        warning:
+          "border-warning/30 bg-warning/15 text-warning dark:bg-warning/20 hover:bg-warning/25",
+        info: "border-info/30 bg-info/15 text-info dark:bg-info/20 hover:bg-info/25",
+      },
+      shape: {
+        pill: "rounded-full",
+        default: "rounded-lg",
       },
     },
-    defaultVariants: { variant: "default" },
+    defaultVariants: { variant: "default", shape: "pill" },
   },
 )
 
 export type BadgeProps = ComponentProps<"span"> &
   VariantProps<typeof badgeVariants>
 
-export function Badge({ className, variant, ...props }: BadgeProps) {
+export function Badge({ className, variant, shape, ...props }: BadgeProps) {
   return (
     <span
       data-slot='badge'
-      className={cn(badgeVariants({ variant }), className)}
+      className={cn(badgeVariants({ variant, shape }), className)}
       {...props}
     />
   )

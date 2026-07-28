@@ -27,7 +27,7 @@ export function ListTile({
   const baseClassName = `flex flex-row gap-4 ${alignmentClass} w-full`
   const interactiveClassName =
     interactive || href
-      ? "hover:bg-surface-variant/50 transition-colors cursor-pointer"
+      ? "hover:bg-muted/50 transition-colors cursor-pointer"
       : ""
   const combinedClassName =
     `${baseClassName} ${interactiveClassName} ${className}`.trim()
@@ -36,8 +36,10 @@ export function ListTile({
     <>
       {leading && <div className='shrink-0'>{leading}</div>}
       <div className='flex flex-1 flex-col min-w-0'>
-        <div className='text-sm font-bold text-ink'>{title}</div>
-        {subtitle && <div className='text-sm text-ink-muted'>{subtitle}</div>}
+        <div className='text-sm font-bold text-foreground'>{title}</div>
+        {subtitle && (
+          <div className='text-sm text-muted-foreground'>{subtitle}</div>
+        )}
       </div>
       {trailing && <div className='shrink-0'>{trailing}</div>}
     </>

@@ -1,9 +1,7 @@
-"use client"
-
 import { cva, type VariantProps } from "class-variance-authority"
 import type { ComponentProps } from "react"
 import { TbLoader2 } from "react-icons/tb"
-import { cn } from "@lib/utils/cn"
+import { cn } from "@utils/cn"
 
 /**
  * shadcn Button, hand-authored on Pedie's semantic tokens (standard shadcn token
@@ -21,8 +19,9 @@ import { cn } from "@lib/utils/cn"
  */
 export const buttonVariants = cva(
   cn(
-    "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium",
-    "outline-none transition-[color,box-shadow] focus-visible:ring-[3px] focus-visible:ring-ring/50",
+    "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap text-sm font-medium",
+    "outline-none transition-[color,box-shadow,transform] duration-150 ease-out active:scale-[0.98]",
+    "focus-visible:ring-[3px] focus-visible:ring-ring",
     "disabled:pointer-events-none disabled:opacity-50",
     "[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   ),
@@ -41,15 +40,20 @@ export const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-9 px-4 py-2 has-[>svg]:px-3",
-        xs: "h-7 gap-1.5 rounded-md px-2 text-xs has-[>svg]:px-1.5",
-        sm: "h-8 gap-1.5 rounded-md px-3 has-[>svg]:px-2.5",
-        lg: "h-10 rounded-md px-6 has-[>svg]:px-4",
+        default: "h-9 px-4 py-2",
+        xs: "h-7 gap-1.5 px-2 text-xs",
+        sm: "h-8 gap-1.5 px-3",
+        lg: "h-11 px-6 text-base font-semibold",
         icon: "size-9",
         "icon-sm": "size-8",
       },
+      shape: {
+        default: "rounded-xl",
+        pill: "rounded-full",
+        square: "rounded-md",
+      },
     },
-    defaultVariants: { variant: "default", size: "default" },
+    defaultVariants: { variant: "default", size: "default", shape: "default" },
   },
 )
 
@@ -63,20 +67,28 @@ export function Button({
   className,
   variant,
   size,
+  shape,
   loading,
   disabled,
   children,
   ...props
 }: ButtonProps) {
+  const isDisabled = Boolean(disabled) || Boolean(loading)
+  const isIconOnly = size === "icon" || size === "icon-sm"
+
   return (
     <button
       data-slot='button'
-      className={cn(buttonVariants({ variant, size }), className)}
-      disabled={disabled ?? loading}
+      className={cn(buttonVariants({ variant, size, shape }), className)}
+      disabled={isDisabled}
+      aria-busy={loading}
       {...props}
     >
-      {loading ? <TbLoader2 className='animate-spin' /> : null}
-      {children}
+      {loading ? (
+        <TbLoader2 className='animate-spin shrink-0' aria-hidden='true' />
+      ) : null}
+      {/* If it's an icon-only button and loading, hide the underlying icon so they don't double-stack */}
+      {loading && isIconOnly ? null : children}
     </button>
   )
 }

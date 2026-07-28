@@ -29,15 +29,15 @@ export function OrderStatusTimeline({ status }: OrderStatusTimelineProps) {
 
   if (isCancelled) {
     return (
-      <div className='mb-6 rounded-lg border border-error/30 bg-error-bg p-4'>
+      <div className='mb-6 rounded-lg border border-error/30 bg-destructive/15 p-4'>
         <p className='text-sm font-medium text-error'>Order Cancelled</p>
       </div>
     )
   }
 
   return (
-    <div className='mb-6 rounded-lg border border-border bg-surface-variant p-4'>
-      <h3 className='mb-4 font-medium text-ink'>
+    <div className='mb-6 rounded-lg border border-border bg-muted p-4'>
+      <h3 className='mb-4 font-medium text-foreground'>
         Order Status
         {isUnknown && (
           <span className='ml-2 text-sm text-warning'>(Unknown Status)</span>

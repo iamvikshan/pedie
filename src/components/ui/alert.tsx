@@ -13,10 +13,10 @@ export function Alert({
   const baseStyles = "rounded-lg p-3 text-sm"
 
   const variants = {
-    success: "bg-success-bg text-success",
-    error: "bg-error-bg text-error",
-    warning: "bg-warning-bg text-warning",
-    info: "bg-info-bg text-info",
+    success: "bg-success/15 text-success",
+    error: "bg-destructive/15 text-error",
+    warning: "bg-warning/15 text-warning",
+    info: "bg-info/15 text-info",
   }
 
   const combinedClassName = `${baseStyles} ${variants[variant]} ${className}`

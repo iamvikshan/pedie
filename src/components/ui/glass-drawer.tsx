@@ -6,7 +6,7 @@ import { AnimatePresence, motion, type PanInfo } from "motion/react"
 import { TbX } from "react-icons/tb"
 import { useDismiss } from "@/hooks/useDismiss"
 import { Overlay } from "@/components/ui/overlay"
-import { Button } from "@components/ui/banned-button"
+import { Button } from "@/components/ui/button"
 import { drawerSlideVariants, springTransition } from "@lib/motion"
 
 type GlassDrawerProps = {
@@ -77,7 +77,7 @@ export function GlassDrawer({
             {...drawerSlideVariants[side]}
             {...dragProps}
             transition={springTransition}
-            className={`${layoutClasses[side]} z-[71] flex flex-col bg-surface`}
+            className={`${layoutClasses[side]} z-[71] flex flex-col bg-card`}
             onClick={handleStopPropagation}
           >
             {/* Visual Drag Handle for Bottom Sheet */}
@@ -86,7 +86,7 @@ export function GlassDrawer({
             )}
 
             {/* Header */}
-            <div className='flex shrink-0 items-center justify-between border-b border-border/50 px-6 py-4 bg-surface-variant/10'>
+            <div className='flex shrink-0 items-center justify-between border-b border-border/50 px-6 py-4 bg-muted/10'>
               <div className='flex-1'>{header}</div>
 
               <Button
@@ -101,13 +101,13 @@ export function GlassDrawer({
             </div>
 
             {/* Content area */}
-            <div className='custom-scrollbar flex-1 overflow-y-auto px-6 py-6 text-sm text-ink'>
+            <div className='custom-scrollbar flex-1 overflow-y-auto px-6 py-6 text-sm text-foreground'>
               {children}
             </div>
 
             {/* Footer */}
             {footer && (
-              <div className='shrink-0 border-t border-border/50 bg-surface-variant/30 p-6'>
+              <div className='shrink-0 border-t border-border/50 bg-muted/30 p-6'>
                 {footer}
               </div>
             )}

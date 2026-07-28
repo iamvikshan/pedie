@@ -1,27 +1,25 @@
 "use client"
 
-import * as SeparatorPrimitive from "@radix-ui/react-separator"
+import { Separator as SeparatorPrimitive } from "@base-ui/react/separator"
+import { cn } from "@utils/cn"
 import type { ComponentProps } from "react"
-import { cn } from "@lib/utils/cn"
 
 /**
- * shadcn Separator on Radix — a hairline on the `border` token. Decorative by
- * default; pass `decorative={false}` for a semantic divider. Vertical fills its
- * parent's height, so wrap it in a fixed-height box when you need a short rule.
+ * shadcn Separator on Base UI (Maia style) — a hairline on the `border` token.
+ * Single-part callable primitive. Fills height in vertical orientation, full width in horizontal.
  */
 export function Separator({
   className,
   orientation = "horizontal",
-  decorative = true,
   ...props
-}: ComponentProps<typeof SeparatorPrimitive.Root>) {
+}: ComponentProps<typeof SeparatorPrimitive>) {
   return (
-    <SeparatorPrimitive.Root
+    <SeparatorPrimitive
       data-slot='separator'
-      decorative={decorative}
       orientation={orientation}
       className={cn(
-        "shrink-0 bg-border data-[orientation=horizontal]:h-px data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-px",
+        "shrink-0 bg-border",
+        orientation === "horizontal" ? "h-px w-full" : "h-full w-px",
         className,
       )}
       {...props}

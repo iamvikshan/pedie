@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react"
-import { cn } from "@lib/utils/cn"
+import { cn } from "@utils/cn"
 
 /**
  * shadcn Table family, hand-authored on Pedie's semantic tokens (DESIGN.md) and
