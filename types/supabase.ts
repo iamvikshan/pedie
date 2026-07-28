@@ -1835,7 +1835,11 @@ export type Database = {
           p_session_id?: string
           p_user_id?: string
         }
-        Returns: Json
+        Returns: {
+          is_new: boolean
+          order_id: string
+          status: Database["public"]["Enums"]["order_status"]
+        }[]
       }
       get_pdp_data: { Args: { p_slug: string }; Returns: Json }
       get_search_suggestions: {

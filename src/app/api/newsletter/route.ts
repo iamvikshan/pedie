@@ -42,7 +42,9 @@ export async function POST(request: Request) {
 
     const supabase = createAdminClient()
 
-    const { error } = await supabase.from("newsletter_subscribers").upsert(
+    const { error } = await (supabase.from as any)(
+      "newsletter_subscribers",
+    ).upsert(
       // V2.1 FIX: Use 'status: subscribed' instead of boolean 'subscribed: true'
       { email: normalizedEmail, status: "subscribed" },
       { onConflict: "email", ignoreDuplicates: true },
