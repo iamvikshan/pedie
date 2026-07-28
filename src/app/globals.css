@@ -147,8 +147,8 @@
   --color-sidebar-primary-foreground: #ffffff;
   --color-sidebar-ring: #25a732;
 
-  /* Admin base radius (dense tool = 8px). Legacy squircle radii kept above. */
-  --radius: 0.5rem;
+  /* Maia base radius (controls = 12px / 0.75rem). */
+  --radius: 0.75rem;
 }
 
 /* =========================================
@@ -224,33 +224,54 @@
 
 /* =========================================
    UNIFIED CONTRACT — admin scope (transition bridge).
-   These six names collide with the legacy storefront palette, so the unified
-   values are scoped to the (elpida) admin subtree — its group layout sets
-   class="elpida". This leaves the storefront on its legacy tokens until the
-   rebrand, at which point these overrides move to :root and the legacy values
-   are deleted. This is NOT the retired monochrome `.admin-workspace` skin — it
-   is a values scope, and the admin owns a full chromatic light/dark system.
+   Self-contains all Maia primitive expectations and status-badge fills
+   so /elpida operates as a pure chromatic system without leaking into
+   or inheriting from the legacy storefront.
    ========================================= */
 .elpida {
   --color-background: #ffffff;
   --color-border: #dde1df;
   --color-primary: #2ed13e;
+  --color-ring: #25a732; /* Solid 100% emerald for WCAG AA focus */
+
+  /* Status & Badge Bridge — Light Mode Fills (15% tint equivalent) */
   --color-success: #25a732;
+  --color-success-bg: #eafaec;
   --color-warning: #f59e0b;
+  --color-warning-bg: #fef3c7;
   --color-info: #2563eb;
+  --color-info-bg: #eff6ff;
+  --color-error: #dc2626;
+  --color-error-bg: #fef2f2;
 }
+
 .dark .elpida {
   --color-background: #000000;
   --color-border: #282c2a;
   --color-primary: #2ed13e;
-  --color-success: #2ed13e;
+  --color-ring: #2ed13e; /* Brighter 100% emerald for dark OLED canvas */
+
+  /* Status & Badge Bridge — Dark Mode Fills (20% tint over pure black) */
+  --color-success: #4ade80;
+  --color-success-bg: rgba(46, 209, 62, 0.15);
   --color-warning: #fbbf24;
+  --color-warning-bg: rgba(245, 158, 11, 0.15);
   --color-info: #60a5fa;
+  --color-info-bg: rgba(37, 99, 235, 0.15);
+  --color-error: #f87171;
+  --color-error-bg: rgba(239, 68, 68, 0.15);
 }
 
 /* =========================================
    4. TAILWIND v4 UTILITIES
    ========================================= */
+
+@utility focus-ring {
+  outline: none;
+  &:focus-visible {
+    box-shadow: 0 0 0 3px var(--color-ring);
+  }
+}
 
 @utility glass {
   background: var(--color-glass);
@@ -340,7 +361,7 @@
 
 body {
   background-color: var(--color-background);
-  color: var(--color-ink);
+  color: var(--color-foreground);
   transition:
     background-color 0.2s ease,
     color 0.2s ease;

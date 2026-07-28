@@ -107,6 +107,7 @@ Below is the directory tree of tracked files in this repository:
 |           `-- iphone-15-yellow-2.webp
 |-- bun.lock
 |-- bunfig.toml
+|-- components.json
 |-- next.config.ts
 |-- package.json
 |-- playwright.config.ts
@@ -410,6 +411,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |-- not-found.tsx
 |   |   |-- opengraph-image.tsx
 |   |   |-- robots.ts
+|   |   |-- shadcn-sinkhole.css
 |   |   |-- sitemap.ts
 |   |   `-- twitter-image.tsx
 |   |-- components
@@ -606,7 +608,6 @@ Below is the directory tree of tracked files in this repository:
 |   |-- payment_identity_and_guest_claims.test.ts
 |   |-- setup.ts
 |   `-- utils.tsx
-|-- tsconfig.dev.json
 |-- tsconfig.json
 `-- types
     |-- banned
@@ -623,5 +624,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-113 directories, 499 files
+113 directories, 500 files
 ```
