@@ -53,14 +53,14 @@ export function MegaMenu({
               <Link
                 key={child.id}
                 href={`/shop/${child.slug}`}
-                className='group flex flex-col rounded-2xl p-4 transition-colors duration-200 hover:bg-ink/5'
+                className='group flex flex-col rounded-2xl p-4 transition-colors duration-200 hover:bg-foreground/5'
                 onClick={onClose}
               >
-                <span className='text-sm font-bold text-ink transition-colors group-hover:text-primary'>
+                <span className='text-sm font-bold text-foreground transition-colors group-hover:text-primary'>
                   {child.name}
                 </span>
                 {child.description && (
-                  <span className='mt-1 line-clamp-2 text-xs text-ink-muted transition-colors group-hover:text-ink'>
+                  <span className='mt-1 line-clamp-2 text-xs text-muted-foreground transition-colors group-hover:text-foreground'>
                     {child.description}
                   </span>
                 )}
@@ -73,10 +73,10 @@ export function MegaMenu({
             <Link
               href={`/shop/${activeData.slug}`}
               onClick={onClose}
-              className='group relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-border bg-surface-variant transition-colors hover:border-primary/50 hover:shadow-md'
+              className='group relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-border bg-muted transition-colors hover:border-primary/50 hover:shadow-md'
             >
               {/* Image Area */}
-              <div className='relative h-40 w-full overflow-hidden bg-surface-sunken'>
+              <div className='relative h-40 w-full overflow-hidden bg-card-sunken'>
                 {activeData.image && (
                   <Image
                     src={activeData.image}
@@ -91,10 +91,10 @@ export function MegaMenu({
               {/* Text & CTA Area */}
               <div className='flex flex-1 flex-col justify-between p-5'>
                 <div>
-                  <h4 className='text-base font-bold text-ink'>
+                  <h4 className='text-base font-bold text-foreground'>
                     Shop All {activeData.name}
                   </h4>
-                  <p className='mt-1 text-xs text-ink-muted'>
+                  <p className='mt-1 text-xs text-muted-foreground'>
                     Explore the full collection of premium refurbished{" "}
                     {activeData.name.toLowerCase()}.
                   </p>

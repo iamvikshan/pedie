@@ -2,7 +2,14 @@
 
 import { useCallback } from "react"
 import { useRouter, useSearchParams, usePathname } from "next/navigation"
-import { Dropdown } from "@components/ui/inputs/banned-dropdown"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 export type SortDropdownProps = {
   currentSort?: string
@@ -34,17 +41,36 @@ export function SortDropdown({ currentSort }: SortDropdownProps) {
     [searchParams, pathname, router],
   )
 
+  const handleValueChange = useCallback(
+    (val: string | null) => {
+      if (val) handleSortChange(val)
+    },
+    [handleSortChange],
+  )
+
   return (
     <div className='flex items-center gap-2'>
-      <span className='text-sm font-medium text-ink-muted select-none'>
+      <span className='text-sm font-medium text-muted-foreground select-none'>
         Sort by:
       </span>
       <div className='min-w-[180px]'>
-        <Dropdown
-          options={SORT_OPTIONS}
+        <Select
           value={currentSort ?? "newest"}
-          onChange={handleSortChange}
-        />
+          onValueChange={handleValueChange}
+        >
+          <SelectTrigger className='w-[180px] max-w-full h-9'>
+            <SelectValue placeholder='Sort by' />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              {SORT_OPTIONS.map(opt => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  <span className='truncate'>{opt.label}</span>
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
       </div>
     </div>
   )

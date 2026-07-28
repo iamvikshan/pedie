@@ -1,6 +1,6 @@
 "use client"
 
-import { Button } from "@components/ui/banned-button"
+import { Button } from "@/components/ui/button"
 import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import { useCallback, useMemo } from "react"
 import { TbChevronLeft, TbChevronRight } from "react-icons/tb"
@@ -21,13 +21,14 @@ function PageButton({ page, currentPage, onClick }: PageButtonProps) {
     onClick(page as number)
   }, [page, onClick])
 
+  const isCurrent = currentPage === page
+
   return (
     <Button
-      variant='secondary'
-      isActive={currentPage === page}
-      size='sm'
+      variant={isCurrent ? "default" : "secondary"}
+      size='icon-sm'
       onClick={handleClick}
-      className='w-9 h-9 p-0 rounded-full'
+      className='size-9 p-0 rounded-full font-semibold'
     >
       {page}
     </Button>
@@ -64,7 +65,6 @@ export function Pagination({ currentPage, totalPages }: PaginationProps) {
 
   if (totalPages <= 1) return null
 
-  // Generate page numbers to display
   const pageNumbers = useMemo(() => {
     const pages = []
     const maxVisible = 5
@@ -102,7 +102,7 @@ export function Pagination({ currentPage, totalPages }: PaginationProps) {
         onClick={handlePrev}
         className='flex items-center gap-1 px-3'
       >
-        <TbChevronLeft className='h-4 w-4' />
+        <TbChevronLeft className='size-4' />
         <span>Prev</span>
       </Button>
 
@@ -114,7 +114,7 @@ export function Pagination({ currentPage, totalPages }: PaginationProps) {
               : `page-${page}`
 
           return page === "..." ? (
-            <span key={key} className='px-3 py-2 text-ink-muted'>
+            <span key={key} className='px-3 py-2 text-muted-foreground'>
               ...
             </span>
           ) : (
@@ -136,7 +136,7 @@ export function Pagination({ currentPage, totalPages }: PaginationProps) {
         className='flex items-center gap-1 px-3'
       >
         <span>Next</span>
-        <TbChevronRight className='h-4 w-4' />
+        <TbChevronRight className='size-4' />
       </Button>
     </div>
   )

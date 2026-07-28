@@ -157,8 +157,8 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |-- _components
 |   |   |   |   |   |-- checkout-flow.tsx
 |   |   |   |   |   |-- checkout-trust.tsx
+|   |   |   |   |   |-- contact-form.tsx
 |   |   |   |   |   |-- contact-shipping-form.test.tsx
-|   |   |   |   |   |-- contact-shipping-form.tsx
 |   |   |   |   |   |-- coupon-input.test.tsx
 |   |   |   |   |   |-- coupon-input.tsx
 |   |   |   |   |   |-- inline-sign-in.test.tsx
@@ -170,7 +170,8 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |   |-- payment-methods.tsx
 |   |   |   |   |   |-- payment-recovery.test.tsx
 |   |   |   |   |   |-- payment-recovery.tsx
-|   |   |   |   |   `-- paypal-payment.tsx
+|   |   |   |   |   |-- paypal-payment.tsx
+|   |   |   |   |   `-- shipping-form.tsx
 |   |   |   |   |-- confirmation
 |   |   |   |   |   |-- _components
 |   |   |   |   |   |   |-- guest-account-access.test.tsx
@@ -538,10 +539,6 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   `-- orderOwnership.ts
 |   |   |-- motion.test.ts
 |   |   |-- motion.ts
-|   |   |-- order-claim.ts
-|   |   |-- order-ownership.server.ts
-|   |   |-- order-ownership.test.ts
-|   |   |-- order-ownership.ts
 |   |   |-- payments
 |   |   |   |-- mpesa.test.ts
 |   |   |   |-- mpesa.ts
@@ -558,18 +555,14 @@ Below is the directory tree of tracked files in this repository:
 |   |   |-- slug
 |   |   |   |-- index.ts
 |   |   |   `-- slug.test.ts
-|   |   |-- supabase
-|   |   |   |-- admin.ts
-|   |   |   |-- client.ts
-|   |   |   |-- cookies.ts
-|   |   |   |-- middleware.ts
-|   |   |   |-- server.ts
-|   |   |   |-- static.ts
-|   |   |   `-- utils.ts
-|   |   `-- utils
-|   |       |-- cn.ts
-|   |       |-- url.ts
-|   |       `-- user.ts
+|   |   `-- supabase
+|   |       |-- admin.ts
+|   |       |-- client.ts
+|   |       |-- cookies.ts
+|   |       |-- middleware.ts
+|   |       |-- server.ts
+|   |       |-- static.ts
+|   |       `-- utils.ts
 |   |-- providers
 |   |   `-- auth-provider.tsx
 |   |-- proxy.ts
@@ -629,5 +622,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-114 directories, 504 files
+113 directories, 498 files
 ```

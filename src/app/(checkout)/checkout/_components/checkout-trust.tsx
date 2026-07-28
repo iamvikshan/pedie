@@ -10,9 +10,9 @@ import { BrandPlate, MpesaMark, PaypalMark } from "@components/ui/brand-logos"
  */
 export function CheckoutTrust() {
   return (
-    <div className='rounded-3xl border border-border/50 bg-surface/60 p-5'>
+    <div className='rounded-3xl border border-border/50 bg-card/60 p-5'>
       <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
-        <div className='flex items-center gap-2 text-sm font-semibold text-ink'>
+        <div className='flex items-center gap-2 text-sm font-semibold text-foreground'>
           <TbLock className='h-4 w-4 text-primary' aria-hidden='true' />
           Secure checkout — your payment is encrypted
         </div>
@@ -27,7 +27,7 @@ export function CheckoutTrust() {
         </div>
       </div>
 
-      <div className='mt-4 grid grid-cols-1 gap-2 border-t border-border/30 pt-4 text-xs font-medium text-ink-muted sm:grid-cols-3'>
+      <div className='mt-4 grid grid-cols-1 gap-2 border-t border-border/30 pt-4 text-xs font-medium text-muted-foreground sm:grid-cols-3'>
         <span className='flex items-center gap-1.5'>
           <TbShieldCheck
             className='h-4 w-4 shrink-0 text-primary'

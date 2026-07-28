@@ -1,5 +1,5 @@
 import { useMemo } from "react"
-import { Badge } from "@components/ui/banned-badge"
+import { Badge } from "@/components/ui/badge"
 import { formatPrice } from "@/lib/format"
 import { ProductCard } from "@/app/(store)/_components/product-card"
 import { TbFlame } from "react-icons/tb"
@@ -29,12 +29,8 @@ export function CatalogCard({ row, priority }: CatalogCardProps) {
 
   const badges = useMemo(() => {
     const badge = row.discount_badge ? (
-      <Badge
-        variant='discount'
-        size='lg'
-        className='glass gap-1 bg-error/20 font-bold'
-      >
-        <TbFlame className='h-3.5 w-3.5' aria-hidden='true' />
+      <Badge variant='destructive' className='gap-1 font-bold'>
+        <TbFlame className='size-3.5' aria-hidden='true' />
         {row.discount_badge}
       </Badge>
     ) : null
@@ -51,11 +47,11 @@ export function CatalogCard({ row, priority }: CatalogCardProps) {
       badges={badges}
       footer={
         <div className='flex flex-col gap-1'>
-          <span className='text-sm sm:text-base font-extrabold text-primary'>
+          <span className='text-sm sm:text-base font-extrabold text-primary font-mono'>
             {priceDisplay}
           </span>
           {row.price_min !== row.price_max && (
-            <span className='text-xs text-ink-muted'>
+            <span className='text-xs text-muted-foreground font-mono'>
               Range: {formattedMin} - {formattedMax}
             </span>
           )}

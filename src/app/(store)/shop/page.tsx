@@ -55,10 +55,10 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
       <Breadcrumbs segments={EMPTY_SEGMENTS} />
 
       <div className='mb-8 mt-4'>
-        <h1 className='text-3xl md:text-4xl font-bold text-ink mb-2'>
+        <h1 className='text-3xl md:text-4xl font-bold text-foreground mb-2'>
           Shop All
         </h1>
-        <p className='text-ink-muted'>
+        <p className='text-muted-foreground'>
           Browse our collection of pristine refurbished electronics.
         </p>
       </div>

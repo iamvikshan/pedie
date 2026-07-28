@@ -4,6 +4,7 @@ import dynamic from "next/dynamic"
 import { TbMenu2 } from "react-icons/tb"
 import { create } from "zustand"
 import { PublicCategoriesRow, PublicBrandsRow } from "@schemas/supazod"
+import { Button } from "@/components/ui/button"
 
 // 1. The Zustand State Manager
 type MobileMenuState = {
@@ -27,15 +28,17 @@ export function MobileMenuTrigger({ className }: { className?: string }) {
   const open = useMobileMenuStore(s => s.open)
 
   return (
-    <button
+    <Button
+      variant='ghost'
+      size='icon'
       onClick={open}
-      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink transition-all hover:bg-surface-variant hover:text-primary active:scale-95 ${
+      className={`shrink-0 rounded-full text-foreground transition-all hover:bg-muted hover:text-primary active:scale-95 ${
         className ?? "lg:hidden"
       }`}
       aria-label='Open mobile menu'
     >
       <TbMenu2 className='h-[18px] w-[18px]' />
-    </button>
+    </Button>
   )
 }
 

@@ -2,7 +2,9 @@
 
 import { UserEntryLink } from "@/app/(store)/_components/user-entry-link"
 import { useBagStore } from "@/store/bagStore"
-import { Button } from "@components/ui/banned-button"
+import { Button, buttonVariants } from "@/components/ui/button"
+import Link from "next/link"
+import { cn } from "@utils/cn"
 import { ThemeToggle } from "@components/ui/theme-toggle"
 import { TbArrowsExchange, TbShoppingBag, TbTool } from "react-icons/tb"
 
@@ -12,47 +14,45 @@ export function HeaderActions({ itemCount }: { itemCount: number }) {
   return (
     <div className='ml-auto flex items-center gap-1'>
       {/* Trade In */}
-      <Button
+      <Link
         href='/trade-in'
-        direction='col'
-        shape='rounded'
-        variant='ghost'
-        className='hidden lg:flex text-ink hover:text-primary !h-auto px-3 py-1.5'
+        className={cn(
+          buttonVariants({ variant: "ghost" }),
+          "hidden lg:flex flex-col items-center justify-center text-foreground hover:text-primary !h-auto px-3 py-1.5",
+        )}
         aria-label='Trade In'
       >
-        <TbArrowsExchange className='h-5 w-5' />
+        <TbArrowsExchange className='size-5' />
         <span className='text-[10px] font-medium leading-tight mt-0.5'>
           Trade In
         </span>
-      </Button>
+      </Link>
 
       {/* Repairs */}
-      <Button
+      <Link
         href='/repairs'
-        direction='col'
-        shape='rounded'
-        variant='ghost'
-        className='hidden lg:flex text-ink hover:text-primary !h-auto px-3 py-1.5'
+        className={cn(
+          buttonVariants({ variant: "ghost" }),
+          "hidden lg:flex flex-col items-center justify-center text-foreground hover:text-primary !h-auto px-3 py-1.5",
+        )}
         aria-label='Repairs'
       >
-        <TbTool className='h-5 w-5' />
+        <TbTool className='size-5' />
         <span className='text-[10px] font-medium leading-tight mt-0.5'>
           Repairs
         </span>
-      </Button>
+      </Link>
 
       {/* Drawer Toggle Button */}
       <Button
         onClick={openBagDrawer}
-        direction='col'
-        shape='rounded'
         variant='ghost'
-        className='relative text-ink hover:text-primary !h-auto px-3 py-1.5'
+        className='relative flex flex-col items-center justify-center text-foreground hover:text-primary !h-auto px-3 py-1.5'
         aria-label='Open Bag'
       >
-        <TbShoppingBag className='h-5 w-5' />
+        <TbShoppingBag className='size-5' />
         {itemCount > 0 && (
-          <span className='absolute top-0 right-1 flex min-w-[18px] h-[18px] items-center justify-center rounded-full bg-primary text-[10px] font-bold text-surface shadow-sm z-10'>
+          <span className='absolute top-0 right-1 flex min-w-[18px] h-[18px] items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground shadow-xs z-10'>
             {itemCount > 99 ? "99+" : itemCount}
           </span>
         )}

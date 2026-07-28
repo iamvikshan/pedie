@@ -4,7 +4,7 @@ import { ConditionBadge } from "@/app/(store)/_components/condition-badge"
 import { getDisplayPricing } from "@/lib/format/price"
 import { formatPrice } from "@/lib/format"
 import type { BagItemRow } from "./bag-drawer"
-import { Button } from "@components/ui/banned-button"
+import { Button } from "@/components/ui/button"
 import Image from "next/image"
 import { TbPhoto, TbTrash } from "react-icons/tb"
 import { useCallback } from "react"
@@ -14,12 +14,6 @@ export type BagItemProps = {
   onRemove: (orderItemId: string) => void
 }
 
-/**
- * A single bag line = one unique physical unit. There is no quantity control:
- * offers are one-of-one (order_items UNIQUE(order_id, offer_id)), so "more"
- * means adding a different sibling unit (handled by the enclosing
- * ProductStack), never incrementing a count here.
- */
 export function BagItem({ item, onRemove }: BagItemProps) {
   const productName = item.product_variant_name ?? "Refurbished Device"
   const imageUrl = item.offer_images?.[0]
@@ -41,9 +35,9 @@ export function BagItem({ item, onRemove }: BagItemProps) {
   }, [orderItemId, onRemove])
 
   return (
-    <div className='group relative flex items-center gap-4 rounded-3xl border border-border/50 bg-surface p-3 transition-all hover:border-border hover:shadow-sm'>
-      {/* Image Squircle */}
-      <div className='relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-2xl bg-surface-variant/50 p-2'>
+    <div className='group relative flex items-center gap-4 rounded-3xl border border-border bg-card p-3 transition-all hover:border-border hover:shadow-xs'>
+      {/* Image Container */}
+      <div className='relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-2xl bg-muted p-2'>
         {imageUrl ? (
           <Image
             src={imageUrl}
@@ -53,17 +47,15 @@ export function BagItem({ item, onRemove }: BagItemProps) {
             sizes='72px'
           />
         ) : (
-          <div className='flex h-full w-full items-center justify-center text-ink-muted/50'>
-            <TbPhoto className='h-6 w-6' aria-hidden='true' />
+          <div className='flex h-full w-full items-center justify-center text-muted-foreground/50'>
+            <TbPhoto className='size-6' aria-hidden='true' />
           </div>
         )}
       </div>
 
       {/* Details Stack */}
       <div className='flex flex-1 flex-col justify-center gap-1.5'>
-        {/* Title: in the bag, the item is a fixed line — no hover color shift
-            (that behavior belongs to product cards on the storefront). */}
-        <h3 className='line-clamp-1 text-sm font-bold text-ink'>
+        <h3 className='line-clamp-1 text-sm font-bold text-foreground'>
           {productName}
         </h3>
 
@@ -74,7 +66,7 @@ export function BagItem({ item, onRemove }: BagItemProps) {
           )}
 
           {(item.storage !== null || item.color !== null) && (
-            <span className='flex h-6 items-center rounded-full border border-border/50 bg-surface-variant px-2.5 text-[10px] font-medium text-ink-muted'>
+            <span className='flex h-6 items-center rounded-full border border-border bg-muted px-2.5 text-[10px] font-medium text-muted-foreground'>
               {[item.storage, item.color].filter(Boolean).join(" • ")}
             </span>
           )}
@@ -84,11 +76,11 @@ export function BagItem({ item, onRemove }: BagItemProps) {
       {/* Price & Action Stack */}
       <div className='flex flex-col items-end gap-2 pr-1'>
         <div className='flex flex-col items-end leading-none'>
-          <span className='text-sm font-extrabold text-ink font-mono'>
+          <span className='text-sm font-extrabold text-foreground font-mono'>
             {formatPrice(ui.displayPrice)}
           </span>
           {ui.strikethroughPrice && (
-            <span className='mt-1 text-[10px] font-medium text-ink-muted line-through font-mono'>
+            <span className='mt-1 text-[10px] font-medium text-muted-foreground line-through font-mono'>
               {formatPrice(ui.strikethroughPrice)}
             </span>
           )}
@@ -99,11 +91,11 @@ export function BagItem({ item, onRemove }: BagItemProps) {
           type='button'
           onClick={handleRemoveClick}
           variant='ghost'
-          size='icon'
-          className='text-ink-muted hover:text-error hover:bg-error/10'
+          size='icon-sm'
+          className='text-muted-foreground hover:text-destructive hover:bg-destructive/10'
           aria-label={`Remove ${productName} from bag`}
         >
-          <TbTrash className='h-3.5 w-3.5' aria-hidden='true' />
+          <TbTrash className='size-3.5' aria-hidden='true' />
         </Button>
       </div>
     </div>

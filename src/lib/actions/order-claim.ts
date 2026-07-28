@@ -1,6 +1,6 @@
 "use server"
 
-import { claimGuestOrdersForUser } from "@lib/order-claim"
+import { claimGuestOrdersForUser } from "@/lib/helpers/orderClaim"
 import { clearSessionId, getSessionId } from "@lib/session"
 import { createClient } from "@lib/supabase/server"
 import { revalidatePath } from "next/cache"

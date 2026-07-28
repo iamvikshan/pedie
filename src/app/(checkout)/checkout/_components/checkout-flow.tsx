@@ -8,7 +8,9 @@ import { useCallback, useState } from "react"
 import { TbCreditCard, TbMail, TbTruck } from "react-icons/tb"
 import type { z } from "@schemas/supazod"
 import { StepIndicator, type Step } from "@components/ui/step-indicator"
-import { ContactForm, ShippingForm } from "./contact-shipping-form"
+import { Button } from "@/components/ui/button"
+import { ContactForm } from "./contact-form"
+import { ShippingForm } from "./shipping-form"
 import { InlineSignIn } from "./inline-sign-in"
 import { PaymentMethods } from "./payment-methods"
 
@@ -104,7 +106,7 @@ export function CheckoutFlow({
     : null
 
   return (
-    <div className='rounded-3xl border border-border/50 bg-surface p-6 shadow-sm sm:p-8'>
+    <div className='rounded-3xl border border-border/50 bg-card p-6 shadow-sm sm:p-8'>
       <StepIndicator
         steps={STEPS}
         currentIndex={activeIndex}
@@ -121,13 +123,13 @@ export function CheckoutFlow({
             description="We'll send your receipt and delivery updates here."
           />
           {!isAuthenticated && (
-            <button
-              type='button'
-              className='mb-4 text-sm font-medium text-primary underline-offset-4 hover:underline'
+            <Button
+              variant='link'
+              className='mb-4 h-auto p-0 text-sm font-medium'
               onClick={handleShowInlineSignIn}
             >
               Already have an account? Sign in
-            </button>
+            </Button>
           )}
           {showInlineSignIn && (
             <div className='mb-4'>
@@ -191,11 +193,11 @@ function StepHeading({
 }) {
   return (
     <div className='mb-6'>
-      <h3 className='flex items-center gap-2 font-heading text-lg font-bold tracking-tight text-ink'>
+      <h3 className='flex items-center gap-2 font-heading text-lg font-bold tracking-tight text-foreground'>
         {icon}
         {title}
       </h3>
-      <p className='mt-1 text-sm text-ink-muted'>{description}</p>
+      <p className='mt-1 text-sm text-muted-foreground'>{description}</p>
     </div>
   )
 }

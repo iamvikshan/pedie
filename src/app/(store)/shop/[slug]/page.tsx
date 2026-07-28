@@ -87,11 +87,11 @@ export default async function CategoryPage({
       <Breadcrumbs segments={segments} />
 
       <div className='mb-8 mt-4'>
-        <h1 className='text-3xl md:text-4xl font-bold text-ink mb-2'>
+        <h1 className='text-3xl md:text-4xl font-bold text-foreground mb-2'>
           {category.name}
         </h1>
         {category.description && (
-          <p className='text-ink-muted'>{category.description}</p>
+          <p className='text-muted-foreground'>{category.description}</p>
         )}
       </div>
 

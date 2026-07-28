@@ -1,12 +1,14 @@
 import React from "react"
+import Link from "next/link"
 import { CardShell } from "@components/ui/card-shell"
 import { formatPrice } from "@/lib/format"
-import { Button } from "@components/ui/banned-button"
-import { Badge } from "@components/ui/banned-badge"
+import { buttonVariants } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
 import { ListTile } from "@components/ui/list-tile"
 import { TbPackage } from "react-icons/tb"
 import { publicOrdersRowSchema } from "@/schemas/supazod"
-import type { z } from "zod"
+import type { z } from "@schemas/supazod"
+import { cn } from "@utils/cn"
 
 export type RecentOrder = z.infer<typeof publicOrdersRowSchema>
 
@@ -18,15 +20,16 @@ export function DashboardRecentOrders({ orders }: DashboardRecentOrdersProps) {
   return (
     <CardShell className='p-6 flex flex-col gap-4 h-full justify-between'>
       <div className='flex items-center justify-between mb-4'>
-        <h3 className='text-lg font-bold text-ink'>Recent Orders</h3>
-        <Button
-          variant='ghost'
-          size='sm'
-          className='text-ink-muted hover:text-ink flex items-center gap-1'
+        <h3 className='text-lg font-bold text-foreground'>Recent Orders</h3>
+        <Link
           href='/account/orders'
+          className={cn(
+            buttonVariants({ variant: "ghost", size: "sm" }),
+            "text-muted-foreground hover:text-foreground flex items-center gap-1",
+          )}
         >
           View All &rarr;
-        </Button>
+        </Link>
       </div>
 
       <div
@@ -42,7 +45,7 @@ export function DashboardRecentOrders({ orders }: DashboardRecentOrdersProps) {
               title='No Orders Yet'
               subtitle='Start shopping to see your gear here.'
               leading={
-                <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-surface-variant text-ink-muted'>
+                <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground'>
                   <TbPackage className='h-6 w-6' />
                 </div>
               }
@@ -52,7 +55,7 @@ export function DashboardRecentOrders({ orders }: DashboardRecentOrdersProps) {
         ) : (
           orders.slice(0, 2).map(order => {
             const leadingImage = (
-              <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-surface-variant text-ink-muted'>
+              <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground'>
                 <TbPackage className='h-6 w-6' />
               </div>
             )
@@ -70,7 +73,7 @@ export function DashboardRecentOrders({ orders }: DashboardRecentOrdersProps) {
                 }
                 trailing={
                   <div className='flex items-center gap-3'>
-                    <span className='text-xs text-ink-muted hidden sm:inline'>
+                    <span className='text-xs text-muted-foreground hidden sm:inline'>
                       {order.created_at
                         ? new Date(order.created_at).toLocaleDateString("en-KE")
                         : "N/A"}

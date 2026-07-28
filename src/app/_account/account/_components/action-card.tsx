@@ -29,7 +29,7 @@ export function DashboardActionCard({
           >
             {icon}
           </div>
-          <h3 className='text-sm font-bold text-ink'>{title}</h3>
+          <h3 className='text-sm font-bold text-foreground'>{title}</h3>
         </div>
         <div>{children}</div>
       </div>

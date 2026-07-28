@@ -4,6 +4,7 @@ import { useState, useCallback } from "react"
 import { TbChevronDown } from "react-icons/tb"
 import { AnimatePresence, motion } from "motion/react"
 import { accordionTransition, accordionVariants } from "@lib/motion"
+import { Button } from "@/components/ui/button"
 
 type FilterSectionProps = {
   title: string
@@ -24,19 +25,19 @@ export function FilterSection({
 
   return (
     <div className='border-b border-border/30 pb-3'>
-      <button
-        type='button'
+      <Button
+        variant='ghost'
         onClick={handleToggle}
-        className='w-full flex items-center justify-between font-bold text-ink py-2 text-left hover:text-primary transition-colors duration-200'
+        className='w-full flex items-center justify-between font-bold text-foreground py-2 h-auto text-left hover:text-primary transition-colors duration-200 px-0 hover:bg-transparent'
         aria-expanded={isOpen}
       >
         <span className='text-sm'>{title}</span>
         <TbChevronDown
-          className={`h-4 w-4 text-ink-muted transition-transform duration-300 ${
+          className={`h-4 w-4 text-muted-foreground transition-transform duration-300 ${
             isOpen ? "rotate-180 text-primary" : ""
           }`}
         />
-      </button>
+      </Button>
       <AnimatePresence initial={false}>
         {isOpen && (
           <motion.div

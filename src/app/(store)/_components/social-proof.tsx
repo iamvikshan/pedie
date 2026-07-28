@@ -30,11 +30,11 @@ export async function SocialProof() {
   return (
     <section className='w-full pedie-container py-12 md:py-16'>
       <div className='mb-10 flex flex-col items-center text-center'>
-        <h2 className='mb-3 text-3xl font-extrabold tracking-tight text-ink md:text-4xl'>
+        <h2 className='mb-3 text-3xl font-extrabold tracking-tight text-foreground md:text-4xl'>
           Don&apos;t just take{" "}
           <span className='text-primary'>our word for it.</span>
         </h2>
-        <p className='max-w-xl text-lg text-ink-muted'>
+        <p className='max-w-xl text-lg text-muted-foreground'>
           Join thousands of smart Kenyans who switched to premium refurbished
           tech.
         </p>
@@ -44,7 +44,7 @@ export async function SocialProof() {
         {reviews.map(review => (
           <div
             key={review.id}
-            className='group flex w-[320px] shrink-0 snap-start flex-col justify-between rounded-3xl border border-border/50 bg-surface p-8 shadow-sm transition-all hover:-translate-y-1 hover:border-border hover:shadow-md md:w-auto'
+            className='group flex w-[320px] shrink-0 snap-start flex-col justify-between rounded-3xl border border-border/50 bg-card p-8 shadow-sm transition-all hover:-translate-y-1 hover:border-border hover:shadow-md md:w-auto'
           >
             <div>
               <div className='mb-6 flex items-center gap-1 text-primary'>
@@ -53,24 +53,26 @@ export async function SocialProof() {
                 ))}
               </div>
 
-              <p className='text-base leading-relaxed text-ink/90'>
+              <p className='text-base leading-relaxed text-foreground/90'>
                 &quot;{review.content}&quot;
               </p>
             </div>
 
             <div className='mt-8 flex items-center gap-4 border-t border-border/50 pt-6'>
-              <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-ink text-lg font-bold text-surface shadow-inner'>
+              <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-foreground text-lg font-bold text-background shadow-inner'>
                 {review.author.charAt(0)}
               </div>
               <div className='flex flex-col'>
                 <div className='flex items-center gap-1'>
-                  <span className='font-bold text-ink'>{review.author}</span>
+                  <span className='font-bold text-foreground'>
+                    {review.author}
+                  </span>
                   <TbShieldCheckFilled
                     className='h-4 w-4 text-primary'
                     title='Verified Buyer'
                   />
                 </div>
-                <span className='text-xs font-medium text-ink-muted'>
+                <span className='text-xs font-medium text-muted-foreground'>
                   Bought: {review.product}{" "}
                   <span className='opacity-60'>({review.condition})</span>
                 </span>

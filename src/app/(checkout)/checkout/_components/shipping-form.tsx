@@ -1,256 +1,25 @@
 "use client"
 
-import { useState, useEffect, useCallback } from "react"
-import { Input } from "@/components/ui/inputs/field"
-import { Dropdown } from "@/components/ui/inputs/banned-dropdown"
-import { KENYA_COUNTY_OPTIONS } from "@/config/counties"
-import { Button } from "@/components/ui/banned-button"
 import { Alert } from "@/components/ui/alert"
-import { updateDraftContact, updateDraftShipping } from "@/lib/actions/orders"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { KENYA_COUNTY_OPTIONS } from "@/config/counties"
+import { updateDraftShipping } from "@/lib/actions/orders"
 import type { CheckoutPrefillData } from "@/lib/data/orders"
 import {
-  contactSchema,
   postalAddressSchema,
+  type PartialPostalAddress,
   type PostalAddress,
 } from "@/schemas/checkout"
-import { TbLoader2 } from "react-icons/tb"
-
-type ContactFormProps = {
-  orderId: string
-  defaultEmail: string | null
-  defaultPhone: string | null
-  prefillData: CheckoutPrefillData | null
-  onSuccess?: () => void
-}
-
-export function ContactForm({
-  orderId,
-  defaultEmail,
-  defaultPhone,
-  prefillData,
-  onSuccess,
-}: ContactFormProps) {
-  const [email, setEmail] = useState("")
-  const [phone, setPhone] = useState("")
-  const [emailError, setEmailError] = useState<string | null>(null)
-  const [phoneError, setPhoneError] = useState<string | null>(null)
-  const [isSaving, setIsSaving] = useState(false)
-  const [saveStatus, setSaveStatus] = useState<
-    "idle" | "saving" | "success" | "error"
-  >("idle")
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
-
-  useEffect(() => {
-    setEmail(defaultEmail ?? prefillData?.profile?.email ?? "")
-    setPhone(defaultPhone ?? prefillData?.profile?.phone ?? "")
-  }, [defaultEmail, defaultPhone, prefillData])
-
-  const validateEmail = useCallback((val: string) => {
-    if (!val) {
-      setEmailError("Email address is required")
-      return false
-    }
-    const res = contactSchema.shape.contact_email.safeParse(val)
-    if (!res.success) {
-      setEmailError(res.error.issues[0]?.message ?? "Invalid email address")
-      return false
-    }
-    setEmailError(null)
-    return true
-  }, [])
-
-  const validatePhone = useCallback((val: string) => {
-    if (!val) {
-      setPhoneError("Phone number is required")
-      return false
-    }
-    const res = contactSchema.shape.contact_phone.safeParse(val)
-    if (!res.success) {
-      setPhoneError(
-        res.error.issues[0]?.message ?? "Invalid Kenyan phone format",
-      )
-      return false
-    }
-    setPhoneError(null)
-    return true
-  }, [])
-
-  const saveContact = useCallback(
-    async (currentEmail: string, currentPhone: string) => {
-      const isEmailValid =
-        contactSchema.shape.contact_email.safeParse(currentEmail).success
-      const isPhoneValid =
-        contactSchema.shape.contact_phone.safeParse(currentPhone).success
-      if (!isEmailValid || !isPhoneValid) return
-
-      setSaveStatus("saving")
-      setErrorMessage(null)
-      try {
-        const res = await updateDraftContact(
-          orderId,
-          currentEmail,
-          currentPhone,
-        )
-        if (res.success) {
-          setSaveStatus("success")
-        } else {
-          setSaveStatus("error")
-          setErrorMessage(res.error)
-        }
-      } catch {
-        setSaveStatus("error")
-        setErrorMessage("An unexpected error occurred while saving.")
-      }
-    },
-    [orderId],
-  )
-
-  const handleBlurEmail = useCallback(() => {
-    if (!validateEmail(email)) return
-    void saveContact(email, phone)
-  }, [email, phone, validateEmail, saveContact])
-
-  const handleBlurPhone = useCallback(() => {
-    if (!validatePhone(phone)) return
-    void saveContact(email, phone)
-  }, [email, phone, validatePhone, saveContact])
-
-  const handleChangeEmail = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const val = e.target.value
-      setEmail(val)
-      if (emailError) validateEmail(val)
-    },
-    [emailError, validateEmail],
-  )
-
-  const handleChangePhone = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const val = e.target.value
-      setPhone(val)
-      if (phoneError) validatePhone(val)
-    },
-    [phoneError, validatePhone],
-  )
-
-  const handleSubmit = useCallback(
-    async (e: React.SyntheticEvent) => {
-      e.preventDefault()
-      const isEmailValid = validateEmail(email)
-      const isPhoneValid = validatePhone(phone)
-      if (!isEmailValid || !isPhoneValid) return
-
-      setIsSaving(true)
-      setErrorMessage(null)
-      try {
-        const res = await updateDraftContact(orderId, email, phone)
-        if (res.success) {
-          onSuccess?.()
-        } else {
-          setErrorMessage(res.error)
-        }
-      } catch {
-        setErrorMessage("Failed to save contact information. Please try again.")
-      } finally {
-        setIsSaving(false)
-      }
-    },
-    [orderId, email, phone, validateEmail, validatePhone, onSuccess],
-  )
-
-  const handleSubmitEvent = useCallback(
-    (e: React.SyntheticEvent) => {
-      void handleSubmit(e)
-    },
-    [handleSubmit],
-  )
-
-  return (
-    <form onSubmit={handleSubmitEvent} className='space-y-4'>
-      {errorMessage && (
-        <Alert variant='error' className='py-2.5 px-4 rounded-2xl'>
-          {errorMessage}
-        </Alert>
-      )}
-
-      <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
-        <div>
-          <label
-            htmlFor='contact_email'
-            className='block text-sm font-medium text-ink mb-1'
-          >
-            Email Address
-            <span className='text-error font-medium ml-0.5' aria-hidden='true'>
-              *
-            </span>
-          </label>
-          <Input
-            id='contact_email'
-            type='email'
-            value={email}
-            onChange={handleChangeEmail}
-            onBlur={handleBlurEmail}
-            placeholder='name@domain.com'
-            size='lg'
-            required
-          />
-          {emailError && (
-            <p className='text-xs text-error mt-1'>{emailError}</p>
-          )}
-        </div>
-
-        <div>
-          <label
-            htmlFor='contact_phone'
-            className='block text-sm font-medium text-ink mb-1'
-          >
-            Contact Phone Number
-            <span className='text-error font-medium ml-0.5' aria-hidden='true'>
-              *
-            </span>
-          </label>
-          <Input
-            id='contact_phone'
-            type='tel'
-            value={phone}
-            onChange={handleChangePhone}
-            onBlur={handleBlurPhone}
-            placeholder='2547XXXXXXXX'
-            size='lg'
-            required
-          />
-          {phoneError && (
-            <p className='text-xs text-error mt-1'>{phoneError}</p>
-          )}
-        </div>
-      </div>
-
-      <div className='flex items-center justify-between pt-2'>
-        <span className='text-xs text-ink-muted'>
-          {saveStatus === "saving" && "Saving contact details..."}
-          {saveStatus === "success" && "Contact details saved"}
-          {saveStatus === "error" && "Failed to auto-save"}
-        </span>
-        <Button
-          type='submit'
-          disabled={isSaving}
-          variant='checkout'
-          size='md'
-          className='rounded-2xl px-6 font-semibold'
-        >
-          {isSaving ? (
-            <span className='flex items-center gap-2'>
-              <TbLoader2 className='animate-spin h-4 w-4' />
-              Saving...
-            </span>
-          ) : (
-            "Continue to Delivery"
-          )}
-        </Button>
-      </div>
-    </form>
-  )
-}
+import { useCallback, useEffect, useState } from "react"
 
 type ShippingFormProps = {
   orderId: string
@@ -260,11 +29,7 @@ type ShippingFormProps = {
   onSuccess?: () => void
 }
 
-import type { z } from "zod"
-
-function getTypedAddressValues(
-  typedAddress: z.infer<ReturnType<typeof postalAddressSchema.partial>>,
-) {
+function getTypedAddressValues(typedAddress: PartialPostalAddress) {
   return {
     recipient_name: typedAddress.recipient_name ?? "",
     recipient_phone: typedAddress.recipient_phone ?? "",
@@ -424,7 +189,15 @@ export function ShippingForm({
       } else {
         setSaveStatus("error")
       }
-    } catch {
+    } catch (error) {
+      console.error({
+        error,
+        context: {
+          function: "ShippingForm.autoSave",
+          orderId,
+          condition: "auto-save error",
+        },
+      })
       setSaveStatus("error")
     }
   }, [orderId, getPayload])
@@ -510,7 +283,8 @@ export function ShippingForm({
   )
 
   const handleSelectCounty = useCallback(
-    (val: string) => {
+    (val: string | null) => {
+      if (!val) return
       setAddressRegion(val)
       validateField("county", val)
     },
@@ -541,7 +315,15 @@ export function ShippingForm({
         } else {
           setErrorMessage(updateRes.error)
         }
-      } catch {
+      } catch (error) {
+        console.error({
+          error,
+          context: {
+            function: "ShippingForm.handleSubmit",
+            orderId,
+            condition: "submit error",
+          },
+        })
         setErrorMessage("An unexpected error occurred. Please try again.")
       } finally {
         setIsSaving(false)
@@ -558,7 +340,7 @@ export function ShippingForm({
   )
 
   return (
-    <form onSubmit={handleSubmitEvent} className='space-y-4'>
+    <form onSubmit={handleSubmitEvent} className='flex flex-col gap-4'>
       {errorMessage && (
         <Alert variant='error' className='py-2.5 px-4 rounded-2xl'>
           {errorMessage}
@@ -569,10 +351,13 @@ export function ShippingForm({
         <div>
           <label
             htmlFor='recipient_name'
-            className='block text-sm font-medium text-ink mb-1'
+            className='block text-sm font-medium text-foreground mb-1'
           >
             Recipient Full Name
-            <span className='text-error font-medium ml-0.5' aria-hidden='true'>
+            <span
+              className='text-destructive font-medium ml-0.5'
+              aria-hidden='true'
+            >
               *
             </span>
           </label>
@@ -587,17 +372,22 @@ export function ShippingForm({
             required
           />
           {errors.recipient_name && (
-            <p className='text-xs text-error mt-1'>{errors.recipient_name}</p>
+            <p className='text-xs text-destructive mt-1'>
+              {errors.recipient_name}
+            </p>
           )}
         </div>
 
         <div>
           <label
             htmlFor='recipient_phone'
-            className='block text-sm font-medium text-ink mb-1'
+            className='block text-sm font-medium text-foreground mb-1'
           >
             Recipient Phone Number
-            <span className='text-error font-medium ml-0.5' aria-hidden='true'>
+            <span
+              className='text-destructive font-medium ml-0.5'
+              aria-hidden='true'
+            >
               *
             </span>
           </label>
@@ -612,7 +402,9 @@ export function ShippingForm({
             required
           />
           {errors.recipient_phone && (
-            <p className='text-xs text-error mt-1'>{errors.recipient_phone}</p>
+            <p className='text-xs text-destructive mt-1'>
+              {errors.recipient_phone}
+            </p>
           )}
         </div>
       </div>
@@ -621,10 +413,13 @@ export function ShippingForm({
         <div>
           <label
             htmlFor='road_or_street'
-            className='block text-sm font-medium text-ink mb-1'
+            className='block text-sm font-medium text-foreground mb-1'
           >
             Street Address / Road
-            <span className='text-error font-medium ml-0.5' aria-hidden='true'>
+            <span
+              className='text-destructive font-medium ml-0.5'
+              aria-hidden='true'
+            >
               *
             </span>
           </label>
@@ -639,17 +434,22 @@ export function ShippingForm({
             required
           />
           {errors.road_or_street && (
-            <p className='text-xs text-error mt-1'>{errors.road_or_street}</p>
+            <p className='text-xs text-destructive mt-1'>
+              {errors.road_or_street}
+            </p>
           )}
         </div>
 
         <div>
           <label
             htmlFor='landmark'
-            className='block text-sm font-medium text-ink mb-1'
+            className='block text-sm font-medium text-foreground mb-1'
           >
             Delivery Landmark
-            <span className='text-error font-medium ml-0.5' aria-hidden='true'>
+            <span
+              className='text-destructive font-medium ml-0.5'
+              aria-hidden='true'
+            >
               *
             </span>
           </label>
@@ -664,7 +464,7 @@ export function ShippingForm({
             required
           />
           {errors.landmark && (
-            <p className='text-xs text-error mt-1'>{errors.landmark}</p>
+            <p className='text-xs text-destructive mt-1'>{errors.landmark}</p>
           )}
         </div>
       </div>
@@ -673,10 +473,13 @@ export function ShippingForm({
         <div>
           <label
             htmlFor='city_or_town'
-            className='block text-sm font-medium text-ink mb-1'
+            className='block text-sm font-medium text-foreground mb-1'
           >
             City or Town
-            <span className='text-error font-medium ml-0.5' aria-hidden='true'>
+            <span
+              className='text-destructive font-medium ml-0.5'
+              aria-hidden='true'
+            >
               *
             </span>
           </label>
@@ -691,55 +494,56 @@ export function ShippingForm({
             required
           />
           {errors.city_or_town && (
-            <p className='text-xs text-error mt-1'>{errors.city_or_town}</p>
+            <p className='text-xs text-destructive mt-1'>
+              {errors.city_or_town}
+            </p>
           )}
         </div>
 
         <div>
           <label
             htmlFor='county'
-            className='block text-sm font-medium text-ink mb-1'
+            className='block text-sm font-medium text-foreground mb-1'
           >
             County
-            <span className='text-error font-medium ml-0.5' aria-hidden='true'>
+            <span
+              className='text-destructive font-medium ml-0.5'
+              aria-hidden='true'
+            >
               *
             </span>
           </label>
-          <Dropdown
-            name='county'
-            options={KENYA_COUNTY_OPTIONS}
-            value={county}
-            onChange={handleSelectCounty}
-            placeholder='Select your county'
-            required
-          />
+          <Select value={county} onValueChange={handleSelectCounty}>
+            <SelectTrigger
+              id='county'
+              className='w-full max-w-full h-11 rounded-xl bg-background border-border'
+            >
+              <SelectValue placeholder='Select your county' />
+            </SelectTrigger>
+            <SelectContent className='max-h-60'>
+              <SelectGroup>
+                {KENYA_COUNTY_OPTIONS.map(opt => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    <span className='truncate'>{opt.label}</span>
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
           {errors.county && (
-            <p className='text-xs text-error mt-1'>{errors.county}</p>
+            <p className='text-xs text-destructive mt-1'>{errors.county}</p>
           )}
         </div>
       </div>
 
       <div className='flex items-center justify-between pt-2'>
-        <span className='text-xs text-ink-muted'>
+        <span className='text-xs text-muted-foreground'>
           {saveStatus === "saving" && "Saving delivery address..."}
           {saveStatus === "success" && "Address saved"}
           {saveStatus === "error" && "Failed to auto-save"}
         </span>
-        <Button
-          type='submit'
-          disabled={isSaving}
-          variant='checkout'
-          size='md'
-          className='rounded-2xl px-6 font-semibold'
-        >
-          {isSaving ? (
-            <span className='flex items-center gap-2'>
-              <TbLoader2 className='animate-spin h-4 w-4' />
-              Saving...
-            </span>
-          ) : (
-            "Continue to Payment"
-          )}
+        <Button type='submit' loading={isSaving} disabled={isSaving} size='lg'>
+          Continue to Payment
         </Button>
       </div>
     </form>

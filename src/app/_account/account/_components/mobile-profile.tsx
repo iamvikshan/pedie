@@ -3,7 +3,7 @@ import { RoleBadge } from "@/app/_account/account/_components/role-badge"
 import { formatPrice } from "@/lib/format"
 import type { Profile } from "@app-types/banned/crm"
 import { Identicon } from "@components/ui/identicon"
-import { formatMemberSince, formatUserName, getUserSeed } from "@lib/utils/user"
+import { formatMemberSince, formatUserName, getUserSeed } from "@utils/user"
 
 type DashboardMobileProfileProps = {
   profile: Profile | null
@@ -31,7 +31,7 @@ export function DashboardMobileProfile({
     <div className='flex flex-col md:hidden w-full mb-4'>
       <ProfileStatCard
         anchor={
-          <div className='rounded-full border-4 border-surface bg-surface overflow-hidden flex items-center justify-center shadow-md'>
+          <div className='rounded-full border-4 border-background bg-background overflow-hidden flex items-center justify-center shadow-md'>
             <Identicon seed={seed} size={64} />
           </div>
         }

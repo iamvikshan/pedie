@@ -9,7 +9,14 @@ import Image from "next/image"
 import { GlassPopout } from "@/app/(store)/_components/glass-popout"
 import { publicGetSearchSuggestionsReturnsSchema } from "@schemas/supazod"
 import type { PublicGetSearchSuggestionsReturns } from "@schemas/supazod"
-import { SearchField } from "@components/ui/inputs/search-field"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group"
+import { Button } from "@/components/ui/button"
+import { cn } from "@utils/cn"
 
 type SearchBarProps = {
   defaultExpanded?: boolean
@@ -53,7 +60,14 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
         setShowDropdown(false)
       }
     } catch (error) {
-      console.error({ action: "fetchSuggestions", error })
+      console.error({
+        error,
+        context: {
+          function: "SearchBar.fetchSuggestions",
+          query: q,
+          condition: "fetch suggestions error",
+        },
+      })
       setSuggestions([])
       setShowDropdown(false)
     } finally {
@@ -179,66 +193,71 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
   }, [])
 
   return (
-    // 2. The Z-Index Trick: Boost this container above the global overlay when active
     <div
-      className={`relative flex w-full items-center transition-all ${showDropdown ? "z-50" : ""}`}
+      className={cn(
+        "relative flex w-full items-center transition-all",
+        showDropdown && "z-50",
+      )}
     >
       <form onSubmit={handleSubmit} className='w-full'>
-        {/* Thin shell over the SearchField primitive: the pill chrome, bare
-            input, and focus ring live in the primitive. The submit/expand
-            button rides in the leading slot; this file owns only search state
-            (suggestions, debounce, keyboard nav, expand/collapse). */}
-        <SearchField
-          ref={inputRef}
-          type='search'
-          unstyled
-          containerClassName={`overflow-hidden glass-search transition-all duration-300 focus-within:ring-2 focus-within:ring-primary/50 ${
-            isExpanded ? "w-full" : "w-10 lg:w-full lg:max-w-lg"
-          } ${showDropdown ? "shadow-lg" : ""}`}
-          leading={
-            <button
+        <InputGroup
+          className={cn(
+            "overflow-hidden glass-search transition-all duration-300 h-10 rounded-full border border-border bg-card/80",
+            isExpanded ? "w-full" : "w-10 lg:w-full lg:max-w-lg",
+            showDropdown && "shadow-lg",
+          )}
+        >
+          <InputGroupAddon align='inline-start' className='pl-3 pr-1'>
+            <InputGroupButton
               type='submit'
-              className='flex h-10 w-10 shrink-0 items-center justify-center text-ink-muted hover:text-primary transition-colors lg:pointer-events-none'
+              variant='ghost'
+              size='icon-xs'
               onClick={handleButtonClick}
               aria-label='Search'
+              className='text-muted-foreground hover:text-primary transition-colors lg:pointer-events-none'
             >
               {isLoading ? (
-                <TbLoader2 className='h-[18px] w-[18px] animate-spin text-primary' />
+                <TbLoader2 className='size-4 animate-spin text-primary' />
               ) : (
-                <TbSearch className='h-[18px] w-[18px]' />
+                <TbSearch className='size-4' />
               )}
-            </button>
-          }
-          placeholder='Search for devices...'
-          aria-label='Search devices'
-          aria-autocomplete='list'
-          aria-expanded={showDropdown && suggestions.length > 0}
-          aria-controls={
-            showDropdown && suggestions.length > 0
-              ? "search-suggestions"
-              : undefined
-          }
-          aria-activedescendant={
-            activeIndex >= 0 ? `search-suggestion-${activeIndex}` : undefined
-          }
-          value={query}
-          onChange={handleInputChange}
-          onKeyDown={handleKeyDown}
-          onBlur={handleBlur}
-          onFocus={handleFocus}
-          className={`pr-2 ${
-            isExpanded ? "opacity-100" : "sr-only lg:not-sr-only lg:opacity-100"
-          }`}
-          tabIndex={0}
-        />
+            </InputGroupButton>
+          </InputGroupAddon>
+          <InputGroupInput
+            ref={inputRef}
+            type='search'
+            placeholder='Search for devices...'
+            aria-label='Search devices'
+            aria-autocomplete='list'
+            aria-expanded={showDropdown && suggestions.length > 0}
+            aria-controls={
+              showDropdown && suggestions.length > 0
+                ? "search-suggestions"
+                : undefined
+            }
+            aria-activedescendant={
+              activeIndex >= 0 ? `search-suggestion-${activeIndex}` : undefined
+            }
+            value={query}
+            onChange={handleInputChange}
+            onKeyDown={handleKeyDown}
+            onBlur={handleBlur}
+            onFocus={handleFocus}
+            className={cn(
+              "pr-2",
+              isExpanded
+                ? "opacity-100"
+                : "sr-only lg:not-sr-only lg:opacity-100",
+            )}
+            tabIndex={0}
+          />
+        </InputGroup>
       </form>
 
-      {/* 4. The Spotlight Takeover */}
       <GlassPopout
         isOpen={showDropdown && suggestions.length > 0}
         onClose={handleCloseDropdown}
         withOverlay={true}
-        // Positioning it right under the bar with a top-origin for the spring animation
         className='top-full left-0 right-0 mt-3 w-full origin-top'
       >
         <ul
@@ -295,15 +314,17 @@ function SuggestionItem({
 
   return (
     <li>
-      <button
+      <Button
         type='button'
+        variant='ghost'
         id={`search-suggestion-${index}`}
         aria-pressed={isSelected}
-        className={`flex w-full cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-sm transition-colors ${
+        className={cn(
+          "flex w-full cursor-pointer items-center justify-start gap-3 rounded-xl px-4 py-3 text-sm transition-colors border-0 h-auto font-normal",
           isSelected
-            ? "bg-primary text-surface shadow-sm"
-            : "text-ink hover:bg-surface-variant bg-transparent"
-        }`}
+            ? "bg-primary text-primary-foreground shadow-xs"
+            : "text-foreground hover:bg-muted bg-transparent",
+        )}
         onMouseDown={handleMouseDown}
         onMouseEnter={handleMouseEnter}
       >
@@ -312,12 +333,17 @@ function SuggestionItem({
           alt=''
           width={36}
           height={36}
-          className='h-9 w-9 shrink-0 rounded-lg object-contain'
+          className='size-9 shrink-0 rounded-lg object-contain'
         />
-        <span className={`font-semibold ${isSelected ? "text-surface" : ""}`}>
+        <span
+          className={cn(
+            "font-semibold truncate",
+            isSelected ? "text-primary-foreground" : "text-foreground",
+          )}
+        >
           {s.name}
         </span>
-      </button>
+      </Button>
     </li>
   )
 }

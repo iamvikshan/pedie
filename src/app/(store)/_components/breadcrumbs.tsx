@@ -24,13 +24,13 @@ export function Breadcrumbs({
       aria-label='Breadcrumb'
       className='my-4 w-full overflow-x-auto hide-scrollbar whitespace-nowrap scroll-smooth'
     >
-      <ol className='inline-flex items-center space-x-1.5 text-xs md:text-sm text-ink-muted min-w-full py-1'>
+      <ol className='inline-flex items-center space-x-1.5 text-xs md:text-sm text-muted-foreground min-w-full py-1'>
         {/* Root Anchor Element */}
         <li className='flex items-center gap-1.5'>
-          <TbShoppingBag className='h-3.5 w-3.5 text-ink-muted/80' />
+          <TbShoppingBag className='h-3.5 w-3.5 text-muted-foreground/80' />
           {!hasSegments ? (
             <span
-              className='text-ink font-semibold tracking-wide select-none'
+              className='text-foreground font-semibold tracking-wide select-none'
               aria-current='page'
             >
               {rootName}
@@ -55,11 +55,11 @@ export function Breadcrumbs({
               key={`${segment.name}-${index}`}
               className='flex items-center shrink-0'
             >
-              <TbChevronRight className='h-3.5 w-3.5 text-ink-muted/40 mx-1 shrink-0 select-none' />
+              <TbChevronRight className='h-3.5 w-3.5 text-muted-foreground/40 mx-1 shrink-0 select-none' />
 
               {isStaticElement ? (
                 <span
-                  className='text-ink font-semibold tracking-wide truncate max-w-[160px] md:max-w-[300px] select-none'
+                  className='text-foreground font-semibold tracking-wide truncate max-w-[160px] md:max-w-[300px] select-none'
                   aria-current='page'
                 >
                   {segment.name}

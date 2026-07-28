@@ -6,6 +6,12 @@ import { PaymentRecovery } from "./payment-recovery"
 // The M-Pesa retry button renders the Lipa na M-Pesa mark (next/image).
 mockNextImage()
 
+// Mock config
+void mock.module("@/config", () => ({
+  MPESA_ENABLED: true,
+  PAYPAL_ENABLED: true,
+}))
+
 // Mock cancelOrder action
 const mockCancelOrder = mock((orderId: string) => {
   if (orderId === "error-order") {

@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from "react"
 import { TbFilter, TbLoader2 } from "react-icons/tb"
-import { Button } from "@components/ui/banned-button"
+import { Button } from "@/components/ui/button"
 import { GlassDrawer } from "@components/ui/glass-drawer"
 import { CatalogGrid } from "@/app/(store)/_components/catalog-grid"
 import { PublicVwStorefrontPlpRow, PublicCategoriesRow } from "@schemas/supazod"
@@ -54,14 +54,12 @@ export function CatalogPageLayout({
   }, [])
 
   const isFiltering = useFilterStore(s => s.isFiltering)
-  // 1. Track previous props to sync state without useEffect
   const [prevInitialOffers, setPrevInitialOffers] = useState(initialOffers)
 
   const [offers, setOffers] = useState<PublicVwStorefrontPlpRow[]>(() =>
     dedupeRows(initialOffers),
   )
 
-  // 3. RENDER PHASE UPDATE: Safely updates state synchronously before the browser paints
   if (initialOffers !== prevInitialOffers) {
     setPrevInitialOffers(initialOffers)
     setOffers(dedupeRows(initialOffers))
@@ -77,14 +75,14 @@ export function CatalogPageLayout({
               variant='secondary'
               size='sm'
               onClick={openFilters}
-              className='flex items-center gap-2 px-4 shadow-sm'
+              className='flex items-center gap-2 px-4 shadow-xs'
               aria-label='Open filters'
             >
-              <TbFilter className='h-4 w-4' />
+              <TbFilter className='size-4' />
               <span>Filters</span>
             </Button>
 
-            <h2 className='select-none whitespace-nowrap text-sm font-semibold text-ink-muted'>
+            <h2 className='select-none whitespace-nowrap text-sm font-semibold text-muted-foreground'>
               {resultsCount} {resultsCount === 1 ? "Result" : "Results"}
             </h2>
           </div>
@@ -93,9 +91,7 @@ export function CatalogPageLayout({
         <div className='flex shrink-0 md:justify-end'>{sortDropdown}</div>
       </div>
 
-      {/* 2. Full-Width Grid */}
       <div className='relative w-full min-h-[400px]'>
-        {/* The Grid Wrapper with Transition */}
         <div
           className={`transition-all duration-300 ease-out ${
             isFiltering
@@ -106,11 +102,10 @@ export function CatalogPageLayout({
           <CatalogGrid rows={offers} />
         </div>
 
-        {/* The Centered Floating Spinner Overlay */}
         {isFiltering && (
           <div className='absolute inset-0 z-10 flex items-start justify-center pt-[20vh] pointer-events-none'>
-            <div className='flex h-16 w-16 items-center justify-center rounded-2xl bg-surface/80 glass shadow-2xl animate-in fade-in zoom-in duration-200'>
-              <TbLoader2 className='h-8 w-8 animate-spin text-primary' />
+            <div className='flex h-16 w-16 items-center justify-center rounded-2xl bg-card/80 backdrop-blur-sm border border-border shadow-2xl animate-in fade-in zoom-in duration-200'>
+              <TbLoader2 className='size-8 animate-spin text-primary' />
             </div>
           </div>
         )}
@@ -127,7 +122,9 @@ export function CatalogPageLayout({
         onClose={closeFilters}
         side='left'
         header={
-          <h3 className='font-heading text-xl font-black text-ink'>Filters</h3>
+          <h3 className='font-heading text-xl font-black text-foreground'>
+            Filters
+          </h3>
         }
       >
         <div className='pb-10'>{sidebar}</div>

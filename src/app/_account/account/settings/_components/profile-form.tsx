@@ -1,11 +1,13 @@
 "use client"
 
-import { Alert } from "@components/ui/alert"
-import { Button } from "@components/ui/banned-button"
-import { Input } from "@/components/ui/inputs/field"
+import { useState } from "react"
+import { Alert } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { FieldGroup, Field, FieldLabel } from "@/components/ui/field"
+import { Separator } from "@/components/ui/separator"
 import { createClient } from "@lib/supabase/client"
 import type { Json } from "@app-types/supabase"
-import { useState } from "react"
 
 type ProfileFormProps = {
   initialData: {
@@ -123,157 +125,123 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
       onSubmit={e => {
         void handleSubmit(e)
       }}
-      className='space-y-4'
+      className='flex flex-col gap-4'
     >
       {message && <Alert variant={message.type}>{message.text}</Alert>}
 
-      <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-        <div>
-          <label
-            htmlFor='firstName'
-            className='mb-1 block text-sm text-ink-muted'
-          >
-            First Name
-          </label>
-          <Input
-            id='firstName'
-            type='text'
-            value={firstName}
-            onChange={e => {
-              setFirstName(e.target.value)
-            }}
-            className='bg-surface'
-            placeholder='First name'
-          />
+      <FieldGroup>
+        <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+          <Field>
+            <FieldLabel htmlFor='firstName'>First Name</FieldLabel>
+            <Input
+              id='firstName'
+              type='text'
+              value={firstName}
+              onChange={e => {
+                setFirstName(e.target.value)
+              }}
+              placeholder='First name'
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor='lastName'>Last Name</FieldLabel>
+            <Input
+              id='lastName'
+              type='text'
+              value={lastName}
+              onChange={e => {
+                setLastName(e.target.value)
+              }}
+              placeholder='Last name'
+            />
+          </Field>
         </div>
-        <div>
-          <label
-            htmlFor='lastName'
-            className='mb-1 block text-sm text-ink-muted'
-          >
-            Last Name
-          </label>
+
+        <Field>
+          <FieldLabel htmlFor='phone'>Phone</FieldLabel>
           <Input
-            id='lastName'
-            type='text'
-            value={lastName}
+            id='phone'
+            type='tel'
+            value={phone}
             onChange={e => {
-              setLastName(e.target.value)
+              setPhone(e.target.value)
             }}
-            className='bg-surface'
-            placeholder='Last name'
+            placeholder='+254...'
           />
-        </div>
-      </div>
+        </Field>
 
-      <div>
-        <label htmlFor='phone' className='mb-1 block text-sm text-ink-muted'>
-          Phone
-        </label>
-        <Input
-          id='phone'
-          type='tel'
-          value={phone}
-          onChange={e => {
-            setPhone(e.target.value)
-          }}
-          className='bg-surface'
-          placeholder='+254...'
-        />
-      </div>
+        <Separator className='my-2' />
+        <h3 className='text-sm font-medium text-foreground'>Address</h3>
 
-      <hr className='border-border' />
-      <h3 className='text-sm font-medium text-ink'>Address</h3>
-
-      <div>
-        <label htmlFor='street' className='mb-1 block text-sm text-ink-muted'>
-          Street
-        </label>
-        <Input
-          id='street'
-          type='text'
-          value={street}
-          onChange={e => {
-            setStreet(e.target.value)
-          }}
-          className='bg-surface'
-          placeholder='Street address'
-        />
-      </div>
-
-      <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-        <div>
-          <label htmlFor='city' className='mb-1 block text-sm text-ink-muted'>
-            City
-          </label>
+        <Field>
+          <FieldLabel htmlFor='street'>Street</FieldLabel>
           <Input
-            id='city'
+            id='street'
             type='text'
-            value={city}
+            value={street}
             onChange={e => {
-              setCity(e.target.value)
+              setStreet(e.target.value)
             }}
-            className='bg-surface'
-            placeholder='City'
+            placeholder='Street address'
           />
-        </div>
-        <div>
-          <label htmlFor='county' className='mb-1 block text-sm text-ink-muted'>
-            County
-          </label>
-          <Input
-            id='county'
-            type='text'
-            value={county}
-            onChange={e => {
-              setCounty(e.target.value)
-            }}
-            className='bg-surface'
-            placeholder='County'
-          />
-        </div>
-      </div>
+        </Field>
 
-      <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-        <div>
-          <label
-            htmlFor='postalCode'
-            className='mb-1 block text-sm text-ink-muted'
-          >
-            Postal Code
-          </label>
-          <Input
-            id='postalCode'
-            type='text'
-            value={postalCode}
-            onChange={e => {
-              setPostalCode(e.target.value)
-            }}
-            className='bg-surface'
-            placeholder='Postal code (optional)'
-          />
+        <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+          <Field>
+            <FieldLabel htmlFor='city'>City</FieldLabel>
+            <Input
+              id='city'
+              type='text'
+              value={city}
+              onChange={e => {
+                setCity(e.target.value)
+              }}
+              placeholder='City'
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor='county'>County</FieldLabel>
+            <Input
+              id='county'
+              type='text'
+              value={county}
+              onChange={e => {
+                setCounty(e.target.value)
+              }}
+              placeholder='County'
+            />
+          </Field>
         </div>
-        <div>
-          <label
-            htmlFor='country'
-            className='mb-1 block text-sm text-ink-muted'
-          >
-            Country
-          </label>
-          <Input
-            id='country'
-            type='text'
-            value={country}
-            onChange={e => {
-              setCountry(e.target.value)
-            }}
-            className='bg-surface'
-            placeholder='Country'
-          />
-        </div>
-      </div>
 
-      <Button type='submit' variant='primary' disabled={saving}>
+        <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+          <Field>
+            <FieldLabel htmlFor='postalCode'>Postal Code</FieldLabel>
+            <Input
+              id='postalCode'
+              type='text'
+              value={postalCode}
+              onChange={e => {
+                setPostalCode(e.target.value)
+              }}
+              placeholder='Postal code (optional)'
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor='country'>Country</FieldLabel>
+            <Input
+              id='country'
+              type='text'
+              value={country}
+              onChange={e => {
+                setCountry(e.target.value)
+              }}
+              placeholder='Country'
+            />
+          </Field>
+        </div>
+      </FieldGroup>
+
+      <Button type='submit' variant='default' disabled={saving}>
         {saving ? "Saving..." : "Save Changes"}
       </Button>
     </form>

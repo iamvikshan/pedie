@@ -95,14 +95,16 @@ function CategoryNavLink({
     <Link
       href={`/shop/${cat.slug}`}
       className={`relative z-10 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-colors duration-200 ${
-        isActive || isHovered ? "text-primary" : "text-ink hover:text-ink-muted"
+        isActive || isHovered
+          ? "text-primary"
+          : "text-foreground hover:text-muted-foreground"
       }`}
       onMouseEnter={handleMouseEnter}
     >
       {cat.name}
 
       {(isActive || isHovered) && (
-        <div className='absolute inset-0 -z-10 rounded-full bg-surface-variant/80 shadow-sm' />
+        <div className='absolute inset-0 -z-10 rounded-full bg-muted/80 shadow-sm' />
       )}
     </Link>
   )

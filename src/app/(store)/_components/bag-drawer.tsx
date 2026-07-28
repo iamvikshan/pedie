@@ -3,10 +3,12 @@
 import { useBagStore, useHasHydrated } from "@/store/bagStore"
 import { useMediaQuery } from "@/hooks/useMediaQuery"
 import { BagSection } from "./bag-section"
-import { Button } from "@components/ui/banned-button"
+import { Button, buttonVariants } from "@/components/ui/button"
+import Link from "next/link"
+import { cn } from "@utils/cn"
 import { TbShoppingBag, TbGhost2 } from "react-icons/tb"
 import { GlassDrawer } from "@components/ui/glass-drawer"
-import type { z } from "zod"
+import type { z } from "@schemas/supazod"
 import type { publicVwStorefrontBagItemsRowSchema } from "@schemas/supazod"
 import type { ActiveBag } from "@data/orders"
 
@@ -37,11 +39,11 @@ export function BagDrawer({ bags }: BagDrawerProps) {
       side={side}
       dragToDismiss={isMobile}
       header={
-        <h2 className='flex items-center gap-2 text-xl font-extrabold text-ink tracking-tight'>
-          <TbShoppingBag className='h-6 w-6 text-primary' />
+        <h2 className='flex items-center gap-2 text-xl font-extrabold text-foreground tracking-tight'>
+          <TbShoppingBag className='size-6 text-primary' />
           Your Bag
           {itemCount > 0 && (
-            <span className='flex h-6 min-w-[24px] items-center justify-center rounded-full bg-surface-variant text-xs font-bold text-ink-muted ml-1'>
+            <span className='flex h-6 min-w-[24px] items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground ml-1'>
               {itemCount}
             </span>
           )}
@@ -52,7 +54,7 @@ export function BagDrawer({ bags }: BagDrawerProps) {
           <Button
             variant='ghost'
             onClick={closeBagDrawer}
-            className='w-full text-sm text-ink-muted hover:text-ink'
+            className='w-full text-sm text-muted-foreground hover:text-foreground'
           >
             Continue Shopping
           </Button>
@@ -61,21 +63,24 @@ export function BagDrawer({ bags }: BagDrawerProps) {
     >
       {itemCount === 0 ? (
         <div className='flex h-full flex-col items-center justify-center text-center'>
-          <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-surface-variant text-ink-muted/50'>
-            <TbGhost2 className='h-10 w-10' />
+          <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-muted text-muted-foreground/50'>
+            <TbGhost2 className='size-10' />
           </div>
-          <h3 className='mb-2 text-xl font-bold text-ink'>Your bag is empty</h3>
-          <p className='mb-8 text-sm text-ink-muted max-w-[250px]'>
+          <h3 className='mb-2 text-xl font-bold text-foreground'>
+            Your bag is empty
+          </h3>
+          <p className='mb-8 text-sm text-muted-foreground max-w-[250px]'>
             Looks like you haven&apos;t added anything to your bag yet.
           </p>
-          <Button
-            href='/shop'
-            onClick={closeBagDrawer}
-            variant='secondary'
-            className='w-full'
-          >
-            Start Shopping
-          </Button>
+          <div className='w-full'>
+            <Link
+              href='/shop'
+              onClick={closeBagDrawer}
+              className={cn(buttonVariants({ variant: "secondary" }), "w-full")}
+            >
+              Start Shopping
+            </Link>
+          </div>
         </div>
       ) : (
         <div className='flex flex-col gap-6'>

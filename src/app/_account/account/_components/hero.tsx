@@ -3,7 +3,7 @@ import { HeroShell } from "@/app/_account/account/_components/hero-shell"
 import { RoleBadge } from "@/app/_account/account/_components/role-badge"
 import type { Profile } from "@app-types/banned/crm"
 import { Identicon } from "@components/ui/identicon"
-import { formatMemberSince, formatUserName, getUserSeed } from "@lib/utils/user"
+import { formatMemberSince, formatUserName, getUserSeed } from "@utils/user"
 
 type DashboardHeroProps = {
   profile: Profile | null
@@ -15,8 +15,8 @@ export function DashboardHero({ profile }: DashboardHeroProps) {
 
   return (
     <HeroShell background={<HeroPattern />} className='h-56 bg-dark-base'>
-      <div className='absolute bottom-0 left-0 p-6 md:p-8 flex items-end gap-6 z-20 text-surface'>
-        <div className='rounded-full border-4 border-surface bg-surface overflow-hidden flex items-center justify-center shadow-xl'>
+      <div className='absolute bottom-0 left-0 p-6 md:p-8 flex items-end gap-6 z-20 text-foreground'>
+        <div className='rounded-full border-4 border-background bg-background overflow-hidden flex items-center justify-center shadow-xl'>
           <Identicon seed={seed} size={80} />
         </div>
         <div className='flex flex-col gap-1.5 pb-1'>

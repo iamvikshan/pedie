@@ -4,7 +4,7 @@ import Image from "next/image"
 import { useState, useCallback } from "react"
 import { TbPhoto } from "react-icons/tb"
 import { motion, AnimatePresence } from "motion/react"
-
+import { Button } from "@/components/ui/button"
 import { easeTransition, galleryStageVariants } from "@lib/motion"
 
 type ImageGalleryProps = {
@@ -18,8 +18,8 @@ export function ImageGallery({ images, productName }: ImageGalleryProps) {
 
   if (galleryImages.length === 0) {
     return (
-      <div className='flex aspect-square items-center justify-center rounded-4xl border border-border bg-surface-variant/30 shadow-sm'>
-        <div className='text-center text-ink-muted'>
+      <div className='flex aspect-square items-center justify-center rounded-4xl border border-border bg-muted/30 shadow-xs'>
+        <div className='text-center text-muted-foreground'>
           <TbPhoto
             className='mx-auto mb-2 h-16 w-16 opacity-30'
             aria-hidden='true'
@@ -58,7 +58,7 @@ export function ImageGallery({ images, productName }: ImageGalleryProps) {
       )}
 
       {/* Main Stage */}
-      <div className='relative flex-1 aspect-square md:aspect-auto md:h-[600px] overflow-hidden rounded-3xl md:rounded-4xl border border-border/50 bg-white shadow-sm dark:shadow-white/5'>
+      <div className='relative flex-1 aspect-square md:aspect-auto md:h-[600px] overflow-hidden rounded-3xl md:rounded-4xl border border-border/50 bg-white shadow-xs dark:shadow-white/5'>
         <AnimatePresence mode='wait'>
           <motion.div
             key={currentImage}
@@ -74,7 +74,6 @@ export function ImageGallery({ images, productName }: ImageGalleryProps) {
               alt={productName}
               fill
               unoptimized={isSvg}
-              // We keep the padding so the product itself doesn't touch the rounded corners
               className='object-contain p-6 md:p-8 lg:p-12'
               sizes='(max-width: 768px) 100vw, 50vw'
               priority
@@ -106,11 +105,13 @@ function ThumbnailButton({
   }, [onClick, image])
 
   return (
-    <button
+    <Button
+      type='button'
+      variant='ghost'
       onClick={handleClick}
-      className={`relative h-12 w-12 md:h-20 md:w-20 shrink-0 overflow-hidden rounded-2xl transition-all duration-300 active:scale-95 bg-white ${
+      className={`relative h-12 w-12 md:h-20 md:w-20 shrink-0 overflow-hidden rounded-2xl p-0 border-0 bg-white ${
         isSelected
-          ? "opacity-100 border-2 border-primary shadow-sm"
+          ? "opacity-100 border-2 border-primary shadow-xs"
           : "opacity-60 border border-border/50 hover:opacity-100 hover:shadow-md"
       }`}
       aria-label={`View image ${index + 1}`}
@@ -124,6 +125,6 @@ function ThumbnailButton({
         className='object-contain p-2'
         sizes='80px'
       />
-    </button>
+    </Button>
   )
 }

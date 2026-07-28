@@ -1,6 +1,8 @@
 import React from "react"
+import Link from "next/link"
 import { DashboardActionCard } from "@/app/_account/account/_components/action-card"
-import { Button } from "@components/ui/banned-button"
+import { buttonVariants } from "@/components/ui/button"
+import { cn } from "@utils/cn"
 import { TbArrowsExchange, TbTool, TbLayoutDashboard } from "react-icons/tb"
 
 type DashboardActionsGridProps = {
@@ -22,12 +24,15 @@ export function DashboardActionsGrid({
           iconContainerClass='bg-primary/10 text-primary'
           title='Admin Dashboard'
           action={
-            <Button variant='primary' href='/admin' className='w-full'>
+            <Link
+              href='/admin'
+              className={cn(buttonVariants({ variant: "default" }), "w-full")}
+            >
               Admin Dashboard
-            </Button>
+            </Link>
           }
         >
-          <p className='text-sm text-ink-muted line-clamp-2'>
+          <p className='text-sm text-muted-foreground line-clamp-2'>
             Manage products, brands, categories, and sync sheets.
           </p>
         </DashboardActionCard>
@@ -37,12 +42,15 @@ export function DashboardActionsGrid({
         iconContainerClass='bg-info/10 text-info'
         title='Trade-In'
         action={
-          <Button variant='primary' href='/trade-in' className='w-full'>
+          <Link
+            href='/trade-in'
+            className={cn(buttonVariants({ variant: "default" }), "w-full")}
+          >
             Trade-In
-          </Button>
+          </Link>
         }
       >
-        <p className='text-sm text-ink-muted line-clamp-2'>
+        <p className='text-sm text-muted-foreground line-clamp-2'>
           Trade in your old tech for cash or store credit.
         </p>
       </DashboardActionCard>
@@ -51,12 +59,15 @@ export function DashboardActionsGrid({
         iconContainerClass='bg-warning/10 text-warning'
         title='Book a Repair'
         action={
-          <Button variant='primary' href='/repairs' className='w-full'>
+          <Link
+            href='/repairs'
+            className={cn(buttonVariants({ variant: "default" }), "w-full")}
+          >
             Book Repair
-          </Button>
+          </Link>
         }
       >
-        <p className='text-sm text-ink-muted line-clamp-2'>
+        <p className='text-sm text-muted-foreground line-clamp-2'>
           Book certified expert repairs for your electronics.
         </p>
       </DashboardActionCard>

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { render, screen } from "@testing-library/react"
-import { ContactForm, ShippingForm } from "./contact-shipping-form"
+import { ContactForm } from "./contact-form"
+import { ShippingForm } from "./shipping-form"
 
 describe("ContactForm static required markers", () => {
   test("renders red asterisk indicator for required contact fields", () => {

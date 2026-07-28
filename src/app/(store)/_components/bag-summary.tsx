@@ -2,7 +2,7 @@
 
 import { formatPrice } from "@/lib/format"
 import type { publicVwBagTotalsRowSchema } from "@schemas/supazod"
-import type { z } from "zod"
+import type { z } from "@schemas/supazod"
 
 export type BagSummaryProps = {
   totals: z.infer<typeof publicVwBagTotalsRowSchema>
@@ -24,12 +24,14 @@ export function BagSummary({ totals, isPending = false }: BagSummaryProps) {
         isPending ? "opacity-50 pointer-events-none" : ""
       }`}
     >
-      <div className='flex justify-between font-medium text-ink-muted'>
+      <div className='flex justify-between font-medium text-muted-foreground'>
         <span>Subtotal</span>
-        <span className='text-ink font-mono'>{formatPrice(subtotal)}</span>
+        <span className='text-foreground font-mono'>
+          {formatPrice(subtotal)}
+        </span>
       </div>
 
-      <div className='flex justify-between font-medium text-ink-muted'>
+      <div className='flex justify-between font-medium text-muted-foreground'>
         <span>Shipping</span>
         <span className='rounded-md bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary'>
           {shippingCost === 0 ? "FREE" : formatPrice(shippingCost)}
@@ -50,10 +52,10 @@ export function BagSummary({ totals, isPending = false }: BagSummaryProps) {
       )}
 
       <div className='mt-2 flex items-end justify-between border-t border-border/50 pt-4'>
-        <span className='text-base font-bold text-ink'>
+        <span className='text-base font-bold text-foreground'>
           {isPreorderBag ? "Amount Due" : "Total"}
         </span>
-        <span className='text-2xl font-extrabold tracking-tight text-ink font-mono'>
+        <span className='text-2xl font-extrabold tracking-tight text-foreground font-mono'>
           {isPreorderBag ? formatPrice(dueNow) : formatPrice(subtotal)}
         </span>
       </div>

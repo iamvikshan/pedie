@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation"
 import type { ReactNode } from "react"
-import { AdminShell } from "@components/admin/admin-shell"
+import { AdminShell } from "@/components/admin/shell"
 import { AdminProviders } from "@components/admin/providers"
 import { getActiveStaffRole } from "@lib/auth/staff"
 

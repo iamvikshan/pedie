@@ -12,10 +12,10 @@ export default async function SettingsPage() {
   const profile = await getProfile()
 
   return (
-    <div className='space-y-6'>
-      <h1 className='text-2xl font-bold text-ink'>Profile Settings</h1>
+    <div className='flex flex-col gap-6'>
+      <h1 className='text-2xl font-bold text-foreground'>Profile Settings</h1>
 
-      <div className='rounded-lg border border-border bg-surface-variant p-6'>
+      <div className='rounded-lg border border-border bg-card p-6'>
         <ProfileForm
           initialData={{
             firstName: profile?.first_name || "",

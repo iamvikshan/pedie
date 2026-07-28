@@ -21,7 +21,7 @@ export function IncludesList({ includes, warrantyMonths }: IncludesListProps) {
 
   // Add any offer-specific hardware (Charger, Box, etc.)
   const hardwareItems = (includes ?? []).map(item => ({
-    icon: <TbPackage className='h-4 w-4 text-ink-muted' />,
+    icon: <TbPackage className='h-4 w-4 text-muted-foreground' />,
     text: item,
   }))
 
@@ -29,14 +29,14 @@ export function IncludesList({ includes, warrantyMonths }: IncludesListProps) {
 
   return (
     <div className='flex flex-col gap-2 pt-3 border-t border-border/50'>
-      <span className='text-xs font-bold uppercase tracking-widest text-ink'>
+      <span className='text-xs font-bold uppercase tracking-widest text-foreground'>
         What&apos;s in the box
       </span>
       <ul className='grid grid-cols-2 gap-2'>
         {allItems.map((item, idx) => (
           <li
             key={idx}
-            className='flex items-center gap-2 text-xs font-medium text-ink-muted'
+            className='flex items-center gap-2 text-xs font-medium text-muted-foreground'
           >
             {item.icon}
             <span className='truncate'>{item.text}</span>

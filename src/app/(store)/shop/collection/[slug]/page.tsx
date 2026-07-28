@@ -101,11 +101,11 @@ export default async function CollectionPage({
       />
 
       <div className='mb-8 mt-4'>
-        <h1 className='text-3xl md:text-4xl font-bold text-ink mb-2'>
+        <h1 className='text-3xl md:text-4xl font-bold text-foreground mb-2'>
           {collection.title}
         </h1>
         {collection.description && (
-          <p className='text-ink-muted'>{collection.description}</p>
+          <p className='text-muted-foreground'>{collection.description}</p>
         )}
       </div>
 

@@ -21,13 +21,13 @@ function getSemanticStyles(badgeType: string | null | undefined) {
     case "flash_sale":
     case "deal":
       // Type A: Urgent Pedie Discount (Red)
-      return { text: "text-error", bg: "bg-error-bg" }
+      return { text: "text-error", bg: "bg-destructive/15" }
     case "savings":
       // Type B: Market Comparison (Green / Success)
-      return { text: "text-success", bg: "bg-success-bg" }
+      return { text: "text-success", bg: "bg-success/15" }
     default:
       // Standard Pricing
-      return { text: "text-ink", bg: "bg-transparent" }
+      return { text: "text-foreground", bg: "bg-transparent" }
   }
 }
 
@@ -106,7 +106,7 @@ function CardVariant({
   if (!ui.badgeText) {
     return (
       <div className={`flex flex-col ${className}`}>
-        <span className='text-lg font-extrabold tracking-tight text-ink font-mono'>
+        <span className='text-lg font-extrabold tracking-tight text-foreground font-mono'>
           {formatPrice(ui.displayPrice)}
         </span>
       </div>
@@ -129,7 +129,7 @@ function CardVariant({
           </span>
         )}
       </div>
-      <span className='text-xs font-medium text-ink-muted line-through decoration-ink-muted/50 font-mono'>
+      <span className='text-xs font-medium text-muted-foreground line-through decoration-muted-foreground/50 font-mono'>
         {ui.strikethroughPrice ? formatPrice(ui.strikethroughPrice) : ""}
       </span>
     </div>
@@ -159,7 +159,7 @@ function DetailVariant({
   return (
     <div className={`rounded-2xl glass p-5 ${className}`}>
       <div className='flex flex-col gap-1'>
-        <span className='text-xs font-bold uppercase tracking-widest text-ink-muted flex items-center gap-1.5'>
+        <span className='text-xs font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-1.5'>
           {ui.badgeType === "flash_sale" && (
             <TbFlame
               className='h-4 w-4 text-error shrink-0'
@@ -178,7 +178,7 @@ function DetailVariant({
 
           {ui.badgeText && (
             <div className='flex flex-col pb-1'>
-              <span className='text-sm font-medium text-ink-muted line-through decoration-ink-muted/50 font-mono'>
+              <span className='text-sm font-medium text-muted-foreground line-through decoration-muted-foreground/50 font-mono'>
                 {ui.strikethroughPrice
                   ? formatPrice(ui.strikethroughPrice)
                   : ""}
@@ -196,7 +196,7 @@ function DetailVariant({
       {/* Savings-vs-new anchor (Back Market's top conversion lever) — the
           amount and % are DB-emitted; the UI only formats and renders them. */}
       {savingsAmount > 0 && (
-        <div className='mt-4 inline-flex items-center gap-1.5 self-start rounded-full bg-success-bg px-3 py-1.5 text-xs font-bold text-success'>
+        <div className='mt-4 inline-flex items-center gap-1.5 self-start rounded-full bg-success/15 px-3 py-1.5 text-xs font-bold text-success'>
           Save {formatPrice(savingsAmount)}
           {savingsPct > 0 ? ` · ${savingsPct.toString()}% off` : ""} vs new
         </div>
@@ -205,13 +205,13 @@ function DetailVariant({
       {isPreorder && deposit != null && deposit > 0 && (
         <div className='mt-5 flex items-start gap-4 rounded-xl border border-primary/20 bg-primary/5 p-4'>
           <div className='flex flex-col gap-1'>
-            <p className='text-sm text-ink'>
+            <p className='text-sm text-foreground'>
               <span className='font-bold'>Preorder Deposit:</span>{" "}
               <span className='text-lg font-extrabold tracking-tight text-primary font-mono'>
                 {formatPrice(deposit)}
               </span>
             </p>
-            <p className='text-xs font-medium text-ink-muted'>
+            <p className='text-xs font-medium text-muted-foreground'>
               Pay the remaining balance upon delivery
             </p>
           </div>

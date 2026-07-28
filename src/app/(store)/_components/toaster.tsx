@@ -5,14 +5,14 @@ import { TbCheck, TbInfoCircle, TbAlertTriangle, TbX } from "react-icons/tb"
 import { useToastStore } from "@/store/toastStore"
 import type { ToastType } from "@app-types/ui/store"
 import { springTransition, toastVariants } from "@lib/motion"
-import { Button } from "@components/ui/banned-button"
+import { Button } from "@/components/ui/button"
 import { useCallback } from "react"
 
 const iconMap: Record<ToastType, React.ReactNode> = {
-  success: <TbCheck className='h-5 w-5 text-success' />,
-  error: <TbX className='h-5 w-5 text-error' />,
-  info: <TbInfoCircle className='h-5 w-5 text-info' />,
-  warning: <TbAlertTriangle className='h-5 w-5 text-warning' />,
+  success: <TbCheck className='size-5 text-success' />,
+  error: <TbX className='size-5 text-destructive' />,
+  info: <TbInfoCircle className='size-5 text-info' />,
+  warning: <TbAlertTriangle className='size-5 text-warning' />,
 }
 
 export function Toaster() {
@@ -56,16 +56,16 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
       animate='visible'
       exit='exit'
       transition={springTransition}
-      className='glass pointer-events-auto relative flex w-full items-start gap-4 rounded-2xl p-4 shadow-xl'
+      className='bg-card/90 backdrop-blur-md border border-border pointer-events-auto relative flex w-full items-start gap-4 rounded-2xl p-4 shadow-xl'
     >
       <div className='flex shrink-0 items-center justify-center pt-0.5'>
         {iconMap[toast.type ?? "info"]}
       </div>
 
       <div className='flex flex-1 flex-col'>
-        <span className='text-sm font-bold text-ink'>{toast.title}</span>
+        <span className='text-sm font-bold text-foreground'>{toast.title}</span>
         {toast.description && (
-          <span className='mt-1 text-xs font-medium text-ink-muted leading-relaxed'>
+          <span className='mt-1 text-xs font-medium text-muted-foreground leading-relaxed'>
             {toast.description}
           </span>
         )}
@@ -75,11 +75,11 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
         type='button'
         onClick={handleDismiss}
         variant='ghost'
-        size='icon'
+        size='icon-sm'
         aria-label='Close toast'
-        className='shrink-0 rounded-full !h-8 !w-8'
+        className='shrink-0 rounded-full size-8 p-0'
       >
-        <TbX className='h-4 w-4' />
+        <TbX className='size-4' />
       </Button>
     </motion.div>
   )

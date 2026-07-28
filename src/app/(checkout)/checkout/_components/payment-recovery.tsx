@@ -1,20 +1,14 @@
 "use client"
 
-import { useState, useCallback } from "react"
-import { useRouter } from "next/navigation"
-import {
-  TbAlertTriangle,
-  TbCreditCard,
-  TbRefresh,
-  TbX,
-  TbLoader,
-} from "react-icons/tb"
-import { Button } from "@components/ui/banned-button"
-import { cancelOrder } from "@lib/actions/orders"
-import { MpesaPayment } from "./mpesa-payment"
-import { PaypalPayment } from "./paypal-payment"
+import { Button } from "@/components/ui/button"
 import { MPESA_ENABLED, PAYPAL_ENABLED } from "@/config"
 import { formatPrice } from "@/lib/format"
+import { cancelOrder } from "@lib/actions/orders"
+import { useRouter } from "next/navigation"
+import { useCallback, useState } from "react"
+import { TbAlertTriangle, TbCreditCard, TbRefresh, TbX } from "react-icons/tb"
+import { MpesaPayment } from "./mpesa-payment"
+import { PaypalPayment } from "./paypal-payment"
 
 type PaymentRecoveryProps = {
   orderId: string
@@ -57,7 +51,7 @@ function PaymentRetryForm({
   }
 
   return (
-    <div className='rounded-xl bg-error-bg text-error p-4 text-sm font-medium border border-error/20'>
+    <div className='rounded-xl bg-destructive/15 text-destructive p-4 text-sm font-medium border border-destructive/20'>
       This payment method is currently unavailable. Please contact support or
       cancel the order.
     </div>
@@ -131,7 +125,6 @@ export function PaymentRecovery({
   }, [handleCancel])
 
   const formattedTotal = formatPrice(order.total_amount)
-
   const formattedDeposit = formatPrice(order.amount_due_now)
 
   const paymentMethodLabel =
@@ -142,17 +135,16 @@ export function PaymentRecovery({
         : "Unknown"
 
   return (
-    <div className='rounded-3xl border border-warning/30 bg-surface p-6 shadow-md transition-all duration-300 animate-fadeIn space-y-6'>
-      {/* Banner Header */}
+    <div className='rounded-3xl border border-warning/30 bg-card p-6 shadow-md transition-all duration-300 animate-fadeIn flex flex-col gap-6'>
       <div className='flex items-start gap-4'>
         <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-warning/10 text-warning animate-pulse'>
-          <TbAlertTriangle className='h-6 w-6' />
+          <TbAlertTriangle className='size-6' />
         </div>
         <div className='flex-1'>
-          <h3 className='text-lg font-bold tracking-tight text-ink'>
+          <h3 className='text-lg font-bold tracking-tight text-foreground'>
             Incomplete Payment Detected
           </h3>
-          <p className='text-sm text-ink-muted mt-1 leading-relaxed'>
+          <p className='text-sm text-muted-foreground mt-1 leading-relaxed'>
             You have a pending order that is currently holding stock. To
             continue shopping, please complete your secure deposit payment or
             cancel the order.
@@ -160,62 +152,59 @@ export function PaymentRecovery({
         </div>
       </div>
 
-      {/* Order Details Grid */}
-      <div className='grid grid-cols-2 gap-4 rounded-2xl bg-surface-variant/30 p-4 border border-border/10 text-sm'>
+      <div className='grid grid-cols-2 gap-4 rounded-2xl bg-muted/30 p-4 border border-border/10 text-sm'>
         <div>
-          <span className='text-ink-muted block text-xs font-semibold uppercase tracking-wider'>
+          <span className='text-muted-foreground block text-xs font-semibold uppercase tracking-wider'>
             Order Number
           </span>
-          <span className='font-bold text-ink mt-0.5 block'>
+          <span className='font-bold text-foreground mt-0.5 block'>
             {order.order_number ?? "N/A"}
           </span>
         </div>
         <div>
-          <span className='text-ink-muted block text-xs font-semibold uppercase tracking-wider'>
+          <span className='text-muted-foreground block text-xs font-semibold uppercase tracking-wider'>
             Selected Method
           </span>
-          <span className='font-bold text-ink mt-0.5 block'>
+          <span className='font-bold text-foreground mt-0.5 block'>
             {paymentMethodLabel}
           </span>
         </div>
         <div>
-          <span className='text-ink-muted block text-xs font-semibold uppercase tracking-wider'>
+          <span className='text-muted-foreground block text-xs font-semibold uppercase tracking-wider'>
             Deposit Amount Due
           </span>
-          <span className='font-bold text-primary text-base mt-0.5 block'>
+          <span className='font-bold text-primary font-mono text-base mt-0.5 block'>
             {formattedDeposit}
           </span>
         </div>
         <div>
-          <span className='text-ink-muted block text-xs font-semibold uppercase tracking-wider'>
+          <span className='text-muted-foreground block text-xs font-semibold uppercase tracking-wider'>
             Order Total
           </span>
-          <span className='font-semibold text-ink mt-0.5 block'>
+          <span className='font-semibold text-foreground font-mono mt-0.5 block'>
             {formattedTotal}
           </span>
         </div>
       </div>
 
-      {/* Error Message */}
       {error && (
-        <div className='rounded-xl bg-error-bg text-error p-4 text-sm font-medium border border-error/20 flex items-center gap-2'>
-          <TbX className='h-5 w-5 shrink-0' />
+        <div className='rounded-xl bg-destructive/15 text-destructive p-4 text-sm font-medium border border-destructive/20 flex items-center gap-2'>
+          <TbX className='size-5 shrink-0' />
           <span>{error}</span>
         </div>
       )}
 
-      {/* Conditional Retry Area */}
       {showRetry ? (
-        <div className='border-t border-border/30 pt-6 animate-fadeIn space-y-4'>
+        <div className='border-t border-border/30 pt-6 animate-fadeIn flex flex-col gap-4'>
           <div className='flex justify-between items-center mb-2'>
-            <h4 className='text-sm font-bold text-ink flex items-center gap-1.5'>
-              <TbCreditCard className='h-4 w-4 text-primary' />
+            <h4 className='text-sm font-bold text-foreground flex items-center gap-1.5'>
+              <TbCreditCard className='size-4 text-primary' />
               Complete Payment via {paymentMethodLabel}
             </h4>
             <Button
               variant='ghost'
               size='sm'
-              className='text-ink-muted hover:text-ink'
+              className='text-muted-foreground hover:text-foreground'
               onClick={handleShowRetryFalse}
             >
               Back
@@ -232,34 +221,28 @@ export function PaymentRecovery({
           />
         </div>
       ) : (
-        /* Call to Action Buttons */
         <div className='flex flex-wrap gap-3 pt-2 border-t border-border/10'>
           <Button
+            variant='default'
+            size='lg'
             className='flex-1 gap-2 rounded-2xl h-11 text-sm font-semibold'
             onClick={handleShowRetryTrue}
             disabled={isCancelling}
           >
-            <TbRefresh className='h-4 w-4' />
+            <TbRefresh className='size-4' />
             Retry Payment
           </Button>
 
           <Button
             variant='outline'
-            className='flex-1 gap-2 rounded-2xl h-11 text-sm font-semibold hover:bg-error-bg hover:text-error hover:border-error/30'
+            size='lg'
+            loading={isCancelling}
+            className='flex-1 gap-2 rounded-2xl h-11 text-sm font-semibold hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30'
             onClick={handleCancelClick}
             disabled={isCancelling}
           >
-            {isCancelling ? (
-              <>
-                <TbLoader className='h-4 w-4 animate-spin' />
-                Cancelling...
-              </>
-            ) : (
-              <>
-                <TbX className='h-4 w-4' />
-                Cancel Order
-              </>
-            )}
+            <TbX className='size-4' />
+            {isCancelling ? "Cancelling..." : "Cancel Order"}
           </Button>
         </div>
       )}

@@ -1,5 +1,7 @@
-import { Button } from "@components/ui/banned-button"
 import type { Metadata } from "next"
+import Link from "next/link"
+import { buttonVariants } from "@/components/ui/button"
+import { cn } from "@utils/cn"
 import { TbTool, TbArrowLeft } from "react-icons/tb"
 
 export const metadata: Metadata = {
@@ -11,24 +13,30 @@ export const metadata: Metadata = {
 export default function QualityPage() {
   return (
     <div className='flex min-h-[70vh] w-full flex-col items-center justify-center px-6 text-center'>
-      <div className='mb-8 flex h-20 w-20 items-center justify-center rounded-full bg-surface-variant text-ink-muted shadow-inner'>
-        <TbTool className='h-10 w-10 animate-pulse' />
+      <div className='mb-8 flex size-20 items-center justify-center rounded-full bg-muted text-muted-foreground shadow-inner'>
+        <TbTool className='size-10 animate-pulse' />
       </div>
 
-      <h1 className='mb-4 text-4xl font-extrabold tracking-tight text-ink md:text-5xl'>
+      <h1 className='mb-4 text-4xl font-extrabold tracking-tight text-foreground md:text-5xl'>
         Building the <span className='text-primary'>Visualizer.</span>
       </h1>
 
-      <p className='mx-auto mb-10 max-w-lg text-lg text-ink-muted'>
+      <p className='mx-auto mb-10 max-w-lg text-lg text-muted-foreground'>
         We are crafting an interactive 3D experience so you can see exactly what
         &quot;Premium&quot;, &quot;Excellent&quot;, and &quot;Good&quot; mean
         before you buy. Check back soon.
       </p>
 
-      <Button href='/' variant='secondary' className='gap-2'>
-        <TbArrowLeft className='h-4 w-4' />
+      <Link
+        href='/'
+        className={cn(
+          buttonVariants({ variant: "secondary" }),
+          "gap-2 inline-flex",
+        )}
+      >
+        <TbArrowLeft className='size-4' />
         Back to Shopping
-      </Button>
+      </Link>
     </div>
   )
 }

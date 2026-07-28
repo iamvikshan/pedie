@@ -2,9 +2,9 @@
 
 import { PublicCategoriesRow } from "@schemas/supazod"
 import type { UiFacets } from "@data/filters"
-import { Badge } from "@components/ui/banned-badge"
+import { Badge } from "@/components/ui/badge"
 import { formatPrice } from "@/lib/format"
-import { Button } from "@components/ui/banned-button"
+import { Button } from "@/components/ui/button"
 import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import { useTransition, useCallback } from "react"
 import { TbX } from "react-icons/tb"
@@ -31,12 +31,12 @@ function RemoveButton({
     <Button
       type='button'
       variant='ghost'
-      size='icon'
+      size='icon-sm'
       onClick={handleClick}
-      className='ml-1 text-ink-muted hover:text-error transition-colors active:scale-90 h-6 w-6 p-0'
+      className='ml-1 size-5 text-muted-foreground hover:text-destructive transition-colors p-0'
       aria-label={label}
     >
-      <TbX className='h-3.5 w-3.5' aria-hidden='true' />
+      <TbX className='size-3.5' aria-hidden='true' />
     </Button>
   )
 }
@@ -128,15 +128,13 @@ export function ActiveFilters({
   }, [searchParams, pathname, router])
 
   // A generic renderer for text-based pills (Condition, Storage, Color)
-  // UPGRADED: Now perfectly matches the rich badge UI
   const renderTextBadge = (key: string, value: string, label: string) => (
     <Badge
       key={`${key}-${value}`}
-      variant='default'
-      size='lg'
-      className={`gap-1 border border-border bg-surface text-sm font-semibold shadow-sm transition-opacity ${isPending ? "opacity-50" : "opacity-100"}`}
+      variant='outline'
+      className={`gap-1 bg-card text-foreground text-sm font-semibold shadow-xs transition-opacity ${isPending ? "opacity-50" : "opacity-100"}`}
     >
-      <span>{label}</span>
+      <span className='truncate'>{label}</span>
       <RemoveButton
         filterKey={key}
         value={value}
@@ -177,9 +175,8 @@ export function ActiveFilters({
       {currentFilters.hasDiscount && (
         <Badge
           key='hasDiscount'
-          variant='default'
-          size='lg'
-          className={`gap-1 border border-border bg-surface text-sm font-semibold shadow-sm transition-opacity ${isPending ? "opacity-50" : "opacity-100"}`}
+          variant='outline'
+          className={`gap-1 bg-card text-foreground text-sm font-semibold shadow-xs transition-opacity ${isPending ? "opacity-50" : "opacity-100"}`}
         >
           <span>On Sale</span>
           <RemoveButton
@@ -194,11 +191,10 @@ export function ActiveFilters({
       {(currentFilters.priceMin !== undefined ||
         currentFilters.priceMax !== undefined) && (
         <Badge
-          variant='default'
-          size='lg'
-          className={`gap-1 border border-border bg-surface text-sm font-semibold shadow-sm transition-opacity ${isPending ? "opacity-50" : "opacity-100"}`}
+          variant='outline'
+          className={`gap-1 bg-card text-foreground text-sm font-semibold shadow-xs transition-opacity ${isPending ? "opacity-50" : "opacity-100"}`}
         >
-          <span>
+          <span className='font-mono'>
             {currentFilters.priceMin
               ? formatPrice(currentFilters.priceMin)
               : "0"}
@@ -210,12 +206,12 @@ export function ActiveFilters({
           <Button
             type='button'
             variant='ghost'
-            size='icon'
+            size='icon-sm'
             onClick={handleClearPrice}
             aria-label='Remove price range filter'
-            className='ml-1 text-ink-muted hover:text-error transition-colors active:scale-90 h-6 w-6 p-0'
+            className='ml-1 size-5 text-muted-foreground hover:text-destructive transition-colors p-0'
           >
-            <TbX className='h-3.5 w-3.5' aria-hidden='true' />
+            <TbX className='size-3.5' aria-hidden='true' />
           </Button>
         </Badge>
       )}
@@ -226,7 +222,7 @@ export function ActiveFilters({
         variant='ghost'
         size='sm'
         onClick={clearAll}
-        className='text-ink-muted hover:text-ink hover:underline ml-1 font-bold text-sm h-auto p-0 border-none bg-transparent hover:bg-transparent'
+        className='text-muted-foreground hover:text-foreground hover:underline ml-1 font-bold text-sm h-auto p-0 border-none bg-transparent hover:bg-transparent'
       >
         Clear all
       </Button>

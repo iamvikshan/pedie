@@ -1,10 +1,10 @@
 "use client"
 
 import { GoogleIcon } from "@/app/(auth)/auth/_components/google-icon"
-import { Input } from "@/components/ui/inputs/field"
+import { Input } from "@/components/ui/input"
 import { config, getSiteUrl } from "@/config"
 import { Alert } from "@components/ui/alert"
-import { Button } from "@components/ui/banned-button"
+import { Button } from "@/components/ui/button"
 import { createClient } from "@lib/supabase/client"
 import { Turnstile } from "@marsidev/react-turnstile"
 import type { ChangeEventHandler } from "react"
@@ -95,12 +95,12 @@ export function SignUpForm({
         variant='success'
         className='border border-primary/30 p-6 text-center'
       >
-        <h2 className='text-lg font-semibold text-ink'>
+        <h2 className='text-lg font-semibold text-foreground'>
           Continue with your email
         </h2>
-        <p className='mt-2 text-sm text-ink-muted'>
-          If <strong className='text-ink'>{email}</strong> is new, use the
-          confirmation link we sent. If it already has an account, switch to
+        <p className='mt-2 text-sm text-muted-foreground'>
+          If <strong className='text-foreground'>{email}</strong> is new, use
+          the confirmation link we sent. If it already has an account, switch to
           Sign In. The order links only after authentication.
         </p>
       </Alert>
@@ -108,7 +108,7 @@ export function SignUpForm({
   }
 
   return (
-    <div className='space-y-6'>
+    <div className='flex flex-col gap-6'>
       {/* Google Sign Up */}
       <Button
         onClick={handleGoogleSignIn}
@@ -123,17 +123,17 @@ export function SignUpForm({
 
       <div className='flex items-center gap-4'>
         <div className='flex-1 border-t border-border' />
-        <span className='text-xs text-ink-muted'>or</span>
+        <span className='text-xs text-muted-foreground'>or</span>
         <div className='flex-1 border-t border-border' />
       </div>
 
       {/* Email Sign Up */}
-      <form onSubmit={handleSignUp} className='space-y-4'>
+      <form onSubmit={handleSignUp} className='flex flex-col gap-4'>
         <div className='grid grid-cols-2 gap-4'>
           <div>
             <label
               htmlFor='firstName'
-              className='block text-sm font-medium text-ink mb-1'
+              className='block text-sm font-medium text-foreground mb-1'
             >
               First Name
             </label>
@@ -152,7 +152,7 @@ export function SignUpForm({
           <div>
             <label
               htmlFor='lastName'
-              className='block text-sm font-medium text-ink mb-1'
+              className='block text-sm font-medium text-foreground mb-1'
             >
               Last Name
             </label>
@@ -172,7 +172,7 @@ export function SignUpForm({
         <div>
           <label
             htmlFor='email'
-            className='block text-sm font-medium text-ink mb-1'
+            className='block text-sm font-medium text-foreground mb-1'
           >
             Email
           </label>
@@ -191,7 +191,7 @@ export function SignUpForm({
         <div>
           <label
             htmlFor='password'
-            className='block text-sm font-medium text-ink mb-1'
+            className='block text-sm font-medium text-foreground mb-1'
           >
             Password
           </label>
@@ -232,9 +232,11 @@ export function SignUpForm({
 
         <Button
           type='submit'
-          variant='primary'
-          className='w-full'
+          variant='default'
+          size='lg'
+          loading={loading}
           disabled={loading || (!!turnstileSiteKey && !captchaToken)}
+          className='w-full'
         >
           {loading ? "Creating account..." : "Create Account"}
         </Button>

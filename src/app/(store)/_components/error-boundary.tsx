@@ -2,6 +2,7 @@
 
 import type { ErrorInfo, ReactNode } from "react"
 import { Component } from "react"
+import { Button } from "@/components/ui/button"
 
 type ErrorBoundaryProps = {
   children: ReactNode
@@ -40,19 +41,16 @@ export class ErrorBoundary extends Component<
       }
 
       return (
-        <div className='flex flex-col items-center justify-center gap-4 rounded-lg border border-border bg-surface-variant p-8 text-center'>
-          <h2 className='text-lg font-semibold text-ink'>
+        <div className='flex flex-col items-center justify-center gap-4 rounded-lg border border-border bg-muted p-8 text-center'>
+          <h2 className='text-lg font-semibold text-foreground'>
             Something went wrong
           </h2>
-          <p className='text-sm text-ink-muted'>
+          <p className='text-sm text-muted-foreground'>
             An unexpected error occurred. Please try again.
           </p>
-          <button
-            onClick={this.handleReset}
-            className='rounded-md bg-primary px-4 py-2 text-sm font-medium text-on-primary transition-colors hover:bg-primary/90'
-          >
+          <Button onClick={this.handleReset} variant='default'>
             Try again
-          </button>
+          </Button>
         </div>
       )
     }

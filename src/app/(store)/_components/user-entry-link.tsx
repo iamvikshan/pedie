@@ -22,12 +22,10 @@ export function UserEntryLink({ variant, onClick }: UserEntryLinkProps) {
   if (loading) {
     if (variant === "desktop") {
       return (
-        <div className='hidden lg:block h-8 w-8 rounded-full bg-surface-variant animate-pulse ml-2' />
+        <div className='hidden lg:block h-8 w-8 rounded-full bg-muted animate-pulse ml-2' />
       )
     }
-    return (
-      <div className='h-12 w-48 animate-pulse rounded-full bg-surface-variant' />
-    )
+    return <div className='h-12 w-48 animate-pulse rounded-full bg-muted' />
   }
 
   if (!user) {
@@ -35,7 +33,7 @@ export function UserEntryLink({ variant, onClick }: UserEntryLinkProps) {
       return (
         <Link
           href='/auth'
-          className='hidden lg:flex flex-col items-center rounded-xl px-3 py-1.5 text-ink hover:text-primary hover:bg-surface-variant transition-colors ml-1'
+          className='hidden lg:flex flex-col items-center rounded-xl px-3 py-1.5 text-foreground hover:text-primary hover:bg-muted transition-colors ml-1'
           aria-label='Sign In'
         >
           <TbUser className='h-5 w-5' />
@@ -48,10 +46,10 @@ export function UserEntryLink({ variant, onClick }: UserEntryLinkProps) {
     return (
       <Link
         href='/auth'
-        className='flex items-center gap-3 text-lg font-bold text-ink'
+        className='flex items-center gap-3 text-lg font-bold text-foreground'
         {...(onClick ? { onClick } : {})}
       >
-        <div className='flex h-12 w-12 items-center justify-center rounded-full bg-surface-variant text-ink'>
+        <div className='flex h-12 w-12 items-center justify-center rounded-full bg-muted text-foreground'>
           <TbUser className='h-6 w-6' />
         </div>
         Sign In
@@ -75,7 +73,7 @@ export function UserEntryLink({ variant, onClick }: UserEntryLinkProps) {
     return (
       <Link
         href='/account'
-        className='hidden lg:flex flex-col items-center justify-center rounded-full hover:bg-surface-variant transition-all duration-150 active:scale-95 ml-2'
+        className='hidden lg:flex flex-col items-center justify-center rounded-full hover:bg-muted transition-all duration-150 active:scale-95 ml-2'
         aria-label='Account'
       >
         <div className='rounded-full overflow-hidden flex items-center justify-center border border-border/50 shadow-sm'>
@@ -88,7 +86,7 @@ export function UserEntryLink({ variant, onClick }: UserEntryLinkProps) {
   return (
     <Link
       href='/account'
-      className='flex items-center gap-3 text-lg font-bold text-ink'
+      className='flex items-center gap-3 text-lg font-bold text-foreground'
       {...(onClick ? { onClick } : {})}
     >
       <div className='flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary'>

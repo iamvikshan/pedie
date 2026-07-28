@@ -4,7 +4,8 @@ import { ThemeToggle } from "@components/ui/theme-toggle"
 import { AnimatePresence, motion } from "motion/react"
 import Image from "next/image"
 import Link from "next/link"
-import { Button } from "@components/ui/banned-button"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { cn } from "@utils/cn"
 import { useState, useCallback } from "react"
 import {
   TbChevronDown,
@@ -43,9 +44,9 @@ export function MobileDrawer({
     <GlassDrawer
       isOpen={isOpen}
       onClose={onClose}
-      side='bottom' // Slides beautifully up from the base of the viewport
+      side='bottom'
       header={
-        <Logo variant='full' textClassName='text-2xl' iconClassName='h-7 w-7' />
+        <Logo variant='full' textClassName='text-2xl' iconClassName='size-7' />
       }
       footer={
         <div className='flex w-full items-center justify-between border-t border-border pt-4'>
@@ -54,31 +55,30 @@ export function MobileDrawer({
         </div>
       }
     >
-      {/* Search Header placeholder if we add one later, currently links */}
       <div className='mb-8 mt-4 grid grid-cols-3 gap-3'>
         <Link
           href='/shop/collection/hot-deals'
           onClick={onClose}
-          className='flex flex-col items-center justify-center gap-2 rounded-2xl bg-error-bg/30 border border-error/10 p-4 transition-colors hover:bg-error-bg/50'
+          className='flex flex-col items-center justify-center gap-2 rounded-2xl bg-destructive/15 border border-destructive/20 p-4 transition-colors hover:bg-destructive/25'
         >
-          <TbFlame className='h-6 w-6 text-error' />
-          <span className='text-xs font-bold text-ink'>Hot Deals</span>
+          <TbFlame className='size-6 text-destructive' />
+          <span className='text-xs font-bold text-foreground'>Hot Deals</span>
         </Link>
         <Link
           href='/services/repair'
           onClick={onClose}
-          className='flex flex-col items-center justify-center gap-2 rounded-2xl bg-primary/5 border border-primary/5 p-4 transition-colors hover:bg-primary/10'
+          className='flex flex-col items-center justify-center gap-2 rounded-2xl bg-primary/5 border border-primary/10 p-4 transition-colors hover:bg-primary/10'
         >
-          <TbTool className='h-6 w-6 text-primary' />
-          <span className='text-xs font-bold text-ink'>Repairs</span>
+          <TbTool className='size-6 text-primary' />
+          <span className='text-xs font-bold text-foreground'>Repairs</span>
         </Link>
         <Link
           href='/services/trade-in'
           onClick={onClose}
-          className='flex flex-col items-center justify-center gap-2 rounded-2xl bg-success-bg/30 border border-success/10 p-4 transition-colors hover:bg-success-bg/50'
+          className='flex flex-col items-center justify-center gap-2 rounded-2xl bg-success/15 border border-success/20 p-4 transition-colors hover:bg-success/25'
         >
-          <TbArrowsExchange className='h-6 w-6 text-success' />
-          <span className='text-xs font-bold text-ink'>Trade In</span>
+          <TbArrowsExchange className='size-6 text-success' />
+          <span className='text-xs font-bold text-foreground'>Trade In</span>
         </Link>
       </div>
 
@@ -95,25 +95,29 @@ export function MobileDrawer({
           />
         ))}
 
-        <Button
-          href='/shop'
-          onClick={onClose}
-          variant='primary'
-          className='w-full justify-between pl-6 mt-4 group'
-        >
-          <span className='text-lg font-bold tracking-wide text-surface'>
-            Explore All Categories
-          </span>
-          <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-surface/20 text-surface backdrop-blur-md transition-colors group-hover:bg-surface/30'>
-            <TbArrowRight className='h-6 w-6 transition-transform group-hover:translate-x-1' />
-          </div>
-        </Button>
+        <div className='w-full mt-4'>
+          <Link
+            href='/shop'
+            onClick={onClose}
+            className={cn(
+              buttonVariants({ variant: "default" }),
+              "w-full justify-between pl-6 rounded-full group h-14",
+            )}
+          >
+            <span className='text-lg font-bold tracking-wide text-primary-foreground'>
+              Explore All Categories
+            </span>
+            <div className='flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-foreground/20 text-primary-foreground backdrop-blur-md transition-colors group-hover:bg-primary-foreground/30'>
+              <TbArrowRight className='size-6 transition-transform group-hover:translate-x-1' />
+            </div>
+          </Link>
+        </div>
       </nav>
 
       {/* Brands Carousel */}
       {brands.length > 0 && (
         <div className='mb-4'>
-          <h3 className='mb-4 text-sm font-bold uppercase tracking-wider text-ink-muted'>
+          <h3 className='mb-4 text-sm font-bold uppercase tracking-wider text-muted-foreground'>
             Top Brands
           </h3>
           <div className='flex gap-4 overflow-x-auto hide-scrollbar pb-2'>
@@ -122,7 +126,7 @@ export function MobileDrawer({
                 key={brand.slug}
                 href={`/shop/brands/${brand.slug}`}
                 onClick={onClose}
-                className='flex h-16 w-24 shrink-0 items-center justify-center rounded-2xl bg-surface-variant p-3'
+                className='flex h-16 w-24 shrink-0 items-center justify-center rounded-2xl bg-muted p-3'
               >
                 {brand.logo ? (
                   <Image
@@ -133,7 +137,7 @@ export function MobileDrawer({
                     className='object-contain opacity-70'
                   />
                 ) : (
-                  <span className='text-sm font-bold text-ink-muted'>
+                  <span className='text-sm font-bold text-muted-foreground'>
                     {brand.name}
                   </span>
                 )}
@@ -175,16 +179,16 @@ function CategoryAccordionItem({
 
   return (
     <div className='flex flex-col'>
-      <button
-        type='button'
+      <Button
+        variant='ghost'
         onClick={handleToggleExpand}
-        className='flex w-full items-center justify-between text-left group'
+        className='flex w-full items-center justify-between text-left group h-auto p-0 hover:bg-transparent'
       >
         {!hasChildren ? (
           <Link
             href={`/shop/${cat.slug}`}
             onClick={onClose}
-            className='text-2xl font-bold text-ink w-full'
+            className='text-2xl font-bold text-foreground w-full'
           >
             {cat.name}
           </Link>
@@ -193,7 +197,7 @@ function CategoryAccordionItem({
             className={`text-2xl font-bold transition-colors ${
               isExpanded
                 ? "text-primary"
-                : "text-ink group-hover:text-ink-muted"
+                : "text-foreground group-hover:text-muted-foreground"
             }`}
           >
             {cat.name}
@@ -202,18 +206,18 @@ function CategoryAccordionItem({
 
         {hasChildren && (
           <div
-            className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
-              isExpanded ? "bg-primary/10" : "bg-surface-variant"
+            className={`flex size-8 items-center justify-center rounded-full transition-colors ${
+              isExpanded ? "bg-primary/10" : "bg-muted"
             }`}
           >
             <TbChevronDown
-              className={`h-5 w-5 transition-transform duration-300 ${
-                isExpanded ? "rotate-180 text-primary" : "text-ink"
+              className={`size-5 transition-transform duration-300 ${
+                isExpanded ? "rotate-180 text-primary" : "text-foreground"
               }`}
             />
           </div>
         )}
-      </button>
+      </Button>
 
       <AnimatePresence>
         {isExpanded && hasChildren && (
@@ -239,7 +243,7 @@ function CategoryAccordionItem({
                   key={child.id}
                   href={`/shop/${child.slug}`}
                   onClick={onClose}
-                  className='text-lg font-semibold text-ink-muted active:text-primary'
+                  className='text-lg font-semibold text-muted-foreground active:text-primary'
                 >
                   {child.name}
                 </Link>

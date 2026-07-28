@@ -7,7 +7,7 @@ export function CategoryNavSkeleton() {
       {Array.from({ length: 5 }).map((_, i) => (
         <div
           key={i}
-          className='h-8 w-24 shrink-0 rounded-full bg-surface-variant animate-pulse'
+          className='h-8 w-24 shrink-0 rounded-full bg-muted animate-pulse'
         />
       ))}
     </output>

@@ -1,5 +1,5 @@
 import React from "react"
-import { Badge } from "@components/ui/banned-badge"
+import { Badge } from "@/components/ui/badge"
 import { TbCrown, TbEdit, TbHeadset } from "react-icons/tb"
 
 type RoleBadgeProps = {

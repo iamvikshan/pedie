@@ -17,6 +17,7 @@ import {
   useTransition,
   memo,
 } from "react"
+import { Button } from "@/components/ui/button"
 
 export type CatalogFilterSidebarProps = {
   category_slug?: PublicCategoriesRow["slug"]
@@ -224,16 +225,18 @@ function FilterSidebarInner({
     <div className='w-full flex flex-col gap-8'>
       {/* Header */}
       <div className='flex items-center justify-between border-b border-border/50 pb-3'>
-        <span className='text-xs font-bold text-ink-muted uppercase tracking-wider select-none'>
+        <span className='text-xs font-bold text-muted-foreground uppercase tracking-wider select-none'>
           Filter parameters
         </span>
         {Object.keys(currentFilters).length > 0 && (
-          <button
+          <Button
+            variant='ghost'
+            size='sm'
             onClick={handleClearAll}
-            className='text-xs text-primary hover:underline font-bold transition-all active:scale-95'
+            className='h-auto p-0 text-xs text-primary hover:underline font-bold transition-all active:scale-95 hover:bg-transparent'
           >
             Clear all
-          </button>
+          </Button>
         )}
       </div>
 

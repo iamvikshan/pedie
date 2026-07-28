@@ -60,7 +60,7 @@ export function ProductCard({
               sizes='(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw'
             />
           ) : (
-            <div className='flex h-full w-full items-center justify-center text-ink-muted/30 bg-surface-variant/30'>
+            <div className='flex h-full w-full items-center justify-center text-muted-foreground/30 bg-muted/30'>
               {fallbackIcon ?? (
                 <TbPhoto className='h-12 w-12' aria-hidden='true' />
               )}
@@ -81,7 +81,7 @@ export function ProductCard({
       </div>
 
       <div className='flex flex-grow flex-col p-3 sm:p-5'>
-        <h3 className='mb-1 sm:mb-2 line-clamp-2 text-sm sm:text-base font-bold leading-snug text-ink transition-colors group-hover:text-ink-muted'>
+        <h3 className='mb-1 sm:mb-2 line-clamp-2 text-sm sm:text-base font-bold leading-snug text-foreground transition-colors group-hover:text-muted-foreground'>
           {title}
         </h3>
 

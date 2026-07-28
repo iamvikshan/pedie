@@ -2,7 +2,9 @@
 
 import { ProductStack } from "./product-stack"
 import { BagSummary } from "./bag-summary"
-import { Button } from "@components/ui/banned-button"
+import { Button, buttonVariants } from "@/components/ui/button"
+import Link from "next/link"
+import { cn } from "@utils/cn"
 import { TbLoader2, TbChevronDown } from "react-icons/tb"
 import { removeOrderItem } from "@lib/actions/orders"
 import { useOptimistic, useTransition, useCallback, useState } from "react"
@@ -20,8 +22,6 @@ export type BagSectionProps = {
   defaultExpanded?: boolean
 }
 
-// Group a bag's lines by product, preserving first-seen order. Units of the
-// same product form one 3D stack; distinct products render as separate stacks.
 function groupByProduct(items: BagItemRow[]): BagItemRow[][] {
   const order: string[] = []
   const groups = new Map<string, BagItemRow[]>()
@@ -38,13 +38,6 @@ function groupByProduct(items: BagItemRow[]): BagItemRow[][] {
   return order.map(key => groups.get(key) ?? [])
 }
 
-/**
- * One bag in the drawer. Standard and preorder bags never mix, so each is a
- * self-contained section with its own optimistic item state, totals, and
- * checkout button (bags are checked out independently). Lines are grouped by
- * product into stacks. Collapsible so the stale bag can sit collapsed above
- * the active one.
- */
 export function BagSection({
   bag,
   onClose,
@@ -57,8 +50,6 @@ export function BagSection({
   }, [])
   const bagType = bag.order.bag_type
 
-  // Optimistic removal only — quantity is not editable (unique units); adding a
-  // sibling goes through the server action + revalidation, not optimistic state.
   const [optimisticItems, setOptimisticItems] = useOptimistic(
     bag.items,
     (state, removedId: string) =>
@@ -83,23 +74,23 @@ export function BagSection({
 
   return (
     <section className='flex flex-col gap-4 border-b border-border/40 pb-6 last:border-0'>
-      <button
-        type='button'
+      <Button
+        variant='ghost'
         onClick={toggleExpanded}
         aria-expanded={expanded}
-        className='flex items-center justify-between text-left'
+        className='flex items-center justify-between text-left p-0 h-auto hover:bg-transparent'
       >
-        <span className='flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink-muted'>
+        <span className='flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground'>
           {BAG_LABEL[bagType] ?? bagType} Bag
-          <span className='rounded-full bg-surface-variant px-2 py-0.5 text-xs font-bold text-ink-muted'>
+          <span className='rounded-full bg-muted px-2 py-0.5 text-xs font-bold text-muted-foreground'>
             {count}
           </span>
         </span>
         <TbChevronDown
-          className={`h-4 w-4 text-ink-muted transition-transform ${expanded ? "rotate-180" : ""}`}
+          className={`size-4 text-muted-foreground transition-transform ${expanded ? "rotate-180" : ""}`}
           aria-hidden='true'
         />
-      </button>
+      </Button>
 
       {expanded && (
         <>
@@ -115,15 +106,19 @@ export function BagSection({
 
           <BagSummary totals={bag.totals} isPending={isPending} />
 
-          <Button
-            href={`/checkout?orderId=${bag.order.id}`}
-            onClick={onClose}
-            className='w-full h-12 flex items-center justify-center gap-2'
-            disabled={isPending}
-          >
-            {isPending && <TbLoader2 className='h-5 w-5 animate-spin' />}
-            Checkout {BAG_LABEL[bagType] ?? bagType}
-          </Button>
+          <div className='w-full'>
+            <Link
+              href={`/checkout?orderId=${bag.order.id}`}
+              onClick={onClose}
+              className={cn(
+                buttonVariants({ size: "lg" }),
+                "w-full h-12 flex items-center justify-center gap-2",
+              )}
+            >
+              {isPending && <TbLoader2 className='size-5 animate-spin' />}
+              Checkout {BAG_LABEL[bagType] ?? bagType}
+            </Link>
+          </div>
         </>
       )}
     </section>

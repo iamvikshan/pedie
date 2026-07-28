@@ -5,9 +5,10 @@ import { CatalogCard } from "@/app/(store)/_components/catalog-card"
 import { CountdownTimer } from "@/app/(store)/_components/countdown-timer"
 import type { PublicVwHomepageCollectionsRow } from "@schemas/supazod"
 import { publicVwStorefrontPlpRowSchema } from "@schemas/supazod"
-import { z } from "zod"
-import { Badge } from "@components/ui/banned-badge"
-import { Button } from "@components/ui/banned-button"
+import { Badge } from "@/components/ui/badge"
+import { Button, buttonVariants } from "@/components/ui/button"
+import Link from "next/link"
+import { cn } from "@utils/cn"
 import { TbArrowRight } from "react-icons/tb"
 
 type CollectionSectionProps = {
@@ -31,11 +32,10 @@ export function CollectionSection({
     [],
   )
 
-  // Safely parse items using publicVwStorefrontPlpRowSchema
   const items = useMemo(() => {
     if (!collection.items) return []
     try {
-      return z.array(publicVwStorefrontPlpRowSchema).parse(collection.items)
+      return publicVwStorefrontPlpRowSchema.array().parse(collection.items)
     } catch (err) {
       console.error(
         `Error parsing items in CollectionSection for ${collection.title}:`,
@@ -67,19 +67,22 @@ export function CollectionSection({
     return null
   }
 
+  const shopHref = collection.slug
+    ? `/shop?collection=${collection.slug}`
+    : "/shop"
+
   return (
     <section className='w-full py-8 md:py-12 border-b border-border/30 last:border-b-0'>
       <div className='flex flex-col gap-6'>
         {/* Section Header */}
         <div className='flex flex-wrap items-center justify-between gap-4'>
           <div className='flex items-center gap-3'>
-            <h2 className='text-2xl font-black tracking-tight text-ink md:text-3xl'>
+            <h2 className='text-2xl font-black tracking-tight text-foreground md:text-3xl'>
               {collection.title}
             </h2>
             {collection.badge_text && (
               <Badge
-                variant='discount'
-                size='sm'
+                variant='destructive'
                 className='font-bold uppercase tracking-wider'
               >
                 {collection.badge_text}
@@ -90,23 +93,21 @@ export function CollectionSection({
             )}
           </div>
 
-          <Button
-            href={
-              collection.slug ? `/shop?collection=${collection.slug}` : "/shop"
-            }
-            variant='ghost'
-            trailingIcon={
-              <TbArrowRight className='h-4 w-4 transition-transform group-hover:translate-x-1' />
-            }
-            className='!px-2 text-primary hover:text-primary'
+          <Link
+            href={shopHref}
+            className={cn(
+              buttonVariants({ variant: "ghost" }),
+              "group !px-2 text-primary hover:text-primary gap-1",
+            )}
           >
             View All
-          </Button>
+            <TbArrowRight className='size-4 transition-transform group-hover:translate-x-1' />
+          </Link>
         </div>
 
         {/* Description */}
         {collection.description && (
-          <p className='text-sm text-ink-muted -mt-3 max-w-2xl'>
+          <p className='text-sm text-muted-foreground -mt-3 max-w-2xl'>
             {collection.description}
           </p>
         )}
@@ -115,7 +116,7 @@ export function CollectionSection({
         {distinctCategories.length > 0 && (
           <div className='flex flex-wrap gap-2 overflow-x-auto hide-scrollbar py-1'>
             <Button
-              variant={activeCategory === "all" ? "primary" : "secondary"}
+              variant={activeCategory === "all" ? "default" : "secondary"}
               size='sm'
               data-slug='all'
               onClick={handleCategoryClick}
@@ -126,7 +127,7 @@ export function CollectionSection({
             {distinctCategories.map(cat => (
               <Button
                 key={cat.slug}
-                variant={activeCategory === cat.slug ? "primary" : "secondary"}
+                variant={activeCategory === cat.slug ? "default" : "secondary"}
                 size='sm'
                 data-slug={cat.slug}
                 onClick={handleCategoryClick}

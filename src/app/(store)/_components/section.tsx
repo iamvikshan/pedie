@@ -1,10 +1,12 @@
-import { Button } from "@components/ui/banned-button"
+import { buttonVariants } from "@/components/ui/button"
+import Link from "next/link"
+import { cn } from "@utils/cn"
 import { TbArrowRight } from "react-icons/tb"
 import type { ReactNode } from "react"
 
 type SectionProps = {
   title: ReactNode | string
-  subtitle?: string // <-- NEW
+  subtitle?: string
   actionLink?: string
   actionLabel?: string
   headerContent?: ReactNode
@@ -22,15 +24,13 @@ export function Section({
   return (
     <section className='w-full pedie-container py-8 md:py-12'>
       <div className='mb-6 flex flex-col gap-5 md:flex-row md:items-end md:justify-between'>
-        {/* Left Side: Titles + Custom Content */}
         <div className='flex flex-col items-start gap-4 xl:flex-row xl:items-center xl:gap-8'>
           <div className='flex flex-col'>
-            <h2 className='text-2xl font-extrabold tracking-tight text-ink md:text-3xl'>
+            <h2 className='text-2xl font-extrabold tracking-tight text-foreground md:text-3xl'>
               {title}
             </h2>
-            {/* THE SUBTITLE SLOT */}
             {subtitle && (
-              <p className='mt-2 text-base text-ink-muted md:text-lg'>
+              <p className='mt-2 text-base text-muted-foreground md:text-lg'>
                 {subtitle}
               </p>
             )}
@@ -40,17 +40,16 @@ export function Section({
 
         {/* Desktop View All Button */}
         {actionLink && (
-          <Button
+          <Link
             href={actionLink}
-            variant='ghost'
-            size='sm'
-            className='hidden md:inline-flex text-sm font-bold hover:text-primary shrink-0'
-            trailingIcon={
-              <TbArrowRight className='h-4 w-4 transition-transform group-hover:translate-x-1' />
-            }
+            className={cn(
+              buttonVariants({ variant: "ghost", size: "sm" }),
+              "hidden md:inline-flex text-sm font-bold hover:text-primary shrink-0 gap-1 group",
+            )}
           >
             {actionLabel}
-          </Button>
+            <TbArrowRight className='size-4 transition-transform group-hover:translate-x-1' />
+          </Link>
         )}
       </div>
 
@@ -58,17 +57,16 @@ export function Section({
 
       {/* Mobile View All Button */}
       {actionLink && (
-        <Button
+        <Link
           href={actionLink}
-          variant='secondary'
-          size='md'
-          className='w-full mt-6 md:hidden'
-          trailingIcon={
-            <TbArrowRight className='h-4 w-4 transition-transform group-hover:translate-x-1' />
-          }
+          className={cn(
+            buttonVariants({ variant: "secondary" }),
+            "w-full mt-6 md:hidden flex items-center justify-center gap-1 group",
+          )}
         >
           {actionLabel} {title}
-        </Button>
+          <TbArrowRight className='size-4 transition-transform group-hover:translate-x-1' />
+        </Link>
       )}
     </section>
   )

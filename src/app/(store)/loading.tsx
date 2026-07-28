@@ -11,22 +11,19 @@ export default function GlobalLoading() {
         <div className='animate-pulse'>
           <Logo
             variant='full'
-            iconClassName='h-16 w-16'
+            iconClassName='size-16'
             textClassName='text-4xl'
-            className='pointer-events-none' // Prevents clicking the logo while the page is loading
+            className='pointer-events-none'
           />
         </div>
 
         {/* Sleek Minimalist Loading Bar */}
-        <div className='relative h-1.5 w-32 overflow-hidden rounded-full bg-surface-variant/60 shadow-inner'>
-          {/* Base pulsing glow */}
+        <div className='relative h-1.5 w-32 overflow-hidden rounded-full bg-muted/60 shadow-inner'>
           <div className='absolute left-0 top-0 h-full w-full animate-pulse rounded-full bg-primary/20' />
-          {/* Active progress indicator */}
           <div className='absolute left-0 top-0 h-full w-1/2 rounded-full bg-primary animate-pulse' />
         </div>
 
-        {/* Subtle loading text to reassure the user */}
-        <span className='text-xs font-bold uppercase tracking-widest text-ink-muted animate-pulse'>
+        <span className='text-xs font-bold uppercase tracking-widest text-muted-foreground animate-pulse'>
           Loading...
         </span>
       </div>

@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useMemo, useCallback } from "react"
-import { Input } from "@components/ui/inputs/field"
+import { Input } from "@/components/ui/input"
 
 type RangeSliderProps = {
   min: number
@@ -123,8 +123,8 @@ export function RangeSlider({
   // We abstract the huge CSS string for the native webkit/moz thumbs to keep the JSX clean
   const thumbStyles = `
     absolute top-1/2 -translate-y-1/2 left-0 w-full appearance-none bg-transparent pointer-events-none 
-    [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-surface [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-primary [&::-webkit-slider-thumb]:shadow-sm [&::-webkit-slider-thumb]:cursor-pointer 
-    [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-surface [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-primary [&::-moz-range-thumb]:shadow-sm [&::-moz-range-thumb]:cursor-pointer
+    [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-card [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-primary [&::-webkit-slider-thumb]:shadow-sm [&::-webkit-slider-thumb]:cursor-pointer 
+    [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-card [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-primary [&::-moz-range-thumb]:shadow-sm [&::-moz-range-thumb]:cursor-pointer
   `
 
   return (
@@ -132,8 +132,8 @@ export function RangeSlider({
       {/* 1. Dual Number Inputs (True Flex Layout) */}
       <div className='flex items-center justify-between gap-3'>
         {/* Min Input */}
-        <div className='group flex flex-1 items-center gap-2 rounded-xl border-2 border-border bg-surface px-3 py-2 transition-all focus-within:border-primary'>
-          <span className='pointer-events-none shrink-0 select-none text-[10px] font-bold uppercase tracking-wider text-ink-muted transition-colors group-focus-within:text-primary'>
+        <div className='group flex flex-1 items-center gap-2 rounded-xl border-2 border-border bg-card px-3 py-2 transition-all focus-within:border-primary'>
+          <span className='pointer-events-none shrink-0 select-none text-[10px] font-bold uppercase tracking-wider text-muted-foreground transition-colors group-focus-within:text-primary'>
             Min
           </span>
           <Input
@@ -144,7 +144,7 @@ export function RangeSlider({
             onChange={handleMinTextChange}
             onBlur={handleInputCommit}
             onKeyDown={handleKeyDown}
-            className='hide-spin-button w-full border-none bg-transparent p-0 text-sm font-semibold text-ink outline-none focus:ring-0'
+            className='hide-spin-button w-full border-none bg-transparent p-0 text-sm font-semibold text-foreground outline-none focus:ring-0'
             aria-label='Minimum price'
           />
         </div>
@@ -152,8 +152,8 @@ export function RangeSlider({
         <div className='h-[2px] w-3 shrink-0 rounded-full bg-border' />
 
         {/* Max Input */}
-        <div className='group flex flex-1 items-center gap-2 rounded-xl border-2 border-border bg-surface px-3 py-2 transition-all focus-within:border-primary'>
-          <span className='pointer-events-none shrink-0 select-none text-[10px] font-bold uppercase tracking-wider text-ink-muted transition-colors group-focus-within:text-primary'>
+        <div className='group flex flex-1 items-center gap-2 rounded-xl border-2 border-border bg-card px-3 py-2 transition-all focus-within:border-primary'>
+          <span className='pointer-events-none shrink-0 select-none text-[10px] font-bold uppercase tracking-wider text-muted-foreground transition-colors group-focus-within:text-primary'>
             Max
           </span>
           <Input
@@ -164,7 +164,7 @@ export function RangeSlider({
             onChange={handleMaxTextChange}
             onBlur={handleInputCommit}
             onKeyDown={handleKeyDown}
-            className='hide-spin-button w-full border-none bg-transparent p-0 text-sm font-semibold text-ink outline-none focus:ring-0'
+            className='hide-spin-button w-full border-none bg-transparent p-0 text-sm font-semibold text-foreground outline-none focus:ring-0'
             aria-label='Maximum price'
           />
         </div>
@@ -182,6 +182,8 @@ export function RangeSlider({
         />
 
         {/* Min Thumb */}
+        {/* INTENTIONAL: Dual-thumb HTML5 range input primitive */}
+        {/* oxlint-disable-next-line react/forbid-elements */}
         <input
           type='range'
           min={min}
@@ -195,6 +197,8 @@ export function RangeSlider({
         />
 
         {/* Max Thumb */}
+        {/* INTENTIONAL: Dual-thumb HTML5 range input primitive */}
+        {/* oxlint-disable-next-line react/forbid-elements */}
         <input
           type='range'
           min={min}
