@@ -12,7 +12,7 @@
     }
   },
   "runArgs": ["--network=host"],
-  "forwardPorts": [54321, 54322, 54323, 54324, 3000],
+  "forwardPorts": [54321, 54322, 54323, 54324, 3000, 20128],
   "portsAttributes": {
     "54321": {
       "label": "API / Kong",
@@ -56,11 +56,27 @@
         "usernamehw.errorlens",
         "tamasfe.even-better-toml",
         "Supabase.vscode-supabase-extension",
-        "Bito.Bito",
         "TypeScriptTeam.native-preview",
         "eamodio.gitlens",
         "oxc.oxc-vscode",
-        "github.vscode-github-actions"
+        "github.vscode-github-actions",
+        "steoates.autoimport",
+        "naumovs.color-highlight",
+        "vivaxy.vscode-conventional-commits",
+        "mikestead.dotenv",
+        "jmkrivocapich.drawfolderstructure",
+        "vincaslt.highlight-matching-tag",
+        "kisstkondoros.vscode-gutter-preview",
+        "wix.vscode-import-cost",
+        "oderwat.indent-rainbow",
+        "stringham.move-ts",
+        "PulkitGangwar.nextjs-snippets",
+        "christian-kohler.path-intellisense",
+        "YoavBls.pretty-ts-errors",
+        "mtxr.sqltools",
+        "imgildev.vscode-nextjs-generator",
+        "bradlc.vscode-tailwindcss",
+        "frenco.vscode-vercel"
       ]
     }
   },

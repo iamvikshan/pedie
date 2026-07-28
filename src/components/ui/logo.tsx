@@ -1,5 +1,4 @@
 import Link from "next/link"
-import { useMemo } from "react"
 
 const svgBaseStyle: React.CSSProperties = {
   fillRule: "evenodd",
@@ -70,14 +69,12 @@ export function LogoIcon({
   className?: string
   style?: React.CSSProperties
 }) {
-  const mergedStyle = useMemo(() => ({ ...svgBaseStyle, ...style }), [style])
-
   return (
     <svg
       viewBox='0 0 1000 1000'
       className={className}
       xmlns='http://www.w3.org/2000/svg'
-      style={mergedStyle}
+      style={{ ...svgBaseStyle, ...style }}
     >
       <circle cx='500' cy='383.417' r='116.583' style={strokeStyle} />
       <path

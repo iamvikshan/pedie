@@ -1,3 +1,4 @@
+/* eslint-disable */
 // @ts-nocheck
 /**
  * Generate `src/schemas/supazod.ts` (Zod schemas) from a Supabase types file.

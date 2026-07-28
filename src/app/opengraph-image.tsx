@@ -89,7 +89,11 @@ const badgesRowStyle: React.CSSProperties = {
   gap: "16px",
 }
 
-function badgeStyle(bg: string, color: string, border: string): React.CSSProperties {
+function badgeStyle(
+  bg: string,
+  color: string,
+  border: string,
+): React.CSSProperties {
   return {
     background: bg,
     padding: "8px 20px",
@@ -115,31 +119,34 @@ export default function OgImage() {
 
       <div style={contentCardStyle}>
         <div style={logoSqStyle}>
-          <svg
-            viewBox='0 0 1000 1000'
-            style={svgStyle}
-          >
+          <svg viewBox='0 0 1000 1000' style={svgStyle}>
             <circle cx='500' cy='383.417' r='116.583' />
             <path d='M694.308,272.295c17.878,32.009 28.07,68.885 28.07,108.123c0,122.644 -99.571,222.215 -222.215,222.215c-42.72,0 -82.641,-12.081 -116.529,-33.01l0,166.165c0,58.548 -47.463,106.01 -106.01,106.01l-0,-463.306l0.333,0c1.036,-121.759 100.206,-220.289 222.207,-220.289c32.97,0 64.272,7.196 92.421,20.101' />
           </svg>
         </div>
 
-        <div style={titleStyle}>
-          Pedie
-        </div>
+        <div style={titleStyle}>Pedie</div>
 
-        <div style={taglineStyle}>
-          Quality Refurbished Electronics in Kenya
-        </div>
+        <div style={taglineStyle}>Quality Refurbished Electronics in Kenya</div>
 
         <div style={badgesRowStyle}>
-          <div style={badgeStyle(BADGE_DIM_BG, BADGE_DIM_COLOR, BADGE_DIM_BORDER)}>
+          <div
+            style={badgeStyle(BADGE_DIM_BG, BADGE_DIM_COLOR, BADGE_DIM_BORDER)}
+          >
             50-Point Inspected
           </div>
-          <div style={badgeStyle(BADGE_GREEN_BG, BADGE_GREEN_COLOR, BADGE_GREEN_BORDER)}>
+          <div
+            style={badgeStyle(
+              BADGE_GREEN_BG,
+              BADGE_GREEN_COLOR,
+              BADGE_GREEN_BORDER,
+            )}
+          >
             3-Month Warranty
           </div>
-          <div style={badgeStyle(BADGE_DIM_BG, BADGE_DIM_COLOR, BADGE_DIM_BORDER)}>
+          <div
+            style={badgeStyle(BADGE_DIM_BG, BADGE_DIM_COLOR, BADGE_DIM_BORDER)}
+          >
             Nationwide Delivery
           </div>
         </div>

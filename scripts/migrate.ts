@@ -339,25 +339,6 @@ async function runRestore(supabaseOnly = false): Promise<void> {
       "Recreated ~/.hermes/skills/pedie-agents -> workspace/.agents symlink.",
     )
   }
-
-  // Clone evershop repo fresh into .gossip/evershop/ (public repo, no backup needed).
-  // Always pull a clean copy since the remote is the source of truth.
-  const gossipDir = `${workspaceDir}/.gossip`
-  const evershopDir = `${gossipDir}/evershop`
-  console.log("Refreshing evershop repo into .gossip/evershop/...")
-  Bun.spawnSync(["rm", "-rf", evershopDir])
-  const cloneResult = Bun.spawnSync(
-    ["git", "clone", EVERSHOP_REPO, evershopDir],
-    { stdout: "inherit", stderr: "inherit" },
-  )
-  if (!cloneResult.success) {
-    console.warn(
-      "Warning: Failed to clone evershop repo. You can clone manually later.",
-    )
-  } else {
-    console.log("Evershop repo cloned successfully.")
-  }
-
   console.log("Workspace migration restore completed successfully!")
 }
 

@@ -6,6 +6,28 @@ description:
 tags: [log, audit, ingestion, maintenance]
 ---
 
+## [2026-07-28] fix | notification_log_outbox idempotency
+
+- **Root cause:** `ALTER TABLE ADD CONSTRAINT` inside
+  `DO $$ ... EXCEPTION WHEN duplicate_object` blocks does not catch constraint
+  duplicates on Postgres 17 — the exception never fires for constraint existence
+  errors.
+- **Fix applied:** Replaced the 3 offending blocks in
+  `supabase/migrations/20260724170000_notification_log_outbox.sql` with
+  `pg_constraint` existence checks (matching the pattern already used in
+  `idempotent_schema_snapshot.sql`).
+- **Verification:** `bunx supabase db push` applied all 12 pending migrations
+  cleanly; second run reports `Remote database is up to date` — idempotency
+  confirmed.
+
+## [2026-07-28] ingest | idempotent_migrations_plan
+
+Created `.gossip/idempotent_migrations_PLAN.md` investigating migration
+idempotency for remote Supabase project apply issues. Analyzed existing
+patterns, identified gaps (column additions without checks, constraint/index
+guards, grant handling), provided checklist for new migrations, and outlined
+immediate actions to fix remote apply failures.
+
 ## [2026-07-28] lint | storefront oxlint audit and remediation plan
 
 - **Storefront Oxlint Audit**: Audited `src/app/(store)` domain against Pedie
