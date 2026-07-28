@@ -318,6 +318,19 @@
         "react/forbid-elements": "off",
       },
     },
+    // Config files with inherently dynamic parameters (lint-staged receives
+    // `filenames` and `filePath` from the CLI as untyped strings, and Node
+    // stdlib methods return typed-as-any results under strict tsconfig rules).
+    {
+      "files": [".lintstagedrc.mjs"],
+      "rules": {
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-return": "off",
+        "typescript/no-unsafe-argument": "off",
+      },
+    },
     // Next.js reserves these filenames; they are neither camelCase nor
     // kebab-case by our convention but are mandated by the framework.
     {

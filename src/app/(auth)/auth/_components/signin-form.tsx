@@ -1,11 +1,11 @@
 "use client"
 
 import { GoogleIcon } from "@/app/(auth)/auth/_components/google-icon"
-import { Input } from "@/components/ui/inputs/field"
+import { Input } from "@/components/ui/input"
 import { config, getSiteUrl } from "@/config"
 import { claimGuestOrders } from "@lib/actions/order-claim"
 import { Alert } from "@components/ui/alert"
-import { Button } from "@components/ui/banned-button"
+import { Button } from "@/components/ui/button"
 import { createClient } from "@lib/supabase/client"
 import { Turnstile } from "@marsidev/react-turnstile"
 import { useRouter } from "next/navigation"
@@ -54,7 +54,6 @@ export function SignInForm({
 
           const claimResult = await claimGuestOrders()
           if (!claimResult.success) {
-            // INTENTIONAL: claim failure is best-effort; auth succeeded, so proceed.
             console.warn("Guest order claim failed post-signin", {
               error: claimResult.error,
               context: { function: "SignInForm.handleEmailSignIn" },
@@ -63,7 +62,11 @@ export function SignInForm({
 
           router.push(redirectTo ?? "/")
           router.refresh()
-        } catch {
+        } catch (err) {
+          console.error({
+            error: err,
+            context: { function: "SignInForm.handleEmailSignIn" },
+          })
           setError("Invalid email or password")
           setLoading(false)
         }
@@ -86,7 +89,7 @@ export function SignInForm({
   }, [redirectTo])
 
   return (
-    <div className='space-y-6'>
+    <div className='flex flex-col gap-6'>
       {/* Google Sign In */}
       <Button
         onClick={handleGoogleSignIn}
@@ -100,16 +103,16 @@ export function SignInForm({
 
       <div className='flex items-center gap-4'>
         <div className='flex-1 border-t border-border' />
-        <span className='text-xs text-ink-muted'>or</span>
+        <span className='text-xs text-muted-foreground'>or</span>
         <div className='flex-1 border-t border-border' />
       </div>
 
       {/* Email Sign In */}
-      <form onSubmit={handleEmailSignIn} className='space-y-4'>
+      <form onSubmit={handleEmailSignIn} className='flex flex-col gap-4'>
         <div>
           <label
             htmlFor='identifier'
-            className='block text-sm font-medium text-ink mb-1'
+            className='block text-sm font-medium text-foreground mb-1'
           >
             Email
           </label>
@@ -128,7 +131,7 @@ export function SignInForm({
         <div>
           <label
             htmlFor='password'
-            className='block text-sm font-medium text-ink mb-1'
+            className='block text-sm font-medium text-foreground mb-1'
           >
             Password
           </label>
@@ -169,9 +172,11 @@ export function SignInForm({
 
         <Button
           type='submit'
-          variant='primary'
-          className='w-full'
+          variant='default'
+          size='lg'
+          loading={loading}
           disabled={loading || (!!turnstileSiteKey && !captchaToken)}
+          className='w-full'
         >
           {loading ? "Signing in..." : "Sign In"}
         </Button>

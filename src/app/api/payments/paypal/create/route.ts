@@ -4,13 +4,13 @@ import {
   getOrderCallerKey,
   ownsOrder,
   resolveOrderCaller,
-} from "@lib/order-ownership.server"
+} from "@/lib/helpers/orderOwnership.server"
 import { createPayPalOrder, getApprovalUrl } from "@lib/payments/paypal"
 import { createRateLimiter } from "@lib/security/rateLimit"
 import { createAdminClient } from "@lib/supabase/admin"
 import { NextResponse } from "next/server"
 import { Effect } from "@/lib/effect"
-import { z, publicOrdersRowSchema } from "@schemas/supazod"
+import { publicOrdersRowSchema } from "@schemas/supazod"
 
 const rateLimiter = createRateLimiter("paypal-create", {
   requests: 5,
@@ -45,19 +45,18 @@ export async function POST(request: Request) {
       }
 
       const json: unknown = yield* Effect.promise(() => request.json())
-      const parsedBody = z
-        .object({
-          order_id: publicOrdersRowSchema.shape.id,
-        })
-        .safeParse(json)
-
-      if (!parsedBody.success) {
+      const raw =
+        typeof json === "object" && json !== null
+          ? (json as Record<string, unknown>)
+          : null
+      const parsedId = publicOrdersRowSchema.shape.id.safeParse(raw?.order_id)
+      if (!parsedId.success) {
         return NextResponse.json(
           { error: "order_id is required" },
           { status: 400 },
         )
       }
-      const { order_id } = parsedBody.data
+      const order_id = parsedId.data
 
       const order = yield* Effect.promise(() => getOrderById(order_id))
       if (!order || !ownsOrder(order, caller)) {

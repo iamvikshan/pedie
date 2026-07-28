@@ -439,6 +439,7 @@ Below is the directory tree of tracked files in this repository:
 |   |       |-- input-group.tsx
 |   |       |-- input.test.tsx
 |   |       |-- input.tsx
+|   |       |-- label.tsx
 |   |       |-- list-tile.tsx
 |   |       |-- logo.tsx
 |   |       |-- overlay.tsx
@@ -622,5 +623,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-113 directories, 498 files
+113 directories, 499 files
 ```

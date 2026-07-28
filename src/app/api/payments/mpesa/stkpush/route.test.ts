@@ -3,7 +3,7 @@ import {
   getOrderCallerKey,
   ownsOrder,
   type OrderCaller,
-} from "@lib/order-ownership"
+} from "@helpers/orderOwnership"
 
 const USER_ID = "22222222-2222-4222-8222-222222222222"
 const ORDER_ID = "11111111-1111-4111-8111-111111111111"
@@ -11,8 +11,8 @@ const SESSION_ID = "33333333-3333-4333-8333-333333333333"
 
 // Force the real rate limiter into its no-op (allow-all) path so the
 // mocked createRateLimiter import is not required for determinism.
-delete process.env.UPSTASH_REDIS_REST_URL
-delete process.env.UPSTASH_REDIS_REST_TOKEN
+process.env.UPSTASH_REDIS_REST_URL = undefined as unknown as string
+process.env.UPSTASH_REDIS_REST_TOKEN = undefined as unknown as string
 
 let capturedUpdate: Record<string, unknown> | null = null
 let stkPushArgs: { phone: string; amount: number; orderId: string } | null =
@@ -106,7 +106,7 @@ beforeAll(async () => {
     })),
   }))
 
-  await mock.module("@lib/order-ownership.server", () => ({
+  await mock.module("@helpers/orderOwnership.server", () => ({
     getOrderCallerKey,
     ownsOrder,
     resolveOrderCaller: mock(() => Promise.resolve(activeCaller)),

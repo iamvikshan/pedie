@@ -1,10 +1,12 @@
 "use server"
 
 import { sendOrderPaymentConfirmation } from "@lib/email/payment-confirmation"
-import { ownsOrder, resolveOrderCaller } from "@lib/order-ownership.server"
+import {
+  ownsOrder,
+  resolveOrderCaller,
+} from "@/lib/helpers/orderOwnership.server"
 import { createAdminClient } from "@lib/supabase/admin"
-import { z } from "@schemas/supazod"
-
+import { publicOrdersRowSchema } from "@schemas/supazod"
 type ResendResponse =
   | { success: true }
   | { success: false; error: string; retryAfterSeconds?: number }
@@ -24,7 +26,7 @@ const MAX_CUSTOMER_RESENDS = 3
 export async function resendPaymentReceipt(
   orderId: string,
 ): Promise<ResendResponse> {
-  const parsed = z.uuid().safeParse(orderId)
+  const parsed = publicOrdersRowSchema.shape.id.safeParse(orderId)
   if (!parsed.success) return { success: false, error: "Invalid order." }
 
   const caller = await resolveOrderCaller()
