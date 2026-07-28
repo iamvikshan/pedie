@@ -83,7 +83,7 @@
     "oxlint-tsgolint": "^7.0.2001",
     "postgres": "^3.4.9",
     "react-email": "^6.9.1",
-    "supabase": "^2.109.1",
+    "supabase": "^2.110.0",
     "supazod": "^4.5.0",
     "tailwindcss": "^4.3.3"
   },
