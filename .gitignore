@@ -57,4 +57,4 @@ scripts/extract_legacy.ts
 .opencode/
 opencode.json
 .cursor
-conversation_history/
+conversation_history/src/app/shadcn-sinkhole.css

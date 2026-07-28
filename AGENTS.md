@@ -1,58 +1,28 @@
 > [!IMPORTANT]
 >
-> **ACTIVE DEVELOPMENT: Storefront UI Layer.** `.eslintignore` and
-> `tsconfig.dev.json` define paths currently bypassed during migration.
+> **ACTIVE DEVELOPMENT: admin Layer (elpida).**
 >
 > - **Sources of Truth:** Database schema (`src/schemas/supazod.ts`), backend
->   utility layer (`src/lib/`), and the Phase 4 Roadmap.
-> - **Ignored Contexts:** Admin layer (`src/app/_admin/`, `src/lib/admin/`,
->   `src/lib/actions/admin/`, `src/lib/data/admin/`) is entirely out of scope.
+>   utility layer (`src/lib/admin`),
+>   [openwiki/architecture/admin.md](./openwiki/architecture/admin.md), and the
+>   [ROADMAP.md](./ROADMAP.md).
+> - **Ignored Contexts:** Account layer (`src/app/_account`) is entirely out of
+>   scope.
 > - **Zero Aliasing Rule:** UI components consume raw database row types (e.g.
 >   `PublicVwStorefrontPlpRow`) or strict generic subsets. Legacy wrapper types
 >   (`Listing`, `Product`) are forbidden.
-> - **Validation Rules:** CI scope is gated via `tsconfig.dev.json` and
->   `.eslintignore`. Paths are removed incrementally as UI rebuilds complete.
 
 # Pedie Core — Project Instructions for Agents
 
 Refurbished electronics e-commerce platform built on Next.js + Supabase + Zod +
 EffectJS. All operations and development adhere to the protocols below.
 
-## Wiki & Rules Architecture
-
-- **`openwiki/*` (Context Layer)**: Provides codebase context, architecture
-  overviews, sitemaps, domain concepts, runbooks, and generated documentation.
-  - **The docs are alive.** Agents may hand-edit `openwiki/*` and are
-    **encouraged to fix drift on contact** — a page that contradicts the code is
-    a bug, and the agent that noticed it is the one that fixes it. Read
-    `openwiki/INSTRUCTIONS.md` first (it defines what the wiki is for), preserve
-    each page's **YAML frontmatter** (`type`, `title`, `description`, `tags` —
-    openwiki auto-indexes from it), and keep the edit grounded in the code you
-    just read rather than in prose you assumed.
-  - **Generated vs hand-authored.** `openwiki/tree.md` and the pipeline-produced
-    survey pages are regenerated — do not hand-edit them; fire
-    `openwiki code --update --print` (fire-and-forget) and read the codebase
-    directly. Hand-authored pages (`openwiki/architecture/admin.md`,
-    `openwiki/architecture/shadcn-migration.md`) are living specs: edit them
-    **inline**, and record dated entries in their `§Amendments` / `§Deferments`
-    sections so the numbered decisions stay readable.
-  - **`openwiki/log.md`** is **strictly reverse-chronological — newest entry
-    first**: always **prepend** a new `## [YYYY-MM-DD] …` block directly under
-    the `**TL;DR**` line; never append to the bottom. It logs:
-    - Reads from `openwiki/*`, `ROADMAP.md`, and `DESIGN.md`.
-    - Edits to `openwiki/*`, `ROADMAP.md`, `DESIGN.md`, or core decisions.
-    - `openwiki code --update --print` fire-and-forget invocations.
-  - **`ROADMAP.md` is edited inline as we ship** — tick the boxes and rewrite
-    the affected section in place; do **not** append a new milestone block at
-    the bottom for work that belongs to an existing section. The requirement is
-    that a supporting `openwiki/*` page carries the detail the roadmap
-    summarises, so the lean roadmap always has somewhere deeper to point.
-
 ## Operations
 
 ### Query
 
-1. Open `openwiki/index.md`, identify candidate pages.
+1. Read `openwiki/INSTRUCTIONS.md` and `openwiki/index.md`, identify candidate
+   pages.
 2. Read those pages.
 3. Answer from wiki content with clickable markdown links (e.g.
    `[Product Group Topology](file:///workspaces/pedie/openwiki/domain/concepts.md)`).
@@ -106,8 +76,8 @@ All task-level planning, auditing, and execution reporting take place inside
 
 - **Files:** `.ts` → `camelCase.ts`. `.tsx` → `kebab-case.tsx`.
 - **Functions:** `camelCase`, `verbNoun` pattern, short and declarative (e.g.
-  `getOffers`, `createCart`, `deleteOrder`). Verbose names like
-  `getFilteredListingsJson` are forbidden.
+  `getOffers`, `createBag`, `deleteOrder`). Verbose names like
+  `getFilteredOrdersJson` are forbidden.
 - **Constants:** `UPPER_SNAKE_CASE`.
 - **Database objects:** `snake_case`.
 
@@ -325,9 +295,6 @@ existing patterns. No bulk rewrites.
 - **No UI-Side Enums:** String literal unions and enums in the UI are forbidden.
   Restricted values are defined as Postgres ENUMs, generated into SupaZod, and
   inferred by the frontend.
-- **Sourcing Airlock:** Scraped Offer data is held transiently in-memory during
-  Server Actions, inserted as `draft` Offers for human triage — unverified
-  scraper inputs are kept out of active catalog tables.
 - **Synchronous Actions:** Ingestion and scraping run synchronously inside
   Next.js Server Actions via Firecrawl REST calls. External background queues,
   cron jobs, and tasks (Celery, BullMQ) are forbidden.
@@ -397,8 +364,8 @@ existing patterns. No bulk rewrites.
   or any Zod primitive when a supazod schema provides the type is forbidden. The
   generated schemas are trusted absolutely. If supazod is wrong, the generation
   pipeline is fixed — hand-patching is banned.
-- **JSON Airlock Abuse:** Treating known-structure data as `jsonb` to avoid
-  proper typing is forbidden. Only `offers.metadata` and
+- **JSON `any`/ `unknown` Abuse:** Treating known-structure data as `jsonb` to
+  avoid proper typing is forbidden. Only `offers.metadata` and
   `orders.payment_metadata` are authorized JSONB columns. All other JSONB is
   corrected at the SQL level.
 - **Inline Primitives:** Hand-rolled buttons, links, and inputs are forbidden.

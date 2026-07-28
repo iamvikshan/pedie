@@ -6,10 +6,50 @@ description:
 tags: [log, audit, ingestion, maintenance]
 ---
 
-# Chronological Operations Log
+## [2026-07-28] lint | storefront oxlint audit and remediation plan
 
-**TL;DR**: Chronological log of documentation ingestion, updates, and lint
-audits.
+- **Storefront Oxlint Audit**: Audited `src/app/(store)` domain against Pedie
+  AGENTS.md invariants, identifying 26 violations across 17 files.
+- **Gossip Blueprinting**: Created
+  [.gossip/STORE_LINT_AUDIT_AND_PLAN.md](file:///workspaces/pedie/.gossip/STORE_LINT_AUDIT_AND_PLAN.md)
+  breaking down findings into 4 actionable remediation packages (`zod` import
+  map, forbidden inline elements, react performance memoization, legacy token
+  purging).
+
+## [2026-07-27] update | shadcn migration inventory
+
+- **Migration Inventory Updated**: Cleaned up the `Remaining inventory` table in
+  `openwiki/architecture/shadcn-migration.md` after recent input primitive
+  deletions and replacements.
+
+## [2026-07-27] lint | storefront migration to base ui and maia tokens
+
+- **Base UI Primitives Migration**: Replaced Radix UI (`separator`, `slider`)
+  and imposter components (`radio`, `search-field`) with canonical Base UI
+  `@base-ui/react` primitives (`separator.tsx`, `field.tsx`, `select.tsx`,
+  `slider.tsx`, `radio-group.tsx`).
+- **Legacy Tokens Purged**: Replaced `text-ink`, `text-ink-muted`, `bg-surface`,
+  `bg-surface-variant`, `bg-error-bg`, `bg-success-bg`, `bg-info-bg`,
+  `bg-warning-bg` with Maia contract tokens across `src/app/(store)`,
+  `src/app/_account`, and `src/components`.
+- **Banned Files Deleted**: Deleted `banned-button.tsx` and `banned-badge.tsx`.
+  100% of storefront and account routes now consume canonical `Button`, `Badge`,
+  and `buttonVariants` primitives.
+- **Verification**: Passed `bun test` (**273 pass, 0 fail**) and `bun run f`
+  (`oxfmt` clean).
+
+## [2026-07-27] update | quickstart backlog cleanup
+
+- **Backlog refinement**: Promoted Admin Console Documentation to complete and
+  updated UI Transition Gate reference to link to the corresponding architecture
+  pages in `openwiki/quickstart.md`.
+
+- **`ROADMAP.md` updated inline** with enforcement items.
+- **`openwiki/quickstart.md` backlog promoted/updated**: Admin docs in progress,
+  new UI Transition Gate documentation added, strict logic guard documentation
+  added via quickstart.
+- **`openwiki/index.md` frontmatter/schema migration** to comply with standard
+  OKF.
 
 ## [2026-07-26] ingest | conventions codified into oxlint, guards and CI
 
@@ -101,7 +141,7 @@ oxlint rules are now verifiable locally, with real `file:line:col` output and
 honest exit codes. `AGENTS.md` and `.agents/skills/pedie/SKILL.md` updated; the
 old "absorb the panic" wrapper is retired.
 
-**Baseline captured on `feat/elpida-shadcn`:** tsgo 0 errors, oxfmt clean,
+**Baseline captured on `feat/elpida-shadcn`:** tsc 0 errors, oxfmt clean,
 `bun test` 227 pass / 2 pre-existing storefront failures, oxlint 3 errors — two
 of which are a real config bug (below).
 

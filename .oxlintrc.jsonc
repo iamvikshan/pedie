@@ -36,6 +36,7 @@
     "next-env.d.ts",
     ".agents/**",
     "node_modules/**",
+    "src/app/_account/**",
   ],
   "rules": {
     "eslint/no-void": ["error", { "allowAsStatement": true }],
@@ -96,7 +97,7 @@
           },
           {
             "group": ["**/banned-*", "**/banned/**", "@app-types/banned/**"],
-            "message": "banned-* is legacy kept alive only for existing call sites. New code uses the shadcn Base UI primitive (or the supazod-derived type). See openwiki/architecture/shadcn-migration.md.",
+            "message": "banned-* is legacy kept alive only for existing call sites. New code uses the shadcn (maia style) primitive (or the supazod-derived type). See openwiki/architecture/shadcn-migration.md.",
           },
         ],
       },

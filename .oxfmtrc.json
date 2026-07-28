@@ -31,8 +31,17 @@
     "*.webp",
     "*.pptx",
     "types/supabase.ts",
-    ".agents/skills/impeccable/",
-    ".agents/skills/ponytail/",
+    ".next/**",
+    "next-env.d.ts",
+    ".agents/**",
+    "!.agents/skills/commit/**",
+    "!.agents/skills/elpida/**",
+    "!.agents/skills/flow/**",
+    "!.agents/skills/pedie/**",
+    "!.agents/skills/publish/**",
+    "!.agents/skills/thalia/**",
+    "node_modules/**",
+    "src/app/_account/**",
     "src/schemas/supazod.ts"
   ]
 }

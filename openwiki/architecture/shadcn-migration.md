@@ -12,11 +12,10 @@ tags: [ui, shadcn, base-ui, primitives, migration, elpida, design-system]
 
 # shadcn Base UI Migration Plan
 
-**Locked:** Base UI (`@base-ui-components/react`) is the **single** headless
-primitive system. shadcn made it the default for new projects in 2026; it is
-v1-stable and ships as one package. We never run two headless libraries in
-parallel — the lone `@radix-ui/react-separator` dep is retired as part of this
-migration.
+**Locked:** Base UI (`@base-ui/react`) is the **single** headless primitive
+system. shadcn made it the default for new projects in 2026; it is v1-stable and
+ships as one package. We never run two headless libraries in parallel — the lone
+`@radix-ui/react-separator` dep is retired as part of this migration.
 
 **Boy-scout rule:** we do not big-bang this. Each time `/elpida` needs a
 primitive, that primitive gets built properly and its legacy counterpart gets
@@ -24,9 +23,20 @@ banned in the same pass.
 
 ---
 
+## Amendments
+
+- [2026-07-27] Mass migration of `inputs/` primitive set to `shadcn/base-ui`
+  counterparts. Legacy files `checkbox.tsx`, `field.tsx`, `form-field.tsx`,
+  `radio.tsx`, `search-field.tsx`, `textarea.tsx` have been removed and replaced
+  by new canonical components in `src/components/ui/`.
+
+## Deferments
+
+---
+
 ## What the bootstrap landed
 
-- `@base-ui-components/react@1.0.0-rc.0` (the v1 `latest` line) +
+- `@base-ui/react@1.0.0-rc.0` (the v1 `latest` line) +
   `class-variance-authority`.
 - **New primitives** in `src/components/ui/`, on standard shadcn token names
   themed to our palette:
@@ -100,11 +110,6 @@ scheduled because it carries the last Radix dep.
 
 | Legacy file                                                                                                                                                                     | Call sites | Base UI part        | Notes                                                                                                             |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `inputs/field.tsx`, `inputs/form-field.tsx`                                                                                                                                     | ~10        | `Field`             | shadcn Field/FieldLabel/FieldError — needed by the first real admin form (Units intake).                          |
-| `inputs/checkbox.tsx`                                                                                                                                                           | few        | `Checkbox`          | Bulk-select in data grids.                                                                                        |
-| `inputs/radio.tsx`                                                                                                                                                              | few        | `RadioGroup`        |                                                                                                                   |
-| `inputs/textarea.tsx`                                                                                                                                                           | few        | (styled element)    | No headless part needed.                                                                                          |
-| `inputs/search-field.tsx`                                                                                                                                                       | 2          | (composition)       | Storefront search bar + admin grid search; keep the shell pattern.                                                |
 | `separator.tsx`                                                                                                                                                                 | admin      | `Separator`         | **Scheduled** — swapping this retires `@radix-ui/react-separator` and completes single-system.                    |
 | `alert.tsx`                                                                                                                                                                     | few        | (styled element)    | shadcn Alert is markup-only.                                                                                      |
 | `overlay.tsx`, `glass-drawer.tsx`, `glass-dock.tsx`                                                                                                                             | storefront | `Dialog`, `Popover` | Storefront-flavoured; convert during the storefront rebrand, not before.                                          |

@@ -133,7 +133,7 @@ case the toolchain is fine and you can ignore the rest of this section — or it
 dies with **exit 134** and a panic in `oxc_allocator`. Only then does the next
 subsection concern you.
 
-The local gate is **`bun lint`** + **`bun types`** (tsgo) + **`bun test`** +
+The local gate is **`bun lint`** + **`bun types`** (tsc) + **`bun test`** +
 **`bun guards`**, or just **`bun check`** for the first three. Formatting is
 **`bun run f`** (oxfmt). **Never `git commit --no-verify`.**
 
@@ -228,7 +228,7 @@ $ git diff --stat types/supabase.ts src/schemas/supazod.ts
  types/supabase.ts      |   7 +++++++
  2 files changed, 20 insertions(+)
 
-$ bun types        # tsgo --project tsconfig.dev.json --noEmit
+$ bun types        # tsc --noEmit
 $                  # (silent, exit 0)
 ```
 
@@ -280,9 +280,9 @@ newest-first); other `openwiki/*` are pipeline-generated.
    uncut): list, read-only detail, status transitions, write-RLS hardened to a
    source+target-validated `SECURITY DEFINER` RPC.
 2. **IN PROGRESS: the legacy-primitive ban → shadcn Base UI** on branch
-   `feat/elpida-shadcn`. Bootstrap landed — `@base-ui-components/react` + `cva`,
-   themed `button`/`badge`/`select`, legacy `button`/`badge`/`inputs/dropdown`
-   renamed `banned-*` with all 53 consumers rewritten, `/elpida` migrated as the
+   `feat/elpida-shadcn`. Bootstrap landed — `@base-ui/react` + `cva`, themed
+   `button`/`badge`/`select`, legacy `button`/`badge`/`inputs/dropdown` renamed
+   `banned-*` with all 53 consumers rewritten, `/elpida` migrated as the
    exemplar. **The remaining work + per-primitive recipe live in
    `openwiki/architecture/shadcn-migration.md`** — read that before continuing.
    Still open there: Field/Checkbox/RadioGroup/Textarea, the `separator` swap

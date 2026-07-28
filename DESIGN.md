@@ -12,6 +12,13 @@ compliance:
   admin: "Compliant — reference implementation of this contract."
   storefront: "Legacy — knowingly in violation until its rebrand phase."
 
+headless-system:
+  library: "@base-ui/react (shadcn Base UI, Maia style)"
+  status:
+    "Locked for all new primitives. Legacy @radix-ui dependencies are scheduled
+    for complete removal."
+  icons: "react-icons/tb  exclusively. Lucide is banned."
+
 # ── Primitive ramps (source colors; affix-free hue-stop names) ──────────────
 brand-emerald:
   50: "#eafaec"
@@ -124,11 +131,10 @@ typography:
     lineHeight: 1.5
 
 radius:
-  base: 8px # --radius 0.5rem — the default (admin is a dense tool)
-  legacy-section: 40px # deprecated storefront squircle (until rebrand)
-  legacy-card: 24px # deprecated
-  legacy-input: 16px # deprecated
-  legacy-pill: 9999px # retained for true pills/badges
+  base: 12px # --radius 0.75rem — Maia default soft radius for controls
+  card: 16px # Maia container/card radius
+  section: 24px # Maia section radius
+  pill: 9999px # retained for true pills/badges
 
 spacing:
   xs: 4px
@@ -256,29 +262,82 @@ persistent chrome (sidebars, headers, panels).
 
 ---
 
-## Do's and Don'ts
+## Component Architecture & Control Ergonomics
+
+The `/elpida` back office is built as a high-density, keyboard-driven desktop
+application using **shadcn Base UI (`@base-ui/react`) styled in the Maia visual
+register**. All primitives must adhere to these behavioral and structural rules:
+
+### 1. Button vs. Link Semantics
+
+- **Buttons are actions; Links are navigation.** Never pass an `href` prop to a
+  Button primitive, as Base UI forces `role="button"`, which strips native
+  anchor behaviors (right-click to open in new tab, SEO crawling).
+- For styled navigation, pass button styles to a Next.js link:
+  `<Link href="..." className={buttonVariants({ variant: "outline" })}>`.
+- **Buttons size to content.** Never apply `w-full` or stretch buttons to fill
+  grid cells or flex rows. Alignment is the parent container's responsibility.
+
+### 2. Terse Imperative Labels
+
+Action labels must be short, active, and omit redundant object context. Write
+**"Save"**, not _"Save order status"_. Write **"Update"**, not _"Update unit
+grade"_. Let the visual panel or table row provide the context.
+
+### 3. Focus Ring Integrity (WCAG AA)
+
+Focus indicators must maintain a **3:1 contrast ratio** against both light and
+dark canvases (WCAG 2.1 Success Criterion 1.4.11).
+
+- Always apply focus rings at **100% opacity**:
+  `focus-visible:ring-[3px] focus-visible:ring-ring` (or use the global
+  `@utility focus-ring`).
+- **Never** apply opacity modifiers like `/50` to focus rings (`ring-ring/50`
+  fails AA contrast on pure white and pure black canvases).
+
+### 4. Domain Status Badges (Opacity Tints)
+
+Do not invent arbitrary background tokens (e.g., `success-bg`) for lifecycle
+tracking. Build subtle status badges using native Tailwind opacity modifiers
+against verified semantic state tokens:
+
+- **Light mode:** `bg-success/15 text-success border-success/30`
+- **Dark mode:** `dark:bg-success/20 dark:text-success dark:border-success/30`
+
+### 5. Grid Cell Overflow Protection
+
+Any primitive (Select triggers, Badges, Status labels) rendered inside a dense
+tabular grid (TanStack Table) must include `max-w-full` and label text
+`truncate`. This guarantees that long dynamic database strings (e.g.,
+`"Pending M-Pesa Verification"`) clip cleanly with an ellipsis (`...`) instead
+of expanding cell widths and blowing out table layouts.
+
+---
 
 ### Do
 
 - Resolve every visual value through a **semantic token** (`--primary`,
-  `--card`, `--muted-foreground`), never a raw hex, in component code or
-  Tailwind utilities.
-- Keep the theme in **`src/app/globals.css`** so a single edit rebrands the
-  whole app.
-- Use `font-mono` for all numeric/identifier data.
-- On dark, keep the canvas true-black and lift raised surfaces to near-black.
-- Use emerald **600/700** for green text on light; reserve **500** for fills.
+  `--card`, `--muted-foreground`), never raw hex.
+- Use **`@base-ui/react`** for all new headless primitive behavior.
+- Use **`react-icons/tb`** for all visual symbols, sized cleanly via
+  `[&_svg]:size-4` rules.
+- Keep focus rings at **100% opacity** (`--ring`) to guarantee WCAG AA keyboard
+  navigation contrast.
+- Use `font-mono` for all numeric, financial, and identifier data (KES, SKUs,
+  IMEIs).
+- Ensure all table-cell controls include `truncate` and `max-w-full`.
 
 ### Don't
 
-- Introduce a second source of color truth, or raw hex / legacy `pedie-`
+- Introduce a second source of color truth, raw hex, or legacy `pedie-` utility
   strings.
+- Import `@radix-ui/*`, `lucide-react`, or alternative headless UI libraries.
+- Pass `href` to a `<Button>` or use `button` markup for route navigation.
+- Use `w-full` on buttons or stretch action controls across layout widths.
+- Dilute focus ring visibility with opacity modifiers (`ring-ring/50` is
+  forbidden).
 - Let the storefront import admin code (`lib/admin`, `components/admin`, or the
-  `(elpida)` group) — the import-boundary lint rule forbids it. (See
-  `openwiki/architecture/admin.md` → separation rules.)
-- Use pure `#000` for text areas or `#fff` foreground on dark (halation/glare).
-- Apply glass to persistent admin chrome.
-- Reintroduce the retired `.admin-workspace` monochrome model.
+  `(elpida)` group).
 
 ---
 
