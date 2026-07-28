@@ -318,6 +318,18 @@
         "react/forbid-elements": "off",
       },
     },
+    // Next.js OG images and icons are rendered by Satori, which does not
+    // support CSS custom properties — hex values are mandatory.
+    {
+      "files": [
+        "**/src/app/**/opengraph-image.tsx",
+        "**/src/app/**/twitter-image.tsx",
+        "**/src/app/**/icon.tsx",
+      ],
+      "rules": {
+        "pedie/no-legacy-tokens": "off",
+      },
+    },
     // Config files with inherently dynamic parameters (lint-staged receives
     // `filenames` and `filePath` from the CLI as untyped strings, and Node
     // stdlib methods return typed-as-any results under strict tsconfig rules).

@@ -5,13 +5,6 @@ import type {
   PublicCategoriesRow,
   PublicColorDictionaryRow,
 } from "@schemas/supazod"
-import {
-  publicBrandsRowSchema,
-  publicCategoriesRowSchema,
-  publicColorDictionaryRowSchema,
-  publicConditionGradeSchema,
-  z,
-} from "@schemas/supazod"
 
 export const CATALOG_PAGE_SIZE = 25
 
@@ -175,39 +168,8 @@ export function isLightHex(hex?: string): boolean {
   )
 }
 
-// Facet result shape emitted by get_facet_counts. Types are composed from
-// origin-table supazod schemas (z.pick / z.extend) so there is no frankenstein
-// re-declaration of primitives (AGENTS: Zero Aliasing).
-const brandFacetSchema = publicBrandsRowSchema
-  .pick({ name: true })
-  .extend({ count: z.number() })
-
-const categoryFacetSchema = publicCategoriesRowSchema
-  .pick({ name: true })
-  .extend({ count: z.number() })
-
-const colorFacetSchema = publicColorDictionaryRowSchema
-  .pick({ hex_code: true, is_light: true })
-  .extend({ count: z.number() })
-
-export const availableFiltersSchema = z
-  .object({
-    conditions: z.record(publicConditionGradeSchema, z.number()),
-    brands: z.record(z.string(), brandFacetSchema),
-    categories: z.record(z.string(), categoryFacetSchema),
-    storages: z.record(z.string(), z.number()),
-    colors: z.record(z.string(), colorFacetSchema),
-    attributes: z.record(z.string(), z.record(z.string(), z.number())),
-    discount_status: z.record(z.string(), z.number()),
-    price_range: z.object({
-      min: z.number(),
-      max: z.number(),
-    }),
-    total: z.number(),
-  })
-  .strict()
-
-export type AvailableFilters = z.infer<typeof availableFiltersSchema>
+import type { AvailableFilters } from "@schemas/filters"
+export type { AvailableFilters }
 
 // Minimal facet-option types the sidebar and active-filters actually render.
 // Composed from origin supazod schemas via Pick — no padded rows.

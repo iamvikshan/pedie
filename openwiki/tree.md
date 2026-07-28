@@ -570,6 +570,7 @@ Below is the directory tree of tracked files in this repository:
 |   |-- schemas
 |   |   |-- checkout.test.ts
 |   |   |-- checkout.ts
+|   |   |-- filters.ts
 |   |   |-- offers.test.ts
 |   |   |-- offers.ts
 |   |   |-- payment.test.ts
@@ -623,5 +624,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-113 directories, 499 files
+113 directories, 500 files
 ```
