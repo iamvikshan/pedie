@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "bun db dev-check && NEXT_TELEMETRY_DISABLED=1 REACT_EDITOR=code-insiders next dev --turbopack",
-    "build": "NEXT_TELEMETRY_DISABLED=1 next build",
+    "build": "NEXT_TELEMETRY_DISABLED=1 NODE_OPTIONS=--max-old-space-size=6144 next build --webpack",
     "start": "NEXT_TELEMETRY_DISABLED=1 bun .next/standalone/server.js",
     "test": "bun test",
     "e2e": "playwright test",
@@ -96,7 +96,8 @@
     "zod-validation-error": "4.0.2"
   },
   "engines": {
-    "bun": ">=1.3.14"
+    "bun": ">=1.3.14",
+    "node": ">=22"
   },
   "trustedDependencies": [
     "sharp",
