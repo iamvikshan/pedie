@@ -86,7 +86,7 @@ export function AddToBag({ product, offer }: AddToBagProps) {
         target='_blank'
         rel='noopener noreferrer nofollow'
         className={cn(
-          buttonVariants({ variant: "default", size: "lg", shape: "pill" }),
+          buttonVariants({ variant: "default", size: "lg" }),
           "w-full text-lg h-14 font-bold shadow-md flex items-center justify-center gap-2",
         )}
       >
@@ -103,7 +103,6 @@ export function AddToBag({ product, offer }: AddToBagProps) {
         type='button'
         variant='secondary'
         size='lg'
-        shape='pill'
         loading={isPending}
         disabled={isPending}
         onClick={handleRemove}
@@ -122,7 +121,6 @@ export function AddToBag({ product, offer }: AddToBagProps) {
         type='button'
         variant='secondary'
         size='lg'
-        shape='pill'
         className='w-full opacity-60 text-lg h-14 font-bold'
         disabled
       >
@@ -136,7 +134,6 @@ export function AddToBag({ product, offer }: AddToBagProps) {
       type='button'
       variant='default'
       size='lg'
-      shape='pill'
       loading={isPending}
       disabled={isPending}
       onClick={handleAddToBag}
