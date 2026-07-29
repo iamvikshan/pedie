@@ -53,6 +53,10 @@ state:
   blue-600: "#2563eb"
 
 # ── Semantic tokens (what components reference). Value = [light, dark] ───────
+# CHANGELOG (frontmatter edits are prepended, newest-first):
+# - [2026-07-29] component layer pivoted to coss ui (Cal.com design system on
+#   @base-ui/react): primitives are final, radii adopted from coss, CSS to
+#   sinkhole only. See §Component Architecture.
 semantic:
   background: ["#ffffff", "#000000"] # dark = true-black canvas
   foreground: ["#0d0f0e", "#f7f8f8"]
@@ -131,9 +135,16 @@ typography:
     lineHeight: 1.5
 
 radius:
-  base: 12px # --radius 0.75rem — Maia default soft radius for controls
-  card: 16px # Maia container/card radius
-  section: 24px # Maia section radius
+  # [2026-07-29] Radius scale is now ADOPTED FROM COSS UI (Cal.com design
+  # system) — structure and geometry are theirs; color values remain ours.
+  # The tiers below are the contract; exact coss values are pinned at install
+  # (Group F) and recorded here. Applied consistently per pattern: desktop
+  # left/right sheets use coss's inset-with-rounded-corners treatment
+  # (@coss/p-sheet-2, sheet-with-inset); mobile sheets always bottom-sheet.
+  base: 12px # control radius — coss scale value pinned at install
+  card: 16px # container/card radius
+  section: 24px # section radius
+  sheet-inset: 16px # desktop sheet inset corner radius (coss p-sheet-2)
   pill: 9999px # retained for true pills/badges
 
 spacing:
@@ -239,11 +250,16 @@ shift on value updates.
 
 ## Shape & Radius
 
-`--radius` (`radius.base`, **8px / 0.5rem**) is the default across the admin — a
-tighter, denser register appropriate to a data tool. `legacy-pill` (`9999px`) is
-retained for true pills/badges. The storefront squircle tiers
-(`legacy-section`/`card`/`input`) are **deprecated** and apply only to the
-un-migrated storefront.
+The radius scale is **adopted from coss ui** (Cal.com design system) — geometry
+is theirs, values per the frontmatter `radius:` contract. `radius.base` is the
+default across controls — a tighter, denser register appropriate to a data tool.
+`pill` (`9999px`) is retained for true pills/badges. The storefront squircle
+tiers are **deprecated** and apply only to the un-migrated storefront.
+
+**Sheet treatment (consistent per pattern):** desktop left/right sheets use
+coss's **inset-with-rounded-corners** treatment (`@coss/p-sheet-2`,
+sheet-with-inset — `radius.sheet-inset`); mobile sheets always open from the
+bottom. Granular per-component tuning happens as each component lands.
 
 **Nesting rule (unchanged):** an inner element's radius must be at least one
 step smaller than its parent minus padding —
@@ -264,9 +280,22 @@ persistent chrome (sidebars, headers, panels).
 
 ## Component Architecture & Control Ergonomics
 
+> **[2026-07-29] coss pivot.** The component layer is now **coss ui** — the
+> official Cal.com design system, built on `@base-ui/react` (our locked headless
+> system) and styled with Tailwind. Resolution ladder, in strict priority: ①
+> coss **particle** (pre-assembled pattern) → ② coss **primitive** → ③
+> `@base-ui/react` styled to match coss → ④ custom (last resort, composed from
+> the above). **The coss primitives are final:** their structure, behavior, and
+> composition contracts are authoritative — a caller that needs more extends the
+> primitive with a variant/prop (cva) or composes; it never overrides a
+> primitive's internals inline. coss's own theme CSS is **not** adopted (lands
+> in the sinkhole, unimported); their **structure, radii, and geometry are** —
+> color values always resolve through this document's tokens. Full plan:
+> `openwiki/architecture/shadcn-migration.md` §coss migration plan.
+
 The `/elpida` back office is built as a high-density, keyboard-driven desktop
-application using **shadcn Base UI (`@base-ui/react`) styled in the Maia visual
-register**. All primitives must adhere to these behavioral and structural rules:
+application using **coss ui primitives on `@base-ui/react`**. All primitives
+must adhere to these behavioral and structural rules:
 
 ### 1. Button vs. Link Semantics
 

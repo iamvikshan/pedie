@@ -33,8 +33,155 @@ banned in the same pass.
   migration plan below). Supersedes the boy-scout-only mode: the migration is
   now executed as a phased, component-by-component sweep with the
   ban-first-lint-hunt tactic, per-phase commits, and Playwright visual review.
+- [2026-07-29] **coss pivot.** The component source of truth is now **coss ui**
+  (the official Cal.com design system, built on `@base-ui/react`), not raw
+  shadcn templates. Resolution ladder: coss particle → coss primitive → Base UI
+  styled-to-match → custom (last resort). coss CSS goes to the sinkhole;
+  structure/radii adopted, tokens remain ours. Primitives are final and may not
+  be modified inline by callers. See §coss migration plan (supersedes §Full
+  migration plan).
 
 ## Deferments
+
+---
+
+## coss migration plan (locked 2026-07-29, supersedes §Full migration plan)
+
+**Goal:** the branch ends with pedie fully on **coss ui** primitives and
+particles, themed to Pedie's DESIGN.md token contract; the `.elpida` bridge
+assimilated into one token set; the legacy palette + glass system deleted; zero
+`banned-*` importers remaining; every UI-authoring file in the repo accounted
+for by the resolution ladder.
+
+### Source of truth (locked)
+
+1. **coss ui** (`https://coss.com/ui/docs`, registry `@coss/*`) — the official
+   Cal.com design system, built on `@base-ui/react` v1 (our locked headless
+   system), copy-paste ethos. **The primitives are final**: their structure,
+   behavior, and composition contracts are authoritative.
+2. **Base UI** (`https://base-ui.com/react/components`) — for primitives coss
+   does not cover, styled to match coss conventions.
+3. **shadcn/ui docs** (`https://ui.shadcn.com/docs/components`) — reference
+   only; coss intentionally mirrors the shadcn API surface.
+4. **Tokens:** DESIGN.md + `globals.css` remain the palette lock. coss's
+   reference theme CSS lands in the **sinkhole** (`src/app/shadcn-sinkhole.css`,
+   unimported) and is never imported; we adopt their **structure, radii, and
+   geometry**, not their color values.
+
+### Directives
+
+1. **Resolution ladder (strict priority):** for every UI need — ① coss
+   **particle** (pre-assembled pattern) → ② coss **primitive** → ③
+   `@base-ui/react` styled to match coss → ④ custom (last resort, composed from
+   the above).
+2. **Particles adopted wholesale.** coss particles are opinionated compositions
+   (auth forms, tables, date pickers, menus) — adopt them as units, themed to
+   our tokens; do not break them apart to re-impose Pedie layout. (Storefront
+   information architecture stays Pedie's; the _pattern_ internals are coss's.)
+3. **Primitives are final — callers never modify inline.** A caller that needs
+   something a primitive lacks extends the primitive with a new variant/prop
+   (cva), or composes; it never overrides the primitive's internals at the call
+   site. Lint-enforced alongside the existing no-inline-primitives rule.
+4. **Icons:** `react-icons/tb` only (never `@tabler/icons-react`, never lucide).
+   First-class children with `data-icon` placement.
+5. **Radii adopted from coss:** their radius scale replaces the Maia defaults in
+   DESIGN.md (DESIGN.md §Shape & Radius is amended accordingly — see its
+   [2026-07-29] entry). Applied **consistently per pattern**: e.g. desktop
+   left/right sheets use coss's inset-with-rounded-corners treatment
+   (`@coss/p-sheet-2`, sheet-with-inset); mobile sheets always open from the
+   bottom. Granular tuning per component as each lands — leave each component
+   better than found.
+6. **CLI:** `bunx --bun shadcn@latest add @coss/...` with `components.json`
+   `tailwind.css` pointed at the sinkhole. `git diff src/app/globals.css` must
+   be empty after every CLI run — verify each time.
+7. **Glass is banned:** `glass`/`glass-search`/`glass-depth` utilities,
+   `GlassDock`, `GlassDrawer`, `Overlay`, `glass-popout` all die. Replacements:
+   coss Sheet (drawers), Dialog (popouts), Popover (dock menus). Translucency
+   only where coss's own pattern applies it (transient overlays), never as a
+   Pedie-branded glass system.
+8. **CTA labels:** terse imperative action words — "Save", not "Save to orders"
+   (DESIGN.md).
+9. **Ban-first lint-hunt:** each imposter renamed `banned-<name>.tsx` and all
+   call-sites rewritten to the `banned-*` path _first_; the lit import surface
+   guides the hunt. A `banned-*` import is never added to new code.
+10. **Component-by-component:** one primitive/particle at a time, fully landed
+    (template swap + call-sites + tests + gate + screenshot) before the next. No
+    big-bang.
+11. **Visual review loop:** Playwright screenshots (1440×900, light + dark) per
+    key surface, held in `/tmp` (never committed). The user greenlights commits
+    from the visuals.
+12. **Commits:** per group, per `.agents/skills/commit/SKILL.md` — lowercase
+    `prefix: subject`, no emojis, never `--no-verify`.
+13. **Non-primitive relocation:** `ui/` holds canonical primitives only;
+    brand/asset components (`logo`, `brand-logos`) move to
+    `(store)/_components/`.
+14. **AGENTS.md strict rules apply throughout** (three-layer import map, no
+    inline primitives/motion, no raw hex, zero aliasing, YAGNI).
+
+### The groups (execution order; nothing left unturned)
+
+**GROUP A — Full UI-authoring scan (no code changes).** Sweep every file that
+authors UI — all ~168 route TSX + domain `_components` + `components/ui` — and
+record per file: inline `<button>`/`<a>`/`<input>` violations, hand-rolled
+dropdown/modal/tab/menu imposters (user-menu-style), `space-x/y-*`, raw hex,
+`animate-pulse` skeletons, `w-full` buttons, glass usage, legacy `ink`/
+`surface` tokens. Output: the authoritative per-file violation inventory that
+feeds groups B–G. Also updates this doc + DESIGN.md (done in the same pass).
+
+**GROUP B — coss primitives (replace-in-place).** The 14 existing `ui/*`
+(button, badge, card, input, textarea, checkbox, radio-group, select, label,
+field, input-group, alert, table, separator) verified/replaced with their
+`@coss/ui` counterparts on our tokens; Pedie variant extensions kept as cva
+variants (badge lifecycle tones). Separator first (retires the last `@radix-ui`
+dep). Ban-first per file.
+
+**GROUP C — coss primitives (new).** sheet, dialog, popover, tabs, toggle,
+toggle-group, empty, skeleton, spinner, avatar, tooltip — each kills its
+imposter (glass-drawer→sheet, glass-popout→dialog, glass-dock→popover,
+slider→tabs, identicon→avatar, theme-toggle→toggle…). Sheet treatment per
+directive 5 (desktop inset/rounded, mobile bottom).
+
+**GROUP D — coss particles (wholesale).** Domain compositions mapped to
+particles: auth forms (signin/signup/inline-sign-in), checkout forms
+(contact/shipping/payment), data tables (elpida orders), menus (user-anchor,
+account dock), steppers (checkout-flow, status-timeline), empty states,
+notifications. Non-matches fall to ladder rungs ②–③.
+
+**GROUP E — Base UI styled-to-match.** Whatever coss lacks (calendar/date,
+accordion variants, combobox/command if needed) styled directly on
+`@base-ui/react` to coss conventions.
+
+**GROUP F — globals.css assimilation.** Fold the `.elpida` bridge into
+`@theme`/`.dark`; delete legacy palette sections 1–2 + the three glass
+utilities; coss radius scale into the token layer. One token set — coss
+structure, Pedie values. The visible rebrand moment.
+
+**GROUP G — route migration.** `(auth)` (7) → `(checkout)` (24) → `_account`
+(22) → `(store)` (105) → `(elpida)` verify (near-noop). Per group: migrate
+call-sites (banned-* imports only ever deleted), screenshots, user sign-off,
+commit.
+
+**GROUP H — final sweep + the bag RPC fix.** Zero banned/legacy/hex refs (grep
+proofs), radix dep removed, `ui/` = canonical primitives only, brand assets
+re-homed, `bun run build` + `bun check` green, after-reel vs baseline,
+log.md/ROADMAP updated. **Plus:** the pre-existing prod bug — `add_offer_to_bag`
+RPC fails with `42702 column reference "status" is ambiguous` (seen in Vercel
+runtime logs 2026-07-29). Fix in the `SECURITY DEFINER` RPC (qualify the column
+reference; structured `RAISE LOG` per Principle 13), applied to eph first via
+`execute_sql`, then a migration file for prod.
+
+### Definition of done (coss migration)
+
+- No `banned-*` file exists; no importer references one.
+- `@radix-ui/*` fully removed from `package.json`.
+- Every `src/components/ui` file is a coss/Base-UI canonical primitive; brand
+  assets live outside `ui/`; no file in the repo authors UI outside the ladder
+  (Group A inventory all resolved).
+- `grep` finds zero `ink`/`surface`/`glass`/legacy-hex references in `src/`.
+- `.elpida` scope gone from `globals.css`; one unified token set carrying the
+  coss radius scale + Pedie palette.
+- `bun run build` + `bun check` green; after-reel reviewed against baseline;
+  `add_offer_to_bag` verified fixed on eph.
 
 ---
 

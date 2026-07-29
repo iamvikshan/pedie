@@ -6,6 +6,21 @@ description:
 tags: [log, audit, ingestion, maintenance]
 ---
 
+## [2026-07-29] ingest | coss ui pivot for the storefront migration
+
+- **Decision:** the component source of truth for the full UI migration is now
+  **coss ui** (official Cal.com design system on `@base-ui/react`), replacing
+  the raw-shadcn-template plan. Resolution ladder: coss particle → coss
+  primitive → Base UI styled-to-match → custom (last resort). coss theme CSS to
+  the sinkhole only; structure/radii adopted, Pedie tokens kept. Primitives are
+  final (no inline caller modification). Particles adopted wholesale.
+- **Docs updated:** `openwiki/architecture/shadcn-migration.md` (§coss migration
+  plan, groups A–H, includes the `add_offer_to_bag` 42702 RPC fix in Group H)
+  and `DESIGN.md` (coss layer, adopted radius scale, sheet inset treatment).
+- **Infra landed same day:** Vercel build fixed to run under real Node + webpack
+  (bun shim bypass), functions on Node via `engines.node`; bun.lock retained for
+  install parity.
+
 ## [2026-07-28] fix | notification_log_outbox idempotency
 
 - **Root cause:** `ALTER TABLE ADD CONSTRAINT` inside
