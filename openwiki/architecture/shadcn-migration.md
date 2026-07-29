@@ -170,6 +170,32 @@ runtime logs 2026-07-29). Fix in the `SECURITY DEFINER` RPC (qualify the column
 reference; structured `RAISE LOG` per Principle 13), applied to eph first via
 `execute_sql`, then a migration file for prod.
 
+##### Investigation findings (2026-07-29, no fix applied)
+
+- **Root cause (confirmed live on eph + prod):** migration
+  `20260728035737_get_or_create_bag_structured_return.sql` redefined
+  `get_or_create_bag` to
+  `RETURNS TABLE(order_id uuid, status order_status, is_new boolean)`. The OUT
+  parameter **`status` shadows the `orders.status` column** inside the
+  function's queries
+  (`SELECT id, status INTO v_order_id, v_order_status FROM public.orders WHERE ... status = 'bag'`
+  — unqualified `status` on both sides of `=`). PL/pgSQL cannot resolve it →
+  `42702` ("It could refer to either a PL/pgSQL variable or a table column").
+- **Empirical proof (eph):** a minimal repro function with OUT param `status`
+  doing `SELECT status INTO status FROM (SELECT 'bag' AS status) t` throws the
+  identical error (function created, verified, dropped); the direct RPC call
+  `get_or_create_bag` on eph reproduces the production error byte-for-byte.
+- **Deployed code state:** eph + prod both run the TABLE-returning version;
+  eph's `add_offer_to_bag` already uses the table-style call
+  (`SELECT order_id INTO v_order_id FROM public.get_or_create_bag(...)`) — no
+  secondary return-type drift. The OUT-param shadowing is the single bug. Every
+  add-to-bag call (guest + auth, standard + preorder) is broken in prod.
+- **Fix shape (for Group H):** in `get_or_create_bag`, table-qualify the column
+  references (`orders.status`) in the three `SELECT ... INTO` queries + the two
+  unique-violation fallback selects (and/or rename the OUT param), plus the
+  `RAISE LOG` Principle-13 audit. Apply to eph via `execute_sql` first, verify
+  the RPC green, then ship as a forward-only migration for prod.
+
 ### Group A scan results (2026-07-29)
 
 201 non-test TSX files scanned for inline primitives, hand-rolled overlay/menu
