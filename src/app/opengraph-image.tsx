@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og"
+import { LogoIcon } from "@components/ui/logo"
 
 export const alt = "Pedie | Quality Refurbished Electronics in Kenya"
 export const size = {
@@ -8,11 +9,14 @@ export const size = {
 
 export const contentType = "image/png"
 
-const BG_GRADIENT = "linear-gradient(to bottom right, #09090b, #18181b)"
+// ImageResponse renders outside the DOM — Tailwind tokens are unavailable, so
+// these literals must mirror DESIGN.md (true-black canvas, brand emerald-500
+// #2ed13e), not the legacy zinc/green palette.
+const BG_GRADIENT = "linear-gradient(to bottom right, #000000, #0d0f0e)"
 const GREEN_GLOW =
-  "radial-gradient(circle, rgba(34,197,94,0.12) 0%, rgba(34,197,94,0) 70%)"
-const LOGO_BG_SHADOW = "0 20px 40px -10px rgba(34, 197, 94, 0.4)"
-const GREEN_BASE = "#22c55e"
+  "radial-gradient(circle, rgba(46,209,62,0.14) 0%, rgba(46,209,62,0) 70%)"
+const LOGO_BG_SHADOW = "0 20px 40px -10px rgba(46, 209, 62, 0.4)"
+const GREEN_BASE = "#2ed13e"
 
 const containerStyle: React.CSSProperties = {
   background: BG_GRADIENT,
@@ -60,11 +64,6 @@ const svgStyle: React.CSSProperties = {
   width: "72px",
   height: "72px",
   color: "white",
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: "70px",
-  strokeLinecap: "round",
-  strokeLinejoin: "round",
 }
 
 const titleStyle: React.CSSProperties = {
@@ -78,7 +77,7 @@ const titleStyle: React.CSSProperties = {
 const taglineStyle: React.CSSProperties = {
   fontSize: "32px",
   fontWeight: 500,
-  color: "#9ca3af",
+  color: "#9aa19d",
   marginBottom: "40px",
   textAlign: "center",
   letterSpacing: "-0.01em",
@@ -107,9 +106,9 @@ function badgeStyle(
 
 const BADGE_DIM_BG = "rgba(255, 255, 255, 0.08)"
 const BADGE_DIM_BORDER = "rgba(255, 255, 255, 0.1)"
-const BADGE_DIM_COLOR = "#e5e7eb"
-const BADGE_GREEN_BG = "rgba(34, 197, 94, 0.12)"
-const BADGE_GREEN_BORDER = "rgba(34, 197, 94, 0.2)"
+const BADGE_DIM_COLOR = "#eceeed"
+const BADGE_GREEN_BG = "rgba(46, 209, 62, 0.12)"
+const BADGE_GREEN_BORDER = "rgba(46, 209, 62, 0.2)"
 const BADGE_GREEN_COLOR = GREEN_BASE
 
 export default function OgImage() {
@@ -119,10 +118,7 @@ export default function OgImage() {
 
       <div style={contentCardStyle}>
         <div style={logoSqStyle}>
-          <svg viewBox='0 0 1000 1000' style={svgStyle}>
-            <circle cx='500' cy='383.417' r='116.583' />
-            <path d='M694.308,272.295c17.878,32.009 28.07,68.885 28.07,108.123c0,122.644 -99.571,222.215 -222.215,222.215c-42.72,0 -82.641,-12.081 -116.529,-33.01l0,166.165c0,58.548 -47.463,106.01 -106.01,106.01l-0,-463.306l0.333,0c1.036,-121.759 100.206,-220.289 222.207,-220.289c32.97,0 64.272,7.196 92.421,20.101' />
-          </svg>
+          <LogoIcon style={svgStyle} />
         </div>
 
         <div style={titleStyle}>Pedie</div>

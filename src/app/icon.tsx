@@ -7,7 +7,9 @@ export const size = {
 }
 export const contentType = "image/png"
 
-const ICON_GREEN = "#10b981"
+// DESIGN.md brand anchor (emerald-500). ImageResponse renders outside the DOM,
+// so tokens are unavailable — the literal must mirror DESIGN.md, not the legacy palette.
+const ICON_GREEN = "#2ed13e"
 const wrapperStyle: React.CSSProperties = {
   background: ICON_GREEN,
   width: "100%",
