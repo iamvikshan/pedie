@@ -170,6 +170,54 @@ runtime logs 2026-07-29). Fix in the `SECURITY DEFINER` RPC (qualify the column
 reference; structured `RAISE LOG` per Principle 13), applied to eph first via
 `execute_sql`, then a migration file for prod.
 
+### Group A scan results (2026-07-29)
+
+201 non-test TSX files scanned for inline primitives, hand-rolled overlay/menu
+imposters, layout violations, raw hex, skeleton imposters, glass, and legacy
+tokens. 138 files carry at least one finding.
+
+**By violation type** (hits / files):
+
+| Violation                                  | Hits | Files | Notes                                                                                                                                                                                                        |
+| ------------------------------------------ | ---- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| legacy `ink`/`surface` tokens              | 345  | 90    | bulk of the work; worst: mobile-drawer 21, footer 13, guest-account-access 13, section 12, user-entry-link 10                                                                                                |
+| `w-full`                                   | 169  | 90    | mostly legit layout (grids/flex); button-specific cases fixed per-component                                                                                                                                  |
+| `space-x/y-*`                              | 60   | 18    | shadcn rule: convert to `flex` + `gap-*`                                                                                                                                                                     |
+| glass                                      | 57   | 20    | glass-dock/drawer/popout + 17 route files                                                                                                                                                                    |
+| hand-rolled portal/dismiss/AnimatePresence | 52   | 13    | **the menu/modal imposters**: auth-portal, filter-section, glass-popout, hero-banner, mobile-drawer, sibling-picker, toaster, image-gallery, product-detail-client, dock, glass-drawer, overlay, user-anchor |
+| `animate-pulse` skeleton imposters         | 50   | 15    | 11 dedicated `*-skeleton.tsx` files in (store) + loading.tsx + 3 inline — all replaced by coss `skeleton` compositions                                                                                       |
+| inline motion objects                      | 22   | 13    | AGENTS.md: every Variants/Transition must come from `src/lib/motion.ts`                                                                                                                                      |
+| raw hex                                    | 13   | 5     | google-icon (brand-legit), variant-selector, hero-pattern, icon.tsx, opengraph-image (OG — legit literals per DESIGN.md)                                                                                     |
+| inline `<button>`                          | 8    | 6     | all inside `components/ui` imposters themselves (slider, step-indicator, theme-toggle, user-anchor) — die with their files                                                                                   |
+
+**By area** (files with findings / total non-test TSX):
+
+| Area                | Files   | Migration group                                              |
+| ------------------- | ------- | ------------------------------------------------------------ |
+| `app/(store)`       | 69/105  | G (last)                                                     |
+| `app/(checkout)`    | 14/16   | G                                                            |
+| `app/_account`      | 13/21   | G                                                            |
+| `app/(auth)`        | 4/5     | G (first)                                                    |
+| `app/(elpida)`      | 3/8     | G verify (near-noop)                                         |
+| `components/ui`     | 22/27   | B + C (primitives)                                           |
+| `components/admin`  | 3/4     | G (elpida verify)                                            |
+| `components/orders` | 0/2     | clean already                                                |
+| `emails/`           | 6 files | **out of scope** — react-email inline-style system, not coss |
+
+**Hand-rolled overlay/menu imposters (the Group C kill list):** `auth-portal`
+(dialog), `filter-section` (collapsible/disclosure), `glass-popout` (dialog),
+`hero-banner` (dismiss layer), `mobile-drawer` (sheet), `sibling-picker`
+(dialog/sheet), `toaster` (coss toast/sonner pattern), `image-gallery`
+(dialog/lightbox), `product-detail-client` (drawer usage), account `dock`
+(popover/sidebar), `glass-drawer` (sheet), `overlay` (deleted — coss overlays
+own their stacking), `user-anchor` (popover+avatar+toggle).
+
+**Domain compositions for Group D particle mapping:** auth forms (3), checkout
+forms (contact/shipping/mpesa/paypal/coupon/inline-sign-in), checkout-flow
+stepper, orders status-timeline, elpida orders table, account recent-orders
+list-tile, pedie-promise list-tile, catalog-grid empty-state, search-bar
+(input-group), condition-badge (badge variants).
+
 ### Definition of done (coss migration)
 
 - No `banned-*` file exists; no importer references one.
