@@ -9,9 +9,16 @@ import {
   TbLoader2,
   TbPhoto,
   TbPlus,
-  TbX,
 } from "react-icons/tb"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogClose,
+  DialogDescription,
+  DialogHeader,
+  DialogPopup,
+  DialogTitle,
+} from "@components/ui/dialog"
 import { ConditionBadge } from "./condition-badge"
 import { formatPrice } from "@lib/format"
 import {
@@ -39,6 +46,7 @@ type SiblingCardProps = {
 type SiblingPickerProps = {
   anchorOrderItemId: string
   productName: string
+  open: boolean
   onClose: () => void
   onAdded: () => void
 }
@@ -114,6 +122,7 @@ function SiblingCard({
 export function SiblingPicker({
   anchorOrderItemId,
   productName,
+  open,
   onClose,
   onAdded,
 }: SiblingPickerProps) {
@@ -122,6 +131,12 @@ export function SiblingPicker({
   )
   const [siblings, setSiblings] = useState<BagItemSibling[]>([])
   const [isAdding, startAdding] = useTransition()
+  const handleOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      if (!nextOpen) onClose()
+    },
+    [onClose],
+  )
   const { index, direction, next, prev, handleDragEnd } = useSwipeCycler(
     siblings.length,
   )
@@ -171,113 +186,110 @@ export function SiblingPicker({
   }, [current, productName, onAdded])
 
   return (
-    <div className='rounded-3xl border border-primary/20 bg-primary/[0.03] p-3 animate-fadeIn'>
-      <div className='mb-2 flex items-center justify-between px-1'>
-        <span className='text-[11px] font-bold uppercase tracking-wider text-muted-foreground'>
-          Add a similar unit
-        </span>
-        <Button
-          variant='ghost'
-          size='icon'
-          onClick={onClose}
-          aria-label='Cancel adding a unit'
-          className='h-6 w-6 rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
-        >
-          <TbX className='size-3.5' />
-        </Button>
-      </div>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogPopup className='max-w-md'>
+        <DialogHeader>
+          <DialogTitle className='text-[11px] font-bold uppercase tracking-wider text-muted-foreground'>
+            Add a similar unit
+          </DialogTitle>
+          <DialogDescription className='sr-only'>
+            Choose another unit of {productName} to add to your bag.
+          </DialogDescription>
+        </DialogHeader>
 
-      {status === "loading" && (
-        <div className='flex h-28 items-center justify-center text-muted-foreground'>
-          <TbLoader2 className='size-5 animate-spin' />
-        </div>
-      )}
-
-      {status === "error" && (
-        <p className='px-1 py-6 text-center text-sm text-muted-foreground'>
-          Couldn&apos;t load similar units. Please try again.
-        </p>
-      )}
-
-      {status === "empty" && (
-        <p className='px-1 py-6 text-center text-sm text-muted-foreground'>
-          No other units of this product are available right now.
-        </p>
-      )}
-
-      {status === "ready" && current && (
-        <>
-          <div className='relative flex items-center gap-1'>
-            {siblings.length > 1 && (
-              <Button
-                variant='ghost'
-                size='icon'
-                onClick={prev}
-                aria-label='Previous unit'
-                className='h-8 w-8 shrink-0 rounded-full border border-border bg-card text-muted-foreground transition-colors hover:text-foreground'
-              >
-                <TbChevronLeft className='size-4' />
-              </Button>
-            )}
-
-            <div className='relative flex-1 overflow-hidden'>
-              <SiblingCard
-                current={current}
-                productName={productName}
-                direction={direction}
-                handleDragEnd={handleDragEnd}
-              />
-            </div>
-
-            {siblings.length > 1 && (
-              <Button
-                variant='ghost'
-                size='icon'
-                onClick={next}
-                aria-label='Next unit'
-                className='h-8 w-8 shrink-0 rounded-full border border-border bg-card text-muted-foreground transition-colors hover:text-foreground'
-              >
-                <TbChevronRight className='size-4' />
-              </Button>
-            )}
-          </div>
-
-          {siblings.length > 1 && (
-            <div className='mt-2 flex items-center justify-center gap-1.5'>
-              {siblings.map((s, i) => (
-                <span
-                  key={s.offer_id}
-                  className={`h-1.5 rounded-full transition-all ${
-                    i === index ? "w-4 bg-primary" : "w-1.5 bg-border"
-                  }`}
-                />
-              ))}
+        <div>
+          {status === "loading" && (
+            <div className='flex h-28 items-center justify-center text-muted-foreground'>
+              <TbLoader2 className='size-5 animate-spin' />
             </div>
           )}
 
-          <div className='mt-3 flex items-center gap-2'>
-            <Button
-              variant='ghost'
-              size='sm'
-              onClick={onClose}
-              className='flex-1'
-            >
-              Cancel
-            </Button>
-            <Button
-              variant='default'
-              size='sm'
-              onClick={handleAdd}
-              disabled={isAdding}
-              loading={isAdding}
-              className='flex-[2] gap-1'
-            >
-              <TbPlus className='size-4' />
-              Add this unit
-            </Button>
-          </div>
-        </>
-      )}
-    </div>
+          {status === "error" && (
+            <p className='px-1 py-6 text-center text-sm text-muted-foreground'>
+              Couldn&apos;t load similar units. Please try again.
+            </p>
+          )}
+
+          {status === "empty" && (
+            <p className='px-1 py-6 text-center text-sm text-muted-foreground'>
+              No other units of this product are available right now.
+            </p>
+          )}
+
+          {status === "ready" && current && (
+            <>
+              <div className='relative flex items-center gap-1'>
+                {siblings.length > 1 && (
+                  <Button
+                    variant='ghost'
+                    size='icon'
+                    onClick={prev}
+                    aria-label='Previous unit'
+                    className='h-8 w-8 shrink-0 rounded-full border border-border bg-card text-muted-foreground transition-colors hover:text-foreground'
+                  >
+                    <TbChevronLeft className='size-4' />
+                  </Button>
+                )}
+
+                <div className='relative flex-1 overflow-hidden'>
+                  <SiblingCard
+                    current={current}
+                    productName={productName}
+                    direction={direction}
+                    handleDragEnd={handleDragEnd}
+                  />
+                </div>
+
+                {siblings.length > 1 && (
+                  <Button
+                    variant='ghost'
+                    size='icon'
+                    onClick={next}
+                    aria-label='Next unit'
+                    className='h-8 w-8 shrink-0 rounded-full border border-border bg-card text-muted-foreground transition-colors hover:text-foreground'
+                  >
+                    <TbChevronRight className='size-4' />
+                  </Button>
+                )}
+              </div>
+
+              {siblings.length > 1 && (
+                <div className='mt-2 flex items-center justify-center gap-1.5'>
+                  {siblings.map((s, i) => (
+                    <span
+                      key={s.offer_id}
+                      className={`h-1.5 rounded-full transition-all ${
+                        i === index ? "w-4 bg-primary" : "w-1.5 bg-border"
+                      }`}
+                    />
+                  ))}
+                </div>
+              )}
+
+              <div className='mt-3 flex items-center gap-2'>
+                <DialogClose
+                  render={
+                    <Button variant='ghost' size='sm' className='flex-1' />
+                  }
+                >
+                  Cancel
+                </DialogClose>
+                <Button
+                  variant='default'
+                  size='sm'
+                  onClick={handleAdd}
+                  disabled={isAdding}
+                  loading={isAdding}
+                  className='flex-[2] gap-1'
+                >
+                  <TbPlus className='size-4' />
+                  Add this unit
+                </Button>
+              </div>
+            </>
+          )}
+        </div>
+      </DialogPopup>
+    </Dialog>
   )
 }

@@ -6,7 +6,7 @@ import type { SyntheticEvent } from "react"
 import { TbSearch, TbLoader2 } from "react-icons/tb"
 import { useDebouncedCallback } from "use-debounce"
 import Image from "next/image"
-import { GlassPopout } from "@/app/(store)/_components/glass-popout"
+import { Popover, PopoverPopup } from "@components/ui/popover"
 import { publicGetSearchSuggestionsReturnsSchema } from "@schemas/supazod"
 import type { PublicGetSearchSuggestionsReturns } from "@schemas/supazod"
 import {
@@ -191,6 +191,12 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
   const handleCloseDropdown = useCallback(() => {
     setShowDropdown(false)
   }, [])
+  const handlePopoverOpenChange = useCallback(
+    (open: boolean) => {
+      if (!open) handleCloseDropdown()
+    },
+    [handleCloseDropdown],
+  )
 
   return (
     <div
@@ -254,31 +260,36 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
         </InputGroup>
       </form>
 
-      <GlassPopout
-        isOpen={showDropdown && suggestions.length > 0}
-        onClose={handleCloseDropdown}
-        withOverlay={true}
-        className='top-full left-0 right-0 mt-3 w-full origin-top'
+      <Popover
+        open={showDropdown && suggestions.length > 0}
+        onOpenChange={handlePopoverOpenChange}
       >
-        <ul
-          ref={dropdownRef}
-          id='search-suggestions'
-          aria-label='Search suggestions'
-          data-suggestions
-          className='max-h-80 w-full overflow-y-auto p-2 hide-scrollbar'
+        <PopoverPopup
+          side='bottom'
+          align='center'
+          sideOffset={12}
+          className='w-full origin-top'
         >
-          {suggestions.map((s, i) => (
-            <SuggestionItem
-              key={s.id}
-              s={s}
-              index={i}
-              activeIndex={activeIndex}
-              onSelect={navigateToSearch}
-              onHover={setActiveIndex}
-            />
-          ))}
-        </ul>
-      </GlassPopout>
+          <ul
+            ref={dropdownRef}
+            id='search-suggestions'
+            aria-label='Search suggestions'
+            data-suggestions
+            className='max-h-80 w-full overflow-y-auto p-2 hide-scrollbar'
+          >
+            {suggestions.map((s, i) => (
+              <SuggestionItem
+                key={s.id}
+                s={s}
+                index={i}
+                activeIndex={activeIndex}
+                onSelect={navigateToSearch}
+                onHover={setActiveIndex}
+              />
+            ))}
+          </ul>
+        </PopoverPopup>
+      </Popover>
     </div>
   )
 }
