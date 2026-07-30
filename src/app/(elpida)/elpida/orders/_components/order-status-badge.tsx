@@ -13,7 +13,7 @@ const STATUS_VARIANT: Record<
   processing: "info",
   fulfilled: "success",
   cancelled: "destructive",
-  refunded: "ghost",
+  refunded: "outline",
 }
 
 /** Order status pill, shared by the orders list and the order detail. */

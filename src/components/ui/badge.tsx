@@ -1,59 +1,73 @@
+import { mergeProps } from "@base-ui/react/merge-props"
+import { useRender } from "@base-ui/react/use-render"
 import { cva, type VariantProps } from "class-variance-authority"
-import type { ComponentProps } from "react"
+import type React from "react"
 import { cn } from "@utils/cn"
 
 /**
- * Standard shadcn variants plus domain-specific lifecycle tones (success/warning/info).
- * Icons come from `react-icons/tb` and are sized by the `[&_svg]` rules.
+ * coss ui Badge (Cal.com design system) on `@base-ui/react` `useRender`.
+ * Structure adopted from the coss registry (`@coss/badge`): rounded-sm,
+ * mobile-first compact sizing, 8 variants. One deviation from the registry:
+ * tonal variants (success/warning/info/error) use the state tokens
+ * (`text-success` etc.) instead of the weaker foreground tokens, which
+ * keeps the verified tonal look from DESIGN.md §4 (opacity tints) — the
+ * registry's low-opacity fills (8% light, 16% dark) are kept.
  *
- * Interactive Ready: Includes focus-visible rings and hover transitions so consuming
- * components can safely pass `badgeVariants()` to `<Link>` or `<button>` filter chips.
+ * Radius is uniform per the consistency law (rounded-sm; `sm` size scales to
+ * rounded-[.25rem] per coss). No pill shape — add a pill variant when needed.
  */
 export const badgeVariants = cva(
-  cn(
-    "inline-flex w-fit max-w-full shrink-0 items-center justify-center gap-1 whitespace-nowrap border px-2.5 py-0.5 text-xs font-medium",
-    "transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-    "[&_svg]:pointer-events-none [&_svg]:size-3 [&_svg]:shrink-0",
-  ),
+  "relative inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-sm border border-transparent font-medium outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-64 [&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-3.5 sm:[&_svg:not([class*='size-'])]:size-3 [&_svg]:pointer-events-none [&_svg]:shrink-0 [button&,a&]:cursor-pointer [button&,a&]:pointer-coarse:after:absolute [button&,a&]:pointer-coarse:after:size-full [button&,a&]:pointer-coarse:after:min-h-11 [button&,a&]:pointer-coarse:after:min-w-11",
   {
+    defaultVariants: {
+      size: "default",
+      variant: "default",
+    },
     variants: {
+      size: {
+        default:
+          "h-5.5 min-w-5.5 px-[calc(--spacing(1)-1px)] text-sm sm:h-4.5 sm:min-w-4.5 sm:text-xs",
+        lg: "h-6.5 min-w-6.5 px-[calc(--spacing(1.5)-1px)] text-base sm:h-5.5 sm:min-w-5.5 sm:text-sm",
+        sm: "h-5 min-w-5 rounded-[.25rem] px-[calc(--spacing(1)-1px)] text-xs sm:h-4 sm:min-w-4 sm:text-[.625rem]",
+      },
       variant: {
         default:
-          "border-transparent bg-primary text-primary-foreground hover:bg-primary/80",
-        secondary:
-          "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
+          "bg-primary text-primary-foreground [button&,a&]:hover:bg-primary/90",
         destructive:
-          "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
+          "bg-destructive text-white [button&,a&]:hover:bg-destructive/90",
+        error: "bg-destructive/8 text-destructive dark:bg-destructive/16",
+        info: "bg-info/8 text-info dark:bg-info/16",
         outline:
-          "border-border text-foreground hover:bg-accent hover:text-accent-foreground",
-        ghost:
-          "border-transparent bg-muted text-muted-foreground hover:bg-muted/80",
-        // Domain Lifecycle Tones: Uses verified token opacity modifiers (/15 fill, /30 border)
-        // to achieve clean, subtle status badges without inventing unmapped *-bg tokens.
-        success:
-          "border-success/30 bg-success/15 text-success dark:bg-success/20 hover:bg-success/25",
-        warning:
-          "border-warning/30 bg-warning/15 text-warning dark:bg-warning/20 hover:bg-warning/25",
-        info: "border-info/30 bg-info/15 text-info dark:bg-info/20 hover:bg-info/25",
-      },
-      shape: {
-        pill: "rounded-full",
-        default: "rounded-lg",
+          "border-input bg-background text-foreground dark:bg-input/32 [button&,a&]:hover:bg-accent/50 dark:[button&,a&]:hover:bg-input/48",
+        secondary:
+          "bg-secondary text-secondary-foreground [button&,a&]:hover:bg-secondary/90",
+        success: "bg-success/8 text-success dark:bg-success/16",
+        warning: "bg-warning/8 text-warning dark:bg-warning/16",
       },
     },
-    defaultVariants: { variant: "default", shape: "pill" },
   },
 )
 
-export type BadgeProps = ComponentProps<"span"> &
-  VariantProps<typeof badgeVariants>
+export interface BadgeProps extends useRender.ComponentProps<"span"> {
+  variant?: VariantProps<typeof badgeVariants>["variant"]
+  size?: VariantProps<typeof badgeVariants>["size"]
+}
 
-export function Badge({ className, variant, shape, ...props }: BadgeProps) {
-  return (
-    <span
-      data-slot='badge'
-      className={cn(badgeVariants({ variant, shape }), className)}
-      {...props}
-    />
-  )
+export function Badge({
+  className,
+  variant,
+  size,
+  render,
+  ...props
+}: BadgeProps): React.ReactElement {
+  const defaultProps = {
+    className: cn(badgeVariants({ className, size, variant })),
+    "data-slot": "badge",
+  }
+
+  return useRender({
+    defaultTagName: "span",
+    props: mergeProps<"span">(defaultProps, props),
+    render,
+  })
 }

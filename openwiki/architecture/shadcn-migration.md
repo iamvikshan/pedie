@@ -147,6 +147,25 @@ particles: auth forms (signin/signup/inline-sign-in), checkout forms
 account dock), steppers (checkout-flow, status-timeline), empty states,
 notifications. Non-matches fall to ladder rungs ②–③.
 
+##### Particle placement map (locked 2026-07-29)
+
+Studied against the Group A scan. Each particle is adopted wholesale and themed
+to Pedie tokens (icons swapped to `react-icons/tb`):
+
+| Particle      | What it is                                                               | Pedie placement                                                                                                                                                                                 |
+| ------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `p-tabs-10`   | Tabs with count badges (All 128 · Pending · …)                           | **Shop/catalog filter tabs** (Deals / Smartphones / categories) and **elpida orders list** status tabs — the count-badge pattern is exactly our filter chips                                    |
+| `p-tabs-12`   | Icon + badge tabs (notifications dot)                                    | **Header nav** (Trade In / Repairs / Bag) where the bag gets a count badge; account section tabs                                                                                                |
+| `p-button-32` | Button with inline count badge (Messages 18)                             | **Bag icon button** (header bag count), **checkout** "apply coupon" style action+count                                                                                                          |
+| `p-badge-11`  | Badge with inline icon (✓ Verified)                                      | **Order status badges** (✓ fulfilled), **condition badges** (✓ inspected), trust signals (✓ 50-point inspected)                                                                                 |
+| `p-group-23`  | Full filter/search group: Combobox + Group + Badge + Avatar + FunnelIcon | **Store filter bar** (the `active-filters` + `filter-section` + `search-bar` cluster) — one composed filter control instead of three hand-rolled pieces; also candidate for elpida order search |
+
+Notes: `p-tabs-12`, `p-badge-11` pull lucide in the registry — icons swap to
+`react-icons/tb` on adoption (law). `p-group-23` is the largest; it lands in
+Group D when the store filter cluster migrates (currently 3 separate imposters).
+Badge primitive (`@coss/badge`) is the base for all badge particles — done in
+Group B.
+
 **GROUP E — Base UI styled-to-match.** Whatever coss lacks (calendar/date,
 accordion variants, combobox/command if needed) styled directly on
 `@base-ui/react` to coss conventions.
