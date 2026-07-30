@@ -6,7 +6,7 @@ import { Controller, useForm } from "react-hook-form"
 import { Button } from "@components/ui/button"
 import {
   Select,
-  SelectContent,
+  SelectPopup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -67,13 +67,13 @@ function StatusSelect({
       <SelectTrigger aria-label='Order status'>
         <SelectValue />
       </SelectTrigger>
-      <SelectContent>
+      <SelectPopup>
         {STATUS_OPTIONS.map(option => (
           <SelectItem key={option.value} value={option.value}>
             {option.label}
           </SelectItem>
         ))}
-      </SelectContent>
+      </SelectPopup>
     </Select>
   )
 }

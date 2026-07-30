@@ -5,7 +5,7 @@ import { TbArrowLeft } from "react-icons/tb"
 import { Badge } from "@components/ui/badge"
 import Link from "next/link"
 import { buttonVariants } from "@components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@components/ui/card"
+import { Card, CardPanel, CardHeader, CardTitle } from "@components/ui/card"
 import { Separator } from "@components/ui/separator"
 import {
   Table,
@@ -173,7 +173,7 @@ export function OrderDetail({ id }: { id: string }) {
           <CardHeader>
             <CardTitle>Customer</CardTitle>
           </CardHeader>
-          <CardContent className='space-y-2 text-sm'>
+          <CardPanel className='space-y-2 text-sm'>
             <p className='font-medium text-foreground'>
               {customerName || "Guest customer"}
             </p>
@@ -183,14 +183,14 @@ export function OrderDetail({ id }: { id: string }) {
             <p className='text-muted-foreground'>
               {order.customer_phone ?? "No phone on file"}
             </p>
-          </CardContent>
+          </CardPanel>
         </Card>
 
         <Card>
           <CardHeader>
             <CardTitle>Payment</CardTitle>
           </CardHeader>
-          <CardContent className='space-y-3'>
+          <CardPanel className='space-y-3'>
             <div className='flex items-center justify-between text-sm'>
               <span className='text-muted-foreground'>Method</span>
               <Badge variant='outline' className='uppercase'>
@@ -214,7 +214,7 @@ export function OrderDetail({ id }: { id: string }) {
             <SummaryRow label='Total' value={money(order.total_due)} emphasis />
             <SummaryRow label='Paid now' value={money(order.amount_due_now)} />
             <SummaryRow label='Balance due' value={money(order.balance_due)} />
-          </CardContent>
+          </CardPanel>
         </Card>
       </div>
 
@@ -223,7 +223,7 @@ export function OrderDetail({ id }: { id: string }) {
           <CardHeader>
             <CardTitle>Shipping address</CardTitle>
           </CardHeader>
-          <CardContent className='text-sm text-muted-foreground'>
+          <CardPanel className='text-sm text-muted-foreground'>
             {shipping.length > 0 ? (
               <address className='not-italic'>
                 {shipping.map(line => (
@@ -235,14 +235,14 @@ export function OrderDetail({ id }: { id: string }) {
             ) : (
               "No shipping address on file."
             )}
-          </CardContent>
+          </CardPanel>
         </Card>
 
         <Card>
           <CardHeader>
             <CardTitle>Billing address</CardTitle>
           </CardHeader>
-          <CardContent className='text-sm text-muted-foreground'>
+          <CardPanel className='text-sm text-muted-foreground'>
             {billing.length > 0 ? (
               <address className='not-italic'>
                 {billing.map(line => (
@@ -254,7 +254,7 @@ export function OrderDetail({ id }: { id: string }) {
             ) : (
               "Same as shipping, or none on file."
             )}
-          </CardContent>
+          </CardPanel>
         </Card>
       </div>
 
@@ -262,7 +262,7 @@ export function OrderDetail({ id }: { id: string }) {
         <CardHeader>
           <CardTitle>Line items</CardTitle>
         </CardHeader>
-        <CardContent className='px-0'>
+        <CardPanel className='px-0'>
           <Table>
             <TableHeader>
               <TableRow>
@@ -308,7 +308,7 @@ export function OrderDetail({ id }: { id: string }) {
               )}
             </TableBody>
           </Table>
-        </CardContent>
+        </CardPanel>
       </Card>
     </div>
   )

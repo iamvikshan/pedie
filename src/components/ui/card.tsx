@@ -247,5 +247,3 @@ export function CardFooter({
     render,
   })
 }
-
-export { CardPanel as CardContent }

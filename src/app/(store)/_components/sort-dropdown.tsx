@@ -4,7 +4,7 @@ import { useCallback } from "react"
 import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import {
   Select,
-  SelectContent,
+  SelectPopup,
   SelectGroup,
   SelectItem,
   SelectTrigger,
@@ -61,7 +61,7 @@ export function SortDropdown({ currentSort }: SortDropdownProps) {
           <SelectTrigger className='w-[180px] max-w-full h-9'>
             <SelectValue placeholder='Sort by' />
           </SelectTrigger>
-          <SelectContent>
+          <SelectPopup>
             <SelectGroup>
               {SORT_OPTIONS.map(opt => (
                 <SelectItem key={opt.value} value={opt.value}>
@@ -69,7 +69,7 @@ export function SortDropdown({ currentSort }: SortDropdownProps) {
                 </SelectItem>
               ))}
             </SelectGroup>
-          </SelectContent>
+          </SelectPopup>
         </Select>
       </div>
     </div>

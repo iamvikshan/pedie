@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import {
   Card,
-  CardContent,
+  CardPanel,
   CardDescription,
   CardHeader,
   CardTitle,
@@ -36,9 +36,9 @@ export default function ElpidaDashboardPage() {
               <CardDescription>{kpi.label}</CardDescription>
               <CardTitle className='font-mono text-3xl'>—</CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardPanel>
               <p className='text-xs text-muted-foreground'>{kpi.hint}</p>
-            </CardContent>
+            </CardPanel>
           </Card>
         ))}
       </section>
@@ -51,7 +51,7 @@ export default function ElpidaDashboardPage() {
             deliveries, catalog, and more.
           </CardDescription>
         </CardHeader>
-        <CardContent className='text-sm text-muted-foreground'>
+        <CardPanel className='text-sm text-muted-foreground'>
           <p>
             This shell is the reference implementation of the unified design
             system (DESIGN.md). Navigation reflects the planned module map;
@@ -59,7 +59,7 @@ export default function ElpidaDashboardPage() {
             <span className='font-medium text-foreground'>soon</span> arrive as
             their modules are built. Access is gated to staff by role.
           </p>
-        </CardContent>
+        </CardPanel>
       </Card>
     </div>
   )
