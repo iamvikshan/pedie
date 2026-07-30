@@ -1,38 +1,32 @@
+import { Skeleton } from "@components/ui/skeleton"
+
 export function PopularCategoriesSkeleton() {
   return (
     <output
       className='block w-full pedie-container'
       aria-label='Loading categories...'
     >
-      {" "}
-      {/* 1. THE HEADER ROW SKELETON */}
+      {/* Header row */}
       <div className='mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between'>
-        {/* Fake Title */}
-        <div className='h-10 w-48 rounded-xl bg-muted animate-pulse md:w-64' />
-
-        {/* Fake Desktop "View All" Button */}
-        <div className='hidden h-9 w-40 rounded-full bg-muted animate-pulse md:block' />
+        <Skeleton className='h-10 w-48 rounded-xl md:w-64' />
+        <Skeleton className='hidden h-9 w-40 rounded-full md:block' />
       </div>
-      {/* 2. THE TILE ROW SKELETON */}
-      {/* We use overflow-hidden here because users don't need to scroll a skeleton, it just needs to fill the visible track */}
+
+      {/* Tile row */}
       <div className='flex gap-4 overflow-hidden pb-6 pt-2 md:gap-6'>
-        {/* We render 6-8 fake categories to ensure it fills the edge of a desktop screen */}
         {Array.from({ length: 8 }).map((_, i) => (
           <div
             key={i}
             className='flex w-[100px] shrink-0 flex-col items-center gap-3 md:w-[130px]'
           >
-            {/* Fake Category Squircle (Pedie 2.0 Shape) */}
-            <div className='aspect-square w-full rounded-3xl bg-muted animate-pulse' />
-
-            {/* Fake Category Name */}
-            <div className='h-4 w-16 rounded-md bg-muted animate-pulse md:w-20' />
+            <Skeleton className='aspect-square w-full rounded-3xl' />
+            <Skeleton className='h-4 w-16 rounded-md md:w-20' />
           </div>
         ))}
       </div>
-      {/* 3. MOBILE ACTION SKELETON */}
-      {/* Takes up the exact h-11 height of the real mobile button */}
-      <div className='mt-2 flex h-11 w-full rounded-full border-2 border-border/50 bg-muted/50 animate-pulse md:hidden' />
+
+      {/* Mobile action */}
+      <Skeleton className='mt-2 h-11 w-full rounded-full md:hidden' />
     </output>
   )
 }

@@ -2,6 +2,7 @@ import { Breadcrumbs } from "@/app/(store)/_components/breadcrumbs"
 import type { BreadcrumbSegment } from "@/app/(store)/_components/breadcrumbs"
 import { ShopHero } from "@/app/(store)/_components/shop-hero"
 import { CatalogGridSkeleton } from "@/app/(store)/_components/shop-grid-skeleton"
+import { Skeleton } from "@components/ui/skeleton"
 import { Button } from "@/components/ui/button"
 import { TbFilter } from "react-icons/tb"
 
@@ -28,14 +29,14 @@ export function ShopPageSkeleton() {
                 <span>Filters</span>
               </Button>
 
-              <div className='h-4 w-20 animate-pulse rounded-md bg-muted' />
+              <Skeleton className='h-4 w-20 rounded-md' />
             </div>
 
             <div className='flex-1' />
           </div>
 
           <div className='flex shrink-0 md:justify-end'>
-            <div className='h-9 w-40 animate-pulse rounded-full border border-border/50 bg-muted/50' />
+            <Skeleton className='h-9 w-40 rounded-full' />
           </div>
         </div>
 
