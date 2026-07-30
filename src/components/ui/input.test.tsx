@@ -5,10 +5,10 @@ import { Input } from "./input"
 import { Field, FieldLabel, FieldDescription, FieldError } from "./field"
 
 describe("Canonical Input & Field Primitives", () => {
-  test("Input primitive uses rounded-xl Maia radius, h-10 default height, and semantic tokens", () => {
+  test("Input primitive uses coss rounded-lg control, h-8.5 default height, and semantic tokens", () => {
     const html = renderToString(<Input placeholder='Test placeholder' />)
-    expect(html).toContain("rounded-xl")
-    expect(html).toContain("h-10")
+    expect(html).toContain("rounded-lg")
+    expect(html).toContain("h-8.5")
     expect(html).toContain("placeholder:text-muted-foreground")
   })
 

@@ -147,24 +147,51 @@ particles: auth forms (signin/signup/inline-sign-in), checkout forms
 account dock), steppers (checkout-flow, status-timeline), empty states,
 notifications. Non-matches fall to ladder rungs ②–③.
 
-##### Particle placement map (locked 2026-07-29)
+##### Particle placement map (re-locked 2026-07-30 after full catalog study)
 
-Studied against the Group A scan. Each particle is adopted wholesale and themed
-to Pedie tokens (icons swapped to `react-icons/tb`):
+Replaces the 2026-07-29 quick map (which pattern-matched five pasted particles
+and missed real matches — e.g. the password inputs). All 500 particles in the
+registry index were enumerated and the relevant ~250 sources read. Every
+particle imports lucide — icons swap to `react-icons/tb` on adoption (law).
 
-| Particle      | What it is                                                               | Pedie placement                                                                                                                                                                                 |
-| ------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `p-tabs-10`   | Tabs with count badges (All 128 · Pending · …)                           | **Shop/catalog filter tabs** (Deals / Smartphones / categories) and **elpida orders list** status tabs — the count-badge pattern is exactly our filter chips                                    |
-| `p-tabs-12`   | Icon + badge tabs (notifications dot)                                    | **Header nav** (Trade In / Repairs / Bag) where the bag gets a count badge; account section tabs                                                                                                |
-| `p-button-32` | Button with inline count badge (Messages 18)                             | **Bag icon button** (header bag count), **checkout** "apply coupon" style action+count                                                                                                          |
-| `p-badge-11`  | Badge with inline icon (✓ Verified)                                      | **Order status badges** (✓ fulfilled), **condition badges** (✓ inspected), trust signals (✓ 50-point inspected)                                                                                 |
-| `p-group-23`  | Full filter/search group: Combobox + Group + Badge + Avatar + FunnelIcon | **Store filter bar** (the `active-filters` + `filter-section` + `search-bar` cluster) — one composed filter control instead of three hand-rolled pieces; also candidate for elpida order search |
+**Priority placements:**
 
-Notes: `p-tabs-12`, `p-badge-11` pull lucide in the registry — icons swap to
-`react-icons/tb` on adoption (law). `p-group-23` is the largest; it lands in
-Group D when the store filter cluster migrates (currently 3 separate imposters).
-Badge primitive (`@coss/badge`) is the base for all badge particles — done in
-Group B.
+| Particle           | What it contains (from source)                                               | Pedie surface                                                                                                 |
+| ------------------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `p-input-group-26` | password input + visibility toggle + strength meter + requirements checklist | **signup-form** (full strength guidance for a new password)                                                   |
+| `p-input-9`        | password input + visibility toggle only                                      | **signin-form**, **inline-sign-in** (toggle, no meter)                                                        |
+| `p-group-23`       | filter label + combobox multi-select + search + removable X chips            | **store filter bar** (replaces active-filters + filter-section + search-bar cluster)                          |
+| `p-badge-20`       | single removable badge chip (inline X)                                       | individual **active-filter** pills                                                                            |
+| `p-input-group-20` | search input with icon                                                       | **search-bar** base (or `p-autocomplete-1` for results dropdown)                                              |
+| `p-collapsible-1`  | chevron trigger + collapsible panel                                          | **filter-section** disclosure                                                                                 |
+| `p-tabs-10`        | tabs with inline count badges                                                | **shop filter tabs**, **elpida orders status tabs**                                                           |
+| `p-tabs-12`        | icon-only tabs with badge overlay                                            | **header nav** pattern reference                                                                              |
+| `p-badge-13`       | rounded numeric badge                                                        | **bag icon count**                                                                                            |
+| `p-badge-16/17/18` | outline status badges with colored dot                                       | **condition badges**, order status                                                                            |
+| `p-badge-11`       | badge with inline icon (✓ Verified)                                          | trust signals (✓ inspected)                                                                                   |
+| `p-button-32`      | button with inline count badge                                               | **bag button** variant                                                                                        |
+| `p-drawer-1`       | bottom drawer with handle bar                                                | **mobile sheets** (all mobile sheets open from bottom, law)                                                   |
+| `p-drawer-11`      | left menu drawer                                                             | **mobile-drawer** (nav)                                                                                       |
+| `p-sheet-2`        | desktop sheet with inset rounded corners                                     | **desktop sheets** (bag-drawer, filters); compose with p-drawer-1 via the `p-drawer-12` useMediaQuery pattern |
+| `p-dialog-1/2/3`   | form dialog / menu-triggered / nested                                        | **glass-popout**, **sibling-picker**                                                                          |
+| `p-toast-2/4/5`    | semantic toasts + undo action + promise                                      | **toaster** (replaces the hand-rolled one)                                                                    |
+| `p-empty-1`        | icon + title + description + actions                                         | **catalog-grid** empty state                                                                                  |
+| `p-table-8`        | CardFrame + TanStack Table + sorting + pagination                            | **elpida orders table** (with p-tabs-10 above)                                                                |
+| `p-card-2/3`       | auth card (email + password + submit)                                        | **auth-portal**, signin/signup shells                                                                         |
+| `p-form-2`         | zod client-validation form pattern                                           | **checkout forms**, profile-form                                                                              |
+| `p-group-20`       | input + inline text button                                                   | **coupon-input** (input + Apply)                                                                              |
+| `p-group-17`       | input + text suffix                                                          | **mpesa-payment** (+254 prefix adaptation)                                                                    |
+| `p-popover-3`      | avatar + profile + notification popovers                                     | **user-anchor**, account **dock**                                                                             |
+| `p-breadcrumb-1/3` | breadcrumb with menu / home icon                                             | **breadcrumbs**                                                                                               |
+| `p-skeleton-1/2`   | avatar + text skeleton rows                                                  | the 11 `*-skeleton.tsx` files                                                                                 |
+| `p-switch-1`       | switch + label                                                               | **theme-toggle** (candidate vs toggle)                                                                        |
+
+**No particle exists (custom composition from primitives, last resort):**
+checkout-flow **stepper** (no stepper in the whole catalog — compose
+tabs+button+progress), payment-recovery, paypal-payment, hero-banner,
+category-nav, countdown-timer, image-gallery lightbox (nearest `p-dialog-5`),
+order-summary, order-detail, topbar, sidebar (use `@coss/sidebar` primitive),
+recent-orders list, settings panel, logo/brand-logos (assets).
 
 **GROUP E — Base UI styled-to-match.** Whatever coss lacks (calendar/date,
 accordion variants, combobox/command if needed) styled directly on
