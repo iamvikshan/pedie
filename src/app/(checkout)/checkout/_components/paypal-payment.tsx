@@ -104,13 +104,15 @@ export function PaypalPayment({ order_id, onError }: PaypalPaymentProps) {
         </div>
       )}
 
-      {/* Canonical PayPal button: brand gold with the real PayPal mark */}
+      {/* Canonical PayPal button: coss structure (centered, size-to-content,
+          rounded-lg) carrying the PayPal brand colors as the sanctioned exception */}
       <Button
         type='button'
         onClick={handlePayClick}
         disabled={isBusy}
         aria-label='Pay with PayPal'
-        className='flex h-14 w-full items-center justify-center gap-2 rounded-full bg-brand-paypal-gold font-bold text-brand-paypal shadow-md transition-all duration-200 hover:bg-brand-paypal-gold/90 hover:shadow-lg active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-paypal-gold/60 disabled:pointer-events-none disabled:opacity-60'
+        className='mx-auto flex items-center justify-center gap-2 bg-brand-paypal-gold font-bold text-brand-paypal shadow-md transition-shadow hover:bg-brand-paypal-gold/90 focus-visible:ring-brand-paypal-gold/60 disabled:pointer-events-none disabled:opacity-60'
+        size='xl'
       >
         {isBusy ? (
           <>
