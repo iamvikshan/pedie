@@ -20,7 +20,7 @@ import {
   SWIPE_TRANSITION,
 } from "@/hooks/useSwipeCycler"
 import { addOrderItem, getBagItemSiblings } from "@lib/actions/orders"
-import { useToastStore } from "@/store/toastStore"
+import { toastManager } from "@components/ui/toast"
 import type { BagItemSibling } from "@schemas/offers"
 import type { PanInfo } from "motion/react"
 
@@ -122,7 +122,6 @@ export function SiblingPicker({
   )
   const [siblings, setSiblings] = useState<BagItemSibling[]>([])
   const [isAdding, startAdding] = useTransition()
-  const addToast = useToastStore(s => s.addToast)
   const { index, direction, next, prev, handleDragEnd } = useSwipeCycler(
     siblings.length,
   )
@@ -155,21 +154,21 @@ export function SiblingPicker({
     startAdding(async () => {
       const res = await addOrderItem(current.offer_id)
       if (res.success) {
-        addToast({
+        toastManager.add({
           title: "Unit added",
           description: `Another ${productName} was added to your bag.`,
           type: "success",
         })
         onAdded()
       } else {
-        addToast({
+        toastManager.add({
           title: "Couldn't add unit",
           description: res.error || "An unexpected error occurred.",
           type: "error",
         })
       }
     })
-  }, [current, productName, addToast, onAdded])
+  }, [current, productName, onAdded])
 
   return (
     <div className='rounded-3xl border border-primary/20 bg-primary/[0.03] p-3 animate-fadeIn'>

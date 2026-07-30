@@ -2,7 +2,7 @@ import { Header } from "@/app/(store)/_components/header"
 import { Footer } from "@/app/(store)/_components/footer"
 import { BagDrawer } from "@/app/(store)/_components/bag-drawer"
 import { BagContentsSync } from "@/app/(store)/_components/bag-contents-sync"
-import { Toaster } from "@/app/(store)/_components/toaster"
+import { StoreToastProvider } from "@/app/(store)/_components/toast-provider"
 import { BetaWarning } from "@/app/(store)/_components/beta-warning"
 import { getActiveBags } from "@data/orders"
 import { getSessionId } from "@lib/session"
@@ -37,14 +37,13 @@ export default async function StoreLayout({
   }
 
   return (
-    <>
+    <StoreToastProvider>
       <Header itemCount={itemCount} />
       <main className='flex-1'>{children}</main>
       <Footer />
       <BagDrawer bags={bags} />
       <BagContentsSync contents={JSON.stringify(offerToItem)} />
-      <Toaster />
       <BetaWarning />
-    </>
+    </StoreToastProvider>
   )
 }

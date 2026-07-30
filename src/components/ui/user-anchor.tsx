@@ -1,7 +1,7 @@
 "use client"
 
 import { useDismiss } from "@/hooks/useDismiss"
-import { useToastStore } from "@/store/toastStore"
+import { toastManager } from "@components/ui/toast"
 import type { PublicProfilesRow } from "@schemas/supazod"
 import { GlassDock } from "@components/ui/glass-dock"
 import { Identicon } from "@components/ui/identicon"
@@ -21,7 +21,6 @@ export type UserDropdownMenuProps = {
 
 export function UserDropdownMenu({ profile, onClose }: UserDropdownMenuProps) {
   const router = useRouter()
-  const addToast = useToastStore(state => state.addToast)
 
   const handleSignOut = useCallback(async () => {
     try {
@@ -33,7 +32,7 @@ export function UserDropdownMenu({ profile, onClose }: UserDropdownMenuProps) {
       router.refresh()
     } catch (err) {
       console.error("Sign-out failed:", err)
-      addToast({
+      toastManager.add({
         type: "error",
         title: "Sign out failed",
         description:
@@ -42,7 +41,7 @@ export function UserDropdownMenu({ profile, onClose }: UserDropdownMenuProps) {
             : "Please check your connection and try again.",
       })
     }
-  }, [onClose, router, addToast])
+  }, [onClose, router])
 
   const handleSignOutClick = useCallback(() => {
     void handleSignOut()

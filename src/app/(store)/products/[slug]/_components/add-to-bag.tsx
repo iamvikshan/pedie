@@ -1,7 +1,7 @@
 "use client"
 
 import { useBagContentsStore } from "@/store/bagContentsStore"
-import { useToastStore } from "@/store/toastStore"
+import { toastManager } from "@components/ui/toast"
 import { Button, buttonVariants } from "@/components/ui/button"
 import type { getStorefrontPDP } from "@data/offers"
 import { addOrderItem, removeOrderItem } from "@lib/actions/orders"
@@ -33,26 +33,25 @@ export type AddToBagProps = {
 export function AddToBag({ product, offer }: AddToBagProps) {
   const { cta } = offer
   const [isPending, startTransition] = useTransition()
-  const addToast = useToastStore(s => s.addToast)
 
   const handleAddToBag = useCallback(() => {
     startTransition(async () => {
       const res = await addOrderItem(offer.offer_id)
       if (res.success) {
-        addToast({
+        toastManager.add({
           title: "Added to bag",
           description: `${product.product_name} has been added to your bag.`,
           type: "success",
         })
       } else {
-        addToast({
+        toastManager.add({
           title: "Failed to add",
           description: res.error || "An unexpected error occurred.",
           type: "error",
         })
       }
     })
-  }, [addToast, offer.offer_id, product.product_name])
+  }, [offer.offer_id, product.product_name])
 
   const inBagItemId = useBagContentsStore(s => s.offerToItem[offer.offer_id])
 
@@ -61,20 +60,20 @@ export function AddToBag({ product, offer }: AddToBagProps) {
     startTransition(async () => {
       const res = await removeOrderItem(inBagItemId)
       if (res.success) {
-        addToast({
+        toastManager.add({
           title: "Removed from bag",
           description: `${product.product_name} was removed from your bag.`,
           type: "success",
         })
       } else {
-        addToast({
+        toastManager.add({
           title: "Couldn't remove",
           description: res.error || "An unexpected error occurred.",
           type: "error",
         })
       }
     })
-  }, [inBagItemId, addToast, product.product_name])
+  }, [inBagItemId, product.product_name])
 
   // Off-platform routes (affiliate / WhatsApp) render as external links.
   if (cta.kind !== "add_to_bag") {
