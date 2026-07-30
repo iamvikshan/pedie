@@ -95,7 +95,7 @@ export function SignInForm({
         onClick={handleGoogleSignIn}
         variant='secondary'
         size='lg'
-        className='w-full gap-3'
+        className='mx-auto gap-3'
       >
         <GoogleIcon />
         Continue with Google
@@ -176,7 +176,7 @@ export function SignInForm({
           size='lg'
           loading={loading}
           disabled={loading || (!!turnstileSiteKey && !captchaToken)}
-          className='w-full'
+          className='mx-auto'
         >
           {loading ? "Signing in..." : "Sign In"}
         </Button>

@@ -54,7 +54,7 @@ export function BagDrawer({ bags }: BagDrawerProps) {
           <Button
             variant='ghost'
             onClick={closeBagDrawer}
-            className='w-full text-sm text-muted-foreground hover:text-foreground'
+            className='mx-auto text-sm text-muted-foreground hover:text-foreground'
           >
             Continue Shopping
           </Button>
@@ -72,11 +72,11 @@ export function BagDrawer({ bags }: BagDrawerProps) {
           <p className='mb-8 text-sm text-muted-foreground max-w-[250px]'>
             Looks like you haven&apos;t added anything to your bag yet.
           </p>
-          <div className='w-full'>
+          <div className='flex justify-center'>
             <Link
               href='/shop'
               onClick={closeBagDrawer}
-              className={cn(buttonVariants({ variant: "secondary" }), "w-full")}
+              className={cn(buttonVariants({ variant: "secondary" }))}
             >
               Start Shopping
             </Link>

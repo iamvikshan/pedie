@@ -86,8 +86,8 @@ export function AddToBag({ product, offer }: AddToBagProps) {
         target='_blank'
         rel='noopener noreferrer nofollow'
         className={cn(
-          buttonVariants({ variant: "default", size: "lg" }),
-          "w-full text-lg h-14 font-bold shadow-md flex items-center justify-center gap-2",
+          buttonVariants({ variant: "default", size: "xl" }),
+          "font-bold shadow-md",
         )}
       >
         <Icon className='size-5' />
@@ -102,11 +102,11 @@ export function AddToBag({ product, offer }: AddToBagProps) {
       <Button
         type='button'
         variant='secondary'
-        size='lg'
+        size='xl'
         loading={isPending}
         disabled={isPending}
         onClick={handleRemove}
-        className='w-full text-lg h-14 font-bold flex items-center justify-center gap-2'
+        className='font-bold'
       >
         <TbTrash className='size-5' />
         <span>Remove from bag</span>
@@ -120,8 +120,8 @@ export function AddToBag({ product, offer }: AddToBagProps) {
       <Button
         type='button'
         variant='secondary'
-        size='lg'
-        className='w-full opacity-60 text-lg h-14 font-bold'
+        size='xl'
+        className='font-bold opacity-60'
         disabled
       >
         Sold Out
@@ -133,11 +133,11 @@ export function AddToBag({ product, offer }: AddToBagProps) {
     <Button
       type='button'
       variant='default'
-      size='lg'
+      size='xl'
       loading={isPending}
       disabled={isPending}
       onClick={handleAddToBag}
-      className='w-full text-lg h-14 font-bold shadow-md flex items-center justify-center gap-2'
+      className='font-bold shadow-md'
     >
       <TbShoppingBag className='size-5' />
       <span>{cta.label}</span>
