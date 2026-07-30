@@ -4,7 +4,7 @@ import { renderToString } from "react-dom/server"
 import { Select, SelectTrigger, SelectValue } from "./select"
 
 describe("Select Primitive", () => {
-  test("SelectTrigger uses rounded-xl Maia radius and h-10 default height", () => {
+  test("SelectTrigger uses coss rounded-lg radius and min-h-9 default height", () => {
     const html = renderToString(
       <Select>
         <SelectTrigger>
@@ -12,7 +12,7 @@ describe("Select Primitive", () => {
         </SelectTrigger>
       </Select>,
     )
-    expect(html).toContain("rounded-xl")
-    expect(html).toContain("h-10")
+    expect(html).toContain("rounded-lg")
+    expect(html).toContain("min-h-9")
   })
 })
