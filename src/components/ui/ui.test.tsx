@@ -24,28 +24,28 @@ describe("Alert", () => {
   test("applies success variant classes", () => {
     render(<Alert variant='success'>Done</Alert>)
     const el = screen.getByRole("alert")
-    expect(el.className).toContain("bg-success-bg")
+    expect(el.className).toContain("bg-success/4")
     expect(el.className).toContain("text-success")
   })
 
   test("applies error variant classes", () => {
     render(<Alert variant='error'>Fail</Alert>)
     const el = screen.getByRole("alert")
-    expect(el.className).toContain("bg-error-bg")
-    expect(el.className).toContain("text-error")
+    expect(el.className).toContain("bg-destructive/4")
+    expect(el.className).toContain("text-destructive")
   })
 
   test("applies warning variant classes", () => {
     render(<Alert variant='warning'>Careful</Alert>)
     const el = screen.getByRole("alert")
-    expect(el.className).toContain("bg-warning-bg")
+    expect(el.className).toContain("bg-warning/4")
     expect(el.className).toContain("text-warning")
   })
 
   test("applies info variant classes", () => {
     render(<Alert variant='info'>FYI</Alert>)
     const el = screen.getByRole("alert")
-    expect(el.className).toContain("bg-info-bg")
+    expect(el.className).toContain("bg-info/4")
     expect(el.className).toContain("text-info")
   })
 
