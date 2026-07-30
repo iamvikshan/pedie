@@ -1,23 +1,20 @@
 "use client"
 
 import { ThemeToggle } from "@components/ui/theme-toggle"
-import { AnimatePresence, motion } from "motion/react"
 import Image from "next/image"
 import Link from "next/link"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@utils/cn"
-import { useState, useCallback } from "react"
+import { TbFlame, TbTool, TbArrowsExchange, TbArrowRight } from "react-icons/tb"
 import {
-  TbChevronDown,
-  TbFlame,
-  TbTool,
-  TbArrowsExchange,
-  TbArrowRight,
-} from "react-icons/tb"
+  Accordion,
+  AccordionItem,
+  AccordionPanel,
+  AccordionTrigger,
+} from "@components/ui/accordion"
 import { Logo } from "@components/ui/logo"
 import { GlassDrawer } from "@components/ui/glass-drawer"
 import { UserEntryLink } from "@/app/(store)/_components/user-entry-link"
-import { accordionTransition, accordionVariants } from "@lib/motion"
 import { PublicCategoriesRow, PublicBrandsRow } from "@schemas/supazod"
 
 type MobileDrawerProps = {
@@ -33,8 +30,6 @@ export function MobileDrawer({
   categories,
   brands,
 }: MobileDrawerProps) {
-  const [expandedCategory, setExpandedCategory] = useState<string | null>(null)
-
   const categoryIds = new Set(categories.map(c => c.id))
   const parentCategories = categories.filter(
     (c: PublicCategoriesRow) => !c.parent_id || !categoryIds.has(c.parent_id),
@@ -84,16 +79,16 @@ export function MobileDrawer({
 
       {/* Category Accordion */}
       <nav className='mb-12 flex flex-col gap-6'>
-        {parentCategories.map((cat: PublicCategoriesRow) => (
-          <CategoryAccordionItem
-            key={cat.id}
-            cat={cat}
-            expandedCategory={expandedCategory}
-            setExpandedCategory={setExpandedCategory}
-            categories={categories}
-            onClose={onClose}
-          />
-        ))}
+        <Accordion>
+          {parentCategories.map((cat: PublicCategoriesRow) => (
+            <CategoryAccordionItem
+              key={cat.id}
+              cat={cat}
+              categories={categories}
+              onClose={onClose}
+            />
+          ))}
+        </Accordion>
 
         <div className='w-full mt-4'>
           <Link
@@ -152,106 +147,60 @@ export function MobileDrawer({
 
 type CategoryAccordionItemProps = {
   cat: PublicCategoriesRow
-  expandedCategory: string | null
-  setExpandedCategory: (id: string | null) => void
   categories: PublicCategoriesRow[]
   onClose: () => void
 }
 
 function CategoryAccordionItem({
   cat,
-  expandedCategory,
-  setExpandedCategory,
   categories,
   onClose,
 }: CategoryAccordionItemProps) {
-  const isExpanded = expandedCategory === cat.id
   const children = categories.filter(
     (c: PublicCategoriesRow) => c.parent_id === cat.id,
   )
   const hasChildren = children.length > 0
 
-  const handleToggleExpand = useCallback(() => {
-    if (hasChildren) {
-      setExpandedCategory(isExpanded ? null : cat.id)
-    }
-  }, [hasChildren, isExpanded, cat.id, setExpandedCategory])
+  // Leaf categories navigate directly; only parents become accordion items.
+  if (!hasChildren) {
+    return (
+      <Link
+        href={`/shop/${cat.slug}`}
+        onClick={onClose}
+        className='text-2xl font-bold text-foreground'
+      >
+        {cat.name}
+      </Link>
+    )
+  }
 
   return (
-    <div className='flex flex-col'>
-      <Button
-        variant='ghost'
-        onClick={handleToggleExpand}
-        className='flex w-full items-center justify-between text-left group h-auto p-0 hover:bg-transparent'
-      >
-        {!hasChildren ? (
+    <AccordionItem value={cat.id} className='border-b-0'>
+      <AccordionTrigger className='py-0 text-2xl font-bold text-foreground hover:text-primary data-panel-open:text-primary'>
+        {cat.name}
+      </AccordionTrigger>
+      <AccordionPanel>
+        <div className='mt-5 flex flex-col gap-5 border-l-2 border-border pl-5'>
           <Link
             href={`/shop/${cat.slug}`}
             onClick={onClose}
-            className='text-2xl font-bold text-foreground w-full'
+            className='text-lg font-bold text-primary'
           >
-            {cat.name}
+            View All {cat.name}
           </Link>
-        ) : (
-          <span
-            className={`text-2xl font-bold transition-colors ${
-              isExpanded
-                ? "text-primary"
-                : "text-foreground group-hover:text-muted-foreground"
-            }`}
-          >
-            {cat.name}
-          </span>
-        )}
 
-        {hasChildren && (
-          <div
-            className={`flex size-8 items-center justify-center rounded-full transition-colors ${
-              isExpanded ? "bg-primary/10" : "bg-muted"
-            }`}
-          >
-            <TbChevronDown
-              className={`size-5 transition-transform duration-300 ${
-                isExpanded ? "rotate-180 text-primary" : "text-foreground"
-              }`}
-            />
-          </div>
-        )}
-      </Button>
-
-      <AnimatePresence>
-        {isExpanded && hasChildren && (
-          <motion.div
-            variants={accordionVariants}
-            initial='hidden'
-            animate='visible'
-            exit='exit'
-            transition={accordionTransition}
-            className='overflow-hidden'
-          >
-            <div className='mt-5 flex flex-col gap-5 pl-5 border-l-2 border-border'>
-              <Link
-                href={`/shop/${cat.slug}`}
-                onClick={onClose}
-                className='text-lg font-bold text-primary'
-              >
-                View All {cat.name}
-              </Link>
-
-              {children.map((child: PublicCategoriesRow) => (
-                <Link
-                  key={child.id}
-                  href={`/shop/${child.slug}`}
-                  onClick={onClose}
-                  className='text-lg font-semibold text-muted-foreground active:text-primary'
-                >
-                  {child.name}
-                </Link>
-              ))}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+          {children.map((child: PublicCategoriesRow) => (
+            <Link
+              key={child.id}
+              href={`/shop/${child.slug}`}
+              onClick={onClose}
+              className='text-lg font-semibold text-muted-foreground active:text-primary'
+            >
+              {child.name}
+            </Link>
+          ))}
+        </div>
+      </AccordionPanel>
+    </AccordionItem>
   )
 }

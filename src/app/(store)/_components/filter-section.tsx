@@ -1,10 +1,11 @@
 "use client"
 
-import { useState, useCallback } from "react"
-import { TbChevronDown } from "react-icons/tb"
-import { AnimatePresence, motion } from "motion/react"
-import { accordionTransition, accordionVariants } from "@lib/motion"
-import { Button } from "@/components/ui/button"
+import {
+  Accordion,
+  AccordionItem,
+  AccordionPanel,
+  AccordionTrigger,
+} from "@components/ui/accordion"
 
 type FilterSectionProps = {
   title: string
@@ -12,47 +13,34 @@ type FilterSectionProps = {
   children: React.ReactNode
 }
 
+/**
+ * A collapsible filter group on the coss accordion. The Base UI accordion
+ * owns open state, height animation, and the rotating chevron — no
+ * AnimatePresence or useState.
+ */
 export function FilterSection({
   title,
   defaultOpen = false,
   children,
 }: FilterSectionProps) {
-  const [isOpen, setIsOpen] = useState(defaultOpen)
-
-  const handleToggle = useCallback(() => {
-    setIsOpen(prev => !prev)
-  }, [])
-
   return (
-    <div className='border-b border-border/30 pb-3'>
-      <Button
-        variant='ghost'
-        onClick={handleToggle}
-        className='w-full flex items-center justify-between font-bold text-foreground py-2 h-auto text-left hover:text-primary transition-colors duration-200 px-0 hover:bg-transparent'
-        aria-expanded={isOpen}
-      >
-        <span className='text-sm'>{title}</span>
-        <TbChevronDown
-          className={`h-4 w-4 text-muted-foreground transition-transform duration-300 ${
-            isOpen ? "rotate-180 text-primary" : ""
-          }`}
-        />
-      </Button>
-      <AnimatePresence initial={false}>
-        {isOpen && (
-          <motion.div
-            variants={accordionVariants}
-            initial='hidden'
-            animate='visible'
-            exit='exit'
-            transition={accordionTransition}
-            className='overflow-hidden'
-          >
-            {/* The children prop is where we will inject our checkboxes/swatches */}
-            {children}
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+    <Accordion defaultValue={defaultOpen ? openValues(title) : EMPTY}>
+      <AccordionItem value={title} className='border-b border-border/30 pb-0'>
+        <AccordionTrigger className='py-2 font-bold text-foreground hover:text-primary'>
+          {title}
+        </AccordionTrigger>
+        <AccordionPanel className='pb-3'>{children}</AccordionPanel>
+      </AccordionItem>
+    </Accordion>
   )
+}
+
+// Stable empty reference satisfies the react-perf rule against arrays
+// created inline in JSX.
+const EMPTY: string[] = []
+
+// The accordion's item identity is the title; build the one-item open set
+// via a function so no new array literal lives in the JSX prop.
+function openValues(title: string): string[] {
+  return [title]
 }

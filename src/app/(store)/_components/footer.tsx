@@ -5,9 +5,14 @@ import {
   TbBrandWhatsapp,
   TbBrandX,
   TbBrandYoutube,
-  TbChevronDown,
 } from "react-icons/tb"
 import { URLS } from "@/config"
+import {
+  Accordion,
+  AccordionItem,
+  AccordionPanel,
+  AccordionTrigger,
+} from "@components/ui/accordion"
 import { BrandPlate, MpesaMark, PaypalMark } from "@components/ui/brand-logos"
 import { FooterNewsletter } from "./footer-newsletter"
 
@@ -89,24 +94,32 @@ export function Footer() {
               </div>
 
               {/* Mobile Accordion */}
-              <details className='group border-b border-border/50 py-4 md:hidden'>
-                <summary className='flex cursor-pointer items-center justify-between text-sm font-bold text-foreground list-none [&::-webkit-details-marker]:hidden'>
-                  {group.title}
-                  <TbChevronDown className='h-5 w-5 text-muted-foreground transition-transform duration-300 group-open:rotate-180' />
-                </summary>
-                <ul className='mt-4 flex flex-col gap-3 pl-2 text-sm text-muted-foreground'>
-                  {group.links.map(link => (
-                    <li key={link.href}>
-                      <Link
-                        href={link.href}
-                        className='block py-1 transition-colors hover:text-foreground'
-                      >
-                        {link.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </details>
+              <div className='md:hidden'>
+                <Accordion>
+                  <AccordionItem
+                    value={group.title}
+                    className='border-b border-border/50'
+                  >
+                    <AccordionTrigger className='py-4 text-sm font-bold text-foreground'>
+                      {group.title}
+                    </AccordionTrigger>
+                    <AccordionPanel>
+                      <ul className='flex flex-col gap-3 pl-2 text-sm text-muted-foreground'>
+                        {group.links.map(link => (
+                          <li key={link.href}>
+                            <Link
+                              href={link.href}
+                              className='block py-1 transition-colors hover:text-foreground'
+                            >
+                              {link.label}
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </AccordionPanel>
+                  </AccordionItem>
+                </Accordion>
+              </div>
             </div>
           ))}
         </div>
