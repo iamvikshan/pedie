@@ -12,13 +12,13 @@ describe("Canonical Input & Field Primitives", () => {
     expect(html).toContain("placeholder:text-muted-foreground")
   })
 
-  test("Field primitive renders label, description, and error layout cleanly", () => {
+  test("Field primitive renders label, description, and error (with invalid) cleanly", () => {
     const html = renderToString(
-      <Field>
+      <Field invalid>
         <FieldLabel>Email Address</FieldLabel>
         <Input placeholder='user@example.com' />
         <FieldDescription>We will send your receipt here.</FieldDescription>
-        <FieldError>Invalid email address</FieldError>
+        <FieldError match>Invalid email address</FieldError>
       </Field>,
     )
     expect(html).toContain("Email Address")
