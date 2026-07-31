@@ -3,7 +3,7 @@
 /* Class-based dark mode. LOAD-BEARING, do not delete.
    Tailwind v4's stock `dark:` variant compiles to
    `@media (prefers-color-scheme: dark)`, but our theming is CLASS based
-   (`@teispace/next-themes`, `defaultTheme='light'`, it toggles `.dark` on
+   (`@teispace/next-themes`, `defaultTheme='system'`, it toggles `.dark` on
    <html>). Without this line every `dark:` utility keys off the visitor's OS
    instead of the app's theme, so a dark-OS visitor browsing in light mode gets
    dark treatments applied and vice versa.
@@ -466,12 +466,15 @@
   }
 }
 
+/* No colour transition here. It was added to soften the theme swap, but it made
+   the staggering worse rather than better: the body crossfaded over 200ms while
+   the 89 elements carrying their own `transition-colors`/`transition-all` ran on
+   six different durations, so the page changed in waves. The swap is now frozen
+   wholesale by next-themes' `disableTransitionOnChange` (see layout.tsx), which
+   only works if nothing re-introduces a transition the freeze does not cover. */
 body {
   background-color: var(--color-background);
   color: var(--color-foreground);
-  transition:
-    background-color 0.2s ease,
-    color 0.2s ease;
 }
 
 /* Reduced motion. Covers both layers of the motion split: CSS transitions on

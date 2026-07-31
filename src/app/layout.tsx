@@ -73,10 +73,27 @@ export default async function RootLayout({
       <body
         className={`${inter.variable} ${plusJakarta.variable} antialiased bg-background text-foreground min-h-screen flex flex-col overflow-x-hidden`}
       >
+        {/* THEME SWAP, and why each prop is here.
+
+            `disableTransitionOnChange` is the fix for the staggered swap. 89
+            elements in this app animate colour (`transition-colors` x56,
+            `transition-all` x31) across six different durations — 100ms through
+            500ms — so flipping the theme used to repaint the page one component
+            at a time, like a street losing power building by building. The prop
+            injects `* { transition: none !important }` for the swap frame and
+            removes it after, so every surface changes on the same tick.
+
+            `defaultTheme='system'` + `enableSystem` addresses the flash it was
+            worth working around: with the old `defaultTheme='light'` and system
+            detection OFF, a visitor who prefers dark was SERVED light — not
+            briefly, permanently. next-themes resolves the preference in a
+            blocking inline script before first paint, so honouring the system
+            is what removes the flash, rather than smoothing it over after. */}
         <ThemeProvider
           attribute='class'
-          defaultTheme='light'
-          enableSystem={false}
+          defaultTheme='system'
+          enableSystem
+          disableTransitionOnChange
         >
           <AuthProvider>{children}</AuthProvider>
         </ThemeProvider>
