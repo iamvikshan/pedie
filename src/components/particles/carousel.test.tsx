@@ -5,6 +5,8 @@ import {
   Carousel,
   CarouselItem,
   CarouselNav,
+  CarouselNext,
+  CarouselPrev,
   CarouselTrack,
   useCarousel,
 } from "./carousel"
@@ -83,6 +85,30 @@ describe("Carousel", () => {
     render(<Fixture count={4} />)
     fireEvent.click(screen.getByLabelText("Next slide"))
     expect(screen.getByText("Slide 2 of 4")).toBeInTheDocument()
+  })
+
+  test("prev and next can be placed independently, for flanking layouts", () => {
+    // The sibling pickers put one button on each side of the card, so a
+    // component that always rendered the pair together could not serve them.
+    render(
+      <Carousel count={3}>
+        <CarouselPrev />
+        <CarouselTrack>
+          <CarouselItem>
+            <p>Slide 1</p>
+          </CarouselItem>
+          <CarouselItem>
+            <p>Slide 2</p>
+          </CarouselItem>
+          <CarouselItem>
+            <p>Slide 3</p>
+          </CarouselItem>
+        </CarouselTrack>
+        <CarouselNext />
+      </Carousel>,
+    )
+    expect(screen.getByLabelText("Previous slide")).toBeInTheDocument()
+    expect(screen.getByLabelText("Next slide")).toBeInTheDocument()
   })
 
   test("a control outside the provider fails loudly", () => {

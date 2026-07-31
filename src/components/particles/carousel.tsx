@@ -248,13 +248,67 @@ export function CarouselItem({
 }
 
 /**
- * The prev/next pair — the other control every carousel needs.
- *
- * Placement is the caller's: the hero groups them inside its pill ("buttons A")
- * and also floats a pair at the edges ("buttons B"), while the sibling pickers
- * sit them inline. So this renders the two buttons and nothing else, with no
- * positioning of its own.
+ * A single step control. `CarouselPrev`/`CarouselNext` are separate exports
+ * because the two real layouts place them differently: the sibling pickers
+ * FLANK the card (button, card, button) while the hero groups them. A component
+ * that always rendered the pair together could only serve one of those.
  */
+function StepButton({
+  direction,
+  className,
+  size = "icon-sm",
+  variant = "outline",
+}: {
+  direction: "prev" | "next"
+  className?: string
+  size?: "icon-xs" | "icon-sm" | "icon" | "icon-lg"
+  variant?: "outline" | "ghost" | "secondary"
+}) {
+  const { next, prev, count } = useCarousel()
+  if (count <= 1) return null
+
+  const isPrev = direction === "prev"
+  return (
+    <Button
+      variant={variant}
+      size={size}
+      onClick={isPrev ? prev : next}
+      aria-label={isPrev ? "Previous slide" : "Next slide"}
+      className={cn("shrink-0 rounded-full", className)}
+    >
+      {isPrev ? <IconChevronLeft /> : <IconChevronRight />}
+    </Button>
+  )
+}
+
+export function CarouselPrev(
+  props: Omit<React.ComponentProps<typeof StepButton>, "direction">,
+) {
+  return <StepButton direction='prev' {...props} />
+}
+
+export function CarouselNext(
+  props: Omit<React.ComponentProps<typeof StepButton>, "direction">,
+) {
+  return <StepButton direction='next' {...props} />
+}
+
+/**
+ * Announces the position to assistive tech. The arrows alone never say where
+ * you landed, and it is a separate export because a layout that flanks the card
+ * has no single place to hang it off.
+ */
+export function CarouselStatus() {
+  const { index, count } = useCarousel()
+  if (count <= 1) return null
+  return (
+    <span aria-live='polite' className='sr-only'>
+      Slide {index + 1} of {count}
+    </span>
+  )
+}
+
+/** The two step controls together, for layouts that group them. */
 export function CarouselNav({
   className,
   size = "icon-sm",
@@ -264,34 +318,14 @@ export function CarouselNav({
   size?: "icon-xs" | "icon-sm" | "icon" | "icon-lg"
   variant?: "outline" | "ghost" | "secondary"
 }) {
-  const { next, prev, count, index } = useCarousel()
+  const { count } = useCarousel()
   if (count <= 1) return null
 
   return (
     <div className={cn("flex items-center gap-1", className)}>
-      <Button
-        variant={variant}
-        size={size}
-        onClick={prev}
-        aria-label='Previous slide'
-        className='rounded-full'
-      >
-        <IconChevronLeft />
-      </Button>
-      <Button
-        variant={variant}
-        size={size}
-        onClick={next}
-        aria-label='Next slide'
-        className='rounded-full'
-      >
-        <IconChevronRight />
-      </Button>
-      {/* A live region rather than a visual label: a screen-reader user gets
-          told where they landed, which the arrows alone never communicate. */}
-      <span aria-live='polite' className='sr-only'>
-        Slide {index + 1} of {count}
-      </span>
+      <CarouselPrev size={size} variant={variant} />
+      <CarouselNext size={size} variant={variant} />
+      <CarouselStatus />
     </div>
   )
 }

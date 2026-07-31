@@ -2,39 +2,28 @@
 
 import { useCallback, useEffect, useState, useTransition } from "react"
 import Image from "next/image"
-import { AnimatePresence, motion } from "motion/react"
-import {
-  IconChevronLeft,
-  IconChevronRight,
-  IconLoader2,
-  IconPhoto,
-  IconPlus,
-  IconX,
-} from "@tabler/icons-react"
+import { IconLoader2, IconPhoto, IconPlus, IconX } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { ConditionBadge } from "./condition-badge"
 import { formatPrice } from "@lib/format"
 import {
-  useSwipeCycler,
-  swipeVariants,
-  SWIPE_TRANSITION,
-} from "@/hooks/useSwipeCycler"
+  Carousel,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrev,
+  CarouselStatus,
+  CarouselTrack,
+  useCarousel,
+} from "@components/particles/carousel"
+import { CarouselIndicator } from "@components/particles/carousel-indicator"
 import { addOrderItem, getBagItemSiblings } from "@lib/actions/orders"
 import { useToastStore } from "@/store/toastStore"
 import type { BagItemSibling } from "@schemas/offers"
-import type { PanInfo } from "motion/react"
 import { Badge } from "@components/ui/badge"
-
-const DRAG_CONSTRAINTS = { left: 0, right: 0 } as const
 
 type SiblingCardProps = {
   current: BagItemSibling
   productName: string
-  direction: number
-  handleDragEnd: (
-    event: MouseEvent | TouchEvent | PointerEvent,
-    info: PanInfo,
-  ) => void
 }
 
 type SiblingPickerProps = {
@@ -44,71 +33,57 @@ type SiblingPickerProps = {
   onAdded: () => void
 }
 
-function SiblingCard({
-  current,
-  productName,
-  direction,
-  handleDragEnd,
-}: SiblingCardProps) {
+/**
+ * One unit. It used to own its own `AnimatePresence` swap, a `motion` drag with
+ * hand-tuned elastic, and a `useSwipeCycler` hook to turn drag distance into an
+ * index. The track is scroll-snap now, so the swipe is the platform's and this
+ * is just a card.
+ */
+function SiblingCard({ current, productName }: SiblingCardProps) {
   return (
-    <AnimatePresence mode='wait' custom={direction} initial={false}>
-      <motion.div
-        key={current.offer_id}
-        custom={direction}
-        variants={swipeVariants}
-        initial='enter'
-        animate='center'
-        exit='exit'
-        transition={SWIPE_TRANSITION}
-        drag='x'
-        dragConstraints={DRAG_CONSTRAINTS}
-        dragElastic={0.2}
-        onDragEnd={handleDragEnd}
-        className='flex cursor-grab items-center gap-3 rounded-2xl border border-border bg-card p-3 active:cursor-grabbing'
-      >
-        <div className='relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-muted p-1.5'>
-          {current.images[0] ? (
-            <Image
-              src={current.images[0]}
-              alt={productName}
-              fill
-              className='object-contain p-1 mix-blend-multiply dark:mix-blend-normal'
-              sizes='64px'
-            />
-          ) : (
-            <div className='flex h-full w-full items-center justify-center text-muted-foreground/50'>
-              <IconPhoto className='size-5' />
-            </div>
-          )}
-        </div>
+    <div className='flex items-center gap-3 rounded-2xl border border-border bg-card p-3'>
+      <div className='relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-muted p-1.5'>
+        {current.images[0] ? (
+          <Image
+            src={current.images[0]}
+            alt={productName}
+            fill
+            className='object-contain p-1 mix-blend-multiply dark:mix-blend-normal'
+            sizes='64px'
+          />
+        ) : (
+          <div className='flex h-full w-full items-center justify-center text-muted-foreground/50'>
+            <IconPhoto className='size-5' />
+          </div>
+        )}
+      </div>
 
-        <div className='flex min-w-0 flex-1 flex-col gap-1'>
-          <div className='flex flex-wrap items-center gap-1.5'>
-            <ConditionBadge condition={current.condition} variant='circle' />
-            {(current.storage ?? current.color) && (
-              <Badge variant='outline' size='sm' className='rounded-full'>
-                {[current.storage, current.color].filter(Boolean).join(" • ")}
-              </Badge>
-            )}
-          </div>
-          <div className='flex items-baseline gap-2'>
-            <span className='font-mono text-sm font-extrabold text-foreground'>
-              {formatPrice(current.price)}
-            </span>
-            {current.deposit != null && current.deposit > 0 && (
-              <span className='text-[10px] font-semibold text-primary font-mono'>
-                {formatPrice(current.deposit)} deposit
-              </span>
-            )}
-          </div>
-          {current.battery_health != null && (
-            <span className='text-[10px] font-medium text-muted-foreground'>
-              Battery {current.battery_health}%
+      <div className='flex min-w-0 flex-1 flex-col gap-1'>
+        <div className='flex flex-wrap items-center gap-1.5'>
+          <ConditionBadge condition={current.condition} variant='circle' />
+          {(current.storage ?? current.color) && (
+            <Badge variant='outline' size='sm' className='rounded-full'>
+              {[current.storage, current.color].filter(Boolean).join(" • ")}
+            </Badge>
+          )}
+        </div>
+        <div className='flex items-baseline gap-2'>
+          <span className='font-mono text-sm font-extrabold text-foreground'>
+            {formatPrice(current.price)}
+          </span>
+          {current.deposit != null && current.deposit > 0 && (
+            <span className='text-[10px] font-semibold text-primary font-mono'>
+              {formatPrice(current.deposit)} deposit
             </span>
           )}
         </div>
-      </motion.div>
-    </AnimatePresence>
+        {current.battery_health != null && (
+          <span className='text-[10px] font-medium text-muted-foreground'>
+            Battery {current.battery_health}%
+          </span>
+        )}
+      </div>
+    </div>
   )
 }
 
@@ -124,9 +99,6 @@ export function SiblingPicker({
   const [siblings, setSiblings] = useState<BagItemSibling[]>([])
   const [isAdding, startAdding] = useTransition()
   const addToast = useToastStore(s => s.addToast)
-  const { index, direction, next, prev, handleDragEnd } = useSwipeCycler(
-    siblings.length,
-  )
 
   useEffect(() => {
     const controller = new AbortController()
@@ -149,28 +121,28 @@ export function SiblingPicker({
     }
   }, [anchorOrderItemId])
 
-  const current = siblings[index]
-
-  const handleAdd = useCallback(() => {
-    if (!current) return
-    startAdding(async () => {
-      const res = await addOrderItem(current.offer_id)
-      if (res.success) {
-        addToast({
-          title: "Unit added",
-          description: `Another ${productName} was added to your bag.`,
-          type: "success",
-        })
-        onAdded()
-      } else {
-        addToast({
-          title: "Couldn't add unit",
-          description: res.error || "An unexpected error occurred.",
-          type: "error",
-        })
-      }
-    })
-  }, [current, productName, addToast, onAdded])
+  const handleAdd = useCallback(
+    (offerId: string) => {
+      startAdding(async () => {
+        const res = await addOrderItem(offerId)
+        if (res.success) {
+          addToast({
+            title: "Unit added",
+            description: `Another ${productName} was added to your bag.`,
+            type: "success",
+          })
+          onAdded()
+        } else {
+          addToast({
+            title: "Couldn't add unit",
+            description: res.error || "An unexpected error occurred.",
+            type: "error",
+          })
+        }
+      })
+    },
+    [productName, addToast, onAdded],
+  )
 
   return (
     <div className='rounded-3xl border border-primary/20 bg-primary/[0.03] p-3 animate-fadeIn'>
@@ -207,79 +179,87 @@ export function SiblingPicker({
         </p>
       )}
 
-      {status === "ready" && current && (
-        <>
+      {status === "ready" && siblings.length > 0 && (
+        <Carousel count={siblings.length} label='Other units of this product'>
+          {/* Buttons B, flanking and NON-overlay: overlaid arrows would sit on
+              top of the card's own content in a container this narrow. */}
           <div className='relative flex items-center gap-1'>
-            {siblings.length > 1 && (
-              <Button
-                variant='ghost'
-                size='icon'
-                onClick={prev}
-                aria-label='Previous unit'
-                className='h-8 w-8 shrink-0 rounded-full border border-border bg-card text-muted-foreground transition-colors hover:text-foreground'
-              >
-                <IconChevronLeft className='size-4' />
-              </Button>
-            )}
-
-            <div className='relative flex-1 overflow-hidden'>
-              <SiblingCard
-                current={current}
-                productName={productName}
-                direction={direction}
-                handleDragEnd={handleDragEnd}
-              />
-            </div>
-
-            {siblings.length > 1 && (
-              <Button
-                variant='ghost'
-                size='icon'
-                onClick={next}
-                aria-label='Next unit'
-                className='h-8 w-8 shrink-0 rounded-full border border-border bg-card text-muted-foreground transition-colors hover:text-foreground'
-              >
-                <IconChevronRight className='size-4' />
-              </Button>
-            )}
-          </div>
-
-          {siblings.length > 1 && (
-            <div className='mt-2 flex items-center justify-center gap-1.5'>
-              {siblings.map((s, i) => (
-                <span
-                  key={s.offer_id}
-                  className={`h-1.5 rounded-full transition-all ${
-                    i === index ? "w-4 bg-primary" : "w-1.5 bg-border"
-                  }`}
-                />
+            <CarouselPrev variant='ghost' size='icon-sm' />
+            <CarouselTrack className='flex-1'>
+              {siblings.map(sibling => (
+                <CarouselItem key={sibling.offer_id} className='w-full'>
+                  <SiblingCard current={sibling} productName={productName} />
+                </CarouselItem>
               ))}
-            </div>
-          )}
-
-          <div className='mt-3 flex items-center gap-2'>
-            <Button
-              variant='ghost'
-              size='sm'
-              onClick={onClose}
-              className='flex-1'
-            >
-              Cancel
-            </Button>
-            <Button
-              variant='default'
-              size='sm'
-              onClick={handleAdd}
-              disabled={isAdding}
-              loading={isAdding}
-              className='flex-[2] gap-1'
-            >
-              <IconPlus className='size-4' />
-              Add this unit
-            </Button>
+            </CarouselTrack>
+            <CarouselNext variant='ghost' size='icon-sm' />
           </div>
-        </>
+
+          <SiblingActions
+            siblings={siblings}
+            onClose={onClose}
+            onAdd={handleAdd}
+            isAdding={isAdding}
+          />
+        </Carousel>
       )}
     </div>
+  )
+}
+
+/**
+ * The indicator and the add/cancel pair.
+ *
+ * Inside the provider on purpose: "Add this unit" must act on whichever unit is
+ * VISIBLE, and after the move to a scroll-snap track that is whatever the track
+ * scrolled to — including by swipe, which no longer routes through a handler
+ * this component could observe.
+ */
+function SiblingActions({
+  siblings,
+  onClose,
+  onAdd,
+  isAdding,
+}: {
+  siblings: BagItemSibling[]
+  onClose: () => void
+  onAdd: (offerId: string) => void
+  isAdding: boolean
+}) {
+  const { index, goTo } = useCarousel()
+  const visible = siblings[index]
+
+  const handleAdd = useCallback(() => {
+    if (visible) onAdd(visible.offer_id)
+  }, [visible, onAdd])
+
+  return (
+    <>
+      <CarouselIndicator
+        count={siblings.length}
+        activeIndex={index}
+        onSelect={goTo}
+        label='Available units'
+        className='mt-2 justify-center'
+      />
+      <CarouselStatus />
+
+      <div className='mt-3 flex items-center gap-2'>
+        <Button variant='ghost' size='sm' onClick={onClose} className='flex-1'>
+          Cancel
+        </Button>
+        <Button
+          variant='default'
+          size='sm'
+          onClick={handleAdd}
+          disabled={isAdding || !visible}
+          loading={isAdding}
+          className='flex-[2] gap-1'
+        >
+          <IconPlus className='size-4' />
+          Add this unit
+        </Button>
+      </div>
+    </>
   )
 }
