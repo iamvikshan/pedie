@@ -2,12 +2,19 @@
 
 import { useCallback, useSyncExternalStore } from "react"
 
+/**
+ * Tailwind's default scale, verbatim. This table MUST match what CSS thinks a
+ * breakpoint is: `globals.css` declares no `--breakpoint-*` overrides, and
+ * `@utility pedie-container` steps at 640/1024/1280 — i.e. stock `sm`/`lg`/`xl`.
+ * A named key here that CSS does not share flips JS at one width while classes
+ * flip at another (the classic mobile-nav/accordion drift), so only add a key
+ * when `globals.css` declares the matching `--breakpoint-*`. One-off widths
+ * need no key — pass a number: `useMediaQuery({ min: 1600 })`.
+ */
 const BREAKPOINTS = {
   "2xl": 1536,
-  "3xl": 1600,
-  "4xl": 2000,
   lg: 1024,
-  md: 800,
+  md: 768,
   sm: 640,
   xl: 1280,
 } as const

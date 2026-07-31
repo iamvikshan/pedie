@@ -23,7 +23,10 @@ export type BagDrawerProps = {
 export function BagDrawer({ bags }: BagDrawerProps) {
   const { isOpen, closeBagDrawer } = useBagStore()
   const hydrated = useHasHydrated()
-  const isMobile = useMediaQuery("(max-width: 768px)")
+  // `max-md` resolves to (max-width: 767px) from the hook's breakpoint table,
+  // which is the same scale the `md:` classes use. The raw string this replaced
+  // hard-coded 768 and would have drifted the moment the table moved.
+  const isMobile = useMediaQuery("max-md")
   const side = isMobile ? "bottom" : "right"
 
   if (!hydrated) return null

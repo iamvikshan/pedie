@@ -44,23 +44,25 @@ describe("use-media-query", () => {
     const { useMediaQuery } = await import("./use-media-query")
     const { renderHook } = await import("@testing-library/react")
     renderHook(() => useMediaQuery("md"))
-    expect(queries).toContain("(min-width: 800px)")
+    // 768 is Tailwind's stock `md`. If this number and the CSS breakpoint ever
+    // disagree, JS and classes flip at different widths.
+    expect(queries).toContain("(min-width: 768px)")
   })
 
   test("a max- token subtracts a pixel so the ranges cannot both match", async () => {
     const { useMediaQuery } = await import("./use-media-query")
     const { renderHook } = await import("@testing-library/react")
     renderHook(() => useMediaQuery("max-md"))
-    // 799, not 800 — otherwise `md` and `max-md` are both true at exactly 800px
+    // 767, not 768 — otherwise `md` and `max-md` are both true at exactly 768px
     // and a layout can satisfy two mutually exclusive branches.
-    expect(queries).toContain("(max-width: 799px)")
+    expect(queries).toContain("(max-width: 767px)")
   })
 
   test("useIsMobile is the max-md range", async () => {
     const { useIsMobile } = await import("./use-media-query")
     const { renderHook } = await import("@testing-library/react")
     renderHook(() => useIsMobile())
-    expect(queries).toContain("(max-width: 799px)")
+    expect(queries).toContain("(max-width: 767px)")
   })
 
   test("an explicit media string is passed through untouched", async () => {
