@@ -3,7 +3,7 @@ import type { BreadcrumbSegment } from "@/app/(store)/_components/breadcrumbs"
 import { ShopHero } from "@/app/(store)/_components/shop-hero"
 import { CatalogGridSkeleton } from "@/app/(store)/_components/shop-grid-skeleton"
 import { Button } from "@/components/ui/button"
-import { TbFilter } from "react-icons/tb"
+import { IconFilter } from "@tabler/icons-react"
 
 const EMPTY_SEGMENTS: BreadcrumbSegment[] = []
 
@@ -24,7 +24,7 @@ export function ShopPageSkeleton() {
                 disabled
                 className='flex items-center gap-2 px-4 shadow-xs opacity-70'
               >
-                <TbFilter className='size-4' />
+                <IconFilter className='size-4' />
                 <span>Filters</span>
               </Button>
 

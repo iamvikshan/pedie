@@ -9,7 +9,7 @@ import { cn } from "@utils/cn"
 import { AnimatePresence, motion } from "motion/react"
 import Image from "next/image"
 import { useCallback, useState } from "react"
-import { TbArrowLeft } from "react-icons/tb"
+import { IconArrowLeft } from "@tabler/icons-react"
 
 type AuthPortalProps = {
   initialTab?: "signin" | "signup"
@@ -58,7 +58,7 @@ export function AuthPortal({
               "-ml-4 mb-8 self-start gap-2 text-muted-foreground hover:text-foreground",
             )}
           >
-            <TbArrowLeft className='size-4' />
+            <IconArrowLeft className='size-4' />
             Back to Home
           </Link>
 

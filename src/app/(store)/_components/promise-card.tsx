@@ -4,12 +4,12 @@ import Link from "next/link"
 import { cn } from "@utils/cn"
 import { CardShell } from "@components/ui/card-shell"
 import {
-  TbShieldCheck,
-  TbTruck,
-  TbAward,
-  TbArrowsExchange,
-  TbTool,
-} from "react-icons/tb"
+  IconShieldCheck,
+  IconTruck,
+  IconAward,
+  IconArrowsExchange,
+  IconTool,
+} from "@tabler/icons-react"
 
 type PromiseCardProps = {
   promise: PromiseData
@@ -17,11 +17,11 @@ type PromiseCardProps = {
 
 export function PromiseCard({ promise }: PromiseCardProps) {
   const icons = {
-    shield: TbShieldCheck,
-    truck: TbTruck,
-    award: TbAward,
-    exchange: TbArrowsExchange,
-    tool: TbTool,
+    shield: IconShieldCheck,
+    truck: IconTruck,
+    award: IconAward,
+    exchange: IconArrowsExchange,
+    tool: IconTool,
   } as const
 
   const IconComponent = icons[promise.icon]

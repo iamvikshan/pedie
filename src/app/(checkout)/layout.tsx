@@ -2,7 +2,7 @@ import { Logo } from "@/components/ui/logo"
 import { buttonVariants } from "@/components/ui/button"
 import Link from "next/link"
 import { cn } from "@utils/cn"
-import { TbArrowLeft, TbLock } from "react-icons/tb"
+import { IconArrowLeft, IconLock } from "@tabler/icons-react"
 
 type CheckoutLayoutProps = {
   children: React.ReactNode
@@ -22,13 +22,13 @@ export default function CheckoutLayout({ children }: CheckoutLayoutProps) {
               )}
               aria-label='Back to shopping'
             >
-              <TbArrowLeft className='size-5' />
+              <IconArrowLeft className='size-5' />
             </Link>
             <Logo variant='full' className='scale-95' />
           </div>
 
           <div className='flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-4 py-1.5 text-xs font-semibold text-primary tracking-wide'>
-            <TbLock className='size-4' />
+            <IconLock className='size-4' />
             <span className='uppercase tracking-widest'>Secure Checkout</span>
           </div>
         </div>

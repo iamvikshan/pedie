@@ -253,6 +253,32 @@
    BASE
    ============================================================================ */
 
+/* Icon defaults — the "one config" for @tabler/icons-react.
+   Every Tabler SVG ships with `class="tabler-icon"`, so this is the single place
+   that sets global icon defaults.
+
+   THE SIZE RULE IS GUARDED BY :not(). A plain `.tabler-icon { width: 1em }` in
+   `@layer base` does NOT lose to Tailwind's `size-*` utilities as you would
+   expect — measured, it won, rendering `h-[18px]` at 16px and `size-5` at 16px.
+   So instead of relying on layer order, the rule simply does not match when a
+   sizing utility is present. Same technique the Button base uses for its
+   `[&_svg]` rules.
+
+   1em (not Tabler's 24px default) is what react-icons rendered before the
+   migration, so swapping the library resizes nothing. Stroke weight has no
+   competing utility, so it is set unconditionally and is tunable here alone —
+   which is the global control @tabler/icons-react itself does not provide
+   (tabler/tabler-icons#1501 is still open). */
+@layer base {
+  .tabler-icon:not([class*="size-"]):not([class*="h-"]):not([class*="w-"]) {
+    width: 1em;
+    height: 1em;
+  }
+  .tabler-icon {
+    stroke-width: 2;
+  }
+}
+
 body {
   background-color: var(--color-background);
   color: var(--color-foreground);

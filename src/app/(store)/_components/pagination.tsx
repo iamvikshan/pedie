@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button"
 import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import { useCallback, useMemo } from "react"
-import { TbChevronLeft, TbChevronRight } from "react-icons/tb"
+import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react"
 
 type PaginationProps = {
   currentPage: number
@@ -102,7 +102,7 @@ export function Pagination({ currentPage, totalPages }: PaginationProps) {
         onClick={handlePrev}
         className='flex items-center gap-1 px-3'
       >
-        <TbChevronLeft className='size-4' />
+        <IconChevronLeft className='size-4' />
         <span>Prev</span>
       </Button>
 
@@ -136,7 +136,7 @@ export function Pagination({ currentPage, totalPages }: PaginationProps) {
         className='flex items-center gap-1 px-3'
       >
         <span>Next</span>
-        <TbChevronRight className='size-4' />
+        <IconChevronRight className='size-4' />
       </Button>
     </div>
   )

@@ -1,4 +1,4 @@
-import { TbStarFilled, TbShieldCheckFilled } from "react-icons/tb"
+import { IconStarFilled, IconShieldCheckFilled } from "@tabler/icons-react"
 import { getFeaturedReviews } from "@/lib/data/reviews"
 
 export async function SocialProof() {
@@ -49,7 +49,7 @@ export async function SocialProof() {
             <div>
               <div className='mb-6 flex items-center gap-1 text-primary'>
                 {[1, 2, 3, 4, 5].map(star => (
-                  <TbStarFilled key={star} className='h-5 w-5' />
+                  <IconStarFilled key={star} className='h-5 w-5' />
                 ))}
               </div>
 
@@ -67,7 +67,7 @@ export async function SocialProof() {
                   <span className='font-bold text-foreground'>
                     {review.author}
                   </span>
-                  <TbShieldCheckFilled
+                  <IconShieldCheckFilled
                     className='h-4 w-4 text-primary'
                     title='Verified Buyer'
                   />

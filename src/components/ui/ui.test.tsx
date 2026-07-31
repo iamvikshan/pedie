@@ -238,7 +238,7 @@ describe("StepIndicator", () => {
     const { container } = render(
       <StepIndicator steps={steps} currentIndex={2} />,
     )
-    // Steps 0 and 1 are completed (index < currentIndex), should have TbCheck svg
+    // Steps 0 and 1 are completed (index < currentIndex), should have IconCheck svg
     // The check icons have aria-hidden
     const circles = container.querySelectorAll(".rounded-full")
     // First two should have SVG (check), third should have number "3"

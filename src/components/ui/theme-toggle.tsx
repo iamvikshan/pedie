@@ -2,7 +2,7 @@
 
 import { useTheme } from "@teispace/next-themes"
 import { useCallback, useSyncExternalStore } from "react"
-import { TbMoonFilled, TbSun } from "react-icons/tb"
+import { IconMoonFilled, IconSun } from "@tabler/icons-react"
 
 const emptySubscribe = () => () => {
   // INTENTIONAL: no-op unsubscribe — useSyncExternalStore requires a return
@@ -45,9 +45,9 @@ export function ThemeToggle({ variant = "default" }: ThemeToggleProps) {
       >
         <span className='flex items-center gap-3 text-sm font-medium text-foreground'>
           {isDark ? (
-            <TbMoonFilled className='h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors' />
+            <IconMoonFilled className='h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors' />
           ) : (
-            <TbSun className='h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors' />
+            <IconSun className='h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors' />
           )}
           Theme
         </span>
@@ -66,9 +66,9 @@ export function ThemeToggle({ variant = "default" }: ThemeToggleProps) {
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
     >
       {isDark ? (
-        <TbSun className='h-5 w-5' />
+        <IconSun className='h-5 w-5' />
       ) : (
-        <TbMoonFilled className='h-5 w-5' />
+        <IconMoonFilled className='h-5 w-5' />
       )}
     </button>
   )

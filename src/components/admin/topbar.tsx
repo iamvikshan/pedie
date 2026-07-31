@@ -2,7 +2,7 @@
 
 import { useCallback } from "react"
 import { useTheme } from "@teispace/next-themes"
-import { TbBell, TbMoon, TbSearch, TbSun } from "react-icons/tb"
+import { IconBell, IconMoon, IconSearch, IconSun } from "@tabler/icons-react"
 import { useAuth } from "@/providers/auth-provider"
 import { Button } from "@components/ui/button"
 import { Separator } from "@components/ui/separator"
@@ -29,7 +29,7 @@ export function AdminTopbar() {
         variant='outline'
         className='max-w-sm flex-1 justify-start bg-muted/50 font-normal text-muted-foreground hover:bg-muted'
       >
-        <TbSearch className='h-4 w-4 shrink-0' aria-hidden />
+        <IconSearch className='h-4 w-4 shrink-0' aria-hidden />
         <span className='flex-1 text-left'>Search…</span>
         <kbd className='hidden rounded border border-border px-1.5 font-mono text-[10px] text-muted-foreground sm:inline'>
           ⌘K
@@ -44,7 +44,7 @@ export function AdminTopbar() {
         aria-label='Notifications'
         className='text-muted-foreground hover:text-foreground'
       >
-        <TbBell aria-hidden />
+        <IconBell aria-hidden />
       </Button>
 
       <Button
@@ -54,7 +54,7 @@ export function AdminTopbar() {
         onClick={toggleTheme}
         className='text-muted-foreground hover:text-foreground'
       >
-        {isDark ? <TbSun aria-hidden /> : <TbMoon aria-hidden />}
+        {isDark ? <IconSun aria-hidden /> : <IconMoon aria-hidden />}
       </Button>
 
       <div className='mx-1 h-6'>

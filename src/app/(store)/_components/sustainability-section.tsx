@@ -4,21 +4,21 @@ import { easeTransition, fadeInUp } from "@lib/motion"
 import { motion, useInView } from "motion/react"
 import type { ComponentType } from "react"
 import { useEffect, useRef, useState } from "react"
-import { TbLeaf, TbRecycle, TbShieldCheck } from "react-icons/tb"
+import { IconLeaf, IconRecycle, IconShieldCheck } from "@tabler/icons-react"
 import { buttonVariants } from "@/components/ui/button"
 import Link from "next/link"
 import { cn } from "@utils/cn"
 
 export const SUSTAINABILITY_STATS = [
-  { label: "Devices Saved", value: 1000, suffix: "+", icon: "TbRecycle" },
-  { label: "Average Savings", value: 40, suffix: "%", icon: "TbLeaf" },
-  { label: "Warranty", value: 3, suffix: "-Month", icon: "TbShieldCheck" },
+  { label: "Devices Saved", value: 1000, suffix: "+", icon: "IconRecycle" },
+  { label: "Average Savings", value: 40, suffix: "%", icon: "IconLeaf" },
+  { label: "Warranty", value: 3, suffix: "-Month", icon: "IconShieldCheck" },
 ] as const
 
 const ICON_MAP: Record<string, ComponentType<{ className?: string }>> = {
-  TbRecycle,
-  TbLeaf,
-  TbShieldCheck,
+  IconRecycle,
+  IconLeaf,
+  IconShieldCheck,
 }
 
 type AnimatedCounterProps = {
@@ -98,7 +98,7 @@ export function SustainabilitySection() {
 
         <div className='relative z-10 mx-auto flex max-w-3xl flex-col items-center text-center'>
           <div className='mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary shadow-inner'>
-            <TbLeaf className='size-8' />
+            <IconLeaf className='size-8' />
           </div>
 
           <h2 className='mb-4 text-3xl font-extrabold tracking-tight text-foreground md:text-5xl'>

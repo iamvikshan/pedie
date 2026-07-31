@@ -7,13 +7,13 @@ import { getConfirmedOrder, getOrderSeoJsonLd } from "@data/orders"
 import { getSeoHtml } from "@lib/seo/structuredData"
 import { redirect } from "next/navigation"
 import {
-  TbArrowRight,
-  TbCheck,
-  TbCreditCard,
-  TbReceipt,
-  TbTruck,
-  TbUser,
-} from "react-icons/tb"
+  IconArrowRight,
+  IconCheck,
+  IconCreditCard,
+  IconReceipt,
+  IconTruck,
+  IconUser,
+} from "@tabler/icons-react"
 import { GuestAccountAccess } from "./_components/guest-account-access"
 import { ResendReceiptButton } from "./_components/resend-receipt-button"
 import type {
@@ -62,7 +62,7 @@ function ReceiptNotFoundState() {
   return (
     <div className='mx-auto max-w-xl text-center py-16 px-6 space-y-6'>
       <div className='mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-destructive/10 text-destructive'>
-        <TbReceipt className='size-7' />
+        <IconReceipt className='size-7' />
       </div>
       <div className='space-y-2'>
         <h2 className='text-2xl font-bold tracking-tight text-foreground'>
@@ -133,7 +133,7 @@ function ConfirmationHeroBanner({
   return (
     <div className='text-center space-y-4 max-w-2xl mx-auto'>
       <div className='mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-success/10 text-success'>
-        <TbCheck className='size-8' />
+        <IconCheck className='size-8' />
       </div>
       <div className='space-y-1'>
         <p className='text-xs font-bold text-success uppercase tracking-wider'>
@@ -283,7 +283,7 @@ function DeliveryCard({
   return (
     <div className='rounded-2xl border border-border/40 bg-card p-5 space-y-3 shadow-xs'>
       <h3 className='text-sm font-bold text-foreground flex items-center gap-1.5'>
-        <TbTruck className='size-4 text-primary' />
+        <IconTruck className='size-4 text-primary' />
         Delivery Information
       </h3>
       <div className='text-xs text-muted-foreground space-y-1 font-medium'>
@@ -308,7 +308,7 @@ function PaymentMethodCard({
   return (
     <div className='rounded-2xl border border-border/40 bg-card p-5 space-y-3 shadow-xs'>
       <h3 className='text-sm font-bold text-foreground flex items-center gap-1.5'>
-        <TbCreditCard className='size-4 text-primary' />
+        <IconCreditCard className='size-4 text-primary' />
         Payment Method
       </h3>
       <div className='text-xs text-muted-foreground space-y-1 font-medium'>
@@ -330,7 +330,7 @@ function RegisteredAccountBlock() {
   return (
     <div className='rounded-3xl border border-border bg-card p-6 shadow-xs text-center space-y-4'>
       <div className='mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary'>
-        <TbUser className='size-6' />
+        <IconUser className='size-6' />
       </div>
       <div className='space-y-1'>
         <h4 className='text-base font-bold text-foreground'>
@@ -349,7 +349,7 @@ function RegisteredAccountBlock() {
         )}
       >
         View Order History
-        <TbArrowRight className='size-4' />
+        <IconArrowRight className='size-4' />
       </Link>
     </div>
   )
@@ -412,7 +412,7 @@ export default async function ConfirmationPage({
           <div className='rounded-3xl border border-border bg-card p-6 shadow-xs space-y-6'>
             <div className='flex items-center justify-between border-b border-border/20 pb-4'>
               <h2 className='text-base font-bold text-foreground flex items-center gap-2'>
-                <TbReceipt className='size-5 text-primary' />
+                <IconReceipt className='size-5 text-primary' />
                 Receipt Details
               </h2>
               <span className='text-xs font-medium text-muted-foreground bg-muted/40 px-3 py-1 rounded-full border border-border/10'>

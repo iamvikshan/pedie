@@ -2,7 +2,7 @@
 
 import Image from "next/image"
 import { useState, useCallback } from "react"
-import { TbPhoto } from "react-icons/tb"
+import { IconPhoto } from "@tabler/icons-react"
 import { motion, AnimatePresence } from "motion/react"
 import { Button } from "@/components/ui/button"
 import { easeTransition, galleryStageVariants } from "@lib/motion"
@@ -20,7 +20,7 @@ export function ImageGallery({ images, productName }: ImageGalleryProps) {
     return (
       <div className='flex aspect-square items-center justify-center rounded-4xl border border-border bg-muted/30 shadow-xs'>
         <div className='text-center text-muted-foreground'>
-          <TbPhoto
+          <IconPhoto
             className='mx-auto mb-2 h-16 w-16 opacity-30'
             aria-hidden='true'
           />

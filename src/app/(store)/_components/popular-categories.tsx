@@ -3,7 +3,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@utils/cn"
-import { TbArrowRight } from "react-icons/tb"
+import { IconArrowRight } from "@tabler/icons-react"
 import { PublicCategoriesRow } from "@schemas/supazod"
 
 export async function PopularCategories() {
@@ -33,7 +33,7 @@ export async function PopularCategories() {
           )}
         >
           View All Categories
-          <TbArrowRight className='size-4 transition-transform group-hover:translate-x-1' />
+          <IconArrowRight className='size-4 transition-transform group-hover:translate-x-1' />
         </Link>
       </div>
 
@@ -71,7 +71,7 @@ export async function PopularCategories() {
         )}
       >
         Explore All Categories
-        <TbArrowRight className='size-4 transition-transform group-hover:translate-x-1' />
+        <IconArrowRight className='size-4 transition-transform group-hover:translate-x-1' />
       </Link>
     </section>
   )

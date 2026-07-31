@@ -5,7 +5,7 @@ import { formatPrice } from "@/lib/format"
 import { buttonVariants } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { ListTile } from "@components/ui/list-tile"
-import { TbPackage } from "react-icons/tb"
+import { IconPackage } from "@tabler/icons-react"
 import { publicOrdersRowSchema } from "@/schemas/supazod"
 import type { z } from "@schemas/supazod"
 import { cn } from "@utils/cn"
@@ -46,7 +46,7 @@ export function DashboardRecentOrders({ orders }: DashboardRecentOrdersProps) {
               subtitle='Start shopping to see your gear here.'
               leading={
                 <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground'>
-                  <TbPackage className='h-6 w-6' />
+                  <IconPackage className='h-6 w-6' />
                 </div>
               }
               className='p-3 border border-border/50 rounded-2xl font-sans'
@@ -56,7 +56,7 @@ export function DashboardRecentOrders({ orders }: DashboardRecentOrdersProps) {
           orders.slice(0, 2).map(order => {
             const leadingImage = (
               <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground'>
-                <TbPackage className='h-6 w-6' />
+                <IconPackage className='h-6 w-6' />
               </div>
             )
 

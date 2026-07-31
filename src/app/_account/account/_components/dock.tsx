@@ -4,11 +4,11 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import {
-  TbLayoutDashboard,
-  TbPackage,
-  TbCreditCard,
-  TbSettings,
-} from "react-icons/tb"
+  IconLayoutDashboard,
+  IconPackage,
+  IconCreditCard,
+  IconSettings,
+} from "@tabler/icons-react"
 import { AnimatePresence, motion } from "motion/react"
 import { GlassDock, DockItem } from "@components/ui/glass-dock"
 import { createClient } from "@lib/supabase/client"
@@ -78,15 +78,15 @@ export function SegmentedDock() {
   }, [])
 
   const navItems = [
-    { href: "/account", label: "Dashboard", icon: TbLayoutDashboard },
-    { href: "/account/orders", label: "Orders", icon: TbPackage },
+    { href: "/account", label: "Dashboard", icon: IconLayoutDashboard },
+    { href: "/account/orders", label: "Orders", icon: IconPackage },
     {
       href: "/checkout",
       label: "Checkout",
-      icon: TbCreditCard,
+      icon: IconCreditCard,
       showBadge: true,
     },
-    { href: "/account/settings", label: "Settings", icon: TbSettings },
+    { href: "/account/settings", label: "Settings", icon: IconSettings },
   ]
 
   const desktopVariants = {

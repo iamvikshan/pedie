@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useCallback } from "react"
-import { TbChevronDown } from "react-icons/tb"
+import { IconChevronDown } from "@tabler/icons-react"
 import { AnimatePresence, motion } from "motion/react"
 import { accordionTransition, accordionVariants } from "@lib/motion"
 import { Button } from "@/components/ui/button"
@@ -32,7 +32,7 @@ export function FilterSection({
         aria-expanded={isOpen}
       >
         <span className='text-sm'>{title}</span>
-        <TbChevronDown
+        <IconChevronDown
           className={`h-4 w-4 text-muted-foreground transition-transform duration-300 ${
             isOpen ? "rotate-180 text-primary" : ""
           }`}

@@ -1,6 +1,6 @@
 import { cva, type VariantProps } from "class-variance-authority"
 import type { ComponentProps } from "react"
-import { TbLoader2 } from "react-icons/tb"
+import { IconLoader2 } from "@tabler/icons-react"
 import { cn } from "@utils/cn"
 
 /**
@@ -11,7 +11,7 @@ import { cn } from "@utils/cn"
  * Conventions (DESIGN.md): buttons size to their content — never `w-full`, never
  * stretched to fill a row; alignment is the parent's job. Labels are terse and
  * imperative ("Save", not "Save to orders"). Icons are first-class, from
- * `react-icons/tb`; pass them as children and the `[&_svg]` rules size + space
+ * `@tabler/icons-react`; pass them as children and the `[&_svg]` rules size + space
  * them.
  *
  * For links use `buttonVariants()` on a `next/link` — a link must stay an anchor,
@@ -85,7 +85,7 @@ export function Button({
       {...props}
     >
       {loading ? (
-        <TbLoader2 className='animate-spin shrink-0' aria-hidden='true' />
+        <IconLoader2 className='animate-spin shrink-0' aria-hidden='true' />
       ) : null}
       {/* If it's an icon-only button and loading, hide the underlying icon so they don't double-stack */}
       {loading && isIconOnly ? null : children}

@@ -164,8 +164,30 @@ its predecessor is signed off**, because each one is the substrate for the next.
   (`auth-portal`, `condition-badge`, `grading-explainer`, `_account/dock`,
   `app/layout`, `step-indicator`). `src/emails/**` is excluded. Nothing visual
   is judged before this lands, because every primitive reads these values.
-- **Group B — icons.** `TbFoo` → `IconFoo` codemod across the 96 files, one
-  `.tabler-icon` CSS rule for global defaults, drop `react-icons`.
+- **Group B — icons. DONE.** All 83 distinct `Tb*` icons verified against the
+  6167 filenames in `@tabler/icons-react` before touching anything — every one
+  mapped, zero missing. Codemod renamed 413 identifiers across 89 files using
+  that verified map (never a blanket `Tb`→`Icon`), repointed the module, and
+  swapped `react-icons`' `IconType` for Tabler's exported `Icon`. `react-icons`
+  is removed from `package.json` and banned in `.oxlintrc.jsonc`.
+
+  **The size trap.** Tabler defaults to 24px where react-icons used 1em, so a
+  naive swap grows every unsized icon. `globals.css` sets `1em` for
+  `.tabler-icon`, but the rule is guarded by
+  `:not([class*="size-"]):not([class*="h-"]):not([class*="w-"])`: a plain
+  `.tabler-icon { width: 1em }` in `@layer base` does **not** lose to the
+  `size-*` utilities the way layer order implies — measured, it won, rendering
+  `h-[18px]` at 16px. Guarding by absence sidesteps the cascade entirely.
+  Verified: an unsized icon renders 16px (the old default), never 24px.
+
+  **Pre-existing finding for Group C.** `badge.tsx` and `button.tsx` carry
+  _unguarded_ `[&_svg]:size-3` / `[&_svg]:size-4`, which compile to
+  `.parent svg` (specificity 0,1,1) and therefore silently outrank any `size-*`
+  a caller puts on the icon itself. Library-independent — CSS beats an SVG
+  presentation attribute either way — so it is not migration fallout, but those
+  two rules should be guarded like the Button's other `[&_svg]` rules already
+  are.
+
 - **Group C — primitives.** Adopt coss primitives one at a time. For each: build
   it, migrate its call-sites, and **prove the composition still renders** with a
   colocated test asserting caller children survive. That test is the gate the

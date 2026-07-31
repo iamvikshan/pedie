@@ -1,18 +1,18 @@
-import type { IconType } from "react-icons"
+import type { Icon } from "@tabler/icons-react"
 import {
-  TbChartBar,
-  TbCreditCard,
-  TbDeviceMobile,
-  TbDiscount,
-  TbFileText,
-  TbLayoutDashboard,
-  TbSettings,
-  TbShieldLock,
-  TbShoppingCart,
-  TbStack2,
-  TbTruckDelivery,
-  TbUsers,
-} from "react-icons/tb"
+  IconChartBar,
+  IconCreditCard,
+  IconDeviceMobile,
+  IconDiscount,
+  IconFileText,
+  IconLayoutDashboard,
+  IconSettings,
+  IconShieldLock,
+  IconShoppingCart,
+  IconStack2,
+  IconTruckDelivery,
+  IconUsers,
+} from "@tabler/icons-react"
 
 /**
  * A staff permission key — mirrors public.role_permissions. Forward hook: once
@@ -24,7 +24,7 @@ export type NavPermission = string
 export type NavItem = {
   label: string
   href: string
-  icon: IconType
+  icon: Icon
   permission?: NavPermission
   /** Module not yet built — rendered disabled with a "soon" tag. */
   soon?: boolean
@@ -43,7 +43,7 @@ export const ADMIN_NAV: NavSection[] = [
       {
         label: "Dashboard",
         href: "/elpida",
-        icon: TbLayoutDashboard,
+        icon: IconLayoutDashboard,
         permission: "analytics.read",
       },
     ],
@@ -54,27 +54,27 @@ export const ADMIN_NAV: NavSection[] = [
       {
         label: "Orders",
         href: "/elpida/orders",
-        icon: TbShoppingCart,
+        icon: IconShoppingCart,
         permission: "orders.read",
       },
       {
         label: "Units",
         href: "/elpida/units",
-        icon: TbDeviceMobile,
+        icon: IconDeviceMobile,
         permission: "units.read",
         soon: true,
       },
       {
         label: "Payments",
         href: "/elpida/payments",
-        icon: TbCreditCard,
+        icon: IconCreditCard,
         permission: "payments.read",
         soon: true,
       },
       {
         label: "Deliveries",
         href: "/elpida/deliveries",
-        icon: TbTruckDelivery,
+        icon: IconTruckDelivery,
         permission: "deliveries.read",
         soon: true,
       },
@@ -86,21 +86,21 @@ export const ADMIN_NAV: NavSection[] = [
       {
         label: "Catalog",
         href: "/elpida/catalog",
-        icon: TbStack2,
+        icon: IconStack2,
         permission: "catalog.read",
         soon: true,
       },
       {
         label: "Discounts",
         href: "/elpida/discounts",
-        icon: TbDiscount,
+        icon: IconDiscount,
         permission: "discounts.read",
         soon: true,
       },
       {
         label: "Content",
         href: "/elpida/content",
-        icon: TbFileText,
+        icon: IconFileText,
         permission: "content.read",
         soon: true,
       },
@@ -112,14 +112,14 @@ export const ADMIN_NAV: NavSection[] = [
       {
         label: "Customers",
         href: "/elpida/customers",
-        icon: TbUsers,
+        icon: IconUsers,
         permission: "customers.read",
         soon: true,
       },
       {
         label: "Analytics",
         href: "/elpida/analytics",
-        icon: TbChartBar,
+        icon: IconChartBar,
         permission: "analytics.read",
         soon: true,
       },
@@ -131,14 +131,14 @@ export const ADMIN_NAV: NavSection[] = [
       {
         label: "Staff",
         href: "/elpida/staff",
-        icon: TbShieldLock,
+        icon: IconShieldLock,
         permission: "staff.read",
         soon: true,
       },
       {
         label: "Settings",
         href: "/elpida/settings",
-        icon: TbSettings,
+        icon: IconSettings,
         soon: true,
       },
     ],

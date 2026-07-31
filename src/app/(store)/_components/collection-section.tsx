@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import Link from "next/link"
 import { cn } from "@utils/cn"
-import { TbArrowRight } from "react-icons/tb"
+import { IconArrowRight } from "@tabler/icons-react"
 
 type CollectionSectionProps = {
   collection: PublicVwHomepageCollectionsRow
@@ -101,7 +101,7 @@ export function CollectionSection({
             )}
           >
             View All
-            <TbArrowRight className='size-4 transition-transform group-hover:translate-x-1' />
+            <IconArrowRight className='size-4 transition-transform group-hover:translate-x-1' />
           </Link>
         </div>
 

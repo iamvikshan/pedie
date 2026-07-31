@@ -3,7 +3,7 @@
 import { useCallback } from "react"
 import { createPortal } from "react-dom"
 import { AnimatePresence, motion, type PanInfo } from "motion/react"
-import { TbX } from "react-icons/tb"
+import { IconX } from "@tabler/icons-react"
 import { useDismiss } from "@/hooks/useDismiss"
 import { Overlay } from "@/components/ui/overlay"
 import { Button } from "@/components/ui/button"
@@ -96,7 +96,7 @@ export function GlassDrawer({
                 aria-label='Close drawer'
                 className='ml-4 shrink-0 rounded-full'
               >
-                <TbX className='h-5 w-5' />
+                <IconX className='h-5 w-5' />
               </Button>
             </div>
 

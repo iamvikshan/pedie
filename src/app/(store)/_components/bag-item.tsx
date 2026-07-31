@@ -6,7 +6,7 @@ import { formatPrice } from "@/lib/format"
 import type { BagItemRow } from "./bag-drawer"
 import { Button } from "@/components/ui/button"
 import Image from "next/image"
-import { TbPhoto, TbTrash } from "react-icons/tb"
+import { IconPhoto, IconTrash } from "@tabler/icons-react"
 import { useCallback } from "react"
 
 export type BagItemProps = {
@@ -48,7 +48,7 @@ export function BagItem({ item, onRemove }: BagItemProps) {
           />
         ) : (
           <div className='flex h-full w-full items-center justify-center text-muted-foreground/50'>
-            <TbPhoto className='size-6' aria-hidden='true' />
+            <IconPhoto className='size-6' aria-hidden='true' />
           </div>
         )}
       </div>
@@ -95,7 +95,7 @@ export function BagItem({ item, onRemove }: BagItemProps) {
           className='text-muted-foreground hover:text-destructive hover:bg-destructive/10'
           aria-label={`Remove ${productName} from bag`}
         >
-          <TbTrash className='size-3.5' aria-hidden='true' />
+          <IconTrash className='size-3.5' aria-hidden='true' />
         </Button>
       </div>
     </div>

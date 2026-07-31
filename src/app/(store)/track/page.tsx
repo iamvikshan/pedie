@@ -1,4 +1,4 @@
-import { TbMapPin } from "react-icons/tb"
+import { IconMapPin } from "@tabler/icons-react"
 
 export const metadata = {
   title: "Track Order — Pedie",
@@ -9,7 +9,7 @@ export const metadata = {
 export default function TrackPage() {
   return (
     <section className='flex min-h-[60vh] flex-col items-center justify-center px-4 text-center'>
-      <TbMapPin className='h-16 w-16 text-muted-foreground mb-6' />
+      <IconMapPin className='h-16 w-16 text-muted-foreground mb-6' />
       <h1 className='text-3xl font-bold text-foreground mb-3'>Track Order</h1>
       <p className='max-w-md text-muted-foreground mb-6'>
         Track the status of your Pedie order from purchase to delivery.

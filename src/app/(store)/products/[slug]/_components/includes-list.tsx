@@ -1,4 +1,8 @@
-import { TbPackage, TbTruckDelivery, TbShieldCheck } from "react-icons/tb"
+import {
+  IconPackage,
+  IconTruckDelivery,
+  IconShieldCheck,
+} from "@tabler/icons-react"
 
 type IncludesListProps = {
   includes: string[] | null
@@ -9,19 +13,19 @@ export function IncludesList({ includes, warrantyMonths }: IncludesListProps) {
   // Always include Warranty and Delivery as standard base items
   const baseItems = [
     {
-      icon: <TbShieldCheck className='h-4 w-4 text-primary' />,
+      icon: <IconShieldCheck className='h-4 w-4 text-primary' />,
       text:
         warrantyMonths > 0 ? `${warrantyMonths}-Month Warranty` : "No Warranty",
     },
     {
-      icon: <TbTruckDelivery className='h-4 w-4 text-primary' />,
+      icon: <IconTruckDelivery className='h-4 w-4 text-primary' />,
       text: "Free Delivery",
     },
   ]
 
   // Add any offer-specific hardware (Charger, Box, etc.)
   const hardwareItems = (includes ?? []).map(item => ({
-    icon: <TbPackage className='h-4 w-4 text-muted-foreground' />,
+    icon: <IconPackage className='h-4 w-4 text-muted-foreground' />,
     text: item,
   }))
 

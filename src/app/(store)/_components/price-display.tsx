@@ -1,6 +1,6 @@
 import { getDisplayPricing } from "@/lib/format/price"
 import { formatPrice } from "@/lib/format"
-import { TbFlame } from "react-icons/tb"
+import { IconFlame } from "@tabler/icons-react"
 import type { DbPricingFields } from "@/lib/format/price"
 
 export type PriceDisplayProps = {
@@ -161,7 +161,7 @@ function DetailVariant({
       <div className='flex flex-col gap-1'>
         <span className='text-xs font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-1.5'>
           {ui.badgeType === "flash_sale" && (
-            <TbFlame
+            <IconFlame
               className='h-4 w-4 text-destructive shrink-0'
               aria-hidden='true'
             />

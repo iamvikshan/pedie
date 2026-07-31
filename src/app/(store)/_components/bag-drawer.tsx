@@ -6,7 +6,7 @@ import { BagSection } from "./bag-section"
 import { Button, buttonVariants } from "@/components/ui/button"
 import Link from "next/link"
 import { cn } from "@utils/cn"
-import { TbShoppingBag, TbGhost2 } from "react-icons/tb"
+import { IconShoppingBag, IconGhost2 } from "@tabler/icons-react"
 import { GlassDrawer } from "@components/ui/glass-drawer"
 import type { z } from "@schemas/supazod"
 import type { publicVwStorefrontBagItemsRowSchema } from "@schemas/supazod"
@@ -40,7 +40,7 @@ export function BagDrawer({ bags }: BagDrawerProps) {
       dragToDismiss={isMobile}
       header={
         <h2 className='flex items-center gap-2 text-xl font-extrabold text-foreground tracking-tight'>
-          <TbShoppingBag className='size-6 text-primary' />
+          <IconShoppingBag className='size-6 text-primary' />
           Your Bag
           {itemCount > 0 && (
             <span className='flex h-6 min-w-[24px] items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground ml-1'>
@@ -64,7 +64,7 @@ export function BagDrawer({ bags }: BagDrawerProps) {
       {itemCount === 0 ? (
         <div className='flex h-full flex-col items-center justify-center text-center'>
           <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-muted text-muted-foreground/50'>
-            <TbGhost2 className='size-10' />
+            <IconGhost2 className='size-10' />
           </div>
           <h3 className='mb-2 text-xl font-bold text-foreground'>
             Your bag is empty

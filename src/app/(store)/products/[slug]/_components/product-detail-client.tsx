@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { TbBattery4, TbShieldCheck } from "react-icons/tb"
+import { IconBattery4, IconShieldCheck } from "@tabler/icons-react"
 import type { z } from "@schemas/supazod"
 
 import type { getStorefrontPDP } from "@data/offers"
@@ -163,7 +163,7 @@ export default function ProductDetailClient({
   const renderMicroTrustBadges = () => (
     <div className='mt-4 md:mt-6 flex flex-wrap gap-4 items-center justify-center md:justify-start md:ml-[92px] opacity-70'>
       <div className='flex items-center gap-1.5'>
-        <TbBattery4 className='h-4 w-4 md:h-5 md:w-5 text-foreground' />
+        <IconBattery4 className='h-4 w-4 md:h-5 md:w-5 text-foreground' />
         <span className='text-[10px] md:text-xs font-bold text-foreground uppercase tracking-wider'>
           {selectedOffer?.battery_health
             ? `Min ${selectedOffer.battery_health.toString()}% Battery`
@@ -171,7 +171,7 @@ export default function ProductDetailClient({
         </span>
       </div>
       <div className='flex items-center gap-1.5'>
-        <TbShieldCheck className='h-4 w-4 md:h-5 md:w-5 text-foreground' />
+        <IconShieldCheck className='h-4 w-4 md:h-5 md:w-5 text-foreground' />
         <span className='text-[10px] md:text-xs font-bold text-foreground uppercase tracking-wider'>
           Fully Inspected
         </span>

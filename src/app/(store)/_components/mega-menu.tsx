@@ -4,7 +4,7 @@ import { useCallback } from "react"
 import { PublicCategoriesRow } from "@schemas/supazod"
 import Image from "next/image"
 import Link from "next/link"
-import { TbArrowRight } from "react-icons/tb"
+import { IconArrowRight } from "@tabler/icons-react"
 import { GlassPopout } from "@/app/(store)/_components/glass-popout"
 
 type MegaMenuProps = {
@@ -101,7 +101,7 @@ export function MegaMenu({
                 </div>
                 <div className='mt-4 flex items-center gap-1.5 text-sm font-bold text-primary'>
                   View All{" "}
-                  <TbArrowRight className='h-4 w-4 transition-transform group-hover:translate-x-1' />
+                  <IconArrowRight className='h-4 w-4 transition-transform group-hover:translate-x-1' />
                 </div>
               </div>
             </Link>

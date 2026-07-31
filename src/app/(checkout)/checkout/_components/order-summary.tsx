@@ -6,7 +6,7 @@ import type {
   publicVwStorefrontBagItemsRowSchema,
 } from "@schemas/supazod"
 import Image from "next/image"
-import { TbPhoto, TbTruck } from "react-icons/tb"
+import { IconPhoto, IconTruck } from "@tabler/icons-react"
 import type { z } from "@schemas/supazod"
 import { CouponInput } from "./coupon-input"
 
@@ -61,7 +61,7 @@ export function OrderSummary({ order, items, totals }: OrderSummaryProps) {
                   />
                 ) : (
                   <div className='flex h-full w-full items-center justify-center text-muted-foreground/40'>
-                    <TbPhoto className='h-5 w-5' aria-hidden='true' />
+                    <IconPhoto className='h-5 w-5' aria-hidden='true' />
                   </div>
                 )}
               </div>
@@ -130,7 +130,7 @@ export function OrderSummary({ order, items, totals }: OrderSummaryProps) {
 
         <div className='flex justify-between text-muted-foreground text-xs'>
           <span className='flex items-center gap-1'>
-            <TbTruck className='h-4 w-4 text-muted-foreground/70' /> Shipping
+            <IconTruck className='h-4 w-4 text-muted-foreground/70' /> Shipping
           </span>
           <span className='font-semibold text-primary font-mono'>
             {shipping === 0 ? "Free" : formatPrice(shipping)}

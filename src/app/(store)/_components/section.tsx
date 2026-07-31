@@ -1,7 +1,7 @@
 import { buttonVariants } from "@/components/ui/button"
 import Link from "next/link"
 import { cn } from "@utils/cn"
-import { TbArrowRight } from "react-icons/tb"
+import { IconArrowRight } from "@tabler/icons-react"
 import type { ReactNode } from "react"
 
 type SectionProps = {
@@ -48,7 +48,7 @@ export function Section({
             )}
           >
             {actionLabel}
-            <TbArrowRight className='size-4 transition-transform group-hover:translate-x-1' />
+            <IconArrowRight className='size-4 transition-transform group-hover:translate-x-1' />
           </Link>
         )}
       </div>
@@ -65,7 +65,7 @@ export function Section({
           )}
         >
           {actionLabel} {title}
-          <TbArrowRight className='size-4 transition-transform group-hover:translate-x-1' />
+          <IconArrowRight className='size-4 transition-transform group-hover:translate-x-1' />
         </Link>
       )}
     </section>

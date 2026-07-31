@@ -10,11 +10,11 @@ import { useCallback, useTransition } from "react"
 import Link from "next/link"
 import { cn } from "@utils/cn"
 import {
-  TbBrandWhatsapp,
-  TbExternalLink,
-  TbShoppingBag,
-  TbTrash,
-} from "react-icons/tb"
+  IconBrandWhatsapp,
+  IconExternalLink,
+  IconShoppingBag,
+  IconTrash,
+} from "@tabler/icons-react"
 import type { z } from "@schemas/supazod"
 
 export type AddToBagProps = {
@@ -79,7 +79,7 @@ export function AddToBag({ product, offer }: AddToBagProps) {
   // Off-platform routes (affiliate / WhatsApp) render as external links.
   if (cta.kind !== "add_to_bag") {
     if (!cta.url) return null
-    const Icon = cta.kind === "whatsapp" ? TbBrandWhatsapp : TbExternalLink
+    const Icon = cta.kind === "whatsapp" ? IconBrandWhatsapp : IconExternalLink
     return (
       <Link
         href={cta.url}
@@ -109,7 +109,7 @@ export function AddToBag({ product, offer }: AddToBagProps) {
         onClick={handleRemove}
         className='w-full text-lg h-14 font-bold flex items-center justify-center gap-2'
       >
-        <TbTrash className='size-5' />
+        <IconTrash className='size-5' />
         <span>Remove from bag</span>
       </Button>
     )
@@ -142,7 +142,7 @@ export function AddToBag({ product, offer }: AddToBagProps) {
       onClick={handleAddToBag}
       className='w-full text-lg h-14 font-bold shadow-md flex items-center justify-center gap-2'
     >
-      <TbShoppingBag className='size-5' />
+      <IconShoppingBag className='size-5' />
       <span>{cta.label}</span>
     </Button>
   )

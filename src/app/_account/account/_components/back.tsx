@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@utils/cn"
-import { TbArrowLeft } from "react-icons/tb"
+import { IconArrowLeft } from "@tabler/icons-react"
 
 export function SpatialEscapeHatch() {
   return (
@@ -16,7 +16,7 @@ export function SpatialEscapeHatch() {
           "shadow-lg bg-background/80 backdrop-blur-md border border-border",
         )}
       >
-        <TbArrowLeft className='h-5 w-5 md:h-6 md:w-6' />
+        <IconArrowLeft className='h-5 w-5 md:h-6 md:w-6' />
       </Link>
     </div>
   )

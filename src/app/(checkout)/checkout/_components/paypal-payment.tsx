@@ -3,7 +3,7 @@
 import { submitOrder } from "@lib/actions/orders"
 import { PaypalMark } from "@components/ui/brand-logos"
 import { getPaymentError, paypalCreateResponseSchema } from "@schemas/payment"
-import { TbLoader2 } from "react-icons/tb"
+import { IconLoader2 } from "@tabler/icons-react"
 import { useCallback, useState } from "react"
 import { Button } from "@/components/ui/button"
 
@@ -95,7 +95,10 @@ export function PaypalPayment({ order_id, onError }: PaypalPaymentProps) {
         >
           {isBusy ? (
             <span className='flex items-center gap-2'>
-              <TbLoader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+              <IconLoader2
+                className='h-4 w-4 animate-spin'
+                aria-hidden='true'
+              />
               {message}
             </span>
           ) : (
@@ -114,7 +117,7 @@ export function PaypalPayment({ order_id, onError }: PaypalPaymentProps) {
       >
         {isBusy ? (
           <>
-            <TbLoader2 className='h-5 w-5 animate-spin' aria-hidden='true' />
+            <IconLoader2 className='h-5 w-5 animate-spin' aria-hidden='true' />
             <span>
               {status === "redirecting" ? "Opening PayPal…" : "Processing…"}
             </span>

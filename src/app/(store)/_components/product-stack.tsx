@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useState } from "react"
-import { TbChevronDown, TbPlus, TbStack2 } from "react-icons/tb"
+import { IconChevronDown, IconPlus, IconStack2 } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { BagItem } from "./bag-item"
 import { SiblingPicker } from "./sibling-picker"
@@ -68,7 +68,7 @@ export function ProductStack({ items, onRemove }: ProductStackProps) {
             <BagItem item={anchor} onRemove={onRemove} />
           </div>
           <span className='absolute right-3 top-3 z-10 flex items-center gap-1 rounded-full bg-foreground/85 px-2 py-0.5 text-[10px] font-bold text-background'>
-            <TbStack2 className='size-3' />
+            <IconStack2 className='size-3' />
             {count}
           </span>
         </Button>
@@ -83,7 +83,7 @@ export function ProductStack({ items, onRemove }: ProductStackProps) {
             aria-expanded={expanded}
             className='flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground h-auto p-0 hover:bg-transparent'
           >
-            <TbChevronDown
+            <IconChevronDown
               className={`size-3.5 transition-transform ${expanded ? "rotate-180" : ""}`}
             />
             {expanded ? "Collapse" : `Show ${count} units`}
@@ -99,7 +99,7 @@ export function ProductStack({ items, onRemove }: ProductStackProps) {
             onClick={openPicker}
             className='text-xs gap-1'
           >
-            <TbPlus className='size-4' />
+            <IconPlus className='size-4' />
             Add a similar unit
           </Button>
         )}

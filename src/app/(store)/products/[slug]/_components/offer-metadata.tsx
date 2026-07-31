@@ -1,9 +1,9 @@
 import {
-  TbAlertCircle,
-  TbCheck,
-  TbAlertTriangle,
-  TbBatteryCharging,
-} from "react-icons/tb"
+  IconAlertCircle,
+  IconCheck,
+  IconAlertTriangle,
+  IconBatteryCharging,
+} from "@tabler/icons-react"
 import type { z } from "@schemas/supazod"
 import type { offerMetadataSchema } from "@schemas/offers"
 
@@ -35,7 +35,7 @@ export function OfferMetadata({ metadata }: OfferMetadataProps) {
       {/* 1. Cosmetic Notes */}
       {cosmetic_notes && (
         <div className='flex gap-3'>
-          <TbAlertCircle className='h-5 w-5 shrink-0 text-primary mt-0.5' />
+          <IconAlertCircle className='h-5 w-5 shrink-0 text-primary mt-0.5' />
           <div className='flex flex-col gap-1'>
             <span className='text-xs font-bold text-foreground uppercase tracking-wider'>
               Cosmetic Notes
@@ -50,7 +50,7 @@ export function OfferMetadata({ metadata }: OfferMetadataProps) {
       {/* 2. Highlights */}
       {highlights && highlights.length > 0 && (
         <div className='flex gap-3'>
-          <TbCheck className='h-5 w-5 shrink-0 text-success mt-0.5' />
+          <IconCheck className='h-5 w-5 shrink-0 text-success mt-0.5' />
           <div className='flex flex-col gap-1'>
             <span className='text-xs font-bold text-foreground uppercase tracking-wider'>
               Highlights
@@ -69,7 +69,7 @@ export function OfferMetadata({ metadata }: OfferMetadataProps) {
       {/* 3. Known Defects */}
       {defects && defects.length > 0 && (
         <div className='flex gap-3'>
-          <TbAlertTriangle className='h-5 w-5 shrink-0 text-destructive mt-0.5' />
+          <IconAlertTriangle className='h-5 w-5 shrink-0 text-destructive mt-0.5' />
           <div className='flex flex-col gap-1'>
             <span className='text-xs font-bold text-foreground uppercase tracking-wider'>
               Known Defects
@@ -88,7 +88,7 @@ export function OfferMetadata({ metadata }: OfferMetadataProps) {
       {/* 4. Battery Stats */}
       {battery_cycle_count !== undefined && battery_cycle_count !== null && (
         <div className='flex items-center gap-3 pt-2 border-t border-border/30'>
-          <TbBatteryCharging className='h-5 w-5 shrink-0 text-muted-foreground' />
+          <IconBatteryCharging className='h-5 w-5 shrink-0 text-muted-foreground' />
           <span className='text-xs font-semibold text-muted-foreground uppercase tracking-wider'>
             Battery Cycle Count:{" "}
             <span className='font-mono font-bold text-foreground'>

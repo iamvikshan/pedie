@@ -1,4 +1,4 @@
-import { TbBriefcase } from "react-icons/tb"
+import { IconBriefcase } from "@tabler/icons-react"
 
 export const metadata = {
   title: "Careers — Pedie",
@@ -9,7 +9,7 @@ export const metadata = {
 export default function CareersPage() {
   return (
     <section className='flex min-h-[60vh] flex-col items-center justify-center px-4 text-center'>
-      <TbBriefcase className='h-16 w-16 text-muted-foreground mb-6' />
+      <IconBriefcase className='h-16 w-16 text-muted-foreground mb-6' />
       <h1 className='text-3xl font-bold text-foreground mb-3'>Careers</h1>
       <p className='max-w-md text-muted-foreground mb-6'>
         Join the Pedie team and help make premium tech accessible to everyone.

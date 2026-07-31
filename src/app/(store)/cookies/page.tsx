@@ -1,4 +1,4 @@
-import { TbCookie } from "react-icons/tb"
+import { IconCookie } from "@tabler/icons-react"
 
 export const metadata = {
   title: "Cookie Policy — Pedie",
@@ -9,7 +9,7 @@ export const metadata = {
 export default function CookiesPage() {
   return (
     <section className='flex min-h-[60vh] flex-col items-center justify-center px-4 text-center'>
-      <TbCookie className='h-16 w-16 text-muted-foreground mb-6' />
+      <IconCookie className='h-16 w-16 text-muted-foreground mb-6' />
       <h1 className='text-3xl font-bold text-foreground mb-3'>Cookie Policy</h1>
       <p className='max-w-md text-muted-foreground mb-6'>
         How Pedie uses cookies and similar technologies on our website.

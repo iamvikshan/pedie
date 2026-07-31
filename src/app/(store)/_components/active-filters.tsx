@@ -7,7 +7,7 @@ import { formatPrice } from "@/lib/format"
 import { Button } from "@/components/ui/button"
 import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import { useTransition, useCallback } from "react"
-import { TbX } from "react-icons/tb"
+import { IconX } from "@tabler/icons-react"
 import type { CatalogFilters } from "@schemas/offers"
 
 type RemoveButtonProps = {
@@ -36,7 +36,7 @@ function RemoveButton({
       className='ml-1 size-5 text-muted-foreground hover:text-destructive transition-colors p-0'
       aria-label={label}
     >
-      <TbX className='size-3.5' aria-hidden='true' />
+      <IconX className='size-3.5' aria-hidden='true' />
     </Button>
   )
 }
@@ -211,7 +211,7 @@ export function ActiveFilters({
             aria-label='Remove price range filter'
             className='ml-1 size-5 text-muted-foreground hover:text-destructive transition-colors p-0'
           >
-            <TbX className='size-3.5' aria-hidden='true' />
+            <IconX className='size-3.5' aria-hidden='true' />
           </Button>
         </Badge>
       )}

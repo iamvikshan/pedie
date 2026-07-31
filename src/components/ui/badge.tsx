@@ -4,7 +4,7 @@ import { cn } from "@utils/cn"
 
 /**
  * Standard shadcn variants plus domain-specific lifecycle tones (success/warning/info).
- * Icons come from `react-icons/tb` and are sized by the `[&_svg]` rules.
+ * Icons come from `@tabler/icons-react` and are sized by the `[&_svg]` rules.
  *
  * Interactive Ready: Includes focus-visible rings and hover transitions so consuming
  * components can safely pass `badgeVariants()` to `<Link>` or `<button>` filter chips.

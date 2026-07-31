@@ -3,7 +3,7 @@ import { EmptyState } from "@components/ui/empty-state"
 import { CatalogCard } from "@/app/(store)/_components/catalog-card"
 import { PromiseCard } from "@/app/(store)/_components/promise-card"
 import { promises } from "@/config/promises"
-import { TbSearch } from "react-icons/tb"
+import { IconSearch } from "@tabler/icons-react"
 import type { PublicVwStorefrontPlpRow } from "@schemas/supazod"
 
 export type CatalogGridProps = {
@@ -113,7 +113,7 @@ export function CatalogGrid({
   if (rows.length === 0) {
     return (
       <EmptyState
-        icon={TbSearch}
+        icon={IconSearch}
         title={emptyTitle ?? "No items found"}
         description={
           emptyDescription ??

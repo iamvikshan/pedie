@@ -1,4 +1,4 @@
-import { TbTruck } from "react-icons/tb"
+import { IconTruck } from "@tabler/icons-react"
 
 export const metadata = {
   title: "Shipping Info — Pedie",
@@ -9,7 +9,7 @@ export const metadata = {
 export default function ShippingPage() {
   return (
     <section className='flex min-h-[60vh] flex-col items-center justify-center px-4 text-center'>
-      <TbTruck className='h-16 w-16 text-muted-foreground mb-6' />
+      <IconTruck className='h-16 w-16 text-muted-foreground mb-6' />
       <h1 className='text-3xl font-bold text-foreground mb-3'>Shipping Info</h1>
       <p className='max-w-md text-muted-foreground mb-6'>
         Delivery timelines, coverage areas, and shipping costs for Pedie orders

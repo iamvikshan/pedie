@@ -1,4 +1,4 @@
-import { TbInfoCircle } from "react-icons/tb"
+import { IconInfoCircle } from "@tabler/icons-react"
 
 export const metadata = {
   title: "About Us — Pedie",
@@ -9,7 +9,7 @@ export const metadata = {
 export default function AboutPage() {
   return (
     <section className='flex min-h-[60vh] flex-col items-center justify-center px-4 text-center'>
-      <TbInfoCircle className='h-16 w-16 text-muted-foreground mb-6' />
+      <IconInfoCircle className='h-16 w-16 text-muted-foreground mb-6' />
       <h1 className='text-3xl font-bold text-foreground mb-3'>About Us</h1>
       <p className='max-w-md text-muted-foreground mb-6'>
         Learn about Pedie — Kenya's trusted marketplace for quality refurbished

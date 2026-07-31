@@ -5,7 +5,7 @@ import { BagSummary } from "./bag-summary"
 import { Button, buttonVariants } from "@/components/ui/button"
 import Link from "next/link"
 import { cn } from "@utils/cn"
-import { TbLoader2, TbChevronDown } from "react-icons/tb"
+import { IconLoader2, IconChevronDown } from "@tabler/icons-react"
 import { removeOrderItem } from "@lib/actions/orders"
 import { useOptimistic, useTransition, useCallback, useState } from "react"
 import type { ActiveBag } from "@data/orders"
@@ -86,7 +86,7 @@ export function BagSection({
             {count}
           </span>
         </span>
-        <TbChevronDown
+        <IconChevronDown
           className={`size-4 text-muted-foreground transition-transform ${expanded ? "rotate-180" : ""}`}
           aria-hidden='true'
         />
@@ -115,7 +115,7 @@ export function BagSection({
                 "w-full h-12 flex items-center justify-center gap-2",
               )}
             >
-              {isPending && <TbLoader2 className='size-5 animate-spin' />}
+              {isPending && <IconLoader2 className='size-5 animate-spin' />}
               Checkout {BAG_LABEL[bagType] ?? bagType}
             </Link>
           </div>

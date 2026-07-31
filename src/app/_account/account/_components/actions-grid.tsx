@@ -3,7 +3,7 @@ import Link from "next/link"
 import { DashboardActionCard } from "@/app/_account/account/_components/action-card"
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@utils/cn"
-import { TbArrowsExchange, TbTool, TbLayoutDashboard } from "react-icons/tb"
+import { IconArrowsExchange, IconTool, IconLayoutDashboard } from "@tabler/icons-react"
 
 type DashboardActionsGridProps = {
   className?: string
@@ -20,7 +20,7 @@ export function DashboardActionsGrid({
     >
       {role === "admin" && (
         <DashboardActionCard
-          icon={<TbLayoutDashboard className='h-5 w-5' />}
+          icon={<IconLayoutDashboard className='h-5 w-5' />}
           iconContainerClass='bg-primary/10 text-primary'
           title='Admin Dashboard'
           action={
@@ -38,7 +38,7 @@ export function DashboardActionsGrid({
         </DashboardActionCard>
       )}
       <DashboardActionCard
-        icon={<TbArrowsExchange className='h-5 w-5' />}
+        icon={<IconArrowsExchange className='h-5 w-5' />}
         iconContainerClass='bg-info/10 text-info'
         title='Trade-In'
         action={
@@ -55,7 +55,7 @@ export function DashboardActionsGrid({
         </p>
       </DashboardActionCard>
       <DashboardActionCard
-        icon={<TbTool className='h-5 w-5' />}
+        icon={<IconTool className='h-5 w-5' />}
         iconContainerClass='bg-warning/10 text-warning'
         title='Book a Repair'
         action={

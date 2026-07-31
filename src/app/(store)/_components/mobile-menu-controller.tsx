@@ -1,7 +1,7 @@
 "use client"
 
 import dynamic from "next/dynamic"
-import { TbMenu2 } from "react-icons/tb"
+import { IconMenu2 } from "@tabler/icons-react"
 import { create } from "zustand"
 import { PublicCategoriesRow, PublicBrandsRow } from "@schemas/supazod"
 import { Button } from "@/components/ui/button"
@@ -37,7 +37,7 @@ export function MobileMenuTrigger({ className }: { className?: string }) {
       }`}
       aria-label='Open mobile menu'
     >
-      <TbMenu2 className='h-[18px] w-[18px]' />
+      <IconMenu2 className='h-[18px] w-[18px]' />
     </Button>
   )
 }

@@ -3,12 +3,12 @@
 import { useMemo } from "react"
 import { motion } from "motion/react"
 import {
-  TbCrown,
-  TbDiamond,
-  TbThumbUp,
-  TbCheck,
-  TbArrowRight,
-} from "react-icons/tb"
+  IconCrown,
+  IconDiamond,
+  IconThumbUp,
+  IconCheck,
+  IconArrowRight,
+} from "@tabler/icons-react"
 import { buttonVariants } from "@/components/ui/button"
 import Link from "next/link"
 import { cn } from "@utils/cn"
@@ -17,7 +17,7 @@ const gradingTiers = [
   {
     id: "premium",
     title: "Premium",
-    icon: TbCrown,
+    icon: IconCrown,
     color: "text-badge-premium",
     bgColor: "bg-badge-premium",
     barWidth: "w-full",
@@ -31,7 +31,7 @@ const gradingTiers = [
   {
     id: "excellent",
     title: "Excellent",
-    icon: TbDiamond,
+    icon: IconDiamond,
     color: "text-badge-excellent",
     bgColor: "bg-badge-excellent",
     barWidth: "w-11/12",
@@ -46,7 +46,7 @@ const gradingTiers = [
   {
     id: "good",
     title: "Good",
-    icon: TbThumbUp,
+    icon: IconThumbUp,
     color: "text-badge-good",
     bgColor: "bg-badge-good",
     barWidth: "w-4/5",
@@ -96,7 +96,7 @@ export function GradingExplainer() {
             )}
           >
             Read our full Quality Charter
-            <TbArrowRight className='size-4 transition-transform group-hover:translate-x-1' />
+            <IconArrowRight className='size-4 transition-transform group-hover:translate-x-1' />
           </Link>
         </div>
       </div>
@@ -162,7 +162,7 @@ function GradingCard({ tier, index }: GradingCardProps) {
             key={bullet}
             className='flex items-start gap-2 text-sm font-medium text-foreground'
           >
-            <TbCheck className={`mt-0.5 size-4 shrink-0 ${tier.color}`} />
+            <IconCheck className={`mt-0.5 size-4 shrink-0 ${tier.color}`} />
             <span>{bullet}</span>
           </li>
         ))}

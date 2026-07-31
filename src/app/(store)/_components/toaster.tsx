@@ -1,7 +1,12 @@
 "use client"
 
 import { AnimatePresence, motion } from "motion/react"
-import { TbCheck, TbInfoCircle, TbAlertTriangle, TbX } from "react-icons/tb"
+import {
+  IconCheck,
+  IconInfoCircle,
+  IconAlertTriangle,
+  IconX,
+} from "@tabler/icons-react"
 import { useToastStore } from "@/store/toastStore"
 import type { ToastType } from "@app-types/ui/store"
 import { springTransition, toastVariants } from "@lib/motion"
@@ -9,10 +14,10 @@ import { Button } from "@/components/ui/button"
 import { useCallback } from "react"
 
 const iconMap: Record<ToastType, React.ReactNode> = {
-  success: <TbCheck className='size-5 text-success' />,
-  error: <TbX className='size-5 text-destructive' />,
-  info: <TbInfoCircle className='size-5 text-info' />,
-  warning: <TbAlertTriangle className='size-5 text-warning' />,
+  success: <IconCheck className='size-5 text-success' />,
+  error: <IconX className='size-5 text-destructive' />,
+  info: <IconInfoCircle className='size-5 text-info' />,
+  warning: <IconAlertTriangle className='size-5 text-warning' />,
 }
 
 export function Toaster() {
@@ -79,7 +84,7 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
         aria-label='Close toast'
         className='shrink-0 rounded-full size-8 p-0'
       >
-        <TbX className='size-4' />
+        <IconX className='size-4' />
       </Button>
     </motion.div>
   )

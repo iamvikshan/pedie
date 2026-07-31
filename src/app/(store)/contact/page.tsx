@@ -1,4 +1,4 @@
-import { TbMail } from "react-icons/tb"
+import { IconMail } from "@tabler/icons-react"
 
 export const metadata = {
   title: "Contact Us — Pedie",
@@ -9,7 +9,7 @@ export const metadata = {
 export default function ContactPage() {
   return (
     <section className='flex min-h-[60vh] flex-col items-center justify-center px-4 text-center'>
-      <TbMail className='h-16 w-16 text-muted-foreground mb-6' />
+      <IconMail className='h-16 w-16 text-muted-foreground mb-6' />
       <h1 className='text-3xl font-bold text-foreground mb-3'>Contact Us</h1>
       <p className='max-w-md text-muted-foreground mb-6'>
         Have a question? Reach out to the Pedie team — we're here to help.

@@ -2,7 +2,7 @@ import { useMemo } from "react"
 import { Badge } from "@/components/ui/badge"
 import { formatPrice } from "@/lib/format"
 import { ProductCard } from "@/app/(store)/_components/product-card"
-import { TbFlame } from "react-icons/tb"
+import { IconFlame } from "@tabler/icons-react"
 import type { PublicVwStorefrontPlpRow } from "@schemas/supazod"
 
 export type CatalogCardProps = {
@@ -30,7 +30,7 @@ export function CatalogCard({ row, priority }: CatalogCardProps) {
   const badges = useMemo(() => {
     const badge = row.discount_badge ? (
       <Badge variant='destructive' className='gap-1 font-bold'>
-        <TbFlame className='size-3.5' aria-hidden='true' />
+        <IconFlame className='size-3.5' aria-hidden='true' />
         {row.discount_badge}
       </Badge>
     ) : null

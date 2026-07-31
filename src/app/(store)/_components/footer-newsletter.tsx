@@ -2,7 +2,7 @@
 
 import { useCallback } from "react"
 import type { SyntheticEvent } from "react"
-import { TbArrowRight } from "react-icons/tb"
+import { IconArrowRight } from "@tabler/icons-react"
 import { useNewsletter } from "@/hooks/useNewsletter"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -63,7 +63,7 @@ export function FooterNewsletter() {
             className='h-full w-28 !px-0 gap-1'
           >
             {status === "success" ? "Done" : "Sign up"}
-            <TbArrowRight className='size-4 transition-transform group-hover:translate-x-0.5' />
+            <IconArrowRight className='size-4 transition-transform group-hover:translate-x-0.5' />
           </Button>
         </div>
       </form>

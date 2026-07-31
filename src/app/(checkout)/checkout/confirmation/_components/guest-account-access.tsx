@@ -7,7 +7,7 @@ import Link from "next/link"
 import { cn } from "@utils/cn"
 import { useRouter } from "next/navigation"
 import { useCallback, useState } from "react"
-import { TbAlertCircle, TbCheck, TbLock } from "react-icons/tb"
+import { IconAlertCircle, IconCheck, IconLock } from "@tabler/icons-react"
 
 type GuestAccountAccessProps = {
   orderId: string
@@ -46,7 +46,7 @@ export function GuestAccountAccess({
   if (linked) {
     return (
       <div className='rounded-3xl border border-success/30 bg-success/5 p-6 text-center space-y-3 shadow-xs'>
-        <TbCheck className='mx-auto size-8 text-success' />
+        <IconCheck className='mx-auto size-8 text-success' />
         <h4 className='text-base font-bold text-foreground'>Order linked</h4>
         <p className='text-sm text-muted-foreground'>
           This order is now available from your account.
@@ -60,7 +60,7 @@ export function GuestAccountAccess({
       <div className='rounded-3xl border border-border bg-card p-6 shadow-xs space-y-3'>
         <div className='flex items-center gap-3'>
           <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary'>
-            <TbLock className='size-5' />
+            <IconLock className='size-5' />
           </div>
           <h4 className='text-sm font-bold text-foreground'>
             Your order is safe
@@ -80,7 +80,7 @@ export function GuestAccountAccess({
     <div className='rounded-3xl border border-border bg-card p-6 shadow-xs flex flex-col gap-4'>
       <div className='flex items-center gap-3 border-b border-border/10 pb-4'>
         <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary'>
-          <TbLock className='size-5' />
+          <IconLock className='size-5' />
         </div>
         <div>
           <h4 className='text-sm font-bold text-foreground'>
@@ -140,7 +140,7 @@ export function GuestAccountAccess({
 
       {error && (
         <div className='flex items-center gap-2 rounded-xl border border-destructive/20 bg-destructive/15 p-3 text-sm font-medium text-destructive'>
-          <TbAlertCircle className='size-5 shrink-0' />
+          <IconAlertCircle className='size-5 shrink-0' />
           <span>{error}</span>
         </div>
       )}

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { SyntheticEvent } from "react"
-import { TbSearch, TbLoader2 } from "react-icons/tb"
+import { IconSearch, IconLoader2 } from "@tabler/icons-react"
 import { useDebouncedCallback } from "use-debounce"
 import Image from "next/image"
 import { GlassPopout } from "@/app/(store)/_components/glass-popout"
@@ -217,9 +217,9 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
               className='text-muted-foreground hover:text-primary transition-colors lg:pointer-events-none'
             >
               {isLoading ? (
-                <TbLoader2 className='size-4 animate-spin text-primary' />
+                <IconLoader2 className='size-4 animate-spin text-primary' />
               ) : (
-                <TbSearch className='size-4' />
+                <IconSearch className='size-4' />
               )}
             </InputGroupButton>
           </InputGroupAddon>

@@ -2,7 +2,7 @@
 
 import React from "react"
 import Link from "next/link"
-import { TbUser } from "react-icons/tb"
+import { IconUser } from "@tabler/icons-react"
 import { config } from "@/config"
 import { useAuth } from "@/providers/auth-provider"
 import { Identicon } from "@components/ui/identicon"
@@ -36,7 +36,7 @@ export function UserEntryLink({ variant, onClick }: UserEntryLinkProps) {
           className='hidden lg:flex flex-col items-center rounded-xl px-3 py-1.5 text-foreground hover:text-primary hover:bg-muted transition-colors ml-1'
           aria-label='Sign In'
         >
-          <TbUser className='h-5 w-5' />
+          <IconUser className='h-5 w-5' />
           <span className='hidden lg:inline text-[10px] font-medium leading-tight mt-0.5'>
             Sign In
           </span>
@@ -50,7 +50,7 @@ export function UserEntryLink({ variant, onClick }: UserEntryLinkProps) {
         {...(onClick ? { onClick } : {})}
       >
         <div className='flex h-12 w-12 items-center justify-center rounded-full bg-muted text-foreground'>
-          <TbUser className='h-6 w-6' />
+          <IconUser className='h-6 w-6' />
         </div>
         Sign In
       </Link>

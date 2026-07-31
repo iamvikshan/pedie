@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@utils/cn"
-import { TbTool, TbArrowLeft } from "react-icons/tb"
+import { IconTool, IconArrowLeft } from "@tabler/icons-react"
 
 export const metadata: Metadata = {
   title: "Our Quality Charter | Pedie",
@@ -14,7 +14,7 @@ export default function QualityPage() {
   return (
     <div className='flex min-h-[70vh] w-full flex-col items-center justify-center px-6 text-center'>
       <div className='mb-8 flex size-20 items-center justify-center rounded-full bg-muted text-muted-foreground shadow-inner'>
-        <TbTool className='size-10 animate-pulse' />
+        <IconTool className='size-10 animate-pulse' />
       </div>
 
       <h1 className='mb-4 text-4xl font-extrabold tracking-tight text-foreground md:text-5xl'>
@@ -34,7 +34,7 @@ export default function QualityPage() {
           "gap-2 inline-flex",
         )}
       >
-        <TbArrowLeft className='size-4' />
+        <IconArrowLeft className='size-4' />
         Back to Shopping
       </Link>
     </div>

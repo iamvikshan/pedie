@@ -7,12 +7,12 @@ import Link from "next/link"
 import { cn } from "@utils/cn"
 import { useCallback, useEffect, useState } from "react"
 import {
-  TbArrowRight,
-  TbChevronLeft,
-  TbChevronRight,
-  TbPlayerPauseFilled,
-  TbPlayerPlayFilled,
-} from "react-icons/tb"
+  IconArrowRight,
+  IconChevronLeft,
+  IconChevronRight,
+  IconPlayerPauseFilled,
+  IconPlayerPlayFilled,
+} from "@tabler/icons-react"
 import { heroSlides } from "@/config/hero"
 import { GlassDock, DockItem } from "@components/ui/glass-dock"
 import {
@@ -153,7 +153,7 @@ export function HeroBanner() {
                     )}
                   >
                     {slide.cta}
-                    <TbArrowRight className='size-4 transition-transform group-hover:translate-x-1' />
+                    <IconArrowRight className='size-4 transition-transform group-hover:translate-x-1' />
                   </Link>
                 </div>
               </motion.div>
@@ -169,7 +169,7 @@ export function HeroBanner() {
         className='absolute bottom-4 md:bottom-6 left-1/2 -translate-x-1/2 transition-opacity duration-300 md:opacity-0 md:group-hover:opacity-100 rounded-full'
       >
         <DockItem variant='inverse' onClick={prev} aria-label='Previous slide'>
-          <TbChevronLeft className='size-5' />
+          <IconChevronLeft className='size-5' />
         </DockItem>
 
         {/* Slide Indicators */}
@@ -190,14 +190,14 @@ export function HeroBanner() {
           aria-label={isManuallyPaused ? "Resume" : "Pause"}
         >
           {isManuallyPaused ? (
-            <TbPlayerPlayFilled className='size-4' />
+            <IconPlayerPlayFilled className='size-4' />
           ) : (
-            <TbPlayerPauseFilled className='size-4' />
+            <IconPlayerPauseFilled className='size-4' />
           )}
         </DockItem>
 
         <DockItem variant='inverse' onClick={next} aria-label='Next slide'>
-          <TbChevronRight className='size-5' />
+          <IconChevronRight className='size-5' />
         </DockItem>
       </GlassDock>
     </div>

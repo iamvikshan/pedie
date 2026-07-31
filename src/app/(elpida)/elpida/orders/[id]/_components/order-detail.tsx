@@ -1,7 +1,7 @@
 "use client"
 
 import { useList, useShow } from "@refinedev/core"
-import { TbArrowLeft } from "react-icons/tb"
+import { IconArrowLeft } from "@tabler/icons-react"
 import { Badge } from "@components/ui/badge"
 import Link from "next/link"
 import { buttonVariants } from "@components/ui/button"
@@ -118,7 +118,7 @@ export function OrderDetail({ id }: { id: string }) {
       href='/elpida/orders'
       className={buttonVariants({ variant: "ghost", size: "sm" })}
     >
-      <TbArrowLeft />
+      <IconArrowLeft />
       Orders
     </Link>
   )

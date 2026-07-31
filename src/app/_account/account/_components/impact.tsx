@@ -1,5 +1,5 @@
 import { ProfileStatCard } from "@/app/_account/account/_components/profile-stat-card"
-import { TbLeaf } from "react-icons/tb"
+import { IconLeaf } from "@tabler/icons-react"
 import { formatPrice } from "@/lib/format"
 
 type DashboardImpactCardProps = {
@@ -22,7 +22,7 @@ export function DashboardImpactCard({ impactData }: DashboardImpactCardProps) {
       <ProfileStatCard
         anchor={
           <div className='h-16 w-16 rounded-full bg-primary/10 text-primary flex items-center justify-center shadow-inner'>
-            <TbLeaf size={32} />
+            <IconLeaf size={32} />
           </div>
         }
         title='Sustainability Impact'

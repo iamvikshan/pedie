@@ -5,7 +5,7 @@ import { postalAddressSchema } from "@schemas/checkout"
 import type { publicOrdersRowSchema } from "@schemas/supazod"
 import { useRouter } from "next/navigation"
 import { useCallback, useState } from "react"
-import { TbCreditCard, TbMail, TbTruck } from "react-icons/tb"
+import { IconCreditCard, IconMail, IconTruck } from "@tabler/icons-react"
 import type { z } from "@schemas/supazod"
 import { StepIndicator, type Step } from "@components/ui/step-indicator"
 import { Button } from "@/components/ui/button"
@@ -118,7 +118,7 @@ export function CheckoutFlow({
       {activeStep === "contact" && (
         <section className='animate-fadeIn'>
           <StepHeading
-            icon={<TbMail className='h-5 w-5 text-primary' />}
+            icon={<IconMail className='h-5 w-5 text-primary' />}
             title='Contact Information'
             description="We'll send your receipt and delivery updates here."
           />
@@ -149,7 +149,7 @@ export function CheckoutFlow({
       {activeStep === "delivery" && (
         <section className='animate-fadeIn'>
           <StepHeading
-            icon={<TbTruck className='h-5 w-5 text-primary' />}
+            icon={<IconTruck className='h-5 w-5 text-primary' />}
             title='Delivery Address'
             description='Where should we deliver your order?'
           />
@@ -166,7 +166,7 @@ export function CheckoutFlow({
       {activeStep === "payment" && (
         <section className='animate-fadeIn space-y-6'>
           <StepHeading
-            icon={<TbCreditCard className='h-5 w-5 text-primary' />}
+            icon={<IconCreditCard className='h-5 w-5 text-primary' />}
             title='Payment'
             description='Choose how to pay — your payment is encrypted.'
           />

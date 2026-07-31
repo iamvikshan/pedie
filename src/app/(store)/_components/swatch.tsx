@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo } from "react"
-import { TbCheck } from "react-icons/tb"
+import { IconCheck } from "@tabler/icons-react"
 import { RadioGroupItem } from "@/components/ui/radio-group"
 import { cn } from "@utils/cn"
 
@@ -49,7 +49,7 @@ export function Swatch({
         )}
         style={swatchStyle}
       >
-        <TbCheck
+        <IconCheck
           className={cn(
             "size-4 opacity-0 scale-50 transition-all duration-200 group-data-checked/radio-group-item:opacity-100 group-data-checked/radio-group-item:scale-100",
             isLight ? "text-foreground" : "text-white",

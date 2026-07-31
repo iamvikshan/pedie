@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { Suspense } from "react"
-import { TbFlame, TbShoppingBag } from "react-icons/tb"
+import { IconFlame, IconShoppingBag } from "@tabler/icons-react"
 import { MobileMenuTrigger } from "./mobile-menu-controller"
 import { SearchBar } from "./search-bar"
 import { HeaderScrollWrapper } from "./header-scroll"
@@ -44,7 +44,7 @@ export function Header({ itemCount }: { itemCount: number }) {
             href='/shop/collection/hot-deals'
             className='flex shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-bold text-warning transition-colors hover:bg-warning/10'
           >
-            <TbFlame className='h-[18px] w-[18px]' />
+            <IconFlame className='h-[18px] w-[18px]' />
             Deals
           </Link>
 
@@ -60,7 +60,7 @@ export function Header({ itemCount }: { itemCount: number }) {
             href='/shop'
             className='flex shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-bold text-foreground transition-colors hover:bg-muted hover:text-primary'
           >
-            <TbShoppingBag className='h-[18px] w-[18px]' />
+            <IconShoppingBag className='h-[18px] w-[18px]' />
             Shop All
           </Link>
         </div>

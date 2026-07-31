@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useRef, useState } from "react"
-import { TbMailForward } from "react-icons/tb"
+import { IconMailForward } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { resendPaymentReceipt } from "@lib/actions/notifications"
 
@@ -71,7 +71,7 @@ export function ResendReceiptButton({ orderId }: { orderId: string }) {
         loading={isSending}
         className='text-primary hover:bg-primary/10 gap-1.5'
       >
-        <TbMailForward className='size-4' />
+        <IconMailForward className='size-4' />
         {cooldown > 0 ? `Resend available in ${cooldown}s` : "Resend receipt"}
       </Button>
       {message && (

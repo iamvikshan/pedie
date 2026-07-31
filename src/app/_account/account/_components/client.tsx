@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react"
 import Link from "next/link"
-import { TbShoppingBag } from "react-icons/tb"
+import { IconShoppingBag } from "@tabler/icons-react"
 import { buttonVariants } from "@/components/ui/button"
 import { DashboardActionCard } from "@/app/_account/account/_components/action-card"
 import { createClient } from "@lib/supabase/client"
@@ -46,7 +46,7 @@ export function DashboardOrderCard() {
 
   return (
     <DashboardActionCard
-      icon={<TbShoppingBag className='h-5 w-5' />}
+      icon={<IconShoppingBag className='h-5 w-5' />}
       iconContainerClass='bg-primary/10 text-primary'
       title='Your Bag'
       action={

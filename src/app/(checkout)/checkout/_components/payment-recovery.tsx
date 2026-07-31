@@ -6,7 +6,12 @@ import { formatPrice } from "@/lib/format"
 import { cancelOrder } from "@lib/actions/orders"
 import { useRouter } from "next/navigation"
 import { useCallback, useState } from "react"
-import { TbAlertTriangle, TbCreditCard, TbRefresh, TbX } from "react-icons/tb"
+import {
+  IconAlertTriangle,
+  IconCreditCard,
+  IconRefresh,
+  IconX,
+} from "@tabler/icons-react"
 import { MpesaPayment } from "./mpesa-payment"
 import { PaypalPayment } from "./paypal-payment"
 
@@ -138,7 +143,7 @@ export function PaymentRecovery({
     <div className='rounded-3xl border border-warning/30 bg-card p-6 shadow-md transition-all duration-300 animate-fadeIn flex flex-col gap-6'>
       <div className='flex items-start gap-4'>
         <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-warning/10 text-warning animate-pulse'>
-          <TbAlertTriangle className='size-6' />
+          <IconAlertTriangle className='size-6' />
         </div>
         <div className='flex-1'>
           <h3 className='text-lg font-bold tracking-tight text-foreground'>
@@ -189,7 +194,7 @@ export function PaymentRecovery({
 
       {error && (
         <div className='rounded-xl bg-destructive/15 text-destructive p-4 text-sm font-medium border border-destructive/20 flex items-center gap-2'>
-          <TbX className='size-5 shrink-0' />
+          <IconX className='size-5 shrink-0' />
           <span>{error}</span>
         </div>
       )}
@@ -198,7 +203,7 @@ export function PaymentRecovery({
         <div className='border-t border-border/30 pt-6 animate-fadeIn flex flex-col gap-4'>
           <div className='flex justify-between items-center mb-2'>
             <h4 className='text-sm font-bold text-foreground flex items-center gap-1.5'>
-              <TbCreditCard className='size-4 text-primary' />
+              <IconCreditCard className='size-4 text-primary' />
               Complete Payment via {paymentMethodLabel}
             </h4>
             <Button
@@ -229,7 +234,7 @@ export function PaymentRecovery({
             onClick={handleShowRetryTrue}
             disabled={isCancelling}
           >
-            <TbRefresh className='size-4' />
+            <IconRefresh className='size-4' />
             Retry Payment
           </Button>
 
@@ -241,7 +246,7 @@ export function PaymentRecovery({
             onClick={handleCancelClick}
             disabled={isCancelling}
           >
-            <TbX className='size-4' />
+            <IconX className='size-4' />
             {isCancelling ? "Cancelling..." : "Cancel Order"}
           </Button>
         </div>

@@ -75,6 +75,10 @@
             "name": "lucide-react",
             "message": "Icons are Tabler only: import from @tabler/icons-react. See AGENTS.md → Stack.",
           },
+          {
+            "name": "react-icons",
+            "message": "Retired in favour of @tabler/icons-react (first-party, variable `stroke`, and the CLI emits it). Import icons and the `Icon` type from @tabler/icons-react. See AGENTS.md → Stack.",
+          },
         ],
         "patterns": [
           {
@@ -90,6 +94,10 @@
               "@/app/\\(elpida\\)/**",
             ],
             "message": "Import boundary: storefront/shared code must not import admin (elpida) modules. Only admin code may import admin. See openwiki/architecture/admin.md.",
+          },
+          {
+            "group": ["react-icons", "react-icons/*"],
+            "message": "Retired in favour of @tabler/icons-react. See AGENTS.md → Stack.",
           },
           {
             "group": ["@supabase/*", "@supabase/**"],

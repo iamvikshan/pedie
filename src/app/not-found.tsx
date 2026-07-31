@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { buttonVariants } from "@/components/ui/button"
-import { TbMoodSad } from "react-icons/tb"
+import { IconMoodSad } from "@tabler/icons-react"
 
 export const metadata = {
   title: "Page Not Found — Pedie",
@@ -10,7 +10,7 @@ export default function NotFound() {
   return (
     <section className='flex min-h-[70vh] flex-col items-center justify-center px-4 text-center'>
       <div className='mb-8 flex size-24 items-center justify-center rounded-full bg-muted text-muted-foreground/50'>
-        <TbMoodSad className='size-12' />
+        <IconMoodSad className='size-12' />
       </div>
       <h1 className='mb-3 text-4xl font-extrabold tracking-tight text-foreground'>
         Page not found

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { applyCoupon } from "@/lib/actions/orders"
 import { useCallback, useEffect, useState, useTransition } from "react"
-import { TbTicket, TbTrash } from "react-icons/tb"
+import { IconTicket, IconTrash } from "@tabler/icons-react"
 
 type CouponInputProps = {
   orderId: string
@@ -62,7 +62,7 @@ export function CouponInput({ orderId, activeCoupon }: CouponInputProps) {
       {activeCoupon ? (
         <div className='flex items-center justify-between rounded-2xl border border-primary/20 bg-primary/5 p-3.5 animate-fadeIn'>
           <div className='flex items-center gap-2.5'>
-            <TbTicket className='size-5 text-primary shrink-0' />
+            <IconTicket className='size-5 text-primary shrink-0' />
             <div>
               <span className='text-xs font-semibold text-primary uppercase tracking-wider'>
                 Active Promo
@@ -81,7 +81,7 @@ export function CouponInput({ orderId, activeCoupon }: CouponInputProps) {
             loading={isPending}
             className='text-muted-foreground hover:text-destructive hover:bg-destructive/10 size-8 p-0 shrink-0'
           >
-            <TbTrash className='size-4' />
+            <IconTrash className='size-4' />
           </Button>
         </div>
       ) : (

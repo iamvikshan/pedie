@@ -8,12 +8,12 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { cn } from "@utils/cn"
 import { useState, useCallback } from "react"
 import {
-  TbChevronDown,
-  TbFlame,
-  TbTool,
-  TbArrowsExchange,
-  TbArrowRight,
-} from "react-icons/tb"
+  IconChevronDown,
+  IconFlame,
+  IconTool,
+  IconArrowsExchange,
+  IconArrowRight,
+} from "@tabler/icons-react"
 import { Logo } from "@components/ui/logo"
 import { GlassDrawer } from "@components/ui/glass-drawer"
 import { UserEntryLink } from "@/app/(store)/_components/user-entry-link"
@@ -61,7 +61,7 @@ export function MobileDrawer({
           onClick={onClose}
           className='flex flex-col items-center justify-center gap-2 rounded-2xl bg-destructive/15 border border-destructive/20 p-4 transition-colors hover:bg-destructive/25'
         >
-          <TbFlame className='size-6 text-destructive' />
+          <IconFlame className='size-6 text-destructive' />
           <span className='text-xs font-bold text-foreground'>Hot Deals</span>
         </Link>
         <Link
@@ -69,7 +69,7 @@ export function MobileDrawer({
           onClick={onClose}
           className='flex flex-col items-center justify-center gap-2 rounded-2xl bg-primary/5 border border-primary/10 p-4 transition-colors hover:bg-primary/10'
         >
-          <TbTool className='size-6 text-primary' />
+          <IconTool className='size-6 text-primary' />
           <span className='text-xs font-bold text-foreground'>Repairs</span>
         </Link>
         <Link
@@ -77,7 +77,7 @@ export function MobileDrawer({
           onClick={onClose}
           className='flex flex-col items-center justify-center gap-2 rounded-2xl bg-success/15 border border-success/20 p-4 transition-colors hover:bg-success/25'
         >
-          <TbArrowsExchange className='size-6 text-success' />
+          <IconArrowsExchange className='size-6 text-success' />
           <span className='text-xs font-bold text-foreground'>Trade In</span>
         </Link>
       </div>
@@ -108,7 +108,7 @@ export function MobileDrawer({
               Explore All Categories
             </span>
             <div className='flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-foreground/20 text-primary-foreground backdrop-blur-md transition-colors group-hover:bg-primary-foreground/30'>
-              <TbArrowRight className='size-6 transition-transform group-hover:translate-x-1' />
+              <IconArrowRight className='size-6 transition-transform group-hover:translate-x-1' />
             </div>
           </Link>
         </div>
@@ -210,7 +210,7 @@ function CategoryAccordionItem({
               isExpanded ? "bg-primary/10" : "bg-muted"
             }`}
           >
-            <TbChevronDown
+            <IconChevronDown
               className={`size-5 transition-transform duration-300 ${
                 isExpanded ? "rotate-180 text-primary" : "text-foreground"
               }`}

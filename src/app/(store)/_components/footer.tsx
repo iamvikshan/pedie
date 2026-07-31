@@ -1,12 +1,12 @@
 import Link from "next/link"
 import {
-  TbBrandInstagram,
-  TbBrandTiktok,
-  TbBrandWhatsapp,
-  TbBrandX,
-  TbBrandYoutube,
-  TbChevronDown,
-} from "react-icons/tb"
+  IconBrandInstagram,
+  IconBrandTiktok,
+  IconBrandWhatsapp,
+  IconBrandX,
+  IconBrandYoutube,
+  IconChevronDown,
+} from "@tabler/icons-react"
 import { URLS } from "@/config"
 import { BrandPlate, MpesaMark, PaypalMark } from "@components/ui/brand-logos"
 import { FooterNewsletter } from "./footer-newsletter"
@@ -53,11 +53,11 @@ export const FOOTER_LINKS = [
 ] as const
 
 const SOCIAL_LINKS = [
-  { icon: TbBrandTiktok, href: URLS.social.tiktok, label: "TikTok" },
-  { icon: TbBrandInstagram, href: URLS.social.instagram, label: "Instagram" },
-  { icon: TbBrandX, href: URLS.social.x, label: "X (Twitter)" },
-  { icon: TbBrandYoutube, href: URLS.social.youtube, label: "YouTube" },
-  { icon: TbBrandWhatsapp, href: URLS.social.whatsapp, label: "WhatsApp" },
+  { icon: IconBrandTiktok, href: URLS.social.tiktok, label: "TikTok" },
+  { icon: IconBrandInstagram, href: URLS.social.instagram, label: "Instagram" },
+  { icon: IconBrandX, href: URLS.social.x, label: "X (Twitter)" },
+  { icon: IconBrandYoutube, href: URLS.social.youtube, label: "YouTube" },
+  { icon: IconBrandWhatsapp, href: URLS.social.whatsapp, label: "WhatsApp" },
 ]
 
 export function Footer() {
@@ -92,7 +92,7 @@ export function Footer() {
               <details className='group border-b border-border/50 py-4 md:hidden'>
                 <summary className='flex cursor-pointer items-center justify-between text-sm font-bold text-foreground list-none [&::-webkit-details-marker]:hidden'>
                   {group.title}
-                  <TbChevronDown className='h-5 w-5 text-muted-foreground transition-transform duration-300 group-open:rotate-180' />
+                  <IconChevronDown className='h-5 w-5 text-muted-foreground transition-transform duration-300 group-open:rotate-180' />
                 </summary>
                 <ul className='mt-4 flex flex-col gap-3 pl-2 text-sm text-muted-foreground'>
                   {group.links.map(link => (

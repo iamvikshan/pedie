@@ -4,13 +4,13 @@ import { useCallback, useEffect, useState, useTransition } from "react"
 import Image from "next/image"
 import { AnimatePresence, motion } from "motion/react"
 import {
-  TbChevronLeft,
-  TbChevronRight,
-  TbLoader2,
-  TbPhoto,
-  TbPlus,
-  TbX,
-} from "react-icons/tb"
+  IconChevronLeft,
+  IconChevronRight,
+  IconLoader2,
+  IconPhoto,
+  IconPlus,
+  IconX,
+} from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { ConditionBadge } from "./condition-badge"
 import { formatPrice } from "@lib/format"
@@ -76,7 +76,7 @@ function SiblingCard({
             />
           ) : (
             <div className='flex h-full w-full items-center justify-center text-muted-foreground/50'>
-              <TbPhoto className='size-5' />
+              <IconPhoto className='size-5' />
             </div>
           )}
         </div>
@@ -184,13 +184,13 @@ export function SiblingPicker({
           aria-label='Cancel adding a unit'
           className='h-6 w-6 rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
         >
-          <TbX className='size-3.5' />
+          <IconX className='size-3.5' />
         </Button>
       </div>
 
       {status === "loading" && (
         <div className='flex h-28 items-center justify-center text-muted-foreground'>
-          <TbLoader2 className='size-5 animate-spin' />
+          <IconLoader2 className='size-5 animate-spin' />
         </div>
       )}
 
@@ -217,7 +217,7 @@ export function SiblingPicker({
                 aria-label='Previous unit'
                 className='h-8 w-8 shrink-0 rounded-full border border-border bg-card text-muted-foreground transition-colors hover:text-foreground'
               >
-                <TbChevronLeft className='size-4' />
+                <IconChevronLeft className='size-4' />
               </Button>
             )}
 
@@ -238,7 +238,7 @@ export function SiblingPicker({
                 aria-label='Next unit'
                 className='h-8 w-8 shrink-0 rounded-full border border-border bg-card text-muted-foreground transition-colors hover:text-foreground'
               >
-                <TbChevronRight className='size-4' />
+                <IconChevronRight className='size-4' />
               </Button>
             )}
           </div>
@@ -273,7 +273,7 @@ export function SiblingPicker({
               loading={isAdding}
               className='flex-[2] gap-1'
             >
-              <TbPlus className='size-4' />
+              <IconPlus className='size-4' />
               Add this unit
             </Button>
           </div>

@@ -6,11 +6,11 @@ import Link from "next/link"
 import { cn } from "@utils/cn"
 import { ListTile } from "@components/ui/list-tile"
 import {
-  TbArrowRight,
-  TbPigMoney,
-  TbShieldCheck,
-  TbTestPipe,
-} from "react-icons/tb"
+  IconArrowRight,
+  IconPigMoney,
+  IconShieldCheck,
+  IconTestPipe,
+} from "@tabler/icons-react"
 
 const VIEWPORT_ONCE = { once: true }
 const TRANSITION_DUR_5 = { duration: 0.5 }
@@ -58,7 +58,7 @@ export function PediePromise() {
               )}
             >
               Learn About Our Process
-              <TbArrowRight className='size-4 transition-transform group-hover:translate-x-1' />
+              <IconArrowRight className='size-4 transition-transform group-hover:translate-x-1' />
             </Link>
           </div>
         </motion.div>
@@ -75,7 +75,7 @@ export function PediePromise() {
             <ListTile
               leading={
                 <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-muted text-foreground'>
-                  <TbPigMoney className='size-6' />
+                  <IconPigMoney className='size-6' />
                 </div>
               }
               title='Save up to 40%'
@@ -94,7 +94,7 @@ export function PediePromise() {
             <ListTile
               leading={
                 <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-muted text-foreground'>
-                  <TbShieldCheck className='size-6' />
+                  <IconShieldCheck className='size-6' />
                 </div>
               }
               title='3-Month Warranty'
@@ -113,7 +113,7 @@ export function PediePromise() {
             <ListTile
               leading={
                 <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-muted text-foreground'>
-                  <TbTestPipe className='size-6' />
+                  <IconTestPipe className='size-6' />
                 </div>
               }
               title='50-Point Inspection'

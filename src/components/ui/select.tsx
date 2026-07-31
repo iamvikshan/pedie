@@ -3,7 +3,7 @@
 import { Select as BaseSelect } from "@base-ui/react/select"
 import { cn } from "@utils/cn"
 import type { ComponentProps } from "react"
-import { TbCheck, TbChevronDown } from "react-icons/tb"
+import { IconCheck, IconChevronDown } from "@tabler/icons-react"
 
 /**
  * shadcn Select on Base UI, hand-authored on Pedie's semantic tokens.
@@ -48,7 +48,7 @@ export function SelectTrigger({
       {/* truncate ensures long strings like 'Pending M-Pesa Verification' clip cleanly with an ellipsis */}
       <span className='truncate'>{children}</span>
       <BaseSelect.Icon className='text-muted-foreground shrink-0'>
-        <TbChevronDown className='size-4' />
+        <IconChevronDown className='size-4' />
       </BaseSelect.Icon>
     </BaseSelect.Trigger>
   )
@@ -104,7 +104,7 @@ export function SelectItem({
       {/* truncate prevents long labels from sliding underneath the absolute indicator checkmark */}
       <BaseSelect.ItemText className='truncate'>{children}</BaseSelect.ItemText>
       <BaseSelect.ItemIndicator className='absolute right-2 flex size-4 items-center justify-center'>
-        <TbCheck className='size-4 shrink-0' />
+        <IconCheck className='size-4 shrink-0' />
       </BaseSelect.ItemIndicator>
     </BaseSelect.Item>
   )

@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useCallback } from "react"
-import { TbFilter, TbLoader2 } from "react-icons/tb"
+import { IconFilter, IconLoader2 } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { GlassDrawer } from "@components/ui/glass-drawer"
 import { CatalogGrid } from "@/app/(store)/_components/catalog-grid"
@@ -78,7 +78,7 @@ export function CatalogPageLayout({
               className='flex items-center gap-2 px-4 shadow-xs'
               aria-label='Open filters'
             >
-              <TbFilter className='size-4' />
+              <IconFilter className='size-4' />
               <span>Filters</span>
             </Button>
 
@@ -105,7 +105,7 @@ export function CatalogPageLayout({
         {isFiltering && (
           <div className='absolute inset-0 z-10 flex items-start justify-center pt-[20vh] pointer-events-none'>
             <div className='flex h-16 w-16 items-center justify-center rounded-2xl bg-card/80 backdrop-blur-sm border border-border shadow-2xl animate-in fade-in zoom-in duration-200'>
-              <TbLoader2 className='size-8 animate-spin text-primary' />
+              <IconLoader2 className='size-8 animate-spin text-primary' />
             </div>
           </div>
         )}

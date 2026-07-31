@@ -1,6 +1,6 @@
 import Image from "next/image"
 import type { ReactNode } from "react"
-import { TbPhoto } from "react-icons/tb"
+import { IconPhoto } from "@tabler/icons-react"
 import { CardShell } from "@components/ui/card-shell"
 
 export type ProductCardProps = {
@@ -62,7 +62,7 @@ export function ProductCard({
           ) : (
             <div className='flex h-full w-full items-center justify-center text-muted-foreground/30 bg-muted/30'>
               {fallbackIcon ?? (
-                <TbPhoto className='h-12 w-12' aria-hidden='true' />
+                <IconPhoto className='h-12 w-12' aria-hidden='true' />
               )}
             </div>
           )}
