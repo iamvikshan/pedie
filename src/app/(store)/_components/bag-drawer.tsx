@@ -1,9 +1,10 @@
 "use client"
 
 import { useBagStore, useHasHydrated } from "@/store/bagStore"
-import { useMediaQuery } from "@/hooks/useMediaQuery"
+import { useMediaQuery } from "@hooks/use-media-query"
 import { BagSection } from "./bag-section"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@components/ui/button-variants"
 import Link from "next/link"
 import { cn } from "@utils/cn"
 import { IconShoppingBag, IconGhost2 } from "@tabler/icons-react"

@@ -1,7 +1,7 @@
 import { getStorefrontCategories } from "@lib/data/categories"
 import Image from "next/image"
 import Link from "next/link"
-import { buttonVariants } from "@/components/ui/button"
+import { buttonVariants } from "@components/ui/button-variants"
 import { cn } from "@utils/cn"
 import { IconArrowRight } from "@tabler/icons-react"
 import { PublicCategoriesRow } from "@schemas/supazod"

@@ -128,7 +128,10 @@ function InputGroupInput({
         "flex-1 rounded-none border-0 bg-transparent shadow-none ring-0 focus-visible:ring-0 aria-invalid:ring-0 dark:bg-transparent",
         className,
       )}
-      {...props}
+      // pedie: this slot is typed with the DOM's input props, but `Input` takes
+      // Base UI's (and widens `size` to a variant union). Re-apply after any
+      // `shadcn add @coss/input-group --overwrite`.
+      {...(props as React.ComponentProps<typeof Input>)}
     />
   )
 }

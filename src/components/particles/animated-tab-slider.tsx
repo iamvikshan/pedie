@@ -35,7 +35,23 @@ function TabButton({
     onChange(opt.id)
   }, [onChange, opt.id])
 
+  // KNOWN IMPOSTER, SCHEDULED FOR REPLACEMENT — do not "fix" this by swapping in
+  // `Button`. This whole file reimplements a Tabs primitive: it hand-rolls the
+  // roving tabindex, the arrow/Home/End key handling, the `setTimeout` focus
+  // hand-off and the aria-controls wiring that `@coss/tabs` (Base UI Tabs) gives
+  // for free, including `Tabs.Indicator` for the sliding highlight this uses
+  // `motion` `layoutId` for. It also builds classNames by string concatenation,
+  // so it bypasses `cn`/tailwind-merge and cannot resolve conflicting utilities.
+  //
+  // It moved here from `components/ui/slider.tsx`, where it was squatting on a
+  // primitive's filename — `shadcn add @coss/slider` would have silently
+  // overwritten it. Leaving the reserved folder is what exposed it to the
+  // imposter law, and the rule is right. Replacing it with a Tabs-based PillDock
+  // particle is tracked in openwiki/architecture/shadcn-migration.md
+  // (§Deferments); a partial `<button>`→`Button` swap would just churn the
+  // visuals of both consumers for work that gets deleted.
   return (
+    // oxlint-disable-next-line react/forbid-elements
     <button
       id={`tab-${opt.id}`}
       role='tab'

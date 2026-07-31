@@ -1,46 +1,75 @@
+"use client"
+
 import { Input as InputPrimitive } from "@base-ui/react/input"
+import type * as React from "react"
 import { cn } from "@utils/cn"
-import * as React from "react"
 
-const SIZE_MAP = {
-  sm: "h-8 px-2.5 text-xs",
-  default: "h-10 px-3.5 text-sm",
-  md: "h-10 px-3.5 text-sm",
-  lg: "h-11 px-4 text-base",
-} as const
-
-type InputSize = keyof typeof SIZE_MAP
-
-export type InputProps = Omit<React.ComponentProps<"input">, "size"> & {
-  size?: InputSize | number | undefined
+export type InputProps = Omit<
+  InputPrimitive.Props & React.RefAttributes<HTMLInputElement>,
+  "size"
+> & {
+  size?: "sm" | "default" | "lg" | number
+  unstyled?: boolean
+  nativeInput?: boolean
 }
 
-function Input({ className, type, size = "default", ...props }: InputProps) {
-  const sizeClasses =
-    typeof size === "string" && size in SIZE_MAP
-      ? SIZE_MAP[size as InputSize]
-      : "h-10 px-3.5 text-sm"
-
-  const htmlSize = typeof size === "number" ? size : undefined
+export function Input({
+  className,
+  size = "default",
+  unstyled = false,
+  nativeInput = false,
+  style,
+  ...props
+}: InputProps): React.ReactElement {
+  const inputClassName = cn(
+    "h-8.5 w-full min-w-0 rounded-[inherit] px-[calc(--spacing(3)-1px)] leading-8.5 outline-none [transition:background-color_5000000s_ease-in-out_0s] placeholder:text-muted-foreground/72 sm:h-7.5 sm:leading-7.5",
+    size === "sm" &&
+      "h-7.5 px-[calc(--spacing(2.5)-1px)] leading-7.5 sm:h-6.5 sm:leading-6.5",
+    size === "lg" && "h-9.5 leading-9.5 sm:h-8.5 sm:leading-8.5",
+    props.type === "search" &&
+      "[&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none [&::-webkit-search-results-button]:appearance-none [&::-webkit-search-results-decoration]:appearance-none",
+    props.type === "file" &&
+      "text-muted-foreground file:me-3 file:bg-transparent file:font-medium file:text-foreground file:text-sm",
+  )
 
   return (
-    <InputPrimitive
-      type={type}
-      size={htmlSize}
-      data-slot='input'
-      className={cn(
-        "w-full min-w-0 rounded-xl border border-border bg-background shadow-xs outline-none transition-[color,box-shadow]",
-        sizeClasses,
-        "file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground",
-        "placeholder:text-muted-foreground",
-        "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring",
-        "disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
-        "aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/30",
-        className,
+    <span
+      className={
+        cn(
+          !unstyled &&
+            "relative inline-flex w-full rounded-lg border border-input bg-background not-dark:bg-clip-padding text-base text-foreground shadow-xs/5 ring-ring/24 transition-shadow before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-lg)-1px)] not-has-disabled:not-has-focus-visible:not-has-aria-invalid:before:shadow-[0_1px_--theme(--color-black/4%)] has-focus-visible:has-aria-invalid:border-destructive/64 has-focus-visible:has-aria-invalid:ring-destructive/16 has-aria-invalid:border-destructive/36 has-focus-visible:border-ring has-autofill:bg-foreground/4 has-disabled:opacity-64 has-[:disabled,:focus-visible,[aria-invalid]]:shadow-none has-focus-visible:ring-[3px] sm:text-sm dark:bg-input/32 dark:has-autofill:bg-foreground/8 dark:has-aria-invalid:ring-destructive/24 dark:not-has-disabled:not-has-focus-visible:not-has-aria-invalid:before:shadow-[0_-1px_--theme(--color-white/6%)]",
+          className,
+        ) || undefined
+      }
+      data-size={size}
+      data-slot='input-control'
+    >
+      {nativeInput ? (
+        <input
+          className={inputClassName}
+          data-slot='input'
+          size={typeof size === "number" ? size : undefined}
+          {...(typeof style === "function" || style === undefined
+            ? {}
+            : { style })}
+          // pedie: InputProps are Base UI props, a superset of the DOM's —
+          // Base UI accepts `style` as a state callback and adds `render`. This
+          // branch deliberately renders a plain <input>, so the narrowing is
+          // intended, not a type hole. Re-apply after any
+          // `shadcn add @coss/input --overwrite`.
+          {...(props as React.ComponentPropsWithoutRef<"input">)}
+        />
+      ) : (
+        <InputPrimitive
+          className={inputClassName}
+          data-slot='input'
+          size={typeof size === "number" ? size : undefined}
+          style={style}
+          {...props}
+        />
       )}
-      {...props}
-    />
+    </span>
   )
 }
 
-export { Input }
+export { InputPrimitive }

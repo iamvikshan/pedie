@@ -1,7 +1,7 @@
 import React from "react"
 import Link from "next/link"
 import { DashboardActionCard } from "@/app/_account/account/_components/action-card"
-import { buttonVariants } from "@/components/ui/button"
+import { buttonVariants } from "@components/ui/button-variants"
 import { cn } from "@utils/cn"
 import { IconArrowsExchange, IconTool, IconLayoutDashboard } from "@tabler/icons-react"
 

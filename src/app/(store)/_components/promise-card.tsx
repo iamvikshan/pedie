@@ -1,5 +1,5 @@
 import type { PromiseData } from "@/config/promises"
-import { buttonVariants } from "@/components/ui/button"
+import { buttonVariants } from "@components/ui/button-variants"
 import Link from "next/link"
 import { cn } from "@utils/cn"
 import { CardShell } from "@components/ui/card-shell"

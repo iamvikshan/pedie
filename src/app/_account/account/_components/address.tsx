@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { DashboardActionCard } from "@/app/_account/account/_components/action-card"
 import type { Profile } from "@app-types/banned/crm"
-import { buttonVariants } from "@/components/ui/button"
+import { buttonVariants } from "@components/ui/button-variants"
 import { cn } from "@utils/cn"
 import { IconMapPin } from "@tabler/icons-react"
 

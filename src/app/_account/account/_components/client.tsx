@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react"
 import Link from "next/link"
 import { IconShoppingBag } from "@tabler/icons-react"
-import { buttonVariants } from "@/components/ui/button"
+import { buttonVariants } from "@components/ui/button-variants"
 import { DashboardActionCard } from "@/app/_account/account/_components/action-card"
 import { createClient } from "@lib/supabase/client"
 import { cn } from "@utils/cn"

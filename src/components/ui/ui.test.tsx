@@ -21,32 +21,34 @@ describe("Alert", () => {
     expect(screen.getByRole("alert")).toBeInTheDocument()
   })
 
-  test("applies success variant classes", () => {
-    render(<Alert variant='success'>Done</Alert>)
-    const el = screen.getByRole("alert")
-    expect(el.className).toContain("bg-success/15")
-    expect(el.className).toContain("text-success")
-  })
+  // These four used to be four tests pinning exact opacities (`bg-success/15`,
+  // `text-success`). Adopting coss's Alert broke all four without a single real
+  // regression: the tints moved to /4 with a /32 border, and the tone colour
+  // moved onto the ICON (`[&>svg]:text-destructive`) so body copy keeps
+  // `foreground` and stays readable. Pinning the opacity tested coss's taste,
+  // not our contract. What matters is that each tone is distinct and reaches for
+  // its own colour family — assert that, and let upstream restyle freely.
+  test("each tone is visually distinct and uses its own colour family", () => {
+    const tones = {
+      success: "success",
+      warning: "warning",
+      info: "info",
+      // `error` is coss's name for the destructive tone.
+      error: "destructive",
+    } as const
 
-  test("applies error variant classes", () => {
-    render(<Alert variant='error'>Fail</Alert>)
-    const el = screen.getByRole("alert")
-    expect(el.className).toContain("bg-destructive/15")
-    expect(el.className).toContain("text-destructive")
-  })
-
-  test("applies warning variant classes", () => {
-    render(<Alert variant='warning'>Careful</Alert>)
-    const el = screen.getByRole("alert")
-    expect(el.className).toContain("bg-warning/15")
-    expect(el.className).toContain("text-warning")
-  })
-
-  test("applies info variant classes", () => {
-    render(<Alert variant='info'>FYI</Alert>)
-    const el = screen.getByRole("alert")
-    expect(el.className).toContain("bg-info/15")
-    expect(el.className).toContain("text-info")
+    const seen = new Set<string>()
+    for (const [tone, family] of Object.entries(tones)) {
+      const { unmount } = render(
+        <Alert variant={tone as keyof typeof tones}>Message</Alert>,
+      )
+      const cls = screen.getByRole("alert").className
+      expect(cls).toContain(`bg-${family}/`)
+      expect(cls).toContain(`border-${family}/`)
+      seen.add(cls)
+      unmount()
+    }
+    expect(seen.size).toBe(Object.keys(tones).length)
   })
 
   test("passes through className prop", () => {

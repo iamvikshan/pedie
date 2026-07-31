@@ -5,7 +5,7 @@ import { motion, useInView } from "motion/react"
 import type { ComponentType } from "react"
 import { useEffect, useRef, useState } from "react"
 import { IconLeaf, IconRecycle, IconShieldCheck } from "@tabler/icons-react"
-import { buttonVariants } from "@/components/ui/button"
+import { buttonVariants } from "@components/ui/button-variants"
 import Link from "next/link"
 import { cn } from "@utils/cn"
 

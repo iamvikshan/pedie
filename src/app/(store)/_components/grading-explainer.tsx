@@ -9,7 +9,7 @@ import {
   IconCheck,
   IconArrowRight,
 } from "@tabler/icons-react"
-import { buttonVariants } from "@/components/ui/button"
+import { buttonVariants } from "@components/ui/button-variants"
 import Link from "next/link"
 import { cn } from "@utils/cn"
 

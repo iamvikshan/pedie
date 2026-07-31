@@ -2,8 +2,8 @@
 
 import { SignInForm } from "@/app/(auth)/auth/_components/signin-form"
 import { SignUpForm } from "@/app/(auth)/auth/_components/signup-form"
-import { AnimatedTabSlider } from "@/components/ui/slider"
-import { buttonVariants } from "@/components/ui/button"
+import { AnimatedTabSlider } from "@components/particles/animated-tab-slider"
+import { buttonVariants } from "@components/ui/button-variants"
 import Link from "next/link"
 import { cn } from "@utils/cn"
 import { AnimatePresence, motion } from "motion/react"

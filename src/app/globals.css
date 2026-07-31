@@ -1,5 +1,21 @@
 @import "tailwindcss";
 
+/* Class-based dark mode. LOAD-BEARING, do not delete.
+   Tailwind v4's stock `dark:` variant compiles to
+   `@media (prefers-color-scheme: dark)`, but our theming is CLASS based
+   (`@teispace/next-themes`, `defaultTheme='light'`, it toggles `.dark` on
+   <html>). Without this line every `dark:` utility keys off the visitor's OS
+   instead of the app's theme, so a dark-OS visitor browsing in light mode gets
+   dark treatments applied and vice versa.
+
+   Not hypothetical: the coss primitives lean on `dark:` for real contrast
+   decisions — `Skeleton` carries `dark:[--skeleton-highlight:…/4%]` against a
+   light default of 64%, so a mismatched OS turns its shimmer into a white
+   flash. The shadcn CLI emits this line into the file named by
+   components.json's `tailwind.css`, which we deliberately point at the
+   unimported sinkhole to protect these tokens — so it has to live here. */
+@custom-variant dark (&:is(.dark *));
+
 /* ============================================================================
    ONE TOKEN SET.
    Collapsed 2026-07-31. Previously three palettes coexisted here — a legacy
@@ -75,15 +91,34 @@
      every field and button scream. */
   --color-ring: rgb(37 167 50 / 0.5);
 
-  /* ── Semantic states ───────────────────────────────────────────────────── */
+  /* ── Semantic states ───────────────────────────────────────────────────────
+     SEMANTIC, READ THIS BEFORE EDITING: `--color-X` is the SOLID fill, and
+     `--color-X-foreground` is a READABLE TEXT SHADE OF X for use on a *tint* of
+     that colour — it is NOT the contrast colour you put on the solid fill.
+
+     That is the opposite of the stock shadcn reading, and it is not arbitrary:
+     the coss primitives hardcode `text-white` on their two solid surfaces
+     (`badge` and `button` destructive) and reserve `-foreground` exclusively for
+     tinted surfaces — `bg-destructive/8 text-destructive-foreground`,
+     `bg-success/8 text-success-foreground`, and so on across badge, alert and
+     toast. Nothing upstream ever puts `-foreground` on a solid, so the two
+     meanings never have to coexist.
+
+     Under the old on-solid reading these tokens were near-white/near-black,
+     which made every soft variant unreadable: white on an 8% red tint over
+     white in light mode, and `#06210a` on a 16% green tint over black in dark
+     mode. Soft badges, alerts and toasts rendered as blank chips. Rule: light
+     mode takes the 700 stop (darker than the fill), dark mode takes the 300
+     stop (brighter than the fill). No app code consumes these directly — only
+     primitives do. */
   --color-destructive: #dc2626;
-  --color-destructive-foreground: #ffffff;
+  --color-destructive-foreground: #b91c1c;
   --color-success: #25a732;
-  --color-success-foreground: #ffffff;
+  --color-success-foreground: #1c7d25;
   --color-warning: #f59e0b;
-  --color-warning-foreground: #0d0f0e;
+  --color-warning-foreground: #b45309;
   --color-info: #2563eb;
-  --color-info-foreground: #ffffff;
+  --color-info-foreground: #1d4ed8;
 
   /* ── Payment brand marks (locked to the vendors' own colours) ──────────── */
   --color-brand-mpesa: #52b44b;
@@ -131,8 +166,129 @@
      Deliberately NOT coss's tighter 12px base: the generous radii are
      load-bearing for the premium feel. base 16 controls, 24 cards, 40 sections. */
   --radius: 1rem;
-  --radius-3xl: 24px;
-  --radius-4xl: 40px;
+
+  /* THE WHOLE SCALE IS DERIVED FROM `--radius`, WHICH IS THE ONE KNOB.
+     Until now `--radius` was dead code: nothing referenced it, so every
+     `rounded-*` utility — ours and coss's — silently resolved to Tailwind's
+     stock scale (4/6/8/12/16px). That is why the migration read as generic.
+     coss's controls (button, input, select, textarea) are all `rounded-lg`, so
+     `--radius-lg` IS the control radius, and DESIGN.md fixes it at 16px:
+       base 16 controls · card 24 · section 40
+     Anchoring `--radius-lg` on `--radius` is what makes "we provide the
+     roundness, coss provides the components" actually true — dial `--radius`
+     and every primitive follows.
+
+     `-3xl` intentionally equals `-2xl` (both = the 24px card radius): app code
+     reaches for `rounded-3xl` on cards while coss reaches for `rounded-2xl` on
+     its panels and sheet insets, and DESIGN.md gives both the same 24px. New
+     code should prefer `2xl`; the alias keeps the existing call sites correct
+     instead of forcing a 47-file codemod. */
+  --radius-xs: calc(var(--radius) - 12px);
+  --radius-sm: calc(var(--radius) - 8px);
+  --radius-md: calc(var(--radius) - 4px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 8px);
+  --radius-4xl: calc(var(--radius) + 24px);
+
+  /* ── Primitive state animation ─────────────────────────────────────────────
+     The CSS half of the motion split: keyframes that primitives drive off their
+     own state. Content choreography stays in `src/lib/motion.ts`.
+
+     THESE ARE PORTED BY HAND ON PURPOSE. Registry items ship `cssVars` and
+     `css` payloads, and the shadcn CLI writes them to the file named by
+     components.json's `tailwind.css` — which we point at the unimported
+     `shadcn-sinkhole.css` so upstream cannot overwrite our palette. That
+     wormhole is deliberate but it cuts both ways: it also swallows the
+     keyframes a primitive genuinely needs. `Skeleton` and `Toast` reference
+     `animate-skeleton` / `animate-toast-*`, so without these they install
+     type-clean, render, and simply never animate — the same
+     silently-broken-but-green failure shape as the emptied PDP.
+
+     When adopting a new primitive, always re-read the sinkhole diff and port
+     what is load-bearing. */
+  --animate-skeleton: skeleton 2s -1s infinite linear;
+  @keyframes skeleton {
+    to {
+      background-position: -200% 0;
+    }
+  }
+
+  /* Toast feedback. `odd` and `even` are intentionally IDENTICAL pairs: CSS will
+     not restart an already-running animation with the same name, so Toast
+     alternates the name per index (`isEven ? …-even : …-odd`) to force the
+     bounce/shake to replay when a second toast lands on top of the first. */
+  --animate-toast-success-odd: toast-success-odd 0.32s
+    cubic-bezier(0.5, 1, 0.89, 1);
+  --animate-toast-success-even: toast-success-even 0.32s
+    cubic-bezier(0.5, 1, 0.89, 1);
+  --animate-toast-error-odd: toast-error-odd 0.28s cubic-bezier(0.5, 1, 0.89, 1);
+  --animate-toast-error-even: toast-error-even 0.28s
+    cubic-bezier(0.5, 1, 0.89, 1);
+
+  @keyframes toast-success-odd {
+    0% {
+      scale: 1;
+    }
+    30% {
+      scale: 1.025;
+    }
+    60% {
+      scale: 0.99;
+    }
+    100% {
+      scale: 1;
+    }
+  }
+  @keyframes toast-success-even {
+    0% {
+      scale: 1;
+    }
+    30% {
+      scale: 1.025;
+    }
+    60% {
+      scale: 0.99;
+    }
+    100% {
+      scale: 1;
+    }
+  }
+  @keyframes toast-error-odd {
+    0% {
+      translate: 0 0;
+    }
+    25% {
+      translate: -3px 0;
+    }
+    50% {
+      translate: 3px 0;
+    }
+    75% {
+      translate: -3px 0;
+    }
+    100% {
+      translate: 0 0;
+    }
+  }
+  @keyframes toast-error-even {
+    0% {
+      translate: 0 0;
+    }
+    25% {
+      translate: -3px 0;
+    }
+    50% {
+      translate: 3px 0;
+    }
+    75% {
+      translate: -3px 0;
+    }
+    100% {
+      translate: 0 0;
+    }
+  }
 }
 
 /* ============================================================================
@@ -165,15 +321,18 @@
   --color-primary-foreground: #06210a;
   --color-ring: rgb(46 209 62 / 0.5);
 
-  /* Brighter state variants for legibility on the dark canvas. */
+  /* Brighter state variants for legibility on the dark canvas. The
+     `-foreground` shades are the 300 stops: text on a 16% tint of the fill over
+     near-black has to be brighter than the fill, not darker. See the semantic
+     note in `@theme`. */
   --color-destructive: #ef4444;
-  --color-destructive-foreground: #f7f8f8;
+  --color-destructive-foreground: #fca5a5;
   --color-success: #4ade80;
-  --color-success-foreground: #06210a;
+  --color-success-foreground: #82e38b;
   --color-warning: #fbbf24;
-  --color-warning-foreground: #0d0f0e;
+  --color-warning-foreground: #fcd34d;
   --color-info: #60a5fa;
-  --color-info-foreground: #0d0f0e;
+  --color-info-foreground: #93c5fd;
 
   /* Condition hues — brighter stops so the grading scale stays readable. */
   --color-badge-new: #14b8a6;

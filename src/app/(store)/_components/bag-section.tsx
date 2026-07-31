@@ -2,7 +2,8 @@
 
 import { ProductStack } from "./product-stack"
 import { BagSummary } from "./bag-summary"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@components/ui/button-variants"
 import Link from "next/link"
 import { cn } from "@utils/cn"
 import { IconLoader2, IconChevronDown } from "@tabler/icons-react"

@@ -353,6 +353,52 @@
         "pedie/no-button-as-container": "off",
       },
     },
+    // ── VENDORED UPSTREAM FILES ───────────────────────────────────────────
+    // These files are not authored here. They are copied verbatim from the coss
+    // registry (`bunx shadcn add @coss/<name>`) and are re-copied whenever we
+    // adopt a newer version, so any edit we make is erased by the next
+    // `--overwrite`. Enforcing OUR authoring conventions on them buys nothing
+    // and costs a re-fight on every single adoption — the exact friction we
+    // decided to stop paying.
+    //
+    // Turned off here are conventions, not correctness:
+    //   · no-restricted-imports — our icon ban. Icons ship INSIDE the
+    //     primitives (select, toast, pagination, dialog, drawer, menu, and
+    //     spinner, which Button depends on), so a tabler-only rule would force
+    //     us to rewrite every primitive on every adoption. Icons are no longer
+    //     first class: primitives keep the lucide chrome they ship with, app
+    //     code stays on @tabler/icons-react. Note the registry declares only
+    //     @base-ui/react, so `lucide-react` is a dependency WE must install.
+    //   · consistent-type-definitions — upstream writes `interface X extends
+    //     useRender.ComponentProps<…>`; we prefer `type`. Cosmetic.
+    //   · react-perf/* and complexity — upstream composes inline objects and
+    //     ships one genuinely large component (DrawerPopup). Real signal for
+    //     code we write, noise for code we vendor.
+    //   · no-unsafe-assignment / no-empty-function / no-confusing-void-expression
+    //     — the strictness gap between our tsconfig and upstream's.
+    //
+    // Everything else still applies. Type errors are NOT waived: `bun types`
+    // runs over these files, and the two `exactOptionalPropertyTypes` sites we
+    // did have to patch carry a `pedie:` comment saying to re-apply after an
+    // overwrite. Behaviour is gated by the colocated tests instead — that is
+    // what caught coss silently dropping Button's `shape` variant.
+    //
+    // `use-media-query` is listed explicitly because it is vendored too; the
+    // registry installs it to `hooks/`, outside the primitive folder.
+    {
+      "files": ["**/src/components/ui/**", "**/src/hooks/use-media-query.ts"],
+      "rules": {
+        "eslint/no-restricted-imports": "off",
+        "typescript/consistent-type-definitions": "off",
+        "react-perf/jsx-no-new-object-as-prop": "off",
+        "react-perf/jsx-no-new-function-as-prop": "off",
+        "react-perf/jsx-no-new-array-as-prop": "off",
+        "eslint/complexity": "off",
+        "eslint/no-empty-function": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-confusing-void-expression": "off",
+      },
+    },
     // Tests and scripts are allowed console output and raw elements in
     // fixtures; stubs are an explicit carve-out in AGENTS.md.
     {
@@ -365,6 +411,13 @@
       "rules": {
         "eslint/no-console": "off",
         "react/forbid-elements": "off",
+        // A test fixture passes inline callbacks and object literals by nature —
+        // `onChange={id => calls.push(id)}` is how you observe a call. Re-render
+        // cost is meaningless in a test, and hoisting every fixture prop to
+        // satisfy a perf rule makes the assertion harder to read.
+        "react-perf/jsx-no-new-function-as-prop": "off",
+        "react-perf/jsx-no-new-object-as-prop": "off",
+        "react-perf/jsx-no-new-array-as-prop": "off",
       },
     },
     // Next.js OG images and icons are rendered by Satori, which does not

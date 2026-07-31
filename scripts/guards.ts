@@ -74,7 +74,15 @@ function trackedFiles(prefix: string): string[] {
     "--exclude-standard",
     prefix,
   ]).stdout.toString()
-  return [...new Set(out.split("\n").filter(Boolean))]
+  // `--cached` reads the INDEX, which can still name a path that is no longer on
+  // disk: a staged delete, or a rename (`git mv a b` stages `a` as deleted),
+  // is enough. Every guard downstream reads file contents, so an unfiltered
+  // list aborts the entire run with ENOENT on a path the author legitimately
+  // removed. A file that does not exist cannot violate anything, so it is
+  // dropped here rather than making each guard defensive.
+  return [...new Set(out.split("\n").filter(Boolean))].filter(f =>
+    existsSync(f),
+  )
 }
 
 const IS_TEST = /\.(?:test|spec)\.tsx?$/

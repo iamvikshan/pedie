@@ -127,6 +127,94 @@ package stays current with 6000+ icons; and every SVG carries `.tabler-icon`, so
 "one config" is a single CSS rule. The dep is already in `package.json` with
 zero imports.
 
+> **CORRECTION [2026-07-31] — the `iconLibrary` claim above is wrong,
+> verified.** `components.json` does set `"iconLibrary": "tabler"`, but the
+> shadcn CLI applies that mapping only to its OWN registry. Installing
+> `@coss/spinner` as a probe produced
+> `import { Loader2Icon } from "lucide-react"` verbatim. So there is not "zero
+> friction on every `add`" — the opposite. Icons live inside 11 primitives
+> (`select`, `spinner`, `pagination`, `toast`, `dialog`, `drawer`, `menu`,
+> `number-field`, `autocomplete`, `breadcrumb`, `command`), and `Button` depends
+> on `spinner`, so even Button transitively needs lucide.
+>
+> **Resolution:** icons are no longer first class. Vendored primitives keep the
+> lucide chrome they ship with; our own code stays on `@tabler/icons-react` (85
+> distinct icons across 89 files — rewriting those is churn, and rewriting the
+> primitives' ~15 chrome glyphs forfeits `--overwrite` forever). The
+> `.tabler-icon` CSS hook and the other reasons for Tabler in our own code still
+> hold. `lucide-react` is a direct dependency of ours because the registry
+> declares only `@base-ui/react` while the files import lucide.
+
+### Adopting a primitive (checklist)
+
+Ordered, because steps 1–3 each fail _silently_ when skipped.
+
+1. **Check the name for a collision.** `--overwrite` replaces
+   `src/components/ui/<name>.tsx` with no warning. `slider.tsx` held
+   `AnimatedTabSlider` — a Tabs imposter, not a slider — and would have been
+   destroyed. Diff our exports against the registry item's first. Note the
+   registry INDEX (`/ui/r/registry.json`, 568 items) carries only paths, so
+   contents must come from the per-item `/ui/r/<name>.json`.
+2. **Port whatever the CSS wormhole swallowed.** `components.json` points
+   `tailwind.css` at the unimported `shadcn-sinkhole.css` so upstream can never
+   overwrite our palette — but it swallows `cssVars`/`css` payloads the
+   primitive genuinely needs too. Read the sinkhole diff after every install. So
+   far: `--animate-skeleton` + `@keyframes skeleton`, four `--animate-toast-*` +
+   their keyframes, `--animate-caret-blink` (otp-field), and
+   `@custom-variant dark (&:is(.dark *))`. Skipping this ships a primitive that
+   is type-clean, renders, and never animates.
+3. **Re-apply the `pedie:`-marked patches.**
+   `grep -rn "pedie:" src/components/ui` finds them: the
+   `exactOptionalPropertyTypes` widenings in `toast.tsx`, `input.tsx` and
+   `input-group.tsx`, and the `buttonVariants` split out of `button.tsx`.
+4. **Run the gates.** `bun types`, `bun test`, `bun guards`, `bun lint`, plus
+   `md5sum src/app/globals.css` before/after — it must not change.
+5. **Load a page.** Types and unit tests cannot see the RSC boundary; see
+   `buttonVariants` below.
+
+Never install the `registry:style` items (`style`, `colors-neutral`): they would
+set `--radius: 0.625rem` and a neutral primary, overwriting our scale and brand.
+`@coss/ui` is a safe meta-item (no files, no cssVars) but pulls all 54
+primitives — avoid it, because unused primitives are unpaid surface the
+colocated-test ratchet correctly bills us for.
+
+### Findings that cost real debugging (2026-07-31)
+
+- **`@custom-variant dark` is load-bearing.** Tailwind v4's stock `dark:`
+  compiles to `@media (prefers-color-scheme: dark)`, but our theming is
+  class-based (`next-themes`). Without the custom variant in globals.css, every
+  `dark:` utility in the 20 vendored primitives keys off the visitor's OS rather
+  than the app's theme. `Skeleton` carries `dark:[--skeleton-highlight:…/4%]`
+  against a light default of 64%, so a mismatched OS turns its shimmer into a
+  white flash.
+- **`--color-X-foreground` means the opposite of the shadcn reading.** coss
+  hardcodes `text-white` on its two solid surfaces and reserves `-foreground`
+  for _tinted_ ones (`bg-success/8 text-success-foreground`), plus
+  `destructive-outline`, which puts `text-destructive-foreground` on
+  `bg-popover`. So `-foreground` is a READABLE TEXT SHADE of the colour (the 700
+  stop in light, 300 in dark), not the contrast colour for the solid fill. Under
+  the old values every tinted tone was a blank chip: white on an 8% red tint
+  over white, `#06210a` on a 16% green tint over black.
+- **The radius scale was never wired.** `--radius` existed but nothing derived
+  `--radius-sm/md/lg/xl` from it, so coss's controls (all `rounded-lg`) rendered
+  at Tailwind's stock 8px instead of DESIGN.md's 16px. Now derived from the
+  single knob. This is the concrete mechanism behind "the migration lost the
+  premium feel".
+- **`buttonVariants` cannot be called from a Server Component.** coss's
+  `button.tsx` is `"use client"` (Base UI's `useRender` is a hook), and Next
+  marks _every_ export of a client module as a client reference — including a
+  pure `cva` function. Eleven server components styling a `<Link>` threw at
+  request time. `tsc` was clean and 302 tests passed; only a rendered page
+  caught it. Style tokens now live in `button-variants.ts`, which is the correct
+  factoring: a class-name table has no client dependency, only the component
+  does.
+- **`guards.ts` crashed on a staged rename.** `git ls-files --cached` reads the
+  index, which still names a path that `git mv` staged as deleted; the guard
+  then ENOENT'd on it. Non-existent paths are filtered at the source now.
+- **The CLI cannot resolve bare path aliases.** It created literal
+  `./@components/` and `./@hooks/` directories. `tsconfig.json` needs a bare
+  mapping (`"@hooks": ["./src/hooks"]`) beside the wildcard.
+
 ### Particle-to-surface map
 
 Resolution ladder, unchanged: **coss particle → coss primitive → Base UI

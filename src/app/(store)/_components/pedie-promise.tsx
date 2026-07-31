@@ -1,7 +1,7 @@
 "use client"
 
 import { motion } from "motion/react"
-import { buttonVariants } from "@/components/ui/button"
+import { buttonVariants } from "@components/ui/button-variants"
 import Link from "next/link"
 import { cn } from "@utils/cn"
 import { ListTile } from "@components/ui/list-tile"

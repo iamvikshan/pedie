@@ -7,7 +7,7 @@ import {
   isValidElement,
   type ReactElement,
 } from "react"
-import { AnimatedTabSlider } from "@components/ui/slider"
+import { AnimatedTabSlider } from "@components/particles/animated-tab-slider"
 import { PublicCategoriesRow } from "@schemas/supazod"
 import { Section } from "@/app/(store)/_components/section"
 

@@ -2,7 +2,8 @@
 
 import { claimGuestOrders } from "@lib/actions/order-claim"
 import { AUTH_DISABLED } from "@/config"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@components/ui/button-variants"
 import Link from "next/link"
 import { cn } from "@utils/cn"
 import { useRouter } from "next/navigation"

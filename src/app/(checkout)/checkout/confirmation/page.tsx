@@ -1,6 +1,6 @@
 import { getUser } from "@lib/auth"
 import { formatPrice } from "@/lib/format"
-import { buttonVariants } from "@/components/ui/button"
+import { buttonVariants } from "@components/ui/button-variants"
 import Link from "next/link"
 import { cn } from "@utils/cn"
 import { getConfirmedOrder, getOrderSeoJsonLd } from "@data/orders"

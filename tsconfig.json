@@ -35,6 +35,7 @@
       "@lib/*": ["./src/lib/*"],
       "@helpers/*": ["./src/lib/helpers/*"],
       "@utils/*": ["./src/utils/*"],
+      "@hooks": ["./src/hooks"],
       "@hooks/*": ["./src/hooks/*"],
       "@components": ["./src/components"],
       "@components/*": ["./src/components/*"],

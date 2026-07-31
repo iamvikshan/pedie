@@ -2,7 +2,7 @@ import Link from "next/link"
 import { formatPrice } from "@/lib/format"
 import { requireAuth } from "@lib/auth"
 import { getOrdersByUser } from "@/lib/data/orders"
-import { buttonVariants } from "@/components/ui/button"
+import { buttonVariants } from "@components/ui/button-variants"
 import { cn } from "@utils/cn"
 
 const STATUS_COLORS: Record<string, string> = {

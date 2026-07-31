@@ -4,7 +4,10 @@ import { renderToString } from "react-dom/server"
 import { Select, SelectTrigger, SelectValue } from "./select"
 
 describe("Select Primitive", () => {
-  test("SelectTrigger uses rounded-xl Maia radius and h-10 default height", () => {
+  // Was pinned to `rounded-xl` + `h-10`; coss's trigger is `rounded-lg` and sits
+  // on the same half step scale as Input so the two line up. Gate the seam and
+  // the placeholder, not the pixels.
+  test("SelectTrigger renders its placeholder and takes the radius from the token seam", () => {
     const html = renderToString(
       <Select>
         <SelectTrigger>
@@ -12,7 +15,7 @@ describe("Select Primitive", () => {
         </SelectTrigger>
       </Select>,
     )
-    expect(html).toContain("rounded-xl")
-    expect(html).toContain("h-10")
+    expect(html).toContain("Select one")
+    expect(html).toContain("rounded-lg")
   })
 })

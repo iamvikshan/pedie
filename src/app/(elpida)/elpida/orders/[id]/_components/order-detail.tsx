@@ -4,7 +4,7 @@ import { useList, useShow } from "@refinedev/core"
 import { IconArrowLeft } from "@tabler/icons-react"
 import { Badge } from "@components/ui/badge"
 import Link from "next/link"
-import { buttonVariants } from "@components/ui/button"
+import { buttonVariants } from "@components/ui/button-variants"
 import { Card, CardContent, CardHeader, CardTitle } from "@components/ui/card"
 import { Separator } from "@components/ui/separator"
 import {

@@ -153,11 +153,21 @@ radius:
   # 12px base reads utilitarian; Pedie's generous radii are load-bearing for
   # the premium feel. Desktop left/right sheets keep coss's inset-with-rounded
   # corners treatment; mobile sheets always bottom-sheet.
-  base: 16px # control radius (inputs, selects, buttons)
-  card: 24px # container/card radius
-  section: 40px # section radius
+  # [2026-07-31] NOW ACTUALLY WIRED. `base` had been dead code: globals.css set
+  # `--radius` but nothing derived `--radius-sm/md/lg/xl` from it, so every
+  # `rounded-*` utility — ours and coss's — silently resolved to Tailwind's stock
+  # 4/6/8/12/16px scale. coss's controls are all `rounded-lg`, i.e. 8px instead of
+  # the 16px below, which is a large part of why the migrated UI read generic. The
+  # scale is now DERIVED from the single `--radius` knob, so `base` is real and
+  # changing it moves every primitive at once.
+  base: 16px # controls (inputs, selects, buttons) -> --radius, --radius-lg
+  card: 24px # container/card radius -> --radius-2xl (and -3xl, aliased to it)
+  section: 40px # section radius -> --radius-4xl
   sheet-inset: 24px # desktop sheet inset corner radius
-  pill: 9999px # true pills and badges
+  pill: 9999px # true pills and badges -> `rounded-full` at the call site
+  # `pill` is deliberately NOT a Button/Badge variant. coss ships no `shape`
+  # variant, so a true pill is `className="rounded-full"` where it is wanted;
+  # tailwind-merge resolves that against the base `rounded-lg`.
 
 spacing:
   xs: 4px

@@ -1,5 +1,5 @@
 import { Logo } from "@/components/ui/logo"
-import { buttonVariants } from "@/components/ui/button"
+import { buttonVariants } from "@components/ui/button-variants"
 import Link from "next/link"
 import { cn } from "@utils/cn"
 import { IconArrowLeft, IconLock } from "@tabler/icons-react"

@@ -2,7 +2,8 @@
 
 import { useBagContentsStore } from "@/store/bagContentsStore"
 import { useToastStore } from "@/store/toastStore"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@components/ui/button-variants"
 import type { getStorefrontPDP } from "@data/offers"
 import { addOrderItem, removeOrderItem } from "@lib/actions/orders"
 import { activeOfferSchema } from "@schemas/offers"
@@ -86,8 +87,8 @@ export function AddToBag({ product, offer }: AddToBagProps) {
         target='_blank'
         rel='noopener noreferrer nofollow'
         className={cn(
-          buttonVariants({ variant: "default", size: "lg", shape: "pill" }),
-          "w-full text-lg h-14 font-bold shadow-md flex items-center justify-center gap-2",
+          buttonVariants({ variant: "default", size: "lg" }),
+          "w-full rounded-full text-lg h-14 font-bold shadow-md flex items-center justify-center gap-2",
         )}
       >
         <Icon className='size-5' />
@@ -103,11 +104,10 @@ export function AddToBag({ product, offer }: AddToBagProps) {
         type='button'
         variant='secondary'
         size='lg'
-        shape='pill'
         loading={isPending}
         disabled={isPending}
         onClick={handleRemove}
-        className='w-full text-lg h-14 font-bold flex items-center justify-center gap-2'
+        className='w-full rounded-full text-lg h-14 font-bold flex items-center justify-center gap-2'
       >
         <IconTrash className='size-5' />
         <span>Remove from bag</span>
@@ -122,8 +122,7 @@ export function AddToBag({ product, offer }: AddToBagProps) {
         type='button'
         variant='secondary'
         size='lg'
-        shape='pill'
-        className='w-full opacity-60 text-lg h-14 font-bold'
+        className='w-full rounded-full opacity-60 text-lg h-14 font-bold'
         disabled
       >
         Sold Out
@@ -136,11 +135,10 @@ export function AddToBag({ product, offer }: AddToBagProps) {
       type='button'
       variant='default'
       size='lg'
-      shape='pill'
       loading={isPending}
       disabled={isPending}
       onClick={handleAddToBag}
-      className='w-full text-lg h-14 font-bold shadow-md flex items-center justify-center gap-2'
+      className='w-full rounded-full text-lg h-14 font-bold shadow-md flex items-center justify-center gap-2'
     >
       <IconShoppingBag className='size-5' />
       <span>{cta.label}</span>

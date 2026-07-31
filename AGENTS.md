@@ -83,16 +83,44 @@ All task-level planning, auditing, and execution reporting take place inside
 
 ### Stack
 
-| Layer     | Technology                                           |
-| --------- | ---------------------------------------------------- |
-| Runtime   | Bun ≥ 1.3.14                                         |
-| Framework | Next.js 16 (App Router), React 19                    |
-| Database  | Supabase (PostgreSQL) with generated TypeScript defs |
-| Errors    | Effect-TS at the data boundary                       |
-| State     | Zustand client-side stores for global overlays       |
-| Styling   | Tailwind CSS v4 + PostCSS with semantic theme tokens |
-| Mail      | Resend REST API                                      |
-| Icons     | Tabler (`@tabler/icons-react`) — used where useful   |
+| Layer     | Technology                                                                                 |
+| --------- | ------------------------------------------------------------------------------------------ |
+| Runtime   | Bun ≥ 1.3.14                                                                               |
+| Framework | Next.js 16 (App Router), React 19                                                          |
+| Database  | Supabase (PostgreSQL) with generated TypeScript defs                                       |
+| Errors    | Effect-TS at the data boundary                                                             |
+| State     | Zustand client-side stores for global overlays                                             |
+| Styling   | Tailwind CSS v4 + PostCSS with semantic theme tokens                                       |
+| Mail      | Resend REST API                                                                            |
+| Icons     | Tabler (`@tabler/icons-react`) in our code; `lucide-react` only inside vendored primitives |
+
+#### Vendored primitives
+
+`src/components/ui/**` (plus `src/hooks/use-media-query.ts`) is **not our
+code**. It is copied verbatim from the coss registry with
+`bunx --bun shadcn@latest add @coss/<name>`, and re-copied when we take a newer
+version — so any edit made there is erased by the next `--overwrite`.
+
+- **Do not restyle or refactor a vendored file to match our conventions.** The
+  lint overrides for that folder are deliberate: icon source, `type` vs
+  `interface`, react-perf and complexity are all switched off there. Enforcing
+  them buys nothing and costs a re-fight on every adoption.
+- **Icons are not first class.** Icons ship _inside_ primitives (`select`,
+  `toast`, `pagination`, `dialog`, `drawer`, `menu`, and `spinner`, which
+  `Button` depends on), so a Tabler-only rule would mean rewriting every
+  primitive on every adoption. Primitives keep the lucide chrome they ship with;
+  our own code stays on Tabler. `components.json`'s `iconLibrary` does NOT
+  rewrite third-party registries — verified, it leaves lucide imports alone.
+- **The registry under-declares its dependencies.** Primitive JSON lists only
+  `@base-ui/react` while the files import `lucide-react`, so that package is one
+  WE install.
+- **Adoption is a checklist, not one command.** See
+  `openwiki/architecture/shadcn-migration.md` → _Adopting a primitive_: check
+  the name for a collision first, then port anything the CSS wormhole swallowed,
+  then re-apply the `pedie:`-marked patches, then run the gates.
+- **Behaviour is gated by colocated tests, not by the linter.** That is what
+  caught coss silently dropping `Button`'s `shape` variant. Types still apply:
+  `bun types` covers these files.
 
 ### Environment and commands
 

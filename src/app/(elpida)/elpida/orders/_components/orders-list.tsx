@@ -12,7 +12,7 @@ import {
   TableRow,
 } from "@components/ui/table"
 import Link from "next/link"
-import { buttonVariants } from "@components/ui/button"
+import { buttonVariants } from "@components/ui/button-variants"
 import { formatPrice } from "@lib/format"
 import type { PublicOrdersRow } from "@schemas/supazod"
 import { OrderStatusBadge } from "./order-status-badge"
