@@ -466,6 +466,26 @@
   }
 }
 
+/* Tell the ENGINE which theme is active, not just our own components.
+
+   `color-scheme` is what the browser reads to paint the things we do not: the
+   scrollbars, the autofill background, the default form-control chrome, the
+   canvas behind an overscroll bounce. Without it a visitor in dark mode still
+   gets a white scrollbar and a yellow autofill — the app respects their
+   preference and the browser does not.
+
+   It is keyed to the SAME class next-themes toggles, so it can never disagree
+   with the palette. Setting it via `@media (prefers-color-scheme)` instead would
+   reintroduce the exact bug we just fixed: it would follow the OS even after the
+   visitor has explicitly chosen the other theme. */
+:root {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+}
+
 /* No colour transition here. It was added to soften the theme swap, but it made
    the staggering worse rather than better: the body crossfaded over 200ms while
    the 89 elements carrying their own `transition-colors`/`transition-all` ran on

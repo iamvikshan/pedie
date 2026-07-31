@@ -1,4 +1,4 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { Inter, Plus_Jakarta_Sans } from "next/font/google"
 import "./globals.css"
 import { AuthProvider } from "@/providers/auth-provider"
@@ -29,6 +29,22 @@ const isIndexable = isIndexableEnvironment(CURRENT_ENV)
  */
 function jsonLdHtml(jsonLd: Record<string, unknown>): { __html: string } {
   return { __html: safeJsonLd(jsonLd) }
+}
+
+/**
+ * Mobile browser chrome (the address bar) is painted by the OS, so it only
+ * follows a `theme-color` hint. These use `prefers-color-scheme` rather than our
+ * class because the browser reads them before any script runs — an explicit
+ * in-app choice is honoured by the page itself, while this keeps the surrounding
+ * chrome from flashing white behind a dark first paint.
+ *
+ * Values track --color-background in globals.css.
+ */
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
+  ],
 }
 
 export const metadata: Metadata = {
