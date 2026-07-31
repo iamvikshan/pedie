@@ -48,7 +48,7 @@ function SiblingCard({ current, productName }: SiblingCardProps) {
             src={current.images[0]}
             alt={productName}
             fill
-            className='object-contain p-1 mix-blend-multiply dark:mix-blend-normal'
+            className='object-cover'
             sizes='64px'
           />
         ) : (

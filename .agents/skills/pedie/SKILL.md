@@ -140,6 +140,41 @@ The local gate is **`bun lint`** + **`bun types`** (tsc) + **`bun test`** +
 Always lint an explicit target (`bun lint` is scoped to `src scripts types`);
 linting `.` gets OOM-killed (exit 137) on a small box.
 
+### The `pedie` oxlint plugin — how a law becomes enforced
+
+oxlint does not implement `no-restricted-syntax` (oxc#7342, closed not_planned),
+so every AST-shaped law in AGENTS.md is a real rule in
+`scripts/oxlint-plugin-pedie.ts`. It is TypeScript on purpose: oxlint loads
+`.ts` plugins directly, and as `.js` the file trips its own type-aware rules.
+
+**A rule and its config move together.** When you add or change one:
+
+1. Write it in the plugin, then register it in `.oxlintrc.jsonc`. An
+   unregistered rule is dead code.
+2. **Run it against the whole repo before believing it.** Every rule here has
+   over-matched on first draft. `no-inline-skeleton` flagged 49 sites of which 7
+   were a pulsing warning icon, a brand logo, a progress bar and a live dot —
+   things that must NOT become a `Skeleton`. Tighten the rule until only true
+   violations remain; do not suppress the false ones.
+3. If a whole class of file legitimately violates it, add an `overrides` entry
+   with the reason, not a per-site disable. Existing carve-outs: vendored
+   primitives, tests, emails, Satori OG images, `theme-color` in the viewport
+   export.
+4. A rule landing on top of existing debt goes in at **`"warn"`**, with a
+   comment naming the group that pays it down and the condition for flipping it
+   to `"error"`. oxlint has no baseline, so `"error"` on inherited debt rejects
+   every commit that touches an unrelated file.
+
+**Globs are matched against absolute paths**, so an override needs a leading
+`**/`, and `(` `)` are glob metacharacters — a route group must be written
+`**/src/app/\\(elpida\\)/**` or the pattern silently never matches.
+
+What the linter cannot see lives in `scripts/guards.ts`: colocated tests, raw
+`.rpc()` outside Effect, and `RAISE LOG` before `RAISE EXCEPTION`. Those are
+filesystem/multi-file questions. It ratchets against
+`scripts/guards.baseline.json` — known violations pass, anything new fails. Pay
+debt down by deleting baseline entries, never by regenerating on a whim.
+
 ### If and only if `bun lint` exits 134 (allocator preload)
 
 Cause, measured: the panic fires **only when `jsPlugins` is configured** (this
@@ -274,24 +309,23 @@ newest-first); other `openwiki/*` are pipeline-generated.
 > `github__list_commits`, `ROADMAP.md`, and `openwiki/log.md` before acting on
 > it** — never treat these priorities as current on their own authority.
 
-### Current frontier (dated 2026-07-26)
+### Current frontier (dated 2026-07-31)
 
-1. **Orders module MERGED** to `main` (#137, `[skip ci]`, alpha.3 release still
-   uncut): list, read-only detail, status transitions, write-RLS hardened to a
-   source+target-validated `SECURITY DEFINER` RPC.
-2. **IN PROGRESS: the legacy-primitive ban → shadcn Base UI** on branch
-   `feat/elpida-shadcn`. Bootstrap landed — `@base-ui/react` + `cva`, themed
-   `button`/`badge`/`select`, legacy `button`/`badge`/`inputs/dropdown` renamed
-   `banned-*` with all 53 consumers rewritten, `/elpida` migrated as the
-   exemplar. **The remaining work + per-primitive recipe live in
-   `openwiki/architecture/shadcn-migration.md`** — read that before continuing.
-   Still open there: Field/Checkbox/RadioGroup/Textarea, the `separator` swap
-   (retires the last Radix dep), and deleting each `banned-*` once its importers
-   are gone.
-3. **Then the remaining alpha.3 modules:** Units (intake · IMEI/GSMA · grading ·
-   inspection/wipe · per-unit ledger — unblocks IMEI on orders), Payments core,
+1. **Orders module is on `main`** (#137): list, detail, status transitions,
+   write-RLS behind a source+target-validated `SECURITY DEFINER` RPC.
+2. **IN PROGRESS: the UI migration to coss ui, on `feat/elpida-shadcn`.** The
+   plan and the per-particle checklist live in
+   `openwiki/architecture/shadcn-migration.md` — read it before touching UI.
+   State: primitives vendored, tokens collapsed to one set, skeleton/badge/
+   table/tabs/search/drawer/pagination groups landed, carousel parts built and
+   the bag sibling picker wired to them. Remaining: hero carousel (last
+   `useSwipeCycler` consumer), PDP sibling carousel + its stack cue and
+   popover/drawer expansion, breadcrumbs, and the Group E imposter board
+   (`bun lint` shows the counts as `pedie(...)` warnings).
+3. **Then the remaining alpha.3 modules:** Units (intake, IMEI/GSMA, grading,
+   inspection/wipe, per-unit ledger — unblocks IMEI on orders), Payments core,
    Products/Collections, Customers/Settings/Staff, analytics/audit; logout
-   endpoint; prod owner seed at go-live. Cut alpha.3 when functional.
+   endpoint; prod owner seed at go-live.
 4. **Deferments** (full list: `admin.md §Deferments`): IMEI/units,
    `orders.refund` (finance), status side-effects, storefront
    supazod-derivation, `offer_images` snapshot, shell colocation.
@@ -314,6 +348,49 @@ newest-first); other `openwiki/*` are pipeline-generated.
 - **`oxfmt` reflows markdown prose** — a bare `+`/`-` that wraps to a line-start
   becomes a stray list marker. Use "and"/commas in prose (e.g.
   `AGENTS.md and DESIGN.md`, not `AGENTS.md + DESIGN.md`).
+
+### UI / styling gotchas
+
+- **tailwind-merge does not resolve a responsive variant against a base one.**
+  `cn("h-9 sm:h-8", "h-auto")` yields `sm:h-8 h-auto`, so from 640px up the
+  override is dead. Every coss size is a pair like that, which means a `Button`
+  can NOT be resized by className — it is height-locked on desktop. This is what
+  overlaps the text in any `Button`-as-container. Use the `size` prop, or a
+  different element.
+- **A primitive's `className` may not reach the element you mean.** coss's
+  `AutocompleteInput` puts it on the outer control while the inner input keeps
+  its own height, so `h-10` there does nothing. Look for a `size` prop first.
+- **The CSS wormhole cuts both ways.** `components.json` points `tailwind.css`
+  at the unimported `src/app/shadcn-sinkhole.css` so a `shadcn add` can never
+  overwrite our palette — but it swallows payloads a primitive NEEDS. Read the
+  sinkhole diff after every install and port what is load-bearing into
+  `globals.css`. Already ported: the skeleton and toast keyframes,
+  `@custom-variant dark`, and the `border-color`/`outline-color` base rule.
+- **Tailwind v4 defaults `border-color` to `currentColor`**, so a bare `border`
+  draws in the TEXT colour. The `@layer base` rule in `globals.css` fixes this
+  globally; deleting it makes every bordered surface grow a hairline outline in
+  the foreground colour.
+- **`--color-X-foreground` is a readable text shade of X for use on a TINT**,
+  not the contrast colour for the solid fill. coss hardcodes `text-white` on its
+  solids. Putting white in these tokens makes every soft badge, alert and toast
+  a blank chip.
+- **The radius scale is derived from `--radius`.** coss controls are
+  `rounded-lg`, so `--radius-lg` IS the control radius. Leaving the scale
+  underived silently falls back to Tailwind's stock 4/6/8/12/16px.
+- **Theme swaps are frozen wholesale** by next-themes'
+  `disableTransitionOnChange`. Do not add a colour transition to `body` or the
+  swap staggers again across the ~89 elements that animate colour.
+- **`shadcn add` clobbers local edits to a vendored file.** Ours are marked
+  `pedie:` — `grep -rn "pedie:" src/components/ui` after every install and
+  re-apply. It also cannot resolve a bare path alias and will create a literal
+  `./@components/` directory unless `tsconfig.json` has a non-wildcard mapping.
+- **Registry metadata under-declares.** Primitive JSON lists only
+  `@base-ui/react` while the files import `lucide-react`. The full registry
+  index is at `https://coss.com/ui/r/registry.json`, but it carries paths only —
+  fetch `/ui/r/<name>.json` for file contents.
+- **Screenshots go stale after a global style change.** Re-capture; do not reuse
+  an image taken before the fix you are describing.
+
 - **Pre-existing storefront reds (NOT admin):** 2 `GuestAccountAccess` tests in
   `(checkout)/confirmation` fail on a clean HEAD (~85% storefront debt); full
-  suite ~227 pass / 2 fail. Don't attribute to admin work.
+  suite is ~335 pass. Don't attribute to admin work.

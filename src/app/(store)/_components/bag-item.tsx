@@ -44,7 +44,7 @@ export function BagItem({ item, onRemove }: BagItemProps) {
             src={imageUrl}
             alt={`Refurbished ${productName} in bag`}
             fill
-            className='object-contain p-1 mix-blend-multiply dark:mix-blend-normal transition-transform duration-500 group-hover:scale-110'
+            className='object-cover transition-transform duration-500 group-hover:scale-110'
             sizes='72px'
           />
         ) : (

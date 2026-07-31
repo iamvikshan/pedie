@@ -17,7 +17,10 @@ headless-system:
   status:
     "Locked for all new primitives. Legacy @radix-ui dependencies are scheduled
     for complete removal."
-  icons: "react-icons/tb  exclusively. Lucide is banned."
+  icons:
+    "@tabler/icons-react in our own code. Vendored primitives keep the
+    lucide-react chrome they ship with — icons are not first class, and
+    rewriting them would forfeit `--overwrite`."
 
 # ── Primitive ramps (source colors; affix-free hue-stop names) ──────────────
 brand-emerald:
@@ -86,15 +89,18 @@ semantic:
   accent-foreground: ["#1c7d25", "#82e38b"]
   border: ["#dde1df", "#282c2a"]
   input: ["#dde1df", "#282c2a"]
-  ring: ["#25a732", "#2ed13e"]
+  ring: ["rgb(37 167 50 / .5)", "rgb(46 209 62 / .5)"] # alpha lives IN the token
   destructive: ["#dc2626", "#ef4444"]
-  destructive-foreground: ["#ffffff", "#f7f8f8"]
+  destructive-foreground: ["#b91c1c", "#fca5a5"]
   warning: ["#f59e0b", "#fbbf24"]
-  warning-foreground: ["#0d0f0e", "#0d0f0e"]
+  warning-foreground: ["#b45309", "#fcd34d"]
   info: ["#2563eb", "#60a5fa"]
-  info-foreground: ["#ffffff", "#0d0f0e"]
+  info-foreground: ["#1d4ed8", "#93c5fd"]
   success: ["#25a732", "#2ed13e"] # success reuses the brand green
-  success-foreground: ["#ffffff", "#06210a"]
+  success-foreground: ["#1c7d25", "#82e38b"]
+# `X-foreground` is a READABLE TEXT SHADE of X for use on a TINT of it, not the
+# contrast colour for the solid fill — coss hardcodes `text-white` on its solids.
+# Light takes the 700 stop, dark the 300.
 chart: ["#2ed13e", "#2563eb", "#f59e0b", "#8b5cf6", "#14b8a6"]
 sidebar:
   background: ["#f7f8f8", "#0d0f0e"]
@@ -272,6 +278,43 @@ IMEI/serial identifiers — it preserves columnar alignment and prevents layout
 shift on value updates.
 
 ---
+
+## Carousels
+
+Every carousel is a scroll-snap track plus at most two controls: **prev/next**
+and the **carousel indicator** (small dots, the active one stretched to a dash,
+as on a phone home screen). Nothing else is universal.
+
+The controls are placement-agnostic, because placement is what differs:
+
+| Surface            | Controls                                                                                   | Autoplay |
+| ------------------ | ------------------------------------------------------------------------------------------ | -------- |
+| Home hero          | glass pill (prev/next + indicator + play/pause) plus a prev/next pair floated at the edges | yes      |
+| Bag sibling picker | prev/next flanking the card, indicator below — both NON-overlay                            | no       |
+| PDP sibling picker | as the bag picker                                                                          | no       |
+
+Non-overlay in the pickers is a requirement, not a preference: an overlaid arrow
+sits on top of the card's own content in a container that narrow.
+
+The glass pill is the hero's ARRANGEMENT of those controls. It is not a shared
+component, and `--color-glass` exists for it — floating chrome that content
+reads through. A full-height panel is not glass; it uses the popover elevation.
+
+Swipe is the platform's, via scroll-snap. The active index is READ from scroll
+position, so a swipe and a button press can never disagree. Autoplay stops
+entirely under `prefers-reduced-motion`.
+
+## Product media
+
+Product photography arrives at arbitrary ratios with the subject on a white
+background. A fixed-ratio slot **covers** (zoom to fill) and clips to its own
+radius, so the slot IS the photo — there is no plate behind it to letterbox
+against. `MediaFrame` is that slot; use it rather than re-solving per surface.
+
+In dark mode a product-on-white photo reads as a bright rectangle. That is
+**accepted**. Blending it away (`mix-blend-multiply`) only works over a light
+surface, so it cannot solve the dark case, and cutting the subject out is a
+pipeline change rather than a UI one.
 
 ## Shape & Radius
 

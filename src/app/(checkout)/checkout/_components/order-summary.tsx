@@ -57,7 +57,7 @@ export function OrderSummary({ order, items, totals }: OrderSummaryProps) {
                     src={imageUrl}
                     alt={`Refurbished ${productName}`}
                     fill
-                    className='object-contain p-0.5 mix-blend-multiply dark:mix-blend-normal transition-transform duration-300 group-hover:scale-105'
+                    className='object-cover transition-transform duration-300 group-hover:scale-105'
                     sizes='56px'
                   />
                 ) : (

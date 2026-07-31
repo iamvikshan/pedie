@@ -122,6 +122,25 @@ version — so any edit made there is erased by the next `--overwrite`.
   caught coss silently dropping `Button`'s `shape` variant. Types still apply:
   `bun types` covers these files.
 
+#### First-party particles
+
+`src/components/particles/**` is OURS, and it is where a composition goes when
+the registry has no equivalent. `components/ui` stays reserved for vendored
+primitives — a component that is not a coss primitive does not belong there,
+even temporarily, because a name collision on the next `shadcn add` silently
+overwrites it.
+
+- A particle COMPOSES primitives; it does not reimplement them. Before writing
+  one, check the registry (`https://coss.com/ui/r/registry.json`).
+- Anything with real behaviour needs a colocated test. Gate the CONTRACT, not
+  the class list: assert that content survives, that state lands, and that
+  keyboard paths work. A test asserting a utility class breaks on every
+  legitimate restyle while proving nothing.
+- Current particles: `carousel` and `carousel-indicator` (the two controls every
+  carousel needs), `drawer-shell` (the shared side/bottom sheet), `media-frame`
+  (fixed-ratio image slot), `animated-tab-slider` (a known Tabs imposter,
+  scheduled for replacement).
+
 ### Environment and commands
 
 Bun is the required runtime and package manager. `npm`, `npx`, `yarn`, and
