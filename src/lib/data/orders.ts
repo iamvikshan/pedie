@@ -380,18 +380,18 @@ export async function getCheckoutPrefillData(
   }
 }
 
-const bagRowSchema = publicGetOrCreateBagReturnsSchema.element
-
-const activeOrderRpcResultSchema = bagRowSchema.pick({
-  order_id: true,
-  is_new: true,
-  status: true,
-})
+/**
+ * One row of `get_or_create_bag`. The RPC is `RETURNS TABLE`, so supazod types
+ * its return as an array; this row type is derived from that schema rather than
+ * hand-written, so a column rename in a later migration surfaces here as a type
+ * error instead of a silent runtime null.
+ */
+type ActiveBagRow = z.infer<typeof publicGetOrCreateBagReturnsSchema>[number]
 
 export async function getOrCreateActiveOrder(
   userId?: string,
   sessionId?: string,
-): Promise<{ order_id: string; status: string; is_new: boolean } | null> {
+): Promise<ActiveBagRow | null> {
   if (!userId && !sessionId) {
     return null
   }
@@ -408,7 +408,10 @@ export async function getOrCreateActiveOrder(
     return null
   }
 
-  const parsed = activeOrderRpcResultSchema.safeParse(data)
+  // RETURNS TABLE: parse the array, then take the row. Parsing the element
+  // schema against the array failed for every caller, so this returned null
+  // unconditionally and bounced /checkout to the home page.
+  const parsed = publicGetOrCreateBagReturnsSchema.safeParse(data)
   if (!parsed.success) {
     console.error(
       "Schema validation error on get_or_create_active_order return:",
@@ -417,7 +420,15 @@ export async function getOrCreateActiveOrder(
     return null
   }
 
-  return parsed.data
+  const [bag] = parsed.data
+  if (!bag) {
+    console.error("get_or_create_bag returned no rows", {
+      context: { function: "getOrCreateActiveOrder" },
+    })
+    return null
+  }
+
+  return bag
 }
 
 export type OrderReceiptDetails = {
