@@ -110,7 +110,13 @@ reverting alone would not have fixed any of it.
 | Motion         | **CSS transitions for primitive `data-state`** (enter/exit), `motion.ts` for content choreography. Base UI cannot be driven by framer for state |
 | Icons          | migrate to `@tabler/icons-react`, retire `react-icons/tb`                                                                                       |
 
-**Icons — the honest reasoning.** `@tabler/icons-react` has _no_ global provider
+**Icons are no longer first-class-by-mandate.** Use them where they help, and
+accept what a particle ships with. The old rule (icons as first-class children
+with `data-icon` slots) created a fight with every primitive we adopt, for no
+user-visible gain. `@tabler/icons-react` remains the only icon package, and the
+CLI emits it natively, so adoption costs nothing.
+
+**Why Tabler, honestly.** `@tabler/icons-react` has _no_ global provider
 (`tabler/tabler-icons#1501` is open; the docs expose only per-icon
 `size`/`color`/`stroke`). `react-icons` actually _does_ ship one
 (`IconContext`). We migrate anyway, for reasons that hold: the coss CLI emits
@@ -188,12 +194,47 @@ its predecessor is signed off**, because each one is the substrate for the next.
   two rules should be guarded like the Button's other `[&_svg]` rules already
   are.
 
-- **Group C — primitives.** Adopt coss primitives one at a time. For each: build
-  it, migrate its call-sites, and **prove the composition still renders** with a
-  colocated test asserting caller children survive. That test is the gate the
-  first attempt lacked.
-- **Group D — particles.** Adopt the mapped particles above, replacing the
-  hand-rolled compositions they supersede.
+- **Groups C+D — particles first, primitives arrive with them.** Reversed from
+  the original order, because a particle declares its primitives in
+  `registryDependencies` and the CLI installs them for you. Working
+  primitive-first means guessing what a particle will need; working
+  particle-first means the primitive arrives already shaped for its consumer.
+
+  **The workflow, verified on `p-radio-group-4`:**
+
+  1. `bunx --bun shadcn@latest add @coss/<particle> --overwrite --yes`. It pulls
+     the particle's `registryDependencies` (its primitives), rewrites imports to
+     our aliases (`@/registry/default/lib/utils` → `@utils/cn`,
+     `@/registry/default/ui/label` → `@components/ui/label`), and leaves
+     `globals.css` untouched — the `components.json` `tailwind.css` wormhole
+     points theme CSS at `src/app/shadcn-sinkhole.css`, which is never imported.
+     **Verify the `globals.css` hash before and after anyway.**
+  2. **Read the installed primitive against ours** and adopt coss's structure.
+     coss is authoritative; our version is what needs rewriting, not theirs.
+  3. **Read the particle as a PATTERN, not a product.** Its content is
+     placeholder ("Email" / "SMS"); ours carries real data. Apply the pattern to
+     the real component, then delete the scaffold. Only genuinely reusable
+     particles get built as files, and they live in `src/components/particles/`
+     — never in `components/ui`, which is reserved for primitives.
+  4. **Colocated test asserting the composition survives** — the gate the first
+     attempt lacked. See `radio-group.test.tsx`.
+
+  **CORRECTION to an earlier recommendation in this doc's history.** The fix for
+  the emptied PDP is _not_ "extend `Radio` with a card variant that renders
+  children", which is what was proposed before reading the registry. coss's
+  actual answer needs **no primitive change at all**: the card is a `Label`
+  WRAPPING a bare `Radio`, and the selected look comes from `has-data-checked:`
+  (CSS `:has()`) on that Label. The primitive was always right; the composition
+  was wrong. Our reverted `RadioGroupItem` had invented children-branching to
+  work around a problem that only existed because of the wrong composition.
+
+  Two traps found while doing it, both now in the code as comments: the Radio
+  renders `span[role="radio"]` with `aria-checked` (no `value` attribute, so
+  test probes must use the role/aria, not `[value]`); and coss's `RadioGroup`
+  base is `flex flex-col`, which `flex-wrap` does **not** override — different
+  CSS properties, so tailwind-merge keeps both and the column direction wins.
+  Say `flex-row` explicitly for a wrapping row.
+
 - **Group E — imposter sweep.** Drive the five imposter rules to zero: 49
   skeletons, 19 stretched Buttons, 18 inline badges, 13 inline alerts, 11
   stripped Buttons.

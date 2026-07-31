@@ -23,7 +23,7 @@ export const buttonVariants = cva(
     "outline-none transition-[color,box-shadow,transform] duration-150 ease-out active:scale-[0.98]",
     "focus-visible:ring-[3px] focus-visible:ring-ring",
     "disabled:pointer-events-none disabled:opacity-50",
-    "[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+    "[&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0",
   ),
   {
     variants: {

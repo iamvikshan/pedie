@@ -13,7 +13,7 @@ export const badgeVariants = cva(
   cn(
     "inline-flex w-fit max-w-full shrink-0 items-center justify-center gap-1 whitespace-nowrap border px-2.5 py-0.5 text-xs font-medium",
     "transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-    "[&_svg]:pointer-events-none [&_svg]:size-3 [&_svg]:shrink-0",
+    "[&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-3 [&_svg]:shrink-0",
   ),
   {
     variants: {

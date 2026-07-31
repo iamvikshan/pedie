@@ -4,7 +4,8 @@ import { Swatch } from "@/app/(store)/_components/swatch"
 import { formatPrice } from "@/lib/format"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Label } from "@/components/ui/label"
+import { Radio, RadioGroup } from "@/components/ui/radio-group"
 import { activeOfferSchema, siblingVariantSchema } from "@schemas/offers"
 import React, { useCallback, useMemo } from "react"
 import type { z } from "@schemas/supazod"
@@ -192,9 +193,6 @@ function useVariantSelection({
     storages,
     availableColors,
     matchingOffersForCondition,
-    handleSelectCondition,
-    handleSelectStorage,
-    handleSelectColor,
     handleStackOfferClick,
     handleConditionValueChange,
     handleStorageValueChange,
@@ -210,9 +208,6 @@ export default function VariantSelector(props: VariantSelectorProps) {
     storages,
     availableColors,
     matchingOffersForCondition,
-    handleSelectCondition,
-    handleSelectStorage,
-    handleSelectColor,
     handleStackOfferClick,
     handleConditionValueChange,
     handleStorageValueChange,
@@ -237,17 +232,14 @@ export default function VariantSelector(props: VariantSelectorProps) {
           <RadioGroup
             value={selectedOffer?.condition}
             onValueChange={handleConditionValueChange}
-            className='flex flex-wrap gap-2.5'
+            className='flex flex-row flex-wrap gap-2.5'
           >
             {uniqueConditions.map(offer => {
-              const isSelected = selectedOffer?.condition === offer.condition
               return (
                 <ConditionButton
                   key={offer.condition}
                   offer={offer}
-                  isSelected={isSelected}
                   disabled={disabled}
-                  onChange={handleSelectCondition}
                 />
               )
             })}
@@ -269,17 +261,14 @@ export default function VariantSelector(props: VariantSelectorProps) {
           <RadioGroup
             value={currentSibling?.storage}
             onValueChange={handleStorageValueChange}
-            className='flex flex-wrap gap-2.5'
+            className='flex flex-row flex-wrap gap-2.5'
           >
             {storages.map(storage => {
-              const isSelected = currentSibling?.storage === storage
               return (
                 <StorageButton
                   key={storage}
                   storage={storage}
-                  isSelected={isSelected}
                   disabled={disabled}
-                  onChange={handleSelectStorage}
                 />
               )
             })}
@@ -302,10 +291,9 @@ export default function VariantSelector(props: VariantSelectorProps) {
           <RadioGroup
             value={currentSibling?.color}
             onValueChange={handleColorValueChange}
-            className='flex flex-wrap gap-3'
+            className='flex flex-row flex-wrap gap-3'
           >
             {availableColors.map(color => {
-              const isSelected = currentSibling?.color === color
               const matchingSibling = siblings.find(s => s.color === color)
               const hex = matchingSibling?.color_hex ?? "#cccccc"
               const isLight = matchingSibling?.color_is_light ?? false
@@ -314,11 +302,9 @@ export default function VariantSelector(props: VariantSelectorProps) {
                 <ColorSwatch
                   key={color}
                   color={color}
-                  isSelected={isSelected}
                   hex={hex}
                   isLight={isLight}
                   disabled={disabled}
-                  onChange={handleSelectColor}
                 />
               )
             })}
@@ -426,67 +412,42 @@ function PriceStackList({
 
 type StorageButtonProps = {
   storage: string
-  isSelected: boolean
   disabled: boolean
-  onChange: (storage: string) => void
 }
 
-function StorageButton({
-  storage,
-  isSelected,
-  disabled,
-  onChange,
-}: StorageButtonProps) {
-  const handleClick = useCallback(() => {
-    onChange(storage)
-  }, [onChange, storage])
-
+function StorageButton({ storage, disabled }: StorageButtonProps) {
   return (
-    <RadioGroupItem
-      value={storage}
-      data-checked={isSelected ? "" : undefined}
-      disabled={disabled}
-      onClick={handleClick}
+    <Label
+      data-disabled={disabled ? "" : undefined}
       className={cn(
-        "flex h-11 items-center justify-center px-5 rounded-2xl text-sm transition-all duration-200 active:scale-95 border-2",
-        isSelected
-          ? "border-primary bg-primary/5 text-primary font-bold shadow-xs"
-          : "border-border bg-muted/30 text-foreground font-semibold hover:border-foreground/30 hover:bg-card",
+        "group flex h-11 cursor-pointer items-center justify-center rounded-2xl border-2 px-5 text-sm font-semibold transition-all duration-200 active:scale-95",
+        "border-border bg-muted/30 text-foreground hover:border-foreground/30 hover:bg-card",
+        // The card's selected look is driven by the nested Radio's state via
+        // :has(), which is how coss composes a card radio — the Radio stays a
+        // plain control and the Label is the surface.
+        "has-data-checked:border-primary has-data-checked:bg-primary/5 has-data-checked:font-bold has-data-checked:text-primary has-data-checked:shadow-xs",
+        "data-disabled:cursor-not-allowed data-disabled:opacity-64",
       )}
     >
+      <Radio value={storage} disabled={disabled} className='sr-only' />
       {storage}
-    </RadioGroupItem>
+    </Label>
   )
 }
 
 type ColorSwatchProps = {
   color: string
-  isSelected: boolean
   hex: string
   isLight: boolean
   disabled: boolean
-  onChange: (color: string) => void
 }
 
-function ColorSwatch({
-  color,
-  isSelected,
-  hex,
-  isLight,
-  disabled,
-  onChange,
-}: ColorSwatchProps) {
-  const handleChange = useCallback(() => {
-    onChange(color)
-  }, [onChange, color])
-
+function ColorSwatch({ color, hex, isLight, disabled }: ColorSwatchProps) {
   return (
     <Swatch
       value={color}
       hex={hex}
       isLight={isLight}
-      checked={isSelected}
-      onChange={handleChange}
       disabled={disabled}
       aria-label={`Select color ${color}`}
     />
@@ -495,52 +456,29 @@ function ColorSwatch({
 
 type ConditionButtonProps = {
   offer: z.infer<typeof activeOfferSchema>
-  isSelected: boolean
   disabled: boolean
-  onChange: (offer: z.infer<typeof activeOfferSchema>) => void
 }
 
-function ConditionButton({
-  offer,
-  isSelected,
-  disabled,
-  onChange,
-}: ConditionButtonProps) {
-  const handleClick = useCallback(() => {
-    onChange(offer)
-  }, [onChange, offer])
-
+function ConditionButton({ offer, disabled }: ConditionButtonProps) {
   return (
-    <RadioGroupItem
-      value={offer.condition}
-      data-checked={isSelected ? "" : undefined}
-      disabled={disabled}
-      onClick={handleClick}
+    <Label
+      data-disabled={disabled ? "" : undefined}
       className={cn(
-        "flex flex-col items-start justify-center px-4 py-2 rounded-2xl transition-all duration-200 ease-out active:scale-95 border-2",
-        isSelected
-          ? "border-primary bg-primary/5 shadow-xs"
-          : "border-border bg-muted/30 hover:border-foreground/30 hover:bg-card",
+        "group flex cursor-pointer flex-col items-start justify-center rounded-2xl border-2 px-4 py-2 transition-all duration-200 ease-out active:scale-95",
+        "border-border bg-muted/30 hover:border-foreground/30 hover:bg-card",
+        // Selected styling comes from the nested Radio via :has() — see the
+        // storage chip above for why the Radio itself carries no children.
+        "has-data-checked:border-primary has-data-checked:bg-primary/5 has-data-checked:shadow-xs",
+        "data-disabled:cursor-not-allowed data-disabled:opacity-64",
       )}
     >
-      <span
-        className={cn(
-          "text-sm capitalize",
-          isSelected
-            ? "font-bold text-primary"
-            : "font-semibold text-foreground",
-        )}
-      >
+      <Radio value={offer.condition} disabled={disabled} className='sr-only' />
+      <span className='text-sm font-semibold capitalize text-foreground group-has-data-checked:text-primary'>
         {offer.condition.replace(/_/g, " ")}
       </span>
-      <span
-        className={cn(
-          "text-[11px] font-mono tracking-tight leading-none mt-0.5",
-          isSelected ? "text-primary" : "text-muted-foreground",
-        )}
-      >
+      <span className='mt-0.5 font-mono text-[11px] leading-none tracking-tight text-muted-foreground'>
         from {formatPrice(offer.price)}
       </span>
-    </RadioGroupItem>
+    </Label>
   )
 }

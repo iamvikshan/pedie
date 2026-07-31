@@ -92,7 +92,7 @@ All task-level planning, auditing, and execution reporting take place inside
 | State     | Zustand client-side stores for global overlays       |
 | Styling   | Tailwind CSS v4 + PostCSS with semantic theme tokens |
 | Mail      | Resend REST API                                      |
-| Icons     | Tabler Icons exclusively (`@tabler/icons-react`)     |
+| Icons     | Tabler (`@tabler/icons-react`) — used where useful   |
 
 ### Environment and commands
 
