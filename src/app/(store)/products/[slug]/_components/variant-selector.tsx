@@ -4,7 +4,7 @@ import { Swatch } from "@/app/(store)/_components/swatch"
 import { formatPrice } from "@/lib/format"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { RadioGroup, Radio } from "@/components/ui/radio-group"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { activeOfferSchema, siblingVariantSchema } from "@schemas/offers"
 import React, { useCallback, useMemo } from "react"
 import type { z } from "@schemas/supazod"
@@ -442,7 +442,7 @@ function StorageButton({
   }, [onChange, storage])
 
   return (
-    <Radio
+    <RadioGroupItem
       value={storage}
       data-checked={isSelected ? "" : undefined}
       disabled={disabled}
@@ -455,7 +455,7 @@ function StorageButton({
       )}
     >
       {storage}
-    </Radio>
+    </RadioGroupItem>
   )
 }
 
@@ -511,7 +511,7 @@ function ConditionButton({
   }, [onChange, offer])
 
   return (
-    <Radio
+    <RadioGroupItem
       value={offer.condition}
       data-checked={isSelected ? "" : undefined}
       disabled={disabled}
@@ -541,6 +541,6 @@ function ConditionButton({
       >
         from {formatPrice(offer.price)}
       </span>
-    </Radio>
+    </RadioGroupItem>
   )
 }

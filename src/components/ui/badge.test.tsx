@@ -3,21 +3,14 @@ import React from "react"
 import { renderToString } from "react-dom/server"
 import { Badge } from "./badge"
 
-describe("Badge Primitive (coss ui)", () => {
-  test("renders default badge with coss rounded-sm and data-slot", () => {
-    const html = renderToString(<Badge>New</Badge>)
-    expect(html).toContain("rounded-sm")
-    expect(html).toContain('data-slot="badge"')
+describe("Badge Primitive", () => {
+  test("renders default pill shape (rounded-full)", () => {
+    const html = renderToString(<Badge>Pill</Badge>)
+    expect(html).toContain("rounded-full")
   })
 
-  test("applies tonal success variant with state-token text", () => {
-    const html = renderToString(<Badge variant='success'>Paid</Badge>)
-    expect(html).toContain("bg-success/8")
-    expect(html).toContain("text-success")
-  })
-
-  test("applies outline variant", () => {
-    const html = renderToString(<Badge variant='outline'>Filter</Badge>)
-    expect(html).toContain("border-input")
+  test("renders rounded-lg shape when shape='default'", () => {
+    const html = renderToString(<Badge shape='default'>Soft</Badge>)
+    expect(html).toContain("rounded-lg")
   })
 })

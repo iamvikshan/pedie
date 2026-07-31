@@ -2,7 +2,7 @@
 
 import { useMemo } from "react"
 import { TbCheck } from "react-icons/tb"
-import { Radio } from "@/components/ui/radio-group"
+import { RadioGroupItem } from "@/components/ui/radio-group"
 import { cn } from "@utils/cn"
 
 type SwatchProps = {
@@ -30,7 +30,7 @@ export function Swatch({
   const swatchStyle = useMemo(() => ({ backgroundColor: hex }), [hex])
 
   return (
-    <Radio
+    <RadioGroupItem
       value={value}
       data-checked={checked ? "" : undefined}
       disabled={disabled}
@@ -57,6 +57,6 @@ export function Swatch({
           strokeWidth={3}
         />
       </span>
-    </Radio>
+    </RadioGroupItem>
   )
 }

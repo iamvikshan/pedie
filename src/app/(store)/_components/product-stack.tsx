@@ -105,11 +105,10 @@ export function ProductStack({ items, onRemove }: ProductStackProps) {
         )}
       </div>
 
-      {anchorId && (
+      {picking && anchorId && (
         <SiblingPicker
           anchorOrderItemId={anchorId}
           productName={productName}
-          open={picking}
           onClose={closePicker}
           onAdded={closePicker}
         />

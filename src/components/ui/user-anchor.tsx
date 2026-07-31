@@ -1,53 +1,39 @@
 "use client"
 
-import { toastManager } from "@components/ui/toast"
+import { useDismiss } from "@/hooks/useDismiss"
+import { useToastStore } from "@/store/toastStore"
 import type { PublicProfilesRow } from "@schemas/supazod"
-import { Avatar, AvatarFallback, AvatarImage } from "@components/ui/avatar"
-import {
-  Popover,
-  PopoverClose,
-  PopoverPopup,
-  PopoverTrigger,
-} from "@components/ui/popover"
+import { GlassDock } from "@components/ui/glass-dock"
+import { Identicon } from "@components/ui/identicon"
 import { ThemeToggle } from "@components/ui/theme-toggle"
+import { popoverVariants, springTransition } from "@lib/motion"
 import { createClient } from "@lib/supabase/client"
+import { AnimatePresence, motion } from "motion/react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useCallback } from "react"
+import { useCallback, useRef, useState } from "react"
 import { TbLogout, TbSettings } from "react-icons/tb"
 
-function initials(profile: PublicProfilesRow): string {
-  const name = profile.first_name?.trim()
-  if (name) {
-    const parts = name.split(/\s+/)
-    return (parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")
-  }
-  return (profile.email?.[0] ?? "U").toUpperCase()
-}
-
-export type UserAnchorProps = {
+export type UserDropdownMenuProps = {
   profile: PublicProfilesRow
+  onClose: () => void
 }
 
-/**
- * The account-area user identity + menu, on coss Avatar + Popover. The trigger
- * is the user's avatar (image with initials fallback); the popup holds the
- * profile summary, settings, theme toggle, and sign-out. Replaces the legacy
- * GlassDock + Identicon + AnimatePresence user-anchor.
- */
-export function SpatialUserAnchor({ profile }: UserAnchorProps) {
+export function UserDropdownMenu({ profile, onClose }: UserDropdownMenuProps) {
   const router = useRouter()
+  const addToast = useToastStore(state => state.addToast)
 
   const handleSignOut = useCallback(async () => {
     try {
       const supabase = createClient()
       const { error } = await supabase.auth.signOut()
       if (error) throw error
+      onClose()
       router.push("/")
       router.refresh()
     } catch (err) {
       console.error("Sign-out failed:", err)
-      toastManager.add({
+      addToast({
         type: "error",
         title: "Sign out failed",
         description:
@@ -56,71 +42,108 @@ export function SpatialUserAnchor({ profile }: UserAnchorProps) {
             : "Please check your connection and try again.",
       })
     }
-  }, [router])
+  }, [onClose, router, addToast])
+
+  const handleSignOutClick = useCallback(() => {
+    void handleSignOut()
+  }, [handleSignOut])
+
+  const seed = profile.id
 
   return (
-    <div className='fixed top-4 right-4 md:top-auto md:bottom-6 md:left-6 md:right-auto z-50'>
-      <Popover>
-        <PopoverTrigger
-          aria-label='User profile menu'
-          className='rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring'
+    <>
+      <div className='flex items-center gap-3 p-4 border-b border-border/50 bg-card'>
+        <Identicon
+          className='rounded-full border border-border/50'
+          seed={seed}
+          size={36}
+        />
+        <div className='flex flex-col min-w-0'>
+          <span className='text-sm font-bold text-foreground truncate'>
+            {profile.first_name || "User"}
+          </span>
+          <span className='text-xs text-muted-foreground truncate'>
+            {profile.email}
+          </span>
+        </div>
+      </div>
+
+      <div className='p-2 flex flex-col gap-1'>
+        <Link
+          href='/account/settings'
+          onClick={onClose}
+          className='flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-muted transition-colors text-sm font-medium text-foreground'
         >
-          <Avatar>
-            <AvatarImage
-              alt={profile.first_name ?? "User"}
-              src={profile.avatar_url ?? undefined}
-            />
-            <AvatarFallback>{initials(profile)}</AvatarFallback>
-          </Avatar>
-        </PopoverTrigger>
+          <TbSettings className='h-4 w-4 text-muted-foreground' /> Settings
+        </Link>
+        <ThemeToggle variant='menuRow' />
+        <div className='h-px bg-border/50 my-1 mx-2' />
+        <button
+          onClick={handleSignOutClick}
+          className='flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-error/10 text-error transition-colors text-sm font-medium w-full text-left'
+        >
+          <TbLogout className='h-4 w-4' /> Sign Out
+        </button>
+      </div>
+    </>
+  )
+}
 
-        <PopoverPopup className='w-64'>
-          {/* Profile summary */}
-          <div className='flex items-center gap-3 border-b border-border/50 p-4'>
-            <Avatar>
-              <AvatarImage
-                alt={profile.first_name ?? "User"}
-                src={profile.avatar_url ?? undefined}
-              />
-              <AvatarFallback>{initials(profile)}</AvatarFallback>
-            </Avatar>
-            <div className='flex min-w-0 flex-col'>
-              <span className='truncate text-sm font-bold text-foreground'>
-                {profile.first_name || "User"}
-              </span>
-              <span className='truncate text-xs text-muted-foreground'>
-                {profile.email}
-              </span>
-            </div>
-          </div>
+export type UserAnchorProps = {
+  profile: PublicProfilesRow
+}
 
-          {/* Menu */}
-          <div className='flex flex-col gap-1 p-2'>
-            <PopoverClose
-              render={
-                <Link
-                  href='/account/settings'
-                  className='flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted'
-                />
-              }
-            >
-              <TbSettings className='h-4 w-4 text-muted-foreground' /> Settings
-            </PopoverClose>
-            <ThemeToggle variant='menuRow' />
-            <div className='mx-2 my-1 h-px bg-border/50' />
-            <PopoverClose
-              render={
-                <button
-                  onClick={() => void handleSignOut()}
-                  className='flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-destructive transition-colors hover:bg-destructive/10'
-                />
-              }
-            >
-              <TbLogout className='h-4 w-4' /> Sign Out
-            </PopoverClose>
-          </div>
-        </PopoverPopup>
-      </Popover>
+export function SpatialUserAnchor({ profile }: UserAnchorProps) {
+  const [isOpen, setIsOpen] = useState(false)
+  const anchorRef = useRef<HTMLDivElement>(null)
+
+  useDismiss({
+    isOpen,
+    onClose: () => {
+      setIsOpen(false)
+    },
+    lockScroll: false,
+    containerRef: anchorRef,
+  })
+
+  const handleToggle = useCallback(() => {
+    setIsOpen(prev => !prev)
+  }, [])
+
+  const handleClose = useCallback(() => {
+    setIsOpen(false)
+  }, [])
+
+  return (
+    <div
+      className='fixed top-4 right-4 md:top-auto md:bottom-6 md:left-6 md:right-auto z-50'
+      ref={anchorRef}
+    >
+      <GlassDock className='rounded-full !p-1 flex items-center justify-center'>
+        <button
+          onClick={handleToggle}
+          className='flex h-8 w-8 items-center justify-center rounded-full overflow-hidden transition-transform duration-150 active:scale-95 outline-none focus-visible:ring-0'
+          aria-label='User profile anchor'
+          aria-expanded={isOpen}
+        >
+          <Identicon seed={profile.id} size={32} />
+        </button>
+      </GlassDock>
+
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            variants={popoverVariants}
+            initial='hidden'
+            animate='visible'
+            exit='exit'
+            transition={springTransition}
+            className='absolute top-12 right-0 md:top-auto md:bottom-14 md:left-0 md:right-auto origin-top-right md:origin-bottom-left w-64 bg-card/95 backdrop-blur-xl border border-border/50 rounded-2xl overflow-hidden shadow-2xl z-50'
+          >
+            <UserDropdownMenu profile={profile} onClose={handleClose} />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

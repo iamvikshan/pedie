@@ -1,7 +1,13 @@
 "use client"
 
-import { Children, isValidElement, type ReactElement } from "react"
-import { Tabs, TabsList, TabsPanel, TabsTab } from "@components/ui/tabs"
+import {
+  useState,
+  useMemo,
+  Children,
+  isValidElement,
+  type ReactElement,
+} from "react"
+import { AnimatedTabSlider } from "@components/ui/slider"
 import { PublicCategoriesRow } from "@schemas/supazod"
 import { Section } from "@/app/(store)/_components/section"
 
@@ -10,16 +16,21 @@ export type TechEssentialsTabsProps = {
   children: React.ReactNode
 }
 
-/**
- * Category tabs on the coss tabs primitive (Base UI owns active state, the
- * sliding indicator, and keyboard nav). Panel visibility is data-driven:
- * children carry data-category matching the tab value.
- */
 export function TechEssentialsTabs({
   categories,
   children,
 }: TechEssentialsTabsProps) {
-  const defaultTab = categories[0]?.slug ?? ""
+  const [selectedTab, setSelectedTab] = useState<string | null>(null)
+
+  const activeTab =
+    (categories.some((c: PublicCategoriesRow) => c.slug === selectedTab)
+      ? selectedTab
+      : (categories[0]?.slug ?? "")) ?? ""
+
+  const tabOptions = useMemo(
+    () => categories.map(c => ({ id: c.slug, label: c.name })),
+    [categories],
+  )
 
   // 1. Extract the Custom Title UI
   const TitleUI = (
@@ -28,40 +39,46 @@ export function TechEssentialsTabs({
     </span>
   )
 
-  // 2. The Tabs for the Section header
+  // 2. Extract the Tabs to pass to the Section Header
   const TabsUI = (
-    <TabsList>
-      {categories.map(c => (
-        <TabsTab key={c.slug} value={c.slug}>
-          {c.name}
-        </TabsTab>
-      ))}
-    </TabsList>
+    <AnimatedTabSlider
+      options={tabOptions}
+      activeId={activeTab}
+      onChange={setSelectedTab}
+      layoutId='tech-essentials-slider'
+    />
   )
 
   return (
-    <Tabs defaultValue={defaultTab}>
-      <Section
-        title={TitleUI}
-        subtitle='Complete your ecosystem with premium tech.'
-        headerContent={TabsUI}
-      >
-        {categories.map(c => (
-          <TabsPanel key={c.slug} value={c.slug}>
-            <div className='w-full'>
-              {Children.map(children, child => {
-                if (isValidElement(child)) {
-                  const element = child as ReactElement<{
-                    "data-category"?: string
-                  }>
-                  if (element.props["data-category"] === c.slug) return child
-                }
-                return null
-              })}
-            </div>
-          </TabsPanel>
-        ))}
-      </Section>
-    </Tabs>
+    <Section
+      title={TitleUI}
+      subtitle='Complete your ecosystem with premium tech.'
+      headerContent={TabsUI}
+    >
+      <div className='w-full'>
+        {Children.map(children, child => {
+          if (isValidElement(child)) {
+            const element = child as ReactElement<{ "data-category"?: string }>
+            const dataCategory = element.props["data-category"]
+
+            if (typeof dataCategory === "string") {
+              const isVisible = activeTab !== "" && dataCategory === activeTab
+              return (
+                <div
+                  className={
+                    isVisible
+                      ? "block animate-in fade-in duration-500"
+                      : "hidden"
+                  }
+                >
+                  {child}
+                </div>
+              )
+            }
+          }
+          return child
+        })}
+      </div>
+    </Section>
   )
 }

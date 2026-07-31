@@ -120,6 +120,7 @@ export function CollectionSection({
               size='sm'
               data-slug='all'
               onClick={handleCategoryClick}
+              className='rounded-full'
             >
               All
             </Button>
@@ -130,6 +131,7 @@ export function CollectionSection({
                 size='sm'
                 data-slug={cat.slug}
                 onClick={handleCategoryClick}
+                className='rounded-full'
               >
                 {cat.name}
               </Button>

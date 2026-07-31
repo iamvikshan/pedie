@@ -2,7 +2,7 @@
 
 import { SignInForm } from "@/app/(auth)/auth/_components/signin-form"
 import { SignUpForm } from "@/app/(auth)/auth/_components/signup-form"
-import { Tabs, TabsList, TabsPanel, TabsTab } from "@components/ui/tabs"
+import { AnimatedTabSlider } from "@/components/ui/slider"
 import { buttonVariants } from "@/components/ui/button"
 import Link from "next/link"
 import { cn } from "@utils/cn"
@@ -37,20 +37,16 @@ export function AuthPortal({
   defaultEmail,
   nonce,
 }: AuthPortalProps) {
-  // Track the active tab for the cinematic column (the form side is owned by
-  // the coss tabs primitive; the visual side mirrors the same state).
   const [activeTab, setActiveTab] = useState<"signin" | "signup">(initialTab)
+
   const isSignIn = activeTab === "signin"
-  const handleTabChange = useCallback((value: string | number | null) => {
-    if (value === "signin" || value === "signup") setActiveTab(value)
+
+  const handleTabChange = useCallback((id: string) => {
+    setActiveTab(id as "signin" | "signup")
   }, [])
 
   return (
-    <Tabs
-      defaultValue={initialTab}
-      onValueChange={handleTabChange}
-      className='grid min-h-screen w-full grid-cols-1 bg-background lg:grid-cols-2'
-    >
+    <div className='grid min-h-screen w-full grid-cols-1 bg-background lg:grid-cols-2'>
       {/* Left: Form Column */}
       <div className='flex flex-col justify-center bg-card px-6 py-12 transition-colors duration-200 sm:px-12 lg:px-20 xl:px-24'>
         <div className='mx-auto flex w-full max-w-sm flex-col'>
@@ -78,45 +74,55 @@ export function AuthPortal({
             </p>
           </div>
 
-          {/* Unified Tab Switcher (coss tabs) */}
-          <TabsList className='mb-8 w-full'>
-            {AUTH_TABS.map(t => (
-              <TabsTab key={t.id} value={t.id} className='flex-1'>
-                {t.label}
-              </TabsTab>
-            ))}
-          </TabsList>
+          {/* Unified Animated Tab Switcher */}
+          <AnimatedTabSlider
+            options={AUTH_TABS}
+            activeId={activeTab}
+            onChange={handleTabChange}
+            className='w-full mb-8'
+          />
 
-          {/* Form panels (animation kept per AGENTS.md motion law) */}
+          {/* Interactive Form Switcher (Framer Motion) */}
           <div className='relative min-h-[360px] overflow-hidden'>
-            <TabsPanel value='signin'>
-              <motion.div
-                variants={tabSlideLeftVariants}
-                initial='hidden'
-                animate='visible'
-                transition={easeTransition}
-              >
-                <SignInForm
-                  redirectTo={redirectTo}
-                  defaultEmail={defaultEmail}
-                  nonce={nonce}
-                />
-              </motion.div>
-            </TabsPanel>
-            <TabsPanel value='signup'>
-              <motion.div
-                variants={tabSlideRightVariants}
-                initial='hidden'
-                animate='visible'
-                transition={easeTransition}
-              >
-                <SignUpForm
-                  redirectTo={redirectTo}
-                  defaultEmail={defaultEmail}
-                  nonce={nonce}
-                />
-              </motion.div>
-            </TabsPanel>
+            <AnimatePresence mode='wait'>
+              {isSignIn ? (
+                <motion.div
+                  key='signin'
+                  id='panel-signin'
+                  role='tabpanel'
+                  aria-labelledby='tab-signin'
+                  variants={tabSlideLeftVariants}
+                  initial='hidden'
+                  animate='visible'
+                  exit='exit'
+                  transition={easeTransition}
+                >
+                  <SignInForm
+                    redirectTo={redirectTo}
+                    defaultEmail={defaultEmail}
+                    nonce={nonce}
+                  />
+                </motion.div>
+              ) : (
+                <motion.div
+                  key='signup'
+                  id='panel-signup'
+                  role='tabpanel'
+                  aria-labelledby='tab-signup'
+                  variants={tabSlideRightVariants}
+                  initial='hidden'
+                  animate='visible'
+                  exit='exit'
+                  transition={easeTransition}
+                >
+                  <SignUpForm
+                    redirectTo={redirectTo}
+                    defaultEmail={defaultEmail}
+                    nonce={nonce}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </div>
       </div>
@@ -220,6 +226,6 @@ export function AuthPortal({
           </AnimatePresence>
         </div>
       </div>
-    </Tabs>
+    </div>
   )
 }

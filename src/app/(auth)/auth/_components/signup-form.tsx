@@ -115,7 +115,7 @@ export function SignUpForm({
         disabled={loading}
         variant='secondary'
         size='lg'
-        className='mx-auto gap-3'
+        className='w-full gap-3'
       >
         <GoogleIcon />
         Continue with Google
@@ -236,7 +236,7 @@ export function SignUpForm({
           size='lg'
           loading={loading}
           disabled={loading || (!!turnstileSiteKey && !captchaToken)}
-          className='mx-auto'
+          className='w-full'
         >
           {loading ? "Creating account..." : "Create Account"}
         </Button>

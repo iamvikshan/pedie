@@ -5,20 +5,20 @@ import { Input } from "./input"
 import { Field, FieldLabel, FieldDescription, FieldError } from "./field"
 
 describe("Canonical Input & Field Primitives", () => {
-  test("Input primitive uses coss rounded-lg control, h-8.5 default height, and semantic tokens", () => {
+  test("Input primitive uses rounded-xl Maia radius, h-10 default height, and semantic tokens", () => {
     const html = renderToString(<Input placeholder='Test placeholder' />)
-    expect(html).toContain("rounded-lg")
-    expect(html).toContain("h-8.5")
+    expect(html).toContain("rounded-xl")
+    expect(html).toContain("h-10")
     expect(html).toContain("placeholder:text-muted-foreground")
   })
 
-  test("Field primitive renders label, description, and error (with invalid) cleanly", () => {
+  test("Field primitive renders label, description, and error layout cleanly", () => {
     const html = renderToString(
-      <Field invalid>
+      <Field>
         <FieldLabel>Email Address</FieldLabel>
         <Input placeholder='user@example.com' />
         <FieldDescription>We will send your receipt here.</FieldDescription>
-        <FieldError match>Invalid email address</FieldError>
+        <FieldError>Invalid email address</FieldError>
       </Field>,
     )
     expect(html).toContain("Email Address")

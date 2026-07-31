@@ -3,12 +3,7 @@
 import { useState, useCallback } from "react"
 import { TbFilter, TbLoader2 } from "react-icons/tb"
 import { Button } from "@/components/ui/button"
-import {
-  Drawer,
-  DrawerHeader,
-  DrawerPopup,
-  DrawerTitle,
-} from "@components/ui/drawer"
+import { GlassDrawer } from "@components/ui/glass-drawer"
 import { CatalogGrid } from "@/app/(store)/_components/catalog-grid"
 import { PublicVwStorefrontPlpRow, PublicCategoriesRow } from "@schemas/supazod"
 import { useFilterStore } from "@/store/filterStore"
@@ -57,12 +52,6 @@ export function CatalogPageLayout({
   const closeFilters = useCallback(() => {
     setIsFiltersOpen(false)
   }, [])
-  const handleFiltersOpenChange = useCallback(
-    (open: boolean) => {
-      if (!open) closeFilters()
-    },
-    [closeFilters],
-  )
 
   const isFiltering = useFilterStore(s => s.isFiltering)
   const [prevInitialOffers, setPrevInitialOffers] = useState(initialOffers)
@@ -128,16 +117,18 @@ export function CatalogPageLayout({
         )}
       </div>
 
-      <Drawer open={isFiltersOpen} onOpenChange={handleFiltersOpenChange}>
-        <DrawerPopup position='left' variant='inset' showCloseButton>
-          <DrawerHeader>
-            <DrawerTitle className='font-heading text-xl font-black text-foreground'>
-              Filters
-            </DrawerTitle>
-          </DrawerHeader>
-          <div className='flex-1 overflow-y-auto px-6 pb-10'>{sidebar}</div>
-        </DrawerPopup>
-      </Drawer>
+      <GlassDrawer
+        isOpen={isFiltersOpen}
+        onClose={closeFilters}
+        side='left'
+        header={
+          <h3 className='font-heading text-xl font-black text-foreground'>
+            Filters
+          </h3>
+        }
+      >
+        <div className='pb-10'>{sidebar}</div>
+      </GlassDrawer>
     </>
   )
 }

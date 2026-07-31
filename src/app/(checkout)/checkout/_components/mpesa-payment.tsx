@@ -241,11 +241,10 @@ export function MpesaPayment({
         }
         aria-label={
           status === "idle" || status === "failed"
-            ? `Pay ${formatPrice(amount)} with M-Pesa with M-Pesa`
+            ? `Pay ${formatPrice(amount)} with M-Pesa`
             : undefined
         }
-        className='mx-auto flex items-center justify-center bg-brand-mpesa font-bold text-white hover:bg-brand-mpesa/90'
-        size='xl'
+        className='h-14 w-full bg-brand-mpesa hover:bg-brand-mpesa/90 text-white font-bold rounded-2xl'
       >
         {status === "sending" ? (
           "Sending…"

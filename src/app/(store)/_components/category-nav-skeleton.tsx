@@ -1,5 +1,3 @@
-import { Skeleton } from "@components/ui/skeleton"
-
 export function CategoryNavSkeleton() {
   return (
     <output
@@ -7,7 +5,10 @@ export function CategoryNavSkeleton() {
       aria-label='Loading navigation categories...'
     >
       {Array.from({ length: 5 }).map((_, i) => (
-        <Skeleton key={i} className='h-8 w-24 shrink-0 rounded-full' />
+        <div
+          key={i}
+          className='h-8 w-24 shrink-0 rounded-full bg-muted animate-pulse'
+        />
       ))}
     </output>
   )

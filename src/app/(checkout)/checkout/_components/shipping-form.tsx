@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
   Select,
-  SelectPopup,
+  SelectContent,
   SelectGroup,
   SelectItem,
   SelectTrigger,
@@ -520,7 +520,7 @@ export function ShippingForm({
             >
               <SelectValue placeholder='Select your county' />
             </SelectTrigger>
-            <SelectPopup className='max-h-60'>
+            <SelectContent className='max-h-60'>
               <SelectGroup>
                 {KENYA_COUNTY_OPTIONS.map(opt => (
                   <SelectItem key={opt.value} value={opt.value}>
@@ -528,7 +528,7 @@ export function ShippingForm({
                   </SelectItem>
                 ))}
               </SelectGroup>
-            </SelectPopup>
+            </SelectContent>
           </Select>
           {errors.county && (
             <p className='text-xs text-destructive mt-1'>{errors.county}</p>

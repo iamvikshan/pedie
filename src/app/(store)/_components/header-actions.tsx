@@ -2,7 +2,6 @@
 
 import { UserEntryLink } from "@/app/(store)/_components/user-entry-link"
 import { useBagStore } from "@/store/bagStore"
-import { Badge } from "@components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import Link from "next/link"
 import { cn } from "@utils/cn"
@@ -53,12 +52,9 @@ export function HeaderActions({ itemCount }: { itemCount: number }) {
       >
         <TbShoppingBag className='size-5' />
         {itemCount > 0 && (
-          <Badge
-            className='absolute top-0 right-1 z-10 rounded-full px-1 tabular-nums'
-            size='sm'
-          >
+          <span className='absolute top-0 right-1 flex min-w-[18px] h-[18px] items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground shadow-xs z-10'>
             {itemCount > 99 ? "99+" : itemCount}
-          </Badge>
+          </span>
         )}
         <span className='hidden lg:inline text-[10px] font-medium leading-tight mt-0.5'>
           Bag

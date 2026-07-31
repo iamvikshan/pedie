@@ -134,6 +134,10 @@ export function HeroBanner() {
                 initial='hidden'
                 animate='visible'
               >
+                <span className='mb-2 inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-primary'>
+                  <span className='size-1.5 rounded-full bg-primary animate-pulse' />
+                  Featured
+                </span>
                 <h2 className='mb-3 text-3xl font-extrabold tracking-tight text-foreground md:text-5xl lg:text-5xl leading-[1.1]'>
                   {slide.title}
                 </h2>

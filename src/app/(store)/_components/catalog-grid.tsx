@@ -1,11 +1,5 @@
 import type { PromiseData } from "@/config/promises"
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@components/ui/empty"
+import { EmptyState } from "@components/ui/empty-state"
 import { CatalogCard } from "@/app/(store)/_components/catalog-card"
 import { PromiseCard } from "@/app/(store)/_components/promise-card"
 import { promises } from "@/config/promises"
@@ -118,18 +112,14 @@ export function CatalogGrid({
 }: CatalogGridProps) {
   if (rows.length === 0) {
     return (
-      <Empty className='rounded-xl border border-border bg-muted'>
-        <EmptyHeader>
-          <EmptyMedia variant='icon'>
-            <TbSearch />
-          </EmptyMedia>
-          <EmptyTitle>{emptyTitle ?? "No items found"}</EmptyTitle>
-          <EmptyDescription>
-            {emptyDescription ??
-              "We couldn't find any items matching your current filters. Try adjusting your search."}
-          </EmptyDescription>
-        </EmptyHeader>
-      </Empty>
+      <EmptyState
+        icon={TbSearch}
+        title={emptyTitle ?? "No items found"}
+        description={
+          emptyDescription ??
+          "We couldn't find any items matching your current filters. Try adjusting your search."
+        }
+      />
     )
   }
 

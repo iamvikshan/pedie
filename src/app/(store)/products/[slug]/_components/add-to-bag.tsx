@@ -1,7 +1,7 @@
 "use client"
 
 import { useBagContentsStore } from "@/store/bagContentsStore"
-import { toastManager } from "@components/ui/toast"
+import { useToastStore } from "@/store/toastStore"
 import { Button, buttonVariants } from "@/components/ui/button"
 import type { getStorefrontPDP } from "@data/offers"
 import { addOrderItem, removeOrderItem } from "@lib/actions/orders"
@@ -33,25 +33,26 @@ export type AddToBagProps = {
 export function AddToBag({ product, offer }: AddToBagProps) {
   const { cta } = offer
   const [isPending, startTransition] = useTransition()
+  const addToast = useToastStore(s => s.addToast)
 
   const handleAddToBag = useCallback(() => {
     startTransition(async () => {
       const res = await addOrderItem(offer.offer_id)
       if (res.success) {
-        toastManager.add({
+        addToast({
           title: "Added to bag",
           description: `${product.product_name} has been added to your bag.`,
           type: "success",
         })
       } else {
-        toastManager.add({
+        addToast({
           title: "Failed to add",
           description: res.error || "An unexpected error occurred.",
           type: "error",
         })
       }
     })
-  }, [offer.offer_id, product.product_name])
+  }, [addToast, offer.offer_id, product.product_name])
 
   const inBagItemId = useBagContentsStore(s => s.offerToItem[offer.offer_id])
 
@@ -60,20 +61,20 @@ export function AddToBag({ product, offer }: AddToBagProps) {
     startTransition(async () => {
       const res = await removeOrderItem(inBagItemId)
       if (res.success) {
-        toastManager.add({
+        addToast({
           title: "Removed from bag",
           description: `${product.product_name} was removed from your bag.`,
           type: "success",
         })
       } else {
-        toastManager.add({
+        addToast({
           title: "Couldn't remove",
           description: res.error || "An unexpected error occurred.",
           type: "error",
         })
       }
     })
-  }, [inBagItemId, product.product_name])
+  }, [inBagItemId, addToast, product.product_name])
 
   // Off-platform routes (affiliate / WhatsApp) render as external links.
   if (cta.kind !== "add_to_bag") {
@@ -85,8 +86,8 @@ export function AddToBag({ product, offer }: AddToBagProps) {
         target='_blank'
         rel='noopener noreferrer nofollow'
         className={cn(
-          buttonVariants({ variant: "default", size: "xl" }),
-          "font-bold shadow-md",
+          buttonVariants({ variant: "default", size: "lg", shape: "pill" }),
+          "w-full text-lg h-14 font-bold shadow-md flex items-center justify-center gap-2",
         )}
       >
         <Icon className='size-5' />
@@ -101,11 +102,12 @@ export function AddToBag({ product, offer }: AddToBagProps) {
       <Button
         type='button'
         variant='secondary'
-        size='xl'
+        size='lg'
+        shape='pill'
         loading={isPending}
         disabled={isPending}
         onClick={handleRemove}
-        className='font-bold'
+        className='w-full text-lg h-14 font-bold flex items-center justify-center gap-2'
       >
         <TbTrash className='size-5' />
         <span>Remove from bag</span>
@@ -119,8 +121,9 @@ export function AddToBag({ product, offer }: AddToBagProps) {
       <Button
         type='button'
         variant='secondary'
-        size='xl'
-        className='font-bold opacity-60'
+        size='lg'
+        shape='pill'
+        className='w-full opacity-60 text-lg h-14 font-bold'
         disabled
       >
         Sold Out
@@ -132,11 +135,12 @@ export function AddToBag({ product, offer }: AddToBagProps) {
     <Button
       type='button'
       variant='default'
-      size='xl'
+      size='lg'
+      shape='pill'
       loading={isPending}
       disabled={isPending}
       onClick={handleAddToBag}
-      className='font-bold shadow-md'
+      className='w-full text-lg h-14 font-bold shadow-md flex items-center justify-center gap-2'
     >
       <TbShoppingBag className='size-5' />
       <span>{cta.label}</span>
