@@ -2,6 +2,7 @@ import { getDisplayPricing } from "@/lib/format/price"
 import { formatPrice } from "@/lib/format"
 import { IconFlame } from "@tabler/icons-react"
 import type { DbPricingFields } from "@/lib/format/price"
+import { Badge } from "@components/ui/badge"
 
 export type PriceDisplayProps = {
   variant?: "card" | "detail"
@@ -196,10 +197,14 @@ function DetailVariant({
       {/* Savings-vs-new anchor (Back Market's top conversion lever) — the
           amount and % are DB-emitted; the UI only formats and renders them. */}
       {savingsAmount > 0 && (
-        <div className='mt-4 inline-flex items-center gap-1.5 self-start rounded-full bg-success/15 px-3 py-1.5 text-xs font-bold text-success'>
+        <Badge
+          variant='success'
+          size='lg'
+          className='mt-4 self-start rounded-full px-3 font-bold'
+        >
           Save {formatPrice(savingsAmount)}
           {savingsPct > 0 ? ` · ${savingsPct.toString()}% off` : ""} vs new
-        </div>
+        </Badge>
       )}
 
       {isPreorder && deposit != null && deposit > 0 && (

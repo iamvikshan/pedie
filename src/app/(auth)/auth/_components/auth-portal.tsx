@@ -1,5 +1,7 @@
 "use client"
 
+import { Badge } from "@components/ui/badge"
+
 import { SignInForm } from "@/app/(auth)/auth/_components/signin-form"
 import { SignUpForm } from "@/app/(auth)/auth/_components/signup-form"
 import { AnimatedTabSlider } from "@components/particles/animated-tab-slider"
@@ -188,9 +190,9 @@ export function AuthPortal({
                 transition={easeTransition}
                 className='bg-card/80 backdrop-blur-sm border border-border max-w-md rounded-3xl p-8 shadow-lg'
               >
-                <span className='mb-3 inline-block rounded-full bg-primary px-3 py-1 text-xs font-bold uppercase tracking-wider text-primary-foreground'>
+                <Badge className='mb-3 rounded-full px-3 uppercase tracking-wider'>
                   The Pedie Promise
-                </span>
+                </Badge>
                 <h2 className='font-heading text-2xl font-bold tracking-tight text-foreground'>
                   premium tech. zero compromise.
                 </h2>
@@ -210,9 +212,9 @@ export function AuthPortal({
                 transition={easeTransition}
                 className='bg-card/80 backdrop-blur-sm border border-border max-w-md rounded-3xl p-8 shadow-lg'
               >
-                <span className='mb-3 inline-block rounded-full bg-badge-premium px-3 py-1 text-xs font-bold uppercase tracking-wider text-primary-foreground'>
+                <Badge className='mb-3 rounded-full bg-badge-premium px-3 uppercase tracking-wider'>
                   Certified Quality
-                </span>
+                </Badge>
                 <h2 className='font-heading text-2xl font-bold tracking-tight text-foreground'>
                   expertly restored. certified quality.
                 </h2>

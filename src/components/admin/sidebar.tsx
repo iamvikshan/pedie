@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { ADMIN_NAV } from "@lib/admin/nav"
+import { Badge } from "@components/ui/badge"
 
 function isActive(pathname: string, href: string): boolean {
   if (href === "/elpida") return pathname === "/elpida"
@@ -49,9 +50,13 @@ export function AdminSidebar() {
                           aria-hidden
                         />
                         <span className='flex-1'>{item.label}</span>
-                        <span className='rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground'>
+                        <Badge
+                          variant='secondary'
+                          size='sm'
+                          className='rounded-full'
+                        >
                           soon
-                        </span>
+                        </Badge>
                       </span>
                     </li>
                   )

@@ -375,9 +375,13 @@ function PriceStackList({
                   {formatPrice(offer.price)}
                 </span>
                 {isCheapest && (
-                  <span className='text-[10px] font-bold text-success bg-success/15 border border-success/30 px-2 py-0.5 rounded-full uppercase tracking-wider'>
+                  <Badge
+                    variant='success'
+                    size='sm'
+                    className='rounded-full uppercase tracking-wider'
+                  >
                     Best Price
-                  </span>
+                  </Badge>
                 )}
                 {!isCheapest && discountText && (
                   <Badge

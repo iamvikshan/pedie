@@ -1,5 +1,7 @@
 "use client"
 
+import { Badge } from "@components/ui/badge"
+
 import { UserEntryLink } from "@/app/(store)/_components/user-entry-link"
 import { useBagStore } from "@/store/bagStore"
 import { Button } from "@/components/ui/button"
@@ -57,9 +59,12 @@ export function HeaderActions({ itemCount }: { itemCount: number }) {
       >
         <IconShoppingBag className='size-5' />
         {itemCount > 0 && (
-          <span className='absolute top-0 right-1 flex min-w-[18px] h-[18px] items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground shadow-xs z-10'>
+          <Badge
+            size='sm'
+            className='absolute right-1 top-0 z-10 rounded-full px-1 shadow-xs'
+          >
             {itemCount > 99 ? "99+" : itemCount}
-          </span>
+          </Badge>
         )}
         <span className='hidden lg:inline text-[10px] font-medium leading-tight mt-0.5'>
           Bag

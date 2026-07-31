@@ -11,6 +11,7 @@ import { removeOrderItem } from "@lib/actions/orders"
 import { useOptimistic, useTransition, useCallback, useState } from "react"
 import type { ActiveBag } from "@data/orders"
 import type { BagItemRow } from "./bag-drawer"
+import { Badge } from "@components/ui/badge"
 
 const BAG_LABEL: Record<string, string> = {
   standard: "In-Stock",
@@ -83,9 +84,9 @@ export function BagSection({
       >
         <span className='flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground'>
           {BAG_LABEL[bagType] ?? bagType} Bag
-          <span className='rounded-full bg-muted px-2 py-0.5 text-xs font-bold text-muted-foreground'>
+          <Badge variant='secondary' size='sm' className='rounded-full'>
             {count}
-          </span>
+          </Badge>
         </span>
         <IconChevronDown
           className={`size-4 text-muted-foreground transition-transform ${expanded ? "rotate-180" : ""}`}

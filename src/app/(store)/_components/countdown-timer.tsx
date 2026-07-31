@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { Badge } from "@components/ui/badge"
 
 type CountdownTimerProps = {
   endsAt: string // ISO timestamp from collection.ends_at
@@ -46,8 +47,11 @@ export function CountdownTimer({ endsAt }: CountdownTimerProps) {
   if (timeLeft === "EXPIRED") return null
 
   return (
-    <span className='rounded-full bg-destructive/15 px-3 py-1 text-xs font-black tracking-wider text-destructive animate-pulse'>
+    <Badge
+      variant='error'
+      className='animate-pulse rounded-full px-3 font-black tracking-wider'
+    >
       {timeLeft}
-    </span>
+    </Badge>
   )
 }

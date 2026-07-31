@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import Image from "next/image"
 import { IconPhoto, IconTrash } from "@tabler/icons-react"
 import { useCallback } from "react"
+import { Badge } from "@components/ui/badge"
 
 export type BagItemProps = {
   item: BagItemRow
@@ -66,9 +67,9 @@ export function BagItem({ item, onRemove }: BagItemProps) {
           )}
 
           {(item.storage !== null || item.color !== null) && (
-            <span className='flex h-6 items-center rounded-full border border-border bg-muted px-2.5 text-[10px] font-medium text-muted-foreground'>
+            <Badge variant='outline' size='sm' className='rounded-full'>
               {[item.storage, item.color].filter(Boolean).join(" • ")}
-            </span>
+            </Badge>
           )}
         </div>
       </div>

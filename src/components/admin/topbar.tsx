@@ -6,6 +6,7 @@ import { IconBell, IconMoon, IconSearch, IconSun } from "@tabler/icons-react"
 import { useAuth } from "@/providers/auth-provider"
 import { Button } from "@components/ui/button"
 import { Separator } from "@components/ui/separator"
+import { Avatar, AvatarFallback } from "@components/ui/avatar"
 
 /**
  * The /elpida top bar: command trigger (stub), notifications, theme toggle, and
@@ -62,9 +63,11 @@ export function AdminTopbar() {
       </div>
 
       <div className='flex items-center gap-2'>
-        <span className='grid h-8 w-8 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground'>
-          {initial}
-        </span>
+        <Avatar className='size-8'>
+          <AvatarFallback className='bg-primary text-xs font-bold text-primary-foreground'>
+            {initial}
+          </AvatarFallback>
+        </Avatar>
         <span className='hidden text-sm font-medium text-foreground sm:inline'>
           {name}
         </span>

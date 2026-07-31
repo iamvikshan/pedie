@@ -12,6 +12,7 @@ import { GlassDrawer } from "@components/ui/glass-drawer"
 import type { z } from "@schemas/supazod"
 import type { publicVwStorefrontBagItemsRowSchema } from "@schemas/supazod"
 import type { ActiveBag } from "@data/orders"
+import { Badge } from "@components/ui/badge"
 
 export type BagItemRow = z.infer<typeof publicVwStorefrontBagItemsRowSchema>
 
@@ -44,9 +45,9 @@ export function BagDrawer({ bags }: BagDrawerProps) {
           <IconShoppingBag className='size-6 text-primary' />
           Your Bag
           {itemCount > 0 && (
-            <span className='flex h-6 min-w-[24px] items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground ml-1'>
+            <Badge variant='secondary' className='ml-1 rounded-full'>
               {itemCount}
-            </span>
+            </Badge>
           )}
         </h2>
       }

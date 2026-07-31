@@ -3,6 +3,7 @@ import { buttonVariants } from "@components/ui/button-variants"
 import Link from "next/link"
 import { cn } from "@utils/cn"
 import { IconArrowLeft, IconLock } from "@tabler/icons-react"
+import { Badge } from "@components/ui/badge"
 
 type CheckoutLayoutProps = {
   children: React.ReactNode
@@ -27,10 +28,14 @@ export default function CheckoutLayout({ children }: CheckoutLayoutProps) {
             <Logo variant='full' className='scale-95' />
           </div>
 
-          <div className='flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-4 py-1.5 text-xs font-semibold text-primary tracking-wide'>
+          <Badge
+            variant='outline'
+            size='lg'
+            className='rounded-full border-primary/20 bg-primary/5 px-4 text-primary'
+          >
             <IconLock className='size-4' />
             <span className='uppercase tracking-widest'>Secure Checkout</span>
-          </div>
+          </Badge>
         </div>
       </header>
 

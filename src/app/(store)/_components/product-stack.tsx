@@ -1,5 +1,7 @@
 "use client"
 
+import { Badge } from "@components/ui/badge"
+
 import { useCallback, useState } from "react"
 import { IconChevronDown, IconPlus, IconStack2 } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
@@ -67,10 +69,13 @@ export function ProductStack({ items, onRemove }: ProductStackProps) {
           <div className='relative'>
             <BagItem item={anchor} onRemove={onRemove} />
           </div>
-          <span className='absolute right-3 top-3 z-10 flex items-center gap-1 rounded-full bg-foreground/85 px-2 py-0.5 text-[10px] font-bold text-background'>
+          <Badge
+            size='sm'
+            className='absolute right-3 top-3 z-10 rounded-full bg-foreground/85 text-background'
+          >
             <IconStack2 className='size-3' />
             {count}
-          </span>
+          </Badge>
         </Button>
       )}
 

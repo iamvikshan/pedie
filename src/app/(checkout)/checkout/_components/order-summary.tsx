@@ -9,6 +9,7 @@ import Image from "next/image"
 import { IconPhoto, IconTruck } from "@tabler/icons-react"
 import type { z } from "@schemas/supazod"
 import { CouponInput } from "./coupon-input"
+import { Badge } from "@components/ui/badge"
 
 type OrderSummaryProps = {
   order: z.infer<typeof publicOrdersRowSchema>
@@ -81,9 +82,13 @@ export function OrderSummary({ order, items, totals }: OrderSummaryProps) {
                   )}
 
                   {(item.storage ?? item.color) && (
-                    <span className='inline-flex h-4 items-center rounded-full bg-muted/70 px-2 text-[9px] font-medium text-muted-foreground border border-border/20'>
+                    <Badge
+                      variant='secondary'
+                      size='sm'
+                      className='rounded-full'
+                    >
                       {[item.storage, item.color].filter(Boolean).join(" • ")}
-                    </span>
+                    </Badge>
                   )}
                 </div>
 

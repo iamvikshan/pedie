@@ -21,6 +21,7 @@ import type {
   publicVwOrderReceiptsRowSchema,
 } from "@schemas/supazod"
 import type { z } from "@schemas/supazod"
+import { Badge } from "@components/ui/badge"
 
 type ConfirmationPageProps = {
   searchParams: Promise<{
@@ -415,9 +416,13 @@ export default async function ConfirmationPage({
                 <IconReceipt className='size-5 text-primary' />
                 Receipt Details
               </h2>
-              <span className='text-xs font-medium text-muted-foreground bg-muted/40 px-3 py-1 rounded-full border border-border/10'>
+              <Badge
+                variant='secondary'
+                size='sm'
+                className='rounded-full px-3'
+              >
                 Order #{s.orderNumber}
-              </span>
+              </Badge>
             </div>
 
             <ReceiptItemsList items={items} />

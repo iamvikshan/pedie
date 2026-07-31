@@ -23,6 +23,7 @@ import { addOrderItem, getBagItemSiblings } from "@lib/actions/orders"
 import { useToastStore } from "@/store/toastStore"
 import type { BagItemSibling } from "@schemas/offers"
 import type { PanInfo } from "motion/react"
+import { Badge } from "@components/ui/badge"
 
 const DRAG_CONSTRAINTS = { left: 0, right: 0 } as const
 
@@ -85,9 +86,9 @@ function SiblingCard({
           <div className='flex flex-wrap items-center gap-1.5'>
             <ConditionBadge condition={current.condition} variant='circle' />
             {(current.storage ?? current.color) && (
-              <span className='flex h-5 items-center rounded-full border border-border bg-muted px-2 text-[10px] font-medium text-muted-foreground'>
+              <Badge variant='outline' size='sm' className='rounded-full'>
                 {[current.storage, current.color].filter(Boolean).join(" • ")}
-              </span>
+              </Badge>
             )}
           </div>
           <div className='flex items-baseline gap-2'>

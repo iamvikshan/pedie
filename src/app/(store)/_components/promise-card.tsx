@@ -1,3 +1,4 @@
+import { Badge } from "@components/ui/badge"
 import type { PromiseData } from "@/config/promises"
 import { buttonVariants } from "@components/ui/button-variants"
 import Link from "next/link"
@@ -33,9 +34,13 @@ export function PromiseCard({ promise }: PromiseCardProps) {
         <div className='h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary mb-5 transition-transform duration-300 group-hover:scale-110'>
           <IconComponent className='size-6' />
         </div>
-        <span className='text-[10px] font-bold text-primary uppercase tracking-widest bg-primary/10 px-2.5 py-0.5 rounded-full select-none'>
+        <Badge
+          variant='secondary'
+          size='sm'
+          className='select-none rounded-full bg-primary/10 uppercase tracking-widest text-primary'
+        >
           {promise.label}
-        </span>
+        </Badge>
         <h3 className='text-xl font-heading font-black text-foreground mt-3 transition-colors group-hover:text-primary'>
           {promise.title}
         </h3>
