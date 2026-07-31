@@ -3,7 +3,6 @@
 import { Swatch } from "@/app/(store)/_components/swatch"
 import { formatPrice } from "@/lib/format"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Radio, RadioGroup } from "@/components/ui/radio-group"
 import { activeOfferSchema, siblingVariantSchema } from "@schemas/offers"
@@ -152,10 +151,10 @@ function useVariantSelection({
       .sort((a, b) => a.price - b.price)
   }, [variantOffers, selectedOffer])
 
-  const handleStackOfferClick = useCallback(
-    (e: React.MouseEvent<HTMLButtonElement>) => {
-      const sku = e.currentTarget.getAttribute("data-sku")
-      const match = offers.find(o => o.sku === sku)
+  const handleStackOfferValueChange = useCallback(
+    (val: unknown) => {
+      if (typeof val !== "string") return
+      const match = offers.find(o => o.sku === val)
       if (match && !disabled) {
         onSelectOffer(match)
       }
@@ -193,7 +192,7 @@ function useVariantSelection({
     storages,
     availableColors,
     matchingOffersForCondition,
-    handleStackOfferClick,
+    handleStackOfferValueChange,
     handleConditionValueChange,
     handleStorageValueChange,
     handleColorValueChange,
@@ -208,7 +207,7 @@ export default function VariantSelector(props: VariantSelectorProps) {
     storages,
     availableColors,
     matchingOffersForCondition,
-    handleStackOfferClick,
+    handleStackOfferValueChange,
     handleConditionValueChange,
     handleStorageValueChange,
     handleColorValueChange,
@@ -318,7 +317,8 @@ export default function VariantSelector(props: VariantSelectorProps) {
           offers={matchingOffersForCondition}
           selectedSku={selectedOffer?.sku}
           condition={selectedOffer?.condition}
-          onSelect={handleStackOfferClick}
+          disabled={disabled}
+          onValueChange={handleStackOfferValueChange}
         />
       )}
     </div>
@@ -329,14 +329,16 @@ type PriceStackListProps = {
   offers: z.infer<typeof activeOfferSchema>[]
   selectedSku?: string | undefined
   condition?: string | undefined
-  onSelect: (e: React.MouseEvent<HTMLButtonElement>) => void
+  disabled: boolean
+  onValueChange: (value: unknown) => void
 }
 
 function PriceStackList({
   offers,
   selectedSku,
   condition,
-  onSelect,
+  disabled,
+  onValueChange,
 }: PriceStackListProps) {
   return (
     <div className='flex flex-col gap-3 mt-4 pt-4 border-t border-border/30'>
@@ -348,9 +350,16 @@ function PriceStackList({
           Why different prices? Each device is unique.
         </p>
       </div>
-      <div className='flex flex-col gap-2.5'>
+      {/* Controlled by the selected SKU, so a swipe/click cannot desync the
+          painted state from the selected offer. `flex-row` is not wanted here —
+          the coss RadioGroup base is already flex-col, which is the stack. */}
+      <RadioGroup
+        value={selectedSku ?? null}
+        onValueChange={onValueChange}
+        aria-label={`Available ${condition?.replace(/_/g, " ") ?? ""} devices`}
+        className='flex flex-col gap-2.5'
+      >
         {offers.map((offer, idx) => {
-          const isStackSelected = selectedSku === offer.sku
           const isCheapest = idx === 0
           const discountText = offer.discount_badge
           const cosmetic = offer.metadata?.cosmetic_notes
@@ -358,18 +367,26 @@ function PriceStackList({
           const includesStr = offer.includes.join(", ")
 
           return (
-            <Button
+            // A Label wrapping a visually-hidden Radio — the same composition
+            // the condition and storage cards above use. It must NOT be a
+            // Button: `buttonVariants` carries a responsive height pair
+            // (`h-9 sm:h-8`), and tailwind-merge does not resolve a responsive
+            // variant against a base one, so a local `h-auto` is dead from
+            // 640px up and every one of these multi-line cards collapsed to
+            // 32px and clipped its price row.
+            <Label
               key={offer.sku}
-              type='button'
-              variant='ghost'
-              data-sku={offer.sku}
-              onClick={onSelect}
-              className={`flex flex-col items-start justify-start text-left p-4 h-auto rounded-2xl border-2 transition-all duration-200 active:scale-[0.99] ${
-                isStackSelected
-                  ? "border-primary bg-primary/5 shadow-xs"
-                  : "border-border bg-muted/30 hover:border-foreground/30 hover:bg-card"
-              }`}
+              className={cn(
+                "group relative flex cursor-pointer flex-col items-start justify-start gap-0 rounded-2xl border-2 p-4 text-left transition-all duration-200 active:scale-[0.99]",
+                "border-border bg-muted/30 hover:border-foreground/30 hover:bg-card",
+                "has-data-checked:border-primary has-data-checked:bg-primary/5 has-data-checked:shadow-xs",
+              )}
             >
+              <Radio
+                value={offer.sku}
+                disabled={disabled}
+                className='sr-only'
+              />
               <div className='flex items-center justify-between w-full'>
                 <span className='font-mono font-black text-foreground'>
                   {formatPrice(offer.price)}
@@ -406,10 +423,10 @@ function PriceStackList({
                   Includes: {includesStr}
                 </span>
               )}
-            </Button>
+            </Label>
           )
         })}
-      </div>
+      </RadioGroup>
     </div>
   )
 }
