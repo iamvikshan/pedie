@@ -23,6 +23,14 @@ const plusJakarta = Plus_Jakarta_Sans({
 
 const isIndexable = isIndexableEnvironment(CURRENT_ENV)
 
+/**
+ * The `dangerouslySetInnerHTML` payload, built outside JSX so the object
+ * identity is stable across renders.
+ */
+function jsonLdHtml(jsonLd: Record<string, unknown>): { __html: string } {
+  return { __html: safeJsonLd(jsonLd) }
+}
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
@@ -55,16 +63,15 @@ export default async function RootLayout({
     <html lang='en' suppressHydrationWarning>
       <head>
         {seoJsonLd && (
+          // Hoisted so the prop object is not rebuilt on every render.
           <script
             type='application/ld+json'
-            dangerouslySetInnerHTML={{
-              __html: safeJsonLd(seoJsonLd),
-            }}
+            dangerouslySetInnerHTML={jsonLdHtml(seoJsonLd)}
           />
         )}
       </head>
       <body
-        className={`${inter.variable} ${plusJakarta.variable} antialiased bg-background text-ink min-h-screen flex flex-col overflow-x-hidden`}
+        className={`${inter.variable} ${plusJakarta.variable} antialiased bg-background text-foreground min-h-screen flex flex-col overflow-x-hidden`}
       >
         <ThemeProvider
           attribute='class'

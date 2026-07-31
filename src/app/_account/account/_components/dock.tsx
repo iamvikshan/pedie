@@ -134,7 +134,7 @@ export function SegmentedDock() {
 
             const itemClassName = `transition-all duration-300 flex items-center ${
               isActive
-                ? "bg-ink text-surface px-4 rounded-full w-auto gap-2"
+                ? "bg-foreground text-card px-4 rounded-full w-auto gap-2"
                 : "w-10 justify-center"
             }`
 
@@ -196,7 +196,7 @@ export function SegmentedDock() {
           )
 
           const itemClassName = `md:transition-all md:duration-300 ${
-            isActive ? "bg-ink text-surface rounded-xl" : ""
+            isActive ? "bg-foreground text-card rounded-xl" : ""
           } ${
             isExpanded
               ? "md:w-full md:justify-start md:px-3 md:gap-3"

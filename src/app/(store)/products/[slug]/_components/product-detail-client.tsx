@@ -186,7 +186,7 @@ export default function ProductDetailClient({
         selectedOffer &&
         createPortal(
           <div
-            className={`fixed left-0 w-full z-50 glass-depth transition-transform duration-300
+            className={`fixed left-0 w-full z-50 glass border-x-0 border-t-0 shadow-sm transition-transform duration-300
             /* Mobile: Always visible, docked at bottom */
             bottom-0 translate-y-0
             /* Desktop: Docked at top, visibility controlled by showStickyBar */

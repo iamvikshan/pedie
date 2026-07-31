@@ -29,8 +29,8 @@ export function OrderStatusTimeline({ status }: OrderStatusTimelineProps) {
 
   if (isCancelled) {
     return (
-      <div className='mb-6 rounded-lg border border-error/30 bg-destructive/15 p-4'>
-        <p className='text-sm font-medium text-error'>Order Cancelled</p>
+      <div className='mb-6 rounded-lg border border-destructive/30 bg-destructive/15 p-4'>
+        <p className='text-sm font-medium text-destructive'>Order Cancelled</p>
       </div>
     )
   }

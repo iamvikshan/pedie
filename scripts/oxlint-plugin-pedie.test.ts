@@ -38,6 +38,7 @@ const RULES = {
   "pedie/no-silent-catch": "error",
   "pedie/no-ui-enums": "error",
   "pedie/no-client-money-math": "error",
+  "pedie/no-native-disclosure": "error",
   "pedie/no-inline-alert": "error",
   "pedie/no-inline-badge": "error",
   "pedie/no-inline-skeleton": "error",
@@ -326,5 +327,21 @@ describe("inline imposters", () => {
       `export const C = () => <Button className="ml-2">Save</Button>`,
     )
     expect(hits(out, "no-button-as-container")).toHaveLength(0)
+  })
+})
+
+describe("pedie/no-native-disclosure", () => {
+  it("flags native details and summary", async () => {
+    const out = await lint(
+      `export const C = () => <details><summary>More</summary>body</details>`,
+    )
+    expect(hits(out, "no-native-disclosure")).toHaveLength(2)
+  })
+
+  it("allows the Accordion primitive", async () => {
+    const out = await lint(
+      `export const C = () => <Accordion><AccordionTrigger>More</AccordionTrigger></Accordion>`,
+    )
+    expect(hits(out, "no-native-disclosure")).toHaveLength(0)
   })
 })

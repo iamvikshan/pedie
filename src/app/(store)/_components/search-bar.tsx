@@ -202,7 +202,7 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
       <form onSubmit={handleSubmit} className='w-full'>
         <InputGroup
           className={cn(
-            "overflow-hidden glass-search transition-all duration-300 h-10 rounded-full border border-border bg-card/80",
+            "overflow-hidden backdrop-blur-xl transition-all duration-300 h-10 rounded-full border border-border bg-card/80",
             isExpanded ? "w-full" : "w-10 lg:w-full lg:max-w-lg",
             showDropdown && "shadow-lg",
           )}

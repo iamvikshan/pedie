@@ -43,7 +43,7 @@ export function HeaderScrollWrapper({
 
   return (
     <header
-      className={`sticky top-0 z-50 w-full glass-depth motion-safe:transition-transform motion-safe:duration-300 ${
+      className={`sticky top-0 z-50 w-full glass border-x-0 border-t-0 shadow-sm motion-safe:transition-transform motion-safe:duration-300 ${
         isHidden ? "-translate-y-full" : "translate-y-0"
       }`}
     >

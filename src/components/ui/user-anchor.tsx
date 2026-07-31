@@ -80,7 +80,7 @@ export function UserDropdownMenu({ profile, onClose }: UserDropdownMenuProps) {
         <div className='h-px bg-border/50 my-1 mx-2' />
         <button
           onClick={handleSignOutClick}
-          className='flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-error/10 text-error transition-colors text-sm font-medium w-full text-left'
+          className='flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-destructive/10 text-destructive transition-colors text-sm font-medium w-full text-left'
         >
           <TbLogout className='h-4 w-4' /> Sign Out
         </button>

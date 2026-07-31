@@ -649,6 +649,33 @@ const noButtonAsContainer = {
   },
 }
 
+/** Native elements that duplicate a primitive's behaviour and a11y wiring. */
+const NATIVE_IMPOSTER: Record<string, string> = {
+  details:
+    "Native disclosure: use Accordion (or Collapsible) so open/close state, motion and tokens match every other disclosure.",
+  summary: "Native disclosure: use Accordion's trigger.",
+  dialog:
+    "Native dialog: use the Dialog primitive so focus trapping, stacking and the overlay come from one place.",
+}
+
+const noNativeDisclosure = {
+  meta: {
+    docs: {
+      description:
+        "Disclosure and dialog behaviour comes from the primitives, not native elements.",
+    },
+  },
+  create(context: Context) {
+    return {
+      JSXOpeningElement(node: JsxOpeningElementNode) {
+        const advice = NATIVE_IMPOSTER[tagNameOf(node)]
+        if (advice === undefined) return
+        context.report({ message: `${advice} See AGENTS.md.`, node })
+      },
+    }
+  },
+}
+
 export default {
   meta: { name: "pedie" },
   rules: {
@@ -659,6 +686,7 @@ export default {
     "no-silent-catch": noSilentCatch,
     "no-ui-enums": noUiEnums,
     "no-client-money-math": noClientMoneyMath,
+    "no-native-disclosure": noNativeDisclosure,
     "no-inline-alert": noInlineAlert,
     "no-inline-badge": noInlineBadge,
     "no-inline-skeleton": noInlineSkeleton,

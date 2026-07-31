@@ -46,7 +46,7 @@ export function StepIndicator({
           <div
             className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium transition-colors ${
               reached
-                ? "bg-primary text-on-primary"
+                ? "bg-primary text-primary-foreground"
                 : "bg-border text-muted-foreground"
             } ${clickable ? "group-hover:ring-2 group-hover:ring-primary/40" : ""}`}
           >

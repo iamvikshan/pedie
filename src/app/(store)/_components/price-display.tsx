@@ -21,7 +21,7 @@ function getSemanticStyles(badgeType: string | null | undefined) {
     case "flash_sale":
     case "deal":
       // Type A: Urgent Pedie Discount (Red)
-      return { text: "text-error", bg: "bg-destructive/15" }
+      return { text: "text-destructive", bg: "bg-destructive/15" }
     case "savings":
       // Type B: Market Comparison (Green / Success)
       return { text: "text-success", bg: "bg-success/15" }
@@ -162,7 +162,7 @@ function DetailVariant({
         <span className='text-xs font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-1.5'>
           {ui.badgeType === "flash_sale" && (
             <TbFlame
-              className='h-4 w-4 text-error shrink-0'
+              className='h-4 w-4 text-destructive shrink-0'
               aria-hidden='true'
             />
           )}

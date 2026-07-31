@@ -1,95 +1,24 @@
 @import "tailwindcss";
 
+/* ============================================================================
+   ONE TOKEN SET.
+   Collapsed 2026-07-31. Previously three palettes coexisted here — a legacy
+   storefront set, the unified contract, and an `.elpida` bridge scope — so
+   `--color-border` alone had four competing definitions and which one won was
+   CSS-order luck. There is now a single semantic set: light values in `@theme`,
+   dark overrides in `.dark`, no scopes.
+
+   Contract: DESIGN.md. Component code references semantic names or the ramps —
+   never raw hex, never a legacy `ink`/`surface` name (both are gone).
+
+   NOT governed here: `src/emails/**`. react-email's <Tailwind> uses its own
+   config and never reads this file, so the email palette lives in
+   `src/emails/_components/theme.ts` with literal hex, because mail clients
+   cannot resolve CSS custom properties.
+   ============================================================================ */
+
 @theme {
-  /* =========================================
-     1. PRIMITIVE TOKENS (The Paint Palette)
-     ========================================= */
-  --color-green-base: #22c55e;
-  --color-green-dark: #16a34a;
-
-  --color-blue-base: #3b82f6;
-  --color-blue-dark: #2563eb;
-
-  --color-amber-base: #f59e0b;
-  --color-amber-dark: #b45309;
-
-  --color-red-base: #ef4444;
-  --color-red-dark: #b91c1c;
-
-  --color-purple-base: #a855f7;
-
-  --color-dark-base: #0f1117;
-
-  /* =========================================
-     2. SEMANTIC TOKENS (The Jobs)
-     ========================================= */
-
-  /* Surfaces & Text — Light Mode Defaults */
-  --color-background: #f5f5f7;
-  --color-surface: #ffffff;
-  --color-surface-variant: #e8e8ed;
-  --color-surface-sunken: #f5f5f7;
-
-  --color-border: #e2e8f0;
-
-  --color-ink: #1d1d1f;
-  --color-ink-muted: #86868b;
-
-  /* Brand Accent */
-  --color-primary: var(--color-green-base);
-  --color-on-primary: #ffffff;
-
-  /* Brand Trust Colors */
-  --color-brand-mpesa: #52b44b;
-  --color-brand-paypal: #00457c;
-  /* PayPal's canonical button gold (#FFC439). Theme-agnostic: the gold button
-     carries its own background, so the blue PayPal mark stays legible in both
-     light and dark themes — no dark-mode override needed. */
-  --color-brand-paypal-gold: #ffc439;
-
-  /* Status / Alert Colors */
-  --color-success: var(--color-green-dark);
-  --color-success-bg: #f0fdf4;
-  --color-error: var(--color-red-dark);
-  --color-error-bg: #fef2f2;
-  --color-warning: var(--color-amber-dark);
-  --color-warning-bg: #fffbeb;
-  --color-info: #1d4ed8;
-  --color-info-bg: #eff6ff;
-
-  /* Condition Badges */
-  --color-badge-new: #0d9488;
-  --color-badge-premium: #7c3aed;
-  --color-badge-excellent: #22c55e;
-  --color-badge-good: #0284c7;
-  --color-badge-acceptable: #d97706;
-  --color-badge-for-parts: #64748b;
-
-  /* Glass Tokens */
-  --color-glass: rgba(255, 255, 255, 0.7);
-  --color-glass-border: rgba(255, 255, 255, 0.2);
-  --color-glass-hover: rgba(255, 255, 255, 0.85);
-
-  /* Typography - Pedie 2.0 Dual Font Architecture */
-  --font-sans: var(--font-inter);
-  --font-heading: var(--font-plus-jakarta, var(--font-sans));
-
-  /* Radii - Pedie 2.0 Shape Language */
-  --radius-3xl: 24px;
-  --radius-4xl: 40px;
-
-  /* =========================================
-     UNIFIED CONTRACT (DESIGN.md) — /elpida admin is the reference impl.
-     New token NAMES live globally so Tailwind generates their utilities; the
-     storefront never references them, so this is purely additive. The handful
-     of names that COLLIDE with the legacy storefront palette (background,
-     border, primary, success, warning, info) keep their legacy values here and
-     are re-scoped to the unified values inside `.elpida` (see below), so the
-     storefront is visually untouched until its rebrand.
-     ========================================= */
-
-  /* Primitive ramps — affix-free hue-stop names (raw hex is forbidden in
-     component code; reference these or the semantic tokens instead). */
+  /* ── Ramps (source colours; affix-free hue-stop names) ─────────────────── */
   --color-emerald-50: #eafaec;
   --color-emerald-100: #d5f6d8;
   --color-emerald-200: #abedb2;
@@ -113,26 +42,73 @@
   --color-neutral-900: #161917;
   --color-neutral-950: #0d0f0e;
 
-  /* Semantic tokens (shadcn names). Light values here; dark in `.dark`. */
+  /* ── Surfaces & elevation (light) ──────────────────────────────────────────
+     Light separates surfaces with border + shadow rather than value, so the
+     four elevation steps share white. Dark steps up an explicit ramp — see
+     `.dark`, where the ramp is load-bearing. */
+  --color-background: #ffffff;
   --color-foreground: #0d0f0e;
   --color-card: #ffffff;
   --color-card-foreground: #0d0f0e;
   --color-popover: #ffffff;
   --color-popover-foreground: #0d0f0e;
-  --color-primary-foreground: #06210a;
-  --color-secondary: #eceeed;
-  --color-secondary-foreground: #282c2a;
+  --color-overlay: #ffffff;
+  --color-overlay-foreground: #0d0f0e;
+
   --color-muted: #f6f7f7;
   --color-muted-foreground: #717975;
+  --color-secondary: #eceeed;
+  --color-secondary-foreground: #282c2a;
   --color-accent: #eafaec;
   --color-accent-foreground: #1c7d25;
+
+  --color-border: #dde1df;
   --color-input: #dde1df;
-  --color-ring: #25a732;
+
+  /* ── Brand ─────────────────────────────────────────────────────────────── */
+  --color-primary: #2ed13e;
+  --color-primary-foreground: #06210a;
+
+  /* Focus ring carries its alpha IN THE TOKEN, not at the call site. Every
+     primitive that reaches for `ring-ring` gets the soft ring for free; a
+     careless call-site cannot reintroduce the 100%-emerald shout that made
+     every field and button scream. */
+  --color-ring: rgb(37 167 50 / 0.5);
+
+  /* ── Semantic states ───────────────────────────────────────────────────── */
   --color-destructive: #dc2626;
   --color-destructive-foreground: #ffffff;
-  --color-warning-foreground: #0d0f0e;
-  --color-info-foreground: #ffffff;
+  --color-success: #25a732;
   --color-success-foreground: #ffffff;
+  --color-warning: #f59e0b;
+  --color-warning-foreground: #0d0f0e;
+  --color-info: #2563eb;
+  --color-info-foreground: #ffffff;
+
+  /* ── Payment brand marks (locked to the vendors' own colours) ──────────── */
+  --color-brand-mpesa: #52b44b;
+  --color-brand-paypal: #00457c;
+  /* PayPal's canonical button gold. Theme-agnostic: the gold button carries its
+     own background, so the blue mark stays legible in both themes. */
+  --color-brand-paypal-gold: #ffc439;
+
+  /* ── Condition hues (domain tokens — the grading scale, not decoration) ── */
+  --color-badge-new: #0d9488;
+  --color-badge-premium: #7c3aed;
+  --color-badge-excellent: #22c55e;
+  --color-badge-good: #0284c7;
+  --color-badge-acceptable: #d97706;
+  --color-badge-for-parts: #64748b;
+
+  /* ── Translucent surface (the PillDock material) ───────────────────────────
+     Kept deliberately. Floating chrome that lets content read through it is a
+     real pattern here — the hero carousel controls and the account tabs dock.
+     It is consumed by ONE particle, not sprayed as a utility family. */
+  --color-glass: rgb(255 255 255 / 0.7);
+  --color-glass-border: rgb(255 255 255 / 0.2);
+  --color-glass-hover: rgb(255 255 255 / 0.85);
+
+  /* ── Charts & sidebar ──────────────────────────────────────────────────── */
   --color-chart-1: #2ed13e;
   --color-chart-2: #2563eb;
   --color-chart-3: #f59e0b;
@@ -145,41 +121,61 @@
   --color-sidebar-accent-foreground: #1c7d25;
   --color-sidebar-primary: #25a732;
   --color-sidebar-primary-foreground: #ffffff;
-  --color-sidebar-ring: #25a732;
+  --color-sidebar-ring: rgb(37 167 50 / 0.5);
 
-  /* Maia base radius (controls = 12px / 0.75rem). */
-  --radius: 0.75rem;
+  /* ── Typography ────────────────────────────────────────────────────────── */
+  --font-sans: var(--font-inter);
+  --font-heading: var(--font-plus-jakarta, var(--font-sans));
+
+  /* ── Shape — Pedie's premium scale (DESIGN.md) ─────────────────────────────
+     Deliberately NOT coss's tighter 12px base: the generous radii are
+     load-bearing for the premium feel. base 16 controls, 24 cards, 40 sections. */
+  --radius: 1rem;
+  --radius-3xl: 24px;
+  --radius-4xl: 40px;
 }
 
-/* =========================================
-   3. DARK MODE OVERRIDES
-   ========================================= */
+/* ============================================================================
+   DARK — true-black canvas with a real elevation ramp.
+   The ramp is the contract, not a suggestion: a popover only ~5% off the canvas
+   is why toasts and dropdowns used to read as transparent, and a 5%-opacity
+   shadow cannot rescue that on black.
+   ============================================================================ */
 .dark {
-  /* Surfaces & Text */
   --color-background: #000000;
-  --color-surface: #121214;
-  --color-surface-variant: #1c1c1e;
-  --color-surface-sunken: #1c1c1e;
+  --color-foreground: #f7f8f8;
+  --color-card: #0d0f0e;
+  --color-card-foreground: #f7f8f8;
+  --color-popover: #16181a;
+  --color-popover-foreground: #f7f8f8;
+  --color-overlay: #1e2022;
+  --color-overlay-foreground: #f7f8f8;
 
-  --color-border: #222226;
+  --color-muted: #161917;
+  --color-muted-foreground: #9aa19d;
+  --color-secondary: #161917;
+  --color-secondary-foreground: #eceeed;
+  --color-accent: #0c2410;
+  --color-accent-foreground: #82e38b;
 
-  --color-ink: #f5f5f7;
-  --color-ink-muted: #86868b;
+  --color-border: #282c2a;
+  --color-input: #282c2a;
 
-  --color-primary: #4ade80;
-  --color-on-primary: #ffffff;
+  --color-primary: #2ed13e;
+  --color-primary-foreground: #06210a;
+  --color-ring: rgb(46 209 62 / 0.5);
 
-  /* Status Colors — Brighter dark-mode variants */
+  /* Brighter state variants for legibility on the dark canvas. */
+  --color-destructive: #ef4444;
+  --color-destructive-foreground: #f7f8f8;
   --color-success: #4ade80;
-  --color-success-bg: rgba(34, 197, 94, 0.1);
-  --color-error: #f87171;
-  --color-error-bg: rgba(220, 38, 38, 0.1);
+  --color-success-foreground: #06210a;
   --color-warning: #fbbf24;
-  --color-warning-bg: rgba(217, 119, 6, 0.1);
+  --color-warning-foreground: #0d0f0e;
   --color-info: #60a5fa;
-  --color-info-bg: rgba(37, 99, 235, 0.1);
+  --color-info-foreground: #0d0f0e;
 
-  /* Condition Badges — Brighter variants for dark mode */
+  /* Condition hues — brighter stops so the grading scale stays readable. */
   --color-badge-new: #14b8a6;
   --color-badge-premium: #a78bfa;
   --color-badge-excellent: #4ade80;
@@ -187,31 +183,14 @@
   --color-badge-acceptable: #fbbf24;
   --color-badge-for-parts: #94a3b8;
 
-  /* Glass Tokens */
-  --color-glass: rgba(15, 17, 23, 0.9);
-  --color-glass-border: rgba(255, 255, 255, 0.08);
-  --color-glass-hover: rgba(15, 17, 23, 0.95);
+  /* Translucent surface: tinted from the ELEVATION ramp, not the old legacy
+     navy. `rgba(15,17,23,.9)` was pre-rebrand `#0f1117` at 90% opacity, which
+     on a true-black canvas rendered the dock as a flat grey slab instead of
+     glass. Lower opacity + the overlay hue keeps it actually translucent. */
+  --color-glass: rgb(30 32 34 / 0.72);
+  --color-glass-border: rgb(255 255 255 / 0.08);
+  --color-glass-hover: rgb(30 32 34 / 0.85);
 
-  /* Unified contract — dark values for the new semantic names. Storefront does
-     not reference these; the admin does. (primary-foreground, warning-foreground
-     and chart-* are theme-agnostic and carry over from the light values.) */
-  --color-foreground: #f7f8f8;
-  --color-card: #0d0f0e;
-  --color-card-foreground: #f7f8f8;
-  --color-popover: #0d0f0e;
-  --color-popover-foreground: #f7f8f8;
-  --color-secondary: #161917;
-  --color-secondary-foreground: #eceeed;
-  --color-muted: #161917;
-  --color-muted-foreground: #9aa19d;
-  --color-accent: #0c2410;
-  --color-accent-foreground: #82e38b;
-  --color-input: #282c2a;
-  --color-ring: #2ed13e;
-  --color-destructive: #ef4444;
-  --color-destructive-foreground: #f7f8f8;
-  --color-info-foreground: #0d0f0e;
-  --color-success-foreground: #06210a;
   --color-sidebar: #0d0f0e;
   --color-sidebar-foreground: #eceeed;
   --color-sidebar-border: #282c2a;
@@ -219,53 +198,15 @@
   --color-sidebar-accent-foreground: #82e38b;
   --color-sidebar-primary: #2ed13e;
   --color-sidebar-primary-foreground: #06210a;
-  --color-sidebar-ring: #2ed13e;
+  --color-sidebar-ring: rgb(46 209 62 / 0.5);
 }
 
-/* =========================================
-   UNIFIED CONTRACT — admin scope (transition bridge).
-   Self-contains all Maia primitive expectations and status-badge fills
-   so /elpida operates as a pure chromatic system without leaking into
-   or inheriting from the legacy storefront.
-   ========================================= */
-.elpida {
-  --color-background: #ffffff;
-  --color-border: #dde1df;
-  --color-primary: #2ed13e;
-  --color-ring: #25a732; /* Solid 100% emerald for WCAG AA focus */
+/* ============================================================================
+   UTILITIES
+   ============================================================================ */
 
-  /* Status & Badge Bridge — Light Mode Fills (15% tint equivalent) */
-  --color-success: #25a732;
-  --color-success-bg: #eafaec;
-  --color-warning: #f59e0b;
-  --color-warning-bg: #fef3c7;
-  --color-info: #2563eb;
-  --color-info-bg: #eff6ff;
-  --color-error: #dc2626;
-  --color-error-bg: #fef2f2;
-}
-
-.dark .elpida {
-  --color-background: #000000;
-  --color-border: #282c2a;
-  --color-primary: #2ed13e;
-  --color-ring: #2ed13e; /* Brighter 100% emerald for dark OLED canvas */
-
-  /* Status & Badge Bridge — Dark Mode Fills (20% tint over pure black) */
-  --color-success: #4ade80;
-  --color-success-bg: rgba(46, 209, 62, 0.15);
-  --color-warning: #fbbf24;
-  --color-warning-bg: rgba(245, 158, 11, 0.15);
-  --color-info: #60a5fa;
-  --color-info-bg: rgba(37, 99, 235, 0.15);
-  --color-error: #f87171;
-  --color-error-bg: rgba(239, 68, 68, 0.15);
-}
-
-/* =========================================
-   4. TAILWIND v4 UTILITIES
-   ========================================= */
-
+/* Focus ring for the rare element that is not a primitive (the primitives use
+   Tailwind's `ring-*` directly). Alpha comes from the token. */
 @utility focus-ring {
   outline: none;
   &:focus-visible {
@@ -273,58 +214,13 @@
   }
 }
 
+/* The translucent material. ONE utility, down from five (`glass`,
+   `glass-search`, `glass-depth`, `glass-footer`, `glass-inverse` — three of
+   which had a single call-site each). Consumed by the PillDock particle. */
 @utility glass {
   background: var(--color-glass);
   backdrop-filter: blur(24px) saturate(150%);
   border: 1px solid var(--color-glass-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
-
-  .dark & {
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  }
-}
-
-@utility glass-search {
-  background: var(--color-glass);
-  backdrop-filter: blur(24px) saturate(150%);
-  border: 1px solid var(--color-glass-border);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.06);
-
-  .dark & {
-    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
-  }
-}
-
-@utility glass-depth {
-  background: var(--color-glass);
-  backdrop-filter: blur(24px) saturate(150%);
-  border-bottom: 1px solid var(--color-glass-border);
-  box-shadow:
-    0 4px 12px rgba(0, 0, 0, 0.05),
-    0 1px 3px rgba(0, 0, 0, 0.08);
-
-  .dark & {
-    box-shadow:
-      0 4px 12px rgba(0, 0, 0, 0.3),
-      0 1px 3px rgba(0, 0, 0, 0.2);
-  }
-}
-
-@utility glass-footer {
-  border-top: 1px solid var(--color-border);
-  box-shadow: 0 -4px 20px rgba(34, 197, 94, 0.08);
-
-  .dark & {
-    box-shadow: 0 -4px 20px rgba(34, 197, 94, 0.15);
-  }
-}
-
-@utility glass-inverse {
-  background: rgba(0, 0, 0, 0);
-  backdrop-filter: blur(24px) saturate(150%);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  color: #f5f5f7;
 }
 
 @utility hide-scrollbar {
@@ -334,10 +230,7 @@
   }
 }
 
-@utility hot-deals-timer {
-  color: var(--color-warning);
-}
-
+/* Page gutter + max width. Applied by every route shell. */
 @utility pedie-container {
   margin-left: auto;
   margin-right: auto;
@@ -355,9 +248,10 @@
     max-width: 1280px;
   }
 }
-/* =========================================
-   5. BASE STYLES
-   ========================================= */
+
+/* ============================================================================
+   BASE
+   ============================================================================ */
 
 body {
   background-color: var(--color-background);
@@ -367,18 +261,8 @@ body {
     color 0.2s ease;
 }
 
-/* Footer accordion: always expanded on desktop */
-@media (min-width: 768px) {
-  .footer-accordion ul {
-    max-height: 500px !important;
-    overflow: visible !important;
-  }
-  .footer-accordion button {
-    pointer-events: none;
-  }
-}
-
-/* Reduced motion support */
+/* Reduced motion. Covers both layers of the motion split: CSS transitions on
+   primitive `data-state`, and content choreography from `src/lib/motion.ts`. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -14,7 +14,7 @@ export function DashboardHero({ profile }: DashboardHeroProps) {
   const memberSince = formatMemberSince(profile?.created_at)
 
   return (
-    <HeroShell background={<HeroPattern />} className='h-56 bg-dark-base'>
+    <HeroShell background={<HeroPattern />} className='h-56 bg-neutral-950'>
       <div className='absolute bottom-0 left-0 p-6 md:p-8 flex items-end gap-6 z-20 text-foreground'>
         <div className='rounded-full border-4 border-background bg-background overflow-hidden flex items-center justify-center shadow-xl'>
           <Identicon seed={seed} size={80} />

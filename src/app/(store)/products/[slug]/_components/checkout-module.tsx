@@ -135,7 +135,7 @@ export function CheckoutModule({
               className={`text-[10px] md:text-xs font-bold uppercase tracking-widest mt-0.5 ${
                 stickyPricing.badgeType === "flash_sale" ||
                 stickyPricing.badgeType === "deal"
-                  ? "text-error"
+                  ? "text-destructive"
                   : "text-success"
               }`}
             >

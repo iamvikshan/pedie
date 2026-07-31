@@ -14,7 +14,7 @@ export function Alert({
 
   const variants = {
     success: "bg-success/15 text-success",
-    error: "bg-destructive/15 text-error",
+    error: "bg-destructive/15 text-destructive",
     warning: "bg-warning/15 text-warning",
     info: "bg-info/15 text-info",
   }

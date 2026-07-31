@@ -46,7 +46,7 @@ export function CountdownTimer({ endsAt }: CountdownTimerProps) {
   if (timeLeft === "EXPIRED") return null
 
   return (
-    <span className='rounded-full bg-destructive/15 px-3 py-1 text-xs font-black tracking-wider text-error animate-pulse'>
+    <span className='rounded-full bg-destructive/15 px-3 py-1 text-xs font-black tracking-wider text-destructive animate-pulse'>
       {timeLeft}
     </span>
   )

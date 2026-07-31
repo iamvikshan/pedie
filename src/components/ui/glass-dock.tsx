@@ -20,7 +20,7 @@ export function GlassDock({
   density = "normal",
   ...props
 }: GlassDockProps) {
-  const variantClass = variant === "inverse" ? "glass-inverse" : "glass"
+  const variantClass = variant === "inverse" ? "glass text-neutral-50" : "glass"
 
   // Minimal default layout (breaking): no padding/gap/shadow unless pill is true.
   const densityGap =
