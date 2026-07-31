@@ -7,5 +7,4 @@ import { createClient } from "@lib/supabase/client"
  * `authorize()`) is the authoritative row gate — Refine never sees more than the
  * caller's role allows.
  */
-// @ts-expect-error TS2445 Property rest is protected and only accessible within class SupabaseClient and its subclasses.
 export const dataProvider = supabaseDataProvider(createClient())
