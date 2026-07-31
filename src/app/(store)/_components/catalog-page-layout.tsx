@@ -3,7 +3,7 @@
 import { useState, useCallback } from "react"
 import { IconFilter, IconLoader2 } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
-import { GlassDrawer } from "@components/ui/glass-drawer"
+import { DrawerShell } from "@components/particles/drawer-shell"
 import { CatalogGrid } from "@/app/(store)/_components/catalog-grid"
 import { PublicVwStorefrontPlpRow, PublicCategoriesRow } from "@schemas/supazod"
 import { useFilterStore } from "@/store/filterStore"
@@ -117,7 +117,7 @@ export function CatalogPageLayout({
         )}
       </div>
 
-      <GlassDrawer
+      <DrawerShell
         isOpen={isFiltersOpen}
         onClose={closeFilters}
         side='left'
@@ -128,7 +128,7 @@ export function CatalogPageLayout({
         }
       >
         <div className='pb-10'>{sidebar}</div>
-      </GlassDrawer>
+      </DrawerShell>
     </>
   )
 }

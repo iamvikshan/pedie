@@ -16,7 +16,7 @@ import {
   IconArrowRight,
 } from "@tabler/icons-react"
 import { Logo } from "@components/ui/logo"
-import { GlassDrawer } from "@components/ui/glass-drawer"
+import { DrawerShell } from "@components/particles/drawer-shell"
 import { UserEntryLink } from "@/app/(store)/_components/user-entry-link"
 import { accordionTransition, accordionVariants } from "@lib/motion"
 import { PublicCategoriesRow, PublicBrandsRow } from "@schemas/supazod"
@@ -42,7 +42,7 @@ export function MobileDrawer({
   )
 
   return (
-    <GlassDrawer
+    <DrawerShell
       isOpen={isOpen}
       onClose={onClose}
       side='bottom'
@@ -147,7 +147,7 @@ export function MobileDrawer({
           </div>
         </div>
       )}
-    </GlassDrawer>
+    </DrawerShell>
   )
 }
 

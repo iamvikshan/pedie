@@ -428,6 +428,34 @@
    competing utility, so it is set unconditionally and is tunable here alone —
    which is the global control @tabler/icons-react itself does not provide
    (tabler/tabler-icons#1501 is still open). */
+/* Default border and outline colour. LOAD-BEARING, do not delete.
+
+   Tailwind v4 defaults `border-color` to `currentColor`, so a bare `border`
+   utility draws in the TEXT colour — near-black in light, near-white in dark.
+   That is a harsh outline, not an edge, and it is why the migrated UI read as
+   "outlined": the drawer's own `border-l` measured `rgb(13 15 14)` in light and
+   `rgb(247 248 248)` in dark instead of `--color-border`.
+
+   The shadcn/coss `style` registry item ships exactly this rule
+   (`@layer base { * { @apply border-border outline-ring/50 } }`), and every coss
+   primitive is written assuming it — drawer, dialog, tooltip, menu, card, input
+   and select all use a bare `border`. We never install that item, because it
+   would also overwrite our palette and radius, so the rule has to live here.
+
+   `outline-color` takes `--color-ring` directly rather than coss's `ring/50`:
+   our ring token already carries its alpha (see the note in `@theme`), so
+   re-applying 50% would halve it twice. */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-border);
+    outline-color: var(--color-ring);
+  }
+}
+
 @layer base {
   .tabler-icon:not([class*="size-"]):not([class*="h-"]):not([class*="w-"]) {
     width: 1em;

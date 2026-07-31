@@ -8,7 +8,7 @@ import { buttonVariants } from "@components/ui/button-variants"
 import Link from "next/link"
 import { cn } from "@utils/cn"
 import { IconShoppingBag, IconGhost2 } from "@tabler/icons-react"
-import { GlassDrawer } from "@components/ui/glass-drawer"
+import { DrawerShell } from "@components/particles/drawer-shell"
 import type { z } from "@schemas/supazod"
 import type { publicVwStorefrontBagItemsRowSchema } from "@schemas/supazod"
 import type { ActiveBag } from "@data/orders"
@@ -35,11 +35,10 @@ export function BagDrawer({ bags }: BagDrawerProps) {
   )
 
   return (
-    <GlassDrawer
+    <DrawerShell
       isOpen={isOpen}
       onClose={closeBagDrawer}
       side={side}
-      dragToDismiss={isMobile}
       header={
         <h2 className='flex items-center gap-2 text-xl font-extrabold text-foreground tracking-tight'>
           <IconShoppingBag className='size-6 text-primary' />
@@ -97,6 +96,6 @@ export function BagDrawer({ bags }: BagDrawerProps) {
           ))}
         </div>
       )}
-    </GlassDrawer>
+    </DrawerShell>
   )
 }
