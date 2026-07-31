@@ -418,6 +418,12 @@
         "react-perf/jsx-no-new-function-as-prop": "off",
         "react-perf/jsx-no-new-object-as-prop": "off",
         "react-perf/jsx-no-new-array-as-prop": "off",
+        // A test double routinely stubs a method the subject never calls —
+        // `setPageSize: () => {}` in a refine mock documents the shape of the
+        // API it stands in for. Requiring a body just invites a fake one.
+        // NOTE: the configured id is the `typescript/` variant (see rules
+        // above); switching off `eslint/no-empty-function` here does nothing.
+        "typescript/no-empty-function": "off",
       },
     },
     // Next.js OG images and icons are rendered by Satori, which does not
