@@ -1,46 +1,64 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useRef, useState } from "react"
 import type { SyntheticEvent } from "react"
-import { IconSearch, IconLoader2 } from "@tabler/icons-react"
+import { IconSearch } from "@tabler/icons-react"
 import { useDebouncedCallback } from "use-debounce"
 import Image from "next/image"
-import { GlassPopout } from "@/app/(store)/_components/glass-popout"
 import { publicGetSearchSuggestionsReturnsSchema } from "@schemas/supazod"
 import type { PublicGetSearchSuggestionsReturns } from "@schemas/supazod"
 import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group"
-import { Button } from "@/components/ui/button"
+  Autocomplete,
+  AutocompleteInput,
+  AutocompleteItem,
+  AutocompleteList,
+  AutocompletePopup,
+  AutocompleteStatus,
+} from "@components/ui/autocomplete"
+import { Spinner } from "@components/ui/spinner"
 import { cn } from "@utils/cn"
+
+type Suggestion = PublicGetSearchSuggestionsReturns[number]
 
 type SearchBarProps = {
   defaultExpanded?: boolean
 }
 
+/** Below this, suggestions are noise and the request is not worth making. */
+const MIN_QUERY = 2
+
+/**
+ * Product search.
+ *
+ * This used to hand-roll a combobox: a roving `activeIndex`, its own
+ * ArrowUp/ArrowDown/Enter/Escape switch, a `scrollIntoView` effect to keep the
+ * active row visible, `aria-activedescendant`/`aria-expanded`/`aria-controls`
+ * wired by hand, and a 200ms blur timeout with `onMouseDown` +
+ * `preventDefault` so that clicking a suggestion beat the input's own blur.
+ * Roughly 150 lines existed to reimplement what Base UI's Autocomplete does,
+ * and the blur race in particular is the kind of thing that works until it
+ * doesn't.
+ *
+ * Base UI owns all of that now. What stays ours is the part that is actually
+ * ours: the debounced server query, the mobile collapse, and where a selection
+ * navigates to.
+ */
 export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
   const [isExpanded, setIsExpanded] = useState(defaultExpanded)
   const [query, setQuery] = useState("")
-  const [suggestions, setSuggestions] =
-    useState<PublicGetSearchSuggestionsReturns>([])
-  const [showDropdown, setShowDropdown] = useState(false)
-  const [activeIndex, setActiveIndex] = useState(-1)
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [isLoading, setIsLoading] = useState(false)
+  const [failed, setFailed] = useState(false)
 
   const router = useRouter()
   const inputRef = useRef<HTMLInputElement>(null)
-  const dropdownRef = useRef<HTMLUListElement>(null)
-  const blurTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const fetchSuggestions = useDebouncedCallback(async (q: string) => {
-    if (q.length < 2) {
+    if (q.length < MIN_QUERY) {
       setSuggestions([])
-      setShowDropdown(false)
       setIsLoading(false)
+      setFailed(false)
       return
     }
 
@@ -49,15 +67,13 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
         `/api/search/suggestions?q=${encodeURIComponent(q)}`,
       )
       if (res.ok) {
-        const data = publicGetSearchSuggestionsReturnsSchema.parse(
-          await res.json(),
+        setSuggestions(
+          publicGetSearchSuggestionsReturnsSchema.parse(await res.json()),
         )
-        setSuggestions(data)
-        setShowDropdown(data.length > 0)
-        setActiveIndex(-1)
+        setFailed(false)
       } else {
         setSuggestions([])
-        setShowDropdown(false)
+        setFailed(true)
       }
     } catch (error) {
       console.error({
@@ -69,7 +85,7 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
         },
       })
       setSuggestions([])
-      setShowDropdown(false)
+      setFailed(true)
     } finally {
       setIsLoading(false)
     }
@@ -78,12 +94,10 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
   const navigateToSearch = useCallback(
     (searchQuery: string) => {
       const trimmed = searchQuery.trim()
-      if (trimmed) {
-        setShowDropdown(false)
-        setSuggestions([])
-        inputRef.current?.blur()
-        router.push(`/search?q=${encodeURIComponent(trimmed)}`)
-      }
+      if (!trimmed) return
+      setSuggestions([])
+      inputRef.current?.blur()
+      router.push(`/search?q=${encodeURIComponent(trimmed)}`)
     },
     [router],
   )
@@ -96,89 +110,27 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
     [query, navigateToSearch],
   )
 
-  const handleInputChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const value = e.target.value
+  // Base UI drives the input's value through the Root, so this is the single
+  // place text changes — no separate onChange on the input itself.
+  const handleValueChange = useCallback(
+    (value: string) => {
       setQuery(value)
-
-      if (value.length >= 2) {
-        setIsLoading(true)
-      } else {
-        setIsLoading(false)
-      }
-
+      setIsLoading(value.length >= MIN_QUERY)
       void fetchSuggestions(value)
     },
     [fetchSuggestions],
   )
 
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent<HTMLInputElement>) => {
-      if (!showDropdown || suggestions.length === 0) return
-
-      switch (e.key) {
-        case "ArrowDown":
-          e.preventDefault()
-          setActiveIndex(prev => (prev < suggestions.length - 1 ? prev + 1 : 0))
-          break
-        case "ArrowUp":
-          e.preventDefault()
-          setActiveIndex(prev => (prev > 0 ? prev - 1 : suggestions.length - 1))
-          break
-        case "Enter":
-          e.preventDefault()
-          if (activeIndex >= 0 && activeIndex < suggestions.length) {
-            const s = suggestions[activeIndex]
-            if (s) {
-              navigateToSearch(s.name)
-            }
-          } else {
-            navigateToSearch(query)
-          }
-          break
-        case "Escape":
-          setShowDropdown(false)
-          setActiveIndex(-1)
-          break
-      }
-    },
-    [showDropdown, suggestions, activeIndex, query, navigateToSearch],
-  )
-
-  useEffect(() => {
-    if (activeIndex >= 0 && dropdownRef.current) {
-      const item = dropdownRef.current.children[activeIndex] as
-        | HTMLElement
-        | undefined
-      if (!item) return
-      item.scrollIntoView({ block: "nearest" })
-    }
-  }, [activeIndex])
-
   const handleFocus = useCallback(() => {
     setIsExpanded(true)
   }, [])
 
-  const handleBlur = useCallback(
-    (e: React.FocusEvent<HTMLInputElement>) => {
-      const relatedTarget = e.relatedTarget as HTMLElement | null
-      if (relatedTarget?.closest("form") === e.currentTarget.closest("form")) {
-        return
-      }
-      if (relatedTarget?.closest("[data-suggestions]")) {
-        return
-      }
-      if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current)
-      blurTimeoutRef.current = setTimeout(() => {
-        if (!query && !defaultExpanded) setIsExpanded(false)
-        setShowDropdown(false)
-      }, 200)
-    },
-    [query, defaultExpanded],
-  )
-
-  const handleButtonClick = useCallback(
-    (e: React.MouseEvent<HTMLButtonElement>) => {
+  // On narrow screens the field is collapsed to an icon, so the first click
+  // expands it and focuses rather than falling through to the (still hidden)
+  // input. Typed against the INPUT element: the control used to be a separate
+  // submit button in an addon, and it is the input itself now.
+  const handleCollapsedClick = useCallback(
+    (e: React.MouseEvent<HTMLInputElement>) => {
       if (!isExpanded) {
         e.preventDefault()
         setIsExpanded(true)
@@ -188,162 +140,113 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
     [isExpanded],
   )
 
-  const handleCloseDropdown = useCallback(() => {
-    setShowDropdown(false)
-  }, [])
+  // Only worth a popup once the query is long enough to have asked the server.
+  const showPopup = query.length >= MIN_QUERY
+
+  let status = `${suggestions.length.toString()} result${suggestions.length === 1 ? "" : "s"}`
+  if (isLoading) status = "Searching…"
+  else if (failed) status = "Could not load suggestions."
+  else if (suggestions.length === 0) status = `Nothing matching “${query}”.`
 
   return (
-    <div
-      className={cn(
-        "relative flex w-full items-center transition-all",
-        showDropdown && "z-50",
-      )}
-    >
+    <div className='relative flex w-full items-center transition-all'>
       <form onSubmit={handleSubmit} className='w-full'>
-        <InputGroup
-          className={cn(
-            "overflow-hidden backdrop-blur-xl transition-all duration-300 h-10 rounded-full border border-border bg-card/80",
-            isExpanded ? "w-full" : "w-10 lg:w-full lg:max-w-lg",
-            showDropdown && "shadow-lg",
-          )}
+        {/* `filter={null}` because the SERVER already filtered. Left on, Base UI
+            would filter the returned rows again by label and hide matches the
+            query only reaches through a synonym or a spec. */}
+        <Autocomplete
+          items={suggestions}
+          value={query}
+          onValueChange={handleValueChange}
+          filter={null}
         >
-          <InputGroupAddon align='inline-start' className='pl-3 pr-1'>
-            <InputGroupButton
-              type='submit'
-              variant='ghost'
-              size='icon-xs'
-              onClick={handleButtonClick}
-              aria-label='Search'
-              className='text-muted-foreground hover:text-primary transition-colors lg:pointer-events-none'
-            >
-              {isLoading ? (
-                <IconLoader2 className='size-4 animate-spin text-primary' />
-              ) : (
-                <IconSearch className='size-4' />
-              )}
-            </InputGroupButton>
-          </InputGroupAddon>
-          <InputGroupInput
+          <AutocompleteInput
             ref={inputRef}
             type='search'
             placeholder='Search for devices...'
             aria-label='Search devices'
-            aria-autocomplete='list'
-            aria-expanded={showDropdown && suggestions.length > 0}
-            aria-controls={
-              showDropdown && suggestions.length > 0
-                ? "search-suggestions"
-                : undefined
-            }
-            aria-activedescendant={
-              activeIndex >= 0 ? `search-suggestion-${activeIndex}` : undefined
-            }
-            value={query}
-            onChange={handleInputChange}
-            onKeyDown={handleKeyDown}
-            onBlur={handleBlur}
             onFocus={handleFocus}
+            startAddon={
+              isLoading ? (
+                <Spinner className='size-4 text-primary' />
+              ) : (
+                <IconSearch
+                  className='size-4 text-muted-foreground'
+                  aria-hidden='true'
+                />
+              )
+            }
+            // Height comes from `size`, NOT a className. The class lands on the
+            // outer control while the inner input keeps its own height, so an
+            // `h-10` here silently did nothing and the field rendered 10px
+            // shorter than designed. coss sizes controls on half steps (`lg` is
+            // 38px) so a bordered field optically matches a button.
+            size='lg'
             className={cn(
-              "pr-2",
-              isExpanded
-                ? "opacity-100"
-                : "sr-only lg:not-sr-only lg:opacity-100",
+              "rounded-full border border-border bg-card/80 backdrop-blur-xl transition-all duration-300",
+              isExpanded ? "w-full" : "w-10 lg:w-full lg:max-w-lg",
             )}
-            tabIndex={0}
+            onClick={handleCollapsedClick}
           />
-        </InputGroup>
-      </form>
 
-      <GlassPopout
-        isOpen={showDropdown && suggestions.length > 0}
-        onClose={handleCloseDropdown}
-        withOverlay={true}
-        className='top-full left-0 right-0 mt-3 w-full origin-top'
-      >
-        <ul
-          ref={dropdownRef}
-          id='search-suggestions'
-          aria-label='Search suggestions'
-          data-suggestions
-          className='max-h-80 w-full overflow-y-auto p-2 hide-scrollbar'
-        >
-          {suggestions.map((s, i) => (
-            <SuggestionItem
-              key={s.id}
-              s={s}
-              index={i}
-              activeIndex={activeIndex}
-              onSelect={navigateToSearch}
-              onHover={setActiveIndex}
-            />
-          ))}
-        </ul>
-      </GlassPopout>
+          {showPopup && (
+            <AutocompletePopup
+              aria-busy={isLoading || undefined}
+              className='w-(--anchor-width)'
+            >
+              <AutocompleteStatus>{status}</AutocompleteStatus>
+              <AutocompleteList className='max-h-80'>
+                {(item: Suggestion) => (
+                  <SuggestionRow
+                    key={item.id}
+                    item={item}
+                    onSelect={navigateToSearch}
+                  />
+                )}
+              </AutocompleteList>
+            </AutocompletePopup>
+          )}
+        </Autocomplete>
+      </form>
     </div>
   )
 }
 
-type SuggestionItemProps = {
-  s: PublicGetSearchSuggestionsReturns[number]
-  index: number
-  activeIndex: number
-  onSelect: (value: string) => void
-  onHover: (index: number) => void
-}
-
-function SuggestionItem({
-  s,
-  index,
-  activeIndex,
+/**
+ * One suggestion.
+ *
+ * Previously a `Button` stretched with `w-full … h-auto`, which tripped both the
+ * stretched-button and button-as-container rules and had to re-implement its own
+ * selected styling. `AutocompleteItem` is the real listbox option: it carries
+ * `data-highlighted` for keyboard and pointer alike, and its `onClick` fires for
+ * a pointer press AND for Enter on the highlighted row, so selection needs one
+ * handler rather than two paths that can disagree.
+ */
+function SuggestionRow({
+  item,
   onSelect,
-  onHover,
-}: SuggestionItemProps) {
-  const isSelected = index === activeIndex
-
-  const handleMouseDown = useCallback(
-    (e: React.MouseEvent) => {
-      e.preventDefault()
-      onSelect(s.name)
-    },
-    [onSelect, s.name],
-  )
-
-  const handleMouseEnter = useCallback(() => {
-    onHover(index)
-  }, [onHover, index])
+}: {
+  item: Suggestion
+  onSelect: (value: string) => void
+}) {
+  const handleSelect = useCallback(() => {
+    onSelect(item.name)
+  }, [onSelect, item.name])
 
   return (
-    <li>
-      <Button
-        type='button'
-        variant='ghost'
-        id={`search-suggestion-${index}`}
-        aria-pressed={isSelected}
-        className={cn(
-          "flex w-full cursor-pointer items-center justify-start gap-3 rounded-xl px-4 py-3 text-sm transition-colors border-0 h-auto font-normal",
-          isSelected
-            ? "bg-primary text-primary-foreground shadow-xs"
-            : "text-foreground hover:bg-muted bg-transparent",
-        )}
-        onMouseDown={handleMouseDown}
-        onMouseEnter={handleMouseEnter}
-      >
-        <Image
-          src={s.image}
-          alt=''
-          width={36}
-          height={36}
-          className='size-9 shrink-0 rounded-lg object-contain'
-        />
-        <span
-          className={cn(
-            "font-semibold truncate",
-            isSelected ? "text-primary-foreground" : "text-foreground",
-          )}
-        >
-          {s.name}
-        </span>
-      </Button>
-    </li>
+    <AutocompleteItem
+      value={item}
+      onClick={handleSelect}
+      className='gap-3 rounded-xl px-3 py-2'
+    >
+      <Image
+        src={item.image}
+        alt=''
+        width={36}
+        height={36}
+        className='size-9 shrink-0 rounded-lg object-contain'
+      />
+      <span className='truncate font-semibold'>{item.name}</span>
+    </AutocompleteItem>
   )
 }
