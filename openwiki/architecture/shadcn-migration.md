@@ -2,11 +2,11 @@
 type: Reference
 title: shadcn Base UI Migration Plan
 description: >
-  Working plan for retiring Pedie's legacy UI primitives in favour of themed
-  shadcn Base UI components. Records what the bootstrap PR landed, the
-  per-primitive migration recipe, the remaining primitive inventory with
-  call-site counts, the API deltas that bite during a swap, and the definition
-  of done.
+  Corrected plan for moving Pedie's UI onto coss ui (Base UI) after the first
+  attempt was reverted. Records why it was reverted, the locked token decisions,
+  the particle-to-surface map, the gaps coss does not cover (deferred, to be
+  built as first-party particles), the group scoping, and the guards that now
+  make the failure mode impossible to repeat.
 tags: [ui, shadcn, base-ui, primitives, migration, elpida, design-system]
 ---
 
@@ -41,7 +41,168 @@ banned in the same pass.
   be modified inline by callers. See §coss migration plan (supersedes §Full
   migration plan).
 
+- [2026-07-31] **First coss attempt REVERTED (`f4aa202`).** The adoption landed
+  the primitives but not the compositions. `src/components/**` and `src/app/**`
+  are back at `a5273a4`; the 31 files the attempt added were deleted. Kept,
+  because none of it is UI: the `get_or_create_bag` ambiguity migration,
+  `bun.lock`, `components.json` (the `@coss` registry wiring), and this page's
+  particle research. Superseded by §Corrected plan below, which is now the
+  single source of truth for this branch.
+
 ## Deferments
+
+- **First-party particles (coss has no equivalent — build in Group F).**
+  `PillDock` (translucent pill + buttons + page indicators; consumers are the
+  hero carousel controls and the account tabs dock), `Stepper` (checkout flow —
+  there is no stepper anywhere in the registry), `Gallery` (PDP images +
+  lightbox; nearest is `p-dialog-5`), `ProductCard`, `BagLineItem` (including
+  the grouped multi-unit stack, built as an **Accordion**), `FilterSidebar`,
+  `PriceDisplay`, `BrandMark` (M-Pesa / PayPal, brand-locked colours).
+- **`RAISE LOG` for the two bag migrations.** `bun guards` reports four unlogged
+  `RAISE EXCEPTION`s in `20260728035737` and `20260729155328`. Both are already
+  applied to prod, and migrations are forward-only, so the Principle-13 logging
+  lands as a **new** forward migration, not an edit to history.
+- **Emails stay literal.** `src/emails/**` keeps hex and its own `theme.ts`:
+  mail clients support neither CSS custom properties nor our primitives. It is
+  exempt from the token collapse and from the imposter rules by design.
+
+---
+
+## Corrected plan (locked 2026-07-31, supersedes every plan below)
+
+### Why the first attempt failed
+
+One failure mode, repeated: **a primitive was used as something it is not, then
+fought with `className`.**
+
+- `Radio` was used as a **card**. The coss `Radio` renders a fixed-size dot and
+  its own `Indicator` as its only child, so every caller child was discarded.
+  The PDP lost its condition labels, its per-condition prices and its colour
+  swatches. `a5273a4`'s own `RadioGroupItem` had been _more_ capable — it
+  branched on `children`, rendering rich children as a card and bare as a dot.
+- `Button` was used as a **card container** in `product-stack`. The Button base
+  carries `whitespace-nowrap`, which the call-site never overrode, so the
+  grouped bag row could not wrap, overflowed the drawer and painted over the
+  subtotal.
+- `Button` was used as a **brand button** in `paypal-payment` with fourteen
+  utility classes, beside a hand-rolled banner duplicating the feedback the
+  Button's own `loading` prop already provides.
+
+The root cause was **process, not taste**: primitives were adopted verbatim and
+call-sites re-pointed without checking that the existing composition still
+rendered. Nothing caught it. The guards in §Guards close that hole.
+
+A second, independent problem was mistaken for migration damage: `globals.css`
+was never assimilated. Three palettes coexist, `--color-border` has four
+competing definitions, `--ring` is 100% emerald, and dark `--popover` sits ~5%
+off a pure-black canvas. That is why outlines shouted, toasts looked transparent
+and the glass dock read as a grey slab. None of it was in the coss commits, so
+reverting alone would not have fixed any of it.
+
+### Locked token decisions
+
+| Decision       | Value                                                                                                                                           |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Focus ring     | emerald at ~50% alpha (coss convention `ring-ring/50`)                                                                                          |
+| Dark elevation | stepped ramp: `#000` canvas, `#0d0f0e` card, `#16181a` popover, `#1e2022` overlay                                                               |
+| Radii          | **Pedie's premium scale stays** (card 24, section 40, input 16, pill full). coss's `0.75rem` is not adopted                                     |
+| Glass          | kept, but promoted from a utility soup to the `PillDock` **particle**                                                                           |
+| Motion         | **CSS transitions for primitive `data-state`** (enter/exit), `motion.ts` for content choreography. Base UI cannot be driven by framer for state |
+| Icons          | migrate to `@tabler/icons-react`, retire `react-icons/tb`                                                                                       |
+
+**Icons — the honest reasoning.** `@tabler/icons-react` has _no_ global provider
+(`tabler/tabler-icons#1501` is open; the docs expose only per-icon
+`size`/`color`/`stroke`). `react-icons` actually _does_ ship one
+(`IconContext`). We migrate anyway, for reasons that hold: the coss CLI emits
+`@tabler/icons-react` natively via `iconLibrary: "tabler"`, so there is zero
+friction on every `add`; `stroke` is a real prop, so weight can vary
+(react-icons bakes `strokeWidth:"2"` into each icon and cannot); the first-party
+package stays current with 6000+ icons; and every SVG carries `.tabler-icon`, so
+"one config" is a single CSS rule. The dep is already in `package.json` with
+zero imports.
+
+### Particle-to-surface map
+
+Resolution ladder, unchanged: **coss particle → coss primitive → Base UI
+styled-to-match → first-party (last resort)**.
+
+| Surface                    | Particle                                                                           |
+| -------------------------- | ---------------------------------------------------------------------------------- |
+| PDP condition / storage    | `p-radio-group-4` (card style) — the fix the first attempt should have reached for |
+| PDP colour swatches        | `p-radio-group-6` (image cards)                                                    |
+| elpida orders table        | `p-table-8` (CardFrame + TanStack + sort + pagination)                             |
+| order status tabs          | `p-tabs-10` (count badges)                                                         |
+| status badges              | `p-badge-16/17/18` (dot + tone)                                                    |
+| status write control       | `p-select-14` (coloured-dot select)                                                |
+| search field + suggestions | `p-input-group-23` + `p-autocomplete-12` (async, debounced)                        |
+| command palette            | `p-command-1`                                                                      |
+| price facet                | `p-slider-7` (range)                                                               |
+| category facets            | `p-checkbox-group-3/4` (nested parents)                                            |
+| active filter chips        | `p-badge-20` (removable)                                                           |
+| catalog paging             | `p-pagination-3`                                                                   |
+| bag quantity               | `p-number-field-7`                                                                 |
+| coupon input               | `p-group-20` (input + inline button)                                               |
+| add-to-bag feedback        | `p-toast-5` (promise: pending → success/error)                                     |
+| signup password            | `p-input-group-26` (strength + toggle)                                             |
+| signin password            | `p-input-9` (toggle only)                                                          |
+| empty states               | `p-empty-1`                                                                        |
+| skeletons                  | `p-skeleton-1/2` — replaces all 49 hand-rolled `animate-pulse` blocks              |
+| bag + filter sheets        | `p-drawer-12` (Dialog on desktop, Drawer on mobile)                                |
+| breadcrumbs                | `p-breadcrumb-1/3`                                                                 |
+
+Gaps are listed in §Deferments and become first-party particles in Group F.
+
+### Group scoping
+
+Each group is independently shippable and ends green. **No group starts before
+its predecessor is signed off**, because each one is the substrate for the next.
+
+- **Group A — tokens.** Collapse `globals.css` to one token set: delete the
+  `.elpida` / `.dark .elpida` bridge, apply the ring alpha and the dark
+  elevation ramp, keep the premium radii, condition hues, brand colours and
+  ramps. Rewrite the six storefront files still on legacy colour names
+  (`auth-portal`, `condition-badge`, `grading-explainer`, `_account/dock`,
+  `app/layout`, `step-indicator`). `src/emails/**` is excluded. Nothing visual
+  is judged before this lands, because every primitive reads these values.
+- **Group B — icons.** `TbFoo` → `IconFoo` codemod across the 96 files, one
+  `.tabler-icon` CSS rule for global defaults, drop `react-icons`.
+- **Group C — primitives.** Adopt coss primitives one at a time. For each: build
+  it, migrate its call-sites, and **prove the composition still renders** with a
+  colocated test asserting caller children survive. That test is the gate the
+  first attempt lacked.
+- **Group D — particles.** Adopt the mapped particles above, replacing the
+  hand-rolled compositions they supersede.
+- **Group E — imposter sweep.** Drive the five imposter rules to zero: 49
+  skeletons, 19 stretched Buttons, 18 inline badges, 13 inline alerts, 11
+  stripped Buttons.
+- **Group F — first-party particles.** Build the §Deferments gaps, `PillDock`
+  first (it unblocks both the hero carousel and the account tabs dock).
+- **Group G — route sweep.** `(auth)` → `(checkout)` → `_account` → `(store)` →
+  `(elpida)` verify.
+- **Group H — final.** Zero legacy/glass/imposter findings, `react-icons`
+  removed, `ui/` holds only primitives, visual sign-off per surface against the
+  pre-migration reference deploy.
+
+### Guards
+
+`components/ui/**` is **reserved for primitives** — it is the one place allowed
+to build these patterns from scratch, including any colocated tests beside a
+primitive. Everywhere else, five rules in `scripts/oxlint-plugin-pedie.ts` make
+the imposters that caused this mess impossible to reintroduce quietly:
+
+| Rule                           | Catches                                                                  |
+| ------------------------------ | ------------------------------------------------------------------------ |
+| `pedie/no-inline-alert`        | status-tinted element standing in for `Alert`                            |
+| `pedie/no-inline-badge`        | rounded + small-text + filled element standing in for `Badge`            |
+| `pedie/no-inline-skeleton`     | `animate-pulse` standing in for `Skeleton`                               |
+| `pedie/no-stretched-button`    | `w-full`/`flex-1` on a Button (buttons size to content)                  |
+| `pedie/no-button-as-container` | `h-auto`/`p-0`/`block` dismantling a Button instead of picking a variant |
+
+`react/forbid-elements` additionally bans native `details`, `summary` and
+`dialog`. `src/emails/**` is exempt from all of them.
+
+The lint report **is** the migration worklist: CI is advisory by design, so each
+group closes its own findings rather than the whole board going red at once.
 
 ---
 

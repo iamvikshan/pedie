@@ -54,6 +54,18 @@ state:
 
 # ── Semantic tokens (what components reference). Value = [light, dark] ───────
 # CHANGELOG (frontmatter edits are prepended, newest-first):
+# - [2026-07-31] Token contract corrected after the first coss attempt was
+#   reverted (see openwiki/architecture/shadcn-migration.md §Corrected plan).
+#   Six locked decisions: (1) focus ring is emerald at ~50% ALPHA, not 100% —
+#   100% on 22 ring-using primitives is what made every outline shout;
+#   (2) dark gains a real stepped ELEVATION RAMP (#000 canvas / #0d0f0e card /
+#   #16181a popover / #1e2022 overlay) because popover sitting ~5% off the
+#   canvas is why toasts read as transparent; (3) RADII REVERT TO PEDIE'S
+#   PREMIUM SCALE — coss's tighter 12px base is NOT adopted; (4) glass is kept
+#   but promoted from a utility soup to the PillDock particle; (5) motion splits
+#   — CSS transitions own primitive data-state, motion.ts owns content;
+#   (6) icons move to @tabler/icons-react. globals.css collapses to ONE token
+#   set (three palettes currently coexist and border has four definitions).
 # - [2026-07-29] component layer pivoted to coss ui (Cal.com design system on
 #   @base-ui/react): primitives are final, radii adopted from coss, CSS to
 #   sinkhole only. See §Component Architecture.
@@ -135,17 +147,17 @@ typography:
     lineHeight: 1.5
 
 radius:
-  # [2026-07-29] Radius scale is now ADOPTED FROM COSS UI (Cal.com design
-  # system) — structure and geometry are theirs; color values remain ours.
-  # The tiers below are the contract; exact coss values are pinned at install
-  # (Group F) and recorded here. Applied consistently per pattern: desktop
-  # left/right sheets use coss's inset-with-rounded-corners treatment
-  # (@coss/p-sheet-2, sheet-with-inset); mobile sheets always bottom-sheet.
-  base: 12px # control radius — coss scale value pinned at install
-  card: 16px # container/card radius
-  section: 24px # section radius
-  sheet-inset: 16px # desktop sheet inset corner radius (coss p-sheet-2)
-  pill: 9999px # retained for true pills/badges
+  # [2026-07-31] PEDIE'S PREMIUM SCALE IS THE CONTRACT — superseding the
+  # 2026-07-29 note that adopted coss's scale. coss geometry (structure,
+  # composition, sheet treatments) is still ours to borrow, but its tighter
+  # 12px base reads utilitarian; Pedie's generous radii are load-bearing for
+  # the premium feel. Desktop left/right sheets keep coss's inset-with-rounded
+  # corners treatment; mobile sheets always bottom-sheet.
+  base: 16px # control radius (inputs, selects, buttons)
+  card: 24px # container/card radius
+  section: 40px # section radius
+  sheet-inset: 24px # desktop sheet inset corner radius
+  pill: 9999px # true pills and badges
 
 spacing:
   xs: 4px
@@ -222,10 +234,13 @@ muted surfaces.
 
 - **Light:** `background` pure white `#ffffff`; cards/popovers white, separated
   by `border` and subtle shadow.
-- **Dark:** `background` **true black `#000000`** (great on OLED); every raised
-  surface (cards, popovers, sidebar) sits on **near-black `#0d0f0e`→`#161917`**,
-  so elevation reads and there is no halation. Foreground is near-white
-  `#f7f8f8`, never pure white, to soften glare.
+- **Dark:** `background` **true black `#000000`** (great on OLED), and every
+  raised surface steps **up** an explicit ramp so elevation actually reads:
+  `card #0d0f0e` → `popover #16181a` → `overlay #1e2022`. The ramp is the
+  contract, not a suggestion — a popover only ~5% off the canvas is why toasts
+  and dropdowns previously looked transparent, and a 5%-opacity shadow cannot
+  rescue it on black. Foreground is near-white `#f7f8f8`, never pure white, to
+  soften glare.
 
 ### Semantic states
 
@@ -318,7 +333,9 @@ grade"_. Let the visual panel or table row provide the context.
 Focus indicators must maintain a **3:1 contrast ratio** against both light and
 dark canvases (WCAG 2.1 Success Criterion 1.4.11).
 
-- Always apply focus rings at **100% opacity**:
+- Focus rings use the brand emerald at **~50% alpha** (coss convention,
+  `ring-ring/50`). 100% opacity across 22 ring-using primitives is what made
+  every field and button shout; alpha keeps AA contrast without the glare:
   `focus-visible:ring-[3px] focus-visible:ring-ring` (or use the global
   `@utility focus-ring`).
 - **Never** apply opacity modifiers like `/50` to focus rings (`ring-ring/50`

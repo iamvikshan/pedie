@@ -1,6 +1,6 @@
 # Pedie — Master Execution Roadmap
 
-**Last Updated:** 2026-07-26  
+**Last Updated:** 2026-07-31  
 **Version line:** `v0.0.0-alpha.x` → `v0.0.1-beta.0` → `v0.0.1` (no `v1.0.0`
 planned) · **Shipped:** alpha.1, alpha.2 · **Active Priority 0:**
 **`v0.0.0-alpha.3` — Admin Back Office.**
@@ -51,18 +51,24 @@ the data boundary; **co-located tests**.
   write via the `set_order_status` RPC; **landed Refine** (core + supabase +
   nextjs-router + react-table + react-hook-form; `@ferdiunal/refine-shadcn`
   rejected, shadcn hand-written). IMEI-bound fulfilment deferred to Units.
-- [~] **Legacy-primitive ban → shadcn Base UI — IN PROGRESS** (branch
-  `feat/elpida-shadcn`; bootstrap landed: button/badge/select built, legacy
-  renamed `banned-*`, elpida migrated. Plan + remaining inventory:
-  `openwiki/architecture/shadcn-migration.md`.) (PR off `main` once #137 merges;
-  sits just below the review fixes, above the modules below). Base UI is
-  **LOCKED** as elpida's single headless system (shadcn's 2026 default;
-  v1-stable; one package). Build themed shadcn Base UI primitives (`button`,
-  `badge`, `select`, `card`, …) as elpida demands them; for each, rename the
-  storefront legacy to `banned-<name>.tsx` and repoint. Retire the lone
-  `@radix-ui/react-separator` dep (single-system). Standard tokens themed to our
-  palette; no-inline-primitive rule holds. Conventions land in `AGENTS.md` and
-  `DESIGN.md`; details in `admin.md` §Amendments.
+- [~] **UI migration to coss ui — RESTARTED, group-scoped** (branch
+  `feat/elpida-shadcn`). The first attempt was **reverted** (`f4aa202`): it
+  landed the primitives but not the compositions, and the failure mode was
+  always the same — a primitive used as something it is not, then fought with
+  `className`. `Radio` used as a card swallowed every child, so the PDP lost its
+  condition labels and per-condition prices; `Button` used as a card container
+  kept `whitespace-nowrap`, so the grouped bag row could not wrap and overflowed
+  the drawer. Reverting recovered craft rather than losing it: `a5273a4`'s own
+  `RadioGroupItem` had branched on `children`. Kept from the attempt: the
+  `get_or_create_bag` fix, the `@coss` registry wiring, and the particle
+  research. Now scoped into groups A–H — **A tokens** (one token set; three
+  palettes currently coexist and `border` has four definitions), **B icons**
+  (`@tabler/icons-react`), **C primitives** (each with a colocated test proving
+  caller children survive — the gate the first attempt lacked), **D particles**,
+  **E imposter sweep**, **F first-party particles** for the registry's gaps, **G
+  routes**, **H final**. Token decisions and the particle-to-surface map are
+  locked in `openwiki/architecture/shadcn-migration.md` §Corrected plan; token
+  contract in `DESIGN.md`.
 - [x] **Convention enforcement — SHIPPED** (branch `feat/elpida-shadcn`). The
       `AGENTS.md` laws are machine-checked rather than review-checked. Native
       oxlint carries the three-layer import map, the lucide ban, `banned-*`
@@ -83,14 +89,17 @@ the data boundary; **co-located tests**.
       repo-relative glob needs a leading `**/`), and `(`/`)` are glob
       metacharacters, so every route-group override in `.oxlintrc.jsonc` had
       been silently matching nothing.
-- [ ] **Pay down the surfaced debt** — 657 lint findings, all pre-existing and
-      now visible. Mostly mechanical: 523 legacy `ink`/`surface` classes
-      (find-and-replace onto semantic tokens), 136 hand-written zod primitives,
-      52 `banned-*` or direct-`zod` imports, 22 raw `<button>`s in storefront
-      shells, 6 PascalCase email templates. Plus the 192 baselined items: 155
-      missing colocated tests, 7 unwrapped `.rpc()` fetchers, 30 unlogged
-      `RAISE EXCEPTION`s. Retire in batches, shrinking the baseline as each
-      lands.
+- [ ] **Pay down the surfaced debt** — 159 lint findings, all pre-existing and
+      now visible, and the list doubles as the migration worklist. 110 are
+      inline imposters caught by the new rules: 49 hand-rolled `animate-pulse`
+      skeletons, 19 stretched Buttons, 18 inline badges, 13 inline alerts, 11
+      Buttons stripped of their own shape (Group E clears these). The rest: 7
+      ad-hoc zod primitives, 6 PascalCase filenames, 5 silent catches, 3
+      DB-shaped UI enums, plus scattered type-safety findings. Baselined
+      separately in `scripts/guards.baseline.json`: 157 missing colocated tests,
+      7 unwrapped `.rpc()` fetchers, 34 unlogged `RAISE EXCEPTION`s (4 of which
+      are real, in the two kept bag migrations, and need a new forward migration
+      rather than an edit to history). Guards fail only on **new** debt.
 - [ ] **Units** — intake · IMEI/GSMA + quarantine · grading · inspection + wipe
       attestation · photography · per-unit ledger.
 - [ ] Products · Collections (catalog).

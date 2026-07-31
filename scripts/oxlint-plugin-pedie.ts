@@ -38,6 +38,11 @@ type TemplateElementNode = Node & {
   value?: { cooked?: string | null; raw?: string }
 }
 
+type JsxOpeningElementNode = Node & {
+  name?: { name?: string; type?: string }
+  attributes?: JsxAttributeNode[]
+}
+
 type Comment = { value: string }
 
 type Context = {
@@ -470,6 +475,180 @@ const noClientMoneyMath = {
   },
 }
 
+/* =========================================================================
+ * INLINE IMPOSTER RULES
+ *
+ * An "imposter" is a hand-rolled element that duplicates a primitive the
+ * store already owns: a div dressed as an alert, a span dressed as a badge,
+ * an animate-pulse div dressed as a skeleton. They are how a design system
+ * rots — each one looks harmless and none of them inherit the primitive's
+ * tokens, a11y wiring or variants.
+ *
+ * `src/components/ui/**` is exempt in `.oxlintrc.jsonc` overrides, because
+ * that folder IS the primitive store: it is the one place allowed to build
+ * these patterns from scratch. `src/emails/**` is exempt too, since mail
+ * clients cannot use our primitives or CSS variables.
+ * ========================================================================= */
+
+/** JSX element tag name, for elements (`div`) and components (`Button`). */
+function tagNameOf(node: JsxOpeningElementNode): string {
+  const name = node.name?.name
+  return typeof name === "string" ? name : ""
+}
+
+/** All static string content inside a JSX attribute expression. */
+function attrStrings(attr: JsxAttributeNode, context: Context): string {
+  return context.sourceCode?.getText?.(attr) ?? ""
+}
+
+/** The full source text of a `className` attribute, literal or expression. */
+function classNameText(node: JsxOpeningElementNode, context: Context): string {
+  for (const attr of node.attributes ?? []) {
+    if (attr.type !== "JSXAttribute") continue
+    if (attr.name?.name !== "className") continue
+    return attrStrings(attr, context)
+  }
+  return ""
+}
+
+const ALERT_TINT = /\bbg-(?:destructive|error|info|warning|success)\/\d+/
+
+const BADGE_SHAPE = /\brounded-full\b/
+// No trailing \b: an arbitrary value ends in `]`, which is not a word
+// character, so a boundary assertion there can never match.
+const BADGE_TEXT = /\btext-(?:\[(?:9|1[0-2])px\]|xs)/
+const BADGE_FILL = /\bbg-[a-z-]+(?:\/\d+)?\b/
+
+const noInlineAlert = {
+  meta: {
+    docs: {
+      description:
+        "Status messaging comes from the Alert primitive, not a tinted div.",
+    },
+  },
+  create(context: Context) {
+    return {
+      JSXOpeningElement(node: JsxOpeningElementNode) {
+        const tag = tagNameOf(node)
+        // Only plain elements can be imposters; a component is someone's job.
+        if (tag === "" || tag[0] !== tag[0]?.toLowerCase()) return
+        const cls = classNameText(node, context)
+        if (!ALERT_TINT.test(cls)) return
+        context.report({
+          message:
+            "Inline alert imposter: a status-tinted element (bg-destructive/15 and friends) duplicates the Alert primitive. Use Alert with its variant, or add the variant to Alert if it is missing. Only components/ui may build this pattern. See AGENTS.md.",
+          node,
+        })
+      },
+    }
+  },
+}
+
+const noInlineBadge = {
+  meta: {
+    docs: {
+      description: "Pills and counters come from the Badge primitive.",
+    },
+  },
+  create(context: Context) {
+    return {
+      JSXOpeningElement(node: JsxOpeningElementNode) {
+        const tag = tagNameOf(node)
+        if (tag === "" || tag[0] !== tag[0]?.toLowerCase()) return
+        const cls = classNameText(node, context)
+        // A pill is round + small-text + filled. All three, or it is just a dot.
+        if (!BADGE_SHAPE.test(cls)) return
+        if (!BADGE_TEXT.test(cls)) return
+        if (!BADGE_FILL.test(cls)) return
+        context.report({
+          message:
+            "Inline badge imposter: a rounded, small-text, filled element duplicates the Badge primitive. Use Badge with its variant (extend the cva if the tone is missing). Only components/ui may build this pattern. See AGENTS.md.",
+          node,
+        })
+      },
+    }
+  },
+}
+
+const noInlineSkeleton = {
+  meta: {
+    docs: {
+      description: "Loading placeholders come from the Skeleton primitive.",
+    },
+  },
+  create(context: Context) {
+    return {
+      JSXOpeningElement(node: JsxOpeningElementNode) {
+        const cls = classNameText(node, context)
+        if (!/\banimate-pulse\b/.test(cls)) return
+        context.report({
+          message:
+            "Inline skeleton imposter: animate-pulse hand-rolls the Skeleton primitive. Use Skeleton so every loading surface shares one shape, radius and motion. Only components/ui may build this pattern. See AGENTS.md.",
+          node,
+        })
+      },
+    }
+  },
+}
+
+/** Utilities that stretch a control to fill its parent. */
+const STRETCH = /\b(?:w-full|flex-1|grow|self-stretch|w-screen)\b/
+
+/** Utilities that dismantle a control so it can act as a layout container. */
+const CONTAINER_SMELL = /\b(?:h-auto|p-0|block|items-start|text-left)\b/
+
+const noStretchedButton = {
+  meta: {
+    docs: {
+      description:
+        "Buttons size to their content; alignment is the parent's job.",
+    },
+  },
+  create(context: Context) {
+    return {
+      JSXOpeningElement(node: JsxOpeningElementNode) {
+        if (tagNameOf(node) !== "Button") return
+        const cls = classNameText(node, context)
+        if (!STRETCH.test(cls)) return
+        context.report({
+          message:
+            "Stretched Button: buttons size to their content and are never stretched to fill a row — alignment belongs to the parent (DESIGN.md). Wrap it in a flex/grid parent instead of adding w-full or flex-1.",
+          node,
+        })
+      },
+    }
+  },
+}
+
+const noButtonAsContainer = {
+  meta: {
+    docs: {
+      description:
+        "A Button selects a variant; it is never stripped of its own shape.",
+    },
+  },
+  create(context: Context) {
+    return {
+      JSXOpeningElement(node: JsxOpeningElementNode) {
+        if (tagNameOf(node) !== "Button") return
+        const cls = classNameText(node, context)
+        // Two or more dismantling utilities means the Button is being used as a
+        // box, which is how the grouped bag row ended up unable to wrap.
+        const hits =
+          cls.match(CONTAINER_SMELL) === null
+            ? 0
+            : (cls.match(new RegExp(CONTAINER_SMELL.source, "g")) ?? []).length
+        if (hits < 2) return
+        context.report({
+          message:
+            'Button stripped of its own shape: h-auto/p-0/block/text-left dismantle the primitive instead of selecting a variant. If you want a text button use variant="link"; if you are wrapping a card or a disclosure, use Card or Accordion with a real control inside — the Button base keeps whitespace-nowrap and centering, which silently breaks text wrapping (this is what overflowed the grouped bag row). See AGENTS.md.',
+          node,
+        })
+      },
+    }
+  },
+}
+
 export default {
   meta: { name: "pedie" },
   rules: {
@@ -480,5 +659,10 @@ export default {
     "no-silent-catch": noSilentCatch,
     "no-ui-enums": noUiEnums,
     "no-client-money-math": noClientMoneyMath,
+    "no-inline-alert": noInlineAlert,
+    "no-inline-badge": noInlineBadge,
+    "no-inline-skeleton": noInlineSkeleton,
+    "no-stretched-button": noStretchedButton,
+    "no-button-as-container": noButtonAsContainer,
   },
 }

@@ -38,6 +38,11 @@ const RULES = {
   "pedie/no-silent-catch": "error",
   "pedie/no-ui-enums": "error",
   "pedie/no-client-money-math": "error",
+  "pedie/no-inline-alert": "error",
+  "pedie/no-inline-badge": "error",
+  "pedie/no-inline-skeleton": "error",
+  "pedie/no-stretched-button": "error",
+  "pedie/no-button-as-container": "error",
 } as const
 
 /** Lints `source` with only the pedie rules on, returning the raw diagnostics. */
@@ -254,5 +259,72 @@ describe("pedie/no-client-money-math", () => {
       "fixture.ts",
     )
     expect(hits(out, "no-client-money-math")).toHaveLength(0)
+  })
+})
+
+describe("inline imposters", () => {
+  it("flags a status-tinted div standing in for Alert", async () => {
+    const out = await lint(
+      `export const C = () => <div className="rounded-xl p-3 text-sm bg-destructive/15">err</div>`,
+    )
+    expect(hits(out, "no-inline-alert")).toHaveLength(1)
+  })
+
+  it("allows the real Alert primitive", async () => {
+    const out = await lint(
+      `export const C = () => <Alert variant="destructive">err</Alert>`,
+    )
+    expect(hits(out, "no-inline-alert")).toHaveLength(0)
+  })
+
+  it("flags a rounded small-text filled span standing in for Badge", async () => {
+    const out = await lint(
+      `export const C = () => <span className="rounded-full bg-primary/10 px-2 text-[10px]">New</span>`,
+    )
+    expect(hits(out, "no-inline-badge")).toHaveLength(1)
+  })
+
+  it("does not flag a bare dot, which is not a badge", async () => {
+    // Round + filled but no text: an indicator dot, not a pill.
+    const out = await lint(
+      `export const C = () => <span className="size-1.5 rounded-full bg-primary" />`,
+    )
+    expect(hits(out, "no-inline-badge")).toHaveLength(0)
+  })
+
+  it("flags animate-pulse standing in for Skeleton", async () => {
+    const out = await lint(
+      `export const C = () => <div className="h-4 w-32 animate-pulse rounded bg-muted" />`,
+    )
+    expect(hits(out, "no-inline-skeleton")).toHaveLength(1)
+  })
+
+  it("flags a stretched Button", async () => {
+    const out = await lint(
+      `export const C = () => <Button className="w-full">Checkout</Button>`,
+    )
+    expect(hits(out, "no-stretched-button")).toHaveLength(1)
+  })
+
+  it("allows a Button that sizes to its content", async () => {
+    const out = await lint(
+      `export const C = () => <Button size="sm">Save</Button>`,
+    )
+    expect(hits(out, "no-stretched-button")).toHaveLength(0)
+  })
+
+  it("flags a Button stripped of its own shape", async () => {
+    const out = await lint(
+      `export const C = () => <Button className="block w-full p-0 h-auto text-left">card</Button>`,
+    )
+    expect(hits(out, "no-button-as-container")).toHaveLength(1)
+  })
+
+  it("allows a Button carrying a single positioning utility", async () => {
+    // One utility is layout glue, not dismantling the primitive.
+    const out = await lint(
+      `export const C = () => <Button className="ml-2">Save</Button>`,
+    )
+    expect(hits(out, "no-button-as-container")).toHaveLength(0)
   })
 })

@@ -73,7 +73,7 @@
           },
           {
             "name": "lucide-react",
-            "message": "Icons are Tabler only: import from react-icons/tb. See AGENTS.md → Stack.",
+            "message": "Icons are Tabler only: import from @tabler/icons-react. See AGENTS.md → Stack.",
           },
         ],
         "patterns": [
@@ -126,6 +126,18 @@
             "message": "Inline primitive: use Select from @components/ui/select. See AGENTS.md.",
           },
           {
+            "element": "details",
+            "message": "Native disclosure: use Accordion (or Collapsible) so the open/close state, motion and tokens match every other disclosure. See AGENTS.md.",
+          },
+          {
+            "element": "summary",
+            "message": "Native disclosure: use Accordion's trigger. See AGENTS.md.",
+          },
+          {
+            "element": "dialog",
+            "message": "Native dialog: use the Dialog primitive so focus trapping, stacking and the overlay come from one place. See AGENTS.md.",
+          },
+          {
             "element": "marquee",
             "message": "Deprecated element.",
           },
@@ -170,6 +182,14 @@
     "pedie/no-silent-catch": "error",
     "pedie/no-ui-enums": "error",
     "pedie/no-client-money-math": "error",
+
+    // Inline imposters: hand-rolled elements duplicating a primitive the store
+    // already owns. components/ui and src/emails are exempted in `overrides`.
+    "pedie/no-inline-alert": "error",
+    "pedie/no-inline-badge": "error",
+    "pedie/no-inline-skeleton": "error",
+    "pedie/no-stretched-button": "error",
+    "pedie/no-button-as-container": "error",
 
     "e18e/prefer-array-some": "error",
     "e18e/prefer-object-has-own": "error",
@@ -274,6 +294,10 @@
         "**/src/config/schema.ts",
         "**/src/schemas/**",
         "**/scripts/**",
+        // types/banned/** are documented spec stubs, already unreachable via the
+        // banned-* import ban. Linting them produced 83 phantom findings that
+        // drowned the real worklist.
+        "**/types/banned/**",
       ],
       "rules": {
         "pedie/no-ad-hoc-zod": "off",
@@ -302,6 +326,21 @@
       ],
       "rules": {
         "react/forbid-elements": "off",
+      },
+    },
+    // `components/ui` IS the primitive store — the one place allowed to build
+    // these patterns from scratch, including any colocated tests that live
+    // beside a primitive. `src/emails` is a separate rendering target: mail
+    // clients support neither our primitives nor CSS custom properties, so its
+    // literal styling is correct, not an imposter.
+    {
+      "files": ["**/src/components/ui/**", "**/src/emails/**"],
+      "rules": {
+        "pedie/no-inline-alert": "off",
+        "pedie/no-inline-badge": "off",
+        "pedie/no-inline-skeleton": "off",
+        "pedie/no-stretched-button": "off",
+        "pedie/no-button-as-container": "off",
       },
     },
     // Tests and scripts are allowed console output and raw elements in

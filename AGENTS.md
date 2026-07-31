@@ -92,7 +92,7 @@ All task-level planning, auditing, and execution reporting take place inside
 | State     | Zustand client-side stores for global overlays       |
 | Styling   | Tailwind CSS v4 + PostCSS with semantic theme tokens |
 | Mail      | Resend REST API                                      |
-| Icons     | Tabler Icons exclusively (`react-icons/tb`)          |
+| Icons     | Tabler Icons exclusively (`@tabler/icons-react`)     |
 
 ### Environment and commands
 
@@ -368,6 +368,11 @@ existing patterns. No bulk rewrites.
   avoid proper typing is forbidden. Only `offers.metadata` and
   `orders.payment_metadata` are authorized JSONB columns. All other JSONB is
   corrected at the SQL level.
+- **`src/components/ui/` is reserved for primitives.** It is the **only** place
+  allowed to build chrome from scratch — raw elements, tinted status surfaces,
+  pills, pulse placeholders. That reservation is what makes the rule below
+  enforceable, so nothing else may live there (colocated tests beside a
+  primitive are fine).
 - **Inline Primitives:** Hand-rolled buttons, links, and inputs are forbidden.
   Every `<button>`, `<a>`/`Link`, and `<input>` comes from the primitive store —
   `Button` in `src/components/ui/` and the field primitives in
@@ -375,14 +380,31 @@ existing patterns. No bulk rewrites.
   ...). A component that needs something a primitive lacks extends the primitive
   with a new variant/prop; it never re-styles a raw element inline. Route-level
   components are shells that compose primitives, not places to re-implement
-  chrome. The search bar is the canonical shell: its glass pill owns the chrome,
-  the nested `Input` is `variant="bare"`.
-- **Inline Motion:** Ad-hoc animation is forbidden. Every `Variants` and
-  `Transition` is imported from `src/lib/motion.ts` (`fadeInUp`,
-  `popoverVariants`, `springTransition`, `drawerSlideVariants`, ...). Components
-  never define animation objects inline. If an animation does not exist, extend
-  `motion.ts` with a named export and consume it, so motion stays consistent and
-  tunable in one place.
+  chrome.
+- **Inline Imposters:** an imposter is a hand-rolled element duplicating a
+  primitive the store already owns — a `div` dressed as an alert, a `span`
+  dressed as a badge, an `animate-pulse` block dressed as a skeleton, a native
+  `<details>` dressed as an accordion. They are how a design system rots: each
+  looks harmless, and none inherit the primitive's tokens, a11y wiring or
+  variants. Enforced by `pedie/no-inline-alert`, `no-inline-badge`,
+  `no-inline-skeleton`, `no-stretched-button`, `no-button-as-container`, plus
+  `react/forbid-elements` for native `details`/`summary`/`dialog`.
+- **Never dismantle a primitive to reshape it.** `w-full`/`flex-1` on a Button
+  is forbidden — buttons size to their content and alignment is the parent's
+  job. `h-auto`/`p-0`/`block`/`text-left` stacked on a Button means you wanted
+  `variant="link"`, or you wanted a `Card`/`Accordion` and reached for the wrong
+  component. Fighting a primitive with utilities is always a composition bug:
+  the Button base keeps `whitespace-nowrap` and centring, which silently breaks
+  text wrapping inside anything you wrap with it.
+- **Motion:** ad-hoc animation is forbidden, with one boundary that matters.
+  **CSS transitions own primitive state** — Base UI drives enter/exit through
+  `data-state`/`data-open` attributes, and framer cannot drive those, so those
+  transitions live in the primitive's own classes. **`src/lib/motion.ts` owns
+  content choreography** — every `Variants` and `Transition` for page and
+  content motion is a named export there (`fadeInUp`, `popoverVariants`,
+  `springTransition`, `drawerSlideVariants`, ...). Components never define
+  animation objects inline; if one is missing, extend `motion.ts` and consume
+  it.
 
 ### YAGNI and Speculative Coding
 
