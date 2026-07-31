@@ -1,38 +1,53 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
 import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import { useCallback, useMemo } from "react"
-import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react"
+import {
+  Pagination as PaginationNav,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@components/ui/pagination"
 
 type PaginationProps = {
   currentPage: number
   totalPages: number
 }
 
-type PageButtonProps = {
-  page: number | string
-  currentPage: number
-  onClick: (page: number) => void
-}
+/** Page count below which every page gets its own slot, with no ellipsis. */
+const MAX_VISIBLE = 5
 
-function PageButton({ page, currentPage, onClick }: PageButtonProps) {
-  const handleClick = useCallback(() => {
-    onClick(page as number)
-  }, [page, onClick])
-
-  const isCurrent = currentPage === page
-
-  return (
-    <Button
-      variant={isCurrent ? "default" : "secondary"}
-      size='icon-sm'
-      onClick={handleClick}
-      className='size-9 p-0 rounded-full font-semibold'
-    >
-      {page}
-    </Button>
-  )
+/**
+ * The page list, collapsing the middle with `null` ellipsis markers.
+ *
+ * A plain function rather than a hook body, so it can be computed before the
+ * component decides whether to render anything — see the note below.
+ */
+export function pageList(
+  currentPage: number,
+  totalPages: number,
+): (number | null)[] {
+  if (totalPages <= MAX_VISIBLE) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1)
+  }
+  if (currentPage <= 3) {
+    return [1, 2, 3, 4, null, totalPages]
+  }
+  if (currentPage >= totalPages - 2) {
+    return [1, null, totalPages - 3, totalPages - 2, totalPages - 1, totalPages]
+  }
+  return [
+    1,
+    null,
+    currentPage - 1,
+    currentPage,
+    currentPage + 1,
+    null,
+    totalPages,
+  ]
 }
 
 export function Pagination({ currentPage, totalPages }: PaginationProps) {
@@ -49,8 +64,7 @@ export function Pagination({ currentPage, totalPages }: PaginationProps) {
         params.set("page", page.toString())
       }
       const paramsStr = params.toString()
-      const basePath = pathname
-      router.push(paramsStr ? `${basePath}?${paramsStr}` : basePath)
+      router.push(paramsStr ? `${pathname}?${paramsStr}` : pathname)
     },
     [router, searchParams, pathname],
   )
@@ -63,81 +77,92 @@ export function Pagination({ currentPage, totalPages }: PaginationProps) {
     handlePageChange(currentPage + 1)
   }, [currentPage, handlePageChange])
 
+  // BUG FIXED HERE, and it was a crash waiting to happen: this `useMemo` used to
+  // sit BELOW an `if (totalPages <= 1) return null`. React counts hooks per
+  // render, so a list narrowing from several pages to one — any filter or search
+  // that trims the results — changed the hook count and threw "Rendered more
+  // hooks than during the previous render". Every hook now runs before any early
+  // return. Nothing caught it: there is no react-hooks plugin in the lint config
+  // and the component had no test. It has one now.
+  const pages = useMemo(
+    () => pageList(currentPage, totalPages),
+    [currentPage, totalPages],
+  )
+
   if (totalPages <= 1) return null
 
-  const pageNumbers = useMemo(() => {
-    const pages = []
-    const maxVisible = 5
-
-    if (totalPages <= maxVisible) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i)
-    } else {
-      if (currentPage <= 3) {
-        for (let i = 1; i <= 4; i++) pages.push(i)
-        pages.push("...")
-        pages.push(totalPages)
-      } else if (currentPage >= totalPages - 2) {
-        pages.push(1)
-        pages.push("...")
-        for (let i = totalPages - 3; i <= totalPages; i++) pages.push(i)
-      } else {
-        pages.push(1)
-        pages.push("...")
-        pages.push(currentPage - 1)
-        pages.push(currentPage)
-        pages.push(currentPage + 1)
-        pages.push("...")
-        pages.push(totalPages)
-      }
-    }
-    return pages
-  }, [currentPage, totalPages])
+  const atStart = currentPage === 1
+  const atEnd = currentPage === totalPages
 
   return (
-    <div className='flex items-center justify-center gap-2 mt-12'>
-      <Button
-        variant='secondary'
-        size='sm'
-        disabled={currentPage === 1}
-        onClick={handlePrev}
-        className='flex items-center gap-1 px-3'
-      >
-        <IconChevronLeft className='size-4' />
-        <span>Prev</span>
-      </Button>
+    <PaginationNav className='mt-12'>
+      <PaginationContent>
+        <PaginationItem>
+          <PaginationPrevious
+            onClick={handlePrev}
+            aria-disabled={atStart}
+            className={atStart ? "pointer-events-none opacity-64" : undefined}
+          />
+        </PaginationItem>
 
-      <div className='flex items-center gap-1'>
-        {pageNumbers.map((page, index) => {
-          const key =
-            page === "..."
-              ? `ellipsis-${index}-${currentPage}-${totalPages}`
-              : `page-${page}`
-
-          return page === "..." ? (
-            <span key={key} className='px-3 py-2 text-muted-foreground'>
-              ...
-            </span>
+        {pages.map((page, index) =>
+          page === null ? (
+            // The index is a legitimate key here: an ellipsis has no identity of
+            // its own, and there are at most two, at fixed positions.
+            <PaginationItem key={`gap-${index.toString()}`}>
+              <PaginationEllipsis />
+            </PaginationItem>
           ) : (
-            <PageButton
-              key={key}
-              page={page}
-              currentPage={currentPage}
-              onClick={handlePageChange}
-            />
-          )
-        })}
-      </div>
+            <PaginationItem key={page}>
+              <PageLink
+                page={page}
+                isActive={page === currentPage}
+                onSelect={handlePageChange}
+              />
+            </PaginationItem>
+          ),
+        )}
 
-      <Button
-        variant='secondary'
-        size='sm'
-        disabled={currentPage === totalPages}
-        onClick={handleNext}
-        className='flex items-center gap-1 px-3'
-      >
-        <span>Next</span>
-        <IconChevronRight className='size-4' />
-      </Button>
-    </div>
+        <PaginationItem>
+          <PaginationNext
+            onClick={handleNext}
+            aria-disabled={atEnd}
+            className={atEnd ? "pointer-events-none opacity-64" : undefined}
+          />
+        </PaginationItem>
+      </PaginationContent>
+    </PaginationNav>
+  )
+}
+
+/**
+ * One page number.
+ *
+ * `PaginationLink` derives `aria-current="page"` from `isActive`, which the
+ * hand-rolled version never set — the current page was a filled Button and
+ * announced identically to every other page.
+ */
+function PageLink({
+  page,
+  isActive,
+  onSelect,
+}: {
+  page: number
+  isActive: boolean
+  onSelect: (page: number) => void
+}) {
+  const handleClick = useCallback(() => {
+    onSelect(page)
+  }, [onSelect, page])
+
+  return (
+    <PaginationLink
+      isActive={isActive}
+      onClick={handleClick}
+      aria-label={`Go to page ${page.toString()}`}
+      className='rounded-full'
+    >
+      {page}
+    </PaginationLink>
   )
 }

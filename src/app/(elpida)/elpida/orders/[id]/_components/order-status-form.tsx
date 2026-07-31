@@ -1,5 +1,7 @@
 "use client"
 
+import { cn } from "@utils/cn"
+
 import { useCan, useInvalidate } from "@refinedev/core"
 import { type SyntheticEvent, useCallback, useState } from "react"
 import { Controller, useForm } from "react-hook-form"
@@ -14,7 +16,10 @@ import {
 import { rpcEffect, runSafe } from "@lib/effect"
 import { createClient } from "@lib/supabase/client"
 import type { PublicOrdersRow } from "@schemas/supazod"
-import { OrderStatusBadge } from "../../_components/order-status-badge"
+import {
+  STATUS_DOT,
+  OrderStatusBadge,
+} from "../../_components/order-status-badge"
 
 // Statuses a fulfilment operator (orders.write) may set by hand — kept in sync
 // with public.set_order_status, which rejects anything outside this set. Refunds
@@ -70,6 +75,16 @@ function StatusSelect({
       <SelectContent>
         {STATUS_OPTIONS.map(option => (
           <SelectItem key={option.value} value={option.value}>
+            {/* p-select-14's status-dot pattern. The colour comes from the same
+                map the status Badge uses, so the dropdown and the badge cannot
+                disagree about what "processing" looks like. */}
+            <span
+              aria-hidden='true'
+              className={cn(
+                "size-1.5 shrink-0 rounded-full",
+                STATUS_DOT[option.value],
+              )}
+            />
             {option.label}
           </SelectItem>
         ))}
