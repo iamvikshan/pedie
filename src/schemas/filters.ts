@@ -3,8 +3,8 @@ import {
   publicCategoriesRowSchema,
   publicColorDictionaryRowSchema,
   publicConditionGradeSchema,
+  z,
 } from "@schemas/supazod"
-import { z } from "zod"
 
 // Facet-count result shape emitted by get_facet_counts (json return — dynamic
 // shape validated here). Composed from origin-table supazod schemas wherever

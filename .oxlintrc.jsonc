@@ -281,11 +281,16 @@
     },
     // The three-layer wrappers ARE the authorized boundary — they must import
     // the real library. Turning the rule off here is the point of the layer.
+    // Scope each wrapper as tightly as it deserves: `src/schemas/supazod.ts` is
+    // the generated re-export of `z`, so it alone needs the carve-out. Globbing
+    // the whole `src/schemas/**` directory silently exempted every hand-written
+    // sibling, which is how `filters.ts` and `offers.ts` came to import `zod`
+    // directly with a green lint.
     {
       "files": [
         "**/src/lib/effect.ts",
         "**/src/lib/supabase/**",
-        "**/src/schemas/**",
+        "**/src/schemas/supazod.ts",
         "**/src/providers/auth-provider.tsx",
         "**/types/**",
         "**/scripts/**",

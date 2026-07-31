@@ -10,8 +10,8 @@ import {
   publicProductVariantsRowSchema,
   publicVwProductReviewsStatsRowSchema,
   publicVwStorefrontPlpRowSchema,
+  z,
 } from "@schemas/supazod"
-import { z } from "zod"
 
 // The RPC emits attributes as an array of { label, value } spec pairs; label
 // is the public.attributes catalog entry's name.
