@@ -320,6 +320,12 @@
         "**/src/emails/**",
         "**/*google-icon.tsx",
         "**/src/components/ui/brand-logos.tsx",
+        // `theme-color` in the viewport export. The browser paints the mobile
+        // address bar from it BEFORE any stylesheet exists, so a CSS custom
+        // property cannot be resolved there — same constraint as mail clients
+        // and Satori. The values track --color-background and are commented as
+        // such at the call site.
+        "**/src/app/layout.tsx",
       ],
       "rules": {
         "pedie/no-legacy-tokens": "off",
