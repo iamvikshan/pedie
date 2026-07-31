@@ -41,6 +41,8 @@ type TemplateElementNode = Node & {
 type JsxOpeningElementNode = Node & {
   name?: { name?: string; type?: string }
   attributes?: JsxAttributeNode[]
+  /** `<div />` vs `<div>…</div>` — the "has no content" signal. */
+  selfClosing?: boolean
 }
 
 type Comment = { value: string }
@@ -570,6 +572,35 @@ const noInlineBadge = {
   },
 }
 
+/**
+ * A skeleton is a CHILDLESS, SIZED box with a MUTED fill. All three conditions
+ * are load-bearing.
+ *
+ * This rule used to flag any `animate-pulse`, which over-matched badly: of the
+ * 49 findings it produced, 7 were not skeletons at all. `animate-pulse` is a
+ * general attention affordance, and the non-skeleton uses are all legitimate —
+ * a pulsing warning icon in payment-recovery, the pulsing brand logo and
+ * indeterminate progress bar in the global loading screen, a live "in stock"
+ * dot, a pulsing countdown badge, a pulsing tool icon. Rewriting any of those as
+ * a Skeleton would be actively wrong.
+ *
+ * That mattered beyond noise: these rules are scheduled to flip from "warn" to
+ * "error" once Group E reaches zero, and a rule that cannot be satisfied without
+ * making the code worse would have to be suppressed at each site instead.
+ *
+ * Each condition below excludes a real false positive found in this codebase:
+ *  - self-closing  — a skeleton has no content. Excludes the pulsing icon
+ *    wrapper, the logo wrapper, the "Loading..." text and the countdown badge.
+ *  - muted fill    — a skeleton is grey, not branded. Excludes the `bg-primary`
+ *    progress bar and the `bg-primary` live dot.
+ *  - sized         — a skeleton reserves space. Excludes bare `animate-pulse`
+ *    wrappers that only animate their children.
+ *  - intrinsic tag — an imposter is a raw element impersonating a primitive;
+ *    a component (`<IconTool className='animate-pulse' />`) is not one.
+ */
+const SKELETON_FILL = /\bbg-(?:muted|secondary|neutral-\d{2,3})(?:\/\d+)?\b/
+const SKELETON_SIZED = /\b(?:h-|w-|size-|aspect-)[a-z0-9./[\]-]+/
+
 const noInlineSkeleton = {
   meta: {
     docs: {
@@ -579,11 +610,19 @@ const noInlineSkeleton = {
   create(context: Context) {
     return {
       JSXOpeningElement(node: JsxOpeningElementNode) {
+        if (node.selfClosing !== true) return
+        const tag = tagNameOf(node)
+        // Intrinsic elements only — lowercase first letter.
+        if (!tag || tag[0] !== tag[0]?.toLowerCase()) return
+
         const cls = classNameText(node, context)
         if (!/\banimate-pulse\b/.test(cls)) return
+        if (!SKELETON_FILL.test(cls)) return
+        if (!SKELETON_SIZED.test(cls)) return
+
         context.report({
           message:
-            "Inline skeleton imposter: animate-pulse hand-rolls the Skeleton primitive. Use Skeleton so every loading surface shares one shape, radius and motion. Only components/ui may build this pattern. See AGENTS.md.",
+            "Inline skeleton imposter: a childless, sized element with a muted fill and animate-pulse hand-rolls the Skeleton primitive. Use Skeleton so every loading surface shares one shape, radius and motion — it also carries the gradient sweep the raw pulse lacks. Only components/ui may build this pattern. See AGENTS.md.",
           node,
         })
       },

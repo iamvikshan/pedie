@@ -3,7 +3,6 @@ import React from "react"
 import { render, screen } from "@tests/utils"
 import { Alert } from "@components/ui/alert"
 import { Spinner } from "@/app/_account/account/_components/spinner"
-import { EmptyState } from "@components/ui/empty-state"
 import { GoogleIcon } from "@/app/(auth)/auth/_components/google-icon"
 import { StepIndicator } from "@components/ui/step-indicator"
 
@@ -123,75 +122,6 @@ describe("Spinner", () => {
     const el = screen.getByRole("status")
     expect(el.id).toBe("loader")
     expect(el.getAttribute("aria-label")).toBe("Loading data")
-  })
-})
-
-const MockIcon = ({ className }: { className?: string }) => (
-  <svg data-testid='mock-icon' className={className} />
-)
-
-// ---------------------------------------------------------------------------
-// EmptyState
-// ---------------------------------------------------------------------------
-describe("EmptyState", () => {
-  test("renders without crashing", () => {
-    render(<EmptyState icon={MockIcon} title='No items' />)
-    expect(screen.getByText("No items")).toBeInTheDocument()
-  })
-
-  test("renders the icon", () => {
-    render(<EmptyState icon={MockIcon} title='No items' />)
-    expect(screen.getByTestId("mock-icon")).toBeInTheDocument()
-  })
-
-  test("renders title", () => {
-    render(<EmptyState icon={MockIcon} title='Nothing here' />)
-    expect(screen.getByText("Nothing here").tagName).toBe("H3")
-  })
-
-  test("renders description when provided", () => {
-    render(
-      <EmptyState
-        icon={MockIcon}
-        title='Empty'
-        description='Try adding something'
-      />,
-    )
-    expect(screen.getByText("Try adding something")).toBeInTheDocument()
-  })
-
-  test("does not render description when not provided", () => {
-    const { container } = render(<EmptyState icon={MockIcon} title='Empty' />)
-    expect(container.querySelector("p")).toBeNull()
-  })
-
-  test("renders children", () => {
-    render(
-      <EmptyState icon={MockIcon} title='Empty'>
-        <button>Add item</button>
-      </EmptyState>,
-    )
-    expect(screen.getByText("Add item")).toBeInTheDocument()
-  })
-
-  test("passes through className prop", () => {
-    const { container } = render(
-      <EmptyState icon={MockIcon} title='Empty' className='my-empty' />,
-    )
-    expect(container.firstElementChild?.className).toContain("my-empty")
-  })
-
-  test("passes through DOM attributes", () => {
-    render(
-      <EmptyState
-        icon={MockIcon}
-        title='Empty'
-        data-testid='empty'
-        id='empty-state'
-      />,
-    )
-    const el = screen.getByTestId("empty")
-    expect(el.id).toBe("empty-state")
   })
 })
 

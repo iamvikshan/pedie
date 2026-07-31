@@ -12,6 +12,19 @@ describe("Skeleton", () => {
     expect(html).toContain("animate-skeleton")
   })
 
+  test("a caller's radius overrides the base radius", () => {
+    // Every converted loading surface passes its own shape — `rounded-full` for
+    // avatars, `rounded-2xl`/`rounded-3xl` for cards — on top of the primitive's
+    // base `rounded-sm`. That only works because `cn()` runs tailwind-merge: with
+    // a plain string concat BOTH classes survive and stylesheet order decides,
+    // which silently renders every avatar as a rounded square. Verified the hard
+    // way in the browser, injecting the raw class string instead of going
+    // through the component.
+    const html = renderToString(<Skeleton className='size-12 rounded-full' />)
+    expect(html).toContain("rounded-full")
+    expect(html).not.toContain("rounded-sm")
+  })
+
   /**
    * THE WORMHOLE GATE.
    *

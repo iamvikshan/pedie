@@ -1,4 +1,5 @@
 import { ProductCardSkeleton } from "@/app/(store)/_components/product-card-skeleton"
+import { Skeleton } from "@components/ui/skeleton"
 export function ProductCarouselSkeleton() {
   return (
     <output
@@ -9,10 +10,10 @@ export function ProductCarouselSkeleton() {
       {/* Header Skeleton */}
       <div className='mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4'>
         <div className='space-y-3'>
-          <div className='h-10 w-64 rounded-xl bg-muted animate-pulse' />
-          <div className='hidden h-5 w-96 rounded-md bg-muted animate-pulse md:block' />
+          <Skeleton className='h-10 w-64 rounded-xl' />
+          <Skeleton className='hidden h-5 w-96 rounded-md md:block' />
         </div>
-        <div className='h-10 w-32 rounded-full bg-muted animate-pulse' />
+        <Skeleton className='h-10 w-32 rounded-full' />
       </div>
       {/* Cards Grid/Carousel */}
       <div className='-mx-6 flex gap-4 overflow-hidden px-6 md:mx-0 md:grid md:grid-cols-4 md:gap-6 md:px-0'>

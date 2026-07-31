@@ -6,6 +6,7 @@ import { IconUser } from "@tabler/icons-react"
 import { config } from "@/config"
 import { useAuth } from "@/providers/auth-provider"
 import { Identicon } from "@components/ui/identicon"
+import { Skeleton } from "@components/ui/skeleton"
 
 type UserEntryLinkProps = {
   variant: "desktop" | "mobile"
@@ -21,11 +22,9 @@ export function UserEntryLink({ variant, onClick }: UserEntryLinkProps) {
 
   if (loading) {
     if (variant === "desktop") {
-      return (
-        <div className='hidden lg:block h-8 w-8 rounded-full bg-muted animate-pulse ml-2' />
-      )
+      return <Skeleton className='hidden lg:block h-8 w-8 rounded-full ml-2' />
     }
-    return <div className='h-12 w-48 animate-pulse rounded-full bg-muted' />
+    return <Skeleton className='h-12 w-48 rounded-full' />
   }
 
   if (!user) {
