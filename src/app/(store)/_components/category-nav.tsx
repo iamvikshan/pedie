@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation"
 import { useState, useRef, useCallback } from "react"
 import { PublicCategoriesRow } from "@schemas/supazod"
 import { MegaMenu } from "./mega-menu"
+import { buttonVariants } from "@components/ui/button-variants"
+import { cn } from "@utils/cn"
 
 export function CategoryNav({
   categories,
@@ -94,18 +96,18 @@ function CategoryNavLink({
   return (
     <Link
       href={`/shop/${cat.slug}`}
-      className={`relative z-10 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-colors duration-200 ${
-        isActive || isHovered
-          ? "text-primary"
-          : "text-foreground hover:text-muted-foreground"
-      }`}
+      className={cn(
+        buttonVariants({ variant: "ghost" }),
+        "relative z-10 whitespace-nowrap rounded-full font-medium",
+        // `isHovered` is NOT the CSS hover — it stays true while the pointer is
+        // over the MegaMenu this link opened, where `:hover` on the link itself
+        // is already false. So the surface has to be set explicitly here; the
+        // primitive's `hover:bg-accent` covers only the pointer-on-link case.
+        (isActive || isHovered) && "bg-accent text-primary",
+      )}
       onMouseEnter={handleMouseEnter}
     >
       {cat.name}
-
-      {(isActive || isHovered) && (
-        <div className='absolute inset-0 -z-10 rounded-full bg-muted/80 shadow-sm' />
-      )}
     </Link>
   )
 }
