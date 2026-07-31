@@ -149,66 +149,71 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
   else if (suggestions.length === 0) status = `Nothing matching “${query}”.`
 
   return (
-    <div className='relative flex w-full items-center transition-all'>
-      <form onSubmit={handleSubmit} className='w-full'>
-        {/* `filter={null}` because the SERVER already filtered. Left on, Base UI
+    // No extra wrapper: Base UI's own input group is already
+    // `relative … w-full`, so a div around the form only added a second layer
+    // with the same job.
+    <form onSubmit={handleSubmit} className='w-full'>
+      {/* `filter={null}` because the SERVER already filtered. Left on, Base UI
             would filter the returned rows again by label and hide matches the
             query only reaches through a synonym or a spec. */}
-        <Autocomplete
-          items={suggestions}
-          value={query}
-          onValueChange={handleValueChange}
-          filter={null}
-        >
-          <AutocompleteInput
-            ref={inputRef}
-            type='search'
-            placeholder='Search for devices...'
-            aria-label='Search devices'
-            onFocus={handleFocus}
-            startAddon={
-              isLoading ? (
-                <Spinner className='size-4 text-primary' />
-              ) : (
-                <IconSearch
-                  className='size-4 text-muted-foreground'
-                  aria-hidden='true'
-                />
-              )
-            }
-            // Height comes from `size`, NOT a className. The class lands on the
-            // outer control while the inner input keeps its own height, so an
-            // `h-10` here silently did nothing and the field rendered 10px
-            // shorter than designed. coss sizes controls on half steps (`lg` is
-            // 38px) so a bordered field optically matches a button.
-            size='lg'
-            className={cn(
-              "rounded-full border border-border bg-card/80 backdrop-blur-xl transition-all duration-300",
-              isExpanded ? "w-full" : "w-10 lg:w-full lg:max-w-lg",
-            )}
-            onClick={handleCollapsedClick}
-          />
-
-          {showPopup && (
-            <AutocompletePopup
-              aria-busy={isLoading || undefined}
-              className='w-(--anchor-width)'
-            >
-              <AutocompleteStatus>{status}</AutocompleteStatus>
-              <AutocompleteList className='max-h-80'>
-                {(item: Suggestion) => (
-                  <SuggestionRow
-                    key={item.id}
-                    item={item}
-                    onSelect={navigateToSearch}
-                  />
-                )}
-              </AutocompleteList>
-            </AutocompletePopup>
+      <Autocomplete
+        items={suggestions}
+        value={query}
+        onValueChange={handleValueChange}
+        filter={null}
+      >
+        <AutocompleteInput
+          ref={inputRef}
+          type='search'
+          placeholder='Search for devices...'
+          aria-label='Search devices'
+          onFocus={handleFocus}
+          startAddon={
+            isLoading ? (
+              <Spinner className='size-4 text-primary' />
+            ) : (
+              <IconSearch
+                className='size-4 text-muted-foreground'
+                aria-hidden='true'
+              />
+            )
+          }
+          // Height comes from `size`, NOT a className. The class lands on the
+          // outer control while the inner input keeps its own height, so an
+          // `h-10` here silently did nothing and the field rendered 10px
+          // shorter than designed. coss sizes controls on half steps (`lg` is
+          // 38px) so a bordered field optically matches a button.
+          size='lg'
+          className={cn(
+            "rounded-full border border-border bg-card/80 backdrop-blur-xl transition-all duration-300",
+            // The collapse is a MOBILE affordance. Keeping `lg:max-w-lg` in
+            // both states stops the desktop field growing on focus — the
+            // expanded state used to drop the cap and jump to the full column.
+            "lg:w-full lg:max-w-lg",
+            isExpanded ? "w-full" : "w-10",
           )}
-        </Autocomplete>
-      </form>
-    </div>
+          onClick={handleCollapsedClick}
+        />
+
+        {showPopup && (
+          <AutocompletePopup
+            aria-busy={isLoading || undefined}
+            className='w-(--anchor-width)'
+          >
+            <AutocompleteStatus>{status}</AutocompleteStatus>
+            <AutocompleteList className='max-h-80'>
+              {(item: Suggestion) => (
+                <SuggestionRow
+                  key={item.id}
+                  item={item}
+                  onSelect={navigateToSearch}
+                />
+              )}
+            </AutocompleteList>
+          </AutocompletePopup>
+        )}
+      </Autocomplete>
+    </form>
   )
 }
 

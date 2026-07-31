@@ -48,7 +48,7 @@ export function ProductCard({
       {...(ariaLabel ? { ariaLabel } : {})}
     >
       <div className='p-2 pb-0 sm:p-3 sm:pb-0'>
-        <div className='relative w-full aspect-square bg-white rounded-2xl border border-border/10 overflow-hidden shadow-sm'>
+        <div className='relative w-full aspect-square bg-muted rounded-2xl border border-border/10 overflow-hidden shadow-sm'>
           {image ? (
             <Image
               src={image}
@@ -56,7 +56,10 @@ export function ProductCard({
               fill
               unoptimized={image.toLowerCase().endsWith(".svg")}
               {...(priority !== undefined ? { priority } : {})}
-              className='object-contain p-2 sm:p-4 transition-transform duration-500 ease-out group-hover:scale-110'
+              // Covers rather than contains — see particles/media-frame.tsx. Under
+              // `contain` a non-square supplier photo letterboxed and the plate
+              // behind it showed, which is why this was `bg-white`.
+              className='object-cover transition-transform duration-500 ease-out group-hover:scale-110'
               sizes='(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw'
             />
           ) : (

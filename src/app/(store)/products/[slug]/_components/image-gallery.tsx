@@ -58,7 +58,7 @@ export function ImageGallery({ images, productName }: ImageGalleryProps) {
       )}
 
       {/* Main Stage */}
-      <div className='relative flex-1 aspect-square md:aspect-auto md:h-[600px] overflow-hidden rounded-3xl md:rounded-4xl border border-border/50 bg-white shadow-xs dark:shadow-white/5'>
+      <div className='relative flex-1 aspect-square overflow-hidden rounded-3xl border border-border/50 bg-muted shadow-xs md:h-[600px] md:rounded-4xl'>
         <AnimatePresence mode='wait'>
           <motion.div
             key={currentImage}
@@ -74,7 +74,11 @@ export function ImageGallery({ images, productName }: ImageGalleryProps) {
               alt={productName}
               fill
               unoptimized={isSvg}
-              className='object-contain p-6 md:p-8 lg:p-12'
+              // `object-cover`, not `contain`: contain letterboxes a non-1:1 photo
+              // and shows the surface behind it, which is why this slot needed a
+              // `bg-white` plate — a slab of pure white on a dark PDP. Covering
+              // means the slot IS the photo.
+              className='object-cover'
               sizes='(max-width: 768px) 100vw, 50vw'
               priority
             />
@@ -109,7 +113,7 @@ function ThumbnailButton({
       type='button'
       variant='ghost'
       onClick={handleClick}
-      className={`relative h-12 w-12 md:h-20 md:w-20 shrink-0 overflow-hidden rounded-2xl p-0 border-0 bg-white ${
+      className={`relative h-12 w-12 md:h-20 md:w-20 shrink-0 overflow-hidden rounded-2xl p-0 border-0 bg-muted ${
         isSelected
           ? "opacity-100 border-2 border-primary shadow-xs"
           : "opacity-60 border border-border/50 hover:opacity-100 hover:shadow-md"
@@ -122,7 +126,7 @@ function ThumbnailButton({
         alt={`Angle ${index + 1} of ${productName}`}
         fill
         unoptimized={image.toLowerCase().endsWith(".svg")}
-        className='object-contain p-2'
+        className='object-cover'
         sizes='80px'
       />
     </Button>
