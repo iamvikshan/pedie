@@ -33,7 +33,12 @@ export function PediePromise() {
           whileInView={IN_VIEW_Y0}
           viewport={VIEWPORT_ONCE}
           transition={TRANSITION_DUR_5}
-          className='group relative col-span-1 flex flex-col justify-between overflow-hidden rounded-3xl bg-card p-8 shadow-2xl md:rounded-[40px] lg:col-span-2 lg:p-12 border border-border'
+          // Deliberately dark in BOTH themes: the heading, body and inverted
+          // CTA below are all white, so this panel cannot follow `bg-card`
+          // (#ffffff in light) without going white-on-white. `neutral-950` is
+          // the same value the dark theme gives `card`, and is the established
+          // token for a theme-independent dark surface (see _account/hero).
+          className='group relative col-span-1 flex flex-col justify-between overflow-hidden rounded-3xl bg-neutral-950 p-8 shadow-2xl md:rounded-[40px] lg:col-span-2 lg:p-12 border border-border'
         >
           <div className='absolute -right-32 -top-32 h-96 w-96 rounded-full bg-primary/10 blur-[100px] transition-opacity duration-500 group-hover:bg-primary/20' />
 
