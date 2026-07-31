@@ -13,6 +13,19 @@ function detectEnvironment() {
     : resolveBrowserEnvironment(window.location.hostname)
 }
 
+/**
+ * A payment killswitch is ON unless the env var is literally the string
+ * "false" (case-sensitive: `FALSE` does NOT disable).
+ *
+ * Exported so the contract is testable. The flags below resolve once at module
+ * load, so a test cannot re-evaluate them per env permutation — asserting the
+ * constant only proves whatever the ambient env happened to be, which is how
+ * this guard decayed into a `typeof` check. Test the predicate instead.
+ */
+export function isPaymentMethodEnabled(raw: string | undefined): boolean {
+  return raw !== "false"
+}
+
 const sharedConfig = {
   siteName: "Pedie",
   siteDescription:
@@ -34,8 +47,10 @@ const sharedConfig = {
   // Payment killswitches. NEXT_PUBLIC_* so the flag reaches the client
   // bundle at build time; default TRUE unless the env var is literally
   // the string "false". Flip on Vercel and redeploy to disable a method.
-  mpesaEnabled: process.env.NEXT_PUBLIC_MPESA_ENABLED !== "false",
-  paypalEnabled: process.env.NEXT_PUBLIC_PAYPAL_ENABLED !== "false",
+  // The `process.env.NEXT_PUBLIC_*` reads stay inline so Next still inlines
+  // them into the client bundle at build time; only the comparison moved.
+  mpesaEnabled: isPaymentMethodEnabled(process.env.NEXT_PUBLIC_MPESA_ENABLED),
+  paypalEnabled: isPaymentMethodEnabled(process.env.NEXT_PUBLIC_PAYPAL_ENABLED),
 }
 
 const envConfigs = {
