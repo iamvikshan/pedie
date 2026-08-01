@@ -412,22 +412,6 @@
    BASE
    ============================================================================ */
 
-/* Icon defaults — the "one config" for @tabler/icons-react.
-   Every Tabler SVG ships with `class="tabler-icon"`, so this is the single place
-   that sets global icon defaults.
-
-   THE SIZE RULE IS GUARDED BY :not(). A plain `.tabler-icon { width: 1em }` in
-   `@layer base` does NOT lose to Tailwind's `size-*` utilities as you would
-   expect — measured, it won, rendering `h-[18px]` at 16px and `size-5` at 16px.
-   So instead of relying on layer order, the rule simply does not match when a
-   sizing utility is present. Same technique the Button base uses for its
-   `[&_svg]` rules.
-
-   1em (not Tabler's 24px default) is what react-icons rendered before the
-   migration, so swapping the library resizes nothing. Stroke weight has no
-   competing utility, so it is set unconditionally and is tunable here alone —
-   which is the global control @tabler/icons-react itself does not provide
-   (tabler/tabler-icons#1501 is still open). */
 /* Default border and outline colour. LOAD-BEARING, do not delete.
 
    Tailwind v4 defaults `border-color` to `currentColor`, so a bare `border`
@@ -456,12 +440,44 @@
   }
 }
 
+/* Icon defaults — the "one config" for BOTH icon libraries.
+
+   Two libraries ship in this app by policy, not by accident: our own code is
+   Tabler (`class="tabler-icon"`), while the vendored coss primitives in
+   `components/ui` keep the Lucide chrome they are published with
+   (`class="lucide"`). Fighting that would forfeit `--overwrite` on every future
+   install, so both classes are driven from here and the eventual consolidation
+   onto Tabler is tracked in the migration plan. MATCH BOTH — a rule that names
+   only one silently sizes half the icons in the app.
+
+   Mixing is safe because the two libraries are geometrically identical: both
+   default to a 24 grid, `viewBox "0 0 24 24"`, `fill none`,
+   `stroke currentColor`, `stroke-width 2` and round caps and joins. Only
+   Tabler's `*Filled` variants differ (`fill currentColor`, `stroke none`), and
+   that is a deliberate style choice rather than a library mismatch.
+
+   THE SIZE RULE IS GUARDED BY :not(). A plain `.tabler-icon { width: 1em }` in
+   `@layer base` does NOT lose to Tailwind's `size-*` utilities as you would
+   expect — measured, it won, rendering `h-[18px]` at 16px and `size-5` at 16px.
+   So instead of relying on layer order, the rule simply does not match when a
+   sizing utility is present. Same technique the Button base uses for its
+   `[&_svg]` rules.
+
+   1em (not the 24px both libraries default to) is what react-icons rendered
+   before the migration, so swapping libraries resizes nothing. Stroke weight
+   has no competing utility, so it is set unconditionally and is tunable here
+   alone — the global control `@tabler/icons-react` does not provide
+   (tabler/tabler-icons#1501 is still open). Lucide 1.28 does ship a
+   `LucideProvider`, but a single CSS rule already covers both libraries, so we
+   do not take on a React context for it. */
 @layer base {
-  .tabler-icon:not([class*="size-"]):not([class*="h-"]):not([class*="w-"]) {
+  .tabler-icon:not([class*="size-"]):not([class*="h-"]):not([class*="w-"]),
+  .lucide:not([class*="size-"]):not([class*="h-"]):not([class*="w-"]) {
     width: 1em;
     height: 1em;
   }
-  .tabler-icon {
+  .tabler-icon,
+  .lucide {
     stroke-width: 2;
   }
 }
