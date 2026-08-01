@@ -29,6 +29,20 @@ type SearchBarProps = {
 const MIN_QUERY = 2
 
 /**
+ * What Base UI writes into the input when a suggestion is pressed.
+ *
+ * REQUIRED, not a nicety. `AutocompleteRoot` hard-codes
+ * `fillInputOnItemPress`, so pressing an item feeds it back through
+ * `stringifyAsLabel`, which looks for a `label` or `value` key and otherwise
+ * falls through to `JSON.stringify`. A `Suggestion` has neither, so without
+ * this the search box fills with a JSON blob, which then round-trips through
+ * `onValueChange` into `query` and fires a suggestions request for it.
+ *
+ * Module scope so the prop identity is stable across renders.
+ */
+const suggestionToName = (item: Suggestion) => item.name
+
+/**
  * Product search.
  *
  * This used to hand-roll a combobox: a roving `activeIndex`, its own
@@ -160,6 +174,7 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
         items={suggestions}
         value={query}
         onValueChange={handleValueChange}
+        itemToStringValue={suggestionToName}
         filter={null}
       >
         <AutocompleteInput

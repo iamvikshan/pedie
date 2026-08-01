@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import React from "react"
-import { render, screen } from "@tests/utils"
+import { fireEvent, render, screen } from "@tests/utils"
 import {
   Autocomplete,
   AutocompleteInput,
@@ -66,5 +66,68 @@ describe("Autocomplete", () => {
     // list. Both rows must survive.
     expect(screen.getByText("iPhone 15 Pro Max")).toBeInTheDocument()
     expect(screen.getByText("Galaxy S24 Ultra")).toBeInTheDocument()
+  })
+
+  /**
+   * `itemToStringValue` is REQUIRED whenever `items` are objects.
+   *
+   * `AutocompleteRoot` hard-codes `fillInputOnItemPress`, so pressing an item
+   * writes it back into the input via `stringifyAsLabel`. That helper looks for
+   * a `label` or `value` key and, finding neither, falls through to
+   * `JSON.stringify`. Our rows are domain records — `{ id, image, name, slug }`
+   * — so the default fills the input with a JSON blob, which then round-trips
+   * through `onValueChange` into the caller's query state.
+   *
+   * Both directions are asserted, because the failure is silent: it type-checks,
+   * renders correctly, and only shows itself after a click.
+   */
+  test("without itemToStringValue an object item serialises into the input", () => {
+    render(
+      <Autocomplete items={ROWS} filter={null} open>
+        <AutocompleteInput aria-label='Search devices' />
+        <AutocompletePopup>
+          <AutocompleteList>
+            {(row: Row) => (
+              <AutocompleteItem key={row.id} value={row}>
+                {row.name}
+              </AutocompleteItem>
+            )}
+          </AutocompleteList>
+        </AutocompletePopup>
+      </Autocomplete>,
+    )
+
+    fireEvent.click(screen.getByText("iPhone 15 Pro Max"))
+
+    const input = screen.getByLabelText("Search devices") as HTMLInputElement
+    expect(input.value).toContain("{")
+  })
+
+  test("with itemToStringValue the input takes the mapped label", () => {
+    render(
+      <Autocomplete
+        items={ROWS}
+        filter={null}
+        itemToStringValue={(row: Row) => row.name}
+        open
+      >
+        <AutocompleteInput aria-label='Search devices' />
+        <AutocompletePopup>
+          <AutocompleteList>
+            {(row: Row) => (
+              <AutocompleteItem key={row.id} value={row}>
+                {row.name}
+              </AutocompleteItem>
+            )}
+          </AutocompleteList>
+        </AutocompletePopup>
+      </Autocomplete>,
+    )
+
+    fireEvent.click(screen.getByText("iPhone 15 Pro Max"))
+
+    const input = screen.getByLabelText("Search devices") as HTMLInputElement
+    expect(input.value).toBe("iPhone 15 Pro Max")
+    expect(input.value).not.toContain("{")
   })
 })
