@@ -6,9 +6,11 @@
 -- places the old name survived, and they do so inside function bodies that a
 -- schema dump preserves.
 --
--- Forward-only and idempotent via IF EXISTS / IF NOT EXISTS guards and
--- OR REPLACE on the function and views. Safe to re-apply on a database that
--- has already run it.
+-- One-shot, forward-only migration. The RENAME COLUMN below has no IF EXISTS
+-- guard (Postgres offers none), so re-applying on a database that has already
+-- run this file fails at step 1 with 42703. The function and view use
+-- OR REPLACE so a later schema dump round-trips cleanly, not so this file is
+-- re-runnable.
 
 -- 1. Rename the column itself.
 ALTER TABLE "public"."order_items"
@@ -48,7 +50,7 @@ $$;
 
 ALTER FUNCTION "public"."snapshot_order_item_label"() OWNER TO "postgres";
 
--- 3. Recreate both views that reference the column.
+-- 3. Recreate the view that references the column.
 --    Column order and security_invoker are preserved verbatim.
 
 CREATE OR REPLACE VIEW "public"."vw_order_items"

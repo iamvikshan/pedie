@@ -105,7 +105,7 @@ elpida-forward.
   so joins run under the staff caller's RLS. Resolve **critical display columns
   from immutable, staff-readable data**, never live catalog/profile RLS:
   `vw_order_items` COALESCEs the order-item snapshot
-  (`order_items.product_name`/`listing_sku`) before the live catalog, so name +
+  (`order_items.product_name`/`sku`) before the live catalog, so name +
   SKU resolve even for delisted offers; `vw_order_receipts` COALESCEs customer
   contact from the order's own columns before `profiles`. Only cosmetic
   join-only extras (`offer_images`, `customer_avatar_url`) may be null for staff
