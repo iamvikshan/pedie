@@ -19,7 +19,7 @@ import {
   type PartialPostalAddress,
   type PostalAddress,
 } from "@/schemas/checkout"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useState } from "react"
 
 type ShippingFormProps = {
   orderId: string
@@ -89,12 +89,34 @@ export function ShippingForm({
   prefillData,
   onSuccess,
 }: ShippingFormProps) {
-  const [recipient_name, setRecipientName] = useState("")
-  const [recipient_phone, setRecipientPhone] = useState("")
-  const [road_or_street, setStreetAddress] = useState("")
-  const [city_or_town, setAddressLocality] = useState("")
-  const [county, setAddressRegion] = useState("")
-  const [landmark, setLandmark] = useState("")
+  // Prefill is resolved ONCE, at mount. This was a useEffect keyed on the
+  // result of `safeParse`, which hands back a fresh object on every render, so
+  // the effect re-ran on every keystroke and wrote the saved address back over
+  // whatever the shopper had typed — an existing delivery address could not be
+  // edited at all. The form owns its state after mount, and the delivery step
+  // unmounts when the shopper leaves it, so coming back re-resolves the
+  // prefill from fresh props.
+  const [initialValues] = useState(() => {
+    const parsed = postalAddressSchema.partial().safeParse(defaultAddress)
+    return parsed.success
+      ? getTypedAddressValues(parsed.data)
+      : getPrefillDataValues(prefillData, defaultPhone)
+  })
+
+  const [recipient_name, setRecipientName] = useState(
+    initialValues.recipient_name,
+  )
+  const [recipient_phone, setRecipientPhone] = useState(
+    initialValues.recipient_phone,
+  )
+  const [road_or_street, setStreetAddress] = useState(
+    initialValues.road_or_street,
+  )
+  const [city_or_town, setAddressLocality] = useState(
+    initialValues.city_or_town,
+  )
+  const [county, setAddressRegion] = useState(initialValues.county)
+  const [landmark, setLandmark] = useState(initialValues.landmark)
 
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [isSaving, setIsSaving] = useState(false)
@@ -102,29 +124,6 @@ export function ShippingForm({
     "idle" | "saving" | "success" | "error"
   >("idle")
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
-
-  const parsedAddress = postalAddressSchema.partial().safeParse(defaultAddress)
-  const typedAddress = parsedAddress.success ? parsedAddress.data : null
-
-  useEffect(() => {
-    if (typedAddress) {
-      const vals = getTypedAddressValues(typedAddress)
-      setRecipientName(vals.recipient_name)
-      setRecipientPhone(vals.recipient_phone)
-      setStreetAddress(vals.road_or_street)
-      setAddressLocality(vals.city_or_town)
-      setAddressRegion(vals.county)
-      setLandmark(vals.landmark)
-    } else {
-      const vals = getPrefillDataValues(prefillData, defaultPhone)
-      setRecipientName(vals.recipient_name)
-      setRecipientPhone(vals.recipient_phone)
-      setStreetAddress(vals.road_or_street)
-      setAddressLocality(vals.city_or_town)
-      setAddressRegion(vals.county)
-      setLandmark(vals.landmark)
-    }
-  }, [typedAddress, prefillData, defaultPhone])
 
   const getPayload = useCallback(
     (): PostalAddress => ({
