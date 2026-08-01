@@ -384,9 +384,30 @@ existing patterns. No bulk rewrites.
 ### Strict Anti-Patterns
 
 - **Linter Appeasement Panic:** Bypassing TypeScript/lint via inline interfaces,
-  `any`, `as unknown`, `@ts-ignore`, or `@ts-expect-error` is forbidden.
-  Complaints are resolved by composing utility types from
-  `src/schemas/supazod.ts` and validating via `<Schema>.safeParse()`.
+  `any`, `as unknown`, or `@ts-ignore` is forbidden. Complaints are resolved by
+  composing utility types from `src/schemas/supazod.ts` and validating via
+  `<Schema>.safeParse()`.
+- **Suppressions name what they suppress.** A suppression is occasionally the
+  honest answer, for a third-party type we do not control or a primitive we are
+  scheduled to replace. It is never a way to make a complaint go away. Enforced
+  by `pedie/require-scoped-suppression`:
+  1. **Name the exact error.** `@ts-expect-error TS2379 <what it says>`, and
+     `oxlint-disable-next-line <rule>`. A bare directive suppresses whatever the
+     next line happens to produce, so when the compiler's answer changes it
+     silently keeps hiding the new one. Not hypothetical: the code reported on
+     the Refine data provider drifted from `TS2445` to `TS2379`, the directive
+     then looked unused, it was deleted, and the build went red.
+  2. **Scope it to one line.** File-wide `eslint-disable` / `oxlint-disable` and
+     `@ts-nocheck` are banned. A whole-file escape hatch stops being read as a
+     suppression and starts being read as permission, which is how hand-written
+     schemas ended up inside `@schemas` to get out from under `no-ad-hoc-zod`. A
+     genuinely file-shaped exemption is an `overrides` entry in
+     `.oxlintrc.jsonc`, named and scoped to exact paths, where review can see
+     it.
+  3. **Say why, adjacently.** Every suppression carries
+     `// INTENTIONAL: <reason>` in the same unbroken run of comment lines. The
+     reason is the point: without it nobody can tell a deliberate escape from an
+     abandoned one, so the next reader either deletes it or copies it.
 - **Type Duplication:** TypeScript interfaces are never duplicated, translated,
   aliased, or redefined. New types are preceded by auditing the `types/` and
   `src/schemas/` folders. Existing types are reused or composed from

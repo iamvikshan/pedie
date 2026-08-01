@@ -51,6 +51,9 @@ function TabButton({
   // (§Deferments); a partial `<button>`→`Button` swap would just churn the
   // visuals of both consumers for work that gets deleted.
   return (
+    // INTENTIONAL: scheduled debt, not an oversight — this particle is slated
+    // for replacement by coss Tabs (shadcn-migration.md, Deferments), so a
+    // partial button-to-Button swap would churn both consumers for nothing.
     // oxlint-disable-next-line react/forbid-elements
     <button
       id={`tab-${opt.id}`}

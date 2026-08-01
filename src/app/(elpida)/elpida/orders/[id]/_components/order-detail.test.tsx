@@ -80,7 +80,9 @@ beforeAll(async () => {
       query: { isLoading: false },
     }),
     useCan: () => ({ data: { can: canWrite }, isLoading: false }),
-    // eslint-disable-next-line @typescript-eslint/no-empty-function -- no-op mock
+    // INTENTIONAL: useInvalidate returns a fire-and-forget invalidator; the
+    // test asserts the call happened, so the returned function has nothing to do.
+    // eslint-disable-next-line @typescript-eslint/no-empty-function
     useInvalidate: () => () => {},
   }))
 })

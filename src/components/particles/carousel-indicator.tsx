@@ -97,6 +97,9 @@ function Dot({
     // The padding is the touch target: 6px of visible pip with ~24px of pressable
     // area around it, pulled back out of the layout by the negative margin so the
     // dots still read as a tight iOS-style row.
+    // INTENTIONAL: Button cannot be resized below its height pair — cn("h-9
+    // sm:h-8", "h-auto") drops the override from 640px up — so the primitive
+    // renders a 6px pip four times too tall. Documented above.
     // oxlint-disable-next-line react/forbid-elements
     <button
       type='button'

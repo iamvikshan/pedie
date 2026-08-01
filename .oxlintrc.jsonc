@@ -179,6 +179,22 @@
     "pedie/no-ui-enums": "error",
     "pedie/no-client-money-math": "error",
 
+    // Suppression discipline. `typescript/ban-ts-comment` below already demands
+    // a description on `@ts-expect-error` and bans `ts-ignore`/`ts-nocheck`, and
+    // `unicorn/no-abusive-eslint-disable` catches a disable naming no rules at
+    // all. Neither can express the part that actually matters: that a
+    // suppression names the specific error it bypasses, is scoped to one line
+    // rather than a whole file, and says why.
+    //
+    // The gap is not theoretical. A described-but-unscoped `@ts-expect-error`
+    // hides whatever the next line produces, so when the compiler's answer
+    // drifted from TS2445 to TS2379 the directive looked unused and was deleted
+    // (0adc66f), taking the build red. And a whole-file disable stops being
+    // reviewed, which turns the file into somewhere to move code that does not
+    // pass — the same shape as the schemas that were relocated into @schemas to
+    // get out from under `no-ad-hoc-zod`.
+    "pedie/require-scoped-suppression": "error",
+
     // Inline imposters: hand-rolled elements duplicating a primitive the store
     // already owns. components/ui and src/emails are exempted in `overrides`.
     //

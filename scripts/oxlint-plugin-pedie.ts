@@ -45,7 +45,10 @@ type JsxOpeningElementNode = Node & {
   selfClosing?: boolean
 }
 
-type Comment = { value: string }
+type Comment = {
+  value: string
+  loc?: { start?: { line?: number }; end?: { line?: number } }
+}
 
 type Context = {
   report: (descriptor: { message: string; node: unknown }) => void
@@ -715,9 +718,149 @@ const noNativeDisclosure = {
   },
 }
 
+/**
+ * A suppression comment, in any of the forms this codebase can produce.
+ * `oxlint-disable` and `eslint-disable` are both matched because oxlint honours
+ * both spellings.
+ */
+/**
+ * Every pattern here is anchored to the START of the comment, which is not a
+ * convenience: a directive only takes effect when it leads its comment, so
+ * `// see the @ts-expect-error above` is prose and must not be treated as a
+ * suppression. Unanchored, the first draft of this rule flagged its own
+ * documentation three times.
+ */
+const SUPPRESSION =
+  /^(?:@ts-(?:expect-error|ignore|nocheck)|(?:es|ox)lint-disable)/
+
+/** The scoped, per-line disable forms. Anything else disables a whole file. */
+const SCOPED_DISABLE = /^(?:es|ox)lint-disable-(?:next-line|line)\b/
+
+/** A file-wide disable, with or without a rule list after it. */
+const BLANKET_DISABLE = /^(?:es|ox)lint-disable\b(?!-(?:next-line|line))/
+
+/** `@ts-expect-error` carrying at least one concrete TypeScript error code. */
+const TS_CODE = /\bTS\d{4,5}\b/
+
+/** The mandatory explainer, with a reason substantial enough to be one. */
+const INTENTIONAL = /INTENTIONAL:\s*\S.{9,}/s
+
+/** The same explainer, as a comment of its own rather than a trailing note. */
+const INTENTIONAL_LINE = /^INTENTIONAL:\s*\S.{9,}/s
+
+/** Rule names after a scoped disable, e.g. `-- ` separated or bare. */
+function namesARule(text: string): boolean {
+  const after = text.replace(
+    /^.*?(?:es|ox)lint-disable-(?:next-line|line)/s,
+    "",
+  )
+  return /[a-z@][\w@/-]*/i.test(after.replace(/^\s*--.*$/s, ""))
+}
+
+/**
+ * Every line covered by a comment, mapped to that comment's text. Block
+ * comments span their whole range so a run stays contiguous across them.
+ */
+function indexCommentLines(comments: Comment[]): Map<number, string> {
+  const byLine = new Map<number, string>()
+  for (const c of comments) {
+    const from = c.loc?.start?.line ?? -1
+    const to = c.loc?.end?.line ?? from
+    for (let l = from; l <= to; l++) byLine.set(l, c.value)
+  }
+  return byLine
+}
+
+/**
+ * Whether the unbroken run of comment lines around `line` contains an
+ * explainer. Both directions are searched because the two suppression
+ * mechanisms disagree about where a comment may sit: `@ts-expect-error`
+ * tolerates one between itself and the code, while `*-disable-next-line`
+ * targets the literal next line, so an explainer beneath it would silently
+ * consume the suppression and leave the real line unguarded.
+ *
+ * The walk is by BLOCK rather than by single neighbour because a reason worth
+ * writing rarely fits on one line, and each `//` line is its own comment node —
+ * so a two-line explainer would otherwise register only its first line.
+ */
+function blockHasExplainer(byLine: Map<number, string>, line: number): boolean {
+  for (const step of [-1, 1]) {
+    for (let l = line + step; byLine.has(l); l += step) {
+      if (INTENTIONAL_LINE.test((byLine.get(l) ?? "").trim())) return true
+    }
+  }
+  return false
+}
+
+/** The complaints a single suppression comment can draw, in reporting order. */
+function suppressionFaults(text: string, explained: boolean): string[] {
+  const faults: string[] = []
+
+  if (text.startsWith("@ts-expect-error") && !TS_CODE.test(text)) {
+    faults.push(
+      "Name the error you are suppressing: `@ts-expect-error TS1234 <what it says>`. A bare directive suppresses whatever the next line happens to produce, so when the compiler's answer changes the directive silently keeps hiding it — that is how a load-bearing suppression gets deleted as unused. See AGENTS.md.",
+    )
+  }
+
+  if (BLANKET_DISABLE.test(text)) {
+    faults.push(
+      "File-wide disables are banned: use `oxlint-disable-next-line <rule>` at the one line that needs it. A whole-file escape hatch stops being reviewed and becomes somewhere to move code that does not pass. See AGENTS.md.",
+    )
+  }
+
+  if (SCOPED_DISABLE.test(text) && !namesARule(text)) {
+    faults.push(
+      "Name the rule you are disabling, not just the line. See AGENTS.md.",
+    )
+  }
+
+  if (!explained) {
+    faults.push(
+      "Every suppression carries `INTENTIONAL: <reason>` on the line above or below it (or in the same comment). The reason is the point: a suppression without one cannot be audited, and the next reader cannot tell a deliberate escape from an abandoned one. See AGENTS.md.",
+    )
+  }
+
+  return faults
+}
+
+const requireScopedSuppression = {
+  meta: {
+    docs: {
+      description:
+        "Suppressions name the exact error they bypass and carry an INTENTIONAL explainer.",
+    },
+  },
+  create(context: Context) {
+    let swept = false
+    return {
+      Program() {
+        // Comments are not visited as nodes, so sweep them once per file.
+        if (swept) return
+        swept = true
+        const comments = context.sourceCode?.getAllComments?.() ?? []
+        const byLine = indexCommentLines(comments)
+
+        for (const comment of comments) {
+          const text = comment.value.trim()
+          if (!SUPPRESSION.test(text)) continue
+
+          const line = comment.loc?.start?.line ?? -1
+          const explained =
+            INTENTIONAL.test(text) || blockHasExplainer(byLine, line)
+
+          for (const message of suppressionFaults(text, explained)) {
+            context.report({ message, node: comment })
+          }
+        }
+      },
+    }
+  },
+}
+
 export default {
   meta: { name: "pedie" },
   rules: {
+    "require-scoped-suppression": requireScopedSuppression,
     "no-inline-motion": noInlineMotion,
     "no-ad-hoc-zod": noAdHocZod,
     "no-legacy-tokens": noLegacyTokens,

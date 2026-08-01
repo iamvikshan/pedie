@@ -23,7 +23,10 @@ beforeEach(() => {
   queries = []
   listeners.clear()
   matchValue = false
-  // @ts-expect-error assigning a minimal stub over the DOM's matchMedia
+  // @ts-expect-error TS2322 the stub is not assignable to MediaQueryList
+  // INTENTIONAL: the stub implements only the surface useMediaQuery touches —
+  // matches, media, addEventListener, removeEventListener. Widening it to a
+  // full MediaQueryList would add members the test never exercises.
   globalThis.window.matchMedia = (q: string) => {
     queries.push(q)
     return {

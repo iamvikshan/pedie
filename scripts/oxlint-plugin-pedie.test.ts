@@ -44,6 +44,7 @@ const RULES = {
   "pedie/no-inline-skeleton": "error",
   "pedie/no-stretched-button": "error",
   "pedie/no-button-as-container": "error",
+  "pedie/require-scoped-suppression": "error",
 } as const
 
 /** Lints `source` with only the pedie rules on, returning the raw diagnostics. */
@@ -343,5 +344,85 @@ describe("pedie/no-native-disclosure", () => {
       `export const C = () => <Accordion><AccordionTrigger>More</AccordionTrigger></Accordion>`,
     )
     expect(hits(out, "no-native-disclosure")).toHaveLength(0)
+  })
+})
+
+describe("pedie/require-scoped-suppression", () => {
+  const RULE = "require-scoped-suppression"
+
+  it("flags a ts-expect-error that names no error code", async () => {
+    const out = await lint(
+      [
+        `// @ts-expect-error the types disagree here`,
+        `// INTENTIONAL: a reason long enough to satisfy the explainer check`,
+        `export const a: number = "x"`,
+      ].join("\n"),
+      "fixture.ts",
+    )
+    expect(hits(out, RULE)).toHaveLength(1)
+  })
+
+  it("flags a suppression with no INTENTIONAL explainer", async () => {
+    const out = await lint(
+      [
+        `// @ts-expect-error TS2322 string is not assignable to number`,
+        `export const a: number = "x"`,
+      ].join("\n"),
+      "fixture.ts",
+    )
+    expect(hits(out, RULE)).toHaveLength(1)
+  })
+
+  it("flags a file-wide disable even when it names a rule", async () => {
+    const out = await lint(
+      [
+        `/* eslint-disable typescript/no-explicit-any */`,
+        `// INTENTIONAL: a reason long enough to satisfy the explainer check`,
+        `export const a = 1`,
+      ].join("\n"),
+      "fixture.ts",
+    )
+    expect(hits(out, RULE)).toHaveLength(1)
+  })
+
+  it("allows a scoped, coded, explained suppression", async () => {
+    const out = await lint(
+      [
+        `// @ts-expect-error TS2322 string is not assignable to number`,
+        `// INTENTIONAL: the fixture asserts the compliant shape stays silent`,
+        `export const a: number = "x"`,
+      ].join("\n"),
+      "fixture.ts",
+    )
+    expect(hits(out, RULE)).toHaveLength(0)
+  })
+
+  // Regression: the first draft was unanchored and flagged its own docs, so
+  // prose that merely names a directive must stay silent.
+  it("ignores prose that only mentions a directive", async () => {
+    const out = await lint(
+      [
+        `// The @ts-expect-error above is load-bearing; see eslint-disable docs.`,
+        `export const a = 1`,
+      ].join("\n"),
+      "fixture.ts",
+    )
+    expect(hits(out, RULE)).toHaveLength(0)
+  })
+
+  // Regression: each `//` line is its own comment node, so a multi-line reason
+  // used to register only its first line and the suppression looked unexplained.
+  it("accepts an explainer spanning several comment lines", async () => {
+    const out = await lint(
+      [
+        `export const C = () => (`,
+        `  // INTENTIONAL: the reason runs past one line, which is normal for a`,
+        `  // suppression worth keeping, and the walk must span the whole block.`,
+        `  // oxlint-disable-next-line react/forbid-elements`,
+        `  <button type='button' />`,
+        `)`,
+      ].join("\n"),
+    )
+    expect(hits(out, RULE)).toHaveLength(0)
   })
 })
