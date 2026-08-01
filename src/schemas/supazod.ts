@@ -1434,6 +1434,7 @@ export const publicVwBagTotalsRowSchema = z.object({
   shipping_cost: z.number().nullable(),
   sid: z.string().nullable(),
   subtotal: z.number().nullable(),
+  total: z.number().nullable(),
   user_id: z.string().nullable(),
 });
 

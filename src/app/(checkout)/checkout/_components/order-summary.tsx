@@ -23,7 +23,11 @@ export function OrderSummary({ order, items, totals }: OrderSummaryProps) {
   const shipping = totals.shipping_cost ?? 0
   const dueNow = totals.amount_due_now ?? 0
   const balance = totals.balance_due ?? 0
-  const orderTotal = totals.gateway_amount ?? dueNow
+  // `total` is the KES order total, resolved by the view. NOT `gateway_amount`,
+  // which is the USD payment-gateway payload (`amount_due_now / kes_usd_rate`)
+  // and renders as roughly 1/130th of the real figure once `formatPrice`
+  // prefixes it with KES.
+  const orderTotal = totals.total ?? 0
 
   return (
     <div className='rounded-3xl border border-border/50 bg-card/80 p-6 shadow-sm backdrop-blur-md space-y-6'>

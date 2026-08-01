@@ -14,6 +14,10 @@ export function BagSummary({ totals, isPending = false }: BagSummaryProps) {
   const dueNow = totals.amount_due_now ?? 0
   const balanceDue = totals.balance_due ?? 0
   const shippingCost = totals.shipping_cost ?? 0
+  const discount = totals.discount_total ?? 0
+  // Resolved by the view, so a coupon reaches the total here exactly as it does
+  // at checkout. Rendering `subtotal` instead silently ignored any discount.
+  const total = totals.total ?? 0
 
   // A preorder bag owes a balance later; a standard bag is paid in full now.
   const isPreorderBag = balanceDue > 0
@@ -30,6 +34,15 @@ export function BagSummary({ totals, isPending = false }: BagSummaryProps) {
           {formatPrice(subtotal)}
         </span>
       </div>
+
+      {discount > 0 && (
+        <div className='flex justify-between font-medium text-muted-foreground'>
+          <span>Discount</span>
+          <span className='text-primary font-mono'>
+            -{formatPrice(discount)}
+          </span>
+        </div>
+      )}
 
       <div className='flex justify-between font-medium text-muted-foreground'>
         <span>Shipping</span>
@@ -56,7 +69,7 @@ export function BagSummary({ totals, isPending = false }: BagSummaryProps) {
           {isPreorderBag ? "Amount Due" : "Total"}
         </span>
         <span className='text-2xl font-extrabold tracking-tight text-foreground font-mono'>
-          {isPreorderBag ? formatPrice(dueNow) : formatPrice(subtotal)}
+          {isPreorderBag ? formatPrice(dueNow) : formatPrice(total)}
         </span>
       </div>
     </div>
