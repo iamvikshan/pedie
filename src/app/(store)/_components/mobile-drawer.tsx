@@ -178,22 +178,17 @@ function CategoryAccordionItem({
     }
   }, [hasChildren, isExpanded, cat.id, setExpandedCategory])
 
+  // Leaves navigate, parents expand — the element must match the role.
+  // A Link inside a Button is invalid HTML (nested interactive elements) and
+  // breaks keyboard activation and assistive-tech semantics for the link.
   return (
     <div className='flex flex-col'>
-      <Button
-        variant='ghost'
-        onClick={handleToggleExpand}
-        className='flex w-full items-center justify-between text-left group h-auto p-0 hover:bg-transparent'
-      >
-        {!hasChildren ? (
-          <Link
-            href={`/shop/${cat.slug}`}
-            onClick={onClose}
-            className='text-2xl font-bold text-foreground w-full'
-          >
-            {cat.name}
-          </Link>
-        ) : (
+      {hasChildren ? (
+        <Button
+          variant='ghost'
+          onClick={handleToggleExpand}
+          className='flex w-full items-center justify-between text-left group h-auto p-0 hover:bg-transparent'
+        >
           <span
             className={`text-2xl font-bold transition-colors ${
               isExpanded
@@ -203,9 +198,6 @@ function CategoryAccordionItem({
           >
             {cat.name}
           </span>
-        )}
-
-        {hasChildren && (
           <div
             className={`flex size-8 items-center justify-center rounded-full transition-colors ${
               isExpanded ? "bg-primary/10" : "bg-muted"
@@ -217,8 +209,16 @@ function CategoryAccordionItem({
               }`}
             />
           </div>
-        )}
-      </Button>
+        </Button>
+      ) : (
+        <Link
+          href={`/shop/${cat.slug}`}
+          onClick={onClose}
+          className='text-2xl font-bold text-foreground'
+        >
+          {cat.name}
+        </Link>
+      )}
 
       <AnimatePresence>
         {isExpanded && hasChildren && (
