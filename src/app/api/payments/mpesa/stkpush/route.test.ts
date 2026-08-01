@@ -11,8 +11,8 @@ const SESSION_ID = "33333333-3333-4333-8333-333333333333"
 
 // Force the real rate limiter into its no-op (allow-all) path so the
 // mocked createRateLimiter import is not required for determinism.
-process.env.UPSTASH_REDIS_REST_URL = undefined as unknown as string
-process.env.UPSTASH_REDIS_REST_TOKEN = undefined as unknown as string
+process.env.UPSTASH_REDIS_REST_URL = ""
+process.env.UPSTASH_REDIS_REST_TOKEN = ""
 
 let capturedUpdate: Record<string, unknown> | null = null
 let stkPushArgs: { phone: string; amount: number; orderId: string } | null =

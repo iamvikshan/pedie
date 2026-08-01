@@ -18,7 +18,7 @@ type MediaFrameProps = {
  *
  * Catalogue photography arrives at whatever ratio the supplier shot it, with
  * square corners. Every surface that shows one — the PDP stage, its thumbnails,
- * the listing card — previously solved that with `object-contain` on a
+ * the offer card — previously solved that with `object-contain` on a
  * `bg-white` plate, which letterboxes: the photo floats in the middle and the
  * plate fills the rest. In dark mode that plate is a slab of pure white, and it
  * is the single loudest thing on the page.

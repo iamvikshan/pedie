@@ -20,7 +20,7 @@ import { postalAddressSchema } from "@schemas/checkout"
 export type OrderDetailItem = {
   id: string
   product_name: string
-  listing_sku: string
+  sku: string
   unit_price: number
 }
 
@@ -216,7 +216,7 @@ export async function getOrderById(
                   items: parsedItems.map(item => ({
                     id: item.id ?? "",
                     product_name: item.product_name ?? "",
-                    listing_sku: item.sku ?? "N/A",
+                    sku: item.sku ?? "N/A",
                     unit_price: item.unit_price ?? 0,
                   })),
                 }

@@ -160,6 +160,12 @@
     "eslint/no-alert": "error",
 
     // Naming conventions: .ts is camelCase, .tsx is kebab-case.
+    //
+    // oxlint's filename-case cannot distinguish by extension in one rule,
+    // so the top-level rule permits BOTH, and the convention is enforced per
+    // extension via two overrides below (search for "filename-case" to find
+    // them). The top-level rule still catches PascalCase and SCREAMING_SNAKE
+    // here — those are wrong for both extensions.
     "unicorn/filename-case": [
       "error",
       {
@@ -517,6 +523,27 @@
         "typescript/no-unsafe-call": "off",
         "typescript/no-unsafe-return": "off",
         "typescript/no-unsafe-argument": "off",
+      },
+    },
+    // Filename convention, per extension.
+    //
+    // .ts = camelCase (logic modules, hooks, data, config).
+    // .tsx = kebab-case (React components, route files).
+    //
+    // WARN, not error: 9 pre-existing .ts files are kebab-case, mostly in
+    // scripts/ and src/hooks/. Renaming them + rewriting every import is a
+    // distinct cleanup, not something to bundle into a review-threads commit.
+    // FLIP TO ERROR when the renames land.
+    {
+      "files": ["**/*.ts"],
+      "rules": {
+        "unicorn/filename-case": ["warn", { "cases": { "camelCase": true } }],
+      },
+    },
+    {
+      "files": ["**/*.tsx"],
+      "rules": {
+        "unicorn/filename-case": ["warn", { "cases": { "kebabCase": true } }],
       },
     },
     // Next.js reserves these filenames; they are neither camelCase nor

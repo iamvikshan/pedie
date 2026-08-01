@@ -28,7 +28,7 @@ export function OrderItemsList({ items }: OrderItemsListProps) {
             <div>
               <p className='text-sm text-foreground'>{item.product_name}</p>
               <p className='text-xs font-mono text-muted-foreground'>
-                {item.listing_sku.slice(0, 12)}...
+                {item.sku.slice(0, 12)}...
               </p>
             </div>
             <div className='text-right'>

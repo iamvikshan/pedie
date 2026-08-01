@@ -108,42 +108,34 @@ reverting alone would not have fixed any of it.
 | Radii          | **Pedie's premium scale stays** (card 24, section 40, input 16, pill full). coss's `0.75rem` is not adopted                                     |
 | Glass          | kept, but promoted from a utility soup to the `PillDock` **particle**                                                                           |
 | Motion         | **CSS transitions for primitive `data-state`** (enter/exit), `motion.ts` for content choreography. Base UI cannot be driven by framer for state |
-| Icons          | migrate to `@tabler/icons-react`, retire `react-icons/tb`                                                                                       |
+| Icons          | dual library: Tabler for app code, Lucide for vendored primitives                                                                               |
 
-**Icons are no longer first-class-by-mandate.** Use them where they help, and
-accept what a particle ships with. The old rule (icons as first-class children
-with `data-icon` slots) created a fight with every primitive we adopt, for no
-user-visible gain. `@tabler/icons-react` remains the only icon package, and the
-CLI emits it natively, so adoption costs nothing.
+**Two icon libraries, by policy.** `@tabler/icons-react` is used by our own code
+(85 distinct icons across 89 files). `lucide-react` ships inside the 11 vendored
+coss primitives and is kept as-is, because rewriting their chrome glyphs would
+forfeit `--overwrite` on every future install.
 
-**Why Tabler, honestly.** `@tabler/icons-react` has _no_ global provider
-(`tabler/tabler-icons#1501` is open; the docs expose only per-icon
-`size`/`color`/`stroke`). `react-icons` actually _does_ ship one
-(`IconContext`). We migrate anyway, for reasons that hold: the coss CLI emits
-`@tabler/icons-react` natively via `iconLibrary: "tabler"`, so there is zero
-friction on every `add`; `stroke` is a real prop, so weight can vary
-(react-icons bakes `strokeWidth:"2"` into each icon and cannot); the first-party
-package stays current with 6000+ icons; and every SVG carries `.tabler-icon`, so
-"one config" is a single CSS rule. The dep is already in `package.json` with
-zero imports.
+The two libraries are **geometrically identical**: both default to a 24 grid,
+`viewBox "0 0 24 24"`, `fill none`, `stroke currentColor`, `stroke-width 2` and
+round caps and joins, verified from their shipped `defaultAttributes`. So mixing
+them produces no visual inconsistency. Only Tabler's `*Filled` variants
+(play/pause, star, moon, shield) differ, and those are a style choice.
 
-> **CORRECTION [2026-07-31] — the `iconLibrary` claim above is wrong,
-> verified.** `components.json` does set `"iconLibrary": "tabler"`, but the
-> shadcn CLI applies that mapping only to its OWN registry. Installing
-> `@coss/spinner` as a probe produced
-> `import { Loader2Icon } from "lucide-react"` verbatim. So there is not "zero
-> friction on every `add`" — the opposite. Icons live inside 11 primitives
-> (`select`, `spinner`, `pagination`, `toast`, `dialog`, `drawer`, `menu`,
-> `number-field`, `autocomplete`, `breadcrumb`, `command`), and `Button` depends
-> on `spinner`, so even Button transitively needs lucide.
->
-> **Resolution:** icons are no longer first class. Vendored primitives keep the
-> lucide chrome they ship with; our own code stays on `@tabler/icons-react` (85
-> distinct icons across 89 files — rewriting those is churn, and rewriting the
-> primitives' ~15 chrome glyphs forfeits `--overwrite` forever). The
-> `.tabler-icon` CSS hook and the other reasons for Tabler in our own code still
-> hold. `lucide-react` is a direct dependency of ours because the registry
-> declares only `@base-ui/react` while the files import lucide.
+`globals.css` sizes and strokes both via `.tabler-icon, .lucide` with the same
+`:not()` guard, so an unsized icon from either library renders at 1em.
+`components.json` sets `iconLibrary: "lucide"` because the CLI applies that
+mapping only to shadcn's own registry; the `@coss` registry stays Lucide
+regardless of this setting, so pointing it at Tabler actively manufactured the
+inconsistency it looked like it prevented.
+
+`no-restricted-imports` bans `lucide-react` in app code but is scoped off for
+`components/ui/**` (`.oxlintrc.jsonc` line ~465), so the vendored chrome is
+permitted exactly where it belongs and nowhere else.
+
+A consolidation pass toward Tabler everywhere is proposed for after all
+particles have landed. When Lucide falls short (brand glyphs, filled variants,
+the ~29 concepts it draws differently or not at all), Tabler is the sanctioned
+fallback.
 
 ### Adopting a primitive (checklist)
 

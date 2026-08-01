@@ -30,8 +30,7 @@ sellable units:
 
 3. **`offers` (Schema.org `Offer`)**: Represents commercial sales agreements
    (e.g. pricing, grading quality, battery health, currency, and stock levels)
-   associated with a single variant. Custom legacy terms like "listing" are
-   deprecated.
+   associated with a single variant.
 
 ### Administrative Constants (`store_config` Table)
 
@@ -86,7 +85,7 @@ via views:
 ### Views
 
 - **`vw_storefront_plp`**: Flattens product variant specifications, active
-  brands, and in-stock offers for category listing grids.
+  brands, and in-stock offers for category grids.
 - **`vw_homepage_collections`**: Filters and organizes promotions for home
   sliders and hot deals collections.
 - **`vw_storefront_bag_items`**: Maps active shopping carts to product names,
@@ -169,7 +168,7 @@ using type-safe **Effect-TS** workflows:
    - _Fetcher_: `getProductSeoJsonLd(productSlug)`
    - _Usage_: Rendered within PDP client boundaries.
 
-3. **`vw_category_seo_jsonld`**: Generates indexing graphs for listing
+3. **`vw_category_seo_jsonld`**: Generates indexing graphs for product
    categories.
    - _Fetcher_: `getCategorySeoJsonLd(categorySlug)`
    - _Usage_: Loaded in category query pipelines.
@@ -177,7 +176,7 @@ using type-safe **Effect-TS** workflows:
 4. **`vw_collection_seo_jsonld`**: Generates indexing graphs for collection
    pages.
    - _Fetcher_: `getCollectionSeoJsonLd(collectionSlug)`
-   - _Usage_: Loaded in collection listing routes.
+   - _Usage_: Loaded in collection routes.
 
 ### Graceful Fetch Resolution
 

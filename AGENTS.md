@@ -351,8 +351,8 @@ existing patterns. No bulk rewrites.
   is refactored into a reusable function.
 - **The Schema.org Standard:** Globally recognized Schema.org e-commerce
   vocabulary is used at database and application levels. ProductGroup for parent
-  templates, Product for sellable variants, Offer for pricing/availability.
-  Legacy custom terms like 'listing' are forbidden.
+  templates, Product for sellable variants, Offer for pricing and availability,
+  Order for purchase lifecycle.
 
 ### Testing Conventions
 
