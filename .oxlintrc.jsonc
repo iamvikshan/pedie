@@ -15,7 +15,9 @@
     "jsdoc",
     "promise",
   ],
-  "jsPlugins": ["@e18e/eslint-plugin"],
+  // `pedie` is our own plugin (scripts/oxlint-plugin-pedie.ts) — oxlint has no
+  // `no-restricted-syntax`, so the AST-shaped AGENTS.md laws are real rules.
+  "jsPlugins": ["@e18e/eslint-plugin", "./scripts/oxlint-plugin-pedie.ts"],
   "env": {
     "browser": true,
     "node": true,
@@ -34,6 +36,7 @@
     "next-env.d.ts",
     ".agents/**",
     "node_modules/**",
+    "src/app/_account/**",
   ],
   "rules": {
     "eslint/no-void": ["error", { "allowAsStatement": true }],
@@ -42,13 +45,41 @@
     "eslint/no-dupe-else-if": "error",
     "eslint/complexity": ["error", 15],
 
-    // Import boundary: storefront + shared code MUST NOT import admin (elpida)
-    // modules. Admin lives behind lib/admin, components/admin, lib/{actions,data}/admin,
-    // and the (elpida) route group; only admin may import it (see `overrides`).
-    // See openwiki/architecture/admin.md → separation rules.
+    // AGENTS.md guards. Two independent boundaries live in this one rule
+    // (oxlint permits a single `no-restricted-imports` config per scope):
+    //
+    //  1. Import boundary — storefront + shared code MUST NOT import admin
+    //     (elpida) modules. Admin lives behind lib/admin, components/admin,
+    //     lib/{actions,data}/admin, and the (elpida) route group; only admin
+    //     may import it. See openwiki/architecture/admin.md → separation rules.
+    //  2. Three-layer import map — `zod`, `effect`, and `@supabase/*` are
+    //     reached through their single wrapper, never directly. The wrappers
+    //     themselves are exempted in `overrides` below.
+    //
+    // NOTE ON GLOBS: `(` and `)` are glob metacharacters, so a route-group
+    // path must be escaped (`\\(elpida\\)`) or the pattern silently never
+    // matches. That bug previously disabled every override in this file.
     "eslint/no-restricted-imports": [
       "error",
       {
+        "paths": [
+          {
+            "name": "zod",
+            "message": "Three-layer import map: import schemas and `z` from @schemas/supazod, never from zod. Supazod is absolute — if a field is missing, fix the generation pipeline. See AGENTS.md.",
+          },
+          {
+            "name": "effect",
+            "message": "Three-layer import map: import Effect, tagged errors, queryEffect/rpcEffect/runSafe from @lib/effect, never from effect. See AGENTS.md.",
+          },
+          {
+            "name": "lucide-react",
+            "message": "Icons are Tabler only: import from @tabler/icons-react. See AGENTS.md → Stack.",
+          },
+          {
+            "name": "react-icons",
+            "message": "Retired in favour of @tabler/icons-react (first-party, variable `stroke`, and the CLI emits it). Import icons and the `Icon` type from @tabler/icons-react. See AGENTS.md → Stack.",
+          },
+        ],
         "patterns": [
           {
             "group": [
@@ -60,13 +91,139 @@
               "@lib/actions/admin/**",
               "@data/admin",
               "@data/admin/**",
-              "@/app/(elpida)/**",
+              "@/app/\\(elpida\\)/**",
             ],
             "message": "Import boundary: storefront/shared code must not import admin (elpida) modules. Only admin code may import admin. See openwiki/architecture/admin.md.",
+          },
+          {
+            "group": ["react-icons", "react-icons/*"],
+            "message": "Retired in favour of @tabler/icons-react. See AGENTS.md → Stack.",
+          },
+          {
+            "group": ["@supabase/*", "@supabase/**"],
+            "message": "Three-layer import map: get the Supabase client from @lib/supabase/{client,server,admin,middleware} and row/RPC types from types/supabase. See AGENTS.md.",
+          },
+          {
+            "group": ["**/banned-*", "**/banned/**", "@app-types/banned/**"],
+            "message": "banned-* is legacy kept alive only for existing call sites. New code uses the shadcn (maia style) primitive (or the supazod-derived type). See openwiki/architecture/shadcn-migration.md.",
           },
         ],
       },
     ],
+
+    // Inline primitives are forbidden — every button/link/input comes from the
+    // primitive store. The primitives themselves are exempted in `overrides`.
+    "react/forbid-elements": [
+      "error",
+      {
+        "forbid": [
+          {
+            "element": "button",
+            "message": "Inline primitive: use Button from @components/ui/button (extend it with a variant if it lacks something). See AGENTS.md.",
+          },
+          {
+            "element": "input",
+            "message": "Inline primitive: use the field primitives in @components/ui/inputs. See AGENTS.md.",
+          },
+          {
+            "element": "textarea",
+            "message": "Inline primitive: use Textarea from @components/ui/inputs. See AGENTS.md.",
+          },
+          {
+            "element": "select",
+            "message": "Inline primitive: use Select from @components/ui/select. See AGENTS.md.",
+          },
+          {
+            "element": "marquee",
+            "message": "Deprecated element.",
+          },
+        ],
+      },
+    ],
+
+    // Linter-appeasement panic: type escapes are resolved by composing supazod
+    // utility types, never by silencing the compiler or the linter.
+    "typescript/ban-ts-comment": [
+      "error",
+      {
+        "ts-ignore": true,
+        "ts-nocheck": true,
+        "ts-expect-error": "allow-with-description",
+        "minimumDescriptionLength": 10,
+      },
+    ],
+    "unicorn/no-abusive-eslint-disable": "error",
+
+    // Structured logging (Principle 13): a bare console.log is not a log line.
+    // console.error/warn carry the structured context object.
+    "eslint/no-console": ["error", { "allow": ["error", "warn", "info"] }],
+    "eslint/no-alert": "error",
+
+    // Naming conventions: .ts is camelCase, .tsx is kebab-case.
+    //
+    // oxlint's filename-case cannot distinguish by extension in one rule,
+    // so the top-level rule permits BOTH, and the convention is enforced per
+    // extension via two overrides below (search for "filename-case" to find
+    // them). The per-extension overrides replace this rule for .ts/.tsx, so
+    // the error level here only gates non-ts/tsx files (.mjs, .js, etc.).
+    // The 20 pre-existing violations (9 kebab .ts, 6 PascalCase email .tsx,
+    // 5 colocated tests of the same) are warn at the override level, not
+    // error — deliberate deferred debt; flip when the renames land.
+    "unicorn/filename-case": [
+      "error",
+      {
+        "cases": { "camelCase": true, "kebabCase": true },
+        "ignore": ["^README\\.md$"],
+      },
+    ],
+
+    // Local plugin — the AGENTS.md laws with no built-in equivalent. See
+    // scripts/oxlint-plugin-pedie.ts for what each one matches (and, more
+    // importantly, what it deliberately does not).
+    "pedie/no-inline-motion": "error",
+    "pedie/no-ad-hoc-zod": "error",
+    "pedie/no-legacy-tokens": "error",
+    "pedie/no-emoji": "error",
+    "pedie/no-silent-catch": "error",
+    "pedie/no-ui-enums": "error",
+    "pedie/no-client-money-math": "error",
+
+    // Suppression discipline. `typescript/ban-ts-comment` below already demands
+    // a description on `@ts-expect-error` and bans `ts-ignore`/`ts-nocheck`, and
+    // `unicorn/no-abusive-eslint-disable` catches a disable naming no rules at
+    // all. Neither can express the part that actually matters: that a
+    // suppression names the specific error it bypasses, is scoped to one line
+    // rather than a whole file, and says why.
+    //
+    // The gap is not theoretical. A described-but-unscoped `@ts-expect-error`
+    // hides whatever the next line produces, so when the compiler's answer
+    // drifted from TS2445 to TS2379 the directive looked unused and was deleted
+    // (0adc66f), taking the build red. And a whole-file disable stops being
+    // reviewed, which turns the file into somewhere to move code that does not
+    // pass — the same shape as the schemas that were relocated into @schemas to
+    // get out from under `no-ad-hoc-zod`.
+    "pedie/require-scoped-suppression": "error",
+
+    // Inline imposters: hand-rolled elements duplicating a primitive the store
+    // already owns. components/ui and src/emails are exempted in `overrides`.
+    //
+    // WARN, NOT ERROR — deliberately, and temporarily. These rules landed on
+    // top of ~110 pre-existing violations that are scheduled as Group E of the
+    // UI migration. oxlint has no baseline mechanism, so at "error" the
+    // pre-commit hook would reject every commit that touches an inherited
+    // imposter — punishing the wrong change. At "warn" they still appear in the
+    // CI report (which is advisory by design and lists warnings), so the board
+    // stays visible while the debt is paid down.
+    //
+    // FLIP TO "error" WHEN GROUP E REACHES ZERO. At that point the value
+    // inverts: blocking is exactly what you want, because any new finding is a
+    // regression rather than inherited debt.
+    "pedie/no-native-disclosure": "warn",
+    "pedie/no-inline-alert": "warn",
+    "pedie/no-inline-badge": "warn",
+    "pedie/no-inline-skeleton": "warn",
+    "pedie/no-stretched-button": "warn",
+    "pedie/no-button-as-container": "warn",
 
     "e18e/prefer-array-some": "error",
     "e18e/prefer-object-has-own": "error",
@@ -129,19 +286,290 @@
       },
     ],
   },
-  // Admin code is allowed to import admin — turn the boundary off inside the
-  // admin dirs. Everyone else stays blocked by the global rule above.
+  // Every glob below that names a Next.js route group escapes its parentheses
+  // (`\\(elpida\\)`) — unescaped, `(` and `)` are glob metacharacters and the
+  // pattern silently matches nothing.
   "overrides": [
+    // Admin code is allowed to import admin. Everyone else stays blocked by
+    // the global rule above.
     {
       "files": [
-        "src/app/(elpida)/**",
-        "src/components/admin/**",
-        "src/lib/admin/**",
-        "src/lib/actions/admin/**",
-        "src/lib/data/admin/**",
+        "**/src/app/\\(elpida\\)/**",
+        "**/src/components/admin/**",
+        "**/src/lib/admin/**",
+        "**/src/lib/actions/admin/**",
+        "**/src/lib/data/admin/**",
       ],
       "rules": {
         "eslint/no-restricted-imports": "off",
+      },
+    },
+    // The three-layer wrappers ARE the authorized boundary — they must import
+    // the real library. Turning the rule off here is the point of the layer.
+    // Scope each wrapper as tightly as it deserves: `src/schemas/supazod.ts` is
+    // the generated re-export of `z`, so it alone needs the carve-out. Globbing
+    // the whole `src/schemas/**` directory silently exempted every hand-written
+    // sibling, which is how `filters.ts` and `offers.ts` came to import `zod`
+    // directly with a green lint.
+    {
+      "files": [
+        "**/src/lib/effect.ts",
+        "**/src/lib/supabase/**",
+        "**/src/schemas/supazod.ts",
+        "**/src/providers/auth-provider.tsx",
+        "**/types/**",
+        "**/scripts/**",
+      ],
+      "rules": {
+        "eslint/no-restricted-imports": "off",
+      },
+    },
+    // Zod primitives are legitimate where the shape is NOT database-derived:
+    // env-var validation, and the jsonb airlock columns (offers.metadata,
+    // orders.payment_metadata) which AGENTS.md authorizes as dynamic and
+    // therefore require hand-written runtime validation.
+    {
+      "files": [
+        "**/src/config/schema.ts",
+        "**/src/schemas/**",
+        "**/scripts/**",
+        // types/banned/** are documented spec stubs, already unreachable via the
+        // banned-* import ban. Linting them produced 83 phantom findings that
+        // drowned the real worklist.
+        "**/types/banned/**",
+      ],
+      "rules": {
+        "pedie/no-ad-hoc-zod": "off",
+      },
+    },
+    // Email templates are rendered by mail clients, which do not support CSS
+    // custom properties — hex is the only option there. Brand marks (Google,
+    // payment logos) must reproduce the vendor's exact colours.
+    {
+      "files": [
+        "**/src/emails/**",
+        "**/*google-icon.tsx",
+        "**/src/components/ui/brand-logos.tsx",
+        // `theme-color` in the viewport export. The browser paints the mobile
+        // address bar from it BEFORE any stylesheet exists, so a CSS custom
+        // property cannot be resolved there — same constraint as mail clients
+        // and Satori. The values track --color-background and are commented as
+        // such at the call site.
+        "**/src/app/layout.tsx",
+      ],
+      "rules": {
+        "pedie/no-legacy-tokens": "off",
+      },
+    },
+    // The primitive store defines the primitives, so it renders the raw
+    // elements. banned-* files are legacy kept alive for existing call sites.
+    {
+      "files": [
+        "**/src/components/ui/**",
+        "**/src/components/**/banned-*.tsx",
+        "**/src/emails/**",
+      ],
+      "rules": {
+        "react/forbid-elements": "off",
+      },
+    },
+    // `components/ui` IS the primitive store — the one place allowed to build
+    // these patterns from scratch, including any colocated tests that live
+    // beside a primitive. `src/emails` is a separate rendering target: mail
+    // clients support neither our primitives nor CSS custom properties, so its
+    // literal styling is correct, not an imposter.
+    {
+      // The supazod generator opens with a deliberate CommonJS interop shim: it
+      // resolves ts-to-zod's bundled compiler and patches `require.cache` so
+      // `typescript` resolves to it, because ts-to-zod expects an older
+      // SyntaxKind. `require.cache` has no ESM expression, and the modules it
+      // pulls are untyped, so these four rules cannot be satisfied by writing
+      // better code — only by deleting the shim, which breaks the regen.
+      //
+      // Named rather than blanket. The file previously opened with
+      // `/* eslint-disable */`, which switched off roughly two hundred rules,
+      // including the one that reports suppressions, on a HAND-WRITTEN file.
+      // Everything not listed here is still enforced.
+      //
+      // The real fix is to move the shim into a `.cjs` module where `require`
+      // is native and let this file be plain ESM. Worth doing; not worth
+      // bundling into an unrelated change.
+      "files": ["**/scripts/supazod.ts"],
+      "rules": {
+        "unicorn/prefer-module": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-call": "off",
+      },
+    },
+    {
+      // Generated files are LINTED AND TYPECHECKED like everything else. They
+      // used to open with `/* eslint-disable */` and `@ts-nocheck`, which is
+      // the most attractive hiding place in the repo: a blanket disable also
+      // switches off pedie/require-scoped-suppression, so nothing can report
+      // what is being hidden.
+      //
+      // Measured after annotating the recursive jsonSchema (see
+      // scripts/supazod.ts), the two files drew 120 findings between them. 119
+      // were the `any` cascade from that one missing annotation. This is the
+      // remaining one: a `never` in upstream's own generic defaults, in output
+      // we do not author. One rule, one path, named where review can see it.
+      "files": ["**/types/supabase.ts"],
+      "rules": {
+        "typescript/no-redundant-type-constituents": "off",
+      },
+    },
+    {
+      "files": ["**/src/components/ui/**", "**/src/emails/**"],
+      "rules": {
+        "pedie/no-native-disclosure": "off",
+        "pedie/no-inline-alert": "off",
+        "pedie/no-inline-badge": "off",
+        "pedie/no-inline-skeleton": "off",
+        "pedie/no-stretched-button": "off",
+        "pedie/no-button-as-container": "off",
+      },
+    },
+    // ── VENDORED UPSTREAM FILES ───────────────────────────────────────────
+    // These files are not authored here. They are copied verbatim from the coss
+    // registry (`bunx shadcn add @coss/<name>`) and are re-copied whenever we
+    // adopt a newer version, so any edit we make is erased by the next
+    // `--overwrite`. Enforcing OUR authoring conventions on them buys nothing
+    // and costs a re-fight on every single adoption — the exact friction we
+    // decided to stop paying.
+    //
+    // Turned off here are conventions, not correctness:
+    //   · no-restricted-imports — our icon ban. Icons ship INSIDE the
+    //     primitives (select, toast, pagination, dialog, drawer, menu, and
+    //     spinner, which Button depends on), so a tabler-only rule would force
+    //     us to rewrite every primitive on every adoption. Icons are no longer
+    //     first class: primitives keep the lucide chrome they ship with, app
+    //     code stays on @tabler/icons-react. Note the registry declares only
+    //     @base-ui/react, so `lucide-react` is a dependency WE must install.
+    //   · consistent-type-definitions — upstream writes `interface X extends
+    //     useRender.ComponentProps<…>`; we prefer `type`. Cosmetic.
+    //   · react-perf/* and complexity — upstream composes inline objects and
+    //     ships one genuinely large component (DrawerPopup). Real signal for
+    //     code we write, noise for code we vendor.
+    //   · no-unsafe-assignment / no-empty-function / no-confusing-void-expression
+    //     — the strictness gap between our tsconfig and upstream's.
+    //
+    // Everything else still applies. Type errors are NOT waived: `bun types`
+    // runs over these files, and the two `exactOptionalPropertyTypes` sites we
+    // did have to patch carry a `pedie:` comment saying to re-apply after an
+    // overwrite. Behaviour is gated by the colocated tests instead — that is
+    // what caught coss silently dropping Button's `shape` variant.
+    //
+    // `use-media-query` is listed explicitly because it is vendored too; the
+    // registry installs it to `hooks/`, outside the primitive folder.
+    {
+      "files": ["**/src/components/ui/**", "**/src/hooks/use-media-query.ts"],
+      "rules": {
+        "eslint/no-restricted-imports": "off",
+        "typescript/consistent-type-definitions": "off",
+        "react-perf/jsx-no-new-object-as-prop": "off",
+        "react-perf/jsx-no-new-function-as-prop": "off",
+        "react-perf/jsx-no-new-array-as-prop": "off",
+        "eslint/complexity": "off",
+        "eslint/no-empty-function": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-confusing-void-expression": "off",
+      },
+    },
+    // Tests and scripts are allowed console output and raw elements in
+    // fixtures; stubs are an explicit carve-out in AGENTS.md.
+    {
+      "files": [
+        "**/*.test.ts",
+        "**/*.test.tsx",
+        "**/tests/**",
+        "**/scripts/**",
+      ],
+      "rules": {
+        "eslint/no-console": "off",
+        "react/forbid-elements": "off",
+        // A test fixture passes inline callbacks and object literals by nature —
+        // `onChange={id => calls.push(id)}` is how you observe a call. Re-render
+        // cost is meaningless in a test, and hoisting every fixture prop to
+        // satisfy a perf rule makes the assertion harder to read.
+        "react-perf/jsx-no-new-function-as-prop": "off",
+        "react-perf/jsx-no-new-object-as-prop": "off",
+        "react-perf/jsx-no-new-array-as-prop": "off",
+        // A test double routinely stubs a method the subject never calls —
+        // `setPageSize: () => {}` in a refine mock documents the shape of the
+        // API it stands in for. Requiring a body just invites a fake one.
+        // NOTE: the configured id is the `typescript/` variant (see rules
+        // above); switching off `eslint/no-empty-function` here does nothing.
+        "typescript/no-empty-function": "off",
+      },
+    },
+    // Next.js OG images and icons are rendered by Satori, which does not
+    // support CSS custom properties — hex values are mandatory.
+    {
+      "files": [
+        "**/src/app/**/opengraph-image.tsx",
+        "**/src/app/**/twitter-image.tsx",
+        "**/src/app/**/icon.tsx",
+      ],
+      "rules": {
+        "pedie/no-legacy-tokens": "off",
+      },
+    },
+    // Config files with inherently dynamic parameters (lint-staged receives
+    // `filenames` and `filePath` from the CLI as untyped strings, and Node
+    // stdlib methods return typed-as-any results under strict tsconfig rules).
+    {
+      "files": [".lintstagedrc.mjs"],
+      "rules": {
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-return": "off",
+        "typescript/no-unsafe-argument": "off",
+      },
+    },
+    // Filename convention, per extension.
+    //
+    // .ts = camelCase (logic modules, hooks, data, config).
+    // .tsx = kebab-case (React components, route files).
+    //
+    // WARN, not error: 9 pre-existing .ts files are kebab-case, mostly in
+    // scripts/ and src/hooks/. Renaming them + rewriting every import is a
+    // distinct cleanup, not something to bundle into a review-threads commit.
+    // FLIP TO ERROR when the renames land.
+    {
+      "files": ["**/*.ts"],
+      "rules": {
+        "unicorn/filename-case": ["warn", { "cases": { "camelCase": true } }],
+      },
+    },
+    {
+      "files": ["**/*.tsx"],
+      "rules": {
+        "unicorn/filename-case": ["warn", { "cases": { "kebabCase": true } }],
+      },
+    },
+    // Next.js reserves these filenames; they are neither camelCase nor
+    // kebab-case by our convention but are mandated by the framework.
+    {
+      "files": [
+        "**/src/app/**/page.tsx",
+        "**/src/app/**/layout.tsx",
+        "**/src/app/**/route.ts",
+        "**/src/app/**/loading.tsx",
+        "**/src/app/**/error.tsx",
+        "**/src/app/**/not-found.tsx",
+        "**/src/app/**/template.tsx",
+        "**/src/app/**/default.tsx",
+        "**/src/app/**/opengraph-image.tsx",
+        "**/src/app/**/twitter-image.tsx",
+        "**/src/app/**/icon.tsx",
+        "**/src/app/**/sitemap.ts",
+        "**/src/app/**/robots.ts",
+        "**/*.d.ts",
+      ],
+      "rules": {
+        "unicorn/filename-case": "off",
       },
     },
   ],

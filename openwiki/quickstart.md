@@ -74,12 +74,14 @@ following decisions:
 
 The following documentation and migration tasks remain open:
 
-- **Admin Console Documentation** (Source: `/src/app/_admin/`): Deferred because
-  the admin console layer is currently out-of-scope for the core storefront
-  overhaul.
+- **Admin Console Documentation** (Source: `/src/app/(elpida)/`): Complete; see
+  `openwiki/architecture/admin.md`.
 - **Local Sandbox Setup Details** (Source: `/scripts/supabase.sh`): Deferred as
   the containerized orchestration is handled automatically by dev-check
   environments and does not need custom override documentation.
 - **Google Merchant Center API Feed** (Source: `/api/feed/google-merchant`):
   Deferred until Phase 6 and the admin dashboard implementation are fully
   finalized.
+- **UI Transition Gate**: Documentation maintained via
+  `openwiki/architecture/admin.md` and
+  `openwiki/architecture/shadcn-migration.md`.

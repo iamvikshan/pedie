@@ -22,15 +22,15 @@ function MethodUnavailable({
   mark: ReactNode
 }) {
   return (
-    <div className='flex items-center gap-3 rounded-2xl border border-dashed border-border/70 bg-surface-variant/30 p-4'>
+    <div className='flex items-center gap-3 rounded-2xl border border-dashed border-border/70 bg-muted/30 p-4'>
       <BrandPlate label={label} className='opacity-60 grayscale'>
         {mark}
       </BrandPlate>
       <div>
-        <p className='font-heading text-sm font-bold text-ink'>
+        <p className='font-heading text-sm font-bold text-foreground'>
           {label} is temporarily unavailable
         </p>
-        <p className='text-xs text-ink-muted'>
+        <p className='text-xs text-muted-foreground'>
           We've paused it briefly — please use another option below.
         </p>
       </div>
@@ -53,11 +53,11 @@ export function PaymentMethods({
 }: PaymentMethodsProps) {
   if (!MPESA_ENABLED && !PAYPAL_ENABLED) {
     return (
-      <div className='space-y-1 rounded-2xl border border-border/60 bg-surface-variant/30 p-5 text-center'>
-        <p className='font-heading text-sm font-bold text-ink'>
+      <div className='space-y-1 rounded-2xl border border-border/60 bg-muted/30 p-5 text-center'>
+        <p className='font-heading text-sm font-bold text-foreground'>
           Payments are temporarily unavailable
         </p>
-        <p className='text-sm text-ink-muted'>
+        <p className='text-sm text-muted-foreground'>
           We've briefly paused online payments. Please check back shortly or
           reach us at support@pedie.tech.
         </p>
@@ -75,23 +75,23 @@ export function PaymentMethods({
 
       <div className='flex items-center gap-3'>
         <span className='h-px flex-1 bg-border' aria-hidden='true' />
-        <span className='text-xs font-semibold uppercase tracking-widest text-ink-muted'>
+        <span className='text-xs font-semibold uppercase tracking-widest text-muted-foreground'>
           or
         </span>
         <span className='h-px flex-1 bg-border' aria-hidden='true' />
       </div>
 
       {MPESA_ENABLED ? (
-        <div className='space-y-4 rounded-2xl border border-border/60 bg-surface-variant/20 p-4'>
+        <div className='space-y-4 rounded-2xl border border-border/60 bg-muted/20 p-4'>
           <div className='flex items-center gap-3'>
             <BrandPlate label='M-Pesa'>
               <MpesaMark height={20} />
             </BrandPlate>
             <div>
-              <p className='font-heading text-sm font-bold text-ink'>
+              <p className='font-heading text-sm font-bold text-foreground'>
                 Pay with M-Pesa
               </p>
-              <p className='text-xs text-ink-muted'>
+              <p className='text-xs text-muted-foreground'>
                 Instant STK push to your phone
               </p>
             </div>

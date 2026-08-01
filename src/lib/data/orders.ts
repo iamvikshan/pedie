@@ -1,11 +1,13 @@
 import { Effect, queryEffect, ValidationError } from "@/lib/effect"
-import { getOrderOwnerFilter } from "@lib/order-ownership"
+import { getOrderOwnerFilter } from "@helpers/orderOwnership"
 import { createAdminClient } from "@lib/supabase/admin"
 import { createClient } from "@lib/supabase/server"
 
 import {
+  publicGetOrCreateBagReturnsSchema,
   publicOrdersRowSchema,
   publicPostalAddressesRowSchema,
+  publicProfilesRowSchema,
   publicVwBagTotalsRowSchema,
   publicVwStorefrontBagItemsRowSchema,
   publicVwOrderReceiptsRowSchema,
@@ -15,10 +17,10 @@ import type { PublicOrdersRow } from "@schemas/supazod"
 import { z } from "@schemas/supazod"
 import { postalAddressSchema } from "@schemas/checkout"
 
-type OrderDetailItem = {
+export type OrderDetailItem = {
   id: string
   product_name: string
-  listing_sku: string
+  sku: string
   unit_price: number
 }
 
@@ -97,7 +99,7 @@ export async function getActiveOrder(orderId: string): Promise<{
         Effect.try({
           try: () => ({
             order: publicOrdersRowSchema.parse(order),
-            items: z.array(publicVwStorefrontBagItemsRowSchema).parse(items),
+            items: publicVwStorefrontBagItemsRowSchema.array().parse(items),
             totals: publicVwBagTotalsRowSchema.parse(totals),
           }),
           catch: e =>
@@ -188,8 +190,8 @@ export async function getOrderById(
             Effect.try({
               try: (): OrderDetail => {
                 const parsedOrder = publicOrdersRowSchema.parse(order)
-                const parsedItems = z
-                  .array(publicVwOrderItemsRowSchema)
+                const parsedItems = publicVwOrderItemsRowSchema
+                  .array()
                   .parse(items)
                 return {
                   id: parsedOrder.id,
@@ -214,7 +216,7 @@ export async function getOrderById(
                   items: parsedItems.map(item => ({
                     id: item.id ?? "",
                     product_name: item.product_name ?? "",
-                    listing_sku: item.sku ?? "N/A",
+                    sku: item.sku ?? "N/A",
                     unit_price: item.unit_price ?? 0,
                   })),
                 }
@@ -351,20 +353,15 @@ export async function getCheckoutPrefillData(
 
   let profile = null
   if (profileRes.data) {
-    const profileSchema = z.object({
-      email: z.string().nullable(),
-      phone: z.string().nullable(),
-      first_name: z.string().nullable(),
-      last_name: z.string().nullable(),
+    const profileSchema = publicProfilesRowSchema.pick({
+      email: true,
+      phone: true,
+      first_name: true,
+      last_name: true,
     })
     const parsedProfile = profileSchema.safeParse(profileRes.data)
     if (parsedProfile.success) {
-      profile = {
-        email: parsedProfile.data.email ?? "",
-        phone: parsedProfile.data.phone ?? "",
-        first_name: parsedProfile.data.first_name ?? "",
-        last_name: parsedProfile.data.last_name ?? "",
-      }
+      profile = parsedProfile.data
     }
   }
 
@@ -383,20 +380,18 @@ export async function getCheckoutPrefillData(
   }
 }
 
-// --------------------------------================-----------------------------
-// Wave 1 Step 5: JSON Airlock & Active Order RPC Schemas and Fetchers
-// --------------------------------================-----------------------------
-
-const activeOrderRpcResultSchema = z.object({
-  order_id: z.uuid(),
-  status: z.string(),
-  is_new: z.boolean(),
-})
+/**
+ * One row of `get_or_create_bag`. The RPC is `RETURNS TABLE`, so supazod types
+ * its return as an array; this row type is derived from that schema rather than
+ * hand-written, so a column rename in a later migration surfaces here as a type
+ * error instead of a silent runtime null.
+ */
+type ActiveBagRow = z.infer<typeof publicGetOrCreateBagReturnsSchema>[number]
 
 export async function getOrCreateActiveOrder(
   userId?: string,
   sessionId?: string,
-): Promise<{ order_id: string; status: string; is_new: boolean } | null> {
+): Promise<ActiveBagRow | null> {
   if (!userId && !sessionId) {
     return null
   }
@@ -408,12 +403,15 @@ export async function getOrCreateActiveOrder(
 
   const { data, error } = await supabase.rpc("get_or_create_bag", rpcArgs)
 
-  if (error || !data) {
+  if (error) {
     console.error("Error calling get_or_create_bag RPC:", error)
     return null
   }
 
-  const parsed = activeOrderRpcResultSchema.safeParse(data)
+  // RETURNS TABLE: parse the array, then take the row. Parsing the element
+  // schema against the array failed for every caller, so this returned null
+  // unconditionally and bounced /checkout to the home page.
+  const parsed = publicGetOrCreateBagReturnsSchema.safeParse(data)
   if (!parsed.success) {
     console.error(
       "Schema validation error on get_or_create_active_order return:",
@@ -422,7 +420,15 @@ export async function getOrCreateActiveOrder(
     return null
   }
 
-  return parsed.data
+  const [bag] = parsed.data
+  if (!bag) {
+    console.error("get_or_create_bag returned no rows", {
+      context: { function: "getOrCreateActiveOrder" },
+    })
+    return null
+  }
+
+  return bag
 }
 
 export type OrderReceiptDetails = {
@@ -460,7 +466,7 @@ function fetchOrderReceipt(
       return Effect.try({
         try: (): OrderReceiptDetails => ({
           order: publicVwOrderReceiptsRowSchema.parse(order),
-          items: z.array(publicVwOrderItemsRowSchema).parse(items),
+          items: publicVwOrderItemsRowSchema.array().parse(items),
         }),
         catch: e =>
           new ValidationError({
@@ -482,7 +488,7 @@ function fetchOrderReceipt(
 export async function getConfirmedOrder(
   orderId: string,
 ): Promise<OrderReceiptDetails | null> {
-  const uuidValidation = z.uuid().safeParse(orderId)
+  const uuidValidation = publicOrdersRowSchema.shape.id.safeParse(orderId)
   if (!uuidValidation.success) {
     return null
   }
@@ -500,7 +506,7 @@ export async function getConfirmedOrder(
 export async function getOrderSeoJsonLd(
   orderId: string,
 ): Promise<Record<string, unknown> | null> {
-  const uuidValidation = z.uuid().safeParse(orderId)
+  const uuidValidation = publicOrdersRowSchema.shape.id.safeParse(orderId)
   if (!uuidValidation.success) {
     return null
   }

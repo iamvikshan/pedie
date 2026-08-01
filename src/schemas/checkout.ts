@@ -50,6 +50,9 @@ export const postalAddressSchema = publicPostalAddressesRowSchema
 
 export type PostalAddress = z.infer<typeof postalAddressSchema>
 
+export const partialPostalAddressSchema = postalAddressSchema.partial()
+export type PartialPostalAddress = z.infer<typeof partialPostalAddressSchema>
+
 export const contactSchema = publicOrdersRowSchema
   .pick({
     contact_email: true,

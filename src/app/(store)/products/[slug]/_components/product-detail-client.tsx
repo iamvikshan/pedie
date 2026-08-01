@@ -1,21 +1,18 @@
 "use client"
 
-import { useState, useEffect, useRef, useMemo } from "react"
 import { useSearchParams } from "next/navigation"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { TbShieldCheck, TbBattery4 } from "react-icons/tb"
-import { z } from "zod"
+import { IconBattery4, IconShieldCheck } from "@tabler/icons-react"
+import type { z } from "@schemas/supazod"
 
 import type { getStorefrontPDP } from "@data/offers"
-import {
-  siblingVariantAirlockSchema,
-  activeOfferAirlockSchema,
-} from "@schemas/offers"
+import { activeOfferSchema, siblingVariantSchema } from "@schemas/offers"
 
 import { ImageGallery } from "@/app/(store)/products/[slug]/_components/image-gallery"
+import { OfferMetadata } from "@/app/(store)/products/[slug]/_components/offer-metadata"
 import VariantSelector from "@/app/(store)/products/[slug]/_components/variant-selector"
 import { CheckoutModule } from "./checkout-module"
-import { OfferMetadata } from "@/app/(store)/products/[slug]/_components/offer-metadata"
 
 function getWarrantyMonths(condition?: string): number {
   switch (condition) {
@@ -38,8 +35,8 @@ function getWarrantyMonths(condition?: string): number {
 
 type ProductDetailClientProps = {
   product: NonNullable<Awaited<ReturnType<typeof getStorefrontPDP>>>
-  siblings: z.infer<typeof siblingVariantAirlockSchema>[]
-  offers: z.infer<typeof activeOfferAirlockSchema>[]
+  siblings: z.infer<typeof siblingVariantSchema>[]
+  offers: z.infer<typeof activeOfferSchema>[]
   siteUrl: string
 }
 
@@ -123,7 +120,7 @@ export default function ProductDetailClient({
   }, [offers, searchParams])
 
   const [selectedOffer, setSelectedOffer] = useState<
-    z.infer<typeof activeOfferAirlockSchema> | undefined
+    z.infer<typeof activeOfferSchema> | undefined
   >(initialOffer)
   const [isMounted, setIsMounted] = useState(false)
 
@@ -153,10 +150,10 @@ export default function ProductDetailClient({
 
   const renderMobileHeader = () => (
     <div className='md:hidden flex flex-col gap-1 mb-4'>
-      <h1 className='font-heading text-3xl font-extrabold tracking-tight text-ink'>
+      <h1 className='font-heading text-3xl font-extrabold tracking-tight text-foreground'>
         {product.brand_name} {product.product_name}
       </h1>
-      <span className='text-sm font-semibold text-ink-muted capitalize'>
+      <span className='text-sm font-semibold text-muted-foreground capitalize'>
         {selectedOffer?.storage} • {selectedOffer?.color} •{" "}
         {selectedOffer?.condition.replace(/_/g, " ")}
       </span>
@@ -166,16 +163,16 @@ export default function ProductDetailClient({
   const renderMicroTrustBadges = () => (
     <div className='mt-4 md:mt-6 flex flex-wrap gap-4 items-center justify-center md:justify-start md:ml-[92px] opacity-70'>
       <div className='flex items-center gap-1.5'>
-        <TbBattery4 className='h-4 w-4 md:h-5 md:w-5 text-ink' />
-        <span className='text-[10px] md:text-xs font-bold text-ink uppercase tracking-wider'>
+        <IconBattery4 className='h-4 w-4 md:h-5 md:w-5 text-foreground' />
+        <span className='text-[10px] md:text-xs font-bold text-foreground uppercase tracking-wider'>
           {selectedOffer?.battery_health
             ? `Min ${selectedOffer.battery_health.toString()}% Battery`
             : "Min 80% Battery"}
         </span>
       </div>
       <div className='flex items-center gap-1.5'>
-        <TbShieldCheck className='h-4 w-4 md:h-5 md:w-5 text-ink' />
-        <span className='text-[10px] md:text-xs font-bold text-ink uppercase tracking-wider'>
+        <IconShieldCheck className='h-4 w-4 md:h-5 md:w-5 text-foreground' />
+        <span className='text-[10px] md:text-xs font-bold text-foreground uppercase tracking-wider'>
           Fully Inspected
         </span>
       </div>
@@ -189,7 +186,7 @@ export default function ProductDetailClient({
         selectedOffer &&
         createPortal(
           <div
-            className={`fixed left-0 w-full z-50 glass-depth transition-transform duration-300
+            className={`fixed left-0 w-full z-50 glass border-x-0 border-t-0 shadow-sm transition-transform duration-300
             /* Mobile: Always visible, docked at bottom */
             bottom-0 translate-y-0
             /* Desktop: Docked at top, visibility controlled by showStickyBar */

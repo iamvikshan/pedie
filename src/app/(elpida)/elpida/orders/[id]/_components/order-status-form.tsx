@@ -1,14 +1,25 @@
 "use client"
 
+import { cn } from "@utils/cn"
+
 import { useCan, useInvalidate } from "@refinedev/core"
 import { type SyntheticEvent, useCallback, useState } from "react"
 import { Controller, useForm } from "react-hook-form"
 import { Button } from "@components/ui/button"
-import { Dropdown, type DropdownOption } from "@components/ui/inputs/dropdown"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@components/ui/select"
 import { rpcEffect, runSafe } from "@lib/effect"
 import { createClient } from "@lib/supabase/client"
 import type { PublicOrdersRow } from "@schemas/supazod"
-import { OrderStatusBadge } from "../../_components/order-status-badge"
+import {
+  STATUS_DOT,
+  OrderStatusBadge,
+} from "../../_components/order-status-badge"
 
 // Statuses a fulfilment operator (orders.write) may set by hand — kept in sync
 // with public.set_order_status, which rejects anything outside this set. Refunds
@@ -30,10 +41,57 @@ function statusLabel(status: string): string {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1)
 }
 
-const STATUS_OPTIONS: DropdownOption[] = WRITABLE_STATUSES.map(status => ({
+const STATUS_OPTIONS = WRITABLE_STATUSES.map(status => ({
   value: status,
   label: statusLabel(status),
 }))
+
+/**
+ * The status control itself. Split out so its change handler can be memoised
+ * against react-hook-form's stable `field.onChange` rather than rebuilt inside
+ * the Controller render prop on every render.
+ */
+function StatusSelect({
+  value,
+  onChange,
+}: {
+  value: string
+  onChange: (value: string) => void
+}) {
+  const handleValueChange = useCallback(
+    // Base UI emits `string | null` (it supports clearing); our status field is
+    // never empty, so ignore a null and keep the current selection.
+    (next: string | null) => {
+      if (next !== null) onChange(next)
+    },
+    [onChange],
+  )
+
+  return (
+    <Select value={value} onValueChange={handleValueChange}>
+      <SelectTrigger aria-label='Order status'>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {STATUS_OPTIONS.map(option => (
+          <SelectItem key={option.value} value={option.value}>
+            {/* p-select-14's status-dot pattern. The colour comes from the same
+                map the status Badge uses, so the dropdown and the badge cannot
+                disagree about what "processing" looks like. */}
+            <span
+              aria-hidden='true'
+              className={cn(
+                "size-1.5 shrink-0 rounded-full",
+                STATUS_DOT[option.value],
+              )}
+            />
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
 
 /**
  * Inline order status transition. Renders a read-only badge unless the caller
@@ -106,13 +164,7 @@ export function OrderStatusForm({
       field,
     }: {
       field: { value: string; onChange: (value: string) => void }
-    }) => (
-      <Dropdown
-        options={STATUS_OPTIONS}
-        value={field.value}
-        onChange={field.onChange}
-      />
-    ),
+    }) => <StatusSelect value={field.value} onChange={field.onChange} />,
     [],
   )
 
@@ -125,19 +177,17 @@ export function OrderStatusForm({
   return (
     <div className='flex flex-col items-end gap-1'>
       <form onSubmit={handleSubmitEvent} className='flex items-center gap-2'>
-        <div className='w-44'>
-          <Controller control={control} name='status' render={renderStatus} />
-        </div>
+        <Controller control={control} name='status' render={renderStatus} />
         <Button
           type='submit'
           size='sm'
           variant='secondary'
-          status={isSubmitting ? "loading" : "idle"}
+          loading={isSubmitting}
         >
-          Update
+          Save
         </Button>
       </form>
-      {error ? <p className='text-xs text-error'>{error}</p> : null}
+      {error ? <p className='text-xs text-destructive'>{error}</p> : null}
     </div>
   )
 }

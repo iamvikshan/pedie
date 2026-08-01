@@ -8,6 +8,15 @@
  */
 import { GlobalRegistrator } from "@happy-dom/global-registrator"
 import { afterEach, expect } from "bun:test"
+import type { TestingLibraryMatchers } from "@testing-library/jest-dom/matchers"
+
+declare module "bun:test" {
+  // oxlint-disable-next-line typescript/consistent-type-definitions
+  interface Matchers<T = unknown> extends Omit<
+    TestingLibraryMatchers<ReturnType<typeof expect.stringContaining>, T>,
+    "toBeEmpty"
+  > {}
+}
 
 // Register happy-dom FIRST so document/window are available before RTL loads
 GlobalRegistrator.register()

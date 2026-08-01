@@ -11,7 +11,7 @@ export function HeroShell({
 }) {
   return (
     <div
-      className={`relative rounded-3xl overflow-hidden bg-surface-variant border border-border/50 shadow-sm w-full ${className}`}
+      className={`relative rounded-3xl overflow-hidden bg-muted border border-border/50 shadow-xs w-full ${className}`}
     >
       {background}
       <div className='relative z-20 h-full w-full flex flex-col'>

@@ -1,13 +1,17 @@
 "use client"
 
+import { Badge } from "@components/ui/badge"
+
 import { SignInForm } from "@/app/(auth)/auth/_components/signin-form"
 import { SignUpForm } from "@/app/(auth)/auth/_components/signup-form"
-import { AnimatedTabSlider } from "@/components/ui/slider"
-import { Button } from "@components/ui/button"
+import { AnimatedTabSlider } from "@components/particles/animated-tab-slider"
+import { buttonVariants } from "@components/ui/button-variants"
+import Link from "next/link"
+import { cn } from "@utils/cn"
 import { AnimatePresence, motion } from "motion/react"
 import Image from "next/image"
 import { useCallback, useState } from "react"
-import { TbArrowLeft } from "react-icons/tb"
+import { IconArrowLeft } from "@tabler/icons-react"
 
 type AuthPortalProps = {
   initialTab?: "signin" | "signup"
@@ -46,25 +50,26 @@ export function AuthPortal({
   return (
     <div className='grid min-h-screen w-full grid-cols-1 bg-background lg:grid-cols-2'>
       {/* Left: Form Column */}
-      <div className='flex flex-col justify-center bg-surface px-6 py-12 transition-colors duration-200 sm:px-12 lg:px-20 xl:px-24'>
+      <div className='flex flex-col justify-center bg-card px-6 py-12 transition-colors duration-200 sm:px-12 lg:px-20 xl:px-24'>
         <div className='mx-auto flex w-full max-w-sm flex-col'>
           {/* Back to Home Link */}
-          <Button
+          <Link
             href='/'
-            variant='ghost'
-            size='sm'
-            className='-ml-4 mb-8 self-start gap-2 text-ink-muted'
+            className={cn(
+              buttonVariants({ variant: "ghost", size: "sm" }),
+              "-ml-4 mb-8 self-start gap-2 text-muted-foreground hover:text-foreground",
+            )}
           >
-            <TbArrowLeft className='h-4 w-4' />
+            <IconArrowLeft className='size-4' />
             Back to Home
-          </Button>
+          </Link>
 
           {/* Heading */}
           <div className='mb-8'>
-            <h1 className='font-heading text-3xl font-extrabold tracking-tight text-ink'>
+            <h1 className='font-heading text-3xl font-extrabold tracking-tight text-foreground'>
               {isSignIn ? "Welcome Back" : "Create Account"}
             </h1>
-            <p className='mt-2 text-sm text-ink-muted'>
+            <p className='mt-2 text-sm text-muted-foreground'>
               {isSignIn
                 ? "Sign in to access your premium refurbished gear"
                 : "Join Pedie Tech for certified quality electronics"}
@@ -125,7 +130,7 @@ export function AuthPortal({
       </div>
 
       {/* Right: Cinematic Column */}
-      <div className='relative hidden select-none items-center justify-center overflow-hidden bg-surface-variant lg:flex'>
+      <div className='relative hidden select-none items-center justify-center overflow-hidden bg-muted lg:flex'>
         {/* Animated Image Transition */}
         <AnimatePresence mode='wait'>
           {isSignIn ? (
@@ -183,15 +188,15 @@ export function AuthPortal({
                 animate='visible'
                 exit='hidden'
                 transition={easeTransition}
-                className='glass max-w-md rounded-3xl p-8'
+                className='bg-card/80 backdrop-blur-sm border border-border max-w-md rounded-3xl p-8 shadow-lg'
               >
-                <span className='mb-3 inline-block rounded-full bg-primary px-3 py-1 text-xs font-bold uppercase tracking-wider text-on-primary'>
+                <Badge className='mb-3 rounded-full px-3 uppercase tracking-wider'>
                   The Pedie Promise
-                </span>
-                <h2 className='font-heading text-2xl font-bold tracking-tight text-ink'>
+                </Badge>
+                <h2 className='font-heading text-2xl font-bold tracking-tight text-foreground'>
                   premium tech. zero compromise.
                 </h2>
-                <p className='mt-2 text-sm leading-relaxed text-ink-muted'>
+                <p className='mt-2 text-sm leading-relaxed text-muted-foreground'>
                   All our flagship devices undergo an exhaustive 50-point
                   hardware inspection. Certified functionality, backed by
                   standard warranty.
@@ -205,15 +210,15 @@ export function AuthPortal({
                 animate='visible'
                 exit='hidden'
                 transition={easeTransition}
-                className='glass max-w-md rounded-3xl p-8'
+                className='bg-card/80 backdrop-blur-sm border border-border max-w-md rounded-3xl p-8 shadow-lg'
               >
-                <span className='mb-3 inline-block rounded-full bg-badge-premium px-3 py-1 text-xs font-bold uppercase tracking-wider text-on-primary'>
+                <Badge className='mb-3 rounded-full bg-badge-premium px-3 uppercase tracking-wider'>
                   Certified Quality
-                </span>
-                <h2 className='font-heading text-2xl font-bold tracking-tight text-ink'>
+                </Badge>
+                <h2 className='font-heading text-2xl font-bold tracking-tight text-foreground'>
                   expertly restored. certified quality.
                 </h2>
-                <p className='mt-2 text-sm leading-relaxed text-ink-muted'>
+                <p className='mt-2 text-sm leading-relaxed text-muted-foreground'>
                   Sustainable premium retail. Save carbon footprint and budget
                   without compromising on pristine, factory-inspected
                   performance.

@@ -12,8 +12,25 @@ const STATUS_VARIANT: Record<
   payment_due: "warning",
   processing: "info",
   fulfilled: "success",
-  cancelled: "error",
-  refunded: "default",
+  cancelled: "destructive",
+  refunded: "secondary",
+}
+
+/**
+ * The same tone, as a dot colour.
+ *
+ * Kept beside STATUS_VARIANT deliberately: a status has ONE tone, and the badge
+ * and the select dot must not drift apart. Both are keyed by the supazod status
+ * union, so a new DB status stops compiling in both places at once.
+ */
+export const STATUS_DOT: Record<PublicOrdersRow["status"], string> = {
+  bag: "bg-muted-foreground",
+  abandoned: "bg-muted-foreground",
+  payment_due: "bg-warning",
+  processing: "bg-info",
+  fulfilled: "bg-success",
+  cancelled: "bg-destructive",
+  refunded: "bg-secondary-foreground",
 }
 
 /** Order status pill, shared by the orders list and the order detail. */

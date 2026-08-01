@@ -4,7 +4,6 @@ import {
   fadeVariants,
   popoverVariants,
   accordionVariants,
-  drawerSlideVariants,
   toastVariants,
   galleryStageVariants,
   tabSlideLeftVariants,
@@ -43,12 +42,6 @@ describe("motion library", () => {
   test("accordionVariants defines height expansion states", () => {
     expect(accordionVariants.hidden).toEqual({ height: 0, opacity: 0 })
     expect(accordionVariants.visible).toEqual({ height: "auto", opacity: 1 })
-  })
-
-  test("drawerSlideVariants provides right, left, and bottom initial/animate/exit", () => {
-    expect(drawerSlideVariants.right).toHaveProperty("initial")
-    expect(drawerSlideVariants.left).toHaveProperty("initial")
-    expect(drawerSlideVariants.bottom).toHaveProperty("initial")
   })
 
   test("toastVariants defines toast enter and exit states", () => {

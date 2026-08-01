@@ -1,174 +1,10 @@
 import { describe, expect, test } from "bun:test"
 import React from "react"
 import { render, screen } from "@tests/utils"
-import { Input } from "@/components/ui/inputs/field"
-import { Badge } from "@components/ui/badge"
 import { Alert } from "@components/ui/alert"
 import { Spinner } from "@/app/_account/account/_components/spinner"
-import { EmptyState } from "@components/ui/empty-state"
 import { GoogleIcon } from "@/app/(auth)/auth/_components/google-icon"
 import { StepIndicator } from "@components/ui/step-indicator"
-
-// ---------------------------------------------------------------------------
-// Input
-// ---------------------------------------------------------------------------
-describe("Input", () => {
-  test("renders without crashing", () => {
-    render(<Input data-testid='input' />)
-    expect(screen.getByTestId("input")).toBeInTheDocument()
-  })
-
-  test("applies default md size classes", () => {
-    render(<Input data-testid='input' />)
-    const el = screen.getByTestId("input")
-    expect(el.className).toContain("rounded-2xl")
-    expect(el.className).toContain("py-2")
-  })
-
-  test("applies sm size classes", () => {
-    render(<Input size='sm' data-testid='input' />)
-    const el = screen.getByTestId("input")
-    expect(el.className).toContain("rounded-2xl")
-    expect(el.className).toContain("py-1.5")
-  })
-
-  test("applies lg size classes", () => {
-    render(<Input size='lg' data-testid='input' />)
-    const el = screen.getByTestId("input")
-    expect(el.className).toContain("text-base")
-    expect(el.className).toContain("py-2.5")
-  })
-
-  test("passes through className prop", () => {
-    render(<Input className='custom-class' data-testid='input' />)
-    expect(screen.getByTestId("input").className).toContain("custom-class")
-  })
-
-  test("passes through HTML attributes", () => {
-    render(
-      <Input
-        placeholder='Enter email'
-        disabled
-        type='email'
-        data-testid='input'
-      />,
-    )
-    const el = screen.getByTestId("input")
-    expect(el).toHaveProperty("placeholder", "Enter email")
-    expect(el).toHaveProperty("disabled", true)
-    expect(el).toHaveProperty("type", "email")
-  })
-
-  test("applies base styles", () => {
-    render(<Input data-testid='input' />)
-    const el = screen.getByTestId("input")
-    expect(el.className).toContain("border-border")
-    expect(el.className).toContain("bg-surface-variant")
-    expect(el.className).toContain("text-ink")
-  })
-})
-
-// ---------------------------------------------------------------------------
-// Badge
-// ---------------------------------------------------------------------------
-describe("Badge", () => {
-  test("renders without crashing", () => {
-    render(<Badge>New</Badge>)
-    expect(screen.getByText("New")).toBeInTheDocument()
-  })
-
-  test("applies default variant classes", () => {
-    render(<Badge>Tag</Badge>)
-    const el = screen.getByText("Tag")
-    expect(el.className).toContain("bg-surface")
-    expect(el.className).toContain("text-ink")
-  })
-
-  test("applies success variant classes", () => {
-    render(<Badge variant='success'>OK</Badge>)
-    const el = screen.getByText("OK")
-    expect(el.className).toContain("bg-success-bg")
-    expect(el.className).toContain("text-success")
-  })
-
-  test("applies error variant classes", () => {
-    render(<Badge variant='error'>Err</Badge>)
-    const el = screen.getByText("Err")
-    expect(el.className).toContain("bg-error-bg")
-    expect(el.className).toContain("text-error")
-  })
-
-  test("applies warning variant classes", () => {
-    render(<Badge variant='warning'>Warn</Badge>)
-    const el = screen.getByText("Warn")
-    expect(el.className).toContain("bg-warning-bg")
-    expect(el.className).toContain("text-warning")
-  })
-
-  test("applies info variant classes", () => {
-    render(<Badge variant='info'>Info</Badge>)
-    const el = screen.getByText("Info")
-    expect(el.className).toContain("bg-info-bg")
-    expect(el.className).toContain("text-info")
-  })
-
-  // primary = primary
-  test("applies accent variant classes", () => {
-    render(<Badge variant='green'>Sale</Badge>)
-    const el = screen.getByText("Sale")
-    expect(el.className).toContain("bg-primary/10")
-    expect(el.className).toContain("text-primary")
-  })
-
-  test("applies discount variant classes", () => {
-    render(<Badge variant='discount'>-10%</Badge>)
-    const el = screen.getByText("-10%")
-    expect(el.className).toContain("bg-error/10")
-    expect(el.className).toContain("text-error")
-  })
-
-  test("applies sm size classes", () => {
-    render(<Badge size='sm'>S</Badge>)
-    const el = screen.getByText("S")
-    expect(el.className).toContain("px-1.5")
-    expect(el.className).toContain("text-[10px]")
-  })
-
-  test("applies default md size classes", () => {
-    render(<Badge>M</Badge>)
-    const el = screen.getByText("M")
-    expect(el.className).toContain("px-2")
-    expect(el.className).toContain("text-xs")
-  })
-
-  test("applies lg size classes", () => {
-    render(<Badge size='lg'>L</Badge>)
-    const el = screen.getByText("L")
-    expect(el.className).toContain("px-2.5")
-    expect(el.className).toContain("font-bold")
-  })
-
-  test("passes through className prop", () => {
-    render(<Badge className='extra'>B</Badge>)
-    expect(screen.getByText("B").className).toContain("extra")
-  })
-
-  test("renders as a span element", () => {
-    render(<Badge>Span</Badge>)
-    expect(screen.getByText("Span").tagName).toBe("SPAN")
-  })
-
-  test("passes through DOM attributes", () => {
-    render(
-      <Badge data-testid='badge' id='my-badge' aria-label='status badge'>
-        Active
-      </Badge>,
-    )
-    const el = screen.getByTestId("badge")
-    expect(el.id).toBe("my-badge")
-    expect(el.getAttribute("aria-label")).toBe("status badge")
-  })
-})
 
 // ---------------------------------------------------------------------------
 // Alert
@@ -184,32 +20,34 @@ describe("Alert", () => {
     expect(screen.getByRole("alert")).toBeInTheDocument()
   })
 
-  test("applies success variant classes", () => {
-    render(<Alert variant='success'>Done</Alert>)
-    const el = screen.getByRole("alert")
-    expect(el.className).toContain("bg-success-bg")
-    expect(el.className).toContain("text-success")
-  })
+  // These four used to be four tests pinning exact opacities (`bg-success/15`,
+  // `text-success`). Adopting coss's Alert broke all four without a single real
+  // regression: the tints moved to /4 with a /32 border, and the tone colour
+  // moved onto the ICON (`[&>svg]:text-destructive`) so body copy keeps
+  // `foreground` and stays readable. Pinning the opacity tested coss's taste,
+  // not our contract. What matters is that each tone is distinct and reaches for
+  // its own colour family — assert that, and let upstream restyle freely.
+  test("each tone is visually distinct and uses its own colour family", () => {
+    const tones = {
+      success: "success",
+      warning: "warning",
+      info: "info",
+      // `error` is coss's name for the destructive tone.
+      error: "destructive",
+    } as const
 
-  test("applies error variant classes", () => {
-    render(<Alert variant='error'>Fail</Alert>)
-    const el = screen.getByRole("alert")
-    expect(el.className).toContain("bg-error-bg")
-    expect(el.className).toContain("text-error")
-  })
-
-  test("applies warning variant classes", () => {
-    render(<Alert variant='warning'>Careful</Alert>)
-    const el = screen.getByRole("alert")
-    expect(el.className).toContain("bg-warning-bg")
-    expect(el.className).toContain("text-warning")
-  })
-
-  test("applies info variant classes", () => {
-    render(<Alert variant='info'>FYI</Alert>)
-    const el = screen.getByRole("alert")
-    expect(el.className).toContain("bg-info-bg")
-    expect(el.className).toContain("text-info")
+    const seen = new Set<string>()
+    for (const [tone, family] of Object.entries(tones)) {
+      const { unmount } = render(
+        <Alert variant={tone as keyof typeof tones}>Message</Alert>,
+      )
+      const cls = screen.getByRole("alert").className
+      expect(cls).toContain(`bg-${family}/`)
+      expect(cls).toContain(`border-${family}/`)
+      seen.add(cls)
+      unmount()
+    }
+    expect(seen.size).toBe(Object.keys(tones).length)
   })
 
   test("passes through className prop", () => {
@@ -288,75 +126,6 @@ describe("Spinner", () => {
 })
 
 // ---------------------------------------------------------------------------
-// EmptyState
-// ---------------------------------------------------------------------------
-describe("EmptyState", () => {
-  const MockIcon = ({ className }: { className?: string }) => (
-    <svg data-testid='mock-icon' className={className} />
-  )
-
-  test("renders without crashing", () => {
-    render(<EmptyState icon={MockIcon} title='No items' />)
-    expect(screen.getByText("No items")).toBeInTheDocument()
-  })
-
-  test("renders the icon", () => {
-    render(<EmptyState icon={MockIcon} title='No items' />)
-    expect(screen.getByTestId("mock-icon")).toBeInTheDocument()
-  })
-
-  test("renders title", () => {
-    render(<EmptyState icon={MockIcon} title='Nothing here' />)
-    expect(screen.getByText("Nothing here").tagName).toBe("H3")
-  })
-
-  test("renders description when provided", () => {
-    render(
-      <EmptyState
-        icon={MockIcon}
-        title='Empty'
-        description='Try adding something'
-      />,
-    )
-    expect(screen.getByText("Try adding something")).toBeInTheDocument()
-  })
-
-  test("does not render description when not provided", () => {
-    const { container } = render(<EmptyState icon={MockIcon} title='Empty' />)
-    expect(container.querySelector("p")).toBeNull()
-  })
-
-  test("renders children", () => {
-    render(
-      <EmptyState icon={MockIcon} title='Empty'>
-        <button>Add item</button>
-      </EmptyState>,
-    )
-    expect(screen.getByText("Add item")).toBeInTheDocument()
-  })
-
-  test("passes through className prop", () => {
-    const { container } = render(
-      <EmptyState icon={MockIcon} title='Empty' className='my-empty' />,
-    )
-    expect(container.firstElementChild?.className).toContain("my-empty")
-  })
-
-  test("passes through DOM attributes", () => {
-    render(
-      <EmptyState
-        icon={MockIcon}
-        title='Empty'
-        data-testid='empty'
-        id='empty-state'
-      />,
-    )
-    const el = screen.getByTestId("empty")
-    expect(el.id).toBe("empty-state")
-  })
-})
-
-// ---------------------------------------------------------------------------
 // GoogleIcon
 // ---------------------------------------------------------------------------
 describe("GoogleIcon", () => {
@@ -380,16 +149,16 @@ describe("GoogleIcon", () => {
   })
 })
 
+const steps = [
+  { key: "a", label: "Step A" },
+  { key: "b", label: "Step B" },
+  { key: "c", label: "Step C" },
+]
+
 // ---------------------------------------------------------------------------
 // StepIndicator
 // ---------------------------------------------------------------------------
 describe("StepIndicator", () => {
-  const steps = [
-    { key: "a", label: "Step A" },
-    { key: "b", label: "Step B" },
-    { key: "c", label: "Step C" },
-  ]
-
   test("renders all step labels", () => {
     render(<StepIndicator steps={steps} currentIndex={0} />)
     expect(screen.getByText("Step A")).toBeInTheDocument()
@@ -401,7 +170,7 @@ describe("StepIndicator", () => {
     const { container } = render(
       <StepIndicator steps={steps} currentIndex={2} />,
     )
-    // Steps 0 and 1 are completed (index < currentIndex), should have TbCheck svg
+    // Steps 0 and 1 are completed (index < currentIndex), should have IconCheck svg
     // The check icons have aria-hidden
     const circles = container.querySelectorAll(".rounded-full")
     // First two should have SVG (check), third should have number "3"

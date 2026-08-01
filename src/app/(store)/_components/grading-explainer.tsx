@@ -3,19 +3,21 @@
 import { useMemo } from "react"
 import { motion } from "motion/react"
 import {
-  TbCrown,
-  TbDiamond,
-  TbThumbUp,
-  TbCheck,
-  TbArrowRight,
-} from "react-icons/tb"
-import { Button } from "@components/ui/button"
+  IconCrown,
+  IconDiamond,
+  IconThumbUp,
+  IconCheck,
+  IconArrowRight,
+} from "@tabler/icons-react"
+import { buttonVariants } from "@components/ui/button-variants"
+import Link from "next/link"
+import { cn } from "@utils/cn"
 
 const gradingTiers = [
   {
     id: "premium",
     title: "Premium",
-    icon: TbCrown,
+    icon: IconCrown,
     color: "text-badge-premium",
     bgColor: "bg-badge-premium",
     barWidth: "w-full",
@@ -29,7 +31,7 @@ const gradingTiers = [
   {
     id: "excellent",
     title: "Excellent",
-    icon: TbDiamond,
+    icon: IconDiamond,
     color: "text-badge-excellent",
     bgColor: "bg-badge-excellent",
     barWidth: "w-11/12",
@@ -44,7 +46,7 @@ const gradingTiers = [
   {
     id: "good",
     title: "Good",
-    icon: TbThumbUp,
+    icon: IconThumbUp,
     color: "text-badge-good",
     bgColor: "bg-badge-good",
     barWidth: "w-4/5",
@@ -65,13 +67,13 @@ const CARD_VIEWPORT = { once: true }
 export function GradingExplainer() {
   return (
     <section className='w-full pedie-container py-12 md:py-20'>
-      <div className='relative overflow-hidden rounded-[40px] border border-border/50 bg-surface-variant/20 p-6 shadow-sm md:p-12 lg:p-16'>
+      <div className='relative overflow-hidden rounded-[40px] border border-border/50 bg-muted/20 p-6 shadow-xs md:p-12 lg:p-16'>
         {/* Header section */}
         <div className='mb-10 max-w-xl md:mb-16'>
-          <h2 className='mb-4 text-3xl font-extrabold tracking-tight text-ink md:text-4xl'>
+          <h2 className='mb-4 text-3xl font-extrabold tracking-tight text-foreground md:text-4xl'>
             Our Condition <span className='text-primary'>Grades</span>
           </h2>
-          <p className='text-base font-semibold leading-relaxed text-ink-muted md:text-lg'>
+          <p className='text-base font-semibold leading-relaxed text-muted-foreground md:text-lg'>
             Every device we sell is 100% functional. We only grade cosmetic
             wear, so you can choose the exact look that fits your budget.
           </p>
@@ -86,14 +88,16 @@ export function GradingExplainer() {
 
         {/* Footer Link */}
         <div className='mt-8 flex justify-center md:mt-10'>
-          <Button
+          <Link
             href='/quality'
-            variant='ghost'
-            className='group text-ink-muted transition-colors hover:text-ink'
+            className={cn(
+              buttonVariants({ variant: "ghost" }),
+              "group text-muted-foreground transition-colors hover:text-foreground gap-1",
+            )}
           >
             Read our full Quality Charter
-            <TbArrowRight className='h-4 w-4 transition-transform group-hover:translate-x-1' />
-          </Button>
+            <IconArrowRight className='size-4 transition-transform group-hover:translate-x-1' />
+          </Link>
         </div>
       </div>
     </section>
@@ -121,27 +125,25 @@ function GradingCard({ tier, index }: GradingCardProps) {
       whileInView={CARD_WHILE_IN_VIEW}
       viewport={CARD_VIEWPORT}
       transition={cardTransition}
-      // Mobile: 300px fixed width, snap to start
-      // Desktop: Fluid width automatically handled by CSS grid
-      className='flex w-[300px] shrink-0 snap-start flex-col rounded-3xl border border-border bg-surface p-6 shadow-sm transition-shadow hover:shadow-md md:w-auto md:p-8'
+      className='flex w-[300px] shrink-0 snap-start flex-col rounded-3xl border border-border bg-card p-6 shadow-xs transition-shadow hover:shadow-md md:w-auto md:p-8'
     >
       {/* Header & Icon */}
       <div className='mb-6 flex items-center gap-3'>
         <div
-          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface-variant ${tier.color}`}
+          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-muted ${tier.color}`}
         >
-          <Icon className='h-6 w-6' />
+          <Icon className='size-6' />
         </div>
-        <h3 className='text-2xl font-bold text-ink'>{tier.title}</h3>
+        <h3 className='text-2xl font-bold text-foreground'>{tier.title}</h3>
       </div>
 
       {/* Condition Bar (Visualizer) */}
       <div className='mb-6 flex flex-col gap-2'>
-        <div className='flex justify-between text-xs font-bold uppercase tracking-widest text-ink-muted'>
+        <div className='flex justify-between text-xs font-bold uppercase tracking-widest text-muted-foreground'>
           <span>Cosmetics</span>
           <span>Functionality: 100%</span>
         </div>
-        <div className='h-2 w-full overflow-hidden rounded-full bg-surface-variant'>
+        <div className='h-2 w-full overflow-hidden rounded-full bg-muted'>
           <div
             className={`h-full rounded-full ${tier.bgColor} ${tier.barWidth}`}
           />
@@ -149,7 +151,7 @@ function GradingCard({ tier, index }: GradingCardProps) {
       </div>
 
       {/* Description */}
-      <p className='mb-6 min-h-[48px] text-sm text-ink-muted'>
+      <p className='mb-6 min-h-[48px] text-sm text-muted-foreground'>
         {tier.description}
       </p>
 
@@ -158,23 +160,22 @@ function GradingCard({ tier, index }: GradingCardProps) {
         {tier.bullets.map(bullet => (
           <li
             key={bullet}
-            className='flex items-start gap-2 text-sm font-medium text-ink'
+            className='flex items-start gap-2 text-sm font-medium text-foreground'
           >
-            <TbCheck className={`mt-0.5 h-4 w-4 shrink-0 ${tier.color}`} />
+            <IconCheck className={`mt-0.5 size-4 shrink-0 ${tier.color}`} />
             <span>{bullet}</span>
           </li>
         ))}
       </ul>
 
       {/* Action */}
-      <div className='mt-auto pt-4'>
-        <Button
+      <div className='mt-auto pt-4 w-full'>
+        <Link
           href={`/search?condition=${tier.id}`}
-          variant='secondary'
-          className='w-full'
+          className={cn(buttonVariants({ variant: "secondary" }), "w-full")}
         >
           Shop {tier.title}
-        </Button>
+        </Link>
       </div>
     </motion.div>
   )

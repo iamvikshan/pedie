@@ -1,10 +1,10 @@
+import Link from "next/link"
+import { notFound } from "next/navigation"
 import { OrderItemsList } from "@components/orders/order-items"
 import { OrderStatusTimeline } from "@components/orders/status-timeline"
 import { formatPrice } from "@/lib/format"
 import { requireAuth } from "@lib/auth"
 import { getOrderById } from "@/lib/data/orders"
-import Link from "next/link"
-import { notFound } from "next/navigation"
 import { postalAddressSchema } from "@schemas/checkout"
 
 export default async function AccountOrderDetailPage({
@@ -32,9 +32,9 @@ export default async function AccountOrderDetailPage({
   const shipping = parsedAddress.success ? parsedAddress.data : null
 
   return (
-    <div className='space-y-6'>
+    <div className='flex flex-col gap-6'>
       <div className='flex items-center justify-between'>
-        <h1 className='text-2xl font-bold text-ink'>Order Details</h1>
+        <h1 className='text-2xl font-bold text-foreground'>Order Details</h1>
         <Link
           href='/account/orders'
           className='text-sm text-primary hover:underline'
@@ -44,15 +44,17 @@ export default async function AccountOrderDetailPage({
       </div>
 
       {/* Order ID & Date */}
-      <div className='rounded-lg border border-border bg-surface-variant p-4'>
+      <div className='rounded-lg border border-border bg-card p-4'>
         <div className='grid gap-4 sm:grid-cols-2 text-sm'>
           <div>
-            <span className='text-ink-muted'>Order ID: </span>
-            <span className='font-mono font-semibold text-ink'>{order.id}</span>
+            <span className='text-muted-foreground'>Order ID: </span>
+            <span className='font-mono font-semibold text-foreground'>
+              {order.id}
+            </span>
           </div>
           <div className='sm:text-right'>
-            <span className='text-ink-muted'>Date: </span>
-            <span className='font-semibold text-ink'>
+            <span className='text-muted-foreground'>Date: </span>
+            <span className='font-semibold text-foreground'>
               {createdAt
                 ? createdAt.toLocaleDateString("en-KE", {
                     year: "numeric",
@@ -66,51 +68,51 @@ export default async function AccountOrderDetailPage({
       </div>
 
       {/* Timeline Status */}
-      <div className='rounded-lg border border-border bg-surface-variant p-4'>
-        <h3 className='mb-4 font-medium text-ink'>Order Progress</h3>
+      <div className='rounded-lg border border-border bg-card p-4'>
+        <h3 className='mb-4 font-medium text-foreground'>Order Progress</h3>
         <OrderStatusTimeline status={order.status} />
       </div>
 
       {/* Main Order Split */}
       <div className='grid gap-6 md:grid-cols-3'>
         {/* Left: Items (2/3 width) */}
-        <div className='md:col-span-2 space-y-4'>
-          <div className='rounded-lg border border-border bg-surface-variant p-4'>
-            <h3 className='mb-4 font-medium text-ink'>Items</h3>
+        <div className='md:col-span-2 flex flex-col gap-4'>
+          <div className='rounded-lg border border-border bg-card p-4'>
+            <h3 className='mb-4 font-medium text-foreground'>Items</h3>
             <OrderItemsList items={order.items} />
           </div>
         </div>
 
         {/* Right: Payment Ledger Summary (1/3 width) */}
-        <div className='rounded-lg border border-border bg-surface-variant p-4 space-y-3 h-fit'>
-          <h3 className='font-medium text-ink border-b border-border pb-2'>
+        <div className='rounded-lg border border-border bg-card p-4 flex flex-col gap-3 h-fit'>
+          <h3 className='font-medium text-foreground border-b border-border pb-2'>
             Payment Ledger
           </h3>
-          <div className='flex justify-between text-sm text-ink-muted'>
+          <div className='flex justify-between text-sm text-muted-foreground'>
             <span>Payment Method</span>
-            <span className='font-semibold uppercase text-ink'>
+            <span className='font-semibold uppercase text-foreground'>
               {order.payment_method}
             </span>
           </div>
           {order.gateway_transaction_id && (
-            <div className='flex justify-between text-sm text-ink-muted'>
+            <div className='flex justify-between text-sm text-muted-foreground'>
               <span>Reference Code</span>
-              <span className='font-mono font-semibold text-ink'>
+              <span className='font-mono font-semibold text-foreground'>
                 {order.gateway_transaction_id}
               </span>
             </div>
           )}
-          <div className='flex justify-between text-sm text-ink-muted pt-2 border-t border-border/50'>
+          <div className='flex justify-between text-sm text-muted-foreground pt-2 border-t border-border/50'>
             <span>Subtotal</span>
             <span>{formatPrice(order.subtotal_amount)}</span>
           </div>
           {order.shipping_amount !== null && order.shipping_amount > 0 && (
-            <div className='flex justify-between text-sm text-ink-muted'>
+            <div className='flex justify-between text-sm text-muted-foreground'>
               <span>Shipping Fee</span>
               <span>{formatPrice(order.shipping_amount)}</span>
             </div>
           )}
-          <div className='flex justify-between font-semibold text-ink border-t border-border pt-1 mt-1'>
+          <div className='flex justify-between font-semibold text-foreground border-t border-border pt-1 mt-1'>
             <span>Total</span>
             <span>{formatPrice(order.total_amount)}</span>
           </div>
@@ -131,10 +133,10 @@ export default async function AccountOrderDetailPage({
 
       {/* Shipping Address */}
       {shipping && (
-        <div className='rounded-lg border border-border bg-surface-variant p-4'>
-          <h3 className='mb-2 font-medium text-ink'>Shipping Address</h3>
-          <p className='text-sm text-ink-muted'>
-            <span className='font-semibold text-ink'>
+        <div className='rounded-lg border border-border bg-card p-4'>
+          <h3 className='mb-2 font-medium text-foreground'>Shipping Address</h3>
+          <p className='text-sm text-muted-foreground'>
+            <span className='font-semibold text-foreground'>
               {shipping.recipient_name}
             </span>
             <br />
@@ -149,7 +151,7 @@ export default async function AccountOrderDetailPage({
               ? ` / ${shipping.alternative_phone}`
               : ""}
             <br />
-            <span className='text-xs text-ink-muted/80'>
+            <span className='text-xs text-muted-foreground/80'>
               Nearest Landmark: {shipping.landmark}
             </span>
           </p>

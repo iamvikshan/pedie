@@ -1,10 +1,19 @@
 "use client"
 
+import { Badge } from "@components/ui/badge"
+
 import { UserEntryLink } from "@/app/(store)/_components/user-entry-link"
 import { useBagStore } from "@/store/bagStore"
-import { Button } from "@components/ui/button"
+import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@components/ui/button-variants"
+import Link from "next/link"
+import { cn } from "@utils/cn"
 import { ThemeToggle } from "@components/ui/theme-toggle"
-import { TbArrowsExchange, TbShoppingBag, TbTool } from "react-icons/tb"
+import {
+  IconArrowsExchange,
+  IconShoppingBag,
+  IconTool,
+} from "@tabler/icons-react"
 
 export function HeaderActions({ itemCount }: { itemCount: number }) {
   const openBagDrawer = useBagStore(s => s.openBagDrawer)
@@ -12,49 +21,50 @@ export function HeaderActions({ itemCount }: { itemCount: number }) {
   return (
     <div className='ml-auto flex items-center gap-1'>
       {/* Trade In */}
-      <Button
+      <Link
         href='/trade-in'
-        direction='col'
-        shape='rounded'
-        variant='ghost'
-        className='hidden lg:flex text-ink hover:text-primary !h-auto px-3 py-1.5'
+        className={cn(
+          buttonVariants({ variant: "ghost" }),
+          "hidden lg:flex flex-col items-center justify-center text-foreground hover:text-primary !h-auto px-3 py-1.5",
+        )}
         aria-label='Trade In'
       >
-        <TbArrowsExchange className='h-5 w-5' />
+        <IconArrowsExchange className='size-5' />
         <span className='text-[10px] font-medium leading-tight mt-0.5'>
           Trade In
         </span>
-      </Button>
+      </Link>
 
       {/* Repairs */}
-      <Button
+      <Link
         href='/repairs'
-        direction='col'
-        shape='rounded'
-        variant='ghost'
-        className='hidden lg:flex text-ink hover:text-primary !h-auto px-3 py-1.5'
+        className={cn(
+          buttonVariants({ variant: "ghost" }),
+          "hidden lg:flex flex-col items-center justify-center text-foreground hover:text-primary !h-auto px-3 py-1.5",
+        )}
         aria-label='Repairs'
       >
-        <TbTool className='h-5 w-5' />
+        <IconTool className='size-5' />
         <span className='text-[10px] font-medium leading-tight mt-0.5'>
           Repairs
         </span>
-      </Button>
+      </Link>
 
       {/* Drawer Toggle Button */}
       <Button
         onClick={openBagDrawer}
-        direction='col'
-        shape='rounded'
         variant='ghost'
-        className='relative text-ink hover:text-primary !h-auto px-3 py-1.5'
+        className='relative flex flex-col items-center justify-center text-foreground hover:text-primary !h-auto px-3 py-1.5'
         aria-label='Open Bag'
       >
-        <TbShoppingBag className='h-5 w-5' />
+        <IconShoppingBag className='size-5' />
         {itemCount > 0 && (
-          <span className='absolute top-0 right-1 flex min-w-[18px] h-[18px] items-center justify-center rounded-full bg-primary text-[10px] font-bold text-surface shadow-sm z-10'>
+          <Badge
+            size='sm'
+            className='absolute right-1 top-0 z-10 rounded-full px-1 shadow-xs'
+          >
             {itemCount > 99 ? "99+" : itemCount}
-          </span>
+          </Badge>
         )}
         <span className='hidden lg:inline text-[10px] font-medium leading-tight mt-0.5'>
           Bag

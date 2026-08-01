@@ -1,17 +1,19 @@
 import { getUser } from "@lib/auth"
 import { formatPrice } from "@/lib/format"
-import { Button } from "@components/ui/button"
+import { buttonVariants } from "@components/ui/button-variants"
+import Link from "next/link"
+import { cn } from "@utils/cn"
 import { getConfirmedOrder, getOrderSeoJsonLd } from "@data/orders"
 import { getSeoHtml } from "@lib/seo/structuredData"
 import { redirect } from "next/navigation"
 import {
-  TbArrowRight,
-  TbCheck,
-  TbCreditCard,
-  TbReceipt,
-  TbTruck,
-  TbUser,
-} from "react-icons/tb"
+  IconArrowRight,
+  IconCheck,
+  IconCreditCard,
+  IconReceipt,
+  IconTruck,
+  IconUser,
+} from "@tabler/icons-react"
 import { GuestAccountAccess } from "./_components/guest-account-access"
 import { ResendReceiptButton } from "./_components/resend-receipt-button"
 import type {
@@ -19,6 +21,7 @@ import type {
   publicVwOrderReceiptsRowSchema,
 } from "@schemas/supazod"
 import type { z } from "@schemas/supazod"
+import { Badge } from "@components/ui/badge"
 
 type ConfirmationPageProps = {
   searchParams: Promise<{
@@ -59,22 +62,28 @@ function getAddressDetails(shipping: unknown) {
 function ReceiptNotFoundState() {
   return (
     <div className='mx-auto max-w-xl text-center py-16 px-6 space-y-6'>
-      <div className='mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-error/10 text-error'>
-        <TbReceipt className='h-7 w-7' />
+      <div className='mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-destructive/10 text-destructive'>
+        <IconReceipt className='size-7' />
       </div>
       <div className='space-y-2'>
-        <h2 className='text-2xl font-bold tracking-tight text-ink'>
+        <h2 className='text-2xl font-bold tracking-tight text-foreground'>
           Receipt Not Found
         </h2>
-        <p className='text-sm text-ink-muted leading-relaxed'>
-          We couldn't retrieve the confirmation details for this order. It might
-          be processing or is currently private. If you received a payment
+        <p className='text-sm text-muted-foreground leading-relaxed'>
+          We couldn&apos;t retrieve the confirmation details for this order. It
+          might be processing or is currently private. If you received a payment
           confirmation, your order is secure!
         </p>
       </div>
-      <Button href='/' className='h-11 rounded-2xl text-sm font-semibold'>
+      <Link
+        href='/'
+        className={cn(
+          buttonVariants({ variant: "default" }),
+          "h-11 rounded-2xl text-sm font-semibold inline-flex items-center px-6",
+        )}
+      >
         Return to Shop
-      </Button>
+      </Link>
     </div>
   )
 }
@@ -125,30 +134,34 @@ function ConfirmationHeroBanner({
   return (
     <div className='text-center space-y-4 max-w-2xl mx-auto'>
       <div className='mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-success/10 text-success'>
-        <TbCheck className='h-8 w-8' />
+        <IconCheck className='size-8' />
       </div>
       <div className='space-y-1'>
         <p className='text-xs font-bold text-success uppercase tracking-wider'>
           {isPreorder ? "Preorder Deposit Verified" : "Payment Verified"}
         </p>
-        <h1 className='text-3xl font-extrabold tracking-tight text-ink md:text-4xl'>
+        <h1 className='text-3xl font-extrabold tracking-tight text-foreground md:text-4xl'>
           Thank you for your order!
         </h1>
-        <p className='text-sm text-ink-muted leading-relaxed'>
+        <p className='text-sm text-muted-foreground leading-relaxed'>
           {isPreorder ? (
             <>
-              We've received your deposit payment of{" "}
-              <strong className='text-ink'>{formatPrice(amountDueNow)}</strong>{" "}
+              We&apos;ve received your deposit payment of{" "}
+              <strong className='text-foreground font-mono'>
+                {formatPrice(amountDueNow)}
+              </strong>{" "}
               and are preparing your preorder. The remaining balance of{" "}
-              <strong className='text-ink'>{formatPrice(balanceDue)}</strong>{" "}
+              <strong className='text-foreground font-mono'>
+                {formatPrice(balanceDue)}
+              </strong>{" "}
               will be due upon delivery. A confirmation receipt has been sent to{" "}
-              <strong className='text-ink'>{customerEmail}</strong>.
+              <strong className='text-foreground'>{customerEmail}</strong>.
             </>
           ) : (
             <>
-              We've received your payment and are preparing your order. A
+              We&apos;ve received your payment and are preparing your order. A
               confirmation receipt has been sent to{" "}
-              <strong className='text-ink'>{customerEmail}</strong>.
+              <strong className='text-foreground'>{customerEmail}</strong>.
             </>
           )}
         </p>
@@ -166,19 +179,19 @@ function ReceiptItemsList({ items }: { items: OrderItemRow[] }) {
           className={`flex justify-between items-start gap-4 ${idx > 0 ? "pt-4" : ""}`}
         >
           <div className='space-y-0.5'>
-            <h4 className='text-sm font-bold text-ink leading-snug'>
+            <h4 className='text-sm font-bold text-foreground leading-snug'>
               {item.product_name}
             </h4>
             {item.sku && (
-              <p className='text-xs text-ink-muted font-medium'>
+              <p className='text-xs text-muted-foreground font-medium'>
                 SKU: {item.sku}
               </p>
             )}
-            <p className='text-xs text-ink-muted font-semibold mt-1'>
+            <p className='text-xs text-muted-foreground font-semibold mt-1 font-mono'>
               {formatPrice(item.unit_price ?? 0)} × {item.order_quantity}
             </p>
           </div>
-          <span className='text-sm font-bold text-ink shrink-0'>
+          <span className='text-sm font-bold text-foreground shrink-0 font-mono'>
             {formatPrice(item.total_price ?? 0)}
           </span>
         </div>
@@ -208,41 +221,47 @@ function ReceiptTotalsSummary({
 }) {
   return (
     <div className='border-t border-border/20 pt-4 space-y-2 text-sm'>
-      <div className='flex justify-between text-ink-muted'>
+      <div className='flex justify-between text-muted-foreground'>
         <span>Subtotal</span>
-        <span className='font-medium text-ink'>{formatPrice(subtotal)}</span>
+        <span className='font-medium text-foreground font-mono'>
+          {formatPrice(subtotal)}
+        </span>
       </div>
-      <div className='flex justify-between text-ink-muted'>
+      <div className='flex justify-between text-muted-foreground'>
         <span>Shipping</span>
-        <span className='font-medium text-ink'>
+        <span className='font-medium text-foreground font-mono'>
           {formatPrice(shippingCost)}
         </span>
       </div>
       {discountValue > 0 && (
         <div className='flex justify-between text-success'>
           <span>Discount ({discountCode})</span>
-          <span className='font-bold'>-{formatPrice(discountValue)}</span>
+          <span className='font-bold font-mono'>
+            -{formatPrice(discountValue)}
+          </span>
         </div>
       )}
-      <div className='flex justify-between border-t border-border/10 pt-3 text-sm font-semibold text-ink'>
+      <div className='flex justify-between border-t border-border/10 pt-3 text-sm font-semibold text-foreground'>
         <span>Total Order Value</span>
-        <span className='text-ink font-bold'>{formatPrice(totalDue)}</span>
+        <span className='text-foreground font-bold font-mono'>
+          {formatPrice(totalDue)}
+        </span>
       </div>
       {isPreorder ? (
         <>
           <div className='flex justify-between text-sm font-bold text-success pt-1'>
             <span>Deposit Paid Now</span>
-            <span>{formatPrice(amountDueNow)}</span>
+            <span className='font-mono'>{formatPrice(amountDueNow)}</span>
           </div>
           <div className='flex justify-between text-sm font-extrabold text-primary pt-2 border-t border-border/10'>
             <span>Balance Due on Delivery</span>
-            <span>{formatPrice(balanceDue)}</span>
+            <span className='font-mono'>{formatPrice(balanceDue)}</span>
           </div>
         </>
       ) : (
-        <div className='flex justify-between border-t border-border/10 pt-2 text-base font-extrabold text-ink'>
+        <div className='flex justify-between border-t border-border/10 pt-2 text-base font-extrabold text-foreground'>
           <span>Total Paid</span>
-          <span className='text-primary'>
+          <span className='text-primary font-mono'>
             {formatPrice(amountDueNow || totalDue)}
           </span>
         </div>
@@ -263,16 +282,16 @@ function DeliveryCard({
   recipientPhone: string
 }) {
   return (
-    <div className='rounded-2xl border border-border/40 bg-surface p-5 space-y-3 shadow-sm'>
-      <h3 className='text-sm font-bold text-ink flex items-center gap-1.5'>
-        <TbTruck className='h-4 w-4 text-primary' />
+    <div className='rounded-2xl border border-border/40 bg-card p-5 space-y-3 shadow-xs'>
+      <h3 className='text-sm font-bold text-foreground flex items-center gap-1.5'>
+        <IconTruck className='size-4 text-primary' />
         Delivery Information
       </h3>
-      <div className='text-xs text-ink-muted space-y-1 font-medium'>
-        <p className='font-bold text-ink mb-1'>{recipientName}</p>
+      <div className='text-xs text-muted-foreground space-y-1 font-medium'>
+        <p className='font-bold text-foreground mb-1'>{recipientName}</p>
         <p>{streetAddress}</p>
         <p>{cityTown}</p>
-        <p className='pt-1 text-ink-muted/80'>Phone: {recipientPhone}</p>
+        <p className='pt-1 text-muted-foreground/80'>Phone: {recipientPhone}</p>
       </div>
     </div>
   )
@@ -288,19 +307,19 @@ function PaymentMethodCard({
   status: string
 }) {
   return (
-    <div className='rounded-2xl border border-border/40 bg-surface p-5 space-y-3 shadow-sm'>
-      <h3 className='text-sm font-bold text-ink flex items-center gap-1.5'>
-        <TbCreditCard className='h-4 w-4 text-primary' />
+    <div className='rounded-2xl border border-border/40 bg-card p-5 space-y-3 shadow-xs'>
+      <h3 className='text-sm font-bold text-foreground flex items-center gap-1.5'>
+        <IconCreditCard className='size-4 text-primary' />
         Payment Method
       </h3>
-      <div className='text-xs text-ink-muted space-y-1 font-medium'>
-        <p className='font-bold text-ink mb-1 uppercase tracking-wider'>
+      <div className='text-xs text-muted-foreground space-y-1 font-medium'>
+        <p className='font-bold text-foreground mb-1 uppercase tracking-wider'>
           {paymentStatusText}
         </p>
-        <p className='flex items-center gap-1 text-ink font-semibold'>
+        <p className='flex items-center gap-1 text-foreground font-semibold'>
           Selected: {selectedMethod}
         </p>
-        <p className='pt-1 text-ink-muted/80'>
+        <p className='pt-1 text-muted-foreground/80'>
           Status: <strong className='text-success capitalize'>{status}</strong>
         </p>
       </div>
@@ -310,32 +329,37 @@ function PaymentMethodCard({
 
 function RegisteredAccountBlock() {
   return (
-    <div className='rounded-3xl border border-border/50 bg-surface p-6 shadow-sm text-center space-y-4'>
+    <div className='rounded-3xl border border-border bg-card p-6 shadow-xs text-center space-y-4'>
       <div className='mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary'>
-        <TbUser className='h-6 w-6' />
+        <IconUser className='size-6' />
       </div>
       <div className='space-y-1'>
-        <h4 className='text-base font-bold text-ink'>Registered Account</h4>
-        <p className='text-sm text-ink-muted max-w-xs mx-auto leading-relaxed'>
+        <h4 className='text-base font-bold text-foreground'>
+          Registered Account
+        </h4>
+        <p className='text-sm text-muted-foreground max-w-xs mx-auto leading-relaxed'>
           Your order is tied to your profile. You can view progress, track
           shipments, and manage your account anytime in your history ledger.
         </p>
       </div>
-      <Button
+      <Link
         href='/account'
-        className='w-full h-11 rounded-2xl text-sm font-semibold mt-2'
-        trailingIcon={<TbArrowRight className='h-4 w-4' />}
+        className={cn(
+          buttonVariants({ variant: "default" }),
+          "w-full h-11 rounded-2xl text-sm font-semibold mt-2 flex items-center justify-center gap-2",
+        )}
       >
         View Order History
-      </Button>
+        <IconArrowRight className='size-4' />
+      </Link>
     </div>
   )
 }
 
 function CustomerSupportNotice() {
   return (
-    <div className='rounded-2xl bg-surface-variant/30 border border-border/10 p-5 text-xs text-ink-muted leading-relaxed space-y-1.5'>
-      <h5 className='font-bold text-ink'>Need Assistance?</h5>
+    <div className='rounded-2xl bg-muted/30 border border-border/10 p-5 text-xs text-muted-foreground leading-relaxed space-y-1.5'>
+      <h5 className='font-bold text-foreground'>Need Assistance?</h5>
       <p>
         If you have any questions about this purchase or shipment tracking
         details, our support channels are open 24/7.
@@ -359,7 +383,6 @@ export default async function ConfirmationPage({
   }
 
   const user = await getUser()
-
   const receipt = await getConfirmedOrder(orderId)
 
   if (!receipt) {
@@ -387,15 +410,19 @@ export default async function ConfirmationPage({
 
       <div className='grid grid-cols-1 gap-8 md:grid-cols-12 items-start'>
         <div className='md:col-span-7 space-y-6'>
-          <div className='rounded-3xl border border-border/50 bg-surface p-6 shadow-sm space-y-6'>
+          <div className='rounded-3xl border border-border bg-card p-6 shadow-xs space-y-6'>
             <div className='flex items-center justify-between border-b border-border/20 pb-4'>
-              <h2 className='text-base font-bold text-ink flex items-center gap-2'>
-                <TbReceipt className='h-5 w-5 text-primary' />
+              <h2 className='text-base font-bold text-foreground flex items-center gap-2'>
+                <IconReceipt className='size-5 text-primary' />
                 Receipt Details
               </h2>
-              <span className='text-xs font-medium text-ink-muted bg-surface-variant/40 px-3 py-1 rounded-full border border-border/10'>
+              <Badge
+                variant='secondary'
+                size='sm'
+                className='rounded-full px-3'
+              >
                 Order #{s.orderNumber}
-              </span>
+              </Badge>
             </div>
 
             <ReceiptItemsList items={items} />
@@ -439,12 +466,14 @@ export default async function ConfirmationPage({
             <RegisteredAccountBlock />
           )}
 
-          <div className='rounded-2xl border border-border/10 bg-surface-variant/30 p-5 text-xs leading-relaxed text-ink-muted space-y-2'>
-            <h5 className='font-bold text-ink'>Your receipt</h5>
+          <div className='rounded-2xl border border-border/10 bg-muted/30 p-5 text-xs leading-relaxed text-muted-foreground space-y-2'>
+            <h5 className='font-bold text-foreground'>Your receipt</h5>
             <p>
               We emailed your receipt to{" "}
-              <span className='font-semibold text-ink'>{s.customerEmail}</span>.
-              Not there? Check spam, or resend it below.
+              <span className='font-semibold text-foreground'>
+                {s.customerEmail}
+              </span>
+              . Not there? Check spam, or resend it below.
             </p>
             <ResendReceiptButton orderId={order.id ?? orderId} />
           </div>

@@ -47,7 +47,7 @@ export function GlassPopout({
             animate='visible'
             exit='exit'
             transition={springTransition}
-            className={`absolute z-[50] overflow-hidden rounded-2xl glass-depth ${className}`}
+            className={`absolute z-[50] overflow-hidden rounded-2xl glass shadow-lg ${className}`}
             style={POINTER_EVENTS_AUTO}
           >
             {children}

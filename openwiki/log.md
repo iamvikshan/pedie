@@ -6,10 +6,315 @@ description:
 tags: [log, audit, ingestion, maintenance]
 ---
 
-# Chronological Operations Log
+**TL;DR** — strictly reverse-chronological. Prepend each new
+`## [YYYY-MM-DD] <kind> | <topic>` block directly below this line; never append
+to the bottom. Post-task validation output (test counts, gate runs) belongs in
+`.gossip/*_REPORT.md`, not here. This log records decisions and edits.
 
-**TL;DR**: Chronological log of documentation ingestion, updates, and lint
-audits.
+## [2026-08-01] ingest | database CLI designed; suppressions must name their error
+
+**`openwiki/operations/database-cli.md` added.** Designs the replacement for
+`scripts/supabase.sh` and records two facts verified against the installed CLI
+rather than assumed. First, `migration squash`, `db dump` and `migration repair`
+all accept `--db-url`, so milestone consolidation needs no Docker stack and no
+link-and-unlink dance between eph and prod; context becomes per-invocation.
+Second, what squash actually drops is **top-level DML**, measured at exactly 2
+statements across the current 16 migrations, both in `admin_rbac`, being the
+`role_permissions` matrix and the `role_landing` map. Losing them yields a
+database where every staff permission check returns false. The 23 other DML
+statements sit inside `CREATE FUNCTION` bodies and survive, because they are
+part of the definition. Regex idempotency injection, the earlier proposal, was
+solving a different problem.
+
+**Suppressions now name what they suppress**
+(`pedie/require-scoped-suppression`, AGENTS.md §Strict Anti-Patterns). AGENTS.md
+banned `@ts-expect-error` outright while `.oxlintrc.jsonc` set `ban-ts-comment`
+to `allow-with-description`; a rule nobody enforces is a rule that gets routed
+around. The gap let a load-bearing directive be deleted as unused once its
+reported code drifted from `TS2445` to `TS2379`, taking the build red. Three
+requirements now: the exact error code or rule name, one line of scope rather
+than a whole file, and an adjacent `INTENTIONAL:` explainer.
+
+**Generated files are linted and typechecked.** `types/supabase.ts` and
+`src/schemas/supazod.ts` opened with a blanket `eslint-disable` plus
+`@ts-nocheck`, which also switched off the rule that reports suppressions, so
+the files most likely to hide a violation were the ones nothing could report on.
+They were hiding almost nothing: 119 of 120 findings shared one root cause, the
+recursive `jsonSchema` being uninferable (`TS7022`), whose `any` cascaded
+through every schema embedding it. One annotation cleared them, using the
+structural `Json` from `types/supabase.ts`, since supazod's own
+`Json = z.infer<typeof jsonSchema>` is circular by construction. Both generators
+reproduce this now, and `lint-staged` no longer skips `src/components`.
+
+**Order totals resolve in the view.** `vw_bag_totals` gained `total`. Checkout
+rendered `gateway_amount`, a USD gateway payload, through a formatter that
+prefixes KES, showing roughly 1/130th of the real figure; the bag drawer
+separately showed pre-discount `subtotal`. Three surfaces, three notions of a
+total, and the UI may not compute prices.
+
+## [2026-07-31] ingest | ui migration reverted and restarted; imposters banned
+
+**The first coss attempt was reverted (`f4aa202`).** It landed the primitives
+but not the compositions. One failure mode, repeated: a primitive used as
+something it is not, then fought with `className`. `Radio` used as a card
+rendered a fixed dot and its own `Indicator`, discarding every caller child, so
+the PDP lost its condition labels, its per-condition prices and its colour
+swatches. `Button` used as a card container in `product-stack` kept the base's
+`whitespace-nowrap`, so the grouped bag row could not wrap, overflowed the
+drawer and painted over the subtotal. `Button` used as a brand button in
+`paypal-payment` carried fourteen utility classes beside a hand-rolled banner
+duplicating the feedback its own `loading` prop already provides.
+
+Reverting recovered craft rather than losing it: `a5273a4`'s `RadioGroupItem`
+had **branched on `children`**, rendering rich children as a card and bare as a
+dot. The replacement was strictly less capable.
+
+Kept, because none of it is UI: the `get_or_create_bag` ambiguity migration that
+unbroke every add-to-bag in production, `bun.lock`, `components.json` (the
+`@coss` registry wiring, verified correct), and the particle research.
+`package.json` needed no change — `@base-ui/react`, `cva`, `motion` and `shadcn`
+all predate `a5273a4`.
+
+**A second problem was being mistaken for migration damage.** `globals.css` is
+untouched by all 28 reverted commits, yet it holds three coexisting palettes,
+four competing definitions of `--color-border`, a 100%-emerald `--ring` read by
+22 primitives, and a dark `--popover` sitting ~5% off a pure-black canvas. That
+is why outlines shouted, toasts looked transparent and the glass dock read as a
+grey slab. Reverting alone would have fixed none of it, which is why **tokens go
+first** in the restart.
+
+**Six token decisions locked** (recorded in `DESIGN.md`): focus ring at ~50%
+alpha; an explicit dark elevation ramp (`#000`, `#0d0f0e`, `#16181a`,
+`#1e2022`); Pedie's premium radii retained over coss's tighter scale; glass kept
+but promoted from a utility soup to a `PillDock` **particle** (its two consumers
+being the hero carousel controls and the account tabs dock); motion split so CSS
+transitions own primitive `data-state` and `motion.ts` owns content
+choreography; icons moving to `@tabler/icons-react`.
+
+On icons the stated premise was inverted and worth recording:
+`@tabler/icons-react` has **no** global provider (`tabler/tabler-icons#1501` is
+open), while `react-icons` does ship one. We migrate anyway — the coss CLI emits
+tabler natively, `stroke` is a real prop where react-icons bakes `strokeWidth`
+in, and `.tabler-icon` makes one CSS rule sufficient.
+
+**Imposter rules shipped.** `src/components/ui/` is now formally **reserved for
+primitives** — the one place allowed to build chrome from scratch — and five new
+rules in `scripts/oxlint-plugin-pedie.ts` stop the rot returning quietly:
+`no-inline-alert`, `no-inline-badge`, `no-inline-skeleton`,
+`no-stretched-button`, `no-button-as-container`. `react/forbid-elements` also
+bans native `details`, `summary` and `dialog`. `src/emails/**` is exempt
+throughout: mail clients support neither our primitives nor CSS custom
+properties, so its literal styling is correct rather than an imposter. Twelve
+colocated tests cover the new rules, each asserting both the violation and the
+compliant form that must stay silent.
+
+Also exempted `types/banned/**` from `no-ad-hoc-zod` — documented spec stubs,
+already unreachable through the `banned-*` import ban, were generating 83
+phantom findings that drowned the real worklist. Lint went 242 to 159, and the
+top of that list is now the migration worklist itself: 110 inline imposters.
+
+**Restart is scoped into groups A-H** in
+`openwiki/architecture/shadcn-migration.md` §Corrected plan, which supersedes
+every earlier plan on that page and now also carries the particle-to-surface map
+and the deferred first-party particles (`PillDock`, `Stepper`, `Gallery`,
+`ProductCard`, `BagLineItem`, `FilterSidebar`, `PriceDisplay`, `BrandMark` — all
+confirmed absent from the registry). Group C's per-primitive rule is the gate
+the first attempt lacked: a colocated test proving caller children survive.
+
+## [2026-07-29] ingest | coss ui pivot for the storefront migration
+
+- **Decision:** the component source of truth for the full UI migration is now
+  **coss ui** (official Cal.com design system on `@base-ui/react`), replacing
+  the raw-shadcn-template plan. Resolution ladder: coss particle → coss
+  primitive → Base UI styled-to-match → custom (last resort). coss theme CSS to
+  the sinkhole only; structure/radii adopted, Pedie tokens kept. Primitives are
+  final (no inline caller modification). Particles adopted wholesale.
+- **Docs updated:** `openwiki/architecture/shadcn-migration.md` (§coss migration
+  plan, groups A–H, includes the `add_offer_to_bag` 42702 RPC fix in Group H)
+  and `DESIGN.md` (coss layer, adopted radius scale, sheet inset treatment).
+- **Infra landed same day:** Vercel build fixed to run under real Node + webpack
+  (bun shim bypass), functions on Node via `engines.node`; bun.lock retained for
+  install parity.
+
+## [2026-07-28] fix | notification_log_outbox idempotency
+
+- **Root cause:** `ALTER TABLE ADD CONSTRAINT` inside
+  `DO $$ ... EXCEPTION WHEN duplicate_object` blocks does not catch constraint
+  duplicates on Postgres 17 — the exception never fires for constraint existence
+  errors.
+- **Fix applied:** Replaced the 3 offending blocks in
+  `supabase/migrations/20260724170000_notification_log_outbox.sql` with
+  `pg_constraint` existence checks (matching the pattern already used in
+  `idempotent_schema_snapshot.sql`).
+- **Verification:** `bunx supabase db push` applied all 12 pending migrations
+  cleanly; second run reports `Remote database is up to date` — idempotency
+  confirmed.
+
+## [2026-07-28] ingest | idempotent_migrations_plan
+
+Created `.gossip/idempotent_migrations_PLAN.md` investigating migration
+idempotency for remote Supabase project apply issues. Analyzed existing
+patterns, identified gaps (column additions without checks, constraint/index
+guards, grant handling), provided checklist for new migrations, and outlined
+immediate actions to fix remote apply failures.
+
+## [2026-07-28] lint | storefront oxlint audit and remediation plan
+
+- **Storefront Oxlint Audit**: Audited `src/app/(store)` domain against Pedie
+  AGENTS.md invariants, identifying 26 violations across 17 files.
+- **Gossip Blueprinting**: Created
+  [.gossip/STORE_LINT_AUDIT_AND_PLAN.md](file:///workspaces/pedie/.gossip/STORE_LINT_AUDIT_AND_PLAN.md)
+  breaking down findings into 4 actionable remediation packages (`zod` import
+  map, forbidden inline elements, react performance memoization, legacy token
+  purging).
+
+## [2026-07-27] update | shadcn migration inventory
+
+- **Migration Inventory Updated**: Cleaned up the `Remaining inventory` table in
+  `openwiki/architecture/shadcn-migration.md` after recent input primitive
+  deletions and replacements.
+
+## [2026-07-27] lint | storefront migration to base ui and maia tokens
+
+- **Base UI Primitives Migration**: Replaced Radix UI (`separator`, `slider`)
+  and imposter components (`radio`, `search-field`) with canonical Base UI
+  `@base-ui/react` primitives (`separator.tsx`, `field.tsx`, `select.tsx`,
+  `slider.tsx`, `radio-group.tsx`).
+- **Legacy Tokens Purged**: Replaced `text-ink`, `text-ink-muted`, `bg-surface`,
+  `bg-surface-variant`, `bg-error-bg`, `bg-success-bg`, `bg-info-bg`,
+  `bg-warning-bg` with Maia contract tokens across `src/app/(store)`,
+  `src/app/_account`, and `src/components`.
+- **Banned Files Deleted**: Deleted `banned-button.tsx` and `banned-badge.tsx`.
+  100% of storefront and account routes now consume canonical `Button`, `Badge`,
+  and `buttonVariants` primitives.
+- **Verification**: Passed `bun test` (**273 pass, 0 fail**) and `bun run f`
+  (`oxfmt` clean).
+
+## [2026-07-27] update | quickstart backlog cleanup
+
+- **Backlog refinement**: Promoted Admin Console Documentation to complete and
+  updated UI Transition Gate reference to link to the corresponding architecture
+  pages in `openwiki/quickstart.md`.
+
+- **`ROADMAP.md` updated inline** with enforcement items.
+- **`openwiki/quickstart.md` backlog promoted/updated**: Admin docs in progress,
+  new UI Transition Gate documentation added, strict logic guard documentation
+  added via quickstart.
+- **`openwiki/index.md` frontmatter/schema migration** to comply with standard
+  OKF.
+
+## [2026-07-26] ingest | conventions codified into oxlint, guards and CI
+
+**AGENTS.md is now machine-checked.** What was review-only is enforced:
+
+- **Native oxlint** — three-layer import map (direct
+  `zod`/`effect`/`@supabase/*` blocked, wrappers exempt), lucide ban, `banned-*`
+  flagging, inline primitives via `react/forbid-elements`, type escapes via
+  `ban-ts-comment` and `no-abusive-eslint-disable`, `no-console`, `no-alert`,
+  filename casing.
+- **Local plugin** (`scripts/oxlint-plugin-pedie.ts`, no new dependency) for the
+  seven AST-shaped laws oxlint cannot express — it does **not** implement
+  `eslint/no-restricted-syntax` (oxc#7342, closed `not_planned`): supazod
+  re-coercion, inline motion, raw hex and legacy `ink`/`surface` tokens, emoji,
+  silent catches, DB-shaped UI enums, client-side money math. Written in
+  TypeScript, which oxlint loads directly; as plain JS the file tripped 72
+  type-aware violations of its own rules.
+- **`scripts/guards.ts`** for the three laws needing more than one file at a
+  time: colocated tests, `.rpc()` outside an Effect wrapper, and `RAISE LOG`
+  before `RAISE EXCEPTION` in `SECURITY DEFINER` bodies.
+
+**Effect was the real gap.** The earlier work enforced only the `effect` import
+path, which misses the symptom entirely; the guard found 7 genuinely unwrapped
+`.rpc()` fetchers (`data/offers` x3, `data/orders`, `data/search`,
+`email/payment-confirmation`, `order-claim`).
+
+**Baseline, not bankruptcy.** 192 pre-existing violations frozen in
+`scripts/guards.baseline.json` (155 missing tests, 7 Effect, 30 SQL). Known
+findings report as known; anything new fails. The colocated-test set was
+narrowed from a raw 243 to 155 by exempting what a unit test cannot meaningfully
+assert: Next.js framework shells, `.d.ts`, the dead `_account` tombstone,
+generated supazod, and modules with no callable at all.
+
+**CI reports, it does not block.** The Code Health workflow runs lint, types,
+guards, tests and build; findings become annotations on the offending line and
+one self-updating PR comment with a per-rule table. Off a PR it applies the safe
+autofixes and opens a PR carrying them. `release.yml` now calls it, so a release
+runs the same gates a PR does from one definition. Bought rather than built:
+`marocchino/sticky-pull-request-comment`, `peter-evans/create-pull-request`, and
+oxlint's own `--format=github` (SARIF upload needs paid Code Security on a
+private repo).
+
+**Two silently-dead config bugs fixed.** oxlint matches `overrides` globs
+against **absolute** paths, so every repo-relative glob needs a leading `**/`;
+and `(`/`)` are glob metacharacters, so `src/app/(elpida)/**` matched nothing.
+Every scope exemption in `.oxlintrc.jsonc` had been inert, which is why the
+admin route group was still subject to the storefront-only import boundary.
+
+**Doc conventions applied** (this entry included): `openwiki/*` is hand-editable
+by agents, and `ROADMAP.md` was updated **inline** — the enforcement item is
+ticked in place under the alpha.3 remaining list, with the surfaced debt added
+as its own item rather than appended as a new milestone block.
+
+**Surfaced debt, all pre-existing:** 657 lint findings — 523 legacy
+`ink`/`surface` classes (mechanical find-and-replace), 136 hand-written zod
+primitives, 52 `banned-*`/direct-`zod` imports, 22 raw `<button>`s, 6 PascalCase
+email templates. `components/admin`, `(elpida)`, `lib/admin` and `scripts/` are
+clean; admin violations found during the work were fixed rather than exempted.
+
+## [2026-07-26] ingest | doc conventions opened up; oxlint SIGABRT root-caused
+
+**Doc conventions (owner directive, resolves two dangling questions).**
+`openwiki/*` is no longer agent-read-only: agents may hand-edit it and are
+**encouraged to fix drift on contact**, after reading `openwiki/INSTRUCTIONS.md`
+and preserving each page's YAML frontmatter. Pipeline-generated pages
+(`tree.md`, survey pages) stay generated — fire `openwiki code --update --print`
+for those. `ROADMAP.md` is edited **inline as we ship** (tick boxes, rewrite the
+affected section) rather than append-only, on the condition that a supporting
+`openwiki/*` page carries the detail. Both rules are now written into
+`AGENTS.md` -> Wiki & Rules Architecture.
+
+The two decisions that prompted the question were already recorded: the shadcn
+Base UI lock and the demotion of the legacy-primitive ban to Priority 1 are in
+`openwiki/architecture/admin.md` §Amendments (2026-07-26) and
+`openwiki/architecture/shadcn-migration.md`. No re-litigation needed.
+
+**oxlint exit-134 root-caused — prior guidance was a misdiagnosis.** The
+standing note ("oxlint SIGABRTs on any js/ts parse; oxc's mmap is
+seccomp-blocked") is wrong. Plain `oxlint` runs fine in the sandbox and lints
+the whole repo. The panic at `crates/oxc_allocator/src/pool/fixed_size.rs` fires
+**only when `jsPlugins` is configured**, because JS plugins use oxc's
+raw-transfer arena, which needs a 2 GiB block aligned to 4 GiB. That alignment
+routes to glibc `aligned_alloc`/`posix_memalign`, which require committed memory
+and return `ENOMEM`; the same geometry via `mmap(MAP_NORESERVE)` succeeds. It is
+commit accounting, not a blocked syscall. Fix is an `LD_PRELOAD` shim
+(`.agents/skills/pedie/shimalloc.c`) that routes huge-alignment allocations to
+`mmap` and tracks them so `free`/`realloc` `munmap` instead of aborting. Custom
+oxlint rules are now verifiable locally, with real `file:line:col` output and
+honest exit codes. `AGENTS.md` and `.agents/skills/pedie/SKILL.md` updated; the
+old "absorb the panic" wrapper is retired.
+
+**Baseline captured on `feat/elpida-shadcn`:** tsc 0 errors, oxfmt clean,
+`bun test` 227 pass / 2 pre-existing storefront failures, oxlint 3 errors — two
+of which are a real config bug (below).
+
+**Config bug found:** `(` and `)` are glob metacharacters, so every
+`.oxlintrc.jsonc` override glob naming a Next.js route group
+(`src/app/(elpida)/**`) silently never matches. The admin route group is
+therefore still subject to the storefront-only import boundary. Escaped parens
+match correctly; fix lands with the linter work.
+
+## [2026-07-26] ingest | shadcn Base UI bootstrap + legacy primitive ban
+
+Merged #137, branched `feat/elpida-shadcn`. Installed
+`@base-ui-components/react@1.0.0-rc.0` (v1 `latest`) + `cva` and built themed
+`button` (+ `buttonVariants`), `badge`, and a Base UI `select` on standard
+shadcn tokens. Renamed `button`/`badge`/`inputs/dropdown` to `banned-*.tsx` and
+rewrote all 53 consumer files, so the storefront is behaviourally untouched
+while every legacy usage is loudly named. Migrated `/elpida` to the new
+primitives as the exemplar (status badge, status form Dropdown -> Select with a
+terse "Save", list + detail links via `buttonVariants` on `next/link`). Plan for
+the rest: `openwiki/architecture/shadcn-migration.md` (per-primitive recipe,
+remaining inventory with call-site counts, API deltas, definition of done).
 
 ## [2026-07-26] fix | set_order_status validates source state (fat-DB, red-level)
 

@@ -42,10 +42,17 @@ jobs:
     name: Resolve Version & Release Metadata
     # Ignore bot-authored pushes (e.g. renovate[bot], dependabot[bot],
     # github-actions[bot]) so dependency bumps never trigger a release.
+    #
+    # `[skip release]` in the commit subject suppresses the release on a human
+    # push. Prefer it over GitHub's built-in `[skip ci]`, which is honoured for
+    # the whole push event and would also skip Code Health on main and the
+    # GitLab mirror sync — so a merge that must not cut a release would arrive
+    # on main with no health run at all.
+    #
     # Manual workflow_dispatch always runs.
     if: >-
-      github.event_name == 'workflow_dispatch' ||
-      !endsWith(github.actor, '[bot]')
+      github.event_name == 'workflow_dispatch' || (!endsWith(github.actor,
+      '[bot]') && !contains(github.event.head_commit.message, '[skip release]'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -131,9 +138,23 @@ jobs:
             echo "make_latest=true" >> $GITHUB_OUTPUT
           fi
 
-  publish:
-    name: Build, Commit & Publish
+  # Lint, typecheck, guards, tests and the production build all live in the
+  # Code Health workflow, so a release runs exactly the same gates a PR does —
+  # one definition, no drift. It is advisory by design and reports into a PR
+  # comment (or, off a PR, opens one carrying the autofixes plus the report).
+  health:
+    name: Code health
     needs: prepare
+    if: needs.prepare.outputs.new_tag != ''
+    uses: ./.github/workflows/code-health.yml
+    permissions:
+      contents: write
+      pull-requests: write
+    secrets: inherit
+
+  publish:
+    name: Commit & Publish
+    needs: [prepare, health]
     if: needs.prepare.outputs.new_tag != ''
     runs-on: ubuntu-latest
     permissions:
@@ -149,14 +170,6 @@ jobs:
 
       - name: Setup Bun runtime and dependencies
         uses: iamvikshan/.github/.github/actions/bun@main
-
-      - name: Install Doppler CLI
-        uses: dopplerhq/cli-action@v4.0.1
-
-      - name: Verify production build
-        run: doppler run -- bun run build
-        env:
-          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN }}
 
       - name: Update package.json version and synchronize lockfile
         run: |

@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
 
   experimental: {
     turbopackFileSystemCacheForBuild: true,
+    useTypeScriptCli: true,
     serverActions: {
       bodySizeLimit: "50mb",
     },

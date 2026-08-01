@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback } from "react"
-import { TbCheck } from "react-icons/tb"
+import { IconCheck } from "@tabler/icons-react"
 
 export type Step = {
   key: string
@@ -46,12 +46,12 @@ export function StepIndicator({
           <div
             className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium transition-colors ${
               reached
-                ? "bg-primary text-on-primary"
-                : "bg-border text-ink-muted"
+                ? "bg-primary text-primary-foreground"
+                : "bg-border text-muted-foreground"
             } ${clickable ? "group-hover:ring-2 group-hover:ring-primary/40" : ""}`}
           >
             {index < currentIndex ? (
-              <TbCheck className='h-4 w-4' aria-hidden='true' />
+              <IconCheck className='h-4 w-4' aria-hidden='true' />
             ) : (
               index + 1
             )}
@@ -60,7 +60,7 @@ export function StepIndicator({
         const label = (
           <span
             className={`mt-1 text-xs ${
-              reached ? "text-ink font-medium" : "text-ink-muted"
+              reached ? "text-foreground font-medium" : "text-muted-foreground"
             }`}
           >
             {step.label}

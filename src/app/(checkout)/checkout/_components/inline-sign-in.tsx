@@ -1,10 +1,10 @@
 "use client"
 
-import { Input } from "@/components/ui/inputs/field"
+import { Input } from "@/components/ui/input"
 import { config } from "@/config"
 import { claimGuestOrders } from "@lib/actions/order-claim"
 import { Alert } from "@components/ui/alert"
-import { Button } from "@components/ui/button"
+import { Button } from "@/components/ui/button"
 import { createClient } from "@lib/supabase/client"
 import { Turnstile } from "@marsidev/react-turnstile"
 import { useRouter } from "next/navigation"
@@ -75,7 +75,6 @@ export function InlineSignIn({ onDismiss }: InlineSignInProps) {
 
         const claimResult = await claimGuestOrders()
         if (!claimResult.success) {
-          // INTENTIONAL: claim failure is best-effort; auth succeeded, so proceed.
           console.warn("Guest order claim failed post-signin", {
             error: claimResult.error,
             context: { function: "InlineSignIn.handleSubmit" },
@@ -84,7 +83,14 @@ export function InlineSignIn({ onDismiss }: InlineSignInProps) {
 
         router.refresh()
         onDismiss?.()
-      } catch {
+      } catch (error) {
+        console.error({
+          error,
+          context: {
+            function: "InlineSignIn.handleSubmit",
+            condition: "auth failure",
+          },
+        })
         setError("Invalid email or password")
       } finally {
         setLoading(false)
@@ -103,12 +109,12 @@ export function InlineSignIn({ onDismiss }: InlineSignInProps) {
   return (
     <form
       onSubmit={handleFormSubmit}
-      className='space-y-4 rounded-2xl border border-border/50 bg-surface p-4 shadow-sm'
+      className='flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-xs'
     >
       <div>
         <label
           htmlFor='inline-signin-email'
-          className='mb-1 block text-sm font-medium text-ink'
+          className='mb-1 block text-sm font-medium text-foreground'
         >
           Email
         </label>
@@ -126,7 +132,7 @@ export function InlineSignIn({ onDismiss }: InlineSignInProps) {
       <div>
         <label
           htmlFor='inline-signin-password'
-          className='mb-1 block text-sm font-medium text-ink'
+          className='mb-1 block text-sm font-medium text-foreground'
         >
           Password
         </label>
@@ -156,16 +162,17 @@ export function InlineSignIn({ onDismiss }: InlineSignInProps) {
       {error && <Alert variant='error'>{error}</Alert>}
 
       <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
-        <button
-          type='button'
-          className='text-sm font-medium text-primary underline-offset-4 hover:underline'
+        <Button
+          variant='link'
+          className='h-auto p-0 text-sm font-medium'
           onClick={handleDismiss}
         >
           Continue as guest
-        </button>
+        </Button>
         <Button
           type='submit'
-          variant='primary'
+          variant='default'
+          loading={loading}
           disabled={loading || (!!turnstileSiteKey && !captchaToken)}
         >
           {loading ? "Signing in..." : "Sign In"}

@@ -4,10 +4,7 @@ import type { ProductPageProps } from "@app-types/ui/navigation"
 import { getRelatedStorefrontProducts, getStorefrontPDP } from "@data/offers"
 import { getStorefrontReviews } from "@data/reviews"
 import { getProductSeoJsonLd } from "@data/seo"
-import {
-  activeOfferAirlockSchema,
-  siblingVariantAirlockSchema,
-} from "@schemas/offers"
+import { activeOfferSchema, siblingVariantSchema } from "@schemas/offers"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
@@ -57,7 +54,7 @@ export default async function ProductPage({
   }
 
   // Parse the JSONB data from the PDP view
-  const siblingsResult = siblingVariantAirlockSchema
+  const siblingsResult = siblingVariantSchema
     .array()
     .safeParse(product.sibling_variants)
   if (!siblingsResult.success) {
@@ -65,7 +62,7 @@ export default async function ProductPage({
   }
   const siblings = siblingsResult.data
 
-  const offersResult = activeOfferAirlockSchema
+  const offersResult = activeOfferSchema
     .array()
     .safeParse(product.active_offers)
   if (!offersResult.success) {

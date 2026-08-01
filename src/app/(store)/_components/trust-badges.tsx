@@ -2,20 +2,20 @@
 
 import { motion } from "motion/react"
 import {
-  TbCircleCheck,
-  TbRefresh,
-  TbShieldCheck,
-  TbTruck,
-  TbLock,
-} from "react-icons/tb"
+  IconCircleCheck,
+  IconRefresh,
+  IconShieldCheck,
+  IconTruck,
+  IconLock,
+} from "@tabler/icons-react"
 import { BrandPlate, MpesaMark, PaypalMark } from "@components/ui/brand-logos"
 
 // 1. 100% Truthful, highly specific copy.
 const BADGES = [
-  { title: "3-Month Warranty", icon: TbShieldCheck },
-  { title: "Free Nairobi Delivery", icon: TbTruck },
-  { title: "50-Point Inspection", icon: TbCircleCheck },
-  { title: "7-Day Returns", icon: TbRefresh },
+  { title: "3-Month Warranty", icon: IconShieldCheck },
+  { title: "Free Nairobi Delivery", icon: IconTruck },
+  { title: "50-Point Inspection", icon: IconCircleCheck },
+  { title: "7-Day Returns", icon: IconRefresh },
 ]
 
 const ANIM_INITIAL = { opacity: 0, y: 10 }
@@ -41,15 +41,15 @@ export function TrustBadges() {
             return (
               <div
                 key={badge.title}
-                className='flex shrink-0 items-center gap-2 text-ink group'
+                className='flex shrink-0 items-center gap-2 text-foreground group'
               >
-                <div className='flex h-8 w-8 items-center justify-center rounded-full bg-surface-variant transition-colors group-hover:bg-primary/10'>
+                <div className='flex h-8 w-8 items-center justify-center rounded-full bg-muted transition-colors group-hover:bg-primary/10'>
                   <Icon
-                    className='h-4 w-4 text-ink-muted transition-colors group-hover:text-primary'
+                    className='h-4 w-4 text-muted-foreground transition-colors group-hover:text-primary'
                     aria-hidden
                   />
                 </div>
-                <span className='whitespace-nowrap text-[13px] font-bold text-ink-muted transition-colors group-hover:text-ink'>
+                <span className='whitespace-nowrap text-[13px] font-bold text-muted-foreground transition-colors group-hover:text-foreground'>
                   {badge.title}
                 </span>
               </div>
@@ -64,8 +64,8 @@ export function TrustBadges() {
           transition={TRANSITION_PAYMENT}
           className='hidden shrink-0 items-center gap-4 md:flex'
         >
-          <div className='flex items-center gap-1.5 text-ink-muted'>
-            <TbLock className='h-4 w-4' />
+          <div className='flex items-center gap-1.5 text-muted-foreground'>
+            <IconLock className='h-4 w-4' />
             <span className='text-[13px] font-bold uppercase tracking-wider'>
               Secure Checkout
             </span>

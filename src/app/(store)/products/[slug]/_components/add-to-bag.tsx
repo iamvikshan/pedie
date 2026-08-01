@@ -1,24 +1,26 @@
 "use client"
 
-import { z } from "zod"
-import { activeOfferAirlockSchema } from "@schemas/offers"
-import { Button } from "@components/ui/button"
-import type { getStorefrontPDP } from "@data/offers"
-import { useCallback, useTransition } from "react"
-import { addOrderItem, removeOrderItem } from "@lib/actions/orders"
-import { useToastStore } from "@/store/toastStore"
 import { useBagContentsStore } from "@/store/bagContentsStore"
+import { useToastStore } from "@/store/toastStore"
+import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@components/ui/button-variants"
+import type { getStorefrontPDP } from "@data/offers"
+import { addOrderItem, removeOrderItem } from "@lib/actions/orders"
+import { activeOfferSchema } from "@schemas/offers"
+import { useCallback, useTransition } from "react"
+import Link from "next/link"
+import { cn } from "@utils/cn"
 import {
-  TbLoader2,
-  TbShoppingBag,
-  TbExternalLink,
-  TbBrandWhatsapp,
-  TbTrash,
-} from "react-icons/tb"
+  IconBrandWhatsapp,
+  IconExternalLink,
+  IconShoppingBag,
+  IconTrash,
+} from "@tabler/icons-react"
+import type { z } from "@schemas/supazod"
 
 export type AddToBagProps = {
   product: NonNullable<Awaited<ReturnType<typeof getStorefrontPDP>>>
-  offer: z.infer<typeof activeOfferAirlockSchema>
+  offer: z.infer<typeof activeOfferSchema>
   siteUrl?: string
 }
 
@@ -34,12 +36,6 @@ export function AddToBag({ product, offer }: AddToBagProps) {
   const [isPending, startTransition] = useTransition()
   const addToast = useToastStore(s => s.addToast)
 
-  // NOTE: We intentionally do NOT open the bag drawer on add. Toast + the
-  // header bag counter (which updates via revalidatePath on the server action)
-  // are the only signals — the drawer opens only when the user clicks the
-  // bag icon. This kills two symptoms at once: the "bag draws empty then
-  // items appear" race (drawer no longer opens ahead of the revalidation)
-  // and the "flow-breaking auto-slide" that interrupted continued shopping.
   const handleAddToBag = useCallback(() => {
     startTransition(async () => {
       const res = await addOrderItem(offer.offer_id)
@@ -59,9 +55,6 @@ export function AddToBag({ product, offer }: AddToBagProps) {
     })
   }, [addToast, offer.offer_id, product.product_name])
 
-  // If this exact offer is already in a bag, the CTA becomes "Remove" — a
-  // second add is a no-op (units are one-of-one), so the button must offer the
-  // inverse action instead of looking dead. The in-bag map is server-seeded.
   const inBagItemId = useBagContentsStore(s => s.offerToItem[offer.offer_id])
 
   const handleRemove = useCallback(() => {
@@ -87,38 +80,36 @@ export function AddToBag({ product, offer }: AddToBagProps) {
   // Off-platform routes (affiliate / WhatsApp) render as external links.
   if (cta.kind !== "add_to_bag") {
     if (!cta.url) return null
-    const Icon = cta.kind === "whatsapp" ? TbBrandWhatsapp : TbExternalLink
+    const Icon = cta.kind === "whatsapp" ? IconBrandWhatsapp : IconExternalLink
     return (
-      <Button
+      <Link
         href={cta.url}
         target='_blank'
         rel='noopener noreferrer nofollow'
-        variant='checkout'
-        size='lg'
-        className='w-full text-lg h-14'
-        leadingIcon={<Icon className='h-5 w-5' />}
+        className={cn(
+          buttonVariants({ variant: "default", size: "lg" }),
+          "w-full rounded-full text-lg h-14 font-bold shadow-md flex items-center justify-center gap-2",
+        )}
       >
-        {cta.label}
-      </Button>
+        <Icon className='size-5' />
+        <span>{cta.label}</span>
+      </Link>
     )
   }
 
-  // Already in a bag → offer removal (undo). Shown even if stock has since
-  // dropped, so the shopper can always take it back out.
+  // Already in a bag → offer removal (undo).
   if (inBagItemId) {
     return (
       <Button
+        type='button'
         variant='secondary'
         size='lg'
-        className='w-full text-lg h-14 flex items-center justify-center gap-2'
-        onClick={handleRemove}
+        loading={isPending}
         disabled={isPending}
+        onClick={handleRemove}
+        className='w-full rounded-full text-lg h-14 font-bold flex items-center justify-center gap-2'
       >
-        {isPending ? (
-          <TbLoader2 className='h-5 w-5 animate-spin' />
-        ) : (
-          <TbTrash className='h-5 w-5' />
-        )}
+        <IconTrash className='size-5' />
         <span>Remove from bag</span>
       </Button>
     )
@@ -128,9 +119,10 @@ export function AddToBag({ product, offer }: AddToBagProps) {
   if (offer.inventory_level <= 0 && cta.bag_type === "standard") {
     return (
       <Button
+        type='button'
         variant='secondary'
         size='lg'
-        className='w-full opacity-60'
+        className='w-full rounded-full opacity-60 text-lg h-14 font-bold'
         disabled
       >
         Sold Out
@@ -140,17 +132,15 @@ export function AddToBag({ product, offer }: AddToBagProps) {
 
   return (
     <Button
-      variant='checkout'
+      type='button'
+      variant='default'
       size='lg'
-      className='w-full text-lg h-14 flex items-center justify-center gap-2'
-      onClick={handleAddToBag}
+      loading={isPending}
       disabled={isPending}
+      onClick={handleAddToBag}
+      className='w-full rounded-full text-lg h-14 font-bold shadow-md flex items-center justify-center gap-2'
     >
-      {isPending ? (
-        <TbLoader2 className='h-5 w-5 animate-spin' />
-      ) : (
-        <TbShoppingBag className='h-5 w-5' />
-      )}
+      <IconShoppingBag className='size-5' />
       <span>{cta.label}</span>
     </Button>
   )

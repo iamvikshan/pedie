@@ -1,5 +1,6 @@
 import { useMemo } from "react"
-import { Checkbox } from "@components/ui/inputs/checkbox"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Button } from "@/components/ui/button"
 import { isLightHex } from "@/lib/data/filters"
 
 type FilterCheckboxProps = {
@@ -22,54 +23,43 @@ export function FilterCheckbox({
   const isColorVariant = !!tintHex
   const isLightColor = isColorVariant ? isLightHex(tintHex) : false
 
-  // Standard vs Tinted Styles
   const boxStyle = useMemo(() => {
     if (!tintHex) return undefined
     return checked
       ? { backgroundColor: tintHex, borderColor: tintHex }
-      : { backgroundColor: "transparent", borderColor: "var(--border)" }
+      : { backgroundColor: "transparent", borderColor: "var(--color-border)" }
   }, [checked, tintHex])
-
-  const checkColor = isColorVariant
-    ? isLightColor
-      ? "text-ink"
-      : "text-on-primary"
-    : "text-on-primary"
 
   return (
     <div className='group flex items-center gap-2.5'>
       <Checkbox
         checked={checked}
-        onChange={onChange}
+        onCheckedChange={onChange}
         disabled={isLoading}
-        isLoading={isLoading}
-        boxStyle={boxStyle}
-        boxClassName={`shrink-0 transition-all duration-200 shadow-sm ${
-          !isColorVariant
-            ? checked || isLoading
-              ? "border-primary bg-primary text-on-primary"
-              : "border-border bg-surface group-hover:border-primary/50 text-on-primary"
-            : `border-border bg-surface ${checkColor}`
-        }`}
+        style={boxStyle}
+        className={
+          isColorVariant && isLightColor ? "text-foreground" : undefined
+        }
       />
 
       {/* The Label Text */}
-      <button
-        type='button'
+      <Button
+        variant='ghost'
+        size='sm'
         disabled={isLoading}
         onClick={onChange}
-        className={`text-left bg-transparent p-0 border-0 outline-none text-xs cursor-pointer select-none transition-colors ${
+        className={`h-auto p-0 border-0 outline-none text-xs select-none transition-colors hover:bg-transparent ${
           checked
-            ? "text-ink font-semibold"
-            : "text-ink-muted group-hover:text-ink"
+            ? "text-foreground font-semibold"
+            : "text-muted-foreground group-hover:text-foreground"
         } ${isColorVariant ? "capitalize" : ""}`}
       >
         {label}
-      </button>
+      </Button>
 
       {/* Optional Count Badge */}
       {count !== undefined && (
-        <span className='ml-auto font-mono text-[10px] text-ink-muted'>
+        <span className='ml-auto font-mono text-[10px] text-muted-foreground'>
           ({count})
         </span>
       )}

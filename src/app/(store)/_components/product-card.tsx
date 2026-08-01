@@ -1,6 +1,6 @@
 import Image from "next/image"
 import type { ReactNode } from "react"
-import { TbPhoto } from "react-icons/tb"
+import { IconPhoto } from "@tabler/icons-react"
 import { CardShell } from "@components/ui/card-shell"
 
 export type ProductCardProps = {
@@ -48,7 +48,7 @@ export function ProductCard({
       {...(ariaLabel ? { ariaLabel } : {})}
     >
       <div className='p-2 pb-0 sm:p-3 sm:pb-0'>
-        <div className='relative w-full aspect-square bg-white rounded-2xl border border-border/10 overflow-hidden shadow-sm'>
+        <div className='relative w-full aspect-square bg-muted rounded-2xl border border-border/10 overflow-hidden shadow-sm'>
           {image ? (
             <Image
               src={image}
@@ -56,13 +56,16 @@ export function ProductCard({
               fill
               unoptimized={image.toLowerCase().endsWith(".svg")}
               {...(priority !== undefined ? { priority } : {})}
-              className='object-contain p-2 sm:p-4 transition-transform duration-500 ease-out group-hover:scale-110'
+              // Covers rather than contains — see particles/media-frame.tsx. Under
+              // `contain` a non-square supplier photo letterboxed and the plate
+              // behind it showed, which is why this was `bg-white`.
+              className='object-cover transition-transform duration-500 ease-out group-hover:scale-110'
               sizes='(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw'
             />
           ) : (
-            <div className='flex h-full w-full items-center justify-center text-ink-muted/30 bg-surface-variant/30'>
+            <div className='flex h-full w-full items-center justify-center text-muted-foreground/30 bg-muted/30'>
               {fallbackIcon ?? (
-                <TbPhoto className='h-12 w-12' aria-hidden='true' />
+                <IconPhoto className='h-12 w-12' aria-hidden='true' />
               )}
             </div>
           )}
@@ -81,7 +84,7 @@ export function ProductCard({
       </div>
 
       <div className='flex flex-grow flex-col p-3 sm:p-5'>
-        <h3 className='mb-1 sm:mb-2 line-clamp-2 text-sm sm:text-base font-bold leading-snug text-ink transition-colors group-hover:text-ink-muted'>
+        <h3 className='mb-1 sm:mb-2 line-clamp-2 text-sm sm:text-base font-bold leading-snug text-foreground transition-colors group-hover:text-muted-foreground'>
           {title}
         </h3>
 

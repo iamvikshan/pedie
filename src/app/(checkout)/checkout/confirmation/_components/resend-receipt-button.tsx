@@ -1,8 +1,8 @@
 "use client"
 
 import { useCallback, useRef, useState } from "react"
-import { TbMailForward } from "react-icons/tb"
-import { Button } from "@components/ui/button"
+import { IconMailForward } from "@tabler/icons-react"
+import { Button } from "@/components/ui/button"
 import { resendPaymentReceipt } from "@lib/actions/notifications"
 
 export function ResendReceiptButton({ orderId }: { orderId: string }) {
@@ -40,7 +40,15 @@ export function ResendReceiptButton({ orderId }: { orderId: string }) {
         setMessage(res.error)
         if (res.retryAfterSeconds) startCooldown(res.retryAfterSeconds)
       }
-    } catch {
+    } catch (error) {
+      console.error({
+        error,
+        context: {
+          function: "ResendReceiptButton.resend",
+          orderId,
+          condition: "resend receipt error",
+        },
+      })
       setIsError(true)
       setMessage("Something went wrong. Please try again shortly.")
     } finally {
@@ -53,21 +61,23 @@ export function ResendReceiptButton({ orderId }: { orderId: string }) {
   }, [resend])
 
   return (
-    <div className='space-y-2'>
+    <div className='flex flex-col gap-2'>
       <Button
+        type='button'
         variant='ghost'
         size='sm'
         onClick={handleClick}
         disabled={isSending || cooldown > 0}
-        status={isSending ? "loading" : "idle"}
-        loadingText='Sending…'
-        leadingIcon={<TbMailForward className='h-4 w-4' />}
-        className='text-primary hover:bg-primary/10'
+        loading={isSending}
+        className='text-primary hover:bg-primary/10 gap-1.5'
       >
+        <IconMailForward className='size-4' />
         {cooldown > 0 ? `Resend available in ${cooldown}s` : "Resend receipt"}
       </Button>
       {message && (
-        <p className={`text-xs ${isError ? "text-error" : "text-success"}`}>
+        <p
+          className={`text-xs ${isError ? "text-destructive" : "text-success"}`}
+        >
           {message}
         </p>
       )}

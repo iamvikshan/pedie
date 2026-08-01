@@ -3,10 +3,12 @@
 import { submitOrder } from "@lib/actions/orders"
 import { PaypalMark } from "@components/ui/brand-logos"
 import { getPaymentError, paypalCreateResponseSchema } from "@schemas/payment"
-import { TbLoader2 } from "react-icons/tb"
+import { IconLoader2 } from "@tabler/icons-react"
 import { useCallback, useState } from "react"
+import { Button } from "@/components/ui/button"
 
-export type PaypalPaymentStatus = "idle" | "creating" | "redirecting" | "failed"
+// INTENTIONAL: Transient local UI button state machine, not a database domain model.
+type PaypalCheckoutPhase = "idle" | "creating" | "redirecting" | "failed"
 
 export type PaypalPaymentProps = {
   order_id: string
@@ -14,7 +16,7 @@ export type PaypalPaymentProps = {
 }
 
 export function PaypalPayment({ order_id, onError }: PaypalPaymentProps) {
-  const [status, setStatus] = useState<PaypalPaymentStatus>("idle")
+  const [status, setStatus] = useState<PaypalCheckoutPhase>("idle")
   const [message, setMessage] = useState("")
 
   const handlePay = useCallback(async () => {
@@ -59,6 +61,14 @@ export function PaypalPayment({ order_id, onError }: PaypalPaymentProps) {
         throw new Error("No PayPal approval URL received")
       }
     } catch (error) {
+      console.error({
+        error,
+        context: {
+          function: "PaypalPayment.handlePay",
+          order_id,
+          condition: "paypal order creation failed",
+        },
+      })
       setStatus("failed")
       const msg =
         error instanceof Error ? error.message : "PayPal payment failed"
@@ -79,13 +89,16 @@ export function PaypalPayment({ order_id, onError }: PaypalPaymentProps) {
         <div
           className={`rounded-xl p-3 text-sm ${
             status === "failed"
-              ? "bg-error-bg text-error"
-              : "bg-info-bg text-info"
+              ? "bg-destructive/15 text-destructive border border-destructive/30"
+              : "bg-info/15 text-info border border-info/30"
           }`}
         >
           {isBusy ? (
             <span className='flex items-center gap-2'>
-              <TbLoader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+              <IconLoader2
+                className='h-4 w-4 animate-spin'
+                aria-hidden='true'
+              />
               {message}
             </span>
           ) : (
@@ -95,7 +108,7 @@ export function PaypalPayment({ order_id, onError }: PaypalPaymentProps) {
       )}
 
       {/* Canonical PayPal button: brand gold with the real PayPal mark */}
-      <button
+      <Button
         type='button'
         onClick={handlePayClick}
         disabled={isBusy}
@@ -104,7 +117,7 @@ export function PaypalPayment({ order_id, onError }: PaypalPaymentProps) {
       >
         {isBusy ? (
           <>
-            <TbLoader2 className='h-5 w-5 animate-spin' aria-hidden='true' />
+            <IconLoader2 className='h-5 w-5 animate-spin' aria-hidden='true' />
             <span>
               {status === "redirecting" ? "Opening PayPal…" : "Processing…"}
             </span>
@@ -114,7 +127,7 @@ export function PaypalPayment({ order_id, onError }: PaypalPaymentProps) {
         ) : (
           <PaypalMark height={22} />
         )}
-      </button>
+      </Button>
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { Suspense } from "react"
-import { TbFlame, TbShoppingBag } from "react-icons/tb"
+import { IconFlame, IconShoppingBag } from "@tabler/icons-react"
 import { MobileMenuTrigger } from "./mobile-menu-controller"
 import { SearchBar } from "./search-bar"
 import { HeaderScrollWrapper } from "./header-scroll"
@@ -10,6 +10,8 @@ import { Logo } from "@components/ui/logo"
 import { CategoryNavServer } from "./category-nav-server"
 import { CategoryNavSkeleton } from "./category-nav-skeleton"
 import { MobileMenuServer } from "./mobile-menu-server"
+import { buttonVariants } from "@components/ui/button-variants"
+import { cn } from "@utils/cn"
 
 export function Header({ itemCount }: { itemCount: number }) {
   return (
@@ -42,9 +44,15 @@ export function Header({ itemCount }: { itemCount: number }) {
           {/* LEFT ANCHOR: Deals */}
           <Link
             href='/shop/collection/hot-deals'
-            className='flex shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-bold text-warning transition-colors hover:bg-warning/10'
+            className={cn(
+              buttonVariants({ variant: "ghost" }),
+              // Brand tone on top of the primitive; the hover surface is the
+              // primitive's own, so this anchor now behaves like every other
+              // control instead of inventing a third hover language.
+              "shrink-0 rounded-full font-bold text-warning hover:text-warning",
+            )}
           >
-            <TbFlame className='h-[18px] w-[18px]' />
+            <IconFlame className='h-[18px] w-[18px]' />
             Deals
           </Link>
 
@@ -55,12 +63,17 @@ export function Header({ itemCount }: { itemCount: number }) {
             </Suspense>
           </div>
 
-          {/* RIGHT ANCHOR: Shop All (Mirrors the Deals button styling but neutral) */}
+          {/* RIGHT ANCHOR: Shop All. It genuinely mirrors Deals now — both are
+              the ghost Button; before, the comment claimed that while the two
+              used different hover backgrounds. */}
           <Link
             href='/shop'
-            className='flex shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-bold text-ink transition-colors hover:bg-surface-variant hover:text-primary'
+            className={cn(
+              buttonVariants({ variant: "ghost" }),
+              "shrink-0 rounded-full font-bold",
+            )}
           >
-            <TbShoppingBag className='h-[18px] w-[18px]' />
+            <IconShoppingBag className='h-[18px] w-[18px]' />
             Shop All
           </Link>
         </div>

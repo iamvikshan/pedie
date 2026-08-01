@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-07-23T11:31:47.744Z",
+  "updatedAt": "2026-07-27T18:04:25.332Z",
   "command": "update",
-  "gitHead": "dd05f94bae97b4f70144215ae5ae63c664f6d6d8",
-  "model": "agy/gemini-2.5-flash-thinking"
+  "gitHead": "c6bd74a746a511c066b411808e51791f678b2544",
+  "model": "agy/gemini-3.1-flash-lite"
 }

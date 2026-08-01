@@ -3,9 +3,12 @@
 import { Refine } from "@refinedev/core"
 import routerProvider from "@refinedev/nextjs-router/app"
 import type { ReactNode } from "react"
-import { accessControlProvider } from "@lib/admin/refine/access-control"
-import { dataProvider } from "@lib/admin/refine/data-provider"
+import { accessControlProvider } from "@/lib/admin/refine/accessControl"
+import { dataProvider } from "@/lib/admin/refine/dataProvider"
 import { RESOURCES } from "@lib/admin/refine/resources"
+
+/** Hoisted so the object identity is stable across renders. */
+const REFINE_OPTIONS = { syncWithLocation: true, disableTelemetry: true }
 
 /**
  * Admin-scoped Refine provider for the /elpida back office: Supabase data
@@ -21,7 +24,7 @@ export function AdminProviders({ children }: { children: ReactNode }) {
       routerProvider={routerProvider}
       accessControlProvider={accessControlProvider}
       resources={RESOURCES}
-      options={{ syncWithLocation: true, disableTelemetry: true }}
+      options={REFINE_OPTIONS}
     >
       {children}
     </Refine>

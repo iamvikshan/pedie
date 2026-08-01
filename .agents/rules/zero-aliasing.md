@@ -13,10 +13,3 @@ The UI imports and uses raw, auto-generated SupaZod types directly from
   type coercions at the generation pipeline level.
 - NEVER define string literal unions or enums in the UI. All enums are Postgres
   ENUMs, generated into SupaZod, inferred by the frontend.
-
-## The JSON Airlock Exception
-
-For untyped `jsonb` returns (e.g., `jsonb_agg` typed as `Json`), you MAY
-validate against a composed Zod schema built from base SupaZod sub-schemas using
-native composition operators (`.pick()`, `.omit()`, `.extend()`). Full custom
-handwritten schemas are prohibited.

@@ -1,19 +1,19 @@
 import {
-  TbCircleCheck,
-  TbCrown,
-  TbDiamond,
-  TbSparkles,
-  TbThumbUp,
-  TbTool,
-} from "react-icons/tb"
+  IconCircleCheck,
+  IconCrown,
+  IconDiamond,
+  IconSparkles,
+  IconThumbUp,
+  IconTool,
+} from "@tabler/icons-react"
 
 const iconMap = {
-  new: TbSparkles,
-  premium: TbCrown,
-  excellent: TbDiamond,
-  good: TbThumbUp,
-  acceptable: TbCircleCheck,
-  for_parts: TbTool,
+  new: IconSparkles,
+  premium: IconCrown,
+  excellent: IconDiamond,
+  good: IconThumbUp,
+  acceptable: IconCircleCheck,
+  for_parts: IconTool,
 } as const
 
 const styleMap = {
@@ -45,8 +45,8 @@ export function ConditionBadge({
 }: ConditionBadgeProps) {
   const condition = rawCondition.toLowerCase()
   const Icon =
-    (iconMap as Record<string, typeof TbCircleCheck>)[condition] ??
-    TbCircleCheck
+    (iconMap as Record<string, typeof IconCircleCheck>)[condition] ??
+    IconCircleCheck
   const colorClass =
     (styleMap as Record<string, string>)[condition] ?? "text-badge-good"
 

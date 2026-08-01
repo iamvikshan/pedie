@@ -1,5 +1,8 @@
 import { getOrderByPaymentRef } from "@/lib/data/orders"
-import { ownsOrder, resolveOrderCaller } from "@lib/order-ownership.server"
+import {
+  ownsOrder,
+  resolveOrderCaller,
+} from "@/lib/helpers/orderOwnership.server"
 import { querySTKStatus } from "@lib/payments/mpesa"
 import { createAdminClient } from "@lib/supabase/admin"
 import { NextResponse } from "next/server"
@@ -44,14 +47,21 @@ export async function GET(request: Request) {
 
     const result = await querySTKStatus(checkoutRequestId)
     const receiptNumber =
-      order?.status === "processing" ? order.gateway_transaction_id : null
+      order.status === "processing" ? order.gateway_transaction_id : null
 
     return NextResponse.json({
       ResultCode: result.ResultCode,
       ResultDesc: result.ResultDesc,
       MpesaReceiptNumber: receiptNumber,
     })
-  } catch {
+  } catch (err) {
+    console.error({
+      error: err,
+      context: {
+        function: "GET /api/payments/mpesa/status",
+        checkoutRequestId,
+      },
+    })
     return NextResponse.json(
       { error: "Failed to check payment status" },
       { status: 500 },

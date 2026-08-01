@@ -1,45 +1,28 @@
 > [!IMPORTANT]
 >
-> **ACTIVE DEVELOPMENT: Storefront UI Layer.** `.eslintignore` and
-> `tsconfig.dev.json` define paths currently bypassed during migration.
+> **ACTIVE DEVELOPMENT: admin Layer (elpida).**
 >
 > - **Sources of Truth:** Database schema (`src/schemas/supazod.ts`), backend
->   utility layer (`src/lib/`), and the Phase 4 Roadmap.
-> - **Ignored Contexts:** Admin layer (`src/app/_admin/`, `src/lib/admin/`,
->   `src/lib/actions/admin/`, `src/lib/data/admin/`) is entirely out of scope.
+>   utility layer (`src/lib/admin`),
+>   [openwiki/architecture/admin.md](./openwiki/architecture/admin.md), and the
+>   [ROADMAP.md](./ROADMAP.md).
+> - **Ignored Contexts:** Account layer (`src/app/_account`) is entirely out of
+>   scope.
 > - **Zero Aliasing Rule:** UI components consume raw database row types (e.g.
 >   `PublicVwStorefrontPlpRow`) or strict generic subsets. Legacy wrapper types
 >   (`Listing`, `Product`) are forbidden.
-> - **Validation Rules:** CI scope is gated via `tsconfig.dev.json` and
->   `.eslintignore`. Paths are removed incrementally as UI rebuilds complete.
 
 # Pedie Core — Project Instructions for Agents
 
 Refurbished electronics e-commerce platform built on Next.js + Supabase + Zod +
 EffectJS. All operations and development adhere to the protocols below.
 
-## Wiki & Rules Architecture
-
-- **`openwiki/*` (Context Layer)**: Provides codebase context, architecture
-  overviews, sitemaps, domain concepts, runbooks, and generated documentation.
-  - **Fire-and-Forget Protocol**: `openwiki` is out of the agent's direct
-    control. The agent **never** manually hand-edits pages in `openwiki/*`. If
-    the wiki is outdated relative to code, the agent fires
-    `openwiki code --update --print` as an asynchronous background task
-    (fire-and-forget) and immediately reads the actual codebase directly.
-  - **Log Write Exception**: `openwiki/log.md` is the ONLY file agents can write
-    inside `openwiki/`. It is **strictly reverse-chronological — newest entry
-    first**: always **prepend** a new `## [YYYY-MM-DD] …` block directly under
-    the `**TL;DR**` line; never append to the bottom. It logs:
-    - Reads from `openwiki/*`, `ROADMAP.md`, and `DESIGN.md`.
-    - Edits to `ROADMAP.md` and `DESIGN.md` or core decisions.
-    - `openwiki code --update --print` fire-and-forget invocations.
-
 ## Operations
 
 ### Query
 
-1. Open `openwiki/index.md`, identify candidate pages.
+1. Read `openwiki/INSTRUCTIONS.md` and `openwiki/index.md`, identify candidate
+   pages.
 2. Read those pages.
 3. Answer from wiki content with clickable markdown links (e.g.
    `[Product Group Topology](file:///workspaces/pedie/openwiki/domain/concepts.md)`).
@@ -93,23 +76,70 @@ All task-level planning, auditing, and execution reporting take place inside
 
 - **Files:** `.ts` → `camelCase.ts`. `.tsx` → `kebab-case.tsx`.
 - **Functions:** `camelCase`, `verbNoun` pattern, short and declarative (e.g.
-  `getOffers`, `createCart`, `deleteOrder`). Verbose names like
-  `getFilteredListingsJson` are forbidden.
+  `getOffers`, `createBag`, `deleteOrder`). Verbose names like
+  `getFilteredOrdersJson` are forbidden.
 - **Constants:** `UPPER_SNAKE_CASE`.
 - **Database objects:** `snake_case`.
 
 ### Stack
 
-| Layer     | Technology                                           |
-| --------- | ---------------------------------------------------- |
-| Runtime   | Bun ≥ 1.3.14                                         |
-| Framework | Next.js 16 (App Router), React 19                    |
-| Database  | Supabase (PostgreSQL) with generated TypeScript defs |
-| Errors    | Effect-TS at the data boundary                       |
-| State     | Zustand client-side stores for global overlays       |
-| Styling   | Tailwind CSS v4 + PostCSS with semantic theme tokens |
-| Mail      | Resend REST API                                      |
-| Icons     | Tabler Icons exclusively (`react-icons/tb`)          |
+| Layer     | Technology                                                                                 |
+| --------- | ------------------------------------------------------------------------------------------ |
+| Runtime   | Bun ≥ 1.3.14                                                                               |
+| Framework | Next.js 16 (App Router), React 19                                                          |
+| Database  | Supabase (PostgreSQL) with generated TypeScript defs                                       |
+| Errors    | Effect-TS at the data boundary                                                             |
+| State     | Zustand client-side stores for global overlays                                             |
+| Styling   | Tailwind CSS v4 + PostCSS with semantic theme tokens                                       |
+| Mail      | Resend REST API                                                                            |
+| Icons     | Tabler (`@tabler/icons-react`) in our code; `lucide-react` only inside vendored primitives |
+
+#### Vendored primitives
+
+`src/components/ui/**` (plus `src/hooks/use-media-query.ts`) is **not our
+code**. It is copied verbatim from the coss registry with
+`bunx --bun shadcn@latest add @coss/<name>`, and re-copied when we take a newer
+version — so any edit made there is erased by the next `--overwrite`.
+
+- **Do not restyle or refactor a vendored file to match our conventions.** The
+  lint overrides for that folder are deliberate: icon source, `type` vs
+  `interface`, react-perf and complexity are all switched off there. Enforcing
+  them buys nothing and costs a re-fight on every adoption.
+- **Icons are not first class.** Icons ship _inside_ primitives (`select`,
+  `toast`, `pagination`, `dialog`, `drawer`, `menu`, and `spinner`, which
+  `Button` depends on), so a Tabler-only rule would mean rewriting every
+  primitive on every adoption. Primitives keep the lucide chrome they ship with;
+  our own code stays on Tabler. `components.json`'s `iconLibrary` does NOT
+  rewrite third-party registries — verified, it leaves lucide imports alone.
+- **The registry under-declares its dependencies.** Primitive JSON lists only
+  `@base-ui/react` while the files import `lucide-react`, so that package is one
+  WE install.
+- **Adoption is a checklist, not one command.** See
+  `openwiki/architecture/shadcn-migration.md` → _Adopting a primitive_: check
+  the name for a collision first, then port anything the CSS wormhole swallowed,
+  then re-apply the `pedie:`-marked patches, then run the gates.
+- **Behaviour is gated by colocated tests, not by the linter.** That is what
+  caught coss silently dropping `Button`'s `shape` variant. Types still apply:
+  `bun types` covers these files.
+
+#### First-party particles
+
+`src/components/particles/**` is OURS, and it is where a composition goes when
+the registry has no equivalent. `components/ui` stays reserved for vendored
+primitives — a component that is not a coss primitive does not belong there,
+even temporarily, because a name collision on the next `shadcn add` silently
+overwrites it.
+
+- A particle COMPOSES primitives; it does not reimplement them. Before writing
+  one, check the registry (`https://coss.com/ui/r/registry.json`).
+- Anything with real behaviour needs a colocated test. Gate the CONTRACT, not
+  the class list: assert that content survives, that state lands, and that
+  keyboard paths work. A test asserting a utility class breaks on every
+  legitimate restyle while proving nothing.
+- Current particles: `carousel` and `carousel-indicator` (the two controls every
+  carousel needs), `drawer-shell` (the shared side/bottom sheet), `media-frame`
+  (fixed-ratio image slot), `animated-tab-slider` (a known Tabs imposter,
+  scheduled for replacement).
 
 ### Environment and commands
 
@@ -123,6 +153,11 @@ Bun is the required runtime and package manager. `npm`, `npx`, `yarn`, and
 | `bun test`      | Testing via happy-dom + React Testing Library + Playwright           |
 | `bun run build` | Production build validation (`next build`), must pass post-milestone |
 | `bun db types`  | Sync database types and Zod schemas via local supabase commands      |
+
+**Never `--no-verify`.** A failing hook is a finding, not an obstacle. If a gate
+misbehaves for environmental reasons rather than because the code is wrong, fix
+the environment — sandbox-specific toolchain setup is in
+`.agents/skills/pedie/SKILL.md`.
 
 ### Path aliases
 
@@ -307,9 +342,6 @@ existing patterns. No bulk rewrites.
 - **No UI-Side Enums:** String literal unions and enums in the UI are forbidden.
   Restricted values are defined as Postgres ENUMs, generated into SupaZod, and
   inferred by the frontend.
-- **Sourcing Airlock:** Scraped Offer data is held transiently in-memory during
-  Server Actions, inserted as `draft` Offers for human triage — unverified
-  scraper inputs are kept out of active catalog tables.
 - **Synchronous Actions:** Ingestion and scraping run synchronously inside
   Next.js Server Actions via Firecrawl REST calls. External background queues,
   cron jobs, and tasks (Celery, BullMQ) are forbidden.
@@ -319,8 +351,8 @@ existing patterns. No bulk rewrites.
   is refactored into a reusable function.
 - **The Schema.org Standard:** Globally recognized Schema.org e-commerce
   vocabulary is used at database and application levels. ProductGroup for parent
-  templates, Product for sellable variants, Offer for pricing/availability.
-  Legacy custom terms like 'listing' are forbidden.
+  templates, Product for sellable variants, Offer for pricing and availability,
+  Order for purchase lifecycle.
 
 ### Testing Conventions
 
@@ -337,13 +369,45 @@ existing patterns. No bulk rewrites.
   mocking Server Actions via Bun's native `mock.module`.
 - **Test Utilities:** `tests/setup.ts` and `tests/utils.tsx` at project root,
   imported via `@tests/*` alias.
+- **Mock leakage:** Bun's `mock.module` is **process-global and leaks across
+  files** — a relative (`./x`) mock registered in one test file overrides the
+  real module in another. Keep a feature's component tests in ONE file with a
+  shared mock setup rather than splitting them per component.
+- **Stubs are permitted in tests, and inside `/elpida` while a module is under
+  construction** — a deliberate carve-out from the no-stubs law, so an admin
+  surface can land incrementally behind its gate. Everywhere else (storefront,
+  data layer, DB) the law holds: long-term-correct or deleted. An `/elpida` stub
+  must be obvious (named/commented as such) and tracked in
+  `openwiki/architecture/admin.md` §Deferments; it never ships to a
+  customer-facing path.
 
 ### Strict Anti-Patterns
 
 - **Linter Appeasement Panic:** Bypassing TypeScript/lint via inline interfaces,
-  `any`, `as unknown`, `@ts-ignore`, or `@ts-expect-error` is forbidden.
-  Complaints are resolved by composing utility types from
-  `src/schemas/supazod.ts` and validating via `<Schema>.safeParse()`.
+  `any`, `as unknown`, or `@ts-ignore` is forbidden. Complaints are resolved by
+  composing utility types from `src/schemas/supazod.ts` and validating via
+  `<Schema>.safeParse()`.
+- **Suppressions name what they suppress.** A suppression is occasionally the
+  honest answer, for a third-party type we do not control or a primitive we are
+  scheduled to replace. It is never a way to make a complaint go away. Enforced
+  by `pedie/require-scoped-suppression`:
+  1. **Name the exact error.** `@ts-expect-error TS2379 <what it says>`, and
+     `oxlint-disable-next-line <rule>`. A bare directive suppresses whatever the
+     next line happens to produce, so when the compiler's answer changes it
+     silently keeps hiding the new one. Not hypothetical: the code reported on
+     the Refine data provider drifted from `TS2445` to `TS2379`, the directive
+     then looked unused, it was deleted, and the build went red.
+  2. **Scope it to one line.** File-wide `eslint-disable` / `oxlint-disable` and
+     `@ts-nocheck` are banned. A whole-file escape hatch stops being read as a
+     suppression and starts being read as permission, which is how hand-written
+     schemas ended up inside `@schemas` to get out from under `no-ad-hoc-zod`. A
+     genuinely file-shaped exemption is an `overrides` entry in
+     `.oxlintrc.jsonc`, named and scoped to exact paths, where review can see
+     it.
+  3. **Say why, adjacently.** Every suppression carries
+     `// INTENTIONAL: <reason>` in the same unbroken run of comment lines. The
+     reason is the point: without it nobody can tell a deliberate escape from an
+     abandoned one, so the next reader either deletes it or copies it.
 - **Type Duplication:** TypeScript interfaces are never duplicated, translated,
   aliased, or redefined. New types are preceded by auditing the `types/` and
   `src/schemas/` folders. Existing types are reused or composed from
@@ -368,10 +432,15 @@ existing patterns. No bulk rewrites.
   or any Zod primitive when a supazod schema provides the type is forbidden. The
   generated schemas are trusted absolutely. If supazod is wrong, the generation
   pipeline is fixed — hand-patching is banned.
-- **JSON Airlock Abuse:** Treating known-structure data as `jsonb` to avoid
-  proper typing is forbidden. Only `offers.metadata` and
+- **JSON `any`/ `unknown` Abuse:** Treating known-structure data as `jsonb` to
+  avoid proper typing is forbidden. Only `offers.metadata` and
   `orders.payment_metadata` are authorized JSONB columns. All other JSONB is
   corrected at the SQL level.
+- **`src/components/ui/` is reserved for primitives.** It is the **only** place
+  allowed to build chrome from scratch — raw elements, tinted status surfaces,
+  pills, pulse placeholders. That reservation is what makes the rule below
+  enforceable, so nothing else may live there (colocated tests beside a
+  primitive are fine).
 - **Inline Primitives:** Hand-rolled buttons, links, and inputs are forbidden.
   Every `<button>`, `<a>`/`Link`, and `<input>` comes from the primitive store —
   `Button` in `src/components/ui/` and the field primitives in
@@ -379,14 +448,31 @@ existing patterns. No bulk rewrites.
   ...). A component that needs something a primitive lacks extends the primitive
   with a new variant/prop; it never re-styles a raw element inline. Route-level
   components are shells that compose primitives, not places to re-implement
-  chrome. The search bar is the canonical shell: its glass pill owns the chrome,
-  the nested `Input` is `variant="bare"`.
-- **Inline Motion:** Ad-hoc animation is forbidden. Every `Variants` and
-  `Transition` is imported from `src/lib/motion.ts` (`fadeInUp`,
-  `popoverVariants`, `springTransition`, `drawerSlideVariants`, ...). Components
-  never define animation objects inline. If an animation does not exist, extend
-  `motion.ts` with a named export and consume it, so motion stays consistent and
-  tunable in one place.
+  chrome.
+- **Inline Imposters:** an imposter is a hand-rolled element duplicating a
+  primitive the store already owns — a `div` dressed as an alert, a `span`
+  dressed as a badge, an `animate-pulse` block dressed as a skeleton, a native
+  `<details>` dressed as an accordion. They are how a design system rots: each
+  looks harmless, and none inherit the primitive's tokens, a11y wiring or
+  variants. Enforced by `pedie/no-inline-alert`, `no-inline-badge`,
+  `no-inline-skeleton`, `no-stretched-button`, `no-button-as-container`, plus
+  `react/forbid-elements` for native `details`/`summary`/`dialog`.
+- **Never dismantle a primitive to reshape it.** `w-full`/`flex-1` on a Button
+  is forbidden — buttons size to their content and alignment is the parent's
+  job. `h-auto`/`p-0`/`block`/`text-left` stacked on a Button means you wanted
+  `variant="link"`, or you wanted a `Card`/`Accordion` and reached for the wrong
+  component. Fighting a primitive with utilities is always a composition bug:
+  the Button base keeps `whitespace-nowrap` and centring, which silently breaks
+  text wrapping inside anything you wrap with it.
+- **Motion:** ad-hoc animation is forbidden, with one boundary that matters.
+  **CSS transitions own primitive state** — Base UI drives enter/exit through
+  `data-state`/`data-open` attributes, and framer cannot drive those, so those
+  transitions live in the primitive's own classes. **`src/lib/motion.ts` owns
+  content choreography** — every `Variants` and `Transition` for page and
+  content motion is a named export there (`fadeInUp`, `popoverVariants`,
+  `springTransition`, `drawerSlideVariants`, ...). Components never define
+  animation objects inline; if one is missing, extend `motion.ts` and consume
+  it.
 
 ### YAGNI and Speculative Coding
 
@@ -413,3 +499,20 @@ not hand-edit generated OpenWiki pages unless explicitly asked; prefer updating
 source code/docs and letting OpenWiki regenerate.
 
 <!-- OPENWIKI:END -->
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may
+all differ from your training data. Read the relevant guide in
+`node_modules/next/dist/docs/` (resolved from this file's directory; in
+monorepos the `next` package may not be visible from the repo root) before
+writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at
+`node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a
+diff only re-creates the uncommitted change; committing it with your work keeps
+the tree clean.
+
+<!-- END:nextjs-agent-rules -->

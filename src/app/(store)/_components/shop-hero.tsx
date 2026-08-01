@@ -28,7 +28,7 @@ export function ShopHero({ category, searchQuery }: ShopHeroProps) {
   }
 
   return (
-    <div className='relative w-full overflow-hidden rounded-3xl bg-surface-variant border border-border/50 min-h-[200px] md:min-h-[240px] flex items-center shadow-sm'>
+    <div className='relative w-full overflow-hidden rounded-3xl bg-muted border border-border/50 min-h-[200px] md:min-h-[240px] flex items-center shadow-sm'>
       {/* BACKGROUND LAYER
         Handles both the dynamic image overlay and the fallback mesh gradient 
       */}
@@ -46,7 +46,7 @@ export function ShopHero({ category, searchQuery }: ShopHeroProps) {
           </div>
 
           {/* Smart Gradient Overlay to ensure perfect text contrast */}
-          <div className='absolute inset-0 bg-gradient-to-t md:bg-gradient-to-r from-surface-variant via-surface-variant/90 md:via-surface-variant/80 to-transparent' />
+          <div className='absolute inset-0 bg-gradient-to-t md:bg-gradient-to-r from-muted via-muted/90 md:via-muted/80 to-transparent' />
         </>
       ) : (
         /* Fallback: Premium Soft Mesh Gradient */
@@ -66,11 +66,11 @@ export function ShopHero({ category, searchQuery }: ShopHeroProps) {
           </span>
         )}
 
-        <h1 className='text-3xl md:text-4xl lg:text-5xl font-heading font-black tracking-tight text-ink mb-4 leading-tight'>
+        <h1 className='text-3xl md:text-4xl lg:text-5xl font-heading font-black tracking-tight text-foreground mb-4 leading-tight'>
           {title}
         </h1>
 
-        <p className='text-base md:text-lg text-ink-muted leading-relaxed font-medium max-w-xl'>
+        <p className='text-base md:text-lg text-muted-foreground leading-relaxed font-medium max-w-xl'>
           {description}
         </p>
       </div>

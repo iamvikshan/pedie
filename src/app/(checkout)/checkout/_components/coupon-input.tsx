@@ -1,11 +1,11 @@
 "use client"
 
-import { useState, useCallback, useEffect, useTransition } from "react"
-import { Input } from "@/components/ui/inputs/field"
-import { Button } from "@/components/ui/button"
 import { Alert } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { applyCoupon } from "@/lib/actions/orders"
-import { TbLoader2, TbTicket, TbTrash } from "react-icons/tb"
+import { useCallback, useEffect, useState, useTransition } from "react"
+import { IconTicket, IconTrash } from "@tabler/icons-react"
 
 type CouponInputProps = {
   orderId: string
@@ -58,16 +58,16 @@ export function CouponInput({ orderId, activeCoupon }: CouponInputProps) {
   }, [orderId])
 
   return (
-    <div className='space-y-3'>
+    <div className='flex flex-col gap-3'>
       {activeCoupon ? (
         <div className='flex items-center justify-between rounded-2xl border border-primary/20 bg-primary/5 p-3.5 animate-fadeIn'>
           <div className='flex items-center gap-2.5'>
-            <TbTicket className='h-5 w-5 text-primary shrink-0' />
+            <IconTicket className='size-5 text-primary shrink-0' />
             <div>
               <span className='text-xs font-semibold text-primary uppercase tracking-wider'>
                 Active Promo
               </span>
-              <p className='text-sm font-bold text-ink tracking-tight'>
+              <p className='text-sm font-bold text-foreground tracking-tight'>
                 {activeCoupon}
               </p>
             </div>
@@ -75,16 +75,13 @@ export function CouponInput({ orderId, activeCoupon }: CouponInputProps) {
           <Button
             type='button'
             variant='ghost'
-            size='sm'
+            size='icon-sm'
             onClick={handleRemove}
             disabled={isPending}
-            className='text-ink-muted hover:text-error hover:bg-error/5 h-8 w-8 p-0 shrink-0'
+            loading={isPending}
+            className='text-muted-foreground hover:text-destructive hover:bg-destructive/10 size-8 p-0 shrink-0'
           >
-            {isPending ? (
-              <TbLoader2 className='h-4 w-4 animate-spin' />
-            ) : (
-              <TbTrash className='h-4 w-4' />
-            )}
+            <IconTrash className='size-4' />
           </Button>
         </div>
       ) : (
@@ -101,14 +98,11 @@ export function CouponInput({ orderId, activeCoupon }: CouponInputProps) {
           <Button
             type='submit'
             variant='secondary'
+            loading={isPending}
             disabled={isPending || !code.trim()}
-            className='shrink-0 rounded-2xl h-10 px-4 font-semibold text-sm'
+            className='shrink-0'
           >
-            {isPending ? (
-              <TbLoader2 className='h-4 w-4 animate-spin' />
-            ) : (
-              "Apply"
-            )}
+            Apply
           </Button>
         </form>
       )}

@@ -35,33 +35,33 @@ export function ProfileStatCard({
       <div className='flex flex-col items-center text-center gap-3'>
         {anchor}
         <div className='flex items-center justify-center gap-2 flex-wrap'>
-          <span className='text-base font-bold text-ink'>{title}</span>
+          <span className='text-base font-bold text-foreground'>{title}</span>
           {badge}
         </div>
-        {subtitle && <span className='text-sm text-ink-muted'>{subtitle}</span>}
+        {subtitle && <span className='text-sm text-muted-foreground'>{subtitle}</span>}
       </div>
 
       {/* Stats section */}
       <div className='grid grid-cols-2 gap-3 w-full'>
         {/* Left Stat Pill */}
-        <div className='bg-surface-variant/50 rounded-2xl p-4 flex flex-col items-center'>
-          <span className='text-[10px] text-ink-muted uppercase font-bold tracking-wider mb-1'>
+        <div className='bg-muted/50 rounded-2xl p-4 flex flex-col items-center'>
+          <span className='text-[10px] text-muted-foreground uppercase font-bold tracking-wider mb-1'>
             {leftStat.label}
           </span>
           <span
-            className={`text-3xl font-black font-mono ${leftStat.valueClass || "text-ink"}`}
+            className={`text-3xl font-black font-mono ${leftStat.valueClass || "text-foreground"}`}
           >
             {leftStat.value}
           </span>
         </div>
 
         {/* Right Stat Pill */}
-        <div className='bg-surface-variant/50 rounded-2xl p-4 flex flex-col items-center'>
-          <span className='text-[10px] text-ink-muted uppercase font-bold tracking-wider mb-1'>
+        <div className='bg-muted/50 rounded-2xl p-4 flex flex-col items-center'>
+          <span className='text-[10px] text-muted-foreground uppercase font-bold tracking-wider mb-1'>
             {rightStat.label}
           </span>
           <span
-            className={`text-3xl font-black font-mono ${rightStat.valueClass || "text-ink"}`}
+            className={`text-3xl font-black font-mono ${rightStat.valueClass || "text-foreground"}`}
           >
             {rightStat.value}
           </span>

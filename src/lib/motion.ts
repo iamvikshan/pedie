@@ -66,13 +66,6 @@ export const accordionTransition: Transition = {
   ease: "easeInOut" as const,
 }
 
-// Drawer Panel Slide Directions (GlassDrawer)
-export const drawerSlideVariants = {
-  right: { initial: { x: "100%" }, animate: { x: 0 }, exit: { x: "100%" } },
-  left: { initial: { x: "-100%" }, animate: { x: 0 }, exit: { x: "-100%" } },
-  bottom: { initial: { y: "100%" }, animate: { y: 0 }, exit: { y: "100%" } },
-} as const
-
 // Toast Items (Toaster)
 export const toastVariants: Variants = {
   hidden: { opacity: 0, y: 20, scale: 0.95 },

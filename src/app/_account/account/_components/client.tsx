@@ -1,10 +1,12 @@
 "use client"
 
 import React, { useEffect, useState } from "react"
-import { TbShoppingBag } from "react-icons/tb"
-import { Button } from "@/components/ui/button"
+import Link from "next/link"
+import { IconShoppingBag } from "@tabler/icons-react"
+import { buttonVariants } from "@components/ui/button-variants"
 import { DashboardActionCard } from "@/app/_account/account/_components/action-card"
 import { createClient } from "@lib/supabase/client"
+import { cn } from "@utils/cn"
 
 /**
  * Client-side card component that displays the user's active order status.
@@ -44,22 +46,28 @@ export function DashboardOrderCard() {
 
   return (
     <DashboardActionCard
-      icon={<TbShoppingBag className='h-5 w-5' />}
+      icon={<IconShoppingBag className='h-5 w-5' />}
       iconContainerClass='bg-primary/10 text-primary'
       title='Your Bag'
       action={
         itemCount !== null && itemCount > 0 ? (
-          <Button variant='checkout' href='/checkout' className='w-full'>
+          <Link
+            href='/checkout'
+            className={cn(buttonVariants({ variant: "default" }), "w-full")}
+          >
             Checkout Now
-          </Button>
+          </Link>
         ) : (
-          <Button variant='secondary' href='/shop' className='w-full'>
+          <Link
+            href='/shop'
+            className={cn(buttonVariants({ variant: "secondary" }), "w-full")}
+          >
             Shop
-          </Button>
+          </Link>
         )
       }
     >
-      <p className='text-sm text-ink-muted'>
+      <p className='text-sm text-muted-foreground'>
         {itemCount === null
           ? "Loading..."
           : itemCount === 1

@@ -1,0 +1,100 @@
+name: Code Health
+
+# Runs every gate (lint, types, guards, tests, build) and reports the findings
+# where they can actually be acted on: inline annotations on the changed lines,
+# plus one self-updating comment on the PR.
+#
+# It is deliberately ADVISORY. The storefront is mid-migration with a large,
+# knowingly-baselined debt, so a job that failed on every finding would be
+# permanently red and stop being read. What blocks new debt is `bun guards`,
+# which ratchets against scripts/guards.baseline.json and is surfaced in the
+# report as its own row.
+#
+# Outside a PR (a push to main, or a manual dispatch) there is no comment to
+# post, so the workflow applies the safe autofixes and opens a PR carrying them
+# with the full report as the body.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    name: Gates & report
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # autofix branch on non-PR runs
+      pull-requests: write # sticky comment, and the autofix PR
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Setup Bun runtime and dependencies
+        uses: iamvikshan/.github/.github/actions/bun@main
+
+      - name: Install Doppler CLI
+        uses: dopplerhq/cli-action@v4.0.1
+
+      # Writes ci-report.md and emits ::error annotations for each finding.
+      # `|| true` is belt-and-braces: the script already exits 0 by design, but
+      # the report must survive even an unexpected crash in one gate.
+      - name: Run gates and build report
+        id: gates
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN }}
+        run: doppler run -- bun scripts/ci-report.ts --out ci-report.md || true
+
+      - name: Upload report
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: code-health-report
+          path: ci-report.md
+          if-no-files-found: warn
+
+      # ---- PR context: one comment, updated in place on every push ----
+
+      - name: Comment on the pull request
+        if: github.event_name == 'pull_request'
+        uses: marocchino/sticky-pull-request-comment@v3.0.5
+        with:
+          header: code-health
+          path: ci-report.md
+
+      # ---- Non-PR context: apply autofixes and open a PR with the report ----
+
+      - name: Apply safe autofixes
+        if: github.event_name != 'pull_request'
+        run: |
+          bun run lint:fix || true
+          bun run f || true
+
+      - name: Open a pull request with the fixes and the report
+        if: github.event_name != 'pull_request'
+        uses: peter-evans/create-pull-request@v8.1.1
+        with:
+          token: ${{ secrets.GH_TOKEN }}
+          branch: chore/code-health
+          base: ${{ github.ref_name }}
+          commit-message: "chore: apply oxlint and oxfmt autofixes [skip ci]"
+          title: "chore: code health autofixes"
+          body-path: ci-report.md
+          labels: code-health
+          delete-branch: true
+          # The report is generated, not source; it must not land in the commit.
+          add-paths: |
+            src
+            scripts
+            types
+            supabase

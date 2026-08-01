@@ -2,15 +2,18 @@
 
 import { AnimatePresence, motion } from "motion/react"
 import Image from "next/image"
-import { Button } from "@components/ui/button"
+import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@components/ui/button-variants"
+import Link from "next/link"
+import { cn } from "@utils/cn"
 import { useCallback, useEffect, useState } from "react"
 import {
-  TbArrowRight,
-  TbChevronLeft,
-  TbChevronRight,
-  TbPlayerPauseFilled,
-  TbPlayerPlayFilled,
-} from "react-icons/tb"
+  IconArrowRight,
+  IconChevronLeft,
+  IconChevronRight,
+  IconPlayerPauseFilled,
+  IconPlayerPlayFilled,
+} from "@tabler/icons-react"
 import { heroSlides } from "@/config/hero"
 import { GlassDock, DockItem } from "@components/ui/glass-dock"
 import {
@@ -86,10 +89,9 @@ export function HeroBanner() {
 
   return (
     <div
-      className='relative w-full h-[340px] md:h-[420px] overflow-hidden rounded-3xl bg-surface-variant group'
+      className='relative w-full h-[340px] md:h-[420px] overflow-hidden rounded-3xl bg-muted group'
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      // Pausing interactions when users physically touch the banner
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
@@ -102,10 +104,9 @@ export function HeroBanner() {
           animate='center'
           exit='exit'
           transition={SWIPE_TRANSITION}
-          // Swipe Physics Injections
           drag='x'
           dragConstraints={DRAG_CONSTRAINTS}
-          dragElastic={0.2} // Slight resistance to feel physical
+          dragElastic={0.2}
           onDragEnd={handleDragEnd}
           className='absolute inset-0 cursor-grab active:cursor-grabbing'
         >
@@ -115,53 +116,57 @@ export function HeroBanner() {
               src={slide.image}
               alt={slide.title}
               fill
-              className='object-cover pointer-events-none' // Disable ghost dragging
+              className='object-cover pointer-events-none'
               priority={safeIndex === 0}
               onError={handleImageError}
             />
           ) : (
-            <div className='absolute inset-0 bg-gradient-to-br from-primary/10 to-surface-variant' />
+            <div className='absolute inset-0 bg-gradient-to-br from-primary/10 to-muted' />
           )}
 
-          {/* Subtle gradient to ensure the right side of the image pops while the left stays readable */}
+          {/* Subtle gradient */}
           <div className='absolute inset-0 bg-gradient-to-r from-background/90 via-background/40 to-transparent pointer-events-none' />
 
-          {/* The Pedie 2.0 Glass Content Card */}
+          {/* Glass Content Card */}
           <div className='absolute inset-y-0 left-0 flex items-center px-6 md:px-12 pointer-events-none'>
-            <div className='w-full max-w-md md:max-w-xl rounded-3xl glass p-6 md:p-8 pointer-events-auto'>
+            <div className='w-full max-w-md md:max-w-xl rounded-3xl bg-card/80 backdrop-blur-sm border border-border p-6 md:p-8 pointer-events-auto shadow-sm'>
               <motion.div
                 variants={fadeInUp}
                 initial='hidden'
                 animate='visible'
               >
-                <span className='mb-2 inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-primary'>
-                  <span className='h-1.5 w-1.5 rounded-full bg-primary animate-pulse' />
-                  Featured
-                </span>
-                <h2 className='mb-3 text-3xl font-extrabold tracking-tight text-ink md:text-5xl lg:text-5xl leading-[1.1]'>
+                <h2 className='mb-3 text-3xl font-extrabold tracking-tight text-foreground md:text-5xl lg:text-5xl leading-[1.1]'>
                   {slide.title}
                 </h2>
-                <p className='mb-6 line-clamp-2 text-sm text-ink-muted md:text-base'>
+                <p className='mb-6 line-clamp-2 text-sm text-muted-foreground md:text-base'>
                   {slide.subtitle}
                 </p>
-                <Button href={slide.link} className='group font-bold'>
-                  {slide.cta}
-                  <TbArrowRight className='h-4 w-4 transition-transform group-hover:translate-x-1' />
-                </Button>
+                <div className='w-fit'>
+                  <Link
+                    href={slide.link}
+                    className={cn(
+                      buttonVariants({ size: "lg" }),
+                      "group font-bold gap-2",
+                    )}
+                  >
+                    {slide.cta}
+                    <IconArrowRight className='size-4 transition-transform group-hover:translate-x-1' />
+                  </Link>
+                </div>
               </motion.div>
             </div>
           </div>
         </motion.div>
       </AnimatePresence>
 
-      {/* The "Dynamic Island" Unified Navigation Pill - Mobile Optimized */}
+      {/* Dynamic Island Dock */}
       <GlassDock
         variant='inverse'
         pill={true}
         className='absolute bottom-4 md:bottom-6 left-1/2 -translate-x-1/2 transition-opacity duration-300 md:opacity-0 md:group-hover:opacity-100 rounded-full'
       >
         <DockItem variant='inverse' onClick={prev} aria-label='Previous slide'>
-          <TbChevronLeft className='h-5 w-5' />
+          <IconChevronLeft className='size-5' />
         </DockItem>
 
         {/* Slide Indicators */}
@@ -182,14 +187,14 @@ export function HeroBanner() {
           aria-label={isManuallyPaused ? "Resume" : "Pause"}
         >
           {isManuallyPaused ? (
-            <TbPlayerPlayFilled className='h-4 w-4' />
+            <IconPlayerPlayFilled className='size-4' />
           ) : (
-            <TbPlayerPauseFilled className='h-4 w-4' />
+            <IconPlayerPauseFilled className='size-4' />
           )}
         </DockItem>
 
         <DockItem variant='inverse' onClick={next} aria-label='Next slide'>
-          <TbChevronRight className='h-5 w-5' />
+          <IconChevronRight className='size-5' />
         </DockItem>
       </GlassDock>
     </div>
@@ -208,13 +213,15 @@ function SlideIndicator({ index, safeIndex, onClick }: SlideIndicatorProps) {
   }, [onClick, index])
 
   return (
-    <button
+    <Button
+      variant='ghost'
       onClick={handleClick}
-      className={`h-1.5 rounded-full transition-all duration-300 ${
+      className={cn(
+        "h-1.5 p-0 rounded-full transition-all duration-300 min-w-0 border-0",
         index === safeIndex
-          ? "w-4 md:w-6 bg-white"
-          : "w-1.5 md:w-1.5 bg-white/40 hover:bg-white/60"
-      }`}
+          ? "w-4 md:w-6 bg-white hover:bg-white"
+          : "w-1.5 md:w-1.5 bg-white/40 hover:bg-white/60",
+      )}
       aria-label={`Go to slide ${index + 1}`}
     />
   )

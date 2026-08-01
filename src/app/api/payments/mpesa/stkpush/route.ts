@@ -5,7 +5,7 @@ import {
   getOrderCallerKey,
   ownsOrder,
   resolveOrderCaller,
-} from "@lib/order-ownership.server"
+} from "@/lib/helpers/orderOwnership.server"
 import { createAdminClient } from "@lib/supabase/admin"
 import { mpesaStkRequestSchema } from "@schemas/payment"
 import { publicOrdersRowSchema } from "@schemas/supazod"
@@ -49,7 +49,7 @@ export async function POST(request: Request) {
         )
       }
 
-      const body = yield* Effect.promise(() => request.json())
+      const body: unknown = yield* Effect.promise(() => request.json())
       const payload = mpesaStkRequestSchema.safeParse(body)
       if (!payload.success) {
         return NextResponse.json(

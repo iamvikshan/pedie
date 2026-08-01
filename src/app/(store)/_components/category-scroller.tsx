@@ -14,8 +14,8 @@ export async function CategoryScroller({
 
   if (rows.length === 0) {
     return (
-      <div className='flex h-64 w-full items-center justify-center rounded-3xl border border-dashed border-border bg-surface-variant/30 mt-4'>
-        <p className='text-sm font-bold text-ink-muted'>
+      <div className='flex h-64 w-full items-center justify-center rounded-3xl border border-dashed border-border bg-muted/30 mt-4'>
+        <p className='text-sm font-bold text-muted-foreground'>
           No items found in this category.
         </p>
       </div>

@@ -35,14 +35,14 @@ export function ProductDeepDive({ description, specs }: ProductDeepDiveProps) {
       {/* OVERVIEW SECTION */}
       {hasOverview && (
         <div
-          className={`flex flex-col gap-6 rounded-3xl border border-border/50 bg-surface-variant/30 p-8 shadow-sm lg:p-12 ${
+          className={`flex flex-col gap-6 rounded-3xl border border-border/50 bg-muted/30 p-8 shadow-xs lg:p-12 ${
             !hasSpecs ? "lg:col-span-3" : "lg:col-span-2"
           }`}
         >
-          <h2 className='text-2xl font-extrabold tracking-tight text-ink md:text-3xl'>
+          <h2 className='text-2xl font-extrabold tracking-tight text-foreground md:text-3xl'>
             Overview
           </h2>
-          <p className='text-base leading-relaxed text-ink-muted md:text-lg whitespace-pre-wrap'>
+          <p className='text-base leading-relaxed text-muted-foreground md:text-lg whitespace-pre-wrap'>
             {description}
           </p>
         </div>
@@ -51,11 +51,11 @@ export function ProductDeepDive({ description, specs }: ProductDeepDiveProps) {
       {/* TECH SPECS SECTION */}
       {hasSpecs && (
         <div
-          className={`flex flex-col rounded-3xl border border-border/50 bg-surface-variant/30 p-8 shadow-sm ${
+          className={`flex flex-col rounded-3xl border border-border/50 bg-muted/30 p-8 shadow-xs ${
             !hasOverview ? "lg:col-span-3" : "lg:col-span-1"
           }`}
         >
-          <h2 className='mb-6 text-xl font-extrabold tracking-tight text-ink'>
+          <h2 className='mb-6 text-xl font-extrabold tracking-tight text-foreground'>
             Tech Specs
           </h2>
           <dl className='flex flex-col'>
@@ -68,10 +68,10 @@ export function ProductDeepDive({ description, specs }: ProductDeepDiveProps) {
                     !isLast ? "border-b border-border/50" : ""
                   }`}
                 >
-                  <dt className='text-sm font-medium capitalize text-ink-muted shrink-0 pt-0.5'>
+                  <dt className='text-sm font-medium capitalize text-muted-foreground shrink-0 pt-0.5'>
                     {key.replace(/_/g, " ")}
                   </dt>
-                  <dd className='text-sm font-bold text-ink text-right text-wrap break-words'>
+                  <dd className='text-sm font-bold text-foreground text-right text-wrap break-words'>
                     {formatSpec(value)}
                   </dd>
                 </div>

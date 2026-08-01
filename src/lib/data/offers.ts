@@ -1,11 +1,9 @@
 import type { Database } from "@app-types/supabase"
-import { CATALOG_PAGE_SIZE, availableFiltersSchema } from "@data/filters"
+import { CATALOG_PAGE_SIZE } from "@data/filters"
+import { availableFiltersSchema } from "@schemas/filters"
 import { createClient } from "@lib/supabase/server"
 import { getPdpDataRpcResponseSchema } from "@schemas/offers"
-import type {
-  PublicConditionGrade,
-  PublicVwStorefrontPlpRow,
-} from "@schemas/supazod"
+import type { PublicVwStorefrontPlpRow } from "@schemas/supazod"
 import { publicVwStorefrontPlpRowSchema, z } from "@schemas/supazod"
 
 type StorefrontProductsResult = {
@@ -23,7 +21,7 @@ function parseStorefrontProducts(
 ): StorefrontProductsResult | null {
   try {
     return {
-      data: z.array(publicVwStorefrontPlpRowSchema).parse(data),
+      data: publicVwStorefrontPlpRowSchema.array().parse(data),
       count: count ?? 0,
     }
   } catch (err) {
@@ -44,7 +42,7 @@ export async function getFilteredProducts(
   }
 
   try {
-    return z.array(publicVwStorefrontPlpRowSchema).parse(data)
+    return publicVwStorefrontPlpRowSchema.array().parse(data)
   } catch (err) {
     console.error("Parse error in getFilteredProducts:", err)
     return []
@@ -52,7 +50,7 @@ export async function getFilteredProducts(
 }
 
 const emptyFacetCounts = (): z.infer<typeof availableFiltersSchema> => ({
-  conditions: {} as Record<PublicConditionGrade, number>,
+  conditions: {},
   storages: {},
   colors: {},
   brands: {},
@@ -164,7 +162,7 @@ export async function getRelatedStorefrontProducts(
   }
 
   try {
-    return z.array(publicVwStorefrontPlpRowSchema).parse(data)
+    return publicVwStorefrontPlpRowSchema.array().parse(data)
   } catch (err) {
     console.error("Parse error in getRelatedStorefrontProducts:", err)
     return []

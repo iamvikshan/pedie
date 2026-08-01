@@ -7,7 +7,7 @@ export function HeroPattern() {
 
       <div className='absolute -top-32 -right-32 w-96 h-96 bg-primary/20 rounded-full blur-[80px] z-0 pointer-events-none' />
 
-      <div className='absolute inset-0 bg-gradient-to-t from-dark-base via-dark-base/80 to-transparent z-10 pointer-events-none' />
+      <div className='absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/80 to-transparent z-10 pointer-events-none' />
     </>
   )
 }

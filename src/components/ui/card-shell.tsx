@@ -23,7 +23,7 @@ export function CardShell({
   className = "",
 }: CardShellProps) {
   const baseClassName =
-    "group w-full rounded-3xl bg-surface border border-border/50 shadow-sm transition-all duration-300 ease-out hover:-translate-y-1 hover:border-border hover:shadow-2xl active:scale-[0.98] overflow-hidden"
+    "group w-full rounded-3xl bg-card border border-border/50 shadow-sm transition-all duration-300 ease-out hover:-translate-y-1 hover:border-border hover:shadow-2xl active:scale-[0.98] overflow-hidden"
 
   const combinedClassName = `${baseClassName} ${className}`.trim()
 
@@ -42,7 +42,7 @@ export function CardShell({
       }
       uniqueTokens.add("noopener")
       uniqueTokens.add("noreferrer")
-      computedRel = Array.from(uniqueTokens).join(" ")
+      computedRel = [...uniqueTokens].join(" ")
     } else {
       computedRel = rel ?? "noopener noreferrer"
     }

@@ -1,6 +1,6 @@
 import React from "react"
-import { Badge } from "@components/ui/badge"
-import { TbCrown, TbEdit, TbHeadset } from "react-icons/tb"
+import { Badge } from "@/components/ui/badge"
+import { IconCrown, IconEdit, IconHeadset } from "@tabler/icons-react"
 
 type RoleBadgeProps = {
   role?: string | null | undefined
@@ -12,11 +12,11 @@ export function RoleBadge({ role, theme = "dark" }: RoleBadgeProps) {
 
   const Icon =
     role === "admin"
-      ? TbCrown
+      ? IconCrown
       : role === "editor"
-        ? TbEdit
+        ? IconEdit
         : role === "support"
-          ? TbHeadset
+          ? IconHeadset
           : null
 
   const content = (

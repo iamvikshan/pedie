@@ -1,20 +1,20 @@
 "use client"
 
-import React, { useMemo } from "react"
-import Image from "next/image"
-import { z } from "zod"
-import { activeOfferAirlockSchema } from "@schemas/offers"
-import { getDisplayPricing } from "@/lib/format/price"
-import { formatPrice } from "@/lib/format"
 import { PriceDisplay } from "@/app/(store)/_components/price-display"
 import { AddToBag } from "@/app/(store)/products/[slug]/_components/add-to-bag"
-import { IncludesList } from "./includes-list"
+import { formatPrice } from "@/lib/format"
+import { getDisplayPricing } from "@/lib/format/price"
 import type { getStorefrontPDP } from "@data/offers"
+import { activeOfferSchema } from "@schemas/offers"
+import Image from "next/image"
+import { useMemo } from "react"
+import type { z } from "@schemas/supazod"
+import { IncludesList } from "./includes-list"
 
 export type CheckoutModuleProps = {
   layout: "card" | "sticky"
   product: NonNullable<Awaited<ReturnType<typeof getStorefrontPDP>>>
-  activeOffer: z.infer<typeof activeOfferAirlockSchema>
+  activeOffer: z.infer<typeof activeOfferSchema>
   warrantyMonths: number
   siteUrl: string
 }
@@ -57,12 +57,12 @@ export function CheckoutModule({
   // ==========================================
   if (layout === "card") {
     return (
-      <div className='flex flex-col bg-surface p-5 md:p-6 rounded-2xl md:rounded-3xl border border-border shadow-sm gap-5 md:gap-6'>
+      <div className='flex flex-col bg-card p-5 md:p-6 rounded-2xl md:rounded-3xl border border-border shadow-xs gap-5 md:gap-6'>
         <div className='hidden md:flex flex-col gap-2'>
-          <h2 className='font-heading text-3xl font-extrabold tracking-tight text-ink md:text-4xl'>
+          <h2 className='font-heading text-3xl font-extrabold tracking-tight text-foreground md:text-4xl'>
             {product.product_name}
           </h2>
-          <span className='text-sm font-semibold text-ink-muted capitalize tracking-wide'>
+          <span className='text-sm font-semibold text-muted-foreground capitalize tracking-wide'>
             {activeOffer.storage} • {activeOffer.color} •{" "}
             {activeOffer.condition.replace(/_/g, " ")}
           </span>
@@ -108,10 +108,10 @@ export function CheckoutModule({
           </div>
         )}
         <div className='flex flex-col'>
-          <span className='font-bold text-ink truncate max-w-[200px] lg:max-w-[300px]'>
+          <span className='font-bold text-foreground truncate max-w-[200px] lg:max-w-[300px]'>
             {product.brand_name} {product.product_name}
           </span>
-          <span className='text-xs font-medium text-ink-muted capitalize'>
+          <span className='text-xs font-medium text-muted-foreground capitalize'>
             {activeOffer.storage} • {activeOffer.color} •{" "}
             {activeOffer.condition.replace(/_/g, " ")}
           </span>
@@ -122,11 +122,11 @@ export function CheckoutModule({
         <div className='flex flex-col items-start md:items-end'>
           <div className='flex items-end gap-2'>
             {stickyPricing.strikethroughPrice && (
-              <span className='text-sm font-medium text-ink-muted line-through decoration-ink-muted/50 mb-1'>
+              <span className='text-sm font-medium text-muted-foreground line-through decoration-muted-foreground/50 mb-1'>
                 {formatPrice(stickyPricing.strikethroughPrice)}
               </span>
             )}
-            <span className='text-2xl md:text-[28px] leading-none font-black tracking-tighter text-ink font-mono'>
+            <span className='text-2xl md:text-[28px] leading-none font-black tracking-tighter text-foreground font-mono'>
               {formatPrice(stickyPricing.displayPrice)}
             </span>
           </div>
@@ -135,7 +135,7 @@ export function CheckoutModule({
               className={`text-[10px] md:text-xs font-bold uppercase tracking-widest mt-0.5 ${
                 stickyPricing.badgeType === "flash_sale" ||
                 stickyPricing.badgeType === "deal"
-                  ? "text-error"
+                  ? "text-destructive"
                   : "text-success"
               }`}
             >

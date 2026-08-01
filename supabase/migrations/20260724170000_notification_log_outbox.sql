@@ -50,22 +50,25 @@ CREATE TABLE IF NOT EXISTS "public"."notification_log" (
 ALTER TABLE "public"."notification_log" OWNER TO "postgres";
 
 DO $$ BEGIN
-  ALTER TABLE ONLY "public"."notification_log"
-    ADD CONSTRAINT "notification_log_pkey" PRIMARY KEY ("id");
-EXCEPTION WHEN duplicate_object THEN NULL; WHEN invalid_table_definition THEN NULL;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'notification_log_pkey' AND conrelid = 'public.notification_log'::regclass) THEN
+    ALTER TABLE ONLY "public"."notification_log"
+      ADD CONSTRAINT "notification_log_pkey" PRIMARY KEY ("id");
+  END IF;
 END $$;
 
 DO $$ BEGIN
-  ALTER TABLE ONLY "public"."notification_log"
-    ADD CONSTRAINT "notification_log_dedupe_key_key" UNIQUE ("dedupe_key");
-EXCEPTION WHEN duplicate_object THEN NULL;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'notification_log_dedupe_key_key' AND conrelid = 'public.notification_log'::regclass) THEN
+    ALTER TABLE ONLY "public"."notification_log"
+      ADD CONSTRAINT "notification_log_dedupe_key_key" UNIQUE ("dedupe_key");
+  END IF;
 END $$;
 
 DO $$ BEGIN
-  ALTER TABLE ONLY "public"."notification_log"
-    ADD CONSTRAINT "notification_log_order_id_fkey" FOREIGN KEY ("order_id")
-    REFERENCES "public"."orders"("id") ON DELETE SET NULL;
-EXCEPTION WHEN duplicate_object THEN NULL;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'notification_log_order_id_fkey' AND conrelid = 'public.notification_log'::regclass) THEN
+    ALTER TABLE ONLY "public"."notification_log"
+      ADD CONSTRAINT "notification_log_order_id_fkey" FOREIGN KEY ("order_id")
+      REFERENCES "public"."orders"("id") ON DELETE SET NULL;
+  END IF;
 END $$;
 
 CREATE INDEX IF NOT EXISTS "idx_notification_log_order_id"

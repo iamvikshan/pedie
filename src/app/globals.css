@@ -1,95 +1,40 @@
 @import "tailwindcss";
 
+/* Class-based dark mode. LOAD-BEARING, do not delete.
+   Tailwind v4's stock `dark:` variant compiles to
+   `@media (prefers-color-scheme: dark)`, but our theming is CLASS based
+   (`@teispace/next-themes`, `defaultTheme='system'`, it toggles `.dark` on
+   <html>). Without this line every `dark:` utility keys off the visitor's OS
+   instead of the app's theme, so a dark-OS visitor browsing in light mode gets
+   dark treatments applied and vice versa.
+
+   Not hypothetical: the coss primitives lean on `dark:` for real contrast
+   decisions — `Skeleton` carries `dark:[--skeleton-highlight:…/4%]` against a
+   light default of 64%, so a mismatched OS turns its shimmer into a white
+   flash. The shadcn CLI emits this line into the file named by
+   components.json's `tailwind.css`, which we deliberately point at the
+   unimported sinkhole to protect these tokens — so it has to live here. */
+@custom-variant dark (&:is(.dark *));
+
+/* ============================================================================
+   ONE TOKEN SET.
+   Collapsed 2026-07-31. Previously three palettes coexisted here — a legacy
+   storefront set, the unified contract, and an `.elpida` bridge scope — so
+   `--color-border` alone had four competing definitions and which one won was
+   CSS-order luck. There is now a single semantic set: light values in `@theme`,
+   dark overrides in `.dark`, no scopes.
+
+   Contract: DESIGN.md. Component code references semantic names or the ramps —
+   never raw hex, never a legacy `ink`/`surface` name (both are gone).
+
+   NOT governed here: `src/emails/**`. react-email's <Tailwind> uses its own
+   config and never reads this file, so the email palette lives in
+   `src/emails/_components/theme.ts` with literal hex, because mail clients
+   cannot resolve CSS custom properties.
+   ============================================================================ */
+
 @theme {
-  /* =========================================
-     1. PRIMITIVE TOKENS (The Paint Palette)
-     ========================================= */
-  --color-green-base: #22c55e;
-  --color-green-dark: #16a34a;
-
-  --color-blue-base: #3b82f6;
-  --color-blue-dark: #2563eb;
-
-  --color-amber-base: #f59e0b;
-  --color-amber-dark: #b45309;
-
-  --color-red-base: #ef4444;
-  --color-red-dark: #b91c1c;
-
-  --color-purple-base: #a855f7;
-
-  --color-dark-base: #0f1117;
-
-  /* =========================================
-     2. SEMANTIC TOKENS (The Jobs)
-     ========================================= */
-
-  /* Surfaces & Text — Light Mode Defaults */
-  --color-background: #f5f5f7;
-  --color-surface: #ffffff;
-  --color-surface-variant: #e8e8ed;
-  --color-surface-sunken: #f5f5f7;
-
-  --color-border: #e2e8f0;
-
-  --color-ink: #1d1d1f;
-  --color-ink-muted: #86868b;
-
-  /* Brand Accent */
-  --color-primary: var(--color-green-base);
-  --color-on-primary: #ffffff;
-
-  /* Brand Trust Colors */
-  --color-brand-mpesa: #52b44b;
-  --color-brand-paypal: #00457c;
-  /* PayPal's canonical button gold (#FFC439). Theme-agnostic: the gold button
-     carries its own background, so the blue PayPal mark stays legible in both
-     light and dark themes — no dark-mode override needed. */
-  --color-brand-paypal-gold: #ffc439;
-
-  /* Status / Alert Colors */
-  --color-success: var(--color-green-dark);
-  --color-success-bg: #f0fdf4;
-  --color-error: var(--color-red-dark);
-  --color-error-bg: #fef2f2;
-  --color-warning: var(--color-amber-dark);
-  --color-warning-bg: #fffbeb;
-  --color-info: #1d4ed8;
-  --color-info-bg: #eff6ff;
-
-  /* Condition Badges */
-  --color-badge-new: #0d9488;
-  --color-badge-premium: #7c3aed;
-  --color-badge-excellent: #22c55e;
-  --color-badge-good: #0284c7;
-  --color-badge-acceptable: #d97706;
-  --color-badge-for-parts: #64748b;
-
-  /* Glass Tokens */
-  --color-glass: rgba(255, 255, 255, 0.7);
-  --color-glass-border: rgba(255, 255, 255, 0.2);
-  --color-glass-hover: rgba(255, 255, 255, 0.85);
-
-  /* Typography - Pedie 2.0 Dual Font Architecture */
-  --font-sans: var(--font-inter);
-  --font-heading: var(--font-plus-jakarta, var(--font-sans));
-
-  /* Radii - Pedie 2.0 Shape Language */
-  --radius-3xl: 24px;
-  --radius-4xl: 40px;
-
-  /* =========================================
-     UNIFIED CONTRACT (DESIGN.md) — /elpida admin is the reference impl.
-     New token NAMES live globally so Tailwind generates their utilities; the
-     storefront never references them, so this is purely additive. The handful
-     of names that COLLIDE with the legacy storefront palette (background,
-     border, primary, success, warning, info) keep their legacy values here and
-     are re-scoped to the unified values inside `.elpida` (see below), so the
-     storefront is visually untouched until its rebrand.
-     ========================================= */
-
-  /* Primitive ramps — affix-free hue-stop names (raw hex is forbidden in
-     component code; reference these or the semantic tokens instead). */
+  /* ── Ramps (source colours; affix-free hue-stop names) ─────────────────── */
   --color-emerald-50: #eafaec;
   --color-emerald-100: #d5f6d8;
   --color-emerald-200: #abedb2;
@@ -113,26 +58,92 @@
   --color-neutral-900: #161917;
   --color-neutral-950: #0d0f0e;
 
-  /* Semantic tokens (shadcn names). Light values here; dark in `.dark`. */
+  /* ── Surfaces & elevation (light) ──────────────────────────────────────────
+     Light separates surfaces with border + shadow rather than value, so the
+     four elevation steps share white. Dark steps up an explicit ramp — see
+     `.dark`, where the ramp is load-bearing. */
+  --color-background: #ffffff;
   --color-foreground: #0d0f0e;
   --color-card: #ffffff;
   --color-card-foreground: #0d0f0e;
   --color-popover: #ffffff;
   --color-popover-foreground: #0d0f0e;
-  --color-primary-foreground: #06210a;
-  --color-secondary: #eceeed;
-  --color-secondary-foreground: #282c2a;
+  --color-overlay: #ffffff;
+  --color-overlay-foreground: #0d0f0e;
+
   --color-muted: #f6f7f7;
   --color-muted-foreground: #717975;
+  --color-secondary: #eceeed;
+  --color-secondary-foreground: #282c2a;
   --color-accent: #eafaec;
   --color-accent-foreground: #1c7d25;
+
+  --color-border: #dde1df;
   --color-input: #dde1df;
-  --color-ring: #25a732;
+
+  /* ── Brand ─────────────────────────────────────────────────────────────── */
+  --color-primary: #2ed13e;
+  --color-primary-foreground: #06210a;
+
+  /* Focus ring carries its alpha IN THE TOKEN, not at the call site. Every
+     primitive that reaches for `ring-ring` gets the soft ring for free; a
+     careless call-site cannot reintroduce the 100%-emerald shout that made
+     every field and button scream. */
+  --color-ring: rgb(37 167 50 / 0.5);
+
+  /* ── Semantic states ───────────────────────────────────────────────────────
+     SEMANTIC, READ THIS BEFORE EDITING: `--color-X` is the SOLID fill, and
+     `--color-X-foreground` is a READABLE TEXT SHADE OF X for use on a *tint* of
+     that colour — it is NOT the contrast colour you put on the solid fill.
+
+     That is the opposite of the stock shadcn reading, and it is not arbitrary:
+     the coss primitives hardcode `text-white` on their two solid surfaces
+     (`badge` and `button` destructive) and reserve `-foreground` exclusively for
+     tinted surfaces — `bg-destructive/8 text-destructive-foreground`,
+     `bg-success/8 text-success-foreground`, and so on across badge, alert and
+     toast. Nothing upstream ever puts `-foreground` on a solid, so the two
+     meanings never have to coexist.
+
+     Under the old on-solid reading these tokens were near-white/near-black,
+     which made every soft variant unreadable: white on an 8% red tint over
+     white in light mode, and `#06210a` on a 16% green tint over black in dark
+     mode. Soft badges, alerts and toasts rendered as blank chips. Rule: light
+     mode takes the 700 stop (darker than the fill), dark mode takes the 300
+     stop (brighter than the fill). No app code consumes these directly — only
+     primitives do. */
   --color-destructive: #dc2626;
-  --color-destructive-foreground: #ffffff;
-  --color-warning-foreground: #0d0f0e;
-  --color-info-foreground: #ffffff;
-  --color-success-foreground: #ffffff;
+  --color-destructive-foreground: #b91c1c;
+  --color-success: #25a732;
+  --color-success-foreground: #1c7d25;
+  --color-warning: #f59e0b;
+  --color-warning-foreground: #b45309;
+  --color-info: #2563eb;
+  --color-info-foreground: #1d4ed8;
+
+  /* ── Payment brand marks (locked to the vendors' own colours) ──────────── */
+  --color-brand-mpesa: #52b44b;
+  --color-brand-paypal: #00457c;
+  /* PayPal's canonical button gold. Theme-agnostic: the gold button carries its
+     own background, so the blue mark stays legible in both themes. */
+  --color-brand-paypal-gold: #ffc439;
+
+  /* ── Condition hues (domain tokens — the grading scale, not decoration) ── */
+  --color-badge-new: #0d9488;
+  --color-badge-premium: #7c3aed;
+  --color-badge-excellent: #22c55e;
+  --color-badge-good: #0284c7;
+  --color-badge-acceptable: #d97706;
+  --color-badge-for-parts: #64748b;
+
+  /* ── Translucent surface (the PillDock material) ───────────────────────────
+     Kept deliberately. Floating chrome that lets content read through it is a
+     real pattern here — the hero carousel controls and the account tabs dock.
+     It is consumed by ONE particle, not sprayed as a utility family. */
+  --color-glass: rgb(255 255 255 / 0.7);
+  --color-glass-border: rgb(255 255 255 / 0.2);
+  --color-glass-hover: rgb(255 255 255 / 0.85);
+
+  /* ── Charts & sidebar ──────────────────────────────────────────────────── */
   --color-chart-1: #2ed13e;
   --color-chart-2: #2563eb;
   --color-chart-3: #f59e0b;
@@ -145,41 +156,185 @@
   --color-sidebar-accent-foreground: #1c7d25;
   --color-sidebar-primary: #25a732;
   --color-sidebar-primary-foreground: #ffffff;
-  --color-sidebar-ring: #25a732;
+  --color-sidebar-ring: rgb(37 167 50 / 0.5);
 
-  /* Admin base radius (dense tool = 8px). Legacy squircle radii kept above. */
-  --radius: 0.5rem;
+  /* ── Typography ────────────────────────────────────────────────────────── */
+  --font-sans: var(--font-inter);
+  --font-heading: var(--font-plus-jakarta, var(--font-sans));
+
+  /* ── Shape — Pedie's premium scale (DESIGN.md) ─────────────────────────────
+     Deliberately NOT coss's tighter 12px base: the generous radii are
+     load-bearing for the premium feel. base 16 controls, 24 cards, 40 sections. */
+  --radius: 1rem;
+
+  /* THE WHOLE SCALE IS DERIVED FROM `--radius`, WHICH IS THE ONE KNOB.
+     Until now `--radius` was dead code: nothing referenced it, so every
+     `rounded-*` utility — ours and coss's — silently resolved to Tailwind's
+     stock scale (4/6/8/12/16px). That is why the migration read as generic.
+     coss's controls (button, input, select, textarea) are all `rounded-lg`, so
+     `--radius-lg` IS the control radius, and DESIGN.md fixes it at 16px:
+       base 16 controls · card 24 · section 40
+     Anchoring `--radius-lg` on `--radius` is what makes "we provide the
+     roundness, coss provides the components" actually true — dial `--radius`
+     and every primitive follows.
+
+     `-3xl` intentionally equals `-2xl` (both = the 24px card radius): app code
+     reaches for `rounded-3xl` on cards while coss reaches for `rounded-2xl` on
+     its panels and sheet insets, and DESIGN.md gives both the same 24px. New
+     code should prefer `2xl`; the alias keeps the existing call sites correct
+     instead of forcing a 47-file codemod. */
+  --radius-xs: calc(var(--radius) - 12px);
+  --radius-sm: calc(var(--radius) - 8px);
+  --radius-md: calc(var(--radius) - 4px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 8px);
+  --radius-4xl: calc(var(--radius) + 24px);
+
+  /* ── Primitive state animation ─────────────────────────────────────────────
+     The CSS half of the motion split: keyframes that primitives drive off their
+     own state. Content choreography stays in `src/lib/motion.ts`.
+
+     THESE ARE PORTED BY HAND ON PURPOSE. Registry items ship `cssVars` and
+     `css` payloads, and the shadcn CLI writes them to the file named by
+     components.json's `tailwind.css` — which we point at the unimported
+     `shadcn-sinkhole.css` so upstream cannot overwrite our palette. That
+     wormhole is deliberate but it cuts both ways: it also swallows the
+     keyframes a primitive genuinely needs. `Skeleton` and `Toast` reference
+     `animate-skeleton` / `animate-toast-*`, so without these they install
+     type-clean, render, and simply never animate — the same
+     silently-broken-but-green failure shape as the emptied PDP.
+
+     When adopting a new primitive, always re-read the sinkhole diff and port
+     what is load-bearing. */
+  --animate-skeleton: skeleton 2s -1s infinite linear;
+  @keyframes skeleton {
+    to {
+      background-position: -200% 0;
+    }
+  }
+
+  /* Toast feedback. `odd` and `even` are intentionally IDENTICAL pairs: CSS will
+     not restart an already-running animation with the same name, so Toast
+     alternates the name per index (`isEven ? …-even : …-odd`) to force the
+     bounce/shake to replay when a second toast lands on top of the first. */
+  --animate-toast-success-odd: toast-success-odd 0.32s
+    cubic-bezier(0.5, 1, 0.89, 1);
+  --animate-toast-success-even: toast-success-even 0.32s
+    cubic-bezier(0.5, 1, 0.89, 1);
+  --animate-toast-error-odd: toast-error-odd 0.28s cubic-bezier(0.5, 1, 0.89, 1);
+  --animate-toast-error-even: toast-error-even 0.28s
+    cubic-bezier(0.5, 1, 0.89, 1);
+
+  @keyframes toast-success-odd {
+    0% {
+      scale: 1;
+    }
+    30% {
+      scale: 1.025;
+    }
+    60% {
+      scale: 0.99;
+    }
+    100% {
+      scale: 1;
+    }
+  }
+  @keyframes toast-success-even {
+    0% {
+      scale: 1;
+    }
+    30% {
+      scale: 1.025;
+    }
+    60% {
+      scale: 0.99;
+    }
+    100% {
+      scale: 1;
+    }
+  }
+  @keyframes toast-error-odd {
+    0% {
+      translate: 0 0;
+    }
+    25% {
+      translate: -3px 0;
+    }
+    50% {
+      translate: 3px 0;
+    }
+    75% {
+      translate: -3px 0;
+    }
+    100% {
+      translate: 0 0;
+    }
+  }
+  @keyframes toast-error-even {
+    0% {
+      translate: 0 0;
+    }
+    25% {
+      translate: -3px 0;
+    }
+    50% {
+      translate: 3px 0;
+    }
+    75% {
+      translate: -3px 0;
+    }
+    100% {
+      translate: 0 0;
+    }
+  }
 }
 
-/* =========================================
-   3. DARK MODE OVERRIDES
-   ========================================= */
+/* ============================================================================
+   DARK — true-black canvas with a real elevation ramp.
+   The ramp is the contract, not a suggestion: a popover only ~5% off the canvas
+   is why toasts and dropdowns used to read as transparent, and a 5%-opacity
+   shadow cannot rescue that on black.
+   ============================================================================ */
 .dark {
-  /* Surfaces & Text */
   --color-background: #000000;
-  --color-surface: #121214;
-  --color-surface-variant: #1c1c1e;
-  --color-surface-sunken: #1c1c1e;
+  --color-foreground: #f7f8f8;
+  --color-card: #0d0f0e;
+  --color-card-foreground: #f7f8f8;
+  --color-popover: #16181a;
+  --color-popover-foreground: #f7f8f8;
+  --color-overlay: #1e2022;
+  --color-overlay-foreground: #f7f8f8;
 
-  --color-border: #222226;
+  --color-muted: #161917;
+  --color-muted-foreground: #9aa19d;
+  --color-secondary: #161917;
+  --color-secondary-foreground: #eceeed;
+  --color-accent: #0c2410;
+  --color-accent-foreground: #82e38b;
 
-  --color-ink: #f5f5f7;
-  --color-ink-muted: #86868b;
+  --color-border: #282c2a;
+  --color-input: #282c2a;
 
-  --color-primary: #4ade80;
-  --color-on-primary: #ffffff;
+  --color-primary: #2ed13e;
+  --color-primary-foreground: #06210a;
+  --color-ring: rgb(46 209 62 / 0.5);
 
-  /* Status Colors — Brighter dark-mode variants */
+  /* Brighter state variants for legibility on the dark canvas. The
+     `-foreground` shades are the 300 stops: text on a 16% tint of the fill over
+     near-black has to be brighter than the fill, not darker. See the semantic
+     note in `@theme`. */
+  --color-destructive: #ef4444;
+  --color-destructive-foreground: #fca5a5;
   --color-success: #4ade80;
-  --color-success-bg: rgba(34, 197, 94, 0.1);
-  --color-error: #f87171;
-  --color-error-bg: rgba(220, 38, 38, 0.1);
+  --color-success-foreground: #82e38b;
   --color-warning: #fbbf24;
-  --color-warning-bg: rgba(217, 119, 6, 0.1);
+  --color-warning-foreground: #fcd34d;
   --color-info: #60a5fa;
-  --color-info-bg: rgba(37, 99, 235, 0.1);
+  --color-info-foreground: #93c5fd;
 
-  /* Condition Badges — Brighter variants for dark mode */
+  /* Condition hues — brighter stops so the grading scale stays readable. */
   --color-badge-new: #14b8a6;
   --color-badge-premium: #a78bfa;
   --color-badge-excellent: #4ade80;
@@ -187,31 +342,14 @@
   --color-badge-acceptable: #fbbf24;
   --color-badge-for-parts: #94a3b8;
 
-  /* Glass Tokens */
-  --color-glass: rgba(15, 17, 23, 0.9);
-  --color-glass-border: rgba(255, 255, 255, 0.08);
-  --color-glass-hover: rgba(15, 17, 23, 0.95);
+  /* Translucent surface: tinted from the ELEVATION ramp, not the old legacy
+     navy. `rgba(15,17,23,.9)` was pre-rebrand `#0f1117` at 90% opacity, which
+     on a true-black canvas rendered the dock as a flat grey slab instead of
+     glass. Lower opacity + the overlay hue keeps it actually translucent. */
+  --color-glass: rgb(30 32 34 / 0.72);
+  --color-glass-border: rgb(255 255 255 / 0.08);
+  --color-glass-hover: rgb(30 32 34 / 0.85);
 
-  /* Unified contract — dark values for the new semantic names. Storefront does
-     not reference these; the admin does. (primary-foreground, warning-foreground
-     and chart-* are theme-agnostic and carry over from the light values.) */
-  --color-foreground: #f7f8f8;
-  --color-card: #0d0f0e;
-  --color-card-foreground: #f7f8f8;
-  --color-popover: #0d0f0e;
-  --color-popover-foreground: #f7f8f8;
-  --color-secondary: #161917;
-  --color-secondary-foreground: #eceeed;
-  --color-muted: #161917;
-  --color-muted-foreground: #9aa19d;
-  --color-accent: #0c2410;
-  --color-accent-foreground: #82e38b;
-  --color-input: #282c2a;
-  --color-ring: #2ed13e;
-  --color-destructive: #ef4444;
-  --color-destructive-foreground: #f7f8f8;
-  --color-info-foreground: #0d0f0e;
-  --color-success-foreground: #06210a;
   --color-sidebar: #0d0f0e;
   --color-sidebar-foreground: #eceeed;
   --color-sidebar-border: #282c2a;
@@ -219,91 +357,29 @@
   --color-sidebar-accent-foreground: #82e38b;
   --color-sidebar-primary: #2ed13e;
   --color-sidebar-primary-foreground: #06210a;
-  --color-sidebar-ring: #2ed13e;
+  --color-sidebar-ring: rgb(46 209 62 / 0.5);
 }
 
-/* =========================================
-   UNIFIED CONTRACT — admin scope (transition bridge).
-   These six names collide with the legacy storefront palette, so the unified
-   values are scoped to the (elpida) admin subtree — its group layout sets
-   class="elpida". This leaves the storefront on its legacy tokens until the
-   rebrand, at which point these overrides move to :root and the legacy values
-   are deleted. This is NOT the retired monochrome `.admin-workspace` skin — it
-   is a values scope, and the admin owns a full chromatic light/dark system.
-   ========================================= */
-.elpida {
-  --color-background: #ffffff;
-  --color-border: #dde1df;
-  --color-primary: #2ed13e;
-  --color-success: #25a732;
-  --color-warning: #f59e0b;
-  --color-info: #2563eb;
-}
-.dark .elpida {
-  --color-background: #000000;
-  --color-border: #282c2a;
-  --color-primary: #2ed13e;
-  --color-success: #2ed13e;
-  --color-warning: #fbbf24;
-  --color-info: #60a5fa;
+/* ============================================================================
+   UTILITIES
+   ============================================================================ */
+
+/* Focus ring for the rare element that is not a primitive (the primitives use
+   Tailwind's `ring-*` directly). Alpha comes from the token. */
+@utility focus-ring {
+  outline: none;
+  &:focus-visible {
+    box-shadow: 0 0 0 3px var(--color-ring);
+  }
 }
 
-/* =========================================
-   4. TAILWIND v4 UTILITIES
-   ========================================= */
-
+/* The translucent material. ONE utility, down from five (`glass`,
+   `glass-search`, `glass-depth`, `glass-footer`, `glass-inverse` — three of
+   which had a single call-site each). Consumed by the PillDock particle. */
 @utility glass {
   background: var(--color-glass);
   backdrop-filter: blur(24px) saturate(150%);
   border: 1px solid var(--color-glass-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
-
-  .dark & {
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  }
-}
-
-@utility glass-search {
-  background: var(--color-glass);
-  backdrop-filter: blur(24px) saturate(150%);
-  border: 1px solid var(--color-glass-border);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.06);
-
-  .dark & {
-    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
-  }
-}
-
-@utility glass-depth {
-  background: var(--color-glass);
-  backdrop-filter: blur(24px) saturate(150%);
-  border-bottom: 1px solid var(--color-glass-border);
-  box-shadow:
-    0 4px 12px rgba(0, 0, 0, 0.05),
-    0 1px 3px rgba(0, 0, 0, 0.08);
-
-  .dark & {
-    box-shadow:
-      0 4px 12px rgba(0, 0, 0, 0.3),
-      0 1px 3px rgba(0, 0, 0, 0.2);
-  }
-}
-
-@utility glass-footer {
-  border-top: 1px solid var(--color-border);
-  box-shadow: 0 -4px 20px rgba(34, 197, 94, 0.08);
-
-  .dark & {
-    box-shadow: 0 -4px 20px rgba(34, 197, 94, 0.15);
-  }
-}
-
-@utility glass-inverse {
-  background: rgba(0, 0, 0, 0);
-  backdrop-filter: blur(24px) saturate(150%);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  color: #f5f5f7;
 }
 
 @utility hide-scrollbar {
@@ -313,10 +389,7 @@
   }
 }
 
-@utility hot-deals-timer {
-  color: var(--color-warning);
-}
-
+/* Page gutter + max width. Applied by every route shell. */
 @utility pedie-container {
   margin-left: auto;
   margin-right: auto;
@@ -334,30 +407,114 @@
     max-width: 1280px;
   }
 }
-/* =========================================
-   5. BASE STYLES
-   ========================================= */
 
+/* ============================================================================
+   BASE
+   ============================================================================ */
+
+/* Default border and outline colour. LOAD-BEARING, do not delete.
+
+   Tailwind v4 defaults `border-color` to `currentColor`, so a bare `border`
+   utility draws in the TEXT colour — near-black in light, near-white in dark.
+   That is a harsh outline, not an edge, and it is why the migrated UI read as
+   "outlined": the drawer's own `border-l` measured `rgb(13 15 14)` in light and
+   `rgb(247 248 248)` in dark instead of `--color-border`.
+
+   The shadcn/coss `style` registry item ships exactly this rule
+   (`@layer base { * { @apply border-border outline-ring/50 } }`), and every coss
+   primitive is written assuming it — drawer, dialog, tooltip, menu, card, input
+   and select all use a bare `border`. We never install that item, because it
+   would also overwrite our palette and radius, so the rule has to live here.
+
+   `outline-color` takes `--color-ring` directly rather than coss's `ring/50`:
+   our ring token already carries its alpha (see the note in `@theme`), so
+   re-applying 50% would halve it twice. */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-border);
+    outline-color: var(--color-ring);
+  }
+}
+
+/* Icon defaults — the "one config" for BOTH icon libraries.
+
+   Two libraries ship in this app by policy, not by accident: our own code is
+   Tabler (`class="tabler-icon"`), while the vendored coss primitives in
+   `components/ui` keep the Lucide chrome they are published with
+   (`class="lucide"`). Fighting that would forfeit `--overwrite` on every future
+   install, so both classes are driven from here and the eventual consolidation
+   onto Tabler is tracked in the migration plan. MATCH BOTH — a rule that names
+   only one silently sizes half the icons in the app.
+
+   Mixing is safe because the two libraries are geometrically identical: both
+   default to a 24 grid, `viewBox "0 0 24 24"`, `fill none`,
+   `stroke currentColor`, `stroke-width 2` and round caps and joins. Only
+   Tabler's `*Filled` variants differ (`fill currentColor`, `stroke none`), and
+   that is a deliberate style choice rather than a library mismatch.
+
+   THE SIZE RULE IS GUARDED BY :not(). A plain `.tabler-icon { width: 1em }` in
+   `@layer base` does NOT lose to Tailwind's `size-*` utilities as you would
+   expect — measured, it won, rendering `h-[18px]` at 16px and `size-5` at 16px.
+   So instead of relying on layer order, the rule simply does not match when a
+   sizing utility is present. Same technique the Button base uses for its
+   `[&_svg]` rules.
+
+   1em (not the 24px both libraries default to) is what react-icons rendered
+   before the migration, so swapping libraries resizes nothing. Stroke weight
+   has no competing utility, so it is set unconditionally and is tunable here
+   alone — the global control `@tabler/icons-react` does not provide
+   (tabler/tabler-icons#1501 is still open). Lucide 1.28 does ship a
+   `LucideProvider`, but a single CSS rule already covers both libraries, so we
+   do not take on a React context for it. */
+@layer base {
+  .tabler-icon:not([class*="size-"]):not([class*="h-"]):not([class*="w-"]),
+  .lucide:not([class*="size-"]):not([class*="h-"]):not([class*="w-"]) {
+    width: 1em;
+    height: 1em;
+  }
+  .tabler-icon,
+  .lucide {
+    stroke-width: 2;
+  }
+}
+
+/* Tell the ENGINE which theme is active, not just our own components.
+
+   `color-scheme` is what the browser reads to paint the things we do not: the
+   scrollbars, the autofill background, the default form-control chrome, the
+   canvas behind an overscroll bounce. Without it a visitor in dark mode still
+   gets a white scrollbar and a yellow autofill — the app respects their
+   preference and the browser does not.
+
+   It is keyed to the SAME class next-themes toggles, so it can never disagree
+   with the palette. Setting it via `@media (prefers-color-scheme)` instead would
+   reintroduce the exact bug we just fixed: it would follow the OS even after the
+   visitor has explicitly chosen the other theme. */
+:root {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+}
+
+/* No colour transition here. It was added to soften the theme swap, but it made
+   the staggering worse rather than better: the body crossfaded over 200ms while
+   the 89 elements carrying their own `transition-colors`/`transition-all` ran on
+   six different durations, so the page changed in waves. The swap is now frozen
+   wholesale by next-themes' `disableTransitionOnChange` (see layout.tsx), which
+   only works if nothing re-introduces a transition the freeze does not cover. */
 body {
   background-color: var(--color-background);
-  color: var(--color-ink);
-  transition:
-    background-color 0.2s ease,
-    color 0.2s ease;
+  color: var(--color-foreground);
 }
 
-/* Footer accordion: always expanded on desktop */
-@media (min-width: 768px) {
-  .footer-accordion ul {
-    max-height: 500px !important;
-    overflow: visible !important;
-  }
-  .footer-accordion button {
-    pointer-events: none;
-  }
-}
-
-/* Reduced motion support */
+/* Reduced motion. Covers both layers of the motion split: CSS transitions on
+   primitive `data-state`, and content choreography from `src/lib/motion.ts`. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

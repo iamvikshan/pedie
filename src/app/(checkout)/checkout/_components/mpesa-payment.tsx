@@ -1,10 +1,10 @@
 "use client"
 
 import { Alert } from "@components/ui/alert"
-import { Button } from "@components/ui/button"
+import { Button } from "@/components/ui/button"
 import { LipaNaMpesaMark } from "@components/ui/brand-logos"
 import { formatPrice } from "@/lib/format"
-import { Input } from "@/components/ui/inputs/field"
+import { Input } from "@/components/ui/input"
 import { Spinner } from "@/app/_account/account/_components/spinner"
 import { formatPhoneForDaraja } from "@lib/payments/mpesa"
 import { submitOrder } from "@lib/actions/orders"
@@ -16,7 +16,8 @@ import {
 } from "@schemas/payment"
 import { useCallback, useEffect, useRef, useState } from "react"
 
-export type MpesaPaymentStatus =
+// INTENTIONAL: Transient local UI button state machine, not a database domain model.
+export type MpesaCheckoutPhase =
   | "idle"
   | "sending"
   | "polling"
@@ -32,13 +33,13 @@ export type MpesaPaymentProps = {
 }
 
 type MpesaCallbacks = {
-  setStatus: (s: MpesaPaymentStatus) => void
+  setStatus: (s: MpesaCheckoutPhase) => void
   setMessage: (m: string) => void
   onSuccess: (receiptNumber: string) => void
   onError?: ((error: string) => void) | undefined
 }
 
-function variantForStatus(status: MpesaPaymentStatus) {
+function variantForStatus(status: MpesaCheckoutPhase) {
   if (status === "success") return "success" as const
   if (status === "failed") return "error" as const
   return "info" as const
@@ -80,7 +81,7 @@ export function MpesaPayment({
   onError,
 }: MpesaPaymentProps) {
   const [phone, setPhone] = useState(initialPhone ?? "")
-  const [status, setStatus] = useState<MpesaPaymentStatus>("idle")
+  const [status, setStatus] = useState<MpesaCheckoutPhase>("idle")
   const [message, setMessage] = useState("")
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const checkoutIdRef = useRef<string>("")
@@ -101,8 +102,6 @@ export function MpesaPayment({
     setMessage("Confirming your order...")
 
     try {
-      // Freeze-on-pay: the order stayed an editable bag until now. Freeze it to
-      // payment_due (idempotent) right before initiating the gateway.
       const freeze = await submitOrder(order_id)
       if (!freeze.success) {
         setStatus("failed")
@@ -131,7 +130,6 @@ export function MpesaPayment({
       setStatus("polling")
       setMessage("Check your phone and enter your M-Pesa PIN...")
 
-      // Poll for status every 5 seconds, max 12 times (60s)
       let attempts = 0
       pollRef.current = setInterval(() => {
         void (async () => {
@@ -165,7 +163,6 @@ export function MpesaPayment({
               onError,
             })
           } catch (error) {
-            // INTENTIONAL: transient status failures are retried until the poll limit.
             console.warn("M-Pesa status poll failed", {
               error,
               context: {
@@ -177,6 +174,14 @@ export function MpesaPayment({
         })()
       }, 5000)
     } catch (error) {
+      console.error({
+        error,
+        context: {
+          function: "MpesaPayment.handlePay",
+          order_id,
+          condition: "mpesa STK push error",
+        },
+      })
       setStatus("failed")
       setMessage(error instanceof Error ? error.message : "Payment failed")
       onError?.(error instanceof Error ? error.message : "Payment failed")
@@ -197,11 +202,11 @@ export function MpesaPayment({
   const messageVariant = variantForStatus(status)
 
   return (
-    <div className='space-y-4'>
+    <div className='flex flex-col gap-4'>
       <div>
         <label
           htmlFor='mpesa-phone'
-          className='block text-sm font-medium text-ink-muted mb-1'
+          className='block text-sm font-medium text-muted-foreground mb-1'
         >
           M-Pesa Phone Number
         </label>
@@ -228,9 +233,9 @@ export function MpesaPayment({
       )}
 
       <Button
-        variant='inverse'
-        className='h-14 w-full'
+        type='button'
         onClick={handlePayClick}
+        loading={status === "sending"}
         disabled={
           status === "sending" || status === "polling" || status === "success"
         }
@@ -239,6 +244,7 @@ export function MpesaPayment({
             ? `Pay ${formatPrice(amount)} with M-Pesa`
             : undefined
         }
+        className='h-14 w-full bg-brand-mpesa hover:bg-brand-mpesa/90 text-white font-bold rounded-2xl'
       >
         {status === "sending" ? (
           "Sending…"

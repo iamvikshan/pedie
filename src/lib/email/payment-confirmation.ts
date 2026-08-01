@@ -7,7 +7,7 @@ import {
   sendPaymentConfirmation,
 } from "@lib/email/send"
 import { createAdminClient } from "@lib/supabase/admin"
-import { formatUserName } from "@lib/utils/user"
+import { formatUserName } from "@utils/user"
 import type { PublicOrdersRow } from "@schemas/supazod"
 
 type PaymentEmailOrder = Pick<

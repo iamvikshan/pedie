@@ -33,7 +33,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       <div className='w-full pedie-container py-16'>
         <div className='flex flex-col items-center justify-center text-center'>
           <svg
-            className='w-20 h-20 text-ink-muted mb-6'
+            className='w-20 h-20 text-muted-foreground mb-6'
             fill='none'
             stroke='currentColor'
             viewBox='0 0 24 24'
@@ -45,10 +45,10 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
               d='M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z'
             />
           </svg>
-          <h1 className='text-2xl font-bold text-ink mb-2'>
+          <h1 className='text-2xl font-bold text-foreground mb-2'>
             Search for refurbished devices
           </h1>
-          <p className='text-ink-muted max-w-md'>
+          <p className='text-muted-foreground max-w-md'>
             Find the best deals on quality refurbished phones, tablets, and
             more.
           </p>

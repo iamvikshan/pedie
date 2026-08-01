@@ -87,7 +87,7 @@ beforeAll(async () => {
   await mock.module("@lib/actions/order-claim", () => ({
     claimGuestOrders: mock(() => Promise.resolve({ success: true })),
   }))
-  await mock.module("@lib/order-ownership.server", () => ({
+  await mock.module("@helpers/orderOwnership.server", () => ({
     resolveOrderCaller: mock(() =>
       Promise.resolve({ userId: null, sessionId: null }),
     ),

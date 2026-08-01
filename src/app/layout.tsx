@@ -1,4 +1,4 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { Inter, Plus_Jakarta_Sans } from "next/font/google"
 import "./globals.css"
 import { AuthProvider } from "@/providers/auth-provider"
@@ -22,6 +22,30 @@ const plusJakarta = Plus_Jakarta_Sans({
 })
 
 const isIndexable = isIndexableEnvironment(CURRENT_ENV)
+
+/**
+ * The `dangerouslySetInnerHTML` payload, built outside JSX so the object
+ * identity is stable across renders.
+ */
+function jsonLdHtml(jsonLd: Record<string, unknown>): { __html: string } {
+  return { __html: safeJsonLd(jsonLd) }
+}
+
+/**
+ * Mobile browser chrome (the address bar) is painted by the OS, so it only
+ * follows a `theme-color` hint. These use `prefers-color-scheme` rather than our
+ * class because the browser reads them before any script runs — an explicit
+ * in-app choice is honoured by the page itself, while this keeps the surrounding
+ * chrome from flashing white behind a dark first paint.
+ *
+ * Values track --color-background in globals.css.
+ */
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
+  ],
+}
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -55,21 +79,37 @@ export default async function RootLayout({
     <html lang='en' suppressHydrationWarning>
       <head>
         {seoJsonLd && (
+          // Hoisted so the prop object is not rebuilt on every render.
           <script
             type='application/ld+json'
-            dangerouslySetInnerHTML={{
-              __html: safeJsonLd(seoJsonLd),
-            }}
+            dangerouslySetInnerHTML={jsonLdHtml(seoJsonLd)}
           />
         )}
       </head>
       <body
-        className={`${inter.variable} ${plusJakarta.variable} antialiased bg-background text-ink min-h-screen flex flex-col overflow-x-hidden`}
+        className={`${inter.variable} ${plusJakarta.variable} antialiased bg-background text-foreground min-h-screen flex flex-col overflow-x-hidden`}
       >
+        {/* THEME SWAP, and why each prop is here.
+
+            `disableTransitionOnChange` is the fix for the staggered swap. 89
+            elements in this app animate colour (`transition-colors` x56,
+            `transition-all` x31) across six different durations — 100ms through
+            500ms — so flipping the theme used to repaint the page one component
+            at a time, like a street losing power building by building. The prop
+            injects `* { transition: none !important }` for the swap frame and
+            removes it after, so every surface changes on the same tick.
+
+            `defaultTheme='system'` + `enableSystem` addresses the flash it was
+            worth working around: with the old `defaultTheme='light'` and system
+            detection OFF, a visitor who prefers dark was SERVED light — not
+            briefly, permanently. next-themes resolves the preference in a
+            blocking inline script before first paint, so honouring the system
+            is what removes the flash, rather than smoothing it over after. */}
         <ThemeProvider
           attribute='class'
-          defaultTheme='light'
-          enableSystem={false}
+          defaultTheme='system'
+          enableSystem
+          disableTransitionOnChange
         >
           <AuthProvider>{children}</AuthProvider>
         </ThemeProvider>

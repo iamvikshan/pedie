@@ -32,7 +32,19 @@
       "@/*": ["./src/*"],
       "@app-types/*": ["./types/*"],
       "@schemas/*": ["./src/schemas/*"],
+      // Bare mapping beside the wildcard because components.json declares
+      // `"lib": "@lib"`. The shadcn CLI cannot resolve a bare path alias and
+      // silently creates a literal `./@lib/` directory instead — the same trap
+      // that produced `./@components/` and `./@hooks/` before those two gained
+      // their own bare mappings below. Unfired only because no installed
+      // registry item has resolved the `lib` alias yet.
+      "@lib": ["./src/lib"],
       "@lib/*": ["./src/lib/*"],
+      "@helpers/*": ["./src/lib/helpers/*"],
+      "@utils/*": ["./src/utils/*"],
+      "@hooks": ["./src/hooks"],
+      "@hooks/*": ["./src/hooks/*"],
+      "@components": ["./src/components"],
       "@components/*": ["./src/components/*"],
       "@data/*": ["./src/lib/data/*"],
       "@tests/*": ["./tests/*"]
@@ -51,5 +63,10 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
   ],
-  "exclude": ["node_modules"]
+  "exclude": [
+    "node_modules",
+    ".next",
+    "src/app/_account",
+    "src/app/(store)/account/**"
+  ]
 }

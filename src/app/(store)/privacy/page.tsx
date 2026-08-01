@@ -9,12 +9,14 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <div className='w-full max-w-3xl mx-auto px-4 py-12'>
-      <h1 className='text-3xl font-bold text-ink mb-8'>Privacy Policy</h1>
-      <p className='text-ink-muted mb-4'>Last updated: February 2026</p>
+      <h1 className='text-3xl font-bold text-foreground mb-8'>
+        Privacy Policy
+      </h1>
+      <p className='text-muted-foreground mb-4'>Last updated: February 2026</p>
 
-      <div className='space-y-8 text-ink-muted'>
+      <div className='space-y-8 text-muted-foreground'>
         <section>
-          <h2 className='text-xl font-semibold text-ink mb-3'>
+          <h2 className='text-xl font-semibold text-foreground mb-3'>
             1. Information We Collect
           </h2>
           <p>When you use Pedie Tech, we may collect:</p>
@@ -30,7 +32,7 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className='text-xl font-semibold text-ink mb-3'>
+          <h2 className='text-xl font-semibold text-foreground mb-3'>
             2. How We Use Your Information
           </h2>
           <ul className='list-disc pl-6 space-y-1'>
@@ -43,7 +45,7 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className='text-xl font-semibold text-ink mb-3'>
+          <h2 className='text-xl font-semibold text-foreground mb-3'>
             3. Data Sharing
           </h2>
           <p>
@@ -63,7 +65,7 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className='text-xl font-semibold text-ink mb-3'>
+          <h2 className='text-xl font-semibold text-foreground mb-3'>
             4. Data Security
           </h2>
           <p>
@@ -74,7 +76,7 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className='text-xl font-semibold text-ink mb-3'>
+          <h2 className='text-xl font-semibold text-foreground mb-3'>
             5. Your Rights
           </h2>
           <p>
@@ -90,7 +92,9 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className='text-xl font-semibold text-ink mb-3'>6. Cookies</h2>
+          <h2 className='text-xl font-semibold text-foreground mb-3'>
+            6. Cookies
+          </h2>
           <p>
             We use essential cookies for authentication and session management.
             No third-party tracking cookies are used without your consent.
@@ -98,10 +102,12 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className='text-xl font-semibold text-ink mb-3'>7. Contact Us</h2>
+          <h2 className='text-xl font-semibold text-foreground mb-3'>
+            7. Contact Us
+          </h2>
           <p>For privacy-related inquiries, contact us at:</p>
           <p className='mt-2'>
-            <strong className='text-ink'>Email:</strong> hello@pedie.tech
+            <strong className='text-foreground'>Email:</strong> hello@pedie.tech
           </p>
         </section>
       </div>

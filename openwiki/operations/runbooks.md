@@ -148,8 +148,7 @@ Validate typing definitions:
 bun run check
 ```
 
-This runs `oxlint` constraints and executes type diagnostics via
-`tsconfig.dev.json`.
+This runs `oxlint` constraints and executes type diagnostics.
 
 ### 3. Unit and Integration Tests
 
