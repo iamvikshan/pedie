@@ -164,8 +164,11 @@
     // oxlint's filename-case cannot distinguish by extension in one rule,
     // so the top-level rule permits BOTH, and the convention is enforced per
     // extension via two overrides below (search for "filename-case" to find
-    // them). The top-level rule still catches PascalCase and SCREAMING_SNAKE
-    // here — those are wrong for both extensions.
+    // them). The per-extension overrides replace this rule for .ts/.tsx, so
+    // the error level here only gates non-ts/tsx files (.mjs, .js, etc.).
+    // The 20 pre-existing violations (9 kebab .ts, 6 PascalCase email .tsx,
+    // 5 colocated tests of the same) are warn at the override level, not
+    // error — deliberate deferred debt; flip when the renames land.
     "unicorn/filename-case": [
       "error",
       {

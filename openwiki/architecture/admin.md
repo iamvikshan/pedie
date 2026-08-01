@@ -116,16 +116,16 @@ catalog/profile RLS.** The `/elpida` order views are `security_invoker`, so
 their joins run under the staff caller's RLS. Critical display columns are
 therefore sourced from immutable, staff-readable data: `vw_order_items`
 COALESCEs the order-item snapshot (`order_items.product_name` /
-`order_items.sku`, migration `20260724180000`) BEFORE the live catalog, so
-name + SKU resolve even for delisted offers (`offers_public_read` needs active +
-in-stock — verified on eph: 0 generic-fallback names / 0 null SKUs across 18
-delisted-offer line items for a staff reader); `vw_order_receipts` COALESCEs
-customer email/name/phone from the order's own contact columns before
-`profiles`. Only cosmetic, join-only extras (`offer_images`,
-`customer_avatar_url`) can be null for staff on delisted/absent rows —
-intentional; do NOT grant broad catalog/profile RLS to resolve a thumbnail. New
-admin views MUST follow this: snapshot or order-column the data the UI must
-show; never depend on live catalog RLS for it.
+`order_items.sku`, migrations `20260724180000` + `20260801050000`) BEFORE the
+live catalog, so name + SKU resolve even for delisted offers
+(`offers_public_read` needs active + in-stock — verified on eph: 0
+generic-fallback names / 0 null SKUs across 18 delisted-offer line items for a
+staff reader); `vw_order_receipts` COALESCEs customer email/name/phone from the
+order's own contact columns before `profiles`. Only cosmetic, join-only extras
+(`offer_images`, `customer_avatar_url`) can be null for staff on delisted/absent
+rows — intentional; do NOT grant broad catalog/profile RLS to resolve a
+thumbnail. New admin views MUST follow this: snapshot or order-column the data
+the UI must show; never depend on live catalog RLS for it.
 
 **2026-07-26 — Doc model (hand-authored vs generated).** This doc (`admin.md`)
 and `ROADMAP.md` are **hand-authored, living** references — edited **in place**

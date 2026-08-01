@@ -579,11 +579,11 @@ export type Database = {
         Row: {
           created_at: string
           id: string
-          listing_sku: string | null
           offer_id: string
           order_id: string
           product_name: string | null
           quantity: number
+          sku: string | null
           total_price: number | null
           unit_price: number
           updated_at: string
@@ -591,11 +591,11 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
-          listing_sku?: string | null
           offer_id: string
           order_id: string
           product_name?: string | null
           quantity: number
+          sku?: string | null
           total_price?: number | null
           unit_price?: number
           updated_at?: string
@@ -603,11 +603,11 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
-          listing_sku?: string | null
           offer_id?: string
           order_id?: string
           product_name?: string | null
           quantity?: number
+          sku?: string | null
           total_price?: number | null
           unit_price?: number
           updated_at?: string

@@ -69,16 +69,20 @@ export function ContactForm({
   }, [])
 
   const autoSave = useCallback(async () => {
-    const isEmailValid =
-      contactSchema.shape.contact_email.safeParse(email).success
-    const isPhoneValid =
-      contactSchema.shape.contact_phone.safeParse(phone).success
-    if (!isEmailValid || !isPhoneValid) return
+    const emailResult = contactSchema.shape.contact_email.safeParse(email)
+    const phoneResult = contactSchema.shape.contact_phone.safeParse(phone)
+    if (!emailResult.success || !phoneResult.success) return
+
+    // Use the PARSED phone, not the raw input. The schema preprocesses
+    // "0712 345 678" / "+254 712 345 678" into the canonical "254712345678"
+    // the server action validates against. Without this, a shopper passes
+    // client validation and then hits the server's stricter regex.
+    const normalizedPhone = phoneResult.data
 
     setSaveStatus("saving")
     setErrorMessage(null)
     try {
-      const res = await updateDraftContact(orderId, email, phone)
+      const res = await updateDraftContact(orderId, email, normalizedPhone)
       if (res.success) {
         setSaveStatus("success")
       } else {
@@ -134,10 +138,16 @@ export function ContactForm({
       const phoneOk = validatePhone(phone)
       if (!emailOk || !phoneOk) return
 
+      // Same normalisation as autoSave — submit the canonical form, not the
+      // raw input the shopper typed.
+      const phoneResult = contactSchema.shape.contact_phone.safeParse(phone)
+      if (!phoneResult.success) return
+      const normalizedPhone = phoneResult.data
+
       setIsSaving(true)
       setErrorMessage(null)
       try {
-        const res = await updateDraftContact(orderId, email, phone)
+        const res = await updateDraftContact(orderId, email, normalizedPhone)
         if (res.success) {
           onSuccess?.()
         } else {
