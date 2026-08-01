@@ -9,3 +9,6 @@ description: "Files and subdirectories in Operations."
 - [Operations and Development Runbooks](runbooks.md) - Detailed walkthroughs for
   local database syncs, M-Pesa/PayPal integration testing, checkout state
   machines, and testing boundaries.
+- [Database CLI and Migration Consolidation](database-cli.md) - Planned
+  replacement for `scripts/supabase.sh`, the milestone squash workflow, and the
+  top-level DML a schema dump cannot carry.

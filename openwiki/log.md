@@ -6,6 +6,52 @@ description:
 tags: [log, audit, ingestion, maintenance]
 ---
 
+**TL;DR** — strictly reverse-chronological. Prepend each new
+`## [YYYY-MM-DD] <kind> | <topic>` block directly below this line; never append
+to the bottom. Post-task validation output (test counts, gate runs) belongs in
+`.gossip/*_REPORT.md`, not here. This log records decisions and edits.
+
+## [2026-08-01] ingest | database CLI designed; suppressions must name their error
+
+**`openwiki/operations/database-cli.md` added.** Designs the replacement for
+`scripts/supabase.sh` and records two facts verified against the installed CLI
+rather than assumed. First, `migration squash`, `db dump` and `migration repair`
+all accept `--db-url`, so milestone consolidation needs no Docker stack and no
+link-and-unlink dance between eph and prod; context becomes per-invocation.
+Second, what squash actually drops is **top-level DML**, measured at exactly 2
+statements across the current 16 migrations, both in `admin_rbac`, being the
+`role_permissions` matrix and the `role_landing` map. Losing them yields a
+database where every staff permission check returns false. The 23 other DML
+statements sit inside `CREATE FUNCTION` bodies and survive, because they are
+part of the definition. Regex idempotency injection, the earlier proposal, was
+solving a different problem.
+
+**Suppressions now name what they suppress**
+(`pedie/require-scoped-suppression`, AGENTS.md §Strict Anti-Patterns). AGENTS.md
+banned `@ts-expect-error` outright while `.oxlintrc.jsonc` set `ban-ts-comment`
+to `allow-with-description`; a rule nobody enforces is a rule that gets routed
+around. The gap let a load-bearing directive be deleted as unused once its
+reported code drifted from `TS2445` to `TS2379`, taking the build red. Three
+requirements now: the exact error code or rule name, one line of scope rather
+than a whole file, and an adjacent `INTENTIONAL:` explainer.
+
+**Generated files are linted and typechecked.** `types/supabase.ts` and
+`src/schemas/supazod.ts` opened with a blanket `eslint-disable` plus
+`@ts-nocheck`, which also switched off the rule that reports suppressions, so
+the files most likely to hide a violation were the ones nothing could report on.
+They were hiding almost nothing: 119 of 120 findings shared one root cause, the
+recursive `jsonSchema` being uninferable (`TS7022`), whose `any` cascaded
+through every schema embedding it. One annotation cleared them, using the
+structural `Json` from `types/supabase.ts`, since supazod's own
+`Json = z.infer<typeof jsonSchema>` is circular by construction. Both generators
+reproduce this now, and `lint-staged` no longer skips `src/components`.
+
+**Order totals resolve in the view.** `vw_bag_totals` gained `total`. Checkout
+rendered `gateway_amount`, a USD gateway payload, through a formatter that
+prefixes KES, showing roughly 1/130th of the real figure; the bag drawer
+separately showed pre-discount `subtotal`. Three surfaces, three notions of a
+total, and the UI may not compute prices.
+
 ## [2026-07-31] ingest | ui migration reverted and restarted; imposters banned
 
 **The first coss attempt was reverted (`f4aa202`).** It landed the primitives
