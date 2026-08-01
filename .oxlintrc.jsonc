@@ -370,6 +370,47 @@
     // clients support neither our primitives nor CSS custom properties, so its
     // literal styling is correct, not an imposter.
     {
+      // The supazod generator opens with a deliberate CommonJS interop shim: it
+      // resolves ts-to-zod's bundled compiler and patches `require.cache` so
+      // `typescript` resolves to it, because ts-to-zod expects an older
+      // SyntaxKind. `require.cache` has no ESM expression, and the modules it
+      // pulls are untyped, so these four rules cannot be satisfied by writing
+      // better code — only by deleting the shim, which breaks the regen.
+      //
+      // Named rather than blanket. The file previously opened with
+      // `/* eslint-disable */`, which switched off roughly two hundred rules,
+      // including the one that reports suppressions, on a HAND-WRITTEN file.
+      // Everything not listed here is still enforced.
+      //
+      // The real fix is to move the shim into a `.cjs` module where `require`
+      // is native and let this file be plain ESM. Worth doing; not worth
+      // bundling into an unrelated change.
+      "files": ["**/scripts/supazod.ts"],
+      "rules": {
+        "unicorn/prefer-module": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-call": "off",
+      },
+    },
+    {
+      // Generated files are LINTED AND TYPECHECKED like everything else. They
+      // used to open with `/* eslint-disable */` and `@ts-nocheck`, which is
+      // the most attractive hiding place in the repo: a blanket disable also
+      // switches off pedie/require-scoped-suppression, so nothing can report
+      // what is being hidden.
+      //
+      // Measured after annotating the recursive jsonSchema (see
+      // scripts/supazod.ts), the two files drew 120 findings between them. 119
+      // were the `any` cascade from that one missing annotation. This is the
+      // remaining one: a `never` in upstream's own generic defaults, in output
+      // we do not author. One rule, one path, named where review can see it.
+      "files": ["**/types/supabase.ts"],
+      "rules": {
+        "typescript/no-redundant-type-constituents": "off",
+      },
+    },
+    {
       "files": ["**/src/components/ui/**", "**/src/emails/**"],
       "rules": {
         "pedie/no-native-disclosure": "off",
