@@ -3,7 +3,7 @@
 import { useDismiss } from "@/hooks/useDismiss"
 import { useToastStore } from "@/store/toastStore"
 import type { PublicProfilesRow } from "@schemas/supazod"
-import { GlassDock } from "@components/ui/glass-dock"
+import { GlassDock } from "./glass-dock"
 import { Identicon } from "@components/ui/identicon"
 import { ThemeToggle } from "@components/ui/theme-toggle"
 import { popoverVariants, springTransition } from "@lib/motion"
