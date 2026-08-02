@@ -115,6 +115,28 @@ export function Carousel({
     setIsPlaying(p => !p)
   }, [])
 
+  /**
+   * Hold the slideshow while the visitor is engaging with it, by pointer or by
+   * keyboard, and only resume if WE were the ones who paused it. `wasPlaying`
+   * is what keeps a manual pause sticky: without it, leaving the carousel
+   * would restart a slideshow the visitor deliberately stopped.
+   */
+  const wasAutoPaused = useRef(false)
+
+  const pause = useCallback(() => {
+    if (canAutoplay && isPlaying) {
+      wasAutoPaused.current = true
+      setIsPlaying(false)
+    }
+  }, [canAutoplay, isPlaying])
+
+  const resume = useCallback(() => {
+    if (wasAutoPaused.current) {
+      wasAutoPaused.current = false
+      setIsPlaying(true)
+    }
+  }, [])
+
   // Scroll is the source of truth: whichever slide is nearest the track's left
   // edge IS the active one, however it got there.
   useEffect(() => {
@@ -171,9 +193,22 @@ export function Carousel({
 
   return (
     <CarouselContext.Provider value={value}>
+      {/* Pause/resume lives HERE, on the root, not on the track.
+
+          It used to sit on `CarouselTrack`, which pauses while the pointer is
+          over the slides. But controls float OUTSIDE the track — the hero's
+          island is a sibling — so moving the pointer from the artwork onto a
+          control fired `pointerleave` on the track and resumed autoplay just
+          as the visitor was aiming at it, and keyboard focus on those controls
+          never paused it at all. The root wraps the track and the controls, so
+          engaging with either holds the slideshow still. */}
       <section
         aria-roledescription='carousel'
         aria-label={label}
+        onPointerEnter={pause}
+        onPointerLeave={resume}
+        onFocusCapture={pause}
+        onBlurCapture={resume}
         className={cn("relative", className)}
         data-slot='carousel'
       >
@@ -183,11 +218,7 @@ export function Carousel({
   )
 }
 
-/**
- * The scrolling track. Autoplay pauses while a pointer is over it or focus is
- * inside — otherwise the slide changes under the visitor mid-read, or moves the
- * control they were about to press.
- */
+/** The scrolling track. Autoplay pausing is handled by the root, not here. */
 export function CarouselTrack({
   children,
   className,
@@ -195,32 +226,19 @@ export function CarouselTrack({
   children: React.ReactNode
   className?: string
 }) {
-  const { trackRef, isPlaying, togglePlaying, canAutoplay } = useCarousel()
-  const wasPlaying = useRef(false)
-
-  const pause = useCallback(() => {
-    if (canAutoplay && isPlaying) {
-      wasPlaying.current = true
-      togglePlaying()
-    }
-  }, [canAutoplay, isPlaying, togglePlaying])
-
-  const resume = useCallback(() => {
-    if (wasPlaying.current) {
-      wasPlaying.current = false
-      togglePlaying()
-    }
-  }, [togglePlaying])
+  const { trackRef } = useCarousel()
 
   return (
     <div
       ref={trackRef}
-      onPointerEnter={pause}
-      onPointerLeave={resume}
-      onFocusCapture={pause}
-      onBlurCapture={resume}
       className={cn(
         "flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain hide-scrollbar",
+        // The transition. Scroll-snap moves the track, so smooth scrolling IS
+        // the slide animation — there is nothing to choreograph on top, and
+        // layering `motion` over it would fight the scroll position the index
+        // is read from. `motion-reduce:scroll-auto` makes the jump instant for
+        // a visitor who asked for less movement.
+        "scroll-smooth motion-reduce:scroll-auto",
         className,
       )}
       data-slot='carousel-track'

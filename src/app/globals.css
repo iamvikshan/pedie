@@ -135,13 +135,23 @@
   --color-badge-acceptable: #d97706;
   --color-badge-for-parts: #64748b;
 
-  /* ── Translucent surface (the PillDock material) ───────────────────────────
-     Kept deliberately. Floating chrome that lets content read through it is a
-     real pattern here — the hero carousel controls and the account tabs dock.
-     It is consumed by ONE particle, not sprayed as a utility family. */
+  /* ── Translucent surfaces ──────────────────────────────────────────────────
+     Floating chrome that lets content read through it. Glass is OVERLAY-ONLY:
+     anything sitting in the document flow uses a solid surface token.
+
+     `glass` follows the theme, for chrome floating over the PAGE.
+     `glass-inverse` deliberately does NOT, because it floats over PHOTOGRAPHY.
+     A scrim that flipped to white in light mode would vanish against a bright
+     image and take its white icons with it, so it is declared once here and
+     never overridden in `.dark`. That is the whole reason it exists as its own
+     token rather than as literals at the call site. */
   --color-glass: rgb(255 255 255 / 0.7);
   --color-glass-border: rgb(255 255 255 / 0.2);
   --color-glass-hover: rgb(255 255 255 / 0.85);
+
+  --color-glass-inverse: rgb(13 15 14 / 0.55);
+  --color-glass-inverse-border: rgb(255 255 255 / 0.15);
+  --color-glass-inverse-foreground: #ffffff;
 
   /* ── Charts & sidebar ──────────────────────────────────────────────────── */
   --color-chart-1: #2ed13e;
@@ -375,11 +385,22 @@
 
 /* The translucent material. ONE utility, down from five (`glass`,
    `glass-search`, `glass-depth`, `glass-footer`, `glass-inverse` — three of
-   which had a single call-site each). Consumed by the PillDock particle. */
+   which had a single call-site each). Glass is overlay-only. */
 @utility glass {
   background: var(--color-glass);
   backdrop-filter: blur(24px) saturate(150%);
   border: 1px solid var(--color-glass-border);
+}
+
+/* The same material for chrome floating over imagery rather than over the
+   page. Theme-independent by design — see the token note above. Sets its own
+   foreground so everything inside reads against the scrim instead of against
+   the page theme, which is what left the hero chevrons dark-on-dark. */
+@utility glass-inverse {
+  background: var(--color-glass-inverse);
+  backdrop-filter: blur(24px) saturate(150%);
+  border: 1px solid var(--color-glass-inverse-border);
+  color: var(--color-glass-inverse-foreground);
 }
 
 @utility hide-scrollbar {
