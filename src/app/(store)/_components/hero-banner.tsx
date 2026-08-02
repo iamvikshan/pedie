@@ -65,16 +65,14 @@ function HeroControls() {
 
   return (
     <div className='absolute bottom-4 md:bottom-6 left-1/2 -translate-x-1/2 z-10'>
-      {/* Step controls sit at the CAPSULE'S EDGES with the status readouts
-          between them, which is where a hand expects them: the thing that
-          moves you is at the end you are reaching toward. Grouping both
-          arrows on one side made the pill read as a toolbar rather than a
-          transport.
+      {/* Step controls at the CAPSULE'S EDGES, indicator and pause between.
+          The thing that moves you belongs at the end you reach toward.
 
-          Colours come from `glass-inverse` on the island. Nothing here sets a
-          text colour — a `ghost` Button is `text-foreground`, near-black in
-          light mode, which is what made the chevrons invisible on the dark
-          capsule. */}
+          Colours come from `glass-inverse` on the island, which carries a
+          descendant selector that resets every child to `color: inherit`.
+          Without it, the ghost Button's `text-foreground` (near-black in light
+          mode) wins by specificity and the chevrons are invisible on the dark
+          capsule — the bug that survived two rounds of fixes. */}
       <ControlIsland>
         <CarouselPrev variant='ghost' size='icon-sm' />
 
