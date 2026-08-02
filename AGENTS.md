@@ -78,6 +78,9 @@ All task-level planning, auditing, and execution reporting take place inside
 - **Functions:** `camelCase`, `verbNoun` pattern, short and declarative (e.g.
   `getOffers`, `createBag`, `deleteOrder`). Verbose names like
   `getFilteredOrdersJson` are forbidden.
+- **React components:** `PascalCase`, including ones local to a file. JSX
+  resolves a lowercase tag to a DOM element, so `<stackTrack />` renders an
+  unknown HTML tag rather than the component — the case IS the call.
 - **Constants:** `UPPER_SNAKE_CASE`.
 - **Database objects:** `snake_case`.
 
@@ -387,6 +390,18 @@ existing patterns. No bulk rewrites.
   `any`, `as unknown`, or `@ts-ignore` is forbidden. Complaints are resolved by
   composing utility types from `src/schemas/supazod.ts` and validating via
   `<Schema>.safeParse()`.
+- **Comments describe the code that is here.** Never what it replaced, never
+  what was tried first, never what the old version did. Enforced by
+  `pedie/no-archaeology`. Such a note cannot be checked against anything, so it
+  rots silently and outlives every reader able to correct it — and naming a
+  discarded approach plants it, leaving the next person to hold two designs and
+  an agent to read the rejected one as live context. State the behaviour and the
+  constraint that produced it ("`last:snap-end` is required with peek: a
+  narrowed item cannot reach `snap-start` at maximum scroll"), not the history
+  ("this used to be `snap-start` and broke"). `openwiki/log.md` is the audit
+  trail for the change itself. This is the same instinct as taking no backward
+  compat, no aliases and no shims: if something should not exist, do not mention
+  it — say what should exist, and why.
 - **Suppressions name what they suppress.** A suppression is occasionally the
   honest answer, for a third-party type we do not control or a primitive we are
   scheduled to replace. It is never a way to make a complaint go away. Enforced
