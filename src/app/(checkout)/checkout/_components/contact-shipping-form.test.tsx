@@ -3,13 +3,9 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { ContactForm } from "./contact-form"
 import { ShippingForm } from "./shipping-form"
 
-const mockUpdateDraftContact = mock(() =>
-  Promise.resolve({ success: true }),
-)
+const mockUpdateDraftContact = mock(() => Promise.resolve({ success: true }))
 
-const mockUpdateDraftShipping = mock(() =>
-  Promise.resolve({ success: true }),
-)
+const mockUpdateDraftShipping = mock(() => Promise.resolve({ success: true }))
 
 void mock.module("@lib/actions/orders", () => ({
   updateDraftContact: mockUpdateDraftContact,

@@ -700,6 +700,53 @@ const NATIVE_IMPOSTER: Record<string, string> = {
     "Native dialog: use the Dialog primitive so focus trapping, stacking and the overlay come from one place.",
 }
 
+/**
+ * Chrome hidden at rest and revealed on hover, e.g.
+ * `opacity-0 … group-hover:opacity-100`, including the real-world responsive
+ * spelling `md:opacity-0 md:group-hover:opacity-100`.
+ *
+ * The lookbehind, not a `[\s:]` prefix: `classNameText` hands back the
+ * attribute's SOURCE TEXT (`className='opacity-0 …'`), so the character before
+ * the first class is a quote. Anchoring on whitespace-or-colon silently matched
+ * only the responsive form, where `md:` happened to supply the colon.
+ */
+const HIDDEN_AT_REST = /(?<![\w-])(?:opacity-0|invisible)\b/
+const REVEALED_ON_HOVER =
+  /(?:group-)?hover:(?:opacity-(?:100|9\d|8\d)|visible)\b/
+const REVEALED_ON_FOCUS = /focus(?:-within|-visible)?:(?:opacity-|visible)/
+
+const noHoverReveal = {
+  meta: {
+    docs: {
+      description:
+        "Chrome revealed on hover must also reveal on focus, or it hides focusable controls from keyboard users.",
+    },
+  },
+  create(context: Context) {
+    return {
+      JSXOpeningElement(node: JsxOpeningElementNode) {
+        // The hazard is a hidden FOCUSABLE descendant, and a self-closing
+        // element has none. A decorative hover glow (`<div className='opacity-0
+        // group-hover:opacity-100' />`, as in promise-card) is legitimate and
+        // must stay silent — flagging it was this rule's first over-match.
+        if (node.selfClosing === true) return
+
+        const cls = classNameText(node, context)
+        if (!cls) return
+        if (!HIDDEN_AT_REST.test(cls) || !REVEALED_ON_HOVER.test(cls)) return
+        // A focus escape hatch means the keyboard path was considered.
+        if (REVEALED_ON_FOCUS.test(cls)) return
+
+        context.report({
+          message:
+            "Hover-revealed chrome with no focus equivalent. `opacity-0` does not remove anything from the tab order, so any control inside stays focusable while being invisible — a keyboard user tabs into something they cannot see. This is how the hero pill hid its pause button, which WCAG 2.2.2 requires be available for autoplaying content. Add `focus-within:` (or `focus-visible:`) alongside the hover state, or keep the chrome visible and lower its emphasis instead. See openwiki/architecture/shadcn-migration.md.",
+          node,
+        })
+      },
+    }
+  },
+}
+
 const noNativeDisclosure = {
   meta: {
     docs: {
@@ -861,6 +908,7 @@ export default {
   meta: { name: "pedie" },
   rules: {
     "require-scoped-suppression": requireScopedSuppression,
+    "no-hover-reveal": noHoverReveal,
     "no-inline-motion": noInlineMotion,
     "no-ad-hoc-zod": noAdHocZod,
     "no-legacy-tokens": noLegacyTokens,

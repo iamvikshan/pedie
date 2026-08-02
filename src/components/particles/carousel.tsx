@@ -115,6 +115,28 @@ export function Carousel({
     setIsPlaying(p => !p)
   }, [])
 
+  /**
+   * Hold the slideshow while the visitor is engaging with it, by pointer or by
+   * keyboard, and only resume if WE were the ones who paused it. `wasPlaying`
+   * is what keeps a manual pause sticky: without it, leaving the carousel
+   * would restart a slideshow the visitor deliberately stopped.
+   */
+  const wasAutoPaused = useRef(false)
+
+  const pause = useCallback(() => {
+    if (canAutoplay && isPlaying) {
+      wasAutoPaused.current = true
+      setIsPlaying(false)
+    }
+  }, [canAutoplay, isPlaying])
+
+  const resume = useCallback(() => {
+    if (wasAutoPaused.current) {
+      wasAutoPaused.current = false
+      setIsPlaying(true)
+    }
+  }, [])
+
   // Scroll is the source of truth: whichever slide is nearest the track's left
   // edge IS the active one, however it got there.
   useEffect(() => {
@@ -169,11 +191,45 @@ export function Carousel({
     [index, count, goTo, next, prev, isPlaying, togglePlaying, canAutoplay],
   )
 
+  // Focus boundary check: only pause/resume when focus ENTERS or LEAVES the
+  // carousel, not when it moves between descendants.
+  //
+  // `onFocusCapture`/`onBlurCapture` fire on every internal transfer — tabbing
+  // from prev to pause fires blur then focus. The blur calls `resume()` (which
+  // has no stale state — its deps are `[]` and it reads only the ref). The
+  // trailing `pause()` then runs but sees `isPlaying === false` from the
+  // closure captured BEFORE the `resume` state batch settles, so it declines to
+  // re-pause, and the slideshow restarts. `onFocus`/`onBlur` with a
+  // `relatedTarget` boundary check avoids the problem entirely: they only fire
+  // when the counterpart is outside `currentTarget` (the section).
+  const handleFocus = useCallback(
+    (e: React.FocusEvent) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node)) pause()
+    },
+    [pause],
+  )
+
+  const handleBlur = useCallback(
+    (e: React.FocusEvent) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node)) resume()
+    },
+    [resume],
+  )
+
   return (
     <CarouselContext.Provider value={value}>
+      {/* INTENTIONAL: the carousel root needs pointer and focus handlers to
+          pause autoplay when the visitor engages with it. A section with
+          aria-roledescription=carousel is the WAI-ARIA carousel pattern, and
+          the events never make it focusable — they observe descendants. */}
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <section
         aria-roledescription='carousel'
         aria-label={label}
+        onPointerEnter={pause}
+        onPointerLeave={resume}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
         className={cn("relative", className)}
         data-slot='carousel'
       >
@@ -183,11 +239,7 @@ export function Carousel({
   )
 }
 
-/**
- * The scrolling track. Autoplay pauses while a pointer is over it or focus is
- * inside — otherwise the slide changes under the visitor mid-read, or moves the
- * control they were about to press.
- */
+/** The scrolling track. Autoplay pausing is handled by the root, not here. */
 export function CarouselTrack({
   children,
   className,
@@ -195,32 +247,19 @@ export function CarouselTrack({
   children: React.ReactNode
   className?: string
 }) {
-  const { trackRef, isPlaying, togglePlaying, canAutoplay } = useCarousel()
-  const wasPlaying = useRef(false)
-
-  const pause = useCallback(() => {
-    if (canAutoplay && isPlaying) {
-      wasPlaying.current = true
-      togglePlaying()
-    }
-  }, [canAutoplay, isPlaying, togglePlaying])
-
-  const resume = useCallback(() => {
-    if (wasPlaying.current) {
-      wasPlaying.current = false
-      togglePlaying()
-    }
-  }, [togglePlaying])
+  const { trackRef } = useCarousel()
 
   return (
     <div
       ref={trackRef}
-      onPointerEnter={pause}
-      onPointerLeave={resume}
-      onFocusCapture={pause}
-      onBlurCapture={resume}
       className={cn(
         "flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain hide-scrollbar",
+        // The transition. Scroll-snap moves the track, so smooth scrolling IS
+        // the slide animation — there is nothing to choreograph on top, and
+        // layering `motion` over it would fight the scroll position the index
+        // is read from. `motion-reduce:scroll-auto` makes the jump instant for
+        // a visitor who asked for less movement.
+        "scroll-smooth motion-reduce:scroll-auto",
         className,
       )}
       data-slot='carousel-track'

@@ -45,6 +45,7 @@ const RULES = {
   "pedie/no-stretched-button": "error",
   "pedie/no-button-as-container": "error",
   "pedie/require-scoped-suppression": "error",
+  "pedie/no-hover-reveal": "error",
 } as const
 
 /** Lints `source` with only the pedie rules on, returning the raw diagnostics. */
@@ -344,6 +345,59 @@ describe("pedie/no-native-disclosure", () => {
       `export const C = () => <Accordion><AccordionTrigger>More</AccordionTrigger></Accordion>`,
     )
     expect(hits(out, "no-native-disclosure")).toHaveLength(0)
+  })
+})
+
+describe("pedie/no-hover-reveal", () => {
+  const RULE = "no-hover-reveal"
+
+  it("flags chrome revealed on hover with no focus equivalent", async () => {
+    const out = await lint(
+      `export const C = () => <div className='opacity-0 group-hover:opacity-100'><button /></div>`,
+    )
+    expect(hits(out, RULE)).toHaveLength(1)
+  })
+
+  // The exact spelling the hero pill used.
+  it("flags the responsive form", async () => {
+    const out = await lint(
+      `export const C = () => <div className='md:opacity-0 md:group-hover:opacity-100'><button /></div>`,
+    )
+    expect(hits(out, RULE)).toHaveLength(1)
+  })
+
+  it("allows it when focus reveals it too", async () => {
+    const out = await lint(
+      `export const C = () => <div className='opacity-0 hover:opacity-100 focus-within:opacity-100'><button /></div>`,
+    )
+    expect(hits(out, RULE)).toHaveLength(0)
+  })
+
+  // The shape ControlIsland settled on: always present, merely quieter.
+  it("allows quiet-at-rest chrome that never fully hides", async () => {
+    const out = await lint(
+      `export const C = () => <div className='opacity-70 hover:opacity-100 focus-within:opacity-100'><button /></div>`,
+    )
+    expect(hits(out, RULE)).toHaveLength(0)
+  })
+
+  /**
+   * Regression: the first draft flagged `promise-card`'s decorative hover glow.
+   * A self-closing element cannot contain a focusable descendant, so there is
+   * nothing for a keyboard user to fall into and the reveal is legitimate.
+   */
+  it("allows a decorative self-closing hover glow", async () => {
+    const out = await lint(
+      `export const C = () => <div className='opacity-0 group-hover:opacity-100 blur-3xl' />`,
+    )
+    expect(hits(out, RULE)).toHaveLength(0)
+  })
+
+  it("ignores a hover effect that is not a reveal", async () => {
+    const out = await lint(
+      `export const C = () => <div className='bg-muted hover:bg-accent'><button /></div>`,
+    )
+    expect(hits(out, RULE)).toHaveLength(0)
   })
 })
 

@@ -10,7 +10,7 @@ import {
   IconSettings,
 } from "@tabler/icons-react"
 import { AnimatePresence, motion } from "motion/react"
-import { GlassDock, DockItem } from "@components/ui/glass-dock"
+import { GlassDock, DockItem } from "./glass-dock"
 import { createClient } from "@lib/supabase/client"
 
 export function SegmentedDock() {
