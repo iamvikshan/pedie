@@ -187,7 +187,7 @@ export function SiblingPicker({
             <CarouselPrev variant='ghost' size='icon-sm' />
             <CarouselTrack className='flex-1'>
               {siblings.map(sibling => (
-                <CarouselItem key={sibling.offer_id} className='w-full'>
+                <CarouselItem key={sibling.offer_id} peek>
                   <SiblingCard current={sibling} productName={productName} />
                 </CarouselItem>
               ))}
