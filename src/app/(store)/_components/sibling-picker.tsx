@@ -35,9 +35,9 @@ type SiblingPickerProps = {
 
 /**
  * One unit. It used to own its own `AnimatePresence` swap, a `motion` drag with
- * hand-tuned elastic, and a `useSwipeCycler` hook to turn drag distance into an
- * index. The track is scroll-snap now, so the swipe is the platform's and this
- * is just a card.
+ * hand-tuned elastic, and a hook translating drag distance into an index. The
+ * track is scroll-snap now, so the swipe is the platform's and this is just a
+ * card.
  */
 function SiblingCard({ current, productName }: SiblingCardProps) {
   return (
