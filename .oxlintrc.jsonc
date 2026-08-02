@@ -204,6 +204,16 @@
     // get out from under `no-ad-hoc-zod`.
     "pedie/require-scoped-suppression": "error",
 
+    // Hover-revealed chrome that never reveals on focus. `opacity-0` leaves
+    // controls in the tab order, so a keyboard user tabs into things they
+    // cannot see — which is precisely how the hero pill hid its pause button,
+    // the control WCAG 2.2.2 requires for autoplaying content.
+    //
+    // This started as class-string assertions in a colocated test. Two
+    // reviewers correctly flagged that as the pattern AGENTS.md bans, so the
+    // guarantee moved here, where it covers every component instead of one.
+    "pedie/no-hover-reveal": "error",
+
     // Inline imposters: hand-rolled elements duplicating a primitive the store
     // already owns. components/ui and src/emails are exempted in `overrides`.
     //
