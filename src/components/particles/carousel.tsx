@@ -191,24 +191,43 @@ export function Carousel({
     [index, count, goTo, next, prev, isPlaying, togglePlaying, canAutoplay],
   )
 
+  // Focus boundary check: only pause/resume when focus ENTERS or LEAVES the
+  // carousel, not when it moves between descendants.
+  //
+  // `onFocusCapture`/`onBlurCapture` fire on every internal transfer — tabbing
+  // from prev to pause fires blur then focus, and the blur's `resume()` carries
+  // a stale closure for `isPlaying` from the render before the state batch
+  // settles, so it restarts the slideshow mid-interaction. `onFocus`/`onBlur`
+  // with a `relatedTarget` boundary check is the correct React pattern: only
+  // act when the counterpart is outside `currentTarget` (the section).
+  const handleFocus = useCallback(
+    (e: React.FocusEvent) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node)) pause()
+    },
+    [pause],
+  )
+
+  const handleBlur = useCallback(
+    (e: React.FocusEvent) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node)) resume()
+    },
+    [resume],
+  )
+
   return (
     <CarouselContext.Provider value={value}>
-      {/* Pause/resume lives HERE, on the root, not on the track.
-
-          It used to sit on `CarouselTrack`, which pauses while the pointer is
-          over the slides. But controls float OUTSIDE the track — the hero's
-          island is a sibling — so moving the pointer from the artwork onto a
-          control fired `pointerleave` on the track and resumed autoplay just
-          as the visitor was aiming at it, and keyboard focus on those controls
-          never paused it at all. The root wraps the track and the controls, so
-          engaging with either holds the slideshow still. */}
+      {/* INTENTIONAL: the carousel root needs pointer and focus handlers to
+          pause autoplay when the visitor engages with it. A section with
+          aria-roledescription=carousel is the WAI-ARIA carousel pattern, and
+          the events never make it focusable — they observe descendants. */}
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <section
         aria-roledescription='carousel'
         aria-label={label}
         onPointerEnter={pause}
         onPointerLeave={resume}
-        onFocusCapture={pause}
-        onBlurCapture={resume}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
         className={cn("relative", className)}
         data-slot='carousel'
       >

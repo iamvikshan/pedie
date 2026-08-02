@@ -44,11 +44,11 @@ export function ControlIsland({ children, className }: ControlIslandProps) {
     <div
       className={cn(
         "pointer-events-auto inline-flex items-center gap-1 rounded-full",
-        // `glass-inverse` carries the scrim, its border AND its foreground, so
-        // everything inside reads against the capsule rather than against the
-        // page theme. Buttons must not re-specify a colour: a `ghost` Button is
-        // `text-foreground`, which is near-black in light mode and is exactly
-        // what left the chevrons invisible on the dark pill.
+        // `glass-inverse` carries the scrim and its border. It also sets
+        // `color` for plain text, but a ghost Button's `text-foreground` wins
+        // by cascade (same specificity, later in Tailwind's utility output),
+        // so controls MUST carry `text-glass-inverse-foreground` explicitly.
+        // See hero-banner.tsx and the globals.css comment on glass-inverse.
         "glass-inverse px-2 py-1.5 shadow-lg",
         // Quiet at rest, full strength once the visitor engages by either
         // pointer or keyboard. `focus-within` is what makes the pause control
