@@ -11,6 +11,45 @@ tags: [log, audit, ingestion, maintenance]
 to the bottom. Post-task validation output (test counts, gate runs) belongs in
 `.gossip/*_REPORT.md`, not here. This log records decisions and edits.
 
+## [2026-08-02] rule | comments state what the code does today
+
+**`pedie/no-archaeology` added at error.** A comment describing code that is not
+in the tree cannot be checked against anything, so it rots silently and outlives
+every reader who could correct it. The sharper cost is that naming a discarded
+approach _plants_ it: the next person to open the file carries two designs
+instead of one, and an agent reading the file treats the rejected one as live
+context. This log is the audit trail for a change; the comment's job is the
+behaviour in front of you. Same reason we take no backward compat, no aliases,
+no shims.
+
+The rule is comment-prose matching, so the disambiguation is the whole design
+and is recorded here because it is the part that will be re-litigated. `used to`
+carries two senses: the past-habitual one always names a subject in front of it,
+so a lookbehind requires a word, backtick or quote immediately before, while the
+purpose sense either follows a copula ("is used to validate") or elides its
+subject at the head of a sentence or parenthetical ("Used to validate...",
+"(used to remove it)") — both excluded. `the old` and `the former` mark
+something superseded whatever follows them; `the previous` and `the original` do
+not, because a previous render and an original import are ordinary runtime
+nouns, so those two only fire on a NAMED thing (quoted, backticked or
+capitalised). Suppression directives are machine syntax and are skipped
+entirely. Five behavioural tests pin these boundaries against the real oxlint.
+
+**Cleared every site the rule found**, 30 across 22 files, including six in
+`globals.css`, three in `search-bar.tsx`, and four in the plugin's own
+documentation. `drawer-shell.tsx` additionally named a particle that does not
+exist. Lint error profile after the sweep is byte-identical to main.
+
+**`updateDraftContact` now parses with `contactSchema`.** It had declared its
+own email regex and its own Kenyan MSISDN regex, duplicating the schema the
+checkout form validates against — and the two disagreed, because the form runs
+the phone through `normalizeKenyanPhone` first, so `0712345678` and
+`+254712345678` passed there and were rejected by the action. One definition now
+serves both, and the normalized value is what reaches the column. The three
+order-id checks derive from `publicOrdersRowSchema.shape.id`, matching
+`@schemas/payment`; format is an early reject, not the security boundary, which
+stays with RLS and the SECURITY DEFINER RPCs.
+
 ## [2026-08-01] ingest | database CLI designed; suppressions must name their error
 
 **`openwiki/operations/database-cli.md` added.** Designs the replacement for
