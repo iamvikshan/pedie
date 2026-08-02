@@ -1,23 +1,9 @@
 import { describe, expect, mock, test } from "bun:test"
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, mockNextImage, render, screen } from "@tests/utils"
 import type { BagItemRow } from "./bag-drawer"
+import { ProductStack } from "./product-stack"
 
-/**
- * Mocks live in this one file. `mock.module` is process-global in `bun test`
- * and leaks across files, so a relative mock registered here would override the
- * real module elsewhere in the suite.
- */
-const StubImage = ({ src, alt }: { src: string; alt: string }) => (
-  // INTENTIONAL: a test double for next/image renders the bare element on
-  // purpose — the loader and LCP optimisation are exactly what is being
-  // stubbed out, so the rule does not apply to a fixture.
-  // eslint-disable-next-line next/no-img-element
-  <img src={src} alt={alt} />
-)
-
-void mock.module("next/image", () => ({ default: StubImage }))
-
-const { ProductStack } = await import("./product-stack")
+mockNextImage()
 
 function unit(id: string): BagItemRow {
   return {
@@ -72,23 +58,18 @@ describe("ProductStack", () => {
       screen.getByRole("region", { name: /3 units of iPhone 15 Pro Max/i }),
     ).toBeInTheDocument()
 
-    // The expand/collapse affordance is gone: the carousel IS the view, so
-    // there is nothing to expand and nothing to push the subtotal down.
+    // The carousel IS the view: there is nothing to expand, so nothing can
+    // push the subtotal down when the shopper inspects a unit.
     expect(screen.queryByText(/show 3 units/i)).toBeNull()
     expect(screen.queryByText(/collapse/i)).toBeNull()
   })
 
   /**
-   * Regression: the collapsed stack used to be a `Button` wrapping the whole
-   * card, with two absolutely-positioned ghost `div`s faking depth behind it.
-   * The Button base carries `whitespace-nowrap`, so a long product name could
-   * not wrap and overflowed the drawer, and the ghost layers mis-anchored
-   * against the collapsed height and painted over the subtotal.
-   *
-   * Every unit is now a real, simultaneously-rendered carousel item — the
-   * peeking neighbour is the stack cue, so nothing has to be faked.
+   * Every unit is a real, simultaneously-rendered carousel item. Scroll-snap
+   * keeps them all in the DOM, which is what keeps them reachable to assistive
+   * tech — a view that rendered only the active unit would not be.
    */
-  test("renders every unit for real rather than faking depth", () => {
+  test("renders every unit, not just the active one", () => {
     render(
       <ProductStack
         items={[unit("a"), unit("b"), unit("c")]}

@@ -45,17 +45,15 @@ const suggestionToName = (item: Suggestion) => item.name
 /**
  * Product search.
  *
- * This used to hand-roll a combobox: a roving `activeIndex`, its own
- * ArrowUp/ArrowDown/Enter/Escape switch, a `scrollIntoView` effect to keep the
- * active row visible, `aria-activedescendant`/`aria-expanded`/`aria-controls`
- * wired by hand, and a 200ms blur timeout with `onMouseDown` +
- * `preventDefault` so that clicking a suggestion beat the input's own blur.
- * Roughly 150 lines existed to reimplement what Base UI's Autocomplete does,
- * and the blur race in particular is the kind of thing that works until it
- * doesn't.
+ * Base UI's Autocomplete owns the combobox: the roving active option, the
+ * ArrowUp/ArrowDown/Enter/Escape handling, keeping the active row scrolled into
+ * view, the `aria-activedescendant`/`aria-expanded`/`aria-controls` wiring, and
+ * the pointer-down-before-blur ordering that lets a click on a suggestion land
+ * before the input blurs. That last one is a race, and a race is the kind of
+ * thing that works until it doesn't — which is exactly why it is not ours.
  *
- * Base UI owns all of that now. What stays ours is the part that is actually
- * ours: the debounced server query, the mobile collapse, and where a selection
+ * What stays ours is the part that is actually ours: the debounced server
+ * query, the mobile collapse, and where a selection
  * navigates to.
  */
 export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
@@ -141,8 +139,8 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
 
   // On narrow screens the field is collapsed to an icon, so the first click
   // expands it and focuses rather than falling through to the (still hidden)
-  // input. Typed against the INPUT element: the control used to be a separate
-  // submit button in an addon, and it is the input itself now.
+  // input. Typed against the INPUT element, which is the control here — there
+  // is no separate submit button to hang this off.
   const handleCollapsedClick = useCallback(
     (e: React.MouseEvent<HTMLInputElement>) => {
       if (!isExpanded) {
@@ -201,9 +199,9 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
           size='lg'
           className={cn(
             "rounded-full border border-border bg-card/80 backdrop-blur-xl transition-all duration-300",
-            // The collapse is a MOBILE affordance. Keeping `lg:max-w-lg` in
-            // both states stops the desktop field growing on focus — the
-            // expanded state used to drop the cap and jump to the full column.
+            // The collapse is a MOBILE affordance. `lg:max-w-lg` is applied in
+            // BOTH states so the desktop field cannot grow on focus: drop the
+            // cap from the expanded state and it jumps to the full column.
             "lg:w-full lg:max-w-lg",
             isExpanded ? "w-full" : "w-10",
           )}

@@ -117,9 +117,9 @@ export function Carousel({
 
   /**
    * Hold the slideshow while the visitor is engaging with it, by pointer or by
-   * keyboard, and only resume if WE were the ones who paused it. `wasPlaying`
-   * is what keeps a manual pause sticky: without it, leaving the carousel
-   * would restart a slideshow the visitor deliberately stopped.
+   * keyboard, and only resume if WE were the ones who paused it. This ref is
+   * what keeps a manual pause sticky: without it, leaving the carousel would
+   * restart a slideshow the visitor deliberately stopped.
    */
   const wasAutoPaused = useRef(false)
 
@@ -191,17 +191,14 @@ export function Carousel({
     [index, count, goTo, next, prev, isPlaying, togglePlaying, canAutoplay],
   )
 
-  // Focus boundary check: only pause/resume when focus ENTERS or LEAVES the
-  // carousel, not when it moves between descendants.
-  //
-  // `onFocusCapture`/`onBlurCapture` fire on every internal transfer — tabbing
-  // from prev to pause fires blur then focus. The blur calls `resume()` (which
-  // has no stale state — its deps are `[]` and it reads only the ref). The
-  // trailing `pause()` then runs but sees `isPlaying === false` from the
-  // closure captured BEFORE the `resume` state batch settles, so it declines to
-  // re-pause, and the slideshow restarts. `onFocus`/`onBlur` with a
-  // `relatedTarget` boundary check avoids the problem entirely: they only fire
-  // when the counterpart is outside `currentTarget` (the section).
+  // Only pause/resume when focus ENTERS or LEAVES the carousel, never when it
+  // moves between descendants. Tabbing from prev to pause is an internal
+  // transfer that fires blur then focus; handled naively it resumes the
+  // slideshow underneath a visitor who is still using the controls, because
+  // the trailing `pause()` reads `isPlaying` from a closure captured before the
+  // `resume` state batch settles and so declines to re-pause. Checking
+  // `relatedTarget` against `currentTarget` (the section) means the handlers
+  // only run on a real boundary crossing.
   const handleFocus = useCallback(
     (e: React.FocusEvent) => {
       if (!e.currentTarget.contains(e.relatedTarget as Node)) pause()
@@ -282,7 +279,7 @@ export function CarouselItem({
    * Peek is the strongest "there is more" affordance there is, because it is
    * CONTENT rather than a symbol: arrows and dots tell you more exists, a
    * visible card edge shows you what. In the pickers it doubles as the stack
-   * cue, which is why `product-stack` no longer fakes depth with ghost divs.
+   * cue, so depth never has to be faked behind the card.
    *
    * Full-bleed slides (the hero) leave this off — there is nothing beside a
    * slide to reveal.

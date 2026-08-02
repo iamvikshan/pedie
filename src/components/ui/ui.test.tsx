@@ -20,13 +20,12 @@ describe("Alert", () => {
     expect(screen.getByRole("alert")).toBeInTheDocument()
   })
 
-  // These four used to be four tests pinning exact opacities (`bg-success/15`,
-  // `text-success`). Adopting coss's Alert broke all four without a single real
-  // regression: the tints moved to /4 with a /32 border, and the tone colour
-  // moved onto the ICON (`[&>svg]:text-destructive`) so body copy keeps
-  // `foreground` and stays readable. Pinning the opacity tested coss's taste,
-  // not our contract. What matters is that each tone is distinct and reaches for
-  // its own colour family — assert that, and let upstream restyle freely.
+  // One test across four tones, asserting only that each reaches for its own
+  // colour family. Pinning exact opacities (`bg-success/15`, `text-success`)
+  // would test coss's taste rather than our contract: upstream is free to move
+  // a tint to /4 with a /32 border, or to put the tone colour on the ICON
+  // (`[&>svg]:text-destructive`) so body copy keeps `foreground`. None of that
+  // is a regression, and none of it should turn this file red.
   test("each tone is visually distinct and uses its own colour family", () => {
     const tones = {
       success: "success",

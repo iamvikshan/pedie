@@ -62,6 +62,36 @@ describe("Carousel", () => {
     expect(items[0]?.className).toContain("snap-start")
   })
 
+  /**
+   * Same justification as the scroll-snap tests above: a DOM test cannot
+   * exercise scroll behaviour, so the classes that produce it are the contract.
+   *
+   * `last:snap-end` is the load-bearing half. A narrowed item cannot reach
+   * `snap-start` at maximum scroll — it falls short by exactly the peek amount
+   * — so under `snap-mandatory` the browser refuses to rest there and the final
+   * item is unreachable. Drop it and nothing else in the suite notices.
+   */
+  test("peek narrows the item and keeps the last one reachable", () => {
+    const { container } = render(
+      <Carousel count={2} label='Peeking'>
+        <CarouselTrack>
+          <CarouselItem peek>A</CarouselItem>
+          <CarouselItem peek>B</CarouselItem>
+        </CarouselTrack>
+      </Carousel>,
+    )
+    const items = container.querySelectorAll('[data-slot="carousel-item"]')
+    expect(items[0]?.className).toContain("w-[88%]")
+    expect(items[0]?.className).toContain("last:snap-end")
+  })
+
+  test("without peek a slide fills the track", () => {
+    const { container } = render(<Fixture />)
+    const items = container.querySelectorAll('[data-slot="carousel-item"]')
+    expect(items[0]?.className).toContain("w-full")
+    expect(items[0]?.className).not.toContain("w-[88%]")
+  })
+
   test("next and prev move the index and wrap at both ends", () => {
     render(<Fixture count={3} />)
     expect(screen.getByRole("status")).toHaveTextContent("0/3")

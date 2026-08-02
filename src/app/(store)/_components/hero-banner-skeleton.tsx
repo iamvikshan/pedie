@@ -6,11 +6,10 @@ export function HeroBannerSkeleton() {
       className='relative h-[340px] w-full overflow-hidden rounded-3xl md:h-[420px]'
       aria-label='Loading featured deals...'
     >
-      {/* The banner plate. It used to be the `<output>` itself carrying
-          `bg-muted animate-pulse`, which meant the pulse also faded the glass
-          card and the nav pill stacked on top of it — chrome that is really
-          there, not a placeholder. Pulling the plate out as its own layer lets
-          it shimmer behind the composition instead of taking it along. */}
+      {/* The banner plate, its own layer rather than the `<output>` itself.
+          A pulse on the wrapper would carry the card and the pill stacked on
+          top of it — chrome that is really there, not a placeholder. As a layer
+          it shimmers BEHIND the composition instead of taking it along. */}
       <Skeleton className='absolute inset-0 rounded-3xl' />
 
       {/* The Pedie 2.0 glass content card */}

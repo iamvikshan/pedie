@@ -77,13 +77,13 @@ export function Pagination({ currentPage, totalPages }: PaginationProps) {
     handlePageChange(currentPage + 1)
   }, [currentPage, handlePageChange])
 
-  // BUG FIXED HERE, and it was a crash waiting to happen: this `useMemo` used to
-  // sit BELOW an `if (totalPages <= 1) return null`. React counts hooks per
-  // render, so a list narrowing from several pages to one — any filter or search
-  // that trims the results — changed the hook count and threw "Rendered more
-  // hooks than during the previous render". Every hook now runs before any early
-  // return. Nothing caught it: there is no react-hooks plugin in the lint config
-  // and the component had no test. It has one now.
+  // EVERY HOOK RUNS BEFORE ANY EARLY RETURN, and the ordering is load-bearing.
+  // React counts hooks per render, so a `useMemo` placed below the
+  // `if (totalPages <= 1) return null` further down makes the count depend on
+  // `totalPages`: a list narrowing from several pages to one — any filter or
+  // search that trims the results — then throws "Rendered more hooks than
+  // during the previous render". The lint config carries no react-hooks plugin,
+  // so `pagination.test.tsx` is what holds this.
   const pages = useMemo(
     () => pageList(currentPage, totalPages),
     [currentPage, totalPages],

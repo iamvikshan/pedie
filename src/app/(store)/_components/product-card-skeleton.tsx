@@ -6,10 +6,9 @@ export function ProductCardSkeleton() {
       className='flex h-full flex-col rounded-3xl border border-border/50 bg-card p-3 shadow-sm'
       aria-label='Loading product...'
     >
-      {/* `animate-pulse` used to sit on this card while the placeholder shapes
-          were static, so the real chrome — the border and the shadow — faded in
-          and out along with them. The card is a real surface; only the shapes
-          standing in for content should move. */}
+      {/* Only the shapes standing in for content pulse. The card is a real
+          surface, so `animate-pulse` on it would fade the chrome that is
+          genuinely there — the border and the shadow — in and out too. */}
 
       {/* Image plate, keeping the chip where the condition badge lands. */}
       <Skeleton className='relative mb-4 aspect-square w-full overflow-hidden rounded-2xl'>

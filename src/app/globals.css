@@ -18,14 +18,12 @@
 
 /* ============================================================================
    ONE TOKEN SET.
-   Collapsed 2026-07-31. Previously three palettes coexisted here — a legacy
-   storefront set, the unified contract, and an `.elpida` bridge scope — so
-   `--color-border` alone had four competing definitions and which one won was
-   CSS-order luck. There is now a single semantic set: light values in `@theme`,
-   dark overrides in `.dark`, no scopes.
+   A single semantic set: light values in `@theme`, dark overrides in `.dark`,
+   no scopes. Scoping is what this structure buys off — the moment a second
+   scope defines `--color-border`, which one wins is CSS-order luck.
 
-   Contract: DESIGN.md. Component code references semantic names or the ramps —
-   never raw hex, never a legacy `ink`/`surface` name (both are gone).
+   Contract: DESIGN.md. Component code references semantic names or the ramps,
+   never raw hex.
 
    NOT governed here: `src/emails/**`. react-email's <Tailwind> uses its own
    config and never reads this file, so the email palette lives in
@@ -104,12 +102,11 @@
      toast. Nothing upstream ever puts `-foreground` on a solid, so the two
      meanings never have to coexist.
 
-     Under the old on-solid reading these tokens were near-white/near-black,
-     which made every soft variant unreadable: white on an 8% red tint over
-     white in light mode, and `#06210a` on a 16% green tint over black in dark
-     mode. Soft badges, alerts and toasts rendered as blank chips. Rule: light
-     mode takes the 700 stop (darker than the fill), dark mode takes the 300
-     stop (brighter than the fill). No app code consumes these directly — only
+     Rule: light mode takes the 700 stop (darker than the fill), dark mode
+     takes the 300 stop (brighter than the fill), so the text always separates
+     from the tint behind it. A near-white or near-black value here would read
+     as a blank chip — white on an 8% red tint over white, `#06210a` on a 16%
+     green tint over black. No app code consumes these directly — only
      primitives do. */
   --color-destructive: #dc2626;
   --color-destructive-foreground: #b91c1c;
@@ -304,8 +301,7 @@
 /* ============================================================================
    DARK — true-black canvas with a real elevation ramp.
    The ramp is the contract, not a suggestion: a popover only ~5% off the canvas
-   is why toasts and dropdowns used to read as transparent, and a 5%-opacity
-   shadow cannot rescue that on black.
+   reads as transparent, and a 5%-opacity shadow cannot rescue that on black.
    ============================================================================ */
 .dark {
   --color-background: #000000;
@@ -352,10 +348,10 @@
   --color-badge-acceptable: #fbbf24;
   --color-badge-for-parts: #94a3b8;
 
-  /* Translucent surface: tinted from the ELEVATION ramp, not the old legacy
-     navy. `rgba(15,17,23,.9)` was pre-rebrand `#0f1117` at 90% opacity, which
-     on a true-black canvas rendered the dock as a flat grey slab instead of
-     glass. Lower opacity + the overlay hue keeps it actually translucent. */
+  /* Translucent surface, tinted from the ELEVATION ramp so it belongs to the
+     same family as every other raised surface. Opacity stays well under 90%:
+     on a true-black canvas a near-opaque fill reads as a flat grey slab rather
+     than glass. */
   --color-glass: rgb(30 32 34 / 0.72);
   --color-glass-border: rgb(255 255 255 / 0.08);
   --color-glass-hover: rgb(30 32 34 / 0.85);
@@ -490,10 +486,9 @@
    sizing utility is present. Same technique the Button base uses for its
    `[&_svg]` rules.
 
-   1em (not the 24px both libraries default to) is what react-icons rendered
-   before the migration, so swapping libraries resizes nothing. Stroke weight
-   has no competing utility, so it is set unconditionally and is tunable here
-   alone — the global control `@tabler/icons-react` does not provide
+   1em rather than the 24px both libraries default to, so an icon scales with
+   the text it sits beside and no call site has to size it. Stroke weight has no
+   competing utility, so it is set unconditionally and is tunable here alone — the global control `@tabler/icons-react` does not provide
    (tabler/tabler-icons#1501 is still open). Lucide 1.28 does ship a
    `LucideProvider`, but a single CSS rule already covers both libraries, so we
    do not take on a React context for it. */
@@ -529,12 +524,12 @@
   color-scheme: dark;
 }
 
-/* No colour transition here. It was added to soften the theme swap, but it made
-   the staggering worse rather than better: the body crossfaded over 200ms while
-   the 89 elements carrying their own `transition-colors`/`transition-all` ran on
-   six different durations, so the page changed in waves. The swap is now frozen
-   wholesale by next-themes' `disableTransitionOnChange` (see layout.tsx), which
-   only works if nothing re-introduces a transition the freeze does not cover. */
+/* No colour transition here, deliberately. The theme swap is frozen wholesale
+   by next-themes' `disableTransitionOnChange` (see layout.tsx), and that freeze
+   only holds if nothing re-introduces a transition it does not cover. A body
+   crossfade would be exactly that: it would run against the elements carrying
+   their own `transition-colors`/`transition-all` on their own durations, and
+   the page would change in waves. */
 body {
   background-color: var(--color-background);
   color: var(--color-foreground);

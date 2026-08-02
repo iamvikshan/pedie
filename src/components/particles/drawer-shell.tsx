@@ -21,24 +21,21 @@ type DrawerShellProps = {
 /**
  * The shared side/bottom sheet: bag, mobile nav, catalogue filters.
  *
- * WAS `components/ui/glass-drawer.tsx`, and was neither glass nor a primitive.
- * It hand-rolled the whole overlay: `createPortal`, its own `Overlay`, an
- * `AnimatePresence` slide, a bespoke `useDismiss`, and a `motion` drag handler
- * that re-implemented swipe-to-dismiss by measuring `PanInfo.offset.y > 100`.
- * Most importantly it had NO FOCUS TRAP — opening the bag left keyboard focus
- * loose behind the overlay, and nothing sent it back on close.
+ * Base UI's Drawer owns the hard parts — the portal, the backdrop, the focus
+ * trap and its restore on close, escape and outside-press dismissal, and native
+ * swipe whose direction follows the position. That list is the reason to depend
+ * on it: a hand-rolled overlay reliably ships without the focus trap, which
+ * leaves keyboard focus loose behind the sheet and never sends it back.
  *
- * Base UI's Drawer brings the portal, backdrop, focus trap and restore, escape
- * and outside-press dismissal, and native swipe whose direction follows the
- * position. What is left here is the shape our call sites want: a controlled
- * `isOpen`/`onClose` pair, plus header/footer slots.
+ * What this adds is the shape our call sites want: a controlled
+ * `isOpen`/`onClose` pair, plus header and footer slots.
  *
- * THE OUTLINE IS GONE ON PURPOSE. The old panel drew `border-l`/`border-t` in
- * `border-border/50` along its full length, which against the backdrop read as
- * an outline drawn around the sheet rather than an edge. Separation now comes
- * from the popover elevation token and the shadow, which is what the dark ramp
- * was rebuilt for. The glass material is not reproduced here either: it belongs
- * to floating chrome (the PillDock particle), not to a full-height panel.
+ * NO BORDER ON THE PANEL EDGE, deliberately. A `border-l`/`border-t` run along
+ * the full length reads against the backdrop as an outline drawn around the
+ * sheet rather than an edge of it. Separation comes from the popover elevation
+ * token and the shadow, which is what the dark ramp exists to provide. Glass is
+ * not reproduced here either: it belongs to chrome that floats over content,
+ * not to a full-height panel.
  */
 export function DrawerShell({
   isOpen,

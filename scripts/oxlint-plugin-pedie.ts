@@ -579,19 +579,18 @@ const noInlineBadge = {
  * A skeleton is a CHILDLESS, SIZED box with a MUTED fill. All three conditions
  * are load-bearing.
  *
- * This rule used to flag any `animate-pulse`, which over-matched badly: of the
- * 49 findings it produced, 7 were not skeletons at all. `animate-pulse` is a
- * general attention affordance, and the non-skeleton uses are all legitimate —
+ * `animate-pulse` alone is NOT the signal. It is a general attention
+ * affordance, and this codebase has seven legitimate non-skeleton uses of it —
  * a pulsing warning icon in payment-recovery, the pulsing brand logo and
  * indeterminate progress bar in the global loading screen, a live "in stock"
- * dot, a pulsing countdown badge, a pulsing tool icon. Rewriting any of those as
- * a Skeleton would be actively wrong.
+ * dot, a pulsing countdown badge, a pulsing tool icon. Rewriting any of those
+ * as a Skeleton would be actively wrong.
  *
- * That mattered beyond noise: these rules are scheduled to flip from "warn" to
- * "error" once Group E reaches zero, and a rule that cannot be satisfied without
- * making the code worse would have to be suppressed at each site instead.
+ * That matters beyond noise: these rules flip from "warn" to "error" once
+ * Group E reaches zero, and a rule that cannot be satisfied without making the
+ * code worse has to be suppressed at each site instead.
  *
- * Each condition below excludes a real false positive found in this codebase:
+ * Each condition below excludes one of those seven:
  *  - self-closing  — a skeleton has no content. Excludes the pulsing icon
  *    wrapper, the logo wrapper, the "Loading..." text and the countdown badge.
  *  - muted fill    — a skeleton is grey, not branded. Excludes the `bg-primary`
@@ -728,7 +727,7 @@ const noHoverReveal = {
         // The hazard is a hidden FOCUSABLE descendant, and a self-closing
         // element has none. A decorative hover glow (`<div className='opacity-0
         // group-hover:opacity-100' />`, as in promise-card) is legitimate and
-        // must stay silent — flagging it was this rule's first over-match.
+        // must stay silent.
         if (node.selfClosing === true) return
 
         const cls = classNameText(node, context)
@@ -774,8 +773,7 @@ const noNativeDisclosure = {
  * Every pattern here is anchored to the START of the comment, which is not a
  * convenience: a directive only takes effect when it leads its comment, so
  * `// see the @ts-expect-error above` is prose and must not be treated as a
- * suppression. Unanchored, the first draft of this rule flagged its own
- * documentation three times.
+ * suppression. Unanchored, these patterns match their own documentation.
  */
 const SUPPRESSION =
   /^(?:@ts-(?:expect-error|ignore|nocheck)|(?:es|ox)lint-disable)/
@@ -904,9 +902,81 @@ const requireScopedSuppression = {
   },
 }
 
+/**
+ * Phrases that only ever introduce a note about code that is not here.
+ *
+ * Each is anchored on a construction that cannot be read another way.
+ *
+ * `used to` carries two senses and only one is history. The past-habitual
+ * sense always names a subject in front of it, so the first lookbehind requires
+ * a word, backtick or quote immediately before. The purpose sense either
+ * follows a copula ("is ... to validate", which the second lookbehind
+ * excludes) or elides its subject entirely at the head of a sentence or
+ * parenthetical, where nothing precedes it and the first lookbehind declines.
+ *
+ * The definite-article patterns split by adjective. The two that mark
+ * something as superseded introduce history whatever follows them. `previous`
+ * and `original` do not — a previous render and an original import are ordinary
+ * runtime nouns — so those two only count when what follows is a NAMED thing:
+ * quoted, backticked, or capitalised.
+ */
+const ARCHAEOLOGY = [
+  /(?<=[\w`'"]\s)(?<!\b(?:is|are|was|were|be|been|being)\s)used to\b/i,
+  /\bno longer\b/i,
+  /\bthe (?:old|former)\b/i,
+  /\bthe (?:previous|original) [`'"A-Z]/,
+  /\boriginally\b/i,
+  /\bfirst draft\b/i,
+  /\bpre-(?:rebrand|migration)\b/i,
+  /\bbefore the (?:migration|rewrite|move|rename)\b/i,
+  /\bwas (?:replaced|renamed|removed|dropped|deleted)\b/i,
+  /\bwe (?:dropped|removed|deleted|renamed) (?:it|the|that|this)\b/i,
+  /\bit was (?:added|introduced|written|a|an|the)\b/i,
+]
+
+/**
+ * Comments state what the code DOES, never what it replaced.
+ *
+ * A note about deleted code cannot be verified against anything, so it rots
+ * silently and outlives every reader who could correct it. Worse, naming a
+ * discarded approach plants it: the next person to touch the file has to hold
+ * two designs in their head, and an agent reading the file treats the rejected
+ * one as live context. State the behaviour and the constraint that produced it.
+ * `openwiki/log.md` is where the change itself is recorded.
+ */
+const noArchaeology = {
+  meta: {
+    docs: {
+      description:
+        "Comments state what the code does today, not what it replaced.",
+    },
+  },
+  create(context: Context) {
+    let swept = false
+    return {
+      Program() {
+        if (swept) return
+        swept = true
+        for (const comment of context.sourceCode?.getAllComments?.() ?? []) {
+          const text = comment.value
+          // A suppression's directive is machine syntax, not prose.
+          if (SUPPRESSION.test(text.trim())) continue
+          const hit = ARCHAEOLOGY.find(p => p.test(text))
+          if (!hit) continue
+          context.report({
+            message: `Historical annotation: this comment describes code that is not here (matched \`${hit.source}\`). Say what the code does today and why the constraint exists — the change itself belongs in openwiki/log.md. See AGENTS.md.`,
+            node: comment,
+          })
+        }
+      },
+    }
+  },
+}
+
 export default {
   meta: { name: "pedie" },
   rules: {
+    "no-archaeology": noArchaeology,
     "require-scoped-suppression": requireScopedSuppression,
     "no-hover-reveal": noHoverReveal,
     "no-inline-motion": noInlineMotion,

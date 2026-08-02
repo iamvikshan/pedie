@@ -73,11 +73,11 @@ describe("ShippingForm prefill", () => {
     )
   })
 
-  // Regression: the prefill used to live in a useEffect keyed on the result of
-  // `safeParse`, which returns a new object every render. The effect therefore
-  // re-ran after each keystroke and restored the saved address, so a shopper
-  // returning to this step could not change a delivery address they had
-  // already saved. Reverting to the effect turns this red.
+  // The prefill is applied once, as a defaultValue, never re-asserted from an
+  // effect. An effect keyed on a `safeParse` result re-runs every keystroke —
+  // the parse returns a new object each render — and each run restores the
+  // saved address, so a shopper returning to this step cannot change a delivery
+  // address they already saved. This test is what holds that line.
   test("keeps an edit to a prefilled field instead of resetting it", () => {
     render(
       <ShippingForm

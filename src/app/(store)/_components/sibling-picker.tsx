@@ -33,12 +33,7 @@ type SiblingPickerProps = {
   onAdded: () => void
 }
 
-/**
- * One unit. It used to own its own `AnimatePresence` swap, a `motion` drag with
- * hand-tuned elastic, and a hook translating drag distance into an index. The
- * track is scroll-snap now, so the swipe is the platform's and this is just a
- * card.
- */
+/** One unit. Just a card: the track is scroll-snap, so swipe is the platform's. */
 function SiblingCard({ current, productName }: SiblingCardProps) {
   return (
     <div className='flex items-center gap-3 rounded-2xl border border-border bg-card p-3'>
@@ -211,9 +206,9 @@ export function SiblingPicker({
  * The indicator and the add/cancel pair.
  *
  * Inside the provider on purpose: "Add this unit" must act on whichever unit is
- * VISIBLE, and after the move to a scroll-snap track that is whatever the track
- * scrolled to — including by swipe, which no longer routes through a handler
- * this component could observe.
+ * VISIBLE, and on a scroll-snap track that is whatever the track scrolled to.
+ * Swipe never routes through a handler this component could observe, so reading
+ * the index from context is the only way to stay in step with it.
  */
 function SiblingActions({
   siblings,
