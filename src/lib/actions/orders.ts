@@ -2,7 +2,7 @@
 
 import { getOrCreateSessionId, getSessionId } from "@lib/session"
 import { createClient } from "@lib/supabase/server"
-import { postalAddressSchema } from "@schemas/checkout"
+import { contactSchema, postalAddressSchema } from "@schemas/checkout"
 import {
   bagItemSiblingsResponseSchema,
   type BagItemSibling,
@@ -10,7 +10,7 @@ import {
 import {
   publicOrderItemsInsertSchema,
   publicOrderItemsRowSchema,
-  z,
+  publicOrdersRowSchema,
 } from "@schemas/supazod"
 import { revalidatePath } from "next/cache"
 
@@ -195,9 +195,10 @@ export async function removeOrderItem(
       (await getSessionId()) ?? (user ? null : await getOrCreateSessionId())
 
     // Guest-safe removal via SECURITY DEFINER RPC. A direct RLS-bound delete
-    // silently no-ops for guest bags (owned by sid, not user_id) — the old
-    // "cannot remove from bag" bug. The RPC validates ownership (user OR sid)
-    // and that the order is still an active bag.
+    // silently no-ops for guest bags, which are owned by sid rather than
+    // user_id, so the shopper clicks remove and nothing happens. The RPC
+    // validates ownership (user OR sid) and that the order is still an active
+    // bag.
     const removeArgs: { p_order_item_id: string; p_session_id?: string } = {
       p_order_item_id: validatedOrderItemId,
     }
@@ -242,23 +243,18 @@ export async function updateDraftContact(
   contactEmail: string,
   contactPhone: string,
 ): Promise<ActionResponse> {
-  const emailValidation = z
-    .string()
-    .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Invalid contact email address.")
-    .safeParse(contactEmail)
-  if (!emailValidation.success) {
-    return { success: false, error: "Invalid contact email address." }
-  }
-
-  const phoneValidation = z
-    .string()
-    .regex(/^254(7|1)[0-9]{8}$/)
-    .safeParse(contactPhone)
-  if (!phoneValidation.success) {
+  // `contactSchema` is the same pair the checkout form validates against, so
+  // the action and the form cannot disagree about what a valid contact is. It
+  // also normalizes the phone before matching, which means 0712345678 and
+  // +254712345678 reach the column in the single form the DB stores.
+  const contact = contactSchema.safeParse({
+    contact_email: contactEmail,
+    contact_phone: contactPhone,
+  })
+  if (!contact.success) {
     return {
       success: false,
-      error:
-        "Phone number must be in Kenyan format: 2547XXXXXXXX or 2541XXXXXXXX",
+      error: contact.error.issues[0]?.message ?? "Invalid contact details.",
     }
   }
 
@@ -268,8 +264,8 @@ export async function updateDraftContact(
     const { error } = await supabase
       .from("orders")
       .update({
-        contact_email: emailValidation.data,
-        contact_phone: phoneValidation.data,
+        contact_email: contact.data.contact_email,
+        contact_phone: contact.data.contact_phone,
       })
       .eq("id", orderId)
       .eq("status", "bag")
@@ -332,7 +328,7 @@ export async function applyCoupon(
   orderId: string,
   code: string | null,
 ): Promise<ActionResponse> {
-  const orderIdValidation = z.uuid().safeParse(orderId)
+  const orderIdValidation = publicOrdersRowSchema.shape.id.safeParse(orderId)
   if (!orderIdValidation.success) {
     return { success: false, error: "Invalid order ID." }
   }
@@ -396,7 +392,7 @@ export async function submitOrder(
 ): Promise<
   { success: true; orderId: string } | { success: false; error: string }
 > {
-  const orderIdValidation = z.uuid().safeParse(orderId)
+  const orderIdValidation = publicOrdersRowSchema.shape.id.safeParse(orderId)
   if (!orderIdValidation.success) {
     return { success: false, error: "Invalid order ID." }
   }
@@ -477,7 +473,7 @@ export async function submitOrder(
  * Cancels an order that is in 'payment_due' status, automatically restoring stock and reclaiming promotions.
  */
 export async function cancelOrder(orderId: string): Promise<ActionResponse> {
-  const validation = z.uuid().safeParse(orderId)
+  const validation = publicOrdersRowSchema.shape.id.safeParse(orderId)
   if (!validation.success) {
     return { success: false, error: "Invalid order ID." }
   }
