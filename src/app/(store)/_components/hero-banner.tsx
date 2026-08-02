@@ -66,15 +66,20 @@ function HeroControls() {
   return (
     <div className='absolute bottom-4 md:bottom-6 left-1/2 -translate-x-1/2 z-10'>
       {/* Step controls at the CAPSULE'S EDGES, indicator and pause between.
-          The thing that moves you belongs at the end you reach toward.
 
-          Colours come from `glass-inverse` on the island, which carries a
-          descendant selector that resets every child to `color: inherit`.
-          Without it, the ghost Button's `text-foreground` (near-black in light
-          mode) wins by specificity and the chevrons are invisible on the dark
-          capsule — the bug that survived two rounds of fixes. */}
+          Every control carries `text-glass-inverse-foreground` explicitly.
+          `glass-inverse` sets `color` on the island, but a ghost Button's
+          `text-foreground` is a separate utility with the same specificity, and
+          Tailwind v4 emits it later in the cascade, so inheritance loses.
+          A `& *` descendant selector also ties (same single-class specificity)
+          and loses the same way. Explicit class on each control is the only
+          answer that survives the cascade. */}
       <ControlIsland>
-        <CarouselPrev variant='ghost' size='icon-sm' />
+        <CarouselPrev
+          variant='ghost'
+          size='icon-sm'
+          className='text-glass-inverse-foreground hover:bg-white/15 hover:text-glass-inverse-foreground'
+        />
 
         <CarouselIndicator
           count={count}
@@ -94,6 +99,7 @@ function HeroControls() {
             size='icon-sm'
             onClick={togglePlaying}
             aria-label={isPlaying ? "Pause slideshow" : "Resume slideshow"}
+            className='text-glass-inverse-foreground hover:bg-white/15 hover:text-glass-inverse-foreground'
           >
             {isPlaying ? (
               <IconPlayerPauseFilled className='size-4' />
@@ -103,7 +109,11 @@ function HeroControls() {
           </Button>
         )}
 
-        <CarouselNext variant='ghost' size='icon-sm' />
+        <CarouselNext
+          variant='ghost'
+          size='icon-sm'
+          className='text-glass-inverse-foreground hover:bg-white/15 hover:text-glass-inverse-foreground'
+        />
         <CarouselStatus />
       </ControlIsland>
     </div>

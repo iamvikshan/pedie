@@ -149,8 +149,8 @@
   --color-glass-border: rgb(255 255 255 / 0.2);
   --color-glass-hover: rgb(255 255 255 / 0.85);
 
-  --color-glass-inverse: rgb(13 15 14 / 0.55);
-  --color-glass-inverse-border: rgb(255 255 255 / 0.15);
+  --color-glass-inverse: rgb(13 15 14 / 0.75);
+  --color-glass-inverse-border: rgb(255 255 255 / 0.18);
   --color-glass-inverse-foreground: #ffffff;
 
   /* ── Charts & sidebar ──────────────────────────────────────────────────── */
@@ -395,23 +395,18 @@
 /* The same material for chrome floating over imagery rather than over the
    page. Theme-independent by design — see the token note above.
 
-   FOREGROUND: both `color` AND the `[&_*]` descendant selector are needed.
-   `color` alone is correct CSS inheritance, but coss's `ghost` Button carries
-   `text-foreground` (a Tailwind utility with the same specificity as a
-   descendant rule), which wins. The descendant selector resets every child to
-   `inherit` at a specificity no single-class utility can override, which is
-   what makes the icons readable on the dark capsule without per-button colour
-   overrides. If a child genuinely needs a different colour (unlikely — this is
-   overlay chrome, not a themed surface), use a `style` attribute. */
+   Sets `color` for plain text, but this is NOT enough for children that carry
+   their own `text-*` utility (like a `ghost` Button's `text-foreground`).
+   Tailwind v4 emits `.text-foreground` after `.glass-inverse` in the utility
+   layer, so on a specificity tie the Button wins and renders near-black on the
+   dark capsule. A `& *` descendant selector has the same single-class
+   specificity and also loses the tie. So controls inside the island must carry
+   an explicit `text-glass-inverse-foreground` to override. */
 @utility glass-inverse {
   background: var(--color-glass-inverse);
   backdrop-filter: blur(24px) saturate(150%);
   border: 1px solid var(--color-glass-inverse-border);
   color: var(--color-glass-inverse-foreground);
-
-  & * {
-    color: inherit;
-  }
 }
 
 @utility hide-scrollbar {
