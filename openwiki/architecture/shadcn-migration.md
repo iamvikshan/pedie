@@ -65,11 +65,16 @@ banned in the same pass.
 Every carousel in the app needs exactly two controls, and there are two
 arrangements of the first:
 
-| Part                  | What it is                                     |
-| --------------------- | ---------------------------------------------- |
-| **Buttons A**         | prev/next as a grouped pair, for the island    |
-| **Buttons B**         | prev/next as a flanking pair, one at each edge |
-| **CarouselIndicator** | dot-to-dash on the active slide                |
+| Part                  | What it is                                    |
+| --------------------- | --------------------------------------------- |
+| **Buttons A**         | prev/next at the island's two ends            |
+| **Buttons B**         | prev/next flanking the card, one at each edge |
+| **CarouselIndicator** | dot-to-dash on the active slide               |
+
+Buttons A sit at the **capsule's edges** with the indicator and play/pause
+between them, not bunched on one side. The thing that moves you belongs at the
+end you reach toward; grouping both arrows together made the pill read as a
+toolbar rather than a transport.
 
 `CarouselPrev` and `CarouselNext` are separate exports precisely so that A and B
 are an _arrangement_ rather than two components. **A and B are alternatives, not
@@ -126,6 +131,32 @@ Two traps for whoever implements it: at 320px a `w-[88%]` item leaves roughly
 40px of peek, so measure before committing to a percentage; and `snap-mandatory`
 plus peek needs `scroll-padding-inline-end` or the final item will not snap
 flush.
+
+### The transition is the scroll
+
+Scroll-snap moves the track, so **smooth scrolling IS the slide animation**.
+`CarouselTrack` carries `scroll-smooth motion-reduce:scroll-auto`, which covers
+programmatic `goTo` and autoplay alike, and makes the jump instant for a visitor
+who asked for less movement.
+
+Nothing is layered on top. The reverted hero drove slides with `AnimatePresence`
+plus a `motion` drag, and reintroducing that here would fight the scroll
+position the index is read from — the two would disagree about which slide is
+showing, which is the exact bug scroll-snap was adopted to prevent. Content
+choreography inside a slide (`fadeInUp` on the card) is unaffected; that is a
+different layer.
+
+### Autoplay pauses on the ROOT, not the track
+
+Pause-on-interaction lives on the `Carousel` root, which wraps the track _and_
+the controls. It was originally on `CarouselTrack`, and that was wrong the
+moment controls floated outside it: moving the pointer from the artwork onto the
+island fired `pointerleave` on the track and **resumed** autoplay exactly as the
+visitor was reaching for a control, and keyboard focus on those controls never
+paused it at all. Both reviewers caught it independently.
+
+A manual pause stays sticky — leaving the carousel only resumes a slideshow that
+the carousel itself paused.
 
 ### Glass is overlay-only
 
