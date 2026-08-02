@@ -195,11 +195,13 @@ export function Carousel({
   // carousel, not when it moves between descendants.
   //
   // `onFocusCapture`/`onBlurCapture` fire on every internal transfer — tabbing
-  // from prev to pause fires blur then focus, and the blur's `resume()` carries
-  // a stale closure for `isPlaying` from the render before the state batch
-  // settles, so it restarts the slideshow mid-interaction. `onFocus`/`onBlur`
-  // with a `relatedTarget` boundary check is the correct React pattern: only
-  // act when the counterpart is outside `currentTarget` (the section).
+  // from prev to pause fires blur then focus. The blur calls `resume()` (which
+  // has no stale state — its deps are `[]` and it reads only the ref). The
+  // trailing `pause()` then runs but sees `isPlaying === false` from the
+  // closure captured BEFORE the `resume` state batch settles, so it declines to
+  // re-pause, and the slideshow restarts. `onFocus`/`onBlur` with a
+  // `relatedTarget` boundary check avoids the problem entirely: they only fire
+  // when the counterpart is outside `currentTarget` (the section).
   const handleFocus = useCallback(
     (e: React.FocusEvent) => {
       if (!e.currentTarget.contains(e.relatedTarget as Node)) pause()
