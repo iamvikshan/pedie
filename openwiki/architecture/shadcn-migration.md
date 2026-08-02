@@ -49,6 +49,150 @@ banned in the same pass.
   particle research. Superseded by §Corrected plan below, which is now the
   single source of truth for this branch.
 
+- [2026-08-02] **Groups A-D merged to `main` (`c3aadaa`).** Tokens, icons,
+  primitives and the first particles are shipped. Remaining work is scoped in
+  §Carousel architecture and §Squatters below, which supersede the carousel and
+  first-party-particle entries in §Deferments.
+
+- [2026-08-02] **`PillDock` is cancelled; `ControlIsland` replaces it.** The
+  name and the scope were both wrong. It is not a dock, and it never had the
+  consumers the deferment claimed — see §Carousel architecture and §Squatters.
+
+## Carousel architecture (locked 2026-08-02)
+
+### Three parts, and nothing else
+
+Every carousel in the app needs exactly two controls, and there are two
+arrangements of the first:
+
+| Part                  | What it is                                     |
+| --------------------- | ---------------------------------------------- |
+| **Buttons A**         | prev/next as a grouped pair, for the island    |
+| **Buttons B**         | prev/next as a flanking pair, one at each edge |
+| **CarouselIndicator** | dot-to-dash on the active slide                |
+
+`CarouselPrev` and `CarouselNext` are separate exports precisely so that A and B
+are an _arrangement_ rather than two components. **A and B are alternatives, not
+combinable** — no surface needs both.
+
+### Confirmation versus comparison decides the expansion
+
+This is the rule; everything below follows from it.
+
+- A **bag stack** is N _identical_ units: same offer, same condition, same
+  price. The only per-unit difference is IMEI, grade, battery. The shopper is
+  **confirming**, not comparing, so stepping through them sequentially is fine.
+- **PDP siblings** are _differing_ offers: other conditions, other prices. The
+  shopper is **comparing**, and sequential is the weakest way to compare — it
+  forces them to remember the previous item.
+
+So: carousel everywhere, and the desktop PDP earns a **popover** because that is
+where comparison happens and where there is room for it. Mobile PDP gets a
+**drawer**, not a popover: on a small screen a popover is just a worse dialog,
+and a shopper who has to remember the last card to compare is being asked to
+think, which is the thing we refuse to make them do. The breakpoint is the
+existing `max-md` (768), already used by `bag-drawer.tsx`.
+
+### No accordion for the stack
+
+The accordion expanded in flow inside a fixed-height drawer, pushed content down
+and painted over the subtotal. A fixed-height carousel removes that bug _class_
+rather than fixing an instance. Accordion is still needed for the footer's
+native `details` and for `filter-section`, which are genuine disclosures, but it
+is **off the critical path** for the carousel work.
+
+### Autoplay is hero-only
+
+The hero is decorative: nothing in it is a target you are trying to hit. The bag
+and PDP carousels contain interaction targets (remove, select, add), and
+auto-advancing moves the thing under the user's cursor mid-reach. `canAutoplay`
+is already `autoplay && !reducedMotion`, so a reduced-motion visitor gets a
+static hero — which is the case that makes always-visible controls mandatory
+rather than decorative.
+
+### Peek is the stack cue
+
+The track is already `flex snap-x snap-mandatory overflow-x-auto` and
+`CarouselItem` takes its width from the caller, so peek is `w-full` becoming
+`w-[88%]` at the call site. Width is layout, so it stays caller-side.
+
+Peek does two jobs at once. Buttons and dots are _symbols_ that say more exists;
+peek is _content_ that shows what. And a peeking second card **is** the stack
+cue, which retires the two absolutely-positioned ghost `div`s in `product-stack`
+whose mis-anchoring is what painted over the subtotal. Keep the count `Badge`:
+peek says there is more, the badge says how many. Expand-on-hover is scrapped.
+
+Two traps for whoever implements it: at 320px a `w-[88%]` item leaves roughly
+40px of peek, so measure before committing to a percentage; and `snap-mandatory`
+plus peek needs `scroll-padding-inline-end` or the final item will not snap
+flush.
+
+### Glass is overlay-only
+
+Glass survives in exactly one place: content floating **over** other content.
+The hero's `ControlIsland` is that place. The earlier `glass-dock` was built
+because three surfaces _looked_ alike in different contexts, which was a
+coincidence rather than a shared abstraction, and the result was one component
+serving three unrelated jobs.
+
+### Per consumer
+
+|            | Hero                         | Bag picker        | PDP siblings         |
+| ---------- | ---------------------------- | ----------------- | -------------------- |
+| Controls   | Buttons A in `ControlIsland` | Buttons B, inline | Buttons B, inline    |
+| Indicator  | in the island, overlay       | inline            | inline               |
+| Play/pause | yes                          | no                | no                   |
+| Autoplay   | yes                          | no                | no                   |
+| Peek       | no (slides are full-bleed)   | yes               | yes                  |
+| Expansion  | n/a                          | inline carousel   | popover ≥md / drawer |
+
+### `ControlIsland` is always visible, and quietly
+
+The hero pill used to be `md:opacity-0 md:group-hover:opacity-100`. Two
+problems: `opacity-0` does not remove anything from the tab order, so a desktop
+keyboard user tabbed into four invisible controls; and the hero autoplays on a
+6s timer, which under WCAG 2.2.2 requires an available pause mechanism —
+hover-only means it exists for pointer users and effectively does not for anyone
+else.
+
+The island is therefore **always present, at reduced emphasis, elevating on
+`hover` or `focus-within`**. That keeps the artwork leading (what hide-on-hover
+was protecting) without making the controls a secret.
+
+**Buttons B are consequently dropped from the hero.** Their stated purpose was
+to be a visible cue while the island was hidden; once it is always visible, a
+second prev/next pair is duplicate chrome that doubles the tab stops for the
+same action.
+
+## Squatters
+
+`src/components/ui` is reserved for primitives. These are not primitives, and
+they are **deliberately not banned yet** because each needs a design decision
+first. Recording them so they are not mistaken for oversights, and so nobody
+bans them prematurely.
+
+| File             | What it actually is                           | Expected fate                          |
+| ---------------- | --------------------------------------------- | -------------------------------------- |
+| `glass-dock`     | three unrelated jobs in one component         | **evicted to `_account`** (2026-08-02) |
+| `user-anchor`    | one avatar button in a glass circle           | **evicted to `_account`** (2026-08-02) |
+| `brand-logos`    | M-Pesa / PayPal marks, brand-locked colours   | `BrandMark` particle                   |
+| `card-shell`     | a card wrapper predating the `Card` primitive | fold into `Card`                       |
+| `list-tile`      | a row layout                                  | particle, or delete                    |
+| `logo`           | the Pedie wordmark                            | first-party, may simply stay           |
+| `overlay`        | a backdrop predating the vendored overlays    | fold into `Dialog`/`Drawer`            |
+| `step-indicator` | checkout progress                             | `Stepper` particle                     |
+| `identicon`      | deterministic avatar                          | **stays** — genuinely shared           |
+| `theme-toggle`   | uses `next-themes`, not a primitive           | undecided                              |
+
+`AnimatedTabSlider` (in `particles/`) is a **Tabs imposter**, not an island
+consumer: it renders `role="tablist"` / `role="tab"` / `aria-selected` with
+arrow-key handling, and `Tabs` is already vendored. Its consumers
+(`auth-portal`, `tech-essentials-tabs`) move to coss `Tabs`. That is separate
+work and has nothing to do with the carousel.
+
+**No compat shims.** When a squatter is replaced its file is deleted, and its
+consumers are updated in the same change. No re-exports, no aliases.
+
 ## Deferments
 
 - **First-party particles (coss has no equivalent — build in Group F).**
