@@ -272,13 +272,37 @@ export function CarouselTrack({
 export function CarouselItem({
   children,
   className,
+  peek = false,
 }: {
   children: React.ReactNode
   className?: string
+  /**
+   * Narrow the item so the next one's edge shows past it.
+   *
+   * Peek is the strongest "there is more" affordance there is, because it is
+   * CONTENT rather than a symbol: arrows and dots tell you more exists, a
+   * visible card edge shows you what. In the pickers it doubles as the stack
+   * cue, which is why `product-stack` no longer fakes depth with ghost divs.
+   *
+   * Full-bleed slides (the hero) leave this off — there is nothing beside a
+   * slide to reveal.
+   */
+  peek?: boolean
 }) {
   return (
     <div
-      className={cn("min-w-0 shrink-0 snap-start", className)}
+      className={cn(
+        "min-w-0 shrink-0 snap-start",
+        // `last:snap-end` is REQUIRED with peek, not decorative. A narrowed
+        // item can never reach `snap-start` at maximum scroll — it falls short
+        // by exactly the peek amount — so under `snap-mandatory` the browser
+        // refuses to rest there and the final item becomes unreachable.
+        // Aligning the last one to the end gives it a snap position that does
+        // exist, and the index reader still resolves it correctly because it
+        // is much nearer the left edge than its predecessor.
+        peek ? "w-[88%] last:snap-end" : "w-full",
+        className,
+      )}
       data-slot='carousel-item'
     >
       {children}
