@@ -9,7 +9,7 @@
  *
  * Handles the ts-to-zod TS-v7 syntax shim, the money-field coercion
  * (price/amount → z.coerce.number().nonnegative()), and the auto-gen header with
- * the re-exported `z`. Output is byte-identical to the old inline path, so
+ * the re-exported `z`. Output is byte-identical to the inline path, so
  * `supabase.sh` delegates here and the two can't drift.
  */
 import { dirname, join } from "node:path"

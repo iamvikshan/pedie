@@ -23,9 +23,9 @@ describe("Autocomplete", () => {
         <AutocompleteInput aria-label='Search devices' />
       </Autocomplete>,
     )
-    // The ARIA wiring is the whole reason this replaced a hand-rolled dropdown:
-    // the old one set `aria-autocomplete`/`aria-expanded`/`aria-controls` and
-    // `aria-activedescendant` by hand and had to keep them in sync itself.
+    // The ARIA wiring is the whole reason this primitive earns its place:
+    // `aria-autocomplete`/`aria-expanded`/`aria-controls`/`aria-activedescendant`
+    // are kept in sync by Base UI, not by a call site that has to remember to.
     const input = screen.getByLabelText("Search devices")
     expect(input).toBeInTheDocument()
     expect(input.getAttribute("role")).toBe("combobox")

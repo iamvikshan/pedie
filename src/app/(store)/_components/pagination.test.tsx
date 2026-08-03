@@ -3,11 +3,11 @@ import { pageList } from "./pagination"
 
 /**
  * The page list is exported and tested as a plain function because it is where
- * the real logic lives — and because it used to sit inside a `useMemo` placed
- * BELOW an early `return null`. That made the hook count depend on
- * `totalPages`, so a list narrowing from several pages to one threw "Rendered
- * more hooks than during the previous render". There is no react-hooks plugin
- * in the lint config, and this component had no test, so nothing caught it.
+ * the real logic lives, and because a plain function cannot be a hook. Inside a
+ * `useMemo` it would sit below the component's early `return null`, making the
+ * hook count depend on `totalPages` — a list narrowing from several pages to
+ * one then throws "Rendered more hooks than during the previous render". The
+ * lint config carries no react-hooks plugin, so this test is the only guard.
  */
 describe("pageList", () => {
   test("lists every page when they fit", () => {

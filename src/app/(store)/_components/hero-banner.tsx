@@ -54,10 +54,9 @@ export function HeroBanner() {
  * The island and everything in it.
  *
  * Split out because the controls need `useCarousel`, which only resolves
- * inside the provider. Buttons B are deliberately absent: they existed to give
- * the hero a visible affordance while the island was hidden on desktop, and
- * the island is no longer hidden. Two prev/next pairs would be duplicate
- * chrome and twice the tab stops for one action.
+ * inside the provider. Buttons B are deliberately absent: the island is always
+ * visible, so a second prev/next pair would be duplicate chrome and twice the
+ * tab stops for one action.
  */
 function HeroControls() {
   const { index, count, goTo, isPlaying, togglePlaying, canAutoplay } =

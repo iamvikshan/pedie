@@ -1906,12 +1906,12 @@ export const publicGenRandomUuidV7ArgsSchema = z.never();
 
 export const publicGenRandomUuidV7ReturnsSchema = z.string();
 
-export const publicGetBagItemSiblingsArgsSchema = z.object({
-  p_order_item_id: z.string(),
+export const publicGetBagSiblingsArgsSchema = z.object({
+  p_order_id: z.string(),
   p_session_id: z.string().optional(),
 });
 
-export const publicGetBagItemSiblingsReturnsSchema = jsonSchema;
+export const publicGetBagSiblingsReturnsSchema = jsonSchema;
 
 export const publicGetCategoryBreadcrumbCteArgsSchema = z.object({
   p_slug: z.string(),
@@ -1984,6 +1984,13 @@ export const publicGetFilteredProductsReturnsSchema = z.array(
     representative_price: z.coerce.number().nonnegative(),
   }),
 );
+
+export const publicGetOfferSiblingsArgsSchema = z.object({
+  p_offer_id: z.string(),
+  p_session_id: z.string().optional(),
+});
+
+export const publicGetOfferSiblingsReturnsSchema = jsonSchema;
 
 export const publicGetOrCreateBagArgsSchema = z.object({
   p_bag_type: publicBagTypeSchema.optional(),
@@ -2448,11 +2455,11 @@ export type PublicGenRandomUuidV7Args = z.infer<
 export type PublicGenRandomUuidV7Returns = z.infer<
   typeof publicGenRandomUuidV7ReturnsSchema
 >;
-export type PublicGetBagItemSiblingsArgs = z.infer<
-  typeof publicGetBagItemSiblingsArgsSchema
+export type PublicGetBagSiblingsArgs = z.infer<
+  typeof publicGetBagSiblingsArgsSchema
 >;
-export type PublicGetBagItemSiblingsReturns = z.infer<
-  typeof publicGetBagItemSiblingsReturnsSchema
+export type PublicGetBagSiblingsReturns = z.infer<
+  typeof publicGetBagSiblingsReturnsSchema
 >;
 export type PublicGetCategoryBreadcrumbCteArgs = z.infer<
   typeof publicGetCategoryBreadcrumbCteArgsSchema
@@ -2477,6 +2484,12 @@ export type PublicGetFilteredProductsArgs = z.infer<
 >;
 export type PublicGetFilteredProductsReturns = z.infer<
   typeof publicGetFilteredProductsReturnsSchema
+>;
+export type PublicGetOfferSiblingsArgs = z.infer<
+  typeof publicGetOfferSiblingsArgsSchema
+>;
+export type PublicGetOfferSiblingsReturns = z.infer<
+  typeof publicGetOfferSiblingsReturnsSchema
 >;
 export type PublicGetOrCreateBagArgs = z.infer<
   typeof publicGetOrCreateBagArgsSchema

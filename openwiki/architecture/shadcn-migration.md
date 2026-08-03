@@ -98,6 +98,149 @@ and a shopper who has to remember the last card to compare is being asked to
 think, which is the thing we refuse to make them do. The breakpoint is the
 existing `max-md` (768), already used by `bag-drawer.tsx`.
 
+### The bag picker is one segmented track (locked 2026-08-03)
+
+Owned units and available units share a single scroll-snap track. They are not
+two carousels, not two modes, and not one carousel with a toggle: the shopper
+swipes from what they have into what they could have without crossing an
+interaction boundary. A separate "add a similar unit" control is the seam made
+of chrome, and chrome is the wrong material for a seam.
+
+**The segments look different, and that is the whole safety argument.** Owned
+units render as filled bag rows carrying a line total. Available units render as
+outlined cards whose price reads as `add for KES X`. The boundary between the
+two is visible in the track, so passing it is something the shopper SEES rather
+than something they infer from an icon changing under their thumb.
+
+**Both cards keep the same rhythm** — image, details, price-and-action — so the
+track has ONE height and nothing below it moves when the shopper crosses the
+seam. Measured at drawer width: track 110px, subtotal fixed at the same offset
+on either side of the seam.
+
+Within that rhythm the action control still differs in shape, label and colour,
+never only in icon: the bag row keeps a bare ghost trash, the available card
+carries an outlined, tinted, labelled `Add` beside a tinted asking price. Remove
+and add one swipe apart, identical but for a glyph, puts an irreversible spend
+within reach of muscle memory — and the bag is the last surface where that
+should be possible. Remove is recoverable; add costs money. Adjacent controls
+must not carry asymmetric consequences.
+
+**The header states the split, and there is no count badge.** The dot indicator
+already reports both how many items exist and which one is showing, so a badge
+repeating the number is duplicate information that also squats in the left edge
+of the control row. In its place the header says what a bare number cannot:
+
+> 2 in your bag · 3 more available
+
+That makes the seam legible BEFORE the shopper reaches it, which is the only
+placement where the information can prevent a mistake rather than explain one.
+
+**Controls sit at the edges of their own row**, prev at the left, next at the
+right, indicator centred between them — the `ControlIsland` arrangement, inline.
+They are not flanking the card: measured at drawer width (~400px), buttons on
+either side of a bag row cost about 70px, which wraps the price and clips the
+remove control.
+
+**The segment is announced, not merely shown.** Each card's accessible name
+carries which side of the seam it is on ("in your bag" versus "available to
+add"), and so does each indicator dot, because a visual distinction that only
+exists in the pixels is not a distinction for everyone who has to make this
+decision.
+
+**The query is anchored on an OFFER, not a bag line**, and that is what makes
+the PDP the same component rather than a second one. `get_offer_siblings`
+returns every unit of the product with the caller's own `order_item_id` against
+each — null when it is not theirs — so "what is on offer" and "what is mine" are
+one answer. A surface that recomputed the second half would be a second bag, and
+two bags that disagree is the worst failure this store can have.
+
+The bag drawer keeps its owned cards from the bag view, because that view
+carries the price the shopper is actually being charged, and renders only the
+null-annotated rows as available. The PDP partitions the same payload both ways.
+
+**The groups arrive WITH the bag.** `get_bag_siblings` returns every group a bag
+needs in one query, keyed by the same `product_id` the drawer groups its lines
+by, resolved inside `getActiveOrder`'s `Effect.all` beside the items and totals.
+Opening a two-product bag issues zero server-action POSTs, measured; one per
+stack before. `ProductStack` has no fetch, no effect and no loading state, so
+the stacks render complete on first paint rather than growing under the shopper.
+
+### Bag duality is a business rule, and it shapes the sibling query
+
+Pedie is a reseller, not a refurbisher: it sells new, refurbished and for-parts
+electronics sourced from its own stock, local deals, imports and affiliates.
+That sourcing is what `offer_type` encodes, and an offer is one of four types of
+which only two are bagable.
+
+| type        | bag      | why                                                                          |
+| ----------- | -------- | ---------------------------------------------------------------------------- |
+| `standard`  | in-stock | Pedie holds the unit                                                         |
+| `preorder`  | preorder | an import candidate, not yet held; priced with a deposit, shipped on arrival |
+| `affiliate` | —        | sold elsewhere                                                               |
+| `offsite`   | —        | sold elsewhere                                                               |
+
+The two bags check out independently, so **`get_offer_siblings` returns only
+units of the anchor's own offer type**. That is the rule, not an optimisation: a
+preorder among an in-stock offer's siblings would put an Add control in the
+in-stock bag that silently opens a second bag the shopper never asked for.
+Affiliate and offsite carry a NULL `cta`, which is how a surface knows not to
+offer them.
+
+Verified: a standard anchor returns 9 units, all `standard`; a preorder anchor
+returns 17, all `preorder`. So the drawer cannot cross bags today.
+
+**The accepted consequence, and the trap to avoid when the PDP lands.** A
+product page shows the whole product — in-stock and preorder together — so it
+cannot use this function as-is. There are three ways to serve it and only one is
+right:
+
+- **Two functions**, one per surface. Duplicates the ranking, which is the part
+  most likely to drift. No.
+- **Filter client-side**, returning everything and letting the drawer discard
+  the other type. Ships the drawer rows it exists to throw away, on every bag
+  open. No.
+- **Widen the primitive, filter in the composer.** `get_offer_siblings` returns
+  the full product group; `get_bag_siblings` filters each group to its own bag
+  type before it leaves Postgres. One query, one ranking, and neither surface
+  receives a row it cannot use. This is the one.
+
+Do that as part of the PDP slice, not before — the drawer is correct today and
+widening early would ship a function whose extra rows nothing reads.
+
+### Siblings and cousins
+
+The group spans the whole PRODUCT, not one variant, and the ranking says so:
+same variant first, then nearest condition, then cheapest. So a group holds
+**siblings** — other units of the same variant, differing only in the physical
+unit — and **cousins**, units of other variants of the same product, a different
+colour or capacity. Both are addable to the same bag when their offer type
+matches; the ranking simply puts the closest match first.
+
+That is why the bag stack can say "3 more available" and mean units a shopper
+would genuinely accept, rather than a strict same-variant count.
+
+### Checkout belongs to the bag, and only to the bag
+
+A product page never checks out. The path is **open bag → bag → checkout**,
+including from the PDP sibling popover and its mobile drawer, neither of which
+carried a checkout control.
+
+The reason is that checkout needs the WHOLE bag — every product, its totals,
+shipping and discounts — and a product page knows one product. A checkout
+control there either lies about what is being paid for or quietly pulls in items
+the shopper had forgotten, at the worst possible moment. A product page may say
+what it knows ("3 of these in your bag") and hand off; the bag says what is
+owed.
+
+**The remaining UX question, unresolved:** on a product page showing both types,
+adding a preorder when an in-stock bag already exists creates a second bag. The
+shopper must know that BEFORE they tap, not from a toast afterwards. The
+segmented track already has the machinery — a seam per destination rather than
+one, with the header naming each ("2 in your bag · 3 more in stock" / "Preorder
+· 4 more, ships on import") — and a preorder card already differs visibly,
+because it shows a deposit rather than a full price. Decide it when the surface
+is built.
+
 ### No accordion for the stack
 
 The accordion expanded in flow inside a fixed-height drawer, pushed content down
@@ -149,11 +292,11 @@ different layer.
 ### Autoplay pauses on the ROOT, not the track
 
 Pause-on-interaction lives on the `Carousel` root, which wraps the track _and_
-the controls. It was originally on `CarouselTrack`, and that was wrong the
-moment controls floated outside it: moving the pointer from the artwork onto the
-island fired `pointerleave` on the track and **resumed** autoplay exactly as the
-visitor was reaching for a control, and keyboard focus on those controls never
-paused it at all. Both reviewers caught it independently.
+the controls. The root is the only element that contains both, and the controls
+float outside the track: scoped to the track, moving the pointer from the
+artwork onto the island fires `pointerleave` and **resumes** autoplay exactly as
+the visitor reaches for a control, and keyboard focus on those controls never
+pauses it at all.
 
 A manual pause stays sticky — leaving the carousel only resumes a slideshow that
 the carousel itself paused.
@@ -176,15 +319,16 @@ serving three unrelated jobs.
 | Autoplay   | yes                          | no                | no                   |
 | Peek       | no (slides are full-bleed)   | yes               | yes                  |
 | Expansion  | n/a                          | inline carousel   | popover ≥md / drawer |
+| Segments   | one                          | owned + available | one                  |
 
 ### `ControlIsland` is always visible, and quietly
 
-The hero pill used to be `md:opacity-0 md:group-hover:opacity-100`. Two
-problems: `opacity-0` does not remove anything from the tab order, so a desktop
-keyboard user tabbed into four invisible controls; and the hero autoplays on a
-6s timer, which under WCAG 2.2.2 requires an available pause mechanism —
-hover-only means it exists for pointer users and effectively does not for anyone
-else.
+The island rests at reduced opacity and comes up on hover OR focus-within, and
+hiding it outright is not available. `opacity-0` removes nothing from the tab
+order, so a hidden island puts invisible controls in a keyboard user's path; and
+the hero autoplays on a 6s timer, which under WCAG 2.2.2 requires an available
+pause mechanism — behind hover, that control exists for pointer users and
+effectively does not for anyone else. `pedie/no-hover-reveal` enforces this.
 
 The island is therefore **always present, at reduced emphasis, elevating on
 `hover` or `focus-within`**. That keeps the artwork leading (what hide-on-hover
@@ -359,9 +503,9 @@ colocated-test ratchet correctly bills us for.
   for _tinted_ ones (`bg-success/8 text-success-foreground`), plus
   `destructive-outline`, which puts `text-destructive-foreground` on
   `bg-popover`. So `-foreground` is a READABLE TEXT SHADE of the colour (the 700
-  stop in light, 300 in dark), not the contrast colour for the solid fill. Under
-  the old values every tinted tone was a blank chip: white on an 8% red tint
-  over white, `#06210a` on a 16% green tint over black.
+  stop in light, 300 in dark), not the contrast colour for the solid fill. A
+  near-white or near-black value renders every tinted tone as a blank chip:
+  white on an 8% red tint over white, `#06210a` on a 16% green tint over black.
 - **The radius scale was never wired.** `--radius` existed but nothing derived
   `--radius-sm/md/lg/xl` from it, so coss's controls (all `rounded-lg`) rendered
   at Tailwind's stock 8px instead of DESIGN.md's 16px. Now derived from the
@@ -439,7 +583,7 @@ its predecessor is signed off**, because each one is the substrate for the next.
   `.tabler-icon { width: 1em }` in `@layer base` does **not** lose to the
   `size-*` utilities the way layer order implies — measured, it won, rendering
   `h-[18px]` at 16px. Guarding by absence sidesteps the cascade entirely.
-  Verified: an unsized icon renders 16px (the old default), never 24px.
+  Verified: an unsized icon renders 16px, never the libraries' stock 24px.
 
   **Pre-existing finding for Group C.** `badge.tsx` and `button.tsx` carry
   _unguarded_ `[&_svg]:size-3` / `[&_svg]:size-4`, which compile to
@@ -967,8 +1111,8 @@ Repeat this loop for each primitive, one focused commit each:
    the storefront keeps working untouched.
 4. **Migrate the `/elpida` call-sites** to the new primitive, adapting to the
    new API (see the deltas below).
-5. **Gate:** `bun types` → `bun test` → `bun run f`. Update any test that
-   asserts the old rendered contract.
+5. **Gate:** `bun types` → `bun test` → `bun run f`. Update any test asserting a
+   rendered contract the primitive no longer produces.
 6. **Migrate storefront call-sites opportunistically** — only files you are
    already touching for other reasons. A `banned-*` import is never added to new
    code; it is only ever deleted.

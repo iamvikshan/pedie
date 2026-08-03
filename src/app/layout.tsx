@@ -91,20 +91,20 @@ export default async function RootLayout({
       >
         {/* THEME SWAP, and why each prop is here.
 
-            `disableTransitionOnChange` is the fix for the staggered swap. 89
+            `disableTransitionOnChange` is what keeps the swap atomic. 89
             elements in this app animate colour (`transition-colors` x56,
             `transition-all` x31) across six different durations — 100ms through
-            500ms — so flipping the theme used to repaint the page one component
-            at a time, like a street losing power building by building. The prop
+            500ms — so an unfrozen theme flip repaints the page one component at
+            a time, like a street losing power building by building. The prop
             injects `* { transition: none !important }` for the swap frame and
             removes it after, so every surface changes on the same tick.
 
-            `defaultTheme='system'` + `enableSystem` addresses the flash it was
-            worth working around: with the old `defaultTheme='light'` and system
-            detection OFF, a visitor who prefers dark was SERVED light — not
-            briefly, permanently. next-themes resolves the preference in a
-            blocking inline script before first paint, so honouring the system
-            is what removes the flash, rather than smoothing it over after. */}
+            `defaultTheme='system'` + `enableSystem` is what actually removes
+            the dark-mode flash. Pin a default and switch system detection off
+            and a visitor who prefers dark is SERVED light — not briefly,
+            permanently. next-themes resolves the real preference in a blocking
+            inline script before first paint, so honouring the system removes
+            the flash at the source rather than smoothing it over after. */}
         <ThemeProvider
           attribute='class'
           defaultTheme='system'

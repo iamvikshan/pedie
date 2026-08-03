@@ -196,23 +196,29 @@
     // rather than a whole file, and says why.
     //
     // The gap is not theoretical. A described-but-unscoped `@ts-expect-error`
-    // hides whatever the next line produces, so when the compiler's answer
-    // drifted from TS2445 to TS2379 the directive looked unused and was deleted
-    // (0adc66f), taking the build red. And a whole-file disable stops being
+    // hides whatever the next line produces, so when the compiler's answer for
+    // a line drifts between error codes the directive reads as unused, gets
+    // deleted, and takes the build red. And a whole-file disable stops being
     // reviewed, which turns the file into somewhere to move code that does not
-    // pass — the same shape as the schemas that were relocated into @schemas to
-    // get out from under `no-ad-hoc-zod`.
+    // pass.
     "pedie/require-scoped-suppression": "error",
 
     // Hover-revealed chrome that never reveals on focus. `opacity-0` leaves
     // controls in the tab order, so a keyboard user tabs into things they
-    // cannot see — which is precisely how the hero pill hid its pause button,
-    // the control WCAG 2.2.2 requires for autoplaying content.
+    // cannot see — and on an autoplaying surface one of those things is the
+    // pause control WCAG 2.2.2 requires.
     //
-    // This started as class-string assertions in a colocated test. Two
-    // reviewers correctly flagged that as the pattern AGENTS.md bans, so the
-    // guarantee moved here, where it covers every component instead of one.
+    // A colocated test cannot hold this line: happy-dom resolves no stylesheet,
+    // so the only observable would be the class string, which AGENTS.md bans
+    // asserting on. Here it covers every component instead of one.
     "pedie/no-hover-reveal": "error",
+
+    // Comments that describe code which is not here. Such a note cannot be
+    // checked against anything, so it rots silently, and naming a discarded
+    // approach plants it — the next reader carries two designs, and an agent
+    // reads the rejected one as live context. openwiki/log.md is the audit
+    // trail; the comment's job is the behaviour in front of you.
+    "pedie/no-archaeology": "error",
 
     // Inline imposters: hand-rolled elements duplicating a primitive the store
     // already owns. components/ui and src/emails are exempted in `overrides`.

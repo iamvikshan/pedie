@@ -38,7 +38,7 @@ async function resolveAndVerifyOrder(
   )
 
   const [activeOrder, prefillData] = await Promise.all([
-    getActiveOrder(resolvedOrderId),
+    getActiveOrder(resolvedOrderId, sessionId ?? undefined),
     user ? getCheckoutPrefillData(user.id) : null,
   ])
 

@@ -1,24 +1,18 @@
 /**
  * Every staged file is linted and formatted. There is no allowlist.
  *
- * This file used to carry an `isIgnored()` predicate that skipped all of
- * `src/components`, `src/app/api`, `(store)/orders`, `(store)/account`, the two
- * generated files, and — via a catch-all — most of `src/app`. Four individual
- * files were then explicitly un-ignored, which is the tell: the list had
- * stopped describing a policy and started recording whichever files someone was
- * mid-way through cleaning up.
+ * An allowlist here makes the pre-commit hook strictly weaker than `bun lint`,
+ * which means a whole directory can only be caught by CI — and CI is advisory
+ * by design, reporting into a PR comment. That is a hiding place, and the kind
+ * of list that stops describing a policy and starts recording whichever files
+ * someone is mid-way through cleaning up.
  *
- * The cost was a pre-commit hook strictly weaker than `bun lint`. A violation
- * in `src/components` could not be caught locally at all — only by CI, which is
- * advisory by design and reports into a PR comment. That is a hiding place, and
- * the same one that let hand-written schemas settle inside `@schemas`.
+ * Memory is the one real argument for narrowing, since linting the entire repo
+ * at once can be OOM-killed on a small box. That argues for scoping the
+ * ARGUMENTS, which lint-staged already does by passing only staged paths — not
+ * for exempting directories from ever being checked.
  *
- * The historical reason for an allowlist was memory: linting `.` gets OOM
- * killed on a small box. That argues for scoping the ARGUMENTS, which
- * lint-staged already does by passing only staged paths, not for exempting
- * directories from ever being checked.
- *
- * The single exclusion is `src/app/_account/**`, which matches `ignorePatterns`
+ * The single exclusion is `src/app/_account/**`, which mirrors `ignorePatterns`
  * in `.oxlintrc.jsonc`. It is repeated here because an explicitly passed path
  * overrides those patterns, so without it lint-staged would lint files the
  * project has decided not to lint.

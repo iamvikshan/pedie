@@ -36,9 +36,9 @@ type CheckoutFlowProps = {
 
 /**
  * Tabbed checkout: one step visible at a time (Contact → Delivery → Payment)
- * behind a clickable step indicator, replacing the old three-card stack. The
- * active step is still derived purely from the DB row (auto-advances as the
- * order is filled in via server actions); an `editingStep` override lets the
+ * behind a clickable step indicator. The active step is derived purely from the
+ * DB row (auto-advances as the order is filled in via server actions); an
+ * `editingStep` override lets the
  * shopper jump back to a completed step — but only while the order is an
  * editable bag. Once it freezes to payment_due, contact/delivery lock.
  */

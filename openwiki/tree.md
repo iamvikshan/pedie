@@ -203,6 +203,8 @@ Below is the directory tree of tracked files in this repository:
 │   │   ├── (store)
 │   │   │   ├── _components
 │   │   │   │   ├── active-filters.tsx
+│   │   │   │   ├── available-unit.test.tsx
+│   │   │   │   ├── available-unit.tsx
 │   │   │   │   ├── bag-contents-sync.tsx
 │   │   │   │   ├── bag-drawer.tsx
 │   │   │   │   ├── bag-item.tsx
@@ -250,6 +252,7 @@ Below is the directory tree of tracked files in this repository:
 │   │   │   │   ├── product-card.tsx
 │   │   │   │   ├── product-carousel-skeleton.tsx
 │   │   │   │   ├── product-page-skeleton.tsx
+│   │   │   │   ├── product-stack.test.tsx
 │   │   │   │   ├── product-stack.tsx
 │   │   │   │   ├── promise-card.tsx
 │   │   │   │   ├── range-slider.tsx
@@ -258,7 +261,6 @@ Below is the directory tree of tracked files in this repository:
 │   │   │   │   ├── shop-grid-skeleton.tsx
 │   │   │   │   ├── shop-hero.tsx
 │   │   │   │   ├── shop-page-skeleton.tsx
-│   │   │   │   ├── sibling-picker.tsx
 │   │   │   │   ├── social-proof-skeleton.tsx
 │   │   │   │   ├── social-proof.tsx
 │   │   │   │   ├── sort-dropdown.tsx
@@ -673,5 +675,5 @@ Below is the directory tree of tracked files in this repository:
         ├── navigation.ts
         └── store.ts
 
-114 directories, 548 files
+114 directories, 550 files
 ```

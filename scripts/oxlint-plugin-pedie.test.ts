@@ -46,6 +46,7 @@ const RULES = {
   "pedie/no-button-as-container": "error",
   "pedie/require-scoped-suppression": "error",
   "pedie/no-hover-reveal": "error",
+  "pedie/no-archaeology": "error",
 } as const
 
 /** Lints `source` with only the pedie rules on, returning the raw diagnostics. */
@@ -382,9 +383,9 @@ describe("pedie/no-hover-reveal", () => {
   })
 
   /**
-   * Regression: the first draft flagged `promise-card`'s decorative hover glow.
    * A self-closing element cannot contain a focusable descendant, so there is
-   * nothing for a keyboard user to fall into and the reveal is legitimate.
+   * nothing for a keyboard user to fall into and a decorative reveal is
+   * legitimate. `promise-card`'s hover glow is the real instance of this.
    */
   it("allows a decorative self-closing hover glow", async () => {
     const out = await lint(
@@ -451,8 +452,8 @@ describe("pedie/require-scoped-suppression", () => {
     expect(hits(out, RULE)).toHaveLength(0)
   })
 
-  // Regression: the first draft was unanchored and flagged its own docs, so
-  // prose that merely names a directive must stay silent.
+  // Prose that merely names a directive must stay silent — otherwise the rule
+  // flags its own documentation, and every comment about a suppression.
   it("ignores prose that only mentions a directive", async () => {
     const out = await lint(
       [
@@ -464,8 +465,9 @@ describe("pedie/require-scoped-suppression", () => {
     expect(hits(out, RULE)).toHaveLength(0)
   })
 
-  // Regression: each `//` line is its own comment node, so a multi-line reason
-  // used to register only its first line and the suppression looked unexplained.
+  // Each `//` line is its own comment node, so the explainer walk has to span
+  // the whole block: read one line only, and a multi-line reason registers as
+  // an unexplained suppression.
   it("accepts an explainer spanning several comment lines", async () => {
     const out = await lint(
       [
@@ -476,6 +478,84 @@ describe("pedie/require-scoped-suppression", () => {
         `  <button type='button' />`,
         `)`,
       ].join("\n"),
+    )
+    expect(hits(out, RULE)).toHaveLength(0)
+  })
+})
+
+describe("pedie/no-archaeology", () => {
+  const RULE = "no-archaeology"
+
+  it("flags a comment describing code that was replaced", async () => {
+    const out = await lint(
+      [
+        `// The plate used to be the wrapper itself carrying the pulse.`,
+        `export const a = 1`,
+      ].join("\n"),
+      "fixture.ts",
+    )
+    expect(hits(out, RULE)).toHaveLength(1)
+  })
+
+  it("flags a comment naming the approach that was discarded", async () => {
+    const out = await lint(
+      [`// Replaces the old three-card stack.`, `export const a = 1`].join(
+        "\n",
+      ),
+      "fixture.ts",
+    )
+    expect(hits(out, RULE)).toHaveLength(1)
+  })
+
+  /**
+   * The purpose sense of "used to" is ordinary English and appears throughout
+   * the codebase — it either follows a copula or elides its subject. Flagging
+   * it would make the rule unsatisfiable in prose that has nothing to do with
+   * history.
+   */
+  it("allows the purpose sense of the same phrase", async () => {
+    const out = await lint(
+      [
+        `/**`,
+        ` * Magic byte signatures.`,
+        ` * Used to validate that content matches the claimed MIME type.`,
+        ` */`,
+        `// The map is keyed by offer_id (used to remove the item).`,
+        `// A literal that is used to style an element is a design token.`,
+        `export const a = 1`,
+      ].join("\n"),
+      "fixture.ts",
+    )
+    expect(hits(out, RULE)).toHaveLength(0)
+  })
+
+  /**
+   * `previous` and `last` name real runtime concepts. A rule that cannot tell
+   * "the previous render" from "the previous implementation" would fire on
+   * every React comment in the repo.
+   */
+  it("allows runtime uses of previous", async () => {
+    const out = await lint(
+      [
+        `// Rendered more hooks than during the previous render.`,
+        `// ArrowLeft moves to the previous tab.`,
+        `export const a = 1`,
+      ].join("\n"),
+      "fixture.ts",
+    )
+    expect(hits(out, RULE)).toHaveLength(0)
+  })
+
+  // A suppression directive is machine syntax. Its wording is fixed by the
+  // linter, so the prose rules cannot apply to it.
+  it("ignores suppression directives", async () => {
+    const out = await lint(
+      [
+        `// oxlint-disable-next-line no-unused-vars -- the old name is kept`,
+        `// INTENTIONAL: fixture asserts directives are exempt from prose rules`,
+        `export const a = 1`,
+      ].join("\n"),
+      "fixture.ts",
     )
     expect(hits(out, RULE)).toHaveLength(0)
   })

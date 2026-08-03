@@ -52,18 +52,12 @@ describe("ControlIsland", () => {
 /*
  * NOTE ON WHAT IS NOT TESTED HERE.
  *
- * The contract that matters most for this particle is that it never hides
- * focusable controls behind hover: `opacity-0` does not remove anything from
- * the tab order, so the old `md:opacity-0 md:group-hover:opacity-100` hero pill
- * put four invisible buttons in a keyboard user's path — including the pause
- * control WCAG 2.2.2 requires for the 6s autoplay.
- *
- * A first draft pinned that by asserting Tailwind class strings. Two reviewers
- * flagged it and they were right: AGENTS.md bans exactly that, because a test
- * on a utility string breaks on every legitimate restyle while proving nothing
- * about behaviour. happy-dom resolves no stylesheet, so the computed opacity is
- * not observable here either.
- *
- * So the guarantee moved OUT of this file and into the linter, where it applies
- * to every component rather than just this one: `pedie/no-hover-reveal`.
+ * The contract that matters most for this particle — that it never hides
+ * focusable controls behind hover — lives in the linter as
+ * `pedie/no-hover-reveal`, not here. It belongs there because it applies to
+ * every component rather than this one, and because happy-dom resolves no
+ * stylesheet, so computed opacity is not observable in a DOM test anyway. The
+ * alternative, asserting Tailwind class strings, is what AGENTS.md bans: such a
+ * test breaks on every legitimate restyle while proving nothing about
+ * behaviour.
  */

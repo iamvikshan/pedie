@@ -6,15 +6,35 @@ const mockRpc = mock(
     Promise.resolve({ data: null, error: null }),
 )
 
+/** Rows the three bag queries resolve to, keyed by relation. */
+const tableData: Record<string, unknown> = {}
+
+/** A thenable query builder: every chained filter returns itself. */
+function builderFor(relation: string) {
+  const result = { data: tableData[relation] ?? null, error: null }
+  const builder: Record<string, unknown> = {}
+  for (const m of ["select", "eq", "in", "or", "order", "maybeSingle"]) {
+    builder[m] = mock(() => builder)
+  }
+  // INTENTIONAL: supabase-js query builders are awaited directly, so the
+  // double must be thenable for `queryEffect` to resolve it at all.
+  // oxlint-disable-next-line unicorn/no-thenable
+  builder.then = (resolve: (v: unknown) => unknown) => resolve(result)
+  return builder
+}
+
 beforeAll(async () => {
   await mock.module("@lib/supabase/server", () => ({
     createClient: mock(() =>
-      Promise.resolve({ from: mock(() => ({})), rpc: mockRpc }),
+      Promise.resolve({
+        from: mock((relation: string) => builderFor(relation)),
+        rpc: mockRpc,
+      }),
     ),
   }))
 })
 
-const { getOrCreateActiveOrder } = await import("@data/orders")
+const { getActiveOrder, getOrCreateActiveOrder } = await import("@data/orders")
 
 const ORDER_ID = "019fb7ce-7621-761a-8614-0142bc56607e"
 
@@ -73,6 +93,112 @@ describe("getOrCreateActiveOrder", () => {
 
     expect(mockRpc).toHaveBeenCalledWith("get_or_create_bag", {
       p_user_id: "a-user-id",
+    })
+  })
+})
+
+/**
+ * The sibling groups are an ENHANCEMENT to a bag, and a bag that cannot be read
+ * is a shopper bounced out of checkout by `getActiveOrder`'s null.
+ *
+ * Two ways this fails without the guard, both found in review rather than by
+ * reasoning. `checkout/page.tsx` called `getActiveOrder` with no session, so a
+ * guest bag matched neither ownership clause and the RPC raised. And the RPC
+ * accepted only `status = 'bag'` while the drawer loads `payment_due` too, so
+ * every order at that stage raised. Sharing an `Effect.all` with the lines and
+ * totals turned either into a failed load, which `orElseSucceed` then quietly
+ * converted into a redirect home.
+ */
+describe("getActiveOrder", () => {
+  const ORDER = {
+    id: ORDER_ID,
+    status: "bag",
+    currency: "KES",
+    subtotal_amount: 100,
+    discount_amount: 0,
+    shipping_amount: 0,
+    amount_due_now: 100,
+    total_amount: 100,
+    balance_due: 0,
+    bag_type: "standard",
+    created_at: "2026-08-01T00:00:00Z",
+    updated_at: "2026-08-01T00:00:00Z",
+    user_id: null,
+    sid: "a-session-id",
+    order_number: null,
+    contact_email: null,
+    contact_phone: null,
+    billing_address: null,
+    shipping_address: null,
+    discount_id: null,
+    discount_code: null,
+    payment_method: null,
+    gateway_transaction_id: null,
+    payment_metadata: null,
+    kes_usd_rate: 130,
+    gateway_currency: "USD",
+    gateway_amount: null,
+  }
+
+  beforeEach(() => {
+    mockRpc.mockReset()
+    tableData.orders = ORDER
+    tableData.vw_storefront_bag_items = []
+    tableData.vw_bag_totals = {
+      amount_due_now: 100,
+      bag_type: "standard",
+      balance_due: 0,
+      discount_total: 0,
+      gateway_amount: null,
+      gateway_currency: "USD",
+      kes_usd_rate: 130,
+      order_id: ORDER_ID,
+      shipping_cost: 0,
+      sid: "a-session-id",
+      subtotal: 100,
+      total: 100,
+      user_id: null,
+    }
+  })
+
+  test("a bag still loads when its sibling groups cannot be read", async () => {
+    mockRpc.mockRejectedValue(new Error("Bag not found or access denied"))
+
+    const result = await getActiveOrder(ORDER_ID)
+
+    expect(result).not.toBeNull()
+    expect(result?.order.id).toBe(ORDER_ID)
+    expect(result?.siblings).toEqual({})
+  })
+
+  /**
+   * The RPC succeeding with a payload the schema rejects is a SEPARATE escape
+   * route from the RPC raising, and it runs in the try shared with the order,
+   * items and totals. A throw there fails the whole load and the bag is
+   * dropped — the same outcome the fallback exists to prevent, reached the
+   * other way. Isolating the call covered one; this covers the other.
+   */
+  test("a bag still loads when its sibling groups do not match the schema", async () => {
+    mockRpc.mockResolvedValue({
+      data: { "a-product-id": [{ nonsense: true }] },
+      error: null,
+    })
+
+    const result = await getActiveOrder(ORDER_ID, "a-session-id")
+
+    expect(result).not.toBeNull()
+    expect(result?.order.id).toBe(ORDER_ID)
+    expect(result?.siblings).toEqual({})
+  })
+
+  test("the session reaches the siblings RPC when the caller has one", async () => {
+    mockRpc.mockResolvedValue({ data: {}, error: null })
+
+    await getActiveOrder(ORDER_ID, "a-session-id")
+
+    expect(mockRpc).toHaveBeenCalledWith("get_bag_siblings", {
+      p_order_id: ORDER_ID,
+      p_session_id: "a-session-id",
     })
   })
 })

@@ -11,6 +11,310 @@ tags: [log, audit, ingestion, maintenance]
 to the bottom. Post-task validation output (test counts, gate runs) belongs in
 `.gossip/*_REPORT.md`, not here. This log records decisions and edits.
 
+## [2026-08-03] fix | ownership is scoped to the bag TYPE, not to one arbitrary bag
+
+`get_offer_siblings` resolved the caller's bag with `LIMIT 1` over any live
+order, no `bag_type` filter and no ordering. A shopper holding a standard bag
+and a preorder bag at once — the supported case, not an edge one, and the whole
+reason the duality exists — got an arbitrary one. Land on the wrong bag and
+every unit comes back unannotated, which the drawer reads as "available" and
+offers the shopper units they already hold.
+
+This is the third time the same shape has bitten in this branch: **the lookup
+that decides `order_item_id` must be scoped by every dimension the caller is
+scoped by.** Status was the first (`payment_due` admitted upstream, missed
+here). Bag type was this one. Both produced the identical symptom — a null
+annotation read as availability — from a different missing predicate.
+
+So the fix is not another predicate on a single resolved id. `v_order_id` is
+gone; the annotation now looks for the caller's line across their live bags OF
+THE MATCHING TYPE, derived from the anchor's offer type (`standard` → standard
+bag, `preorder` → preorder bag, the two non-bagable types → NULL, which
+correctly annotates nothing). There is no single bag to pick wrongly.
+
+Verified on eph with a shopper holding both bags: the standard anchor annotates
+1 of 9, the preorder anchor 1 of 17, and `get_bag_siblings` serving either bag
+reports its own unit as owned.
+
+## [2026-08-03] context | Pedie resells; that is why offers have types
+
+Recorded because it explains a schema decision the code depends on and had been
+carried without being written down. **Pedie is a reseller, not a refurbisher.**
+It sells new, refurbished and for-parts electronics sourced from its own stock,
+local deals, imports and affiliates, and `offer_type` is that sourcing:
+
+- `standard` — held in stock, in-stock bag.
+- `preorder` — an import candidate. It exists and is listed, Pedie just does not
+  hold it yet; priced with a deposit and shipped on arrival. Preorder bag.
+- `affiliate` / `offsite` — sold elsewhere, **not bagable**, NULL `cta`.
+
+The two bags check out independently, which is what justifies the duality and
+what `get_offer_siblings`'s same-offer-type filter enforces.
+
+**Siblings and cousins.** The group spans the PRODUCT, so it holds siblings —
+other units of the same variant — and cousins, units of another variant of the
+same product. Both are addable when the offer type matches; the ranking puts
+same-variant first, then nearest condition, then cheapest.
+
+**Checkout belongs to the bag.** The path is open bag → bag → checkout, from
+every surface including the PDP sibling popover and its mobile drawer, neither
+of which carried a checkout control. Checkout needs the whole bag; a product
+page knows one product, so a checkout control there either misstates what is
+being paid for or silently sweeps in forgotten items at the worst moment.
+
+## [2026-08-03] fix | two review findings on the sibling groups
+
+**The mechanism in the `acceptsAdditions` comment was wrong**, and the wrong
+version had been repeated in three files and this log. `get_or_create_bag`
+returns the caller's `payment_due` order of that bag type ahead of any other
+(PRIORITY 1), so an Add against a frozen bag resolves to the frozen bag itself
+and `add_to_bag` raises `Order is not a bag`. Nothing is routed to a second bag.
+The gate is still right — a control that can only fail should not be offered —
+but the stated reason was invented rather than checked. Corrected everywhere,
+against the deployed function definition.
+
+**Isolating the siblings RPC was only half of never-fatal.** The parse ran in
+the `Effect.try` shared with the order, items and totals, so an RPC that
+succeeded with a payload the schema rejects — the RPC changed, the Zod schema
+was not regenerated — threw there, failed the whole load, and dropped the bag:
+the exact outcome the fallback exists to prevent, reached by the other route.
+The call and its parse now BOTH live in the siblings channel: a schema mismatch
+becomes a `ValidationError` on the same error path the RPC raise takes, so both
+get the same structured warn and the same `{}` fallback. Keeping the parse in
+the shared try — even as a silent `safeParse` — would have degraded without a
+trace, and the drift it guards (RPC changed, schema not regenerated) is exactly
+the case that has to be audible in server logs. The shared try no longer touches
+siblings at all, which is what makes it structurally unable to fail on their
+account.
+
+Worth generalising: an enhancement made non-fatal at ONE failure point is not
+non-fatal. Every step between the call and the value has to be counted — and
+every fallback needs a log, or the next person debugs a missing feature with
+nothing to read.
+
+## [2026-08-03] fix | a live bag is two statuses, and both queries must agree
+
+**`payment_due` is a live bag.** Admitting it to `get_bag_siblings`'s gate while
+leaving `get_offer_siblings`'s active-bag lookup on `status = 'bag'` was worse
+than not admitting it at all: `v_order_id` came back NULL, so every unit was
+annotated `order_item_id: null`, and the drawer partitions on exactly that. The
+shopper's own pending-payment units rendered as "Available to add" — the same
+unit shown twice, once as theirs and once for sale. Before the widening that bag
+raised and degraded to no groups: wrong, but safe. **A half-widening turned a
+visible failure into silent wrong data**, which is the worse of the two.
+
+The lookup that decides `order_item_id` must accept whatever set a caller gates
+on. Both now read `IN ('bag','payment_due')` and each carries a comment saying
+they move together.
+
+**Separately, a frozen bag should never have offered additions.**
+`get_or_create_bag` returns the caller's `payment_due` order of that bag type
+ahead of any other (PRIORITY 1), so an Add against a frozen bag resolves to the
+frozen bag itself and `add_to_bag` raises `Order is not a bag`. Nothing is
+routed elsewhere — the control simply cannot succeed. The available segment is
+gated on `acceptsAdditions`, derived from the order status, because offering a
+control that can only fail is its own defect.
+
+Correct annotation and withholding the action are SEPARATE guarantees. Either
+alone still leaves a way to show a shopper their own unit for sale, so this
+needed both.
+
+**And the structural lesson from the same review round:** the sibling groups had
+been made a hard dependency of the bag load, sharing `Effect.all` with the lines
+and totals, so any failure failed the whole load and `orElseSucceed(null)`
+turned that into a silent `redirect('/')`. Guests mid-checkout were bounced home
+because `checkout/page.tsx` called `getActiveOrder` without the session it
+already had in scope. An enhancement must never be able to take its host down:
+that channel now logs at warn and degrades to no groups.
+
+**Note for anyone seeding eph:** deleting `order_items` rows directly leaks
+stock — the reservation is released by a trigger the delete bypasses. An offer
+was left at quantity 0 this way and restored by hand.
+
+## [2026-08-03] perf | sibling groups resolve with the bag, in one query
+
+**`get_bag_siblings(p_order_id, p_session_id)`.** A drawer holding N distinct
+products made N `getOfferSiblings` calls on open, one per stack, each a client
+round trip after first paint. The set of groups a bag needs is a property of the
+BAG, so the bag is what to ask. Keyed by the same `product_id` the drawer
+already groups its lines by, so the caller indexes straight in. It composes the
+per-offer function in SQL rather than duplicating the ranking.
+
+Resolved inside `getActiveOrder`'s existing `Effect.all`, beside the items and
+totals it belongs with. Measured in a browser: opening a two-product bag issues
+**zero** server-action POSTs where it previously issued one per stack, and the
+stacks render complete on first paint instead of growing a moment later.
+
+`ProductStack` now takes the group as a prop — no fetch, no effect, no loading
+state, and its tests lost their module mock along with the read. Ownership is
+enforced once, on the bag; the per-offer function still annotates each unit with
+the caller's own `order_item_id`, so the drawer keeps taking only unclaimed rows
+as available.
+
+**`getOfferSiblings` the action was deleted.** With the bag served this way it
+had no caller, and keeping one for a surface that does not exist yet is what
+AGENTS.md forbids. The RPC survives because `get_bag_siblings` composes it, so
+the PDP has the query waiting without anyone holding dead TypeScript for it.
+
+One measurement worth keeping: a first attempt to verify this seeded a preorder
+offer into a standard bag, which the real add flow never does — `addOrderItem`
+routes by offer type — and the drawer correctly refused to render it. The seed
+was wrong, not the code.
+
+## [2026-08-03] decision | siblings anchor on an offer; the bag stays one bag
+
+**`get_bag_item_siblings` became
+`get_offer_siblings(p_offer_id, p_session_id)`.** Every input the ranking uses —
+product, variant, condition, offer_type — lives on the OFFER, so anchoring on a
+bag line made a catalogue question answerable only from inside a bag. The PDP
+has no bag line to anchor on, and it is asking the same question of the same
+catalogue.
+
+**Bag membership is returned, not filtered.** Each unit now carries the caller's
+own `order_item_id`, or null. This is the part that keeps the PDP from becoming
+a second cart: hiding owned units would force any surface wanting to say "2 of
+these are yours" to reconstruct bag state from somewhere else, and a second
+reconstruction IS a second bag. Two bags that disagree is the worst failure this
+store can have. One answer covers what is on offer and what is mine.
+
+An offer is public catalogue data, so the ownership exception is gone — a
+visitor with no bag gets the whole group with every `order_item_id` null, which
+is the PDP's case exactly. The only caller-scoped part is that lookup, bound to
+their own active bag by user_id or session. A unit already in the caller's bag
+also survives the quantity filter, because they are holding it.
+
+**No new bag API was needed, and adding one would have been the mistake.** The
+single mutation path already exists as `addOrderItem`/`removeOrderItem`, which
+resolve ownership server-side from cookie or auth and never trust a
+client-supplied identity. The single client projection already exists as
+`bagContentsStore` (offer_id → order_item_id), seeded by `BagContentsSync` and
+refreshed by revalidation — and the PDP's `add-to-bag.tsx` already reads it to
+flip its CTA to Remove. A "bag API" layer on top would be a second place bag
+state gets shaped, which is the thing to avoid. What was missing was only the
+READ, and that is what this migration fixes.
+
+The drawer keeps owned cards from the bag view, because that view carries the
+price the shopper is actually being charged; it renders only the null-annotated
+rows as available. Verified on eph: 9 units, 2 annotated, ranking intact, and
+no-bag returns 9 with none owned.
+
+## [2026-08-03] fix | the carousel indicator stuttered on every step
+
+One press of next moved the dash **0 → 1 → 0 → 1**, measured in a browser on the
+hero and reproducible on every carousel. Two writers: `goTo` publishes the
+destination, and the scroll reader publishes whatever is nearest. Under
+`scroll-smooth` the track has not moved when `goTo` returns, so the reader's
+next frame still finds the previous slide and writes it back. A distant dot
+click did the same, 1 → 2 → 1 → 2.
+
+A `pendingIndex` ref records where a programmatic scroll is heading and the
+reader declines to publish while one is in flight, clearing on arrival. `goTo`
+owns deliberate moves, the reader owns swipes — the only division of the two
+writers where they cannot contradict each other. The gate also lifts on
+`pointerdown`/`wheel`, because a visitor who grabs the track has overridden the
+destination and the animation may never reach it; left shut, every later swipe
+would strand the indicator.
+
+The doc claimed "the index is READ from scroll position rather than being the
+source of truth". That was aspirational while `goTo` also wrote it. It is now
+true per gesture kind.
+
+## [2026-08-03] decision | the bag picker is one segmented track
+
+**Owned and available units now share a single scroll-snap track**, and
+`sibling-picker.tsx` is deleted. Two carousels that looked alike, behaved alike
+and sat one tap apart were one feature with a mode switch bolted on, and "add a
+similar unit" was the bolt — a seam made of chrome. The shopper now swipes from
+what they have into what they could have without crossing an interaction
+boundary.
+
+**The safety argument is that the segments do not look alike, and it is the
+reason a flipped trash-to-plus icon was not the answer.** Owned units are filled
+rows with a line total and a bare ghost trash; available units are
+dashed-outlined, carry a tinted asking price, and offer a labelled outlined
+`Add`. Identical controls one swipe apart, differing only by glyph, put an
+irreversible spend within reach of muscle memory. Remove is recoverable; add
+costs money; adjacent controls must not carry asymmetric consequences. The bag
+is the last surface where a shopper should be able to spend by reflex.
+
+Both cards keep the same rhythm — image, details, price-and-action — so the
+track has ONE height and nothing below moves at the seam. Measured at drawer
+width: track 110px, subtotal at the same offset on both sides. An earlier layout
+stacked the Add button under the details and made the available card 46px
+taller, which the measurement caught and the screenshots did not.
+
+**The count badge is deleted rather than relocated.** The dot indicator already
+reports how many and which, so a badge repeating the number was duplicate
+information — and it squatted in the left edge of the control row, which is what
+made prev/next collide. The header says what a bare number cannot ("2 in your
+bag · 3 more available") and does it BEFORE the shopper reaches the seam, which
+is the only placement where the information prevents a mistake rather than
+explaining one. With the badge gone, prev and next take the row's edges with the
+indicator centred.
+
+`CarouselIndicator` gained `seamAt` and `dotLabel`. Dots past the seam render
+outlined to match the cards they point at, with a wider gap at the boundary, and
+every dot says which side it leads to — the distinction has to reach someone who
+cannot see the card shapes.
+
+**Deferred:** available units come from one `getBagItemSiblings` call per stack,
+so a bag with N distinct products makes N round-trips on open. The fat-DB answer
+is for the bag view to carry them, which also leaves `ProductStack` with no
+fetch at all.
+
+## [2026-08-03] fix | the lint gate now covers the repo
+
+`bun lint` ran `oxlint src scripts types`, so root config files and the whole
+`tests/` directory were never checked — by the gate, or by the verification that
+claimed the archaeology sweep was complete. It is now `oxlint .`, with
+`ignorePatterns` in `.oxlintrc.jsonc` as the single place that decides what is
+out of scope. Memory was the argument for narrowing, and it argues for scoping
+the ARGUMENTS — which lint-staged already does by passing staged paths — not for
+exempting directories from ever being checked. Newly reachable and fixed:
+`.lintstagedrc.mjs`, whose docstring was archaeology AND described `isIgnored()`
+as removed while the file defines it; and an unexplained suppression in
+`tests/setup.ts`, where declaration merging into `bun:test`'s `Matchers`
+genuinely requires an `interface`.
+
+## [2026-08-02] rule | comments state what the code does today
+
+**`pedie/no-archaeology` added at error.** A comment describing code that is not
+in the tree cannot be checked against anything, so it rots silently and outlives
+every reader who could correct it. The sharper cost is that naming a discarded
+approach _plants_ it: the next person to open the file carries two designs
+instead of one, and an agent reading the file treats the rejected one as live
+context. This log is the audit trail for a change; the comment's job is the
+behaviour in front of you. Same reason we take no backward compat, no aliases,
+no shims.
+
+The rule is comment-prose matching, so the disambiguation is the whole design
+and is recorded here because it is the part that will be re-litigated. `used to`
+carries two senses: the past-habitual one always names a subject in front of it,
+so a lookbehind requires a word, backtick or quote immediately before, while the
+purpose sense either follows a copula ("is used to validate") or elides its
+subject at the head of a sentence or parenthetical ("Used to validate...",
+"(used to remove it)") — both excluded. `the old` and `the former` mark
+something superseded whatever follows them; `the previous` and `the original` do
+not, because a previous render and an original import are ordinary runtime
+nouns, so those two only fire on a NAMED thing (quoted, backticked or
+capitalised). Suppression directives are machine syntax and are skipped
+entirely. Five behavioural tests pin these boundaries against the real oxlint.
+
+**Cleared every site the rule found**, 30 across 22 files, including six in
+`globals.css`, three in `search-bar.tsx`, and four in the plugin's own
+documentation. `drawer-shell.tsx` additionally named a particle that does not
+exist. Lint error profile after the sweep is byte-identical to main.
+
+**`updateDraftContact` now parses with `contactSchema`.** It had declared its
+own email regex and its own Kenyan MSISDN regex, duplicating the schema the
+checkout form validates against — and the two disagreed, because the form runs
+the phone through `normalizeKenyanPhone` first, so `0712345678` and
+`+254712345678` passed there and were rejected by the action. One definition now
+serves both, and the normalized value is what reaches the column. The three
+order-id checks derive from `publicOrdersRowSchema.shape.id`, matching
+`@schemas/payment`; format is an early reject, not the security boundary, which
+stays with RLS and the SECURITY DEFINER RPCs.
+
 ## [2026-08-01] ingest | database CLI designed; suppressions must name their error
 
 **`openwiki/operations/database-cli.md` added.** Designs the replacement for

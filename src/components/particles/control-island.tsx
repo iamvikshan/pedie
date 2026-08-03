@@ -12,27 +12,22 @@ type ControlIslandProps = {
  *
  * Named for the Dynamic Island it apes, and deliberately not a "dock": a dock
  * is a persistent navigation surface, and this is a control cluster that
- * belongs to whatever it floats above. The previous `glass-dock` conflated
- * those two ideas plus a third (a glass circle around one avatar) because all
- * three *looked* alike in different contexts. They were never one abstraction,
- * and the component served none of them well.
+ * belongs to whatever it floats above.
  *
- * Glass is now overlay-only, and this is the overlay. Nothing that sits in the
+ * Glass is overlay-only, and this is the overlay. Nothing that sits in the
  * document flow should reach for it.
  *
- * ALWAYS VISIBLE, QUIETLY. The hero pill used to be
- * `md:opacity-0 md:group-hover:opacity-100`, which had two defects.
- * `opacity-0` does not remove anything from the tab order, so a desktop
- * keyboard user tabbed through four controls they could not see. And the hero
- * autoplays on a 6s timer, which under WCAG 2.2.2 needs an available pause
- * mechanism — behind hover, that control exists for pointer users and
- * effectively does not for anyone else. So the island rests at reduced opacity
- * and comes up on `hover` OR `focus-within`: the artwork still leads, but the
- * controls are never a secret.
+ * ALWAYS VISIBLE, QUIETLY. It rests at reduced opacity and comes up on `hover`
+ * OR `focus-within`, so the artwork leads without the controls being a secret.
+ * Hiding it outright is not an option: `opacity-0` does not remove anything
+ * from the tab order, so a keyboard user would tab through controls they cannot
+ * see, and the hero autoplays on a 6s timer, which under WCAG 2.2.2 requires a
+ * pause mechanism that is actually available. `pedie/no-hover-reveal` enforces
+ * this everywhere.
  *
- * `transition-opacity` only, deliberately. `disableTransitionOnChange` freezes
- * colour transitions during a theme swap, and adding one here would reintroduce
- * the stagger that fix removed.
+ * `transition-opacity` only. `disableTransitionOnChange` freezes colour
+ * transitions during a theme swap, and a colour transition here would stagger
+ * against it.
  *
  * PRESENTATIONAL ON PURPOSE — no `role`, no `aria-label`. Its children already
  * carry the semantics: `CarouselIndicator` exposes a labelled group of its own

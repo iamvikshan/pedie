@@ -1,4 +1,10 @@
-import { Effect, queryEffect, ValidationError } from "@/lib/effect"
+import {
+  Effect,
+  queryEffect,
+  rpcEffect,
+  runSafe,
+  ValidationError,
+} from "@/lib/effect"
 import { getOrderOwnerFilter } from "@helpers/orderOwnership"
 import { createAdminClient } from "@lib/supabase/admin"
 import { createClient } from "@lib/supabase/server"
@@ -16,6 +22,7 @@ import {
 import type { PublicOrdersRow } from "@schemas/supazod"
 import { z } from "@schemas/supazod"
 import { postalAddressSchema } from "@schemas/checkout"
+import { bagSiblingsResponseSchema, type BagSiblings } from "@schemas/offers"
 
 export type OrderDetailItem = {
   id: string
@@ -67,11 +74,10 @@ type OrderByPaymentRef = Pick<
 
 export type ActiveOrderTotals = z.infer<typeof publicVwBagTotalsRowSchema>
 
-export async function getActiveOrder(orderId: string): Promise<{
-  order: z.infer<typeof publicOrdersRowSchema>
-  items: z.infer<typeof publicVwStorefrontBagItemsRowSchema>[]
-  totals: ActiveOrderTotals
-} | null> {
+export async function getActiveOrder(
+  orderId: string,
+  sessionId?: string,
+): Promise<ActiveBag | null> {
   const supabase = await createClient()
   return Effect.runPromise(
     Effect.all({
@@ -94,19 +100,70 @@ export async function getActiveOrder(orderId: string): Promise<{
           .eq("order_id", orderId)
           .maybeSingle(),
       ),
+      // Resolved WITH the bag, not after it. Every group the drawer needs
+      // arrives in the same trip as the lines it belongs to, so the stacks
+      // render complete on first paint instead of growing under the shopper.
+      //
+      // NEVER FATAL, and that has to hold for BOTH failure modes. This is an
+      // enhancement to a bag, and a bag that cannot be read is a shopper
+      // bounced out of checkout. Sharing an `Effect.all` with the lines and
+      // totals would otherwise make any failure here — a session the caller
+      // did not thread through, an order in a status this function has not
+      // been taught about — fail the whole load, which `orElseSucceed` then
+      // turns into a silent redirect home.
+      //
+      // The call AND its parse both live in this channel, so neither can
+      // reach the shared `Effect.try` and take the whole load down with them.
+      siblings: rpcEffect(async () => {
+        const args: { p_order_id: string; p_session_id?: string } = {
+          p_order_id: orderId,
+        }
+        if (sessionId) args.p_session_id = sessionId
+        const { data, error } = await supabase.rpc("get_bag_siblings", args)
+        if (error) throw error
+        return data
+      }, "get_bag_siblings").pipe(
+        // Parsed HERE, inside the channel, not in the shared try below. Both
+        // ways this can fail — the RPC raising, and the RPC succeeding with a
+        // payload the schema rejects because it changed without a regen — then
+        // travel the same error path, so both get the same warn and the same
+        // fallback. A parse in the shared try would instead throw where the
+        // order, items and totals are validated, failing the whole load.
+        Effect.flatMap(raw => {
+          const parsed = bagSiblingsResponseSchema.safeParse(raw)
+          return parsed.success
+            ? Effect.succeed(parsed.data)
+            : Effect.fail(
+                new ValidationError({
+                  schema: "bag_siblings",
+                  message: parsed.error.message,
+                  input: raw,
+                }),
+              )
+        }),
+        Effect.tapError(error =>
+          Effect.logWarning("bag siblings unavailable").pipe(
+            Effect.annotateLogs({ orderId, error }),
+          ),
+        ),
+        Effect.orElseSucceed((): BagSiblings => ({})),
+      ),
     }).pipe(
-      Effect.flatMap(({ order, items, totals }) =>
+      Effect.flatMap(({ order, items, totals, siblings }) =>
         Effect.try({
           try: () => ({
             order: publicOrdersRowSchema.parse(order),
             items: publicVwStorefrontBagItemsRowSchema.array().parse(items),
             totals: publicVwBagTotalsRowSchema.parse(totals),
+            // Already validated in its own channel above, which is what keeps
+            // this try unable to fail on its account.
+            siblings,
           }),
           catch: e =>
             new ValidationError({
               schema: "active_order",
               message: String(e),
-              input: { order, items, totals },
+              input: { order, items, totals, siblings },
             }),
         }),
       ),
@@ -117,13 +174,7 @@ export async function getActiveOrder(orderId: string): Promise<{
           Effect.annotateLogs({ orderId, error }),
         ),
       ),
-      Effect.orElseSucceed(
-        (): {
-          order: z.infer<typeof publicOrdersRowSchema>
-          items: z.infer<typeof publicVwStorefrontBagItemsRowSchema>[]
-          totals: ActiveOrderTotals
-        } | null => null,
-      ),
+      Effect.orElseSucceed((): ActiveBag | null => null),
     ),
   )
 }
@@ -132,6 +183,8 @@ export type ActiveBag = {
   order: z.infer<typeof publicOrdersRowSchema>
   items: z.infer<typeof publicVwStorefrontBagItemsRowSchema>[]
   totals: ActiveOrderTotals
+  /** Every unit of each product in the bag, keyed by `product_id`. */
+  siblings: BagSiblings
 }
 
 /**
@@ -167,7 +220,9 @@ export async function getActiveBags(
     ),
   )
 
-  const bags = await Promise.all(rows.map(row => getActiveOrder(row.id)))
+  const bags = await Promise.all(
+    rows.map(row => getActiveOrder(row.id, sessionId)),
+  )
   return bags.filter((b): b is ActiveBag => b !== null && b.items.length > 0)
 }
 
@@ -401,12 +456,22 @@ export async function getOrCreateActiveOrder(
   if (userId) rpcArgs.p_user_id = userId
   if (sessionId) rpcArgs.p_session_id = sessionId
 
-  const { data, error } = await supabase.rpc("get_or_create_bag", rpcArgs)
+  const result = await runSafe(
+    rpcEffect(async () => {
+      const { data, error } = await supabase.rpc("get_or_create_bag", rpcArgs)
+      if (error) throw error
+      return data
+    }, "get_or_create_bag"),
+  )
 
-  if (error) {
-    console.error("Error calling get_or_create_bag RPC:", error)
+  if (!result.ok) {
+    console.error({
+      context: { function: "getOrCreateActiveOrder", rpc: "get_or_create_bag" },
+      error: { code: result.error.code, message: result.error.message },
+    })
     return null
   }
+  const data = result.data
 
   // RETURNS TABLE: parse the array, then take the row. Parsing the element
   // schema against the array failed for every caller, so this returned null

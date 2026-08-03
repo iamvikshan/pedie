@@ -1,6 +1,7 @@
 "use client"
 
 import { ProductStack } from "./product-stack"
+import type { OfferSibling } from "@schemas/offers"
 import { BagSummary } from "./bag-summary"
 import { Button } from "@/components/ui/button"
 import { buttonVariants } from "@components/ui/button-variants"
@@ -23,6 +24,12 @@ export type BagSectionProps = {
   onClose: () => void
   defaultExpanded?: boolean
 }
+
+/**
+ * One shared empty group. A fresh `[]` per render is a new prop identity, so
+ * every stack whose product has no siblings would re-render on any bag change.
+ */
+const NO_UNITS: OfferSibling[] = []
 
 function groupByProduct(items: BagItemRow[]): BagItemRow[][] {
   const order: string[] = []
@@ -69,6 +76,13 @@ export function BagSection({
     [setOptimisticItems],
   )
 
+  // Only a bag still open for shopping takes additions. `get_or_create_bag`
+  // returns the caller's `payment_due` order of that bag type ahead of any
+  // other, so an Add against a frozen bag resolves to the frozen bag itself
+  // and `add_to_bag` raises `Order is not a bag`. Offering a control that can
+  // only fail is the thing to avoid.
+  const acceptsAdditions = bag.order.status === "bag"
+
   if (optimisticItems.length === 0) return null
 
   const count = optimisticItems.length
@@ -101,6 +115,8 @@ export function BagSection({
               <ProductStack
                 key={group[0]?.product_id ?? group[0]?.order_item_id}
                 items={group}
+                units={bag.siblings[group[0]?.product_id ?? ""] ?? NO_UNITS}
+                acceptsAdditions={acceptsAdditions}
                 onRemove={handleRemove}
               />
             ))}

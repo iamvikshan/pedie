@@ -1763,8 +1763,8 @@ export type Database = {
         Returns: number
       }
       gen_random_uuid_v7: { Args: never; Returns: string }
-      get_bag_item_siblings: {
-        Args: { p_order_item_id: string; p_session_id?: string }
+      get_bag_siblings: {
+        Args: { p_order_id: string; p_session_id?: string }
         Returns: Json
       }
       get_category_breadcrumb_cte: {
@@ -1827,6 +1827,10 @@ export type Database = {
           product_slug: string
           representative_price: number
         }[]
+      }
+      get_offer_siblings: {
+        Args: { p_offer_id: string; p_session_id?: string }
+        Returns: Json
       }
       get_or_create_bag: {
         Args: {

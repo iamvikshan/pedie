@@ -31,9 +31,9 @@ describe("buttonVariants (server-safe)", () => {
 
   test("every documented variant and size resolves to a distinct class string", () => {
     // Cheap insurance against an upstream overwrite quietly dropping a variant:
-    // cva falls back to the base string for an unknown key, so a removed
-    // variant collapses onto its neighbours instead of throwing. That is exactly
-    // how coss's removal of the old `shape` variant slipped through review.
+    // cva falls back to the base string for an unknown key, so a variant that
+    // disappears upstream collapses silently onto its neighbours instead of
+    // throwing. Enumerating them here is what makes that audible.
     const variants = [
       "default",
       "secondary",
