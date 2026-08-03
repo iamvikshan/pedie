@@ -3,9 +3,7 @@
 import { getOrCreateSessionId, getSessionId } from "@lib/session"
 import { createClient } from "@lib/supabase/server"
 import { contactSchema, postalAddressSchema } from "@schemas/checkout"
-import { offerSiblingsResponseSchema, type OfferSibling } from "@schemas/offers"
 import {
-  publicOffersRowSchema,
   publicOrderItemsInsertSchema,
   publicOrderItemsRowSchema,
   publicOrdersRowSchema,
@@ -94,83 +92,6 @@ export async function addOrderItem(
     return { success: true }
   } catch (error) {
     console.error("Unexpected error in addOrderItem Server Action:", error)
-    return { success: false, error: "An unexpected error occurred." }
-  }
-}
-
-/**
- * Every unit of a product the shopper could be holding, anchored on ONE OFFER.
- *
- * Anchored on the offer rather than a bag line because everything the ranking
- * needs — product, variant, condition, offer_type — lives on the offer, and the
- * PDP has no bag line to anchor on. The bag drawer and the PDP are asking the
- * same question of the same catalogue.
- *
- * Each unit carries `order_item_id`: the caller's own bag line for it, or null.
- * Callers partition on that instead of asking separately what the shopper owns,
- * because a second answer to that question is a second bag. Ranking (same
- * variant first, then nearest condition, then cheapest) is the RPC's. Guest-safe
- * via SECURITY DEFINER; a visitor with no bag gets the group with every
- * `order_item_id` null.
- */
-export async function getOfferSiblings(
-  offerId: string,
-): Promise<
-  | { success: true; siblings: OfferSibling[] }
-  | { success: false; error: string }
-> {
-  const idValidation = publicOffersRowSchema.shape.id.safeParse(offerId)
-  if (!idValidation.success) {
-    return { success: false, error: "Invalid offer ID." }
-  }
-  const validatedOfferId = idValidation.data
-
-  try {
-    const supabase = await createClient()
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
-    const sessionId =
-      (await getSessionId()) ?? (user ? null : await getOrCreateSessionId())
-
-    const siblingArgs: { p_offer_id: string; p_session_id?: string } = {
-      p_offer_id: validatedOfferId,
-    }
-    if (sessionId) siblingArgs.p_session_id = sessionId
-
-    const result = await runSafe(
-      rpcEffect(async () => {
-        const { data, error } = await supabase.rpc(
-          "get_offer_siblings",
-          siblingArgs,
-        )
-        if (error) throw error
-        return data
-      }, "get_offer_siblings"),
-    )
-
-    if (!result.ok) {
-      console.error({
-        action: "getOfferSiblings.get_offer_siblings",
-        offerId: validatedOfferId,
-        error: { code: result.error.code, message: result.error.message },
-      })
-      return { success: false, error: "Failed to load other units." }
-    }
-
-    const parsed = offerSiblingsResponseSchema.safeParse(result.data)
-    if (!parsed.success) {
-      console.error({
-        action: "getOfferSiblings.parse",
-        issues: parsed.error.issues,
-      })
-      return { success: false, error: "Unexpected siblings payload." }
-    }
-
-    return { success: true, siblings: parsed.data }
-  } catch (error) {
-    console.error("Unexpected error in getOfferSiblings Server Action:", error)
     return { success: false, error: "An unexpected error occurred." }
   }
 }

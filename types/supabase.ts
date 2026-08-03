@@ -1763,6 +1763,10 @@ export type Database = {
         Returns: number
       }
       gen_random_uuid_v7: { Args: never; Returns: string }
+      get_bag_siblings: {
+        Args: { p_order_id: string; p_session_id?: string }
+        Returns: Json
+      }
       get_category_breadcrumb_cte: {
         Args: { p_slug: string }
         Returns: {

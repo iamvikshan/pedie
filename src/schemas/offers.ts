@@ -126,6 +126,14 @@ export const offerSiblingSchema = activeOfferSchema.extend({
 export type OfferSibling = z.infer<typeof offerSiblingSchema>
 export const offerSiblingsResponseSchema = z.array(offerSiblingSchema)
 
+// get_bag_siblings answers for a whole bag at once, keyed by the same
+// `product_id` the drawer groups its lines by, so a caller indexes straight in.
+export const bagSiblingsResponseSchema = z.record(
+  publicProductsRowSchema.shape.id,
+  offerSiblingsResponseSchema,
+)
+export type BagSiblings = z.infer<typeof bagSiblingsResponseSchema>
+
 // Sibling variant after flattening: offers are hoisted into active_offers.
 export const siblingVariantSchema = pdpSiblingVariantSchema.omit({
   offers: true,

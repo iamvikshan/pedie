@@ -1,4 +1,4 @@
-import { Effect, queryEffect, ValidationError } from "@/lib/effect"
+import { Effect, queryEffect, rpcEffect, ValidationError } from "@/lib/effect"
 import { getOrderOwnerFilter } from "@helpers/orderOwnership"
 import { createAdminClient } from "@lib/supabase/admin"
 import { createClient } from "@lib/supabase/server"
@@ -16,6 +16,7 @@ import {
 import type { PublicOrdersRow } from "@schemas/supazod"
 import { z } from "@schemas/supazod"
 import { postalAddressSchema } from "@schemas/checkout"
+import { bagSiblingsResponseSchema, type BagSiblings } from "@schemas/offers"
 
 export type OrderDetailItem = {
   id: string
@@ -67,11 +68,10 @@ type OrderByPaymentRef = Pick<
 
 export type ActiveOrderTotals = z.infer<typeof publicVwBagTotalsRowSchema>
 
-export async function getActiveOrder(orderId: string): Promise<{
-  order: z.infer<typeof publicOrdersRowSchema>
-  items: z.infer<typeof publicVwStorefrontBagItemsRowSchema>[]
-  totals: ActiveOrderTotals
-} | null> {
+export async function getActiveOrder(
+  orderId: string,
+  sessionId?: string,
+): Promise<ActiveBag | null> {
   const supabase = await createClient()
   return Effect.runPromise(
     Effect.all({
@@ -94,19 +94,32 @@ export async function getActiveOrder(orderId: string): Promise<{
           .eq("order_id", orderId)
           .maybeSingle(),
       ),
+      // Resolved WITH the bag, not after it. Every group the drawer needs
+      // arrives in the same trip as the lines it belongs to, so the stacks
+      // render complete on first paint instead of growing under the shopper.
+      siblings: rpcEffect(async () => {
+        const args: { p_order_id: string; p_session_id?: string } = {
+          p_order_id: orderId,
+        }
+        if (sessionId) args.p_session_id = sessionId
+        const { data, error } = await supabase.rpc("get_bag_siblings", args)
+        if (error) throw error
+        return data
+      }, "get_bag_siblings"),
     }).pipe(
-      Effect.flatMap(({ order, items, totals }) =>
+      Effect.flatMap(({ order, items, totals, siblings }) =>
         Effect.try({
           try: () => ({
             order: publicOrdersRowSchema.parse(order),
             items: publicVwStorefrontBagItemsRowSchema.array().parse(items),
             totals: publicVwBagTotalsRowSchema.parse(totals),
+            siblings: bagSiblingsResponseSchema.parse(siblings),
           }),
           catch: e =>
             new ValidationError({
               schema: "active_order",
               message: String(e),
-              input: { order, items, totals },
+              input: { order, items, totals, siblings },
             }),
         }),
       ),
@@ -117,13 +130,7 @@ export async function getActiveOrder(orderId: string): Promise<{
           Effect.annotateLogs({ orderId, error }),
         ),
       ),
-      Effect.orElseSucceed(
-        (): {
-          order: z.infer<typeof publicOrdersRowSchema>
-          items: z.infer<typeof publicVwStorefrontBagItemsRowSchema>[]
-          totals: ActiveOrderTotals
-        } | null => null,
-      ),
+      Effect.orElseSucceed((): ActiveBag | null => null),
     ),
   )
 }
@@ -132,6 +139,8 @@ export type ActiveBag = {
   order: z.infer<typeof publicOrdersRowSchema>
   items: z.infer<typeof publicVwStorefrontBagItemsRowSchema>[]
   totals: ActiveOrderTotals
+  /** Every unit of each product in the bag, keyed by `product_id`. */
+  siblings: BagSiblings
 }
 
 /**
@@ -167,7 +176,9 @@ export async function getActiveBags(
     ),
   )
 
-  const bags = await Promise.all(rows.map(row => getActiveOrder(row.id)))
+  const bags = await Promise.all(
+    rows.map(row => getActiveOrder(row.id, sessionId)),
+  )
   return bags.filter((b): b is ActiveBag => b !== null && b.items.length > 0)
 }
 

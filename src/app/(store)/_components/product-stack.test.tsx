@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, mock, test } from "bun:test"
 import { fireEvent, mockNextImage, render, screen, waitFor } from "@tests/utils"
+import type { OfferSibling } from "@schemas/offers"
 import type { BagItemRow } from "./bag-drawer"
 
 mockNextImage()
@@ -7,21 +8,9 @@ mockNextImage()
 const addOrderItem = mock((_offerId: string) =>
   Promise.resolve({ success: true as const }),
 )
-let siblings: unknown[] = []
-let failSiblings = false
 
 beforeAll(async () => {
-  await mock.module("@lib/actions/orders", () => ({
-    getOfferSiblings: mock(() =>
-      failSiblings
-        ? Promise.resolve({
-            success: false,
-            error: "Failed to load similar units.",
-          })
-        : Promise.resolve({ success: true, siblings }),
-    ),
-    addOrderItem,
-  }))
+  await mock.module("@lib/actions/orders", () => ({ addOrderItem }))
 })
 
 const { ProductStack } = await import("./product-stack")
@@ -55,30 +44,50 @@ function owned(id: string): BagItemRow {
   }
 }
 
-function offer(id: string) {
+function offer(id: string): OfferSibling {
   return {
     offer_id: `ofr_${id}`,
+    sku: `SKU-${id}`,
     condition: "good",
-    price: 98000,
-    deposit: null,
-    storage: "256GB",
-    color: "Natural Titanium",
     battery_health: 92,
+    list_price: 110000,
+    price: 98000,
+    msrp: 130000,
+    inventory_level: 1,
     images: [],
+    includes: [],
+    offer_type: "standard",
+    deposit: null,
+    cta: {
+      kind: "add_to_bag",
+      bag_type: "standard",
+      label: "Add to Bag",
+      url: null,
+    },
+    color: "Natural Titanium",
+    storage: "256GB",
     order_item_id: null,
   }
+}
+
+/** A unit the caller already holds, as `get_bag_siblings` annotates it. */
+function claimed(id: string): OfferSibling {
+  return { ...offer(id), order_item_id: `oi_${id}` }
 }
 
 const noop = () => {}
 
 describe("ProductStack", () => {
-  test("a lone unit with nothing to add gets no carousel chrome", async () => {
-    siblings = []
-    render(<ProductStack items={[owned("a")]} onRemove={noop} />)
+  test("a lone unit with nothing to add gets no carousel chrome", () => {
+    render(
+      <ProductStack
+        items={[owned("a")]}
+        units={[claimed("a")]}
+        onRemove={noop}
+      />,
+    )
 
-    await waitFor(() => {
-      expect(screen.queryByRole("button", { name: /previous/i })).toBeNull()
-    })
+    expect(screen.queryByRole("button", { name: /previous/i })).toBeNull()
     expect(screen.queryByRole("button", { name: /next/i })).toBeNull()
   })
 
@@ -86,13 +95,14 @@ describe("ProductStack", () => {
    * The point of the design: owned and available units share one track, so
    * there is no control that opens a second surface and no mode to be in.
    */
-  test("owned and available units occupy a single track", async () => {
-    siblings = [offer("x"), offer("y")]
-    render(<ProductStack items={[owned("a"), owned("b")]} onRemove={noop} />)
-
-    await screen.findByRole("group", {
-      name: /available to add: iPhone 15 Pro Max, option 1 of 2/i,
-    })
+  test("owned and available units occupy a single track", () => {
+    render(
+      <ProductStack
+        items={[owned("a"), owned("b")]}
+        units={[claimed("a"), claimed("b"), offer("x"), offer("y")]}
+        onRemove={noop}
+      />,
+    )
 
     expect(
       screen.getAllByRole("group", { name: /in your bag: iPhone/i }),
@@ -106,22 +116,53 @@ describe("ProductStack", () => {
   })
 
   /**
+   * Units the shopper already holds arrive in the same payload, annotated with
+   * their `order_item_id`. They are rendered from the bag view instead, which
+   * carries the price actually being charged, so the available segment must
+   * take only the unclaimed rows or every owned unit would appear twice.
+   */
+  test("claimed units never reach the available segment", () => {
+    render(
+      <ProductStack
+        items={[owned("a")]}
+        units={[claimed("a"), claimed("b"), offer("x")]}
+        onRemove={noop}
+      />,
+    )
+
+    expect(
+      screen.getAllByRole("group", { name: /available to add: iPhone/i }),
+    ).toHaveLength(1)
+    expect(screen.getByText(/1 more available/)).toBeInTheDocument()
+  })
+
+  /**
    * The header carries what a bare count cannot, which is why no count badge
    * exists: the dots already report how many and which one is showing.
    */
-  test("the header states the split rather than a total", async () => {
-    siblings = [offer("x"), offer("y"), offer("z")]
-    render(<ProductStack items={[owned("a"), owned("b")]} onRemove={noop} />)
+  test("the header states the split rather than a total", () => {
+    render(
+      <ProductStack
+        items={[owned("a"), owned("b")]}
+        units={[offer("x"), offer("y"), offer("z")]}
+        onRemove={noop}
+      />,
+    )
 
-    await screen.findByText(/3 more available/)
+    expect(screen.getByText(/3 more available/)).toBeInTheDocument()
     expect(screen.getByText(/2 in your bag/)).toBeInTheDocument()
   })
 
-  test("the header omits the second segment when nothing is available", async () => {
-    siblings = []
-    render(<ProductStack items={[owned("a"), owned("b")]} onRemove={noop} />)
+  test("the header omits the second segment when nothing is available", () => {
+    render(
+      <ProductStack
+        items={[owned("a"), owned("b")]}
+        units={[claimed("a"), claimed("b")]}
+        onRemove={noop}
+      />,
+    )
 
-    await screen.findByText(/2 in your bag/)
+    expect(screen.getByText(/2 in your bag/)).toBeInTheDocument()
     expect(screen.queryByText(/more available/)).toBeNull()
   })
 
@@ -129,42 +170,34 @@ describe("ProductStack", () => {
    * The seam has to reach someone who cannot see the card shapes, so it is
    * spoken on the dots as well as on the cards.
    */
-  test("dot labels say which side of the seam they lead to", async () => {
-    siblings = [offer("x")]
-    render(<ProductStack items={[owned("a"), owned("b")]} onRemove={noop} />)
+  test("dot labels say which side of the seam they lead to", () => {
+    render(
+      <ProductStack
+        items={[owned("a"), owned("b")]}
+        units={[offer("x")]}
+        onRemove={noop}
+      />,
+    )
 
-    await screen.findByRole("button", { name: /go to available unit 1 of 1/i })
+    expect(
+      screen.getByRole("button", { name: /go to available unit 1 of 1/i }),
+    ).toBeInTheDocument()
     expect(
       screen.getByRole("button", { name: /go to unit 1 in your bag/i }),
     ).toBeInTheDocument()
   })
 
-  test("a failed siblings fetch is logged, not swallowed", async () => {
-    siblings = []
-    failSiblings = true
-    const warn = mock(() => {})
-    const originalWarn = console.warn
-    console.warn = warn
-    try {
-      render(<ProductStack items={[owned("a")]} onRemove={noop} />)
-
-      await waitFor(() => {
-        expect(warn).toHaveBeenCalled()
-      })
-    } finally {
-      console.warn = originalWarn
-      failSiblings = false
-    }
-  })
-
-  test("removing a unit reports the order item it belongs to", async () => {
-    siblings = []
+  test("removing a unit reports the order item it belongs to", () => {
     const onRemove = mock((_id: string) => {})
     render(
-      <ProductStack items={[owned("a"), owned("b")]} onRemove={onRemove} />,
+      <ProductStack
+        items={[owned("a"), owned("b")]}
+        units={[claimed("a"), claimed("b")]}
+        onRemove={onRemove}
+      />,
     )
 
-    const removes = await screen.findAllByRole("button", { name: /remove/i })
+    const removes = screen.getAllByRole("button", { name: /remove/i })
     fireEvent.click(removes[0] as HTMLElement)
 
     expect(onRemove).toHaveBeenCalledWith("oi_a")
@@ -176,14 +209,20 @@ describe("ProductStack", () => {
    * pins.
    */
   test("adding an available unit sends its offer id", async () => {
-    siblings = [offer("x")]
     addOrderItem.mockClear()
-    render(<ProductStack items={[owned("a")]} onRemove={noop} />)
+    render(
+      <ProductStack
+        items={[owned("a")]}
+        units={[offer("x")]}
+        onRemove={noop}
+      />,
+    )
 
-    const add = await screen.findByRole("button", {
-      name: /add this iPhone 15 Pro Max to your bag for/i,
-    })
-    fireEvent.click(add)
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /add this iPhone 15 Pro Max to your bag for/i,
+      }),
+    )
 
     await waitFor(() => {
       expect(addOrderItem).toHaveBeenCalledWith("ofr_x")

@@ -1,6 +1,7 @@
 "use client"
 
 import { ProductStack } from "./product-stack"
+import type { OfferSibling } from "@schemas/offers"
 import { BagSummary } from "./bag-summary"
 import { Button } from "@/components/ui/button"
 import { buttonVariants } from "@components/ui/button-variants"
@@ -23,6 +24,12 @@ export type BagSectionProps = {
   onClose: () => void
   defaultExpanded?: boolean
 }
+
+/**
+ * One shared empty group. A fresh `[]` per render is a new prop identity, so
+ * every stack whose product has no siblings would re-render on any bag change.
+ */
+const NO_UNITS: OfferSibling[] = []
 
 function groupByProduct(items: BagItemRow[]): BagItemRow[][] {
   const order: string[] = []
@@ -101,6 +108,7 @@ export function BagSection({
               <ProductStack
                 key={group[0]?.product_id ?? group[0]?.order_item_id}
                 items={group}
+                units={bag.siblings[group[0]?.product_id ?? ""] ?? NO_UNITS}
                 onRemove={handleRemove}
               />
             ))}

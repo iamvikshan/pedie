@@ -1906,6 +1906,13 @@ export const publicGenRandomUuidV7ArgsSchema = z.never();
 
 export const publicGenRandomUuidV7ReturnsSchema = z.string();
 
+export const publicGetBagSiblingsArgsSchema = z.object({
+  p_order_id: z.string(),
+  p_session_id: z.string().optional(),
+});
+
+export const publicGetBagSiblingsReturnsSchema = jsonSchema;
+
 export const publicGetCategoryBreadcrumbCteArgsSchema = z.object({
   p_slug: z.string(),
 });
@@ -2447,6 +2454,12 @@ export type PublicGenRandomUuidV7Args = z.infer<
 >;
 export type PublicGenRandomUuidV7Returns = z.infer<
   typeof publicGenRandomUuidV7ReturnsSchema
+>;
+export type PublicGetBagSiblingsArgs = z.infer<
+  typeof publicGetBagSiblingsArgsSchema
+>;
+export type PublicGetBagSiblingsReturns = z.infer<
+  typeof publicGetBagSiblingsReturnsSchema
 >;
 export type PublicGetCategoryBreadcrumbCteArgs = z.infer<
   typeof publicGetCategoryBreadcrumbCteArgsSchema

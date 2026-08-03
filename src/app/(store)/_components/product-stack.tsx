@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState, useTransition } from "react"
+import { useCallback, useMemo, useTransition } from "react"
 import {
   Carousel,
   CarouselItem,
@@ -11,7 +11,7 @@ import {
   useCarousel,
 } from "@components/particles/carousel"
 import { CarouselIndicator } from "@components/particles/carousel-indicator"
-import { addOrderItem, getOfferSiblings } from "@lib/actions/orders"
+import { addOrderItem } from "@lib/actions/orders"
 import type { OfferSibling } from "@schemas/offers"
 import { useToastStore } from "@/store/toastStore"
 import { AvailableUnit } from "./available-unit"
@@ -20,6 +20,11 @@ import type { BagItemRow } from "./bag-drawer"
 
 type ProductStackProps = {
   items: BagItemRow[]
+  /**
+   * Every unit of this product, the shopper's own included, as the bag query
+   * returned it. Owned units are annotated with their `order_item_id`.
+   */
+  units: OfferSibling[]
   onRemove: (orderItemId: string) => void
 }
 
@@ -42,13 +47,18 @@ type ProductStackProps = {
  * comparing options. Comparison is the PDP's job, which is why that surface
  * expands out of flow instead.
  */
-export function ProductStack({ items, onRemove }: ProductStackProps) {
+export function ProductStack({ items, units, onRemove }: ProductStackProps) {
   const anchor = items[0]
   const productName = anchor?.product_variant_name ?? "this product"
-  const { available, isAdding, add } = useAvailableUnits(
-    anchor?.offer_id,
-    productName,
+
+  // The owned side is already on screen from the bag view, which carries the
+  // price the shopper is actually being charged. These rows carry the live
+  // asking price, so only the unclaimed ones belong in the second segment.
+  const available = useMemo(
+    () => units.filter(u => u.order_item_id === null),
+    [units],
   )
+  const { isAdding, add } = useAddUnit(productName)
 
   if (!anchor) return null
 
@@ -184,52 +194,15 @@ function dotLabelFor(ownedCount: number, availableCount: number) {
 }
 
 /**
- * The units of this product the shopper does NOT already hold, and the action
- * that adds one.
+ * Adding one of the unclaimed units.
  *
- * Anchored on the OFFER, which is what makes this reusable: the PDP asks the
- * same question with no bag line to anchor on. The RPC returns the whole group
- * annotated with the caller's own `order_item_id`, so "not already mine" is the
- * DB's answer, not a second reckoning of bag state here. A surface that
- * recomputed what is in the bag would be a second bag.
- *
- * Fetched on mount rather than behind a control, because the point of one track
- * is that the shopper never asks for the second segment — they swipe into it.
- * The track grows once the answer arrives, long before a thumb reaches the end
- * of the owned cards, and until then the header reports only what is in the bag.
+ * There is no read here: the group arrives with the bag, so the stack renders
+ * complete on first paint instead of growing under the shopper, and a drawer
+ * holding N products costs one query rather than N.
  */
-function useAvailableUnits(
-  anchorOfferId: string | null | undefined,
-  productName: string,
-) {
-  const [available, setAvailable] = useState<OfferSibling[]>([])
+function useAddUnit(productName: string) {
   const [isAdding, startAdding] = useTransition()
   const addToast = useToastStore(s => s.addToast)
-
-  useEffect(() => {
-    if (!anchorOfferId) return
-    const controller = new AbortController()
-    void (async () => {
-      const res = await getOfferSiblings(anchorOfferId)
-      if (controller.signal.aborted) return
-      if (!res.success) {
-        console.warn({
-          action: "useAvailableUnits.getOfferSiblings",
-          offerId: anchorOfferId,
-          productName,
-          error: res.error,
-        })
-        return
-      }
-      // The owned side is already on screen from the bag view, which carries
-      // the price the shopper is actually being charged. These rows carry the
-      // live asking price, so they are only ever the free side.
-      setAvailable(res.siblings.filter(u => u.order_item_id === null))
-    })()
-    return () => {
-      controller.abort()
-    }
-  }, [anchorOfferId, productName])
 
   const add = useCallback(
     (offerId: string) => {
@@ -241,10 +214,6 @@ function useAvailableUnits(
             description: `Another ${productName} was added to your bag.`,
             type: "success",
           })
-          // The bag revalidates, so the added unit arrives as an owned card on
-          // the next render. Dropping it here keeps the two segments from
-          // showing the same unit twice in the meantime.
-          setAvailable(prev => prev.filter(u => u.offer_id !== offerId))
         } else {
           addToast({
             title: "Couldn't add unit",
@@ -257,5 +226,5 @@ function useAvailableUnits(
     [productName, addToast],
   )
 
-  return { available, isAdding, add }
+  return { isAdding, add }
 }
