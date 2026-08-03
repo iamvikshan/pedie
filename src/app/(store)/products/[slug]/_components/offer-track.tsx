@@ -30,10 +30,16 @@ type Offer = z.infer<typeof activeOfferSchema>
  */
 type Destination = "standard" | "preorder" | "elsewhere"
 
+/**
+ * The note says WHERE a unit comes from, never WHEN it lands. Pedie does not
+ * know the date until the shipping pipeline exists, and a page that implies it
+ * does spends trust it will have to refund. "Ships from abroad" is the whole of
+ * what is true today.
+ */
 const DESTINATIONS: { key: Destination; label: string; note: string }[] = [
   { key: "standard", label: "In stock", note: "ready to ship" },
-  { key: "preorder", label: "Preorder", note: "ships once imported" },
-  { key: "elsewhere", label: "Other retailer", note: "bought on their site" },
+  { key: "preorder", label: "Preorder", note: "ships from abroad" },
+  { key: "elsewhere", label: "Other retailer", note: "sold on their site" },
 ]
 
 function destinationOf(offer: Offer): Destination {
@@ -44,7 +50,7 @@ function destinationOf(offer: Offer): Destination {
 
 type OfferTrackProps = {
   /**
-   * The sibling set: units identical in condition, storage and colour, so the
+   * The sibling set: units identical in condition, storage and color, so the
    * ONLY thing separating them is price and what justifies it. The caller
    * narrows this — a set that reached across variants would be doing the
    * variant selector's job, badly and twice.
@@ -58,7 +64,7 @@ type OfferTrackProps = {
 /**
  * The other units of the SAME configuration, when this one is not the only one.
  *
- * A sibling matches on all three of condition, storage and colour, so nothing
+ * A sibling matches on all three of condition, storage and color, so nothing
  * here restates a choice the selector above already offers. What is left is the
  * price and the reason for it: a unit with a screen protector already applied,
  * a better battery, or one that is in stock rather than waiting on an import.
@@ -95,18 +101,9 @@ export function OfferTrack({
         .sort((a, b) => a.price - b.price),
     })).filter(d => d.offers.length > 0)
 
-    // What every sibling includes, so a card can show only what makes IT
-    // different. These units match on condition, storage and colour, so the
-    // extras and the destination are the entire answer to "why does this one
-    // cost more" — and that answer is the reason the shopper is here.
-    const common = siblings.reduce<Set<string> | null>((acc, o) => {
-      const mine = new Set(o.includes)
-      if (acc === null) return mine
-      return new Set([...acc].filter(x => mine.has(x)))
-    }, null)
-
     // The shopper anchors on the cheapest and asks what the others buy them,
     // so every card answers in those terms rather than in absolute prices.
+    // This is arithmetic on the data, not a claim about the goods.
     const floor = Math.min(...siblings.map(o => o.price))
 
     const flat: Entry[] = []
@@ -114,12 +111,7 @@ export function OfferTrack({
     for (const group of groups) {
       if (flat.length > 0) boundaries.push(flat.length)
       for (const offer of group.offers) {
-        flat.push({
-          offer,
-          group,
-          extras: offer.includes.filter(x => !(common?.has(x) ?? false)),
-          premium: offer.price - floor,
-        })
+        flat.push({ offer, group, premium: offer.price - floor })
       }
     }
     return { ordered: flat, seams: boundaries }
@@ -163,8 +155,6 @@ export function OfferTrack({
 type Entry = {
   offer: Offer
   group: (typeof DESTINATIONS)[number]
-  /** In the box here but not in every sibling's — the price difference. */
-  extras: string[]
   /** Over the cheapest sibling. Zero on the cheapest itself. */
   premium: number
 }
@@ -188,6 +178,14 @@ function TrackBody({
 }) {
   const { index, count, goTo } = useCarousel()
   const owned = useBagContentsStore(s => s.offerToItem)
+
+  // Straight off the offer, in the order the selectors above are stacked.
+  const anchor = ordered[0]?.offer
+  const filter = [
+    anchor?.storage,
+    anchor?.color,
+    anchor?.condition.replaceAll("_", " "),
+  ].filter((v): v is string => typeof v === "string" && v.length > 0)
 
   /**
    * THE VISIBLE UNIT IS THE SELECTED UNIT, in both directions.
@@ -227,22 +225,26 @@ function TrackBody({
 
   return (
     <fieldset className='flex flex-col gap-3'>
+      {/* The filter that produced this set, in its own values. Describing it
+          instead — "same condition, size and color" — is the page asserting an
+          equivalence it cannot check: a unit may differ by a screen protector
+          and still be "the same color". Print what narrowed the list; the
+          shopper can read a spec. */}
       <legend className='mb-3 flex flex-wrap items-baseline gap-x-2'>
         <span className='text-sm font-bold uppercase tracking-widest text-foreground'>
-          {ordered.length} to choose from
+          {ordered.length} similar offers
         </span>
-        <span className='text-sm font-medium text-muted-foreground'>
-          same condition, size and colour
+        <span className='text-sm font-medium capitalize text-muted-foreground'>
+          {filter.join(" · ")}
         </span>
       </legend>
 
       <CarouselTrack className='gap-2 py-1'>
-        {ordered.map(({ offer, group, extras, premium }, i) => (
+        {ordered.map(({ offer, group, premium }, i) => (
           <CarouselItem key={offer.sku} peek>
             <OfferCard
               offer={offer}
               group={group}
-              extras={extras}
               premium={premium}
               isOwned={owned[offer.offer_id] !== undefined}
               disabled={disabled}
@@ -274,7 +276,6 @@ function TrackBody({
 function OfferCard({
   offer,
   group,
-  extras,
   premium,
   isOwned,
   disabled,
@@ -282,7 +283,6 @@ function OfferCard({
 }: {
   offer: Offer
   group: (typeof DESTINATIONS)[number]
-  extras: string[]
   premium: number
   isOwned: boolean
   disabled: boolean
@@ -290,15 +290,6 @@ function OfferCard({
 }) {
   const soldOut = group.key === "standard" && offer.inventory_level <= 0
   const image = offer.images[0]
-
-  // Why this one costs more, in the order a shopper asks it: what it adds,
-  // then when it arrives. Siblings share a configuration, so if neither
-  // differs the honest answer is that nothing does but the seller.
-  const reasons = [
-    extras.length > 0 ? `adds ${extras.join(" + ")}` : null,
-    group.key === "preorder" ? "ships once imported" : null,
-    group.key === "elsewhere" ? "sold by another retailer" : null,
-  ].filter(Boolean)
 
   return (
     <Label
@@ -315,7 +306,7 @@ function OfferCard({
       <Radio
         value={offer.sku}
         disabled={disabled}
-        aria-label={`${formatPrice(offer.price)}, ${group.label}${reasons.length > 0 ? `, ${reasons.join(", ")}` : ""}, option ${position}`}
+        aria-label={`${formatPrice(offer.price)}, ${group.label}, includes ${offer.includes.join(", ")}, option ${position}`}
         visuallyHidden
       />
 
@@ -353,11 +344,14 @@ function OfferCard({
           )}
         </div>
 
-        {/* The answer to "is this the same thing, dearer?". Without it two
-            cards differing only in price read as exactly that. */}
-        {reasons.length > 0 && (
+        {/* The box, verbatim. Printing only the DIFFERENCE meant deciding
+            which unit was the baseline and calling the rest "adds" — a story
+            about the goods rather than a fact from them. Two full lists side
+            by side let the shopper do the comparing, and they can see the
+            whole of what they get either way. */}
+        {offer.includes.length > 0 && (
           <p className='truncate text-xs font-medium text-foreground'>
-            {reasons.join(" · ")}
+            Includes: {offer.includes.join(", ")}
           </p>
         )}
 
@@ -396,6 +390,13 @@ function StatusPills({
       >
         {group.label}
       </Badge>
+
+      {/* Where it comes from. The badge alone leaves a shopper to know what
+          "Preorder" means for them; four words say it without promising a date
+          Pedie cannot yet know. */}
+      <span className='text-[10px] font-medium text-muted-foreground'>
+        {group.note}
+      </span>
 
       {offer.deposit != null && offer.deposit > 0 && (
         <span className='font-mono text-[10px] font-semibold text-primary'>

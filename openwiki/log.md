@@ -11,6 +11,35 @@ tags: [log, audit, ingestion, maintenance]
 to the bottom. Post-task validation output (test counts, gate runs) belongs in
 `.gossip/*_REPORT.md`, not here. This log records decisions and edits.
 
+## [2026-08-03] rule | the page prints data, it does not describe goods
+
+Three corrections from one review of the PDP sibling card, all the same mistake:
+the front end writing prose about things it cannot inspect.
+
+**"Same condition, size and color" was an equivalence the page cannot check.** A
+unit differing by a pre-applied screen protector is not "the same color" in any
+sense that helps a shopper. Replaced with the values that actually narrowed the
+set — `256GB · Blue Titanium · Acceptable`. Print the filter; do not paraphrase
+it.
+
+**"Ships once imported" cost trust rather than earning it.** It exposes an
+internal process and reads as Pedie not knowing its own timeline. "Ships from
+abroad" is the whole of what is true today; the WHEN belongs to a shipping
+pipeline that does not exist yet, and a page implying otherwise spends trust it
+will have to refund.
+
+**"Adds Brick" was a story, not a fact.** Showing only the delta means picking a
+baseline and calling the rest an addition. The card prints `includes` verbatim
+now — two full lists let the shopper compare, and each shows the whole of what
+they get. The `+KES 4,900` premium stays, because that is arithmetic on the data
+rather than a claim about the goods.
+
+Also: the field is `color`. Customer copy drifting to `colour` is the writer's
+voice leaking past the data's, and it was mine.
+
+And the legend read "2 to choose from", which is a shopkeeper's phrase. "2
+similar offers" is the buyer's.
+
 ## [2026-08-03] fix | `sr-only` never hid a single card-shaped radio
 
 Reported as "the colour swatches have a fill bug". It is one root cause and it

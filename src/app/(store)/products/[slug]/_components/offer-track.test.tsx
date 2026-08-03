@@ -65,11 +65,50 @@ describe("OfferTrack", () => {
   })
 
   /**
-   * Two cards differing only in price read as "the same thing, dearer". The
-   * card has to answer that, and siblings share a configuration, so the answer
-   * is what one adds and when it arrives — never what they have in common.
+   * The box, verbatim. Printing only the difference meant picking a baseline
+   * and calling the rest "adds" — a story about the goods rather than a fact
+   * from them. Two full lists let the shopper compare and show the whole of
+   * what they get either way.
    */
-  test("says what the extra money buys, not what the units share", () => {
+  test("prints what is in the box rather than a story about it", () => {
+    const { container } = render(
+      <OfferTrack
+        siblings={[inStock, preorder]}
+        selectedOffer={inStock}
+        onSelectOffer={noop}
+      />,
+    )
+
+    const cards = [...container.querySelectorAll('[data-slot="carousel-item"]')]
+    expect(cards[0]?.textContent).toContain("Includes: Cable")
+    expect(cards[1]?.textContent).toContain("Includes: Cable, Brick")
+    expect(container.textContent).not.toContain("adds")
+  })
+
+  /**
+   * The origin is a fact; the arrival date is not one Pedie has until the
+   * shipping pipeline exists. A page that implies otherwise spends trust it
+   * will have to refund.
+   */
+  test("says where a unit comes from, never when it lands", () => {
+    const { container } = render(
+      <OfferTrack
+        siblings={[inStock, preorder]}
+        selectedOffer={inStock}
+        onSelectOffer={noop}
+      />,
+    )
+
+    expect(screen.getByText(/ships from abroad/i)).toBeInTheDocument()
+    expect(container.textContent).not.toMatch(/once imported|days|weeks|eta/i)
+  })
+
+  /**
+   * The legend prints the filter that produced the set, in its own values.
+   * Describing it instead — "same condition, size and color" — is the page
+   * asserting an equivalence it cannot check.
+   */
+  test("the legend shows the filter, not a description of it", () => {
     render(
       <OfferTrack
         siblings={[inStock, preorder]}
@@ -78,10 +117,10 @@ describe("OfferTrack", () => {
       />,
     )
 
-    // Both carry a Cable, so only the Brick and the wait explain the gap.
-    expect(screen.getByText(/adds Brick/i)).toBeInTheDocument()
-    expect(screen.getByText(/ships once imported/i)).toBeInTheDocument()
-    expect(screen.queryByText(/cable/i)).toBeNull()
+    expect(screen.getByText(/2 similar offers/i)).toBeInTheDocument()
+    expect(
+      screen.getByText(/256GB · Blue Titanium · acceptable/i),
+    ).toBeInTheDocument()
   })
 
   /**

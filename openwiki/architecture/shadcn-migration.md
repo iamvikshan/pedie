@@ -229,11 +229,29 @@ cheaper twin is a preorder. Four of the ten sibling groups in the catalogue span
 offer types. Each card names its own destination and what it costs in time, and
 the indicator seams at the boundary.
 
-**The card answers one question: is this the same thing, dearer?** Two cards
-differing only in price read as exactly that, so every card prices itself
-against the CHEAPEST sibling — `+KES 4,900`, or `Lowest` — and then says what
-the money buys: `adds Brick · ships once imported`. Never what the units share,
-which is everything and therefore nothing.
+**The card answers one question: is this the same thing, dearer?** Every card
+prices itself against the CHEAPEST sibling — `+KES 4,900`, or `Lowest` — which
+is arithmetic on the data, not a claim about the goods. Then it prints the box
+VERBATIM: `Includes: Cable, Brick`.
+
+Showing only the difference (`adds Brick`) was the wrong instinct twice over: it
+picks a baseline and calls everything else an addition, and it is the page
+narrating goods it cannot inspect. Two full lists side by side let the shopper
+compare, and each shows the whole of what they get.
+
+**THE PAGE DOES NOT WRITE DESCRIPTIONS.** Three rules fell out of one review and
+they generalise past this component:
+
+- **Print the filter, do not describe it.** "Same condition, size and color" is
+  an equivalence the page cannot verify — a unit differing by a screen protector
+  is not "the same color" in any sense that helps. The legend prints the values
+  that narrowed the set: `256GB · Blue Titanium · Acceptable`.
+- **Say where, never when.** "Ships once imported" exposes an internal process
+  and implies Pedie does not know its own timeline. "Ships from abroad" is the
+  whole of what is true until the shipping pipeline exists. Arrival dates are
+  that pipeline's to promise.
+- **Spell it the way the column does.** The field is `color`. Customer copy that
+  drifts to `colour` is the writer's voice leaking past the data's.
 
 **A thumbnail, resolved by the DB.** `offer_image_urls` coalesces offer →
 variant → product → a generic default, so `images[0]` is never empty and a card
