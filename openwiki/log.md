@@ -11,6 +11,70 @@ tags: [log, audit, ingestion, maintenance]
 to the bottom. Post-task validation output (test counts, gate runs) belongs in
 `.gossip/*_REPORT.md`, not here. This log records decisions and edits.
 
+## [2026-08-03] fix | `sr-only` never hid a single card-shaped radio
+
+Reported as "the colour swatches have a fill bug". It is one root cause and it
+was never about fill.
+
+`<Radio className='sr-only' />` reads like it hides the control. It does not.
+`sr-only` and the primitive's own `relative size-4.5` are separate utilities of
+equal specificity, so Tailwind resolves the tie by EMISSION ORDER and the
+primitive wins. The control keeps `position: relative` and its 18px box, in
+flow. It is invisible either way, so nothing looks broken — it just eats its
+parent's layout. Measured on the swatch: an 18px radio beside the colour span
+left the fill **20x35 inside a 35x35 label**, which is the pill shape in the
+report. The hex was correct the whole time. After the fix the fill is 35x35 and
+the radio is 1x1, absolute.
+
+Every card-shaped radio in the app was affected — condition chips, storage
+chips, colour swatches — which is also the "content alignment and radio sizes"
+complaint that had gone unexplained.
+
+`Radio` now takes `visuallyHidden`, which REPLACES the geometry instead of
+layering over it, and `pedie/no-sr-only-control` rejects the losing spelling on
+any self-sizing control. **Same cascade trap as the glass-island chevrons**:
+when a utility and a primitive's base class touch the same property, the
+primitive wins and the utility fails silently. Assume it and check.
+
+Two more things fixed by looking rather than reasoning: `Label` sets
+`align-items: center`, so a column inside it is centred — the card's price sat
+169px from its own left edge until it got `items-start`. And the condition and
+storage chips were a content-width `flex-wrap`, giving every chip a different
+size and a ragged last row; they are an equal-column grid now.
+
+## [2026-08-03] decision | the PDP sibling track, and what a sibling is
+
+**Siblings are not cousins**, and the distinction is what keeps this from
+duplicating the variant selector. A sibling matches on ALL THREE of condition,
+storage and colour — the same acceptable 256GB Blue Titanium unit, twice, at
+different prices. A cousin is the blue one when you are looking at the red, and
+cousins are the variant selector's job. So the track replaced the PRICE STACK
+and nothing else; condition, storage and colour chips all stay.
+
+I had this wrong first, building a track over every offer of the product, which
+would have restated the whole selector inside itself.
+
+**The card leads with price, then names only the DIFFERENCE.** Siblings share a
+configuration, so what is in the box is the answer to "why does this one cost
+more". Both units of the real pair carry a Cable; one adds a Brick, and that
+Brick is the entire KES 4,900 gap. Listing shared items would bury it.
+
+**Segmented by destination**, because the other reason for a gap is that the
+cheaper twin is a preorder — 4 of the 10 sibling groups in the catalogue span
+offer types. Header names the current group, indicator seams at the boundary,
+each card repeats it for anyone who deep-linked mid-track.
+
+**The visible unit is the selected unit**, synced both ways on the sku. Paging
+without selecting left the buy box quoting a unit the shopper had scrolled past.
+
+**Cards select; they do not add.** One Add or Remove, in the buy box, which
+already speaks per offer type.
+
+**No new query.** `get_pdp_data` already returns every variant with every offer
+across all four types, and `bagContentsStore` already carries bag membership.
+The widen-and-compose plan recorded earlier is withdrawn — it would have added a
+second query returning a subset of what the page already had.
+
 ## [2026-08-03] gotcha | MCP apply_migration diverges the migration ledger
 
 Two things went wrong on the sibling migrations and only one of them is
