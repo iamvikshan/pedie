@@ -103,6 +103,13 @@ export async function getActiveOrder(
       // Resolved WITH the bag, not after it. Every group the drawer needs
       // arrives in the same trip as the lines it belongs to, so the stacks
       // render complete on first paint instead of growing under the shopper.
+      //
+      // NEVER FATAL. This is an enhancement to a bag, and a bag that cannot be
+      // read is a shopper bounced out of checkout. Sharing an `Effect.all` with
+      // the lines and totals would otherwise make any failure here — a session
+      // the caller did not thread through, an order in a status this function
+      // has not been taught about — fail the whole load, which `orElseSucceed`
+      // then turns into a silent redirect home. It degrades to no groups.
       siblings: rpcEffect(async () => {
         const args: { p_order_id: string; p_session_id?: string } = {
           p_order_id: orderId,
@@ -111,7 +118,14 @@ export async function getActiveOrder(
         const { data, error } = await supabase.rpc("get_bag_siblings", args)
         if (error) throw error
         return data
-      }, "get_bag_siblings"),
+      }, "get_bag_siblings").pipe(
+        Effect.tapError(error =>
+          Effect.logWarning("bag siblings unavailable").pipe(
+            Effect.annotateLogs({ orderId, error }),
+          ),
+        ),
+        Effect.orElseSucceed((): unknown => ({})),
+      ),
     }).pipe(
       Effect.flatMap(({ order, items, totals, siblings }) =>
         Effect.try({

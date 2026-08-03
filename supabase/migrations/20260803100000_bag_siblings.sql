@@ -29,7 +29,14 @@ BEGIN
     IF NOT EXISTS (
         SELECT 1 FROM public.orders ord
         WHERE ord.id = p_order_id
-          AND ord.status = 'bag'::public.order_status
+          -- `payment_due` is a live bag awaiting payment, not a finished
+          -- order, and the drawer loads both. Accepting only 'bag' here would
+          -- raise for every order at that stage and take the whole bag down
+          -- with it.
+          AND ord.status IN (
+            'bag'::public.order_status,
+            'payment_due'::public.order_status
+          )
           AND (
             ord.user_id = auth.uid()
             OR (p_session_id IS NOT NULL AND ord.sid = p_session_id)
