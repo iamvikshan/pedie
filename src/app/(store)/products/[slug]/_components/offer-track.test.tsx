@@ -1,4 +1,5 @@
-import { describe, expect, mock, test } from "bun:test"
+import { describe, expect, test } from "bun:test"
+import { useState } from "react"
 import { fireEvent, render, screen } from "@tests/utils"
 import type { activeOfferSchema } from "@schemas/offers"
 import type { z } from "@schemas/supazod"
@@ -163,20 +164,26 @@ describe("OfferTrack", () => {
     expect(cards[1]?.textContent).toContain("Preorder")
   })
 
-  test("the seam splits the two destinations in the indicator", () => {
-    const { container } = render(
+  /**
+   * The indicator has to say which group a dot leads to, because the seam is
+   * drawn in CSS and a shopper who cannot see it gets nothing from a gap.
+   * Asserted on the accessible names, not on the gap's utility class: the class
+   * is how it looks today, the name is what it promises.
+   */
+  test("each dot says which group it leads to", () => {
+    render(
       <OfferTrack
         siblings={[inStock, preorder]}
         selectedOffer={inStock}
         onSelectOffer={noop}
       />,
     )
-    const dots = container.querySelectorAll(
-      '[data-slot="carousel-indicator"] button',
-    )
-    expect(dots).toHaveLength(2)
-    // The second dot opens the preorder group, so it carries the seam gap.
-    expect(dots[1]?.className).toContain("ml-0.5")
+    expect(
+      screen.getByRole("button", { name: /go to in stock option 1/i }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: /go to preorder option 2/i }),
+    ).toBeInTheDocument()
   })
 
   /**
@@ -185,40 +192,72 @@ describe("OfferTrack", () => {
    * thumb position.
    */
   test("cards select rather than buy", () => {
-    const onSelectOffer = mock((_o: Offer) => {})
     render(
-      <OfferTrack
-        siblings={[inStock, preorder]}
-        selectedOffer={inStock}
-        onSelectOffer={onSelectOffer}
-      />,
-    )
-
-    expect(screen.queryByRole("button", { name: /add to bag/i })).toBeNull()
-
-    const radios = screen.getAllByRole("radio")
-    expect(radios).toHaveLength(2)
-    fireEvent.click(radios[1] as HTMLElement)
-    expect(onSelectOffer).toHaveBeenCalledWith(preorder)
-  })
-
-  /**
-   * `sr-only` cannot hide a control that sizes itself — it loses the cascade
-   * and keeps its box, squeezing whatever wraps it. `visuallyHidden` replaces
-   * the geometry, and `pedie/no-sr-only-control` keeps it that way.
-   */
-  test("the radios are hidden by replacement, not by a losing class", () => {
-    const { container } = render(
       <OfferTrack
         siblings={[inStock, preorder]}
         selectedOffer={inStock}
         onSelectOffer={noop}
       />,
     )
-    for (const radio of container.querySelectorAll('[data-slot="radio"]')) {
-      expect(radio.className).toContain("absolute")
-      expect(radio.className).toContain("size-px")
-      expect(radio.className).not.toContain("size-4.5")
+
+    // No spend lives in the track; the buy box owns the single Add or Remove.
+    expect(screen.queryByRole("button", { name: /add to bag/i })).toBeNull()
+    expect(screen.queryByRole("button", { name: /remove/i })).toBeNull()
+    expect(screen.getAllByRole("radio")).toHaveLength(2)
+  })
+
+  /**
+   * A CLICK HAS TO STICK, and only a stateful parent can show whether it does.
+   *
+   * The real page wires `onSelectOffer` to `setSelectedOffer`, so a selection
+   * comes straight back down as a prop. Against a fire-and-forget mock the
+   * component never sees its own effect, which is how the original two-way sync
+   * shipped: keyed on "index and selection disagree", it could not tell which
+   * had just moved, so a click fired once from the radio and once more from the
+   * unchanged index, and the selection snapped back to the visible card.
+   */
+  test("selecting a card sticks when the parent holds the state", () => {
+    function Harness() {
+      const [selected, setSelected] = useState<Offer>(inStock)
+      return (
+        <>
+          <output>{selected.sku}</output>
+          <OfferTrack
+            siblings={[inStock, preorder]}
+            selectedOffer={selected}
+            onSelectOffer={setSelected}
+          />
+        </>
+      )
     }
+
+    render(<Harness />)
+    expect(screen.getByRole("status")).toHaveTextContent("in-stock")
+
+    fireEvent.click(screen.getAllByRole("radio")[1] as HTMLElement)
+
+    expect(screen.getByRole("status")).toHaveTextContent("preorder")
+  })
+
+  /**
+   * A hidden radio is announced only through its label, so the label has to
+   * carry what the card shows: the price, where the unit comes from, and what
+   * makes it cost what it does.
+   */
+  test("the hidden radio announces what the card displays", () => {
+    render(
+      <OfferTrack
+        siblings={[inStock, preorder]}
+        selectedOffer={inStock}
+        onSelectOffer={noop}
+      />,
+    )
+
+    const label =
+      screen.getAllByRole("radio")[1]?.getAttribute("aria-label") ?? ""
+    expect(label).toContain("89,299")
+    expect(label).toContain("Preorder")
+    expect(label).toContain("ships from abroad")
+    expect(label).toContain("Cable, Brick")
   })
 })

@@ -266,8 +266,10 @@ that fits. Past five an inline track starts pushing the buy box off the screen
 and a popover earns its place — build it when the data gets there.
 
 **Customer-facing copy.** "This exact unit" was a developer's phrase and
-ungrammatical besides. The legend states the value — "2 to choose from, same
-condition, size and colour" — and the cards carry the rest.
+ungrammatical besides; "n to choose from" replaced it and was a shopkeeper's.
+The legend is the buyer's —
+`2 similar offers · 256GB · Blue Titanium · Acceptable` — and the cards carry
+the rest.
 
 **The visible unit IS the selected unit**, synced both ways. Paging without
 selecting leaves the buy box quoting a unit the shopper is no longer looking at:

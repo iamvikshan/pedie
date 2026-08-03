@@ -134,11 +134,12 @@ export function OfferTrack({
     <RadioGroup
       value={selectedOffer?.sku}
       onValueChange={handleValueChange}
-      className='gap-0'
+      aria-label={`${ordered.length.toString()} similar offers`}
+      className='min-w-0 gap-0'
     >
       <Carousel
         count={ordered.length}
-        label={`${ordered.length.toString()} units of this exact configuration`}
+        label={`${ordered.length.toString()} similar offers`}
       >
         <TrackBody
           ordered={ordered}
@@ -188,34 +189,44 @@ function TrackBody({
   ].filter((v): v is string => typeof v === "string" && v.length > 0)
 
   /**
-   * THE VISIBLE UNIT IS THE SELECTED UNIT, in both directions.
+   * THE VISIBLE UNIT IS THE SELECTED UNIT, and each effect answers to ONE cause.
    *
-   * Paging without selecting leaves the buy box quoting a unit the shopper is no
-   * longer looking at — they read "Preorder, deposit" on the card and "Add to
-   * bag, KES 84,399" underneath it. On a surface whose whole job is telling them
-   * which unit they are buying, that is the one thing it must not do.
+   * Paging without selecting leaves the buy box quoting a unit the shopper has
+   * scrolled past. Selecting without paging leaves the card they picked off
+   * screen. Both syncs are needed — but a sync keyed on "these two disagree"
+   * cannot tell which of them just moved, and picks a winner arbitrarily. That
+   * shipped: clicking a card fired `onSelectOffer` twice, once with the click
+   * and once with the still-current index, and the selection snapped back.
    *
-   * Both syncs are guarded on the sku, so neither can drive the other in a
-   * loop: scrolling to a card already selected changes nothing, and selecting a
-   * card already in view scrolls nowhere.
+   * So each effect fires on its own trigger. The scroll one reacts to the INDEX
+   * changing, which only a swipe or a step control does. The selection one
+   * reacts to the SELECTION changing, from a card click here or a condition
+   * chip outside. Neither runs on the other's cause, so neither can undo it,
+   * and both settle after one pass because the second finds them agreeing.
    */
   const selectedIndex = ordered.findIndex(o => o.offer.sku === selectedSku)
-  const settled = useRef(false)
+  const lastIndex = useRef(index)
 
   useEffect(() => {
-    // A deep link arrives with a sku that may not be the first card, so the
-    // track scrolls to it once instead of overriding it with card one.
-    if (settled.current || selectedIndex < 0) return
-    settled.current = true
-    if (selectedIndex !== 0) goTo(selectedIndex)
-  }, [selectedIndex, goTo])
-
-  useEffect(() => {
-    if (!settled.current || disabled) return
+    // The track moved. Whatever it landed on is now what the page is about.
+    if (lastIndex.current === index) return
+    lastIndex.current = index
+    if (disabled) return
     const visible = ordered[index]
-    if (visible && visible.offer.sku !== selectedSku)
+    if (visible && visible.offer.sku !== selectedSku) {
       onSelectOffer(visible.offer)
+    }
   }, [index, ordered, selectedSku, onSelectOffer, disabled])
+
+  useEffect(() => {
+    // The selection moved — a click on a peeking card, a condition chip, or a
+    // deep link on first paint. Bring it into view wherever it came from.
+    if (selectedIndex < 0 || selectedIndex === index) return
+    goTo(selectedIndex)
+    // `index` is deliberately absent from the deps: this reacts to the
+    // SELECTION moving, and waking on the scroll it just started would put it
+    // back in the fight with the effect above.
+  }, [selectedIndex, goTo])
 
   const dotLabel = useCallback(
     (i: number) =>
@@ -223,21 +234,28 @@ function TrackBody({
     [ordered],
   )
 
+  // A DIV, NOT A FIELDSET, and `min-w-0` besides. `fieldset` carries
+  // `min-inline-size: min-content` from the UA sheet and will not shrink below
+  // its widest content, so a horizontal scroller inside one is never clipped:
+  // this grew to 668px inside a 479px column, the cards sized off THAT, and the
+  // last one ran off the page — worse with more cards, because min-content
+  // grows with them. The grouping is not lost: `RadioGroup` is the radiogroup
+  // and carries the accessible name, so a fieldset here was a second one.
   return (
-    <fieldset className='flex flex-col gap-3'>
+    <div className='flex min-w-0 flex-col gap-3'>
       {/* The filter that produced this set, in its own values. Describing it
           instead — "same condition, size and color" — is the page asserting an
           equivalence it cannot check: a unit may differ by a screen protector
           and still be "the same color". Print what narrowed the list; the
           shopper can read a spec. */}
-      <legend className='mb-3 flex flex-wrap items-baseline gap-x-2'>
+      <p className='mb-3 flex flex-wrap items-baseline gap-x-2'>
         <span className='text-sm font-bold uppercase tracking-widest text-foreground'>
           {ordered.length} similar offers
         </span>
         <span className='text-sm font-medium capitalize text-muted-foreground'>
           {filter.join(" · ")}
         </span>
-      </legend>
+      </p>
 
       <CarouselTrack className='gap-2 py-1'>
         {ordered.map(({ offer, group, premium }, i) => (
@@ -269,7 +287,7 @@ function TrackBody({
       </div>
 
       <CarouselStatus />
-    </fieldset>
+    </div>
   )
 }
 
@@ -291,6 +309,26 @@ function OfferCard({
   const soldOut = group.key === "standard" && offer.inventory_level <= 0
   const image = offer.images[0]
 
+  /**
+   * A hidden radio is announced through this and nothing else, so it has to
+   * carry everything the card shows a sighted shopper: the price, the answer to
+   * why it costs that, where the unit comes from, and what is in the box. An
+   * empty box contributes nothing rather than trailing an empty "includes".
+   */
+  const announced = [
+    formatPrice(offer.price),
+    premium > 0
+      ? `${formatPrice(premium)} more than the lowest`
+      : "lowest price",
+    `${group.label}, ${group.note}`,
+    offer.includes.length > 0 ? `includes ${offer.includes.join(", ")}` : null,
+    soldOut ? "sold out" : null,
+    isOwned ? "in your bag" : null,
+    `option ${position}`,
+  ]
+    .filter(Boolean)
+    .join(", ")
+
   return (
     <Label
       data-disabled={disabled ? "" : undefined}
@@ -306,7 +344,7 @@ function OfferCard({
       <Radio
         value={offer.sku}
         disabled={disabled}
-        aria-label={`${formatPrice(offer.price)}, ${group.label}, includes ${offer.includes.join(", ")}, option ${position}`}
+        aria-label={announced}
         visuallyHidden
       />
 

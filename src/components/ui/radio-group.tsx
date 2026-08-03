@@ -19,19 +19,23 @@ export function RadioGroup({
 }
 
 /**
- * `visuallyHidden` REPLACES the visible geometry rather than layering over it.
+ * pedie: `visuallyHidden` — RE-APPLY AFTER ANY `shadcn add @coss/radio-group`.
+ * Every card-shaped radio depends on it (colour swatches, condition and storage
+ * chips, the PDP offer track); losing it silently reintroduces the layout bug
+ * below. See openwiki/architecture/shadcn-migration.md §Adopting a primitive.
  *
- * The obvious spelling — `<Radio className='sr-only' />` — does not work and
- * fails silently. `sr-only` and this root's own `relative` + `size-4.5` are
- * separate utilities of equal specificity, so which wins is Tailwind's emission
- * order, and the root's win: the control stays `position: relative` at 18px and
- * keeps its place in the layout. It is invisible, so nothing looks broken, but
- * it takes 18px out of whatever card wraps it. In a 32px colour swatch that
- * squeezes the colour itself into a 20px strip.
+ * It REPLACES the visible geometry rather than layering over it. The obvious
+ * spelling — `<Radio className='sr-only' />` — does not work and fails
+ * silently: `sr-only` and this root's own `relative` + `size-4.5` are separate
+ * utilities of equal specificity, so which wins is Tailwind's emission order,
+ * and the root's win. The control stays `position: relative` at 18px and keeps
+ * its place in the layout. It is invisible, so nothing looks broken, but it
+ * takes 18px out of whatever card wraps it — in a 32px colour swatch that
+ * squeezed the colour itself into a 20px strip, and shipped.
  *
- * Card-shaped radios — a swatch, a condition chip — draw their selected state
- * with `:has(...[data-checked])` on the wrapping Label, so the control needs to
- * be reachable and announced but never seen. That is what this is for.
+ * Card-shaped radios draw their selected state with `:has(...[data-checked])`
+ * on the wrapping Label, so the control needs to be reachable and announced but
+ * never seen. That is what this is for.
  */
 export function Radio({
   className,

@@ -581,9 +581,22 @@ describe("pedie/no-sr-only-control", () => {
 
   it("flags it among other classes", async () => {
     const out = await lint(
-      `export const C = () => <Checkbox className='mt-2 sr-only shrink-0' />`,
+      `export const C = () => <Radio value='a' className='mt-2 sr-only shrink-0' />`,
     )
     expect(hits(out, RULE)).toHaveLength(1)
+  })
+
+  /**
+   * `Checkbox` has the same hazard but no `visuallyHidden` prop, so flagging it
+   * would prescribe a fix that does not compile — and a rule that cannot be
+   * satisfied gets suppressed rather than heeded. It joins the set when it
+   * grows the prop.
+   */
+  it("stays silent on controls that cannot yet obey", async () => {
+    const out = await lint(
+      `export const C = () => <Checkbox className='mt-2 sr-only shrink-0' />`,
+    )
+    expect(hits(out, RULE)).toHaveLength(0)
   })
 
   it("allows the prop that actually replaces the geometry", async () => {

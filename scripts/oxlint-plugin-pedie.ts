@@ -976,8 +976,13 @@ const noArchaeology = {
 /**
  * Primitives that set their own `position` and size, so a `sr-only` className
  * cannot hide them — it loses the cascade and the control keeps its box.
+ *
+ * ONLY WHAT CAN OBEY. `Checkbox` has the same hazard but no `visuallyHidden`
+ * prop yet, and no `Switch` exists here at all, so naming them would raise an
+ * error whose prescribed fix does not compile. Add each one here as it grows
+ * the prop; a rule that cannot be satisfied gets suppressed instead of heeded.
  */
-const SELF_SIZED_CONTROLS = new Set(["Radio", "Checkbox", "Switch"])
+const SELF_SIZED_CONTROLS = new Set(["Radio"])
 
 /**
  * `sr-only` on a control that sizes itself does nothing, silently.
