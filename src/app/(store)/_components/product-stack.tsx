@@ -11,8 +11,8 @@ import {
   useCarousel,
 } from "@components/particles/carousel"
 import { CarouselIndicator } from "@components/particles/carousel-indicator"
-import { addOrderItem, getBagItemSiblings } from "@lib/actions/orders"
-import type { BagItemSibling } from "@schemas/offers"
+import { addOrderItem, getOfferSiblings } from "@lib/actions/orders"
+import type { OfferSibling } from "@schemas/offers"
 import { useToastStore } from "@/store/toastStore"
 import { AvailableUnit } from "./available-unit"
 import { BagItem } from "./bag-item"
@@ -46,7 +46,7 @@ export function ProductStack({ items, onRemove }: ProductStackProps) {
   const anchor = items[0]
   const productName = anchor?.product_variant_name ?? "this product"
   const { available, isAdding, add } = useAvailableUnits(
-    anchor?.order_item_id,
+    anchor?.offer_id,
     productName,
   )
 
@@ -77,7 +77,7 @@ export function ProductStack({ items, onRemove }: ProductStackProps) {
 
 type SegmentedTrackProps = {
   items: BagItemRow[]
-  available: BagItemSibling[]
+  available: OfferSibling[]
   productName: string
   onRemove: (orderItemId: string) => void
   onAdd: (offerId: string) => void
@@ -184,44 +184,52 @@ function dotLabelFor(ownedCount: number, availableCount: number) {
 }
 
 /**
- * The other units of this offer that are still for sale, and the action that
- * adds one.
+ * The units of this product the shopper does NOT already hold, and the action
+ * that adds one.
  *
- * Fetched when the stack mounts rather than behind a control, because the whole
- * point of one track is that the shopper never asks for the second segment —
- * they swipe into it. The track simply grows once the answer arrives, which is
- * long before a thumb reaches the end of the owned cards, and until then the
- * header honestly reports only what is in the bag.
+ * Anchored on the OFFER, which is what makes this reusable: the PDP asks the
+ * same question with no bag line to anchor on. The RPC returns the whole group
+ * annotated with the caller's own `order_item_id`, so "not already mine" is the
+ * DB's answer, not a second reckoning of bag state here. A surface that
+ * recomputed what is in the bag would be a second bag.
+ *
+ * Fetched on mount rather than behind a control, because the point of one track
+ * is that the shopper never asks for the second segment — they swipe into it.
+ * The track grows once the answer arrives, long before a thumb reaches the end
+ * of the owned cards, and until then the header reports only what is in the bag.
  */
 function useAvailableUnits(
-  anchorOrderItemId: string | null | undefined,
+  anchorOfferId: string | null | undefined,
   productName: string,
 ) {
-  const [available, setAvailable] = useState<BagItemSibling[]>([])
+  const [available, setAvailable] = useState<OfferSibling[]>([])
   const [isAdding, startAdding] = useTransition()
   const addToast = useToastStore(s => s.addToast)
 
   useEffect(() => {
-    if (!anchorOrderItemId) return
+    if (!anchorOfferId) return
     const controller = new AbortController()
     void (async () => {
-      const res = await getBagItemSiblings(anchorOrderItemId)
+      const res = await getOfferSiblings(anchorOfferId)
       if (controller.signal.aborted) return
       if (!res.success) {
         console.warn({
-          action: "useAvailableUnits.getBagItemSiblings",
-          orderItemId: anchorOrderItemId,
+          action: "useAvailableUnits.getOfferSiblings",
+          offerId: anchorOfferId,
           productName,
           error: res.error,
         })
         return
       }
-      setAvailable(res.siblings)
+      // The owned side is already on screen from the bag view, which carries
+      // the price the shopper is actually being charged. These rows carry the
+      // live asking price, so they are only ever the free side.
+      setAvailable(res.siblings.filter(u => u.order_item_id === null))
     })()
     return () => {
       controller.abort()
     }
-  }, [anchorOrderItemId, productName])
+  }, [anchorOfferId, productName])
 
   const add = useCallback(
     (offerId: string) => {

@@ -3,11 +3,9 @@
 import { getOrCreateSessionId, getSessionId } from "@lib/session"
 import { createClient } from "@lib/supabase/server"
 import { contactSchema, postalAddressSchema } from "@schemas/checkout"
+import { offerSiblingsResponseSchema, type OfferSibling } from "@schemas/offers"
 import {
-  bagItemSiblingsResponseSchema,
-  type BagItemSibling,
-} from "@schemas/offers"
-import {
+  publicOffersRowSchema,
   publicOrderItemsInsertSchema,
   publicOrderItemsRowSchema,
   publicOrdersRowSchema,
@@ -101,23 +99,31 @@ export async function addOrderItem(
 }
 
 /**
- * Ranked sibling units for a bag line — alternate physical units of the same
- * product the shopper can add. All ranking (same variant first, then nearest
- * condition, then cheapest) is computed by the get_bag_item_siblings RPC; this
- * action resolves the caller (user OR guest session) and parses the DB-emitted
- * list. Guest-safe via the SECURITY DEFINER RPC.
+ * Every unit of a product the shopper could be holding, anchored on ONE OFFER.
+ *
+ * Anchored on the offer rather than a bag line because everything the ranking
+ * needs — product, variant, condition, offer_type — lives on the offer, and the
+ * PDP has no bag line to anchor on. The bag drawer and the PDP are asking the
+ * same question of the same catalogue.
+ *
+ * Each unit carries `order_item_id`: the caller's own bag line for it, or null.
+ * Callers partition on that instead of asking separately what the shopper owns,
+ * because a second answer to that question is a second bag. Ranking (same
+ * variant first, then nearest condition, then cheapest) is the RPC's. Guest-safe
+ * via SECURITY DEFINER; a visitor with no bag gets the group with every
+ * `order_item_id` null.
  */
-export async function getBagItemSiblings(
-  orderItemId: string,
+export async function getOfferSiblings(
+  offerId: string,
 ): Promise<
-  | { success: true; siblings: BagItemSibling[] }
+  | { success: true; siblings: OfferSibling[] }
   | { success: false; error: string }
 > {
-  const idValidation = publicOrderItemsRowSchema.shape.id.safeParse(orderItemId)
+  const idValidation = publicOffersRowSchema.shape.id.safeParse(offerId)
   if (!idValidation.success) {
-    return { success: false, error: "Invalid order item ID." }
+    return { success: false, error: "Invalid offer ID." }
   }
-  const validatedOrderItemId = idValidation.data
+  const validatedOfferId = idValidation.data
 
   try {
     const supabase = await createClient()
@@ -128,35 +134,35 @@ export async function getBagItemSiblings(
     const sessionId =
       (await getSessionId()) ?? (user ? null : await getOrCreateSessionId())
 
-    const siblingArgs: { p_order_item_id: string; p_session_id?: string } = {
-      p_order_item_id: validatedOrderItemId,
+    const siblingArgs: { p_offer_id: string; p_session_id?: string } = {
+      p_offer_id: validatedOfferId,
     }
     if (sessionId) siblingArgs.p_session_id = sessionId
 
     const result = await runSafe(
       rpcEffect(async () => {
         const { data, error } = await supabase.rpc(
-          "get_bag_item_siblings",
+          "get_offer_siblings",
           siblingArgs,
         )
         if (error) throw error
         return data
-      }, "get_bag_item_siblings"),
+      }, "get_offer_siblings"),
     )
 
     if (!result.ok) {
       console.error({
-        action: "getBagItemSiblings.get_bag_item_siblings",
-        orderItemId: validatedOrderItemId,
+        action: "getOfferSiblings.get_offer_siblings",
+        offerId: validatedOfferId,
         error: { code: result.error.code, message: result.error.message },
       })
-      return { success: false, error: "Failed to load similar units." }
+      return { success: false, error: "Failed to load other units." }
     }
 
-    const parsed = bagItemSiblingsResponseSchema.safeParse(result.data)
+    const parsed = offerSiblingsResponseSchema.safeParse(result.data)
     if (!parsed.success) {
       console.error({
-        action: "getBagItemSiblings.parse",
+        action: "getOfferSiblings.parse",
         issues: parsed.error.issues,
       })
       return { success: false, error: "Unexpected siblings payload." }
@@ -164,10 +170,7 @@ export async function getBagItemSiblings(
 
     return { success: true, siblings: parsed.data }
   } catch (error) {
-    console.error(
-      "Unexpected error in getBagItemSiblings Server Action:",
-      error,
-    )
+    console.error("Unexpected error in getOfferSiblings Server Action:", error)
     return { success: false, error: "An unexpected error occurred." }
   }
 }

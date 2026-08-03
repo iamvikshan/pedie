@@ -1,0 +1,144 @@
+-- One offer, every unit of its product the shopper could hold, each one saying
+-- whether it is already theirs.
+--
+-- The anchor is an OFFER. Everything the ranking needs — product, variant,
+-- condition, offer_type — lives on the offer, so anchoring on a bag line made
+-- the query answerable only from inside a bag. The bag drawer and the PDP are
+-- asking the same question about the same catalogue, and the PDP has no bag
+-- line to anchor on.
+--
+-- Bag membership is RETURNED, not filtered. `order_item_id` is the caller's own
+-- line for that offer, or NULL. Hiding owned units means a surface that wants to
+-- show "2 of these are yours" has to reconstruct that from somewhere else, and
+-- a second reconstruction of bag state is how a second bag gets built. One
+-- query answers "what is on offer" and "what is mine" together.
+--
+-- No ownership exception: an offer is public catalogue data, so a visitor with
+-- no bag gets the whole group with `order_item_id` NULL throughout. The only
+-- caller-scoped part is that lookup, which is bound to the caller's own active
+-- bag by user_id or session.
+CREATE OR REPLACE FUNCTION public.get_offer_siblings(
+    p_offer_id   uuid,
+    p_session_id text DEFAULT NULL::text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+    v_offer_type  public.offer_type;
+    v_product_id  uuid;
+    v_variant_id  uuid;
+    v_condition   public.condition_grade;
+    v_order_id    uuid;
+    v_result      jsonb;
+BEGIN
+    SELECT off.offer_type, pv.product_id, off.variant_id, off.condition
+      INTO v_offer_type, v_product_id, v_variant_id, v_condition
+    FROM public.offers off
+    JOIN public.product_variants pv ON pv.id = off.variant_id
+    WHERE off.id = p_offer_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Offer not found';
+    END IF;
+
+    -- The caller's active bag, if they have one. A visitor who has never added
+    -- anything is not an error; they simply own none of these units.
+    SELECT ord.id
+      INTO v_order_id
+    FROM public.orders ord
+    WHERE ord.status = 'bag'::public.order_status
+      AND (
+        ord.user_id = auth.uid()
+        OR (p_session_id IS NOT NULL AND ord.sid = p_session_id)
+      )
+    LIMIT 1;
+
+    SELECT jsonb_agg(
+             ranked.sib
+             ORDER BY ranked.sib_same_variant   DESC,
+                      ranked.sib_same_condition DESC,
+                      ranked.sib_cond_distance  ASC,
+                      ranked.sib_price          ASC
+           )
+      INTO v_result
+    FROM (
+        SELECT
+            (off.variant_id = v_variant_id) AS sib_same_variant,
+            (off.condition = v_condition)   AS sib_same_condition,
+            abs(
+                public.condition_rank(off.condition)
+                - public.condition_rank(v_condition)
+            ) AS sib_cond_distance,
+            off.price AS sib_price,
+            jsonb_build_object(
+                'offer_id', off.id,
+                'sku', off.sku,
+                'condition', off.condition,
+                'battery_health', off.battery_health,
+                'list_price', off.list_price,
+                'price', off.price,
+                'msrp', off.msrp,
+                'inventory_level', off.quantity,
+                'images', public.offer_image_urls(off.images, pv.images, p.image),
+                'metadata', off.metadata,
+                'includes', off.includes,
+                'offer_type', off.offer_type,
+                'color', pv.color,
+                'storage', pv.storage,
+                'product_id', pv.id,
+                -- The caller's own line for this offer, so a surface showing an
+                -- owned unit can remove it through the same action the bag uses.
+                'order_item_id', (
+                    SELECT oi.id
+                    FROM public.order_items oi
+                    WHERE v_order_id IS NOT NULL
+                      AND oi.order_id = v_order_id
+                      AND oi.offer_id = off.id
+                    LIMIT 1
+                ),
+                'deposit', CASE
+                    WHEN off.offer_type = 'preorder'::public.offer_type
+                    THEN ROUND(off.price * public.get_deposit_rate(off.price), 2)
+                    ELSE NULL
+                END,
+                'cta', CASE off.offer_type
+                    WHEN 'standard'::public.offer_type THEN
+                        jsonb_build_object('kind', 'add_to_bag', 'bag_type', 'standard', 'label', 'Add to Bag', 'url', NULL)
+                    WHEN 'preorder'::public.offer_type THEN
+                        jsonb_build_object('kind', 'add_to_bag', 'bag_type', 'preorder', 'label', 'Preorder', 'url', NULL)
+                    ELSE NULL
+                END
+            ) AS sib
+        FROM public.offers off
+        JOIN public.product_variants pv ON pv.id = off.variant_id
+        JOIN public.products p ON p.id = pv.product_id
+        WHERE pv.product_id = v_product_id
+          AND off.offer_type = v_offer_type
+          AND off.status = 'active'::public.offer_status
+          -- A sold-out standard unit is not on offer. A preorder has no stock
+          -- to run out of, so quantity does not gate it. A unit already in the
+          -- caller's bag stays in the list whatever its quantity says, because
+          -- they are holding it and the surface has to show that.
+          AND (
+            off.quantity > 0
+            OR off.offer_type <> 'standard'::public.offer_type
+            OR EXISTS (
+                SELECT 1 FROM public.order_items oi
+                WHERE v_order_id IS NOT NULL
+                  AND oi.order_id = v_order_id
+                  AND oi.offer_id = off.id
+            )
+          )
+    ) ranked;
+
+    RETURN COALESCE(v_result, '[]'::jsonb);
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.get_offer_siblings(uuid, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_offer_siblings(uuid, text) TO anon, authenticated;
+
+DROP FUNCTION IF EXISTS public.get_bag_item_siblings(uuid, text);

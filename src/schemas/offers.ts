@@ -6,6 +6,7 @@ import {
   publicColorDictionaryRowSchema,
   publicConditionGradeSchema,
   publicOffersRowSchema,
+  publicOrderItemsRowSchema,
   publicProductsRowSchema,
   publicProductVariantsRowSchema,
   publicVwProductReviewsStatsRowSchema,
@@ -55,7 +56,7 @@ export const pdpActiveOfferSchema = z.object({
   price: publicOffersRowSchema.shape.price,
   msrp: publicOffersRowSchema.shape.msrp,
   // DB-computed savings vs new (msrp - price). get_pdp_data always emits these;
-  // optional because sibling offers (get_bag_item_siblings) don't. No client math.
+  // optional because sibling offers (get_offer_siblings) don't. No client math.
   savings_amount: publicOffersRowSchema.shape.price.optional(),
   savings_pct: z.number().optional(),
   inventory_level: publicOffersRowSchema.shape.quantity,
@@ -114,11 +115,16 @@ export const activeOfferSchema = pdpActiveOfferSchema.extend({
   product_id: publicProductVariantsRowSchema.shape.id.optional(),
 })
 
-// get_bag_item_siblings emits the same per-offer shape as get_pdp_data (offer
-// fields + the variant's color/storage), so a bag sibling suggestion IS an
-// active offer. The picker renders the DB-ranked list verbatim.
-export type BagItemSibling = z.infer<typeof activeOfferSchema>
-export const bagItemSiblingsResponseSchema = z.array(activeOfferSchema)
+// get_offer_siblings emits the same per-offer shape as get_pdp_data (offer
+// fields + the variant's color/storage), so a sibling unit IS an active offer.
+// It carries one thing extra: `order_item_id`, the caller's own bag line for
+// that offer, or null. Callers partition on it rather than asking a second
+// question about what the shopper owns — a second answer is a second bag.
+export const offerSiblingSchema = activeOfferSchema.extend({
+  order_item_id: publicOrderItemsRowSchema.shape.id.nullable(),
+})
+export type OfferSibling = z.infer<typeof offerSiblingSchema>
+export const offerSiblingsResponseSchema = z.array(offerSiblingSchema)
 
 // Sibling variant after flattening: offers are hoisted into active_offers.
 export const siblingVariantSchema = pdpSiblingVariantSchema.omit({

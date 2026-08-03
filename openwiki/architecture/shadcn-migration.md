@@ -147,11 +147,20 @@ add"), and so does each indicator dot, because a visual distinction that only
 exists in the pixels is not a distinction for everyone who has to make this
 decision.
 
-**Deferred, and worth doing:** the available units come from one
-`getBagItemSiblings` call per stack, so a bag holding N distinct products makes
-N round-trips when the drawer opens. The fat-DB answer is for the bag view to
-carry them, which also turns `ProductStack` into a component with no fetch at
-all.
+**The query is anchored on an OFFER, not a bag line**, and that is what makes
+the PDP the same component rather than a second one. `get_offer_siblings`
+returns every unit of the product with the caller's own `order_item_id` against
+each — null when it is not theirs — so "what is on offer" and "what is mine" are
+one answer. A surface that recomputed the second half would be a second bag, and
+two bags that disagree is the worst failure this store can have.
+
+The bag drawer keeps its owned cards from the bag view, because that view
+carries the price the shopper is actually being charged, and renders only the
+null-annotated rows as available. The PDP partitions the same payload both ways.
+
+**Still deferred:** one call per stack, so a bag holding N distinct products
+makes N round-trips when the drawer opens. The fat-DB answer is for the bag view
+to carry the group, which also leaves `ProductStack` with no fetch at all.
 
 ### No accordion for the stack
 

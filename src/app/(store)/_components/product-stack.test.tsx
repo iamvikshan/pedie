@@ -12,7 +12,7 @@ let failSiblings = false
 
 beforeAll(async () => {
   await mock.module("@lib/actions/orders", () => ({
-    getBagItemSiblings: mock(() =>
+    getOfferSiblings: mock(() =>
       failSiblings
         ? Promise.resolve({
             success: false,
@@ -65,6 +65,7 @@ function offer(id: string) {
     color: "Natural Titanium",
     battery_health: 92,
     images: [],
+    order_item_id: null,
   }
 }
 

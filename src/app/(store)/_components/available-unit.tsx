@@ -6,11 +6,11 @@ import { useCallback } from "react"
 import { Badge } from "@components/ui/badge"
 import { Button } from "@components/ui/button"
 import { formatPrice } from "@lib/format"
-import type { BagItemSibling } from "@schemas/offers"
+import type { OfferSibling } from "@schemas/offers"
 import { ConditionBadge } from "./condition-badge"
 
 type AvailableUnitProps = {
-  unit: BagItemSibling
+  unit: OfferSibling
   productName: string
   onAdd: (offerId: string) => void
   isAdding: boolean

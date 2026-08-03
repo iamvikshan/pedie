@@ -1,11 +1,11 @@
 import { describe, expect, mock, test } from "bun:test"
 import { fireEvent, mockNextImage, render, screen } from "@tests/utils"
-import type { BagItemSibling } from "@schemas/offers"
+import type { OfferSibling } from "@schemas/offers"
 import { AvailableUnit } from "./available-unit"
 
 mockNextImage()
 
-function sibling(id: string): BagItemSibling {
+function sibling(id: string): OfferSibling {
   return {
     offer_id: `ofr_${id}`,
     sku: `SKU-${id}`,
@@ -27,6 +27,8 @@ function sibling(id: string): BagItemSibling {
     },
     color: "Natural Titanium",
     storage: "256GB",
+    // Not in the caller's bag — this card only ever renders the free side.
+    order_item_id: null,
   }
 }
 
