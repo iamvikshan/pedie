@@ -11,6 +11,9 @@ import { afterEach, expect } from "bun:test"
 import type { TestingLibraryMatchers } from "@testing-library/jest-dom/matchers"
 
 declare module "bun:test" {
+  // INTENTIONAL: declaration merging into bun:test's Matchers requires an
+  // `interface`. A type alias cannot be merged into an existing declaration,
+  // so the jest-dom matchers would not reach the global `expect`.
   // oxlint-disable-next-line typescript/consistent-type-definitions
   interface Matchers<T = unknown> extends Omit<
     TestingLibraryMatchers<ReturnType<typeof expect.stringContaining>, T>,
