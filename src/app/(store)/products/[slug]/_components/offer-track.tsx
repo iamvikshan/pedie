@@ -37,9 +37,9 @@ type Destination = "standard" | "preorder" | "elsewhere"
  * what is true today.
  */
 const DESTINATIONS: { key: Destination; label: string; note: string }[] = [
-  { key: "standard", label: "In stock", note: "ready to ship" },
-  { key: "preorder", label: "Preorder", note: "ships from abroad" },
-  { key: "elsewhere", label: "Other retailer", note: "sold on their site" },
+  { key: "standard", label: "In stock", note: "Ready to ship" },
+  { key: "preorder", label: "Preorder", note: "Ships from abroad" },
+  { key: "elsewhere", label: "Other retailer", note: "Sold on their site" },
 ]
 
 function destinationOf(offer: Offer): Destination {
@@ -93,7 +93,7 @@ export function OfferTrack({
   onSelectOffer,
   disabled = false,
 }: OfferTrackProps) {
-  const { ordered, seams } = useMemo(() => {
+  const { ordered, seams, filter } = useMemo(() => {
     const groups = DESTINATIONS.map(d => ({
       ...d,
       offers: siblings
@@ -101,20 +101,24 @@ export function OfferTrack({
         .sort((a, b) => a.price - b.price),
     })).filter(d => d.offers.length > 0)
 
-    // The shopper anchors on the cheapest and asks what the others buy them,
-    // so every card answers in those terms rather than in absolute prices.
-    // This is arithmetic on the data, not a claim about the goods.
-    const floor = Math.min(...siblings.map(o => o.price))
-
     const flat: Entry[] = []
     const boundaries: number[] = []
     for (const group of groups) {
       if (flat.length > 0) boundaries.push(flat.length)
-      for (const offer of group.offers) {
-        flat.push({ offer, group, premium: offer.price - floor })
-      }
+      for (const offer of group.offers) flat.push({ offer, group })
     }
-    return { ordered: flat, seams: boundaries }
+
+    // The values that narrowed the set, off the offer itself. Used for the
+    // visible line AND the group's accessible name, so a screen reader hears
+    // the same thing the eye reads instead of having to go looking for it.
+    const anchor = flat[0]?.offer
+    const filterValues = [
+      anchor?.storage,
+      anchor?.color,
+      anchor?.condition.replaceAll("_", " "),
+    ].filter((v): v is string => typeof v === "string" && v.length > 0)
+
+    return { ordered: flat, seams: boundaries, filter: filterValues }
   }, [siblings])
 
   const handleValueChange = useCallback(
@@ -134,7 +138,7 @@ export function OfferTrack({
     <RadioGroup
       value={selectedOffer?.sku}
       onValueChange={handleValueChange}
-      aria-label={`${ordered.length.toString()} similar offers`}
+      aria-label={`${ordered.length.toString()} similar offers: ${filter.join(", ")}`}
       className='min-w-0 gap-0'
     >
       <Carousel
@@ -144,6 +148,7 @@ export function OfferTrack({
         <TrackBody
           ordered={ordered}
           seams={seams}
+          filter={filter}
           disabled={disabled}
           selectedSku={selectedOffer?.sku}
           onSelectOffer={onSelectOffer}
@@ -156,8 +161,6 @@ export function OfferTrack({
 type Entry = {
   offer: Offer
   group: (typeof DESTINATIONS)[number]
-  /** Over the cheapest sibling. Zero on the cheapest itself. */
-  premium: number
 }
 
 /**
@@ -167,26 +170,20 @@ type Entry = {
 function TrackBody({
   ordered,
   seams,
+  filter,
   disabled,
   selectedSku,
   onSelectOffer,
 }: {
   ordered: Entry[]
   seams: number[]
+  filter: string[]
   disabled: boolean
   selectedSku: string | undefined
   onSelectOffer: (offer: Offer) => void
 }) {
   const { index, count, goTo } = useCarousel()
   const owned = useBagContentsStore(s => s.offerToItem)
-
-  // Straight off the offer, in the order the selectors above are stacked.
-  const anchor = ordered[0]?.offer
-  const filter = [
-    anchor?.storage,
-    anchor?.color,
-    anchor?.condition.replaceAll("_", " "),
-  ].filter((v): v is string => typeof v === "string" && v.length > 0)
 
   /**
    * THE VISIBLE UNIT IS THE SELECTED UNIT, and each effect answers to ONE cause.
@@ -223,9 +220,11 @@ function TrackBody({
     // deep link on first paint. Bring it into view wherever it came from.
     if (selectedIndex < 0 || selectedIndex === index) return
     goTo(selectedIndex)
-    // `index` is deliberately absent from the deps: this reacts to the
-    // SELECTION moving, and waking on the scroll it just started would put it
-    // back in the fight with the effect above.
+    // INTENTIONAL: `index` is read here but deliberately not a dependency. This
+    // effect reacts to the SELECTION moving; waking it on the scroll it just
+    // started would put it back in the fight with the effect above, which is
+    // the loop the stateful harness test catches.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedIndex, goTo])
 
   const dotLabel = useCallback(
@@ -258,12 +257,11 @@ function TrackBody({
       </p>
 
       <CarouselTrack className='gap-2 py-1'>
-        {ordered.map(({ offer, group, premium }, i) => (
+        {ordered.map(({ offer, group }, i) => (
           <CarouselItem key={offer.sku} peek>
             <OfferCard
               offer={offer}
               group={group}
-              premium={premium}
               isOwned={owned[offer.offer_id] !== undefined}
               disabled={disabled}
               position={`${(i + 1).toString()} of ${ordered.length.toString()}`}
@@ -291,17 +289,25 @@ function TrackBody({
   )
 }
 
+/**
+ * NO COMPARISON AGAINST THE OTHER CARDS. An earlier pass showed `+KES 4,900`
+ * against the cheapest sibling, and it was wrong twice. It puts a number on the
+ * pain of paying more, when what a shopper needs is the REASON — and the reason
+ * is right there in the box contents and the origin. And it is the page doing
+ * arithmetic the database never asked for, which is the same overreach as
+ * writing descriptions: today a premium, tomorrow "best value".
+ *
+ * The absolute price and the facts beside it are enough. The shopper compares.
+ */
 function OfferCard({
   offer,
   group,
-  premium,
   isOwned,
   disabled,
   position,
 }: {
   offer: Offer
   group: (typeof DESTINATIONS)[number]
-  premium: number
   isOwned: boolean
   disabled: boolean
   position: string
@@ -310,18 +316,19 @@ function OfferCard({
   const image = offer.images[0]
 
   /**
-   * A hidden radio is announced through this and nothing else, so it has to
-   * carry everything the card shows a sighted shopper: the price, the answer to
-   * why it costs that, where the unit comes from, and what is in the box. An
-   * empty box contributes nothing rather than trailing an empty "includes".
+   * A hidden radio is announced through this and nothing else, so it carries
+   * everything the card shows a sighted shopper: what it costs, what is owed
+   * now, where it comes from, and what is in the box. Each fragment drops out
+   * entirely when absent rather than reading "includes , option 2".
    */
   const announced = [
     formatPrice(offer.price),
-    premium > 0
-      ? `${formatPrice(premium)} more than the lowest`
-      : "lowest price",
+    offer.deposit != null && offer.deposit > 0
+      ? `${formatPrice(offer.deposit)} deposit`
+      : null,
     `${group.label}, ${group.note}`,
     offer.includes.length > 0 ? `includes ${offer.includes.join(", ")}` : null,
+    offer.battery_health != null ? `battery ${offer.battery_health}%` : null,
     soldOut ? "sold out" : null,
     isOwned ? "in your bag" : null,
     `option ${position}`,
@@ -367,17 +374,18 @@ function OfferCard({
       </div>
 
       <div className='flex min-w-0 flex-1 flex-col gap-1'>
+        {/* MONEY, ALL OF IT, ON ONE LINE. A deposit down among the badges is a
+            mono price wedged between two pills, and it makes the card change
+            subject twice — cost, then origin, then cost again. Both numbers
+            belong to the same question, and together they fill a line that
+            otherwise carries a price and a lot of air. */}
         <div className='flex flex-wrap items-baseline gap-x-2'>
           <span className='font-mono text-base font-extrabold text-foreground group-has-data-checked:text-primary'>
             {formatPrice(offer.price)}
           </span>
-          {premium > 0 ? (
-            <span className='font-mono text-xs font-bold text-muted-foreground'>
-              +{formatPrice(premium)}
-            </span>
-          ) : (
-            <span className='text-[11px] font-bold uppercase tracking-wide text-primary'>
-              Lowest
+          {offer.deposit != null && offer.deposit > 0 && (
+            <span className='font-mono text-xs font-semibold text-primary'>
+              {formatPrice(offer.deposit)} deposit
             </span>
           )}
         </div>
@@ -418,6 +426,12 @@ function StatusPills({
 }) {
   return (
     <div className='flex flex-wrap items-center gap-1.5'>
+      {/* BOTH OF THESE ARE BADGES, and both are `offer_type` rendered rather
+          than reasoned about — the same relationship `ConditionBadge` has to
+          `condition`. The origin gets a badge and not loose grey text because
+          it is the entire explanation of why a preorder is a preorder, and
+          grey text between two pills reads as an aside. A badge gives it the
+          standing of the label it explains. */}
       <Badge
         variant='outline'
         size='sm'
@@ -429,18 +443,9 @@ function StatusPills({
         {group.label}
       </Badge>
 
-      {/* Where it comes from. The badge alone leaves a shopper to know what
-          "Preorder" means for them; four words say it without promising a date
-          Pedie cannot yet know. */}
-      <span className='text-[10px] font-medium text-muted-foreground'>
+      <Badge variant='outline' size='sm' className='rounded-full'>
         {group.note}
-      </span>
-
-      {offer.deposit != null && offer.deposit > 0 && (
-        <span className='font-mono text-[10px] font-semibold text-primary'>
-          {formatPrice(offer.deposit)} deposit
-        </span>
-      )}
+      </Badge>
 
       {isOwned && (
         <Badge size='sm' className='rounded-full'>

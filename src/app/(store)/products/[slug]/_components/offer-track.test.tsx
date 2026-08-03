@@ -125,12 +125,14 @@ describe("OfferTrack", () => {
   })
 
   /**
-   * The shopper anchors on the cheapest and asks what the others buy them, so
-   * the premium is stated in those terms rather than as a second full price
-   * they have to subtract themselves.
+   * NO CARD COMPARES ITSELF TO THE OTHERS. A premium against the cheapest puts
+   * a number on the pain of paying more, when the shopper needs the reason —
+   * which the box contents and the origin already give. It is also the page
+   * doing arithmetic the database never asked for: today a premium, tomorrow
+   * "best value".
    */
-  test("prices the others against the cheapest", () => {
-    render(
+  test("no card prices itself against its siblings", () => {
+    const { container } = render(
       <OfferTrack
         siblings={[inStock, preorder]}
         selectedOffer={inStock}
@@ -138,9 +140,37 @@ describe("OfferTrack", () => {
       />,
     )
 
-    expect(screen.getByText(/lowest/i)).toBeInTheDocument()
-    // 89,299 - 84,399
-    expect(screen.getByText(/\+KES\s*4,900/)).toBeInTheDocument()
+    expect(container.textContent).not.toMatch(/\+KES/)
+    expect(container.textContent).not.toMatch(
+      /lowest|cheapest|save|best value/i,
+    )
+    // The absolute prices are both there; the shopper compares them.
+    expect(screen.getByText(/84,399/)).toBeInTheDocument()
+    expect(screen.getByText(/89,299/)).toBeInTheDocument()
+  })
+
+  /**
+   * All the money on one line. A deposit among the badges is a mono price
+   * wedged between pills, and it makes the card change subject twice — cost,
+   * origin, cost again.
+   */
+  test("the price and the deposit share the first line", () => {
+    const { container } = render(
+      <OfferTrack
+        siblings={[inStock, preorder]}
+        selectedOffer={inStock}
+        onSelectOffer={noop}
+      />,
+    )
+
+    const preorderCard = [
+      ...container.querySelectorAll('[data-slot="carousel-item"]'),
+    ][1]
+    const moneyRow = preorderCard?.querySelector(
+      "label > div:last-of-type > div",
+    )
+    expect(moneyRow?.textContent).toContain("89,299")
+    expect(moneyRow?.textContent).toContain("8,930")
   })
 
   /**
@@ -257,7 +287,7 @@ describe("OfferTrack", () => {
       screen.getAllByRole("radio")[1]?.getAttribute("aria-label") ?? ""
     expect(label).toContain("89,299")
     expect(label).toContain("Preorder")
-    expect(label).toContain("ships from abroad")
+    expect(label).toContain("Ships from abroad")
     expect(label).toContain("Cable, Brick")
   })
 })
