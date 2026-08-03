@@ -11,6 +11,53 @@ tags: [log, audit, ingestion, maintenance]
 to the bottom. Post-task validation output (test counts, gate runs) belongs in
 `.gossip/*_REPORT.md`, not here. This log records decisions and edits.
 
+## [2026-08-03] context | Pedie resells; that is why offers have types
+
+Recorded because it explains a schema decision the code depends on and had been
+carried without being written down. **Pedie is a reseller, not a refurbisher.**
+It sells new, refurbished and for-parts electronics sourced from its own stock,
+local deals, imports and affiliates, and `offer_type` is that sourcing:
+
+- `standard` — held in stock, in-stock bag.
+- `preorder` — an import candidate. It exists and is listed, Pedie just does not
+  hold it yet; priced with a deposit and shipped on arrival. Preorder bag.
+- `affiliate` / `offsite` — sold elsewhere, **not bagable**, NULL `cta`.
+
+The two bags check out independently, which is what justifies the duality and
+what `get_offer_siblings`'s same-offer-type filter enforces.
+
+**Siblings and cousins.** The group spans the PRODUCT, so it holds siblings —
+other units of the same variant — and cousins, units of another variant of the
+same product. Both are addable when the offer type matches; the ranking puts
+same-variant first, then nearest condition, then cheapest.
+
+**Checkout belongs to the bag.** The path is open bag → bag → checkout, from
+every surface including the PDP sibling popover and its mobile drawer, neither
+of which carried a checkout control. Checkout needs the whole bag; a product
+page knows one product, so a checkout control there either misstates what is
+being paid for or silently sweeps in forgotten items at the worst moment.
+
+## [2026-08-03] fix | two review findings on the sibling groups
+
+**The mechanism in the `acceptsAdditions` comment was wrong**, and the wrong
+version had been repeated in three files and this log. `get_or_create_bag`
+returns the caller's `payment_due` order of that bag type ahead of any other
+(PRIORITY 1), so an Add against a frozen bag resolves to the frozen bag itself
+and `add_to_bag` raises `Order is not a bag`. Nothing is routed to a second bag.
+The gate is still right — a control that can only fail should not be offered —
+but the stated reason was invented rather than checked. Corrected everywhere,
+against the deployed function definition.
+
+**Isolating the siblings RPC was only half of never-fatal.** The parse ran in
+the `Effect.try` shared with the order, items and totals, so an RPC that
+succeeded with a payload the schema rejects — the RPC changed, the Zod schema
+was not regenerated — threw there, failed the whole load, and dropped the bag:
+the exact outcome the fallback exists to prevent, reached by the other route.
+The parse is now `safeParse` with a `{}` fallback, and a test covers the branch.
+
+Worth generalising: an enhancement made non-fatal at ONE failure point is not
+non-fatal. Every step between the call and the value has to be counted.
+
 ## [2026-08-03] fix | a live bag is two statuses, and both queries must agree
 
 **`payment_due` is a live bag.** Admitting it to `get_bag_siblings`'s gate while
@@ -26,11 +73,13 @@ The lookup that decides `order_item_id` must accept whatever set a caller gates
 on. Both now read `IN ('bag','payment_due')` and each carries a comment saying
 they move together.
 
-**Separately, a frozen bag should never have offered additions.** `add_to_bag`
-resolves the offer's OWN bag, so Add from a `payment_due` bag drops the unit in
-a different bag the shopper is not looking at — and the DB refuses new lines on
-the frozen one anyway (`validate_active_order_item_stock`). The available
-segment is gated on `acceptsAdditions`, derived from the order status.
+**Separately, a frozen bag should never have offered additions.**
+`get_or_create_bag` returns the caller's `payment_due` order of that bag type
+ahead of any other (PRIORITY 1), so an Add against a frozen bag resolves to the
+frozen bag itself and `add_to_bag` raises `Order is not a bag`. Nothing is
+routed elsewhere — the control simply cannot succeed. The available segment is
+gated on `acceptsAdditions`, derived from the order status, because offering a
+control that can only fail is its own defect.
 
 Correct annotation and withholding the action are SEPARATE guarantees. Either
 alone still leaves a way to show a shopper their own unit for sale, so this

@@ -76,9 +76,11 @@ export function BagSection({
     [setOptimisticItems],
   )
 
-  // Only a bag still open for shopping takes additions. Once it freezes for
-  // payment the DB refuses new lines on it, and `add_to_bag` would route the
-  // unit to a separate bag instead.
+  // Only a bag still open for shopping takes additions. `get_or_create_bag`
+  // returns the caller's `payment_due` order of that bag type ahead of any
+  // other, so an Add against a frozen bag resolves to the frozen bag itself
+  // and `add_to_bag` raises `Order is not a bag`. Offering a control that can
+  // only fail is the thing to avoid.
   const acceptsAdditions = bag.order.status === "bag"
 
   if (optimisticItems.length === 0) return null

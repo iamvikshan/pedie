@@ -211,10 +211,10 @@ describe("ProductStack", () => {
   })
 
   /**
-   * A bag frozen for payment cannot take units: the DB refuses new lines on it,
-   * and `add_to_bag` resolves the offer's own bag, so an Add here would drop
-   * the unit into a separate bag the shopper is not looking at. Showing stock
-   * they cannot act on from this surface is an invitation to that.
+   * A bag frozen for payment cannot take units. `get_or_create_bag` returns the
+   * caller's `payment_due` order of that bag type ahead of any other, so the
+   * add resolves to the frozen bag itself and `add_to_bag` raises `Order is not
+   * a bag`. An Add control here could only ever fail.
    */
   test("a bag awaiting payment offers no additions", () => {
     render(

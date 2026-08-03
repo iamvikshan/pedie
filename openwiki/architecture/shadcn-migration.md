@@ -167,8 +167,10 @@ the stacks render complete on first paint rather than growing under the shopper.
 
 ### Bag duality is a business rule, and it shapes the sibling query
 
-Pedie resells: own stock, local deals, imports, affiliates. An offer is one of
-four types and only two are bagable.
+Pedie is a reseller, not a refurbisher: it sells new, refurbished and for-parts
+electronics sourced from its own stock, local deals, imports and affiliates.
+That sourcing is what `offer_type` encodes, and an offer is one of four types of
+which only two are bagable.
 
 | type        | bag      | why                                                                          |
 | ----------- | -------- | ---------------------------------------------------------------------------- |
@@ -204,6 +206,31 @@ right:
 
 Do that as part of the PDP slice, not before — the drawer is correct today and
 widening early would ship a function whose extra rows nothing reads.
+
+### Siblings and cousins
+
+The group spans the whole PRODUCT, not one variant, and the ranking says so:
+same variant first, then nearest condition, then cheapest. So a group holds
+**siblings** — other units of the same variant, differing only in the physical
+unit — and **cousins**, units of other variants of the same product, a different
+colour or capacity. Both are addable to the same bag when their offer type
+matches; the ranking simply puts the closest match first.
+
+That is why the bag stack can say "3 more available" and mean units a shopper
+would genuinely accept, rather than a strict same-variant count.
+
+### Checkout belongs to the bag, and only to the bag
+
+A product page never checks out. The path is **open bag → bag → checkout**,
+including from the PDP sibling popover and its mobile drawer, neither of which
+carried a checkout control.
+
+The reason is that checkout needs the WHOLE bag — every product, its totals,
+shipping and discounts — and a product page knows one product. A checkout
+control there either lies about what is being paid for or quietly pulls in items
+the shopper had forgotten, at the worst possible moment. A product page may say
+what it knows ("3 of these in your bag") and hand off; the bag says what is
+owed.
 
 **The remaining UX question, unresolved:** on a product page showing both types,
 adding a preorder when an in-stock bag already exists creates a second bag. The

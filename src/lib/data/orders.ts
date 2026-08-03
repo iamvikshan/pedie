@@ -104,12 +104,17 @@ export async function getActiveOrder(
       // arrives in the same trip as the lines it belongs to, so the stacks
       // render complete on first paint instead of growing under the shopper.
       //
-      // NEVER FATAL. This is an enhancement to a bag, and a bag that cannot be
-      // read is a shopper bounced out of checkout. Sharing an `Effect.all` with
-      // the lines and totals would otherwise make any failure here — a session
-      // the caller did not thread through, an order in a status this function
-      // has not been taught about — fail the whole load, which `orElseSucceed`
-      // then turns into a silent redirect home. It degrades to no groups.
+      // NEVER FATAL, and that has to hold for BOTH failure modes. This is an
+      // enhancement to a bag, and a bag that cannot be read is a shopper
+      // bounced out of checkout. Sharing an `Effect.all` with the lines and
+      // totals would otherwise make any failure here — a session the caller
+      // did not thread through, an order in a status this function has not
+      // been taught about — fail the whole load, which `orElseSucceed` then
+      // turns into a silent redirect home.
+      //
+      // This covers the RPC raising. The PARSE is isolated separately below,
+      // because it runs in the shared `Effect.try` where a throw would take
+      // the same escape route.
       siblings: rpcEffect(async () => {
         const args: { p_order_id: string; p_session_id?: string } = {
           p_order_id: orderId,
@@ -133,7 +138,13 @@ export async function getActiveOrder(
             order: publicOrdersRowSchema.parse(order),
             items: publicVwStorefrontBagItemsRowSchema.array().parse(items),
             totals: publicVwBagTotalsRowSchema.parse(totals),
-            siblings: bagSiblingsResponseSchema.parse(siblings),
+            // `safeParse`, and not because the shape is in doubt. A `.parse`
+            // here would throw inside the SHARED try, so a payload that no
+            // longer matches — the RPC changed and the schema was not
+            // regenerated — would fail the whole load and drop the bag, which
+            // is exactly the outcome the fallback above exists to prevent.
+            // Isolating the call was only half of it; the parse is the other.
+            siblings: bagSiblingsResponseSchema.safeParse(siblings).data ?? {},
           }),
           catch: e =>
             new ValidationError({

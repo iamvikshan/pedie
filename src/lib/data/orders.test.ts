@@ -171,6 +171,26 @@ describe("getActiveOrder", () => {
     expect(result?.siblings).toEqual({})
   })
 
+  /**
+   * The RPC succeeding with a payload the schema rejects is a SEPARATE escape
+   * route from the RPC raising, and it runs in the try shared with the order,
+   * items and totals. A throw there fails the whole load and the bag is
+   * dropped — the same outcome the fallback exists to prevent, reached the
+   * other way. Isolating the call covered one; this covers the other.
+   */
+  test("a bag still loads when its sibling groups do not match the schema", async () => {
+    mockRpc.mockResolvedValue({
+      data: { "a-product-id": [{ nonsense: true }] },
+      error: null,
+    })
+
+    const result = await getActiveOrder(ORDER_ID, "a-session-id")
+
+    expect(result).not.toBeNull()
+    expect(result?.order.id).toBe(ORDER_ID)
+    expect(result?.siblings).toEqual({})
+  })
+
   test("the session reaches the siblings RPC when the caller has one", async () => {
     mockRpc.mockResolvedValue({ data: {}, error: null })
 

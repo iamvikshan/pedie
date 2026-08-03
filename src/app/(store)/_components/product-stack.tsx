@@ -26,9 +26,9 @@ type ProductStackProps = {
    */
   units: OfferSibling[]
   /**
-   * Whether this bag can still take units. `add_to_bag` resolves the offer's
-   * OWN bag, so adding from a bag that is awaiting payment lands the unit in a
-   * different one the shopper is not looking at.
+   * Whether this bag can still take units. A bag frozen for payment cannot:
+   * `add_to_bag` raises `Order is not a bag` against it, so an Add control
+   * here could only ever fail.
    */
   acceptsAdditions: boolean
   onRemove: (orderItemId: string) => void
