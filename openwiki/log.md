@@ -11,6 +11,42 @@ tags: [log, audit, ingestion, maintenance]
 to the bottom. Post-task validation output (test counts, gate runs) belongs in
 `.gossip/*_REPORT.md`, not here. This log records decisions and edits.
 
+## [2026-08-03] gotcha | MCP apply_migration diverges the migration ledger
+
+Two things went wrong on the sibling migrations and only one of them is
+cosmetic.
+
+**Hand-picked timestamps.** `20260803090000` and `20260803100000` were invented,
+not generated — hence suspiciously round. The fix is one command,
+`date -u +%Y%m%d%H%M%S`, which is what `supabase migration new` runs. A guessed
+stamp is a guess at an ordering the entire history depends on, and a round one
+is the slot the next guesser picks too.
+
+**The MCP's ledger is not the repo's ledger.** `apply_migration` stamps the
+version from the server clock and the name from its own argument, so it records
+neither the filename nor the file's version. Re-applying an edited file adds
+another row instead of replacing one. Two files, iterated through review, left
+EIGHT rows on eph:
+
+    20260803091106 offer_siblings              20260803095732 bag_siblings_payment_due
+    20260803092604 bag_siblings                20260803102340 offer_siblings_live_bag
+    20260803094640 offer_siblings_logged       20260803105114 offer_siblings_document_duality
+    20260803094650 bag_siblings_logged         20260803111836 offer_siblings_bag_type_scope
+
+The SCHEMA is correct — the deployed bodies match the repo files, verified by
+normalised length and by marker (`v_bag_type`, `payment_due`, `RAISE LOG`). Only
+the ledger diverges, and prod applying the two real files will record two
+versions eph has never heard of.
+
+So the rule: iterating on eph through the MCP is fine, but the run is not
+finished until the `supabase migration repair` list is handed over — every
+MCP-recorded version marked `reverted`, the real filename versions marked
+`applied`. Recorded in AGENTS.md beside the migration rules.
+
+Also known and accepted: the Supabase preview check fails whenever migrations
+were applied by MCP. Green on eph is the signal that matters; prod is fed from
+the repo files on merge.
+
 ## [2026-08-03] fix | ownership is scoped to the bag TYPE, not to one arbitrary bag
 
 `get_offer_siblings` resolved the caller's bag with `LIMIT 1` over any live

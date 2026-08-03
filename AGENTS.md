@@ -215,7 +215,19 @@ touches exactly one file. Dependency violations are visible at review —
   forbidden. Remote migrations are applied exclusively via the Supabase GitHub
   App integration on merge to main.
 - **Schema Migrations:** UTC-stamped SQL files in `supabase/migrations/`,
-  applied via `bun db start` or `bunx supabase db reset`.
+  applied via `bun db start` or `bunx supabase db reset`. **Generate the stamp,
+  never invent one:** `date -u +%Y%m%d%H%M%S`, which is exactly what
+  `supabase migration new` does. A hand-picked stamp is a guess at an ordering
+  the whole history depends on, and a round one (`...090000`) collides with the
+  next person who guesses the same slot.
+- **Applying a migration through the Supabase MCP diverges the history.**
+  `apply_migration` stamps the version from the server clock and the name from
+  its own argument, so it records neither the filename nor the version in
+  `supabase/migrations/`, and re-applying an edited file adds another row rather
+  than replacing one. The schema ends up right and the ledger ends up wrong. Use
+  it for eph iteration if you like, but the run is not done until you hand over
+  the `supabase migration repair` list: every MCP-recorded version marked
+  `reverted`, and the real filename versions marked `applied`.
 - **Type Generation:** `types/supabase.ts` and `src/schemas/supazod.ts` are
   generated via `bun db types`. The `supabase.sh` script includes a money
   coercion checkmate converting `numeric(12,2)` columns to `z.coerce.number()`
