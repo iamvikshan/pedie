@@ -206,13 +206,22 @@ function useAvailableUnits(
     const controller = new AbortController()
     void (async () => {
       const res = await getBagItemSiblings(anchorOrderItemId)
-      if (controller.signal.aborted || !res.success) return
+      if (controller.signal.aborted) return
+      if (!res.success) {
+        console.warn({
+          action: "useAvailableUnits.getBagItemSiblings",
+          orderItemId: anchorOrderItemId,
+          productName,
+          error: res.error,
+        })
+        return
+      }
       setAvailable(res.siblings)
     })()
     return () => {
       controller.abort()
     }
-  }, [anchorOrderItemId])
+  }, [anchorOrderItemId, productName])
 
   const add = useCallback(
     (offerId: string) => {

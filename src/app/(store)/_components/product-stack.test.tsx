@@ -8,11 +8,17 @@ const addOrderItem = mock((_offerId: string) =>
   Promise.resolve({ success: true as const }),
 )
 let siblings: unknown[] = []
+let failSiblings = false
 
 beforeAll(async () => {
   await mock.module("@lib/actions/orders", () => ({
     getBagItemSiblings: mock(() =>
-      Promise.resolve({ success: true, siblings }),
+      failSiblings
+        ? Promise.resolve({
+            success: false,
+            error: "Failed to load similar units.",
+          })
+        : Promise.resolve({ success: true, siblings }),
     ),
     addOrderItem,
   }))
@@ -130,6 +136,24 @@ describe("ProductStack", () => {
     expect(
       screen.getByRole("button", { name: /go to unit 1 in your bag/i }),
     ).toBeInTheDocument()
+  })
+
+  test("a failed siblings fetch is logged, not swallowed", async () => {
+    siblings = []
+    failSiblings = true
+    const warn = mock(() => {})
+    const originalWarn = console.warn
+    console.warn = warn
+    try {
+      render(<ProductStack items={[owned("a")]} onRemove={noop} />)
+
+      await waitFor(() => {
+        expect(warn).toHaveBeenCalled()
+      })
+    } finally {
+      console.warn = originalWarn
+      failSiblings = false
+    }
   })
 
   test("removing a unit reports the order item it belongs to", async () => {
