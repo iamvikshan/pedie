@@ -11,6 +11,63 @@ tags: [log, audit, ingestion, maintenance]
 to the bottom. Post-task validation output (test counts, gate runs) belongs in
 `.gossip/*_REPORT.md`, not here. This log records decisions and edits.
 
+## [2026-08-03] decision | the bag picker is one segmented track
+
+**Owned and available units now share a single scroll-snap track**, and
+`sibling-picker.tsx` is deleted. Two carousels that looked alike, behaved alike
+and sat one tap apart were one feature with a mode switch bolted on, and "add a
+similar unit" was the bolt — a seam made of chrome. The shopper now swipes from
+what they have into what they could have without crossing an interaction
+boundary.
+
+**The safety argument is that the segments do not look alike, and it is the
+reason a flipped trash-to-plus icon was not the answer.** Owned units are filled
+rows with a line total and a bare ghost trash; available units are
+dashed-outlined, carry a tinted asking price, and offer a labelled outlined
+`Add`. Identical controls one swipe apart, differing only by glyph, put an
+irreversible spend within reach of muscle memory. Remove is recoverable; add
+costs money; adjacent controls must not carry asymmetric consequences. The bag
+is the last surface where a shopper should be able to spend by reflex.
+
+Both cards keep the same rhythm — image, details, price-and-action — so the
+track has ONE height and nothing below moves at the seam. Measured at drawer
+width: track 110px, subtotal at the same offset on both sides. An earlier layout
+stacked the Add button under the details and made the available card 46px
+taller, which the measurement caught and the screenshots did not.
+
+**The count badge is deleted rather than relocated.** The dot indicator already
+reports how many and which, so a badge repeating the number was duplicate
+information — and it squatted in the left edge of the control row, which is what
+made prev/next collide. The header says what a bare number cannot ("2 in your
+bag · 3 more available") and does it BEFORE the shopper reaches the seam, which
+is the only placement where the information prevents a mistake rather than
+explaining one. With the badge gone, prev and next take the row's edges with the
+indicator centred.
+
+`CarouselIndicator` gained `seamAt` and `dotLabel`. Dots past the seam render
+outlined to match the cards they point at, with a wider gap at the boundary, and
+every dot says which side it leads to — the distinction has to reach someone who
+cannot see the card shapes.
+
+**Deferred:** available units come from one `getBagItemSiblings` call per stack,
+so a bag with N distinct products makes N round-trips on open. The fat-DB answer
+is for the bag view to carry them, which also leaves `ProductStack` with no
+fetch at all.
+
+## [2026-08-03] fix | the lint gate now covers the repo
+
+`bun lint` ran `oxlint src scripts types`, so root config files and the whole
+`tests/` directory were never checked — by the gate, or by the verification that
+claimed the archaeology sweep was complete. It is now `oxlint .`, with
+`ignorePatterns` in `.oxlintrc.jsonc` as the single place that decides what is
+out of scope. Memory was the argument for narrowing, and it argues for scoping
+the ARGUMENTS — which lint-staged already does by passing staged paths — not for
+exempting directories from ever being checked. Newly reachable and fixed:
+`.lintstagedrc.mjs`, whose docstring was archaeology AND described `isIgnored()`
+as removed while the file defines it; and an unexplained suppression in
+`tests/setup.ts`, where declaration merging into `bun:test`'s `Matchers`
+genuinely requires an `interface`.
+
 ## [2026-08-02] rule | comments state what the code does today
 
 **`pedie/no-archaeology` added at error.** A comment describing code that is not
