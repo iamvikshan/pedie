@@ -47,6 +47,7 @@ const RULES = {
   "pedie/require-scoped-suppression": "error",
   "pedie/no-hover-reveal": "error",
   "pedie/no-archaeology": "error",
+  "pedie/no-sr-only-control": "error",
 } as const
 
 /** Lints `source` with only the pedie rules on, returning the raw diagnostics. */
@@ -556,6 +557,49 @@ describe("pedie/no-archaeology", () => {
         `export const a = 1`,
       ].join("\n"),
       "fixture.ts",
+    )
+    expect(hits(out, RULE)).toHaveLength(0)
+  })
+})
+
+describe("pedie/no-sr-only-control", () => {
+  const RULE = "no-sr-only-control"
+
+  /**
+   * The bug this exists for shipped. A colour swatch wrapped an 18px `Radio`
+   * marked `sr-only`; the class lost the cascade to the primitive's own
+   * `relative size-4.5`, so the control stayed in flow and squeezed the colour
+   * fill from 32px to 20px. Invisible either way, which is why nobody caught it
+   * by looking.
+   */
+  it("flags sr-only on a control that sizes itself", async () => {
+    const out = await lint(
+      `export const C = () => <Radio value='a' className='sr-only' />`,
+    )
+    expect(hits(out, RULE)).toHaveLength(1)
+  })
+
+  it("flags it among other classes", async () => {
+    const out = await lint(
+      `export const C = () => <Checkbox className='mt-2 sr-only shrink-0' />`,
+    )
+    expect(hits(out, RULE)).toHaveLength(1)
+  })
+
+  it("allows the prop that actually replaces the geometry", async () => {
+    const out = await lint(
+      `export const C = () => <Radio value='a' visuallyHidden />`,
+    )
+    expect(hits(out, RULE)).toHaveLength(0)
+  })
+
+  /**
+   * Plain elements do not size themselves, so `sr-only` behaves there and is
+   * the correct way to hide a caption or a live region.
+   */
+  it("leaves sr-only on ordinary elements alone", async () => {
+    const out = await lint(
+      `export const C = () => <span className='sr-only'>Slide 1 of 3</span>`,
     )
     expect(hits(out, RULE)).toHaveLength(0)
   })

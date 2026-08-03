@@ -973,10 +973,54 @@ const noArchaeology = {
   },
 }
 
+/**
+ * Primitives that set their own `position` and size, so a `sr-only` className
+ * cannot hide them — it loses the cascade and the control keeps its box.
+ */
+const SELF_SIZED_CONTROLS = new Set(["Radio", "Checkbox", "Switch"])
+
+/**
+ * `sr-only` on a control that sizes itself does nothing, silently.
+ *
+ * `sr-only` and a primitive's own `relative size-4.5` are separate utilities of
+ * equal specificity, so Tailwind resolves them by emission order and the
+ * primitive's win. The control stays in flow at full size. Nothing looks
+ * obviously broken — it is invisible either way — but it eats its parent's
+ * layout: an 18px radio inside a 32px colour swatch squeezed the colour itself
+ * into a 20px strip, and shipped that way.
+ *
+ * The primitives take a `visuallyHidden` prop that REPLACES the geometry rather
+ * than layering over it. That is the spelling that works.
+ */
+const noSrOnlyControl = {
+  meta: {
+    docs: {
+      description:
+        "Controls that size themselves are hidden with `visuallyHidden`, not a sr-only class.",
+    },
+  },
+  create(context: Context) {
+    return {
+      JSXOpeningElement(node: JsxOpeningElementNode) {
+        const name = node.name?.name
+        if (typeof name !== "string" || !SELF_SIZED_CONTROLS.has(name)) return
+        // Returns the raw source text, so the char before a leading class is
+        // the opening quote — hence the boundary rather than \b alone.
+        if (!/(?<![\w-])sr-only\b/.test(classNameText(node, context))) return
+        context.report({
+          message: `\`sr-only\` cannot hide <${name}>: the primitive sets its own position and size, those utilities have equal specificity, and Tailwind resolves the tie by emission order in the primitive's favour. The control stays in flow at full size and silently eats its parent's layout. Pass \`visuallyHidden\` instead, which replaces the geometry. See AGENTS.md.`,
+          node,
+        })
+      },
+    }
+  },
+}
+
 export default {
   meta: { name: "pedie" },
   rules: {
     "no-archaeology": noArchaeology,
+    "no-sr-only-control": noSrOnlyControl,
     "require-scoped-suppression": requireScopedSuppression,
     "no-hover-reveal": noHoverReveal,
     "no-inline-motion": noInlineMotion,

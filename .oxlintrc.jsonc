@@ -220,6 +220,13 @@
     // trail; the comment's job is the behaviour in front of you.
     "pedie/no-archaeology": "error",
 
+    // `sr-only` on a self-sizing control is a no-op that looks like a fix.
+    // The primitive's own `relative size-4.5` ties with it on specificity and
+    // wins on emission order, so the control stays in flow at full size and
+    // silently eats its parent's layout. Shipped exactly that way: an 18px
+    // radio inside a 32px colour swatch left the colour a 20px strip.
+    "pedie/no-sr-only-control": "error",
+
     // Inline imposters: hand-rolled elements duplicating a primitive the store
     // already owns. components/ui and src/emails are exempted in `overrides`.
     //

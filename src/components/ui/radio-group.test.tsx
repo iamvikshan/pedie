@@ -22,12 +22,12 @@ describe("RadioGroup card composition", () => {
   const Cards = () => (
     <RadioGroup defaultValue='excellent'>
       <Label className='has-data-checked:border-primary'>
-        <Radio value='excellent' className='sr-only' />
+        <Radio value='excellent' visuallyHidden />
         <span>Excellent</span>
         <span>from KES 103,499</span>
       </Label>
       <Label className='has-data-checked:border-primary'>
-        <Radio value='good' className='sr-only' />
+        <Radio value='good' visuallyHidden />
         <span>Good</span>
         <span>from KES 89,799</span>
       </Label>

@@ -205,6 +205,56 @@ function. They are fed from different ones because they ask different questions:
 the bag asks "what else lands in THIS bag", the product page asks "what is this
 product".
 
+### The PDP sibling track (locked 2026-08-03)
+
+**Siblings are not cousins, and the distinction decides the scope.** A sibling
+matches on ALL THREE of condition, storage and colour — the same acceptable
+256GB Blue Titanium unit, twice, at different prices. A cousin is the blue one
+when you are looking at the red. Cousins belong to the variant selector, so a
+sibling track that reached across them would duplicate that selector, or defeat
+it.
+
+So the track replaces the PRICE STACK and nothing else. The condition chips,
+storage chips and colour swatches stay: they move between configurations, which
+is a different question from choosing among identical ones.
+
+**What separates siblings is price and the reason for it**, so the card leads
+with the price and then names only the DIFFERENCE — the items this unit includes
+that its siblings do not. Both units of the real example carry a Cable; one adds
+a Brick, and that is the whole of the KES 4,900 gap. Listing the common items on
+every card would bury the one line that answers the question.
+
+**Segmented by destination**, because the other reason for a gap is that the
+cheaper twin is a preorder. Four of the ten sibling groups in the catalogue span
+offer types. The group header names where the shopper currently is, the
+indicator seams at the boundary, and each card repeats it — a deep link can land
+mid-track, having never seen the header change.
+
+**The visible unit IS the selected unit**, synced both ways. Paging without
+selecting leaves the buy box quoting a unit the shopper is no longer looking at:
+"Preorder, deposit" on the card, "Add to bag, KES 84,399" underneath. Both syncs
+are guarded on the sku so neither drives the other.
+
+**Selecting, not adding.** Cards are radios; the single Add or Remove stays in
+the buy box, which already speaks per offer type. N cards each carrying an Add
+would put an irreversible spend under every thumb position in a scrolling row.
+
+### `sr-only` cannot hide a control that sizes itself
+
+`<Radio className='sr-only' />` reads like it hides the control. It does not,
+and it fails silently. `sr-only` and the primitive's own `relative size-4.5` are
+separate utilities of equal specificity, so Tailwind resolves the tie by
+emission order and the primitive wins: the control stays in flow at full size.
+It is invisible either way, so nothing looks broken — it just eats its parent's
+layout. In a 32px colour swatch an 18px radio left the colour a 20px strip, and
+that shipped.
+
+The primitives take `visuallyHidden`, which REPLACES the geometry instead of
+layering over it. `pedie/no-sr-only-control` enforces it.
+
+Same cascade trap as the glass-island chevrons. When a utility and a primitive's
+base class touch the same property, assume the primitive wins and check.
+
 ### Siblings and cousins
 
 The group spans the whole PRODUCT, not one variant, and the ranking says so:

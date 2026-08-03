@@ -181,7 +181,7 @@ function SegmentedTrack({
           activeIndex={index}
           onSelect={goTo}
           label={`${ownedCount.toString()} in your bag, ${available.length.toString()} available`}
-          {...(available.length > 0 ? { seamAt: ownedCount } : {})}
+          {...(available.length > 0 ? { seams: [ownedCount] } : {})}
           dotLabel={dotLabelFor(ownedCount, available.length)}
           className='flex-1 justify-center'
         />
