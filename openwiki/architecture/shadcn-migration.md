@@ -226,9 +226,30 @@ every card would bury the one line that answers the question.
 
 **Segmented by destination**, because the other reason for a gap is that the
 cheaper twin is a preorder. Four of the ten sibling groups in the catalogue span
-offer types. The group header names where the shopper currently is, the
-indicator seams at the boundary, and each card repeats it — a deep link can land
-mid-track, having never seen the header change.
+offer types. Each card names its own destination and what it costs in time, and
+the indicator seams at the boundary.
+
+**The card answers one question: is this the same thing, dearer?** Two cards
+differing only in price read as exactly that, so every card prices itself
+against the CHEAPEST sibling — `+KES 4,900`, or `Lowest` — and then says what
+the money buys: `adds Brick · ships once imported`. Never what the units share,
+which is everything and therefore nothing.
+
+**A thumbnail, resolved by the DB.** `offer_image_urls` coalesces offer →
+variant → product → a generic default, so `images[0]` is never empty and a card
+can always show one. Today no offer carries its own image (0 of 85), so siblings
+show the same picture: it grounds the card as a physical object rather than
+telling them apart. The moment a unit is photographed it becomes the
+differentiator, with no change to this component.
+
+**Inline, not a popover.** The biggest sibling group in the catalogue is four,
+and none exceeds five, so a second surface would be chrome around a decision
+that fits. Past five an inline track starts pushing the buy box off the screen
+and a popover earns its place — build it when the data gets there.
+
+**Customer-facing copy.** "This exact unit" was a developer's phrase and
+ungrammatical besides. The legend states the value — "2 to choose from, same
+condition, size and colour" — and the cards carry the rest.
 
 **The visible unit IS the selected unit**, synced both ways. Paging without
 selecting leaves the buy box quoting a unit the shopper is no longer looking at:

@@ -65,11 +65,11 @@ describe("OfferTrack", () => {
   })
 
   /**
-   * Siblings match on condition, storage and colour, so the price and the
-   * reason for it are the whole decision. The reason is often what is in the
-   * box, and only the DIFFERENCE is worth the shopper's attention.
+   * Two cards differing only in price read as "the same thing, dearer". The
+   * card has to answer that, and siblings share a configuration, so the answer
+   * is what one adds and when it arrives — never what they have in common.
    */
-  test("names what one unit includes that its siblings do not", () => {
+  test("says what the extra money buys, not what the units share", () => {
     render(
       <OfferTrack
         siblings={[inStock, preorder]}
@@ -78,10 +78,29 @@ describe("OfferTrack", () => {
       />,
     )
 
-    // Both carry a Cable, so only the Brick explains the gap.
-    expect(screen.getByText(/includes brick/i)).toBeInTheDocument()
-    expect(screen.queryByText(/includes cable \+ brick/i)).toBeNull()
-    expect(screen.queryByText(/^includes cable$/i)).toBeNull()
+    // Both carry a Cable, so only the Brick and the wait explain the gap.
+    expect(screen.getByText(/adds Brick/i)).toBeInTheDocument()
+    expect(screen.getByText(/ships once imported/i)).toBeInTheDocument()
+    expect(screen.queryByText(/cable/i)).toBeNull()
+  })
+
+  /**
+   * The shopper anchors on the cheapest and asks what the others buy them, so
+   * the premium is stated in those terms rather than as a second full price
+   * they have to subtract themselves.
+   */
+  test("prices the others against the cheapest", () => {
+    render(
+      <OfferTrack
+        siblings={[inStock, preorder]}
+        selectedOffer={inStock}
+        onSelectOffer={noop}
+      />,
+    )
+
+    expect(screen.getByText(/lowest/i)).toBeInTheDocument()
+    // 89,299 - 84,399
+    expect(screen.getByText(/\+KES\s*4,900/)).toBeInTheDocument()
   })
 
   /**

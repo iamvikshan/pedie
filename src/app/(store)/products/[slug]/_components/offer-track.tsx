@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef } from "react"
+import Image from "next/image"
 import {
   Carousel,
   CarouselItem,
@@ -65,9 +66,14 @@ type OfferTrackProps = {
  * SEGMENTED BY DESTINATION, because that last reason changes where the unit
  * checks out. Four of the ten real sibling groups in the catalogue span offer
  * types, so the cheaper twin of an in-stock unit is often a preorder — a
- * different bag, and a deposit rather than a price. The group header names the
- * destination the shopper is currently in, the indicator carries a seam at each
- * boundary, and every card repeats it, so no position in the track hides it.
+ * different bag, and a deposit rather than a price. Every card names its own
+ * destination and says what it costs the shopper in time, and the indicator
+ * seams at each boundary, so no position in the track hides it.
+ *
+ * INLINE, NOT A POPOVER. A set this small is not worth a second surface: the
+ * biggest sibling group in the catalogue is four, and none exceeds five. Past
+ * five, an inline track would push the buy box off the screen and a popover
+ * earns its place — build it when the data gets there, not before.
  *
  * SELECTING, NOT ADDING. Each card is a radio choosing which unit the page is
  * about; the single Add or Remove stays in the buy box. Giving every card its
@@ -99,6 +105,10 @@ export function OfferTrack({
       return new Set([...acc].filter(x => mine.has(x)))
     }, null)
 
+    // The shopper anchors on the cheapest and asks what the others buy them,
+    // so every card answers in those terms rather than in absolute prices.
+    const floor = Math.min(...siblings.map(o => o.price))
+
     const flat: Entry[] = []
     const boundaries: number[] = []
     for (const group of groups) {
@@ -108,6 +118,7 @@ export function OfferTrack({
           offer,
           group,
           extras: offer.includes.filter(x => !(common?.has(x) ?? false)),
+          premium: offer.price - floor,
         })
       }
     }
@@ -154,6 +165,8 @@ type Entry = {
   group: (typeof DESTINATIONS)[number]
   /** In the box here but not in every sibling's — the price difference. */
   extras: string[]
+  /** Over the cheapest sibling. Zero on the cheapest itself. */
+  premium: number
 }
 
 /**
@@ -175,8 +188,6 @@ function TrackBody({
 }) {
   const { index, count, goTo } = useCarousel()
   const owned = useBagContentsStore(s => s.offerToItem)
-  const active = ordered[Math.min(index, ordered.length - 1)]
-  const inGroup = ordered.filter(o => o.group.key === active?.group.key).length
 
   /**
    * THE VISIBLE UNIT IS THE SELECTED UNIT, in both directions.
@@ -218,32 +229,21 @@ function TrackBody({
     <fieldset className='flex flex-col gap-3'>
       <legend className='mb-3 flex flex-wrap items-baseline gap-x-2'>
         <span className='text-sm font-bold uppercase tracking-widest text-foreground'>
-          This exact unit
+          {ordered.length} to choose from
         </span>
         <span className='text-sm font-medium text-muted-foreground'>
-          {ordered.length} to choose from
+          same condition, size and colour
         </span>
       </legend>
 
-      {/* Names the group the shopper is IN, not the whole track. Crossing a
-          seam changes this line, which is the warning that the next card
-          checks out somewhere else. */}
-      <p className='flex flex-wrap items-baseline gap-x-2 text-xs'>
-        <span className='font-bold uppercase tracking-wider text-foreground'>
-          {active?.group.label}
-        </span>
-        <span className='font-medium text-muted-foreground'>
-          {inGroup} {inGroup === 1 ? "unit" : "units"}, {active?.group.note}
-        </span>
-      </p>
-
       <CarouselTrack className='gap-2 py-1'>
-        {ordered.map(({ offer, group, extras }, i) => (
+        {ordered.map(({ offer, group, extras, premium }, i) => (
           <CarouselItem key={offer.sku} peek>
             <OfferCard
               offer={offer}
               group={group}
               extras={extras}
+              premium={premium}
               isOwned={owned[offer.offer_id] !== undefined}
               disabled={disabled}
               position={`${(i + 1).toString()} of ${ordered.length.toString()}`}
@@ -275,6 +275,7 @@ function OfferCard({
   offer,
   group,
   extras,
+  premium,
   isOwned,
   disabled,
   position,
@@ -282,80 +283,143 @@ function OfferCard({
   offer: Offer
   group: (typeof DESTINATIONS)[number]
   extras: string[]
+  premium: number
   isOwned: boolean
   disabled: boolean
   position: string
 }) {
   const soldOut = group.key === "standard" && offer.inventory_level <= 0
+  const image = offer.images[0]
+
+  // Why this one costs more, in the order a shopper asks it: what it adds,
+  // then when it arrives. Siblings share a configuration, so if neither
+  // differs the honest answer is that nothing does but the seller.
+  const reasons = [
+    extras.length > 0 ? `adds ${extras.join(" + ")}` : null,
+    group.key === "preorder" ? "ships once imported" : null,
+    group.key === "elsewhere" ? "sold by another retailer" : null,
+  ].filter(Boolean)
 
   return (
     <Label
       data-disabled={disabled ? "" : undefined}
       className={cn(
-        "group flex h-full cursor-pointer flex-col items-start gap-2 rounded-2xl border-2 p-3 transition-all duration-200 ease-out active:scale-[0.98]",
-        "border-border bg-muted/30 hover:border-foreground/30 hover:bg-card",
+        "group flex h-full cursor-pointer items-center gap-3 rounded-2xl border-2 p-3 transition-all duration-200 ease-out active:scale-[0.98]",
+        "border-border bg-card hover:border-foreground/30",
         "has-data-checked:border-primary has-data-checked:bg-primary/5 has-data-checked:shadow-xs",
         "data-disabled:cursor-not-allowed data-disabled:opacity-64",
       )}
     >
       {/* Selection is drawn by `:has()` on the checked radio, so the control
-          itself is hidden rather than rendering an indicator of its own. */}
+          itself is replaced-hidden rather than rendering an indicator. */}
       <Radio
         value={offer.sku}
         disabled={disabled}
-        aria-label={`${group.label}, ${formatPrice(offer.price)}, option ${position}`}
+        aria-label={`${formatPrice(offer.price)}, ${group.label}${reasons.length > 0 ? `, ${reasons.join(", ")}` : ""}, option ${position}`}
         visuallyHidden
       />
 
-      <div className='flex items-baseline gap-2'>
-        <span className='font-mono text-sm font-extrabold text-foreground group-has-data-checked:text-primary'>
-          {formatPrice(offer.price)}
-        </span>
-        {offer.deposit != null && offer.deposit > 0 && (
-          <span className='font-mono text-[10px] font-semibold text-primary'>
-            {formatPrice(offer.deposit)} deposit
-          </span>
+      {/* The photo of the configuration, resolved by the DB through
+          offer → variant → product → generic, so it is never missing. Today no
+          offer carries its own, which means siblings show the same picture —
+          it grounds the card as a physical thing rather than telling them
+          apart. The moment a unit is photographed it becomes the difference,
+          with no change here. */}
+      <div className='relative size-14 shrink-0 overflow-hidden rounded-xl bg-muted'>
+        {image !== undefined && (
+          <Image
+            src={image}
+            alt=''
+            fill
+            className='object-cover'
+            sizes='56px'
+          />
         )}
       </div>
 
-      {extras.length > 0 && (
-        <p className='text-[11px] font-semibold leading-tight text-foreground'>
-          Includes {extras.join(" + ")}
-        </p>
-      )}
-
-      <div className='mt-auto flex flex-wrap items-center gap-1.5'>
-        {/* Repeated per card, not only in the header: a shopper arriving on a
-            deep link never saw the header change. */}
-        <Badge
-          variant='outline'
-          size='sm'
-          className={cn(
-            "rounded-full",
-            group.key === "preorder" && "border-primary/40 text-primary",
-          )}
-        >
-          {group.label}
-        </Badge>
-
-        {isOwned && (
-          <Badge size='sm' className='rounded-full'>
-            In your bag
-          </Badge>
-        )}
-
-        {soldOut && !isOwned && (
-          <Badge variant='outline' size='sm' className='rounded-full'>
-            Sold out
-          </Badge>
-        )}
-
-        {offer.battery_health != null && (
-          <span className='text-[10px] font-medium text-muted-foreground'>
-            Battery {offer.battery_health}%
+      <div className='flex min-w-0 flex-1 flex-col gap-1'>
+        <div className='flex flex-wrap items-baseline gap-x-2'>
+          <span className='font-mono text-base font-extrabold text-foreground group-has-data-checked:text-primary'>
+            {formatPrice(offer.price)}
           </span>
+          {premium > 0 ? (
+            <span className='font-mono text-xs font-bold text-muted-foreground'>
+              +{formatPrice(premium)}
+            </span>
+          ) : (
+            <span className='text-[11px] font-bold uppercase tracking-wide text-primary'>
+              Lowest
+            </span>
+          )}
+        </div>
+
+        {/* The answer to "is this the same thing, dearer?". Without it two
+            cards differing only in price read as exactly that. */}
+        {reasons.length > 0 && (
+          <p className='truncate text-xs font-medium text-foreground'>
+            {reasons.join(" · ")}
+          </p>
         )}
+
+        <StatusPills
+          offer={offer}
+          group={group}
+          isOwned={isOwned}
+          soldOut={soldOut}
+        />
       </div>
     </Label>
+  )
+}
+
+/** The card's standing facts, split out to keep `OfferCard` under the branch cap. */
+function StatusPills({
+  offer,
+  group,
+  isOwned,
+  soldOut,
+}: {
+  offer: Offer
+  group: (typeof DESTINATIONS)[number]
+  isOwned: boolean
+  soldOut: boolean
+}) {
+  return (
+    <div className='flex flex-wrap items-center gap-1.5'>
+      <Badge
+        variant='outline'
+        size='sm'
+        className={cn(
+          "rounded-full",
+          group.key === "preorder" && "border-primary/40 text-primary",
+        )}
+      >
+        {group.label}
+      </Badge>
+
+      {offer.deposit != null && offer.deposit > 0 && (
+        <span className='font-mono text-[10px] font-semibold text-primary'>
+          {formatPrice(offer.deposit)} deposit
+        </span>
+      )}
+
+      {isOwned && (
+        <Badge size='sm' className='rounded-full'>
+          In your bag
+        </Badge>
+      )}
+
+      {soldOut && !isOwned && (
+        <Badge variant='outline' size='sm' className='rounded-full'>
+          Sold out
+        </Badge>
+      )}
+
+      {offer.battery_health != null && (
+        <span className='text-[10px] font-medium text-muted-foreground'>
+          Battery {offer.battery_health}%
+        </span>
+      )}
+    </div>
   )
 }
