@@ -112,9 +112,8 @@ export async function getActiveOrder(
       // been taught about — fail the whole load, which `orElseSucceed` then
       // turns into a silent redirect home.
       //
-      // This covers the RPC raising. The PARSE is isolated separately below,
-      // because it runs in the shared `Effect.try` where a throw would take
-      // the same escape route.
+      // The call AND its parse both live in this channel, so neither can
+      // reach the shared `Effect.try` and take the whole load down with them.
       siblings: rpcEffect(async () => {
         const args: { p_order_id: string; p_session_id?: string } = {
           p_order_id: orderId,
@@ -124,12 +123,30 @@ export async function getActiveOrder(
         if (error) throw error
         return data
       }, "get_bag_siblings").pipe(
+        // Parsed HERE, inside the channel, not in the shared try below. Both
+        // ways this can fail — the RPC raising, and the RPC succeeding with a
+        // payload the schema rejects because it changed without a regen — then
+        // travel the same error path, so both get the same warn and the same
+        // fallback. A parse in the shared try would instead throw where the
+        // order, items and totals are validated, failing the whole load.
+        Effect.flatMap(raw => {
+          const parsed = bagSiblingsResponseSchema.safeParse(raw)
+          return parsed.success
+            ? Effect.succeed(parsed.data)
+            : Effect.fail(
+                new ValidationError({
+                  schema: "bag_siblings",
+                  message: parsed.error.message,
+                  input: raw,
+                }),
+              )
+        }),
         Effect.tapError(error =>
           Effect.logWarning("bag siblings unavailable").pipe(
             Effect.annotateLogs({ orderId, error }),
           ),
         ),
-        Effect.orElseSucceed((): unknown => ({})),
+        Effect.orElseSucceed((): BagSiblings => ({})),
       ),
     }).pipe(
       Effect.flatMap(({ order, items, totals, siblings }) =>
@@ -138,13 +155,9 @@ export async function getActiveOrder(
             order: publicOrdersRowSchema.parse(order),
             items: publicVwStorefrontBagItemsRowSchema.array().parse(items),
             totals: publicVwBagTotalsRowSchema.parse(totals),
-            // `safeParse`, and not because the shape is in doubt. A `.parse`
-            // here would throw inside the SHARED try, so a payload that no
-            // longer matches — the RPC changed and the schema was not
-            // regenerated — would fail the whole load and drop the bag, which
-            // is exactly the outcome the fallback above exists to prevent.
-            // Isolating the call was only half of it; the parse is the other.
-            siblings: bagSiblingsResponseSchema.safeParse(siblings).data ?? {},
+            // Already validated in its own channel above, which is what keeps
+            // this try unable to fail on its account.
+            siblings,
           }),
           catch: e =>
             new ValidationError({

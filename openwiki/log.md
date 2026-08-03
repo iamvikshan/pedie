@@ -78,10 +78,19 @@ the `Effect.try` shared with the order, items and totals, so an RPC that
 succeeded with a payload the schema rejects — the RPC changed, the Zod schema
 was not regenerated — threw there, failed the whole load, and dropped the bag:
 the exact outcome the fallback exists to prevent, reached by the other route.
-The parse is now `safeParse` with a `{}` fallback, and a test covers the branch.
+The call and its parse now BOTH live in the siblings channel: a schema mismatch
+becomes a `ValidationError` on the same error path the RPC raise takes, so both
+get the same structured warn and the same `{}` fallback. Keeping the parse in
+the shared try — even as a silent `safeParse` — would have degraded without a
+trace, and the drift it guards (RPC changed, schema not regenerated) is exactly
+the case that has to be audible in server logs. The shared try no longer touches
+siblings at all, which is what makes it structurally unable to fail on their
+account.
 
 Worth generalising: an enhancement made non-fatal at ONE failure point is not
-non-fatal. Every step between the call and the value has to be counted.
+non-fatal. Every step between the call and the value has to be counted — and
+every fallback needs a log, or the next person debugs a missing feature with
+nothing to read.
 
 ## [2026-08-03] fix | a live bag is two statuses, and both queries must agree
 
