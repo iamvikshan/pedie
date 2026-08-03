@@ -90,6 +90,19 @@ export function Carousel({
   // stop it outright rather than merely shortening the transition.
   const canAutoplay = autoplay && !reducedMotion
 
+  /**
+   * Where a programmatic scroll is heading, or null when the human is driving.
+   *
+   * Two things write the index — `goTo` and the scroll reader — and without
+   * this they fight. `scroll-smooth` means the track has NOT moved when `goTo`
+   * returns, so the reader's next frame still finds the previous slide nearest
+   * and writes it back: the dash jumps to the target, snaps back, then arrives.
+   * Gating the reader while a destination is pending leaves `goTo` in charge
+   * of deliberate moves and the reader in charge of swipes, which is the only
+   * division where the two cannot contradict each other.
+   */
+  const pendingIndex = useRef<number | null>(null)
+
   const goTo = useCallback((i: number) => {
     const track = trackRef.current
     if (!track) {
@@ -98,6 +111,7 @@ export function Carousel({
     }
     const child = track.children[i]
     if (child instanceof HTMLElement) {
+      pendingIndex.current = i
       track.scrollTo({ left: child.offsetLeft - track.offsetLeft })
     }
     setIndex(i)
@@ -137,12 +151,14 @@ export function Carousel({
     }
   }, [])
 
-  // Scroll is the source of truth: whichever slide is nearest the track's left
-  // edge IS the active one, however it got there.
+  // Scroll is the source of truth for a SWIPE: whichever slide is nearest the
+  // track's left edge is the active one. Deliberate moves are `goTo`'s, and
+  // `pendingIndex` is what keeps the two from writing over each other.
   useEffect(() => {
     const track = trackRef.current
     if (!track) return
     let frame = 0
+
     const onScroll = () => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
@@ -158,12 +174,33 @@ export function Carousel({
             nearest = i
           }
         }
+
+        const pending = pendingIndex.current
+        if (pending !== null) {
+          // Still travelling. Every frame until arrival reports a slide the
+          // visitor is only passing through, and `goTo` already published the
+          // destination.
+          if (nearest === pending) pendingIndex.current = null
+          return
+        }
         setIndex(nearest)
       })
     }
+
+    // The human taking hold outranks any animation still in flight, so the
+    // gate lifts immediately rather than waiting for a destination the track
+    // may now never reach.
+    const release = () => {
+      pendingIndex.current = null
+    }
+
     track.addEventListener("scroll", onScroll, { passive: true })
+    track.addEventListener("pointerdown", release, { passive: true })
+    track.addEventListener("wheel", release, { passive: true })
     return () => {
       track.removeEventListener("scroll", onScroll)
+      track.removeEventListener("pointerdown", release)
+      track.removeEventListener("wheel", release)
       cancelAnimationFrame(frame)
     }
   }, [count])

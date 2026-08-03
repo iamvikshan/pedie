@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import React from "react"
-import { render, screen, fireEvent } from "@tests/utils"
+import { render, screen, fireEvent, waitFor } from "@tests/utils"
 import {
   Carousel,
   CarouselItem,
@@ -30,6 +30,15 @@ function Fixture({ count = 3, autoplay = false }) {
       <Probe />
     </Carousel>
   )
+}
+
+/** One animation frame plus a macrotask, so a scroll read can land and commit. */
+async function settle() {
+  await new Promise(resolve => {
+    requestAnimationFrame(() => {
+      setTimeout(resolve, 0)
+    })
+  })
 }
 
 describe("Carousel", () => {
@@ -139,6 +148,55 @@ describe("Carousel", () => {
     )
     expect(screen.getByLabelText("Previous slide")).toBeInTheDocument()
     expect(screen.getByLabelText("Next slide")).toBeInTheDocument()
+  })
+
+  /**
+   * THE STUTTER. `scroll-smooth` means the track has not moved when `goTo`
+   * returns, so a scroll frame arriving mid-animation still finds the previous
+   * slide nearest. Ungated, the reader writes that back and the dash jumps to
+   * the target, snaps to the slide being left, then arrives — measured in a
+   * browser as 0,1,0,1 for a single press, on every carousel including the
+   * hero.
+   *
+   * happy-dom lays everything out at offset 0, so its "nearest" is always slide
+   * 0. That is exactly the contradicting value the gate has to swallow here,
+   * and exactly the value the next test proves it stops swallowing.
+   */
+  test("a scroll frame mid-animation cannot undo a step", async () => {
+    const { container } = render(<Fixture count={3} />)
+    fireEvent.click(screen.getByLabelText("Next slide"))
+    expect(screen.getByRole("status")).toHaveTextContent("1/3")
+
+    const track = container.querySelector(
+      '[data-slot="carousel-track"]',
+    ) as Element
+    fireEvent.scroll(track)
+    await settle()
+
+    expect(screen.getByRole("status")).toHaveTextContent("1/3")
+  })
+
+  /**
+   * The gate must not outlive the animation it guards. A visitor who grabs the
+   * track has overridden the destination, and if the gate stayed shut every
+   * later swipe would leave the indicator behind.
+   */
+  test("taking hold of the track hands the index back to scroll", async () => {
+    const { container } = render(<Fixture count={3} />)
+    fireEvent.click(screen.getByLabelText("Next slide"))
+    expect(screen.getByRole("status")).toHaveTextContent("1/3")
+
+    const track = container.querySelector(
+      '[data-slot="carousel-track"]',
+    ) as Element
+    // Dispatched directly: `fireEvent.pointerDown` builds a `PointerEvent`,
+    // which happy-dom does not deliver to a native listener.
+    track.dispatchEvent(new Event("pointerdown"))
+    fireEvent.scroll(track)
+
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent("0/3")
+    })
   })
 
   test("a control outside the provider fails loudly", () => {
