@@ -12,6 +12,15 @@ type CarouselIndicatorProps = {
   label?: string
   /** `contrast` inverts to white for use over imagery. */
   tone?: "default" | "contrast"
+  /**
+   * Index where a second segment begins, for a track carrying two kinds of
+   * item. Dots from here on read as a separate group: they take the muted fill
+   * and the seam gets a wider gap, so the split is visible in the control row
+   * whichever item is showing.
+   */
+  seamAt?: number
+  /** Accessible name for a dot. Defaults to "Go to slide N". */
+  dotLabel?: (index: number) => string
   className?: string
 }
 
@@ -31,6 +40,8 @@ export function CarouselIndicator({
   onSelect,
   label = "Slides",
   tone = "default",
+  seamAt,
+  dotLabel,
   className,
 }: CarouselIndicatorProps) {
   if (count <= 1) return null
@@ -48,6 +59,9 @@ export function CarouselIndicator({
           index={i}
           isActive={i === activeIndex}
           tone={tone}
+          isBeyondSeam={seamAt !== undefined && i >= seamAt}
+          isSeam={i === seamAt}
+          {...(dotLabel ? { label: dotLabel(i) } : {})}
           {...(onSelect ? { onSelect } : {})}
         />
       ))}
@@ -59,11 +73,17 @@ function Dot({
   index,
   isActive,
   tone,
+  isBeyondSeam = false,
+  isSeam = false,
+  label,
   onSelect,
 }: {
   index: number
   isActive: boolean
   tone: "default" | "contrast"
+  isBeyondSeam?: boolean
+  isSeam?: boolean
+  label?: string
   onSelect?: (index: number) => void
 }) {
   const handleClick = useCallback(() => {
@@ -77,14 +97,26 @@ function Dot({
       ? isActive
         ? "bg-white"
         : "bg-white/40"
-      : isActive
-        ? "bg-foreground"
-        : "bg-foreground/30",
+      : isBeyondSeam
+        ? // Outlined rather than filled, matching the cards these dots point
+          // at. An active dot past the seam still has to read as active, so it
+          // keeps the ring and takes a tint rather than going hollow.
+          isActive
+          ? "bg-primary/60 ring-1 ring-primary/50"
+          : "bg-transparent ring-1 ring-foreground/25"
+        : isActive
+          ? "bg-foreground"
+          : "bg-foreground/30",
   )
+
+  // The seam itself: a wider gap before the first dot of the second segment.
+  const seamGap = isSeam ? "ml-2.5" : undefined
 
   // Read-only: nothing to press, so it is decoration and stays out of the a11y
   // tree — the active slide is announced by the track itself.
-  if (!onSelect) return <span aria-hidden='true' className={pip} />
+  if (!onSelect) {
+    return <span aria-hidden='true' className={cn(pip, seamGap)} />
+  }
 
   return (
     // NOT a `Button`. A pip is 6px tall, and coss's Button sizes are
@@ -104,9 +136,12 @@ function Dot({
     <button
       type='button'
       onClick={handleClick}
-      aria-label={`Go to slide ${(index + 1).toString()}`}
+      aria-label={label ?? `Go to slide ${(index + 1).toString()}`}
       aria-current={isActive ? "true" : undefined}
-      className='-m-2 cursor-pointer rounded-full p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+      className={cn(
+        "-m-2 cursor-pointer rounded-full p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        isSeam && "ml-0.5",
+      )}
     >
       <span className={pip} />
     </button>

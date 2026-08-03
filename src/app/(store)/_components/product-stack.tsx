@@ -1,10 +1,6 @@
 "use client"
 
-import { Badge } from "@components/ui/badge"
-
-import { useCallback, useState } from "react"
-import { IconPlus, IconStack2 } from "@tabler/icons-react"
-import { Button } from "@components/ui/button"
+import { useCallback, useEffect, useState, useTransition } from "react"
 import {
   Carousel,
   CarouselItem,
@@ -15,8 +11,11 @@ import {
   useCarousel,
 } from "@components/particles/carousel"
 import { CarouselIndicator } from "@components/particles/carousel-indicator"
+import { addOrderItem, getBagItemSiblings } from "@lib/actions/orders"
+import type { BagItemSibling } from "@schemas/offers"
+import { useToastStore } from "@/store/toastStore"
+import { AvailableUnit } from "./available-unit"
 import { BagItem } from "./bag-item"
-import { SiblingPicker } from "./sibling-picker"
 import type { BagItemRow } from "./bag-drawer"
 
 type ProductStackProps = {
@@ -25,116 +24,213 @@ type ProductStackProps = {
 }
 
 /**
- * Several units of the SAME offer in the bag, as a scroll-snap carousel.
+ * Every unit of one offer the shopper could be holding: the ones in their bag,
+ * then the ones still available, in a single scroll-snap track.
  *
- * Fixed height, so nothing below it moves when the shopper pages, and the
- * peeking neighbour is the stack cue so no depth needs faking.
+ * ONE TRACK, TWO SEGMENTS. Swiping from what you have into what you could have
+ * crosses no interaction boundary — there is no mode, no toggle, and no button
+ * that opens a second picker. Fixed height, so nothing below moves when the
+ * shopper pages, and the peeking neighbour is the cue that the track continues.
  *
- * Sequential paging is the right interaction here because these units are
- * IDENTICAL in offer, condition and price — the shopper is confirming which
- * unit they get, not comparing options. Comparison is the PDP's job, which is
- * why that surface expands out of flow instead.
+ * The segments are told apart by the SHAPE of the card, not by an icon: owned
+ * units are filled rows carrying a line total, available units are outlined
+ * with an "add for" price. See `available-unit.tsx` for why that separation
+ * carries the safety argument.
+ *
+ * Sequential paging suits this because the units are identical in offer,
+ * condition and price — the shopper is confirming which unit they get, not
+ * comparing options. Comparison is the PDP's job, which is why that surface
+ * expands out of flow instead.
  */
 export function ProductStack({ items, onRemove }: ProductStackProps) {
-  const [picking, setPicking] = useState(false)
-
-  const openPicker = useCallback(() => {
-    setPicking(true)
-  }, [])
-  const closePicker = useCallback(() => {
-    setPicking(false)
-  }, [])
-
   const anchor = items[0]
+  const productName = anchor?.product_variant_name ?? "this product"
+  const { available, isAdding, add } = useAvailableUnits(
+    anchor?.order_item_id,
+    productName,
+  )
+
   if (!anchor) return null
 
-  const anchorId = anchor.order_item_id
-  const count = items.length
-  const productName = anchor.product_variant_name ?? "this product"
+  const ownedCount = items.length
+  const total = ownedCount + available.length
+
+  // One unit and nothing to add is not a stack. No chrome for it.
+  if (total === 1) return <BagItem item={anchor} onRemove={onRemove} />
 
   return (
-    <div className='flex flex-col gap-2.5'>
-      {count > 1 ? (
-        <Carousel count={count} label={`${count} units of ${productName}`}>
-          <StackTrack items={items} onRemove={onRemove} />
-        </Carousel>
-      ) : (
-        <BagItem item={anchor} onRemove={onRemove} />
-      )}
-
-      <div className='flex items-center justify-end px-1'>
-        {!picking && (
-          <Button
-            variant='secondary'
-            size='sm'
-            onClick={openPicker}
-            className='text-xs gap-1'
-          >
-            <IconPlus className='size-4' />
-            Add a similar unit
-          </Button>
-        )}
-      </div>
-
-      {picking && anchorId && (
-        <SiblingPicker
-          anchorOrderItemId={anchorId}
-          productName={productName}
-          onClose={closePicker}
-          onAdded={closePicker}
-        />
-      )}
-    </div>
+    <Carousel
+      count={total}
+      label={`${productName}: ${ownedCount.toString()} in your bag, ${available.length.toString()} available`}
+    >
+      <SegmentedTrack
+        items={items}
+        available={available}
+        productName={productName}
+        onRemove={onRemove}
+        onAdd={add}
+        isAdding={isAdding}
+      />
+    </Carousel>
   )
 }
 
-type StackTrackProps = Pick<ProductStackProps, "items" | "onRemove">
+type SegmentedTrackProps = {
+  items: BagItemRow[]
+  available: BagItemSibling[]
+  productName: string
+  onRemove: (orderItemId: string) => void
+  onAdd: (offerId: string) => void
+  isAdding: boolean
+}
 
 /**
- * Inside the provider because the indicator needs the live index, and
- * `useCarousel` only resolves under `<Carousel>`.
+ * Inside the provider because the header and the indicator both need the live
+ * index, and `useCarousel` only resolves under `<Carousel>`.
  */
-function StackTrack({ items, onRemove }: StackTrackProps) {
+function SegmentedTrack({
+  items,
+  available,
+  productName,
+  onRemove,
+  onAdd,
+  isAdding,
+}: SegmentedTrackProps) {
   const { index, count, goTo } = useCarousel()
+  const ownedCount = items.length
 
   return (
     <div className='flex flex-col gap-2'>
+      {/* The header states the split, which is the one thing a bare count
+          cannot. Placed above the track so the shopper knows the seam is
+          coming before they reach it. */}
+      <p className='px-1 text-[11px] font-semibold tracking-wide text-muted-foreground'>
+        <span className='text-foreground'>{ownedCount} in your bag</span>
+        {available.length > 0 &&
+          ` · ${available.length.toString()} more available`}
+      </p>
+
       {/* The track takes the FULL width and the controls sit in their own row
-          below. Flanking the card with Buttons B costs about 70px, which in a
-          ~400px drawer squeezes a bag row until the price wraps and the remove
-          control clips — measured at that width. */}
+          below. Flanking the card with step buttons costs about 70px, which in
+          a ~400px drawer squeezes a bag row until the price wraps and the
+          remove control clips — measured at that width. */}
       <CarouselTrack className='gap-2'>
-        {items.map(item => (
+        {items.map((item, i) => (
           <CarouselItem key={item.order_item_id ?? item.offer_id} peek>
-            <BagItem item={item} onRemove={onRemove} />
+            <div
+              role='group'
+              aria-label={`In your bag: ${productName}, unit ${(i + 1).toString()} of ${ownedCount.toString()}`}
+            >
+              <BagItem item={item} onRemove={onRemove} />
+            </div>
+          </CarouselItem>
+        ))}
+
+        {available.map((unit, i) => (
+          <CarouselItem key={unit.offer_id} peek>
+            <div
+              role='group'
+              aria-label={`Available to add: ${productName}, option ${(i + 1).toString()} of ${available.length.toString()}`}
+            >
+              <AvailableUnit
+                unit={unit}
+                productName={productName}
+                onAdd={onAdd}
+                isAdding={isAdding}
+              />
+            </div>
           </CarouselItem>
         ))}
       </CarouselTrack>
 
+      {/* Step controls at the row's EDGES, indicator centred between them. */}
       <div className='flex items-center gap-2 px-1'>
-        {/* Peek says there is more; the badge says how many. It sits beside the
-            controls rather than on the card, where it covered the price. */}
-        <Badge
-          size='sm'
-          className='shrink-0 rounded-full bg-foreground/85 text-background'
-        >
-          <IconStack2 className='size-3' />
-          {count}
-        </Badge>
-
+        <CarouselPrev variant='ghost' size='icon-sm' />
         <CarouselIndicator
           count={count}
           activeIndex={index}
           onSelect={goTo}
-          label={`${count} units`}
+          label={`${ownedCount.toString()} in your bag, ${available.length.toString()} available`}
+          {...(available.length > 0 ? { seamAt: ownedCount } : {})}
+          dotLabel={dotLabelFor(ownedCount, available.length)}
           className='flex-1 justify-center'
         />
-
-        <CarouselPrev variant='ghost' size='icon-sm' />
         <CarouselNext variant='ghost' size='icon-sm' />
       </div>
 
       <CarouselStatus />
     </div>
   )
+}
+
+/**
+ * Which side of the seam a dot points at, spoken rather than shown. A shopper
+ * driving the indicator from the keyboard gets the same warning the card shapes
+ * give everyone else.
+ */
+function dotLabelFor(ownedCount: number, availableCount: number) {
+  return (i: number) =>
+    i < ownedCount
+      ? `Go to unit ${(i + 1).toString()} in your bag`
+      : `Go to available unit ${(i - ownedCount + 1).toString()} of ${availableCount.toString()}`
+}
+
+/**
+ * The other units of this offer that are still for sale, and the action that
+ * adds one.
+ *
+ * Fetched when the stack mounts rather than behind a control, because the whole
+ * point of one track is that the shopper never asks for the second segment —
+ * they swipe into it. The track simply grows once the answer arrives, which is
+ * long before a thumb reaches the end of the owned cards, and until then the
+ * header honestly reports only what is in the bag.
+ */
+function useAvailableUnits(
+  anchorOrderItemId: string | null | undefined,
+  productName: string,
+) {
+  const [available, setAvailable] = useState<BagItemSibling[]>([])
+  const [isAdding, startAdding] = useTransition()
+  const addToast = useToastStore(s => s.addToast)
+
+  useEffect(() => {
+    if (!anchorOrderItemId) return
+    const controller = new AbortController()
+    void (async () => {
+      const res = await getBagItemSiblings(anchorOrderItemId)
+      if (controller.signal.aborted || !res.success) return
+      setAvailable(res.siblings)
+    })()
+    return () => {
+      controller.abort()
+    }
+  }, [anchorOrderItemId])
+
+  const add = useCallback(
+    (offerId: string) => {
+      startAdding(async () => {
+        const res = await addOrderItem(offerId)
+        if (res.success) {
+          addToast({
+            title: "Unit added",
+            description: `Another ${productName} was added to your bag.`,
+            type: "success",
+          })
+          // The bag revalidates, so the added unit arrives as an owned card on
+          // the next render. Dropping it here keeps the two segments from
+          // showing the same unit twice in the meantime.
+          setAvailable(prev => prev.filter(u => u.offer_id !== offerId))
+        } else {
+          addToast({
+            title: "Couldn't add unit",
+            description: res.error || "An unexpected error occurred.",
+            type: "error",
+          })
+        }
+      })
+    },
+    [productName, addToast],
+  )
+
+  return { available, isAdding, add }
 }
