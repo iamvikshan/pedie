@@ -229,15 +229,18 @@ cheaper twin is a preorder. Four of the ten sibling groups in the catalogue span
 offer types. Each card names its own destination and what it costs in time, and
 the indicator seams at the boundary.
 
-**The card answers one question: is this the same thing, dearer?** Every card
-prices itself against the CHEAPEST sibling — `+KES 4,900`, or `Lowest` — which
-is arithmetic on the data, not a claim about the goods. Then it prints the box
-VERBATIM: `Includes: Cable, Brick`.
+**The card answers one question: is this the same thing, dearer?** It leads with
+the absolute price and the deposit on one line, then prints the box VERBATIM —
+`Includes: Cable, Brick` — and badges where the unit comes from. Nothing else.
 
-Showing only the difference (`adds Brick`) was the wrong instinct twice over: it
-picks a baseline and calls everything else an addition, and it is the page
-narrating goods it cannot inspect. Two full lists side by side let the shopper
-compare, and each shows the whole of what they get.
+**No card compares itself to its siblings.** Two earlier passes tried and both
+were wrong. `adds Brick` picks a baseline and calls everything else an addition,
+which is the page narrating goods it cannot inspect. `+KES 4,900` against the
+cheapest reads as arithmetic on the data, but it puts a number on the pain of
+paying more when the shopper needs the REASON — already there in the contents
+and the origin — and it is the page computing a claim nobody asked for: today a
+premium, tomorrow "best value". Both absolute prices are on screen. The shopper
+compares.
 
 **THE PAGE DOES NOT WRITE DESCRIPTIONS.** Three rules fell out of one review and
 they generalise past this component:

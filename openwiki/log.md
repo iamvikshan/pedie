@@ -11,6 +11,28 @@ tags: [log, audit, ingestion, maintenance]
 to the bottom. Post-task validation output (test counts, gate runs) belongs in
 `.gossip/*_REPORT.md`, not here. This log records decisions and edits.
 
+## [2026-08-03] reversal | the sibling card compares itself to nothing
+
+**Supersedes the entry below that kept the `+KES 4,900` premium.** That entry
+reasoned it was safe because it is arithmetic on the data rather than a claim
+about the goods. Both halves were wrong in the same way the `adds Brick` delta
+before it was wrong.
+
+A premium against the cheapest puts a NUMBER ON THE PAIN of paying more, at the
+moment the shopper needs the reason — and the reason is already on the card in
+the box contents and the origin badge. And "arithmetic on the data" is the same
+licence that produced the descriptions this store had just banned: the page
+computing a claim nobody asked it for. Today a premium, tomorrow "best value".
+
+`Lowest` went with it, being the identical claim from the other end. Both
+absolute prices are on screen; the shopper compares. What replaced them is the
+deposit, moved up beside the price so all the money is on one line, and the
+origin promoted from grey text to a badge — `offer_type` rendered, not reasoned
+about, the same relationship `ConditionBadge` has to `condition`.
+
+Logged rather than edited into the older entry, which recorded what was true on
+the day it was written.
+
 ## [2026-08-03] rule | the page prints data, it does not describe goods
 
 Three corrections from one review of the PDP sibling card, all the same mistake:
