@@ -189,23 +189,21 @@ offer them.
 Verified: a standard anchor returns 9 units, all `standard`; a preorder anchor
 returns 17, all `preorder`. So the drawer cannot cross bags today.
 
-**The accepted consequence, and the trap to avoid when the PDP lands.** A
-product page shows the whole product — in-stock and preorder together — so it
-cannot use this function as-is. There are three ways to serve it and only one is
-right:
+**Who serves the product page.** Not this function. `get_pdp_data` already
+returns every variant of a product with every one of its offers, across all four
+types — 14 variants and 28 offers for `iphone-15-pro`, measured — so the page
+holds strictly more than a widened `get_offer_siblings` could give it. And bag
+membership on that page comes from `bagContentsStore`, the offer_id →
+order_item_id map already seeded server-side and already read by `add-to-bag`.
 
-- **Two functions**, one per surface. Duplicates the ranking, which is the part
-  most likely to drift. No.
-- **Filter client-side**, returning everything and letting the drawer discard
-  the other type. Ships the drawer rows it exists to throw away, on every bag
-  open. No.
-- **Widen the primitive, filter in the composer.** `get_offer_siblings` returns
-  the full product group; `get_bag_siblings` filters each group to its own bag
-  type before it leaves Postgres. One query, one ranking, and neither surface
-  receives a row it cannot use. This is the one.
-
-Do that as part of the PDP slice, not before — the drawer is correct today and
-widening early would ship a function whose extra rows nothing reads.
+So the product page needs NO new query, and the widen-and-compose plan this
+section used to prescribe is withdrawn: it would have added a second query
+returning a subset of what the page had already fetched. The pitfall it was
+guarding against — duplicating a ranking, or shipping rows a surface throws away
+— was real; the mistake was assuming both surfaces had to be fed from the same
+function. They are fed from different ones because they ask different questions:
+the bag asks "what else lands in THIS bag", the product page asks "what is this
+product".
 
 ### Siblings and cousins
 
