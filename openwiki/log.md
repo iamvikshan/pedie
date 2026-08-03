@@ -11,6 +11,64 @@ tags: [log, audit, ingestion, maintenance]
 to the bottom. Post-task validation output (test counts, gate runs) belongs in
 `.gossip/*_REPORT.md`, not here. This log records decisions and edits.
 
+## [2026-08-03] decision | siblings anchor on an offer; the bag stays one bag
+
+**`get_bag_item_siblings` became
+`get_offer_siblings(p_offer_id, p_session_id)`.** Every input the ranking uses —
+product, variant, condition, offer_type — lives on the OFFER, so anchoring on a
+bag line made a catalogue question answerable only from inside a bag. The PDP
+has no bag line to anchor on, and it is asking the same question of the same
+catalogue.
+
+**Bag membership is returned, not filtered.** Each unit now carries the caller's
+own `order_item_id`, or null. This is the part that keeps the PDP from becoming
+a second cart: hiding owned units would force any surface wanting to say "2 of
+these are yours" to reconstruct bag state from somewhere else, and a second
+reconstruction IS a second bag. Two bags that disagree is the worst failure this
+store can have. One answer covers what is on offer and what is mine.
+
+An offer is public catalogue data, so the ownership exception is gone — a
+visitor with no bag gets the whole group with every `order_item_id` null, which
+is the PDP's case exactly. The only caller-scoped part is that lookup, bound to
+their own active bag by user_id or session. A unit already in the caller's bag
+also survives the quantity filter, because they are holding it.
+
+**No new bag API was needed, and adding one would have been the mistake.** The
+single mutation path already exists as `addOrderItem`/`removeOrderItem`, which
+resolve ownership server-side from cookie or auth and never trust a
+client-supplied identity. The single client projection already exists as
+`bagContentsStore` (offer_id → order_item_id), seeded by `BagContentsSync` and
+refreshed by revalidation — and the PDP's `add-to-bag.tsx` already reads it to
+flip its CTA to Remove. A "bag API" layer on top would be a second place bag
+state gets shaped, which is the thing to avoid. What was missing was only the
+READ, and that is what this migration fixes.
+
+The drawer keeps owned cards from the bag view, because that view carries the
+price the shopper is actually being charged; it renders only the null-annotated
+rows as available. Verified on eph: 9 units, 2 annotated, ranking intact, and
+no-bag returns 9 with none owned.
+
+## [2026-08-03] fix | the carousel indicator stuttered on every step
+
+One press of next moved the dash **0 → 1 → 0 → 1**, measured in a browser on the
+hero and reproducible on every carousel. Two writers: `goTo` publishes the
+destination, and the scroll reader publishes whatever is nearest. Under
+`scroll-smooth` the track has not moved when `goTo` returns, so the reader's
+next frame still finds the previous slide and writes it back. A distant dot
+click did the same, 1 → 2 → 1 → 2.
+
+A `pendingIndex` ref records where a programmatic scroll is heading and the
+reader declines to publish while one is in flight, clearing on arrival. `goTo`
+owns deliberate moves, the reader owns swipes — the only division of the two
+writers where they cannot contradict each other. The gate also lifts on
+`pointerdown`/`wheel`, because a visitor who grabs the track has overridden the
+destination and the animation may never reach it; left shut, every later swipe
+would strand the indicator.
+
+The doc claimed "the index is READ from scroll position rather than being the
+source of truth". That was aspirational while `goTo` also wrote it. It is now
+true per gesture kind.
+
 ## [2026-08-03] decision | the bag picker is one segmented track
 
 **Owned and available units now share a single scroll-snap track**, and
