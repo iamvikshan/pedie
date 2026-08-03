@@ -11,6 +11,36 @@ tags: [log, audit, ingestion, maintenance]
 to the bottom. Post-task validation output (test counts, gate runs) belongs in
 `.gossip/*_REPORT.md`, not here. This log records decisions and edits.
 
+## [2026-08-03] perf | sibling groups resolve with the bag, in one query
+
+**`get_bag_siblings(p_order_id, p_session_id)`.** A drawer holding N distinct
+products made N `getOfferSiblings` calls on open, one per stack, each a client
+round trip after first paint. The set of groups a bag needs is a property of the
+BAG, so the bag is what to ask. Keyed by the same `product_id` the drawer
+already groups its lines by, so the caller indexes straight in. It composes the
+per-offer function in SQL rather than duplicating the ranking.
+
+Resolved inside `getActiveOrder`'s existing `Effect.all`, beside the items and
+totals it belongs with. Measured in a browser: opening a two-product bag issues
+**zero** server-action POSTs where it previously issued one per stack, and the
+stacks render complete on first paint instead of growing a moment later.
+
+`ProductStack` now takes the group as a prop — no fetch, no effect, no loading
+state, and its tests lost their module mock along with the read. Ownership is
+enforced once, on the bag; the per-offer function still annotates each unit with
+the caller's own `order_item_id`, so the drawer keeps taking only unclaimed rows
+as available.
+
+**`getOfferSiblings` the action was deleted.** With the bag served this way it
+had no caller, and keeping one for a surface that does not exist yet is what
+AGENTS.md forbids. The RPC survives because `get_bag_siblings` composes it, so
+the PDP has the query waiting without anyone holding dead TypeScript for it.
+
+One measurement worth keeping: a first attempt to verify this seeded a preorder
+offer into a standard bag, which the real add flow never does — `addOrderItem`
+routes by offer type — and the drawer correctly refused to render it. The seed
+was wrong, not the code.
+
 ## [2026-08-03] decision | siblings anchor on an offer; the bag stays one bag
 
 **`get_bag_item_siblings` became

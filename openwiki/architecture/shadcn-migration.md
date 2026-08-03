@@ -158,9 +158,12 @@ The bag drawer keeps its owned cards from the bag view, because that view
 carries the price the shopper is actually being charged, and renders only the
 null-annotated rows as available. The PDP partitions the same payload both ways.
 
-**Still deferred:** one call per stack, so a bag holding N distinct products
-makes N round-trips when the drawer opens. The fat-DB answer is for the bag view
-to carry the group, which also leaves `ProductStack` with no fetch at all.
+**The groups arrive WITH the bag.** `get_bag_siblings` returns every group a bag
+needs in one query, keyed by the same `product_id` the drawer groups its lines
+by, resolved inside `getActiveOrder`'s `Effect.all` beside the items and totals.
+Opening a two-product bag issues zero server-action POSTs, measured; one per
+stack before. `ProductStack` has no fetch, no effect and no loading state, so
+the stacks render complete on first paint rather than growing under the shopper.
 
 ### No accordion for the stack
 
