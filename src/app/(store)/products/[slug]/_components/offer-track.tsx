@@ -1,7 +1,8 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Image from "next/image"
+import { IconChevronDown, IconChevronUp } from "@tabler/icons-react"
 import {
   Carousel,
   CarouselItem,
@@ -13,12 +14,13 @@ import {
 } from "@components/particles/carousel"
 import { CarouselIndicator } from "@components/particles/carousel-indicator"
 import { Badge } from "@components/ui/badge"
+import { Button } from "@components/ui/button"
+import { Checkbox } from "@components/ui/checkbox"
 import { Label } from "@components/ui/label"
-import { Radio, RadioGroup } from "@components/ui/radio-group"
 import { formatPrice } from "@lib/format"
 import type { activeOfferSchema } from "@schemas/offers"
 import type { z } from "@schemas/supazod"
-import { useBagContentsStore } from "@/store/bagContentsStore"
+import { useBagToggle } from "@/hooks/useBagToggle"
 import { cn } from "@utils/cn"
 
 type Offer = z.infer<typeof activeOfferSchema>
@@ -48,6 +50,9 @@ function destinationOf(offer: Offer): Destination {
   return "elsewhere"
 }
 
+/** Past this, a strip is a chore and the list opens in place instead. */
+const STRIP_LIMIT = 5
+
 type OfferTrackProps = {
   /**
    * The sibling set: units identical in condition, storage and color, so the
@@ -56,6 +61,8 @@ type OfferTrackProps = {
    * variant selector's job, badly and twice.
    */
   siblings: Offer[]
+  /** Only ever reaches a toast. */
+  productName: string
   selectedOffer: Offer | undefined
   onSelectOffer: (offer: Offer) => void
   disabled?: boolean
@@ -73,22 +80,32 @@ type OfferTrackProps = {
  * checks out. Four of the ten real sibling groups in the catalogue span offer
  * types, so the cheaper twin of an in-stock unit is often a preorder — a
  * different bag, and a deposit rather than a price. Every card names its own
- * destination and says what it costs the shopper in time, and the indicator
- * seams at each boundary, so no position in the track hides it.
+ * destination and says where it comes from, and the indicator seams at each
+ * boundary, so no position in the track hides it.
  *
- * INLINE, NOT A POPOVER. A set this small is not worth a second surface: the
- * biggest sibling group in the catalogue is four, and none exceeds five. Past
- * five, an inline track would push the buy box off the screen and a popover
- * earns its place — build it when the data gets there, not before.
+ * A CLICK DOES TWO THINGS, because they are the same thing. Clicking a card
+ * toggles that unit's place in the bag AND makes it the offer this page is
+ * about — you can only bag what you are looking at, so focus follows the
+ * choice rather than competing with it. That is why these are CHECKBOXES and
+ * not radios: a shopper wanting two units should not have to open the bag
+ * between them, and a bag that silently kept only the last one would be lying.
  *
- * SELECTING, NOT ADDING. Each card is a radio choosing which unit the page is
- * about; the single Add or Remove stays in the buy box. Giving every card its
- * own Add would put an irreversible spend under each thumb position in a
- * scrolling row, and the buy box already speaks per offer type — "Preorder"
- * against a deposit, an outbound link for a retailer that is not us.
+ * The reversibility is what makes per-card mutation safe here. The earlier
+ * objection — never put a spend under every thumb position in a scrolling row —
+ * was about an IRREVERSIBLE one. A checkbox undoes itself with the same tap, in
+ * the same place, and its state is on screen the whole time.
+ *
+ * PAGING NEVER MUTATES. Swiping or stepping moves focus only. Were focus alone
+ * enough to toggle, a shopper browsing seven units would buy seven.
+ *
+ * EXPANDS IN PLACE, NEVER INTO A POPOVER. Past five units the strip costs a tap
+ * per unit — measured at seven: six pages to cross, one card visible — so the
+ * list opens where it stands. A popover or a second drawer would cost the thing
+ * that converts, which is not leaving the page you were reading.
  */
 export function OfferTrack({
   siblings,
+  productName,
   selectedOffer,
   onSelectOffer,
   disabled = false,
@@ -121,40 +138,116 @@ export function OfferTrack({
     return { ordered: flat, seams: boundaries, filter: filterValues }
   }, [siblings])
 
-  const handleValueChange = useCallback(
-    (value: unknown) => {
-      if (disabled) return
-      const picked = ordered.find(o => o.offer.sku === value)
-      if (picked) onSelectOffer(picked.offer)
-    },
-    [ordered, onSelectOffer, disabled],
-  )
+  const [expanded, setExpanded] = useState(false)
+  const toggleExpanded = useCallback(() => {
+    setExpanded(e => !e)
+  }, [])
 
   // One unit of a configuration is not a choice, so it gets no chrome. The buy
   // box is already showing it.
   if (ordered.length < 2) return null
 
+  const groupLabel = `${ordered.length.toString()} similar offers: ${filter.join(", ")}`
+  const overLimit = ordered.length > STRIP_LIMIT
+
   return (
-    <RadioGroup
-      value={selectedOffer?.sku}
-      onValueChange={handleValueChange}
-      aria-label={`${ordered.length.toString()} similar offers: ${filter.join(", ")}`}
-      className='min-w-0 gap-0'
+    // `data-slot` is the house handle, and here it earns its keep twice: the
+    // hero carousel sits on the same page, so anything scoped by shape alone
+    // measures the wrong element.
+    <div
+      data-slot='offer-track'
+      className='flex min-w-0 flex-col gap-3'
+      aria-label={groupLabel}
     >
-      <Carousel
-        count={ordered.length}
-        label={`${ordered.length.toString()} similar offers`}
-      >
-        <TrackBody
-          ordered={ordered}
-          seams={seams}
-          filter={filter}
-          disabled={disabled}
-          selectedSku={selectedOffer?.sku}
-          onSelectOffer={onSelectOffer}
-        />
-      </Carousel>
-    </RadioGroup>
+      <OfferTrackHeading count={ordered.length} filter={filter} />
+
+      {expanded ? (
+        // The same cards, stacked, where the strip stood. No new surface: a
+        // popover or a second drawer would take the shopper off the page they
+        // were reading, which is the only thing here that converts.
+        <ul className='flex min-w-0 flex-col gap-2'>
+          {ordered.map(({ offer, group }, i) => (
+            <li key={offer.sku} className='min-w-0'>
+              <OfferCard
+                offer={offer}
+                group={group}
+                productName={productName}
+                disabled={disabled}
+                position={`${(i + 1).toString()} of ${ordered.length.toString()}`}
+                onFocusOffer={onSelectOffer}
+                isFocused={offer.sku === selectedOffer?.sku}
+              />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Carousel
+          count={ordered.length}
+          label={`${ordered.length.toString()} similar offers`}
+        >
+          <TrackBody
+            ordered={ordered}
+            seams={seams}
+            productName={productName}
+            disabled={disabled}
+            selectedSku={selectedOffer?.sku}
+            onSelectOffer={onSelectOffer}
+          />
+        </Carousel>
+      )}
+
+      {overLimit && (
+        <Button
+          type='button'
+          variant='ghost'
+          size='sm'
+          onClick={toggleExpanded}
+          aria-expanded={expanded}
+          className='w-fit gap-1 px-2 text-xs font-semibold'
+        >
+          {/* SAYS WHAT IT DOES, and no more. "Side by side" described a layout
+              this does not have — the list stacks — which is the page narrating
+              itself again, in the one place a shopper is deciding whether the
+              tap is worth it. */}
+          {expanded ? (
+            <>
+              <IconChevronUp className='size-4' aria-hidden='true' />
+              Show fewer
+            </>
+          ) : (
+            <>
+              <IconChevronDown className='size-4' aria-hidden='true' />
+              See all {ordered.length}
+            </>
+          )}
+        </Button>
+      )}
+    </div>
+  )
+}
+
+/**
+ * The filter that produced this set, in its own values. Describing it instead —
+ * "same condition, size and color" — is the page asserting an equivalence it
+ * cannot check: a unit may differ by a screen protector and still be "the same
+ * color". Print what narrowed the list; the shopper can read a spec.
+ */
+function OfferTrackHeading({
+  count,
+  filter,
+}: {
+  count: number
+  filter: string[]
+}) {
+  return (
+    <p className='flex flex-wrap items-baseline gap-x-2'>
+      <span className='text-sm font-bold uppercase tracking-widest text-foreground'>
+        {count} similar offers
+      </span>
+      <span className='text-sm font-medium capitalize text-muted-foreground'>
+        {filter.join(" · ")}
+      </span>
+    </p>
   )
 }
 
@@ -170,20 +263,19 @@ type Entry = {
 function TrackBody({
   ordered,
   seams,
-  filter,
+  productName,
   disabled,
   selectedSku,
   onSelectOffer,
 }: {
   ordered: Entry[]
   seams: number[]
-  filter: string[]
+  productName: string
   disabled: boolean
   selectedSku: string | undefined
   onSelectOffer: (offer: Offer) => void
 }) {
   const { index, count, goTo } = useCarousel()
-  const owned = useBagContentsStore(s => s.offerToItem)
 
   /**
    * THE VISIBLE UNIT IS THE SELECTED UNIT, and each effect answers to ONE cause.
@@ -233,38 +325,24 @@ function TrackBody({
     [ordered],
   )
 
-  // A DIV, NOT A FIELDSET, and `min-w-0` besides. `fieldset` carries
-  // `min-inline-size: min-content` from the UA sheet and will not shrink below
-  // its widest content, so a horizontal scroller inside one is never clipped:
-  // this grew to 668px inside a 479px column, the cards sized off THAT, and the
-  // last one ran off the page — worse with more cards, because min-content
-  // grows with them. The grouping is not lost: `RadioGroup` is the radiogroup
-  // and carries the accessible name, so a fieldset here was a second one.
+  // `min-w-0` is load-bearing. A `fieldset` here carried
+  // `min-inline-size: min-content` from the UA sheet and would not shrink below
+  // its widest content, so the scroller was never clipped: it grew to 668px in
+  // a 479px column and the last card left the page. A div still needs telling
+  // it may shrink, because the flex default is `min-width: auto`.
   return (
     <div className='flex min-w-0 flex-col gap-3'>
-      {/* The filter that produced this set, in its own values. Describing it
-          instead — "same condition, size and color" — is the page asserting an
-          equivalence it cannot check: a unit may differ by a screen protector
-          and still be "the same color". Print what narrowed the list; the
-          shopper can read a spec. */}
-      <p className='mb-3 flex flex-wrap items-baseline gap-x-2'>
-        <span className='text-sm font-bold uppercase tracking-widest text-foreground'>
-          {ordered.length} similar offers
-        </span>
-        <span className='text-sm font-medium capitalize text-muted-foreground'>
-          {filter.join(" · ")}
-        </span>
-      </p>
-
       <CarouselTrack className='gap-2 py-1'>
         {ordered.map(({ offer, group }, i) => (
           <CarouselItem key={offer.sku} peek>
             <OfferCard
               offer={offer}
               group={group}
-              isOwned={owned[offer.offer_id] !== undefined}
+              productName={productName}
               disabled={disabled}
               position={`${(i + 1).toString()} of ${ordered.length.toString()}`}
+              onFocusOffer={onSelectOffer}
+              isFocused={offer.sku === selectedSku}
             />
           </CarouselItem>
         ))}
@@ -302,55 +380,63 @@ function TrackBody({
 function OfferCard({
   offer,
   group,
-  isOwned,
+  productName,
   disabled,
   position,
+  onFocusOffer,
+  isFocused,
 }: {
   offer: Offer
   group: (typeof DESTINATIONS)[number]
-  isOwned: boolean
+  productName: string
   disabled: boolean
   position: string
+  onFocusOffer: (offer: Offer) => void
+  isFocused: boolean
 }) {
   const soldOut = group.key === "standard" && offer.inventory_level <= 0
   const image = offer.images[0]
+  const { inBag, toggle, isPending } = useBagToggle(offer.offer_id, productName)
+
+  // A sold-out unit cannot be taken, but one already in the bag must always be
+  // releasable — otherwise a shopper is stuck holding it.
+  const locked = disabled || isPending || (soldOut && !inBag)
 
   /**
-   * A hidden radio is announced through this and nothing else, so it carries
-   * everything the card shows a sighted shopper: what it costs, what is owed
-   * now, where it comes from, and what is in the box. Each fragment drops out
-   * entirely when absent rather than reading "includes , option 2".
+   * ONE HANDLER, because it is one intent. The click puts this unit in the bag
+   * or takes it out, and makes it the offer the page is about, since a shopper
+   * can only bag what they are looking at. Focus moves either way — including on
+   * a removal, so the page keeps describing the thing they just acted on.
    */
-  const announced = [
-    formatPrice(offer.price),
-    offer.deposit != null && offer.deposit > 0
-      ? `${formatPrice(offer.deposit)} deposit`
-      : null,
-    `${group.label}, ${group.note}`,
-    offer.includes.length > 0 ? `includes ${offer.includes.join(", ")}` : null,
-    offer.battery_health != null ? `battery ${offer.battery_health}%` : null,
-    soldOut ? "sold out" : null,
-    isOwned ? "in your bag" : null,
-    `option ${position}`,
-  ]
-    .filter(Boolean)
-    .join(", ")
+  const handleChange = useCallback(() => {
+    if (locked) return
+    onFocusOffer(offer)
+    toggle()
+  }, [locked, onFocusOffer, offer, toggle])
+
+  const announced = announce({ offer, group, soldOut, position })
 
   return (
     <Label
-      data-disabled={disabled ? "" : undefined}
+      data-disabled={locked ? "" : undefined}
+      data-focused={isFocused ? "" : undefined}
       className={cn(
         "group flex h-full cursor-pointer items-center gap-3 rounded-2xl border-2 p-3 transition-all duration-200 ease-out active:scale-[0.98]",
         "border-border bg-card hover:border-foreground/30",
+        // CHECKED means IN THE BAG. Focus — the unit the page is describing —
+        // is a ring, so the two states read as different things rather than
+        // competing for the same border.
         "has-data-checked:border-primary has-data-checked:bg-primary/5 has-data-checked:shadow-xs",
+        "data-focused:ring-2 data-focused:ring-ring data-focused:ring-offset-2 data-focused:ring-offset-background",
         "data-disabled:cursor-not-allowed data-disabled:opacity-64",
       )}
     >
-      {/* Selection is drawn by `:has()` on the checked radio, so the control
+      {/* Checked state is drawn by `:has()` on the wrapping Label, so the box
           itself is replaced-hidden rather than rendering an indicator. */}
-      <Radio
-        value={offer.sku}
-        disabled={disabled}
+      <Checkbox
+        checked={inBag}
+        onCheckedChange={handleChange}
+        disabled={locked}
         aria-label={announced}
         visuallyHidden
       />
@@ -404,12 +490,48 @@ function OfferCard({
         <StatusPills
           offer={offer}
           group={group}
-          isOwned={isOwned}
+          isOwned={inBag}
           soldOut={soldOut}
         />
       </div>
     </Label>
   )
+}
+
+/**
+ * WHAT THE HIDDEN CHECKBOX SAYS, and the only thing it says — the visible card
+ * is decoration to a screen reader, so this carries everything a sighted shopper
+ * gets: what it costs, what is owed now, where it comes from, what is in the
+ * box. Each fragment drops out entirely when absent, rather than announcing
+ * "includes , option 2".
+ *
+ * Pure, and separate from the card, so the announcement can be asserted without
+ * a render and so the card stays under the branch cap.
+ */
+export function announce({
+  offer,
+  group,
+  soldOut,
+  position,
+}: {
+  offer: Offer
+  group: (typeof DESTINATIONS)[number]
+  soldOut: boolean
+  position: string
+}): string {
+  return [
+    formatPrice(offer.price),
+    offer.deposit != null && offer.deposit > 0
+      ? `${formatPrice(offer.deposit)} deposit`
+      : null,
+    `${group.label}, ${group.note}`,
+    offer.includes.length > 0 ? `includes ${offer.includes.join(", ")}` : null,
+    offer.battery_health != null ? `battery ${offer.battery_health}%` : null,
+    soldOut ? "sold out" : null,
+    `option ${position}`,
+  ]
+    .filter(Boolean)
+    .join(", ")
 }
 
 /** The card's standing facts, split out to keep `OfferCard` under the branch cap. */

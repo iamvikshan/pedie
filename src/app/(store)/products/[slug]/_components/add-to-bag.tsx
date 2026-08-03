@@ -1,13 +1,10 @@
 "use client"
 
-import { useBagContentsStore } from "@/store/bagContentsStore"
-import { useToastStore } from "@/store/toastStore"
+import { useBagToggle } from "@/hooks/useBagToggle"
 import { Button } from "@/components/ui/button"
 import { buttonVariants } from "@components/ui/button-variants"
 import type { getStorefrontPDP } from "@data/offers"
-import { addOrderItem, removeOrderItem } from "@lib/actions/orders"
 import { activeOfferSchema } from "@schemas/offers"
-import { useCallback, useTransition } from "react"
 import Link from "next/link"
 import { cn } from "@utils/cn"
 import {
@@ -33,49 +30,14 @@ export type AddToBagProps = {
  */
 export function AddToBag({ product, offer }: AddToBagProps) {
   const { cta } = offer
-  const [isPending, startTransition] = useTransition()
-  const addToast = useToastStore(s => s.addToast)
 
-  const handleAddToBag = useCallback(() => {
-    startTransition(async () => {
-      const res = await addOrderItem(offer.offer_id)
-      if (res.success) {
-        addToast({
-          title: "Added to bag",
-          description: `${product.product_name} has been added to your bag.`,
-          type: "success",
-        })
-      } else {
-        addToast({
-          title: "Failed to add",
-          description: res.error || "An unexpected error occurred.",
-          type: "error",
-        })
-      }
-    })
-  }, [addToast, offer.offer_id, product.product_name])
-
-  const inBagItemId = useBagContentsStore(s => s.offerToItem[offer.offer_id])
-
-  const handleRemove = useCallback(() => {
-    if (!inBagItemId) return
-    startTransition(async () => {
-      const res = await removeOrderItem(inBagItemId)
-      if (res.success) {
-        addToast({
-          title: "Removed from bag",
-          description: `${product.product_name} was removed from your bag.`,
-          type: "success",
-        })
-      } else {
-        addToast({
-          title: "Couldn't remove",
-          description: res.error || "An unexpected error occurred.",
-          type: "error",
-        })
-      }
-    })
-  }, [inBagItemId, addToast, product.product_name])
+  // The same toggle the sibling cards use. Written here as well it would drift:
+  // one surface growing a toast the other lacks, or forgetting that removal is
+  // addressed by the order item while addition is addressed by the offer.
+  const { inBag, toggle, isPending } = useBagToggle(
+    offer.offer_id,
+    product.product_name,
+  )
 
   // Off-platform routes (affiliate / WhatsApp) render as external links.
   if (cta.kind !== "add_to_bag") {
@@ -98,7 +60,7 @@ export function AddToBag({ product, offer }: AddToBagProps) {
   }
 
   // Already in a bag → offer removal (undo).
-  if (inBagItemId) {
+  if (inBag) {
     return (
       <Button
         type='button'
@@ -106,7 +68,7 @@ export function AddToBag({ product, offer }: AddToBagProps) {
         size='lg'
         loading={isPending}
         disabled={isPending}
-        onClick={handleRemove}
+        onClick={toggle}
         className='w-full rounded-full text-lg h-14 font-bold flex items-center justify-center gap-2'
       >
         <IconTrash className='size-5' />
@@ -137,7 +99,7 @@ export function AddToBag({ product, offer }: AddToBagProps) {
       size='lg'
       loading={isPending}
       disabled={isPending}
-      onClick={handleAddToBag}
+      onClick={toggle}
       className='w-full rounded-full text-lg h-14 font-bold shadow-md flex items-center justify-center gap-2'
     >
       <IconShoppingBag className='size-5' />

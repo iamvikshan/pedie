@@ -218,8 +218,16 @@ export default function ProductDetailClient({
           {renderMicroTrustBadges()}
         </div>
 
-        {/* RIGHT COLUMN: The Buy Box & Configurator */}
-        <div className='md:col-span-5 flex flex-col gap-6 md:gap-8'>
+        {/* RIGHT COLUMN: The Buy Box & Configurator
+            `min-w-0` is load-bearing, not tidying. A GRID ITEM takes
+            `min-width: auto`, which refuses to shrink below its content's
+            min-content width — and this column holds a horizontal scroller, so
+            its min-content is the whole row of cards laid end to end. Measured
+            on a 390px viewport: the column sat at 1608px inside a 350px grid,
+            and every card left the page. Same failure as the `fieldset`'s
+            `min-inline-size`, one level up: a scroller is only clipped if every
+            ancestor is told it may shrink. */}
+        <div className='md:col-span-5 flex min-w-0 flex-col gap-6 md:gap-8'>
           {/* THE DESKTOP BUY BOX (Hidden on mobile entirely!) */}
           {selectedOffer && (
             <div className='hidden md:block' ref={buyBoxRef}>
@@ -237,6 +245,7 @@ export default function ProductDetailClient({
             siblings={siblings}
             currentSlug={product.product_slug}
             offers={offers}
+            productName={`${product.brand_name} ${product.product_name}`}
             selectedOffer={selectedOffer}
             onSelectOffer={setSelectedOffer}
           />

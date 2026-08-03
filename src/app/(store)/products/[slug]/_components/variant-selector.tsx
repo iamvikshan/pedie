@@ -14,6 +14,8 @@ type VariantSelectorProps = {
   siblings: z.infer<typeof siblingVariantSchema>[]
   currentSlug: string
   offers: z.infer<typeof activeOfferSchema>[]
+  /** Passed through to the sibling track, where it only ever reaches a toast. */
+  productName: string
   selectedOffer: z.infer<typeof activeOfferSchema> | undefined
   onSelectOffer: (offer: z.infer<typeof activeOfferSchema>) => void
   disabled?: boolean
@@ -188,7 +190,13 @@ function useVariantSelection({
 }
 
 export default function VariantSelector(props: VariantSelectorProps) {
-  const { siblings, selectedOffer, onSelectOffer, disabled = false } = props
+  const {
+    siblings,
+    productName,
+    selectedOffer,
+    onSelectOffer,
+    disabled = false,
+  } = props
   const {
     currentSibling,
     uniqueConditions,
@@ -303,11 +311,12 @@ export default function VariantSelector(props: VariantSelectorProps) {
       )}
 
       {/* 4. Siblings — the other units of this EXACT configuration. Same
-             condition, storage and colour, so price and the reason for it are
+             condition, storage and color, so price and the reason for it are
              all that separate them, and the reason is often the bag they land
-             in. */}
+             in. Clicking one puts it in the bag and points the page at it. */}
       <OfferTrack
         siblings={matchingOffersForCondition}
+        productName={productName}
         selectedOffer={selectedOffer}
         onSelectOffer={onSelectOffer}
         disabled={disabled}

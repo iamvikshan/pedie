@@ -587,14 +587,23 @@ describe("pedie/no-sr-only-control", () => {
   })
 
   /**
-   * `Checkbox` has the same hazard but no `visuallyHidden` prop, so flagging it
-   * would prescribe a fix that does not compile — and a rule that cannot be
-   * satisfied gets suppressed rather than heeded. It joins the set when it
-   * grows the prop.
+   * `Checkbox` carries the identical hazard and now carries the prop, so it is
+   * in scope. A control joins the set once its fix compiles, and not before.
    */
-  it("stays silent on controls that cannot yet obey", async () => {
+  it("covers Checkbox, which has the same hazard and the same escape", async () => {
     const out = await lint(
       `export const C = () => <Checkbox className='mt-2 sr-only shrink-0' />`,
+    )
+    expect(hits(out, RULE)).toHaveLength(1)
+  })
+
+  /**
+   * Nothing in this codebase is a `Switch`, so naming one would guard a hazard
+   * nobody can reach and give the rule a rule-shaped hole to grow into.
+   */
+  it("does not guard controls that do not exist", async () => {
+    const out = await lint(
+      `export const C = () => <Switch className='sr-only' />`,
     )
     expect(hits(out, RULE)).toHaveLength(0)
   })

@@ -11,6 +11,65 @@ tags: [log, audit, ingestion, maintenance]
 to the bottom. Post-task validation output (test counts, gate runs) belongs in
 `.gossip/*_REPORT.md`, not here. This log records decisions and edits.
 
+## [2026-08-04] decision | sibling cards are checkboxes, and the list expands in place
+
+**Radios became checkboxes.** A radio said "pick this instead", which is only
+half of what the surface is for — a shopper who wants two units of the same
+configuration should not have to open the bag between them, and a control that
+silently kept only the last one lies about what they are buying.
+
+A click now does TWO things, because they are one intent: it toggles that unit's
+place in the bag, and it makes it the offer the page is about. You can only bag
+what you are looking at, so focus follows the choice rather than competing with
+it. Focus moves on removal too, so the page keeps describing what was just acted
+on. Two states, two visual channels: FOCUSED is a ring, IN THE BAG is the
+border, the tint, and an "In your bag" pill.
+
+The earlier objection — never put a spend under every thumb position in a
+scrolling row — stands, but was about an IRREVERSIBLE spend. A checkbox undoes
+itself with the same tap, in the same place.
+
+**PAGING NEVER MUTATES** is the invariant this model creates, and the one thing
+that would be catastrophic to get wrong: were focus alone enough to toggle,
+browsing seven units would buy seven. Swipe and step controls move focus only; a
+click toggles. Tested directly, and the test also asserts focus DID move, so it
+cannot pass by the control doing nothing. Verified end to end against the seeded
+7-unit ladder: 5 pages → nothing bagged; click #3 → one held; click #5 → two
+held at once; click #3 again → only #3 released.
+
+**`useBagToggle` extracted.** The buy box and every card flip the same bit.
+Written twice they drift — one growing a toast the other lacks, one forgetting
+that REMOVAL is addressed by the order item while ADDITION is addressed by the
+offer. That asymmetry is the failure the hook exists to prevent, and it has its
+own test.
+
+**Past five units the list expands IN PLACE.** The strip shows one card on
+mobile and two on desktop, so seven costs six taps to cross — measured, not
+estimated. "See all n" swaps the carousel for a stacked list of the same cards,
+and swaps back. Never a popover or a second drawer, at any count: the hook is
+not leaving the page you were reading. The earlier note that a popover "earns
+its place past five" is superseded.
+
+**Copy: "See all 7 side by side" → "See all 7".** The expanded list stacks; it
+is not side by side. That was the page describing a layout it does not have, in
+the one place a shopper is deciding whether the tap is worth it.
+
+**A grid item would not shrink.** On a 390px viewport the PDP's right-hand
+column sat at 1608px inside a 350px grid and every card left the page — grid
+items take `min-width: auto`, and the min-content width of a horizontal scroller
+is the whole row laid end to end. The `min-w-0` inside the track was necessary
+and not sufficient; the chain has to be unbroken. Second instance of this trap
+in one component after the `fieldset`'s `min-inline-size`, so it is now written
+down. Caught by measuring the ancestor widths — the screenshot just looked like
+a slightly cropped card.
+
+**Not fixed, and not ours:** remote images 400 in the sandbox because every
+hostname resolves to a private IP and Next's SSRF guard refuses. It affects the
+hero gallery identically. `dangerouslyAllowLocalIP` would be a real production
+regression to paper over a local condition.
+
+**Deferred:** the bag drawer's own n>5 expansion, prioritising bagged units.
+
 ## [2026-08-03] reversal | the sibling card compares itself to nothing
 
 **Supersedes the entry below that kept the `+KES 4,900` premium.** That entry

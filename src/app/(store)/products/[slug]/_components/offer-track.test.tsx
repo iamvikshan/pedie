@@ -1,11 +1,33 @@
-import { describe, expect, test } from "bun:test"
+import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test"
 import { useState } from "react"
-import { fireEvent, render, screen } from "@tests/utils"
+import { fireEvent, render, screen, waitFor } from "@tests/utils"
 import type { activeOfferSchema } from "@schemas/offers"
 import type { z } from "@schemas/supazod"
-import { OfferTrack } from "./offer-track"
 
 type Offer = z.infer<typeof activeOfferSchema>
+
+/**
+ * Clicking a card mutates the bag, so the actions are mocked and the store is
+ * driven directly. `offerToItem` is the only place membership lives, which is
+ * what lets a test say "this unit is in the bag" without inventing a second
+ * source for it.
+ */
+const addOrderItem = mock((_offerId: string) =>
+  Promise.resolve({ success: true as const }),
+)
+const removeOrderItem = mock((_orderItemId: string) =>
+  Promise.resolve({ success: true as const }),
+)
+
+beforeAll(async () => {
+  await mock.module("@lib/actions/orders", () => ({
+    addOrderItem,
+    removeOrderItem,
+  }))
+})
+
+const { OfferTrack } = await import("./offer-track")
+const { useBagContentsStore } = await import("@/store/bagContentsStore")
 
 function offer(over: Partial<Offer> & { sku: string }): Offer {
   return {
@@ -47,7 +69,38 @@ const preorder = offer({
   },
 })
 
+/** Six units, so the strip gives way to the in-place list. */
+const many = [
+  inStock,
+  preorder,
+  offer({ sku: "c", price: 85000 }),
+  offer({ sku: "d", price: 86000 }),
+  offer({ sku: "e", price: 87000 }),
+  offer({ sku: "f", price: 88000 }),
+]
+
 const noop = () => {}
+
+/** Renders with the props every case shares, so each test states only its point. */
+function renderTrack(
+  props: Partial<React.ComponentProps<typeof OfferTrack>> = {},
+) {
+  return render(
+    <OfferTrack
+      siblings={[inStock, preorder]}
+      productName='iPhone 15 Pro'
+      selectedOffer={inStock}
+      onSelectOffer={noop}
+      {...props}
+    />,
+  )
+}
+
+beforeEach(() => {
+  addOrderItem.mockClear()
+  removeOrderItem.mockClear()
+  useBagContentsStore.getState().setContents({})
+})
 
 describe("OfferTrack", () => {
   /**
@@ -55,13 +108,7 @@ describe("OfferTrack", () => {
    * showing it, so a track would be chrome around a decision nobody has.
    */
   test("stays out of the way when there is only one unit", () => {
-    const { container } = render(
-      <OfferTrack
-        siblings={[inStock]}
-        selectedOffer={inStock}
-        onSelectOffer={noop}
-      />,
-    )
+    const { container } = renderTrack({ siblings: [inStock] })
     expect(container.textContent).toBe("")
   })
 
@@ -72,14 +119,7 @@ describe("OfferTrack", () => {
    * what they get either way.
    */
   test("prints what is in the box rather than a story about it", () => {
-    const { container } = render(
-      <OfferTrack
-        siblings={[inStock, preorder]}
-        selectedOffer={inStock}
-        onSelectOffer={noop}
-      />,
-    )
-
+    const { container } = renderTrack()
     const cards = [...container.querySelectorAll('[data-slot="carousel-item"]')]
     expect(cards[0]?.textContent).toContain("Includes: Cable")
     expect(cards[1]?.textContent).toContain("Includes: Cable, Brick")
@@ -92,32 +132,18 @@ describe("OfferTrack", () => {
    * will have to refund.
    */
   test("says where a unit comes from, never when it lands", () => {
-    const { container } = render(
-      <OfferTrack
-        siblings={[inStock, preorder]}
-        selectedOffer={inStock}
-        onSelectOffer={noop}
-      />,
-    )
-
+    const { container } = renderTrack()
     expect(screen.getByText(/ships from abroad/i)).toBeInTheDocument()
     expect(container.textContent).not.toMatch(/once imported|days|weeks|eta/i)
   })
 
   /**
-   * The legend prints the filter that produced the set, in its own values.
+   * The heading prints the filter that produced the set, in its own values.
    * Describing it instead — "same condition, size and color" — is the page
    * asserting an equivalence it cannot check.
    */
-  test("the legend shows the filter, not a description of it", () => {
-    render(
-      <OfferTrack
-        siblings={[inStock, preorder]}
-        selectedOffer={inStock}
-        onSelectOffer={noop}
-      />,
-    )
-
+  test("the heading shows the filter, not a description of it", () => {
+    renderTrack()
     expect(screen.getByText(/2 similar offers/i)).toBeInTheDocument()
     expect(
       screen.getByText(/256GB · Blue Titanium · acceptable/i),
@@ -128,86 +154,28 @@ describe("OfferTrack", () => {
    * NO CARD COMPARES ITSELF TO THE OTHERS. A premium against the cheapest puts
    * a number on the pain of paying more, when the shopper needs the reason —
    * which the box contents and the origin already give. It is also the page
-   * doing arithmetic the database never asked for: today a premium, tomorrow
-   * "best value".
+   * doing arithmetic the database never asked for.
    */
   test("no card prices itself against its siblings", () => {
-    const { container } = render(
-      <OfferTrack
-        siblings={[inStock, preorder]}
-        selectedOffer={inStock}
-        onSelectOffer={noop}
-      />,
-    )
-
+    const { container } = renderTrack()
     expect(container.textContent).not.toMatch(/\+KES/)
     expect(container.textContent).not.toMatch(
       /lowest|cheapest|save|best value/i,
     )
-    // The absolute prices are both there; the shopper compares them.
     expect(screen.getByText(/84,399/)).toBeInTheDocument()
     expect(screen.getByText(/89,299/)).toBeInTheDocument()
   })
 
-  /**
-   * All the money on one line. A deposit among the badges is a mono price
-   * wedged between pills, and it makes the card change subject twice — cost,
-   * origin, cost again.
-   */
-  test("the price and the deposit share the first line", () => {
-    const { container } = render(
-      <OfferTrack
-        siblings={[inStock, preorder]}
-        selectedOffer={inStock}
-        onSelectOffer={noop}
-      />,
-    )
-
-    const preorderCard = [
-      ...container.querySelectorAll('[data-slot="carousel-item"]'),
-    ][1]
-    const moneyRow = preorderCard?.querySelector(
-      "label > div:last-of-type > div",
-    )
-    expect(moneyRow?.textContent).toContain("89,299")
-    expect(moneyRow?.textContent).toContain("8,930")
-  })
-
-  /**
-   * The bag a unit lands in is the fact a shopper cannot afford to discover
-   * after the click, so it is on the card and not only in the header they may
-   * have scrolled past.
-   */
   test("every card states its destination", () => {
-    const { container } = render(
-      <OfferTrack
-        siblings={[inStock, preorder]}
-        selectedOffer={inStock}
-        onSelectOffer={noop}
-      />,
-    )
-    // Scoped to the cards: the group header names a destination too, and the
-    // point here is that each CARD repeats it.
+    const { container } = renderTrack()
     const cards = [...container.querySelectorAll('[data-slot="carousel-item"]')]
     expect(cards).toHaveLength(2)
     expect(cards[0]?.textContent).toContain("In stock")
     expect(cards[1]?.textContent).toContain("Preorder")
   })
 
-  /**
-   * The indicator has to say which group a dot leads to, because the seam is
-   * drawn in CSS and a shopper who cannot see it gets nothing from a gap.
-   * Asserted on the accessible names, not on the gap's utility class: the class
-   * is how it looks today, the name is what it promises.
-   */
   test("each dot says which group it leads to", () => {
-    render(
-      <OfferTrack
-        siblings={[inStock, preorder]}
-        selectedOffer={inStock}
-        onSelectOffer={noop}
-      />,
-    )
+    renderTrack()
     expect(
       screen.getByRole("button", { name: /go to in stock option 1/i }),
     ).toBeInTheDocument()
@@ -217,36 +185,160 @@ describe("OfferTrack", () => {
   })
 
   /**
-   * Each card chooses which unit the page is about. The single Add or Remove
-   * lives in the buy box, so a scrolling row never puts a spend under every
-   * thumb position.
+   * A CLICK DOES BOTH THINGS, because they are one intent: the unit joins the
+   * bag, and the page turns to face it. A shopper can only bag what they are
+   * looking at, so focus follows the choice rather than competing with it.
    */
-  test("cards select rather than buy", () => {
-    render(
-      <OfferTrack
-        siblings={[inStock, preorder]}
-        selectedOffer={inStock}
-        onSelectOffer={noop}
-      />,
-    )
+  test("clicking a card bags it and points the page at it", async () => {
+    const focused: string[] = []
+    renderTrack({
+      onSelectOffer: o => {
+        focused.push(o.sku)
+      },
+    })
 
-    // No spend lives in the track; the buy box owns the single Add or Remove.
-    expect(screen.queryByRole("button", { name: /add to bag/i })).toBeNull()
-    expect(screen.queryByRole("button", { name: /remove/i })).toBeNull()
-    expect(screen.getAllByRole("radio")).toHaveLength(2)
+    fireEvent.click(screen.getAllByRole("checkbox")[1] as HTMLElement)
+
+    await waitFor(() => {
+      expect(addOrderItem).toHaveBeenCalledWith("ofr_preorder")
+    })
+    expect(focused).toEqual(["preorder"])
   })
 
   /**
-   * A CLICK HAS TO STICK, and only a stateful parent can show whether it does.
-   *
-   * The real page wires `onSelectOffer` to `setSelectedOffer`, so a selection
-   * comes straight back down as a prop. Against a fire-and-forget mock the
-   * component never sees its own effect, which is how the original two-way sync
-   * shipped: keyed on "index and selection disagree", it could not tell which
-   * had just moved, so a click fired once from the radio and once more from the
-   * unchanged index, and the selection snapped back to the visible card.
+   * CHECKBOXES, NOT RADIOS. Wanting two units should not mean a trip to the
+   * bag between them, and a surface that silently kept only the last one would
+   * be lying about what the shopper is buying.
    */
-  test("selecting a card sticks when the parent holds the state", () => {
+  test("two units can be held at once", async () => {
+    renderTrack()
+
+    fireEvent.click(screen.getAllByRole("checkbox")[0] as HTMLElement)
+    fireEvent.click(screen.getAllByRole("checkbox")[1] as HTMLElement)
+
+    await waitFor(() => {
+      expect(addOrderItem).toHaveBeenCalledTimes(2)
+    })
+    expect(addOrderItem).toHaveBeenNthCalledWith(1, "ofr_in-stock")
+    expect(addOrderItem).toHaveBeenNthCalledWith(2, "ofr_preorder")
+  })
+
+  /**
+   * The same tap undoes itself, which is what makes per-card mutation safe in a
+   * scrolling row. Removal is addressed by the ORDER ITEM, addition by the
+   * OFFER — getting those the wrong way round is the failure worth pinning.
+   */
+  test("clicking a unit already held releases it by its bag line", async () => {
+    useBagContentsStore.getState().setContents({ ofr_preorder: "oi_99" })
+    renderTrack()
+
+    fireEvent.click(screen.getAllByRole("checkbox")[1] as HTMLElement)
+
+    await waitFor(() => {
+      expect(removeOrderItem).toHaveBeenCalledWith("oi_99")
+    })
+    expect(addOrderItem).not.toHaveBeenCalled()
+  })
+
+  /**
+   * PAGING NEVER MUTATES. Focus alone toggling membership would mean a shopper
+   * browsing seven units bought seven.
+   */
+  test("stepping through the track moves focus and buys nothing", async () => {
+    const focused: string[] = []
+    renderTrack({
+      siblings: many,
+      onSelectOffer: o => {
+        focused.push(o.sku)
+      },
+    })
+
+    fireEvent.click(screen.getByLabelText("Next slide"))
+    fireEvent.click(screen.getByLabelText("Next slide"))
+
+    await new Promise(resolve => {
+      setTimeout(resolve, 0)
+    })
+    // Focus moved — so the absence of mutation below is the guard working, not
+    // the paging control doing nothing at all.
+    expect(focused.length).toBeGreaterThan(0)
+    expect(addOrderItem).not.toHaveBeenCalled()
+    expect(removeOrderItem).not.toHaveBeenCalled()
+  })
+
+  // Dearer than `inStock`, so the price sort puts it second and the index a
+  // test reaches for is not decided by a tie.
+  const soldOut = offer({ sku: "gone", inventory_level: 0, price: 91000 })
+
+  /**
+   * The control is a `span` with `aria-disabled`, not a native `disabled` — Base
+   * UI builds it that way — so the guard is asserted where it counts: a click
+   * lands on nothing.
+   */
+  test("a sold-out unit cannot be taken", async () => {
+    renderTrack({ siblings: [inStock, soldOut] })
+    const card = screen.getAllByRole("checkbox")[1] as HTMLElement
+    expect(card).toHaveAttribute("aria-disabled", "true")
+
+    fireEvent.click(card)
+
+    await new Promise(resolve => {
+      setTimeout(resolve, 0)
+    })
+    expect(addOrderItem).not.toHaveBeenCalled()
+  })
+
+  /**
+   * But a unit already in the bag stays releasable even when its stock reads
+   * zero — the shopper is holding the last one, and disabling the card would
+   * strand them with it.
+   */
+  test("a sold-out unit already held can still be released", async () => {
+    useBagContentsStore.getState().setContents({ ofr_gone: "oi_7" })
+    renderTrack({ siblings: [inStock, soldOut] })
+    const card = screen.getAllByRole("checkbox")[1] as HTMLElement
+    expect(card).not.toHaveAttribute("aria-disabled", "true")
+
+    fireEvent.click(card)
+
+    await waitFor(() => {
+      expect(removeOrderItem).toHaveBeenCalledWith("oi_7")
+    })
+  })
+
+  /**
+   * EXPANDS IN PLACE. Past five units the strip costs a tap per unit — measured
+   * at seven, six pages to cross with one card visible — so the list opens
+   * where it stands rather than in a popover that would take the shopper off
+   * the page they were reading.
+   */
+  test("offers an in-place list once past five units", () => {
+    renderTrack({ siblings: many })
+    const expander = screen.getByRole("button", { name: /see all 6/i })
+    expect(expander).toHaveAttribute("aria-expanded", "false")
+
+    fireEvent.click(expander)
+
+    // The carousel is gone, every card is on screen, and no dialog opened.
+    expect(screen.queryByLabelText("Next slide")).toBeNull()
+    expect(screen.getAllByRole("checkbox")).toHaveLength(6)
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(screen.getByRole("button", { name: /show fewer/i })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    )
+  })
+
+  test("a set that fits the strip is never given an expander", () => {
+    renderTrack()
+    expect(screen.queryByRole("button", { name: /see all/i })).toBeNull()
+  })
+
+  /**
+   * The focus sync still has to hold: a click on a card that is not the visible
+   * one must stick rather than snapping back to whatever the index says.
+   */
+  test("focus sticks when the parent holds the state", () => {
     function Harness() {
       const [selected, setSelected] = useState<Offer>(inStock)
       return (
@@ -254,6 +346,7 @@ describe("OfferTrack", () => {
           <output>{selected.sku}</output>
           <OfferTrack
             siblings={[inStock, preorder]}
+            productName='iPhone 15 Pro'
             selectedOffer={selected}
             onSelectOffer={setSelected}
           />
@@ -264,30 +357,37 @@ describe("OfferTrack", () => {
     render(<Harness />)
     expect(screen.getByRole("status")).toHaveTextContent("in-stock")
 
-    fireEvent.click(screen.getAllByRole("radio")[1] as HTMLElement)
+    fireEvent.click(screen.getAllByRole("checkbox")[1] as HTMLElement)
 
     expect(screen.getByRole("status")).toHaveTextContent("preorder")
   })
 
   /**
-   * A hidden radio is announced only through its label, so the label has to
-   * carry what the card shows: the price, where the unit comes from, and what
-   * makes it cost what it does.
+   * A hidden control is announced through its label alone, so the label carries
+   * what the card shows: price, deposit, origin, and contents.
    */
-  test("the hidden radio announces what the card displays", () => {
-    render(
-      <OfferTrack
-        siblings={[inStock, preorder]}
-        selectedOffer={inStock}
-        onSelectOffer={noop}
-      />,
-    )
-
+  test("the hidden checkbox announces what the card displays", () => {
+    renderTrack()
     const label =
-      screen.getAllByRole("radio")[1]?.getAttribute("aria-label") ?? ""
+      screen.getAllByRole("checkbox")[1]?.getAttribute("aria-label") ?? ""
     expect(label).toContain("89,299")
+    expect(label).toContain("8,930 deposit")
     expect(label).toContain("Preorder")
     expect(label).toContain("Ships from abroad")
     expect(label).toContain("Cable, Brick")
+  })
+
+  /**
+   * `sr-only` cannot hide a control that sizes itself — it loses the cascade
+   * and keeps its box, squeezing whatever wraps it. `visuallyHidden` replaces
+   * the geometry, and `pedie/no-sr-only-control` keeps it that way.
+   */
+  test("the checkboxes are hidden by replacement, not by a losing class", () => {
+    const { container } = renderTrack()
+    for (const box of container.querySelectorAll('[data-slot="checkbox"]')) {
+      expect(box.className).toContain("absolute")
+      expect(box.className).toContain("size-px")
+      expect(box.className).not.toContain("size-4.5")
+    }
   })
 })

@@ -263,10 +263,15 @@ show the same picture: it grounds the card as a physical object rather than
 telling them apart. The moment a unit is photographed it becomes the
 differentiator, with no change to this component.
 
-**Inline, not a popover.** The biggest sibling group in the catalogue is four,
-and none exceeds five, so a second surface would be chrome around a decision
-that fits. Past five an inline track starts pushing the buy box off the screen
-and a popover earns its place — build it when the data gets there.
+**Inline at any size, and it EXPANDS IN PLACE past five.** The strip shows one
+card on mobile and two on desktop, so a set of seven costs six taps to cross —
+measured. Past `STRIP_LIMIT = 5` a "See all n" control swaps the carousel for a
+stacked list of the same cards, in the same place, and swaps back.
+
+Never a popover or a second drawer, at any count. The hook is not leaving the
+page you were reading: a shopper deciding between seven units of one
+configuration is at the point of conversion, and a new surface is an exit. This
+holds for the bag stack too.
 
 **Customer-facing copy.** "This exact unit" was a developer's phrase and
 ungrammatical besides; "n to choose from" replaced it and was a shopkeeper's.
@@ -276,12 +281,46 @@ the rest.
 
 **The visible unit IS the selected unit**, synced both ways. Paging without
 selecting leaves the buy box quoting a unit the shopper is no longer looking at:
-"Preorder, deposit" on the card, "Add to bag, KES 84,399" underneath. Both syncs
-are guarded on the sku so neither drives the other.
+"Preorder, deposit" on the card, "Add to bag, KES 84,399" underneath. Selecting
+without paging leaves the card they picked off screen.
 
-**Selecting, not adding.** Cards are radios; the single Add or Remove stays in
-the buy box, which already speaks per offer type. N cards each carrying an Add
-would put an irreversible spend under every thumb position in a scrolling row.
+**Each sync answers to ONE cause.** A sync keyed on "these two disagree" cannot
+tell which of them just moved and picks a winner arbitrarily — that shipped, and
+clicking a card fired `onSelectOffer` twice, once with the click and once with
+the stale index, so the selection snapped back. Now the scroll sync fires on the
+INDEX changing (guarded by a `lastIndex` ref) and the selection sync on the
+SELECTION changing. Neither runs on the other's cause, so neither can undo it.
+Removing either guard makes the stateful harness test loop until React gives up.
+
+**Cards are CHECKBOXES, and a click does two things.** Clicking a card toggles
+that unit's place in the bag AND makes it the offer the page is about — one
+intent, because you can only bag what you are looking at, so focus follows the
+choice rather than competing with it. The buy box keeps its own control and
+shares the toggle through `useBagToggle`; written twice the two surfaces drift.
+
+Two states, two visual channels, because they are different facts: FOCUSED (the
+unit the page is describing) is a ring, IN THE BAG is the border, the tint, and
+an "In your bag" pill.
+
+Radios were the earlier answer and were wrong. A shopper who wants two units
+should not have to open the bag between them, and a surface that silently kept
+only the last one would be lying about what they are buying.
+
+**PAGING NEVER MUTATES.** Swiping or stepping moves focus only. Were focus alone
+enough to toggle, a shopper browsing seven units would buy seven. This is the
+one invariant with a dedicated test, and that test also asserts focus DID move,
+so it cannot pass by the control doing nothing.
+
+The earlier objection — never put a spend under every thumb position in a
+scrolling row — was about an IRREVERSIBLE one. A checkbox undoes itself with the
+same tap, in the same place, with its state on screen throughout.
+
+**A sold-out unit is inert unless it is already held.** Disabling it
+unconditionally would strand a shopper holding the last one.
+
+**The PDP does not total.** It is the product DISPLAY page: it tells the tale of
+one offer, and the DB dictates that offer's price and CTA. Totals happen in the
+bag, which is the cart. Blurring the two makes it a c(art)dp.
 
 ### `sr-only` cannot hide a control that sizes itself
 
@@ -299,23 +338,55 @@ layering over it. `pedie/no-sr-only-control` enforces it.
 Same cascade trap as the glass-island chevrons. When a utility and a primitive's
 base class touch the same property, assume the primitive wins and check.
 
-### Siblings and cousins
+### A horizontal scroller is only clipped if EVERY ancestor may shrink
 
-The group spans the whole PRODUCT, not one variant, and the ranking says so:
-same variant first, then nearest condition, then cheapest. So a group holds
-**siblings** — other units of the same variant, differing only in the physical
-unit — and **cousins**, units of other variants of the same product, a different
-colour or capacity. Both are addable to the same bag when their offer type
-matches; the ranking simply puts the closest match first.
+`min-width: auto` is the default automatic minimum size for flex and grid items,
+and it means "do not shrink below your content's min-content width". The
+min-content width of a horizontal scroller is the whole row of cards laid end to
+end, so an ancestor carrying that default silently inflates to fit them all and
+the scroller never clips. Nothing looks broken at the scroller; the page just
+gains horizontal overflow somewhere above it.
 
-That is why the bag stack can say "3 more available" and mean units a shopper
-would genuinely accept, rather than a strict same-variant count.
+It has bitten twice in this component, at two different levels:
+
+- A `fieldset` wrapper took `min-inline-size: min-content` from the UA sheet and
+  grew to 668px inside a 479px column.
+- The PDP's right-hand GRID ITEM took `min-width: auto` and sat at 1608px inside
+  a 350px grid on a 390px viewport — every card off the page. Fixed with
+  `min-w-0` on the grid item.
+
+The `min-w-0` inside the track was necessary and not sufficient; the chain has
+to be unbroken. **Measure the ancestor widths rather than eyeballing** — a
+screenshot of an overflowing column looks like a slightly cropped card.
+
+### Siblings and cousins, and why the PDP takes only siblings
+
+The words are not interchangeable, and the difference decides each surface's
+scope.
+
+- **Siblings** — condition, storage AND colour all match. The only thing left
+  between them is price and what justifies it: a screen protector already
+  applied, a better battery, in stock rather than waiting on an import.
+- **Cousins** — condition and storage match, colour may differ. Other variants
+  of the same product.
+
+**The PDP track takes siblings only.** The variant selector directly above it
+already offers colour and capacity. A track that reached across colours would
+duplicate that selector, or worse, defeat it — the shopper would have two
+different controls for one choice, disagreeing. Widening it to "condition must
+match, storage or colour may or may not" is chaos, not flexibility.
+
+**The bag may hold the wider set**, because there the question is not "which of
+these am I buying" but "what else would you accept" — a bag row groups by
+`product_id`. `get_bag_siblings` composes `get_offer_siblings` in SQL and
+filters there, so the two surfaces share one definition and neither issues a
+second query for what the other already has.
 
 ### Checkout belongs to the bag, and only to the bag
 
 A product page never checks out. The path is **open bag → bag → checkout**,
-including from the PDP sibling popover and its mobile drawer, neither of which
-carried a checkout control.
+including from the PDP sibling track and its expanded list, neither of which
+carries a checkout control.
 
 The reason is that checkout needs the WHOLE bag — every product, its totals,
 shipping and discounts — and a product page knows one product. A checkout
