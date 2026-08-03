@@ -48,6 +48,11 @@ export function CarouselIndicator({
 
   return (
     <div
+      // INTENTIONAL: `role='group'` is the ARIA pattern for a named set of
+      // controls — the dots read as one pager, and the test contracts on the
+      // group name. None of the tags this rule prefers (fieldset, hgroup)
+      // fit a control pager, and the read-only indicator has no controls.
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
       role='group'
       aria-label={label}
       className={cn("flex items-center gap-1.5", className)}

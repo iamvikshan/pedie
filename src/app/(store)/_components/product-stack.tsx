@@ -118,6 +118,10 @@ function SegmentedTrack({
         {items.map((item, i) => (
           <CarouselItem key={item.order_item_id ?? item.offer_id} peek>
             <div
+              // INTENTIONAL: each slide announces itself as a named group,
+              // which the test contracts on; the tags this rule prefers
+              // (fieldset, hgroup) do not fit a carousel slide.
+              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
               role='group'
               aria-label={`In your bag: ${productName}, unit ${(i + 1).toString()} of ${ownedCount.toString()}`}
             >
@@ -129,6 +133,10 @@ function SegmentedTrack({
         {available.map((unit, i) => (
           <CarouselItem key={unit.offer_id} peek>
             <div
+              // INTENTIONAL: each slide announces itself as a named group,
+              // which the test contracts on; the tags this rule prefers
+              // (fieldset, hgroup) do not fit a carousel slide.
+              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
               role='group'
               aria-label={`Available to add: ${productName}, option ${(i + 1).toString()} of ${available.length.toString()}`}
             >
