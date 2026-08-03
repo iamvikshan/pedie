@@ -165,6 +165,55 @@ Opening a two-product bag issues zero server-action POSTs, measured; one per
 stack before. `ProductStack` has no fetch, no effect and no loading state, so
 the stacks render complete on first paint rather than growing under the shopper.
 
+### Bag duality is a business rule, and it shapes the sibling query
+
+Pedie resells: own stock, local deals, imports, affiliates. An offer is one of
+four types and only two are bagable.
+
+| type        | bag      | why                                                                          |
+| ----------- | -------- | ---------------------------------------------------------------------------- |
+| `standard`  | in-stock | Pedie holds the unit                                                         |
+| `preorder`  | preorder | an import candidate, not yet held; priced with a deposit, shipped on arrival |
+| `affiliate` | —        | sold elsewhere                                                               |
+| `offsite`   | —        | sold elsewhere                                                               |
+
+The two bags check out independently, so **`get_offer_siblings` returns only
+units of the anchor's own offer type**. That is the rule, not an optimisation: a
+preorder among an in-stock offer's siblings would put an Add control in the
+in-stock bag that silently opens a second bag the shopper never asked for.
+Affiliate and offsite carry a NULL `cta`, which is how a surface knows not to
+offer them.
+
+Verified: a standard anchor returns 9 units, all `standard`; a preorder anchor
+returns 17, all `preorder`. So the drawer cannot cross bags today.
+
+**The accepted consequence, and the trap to avoid when the PDP lands.** A
+product page shows the whole product — in-stock and preorder together — so it
+cannot use this function as-is. There are three ways to serve it and only one is
+right:
+
+- **Two functions**, one per surface. Duplicates the ranking, which is the part
+  most likely to drift. No.
+- **Filter client-side**, returning everything and letting the drawer discard
+  the other type. Ships the drawer rows it exists to throw away, on every bag
+  open. No.
+- **Widen the primitive, filter in the composer.** `get_offer_siblings` returns
+  the full product group; `get_bag_siblings` filters each group to its own bag
+  type before it leaves Postgres. One query, one ranking, and neither surface
+  receives a row it cannot use. This is the one.
+
+Do that as part of the PDP slice, not before — the drawer is correct today and
+widening early would ship a function whose extra rows nothing reads.
+
+**The remaining UX question, unresolved:** on a product page showing both types,
+adding a preorder when an in-stock bag already exists creates a second bag. The
+shopper must know that BEFORE they tap, not from a toast afterwards. The
+segmented track already has the machinery — a seam per destination rather than
+one, with the header naming each ("2 in your bag · 3 more in stock" / "Preorder
+· 4 more, ships on import") — and a preorder card already differs visibly,
+because it shows a deposit rather than a full price. Decide it when the surface
+is built.
+
 ### No accordion for the stack
 
 The accordion expanded in flow inside a fixed-height drawer, pushed content down

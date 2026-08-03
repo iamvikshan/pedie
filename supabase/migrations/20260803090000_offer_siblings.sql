@@ -1,11 +1,26 @@
--- One offer, every unit of its product the shopper could hold, each one saying
--- whether it is already theirs.
+-- One offer, every unit of its product that lands in the SAME BAG as it, each
+-- one saying whether it is already the caller's.
 --
 -- The anchor is an OFFER. Everything the ranking needs — product, variant,
 -- condition, offer_type — lives on the offer, so anchoring on a bag line made
--- the query answerable only from inside a bag. The bag drawer and the PDP are
--- asking the same question about the same catalogue, and the PDP has no bag
--- line to anchor on.
+-- the query answerable only from inside a bag, and a surface with no bag line
+-- could not ask it at all.
+--
+-- SAME OFFER TYPE ONLY, and that is a business rule, not an optimisation.
+-- In-stock units and preorders check out as separate bags: a preorder is an
+-- import candidate Pedie does not hold yet, priced with a deposit and shipped
+-- on arrival. Returning a preorder among an in-stock offer's siblings would put
+-- an Add control in the in-stock bag that silently opens a second bag the
+-- shopper never asked for. Affiliate and offsite offers are not bagable at all,
+-- which their NULL `cta` already says.
+--
+-- The consequence, deliberately accepted: a surface that must show the WHOLE
+-- product across bag types — a product page listing in-stock and preorder
+-- together — cannot use this as-is. The fix when that surface exists is to
+-- widen this to the full group and have `get_bag_siblings` filter to its own
+-- bag type, keeping one query and one ranking. Splitting into two functions
+-- would duplicate the ranking, and filtering client-side would ship the drawer
+-- rows it must throw away.
 --
 -- Bag membership is RETURNED, not filtered. `order_item_id` is the caller's own
 -- line for that offer, or NULL. Hiding owned units means a surface that wants to
@@ -126,6 +141,8 @@ BEGIN
         JOIN public.product_variants pv ON pv.id = off.variant_id
         JOIN public.products p ON p.id = pv.product_id
         WHERE pv.product_id = v_product_id
+          -- The bag-duality rule. See the header: crossing offer types here
+          -- would put a second bag behind an Add button.
           AND off.offer_type = v_offer_type
           AND off.status = 'active'::public.offer_status
           -- A sold-out standard unit is not on offer. A preorder has no stock
