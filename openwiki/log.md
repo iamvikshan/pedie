@@ -11,6 +11,43 @@ tags: [log, audit, ingestion, maintenance]
 to the bottom. Post-task validation output (test counts, gate runs) belongs in
 `.gossip/*_REPORT.md`, not here. This log records decisions and edits.
 
+## [2026-08-03] fix | a live bag is two statuses, and both queries must agree
+
+**`payment_due` is a live bag.** Admitting it to `get_bag_siblings`'s gate while
+leaving `get_offer_siblings`'s active-bag lookup on `status = 'bag'` was worse
+than not admitting it at all: `v_order_id` came back NULL, so every unit was
+annotated `order_item_id: null`, and the drawer partitions on exactly that. The
+shopper's own pending-payment units rendered as "Available to add" — the same
+unit shown twice, once as theirs and once for sale. Before the widening that bag
+raised and degraded to no groups: wrong, but safe. **A half-widening turned a
+visible failure into silent wrong data**, which is the worse of the two.
+
+The lookup that decides `order_item_id` must accept whatever set a caller gates
+on. Both now read `IN ('bag','payment_due')` and each carries a comment saying
+they move together.
+
+**Separately, a frozen bag should never have offered additions.** `add_to_bag`
+resolves the offer's OWN bag, so Add from a `payment_due` bag drops the unit in
+a different bag the shopper is not looking at — and the DB refuses new lines on
+the frozen one anyway (`validate_active_order_item_stock`). The available
+segment is gated on `acceptsAdditions`, derived from the order status.
+
+Correct annotation and withholding the action are SEPARATE guarantees. Either
+alone still leaves a way to show a shopper their own unit for sale, so this
+needed both.
+
+**And the structural lesson from the same review round:** the sibling groups had
+been made a hard dependency of the bag load, sharing `Effect.all` with the lines
+and totals, so any failure failed the whole load and `orElseSucceed(null)`
+turned that into a silent `redirect('/')`. Guests mid-checkout were bounced home
+because `checkout/page.tsx` called `getActiveOrder` without the session it
+already had in scope. An enhancement must never be able to take its host down:
+that channel now logs at warn and degrades to no groups.
+
+**Note for anyone seeding eph:** deleting `order_items` rows directly leaks
+stock — the reservation is released by a trigger the delete bypasses. An offer
+was left at quantity 0 this way and restored by hand.
+
 ## [2026-08-03] perf | sibling groups resolve with the bag, in one query
 
 **`get_bag_siblings(p_order_id, p_session_id)`.** A drawer holding N distinct
