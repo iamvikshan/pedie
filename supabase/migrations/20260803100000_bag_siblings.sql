@@ -35,6 +35,8 @@ BEGIN
             OR (p_session_id IS NOT NULL AND ord.sid = p_session_id)
           )
     ) THEN
+        RAISE LOG 'get_bag_siblings: DENIED. Bag not found or access denied for order=%, uid=%, sid_hash=%',
+            p_order_id, auth.uid(), md5(coalesce(p_session_id, ''));
         RAISE EXCEPTION 'Bag not found or access denied';
     END IF;
 

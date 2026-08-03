@@ -1,4 +1,10 @@
-import { Effect, queryEffect, rpcEffect, ValidationError } from "@/lib/effect"
+import {
+  Effect,
+  queryEffect,
+  rpcEffect,
+  runSafe,
+  ValidationError,
+} from "@/lib/effect"
 import { getOrderOwnerFilter } from "@helpers/orderOwnership"
 import { createAdminClient } from "@lib/supabase/admin"
 import { createClient } from "@lib/supabase/server"
@@ -412,12 +418,22 @@ export async function getOrCreateActiveOrder(
   if (userId) rpcArgs.p_user_id = userId
   if (sessionId) rpcArgs.p_session_id = sessionId
 
-  const { data, error } = await supabase.rpc("get_or_create_bag", rpcArgs)
+  const result = await runSafe(
+    rpcEffect(async () => {
+      const { data, error } = await supabase.rpc("get_or_create_bag", rpcArgs)
+      if (error) throw error
+      return data
+    }, "get_or_create_bag"),
+  )
 
-  if (error) {
-    console.error("Error calling get_or_create_bag RPC:", error)
+  if (!result.ok) {
+    console.error({
+      context: { function: "getOrCreateActiveOrder", rpc: "get_or_create_bag" },
+      error: { code: result.error.code, message: result.error.message },
+    })
     return null
   }
+  const data = result.data
 
   // RETURNS TABLE: parse the array, then take the row. Parsing the element
   // schema against the array failed for every caller, so this returned null

@@ -41,6 +41,7 @@ BEGIN
     WHERE off.id = p_offer_id;
 
     IF NOT FOUND THEN
+        RAISE LOG 'get_offer_siblings: DENIED. Offer not found for offer=%', p_offer_id;
         RAISE EXCEPTION 'Offer not found';
     END IF;
 
