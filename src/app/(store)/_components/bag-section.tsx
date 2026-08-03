@@ -76,6 +76,11 @@ export function BagSection({
     [setOptimisticItems],
   )
 
+  // Only a bag still open for shopping takes additions. Once it freezes for
+  // payment the DB refuses new lines on it, and `add_to_bag` would route the
+  // unit to a separate bag instead.
+  const acceptsAdditions = bag.order.status === "bag"
+
   if (optimisticItems.length === 0) return null
 
   const count = optimisticItems.length
@@ -109,6 +114,7 @@ export function BagSection({
                 key={group[0]?.product_id ?? group[0]?.order_item_id}
                 items={group}
                 units={bag.siblings[group[0]?.product_id ?? ""] ?? NO_UNITS}
+                acceptsAdditions={acceptsAdditions}
                 onRemove={handleRemove}
               />
             ))}

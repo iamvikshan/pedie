@@ -83,6 +83,7 @@ describe("ProductStack", () => {
       <ProductStack
         items={[owned("a")]}
         units={[claimed("a")]}
+        acceptsAdditions
         onRemove={noop}
       />,
     )
@@ -100,6 +101,7 @@ describe("ProductStack", () => {
       <ProductStack
         items={[owned("a"), owned("b")]}
         units={[claimed("a"), claimed("b"), offer("x"), offer("y")]}
+        acceptsAdditions
         onRemove={noop}
       />,
     )
@@ -126,6 +128,7 @@ describe("ProductStack", () => {
       <ProductStack
         items={[owned("a")]}
         units={[claimed("a"), claimed("b"), offer("x")]}
+        acceptsAdditions
         onRemove={noop}
       />,
     )
@@ -145,6 +148,7 @@ describe("ProductStack", () => {
       <ProductStack
         items={[owned("a"), owned("b")]}
         units={[offer("x"), offer("y"), offer("z")]}
+        acceptsAdditions
         onRemove={noop}
       />,
     )
@@ -158,6 +162,7 @@ describe("ProductStack", () => {
       <ProductStack
         items={[owned("a"), owned("b")]}
         units={[claimed("a"), claimed("b")]}
+        acceptsAdditions
         onRemove={noop}
       />,
     )
@@ -175,6 +180,7 @@ describe("ProductStack", () => {
       <ProductStack
         items={[owned("a"), owned("b")]}
         units={[offer("x")]}
+        acceptsAdditions
         onRemove={noop}
       />,
     )
@@ -193,6 +199,7 @@ describe("ProductStack", () => {
       <ProductStack
         items={[owned("a"), owned("b")]}
         units={[claimed("a"), claimed("b")]}
+        acceptsAdditions
         onRemove={onRemove}
       />,
     )
@@ -201,6 +208,26 @@ describe("ProductStack", () => {
     fireEvent.click(removes[0] as HTMLElement)
 
     expect(onRemove).toHaveBeenCalledWith("oi_a")
+  })
+
+  /**
+   * A bag frozen for payment cannot take units: the DB refuses new lines on it,
+   * and `add_to_bag` resolves the offer's own bag, so an Add here would drop
+   * the unit into a separate bag the shopper is not looking at. Showing stock
+   * they cannot act on from this surface is an invitation to that.
+   */
+  test("a bag awaiting payment offers no additions", () => {
+    render(
+      <ProductStack
+        items={[owned("a")]}
+        units={[claimed("a"), offer("x"), offer("y")]}
+        acceptsAdditions={false}
+        onRemove={noop}
+      />,
+    )
+
+    expect(screen.queryByRole("button", { name: /add this/i })).toBeNull()
+    expect(screen.queryByText(/more available/)).toBeNull()
   })
 
   /**
@@ -214,6 +241,7 @@ describe("ProductStack", () => {
       <ProductStack
         items={[owned("a")]}
         units={[offer("x")]}
+        acceptsAdditions
         onRemove={noop}
       />,
     )

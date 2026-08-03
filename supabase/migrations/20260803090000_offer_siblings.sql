@@ -45,12 +45,21 @@ BEGIN
         RAISE EXCEPTION 'Offer not found';
     END IF;
 
-    -- The caller's active bag, if they have one. A visitor who has never added
+    -- The caller's live bag, if they have one. A visitor who has never added
     -- anything is not an error; they simply own none of these units.
+    --
+    -- `payment_due` counts, and the two statuses MUST match whatever a caller
+    -- gates on. This lookup is what decides `order_item_id` below, so a bag
+    -- whose status is admitted upstream but missed here comes back with every
+    -- unit unannotated — and a caller partitioning on that null offers the
+    -- shopper their own units to buy again.
     SELECT ord.id
       INTO v_order_id
     FROM public.orders ord
-    WHERE ord.status = 'bag'::public.order_status
+    WHERE ord.status IN (
+        'bag'::public.order_status,
+        'payment_due'::public.order_status
+      )
       AND (
         ord.user_id = auth.uid()
         OR (p_session_id IS NOT NULL AND ord.sid = p_session_id)

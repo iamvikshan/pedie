@@ -25,6 +25,12 @@ type ProductStackProps = {
    * returned it. Owned units are annotated with their `order_item_id`.
    */
   units: OfferSibling[]
+  /**
+   * Whether this bag can still take units. `add_to_bag` resolves the offer's
+   * OWN bag, so adding from a bag that is awaiting payment lands the unit in a
+   * different one the shopper is not looking at.
+   */
+  acceptsAdditions: boolean
   onRemove: (orderItemId: string) => void
 }
 
@@ -47,16 +53,22 @@ type ProductStackProps = {
  * comparing options. Comparison is the PDP's job, which is why that surface
  * expands out of flow instead.
  */
-export function ProductStack({ items, units, onRemove }: ProductStackProps) {
+export function ProductStack({
+  items,
+  units,
+  acceptsAdditions,
+  onRemove,
+}: ProductStackProps) {
   const anchor = items[0]
   const productName = anchor?.product_variant_name ?? "this product"
 
   // The owned side is already on screen from the bag view, which carries the
   // price the shopper is actually being charged. These rows carry the live
-  // asking price, so only the unclaimed ones belong in the second segment.
+  // asking price, so only the unclaimed ones belong in the second segment —
+  // and only when this bag can actually take them.
   const available = useMemo(
-    () => units.filter(u => u.order_item_id === null),
-    [units],
+    () => (acceptsAdditions ? units.filter(u => u.order_item_id === null) : []),
+    [units, acceptsAdditions],
   )
   const { isAdding, add } = useAddUnit(productName)
 

@@ -16,6 +16,9 @@ function builderFor(relation: string) {
   for (const m of ["select", "eq", "in", "or", "order", "maybeSingle"]) {
     builder[m] = mock(() => builder)
   }
+  // INTENTIONAL: supabase-js query builders are awaited directly, so the
+  // double must be thenable for `queryEffect` to resolve it at all.
+  // oxlint-disable-next-line unicorn/no-thenable
   builder.then = (resolve: (v: unknown) => unknown) => resolve(result)
   return builder
 }
