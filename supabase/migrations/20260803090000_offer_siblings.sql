@@ -46,7 +46,7 @@ DECLARE
     v_product_id  uuid;
     v_variant_id  uuid;
     v_condition   public.condition_grade;
-    v_order_id    uuid;
+    v_bag_type    public.bag_type;
     v_result      jsonb;
 BEGIN
     SELECT off.offer_type, pv.product_id, off.variant_id, off.condition
@@ -60,26 +60,15 @@ BEGIN
         RAISE EXCEPTION 'Offer not found';
     END IF;
 
-    -- The caller's live bag, if they have one. A visitor who has never added
-    -- anything is not an error; they simply own none of these units.
-    --
-    -- `payment_due` counts, and the two statuses MUST match whatever a caller
-    -- gates on. This lookup is what decides `order_item_id` below, so a bag
-    -- whose status is admitted upstream but missed here comes back with every
-    -- unit unannotated — and a caller partitioning on that null offers the
-    -- shopper their own units to buy again.
-    SELECT ord.id
-      INTO v_order_id
-    FROM public.orders ord
-    WHERE ord.status IN (
-        'bag'::public.order_status,
-        'payment_due'::public.order_status
-      )
-      AND (
-        ord.user_id = auth.uid()
-        OR (p_session_id IS NOT NULL AND ord.sid = p_session_id)
-      )
-    LIMIT 1;
+    -- Which bag these units would land in. An offer type maps to exactly one
+    -- bag type, and NULL for the two that are not bagable at all — nothing can
+    -- be owned in a bag that does not exist, so their `order_item_id` is
+    -- correctly NULL throughout.
+    v_bag_type := CASE v_offer_type
+        WHEN 'standard'::public.offer_type THEN 'standard'::public.bag_type
+        WHEN 'preorder'::public.offer_type THEN 'preorder'::public.bag_type
+        ELSE NULL
+    END;
 
     SELECT jsonb_agg(
              ranked.sib
@@ -114,14 +103,33 @@ BEGIN
                 'color', pv.color,
                 'storage', pv.storage,
                 'product_id', pv.id,
-                -- The caller's own line for this offer, so a surface showing an
-                -- owned unit can remove it through the same action the bag uses.
+                -- The caller's own line for this offer, so a surface showing
+                -- an owned unit can remove it through the same action the bag
+                -- uses.
+                --
+                -- Scoped to the caller's LIVE BAGS OF THIS TYPE rather than to
+                -- one resolved bag id. A shopper may hold a standard bag and a
+                -- preorder bag at once — that is the supported case, not an
+                -- edge one — and picking a single bag without constraining its
+                -- type returns an arbitrary one. Land on the wrong one and
+                -- every unit comes back unannotated, which a caller
+                -- partitioning on null reads as "available", offering the
+                -- shopper units they already hold.
                 'order_item_id', (
                     SELECT oi.id
                     FROM public.order_items oi
-                    WHERE v_order_id IS NOT NULL
-                      AND oi.order_id = v_order_id
-                      AND oi.offer_id = off.id
+                    JOIN public.orders o2 ON o2.id = oi.order_id
+                    WHERE oi.offer_id = off.id
+                      AND v_bag_type IS NOT NULL
+                      AND o2.bag_type = v_bag_type
+                      AND o2.status IN (
+                        'bag'::public.order_status,
+                        'payment_due'::public.order_status
+                      )
+                      AND (
+                        o2.user_id = auth.uid()
+                        OR (p_session_id IS NOT NULL AND o2.sid = p_session_id)
+                      )
                     LIMIT 1
                 ),
                 'deposit', CASE
@@ -153,10 +161,20 @@ BEGIN
             off.quantity > 0
             OR off.offer_type <> 'standard'::public.offer_type
             OR EXISTS (
-                SELECT 1 FROM public.order_items oi
-                WHERE v_order_id IS NOT NULL
-                  AND oi.order_id = v_order_id
-                  AND oi.offer_id = off.id
+                SELECT 1
+                FROM public.order_items oi
+                JOIN public.orders o3 ON o3.id = oi.order_id
+                WHERE oi.offer_id = off.id
+                  AND v_bag_type IS NOT NULL
+                  AND o3.bag_type = v_bag_type
+                  AND o3.status IN (
+                    'bag'::public.order_status,
+                    'payment_due'::public.order_status
+                  )
+                  AND (
+                    o3.user_id = auth.uid()
+                    OR (p_session_id IS NOT NULL AND o3.sid = p_session_id)
+                  )
             )
           )
     ) ranked;

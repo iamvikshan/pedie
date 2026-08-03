@@ -11,6 +11,31 @@ tags: [log, audit, ingestion, maintenance]
 to the bottom. Post-task validation output (test counts, gate runs) belongs in
 `.gossip/*_REPORT.md`, not here. This log records decisions and edits.
 
+## [2026-08-03] fix | ownership is scoped to the bag TYPE, not to one arbitrary bag
+
+`get_offer_siblings` resolved the caller's bag with `LIMIT 1` over any live
+order, no `bag_type` filter and no ordering. A shopper holding a standard bag
+and a preorder bag at once — the supported case, not an edge one, and the whole
+reason the duality exists — got an arbitrary one. Land on the wrong bag and
+every unit comes back unannotated, which the drawer reads as "available" and
+offers the shopper units they already hold.
+
+This is the third time the same shape has bitten in this branch: **the lookup
+that decides `order_item_id` must be scoped by every dimension the caller is
+scoped by.** Status was the first (`payment_due` admitted upstream, missed
+here). Bag type was this one. Both produced the identical symptom — a null
+annotation read as availability — from a different missing predicate.
+
+So the fix is not another predicate on a single resolved id. `v_order_id` is
+gone; the annotation now looks for the caller's line across their live bags OF
+THE MATCHING TYPE, derived from the anchor's offer type (`standard` → standard
+bag, `preorder` → preorder bag, the two non-bagable types → NULL, which
+correctly annotates nothing). There is no single bag to pick wrongly.
+
+Verified on eph with a shopper holding both bags: the standard anchor annotates
+1 of 9, the preorder anchor 1 of 17, and `get_bag_siblings` serving either bag
+reports its own unit as owned.
+
 ## [2026-08-03] context | Pedie resells; that is why offers have types
 
 Recorded because it explains a schema decision the code depends on and had been
