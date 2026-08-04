@@ -22,6 +22,12 @@ const CATALOGUE = [
   offer("d", "good", "256GB", "Black", 78999),
   offer("e", "acceptable", "512GB", "Blue", 77599),
   offer("f", "premium", "128GB", "Black", 99499),
+  // Exists so the two yield orders DIVERGE. Without it, "good" is reachable
+  // only at 256GB/Black, and dropping colour first or storage first both land
+  // on `d` — every test passed with the order reversed, which made the order
+  // itself untested. With `g`, keeping the storage lands on `d` and keeping the
+  // colour lands on `g`.
+  offer("g", "good", "128GB", "Blue", 70000),
 ]
 
 describe("resolveOffer", () => {
@@ -58,17 +64,25 @@ describe("resolveOffer", () => {
     expect(found?.sku).toBe("a")
   })
 
-  /** Colour gives way before storage, because it is the last thing asked. */
+  /**
+   * Colour gives way before storage, because it is the last thing asked.
+   *
+   * THIS IS THE ONE ASSERTION THAT PINS THE ORDER. "Good" is reachable at the
+   * standing storage (`d`, 256GB Black) and at the standing colour (`g`, 128GB
+   * Blue) but not at the pair, so the two orders land on different units.
+   * Reverse `YIELD_ORDER` and this fails; every other test still passes.
+   */
   test("colour yields before storage", () => {
     const found = resolveOffer(
       CATALOGUE,
       { condition: "good", storage: "256GB", color: "Blue" },
       "condition",
     )
-    // Good exists in 256GB but only in Black: keep the storage, drop the colour.
     expect(found?.sku).toBe("d")
     expect(found?.storage).toBe("256GB")
     expect(found?.color).toBe("Black")
+    // Not the cheaper Blue one: keeping the size beats keeping the colour.
+    expect(found?.sku).not.toBe("g")
   })
 
   test("both yield when only the grade can be honoured", () => {
@@ -91,8 +105,10 @@ describe("resolveOffer", () => {
       { condition: "acceptable", storage: "128GB", color: "Blue" },
       "storage",
     )
+    // Nothing acceptable comes in 128GB, so the grade gives way — and among
+    // what is left at that size, the cheapest wins.
     expect(found?.storage).toBe("128GB")
-    expect(found?.sku).toBe("f")
+    expect(found?.sku).toBe("g")
   })
 
   test("tapping a colour honours the colour", () => {

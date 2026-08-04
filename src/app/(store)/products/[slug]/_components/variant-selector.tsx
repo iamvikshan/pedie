@@ -83,10 +83,21 @@ function useVariantSelection({
       )
   }, [offers, currentSibling?.storage, currentSibling?.color])
 
+  /**
+   * FROM THE OFFERS, not from the variants. `get_pdp_data` returns every active
+   * variant including ones with no active offer, so deriving these from
+   * `siblings` could render a storage nothing is actually sold in — and that
+   * chip would be inert, which is the whole failure `resolveOffer` exists to
+   * make impossible. The guarantee only holds while every chip comes from the
+   * same list the resolver searches.
+   *
+   * No variant in the catalogue is offer-less today, so this changes nothing
+   * now; it stops the guarantee from being one deactivated offer away from
+   * false.
+   */
   const storages = useMemo(
-    () =>
-      [...new Set(siblings.map(s => s.storage).filter(Boolean))] as string[],
-    [siblings],
+    () => [...new Set(offers.map(o => o.storage).filter(Boolean))] as string[],
+    [offers],
   )
 
   const availableColors = useMemo(() => {

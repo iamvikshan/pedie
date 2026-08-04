@@ -7,9 +7,15 @@
  * exactly one offer, ALL FIVE condition chips were inert while showing prices.
  *
  * THE TAPPED AXIS ALWAYS WINS. Whatever the shopper just touched is honoured
- * absolutely, and the others yield until something matches. A chip only exists
- * because an offer carries that value, so the last rung — the tapped axis
- * alone — always finds one. A dead end is structurally impossible.
+ * absolutely, and the others yield until something matches. The last rung — the
+ * tapped axis alone — always finds an offer, so a dead end is impossible.
+ *
+ * THAT GUARANTEE HAS A PRECONDITION: every chip must be derived from the same
+ * `offers` list this searches. Deriving one from the VARIANTS instead breaks
+ * it, because `get_pdp_data` returns active variants that carry no active
+ * offer, and a chip for one of those resolves to nothing — the inert chip this
+ * exists to prevent, reintroduced by the caller. All three axes are derived
+ * from `offers` for exactly this reason.
  *
  * THE OTHERS YIELD CHEAPEST-INTENT-FIRST: colour, then storage, then condition.
  * That is the order a shopper asks in — what condition is it in, what storage,

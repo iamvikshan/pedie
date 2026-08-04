@@ -365,9 +365,16 @@ tap storage   S → (S + condition + colour) → (S + condition) → (S)
 tap colour  Col → (Col + condition + storage) → (Col + condition) → (Col)
 ```
 
-A chip only exists because an offer carries that value, so the last rung always
-lands. **A dead end is structurally impossible**, and a property test asserts it
-across every value from every standing configuration.
+The last rung always lands, so **a dead end is structurally impossible** — and a
+property test asserts it across every value from every standing configuration.
+
+**That guarantee has a precondition: every chip is derived from `offers`.**
+Derive one from the VARIANTS instead and it breaks, because `get_pdp_data`
+returns active variants that carry no active offer, and a chip for one of those
+resolves to nothing. The storage chips came from `siblings` and were one
+deactivated offer away from being inert again; they now come from `offers` like
+the other two. No variant in the catalogue is offer-less today, which is why
+nothing looked wrong.
 
 **Colour yields first, then storage, then condition** — the order a shopper asks
 in: what condition is it in, what storage, and only then is there another
