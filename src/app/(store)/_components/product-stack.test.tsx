@@ -7,7 +7,7 @@ import {
   screen,
   waitFor,
 } from "@tests/utils"
-import type { OfferSibling } from "@schemas/offers"
+import type { OfferSibling, OfferSiblingGroup } from "@schemas/offers"
 import type { BagItemRow } from "./bag-drawer"
 
 mockNextImage()
@@ -85,6 +85,19 @@ function claimed(id: string): OfferSibling {
   return { ...offer(id), order_item_id: `oi_${id}` }
 }
 
+/**
+ * A group with nothing left over. The database caps the units and reports what
+ * it dropped, so most cases have no pointer at all.
+ */
+function group(
+  units: OfferSibling[],
+  more: OfferSiblingGroup["more"] = null,
+): OfferSiblingGroup {
+  return { units, remaining: more ? 1 : 0, more }
+}
+
+const MORE = { product_slug: "iphone-15-pro-max", sku: "SKU-far" }
+
 const noop = () => {}
 
 describe("ProductStack", () => {
@@ -92,9 +105,10 @@ describe("ProductStack", () => {
     render(
       <ProductStack
         items={[owned("a")]}
-        units={[claimed("a")]}
+        group={group([claimed("a")])}
         acceptsAdditions
         onRemove={noop}
+        onClose={noop}
       />,
     )
 
@@ -110,9 +124,10 @@ describe("ProductStack", () => {
     render(
       <ProductStack
         items={[owned("a"), owned("b")]}
-        units={[claimed("a"), claimed("b"), offer("x"), offer("y")]}
+        group={group([claimed("a"), claimed("b"), offer("x"), offer("y")])}
         acceptsAdditions
         onRemove={noop}
+        onClose={noop}
       />,
     )
 
@@ -137,9 +152,10 @@ describe("ProductStack", () => {
     render(
       <ProductStack
         items={[owned("a")]}
-        units={[claimed("a"), claimed("b"), offer("x")]}
+        group={group([claimed("a"), claimed("b"), offer("x")])}
         acceptsAdditions
         onRemove={noop}
+        onClose={noop}
       />,
     )
 
@@ -157,9 +173,10 @@ describe("ProductStack", () => {
     render(
       <ProductStack
         items={[owned("a"), owned("b")]}
-        units={[offer("x"), offer("y"), offer("z")]}
+        group={group([offer("x"), offer("y"), offer("z")])}
         acceptsAdditions
         onRemove={noop}
+        onClose={noop}
       />,
     )
 
@@ -171,9 +188,10 @@ describe("ProductStack", () => {
     render(
       <ProductStack
         items={[owned("a"), owned("b")]}
-        units={[claimed("a"), claimed("b")]}
+        group={group([claimed("a"), claimed("b")])}
         acceptsAdditions
         onRemove={noop}
+        onClose={noop}
       />,
     )
 
@@ -189,9 +207,10 @@ describe("ProductStack", () => {
     render(
       <ProductStack
         items={[owned("a"), owned("b")]}
-        units={[offer("x")]}
+        group={group([offer("x")])}
         acceptsAdditions
         onRemove={noop}
+        onClose={noop}
       />,
     )
 
@@ -208,9 +227,10 @@ describe("ProductStack", () => {
     render(
       <ProductStack
         items={[owned("a"), owned("b")]}
-        units={[claimed("a"), claimed("b")]}
+        group={group([claimed("a"), claimed("b")])}
         acceptsAdditions
         onRemove={onRemove}
+        onClose={noop}
       />,
     )
 
@@ -230,9 +250,10 @@ describe("ProductStack", () => {
     render(
       <ProductStack
         items={[owned("a")]}
-        units={[claimed("a"), offer("x"), offer("y")]}
+        group={group([claimed("a"), offer("x"), offer("y")])}
         acceptsAdditions={false}
         onRemove={noop}
+        onClose={noop}
       />,
     )
 
@@ -250,9 +271,10 @@ describe("ProductStack", () => {
     render(
       <ProductStack
         items={[owned("a")]}
-        units={[offer("x")]}
+        group={group([offer("x")])}
         acceptsAdditions
         onRemove={noop}
+        onClose={noop}
       />,
     )
 
@@ -265,5 +287,127 @@ describe("ProductStack", () => {
     await waitFor(() => {
       expect(addOrderItem).toHaveBeenCalledWith("ofr_x")
     })
+  })
+
+  /**
+   * PAST THE CAP THE BAG STOPS AND POINTS. A drawer this narrow browsing twenty
+   * units is a product page done badly, so the last slide hands the shopper to
+   * the page that exists for comparing.
+   */
+  test("the last slide leads to the product page when units were left out", () => {
+    render(
+      <ProductStack
+        items={[owned("a")]}
+        group={group([claimed("a"), offer("x")], MORE)}
+        acceptsAdditions
+        onRemove={noop}
+        onClose={noop}
+      />,
+    )
+
+    const link = screen.getByRole("link", { name: /see all options/i })
+    expect(link).toHaveAttribute(
+      "href",
+      "/products/iphone-15-pro-max?sku=SKU-far",
+    )
+  })
+
+  /**
+   * It QUOTES NO COUNT. The bag's group spans the whole product while the PDP's
+   * own stack is one exact configuration, so a number promised here is a number
+   * the destination cannot honour.
+   */
+  test("the pointer promises no number", () => {
+    const { container } = render(
+      <ProductStack
+        items={[owned("a")]}
+        group={group([claimed("a"), offer("x")], MORE)}
+        acceptsAdditions
+        onRemove={noop}
+        onClose={noop}
+      />,
+    )
+
+    const link = screen.getByRole("link", { name: /see all options/i })
+    expect(link.textContent).not.toMatch(/\d/)
+    expect(container.textContent).not.toMatch(/\d+ more options|\+\d+/)
+  })
+
+  /**
+   * The pointer is a slide but not a unit. Counting it as one made the final
+   * dot announce "available unit 4 of 3" — a promise of a unit that is not
+   * there, to the one shopper who cannot see that it is a link.
+   */
+  test("the pointer's dot does not pass itself off as a unit", () => {
+    render(
+      <ProductStack
+        items={[owned("a")]}
+        group={group([claimed("a"), offer("x")], MORE)}
+        acceptsAdditions
+        onRemove={noop}
+        onClose={noop}
+      />,
+    )
+
+    expect(
+      screen.getByRole("button", { name: /go to all options/i }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: /available unit 2 of 1/i }),
+    ).toBeNull()
+  })
+
+  /** Nothing was left out, so there is nowhere else to send them. */
+  test("no pointer when the group is complete", () => {
+    render(
+      <ProductStack
+        items={[owned("a")]}
+        group={group([claimed("a"), offer("x")])}
+        acceptsAdditions
+        onRemove={noop}
+        onClose={noop}
+      />,
+    )
+
+    expect(screen.queryByRole("link", { name: /see all options/i })).toBeNull()
+  })
+
+  /** Following it leaves the drawer, so the drawer closes behind them. */
+  test("following the pointer closes the drawer", () => {
+    const onClose = mock(() => {})
+    render(
+      <ProductStack
+        items={[owned("a")]}
+        group={group([claimed("a"), offer("x")], MORE)}
+        acceptsAdditions
+        onRemove={noop}
+        onClose={onClose}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole("link", { name: /see all options/i }))
+
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  /**
+   * A frozen bag shows no available units, but the pointer is a LINK, not an
+   * add — browsing is still open to them.
+   */
+  test("a frozen bag still points to the product page", () => {
+    render(
+      <ProductStack
+        items={[owned("a")]}
+        group={group([claimed("a"), offer("x")], MORE)}
+        acceptsAdditions={false}
+        onRemove={noop}
+        onClose={noop}
+      />,
+    )
+
+    expect(
+      screen.getByRole("link", { name: /see all options/i }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /add this/i })).toBeNull()
   })
 })

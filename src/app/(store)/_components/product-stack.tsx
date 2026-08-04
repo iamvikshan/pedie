@@ -13,7 +13,9 @@ import {
 import { CarouselIndicator } from "@components/particles/carousel-indicator"
 import { addOrderItem } from "@lib/actions/orders"
 import { useRouter } from "next/navigation"
-import type { OfferSibling } from "@schemas/offers"
+import Link from "next/link"
+import { IconArrowRight } from "@tabler/icons-react"
+import type { OfferSibling, OfferSiblingGroup } from "@schemas/offers"
 import { useToastStore } from "@/store/toastStore"
 import { AvailableUnit } from "./available-unit"
 import { BagItem } from "./bag-item"
@@ -22,10 +24,11 @@ import type { BagItemRow } from "./bag-drawer"
 type ProductStackProps = {
   items: BagItemRow[]
   /**
-   * Every unit of this product, the shopper's own included, as the bag query
-   * returned it. Owned units are annotated with their `order_item_id`.
+   * The capped group from the database: every owned unit (annotated with its
+   * `order_item_id`), as much of the available tail as the cap allows, and
+   * where the rest live.
    */
-  units: OfferSibling[]
+  group: OfferSiblingGroup
   /**
    * Whether this bag can still take units. A bag frozen for payment cannot:
    * `add_to_bag` raises `Order is not a bag` against it, so an Add control
@@ -33,6 +36,8 @@ type ProductStackProps = {
    */
   acceptsAdditions: boolean
   onRemove: (orderItemId: string) => void
+  /** Following the pointer leaves the drawer, so the drawer should close. */
+  onClose: () => void
 }
 
 /**
@@ -56,9 +61,10 @@ type ProductStackProps = {
  */
 export function ProductStack({
   items,
-  units,
+  group,
   acceptsAdditions,
   onRemove,
+  onClose,
 }: ProductStackProps) {
   const anchor = items[0]
   const productName = anchor?.product_variant_name ?? "this product"
@@ -68,15 +74,18 @@ export function ProductStack({
   // asking price, so only the unclaimed ones belong in the second segment —
   // and only when this bag can actually take them.
   const available = useMemo(
-    () => (acceptsAdditions ? units.filter(u => u.order_item_id === null) : []),
-    [units, acceptsAdditions],
+    () =>
+      acceptsAdditions ? group.units.filter(u => u.order_item_id === null) : [],
+    [group.units, acceptsAdditions],
   )
   const { isAdding, add } = useAddUnit(productName)
 
   if (!anchor) return null
 
   const ownedCount = items.length
-  const total = ownedCount + available.length
+  // The database left units out, so the last slide is the way to them.
+  const more = group.more
+  const total = ownedCount + available.length + (more ? 1 : 0)
 
   // One unit and nothing to add is not a stack. No chrome for it.
   if (total === 1) return <BagItem item={anchor} onRemove={onRemove} />
@@ -89,21 +98,66 @@ export function ProductStack({
       <SegmentedTrack
         items={items}
         available={available}
+        more={more}
         productName={productName}
         onRemove={onRemove}
         onAdd={add}
+        onClose={onClose}
         isAdding={isAdding}
       />
     </Carousel>
   )
 }
 
+/**
+ * THE LAST SLIDE, and the admission that this is not the surface for comparing.
+ *
+ * Past a handful of units the bag starts becoming a product page in a column
+ * half the width, so it stops and points at the page that exists for exactly
+ * this. By the time a shopper is in the bag they have already compared; what
+ * they need here is "you own this" and "you could also take that". Wanting to
+ * weigh ten units is wanting the PDP.
+ *
+ * It quotes NO COUNT. The bag's group spans the whole product — cousins and
+ * beyond — while the PDP's own stack is one exact configuration, so a number
+ * promised here would not be the number found there. The destination is the
+ * first unit the cap dropped, so it opens on something unseen with an Add.
+ */
+function MoreUnits({
+  more,
+  productName,
+  onClose,
+}: {
+  more: NonNullable<OfferSiblingGroup["more"]>
+  productName: string
+  onClose: () => void
+}) {
+  return (
+    <Link
+      href={`/products/${encodeURIComponent(more.product_slug)}?sku=${encodeURIComponent(more.sku)}`}
+      onClick={onClose}
+      className='flex h-full min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-border bg-muted/30 p-3 text-center transition-colors hover:border-foreground/30 hover:bg-muted/60'
+      aria-label={`See all options for ${productName}`}
+    >
+      <span className='flex items-center gap-1 text-sm font-bold text-foreground'>
+        See all options
+        <IconArrowRight className='size-4' aria-hidden='true' />
+      </span>
+      <span className='text-[11px] font-medium text-muted-foreground'>
+        On the product page
+      </span>
+    </Link>
+  )
+}
+
 type SegmentedTrackProps = {
   items: BagItemRow[]
   available: OfferSibling[]
+  more: OfferSiblingGroup["more"]
   productName: string
   onRemove: (orderItemId: string) => void
   onAdd: (offerId: string) => void
+  onClose: () => void
   isAdding: boolean
 }
 
@@ -114,9 +168,11 @@ type SegmentedTrackProps = {
 function SegmentedTrack({
   items,
   available,
+  more,
   productName,
   onRemove,
   onAdd,
+  onClose,
   isAdding,
 }: SegmentedTrackProps) {
   const { index, count, goTo } = useCarousel()
@@ -172,6 +228,16 @@ function SegmentedTrack({
             </div>
           </CarouselItem>
         ))}
+
+        {more && (
+          <CarouselItem key='more' peek>
+            <MoreUnits
+              more={more}
+              productName={productName}
+              onClose={onClose}
+            />
+          </CarouselItem>
+        )}
       </CarouselTrack>
 
       {/* Step controls at the row's EDGES, indicator centred between them. */}
@@ -183,7 +249,7 @@ function SegmentedTrack({
           onSelect={goTo}
           label={`${ownedCount.toString()} in your bag, ${available.length.toString()} available`}
           {...(available.length > 0 ? { seams: [ownedCount] } : {})}
-          dotLabel={dotLabelFor(ownedCount, available.length)}
+          dotLabel={dotLabelFor(ownedCount, available.length, more !== null)}
           className='flex-1 justify-center'
         />
         <CarouselNext variant='ghost' size='icon-sm' />
@@ -199,11 +265,20 @@ function SegmentedTrack({
  * driving the indicator from the keyboard gets the same warning the card shapes
  * give everyone else.
  */
-function dotLabelFor(ownedCount: number, availableCount: number) {
-  return (i: number) =>
-    i < ownedCount
-      ? `Go to unit ${(i + 1).toString()} in your bag`
-      : `Go to available unit ${(i - ownedCount + 1).toString()} of ${availableCount.toString()}`
+function dotLabelFor(
+  ownedCount: number,
+  availableCount: number,
+  hasMore: boolean,
+) {
+  return (i: number) => {
+    if (i < ownedCount) return `Go to unit ${(i + 1).toString()} in your bag`
+    const offset = i - ownedCount
+    // The pointer is the last slide and is not a unit. Counting it as one made
+    // the final dot announce "available unit 4 of 3" — a dot promising a unit
+    // that is not there, to the one shopper who cannot see it is a link.
+    if (hasMore && offset >= availableCount) return "Go to all options"
+    return `Go to available unit ${(offset + 1).toString()} of ${availableCount.toString()}`
+  }
 }
 
 /**

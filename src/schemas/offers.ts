@@ -126,11 +126,40 @@ export const offerSiblingSchema = activeOfferSchema.extend({
 export type OfferSibling = z.infer<typeof offerSiblingSchema>
 export const offerSiblingsResponseSchema = z.array(offerSiblingSchema)
 
+/**
+ * A CAPPED group: the units worth painting in a drawer, plus a pointer to the
+ * rest.
+ *
+ * `units` holds every OWNED unit and as much of the available tail as the cap
+ * allows. Owned is never cut — hiding one would hide money the shopper is about
+ * to pay — so a group can exceed the cap when they hold more than that.
+ *
+ * `remaining` counts what was left out; `more` names where it lives. It is the
+ * first unit the cap dropped, so the destination is something they have NOT
+ * seen and its CTA reads Add rather than Remove. Null exactly when nothing was
+ * left out, so a caller renders the pointer on its presence alone.
+ *
+ * `more` is an IDENTITY, not a URL: the storefront, the Flutter app and the
+ * WhatsApp flow route differently, so each maps `product_slug` + `sku` to its
+ * own navigation.
+ */
+export const offerSiblingGroupSchema = z.object({
+  units: offerSiblingsResponseSchema,
+  remaining: z.number().int().nonnegative(),
+  more: z
+    .object({
+      product_slug: publicProductsRowSchema.shape.slug,
+      sku: publicOffersRowSchema.shape.sku,
+    })
+    .nullable(),
+})
+export type OfferSiblingGroup = z.infer<typeof offerSiblingGroupSchema>
+
 // get_bag_siblings answers for a whole bag at once, keyed by the same
 // `product_id` the drawer groups its lines by, so a caller indexes straight in.
 export const bagSiblingsResponseSchema = z.record(
   publicProductsRowSchema.shape.id,
-  offerSiblingsResponseSchema,
+  offerSiblingGroupSchema,
 )
 export type BagSiblings = z.infer<typeof bagSiblingsResponseSchema>
 

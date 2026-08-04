@@ -11,6 +11,61 @@ tags: [log, audit, ingestion, maintenance]
 to the bottom. Post-task validation output (test counts, gate runs) belongs in
 `.gossip/*_REPORT.md`, not here. This log records decisions and edits.
 
+## [2026-08-04] decision | the bag caps at five and hands the rest to the PDP
+
+Closes the last non-trivial item on PR 159.
+
+**The bag was trying to be a PDP.** It painted one carousel item per unit with
+no limit, so a twenty-unit product cost twenty pages in the narrowest surface in
+the store. By the time a shopper reaches the bag they have already compared;
+what the bag owes them is "you own this" and "you could also take that" — which
+is also Pedie's answer to the ordinary cart's quantity stepper, since no two
+units here are interchangeable.
+
+**`get_offer_siblings` gained `p_limit` (default 5)** and now returns
+`{ units, remaining, more }` instead of a bare array. It had exactly one caller,
+`get_bag_siblings`, so the shape was free to change; the PDP reads
+`get_pdp_data` and is untouched.
+
+**Owned units are never cut** — the cap spends itself on the available tail, so
+a group legitimately exceeds five when the shopper holds more. Hiding one would
+hide money they are about to pay.
+
+**`more` is an identity, not a URL** (`product_slug` + `sku`), because the
+storefront, the Flutter app and the WhatsApp flow route differently. It points
+at the first unit the cap dropped, so the destination is unseen and its CTA
+reads Add. Null when nothing was dropped.
+
+**It quotes no count.** The bag's group spans the whole product while the PDP's
+stack is one exact configuration, so a number promised in the drawer is one the
+destination cannot honour.
+
+Measured on eph before writing any client code:
+
+- 5 units, 12 remaining, pointer to an unseen sku (no bag).
+- 6 owned against a cap of 5 → 6 units, 0 available, pointer. Owned intact.
+- 2 owned → 2 owned + 3 available = 5, remaining 12.
+- One distinct offer type throughout, and `more` never a unit already held.
+
+**A bug the measurement caught**: the first applied version dropped
+`order_item_id` from the payload entirely — I had pulled it into a column to
+partition on and never merged it back. Every unit would have read as available,
+offering the shopper things they already owned. Found because the verification
+query counted owned and available and got zero for both.
+
+**A second one, caught in the browser**: the pointer is a slide but not a unit,
+so the indicator announced the last dot as "available unit 4 of 3".
+
+**The two per-bag-type disclosures are now `Accordion`.** The spec's "no
+accordion in the bag drawer" was read wider than the bug it described: that bug
+was a disclosure per UNIT inside a fixed-height track. Measured, the drawer body
+is `min-h-0 flex-1 overflow-y-auto` with the subtotal inside that scroller, so a
+SECTION expanding scrolls rather than covering it. Verified in both viewports
+with subtotal, deposit and checkout all visible below the open panel.
+
+Two seeded bags remain on eph for this — a six-unit and a two-unit preorder bag
+on `iphone-15-pro` — left in place as fixtures.
+
 ## [2026-08-04] fix | no configurator chip is inert, and each one quotes what it lands on
 
 Reported on `/products/iphone-15-pro?sku=sku-qsebdaa9`. Measured before touching

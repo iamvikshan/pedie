@@ -448,6 +448,45 @@ these am I buying" but "what else would you accept" — a bag row groups by
 filters there, so the two surfaces share one definition and neither issues a
 second query for what the other already has.
 
+### The bag caps at five and points at the PDP
+
+The drawer painted one carousel item per unit with no limit, so a twenty-unit
+product cost twenty pages inside the narrowest surface in the store. Past a
+handful **the bag was becoming a product page, badly, in a column half the
+width**.
+
+So it stops and hands over. By the time a shopper reaches the bag they have
+already compared; what the bag owes them is "you own this" and "you could also
+take that" — which is also Pedie's answer to the ordinary cart's quantity
+stepper, since no two units here are interchangeable. Wanting to weigh ten units
+is wanting the PDP.
+
+**The cap lives in `get_offer_siblings`** (`p_limit`, default 5), so all three
+clients agree on the shape of a group and none of them decides what to hide.
+
+**OWNED UNITS ARE NEVER CUT.** The cap spends itself on the available tail only.
+A shopper holding six of something sees six, because hiding one would hide money
+they are about to pay — so a group legitimately exceeds the cap. Verified on
+eph: six owned against a cap of five returns six units, zero available, and the
+pointer.
+
+**`more` is an identity, not a URL** — `product_slug` and `sku`. The storefront
+has a path, the Flutter app a route, the WhatsApp flow a link; emitting
+`/products/...` would bake one client's routing into the catalogue.
+
+It points at **the first unit the cap dropped**: something they have not seen,
+on a page whose CTA reads Add rather than Remove. Null exactly when nothing was
+dropped, so a client renders the pointer on its presence alone. Verified that it
+never resolves to a unit the caller already holds.
+
+**It quotes no count.** The bag's group spans the whole product — cousins and
+beyond — while the PDP's own stack is one exact configuration, so a number
+promised in the drawer is one the destination cannot honour. "See all options"
+is true; "+5 more" is not.
+
+The pointer is a slide but not a unit, which the indicator has to know: counting
+it made the last dot announce "available unit 4 of 3".
+
 ### Checkout belongs to the bag, and only to the bag
 
 A product page never checks out. The path is **open bag → bag → checkout**,
@@ -470,13 +509,22 @@ one, with the header naming each ("2 in your bag · 3 more in stock" / "Preorder
 because it shows a deposit rather than a full price. Decide it when the surface
 is built.
 
-### Accordion: no in the bag drawer, yes on the PDP
+### Accordion: not around each UNIT, fine around a SECTION
 
-The distinction is the container, not the pattern.
+The distinction is what the disclosure wraps, not which surface it is on.
 
-**No, in the BAG DRAWER.** An accordion expanding in flow inside a fixed-height
-drawer pushed content down and painted over the subtotal. A fixed-height
-carousel removes that bug _class_ rather than fixing an instance.
+**No, around each unit in the bag drawer.** A disclosure per unit inside a
+fixed-height track pushed content down and painted over the subtotal. A
+fixed-height carousel removes that bug _class_ rather than fixing an instance,
+and it is still what each product's units use.
+
+**Yes, around each BAG SECTION.** The per-bag-type collapse is an `Accordion`.
+The warning above was read for years as "no accordion in the drawer at all",
+which is wider than the bug: measured, the drawer body is
+`min-h-0 flex-1 overflow-y-auto` and the subtotal sits inside that scroller, so
+a section expanding scrolls rather than covering anything. Verified in both
+viewports with the subtotal, deposit and checkout control all visible below the
+open panel.
 
 **Yes, on the PDP**, where the page can grow. `@coss/accordion` (Base UI) now
 backs the sibling stack: the stack is its trigger and the paginated list its
