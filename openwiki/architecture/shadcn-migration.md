@@ -344,6 +344,50 @@ dead code with a test for a state that cannot occur.
 one offer, and the DB dictates that offer's price and CTA. Totals happen in the
 bag, which is the cart. Blurring the two makes it a c(art)dp.
 
+### No configurator chip is ever inert: the tapped axis wins
+
+A product rarely fills the whole condition × storage × colour grid, so some
+combinations do not exist. Treating every axis as a hard constraint produced
+chips that looked live and did nothing — measured on the 512GB iPhone 15 Pro,
+which has exactly one offer: **all five condition chips were dead**, each
+showing a price.
+
+Worse, the price was a second untruth. It was the cheapest of that grade
+ANYWHERE in the product, so the SELECTED chip read `Acceptable from KES 77,599`
+while the unit actually selected cost `KES 84,499`.
+
+**The rule (`resolve-offer.ts`).** Whatever the shopper just tapped is honoured
+absolutely; the others yield in turn until something matches:
+
+```
+tap condition C → (C + storage + colour) → (C + storage) → (C)
+tap storage   S → (S + condition + colour) → (S + condition) → (S)
+tap colour  Col → (Col + condition + storage) → (Col + condition) → (Col)
+```
+
+A chip only exists because an offer carries that value, so the last rung always
+lands. **A dead end is structurally impossible**, and a property test asserts it
+across every value from every standing configuration.
+
+**Colour yields first, then storage, then condition** — the order a shopper asks
+in: what condition is it in, what storage, and only then is there another
+colour. They will take the colour that is available so long as the grade is what
+they expected.
+
+**The consequence to know:** tapping a storage this grade does not come in WILL
+move the grade, because the alternative is the dead chip this replaces. The
+chips visibly move, so the trade is legible rather than silent.
+
+**Each chip's price is the offer it lands on**, resolved through the same rule
+the tap uses, so the number and the tap cannot disagree. It stays a "from"
+price: the grade may have dearer units in that same configuration, and the
+sibling stack is where those show up.
+
+**THIS IS A SHARED CONTRACT, NOT A WEB DETAIL.** The Flutter app and the
+WhatsApp flow read the same catalogue and must resolve identically. It lives in
+the client rather than in Postgres only because it needs to know which control
+was tapped — a fact about a gesture, not about the goods.
+
 ### `sr-only` cannot hide a control that sizes itself
 
 `<Radio className='sr-only' />` reads like it hides the control. It does not,

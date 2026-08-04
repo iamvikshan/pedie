@@ -11,6 +11,46 @@ tags: [log, audit, ingestion, maintenance]
 to the bottom. Post-task validation output (test counts, gate runs) belongs in
 `.gossip/*_REPORT.md`, not here. This log records decisions and edits.
 
+## [2026-08-04] fix | no configurator chip is inert, and each one quotes what it lands on
+
+Reported on `/products/iphone-15-pro?sku=sku-qsebdaa9`. Measured before touching
+anything: **all five condition chips were dead**, not some. That product has
+exactly one 512GB offer, so no other grade had a 512GB counterpart and the whole
+ladder was inert while looking fully alive.
+
+**The price was a second untruth**, and the worse one. It came from the cheapest
+offer of that grade anywhere in the product, ignoring the standing storage and
+colour — so the SELECTED chip read `Acceptable from KES 77,599` while the unit
+selected cost `KES 84,499`. A number true of the catalogue and false of the tap.
+
+**Neither hidden nor disabled.** Hiding empty grades loses the grading ladder,
+which is the store's argument, and makes chips appear and vanish as storage
+changes. Disabling leaves a rung that either keeps a misleading price or says
+only "no" — neither is actionable, and both are the page narrating a constraint
+it worked out itself.
+
+**The tapped axis wins; the others yield colour, then storage, then condition**
+— the order a shopper asks in. A chip exists only because an offer carries that
+value, so the last rung always lands and a dead end is structurally impossible.
+A property test asserts that across every value from every standing
+configuration.
+
+The consequence, recorded because it is a real behaviour change: tapping a
+storage this grade does not come in moves the grade. The alternative is the dead
+chip being removed, and the chips visibly move so the trade is legible.
+
+**The same bug was latent on the other two axes.** `findMatchingOffer` treated
+condition and storage as hard constraints and returned undefined when their
+intersection was empty; only colour yielded. Storage chips could go dead the
+moment the data reached that shape.
+
+The rule is a SHARED CONTRACT with the Flutter app and the WhatsApp flow, and is
+written down as one. It stays client-side only because it needs to know which
+control was tapped — a fact about a gesture, not about the goods.
+
+`variant-selector.tsx` had no test file and was a guard-baseline entry; the pure
+resolver now carries its own.
+
 ## [2026-08-04] change | reviewer findings folded in, and every disclosure is an Accordion
 
 Closes the last review round on PR 159, leaving the bag's own n > 5 as the only

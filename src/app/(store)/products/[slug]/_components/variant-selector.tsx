@@ -6,9 +6,12 @@ import { Label } from "@/components/ui/label"
 import { Radio, RadioGroup } from "@/components/ui/radio-group"
 import { activeOfferSchema, siblingVariantSchema } from "@schemas/offers"
 import { OfferStack } from "./offer-stack"
+import { resolveOffer } from "./resolve-offer"
 import React, { useCallback, useMemo } from "react"
 import type { z } from "@schemas/supazod"
 import { cn } from "@utils/cn"
+
+type PdpOffer = z.infer<typeof activeOfferSchema>
 
 type VariantSelectorProps = {
   siblings: z.infer<typeof siblingVariantSchema>[]
@@ -49,20 +52,36 @@ function useVariantSelection({
   const siblingBySlug = siblings.find(s => s.slug === currentSlug)
   const currentSibling = siblingBySelectedOffer ?? siblingBySlug ?? siblings[0]
 
+  /**
+   * The whole grade ladder, and each chip carrying THE OFFER IT LANDS ON.
+   *
+   * A price taken from the cheapest of that grade ANYWHERE in the product lets
+   * a chip read "New from KES 89,999" while the New you would actually get from
+   * here costs something else — a number true of the catalogue and false of the
+   * tap. Resolving each chip through the same rule the click uses makes the two
+   * agree by construction.
+   */
   const uniqueConditions = useMemo(() => {
-    const map = new Map<string, (typeof offers)[number]>()
-    const cheapestFirst = [...offers].sort((a, b) => a.price - b.price)
-    for (const offer of cheapestFirst) {
-      if (!map.has(offer.condition)) {
-        map.set(offer.condition, offer)
-      }
-    }
-    return [...map.values()].sort(
-      (a, b) =>
-        (CONDITION_QUALITY_ORDER[a.condition] ?? 99) -
-        (CONDITION_QUALITY_ORDER[b.condition] ?? 99),
-    )
-  }, [offers])
+    const grades = [...new Set(offers.map(o => o.condition))]
+    return grades
+      .map(condition =>
+        resolveOffer<PdpOffer>(
+          offers,
+          {
+            condition,
+            storage: currentSibling?.storage,
+            color: currentSibling?.color,
+          },
+          "condition",
+        ),
+      )
+      .filter((o): o is PdpOffer => o !== undefined)
+      .sort(
+        (a, b) =>
+          (CONDITION_QUALITY_ORDER[a.condition] ?? 99) -
+          (CONDITION_QUALITY_ORDER[b.condition] ?? 99),
+      )
+  }, [offers, currentSibling?.storage, currentSibling?.color])
 
   const storages = useMemo(
     () =>
@@ -82,61 +101,57 @@ function useVariantSelection({
     return [...colorSet]
   }, [offers, selectedOffer?.condition, currentSibling?.storage])
 
-  const findMatchingOffer = useCallback(
-    (condition?: string, storage?: string, color?: string) => {
-      const byCondStorage = offers
-        .filter(o => !condition || o.condition === condition)
-        .filter(o => !storage || o.storage === storage)
-
-      if (color) {
-        const exact = byCondStorage.filter(o => o.color === color)
-        if (exact.length > 0) {
-          return exact.sort((a, b) => a.price - b.price)[0]
-        }
-      }
-
-      return byCondStorage.sort((a, b) => a.price - b.price)[0]
-    },
-    [offers],
-  )
-
+  // Every chip resolves through the tapped axis, so none can be inert. See
+  // `resolve-offer.ts` for why the tap wins and the order the rest yield in.
   const handleSelectCondition = useCallback(
     (condOffer: (typeof offers)[number]) => {
       if (disabled) return
-      const match = findMatchingOffer(
-        condOffer.condition,
-        currentSibling?.storage,
-        currentSibling?.color,
+      const match = resolveOffer<PdpOffer>(
+        offers,
+        {
+          condition: condOffer.condition,
+          storage: currentSibling?.storage,
+          color: currentSibling?.color,
+        },
+        "condition",
       )
       if (match) onSelectOffer(match)
     },
-    [disabled, currentSibling, findMatchingOffer, onSelectOffer],
+    [disabled, currentSibling, offers, onSelectOffer],
   )
 
   const handleSelectStorage = useCallback(
     (storage: string) => {
       if (disabled) return
-      const match = findMatchingOffer(
-        selectedOffer?.condition,
-        storage,
-        currentSibling?.color,
+      const match = resolveOffer<PdpOffer>(
+        offers,
+        {
+          condition: selectedOffer?.condition,
+          storage,
+          color: currentSibling?.color,
+        },
+        "storage",
       )
       if (match) onSelectOffer(match)
     },
-    [disabled, currentSibling, selectedOffer, findMatchingOffer, onSelectOffer],
+    [disabled, currentSibling, selectedOffer, offers, onSelectOffer],
   )
 
   const handleSelectColor = useCallback(
     (color: string) => {
       if (disabled) return
-      const match = findMatchingOffer(
-        selectedOffer?.condition,
-        currentSibling?.storage,
-        color,
+      const match = resolveOffer<PdpOffer>(
+        offers,
+        {
+          condition: selectedOffer?.condition,
+          storage: currentSibling?.storage,
+          color,
+        },
+        "color",
       )
       if (match) onSelectOffer(match)
     },
-    [disabled, currentSibling, selectedOffer, findMatchingOffer, onSelectOffer],
+    [disabled, currentSibling, selectedOffer, offers, onSelectOffer],
   )
 
   const variantOffers = useMemo(() => {
