@@ -11,6 +11,8 @@ import React from "react"
 // Re-export RTL for convenience
 export {
   render,
+  renderHook,
+  act,
   screen,
   within,
   waitFor,

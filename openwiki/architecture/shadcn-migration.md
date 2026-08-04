@@ -38,8 +38,8 @@ banned in the same pass.
   shadcn templates. Resolution ladder: coss particle → coss primitive → Base UI
   styled-to-match → custom (last resort). coss CSS goes to the sinkhole;
   structure/radii adopted, tokens remain ours. Primitives are final and may not
-  be modified inline by callers. See §coss migration plan (supersedes §Full
-  migration plan).
+  be modified inline by callers. (Both plan sections this once pointed at were
+  deleted on 2026-08-04 — see the last amendment.)
 
 - [2026-07-31] **First coss attempt REVERTED (`f4aa202`).** The adoption landed
   the primitives but not the compositions. `src/components/**` and `src/app/**`
@@ -57,6 +57,18 @@ banned in the same pass.
 - [2026-08-02] **`PillDock` is cancelled; `ControlIsland` replaces it.** The
   name and the scope were both wrong. It is not a dock, and it never had the
   consumers the deferment claimed — see §Carousel architecture and §Squatters.
+
+- [2026-08-04] **§coss migration plan and §Full migration plan DELETED.** Both
+  had been superseded for days — by the two amendments above — and were being
+  read as live. ~400 lines of instructions for work already done or abandoned,
+  sitting under headings that named themselves plans. This page is a living
+  spec: it says what the system does today, and what it used to plan lives in
+  git. Recover them at `6c524f9~1` if a decision needs its original wording.
+
+- [2026-08-04] **The §Per consumer table lost its PDP siblings column.** It
+  described that surface as a carousel expanding into `popover ≥md / drawer` — a
+  plan that was never built and is now explicitly rejected. DESIGN.md's carousel
+  table carried the same stale row and was corrected with it.
 
 ## Carousel architecture (locked 2026-08-02)
 
@@ -91,12 +103,14 @@ This is the rule; everything below follows from it.
   shopper is **comparing**, and sequential is the weakest way to compare — it
   forces them to remember the previous item.
 
-So: carousel everywhere, and the desktop PDP earns a **popover** because that is
-where comparison happens and where there is room for it. Mobile PDP gets a
-**drawer**, not a popover: on a small screen a popover is just a worse dialog,
-and a shopper who has to remember the last card to compare is being asked to
-think, which is the thing we refuse to make them do. The breakpoint is the
-existing `max-md` (768), already used by `bag-drawer.tsx`.
+So the bag gets a **carousel** and the PDP does **not**. The PDP's siblings are
+a vertical stack that opens into a paginated accordion, in place: a carousel
+shows one card, and one card cannot be compared with another.
+
+An earlier reading of this same rule sent the PDP to a **popover** on desktop
+and a **drawer** on mobile. That was wrong for a reason worth keeping — both
+take the shopper off the page they were reading, at the exact moment they are
+deciding. Comparison needs room, not a new surface.
 
 ### The bag picker is one segmented track (locked 2026-08-03)
 
@@ -189,41 +203,316 @@ offer them.
 Verified: a standard anchor returns 9 units, all `standard`; a preorder anchor
 returns 17, all `preorder`. So the drawer cannot cross bags today.
 
-**The accepted consequence, and the trap to avoid when the PDP lands.** A
-product page shows the whole product — in-stock and preorder together — so it
-cannot use this function as-is. There are three ways to serve it and only one is
-right:
+**Who serves the product page.** Not this function. `get_pdp_data` already
+returns every variant of a product with every one of its offers, across all four
+types — 14 variants and 28 offers for `iphone-15-pro`, measured — so the page
+holds strictly more than a widened `get_offer_siblings` could give it. And bag
+membership on that page comes from `bagContentsStore`, the offer_id →
+order_item_id map already seeded server-side and already read by `add-to-bag`.
 
-- **Two functions**, one per surface. Duplicates the ranking, which is the part
-  most likely to drift. No.
-- **Filter client-side**, returning everything and letting the drawer discard
-  the other type. Ships the drawer rows it exists to throw away, on every bag
-  open. No.
-- **Widen the primitive, filter in the composer.** `get_offer_siblings` returns
-  the full product group; `get_bag_siblings` filters each group to its own bag
-  type before it leaves Postgres. One query, one ranking, and neither surface
-  receives a row it cannot use. This is the one.
+So the product page needs NO new query, and the widen-and-compose plan this
+section used to prescribe is withdrawn: it would have added a second query
+returning a subset of what the page had already fetched. The pitfall it was
+guarding against — duplicating a ranking, or shipping rows a surface throws away
+— was real; the mistake was assuming both surfaces had to be fed from the same
+function. They are fed from different ones because they ask different questions:
+the bag asks "what else lands in THIS bag", the product page asks "what is this
+product".
 
-Do that as part of the PDP slice, not before — the drawer is correct today and
-widening early would ship a function whose extra rows nothing reads.
+### The PDP sibling track (locked 2026-08-03)
 
-### Siblings and cousins
+**Siblings are not cousins, and the distinction decides the scope.** A sibling
+matches on ALL THREE of condition, storage and colour — the same acceptable
+256GB Blue Titanium unit, twice, at different prices. A cousin is the blue one
+when you are looking at the red. Cousins belong to the variant selector, so a
+sibling track that reached across them would duplicate that selector, or defeat
+it.
 
-The group spans the whole PRODUCT, not one variant, and the ranking says so:
-same variant first, then nearest condition, then cheapest. So a group holds
-**siblings** — other units of the same variant, differing only in the physical
-unit — and **cousins**, units of other variants of the same product, a different
-colour or capacity. Both are addable to the same bag when their offer type
-matches; the ranking simply puts the closest match first.
+So the track replaces the PRICE STACK and nothing else. The condition chips,
+storage chips and colour swatches stay: they move between configurations, which
+is a different question from choosing among identical ones.
 
-That is why the bag stack can say "3 more available" and mean units a shopper
-would genuinely accept, rather than a strict same-variant count.
+**What separates siblings is price and the reason for it**, so the card leads
+with the price and then prints what justifies it.
+
+**Every card names where its unit comes from**, because one common reason for a
+gap is that the cheaper twin is a preorder — four of the ten sibling groups in
+the catalogue span offer types. The origin is a badge on each card rather than a
+segment boundary: a stack in price order has no seams to draw, and grouping by
+destination would fight the ordering that lets a shopper scan for the cheapest.
+
+**The card answers one question: is this the same thing, dearer?** It leads with
+the absolute price and the deposit on one line, then prints the box VERBATIM —
+`Includes: Cable, Brick` — and badges where the unit comes from. Nothing else.
+
+**No card compares itself to its siblings.** Two earlier passes tried and both
+were wrong. `adds Brick` picks a baseline and calls everything else an addition,
+which is the page narrating goods it cannot inspect. `+KES 4,900` against the
+cheapest reads as arithmetic on the data, but it puts a number on the pain of
+paying more when the shopper needs the REASON — already there in the contents
+and the origin — and it is the page computing a claim nobody asked for: today a
+premium, tomorrow "best value". Both absolute prices are on screen. The shopper
+compares.
+
+**THE PAGE DOES NOT WRITE DESCRIPTIONS.** Three rules fell out of one review and
+they generalise past this component:
+
+- **Print the filter, do not describe it.** "Same condition, size and color" is
+  an equivalence the page cannot verify — a unit differing by a screen protector
+  is not "the same color" in any sense that helps. The legend prints the values
+  that narrowed the set: `256GB · Blue Titanium · Acceptable`.
+- **Say where, never when.** "Ships once imported" exposes an internal process
+  and implies Pedie does not know its own timeline. "Ships from abroad" is the
+  whole of what is true until the shipping pipeline exists. Arrival dates are
+  that pipeline's to promise.
+- **Spell it the way the column does.** The field is `color`. Customer copy that
+  drifts to `colour` is the writer's voice leaking past the data's.
+
+**A thumbnail, resolved by the DB.** `offer_image_urls` coalesces offer →
+variant → product → a generic default, so `images[0]` is never empty and a card
+can always show one. Today no offer carries its own image (0 of 85), so siblings
+show the same picture: it grounds the card as a physical object rather than
+telling them apart. The moment a unit is photographed it becomes the
+differentiator, with no change to this component.
+
+**A STACK, AT EVERY COUNT — no carousel here.** One presentation always: a
+shopper who met a swipeable strip a moment ago and a stack now reads the
+difference as a bug or an experiment. A carousel also charges a tap per unit —
+seven cost six pages to cross, measured — for a set that fits happily in a
+column.
+
+The stack shows the focused offer with a REAL offer peeking beneath it, clipped
+so its price line is legible. That peek is the entry point: a physical "there is
+more under here" instead of a line of text asking to be trusted. Tapping it
+opens an accordion of the whole set; once open the trigger stands down to
+"Showing all n", because leaving the top card up printed the same price twice on
+one screen.
+
+Never a popover or a second drawer, at any count. The hook is not leaving the
+page you were reading: a shopper deciding between seven units of one
+configuration is at the point of conversion, and a new surface is an exit. This
+holds for the bag stack too.
+
+**Customer-facing copy.** "This exact unit" was a developer's phrase and
+ungrammatical besides; "n to choose from" replaced it and was a shopkeeper's.
+The legend is the buyer's —
+`2 similar offers · 256GB · Blue Titanium · Acceptable` — and the cards carry
+the rest.
+
+**Paginated, and the pages are evened out.** `balancedPageSizes` fixes the page
+count from a cap of five and then spreads the set across it, so seven reads 4 +
+3 rather than 5 + 2 — a two-item second page looks like leftovers, and the
+shopper concludes the good ones were on page one. It opens on the page holding
+the unit they are already looking at, not page one.
+
+There is no page-size control, deliberately. Every shopper gets the same shape,
+and one fewer thing can be set to something that looks broken.
+
+The slicing is client-side and that is not the front end being clever: the whole
+sibling set arrives inside `get_pdp_data`, so a round trip per page would be a
+query for rows already in memory — the same mistake as the N round trips killed
+in the bag. Which offers exist, and their order, remain entirely the DB's.
+
+**THE STACK NEVER TOUCHES THE BAG.** Clicking a unit does exactly one thing: it
+makes that unit the offer the page is about. The buy box's always-visible CTA is
+where it is bought, and that CTA is `offer.cta`, resolved by Postgres per offer
+type. Two CTAs for one offer is one too many, and the second one was dumber.
+
+A pass that made these cards toggle bag membership was wrong three ways, and the
+reasons are worth keeping because each is a general trap:
+
+1. It duplicated a decision the database already makes. `get_pdp_data` emits one
+   `cta` per offer — `add_to_bag` for standard and preorder, `external` for an
+   affiliate with a `source_url`, `whatsapp` otherwise. A hardcoded checkbox is
+   a second CTA system that knows less.
+2. It made the front end decide which offers were actionable. An affiliate or
+   offsite unit cannot enter a bag, so the obvious patch was to lock those cards
+   — which would make them unreachable, and an offer nobody can reach is an
+   offer nobody buys. They sell through a link the DB assembles.
+3. It put a mutation under every position in a list a shopper is browsing.
+
+**Rows are single-select**, because only one offer can be on display — a radio
+question, and answered with the house pattern: `Label` wrapping a
+`visuallyHidden` `Radio`, drawn through `:has()`, exactly as the colour swatches
+and condition chips do. The primitive supplies the roles, the keyboard arrows
+and the checked state; hand-rolling `role="radio"` on buttons re-implements all
+three worse.
+
+Base UI does put the real control at `position: fixed; top: 0; left: 0`, which
+looks like it should make the browser scroll to it on focus. Measured: picking a
+card 760px down the page moves the viewport zero pixels. Worth knowing so the
+next reader does not design around it, as one pass did.
+
+**A bagged unit gets a badge and nothing else.** Not a promotion to the top of
+the list: price order is the database's, and re-ranking per shopper would hide
+the cheapest below the fold and make the same list mean different things to
+different people. The bag holds the totals; the badge is only a reminder.
+
+**NOTHING IS EVER DISABLED HERE.** `get_pdp_data` already excludes inactive
+offers and sold-out standard ones (`quantity > 0 OR offer_type <> 'standard'`),
+so a card that reaches this component is one Postgres says exists. A sold-out
+branch in the browser was a second lock on a door the database already holds —
+dead code with a test for a state that cannot occur.
+
+**The PDP does not total.** It is the product DISPLAY page: it tells the tale of
+one offer, and the DB dictates that offer's price and CTA. Totals happen in the
+bag, which is the cart. Blurring the two makes it a c(art)dp.
+
+### No configurator chip is ever inert: the tapped axis wins
+
+A product rarely fills the whole condition × storage × colour grid, so some
+combinations do not exist. Treating every axis as a hard constraint produced
+chips that looked live and did nothing — measured on the 512GB iPhone 15 Pro,
+which has exactly one offer: **all five condition chips were dead**, each
+showing a price.
+
+Worse, the price was a second untruth. It was the cheapest of that grade
+ANYWHERE in the product, so the SELECTED chip read `Acceptable from KES 77,599`
+while the unit actually selected cost `KES 84,499`.
+
+**The rule (`resolve-offer.ts`).** Whatever the shopper just tapped is honoured
+absolutely; the others yield in turn until something matches:
+
+```
+tap condition C → (C + storage + colour) → (C + storage) → (C)
+tap storage   S → (S + condition + colour) → (S + condition) → (S)
+tap colour  Col → (Col + condition + storage) → (Col + condition) → (Col)
+```
+
+The last rung always lands, so **a dead end is structurally impossible** — and a
+property test asserts it across every value from every standing configuration.
+
+**That guarantee has a precondition: every chip is derived from `offers`.**
+Derive one from the VARIANTS instead and it breaks, because `get_pdp_data`
+returns active variants that carry no active offer, and a chip for one of those
+resolves to nothing. The storage chips came from `siblings` and were one
+deactivated offer away from being inert again; they now come from `offers` like
+the other two. No variant in the catalogue is offer-less today, which is why
+nothing looked wrong.
+
+**Colour yields first, then storage, then condition** — the order a shopper asks
+in: what condition is it in, what storage, and only then is there another
+colour. They will take the colour that is available so long as the grade is what
+they expected.
+
+**The consequence to know:** tapping a storage this grade does not come in WILL
+move the grade, because the alternative is the dead chip this replaces. The
+chips visibly move, so the trade is legible rather than silent.
+
+**Each chip's price is the offer it lands on**, resolved through the same rule
+the tap uses, so the number and the tap cannot disagree. It stays a "from"
+price: the grade may have dearer units in that same configuration, and the
+sibling stack is where those show up.
+
+**THIS IS A SHARED CONTRACT, NOT A WEB DETAIL.** The Flutter app and the
+WhatsApp flow read the same catalogue and must resolve identically. It lives in
+the client rather than in Postgres only because it needs to know which control
+was tapped — a fact about a gesture, not about the goods.
+
+### `sr-only` cannot hide a control that sizes itself
+
+`<Radio className='sr-only' />` reads like it hides the control. It does not,
+and it fails silently. `sr-only` and the primitive's own `relative size-4.5` are
+separate utilities of equal specificity, so Tailwind resolves the tie by
+emission order and the primitive wins: the control stays in flow at full size.
+It is invisible either way, so nothing looks broken — it just eats its parent's
+layout. In a 32px colour swatch an 18px radio left the colour a 20px strip, and
+that shipped.
+
+The primitives take `visuallyHidden`, which REPLACES the geometry instead of
+layering over it. `pedie/no-sr-only-control` enforces it.
+
+Same cascade trap as the glass-island chevrons. When a utility and a primitive's
+base class touch the same property, assume the primitive wins and check.
+
+### A horizontal scroller is only clipped if EVERY ancestor may shrink
+
+`min-width: auto` is the default automatic minimum size for flex and grid items,
+and it means "do not shrink below your content's min-content width". The
+min-content width of a horizontal scroller is the whole row of cards laid end to
+end, so an ancestor carrying that default silently inflates to fit them all and
+the scroller never clips. Nothing looks broken at the scroller; the page just
+gains horizontal overflow somewhere above it.
+
+It has bitten twice in this component, at two different levels:
+
+- A `fieldset` wrapper took `min-inline-size: min-content` from the UA sheet and
+  grew to 668px inside a 479px column.
+- The PDP's right-hand GRID ITEM took `min-width: auto` and sat at 1608px inside
+  a 350px grid on a 390px viewport — every card off the page. Fixed with
+  `min-w-0` on the grid item.
+
+The `min-w-0` inside the track was necessary and not sufficient; the chain has
+to be unbroken. **Measure the ancestor widths rather than eyeballing** — a
+screenshot of an overflowing column looks like a slightly cropped card.
+
+### Siblings and cousins, and why the PDP takes only siblings
+
+The words are not interchangeable, and the difference decides each surface's
+scope.
+
+- **Siblings** — condition, storage AND colour all match. The only thing left
+  between them is price and what justifies it: a screen protector already
+  applied, a better battery, in stock rather than waiting on an import.
+- **Cousins** — condition and storage match, colour may differ. Other variants
+  of the same product.
+
+**The PDP track takes siblings only.** The variant selector directly above it
+already offers colour and capacity. A track that reached across colours would
+duplicate that selector, or worse, defeat it — the shopper would have two
+different controls for one choice, disagreeing. Widening it to "condition must
+match, storage or colour may or may not" is chaos, not flexibility.
+
+**The bag may hold the wider set**, because there the question is not "which of
+these am I buying" but "what else would you accept" — a bag row groups by
+`product_id`. `get_bag_siblings` composes `get_offer_siblings` in SQL and
+filters there, so the two surfaces share one definition and neither issues a
+second query for what the other already has.
+
+### The bag caps at five and points at the PDP
+
+The drawer painted one carousel item per unit with no limit, so a twenty-unit
+product cost twenty pages inside the narrowest surface in the store. Past a
+handful **the bag was becoming a product page, badly, in a column half the
+width**.
+
+So it stops and hands over. By the time a shopper reaches the bag they have
+already compared; what the bag owes them is "you own this" and "you could also
+take that" — which is also Pedie's answer to the ordinary cart's quantity
+stepper, since no two units here are interchangeable. Wanting to weigh ten units
+is wanting the PDP.
+
+**The cap lives in `get_offer_siblings`** (`p_limit`, default 5), so all three
+clients agree on the shape of a group and none of them decides what to hide.
+
+**OWNED UNITS ARE NEVER CUT.** The cap spends itself on the available tail only.
+A shopper holding six of something sees six, because hiding one would hide money
+they are about to pay — so a group legitimately exceeds the cap. Verified on
+eph: six owned against a cap of five returns six units, zero available, and the
+pointer.
+
+**`more` is an identity, not a URL** — `product_slug` and `sku`. The storefront
+has a path, the Flutter app a route, the WhatsApp flow a link; emitting
+`/products/...` would bake one client's routing into the catalogue.
+
+It points at **the first unit the cap dropped**: something they have not seen,
+on a page whose CTA reads Add rather than Remove. Null exactly when nothing was
+dropped, so a client renders the pointer on its presence alone. Verified that it
+never resolves to a unit the caller already holds.
+
+**It quotes no count.** The bag's group spans the whole product — cousins and
+beyond — while the PDP's own stack is one exact configuration, so a number
+promised in the drawer is one the destination cannot honour. "See all options"
+is true; "+5 more" is not.
+
+The pointer is a slide but not a unit, which the indicator has to know: counting
+it made the last dot announce "available unit 4 of 3".
 
 ### Checkout belongs to the bag, and only to the bag
 
 A product page never checks out. The path is **open bag → bag → checkout**,
-including from the PDP sibling popover and its mobile drawer, neither of which
-carried a checkout control.
+including from the PDP sibling track and its expanded list, neither of which
+carries a checkout control.
 
 The reason is that checkout needs the WHOLE bag — every product, its totals,
 shipping and discounts — and a product page knows one product. A checkout
@@ -241,13 +530,54 @@ one, with the header naming each ("2 in your bag · 3 more in stock" / "Preorder
 because it shows a deposit rather than a full price. Decide it when the surface
 is built.
 
-### No accordion for the stack
+### Accordion: not around each UNIT, fine around a SECTION
 
-The accordion expanded in flow inside a fixed-height drawer, pushed content down
-and painted over the subtotal. A fixed-height carousel removes that bug _class_
-rather than fixing an instance. Accordion is still needed for the footer's
-native `details` and for `filter-section`, which are genuine disclosures, but it
-is **off the critical path** for the carousel work.
+The distinction is what the disclosure wraps, not which surface it is on.
+
+**No, around each unit in the bag drawer.** A disclosure per unit inside a
+fixed-height track pushed content down and painted over the subtotal. A
+fixed-height carousel removes that bug _class_ rather than fixing an instance,
+and it is still what each product's units use.
+
+**Yes, around each BAG SECTION.** The per-bag-type collapse is an `Accordion`.
+The warning above was read for years as "no accordion in the drawer at all",
+which is wider than the bug: measured, the drawer body is
+`min-h-0 flex-1 overflow-y-auto` and the subtotal sits inside that scroller, so
+a section expanding scrolls rather than covering anything. Verified in both
+viewports with the subtotal, deposit and checkout control all visible below the
+open panel.
+
+**Yes, on the PDP**, where the page can grow. `@coss/accordion` (Base UI) now
+backs the sibling stack: the stack is its trigger and the paginated list its
+panel. Vendored unpatched, so no `pedie:` marker is needed — but that also means
+it must stay unpatched, and anything it cannot do belongs in the caller.
+
+Its own test pins only the contract callers depend on: `aria-expanded` on the
+trigger, the panel absent until opened, the panel labelled by its trigger, one
+item open at a time, and a disabled trigger staying shut.
+
+**Every hand-rolled disclosure now uses it.** Two went in the same pass:
+
+- `mobile-drawer`'s category list was a `Button` wearing `h-auto p-0` with
+  `useState` and a framer-motion height animation. It is now an `Accordion`, so
+  the motion and tokens come from the primitive and the drawer's "one category
+  open at a time" is expressed as the controlled `value` rather than
+  bookkeeping.
+- The footer's mobile columns were a native `<details>`. **Only the disclosure
+  moved to the client**: `FooterGroup` is its own client component so
+  `footer.tsx` stays a server component — importing `Accordion` there would push
+  four static link lists, the brand plate and the payment marks across the
+  boundary to hydrate for one chevron. Each column is its own `Accordion` root,
+  because `<details>` let a shopper open Help and Shop together and a shared
+  root would close one to open the other.
+
+`pedie/no-button-as-container` and `pedie/no-native-disclosure` are the two
+rules that were flagging these; both files are now clean.
+
+The eph dataset has one category and no children, so the drawer's disclosure
+branch cannot be reached in a browser there. Its behaviour is pinned in
+`mobile-drawer.test.tsx` instead — which is also the file the guard baseline was
+missing, so the debt went down rather than sideways.
 
 ### Autoplay is hero-only
 
@@ -311,15 +641,20 @@ serving three unrelated jobs.
 
 ### Per consumer
 
-|            | Hero                         | Bag picker        | PDP siblings         |
-| ---------- | ---------------------------- | ----------------- | -------------------- |
-| Controls   | Buttons A in `ControlIsland` | Buttons B, inline | Buttons B, inline    |
-| Indicator  | in the island, overlay       | inline            | inline               |
-| Play/pause | yes                          | no                | no                   |
-| Autoplay   | yes                          | no                | no                   |
-| Peek       | no (slides are full-bleed)   | yes               | yes                  |
-| Expansion  | n/a                          | inline carousel   | popover ≥md / drawer |
-| Segments   | one                          | owned + available | one                  |
+Two consumers, not three. **The PDP siblings surface is no longer a carousel** —
+it is a stack that opens into an accordion, for the reason in §The PDP sibling
+stack: that surface compares, and a carousel shows one card at a time. Its row
+here used to read `popover ≥md / drawer`, a plan that was never built.
+
+|            | Hero                         | Bag picker              |
+| ---------- | ---------------------------- | ----------------------- |
+| Controls   | Buttons A in `ControlIsland` | Buttons B, inline       |
+| Indicator  | in the island, overlay       | inline                  |
+| Play/pause | yes                          | no                      |
+| Autoplay   | yes                          | no                      |
+| Peek       | no (slides are full-bleed)   | yes                     |
+| Expansion  | n/a                          | none — capped, then out |
+| Segments   | one                          | owned + available       |
 
 ### `ControlIsland` is always visible, and quietly
 
@@ -387,36 +722,26 @@ consumers are updated in the same change. No re-exports, no aliases.
 
 ---
 
-## Corrected plan (locked 2026-07-31, supersedes every plan below)
+## Corrected plan (locked 2026-07-31)
 
-### Why the first attempt failed
+### The failure this page exists to prevent
 
-One failure mode, repeated: **a primitive was used as something it is not, then
-fought with `className`.**
+**A primitive used as something it is not, then fought with `className`.** That
+one mode, repeated, is what cost the first attempt: a `Radio` as a card, a
+`Button` as a card container, a `Button` as a brand button. Each time the
+primitive's own base classes won — discarded children, `whitespace-nowrap` that
+would not wrap — and each time the call-site added utilities instead of
+concluding it had the wrong primitive.
 
-- `Radio` was used as a **card**. The coss `Radio` renders a fixed-size dot and
-  its own `Indicator` as its only child, so every caller child was discarded.
-  The PDP lost its condition labels, its per-condition prices and its colour
-  swatches. `a5273a4`'s own `RadioGroupItem` had been _more_ capable — it
-  branched on `children`, rendering rich children as a card and bare as a dot.
-- `Button` was used as a **card container** in `product-stack`. The Button base
-  carries `whitespace-nowrap`, which the call-site never overrode, so the
-  grouped bag row could not wrap, overflowed the drawer and painted over the
-  subtotal.
-- `Button` was used as a **brand button** in `paypal-payment` with fourteen
-  utility classes, beside a hand-rolled banner duplicating the feedback the
-  Button's own `loading` prop already provides.
+So: **primitives are final.** A caller that needs different behaviour extends
+the primitive or picks another one; it does not dismantle the one it has. That
+rule is enforced by `pedie/no-button-as-container`, `pedie/no-sr-only-control`
+and the rest of §Guards, because the root cause was process rather than taste
+and process does not survive on good intentions.
 
-The root cause was **process, not taste**: primitives were adopted verbatim and
-call-sites re-pointed without checking that the existing composition still
-rendered. Nothing caught it. The guards in §Guards close that hole.
-
-A second, independent problem was mistaken for migration damage: `globals.css`
-was never assimilated. Three palettes coexist, `--color-border` has four
-competing definitions, `--ring` is 100% emerald, and dark `--popover` sits ~5%
-off a pure-black canvas. That is why outlines shouted, toasts looked transparent
-and the glass dock read as a grey slab. None of it was in the coss commits, so
-reverting alone would not have fixed any of it.
+The blow-by-blow of what broke, and the separate `globals.css` assimilation
+problem that was mistaken for migration damage, are logged under `[2026-07-31]`
+in `openwiki/log.md`.
 
 ### Locked token decisions
 
@@ -665,406 +990,6 @@ the imposters that caused this mess impossible to reintroduce quietly:
 
 The lint report **is** the migration worklist: CI is advisory by design, so each
 group closes its own findings rather than the whole board going red at once.
-
----
-
-## coss migration plan (locked 2026-07-29, supersedes §Full migration plan)
-
-**Goal:** the branch ends with pedie fully on **coss ui** primitives and
-particles, themed to Pedie's DESIGN.md token contract; the `.elpida` bridge
-assimilated into one token set; the legacy palette + glass system deleted; zero
-`banned-*` importers remaining; every UI-authoring file in the repo accounted
-for by the resolution ladder.
-
-### Source of truth (locked)
-
-1. **coss ui** (`https://coss.com/ui/docs`, registry `@coss/*`) — the official
-   Cal.com design system, built on `@base-ui/react` v1 (our locked headless
-   system), copy-paste ethos. **The primitives are final**: their structure,
-   behavior, and composition contracts are authoritative.
-2. **Base UI** (`https://base-ui.com/react/components`) — for primitives coss
-   does not cover, styled to match coss conventions.
-3. **shadcn/ui docs** (`https://ui.shadcn.com/docs/components`) — reference
-   only; coss intentionally mirrors the shadcn API surface.
-4. **Tokens:** DESIGN.md + `globals.css` remain the palette lock. coss's
-   reference theme CSS lands in the **sinkhole** (`src/app/shadcn-sinkhole.css`,
-   unimported) and is never imported; we adopt their **structure, radii, and
-   geometry**, not their color values.
-
-### Directives
-
-1. **Resolution ladder (strict priority):** for every UI need — ① coss
-   **particle** (pre-assembled pattern) → ② coss **primitive** → ③
-   `@base-ui/react` styled to match coss → ④ custom (last resort, composed from
-   the above).
-2. **Particles adopted wholesale.** coss particles are opinionated compositions
-   (auth forms, tables, date pickers, menus) — adopt them as units, themed to
-   our tokens; do not break them apart to re-impose Pedie layout. (Storefront
-   information architecture stays Pedie's; the _pattern_ internals are coss's.)
-3. **Primitives are final — callers never modify inline.** A caller that needs
-   something a primitive lacks extends the primitive with a new variant/prop
-   (cva), or composes; it never overrides the primitive's internals at the call
-   site. Lint-enforced alongside the existing no-inline-primitives rule.
-4. **Icons:** `react-icons/tb` only (never `@tabler/icons-react`, never lucide).
-   First-class children with `data-icon` placement.
-5. **Radii adopted from coss:** their radius scale replaces the Maia defaults in
-   DESIGN.md (DESIGN.md §Shape & Radius is amended accordingly — see its
-   [2026-07-29] entry). Applied **consistently per pattern**: e.g. desktop
-   left/right sheets use coss's inset-with-rounded-corners treatment
-   (`@coss/p-sheet-2`, sheet-with-inset); mobile sheets always open from the
-   bottom. Granular tuning per component as each lands — leave each component
-   better than found.
-6. **CLI:** `bunx --bun shadcn@latest add @coss/...` with `components.json`
-   `tailwind.css` pointed at the sinkhole. `git diff src/app/globals.css` must
-   be empty after every CLI run — verify each time.
-7. **Glass is banned:** `glass`/`glass-search`/`glass-depth` utilities,
-   `GlassDock`, `GlassDrawer`, `Overlay`, `glass-popout` all die. Replacements:
-   coss Sheet (drawers), Dialog (popouts), Popover (dock menus). Translucency
-   only where coss's own pattern applies it (transient overlays), never as a
-   Pedie-branded glass system.
-8. **CTA labels:** terse imperative action words — "Save", not "Save to orders"
-   (DESIGN.md).
-9. **Ban-first lint-hunt:** each imposter renamed `banned-<name>.tsx` and all
-   call-sites rewritten to the `banned-*` path _first_; the lit import surface
-   guides the hunt. A `banned-*` import is never added to new code.
-10. **Component-by-component:** one primitive/particle at a time, fully landed
-    (template swap + call-sites + tests + gate + screenshot) before the next. No
-    big-bang.
-11. **Visual review loop:** Playwright screenshots (1440×900, light + dark) per
-    key surface, held in `/tmp` (never committed). The user greenlights commits
-    from the visuals.
-12. **Commits:** per group, per `.agents/skills/commit/SKILL.md` — lowercase
-    `prefix: subject`, no emojis, never `--no-verify`.
-13. **Non-primitive relocation:** `ui/` holds canonical primitives only;
-    brand/asset components (`logo`, `brand-logos`) move to
-    `(store)/_components/`.
-14. **AGENTS.md strict rules apply throughout** (three-layer import map, no
-    inline primitives/motion, no raw hex, zero aliasing, YAGNI).
-
-### The groups (execution order; nothing left unturned)
-
-**GROUP A — Full UI-authoring scan (no code changes).** Sweep every file that
-authors UI — all ~168 route TSX + domain `_components` + `components/ui` — and
-record per file: inline `<button>`/`<a>`/`<input>` violations, hand-rolled
-dropdown/modal/tab/menu imposters (user-menu-style), `space-x/y-*`, raw hex,
-`animate-pulse` skeletons, `w-full` buttons, glass usage, legacy `ink`/
-`surface` tokens. Output: the authoritative per-file violation inventory that
-feeds groups B–G. Also updates this doc + DESIGN.md (done in the same pass).
-
-**GROUP B — coss primitives (replace-in-place).** The 14 existing `ui/*`
-(button, badge, card, input, textarea, checkbox, radio-group, select, label,
-field, input-group, alert, table, separator) verified/replaced with their
-`@coss/ui` counterparts on our tokens; Pedie variant extensions kept as cva
-variants (badge lifecycle tones). Separator first (retires the last `@radix-ui`
-dep). Ban-first per file.
-
-**GROUP C — coss primitives (new).** sheet, dialog, popover, tabs, toggle,
-toggle-group, empty, skeleton, spinner, avatar, tooltip — each kills its
-imposter (glass-drawer→sheet, glass-popout→dialog, glass-dock→popover,
-slider→tabs, identicon→avatar, theme-toggle→toggle…). Sheet treatment per
-directive 5 (desktop inset/rounded, mobile bottom).
-
-**GROUP D — coss particles (wholesale).** Domain compositions mapped to
-particles: auth forms (signin/signup/inline-sign-in), checkout forms
-(contact/shipping/payment), data tables (elpida orders), menus (user-anchor,
-account dock), steppers (checkout-flow, status-timeline), empty states,
-notifications. Non-matches fall to ladder rungs ②–③.
-
-##### Particle placement map (re-locked 2026-07-30 after full catalog study)
-
-Replaces the 2026-07-29 quick map (which pattern-matched five pasted particles
-and missed real matches — e.g. the password inputs). All 500 particles in the
-registry index were enumerated and the relevant ~250 sources read. Every
-particle imports lucide — icons swap to `react-icons/tb` on adoption (law).
-
-**Priority placements:**
-
-| Particle           | What it contains (from source)                                               | Pedie surface                                                                                                 |
-| ------------------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `p-input-group-26` | password input + visibility toggle + strength meter + requirements checklist | **signup-form** (full strength guidance for a new password)                                                   |
-| `p-input-9`        | password input + visibility toggle only                                      | **signin-form**, **inline-sign-in** (toggle, no meter)                                                        |
-| `p-group-23`       | filter label + combobox multi-select + search + removable X chips            | **store filter bar** (replaces active-filters + filter-section + search-bar cluster)                          |
-| `p-badge-20`       | single removable badge chip (inline X)                                       | individual **active-filter** pills                                                                            |
-| `p-input-group-20` | search input with icon                                                       | **search-bar** base (or `p-autocomplete-1` for results dropdown)                                              |
-| `p-collapsible-1`  | chevron trigger + collapsible panel                                          | **filter-section** disclosure                                                                                 |
-| `p-tabs-10`        | tabs with inline count badges                                                | **shop filter tabs**, **elpida orders status tabs**                                                           |
-| `p-tabs-12`        | icon-only tabs with badge overlay                                            | **header nav** pattern reference                                                                              |
-| `p-badge-13`       | rounded numeric badge                                                        | **bag icon count**                                                                                            |
-| `p-badge-16/17/18` | outline status badges with colored dot                                       | **condition badges**, order status                                                                            |
-| `p-badge-11`       | badge with inline icon (✓ Verified)                                          | trust signals (✓ inspected)                                                                                   |
-| `p-button-32`      | button with inline count badge                                               | **bag button** variant                                                                                        |
-| `p-drawer-1`       | bottom drawer with handle bar                                                | **mobile sheets** (all mobile sheets open from bottom, law)                                                   |
-| `p-drawer-11`      | left menu drawer                                                             | **mobile-drawer** (nav)                                                                                       |
-| `p-sheet-2`        | desktop sheet with inset rounded corners                                     | **desktop sheets** (bag-drawer, filters); compose with p-drawer-1 via the `p-drawer-12` useMediaQuery pattern |
-| `p-dialog-1/2/3`   | form dialog / menu-triggered / nested                                        | **glass-popout**, **sibling-picker**                                                                          |
-| `p-toast-2/4/5`    | semantic toasts + undo action + promise                                      | **toaster** (replaces the hand-rolled one)                                                                    |
-| `p-empty-1`        | icon + title + description + actions                                         | **catalog-grid** empty state                                                                                  |
-| `p-table-8`        | CardFrame + TanStack Table + sorting + pagination                            | **elpida orders table** (with p-tabs-10 above)                                                                |
-| `p-card-2/3`       | auth card (email + password + submit)                                        | **auth-portal**, signin/signup shells                                                                         |
-| `p-form-2`         | zod client-validation form pattern                                           | **checkout forms**, profile-form                                                                              |
-| `p-group-20`       | input + inline text button                                                   | **coupon-input** (input + Apply)                                                                              |
-| `p-group-17`       | input + text suffix                                                          | **mpesa-payment** (+254 prefix adaptation)                                                                    |
-| `p-popover-3`      | avatar + profile + notification popovers                                     | **user-anchor**, account **dock**                                                                             |
-| `p-breadcrumb-1/3` | breadcrumb with menu / home icon                                             | **breadcrumbs**                                                                                               |
-| `p-skeleton-1/2`   | avatar + text skeleton rows                                                  | the 11 `*-skeleton.tsx` files                                                                                 |
-| `p-switch-1`       | switch + label                                                               | **theme-toggle** (candidate vs toggle)                                                                        |
-
-**No particle exists (custom composition from primitives, last resort):**
-checkout-flow **stepper** (no stepper in the whole catalog — compose
-tabs+button+progress), payment-recovery, paypal-payment, hero-banner,
-category-nav, countdown-timer, image-gallery lightbox (nearest `p-dialog-5`),
-order-summary, order-detail, topbar, sidebar (use `@coss/sidebar` primitive),
-recent-orders list, settings panel, logo/brand-logos (assets).
-
-**GROUP E — Base UI styled-to-match.** Whatever coss lacks (calendar/date,
-accordion variants, combobox/command if needed) styled directly on
-`@base-ui/react` to coss conventions.
-
-**GROUP F — globals.css assimilation.** Fold the `.elpida` bridge into
-`@theme`/`.dark`; delete legacy palette sections 1–2 + the three glass
-utilities; coss radius scale into the token layer. One token set — coss
-structure, Pedie values. The visible rebrand moment.
-
-**GROUP G — route migration.** `(auth)` (7) → `(checkout)` (24) → `_account`
-(22) → `(store)` (105) → `(elpida)` verify (near-noop). Per group: migrate
-call-sites (banned-* imports only ever deleted), screenshots, user sign-off,
-commit.
-
-**GROUP H — final sweep + the bag RPC fix.** Zero banned/legacy/hex refs (grep
-proofs), radix dep removed, `ui/` = canonical primitives only, brand assets
-re-homed, `bun run build` + `bun check` green, after-reel vs baseline,
-log.md/ROADMAP updated. **Plus:** the pre-existing prod bug — `add_offer_to_bag`
-RPC fails with `42702 column reference "status" is ambiguous` (seen in Vercel
-runtime logs 2026-07-29). Fix in the `SECURITY DEFINER` RPC (qualify the column
-reference; structured `RAISE LOG` per Principle 13), applied to eph first via
-`execute_sql`, then a migration file for prod.
-
-##### Investigation findings (2026-07-29, no fix applied)
-
-- **Root cause (confirmed live on eph + prod):** migration
-  `20260728035737_get_or_create_bag_structured_return.sql` redefined
-  `get_or_create_bag` to
-  `RETURNS TABLE(order_id uuid, status order_status, is_new boolean)`. The OUT
-  parameter **`status` shadows the `orders.status` column** inside the
-  function's queries
-  (`SELECT id, status INTO v_order_id, v_order_status FROM public.orders WHERE ... status = 'bag'`
-  — unqualified `status` on both sides of `=`). PL/pgSQL cannot resolve it →
-  `42702` ("It could refer to either a PL/pgSQL variable or a table column").
-- **Empirical proof (eph):** a minimal repro function with OUT param `status`
-  doing `SELECT status INTO status FROM (SELECT 'bag' AS status) t` throws the
-  identical error (function created, verified, dropped); the direct RPC call
-  `get_or_create_bag` on eph reproduces the production error byte-for-byte.
-- **Deployed code state:** eph + prod both run the TABLE-returning version;
-  eph's `add_offer_to_bag` already uses the table-style call
-  (`SELECT order_id INTO v_order_id FROM public.get_or_create_bag(...)`) — no
-  secondary return-type drift. The OUT-param shadowing is the single bug. Every
-  add-to-bag call (guest + auth, standard + preorder) is broken in prod.
-- **Fix shape (for Group H):** in `get_or_create_bag`, table-qualify the column
-  references (`orders.status`) in the three `SELECT ... INTO` queries + the two
-  unique-violation fallback selects (and/or rename the OUT param), plus the
-  `RAISE LOG` Principle-13 audit. Apply to eph via `execute_sql` first, verify
-  the RPC green, then ship as a forward-only migration for prod.
-
-### Group A scan results (2026-07-29)
-
-201 non-test TSX files scanned for inline primitives, hand-rolled overlay/menu
-imposters, layout violations, raw hex, skeleton imposters, glass, and legacy
-tokens. 138 files carry at least one finding.
-
-**By violation type** (hits / files):
-
-| Violation                                  | Hits | Files | Notes                                                                                                                                                                                                        |
-| ------------------------------------------ | ---- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| legacy `ink`/`surface` tokens              | 345  | 90    | bulk of the work; worst: mobile-drawer 21, footer 13, guest-account-access 13, section 12, user-entry-link 10                                                                                                |
-| `w-full`                                   | 169  | 90    | mostly legit layout (grids/flex); button-specific cases fixed per-component                                                                                                                                  |
-| `space-x/y-*`                              | 60   | 18    | shadcn rule: convert to `flex` + `gap-*`                                                                                                                                                                     |
-| glass                                      | 57   | 20    | glass-dock/drawer/popout + 17 route files                                                                                                                                                                    |
-| hand-rolled portal/dismiss/AnimatePresence | 52   | 13    | **the menu/modal imposters**: auth-portal, filter-section, glass-popout, hero-banner, mobile-drawer, sibling-picker, toaster, image-gallery, product-detail-client, dock, glass-drawer, overlay, user-anchor |
-| `animate-pulse` skeleton imposters         | 50   | 15    | 11 dedicated `*-skeleton.tsx` files in (store) + loading.tsx + 3 inline — all replaced by coss `skeleton` compositions                                                                                       |
-| inline motion objects                      | 22   | 13    | AGENTS.md: every Variants/Transition must come from `src/lib/motion.ts`                                                                                                                                      |
-| raw hex                                    | 13   | 5     | google-icon (brand-legit), variant-selector, hero-pattern, icon.tsx, opengraph-image (OG — legit literals per DESIGN.md)                                                                                     |
-| inline `<button>`                          | 8    | 6     | all inside `components/ui` imposters themselves (slider, step-indicator, theme-toggle, user-anchor) — die with their files                                                                                   |
-
-**By area** (files with findings / total non-test TSX):
-
-| Area                | Files   | Migration group                                              |
-| ------------------- | ------- | ------------------------------------------------------------ |
-| `app/(store)`       | 69/105  | G (last)                                                     |
-| `app/(checkout)`    | 14/16   | G                                                            |
-| `app/_account`      | 13/21   | G                                                            |
-| `app/(auth)`        | 4/5     | G (first)                                                    |
-| `app/(elpida)`      | 3/8     | G verify (near-noop)                                         |
-| `components/ui`     | 22/27   | B + C (primitives)                                           |
-| `components/admin`  | 3/4     | G (elpida verify)                                            |
-| `components/orders` | 0/2     | clean already                                                |
-| `emails/`           | 6 files | **out of scope** — react-email inline-style system, not coss |
-
-**Hand-rolled overlay/menu imposters (the Group C kill list):** `auth-portal`
-(dialog), `filter-section` (collapsible/disclosure), `glass-popout` (dialog),
-`hero-banner` (dismiss layer), `mobile-drawer` (sheet), `sibling-picker`
-(dialog/sheet), `toaster` (coss toast/sonner pattern), `image-gallery`
-(dialog/lightbox), `product-detail-client` (drawer usage), account `dock`
-(popover/sidebar), `glass-drawer` (sheet), `overlay` (deleted — coss overlays
-own their stacking), `user-anchor` (popover+avatar+toggle).
-
-**Domain compositions for Group D particle mapping:** auth forms (3), checkout
-forms (contact/shipping/mpesa/paypal/coupon/inline-sign-in), checkout-flow
-stepper, orders status-timeline, elpida orders table, account recent-orders
-list-tile, pedie-promise list-tile, catalog-grid empty-state, search-bar
-(input-group), condition-badge (badge variants).
-
-### Definition of done (coss migration)
-
-- No `banned-*` file exists; no importer references one.
-- `@radix-ui/*` fully removed from `package.json`.
-- Every `src/components/ui` file is a coss/Base-UI canonical primitive; brand
-  assets live outside `ui/`; no file in the repo authors UI outside the ladder
-  (Group A inventory all resolved).
-- `grep` finds zero `ink`/`surface`/`glass`/legacy-hex references in `src/`.
-- `.elpida` scope gone from `globals.css`; one unified token set carrying the
-  coss radius scale + Pedie palette.
-- `bun run build` + `bun check` green; after-reel reviewed against baseline;
-  `add_offer_to_bag` verified fixed on eph.
-
----
-
-## Full migration plan (locked 2026-07-29)
-
-**Goal:** the branch ends with pedie fully migrated from legacy non-shadcn
-components + tokens to themed shadcn Base UI (Maia style), the `.elpida` bridge
-assimilated into one token set, the legacy palette deleted, and zero `banned-*`
-importers remaining.
-
-### Directives
-
-1. **Single headless system:** `@base-ui/react` v1, via shadcn CLI templates
-   (`base-maia` style). Never two headless libs.
-2. **Icons:** `react-icons/tb` only — the Tabler glyph set via react-icons,
-   **not** the `@tabler/icons-react` SDK, never lucide. Icons are first-class
-   children with `data-icon` placement (`<TbX data-icon="inline-start" />`);
-   `[&_svg]`/`[data-icon]` CSS handles sizing. No sizing classes on icons.
-3. **Tokens locked:** DESIGN.md + `globals.css` are the token contract. The
-   preset's reference tokens are **not** adopted — shadcn semantic names
-   (`primary`/`secondary`/`muted`/`accent`/`destructive`/`border`/`ring`) are
-   themed to the Pedie palette via `globals.css`.
-4. **Primitives are authoritative:** route components consume primitives as the
-   primitives want to be consumed (variants/props/`asChild`/`data-slot`). No
-   component restyles a primitive's internals; missing capability extends the
-   primitive with a new variant/prop. No inline primitives (AGENTS.md).
-5. **Glass is banned:** the `glass`/`glass-search`/`glass-depth` utilities,
-   `GlassDock`, `GlassDrawer`, `Overlay`, and `glass-popout` all die.
-   Replacements: `Sheet` (drawers), `Dialog` (popouts), `Popover` (dock menus).
-   Where translucency is genuinely wanted it is applied at the composition level
-   (`bg-popover/95 backdrop-blur`), never as a reusable glass system.
-6. **CTA labels:** terse imperative action words where applicable — "Save", not
-   "Save to orders" (DESIGN.md).
-7. **CLI:** `bunx --bun shadcn@latest`. Bootstrap preset:
-   `init --preset b2C6hQsJm --template next --pointer` (`--pointer` = pointer
-   cursor on interactive primitives). `components.json` `tailwind.css` points at
-   `src/app/shadcn-sinkhole.css` — an **unimported** sinkhole — so generated
-   theme CSS lands there and `globals.css` is never clobbered. Verify `git diff`
-   on `globals.css` is empty after every CLI run.
-8. **Ban-first lint-hunt tactic:** each legacy primitive is renamed
-   `banned-<name>.tsx` and every call-site rewritten to the `banned-*` path
-   _first_; the lit import surface then guides the hunt. A `banned-*` import is
-   never added to new code — only ever deleted.
-9. **Component-by-component:** one primitive at a time, fully landed (template
-   swap + call-sites + tests + gate) before the next. No big-bang.
-10. **Visual review loop:** Playwright screenshots (1440×900, light + dark) per
-    key URL, held in `/tmp` (context only — never committed). The user
-    greenlights commits from the visuals.
-11. **Commits:** per phase, per `.agents/skills/commit/SKILL.md` — lowercase
-    `prefix: subject`, no emojis, never `--no-verify`, grouped by domain.
-12. **Non-primitive relocation:** `ui/` holds canonical primitives only.
-    Brand/asset components (`logo`, `brand-logos`) move to the shared
-    `(store)/_components/`.
-
-### Imposter map (current `ui/*` → canonical target)
-
-Replace-in-place with the CLI template (existing files verified against the real
-template — "compliant" files are not assumed compliant):
-
-| Current file      | Canonical target                                                                               | Call sites |
-| ----------------- | ---------------------------------------------------------------------------------------------- | ---------- |
-| `separator.tsx`   | `separator` on `@base-ui/react` — **first** (retires the last `@radix-ui/react-separator` dep) | 4          |
-| `button.tsx`      | `button` (keep `buttonVariants` for link anchors)                                              | 60         |
-| `badge.tsx`       | `badge` + Pedie lifecycle variants (`success`/`warning`/`info`) as cva extension               | 8          |
-| `card.tsx`        | `card` full family (Header/Title/Description/Content/Footer/Action)                            | 2          |
-| `input.tsx`       | `input`                                                                                        | 10         |
-| `textarea.tsx`    | `textarea`                                                                                     | 1          |
-| `checkbox.tsx`    | `checkbox`                                                                                     | 1          |
-| `radio-group.tsx` | `radio-group`                                                                                  | 2          |
-| `select.tsx`      | `select` composition (onValueChange emits `string \| null`)                                    | 3          |
-| `label.tsx`       | `label`                                                                                        | 1          |
-| `field.tsx`       | `field` (`data-invalid` + `aria-invalid`)                                                      | 1          |
-| `input-group.tsx` | `input-group` (InputGroupInput/Textarea/Addon)                                                 | 1          |
-| `alert.tsx`       | `alert` (markup-only)                                                                          | 9          |
-| `table.tsx`       | `table` family                                                                                 | 2          |
-
-Add (new canonical primitives) and what they replace:
-
-| New primitive                     | Replaces                                                                               |
-| --------------------------------- | -------------------------------------------------------------------------------------- |
-| `sheet.tsx`                       | `glass-drawer.tsx` (bag-drawer, mobile-drawer) + `overlay.tsx`                         |
-| `dialog.tsx`                      | `glass-popout` + modal usages                                                          |
-| `popover.tsx`                     | `glass-dock` menus + `user-anchor`                                                     |
-| `tabs.tsx`                        | `slider.tsx` — **misnamed, it is a tab control** (tech-essentials-tabs, auth-portal)   |
-| `toggle.tsx` / `toggle-group.tsx` | `theme-toggle.tsx` + 2–7-choice option sets                                            |
-| `empty.tsx`                       | `empty-state.tsx` (catalog-grid)                                                       |
-| `skeleton.tsx`                    | scattered `animate-pulse` placeholders                                                 |
-| `spinner.tsx`                     | button loading (Button has no `isPending`; compose Spinner + `data-icon` + `disabled`) |
-| `avatar.tsx`                      | `identicon.tsx` (with `AvatarFallback`)                                                |
-
-Delete / re-home (app compositions, not primitives):
-
-- `card-shell.tsx` (5) → routes compose `card.tsx` directly.
-- `list-tile.tsx` (2) → `card`/`item` composition.
-- `step-indicator.tsx` (3) → thin domain wrapper on Badge+Separator (or a
-  registry stepper if confirmed).
-- `brand-logos.tsx` (6), `logo.tsx` (5) → brand-locked assets, move to
-  `(store)/_components/`.
-- `theme-toggle.tsx` (3) → rebuilt as a `toggle` composition.
-- `user-anchor.tsx` (1) → account composition: popover + avatar + toggle.
-- `overlay.tsx`, `glass-dock.tsx`, `glass-drawer.tsx` → **deleted outright**;
-  Sheet/Dialog ship their own overlay and stacking.
-
-### globals.css assimilation (bridge collapse)
-
-- Fold the `.elpida` light/dark overrides into the `@theme` root / `.dark`
-  blocks (mostly duplicated unified values; deltas: background, status fills,
-  border).
-- Delete legacy palette sections 1–2 (`green-base`, `ink`, `surface*`, `glass*`,
-  `badge-*` ramp, `radius-3xl/4xl`; `brand-mpesa`/`brand-paypal*` survive only
-  if `brand-logos` still needs them as tokens).
-- Delete the three `glass` @utilities; keep `focus-ring`.
-- End-state: one unified token set in `@theme` + `.dark`, no scopes, no legacy
-  names. This is the visible storefront rebrand moment.
-
-### Route migration order (after primitives land)
-
-`(auth)` (7) → `(checkout)` (24) → `_account` (22) → `(store)` (105) →
-`(elpida)` verification pass (should be near-noop).
-
-### Metadata assets (scoped 2026-07-29)
-
-- `src/app/icon.tsx` — uses `LogoIcon` (correct Pedie mark) but stale wrapper
-  green `#10b981` → brand `#2ed13e`; fix in Phase 3 token sweep.
-- `src/app/opengraph-image.tsx` — hand-rolled SVG **missing the leaf path** the
-  real `LogoIcon` has, stale `#22c55e` + zinc gradient → swap to `LogoIcon`,
-  brand `#2ed13e`, true-black canvas family per DESIGN.md; badge chips keep
-  semantic state colors. ImageResponse inline-style constraint (no Tailwind) is
-  documented as the reason these two files hold literal values — the literals
-  must mirror DESIGN.md hexes, not the legacy palette.
-
-### Definition of done (full migration)
-
-- No `banned-*` file exists; no importer references one.
-- `@radix-ui/react-separator` removed from `package.json`.
-- Every `src/components/ui` file is a themed shadcn Base UI primitive; brand
-  assets live outside `ui/`.
-- `grep` finds zero `ink`/`surface`/`glass`/legacy-hex references in `src/`.
-- `.elpida` scope gone from `globals.css`; one unified token set.
-- `bun run build` + `bun check` green; after-reel reviewed against baseline.
 
 ---
 

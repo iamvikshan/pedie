@@ -11,6 +11,235 @@ tags: [log, audit, ingestion, maintenance]
 to the bottom. Post-task validation output (test counts, gate runs) belongs in
 `.gossip/*_REPORT.md`, not here. This log records decisions and edits.
 
+## [2026-08-04] docs | the spec stopped being a spec, and the log stopped being a log
+
+The complaint that prompted this: the docs had become "essays of changed
+decisions", with reasoning silently duplicated into this file and contradictions
+left behind by blind edits. Audited, and it was accurate.
+
+**Deleted §coss migration plan and §Full migration plan** from
+`shadcn-migration.md` — ~400 lines superseded for days by amendments already in
+the file, still sitting under headings that named themselves plans. Recoverable
+at `6c524f9~1`.
+
+**Fixed a live contradiction in two files.** The §Per consumer table and
+DESIGN.md's carousel table both described the PDP sibling picker as a carousel
+expanding into `popover ≥md / drawer` — a plan never built and since explicitly
+rejected. The code has been an accordion for two commits.
+
+**Compressed the first-attempt postmortem** in the spec to the rule it produced
+("primitives are final"), with the blow-by-blow left here under `[2026-07-31]`
+where it already was.
+
+**Removed a `## See also` block stranded at line 1187** of this file, between
+two dated entries — it broke the prepend-only contract this file's own TL;DR
+states, and pointed at a `roadmap.md` that does not exist.
+
+**Rewrote this day's own entries.** They ran to 268 lines and restated the
+spec's reasoning nearly verbatim. What follows is what a log owes a reader: what
+changed, and where the reasoning lives.
+
+**The rule going forward, which was already written and not followed:** design
+reasoning lives in the spec, edited inline so it always reads as the present
+tense; the fact that a decision CHANGED goes in `§Amendments`; and this file
+records what was read, what was edited, and what was learned doing it.
+
+## [2026-08-04] decision | the bag caps at five and hands the rest to the PDP
+
+The bag was becoming a product page in a column half the width — it painted one
+carousel item per unit with no limit. It now shows a handful and points at the
+PDP, which is the surface that exists for comparing.
+
+Shipped: `get_offer_siblings` takes `p_limit` (default 5) and returns
+`{ units, remaining, more }`; owned units are never cut; `more` is an identity
+(`product_slug` + `sku`), not a URL, because three clients route differently.
+Reasoning in `shadcn-migration.md` §The bag caps at five.
+
+Also: the two per-bag-type disclosures became `Accordion`. The spec's "no
+accordion in the bag drawer" had been read wider than the bug it described —
+that bug was a disclosure per UNIT in a fixed-height track. Measured: the drawer
+body scrolls and the subtotal sits inside that scroller, so a SECTION expanding
+scrolls rather than covering it.
+
+**Two bugs the verification caught before they shipped**, both worth recording
+because neither was visible without measuring:
+
+- The first applied migration dropped `order_item_id` from the payload. It had
+  been pulled into a column to partition on and never merged back, so every unit
+  would have read as available and offered the shopper things they already
+  owned. Found only because the check counted owned and available separately.
+- The pointer is a slide but not a unit, so the indicator announced its dot as
+  "available unit 4 of 3".
+
+Two seeded bags remain on eph as fixtures: a six-unit and a two-unit preorder
+bag on `iphone-15-pro`.
+
+## [2026-08-04] fix | no configurator chip is inert, and each quotes what it lands on
+
+Reported on `?sku=sku-qsebdaa9`. Measured: **all five** condition chips were
+dead, not some — that product has one 512GB offer, so no other grade had a 512GB
+counterpart. The price was a second untruth, taken from the cheapest of that
+grade anywhere in the product, so the SELECTED chip read `from KES 77,599` while
+the unit selected cost `KES 84,499`.
+
+The tapped axis now wins and the others yield colour → storage → condition.
+Reasoning and the shared-contract note for the Flutter and WhatsApp clients in
+`shadcn-migration.md` §No configurator chip is ever inert.
+
+**Review caught two claims that nothing held up.** The yield-order test could
+not fail — with that fixture both orders landed on the same unit, so a reversed
+`YIELD_ORDER` passed all ten tests. And the "structurally impossible dead end"
+guarantee was false for storage chips, which were derived from the VARIANTS
+while the resolver searches the OFFERS. Both fixed at the cause; the order is
+now pinned by a diverging fixture, verified by reversing the constant.
+
+## [2026-08-04] reversal | the sibling stack navigates, it does not shop
+
+**Replaces the checkbox model shipped earlier the same day** (`7b1e824`). Its
+own entry was folded into this one rather than left standing as a decision the
+code no longer honours. Clicking a sibling now only focuses the PDP; the
+always-visible CTA is the add/remove.
+
+The root cause is the one worth keeping: the surface was built without checking
+what the database already decides. `get_pdp_data` emits exactly one `cta` per
+offer and `add-to-bag.tsx` has always rendered all four kinds, so the checkbox
+was a second CTA system that knew less. Two further instances of the same
+mistake fell out of it — a proposed `!baggable → locked` gate that would have
+made affiliate and offsite units unreachable, and a `soldOut` branch guarding a
+state `get_pdp_data` already filters out.
+
+Reasoning in `shadcn-migration.md` §The PDP sibling stack.
+
+**Two of my own measurements were wrong**, and the corrections matter more than
+the fixes:
+
+- A 773px scroll jump blamed on `revalidatePath` was Playwright scrolling to an
+  off-screen button before clicking it. The original code moves the page zero
+  pixels. The change stands on cache grounds; the scroll claim was invented by
+  the instrument.
+- Rows were built as hand-rolled `role="radio"` buttons to dodge Base UI's
+  hidden input at `position: fixed; top: 0`, on the theory that focus landing
+  there scrolls. Measured: zero pixels. They are now `Label` + `visuallyHidden`
+  `Radio`, the house pattern.
+
+The rule both point at: click only what is already on screen, and measure the
+premise before designing around it.
+
+## [2026-08-03] reversal | the sibling card compares itself to nothing
+
+**Supersedes the entry below that kept the `+KES 4,900` premium.** That entry
+reasoned it was safe because it is arithmetic on the data rather than a claim
+about the goods. Both halves were wrong in the same way the `adds Brick` delta
+before it was wrong.
+
+A premium against the cheapest puts a NUMBER ON THE PAIN of paying more, at the
+moment the shopper needs the reason — and the reason is already on the card in
+the box contents and the origin badge. And "arithmetic on the data" is the same
+licence that produced the descriptions this store had just banned: the page
+computing a claim nobody asked it for. Today a premium, tomorrow "best value".
+
+`Lowest` went with it, being the identical claim from the other end. Both
+absolute prices are on screen; the shopper compares. What replaced them is the
+deposit, moved up beside the price so all the money is on one line, and the
+origin promoted from grey text to a badge — `offer_type` rendered, not reasoned
+about, the same relationship `ConditionBadge` has to `condition`.
+
+Logged rather than edited into the older entry, which recorded what was true on
+the day it was written.
+
+## [2026-08-03] rule | the page prints data, it does not describe goods
+
+Three corrections from one review of the PDP sibling card, all the same mistake:
+the front end writing prose about things it cannot inspect.
+
+**"Same condition, size and color" was an equivalence the page cannot check.** A
+unit differing by a pre-applied screen protector is not "the same color" in any
+sense that helps a shopper. Replaced with the values that actually narrowed the
+set — `256GB · Blue Titanium · Acceptable`. Print the filter; do not paraphrase
+it.
+
+**"Ships once imported" cost trust rather than earning it.** It exposes an
+internal process and reads as Pedie not knowing its own timeline. "Ships from
+abroad" is the whole of what is true today; the WHEN belongs to a shipping
+pipeline that does not exist yet, and a page implying otherwise spends trust it
+will have to refund.
+
+**"Adds Brick" was a story, not a fact.** Showing only the delta means picking a
+baseline and calling the rest an addition. The card prints `includes` verbatim
+now — two full lists let the shopper compare, and each shows the whole of what
+they get. The `+KES 4,900` premium stays, because that is arithmetic on the data
+rather than a claim about the goods.
+
+Also: the field is `color`. Customer copy drifting to `colour` is the writer's
+voice leaking past the data's, and it was mine.
+
+And the legend read "2 to choose from", which is a shopkeeper's phrase. "2
+similar offers" is the buyer's.
+
+## [2026-08-03] fix | `sr-only` never hid a single card-shaped radio
+
+Reported as "the colour swatches have a fill bug". It is one root cause and it
+was never about fill.
+
+`<Radio className='sr-only' />` reads like it hides the control. It does not.
+`sr-only` and the primitive's own `relative size-4.5` are separate utilities of
+equal specificity, so Tailwind resolves the tie by EMISSION ORDER and the
+primitive wins. The control keeps `position: relative` and its 18px box, in
+flow. It is invisible either way, so nothing looks broken — it just eats its
+parent's layout. Measured on the swatch: an 18px radio beside the colour span
+left the fill **20x35 inside a 35x35 label**, which is the pill shape in the
+report. The hex was correct the whole time. After the fix the fill is 35x35 and
+the radio is 1x1, absolute.
+
+Every card-shaped radio in the app was affected — condition chips, storage
+chips, colour swatches — which is also the "content alignment and radio sizes"
+complaint that had gone unexplained.
+
+`Radio` now takes `visuallyHidden`, which REPLACES the geometry instead of
+layering over it, and `pedie/no-sr-only-control` rejects the losing spelling on
+any self-sizing control. **Same cascade trap as the glass-island chevrons**:
+when a utility and a primitive's base class touch the same property, the
+primitive wins and the utility fails silently. Assume it and check.
+
+Two more things fixed by looking rather than reasoning: `Label` sets
+`align-items: center`, so a column inside it is centred — the card's price sat
+169px from its own left edge until it got `items-start`. And the condition and
+storage chips were a content-width `flex-wrap`, giving every chip a different
+size and a ragged last row; they are an equal-column grid now.
+
+## [2026-08-03] decision | the PDP sibling track, and what a sibling is
+
+**Siblings are not cousins**, and the distinction is what keeps this from
+duplicating the variant selector. A sibling matches on ALL THREE of condition,
+storage and colour — the same acceptable 256GB Blue Titanium unit, twice, at
+different prices. A cousin is the blue one when you are looking at the red, and
+cousins are the variant selector's job. So the track replaced the PRICE STACK
+and nothing else; condition, storage and colour chips all stay.
+
+I had this wrong first, building a track over every offer of the product, which
+would have restated the whole selector inside itself.
+
+**The card leads with price, then names only the DIFFERENCE.** Siblings share a
+configuration, so what is in the box is the answer to "why does this one cost
+more". Both units of the real pair carry a Cable; one adds a Brick, and that
+Brick is the entire KES 4,900 gap. Listing shared items would bury it.
+
+**Segmented by destination**, because the other reason for a gap is that the
+cheaper twin is a preorder — 4 of the 10 sibling groups in the catalogue span
+offer types. Header names the current group, indicator seams at the boundary,
+each card repeats it for anyone who deep-linked mid-track.
+
+**The visible unit is the selected unit**, synced both ways on the sku. Paging
+without selecting left the buy box quoting a unit the shopper had scrolled past.
+
+**Cards select; they do not add.** One Add or Remove, in the buy box, which
+already speaks per offer type.
+
+**No new query.** `get_pdp_data` already returns every variant with every offer
+across all four types, and `bagContentsStore` already carries bag membership.
+The widen-and-compose plan recorded earlier is withdrawn — it would have added a
+second query returning a subset of what the page already had.
+
 ## [2026-08-03] gotcha | MCP apply_migration diverges the migration ledger
 
 Two things went wrong on the sibling migrations and only one of them is
@@ -800,11 +1029,6 @@ populating `store_config` default rows prior to `supabase/seed.sql` running
 without a corresponding `TRUNCATE` for `store_config`. Documented detailed root
 cause and resolution pathways in `.gossip/SEED_RESET_AUDIT.md`. Per user
 request, no code/seed modifications were made.
-
-## See also
-
-- [index.md](index.md) - Sitemap catalog of all wiki pages.
-- [roadmap.md](roadmap.md) - Administrative overhaul roadmap.
 
 ## [2026-07-23] audit | PayPal callback redirect bug + popup non-closure
 

@@ -40,7 +40,7 @@ export function Swatch({
         className,
       )}
     >
-      <Radio value={value} disabled={disabled} className='sr-only' />
+      <Radio value={value} disabled={disabled} visuallyHidden />
       <span
         className={cn(
           "flex size-full items-center justify-center rounded-full border shadow-xs",

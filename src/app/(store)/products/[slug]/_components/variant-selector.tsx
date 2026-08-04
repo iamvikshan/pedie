@@ -2,13 +2,16 @@
 
 import { Swatch } from "@/app/(store)/_components/swatch"
 import { formatPrice } from "@/lib/format"
-import { Badge } from "@/components/ui/badge"
 import { Label } from "@/components/ui/label"
 import { Radio, RadioGroup } from "@/components/ui/radio-group"
 import { activeOfferSchema, siblingVariantSchema } from "@schemas/offers"
+import { OfferStack } from "./offer-stack"
+import { resolveOffer } from "./resolve-offer"
 import React, { useCallback, useMemo } from "react"
 import type { z } from "@schemas/supazod"
 import { cn } from "@utils/cn"
+
+type PdpOffer = z.infer<typeof activeOfferSchema>
 
 type VariantSelectorProps = {
   siblings: z.infer<typeof siblingVariantSchema>[]
@@ -49,25 +52,52 @@ function useVariantSelection({
   const siblingBySlug = siblings.find(s => s.slug === currentSlug)
   const currentSibling = siblingBySelectedOffer ?? siblingBySlug ?? siblings[0]
 
+  /**
+   * The whole grade ladder, and each chip carrying THE OFFER IT LANDS ON.
+   *
+   * A price taken from the cheapest of that grade ANYWHERE in the product lets
+   * a chip read "New from KES 89,999" while the New you would actually get from
+   * here costs something else — a number true of the catalogue and false of the
+   * tap. Resolving each chip through the same rule the click uses makes the two
+   * agree by construction.
+   */
   const uniqueConditions = useMemo(() => {
-    const map = new Map<string, (typeof offers)[number]>()
-    const cheapestFirst = [...offers].sort((a, b) => a.price - b.price)
-    for (const offer of cheapestFirst) {
-      if (!map.has(offer.condition)) {
-        map.set(offer.condition, offer)
-      }
-    }
-    return [...map.values()].sort(
-      (a, b) =>
-        (CONDITION_QUALITY_ORDER[a.condition] ?? 99) -
-        (CONDITION_QUALITY_ORDER[b.condition] ?? 99),
-    )
-  }, [offers])
+    const grades = [...new Set(offers.map(o => o.condition))]
+    return grades
+      .map(condition =>
+        resolveOffer<PdpOffer>(
+          offers,
+          {
+            condition,
+            storage: currentSibling?.storage,
+            color: currentSibling?.color,
+          },
+          "condition",
+        ),
+      )
+      .filter((o): o is PdpOffer => o !== undefined)
+      .sort(
+        (a, b) =>
+          (CONDITION_QUALITY_ORDER[a.condition] ?? 99) -
+          (CONDITION_QUALITY_ORDER[b.condition] ?? 99),
+      )
+  }, [offers, currentSibling?.storage, currentSibling?.color])
 
+  /**
+   * FROM THE OFFERS, not from the variants. `get_pdp_data` returns every active
+   * variant including ones with no active offer, so deriving these from
+   * `siblings` could render a storage nothing is actually sold in — and that
+   * chip would be inert, which is the whole failure `resolveOffer` exists to
+   * make impossible. The guarantee only holds while every chip comes from the
+   * same list the resolver searches.
+   *
+   * No variant in the catalogue is offer-less today, so this changes nothing
+   * now; it stops the guarantee from being one deactivated offer away from
+   * false.
+   */
   const storages = useMemo(
-    () =>
-      [...new Set(siblings.map(s => s.storage).filter(Boolean))] as string[],
-    [siblings],
+    () => [...new Set(offers.map(o => o.storage).filter(Boolean))] as string[],
+    [offers],
   )
 
   const availableColors = useMemo(() => {
@@ -82,61 +112,57 @@ function useVariantSelection({
     return [...colorSet]
   }, [offers, selectedOffer?.condition, currentSibling?.storage])
 
-  const findMatchingOffer = useCallback(
-    (condition?: string, storage?: string, color?: string) => {
-      const byCondStorage = offers
-        .filter(o => !condition || o.condition === condition)
-        .filter(o => !storage || o.storage === storage)
-
-      if (color) {
-        const exact = byCondStorage.filter(o => o.color === color)
-        if (exact.length > 0) {
-          return exact.sort((a, b) => a.price - b.price)[0]
-        }
-      }
-
-      return byCondStorage.sort((a, b) => a.price - b.price)[0]
-    },
-    [offers],
-  )
-
+  // Every chip resolves through the tapped axis, so none can be inert. See
+  // `resolve-offer.ts` for why the tap wins and the order the rest yield in.
   const handleSelectCondition = useCallback(
     (condOffer: (typeof offers)[number]) => {
       if (disabled) return
-      const match = findMatchingOffer(
-        condOffer.condition,
-        currentSibling?.storage,
-        currentSibling?.color,
+      const match = resolveOffer<PdpOffer>(
+        offers,
+        {
+          condition: condOffer.condition,
+          storage: currentSibling?.storage,
+          color: currentSibling?.color,
+        },
+        "condition",
       )
       if (match) onSelectOffer(match)
     },
-    [disabled, currentSibling, findMatchingOffer, onSelectOffer],
+    [disabled, currentSibling, offers, onSelectOffer],
   )
 
   const handleSelectStorage = useCallback(
     (storage: string) => {
       if (disabled) return
-      const match = findMatchingOffer(
-        selectedOffer?.condition,
-        storage,
-        currentSibling?.color,
+      const match = resolveOffer<PdpOffer>(
+        offers,
+        {
+          condition: selectedOffer?.condition,
+          storage,
+          color: currentSibling?.color,
+        },
+        "storage",
       )
       if (match) onSelectOffer(match)
     },
-    [disabled, currentSibling, selectedOffer, findMatchingOffer, onSelectOffer],
+    [disabled, currentSibling, selectedOffer, offers, onSelectOffer],
   )
 
   const handleSelectColor = useCallback(
     (color: string) => {
       if (disabled) return
-      const match = findMatchingOffer(
-        selectedOffer?.condition,
-        currentSibling?.storage,
-        color,
+      const match = resolveOffer<PdpOffer>(
+        offers,
+        {
+          condition: selectedOffer?.condition,
+          storage: currentSibling?.storage,
+          color,
+        },
+        "color",
       )
       if (match) onSelectOffer(match)
     },
-    [disabled, currentSibling, selectedOffer, findMatchingOffer, onSelectOffer],
+    [disabled, currentSibling, selectedOffer, offers, onSelectOffer],
   )
 
   const variantOffers = useMemo(() => {
@@ -150,17 +176,6 @@ function useVariantSelection({
       .filter(o => o.condition === selectedOffer.condition)
       .sort((a, b) => a.price - b.price)
   }, [variantOffers, selectedOffer])
-
-  const handleStackOfferValueChange = useCallback(
-    (val: unknown) => {
-      if (typeof val !== "string") return
-      const match = offers.find(o => o.sku === val)
-      if (match && !disabled) {
-        onSelectOffer(match)
-      }
-    },
-    [disabled, offers, onSelectOffer],
-  )
 
   const handleConditionValueChange = useCallback(
     (val: unknown) => {
@@ -192,7 +207,6 @@ function useVariantSelection({
     storages,
     availableColors,
     matchingOffersForCondition,
-    handleStackOfferValueChange,
     handleConditionValueChange,
     handleStorageValueChange,
     handleColorValueChange,
@@ -200,14 +214,13 @@ function useVariantSelection({
 }
 
 export default function VariantSelector(props: VariantSelectorProps) {
-  const { siblings, selectedOffer, disabled = false } = props
+  const { siblings, selectedOffer, onSelectOffer, disabled = false } = props
   const {
     currentSibling,
     uniqueConditions,
     storages,
     availableColors,
     matchingOffersForCondition,
-    handleStackOfferValueChange,
     handleConditionValueChange,
     handleStorageValueChange,
     handleColorValueChange,
@@ -228,10 +241,14 @@ export default function VariantSelector(props: VariantSelectorProps) {
               {selectedOffer?.condition.replace(/_/g, " ")}
             </span>
           </legend>
+          {/* A GRID, not a wrap. Content-width chips in a flex-wrap gave every
+              chip a different width and left a ragged last row, so the set read
+              as debris rather than a scale. Equal columns also keep the two
+              lines inside each chip aligned with its neighbours'. */}
           <RadioGroup
             value={selectedOffer?.condition}
             onValueChange={handleConditionValueChange}
-            className='flex flex-row flex-wrap gap-2.5'
+            className='grid grid-cols-2 gap-2.5 sm:grid-cols-3'
           >
             {uniqueConditions.map(offer => {
               return (
@@ -260,7 +277,7 @@ export default function VariantSelector(props: VariantSelectorProps) {
           <RadioGroup
             value={currentSibling?.storage}
             onValueChange={handleStorageValueChange}
-            className='flex flex-row flex-wrap gap-2.5'
+            className='grid grid-cols-2 gap-2.5 sm:grid-cols-3'
           >
             {storages.map(storage => {
               return (
@@ -311,122 +328,16 @@ export default function VariantSelector(props: VariantSelectorProps) {
         </fieldset>
       )}
 
-      {/* 4. Price stack — individual offers at the selected condition */}
-      {matchingOffersForCondition.length > 1 && (
-        <PriceStackList
-          offers={matchingOffersForCondition}
-          selectedSku={selectedOffer?.sku}
-          condition={selectedOffer?.condition}
-          disabled={disabled}
-          onValueChange={handleStackOfferValueChange}
-        />
-      )}
-    </div>
-  )
-}
-
-type PriceStackListProps = {
-  offers: z.infer<typeof activeOfferSchema>[]
-  selectedSku?: string | undefined
-  condition?: string | undefined
-  disabled: boolean
-  onValueChange: (value: unknown) => void
-}
-
-function PriceStackList({
-  offers,
-  selectedSku,
-  condition,
-  disabled,
-  onValueChange,
-}: PriceStackListProps) {
-  return (
-    <div className='flex flex-col gap-3 mt-4 pt-4 border-t border-border/30'>
-      <div className='flex flex-col gap-1'>
-        <h4 className='text-sm font-bold text-foreground uppercase tracking-wider'>
-          Available {condition?.replace(/_/g, " ")} Devices
-        </h4>
-        <p className='text-xs text-muted-foreground'>
-          Why different prices? Each device is unique.
-        </p>
-      </div>
-      {/* Controlled by the selected SKU, so a swipe/click cannot desync the
-          painted state from the selected offer. `flex-row` is not wanted here —
-          the coss RadioGroup base is already flex-col, which is the stack. */}
-      <RadioGroup
-        value={selectedSku ?? null}
-        onValueChange={onValueChange}
-        aria-label={`Available ${condition?.replace(/_/g, " ") ?? ""} devices`}
-        className='flex flex-col gap-2.5'
-      >
-        {offers.map((offer, idx) => {
-          const isCheapest = idx === 0
-          const discountText = offer.discount_badge
-          const cosmetic = offer.metadata?.cosmetic_notes
-          const battery = offer.battery_health
-          const includesStr = offer.includes.join(", ")
-
-          return (
-            // A Label wrapping a visually-hidden Radio — the same composition
-            // the condition and storage cards above use. It must NOT be a
-            // Button: `buttonVariants` carries a responsive height pair
-            // (`h-9 sm:h-8`), and tailwind-merge does not resolve a responsive
-            // variant against a base one, so a local `h-auto` is dead from
-            // 640px up and every one of these multi-line cards collapsed to
-            // 32px and clipped its price row.
-            <Label
-              key={offer.sku}
-              className={cn(
-                "group relative flex cursor-pointer flex-col items-start justify-start gap-0 rounded-2xl border-2 p-4 text-left transition-all duration-200 active:scale-[0.99]",
-                "border-border bg-muted/30 hover:border-foreground/30 hover:bg-card",
-                "has-data-checked:border-primary has-data-checked:bg-primary/5 has-data-checked:shadow-xs",
-              )}
-            >
-              <Radio
-                value={offer.sku}
-                disabled={disabled}
-                className='sr-only'
-              />
-              <div className='flex items-center justify-between w-full'>
-                <span className='font-mono font-black text-foreground'>
-                  {formatPrice(offer.price)}
-                </span>
-                {isCheapest && (
-                  <Badge
-                    variant='success'
-                    size='sm'
-                    className='rounded-full uppercase tracking-wider'
-                  >
-                    Best Price
-                  </Badge>
-                )}
-                {!isCheapest && discountText && (
-                  <Badge
-                    variant='destructive'
-                    className='font-bold uppercase tracking-wider text-[10px]'
-                  >
-                    {discountText}
-                  </Badge>
-                )}
-              </div>
-
-              <div className='mt-2 flex flex-wrap gap-2 text-xs font-semibold text-muted-foreground'>
-                {battery && <span>Battery: {battery}%</span>}
-                {battery && cosmetic && <span>|</span>}
-                {cosmetic && (
-                  <span className='truncate max-w-[200px]'>{cosmetic}</span>
-                )}
-              </div>
-
-              {includesStr && (
-                <span className='text-[11px] text-muted-foreground mt-1 leading-none'>
-                  Includes: {includesStr}
-                </span>
-              )}
-            </Label>
-          )
-        })}
-      </RadioGroup>
+      {/* 4. Siblings — the other units of this EXACT configuration. Same
+             condition, storage and color, so price and the reason for it are
+             all that separate them. Clicking one points the page at it and
+             nothing more; the buy box above is where it is bought. */}
+      <OfferStack
+        siblings={matchingOffersForCondition}
+        selectedOffer={selectedOffer}
+        onSelectOffer={onSelectOffer}
+        disabled={disabled}
+      />
     </div>
   )
 }
@@ -450,7 +361,7 @@ function StorageButton({ storage, disabled }: StorageButtonProps) {
         "data-disabled:cursor-not-allowed data-disabled:opacity-64",
       )}
     >
-      <Radio value={storage} disabled={disabled} className='sr-only' />
+      <Radio value={storage} disabled={disabled} visuallyHidden />
       {storage}
     </Label>
   )
@@ -493,7 +404,7 @@ function ConditionButton({ offer, disabled }: ConditionButtonProps) {
         "data-disabled:cursor-not-allowed data-disabled:opacity-64",
       )}
     >
-      <Radio value={offer.condition} disabled={disabled} className='sr-only' />
+      <Radio value={offer.condition} disabled={disabled} visuallyHidden />
       <span className='text-sm font-semibold capitalize text-foreground group-has-data-checked:text-primary'>
         {offer.condition.replace(/_/g, " ")}
       </span>

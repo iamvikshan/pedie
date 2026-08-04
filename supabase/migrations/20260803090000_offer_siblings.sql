@@ -14,13 +14,10 @@
 -- shopper never asked for. Affiliate and offsite offers are not bagable at all,
 -- which their NULL `cta` already says.
 --
--- The consequence, deliberately accepted: a surface that must show the WHOLE
--- product across bag types — a product page listing in-stock and preorder
--- together — cannot use this as-is. The fix when that surface exists is to
--- widen this to the full group and have `get_bag_siblings` filter to its own
--- bag type, keeping one query and one ranking. Splitting into two functions
--- would duplicate the ranking, and filtering client-side would ship the drawer
--- rows it must throw away.
+-- This serves the BAG, and only the bag. A product page needs the whole product
+-- across bag types and already has it: `get_pdp_data` returns every variant
+-- with every offer, all four types. Widening this to match would add a second
+-- query returning strictly less than that page already holds.
 --
 -- Bag membership is RETURNED, not filtered. `order_item_id` is the caller's own
 -- line for that offer, or NULL. Hiding owned units means a surface that wants to

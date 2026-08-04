@@ -13,12 +13,16 @@ type CarouselIndicatorProps = {
   /** `contrast` inverts to white for use over imagery. */
   tone?: "default" | "contrast"
   /**
-   * Index where a second segment begins, for a track carrying two kinds of
-   * item. Dots from here on read as a separate group: they take the muted fill
-   * and the seam gets a wider gap, so the split is visible in the control row
-   * whichever item is showing.
+   * Indices where a new segment begins, for a track carrying more than one kind
+   * of item. Each gets a wider gap and everything from the FIRST seam on takes
+   * the outlined fill, so the split is visible in the control row whichever
+   * item is showing.
+   *
+   * A bag stack has one seam, owned to available. A product page has one per
+   * destination — in stock, preorder, sold elsewhere — because a shopper has to
+   * see which group they are in before they act on a card.
    */
-  seamAt?: number
+  seams?: readonly number[]
   /** Accessible name for a dot. Defaults to "Go to slide N". */
   dotLabel?: (index: number) => string
   className?: string
@@ -40,7 +44,7 @@ export function CarouselIndicator({
   onSelect,
   label = "Slides",
   tone = "default",
-  seamAt,
+  seams,
   dotLabel,
   className,
 }: CarouselIndicatorProps) {
@@ -64,8 +68,10 @@ export function CarouselIndicator({
           index={i}
           isActive={i === activeIndex}
           tone={tone}
-          isBeyondSeam={seamAt !== undefined && i >= seamAt}
-          isSeam={i === seamAt}
+          isBeyondSeam={
+            seams !== undefined && seams.length > 0 && i >= (seams[0] ?? 0)
+          }
+          isSeam={seams?.includes(i) ?? false}
           {...(dotLabel ? { label: dotLabel(i) } : {})}
           {...(onSelect ? { onSelect } : {})}
         />

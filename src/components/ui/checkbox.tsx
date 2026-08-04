@@ -4,10 +4,41 @@ import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox"
 import type React from "react"
 import { cn } from "@utils/cn"
 
+/**
+ * pedie: `visuallyHidden` — RE-APPLY AFTER ANY `shadcn add @coss/checkbox`.
+ * Mirrors the same prop on `Radio`; see openwiki/architecture/shadcn-migration.md
+ * §`sr-only` cannot hide a control that sizes itself.
+ *
+ * It REPLACES the visible geometry instead of layering over it, which is the
+ * only thing that works: `sr-only` ties with this root's own `relative` +
+ * `size-4.5` on specificity, so Tailwind's emission order decides and the root
+ * wins. The control keeps `position: relative` at 18px and stays in flow,
+ * invisible but eating its parent's layout.
+ *
+ * Card-shaped checkboxes — an offer card whose whole surface is the control —
+ * draw their checked state with `:has(...[data-checked])` on the wrapping
+ * Label, so the box itself must be reachable and announced but never seen.
+ */
 export function Checkbox({
   className,
+  visuallyHidden = false,
   ...props
-}: CheckboxPrimitive.Root.Props): React.ReactElement {
+}: CheckboxPrimitive.Root.Props & {
+  visuallyHidden?: boolean
+}): React.ReactElement {
+  if (visuallyHidden) {
+    return (
+      <CheckboxPrimitive.Root
+        className={cn(
+          "absolute size-px overflow-hidden whitespace-nowrap border-0 p-0 [clip-path:inset(50%)]",
+          className,
+        )}
+        data-slot='checkbox'
+        {...props}
+      />
+    )
+  }
+
   return (
     <CheckboxPrimitive.Root
       className={cn(

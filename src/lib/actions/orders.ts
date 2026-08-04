@@ -88,7 +88,7 @@ export async function addOrderItem(
       return { success: false, error: "Failed to add item to bag." }
     }
 
-    revalidatePath("/", "layout")
+    // No `revalidatePath` here — see the note on `removeOrderItem`.
     return { success: true }
   } catch (error) {
     console.error("Unexpected error in addOrderItem Server Action:", error)
@@ -151,7 +151,24 @@ export async function removeOrderItem(
       return { success: false, error: "Failed to remove item from bag." }
     }
 
-    revalidatePath("/", "layout")
+    /**
+     * NO `revalidatePath("/", "layout")` HERE.
+     *
+     * That call purges the cache for EVERY route under the root layout — the
+     * whole catalogue and every PDP — because one shopper put one unit in one
+     * bag. Those pages are cached precisely because they are the same for
+     * everyone and expensive to build; a bag mutation is the one event that
+     * tells you nothing about them.
+     *
+     * What actually has to change is this shopper's own tree: the header count,
+     * the drawer, and the offer→item map, all read in the store layout. The bag
+     * is read per session from cookies, so it is dynamic and was never in the
+     * cache this purged. Callers do `router.refresh()`, which re-renders that
+     * tree and leaves everyone else's cache alone.
+     *
+     * This is a caching decision, NOT a scroll fix: measured from the PDP buy
+     * box, revalidating here moves the page zero pixels either way.
+     */
     return { success: true }
   } catch (error) {
     console.error("Unexpected error in removeOrderItem Server Action:", error)
