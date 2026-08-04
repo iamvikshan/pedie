@@ -1,6 +1,6 @@
 # Pedie — Master Execution Roadmap
 
-**Last Updated:** 2026-07-31  
+**Last Updated:** 2026-08-04  
 **Version line:** `v0.0.0-alpha.x` → `v0.0.1-beta.0` → `v0.0.1` (no `v1.0.0`
 planned) · **Shipped:** alpha.1, alpha.2 · **Active Priority 0:**
 **`v0.0.0-alpha.3` — Admin Back Office.**
@@ -82,7 +82,7 @@ the data boundary; **co-located tests**.
       emoji, silent catches, DB-shaped UI enums, client-side money math.
       `scripts/guards.ts` covers the three needing more than one file: colocated
       tests, `.rpc()` outside Effect, and `RAISE LOG` before `RAISE EXCEPTION`
-      in `SECURITY DEFINER` bodies. 192 pre-existing violations are frozen in
+      in `SECURITY DEFINER` bodies. Pre-existing violations are frozen in
       `scripts/guards.baseline.json`; guards fail only on **new** debt. The Code
       Health workflow runs every gate, annotates findings on the offending line,
       and posts one self-updating PR comment; `release.yml` calls it so a

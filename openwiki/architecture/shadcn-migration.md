@@ -103,12 +103,14 @@ This is the rule; everything below follows from it.
   shopper is **comparing**, and sequential is the weakest way to compare — it
   forces them to remember the previous item.
 
-So: carousel everywhere, and the desktop PDP earns a **popover** because that is
-where comparison happens and where there is room for it. Mobile PDP gets a
-**drawer**, not a popover: on a small screen a popover is just a worse dialog,
-and a shopper who has to remember the last card to compare is being asked to
-think, which is the thing we refuse to make them do. The breakpoint is the
-existing `max-md` (768), already used by `bag-drawer.tsx`.
+So the bag gets a **carousel** and the PDP does **not**. The PDP's siblings are
+a vertical stack that opens into a paginated accordion, in place: a carousel
+shows one card, and one card cannot be compared with another.
+
+An earlier reading of this same rule sent the PDP to a **popover** on desktop
+and a **drawer** on mobile. That was wrong for a reason worth keeping — both
+take the shopper off the page they were reading, at the exact moment they are
+deciding. Comparison needs room, not a new surface.
 
 ### The bag picker is one segmented track (locked 2026-08-03)
 
