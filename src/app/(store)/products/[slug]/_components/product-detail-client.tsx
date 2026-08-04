@@ -9,6 +9,7 @@ import type { z } from "@schemas/supazod"
 import type { getStorefrontPDP } from "@data/offers"
 import { activeOfferSchema, siblingVariantSchema } from "@schemas/offers"
 
+import { ErrorBoundary } from "@components/particles/error-boundary"
 import { ImageGallery } from "@/app/(store)/products/[slug]/_components/image-gallery"
 import { OfferMetadata } from "@/app/(store)/products/[slug]/_components/offer-metadata"
 import VariantSelector from "@/app/(store)/products/[slug]/_components/variant-selector"
@@ -241,17 +242,27 @@ export default function ProductDetailClient({
             </div>
           )}
 
-          <VariantSelector
-            siblings={siblings}
-            currentSlug={product.product_slug}
-            offers={offers}
-            productName={`${product.brand_name} ${product.product_name}`}
-            selectedOffer={selectedOffer}
-            onSelectOffer={setSelectedOffer}
-          />
+          {/* THE CONFIGURATOR IS THE MOST MOVEABLE PART OF THIS PAGE — every
+              chip and every sibling swaps the offer under it — so it is the
+              likeliest to throw, and it was unguarded. Without a boundary React
+              unmounts the whole tree and the sticky CTA, being a portal on
+              `document.body`, keeps painting over a blank page. `resetKey`
+              clears a caught error when the shopper moves to another offer,
+              rather than leaving the region dead for the session. */}
+          <ErrorBoundary label='pdp:configurator' resetKey={selectedOffer?.sku}>
+            <VariantSelector
+              siblings={siblings}
+              currentSlug={product.product_slug}
+              offers={offers}
+              selectedOffer={selectedOffer}
+              onSelectOffer={setSelectedOffer}
+            />
+          </ErrorBoundary>
 
           {selectedOffer && (
-            <OfferMetadata metadata={selectedOffer.metadata ?? null} />
+            <ErrorBoundary label='pdp:metadata' resetKey={selectedOffer.sku}>
+              <OfferMetadata metadata={selectedOffer.metadata ?? null} />
+            </ErrorBoundary>
           )}
         </div>
       </div>

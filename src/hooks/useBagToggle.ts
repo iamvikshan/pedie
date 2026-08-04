@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useTransition } from "react"
+import { useRouter } from "next/navigation"
 import { addOrderItem, removeOrderItem } from "@lib/actions/orders"
 import { useBagContentsStore } from "@/store/bagContentsStore"
 import { useToastStore } from "@/store/toastStore"
@@ -33,6 +34,7 @@ type BagToggle = {
  */
 export function useBagToggle(offerId: string, productName: string): BagToggle {
   const [isPending, startTransition] = useTransition()
+  const router = useRouter()
   const addToast = useToastStore(s => s.addToast)
   const orderItemId = useBagContentsStore(s => s.offerToItem[offerId])
 
@@ -46,6 +48,10 @@ export function useBagToggle(offerId: string, productName: string): BagToggle {
           : await removeOrderItem(orderItemId)
 
       if (res.success) {
+        // The action deliberately does not revalidate, so refreshing this tree
+        // is the caller's job: the header count, the drawer and the offer→item
+        // map all live in the store layout above us. Measured jump-free.
+        router.refresh()
         addToast({
           title:
             orderItemId === undefined ? "Added to bag" : "Removed from bag",
@@ -64,7 +70,7 @@ export function useBagToggle(offerId: string, productName: string): BagToggle {
         type: "error",
       })
     })
-  }, [offerId, orderItemId, productName, addToast])
+  }, [offerId, orderItemId, productName, addToast, router])
 
   return {
     inBag: orderItemId !== undefined,

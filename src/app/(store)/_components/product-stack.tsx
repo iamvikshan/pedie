@@ -12,6 +12,7 @@ import {
 } from "@components/particles/carousel"
 import { CarouselIndicator } from "@components/particles/carousel-indicator"
 import { addOrderItem } from "@lib/actions/orders"
+import { useRouter } from "next/navigation"
 import type { OfferSibling } from "@schemas/offers"
 import { useToastStore } from "@/store/toastStore"
 import { AvailableUnit } from "./available-unit"
@@ -214,6 +215,7 @@ function dotLabelFor(ownedCount: number, availableCount: number) {
  */
 function useAddUnit(productName: string) {
   const [isAdding, startAdding] = useTransition()
+  const router = useRouter()
   const addToast = useToastStore(s => s.addToast)
 
   const add = useCallback(
@@ -221,6 +223,9 @@ function useAddUnit(productName: string) {
       startAdding(async () => {
         const res = await addOrderItem(offerId)
         if (res.success) {
+          // The unit has to appear in this very drawer, and the action no
+          // longer revalidates on the caller's behalf.
+          router.refresh()
           addToast({
             title: "Unit added",
             description: `Another ${productName} was added to your bag.`,
@@ -235,7 +240,7 @@ function useAddUnit(productName: string) {
         }
       })
     },
-    [productName, addToast],
+    [productName, addToast, router],
   )
 
   return { isAdding, add }

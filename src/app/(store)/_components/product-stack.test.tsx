@@ -1,9 +1,19 @@
 import { beforeAll, describe, expect, mock, test } from "bun:test"
-import { fireEvent, mockNextImage, render, screen, waitFor } from "@tests/utils"
+import {
+  fireEvent,
+  mockNextImage,
+  mockNextNavigation,
+  render,
+  screen,
+  waitFor,
+} from "@tests/utils"
 import type { OfferSibling } from "@schemas/offers"
 import type { BagItemRow } from "./bag-drawer"
 
 mockNextImage()
+// Adding a unit refreshes this tree itself now, because the action stopped
+// revalidating the whole app on every caller's behalf.
+mockNextNavigation()
 
 const addOrderItem = mock((_offerId: string) =>
   Promise.resolve({ success: true as const }),

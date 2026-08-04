@@ -9,6 +9,7 @@ import Link from "next/link"
 import { cn } from "@utils/cn"
 import { IconLoader2, IconChevronDown } from "@tabler/icons-react"
 import { removeOrderItem } from "@lib/actions/orders"
+import { useRouter } from "next/navigation"
 import { useOptimistic, useTransition, useCallback, useState } from "react"
 import type { ActiveBag } from "@data/orders"
 import type { BagItemRow } from "./bag-drawer"
@@ -53,6 +54,7 @@ export function BagSection({
   defaultExpanded = true,
 }: BagSectionProps) {
   const [isPending, startTransition] = useTransition()
+  const router = useRouter()
   const [expanded, setExpanded] = useState(defaultExpanded)
   const toggleExpanded = useCallback(() => {
     setExpanded(prev => !prev)
@@ -70,10 +72,17 @@ export function BagSection({
       startTransition(async () => {
         setOptimisticItems(orderItemId)
         const res = await removeOrderItem(orderItemId)
-        if (!res.success) console.error("Failed to remove item:", res)
+        if (!res.success) {
+          console.error("Failed to remove item:", res)
+          return
+        }
+        // The optimistic update only hides the row. The header count and the
+        // totals are server-rendered a level up, and the action leaves the
+        // refresh to its caller, so without this they keep quoting a stale bag.
+        router.refresh()
       })
     },
-    [setOptimisticItems],
+    [setOptimisticItems, router],
   )
 
   // Only a bag still open for shopping takes additions. `get_or_create_bag`

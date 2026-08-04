@@ -5,7 +5,7 @@ import { formatPrice } from "@/lib/format"
 import { Label } from "@/components/ui/label"
 import { Radio, RadioGroup } from "@/components/ui/radio-group"
 import { activeOfferSchema, siblingVariantSchema } from "@schemas/offers"
-import { OfferTrack } from "./offer-track"
+import { OfferStack } from "./offer-stack"
 import React, { useCallback, useMemo } from "react"
 import type { z } from "@schemas/supazod"
 import { cn } from "@utils/cn"
@@ -14,8 +14,6 @@ type VariantSelectorProps = {
   siblings: z.infer<typeof siblingVariantSchema>[]
   currentSlug: string
   offers: z.infer<typeof activeOfferSchema>[]
-  /** Passed through to the sibling track, where it only ever reaches a toast. */
-  productName: string
   selectedOffer: z.infer<typeof activeOfferSchema> | undefined
   onSelectOffer: (offer: z.infer<typeof activeOfferSchema>) => void
   disabled?: boolean
@@ -190,13 +188,7 @@ function useVariantSelection({
 }
 
 export default function VariantSelector(props: VariantSelectorProps) {
-  const {
-    siblings,
-    productName,
-    selectedOffer,
-    onSelectOffer,
-    disabled = false,
-  } = props
+  const { siblings, selectedOffer, onSelectOffer, disabled = false } = props
   const {
     currentSibling,
     uniqueConditions,
@@ -312,11 +304,10 @@ export default function VariantSelector(props: VariantSelectorProps) {
 
       {/* 4. Siblings — the other units of this EXACT configuration. Same
              condition, storage and color, so price and the reason for it are
-             all that separate them, and the reason is often the bag they land
-             in. Clicking one puts it in the bag and points the page at it. */}
-      <OfferTrack
+             all that separate them. Clicking one points the page at it and
+             nothing more; the buy box above is where it is bought. */}
+      <OfferStack
         siblings={matchingOffersForCondition}
-        productName={productName}
         selectedOffer={selectedOffer}
         onSelectOffer={onSelectOffer}
         disabled={disabled}

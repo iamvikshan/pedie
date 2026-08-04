@@ -11,7 +11,80 @@ tags: [log, audit, ingestion, maintenance]
 to the bottom. Post-task validation output (test counts, gate runs) belongs in
 `.gossip/*_REPORT.md`, not here. This log records decisions and edits.
 
-## [2026-08-04] decision | sibling cards are checkboxes, and the list expands in place
+## [2026-08-04] reversal | the sibling stack navigates, it does not shop
+
+**Supersedes the entry below in full.** That entry made sibling cards checkboxes
+that toggled bag membership. Every part of that was wrong, and the root cause is
+worth more than the symptom: the surface was built without checking what the
+database already decides.
+
+`get_pdp_data` emits exactly one `cta` per offer — `add_to_bag` for standard and
+preorder, `external` for an affiliate with a `source_url`, `whatsapp` otherwise
+— and `add-to-bag.tsx` has always rendered all four. The checkbox was a second
+CTA system beside the one Postgres ships, and it knew less.
+
+**Clicking a sibling now only focuses the PDP.** The always-visible CTA is the
+add/remove. A bagged unit gets a badge, display only, and keeps its place in
+price order — re-ranking per shopper would hide the cheapest below the fold.
+
+**The near-miss worth recording.** A reviewer proposed gating the card on "can
+this go in a bag". That would lock every affiliate and offsite unit, and since
+the card is how an offer is reached, they could never be sold — the DB assembles
+a WhatsApp link for exactly those. The correct answer was not a better filter
+but no filter: the front end does not decide what is actionable.
+
+**Dead guard removed.** `get_pdp_data` already filters
+`quantity > 0 OR offer_type <> 'standard'`, so a sold-out standard offer never
+reaches the PDP. The `soldOut`/`locked` branch, its badge, and its test were
+guarding a state that cannot occur.
+
+**Carousel gone, stack always.** One presentation at every count. The stack
+shows a REAL offer peeking beneath the focused one — that peek is the entry
+point, replacing a ghost "See all n" text button that nobody would read as an
+affordance. Opening swaps the trigger for "Showing all n" so the focused price
+is not printed twice on one screen.
+
+**Pagination is evened out.** `balancedPageSizes` caps at five, then spreads:
+seven reads 4 + 3, not 5 + 2, because a two-item second page reads as leftovers.
+No page-size control, on purpose. Client-side slicing of a set that already
+arrived whole; a round trip per page would query rows already in memory.
+
+**`Accordion` added** from `@coss`, vendored unpatched. It also makes the
+hand-rolled disclosures in `mobile-drawer` and the footer a one-pass migration —
+not taken in this slice.
+
+**`ErrorBoundary` moved to `particles`, overhauled, and pointed at the PDP.** It
+existed and was used on the homepage only, which is why a throw on the PDP left
+a blank `main` under a sticky bar that kept painting — the bar is a portal on
+`document.body`, so it survives the tree that died. It now takes `resetKeys`
+(the old one stayed broken for the session once it caught), announces itself as
+an alert, names the surface in its log line, and reuses `Empty` for the
+fallback.
+
+**`revalidatePath("/", "layout")` removed from add and remove.** It purged the
+cache for the whole catalogue and every PDP because one shopper bagged one unit.
+Callers now `router.refresh()`, which re-renders only their own tree. Verified:
+header count still updates, zero scroll movement.
+
+**TWO CORRECTIONS TO MY OWN MEASUREMENTS**, both the same mistake — treating an
+instrument artefact, or an untested hunch, as a finding.
+
+1. I reported the revalidation as the cause of the scroll-to-top, "measured at
+   773px". It was not. Playwright scrolls an off-screen element into view before
+   clicking it, and the locator had matched the off-screen card CTA rather than
+   the sticky one. Clicking only what is already in the viewport, the original
+   code moves the page zero pixels. The change stands on cache grounds; the
+   scroll claim was invented by the instrument.
+2. I then built the rows as hand-rolled `role="radio"` buttons to dodge Base
+   UI's hidden `<input>` at `position: fixed; top: 0`, on the theory that focus
+   landing there scrolls the page. Measured: picking a card 760px down moves the
+   viewport zero pixels. The rows are now `Label` + `visuallyHidden` `Radio`,
+   the pattern the swatches and chips already use.
+
+The rule both point at: click only what is already on screen, and measure the
+premise before designing around it.
+
+## [2026-08-04] superseded | sibling cards are checkboxes, and the list expands in place
 
 **Radios became checkboxes.** A radio said "pick this instead", which is only
 half of what the surface is for — a shopper who wants two units of the same

@@ -263,10 +263,18 @@ show the same picture: it grounds the card as a physical object rather than
 telling them apart. The moment a unit is photographed it becomes the
 differentiator, with no change to this component.
 
-**Inline at any size, and it EXPANDS IN PLACE past five.** The strip shows one
-card on mobile and two on desktop, so a set of seven costs six taps to cross —
-measured. Past `STRIP_LIMIT = 5` a "See all n" control swaps the carousel for a
-stacked list of the same cards, in the same place, and swaps back.
+**A STACK, AT EVERY COUNT — no carousel here.** One presentation always: a
+shopper who met a swipeable strip a moment ago and a stack now reads the
+difference as a bug or an experiment. A carousel also charges a tap per unit —
+seven cost six pages to cross, measured — for a set that fits happily in a
+column.
+
+The stack shows the focused offer with a REAL offer peeking beneath it, clipped
+so its price line is legible. That peek is the entry point: a physical "there is
+more under here" instead of a line of text asking to be trusted. Tapping it
+opens an accordion of the whole set; once open the trigger stands down to
+"Showing all n", because leaving the top card up printed the same price twice on
+one screen.
 
 Never a popover or a second drawer, at any count. The hook is not leaving the
 page you were reading: a shopper deciding between seven units of one
@@ -279,44 +287,60 @@ The legend is the buyer's —
 `2 similar offers · 256GB · Blue Titanium · Acceptable` — and the cards carry
 the rest.
 
-**The visible unit IS the selected unit**, synced both ways. Paging without
-selecting leaves the buy box quoting a unit the shopper is no longer looking at:
-"Preorder, deposit" on the card, "Add to bag, KES 84,399" underneath. Selecting
-without paging leaves the card they picked off screen.
+**Paginated, and the pages are evened out.** `balancedPageSizes` fixes the page
+count from a cap of five and then spreads the set across it, so seven reads 4 +
+3 rather than 5 + 2 — a two-item second page looks like leftovers, and the
+shopper concludes the good ones were on page one. It opens on the page holding
+the unit they are already looking at, not page one.
 
-**Each sync answers to ONE cause.** A sync keyed on "these two disagree" cannot
-tell which of them just moved and picks a winner arbitrarily — that shipped, and
-clicking a card fired `onSelectOffer` twice, once with the click and once with
-the stale index, so the selection snapped back. Now the scroll sync fires on the
-INDEX changing (guarded by a `lastIndex` ref) and the selection sync on the
-SELECTION changing. Neither runs on the other's cause, so neither can undo it.
-Removing either guard makes the stateful harness test loop until React gives up.
+There is no page-size control, deliberately. Every shopper gets the same shape,
+and one fewer thing can be set to something that looks broken.
 
-**Cards are CHECKBOXES, and a click does two things.** Clicking a card toggles
-that unit's place in the bag AND makes it the offer the page is about — one
-intent, because you can only bag what you are looking at, so focus follows the
-choice rather than competing with it. The buy box keeps its own control and
-shares the toggle through `useBagToggle`; written twice the two surfaces drift.
+The slicing is client-side and that is not the front end being clever: the whole
+sibling set arrives inside `get_pdp_data`, so a round trip per page would be a
+query for rows already in memory — the same mistake as the N round trips killed
+in the bag. Which offers exist, and their order, remain entirely the DB's.
 
-Two states, two visual channels, because they are different facts: FOCUSED (the
-unit the page is describing) is a ring, IN THE BAG is the border, the tint, and
-an "In your bag" pill.
+**THE STACK NEVER TOUCHES THE BAG.** Clicking a unit does exactly one thing: it
+makes that unit the offer the page is about. The buy box's always-visible CTA is
+where it is bought, and that CTA is `offer.cta`, resolved by Postgres per offer
+type. Two CTAs for one offer is one too many, and the second one was dumber.
 
-Radios were the earlier answer and were wrong. A shopper who wants two units
-should not have to open the bag between them, and a surface that silently kept
-only the last one would be lying about what they are buying.
+A pass that made these cards toggle bag membership was wrong three ways, and the
+reasons are worth keeping because each is a general trap:
 
-**PAGING NEVER MUTATES.** Swiping or stepping moves focus only. Were focus alone
-enough to toggle, a shopper browsing seven units would buy seven. This is the
-one invariant with a dedicated test, and that test also asserts focus DID move,
-so it cannot pass by the control doing nothing.
+1. It duplicated a decision the database already makes. `get_pdp_data` emits one
+   `cta` per offer — `add_to_bag` for standard and preorder, `external` for an
+   affiliate with a `source_url`, `whatsapp` otherwise. A hardcoded checkbox is
+   a second CTA system that knows less.
+2. It made the front end decide which offers were actionable. An affiliate or
+   offsite unit cannot enter a bag, so the obvious patch was to lock those cards
+   — which would make them unreachable, and an offer nobody can reach is an
+   offer nobody buys. They sell through a link the DB assembles.
+3. It put a mutation under every position in a list a shopper is browsing.
 
-The earlier objection — never put a spend under every thumb position in a
-scrolling row — was about an IRREVERSIBLE one. A checkbox undoes itself with the
-same tap, in the same place, with its state on screen throughout.
+**Rows are single-select**, because only one offer can be on display — a radio
+question, and answered with the house pattern: `Label` wrapping a
+`visuallyHidden` `Radio`, drawn through `:has()`, exactly as the colour swatches
+and condition chips do. The primitive supplies the roles, the keyboard arrows
+and the checked state; hand-rolling `role="radio"` on buttons re-implements all
+three worse.
 
-**A sold-out unit is inert unless it is already held.** Disabling it
-unconditionally would strand a shopper holding the last one.
+Base UI does put the real control at `position: fixed; top: 0; left: 0`, which
+looks like it should make the browser scroll to it on focus. Measured: picking a
+card 760px down the page moves the viewport zero pixels. Worth knowing so the
+next reader does not design around it, as one pass did.
+
+**A bagged unit gets a badge and nothing else.** Not a promotion to the top of
+the list: price order is the database's, and re-ranking per shopper would hide
+the cheapest below the fold and make the same list mean different things to
+different people. The bag holds the totals; the badge is only a reminder.
+
+**NOTHING IS EVER DISABLED HERE.** `get_pdp_data` already excludes inactive
+offers and sold-out standard ones (`quantity > 0 OR offer_type <> 'standard'`),
+so a card that reaches this component is one Postgres says exists. A sold-out
+branch in the browser was a second lock on a door the database already holds —
+dead code with a test for a state that cannot occur.
 
 **The PDP does not total.** It is the product DISPLAY page: it tells the tale of
 one offer, and the DB dictates that offer's price and CTA. Totals happen in the
@@ -404,13 +428,27 @@ one, with the header naming each ("2 in your bag · 3 more in stock" / "Preorder
 because it shows a deposit rather than a full price. Decide it when the surface
 is built.
 
-### No accordion for the stack
+### Accordion: no in the bag drawer, yes on the PDP
 
-The accordion expanded in flow inside a fixed-height drawer, pushed content down
-and painted over the subtotal. A fixed-height carousel removes that bug _class_
-rather than fixing an instance. Accordion is still needed for the footer's
-native `details` and for `filter-section`, which are genuine disclosures, but it
-is **off the critical path** for the carousel work.
+The distinction is the container, not the pattern.
+
+**No, in the BAG DRAWER.** An accordion expanding in flow inside a fixed-height
+drawer pushed content down and painted over the subtotal. A fixed-height
+carousel removes that bug _class_ rather than fixing an instance.
+
+**Yes, on the PDP**, where the page can grow. `@coss/accordion` (Base UI) now
+backs the sibling stack: the stack is its trigger and the paginated list its
+panel. Vendored unpatched, so no `pedie:` marker is needed — but that also means
+it must stay unpatched, and anything it cannot do belongs in the caller.
+
+Its own test pins only the contract callers depend on: `aria-expanded` on the
+trigger, the panel absent until opened, the panel labelled by its trigger, one
+item open at a time, and a disabled trigger staying shut.
+
+Adding it also makes the hand-rolled disclosures cheap to retire in one pass:
+`mobile-drawer`'s `CategoryAccordionItem` and the footer's mobile section are
+both `Button` + `useState`, and both trip `pedie/no-button-as-container`. Not
+done in this slice — the primitive landed here, the migration is its own.
 
 ### Autoplay is hero-only
 

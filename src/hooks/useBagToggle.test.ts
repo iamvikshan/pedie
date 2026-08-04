@@ -8,10 +8,20 @@ const removeOrderItem = mock((_orderItemId: string) =>
   Promise.resolve({ success: true as const }),
 )
 
+/**
+ * Held here rather than through `mockNextNavigation` so the refresh can be
+ * ASSERTED. It is load-bearing: the action does not revalidate, so a caller
+ * that forgets this leaves the header count and the drawer quoting a stale bag.
+ */
+const refresh = mock(() => {})
+
 beforeAll(async () => {
   await mock.module("@lib/actions/orders", () => ({
     addOrderItem,
     removeOrderItem,
+  }))
+  await mock.module("next/navigation", () => ({
+    useRouter: () => ({ refresh }),
   }))
 })
 
@@ -20,6 +30,7 @@ const { useBagContentsStore } = await import("@/store/bagContentsStore")
 const { useToastStore } = await import("@/store/toastStore")
 
 beforeEach(() => {
+  refresh.mockClear()
   addOrderItem.mockClear()
   removeOrderItem.mockClear()
   addOrderItem.mockImplementation(() => Promise.resolve({ success: true }))
@@ -76,6 +87,41 @@ describe("useBagToggle", () => {
     const { result } = renderHook(() => useBagToggle("ofr_1", "iPhone"))
     expect(result.current.inBag).toBe(false)
     expect(result.current.orderItemId).toBeUndefined()
+  })
+
+  /**
+   * The action deliberately does not call `revalidatePath("/", "layout")`,
+   * which would purge the cache for the whole catalogue because one shopper
+   * bagged one unit. Refreshing this tree is the caller's job, and skipping it
+   * leaves the header count and the drawer stale with nothing to notice.
+   */
+  test("refreshes the tree the bag is rendered in", async () => {
+    const { result } = renderHook(() => useBagToggle("ofr_1", "iPhone 15 Pro"))
+
+    act(() => {
+      result.current.toggle()
+    })
+
+    await waitFor(() => {
+      expect(refresh).toHaveBeenCalled()
+    })
+  })
+
+  /** Nothing changed server-side, so there is nothing to re-read. */
+  test("does not refresh when the mutation failed", async () => {
+    addOrderItem.mockImplementation(() =>
+      Promise.resolve({ success: false, error: "Out of stock" } as never),
+    )
+    const { result } = renderHook(() => useBagToggle("ofr_1", "iPhone 15 Pro"))
+
+    act(() => {
+      result.current.toggle()
+    })
+
+    await waitFor(() => {
+      expect(useToastStore.getState().toasts[0]?.type).toBe("error")
+    })
+    expect(refresh).not.toHaveBeenCalled()
   })
 
   test("confirms in the direction it acted", async () => {
