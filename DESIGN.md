@@ -291,10 +291,15 @@ The controls are placement-agnostic, because placement is what differs:
 | ------------------ | ------------------------------------------------------------------------------------------ | -------- |
 | Home hero          | glass pill (prev/next + indicator + play/pause) plus a prev/next pair floated at the edges | yes      |
 | Bag sibling picker | prev/next flanking the card, indicator below — both NON-overlay                            | no       |
-| PDP sibling picker | as the bag picker                                                                          | no       |
 
-Non-overlay in the pickers is a requirement, not a preference: an overlaid arrow
+Non-overlay in the picker is a requirement, not a preference: an overlaid arrow
 sits on top of the card's own content in a container that narrow.
+
+**The PDP sibling picker is NOT a carousel**, and the difference is the job. The
+bag's picker confirms a choice already made, so one unit at a time is enough.
+The PDP's picker is for comparing, and a carousel that shows one card cannot
+compare — it is a vertical stack that opens into an accordion. See
+`openwiki/architecture/shadcn-migration.md` §The PDP sibling stack.
 
 The glass pill is the hero's ARRANGEMENT of those controls. It is not a shared
 component, and `--color-glass` exists for it — floating chrome that content

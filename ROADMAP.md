@@ -51,24 +51,26 @@ the data boundary; **co-located tests**.
   write via the `set_order_status` RPC; **landed Refine** (core + supabase +
   nextjs-router + react-table + react-hook-form; `@ferdiunal/refine-shadcn`
   rejected, shadcn hand-written). IMEI-bound fulfilment deferred to Units.
-- [~] **UI migration to coss ui — RESTARTED, group-scoped** (branch
-  `feat/elpida-shadcn`). The first attempt was **reverted** (`f4aa202`): it
-  landed the primitives but not the compositions, and the failure mode was
-  always the same — a primitive used as something it is not, then fought with
-  `className`. `Radio` used as a card swallowed every child, so the PDP lost its
-  condition labels and per-condition prices; `Button` used as a card container
-  kept `whitespace-nowrap`, so the grouped bag row could not wrap and overflowed
-  the drawer. Reverting recovered craft rather than losing it: `a5273a4`'s own
-  `RadioGroupItem` had branched on `children`. Kept from the attempt: the
-  `get_or_create_bag` fix, the `@coss` registry wiring, and the particle
-  research. Now scoped into groups A–H — **A tokens** (one token set; three
-  palettes currently coexist and `border` has four definitions), **B icons**
-  (`@tabler/icons-react`), **C primitives** (each with a colocated test proving
-  caller children survive — the gate the first attempt lacked), **D particles**,
-  **E imposter sweep**, **F first-party particles** for the registry's gaps, **G
-  routes**, **H final**. Token decisions and the particle-to-surface map are
-  locked in `openwiki/architecture/shadcn-migration.md` §Corrected plan; token
-  contract in `DESIGN.md`.
+- [~] **UI migration to coss ui — A–D shipped, E–H open.** Groups **A** tokens,
+  **B** icons, **C** primitives, **D** particles are merged (`c3aadaa`);
+  remaining are **E** imposter sweep, **F** first-party particles, **G** routes,
+  **H** final. The first attempt was reverted (`f4aa202`) for one repeated
+  failure — a primitive used as something it is not, then fought with
+  `className` — which is now machine-checked rather than remembered. Detail,
+  token decisions and the particle-to-surface map live in
+  `openwiki/architecture/shadcn-migration.md`; the token contract in
+  `DESIGN.md`.
+  - [x] **Carousel architecture** — one scroll-snap track, two control
+        arrangements, `ControlIsland` for the hero (PR #158).
+  - [x] **Bag sibling picker** — one segmented track, owned then available,
+        capped at five with a pointer to the PDP past that (PR #159).
+  - [x] **PDP sibling stack** — deliberately not a carousel: a stack opening
+        into a paginated accordion, navigation only, never touching the bag (PR
+        #159).
+  - [x] **Configurator resolver** — the tapped axis wins and the others yield
+        colour → storage → condition, so no chip is ever inert (PR #159).
+  - [x] **`Accordion` adopted**, and every hand-rolled disclosure migrated onto
+        it: bag sections, mobile drawer categories, footer columns (PR #159).
 - [x] **Convention enforcement — SHIPPED** (branch `feat/elpida-shadcn`). The
       `AGENTS.md` laws are machine-checked rather than review-checked. Native
       oxlint carries the three-layer import map, the lucide ban, `banned-*`
@@ -89,17 +91,20 @@ the data boundary; **co-located tests**.
       repo-relative glob needs a leading `**/`), and `(`/`)` are glob
       metacharacters, so every route-group override in `.oxlintrc.jsonc` had
       been silently matching nothing.
-- [ ] **Pay down the surfaced debt** — 159 lint findings, all pre-existing and
-      now visible, and the list doubles as the migration worklist. 110 are
-      inline imposters caught by the new rules: 49 hand-rolled `animate-pulse`
-      skeletons, 19 stretched Buttons, 18 inline badges, 13 inline alerts, 11
-      Buttons stripped of their own shape (Group E clears these). The rest: 7
-      ad-hoc zod primitives, 6 PascalCase filenames, 5 silent catches, 3
-      DB-shaped UI enums, plus scattered type-safety findings. Baselined
-      separately in `scripts/guards.baseline.json`: 157 missing colocated tests,
-      7 unwrapped `.rpc()` fetchers, 34 unlogged `RAISE EXCEPTION`s (4 of which
-      are real, in the two kept bag migrations, and need a new forward migration
-      rather than an edit to history). Guards fail only on **new** debt.
+- [ ] **Pay down the surfaced debt** — the lint report IS the Group E worklist.
+      **87 findings today: 30 errors, 57 warnings** (was 159 when first
+      surfaced). The errors are concentrated in `api/` route handlers as
+      `no-unsafe-*` on untyped Supabase responses; the warnings are the inline
+      imposters the new rules catch — stretched Buttons, hand-rolled skeletons,
+      inline badges and alerts.
+
+      Baselined separately in `scripts/guards.baseline.json`: missing colocated
+          tests, unwrapped `.rpc()` fetchers, and 34 unlogged `RAISE EXCEPTION`s (4
+          of which are real, in the two kept bag migrations, and need a forward
+          migration rather than an edit to history). Guards fail only on **new**
+          debt, and the baseline currently lists more entries than a run reports —
+          deleted files and newly-tested ones — so it wants a prune.
+
 - [ ] **Units** — intake · IMEI/GSMA + quarantine · grading · inspection + wipe
       attestation · photography · per-unit ledger.
 - [ ] Products · Collections (catalog).
@@ -160,6 +165,20 @@ supazod-derivation, `offer_images` snapshot, logout endpoint, shell colocation.
   hand-written / banned-stub typed; the fix is supazod-deriving them (fold into
   the storefront rebuild). `(store)/orders/[id]` is legit guest order-tracking;
   the `_account/orders` duplicate is dead and gets cleaned with `_account`.
+- **The bag caps only the AVAILABLE tail.** A shopper holding twenty units of
+  one product still pages twenty times, because owned units are never cut and
+  nothing yet collapses them. Deliberate — hiding what someone is paying for is
+  worse than paging — but it is the next thing that surface will need.
+- **`revalidatePath("/", "layout")` survives in the checkout actions.** It was
+  removed from add/remove because it purged the whole catalogue for one bag
+  mutation; the same call still sits in `submitOrder` and friends, where it has
+  not been reviewed.
+- **`get_offer_siblings` has no colocated SQL test.** Its cap, its
+  owned-never-cut rule and its `more` pointer were verified by hand against eph;
+  nothing re-checks them on change.
+- **Change-history narrative still embedded in `shadcn-migration.md`** at
+  §Findings that cost real debugging and a few inline "an earlier pass…"
+  paragraphs. They belong in `log.md`. Audited and listed; not yet moved.
 
 ---
 

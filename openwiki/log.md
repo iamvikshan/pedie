@@ -11,273 +11,119 @@ tags: [log, audit, ingestion, maintenance]
 to the bottom. Post-task validation output (test counts, gate runs) belongs in
 `.gossip/*_REPORT.md`, not here. This log records decisions and edits.
 
+## [2026-08-04] docs | the spec stopped being a spec, and the log stopped being a log
+
+The complaint that prompted this: the docs had become "essays of changed
+decisions", with reasoning silently duplicated into this file and contradictions
+left behind by blind edits. Audited, and it was accurate.
+
+**Deleted §coss migration plan and §Full migration plan** from
+`shadcn-migration.md` — ~400 lines superseded for days by amendments already in
+the file, still sitting under headings that named themselves plans. Recoverable
+at `6c524f9~1`.
+
+**Fixed a live contradiction in two files.** The §Per consumer table and
+DESIGN.md's carousel table both described the PDP sibling picker as a carousel
+expanding into `popover ≥md / drawer` — a plan never built and since explicitly
+rejected. The code has been an accordion for two commits.
+
+**Compressed the first-attempt postmortem** in the spec to the rule it produced
+("primitives are final"), with the blow-by-blow left here under `[2026-07-31]`
+where it already was.
+
+**Removed a `## See also` block stranded at line 1187** of this file, between
+two dated entries — it broke the prepend-only contract this file's own TL;DR
+states, and pointed at a `roadmap.md` that does not exist.
+
+**Rewrote this day's own entries.** They ran to 268 lines and restated the
+spec's reasoning nearly verbatim. What follows is what a log owes a reader: what
+changed, and where the reasoning lives.
+
+**The rule going forward, which was already written and not followed:** design
+reasoning lives in the spec, edited inline so it always reads as the present
+tense; the fact that a decision CHANGED goes in `§Amendments`; and this file
+records what was read, what was edited, and what was learned doing it.
+
 ## [2026-08-04] decision | the bag caps at five and hands the rest to the PDP
 
-Closes the last non-trivial item on PR 159.
+The bag was becoming a product page in a column half the width — it painted one
+carousel item per unit with no limit. It now shows a handful and points at the
+PDP, which is the surface that exists for comparing.
 
-**The bag was trying to be a PDP.** It painted one carousel item per unit with
-no limit, so a twenty-unit product cost twenty pages in the narrowest surface in
-the store. By the time a shopper reaches the bag they have already compared;
-what the bag owes them is "you own this" and "you could also take that" — which
-is also Pedie's answer to the ordinary cart's quantity stepper, since no two
-units here are interchangeable.
+Shipped: `get_offer_siblings` takes `p_limit` (default 5) and returns
+`{ units, remaining, more }`; owned units are never cut; `more` is an identity
+(`product_slug` + `sku`), not a URL, because three clients route differently.
+Reasoning in `shadcn-migration.md` §The bag caps at five.
 
-**`get_offer_siblings` gained `p_limit` (default 5)** and now returns
-`{ units, remaining, more }` instead of a bare array. It had exactly one caller,
-`get_bag_siblings`, so the shape was free to change; the PDP reads
-`get_pdp_data` and is untouched.
+Also: the two per-bag-type disclosures became `Accordion`. The spec's "no
+accordion in the bag drawer" had been read wider than the bug it described —
+that bug was a disclosure per UNIT in a fixed-height track. Measured: the drawer
+body scrolls and the subtotal sits inside that scroller, so a SECTION expanding
+scrolls rather than covering it.
 
-**Owned units are never cut** — the cap spends itself on the available tail, so
-a group legitimately exceeds five when the shopper holds more. Hiding one would
-hide money they are about to pay.
+**Two bugs the verification caught before they shipped**, both worth recording
+because neither was visible without measuring:
 
-**`more` is an identity, not a URL** (`product_slug` + `sku`), because the
-storefront, the Flutter app and the WhatsApp flow route differently. It points
-at the first unit the cap dropped, so the destination is unseen and its CTA
-reads Add. Null when nothing was dropped.
+- The first applied migration dropped `order_item_id` from the payload. It had
+  been pulled into a column to partition on and never merged back, so every unit
+  would have read as available and offered the shopper things they already
+  owned. Found only because the check counted owned and available separately.
+- The pointer is a slide but not a unit, so the indicator announced its dot as
+  "available unit 4 of 3".
 
-**It quotes no count.** The bag's group spans the whole product while the PDP's
-stack is one exact configuration, so a number promised in the drawer is one the
-destination cannot honour.
+Two seeded bags remain on eph as fixtures: a six-unit and a two-unit preorder
+bag on `iphone-15-pro`.
 
-Measured on eph before writing any client code:
+## [2026-08-04] fix | no configurator chip is inert, and each quotes what it lands on
 
-- 5 units, 12 remaining, pointer to an unseen sku (no bag).
-- 6 owned against a cap of 5 → 6 units, 0 available, pointer. Owned intact.
-- 2 owned → 2 owned + 3 available = 5, remaining 12.
-- One distinct offer type throughout, and `more` never a unit already held.
+Reported on `?sku=sku-qsebdaa9`. Measured: **all five** condition chips were
+dead, not some — that product has one 512GB offer, so no other grade had a 512GB
+counterpart. The price was a second untruth, taken from the cheapest of that
+grade anywhere in the product, so the SELECTED chip read `from KES 77,599` while
+the unit selected cost `KES 84,499`.
 
-**A bug the measurement caught**: the first applied version dropped
-`order_item_id` from the payload entirely — I had pulled it into a column to
-partition on and never merged it back. Every unit would have read as available,
-offering the shopper things they already owned. Found because the verification
-query counted owned and available and got zero for both.
+The tapped axis now wins and the others yield colour → storage → condition.
+Reasoning and the shared-contract note for the Flutter and WhatsApp clients in
+`shadcn-migration.md` §No configurator chip is ever inert.
 
-**A second one, caught in the browser**: the pointer is a slide but not a unit,
-so the indicator announced the last dot as "available unit 4 of 3".
-
-**The two per-bag-type disclosures are now `Accordion`.** The spec's "no
-accordion in the bag drawer" was read wider than the bug it described: that bug
-was a disclosure per UNIT inside a fixed-height track. Measured, the drawer body
-is `min-h-0 flex-1 overflow-y-auto` with the subtotal inside that scroller, so a
-SECTION expanding scrolls rather than covering it. Verified in both viewports
-with subtotal, deposit and checkout all visible below the open panel.
-
-Two seeded bags remain on eph for this — a six-unit and a two-unit preorder bag
-on `iphone-15-pro` — left in place as fixtures.
-
-## [2026-08-04] fix | no configurator chip is inert, and each one quotes what it lands on
-
-Reported on `/products/iphone-15-pro?sku=sku-qsebdaa9`. Measured before touching
-anything: **all five condition chips were dead**, not some. That product has
-exactly one 512GB offer, so no other grade had a 512GB counterpart and the whole
-ladder was inert while looking fully alive.
-
-**The price was a second untruth**, and the worse one. It came from the cheapest
-offer of that grade anywhere in the product, ignoring the standing storage and
-colour — so the SELECTED chip read `Acceptable from KES 77,599` while the unit
-selected cost `KES 84,499`. A number true of the catalogue and false of the tap.
-
-**Neither hidden nor disabled.** Hiding empty grades loses the grading ladder,
-which is the store's argument, and makes chips appear and vanish as storage
-changes. Disabling leaves a rung that either keeps a misleading price or says
-only "no" — neither is actionable, and both are the page narrating a constraint
-it worked out itself.
-
-**The tapped axis wins; the others yield colour, then storage, then condition**
-— the order a shopper asks in. A chip exists only because an offer carries that
-value, so the last rung always lands and a dead end is structurally impossible.
-A property test asserts that across every value from every standing
-configuration.
-
-The consequence, recorded because it is a real behaviour change: tapping a
-storage this grade does not come in moves the grade. The alternative is the dead
-chip being removed, and the chips visibly move so the trade is legible.
-
-**The same bug was latent on the other two axes.** `findMatchingOffer` treated
-condition and storage as hard constraints and returned undefined when their
-intersection was empty; only colour yielded. Storage chips could go dead the
-moment the data reached that shape.
-
-The rule is a SHARED CONTRACT with the Flutter app and the WhatsApp flow, and is
-written down as one. It stays client-side only because it needs to know which
-control was tapped — a fact about a gesture, not about the goods.
-
-`variant-selector.tsx` had no test file and was a guard-baseline entry; the pure
-resolver now carries its own.
-
-## [2026-08-04] change | reviewer findings folded in, and every disclosure is an Accordion
-
-Closes the last review round on PR 159, leaving the bag's own n > 5 as the only
-non-trivial item outstanding.
-
-**The stack's page follows the selection when the set changes under it.**
-Picking a different condition or colour chip replaces `siblings` wholesale; open
-on page two, the new offer is usually index 0, so no row read as chosen while
-the buy box already showed it. `pageBounds` clamped, so nothing threw — the
-surface just disagreed with itself. Adjusted during render rather than in an
-effect, so there is no frame showing the wrong page and no second effect to
-fight the first. The test for it was vacuous on the first attempt (the
-replacement set was small enough that the clamp rescued it); it now uses a set
-where page two still exists, and removing the fix fails it.
-
-**The stack's trigger is named.** Closed, its content is two entire cards, so
-the control announced both card descriptions end to end — every price, badge and
-battery figure — as the name of a button whose whole job is "open this".
-
-**Both hand-rolled disclosures are now `Accordion`.** The drawer's category list
-was a `Button` wearing `h-auto p-0` plus `useState` plus a framer-motion height
-animation; the footer's mobile columns were a native `<details>`. Both rules
-that flagged them — `no-button-as-container`, `no-native-disclosure` — are
-clean.
-
-**The footer stayed a server component.** `FooterGroup` is its own client
-component, so importing `Accordion` does not drag four static link lists, the
-brand plate and the payment marks across the boundary to hydrate for one
-chevron. Each column keeps its own root: `<details>` let a shopper open Help and
-Shop at once, and a shared root would close one to open the other.
-
-**Verified in a browser where the data allows.** Footer: columns open
-independently on mobile, all four triggers hidden on desktop where the lists are
-already printed. The drawer's disclosure branch is unreachable on eph — one
-category, no children — so it is pinned in `mobile-drawer.test.tsx`, which was
-also a missing-test entry in the guard baseline. Baseline went 185 → 184.
-
-Two stale paragraphs excised from the spec: the card naming "only the
-DIFFERENCE" (it prints the box verbatim) and "segmented by destination" (a stack
-in price order has no seams; the origin is a badge per card).
+**Review caught two claims that nothing held up.** The yield-order test could
+not fail — with that fixture both orders landed on the same unit, so a reversed
+`YIELD_ORDER` passed all ten tests. And the "structurally impossible dead end"
+guarantee was false for storage chips, which were derived from the VARIANTS
+while the resolver searches the OFFERS. Both fixed at the cause; the order is
+now pinned by a diverging fixture, verified by reversing the constant.
 
 ## [2026-08-04] reversal | the sibling stack navigates, it does not shop
 
-**Supersedes the entry below in full.** That entry made sibling cards checkboxes
-that toggled bag membership. Every part of that was wrong, and the root cause is
-worth more than the symptom: the surface was built without checking what the
-database already decides.
+**Replaces the checkbox model shipped earlier the same day** (`7b1e824`). Its
+own entry was folded into this one rather than left standing as a decision the
+code no longer honours. Clicking a sibling now only focuses the PDP; the
+always-visible CTA is the add/remove.
 
-`get_pdp_data` emits exactly one `cta` per offer — `add_to_bag` for standard and
-preorder, `external` for an affiliate with a `source_url`, `whatsapp` otherwise
-— and `add-to-bag.tsx` has always rendered all four. The checkbox was a second
-CTA system beside the one Postgres ships, and it knew less.
+The root cause is the one worth keeping: the surface was built without checking
+what the database already decides. `get_pdp_data` emits exactly one `cta` per
+offer and `add-to-bag.tsx` has always rendered all four kinds, so the checkbox
+was a second CTA system that knew less. Two further instances of the same
+mistake fell out of it — a proposed `!baggable → locked` gate that would have
+made affiliate and offsite units unreachable, and a `soldOut` branch guarding a
+state `get_pdp_data` already filters out.
 
-**Clicking a sibling now only focuses the PDP.** The always-visible CTA is the
-add/remove. A bagged unit gets a badge, display only, and keeps its place in
-price order — re-ranking per shopper would hide the cheapest below the fold.
+Reasoning in `shadcn-migration.md` §The PDP sibling stack.
 
-**The near-miss worth recording.** A reviewer proposed gating the card on "can
-this go in a bag". That would lock every affiliate and offsite unit, and since
-the card is how an offer is reached, they could never be sold — the DB assembles
-a WhatsApp link for exactly those. The correct answer was not a better filter
-but no filter: the front end does not decide what is actionable.
+**Two of my own measurements were wrong**, and the corrections matter more than
+the fixes:
 
-**Dead guard removed.** `get_pdp_data` already filters
-`quantity > 0 OR offer_type <> 'standard'`, so a sold-out standard offer never
-reaches the PDP. The `soldOut`/`locked` branch, its badge, and its test were
-guarding a state that cannot occur.
-
-**Carousel gone, stack always.** One presentation at every count. The stack
-shows a REAL offer peeking beneath the focused one — that peek is the entry
-point, replacing a ghost "See all n" text button that nobody would read as an
-affordance. Opening swaps the trigger for "Showing all n" so the focused price
-is not printed twice on one screen.
-
-**Pagination is evened out.** `balancedPageSizes` caps at five, then spreads:
-seven reads 4 + 3, not 5 + 2, because a two-item second page reads as leftovers.
-No page-size control, on purpose. Client-side slicing of a set that already
-arrived whole; a round trip per page would query rows already in memory.
-
-**`Accordion` added** from `@coss`, vendored unpatched. It also makes the
-hand-rolled disclosures in `mobile-drawer` and the footer a one-pass migration —
-not taken in this slice.
-
-**`ErrorBoundary` moved to `particles`, overhauled, and pointed at the PDP.** It
-existed and was used on the homepage only, which is why a throw on the PDP left
-a blank `main` under a sticky bar that kept painting — the bar is a portal on
-`document.body`, so it survives the tree that died. It now takes `resetKeys`
-(the old one stayed broken for the session once it caught), announces itself as
-an alert, names the surface in its log line, and reuses `Empty` for the
-fallback.
-
-**`revalidatePath("/", "layout")` removed from add and remove.** It purged the
-cache for the whole catalogue and every PDP because one shopper bagged one unit.
-Callers now `router.refresh()`, which re-renders only their own tree. Verified:
-header count still updates, zero scroll movement.
-
-**TWO CORRECTIONS TO MY OWN MEASUREMENTS**, both the same mistake — treating an
-instrument artefact, or an untested hunch, as a finding.
-
-1. I reported the revalidation as the cause of the scroll-to-top, "measured at
-   773px". It was not. Playwright scrolls an off-screen element into view before
-   clicking it, and the locator had matched the off-screen card CTA rather than
-   the sticky one. Clicking only what is already in the viewport, the original
-   code moves the page zero pixels. The change stands on cache grounds; the
-   scroll claim was invented by the instrument.
-2. I then built the rows as hand-rolled `role="radio"` buttons to dodge Base
-   UI's hidden `<input>` at `position: fixed; top: 0`, on the theory that focus
-   landing there scrolls the page. Measured: picking a card 760px down moves the
-   viewport zero pixels. The rows are now `Label` + `visuallyHidden` `Radio`,
-   the pattern the swatches and chips already use.
+- A 773px scroll jump blamed on `revalidatePath` was Playwright scrolling to an
+  off-screen button before clicking it. The original code moves the page zero
+  pixels. The change stands on cache grounds; the scroll claim was invented by
+  the instrument.
+- Rows were built as hand-rolled `role="radio"` buttons to dodge Base UI's
+  hidden input at `position: fixed; top: 0`, on the theory that focus landing
+  there scrolls. Measured: zero pixels. They are now `Label` + `visuallyHidden`
+  `Radio`, the house pattern.
 
 The rule both point at: click only what is already on screen, and measure the
 premise before designing around it.
-
-## [2026-08-04] superseded | sibling cards are checkboxes, and the list expands in place
-
-**Radios became checkboxes.** A radio said "pick this instead", which is only
-half of what the surface is for — a shopper who wants two units of the same
-configuration should not have to open the bag between them, and a control that
-silently kept only the last one lies about what they are buying.
-
-A click now does TWO things, because they are one intent: it toggles that unit's
-place in the bag, and it makes it the offer the page is about. You can only bag
-what you are looking at, so focus follows the choice rather than competing with
-it. Focus moves on removal too, so the page keeps describing what was just acted
-on. Two states, two visual channels: FOCUSED is a ring, IN THE BAG is the
-border, the tint, and an "In your bag" pill.
-
-The earlier objection — never put a spend under every thumb position in a
-scrolling row — stands, but was about an IRREVERSIBLE spend. A checkbox undoes
-itself with the same tap, in the same place.
-
-**PAGING NEVER MUTATES** is the invariant this model creates, and the one thing
-that would be catastrophic to get wrong: were focus alone enough to toggle,
-browsing seven units would buy seven. Swipe and step controls move focus only; a
-click toggles. Tested directly, and the test also asserts focus DID move, so it
-cannot pass by the control doing nothing. Verified end to end against the seeded
-7-unit ladder: 5 pages → nothing bagged; click #3 → one held; click #5 → two
-held at once; click #3 again → only #3 released.
-
-**`useBagToggle` extracted.** The buy box and every card flip the same bit.
-Written twice they drift — one growing a toast the other lacks, one forgetting
-that REMOVAL is addressed by the order item while ADDITION is addressed by the
-offer. That asymmetry is the failure the hook exists to prevent, and it has its
-own test.
-
-**Past five units the list expands IN PLACE.** The strip shows one card on
-mobile and two on desktop, so seven costs six taps to cross — measured, not
-estimated. "See all n" swaps the carousel for a stacked list of the same cards,
-and swaps back. Never a popover or a second drawer, at any count: the hook is
-not leaving the page you were reading. The earlier note that a popover "earns
-its place past five" is superseded.
-
-**Copy: "See all 7 side by side" → "See all 7".** The expanded list stacks; it
-is not side by side. That was the page describing a layout it does not have, in
-the one place a shopper is deciding whether the tap is worth it.
-
-**A grid item would not shrink.** On a 390px viewport the PDP's right-hand
-column sat at 1608px inside a 350px grid and every card left the page — grid
-items take `min-width: auto`, and the min-content width of a horizontal scroller
-is the whole row laid end to end. The `min-w-0` inside the track was necessary
-and not sufficient; the chain has to be unbroken. Second instance of this trap
-in one component after the `fieldset`'s `min-inline-size`, so it is now written
-down. Caught by measuring the ancestor widths — the screenshot just looked like
-a slightly cropped card.
-
-**Not fixed, and not ours:** remote images 400 in the sandbox because every
-hostname resolves to a private IP and Next's SSRF guard refuses. It affects the
-hero gallery identically. `dangerouslyAllowLocalIP` would be a real production
-regression to paper over a local condition.
-
-**Deferred:** the bag drawer's own n>5 expansion, prioritising bagged units.
 
 ## [2026-08-03] reversal | the sibling card compares itself to nothing
 
@@ -1183,11 +1029,6 @@ populating `store_config` default rows prior to `supabase/seed.sql` running
 without a corresponding `TRUNCATE` for `store_config`. Documented detailed root
 cause and resolution pathways in `.gossip/SEED_RESET_AUDIT.md`. Per user
 request, no code/seed modifications were made.
-
-## See also
-
-- [index.md](index.md) - Sitemap catalog of all wiki pages.
-- [roadmap.md](roadmap.md) - Administrative overhaul roadmap.
 
 ## [2026-07-23] audit | PayPal callback redirect bug + popup non-closure
 
