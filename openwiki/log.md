@@ -11,6 +11,47 @@ tags: [log, audit, ingestion, maintenance]
 to the bottom. Post-task validation output (test counts, gate runs) belongs in
 `.gossip/*_REPORT.md`, not here. This log records decisions and edits.
 
+## [2026-08-04] change | reviewer findings folded in, and every disclosure is an Accordion
+
+Closes the last review round on PR 159, leaving the bag's own n > 5 as the only
+non-trivial item outstanding.
+
+**The stack's page follows the selection when the set changes under it.**
+Picking a different condition or colour chip replaces `siblings` wholesale; open
+on page two, the new offer is usually index 0, so no row read as chosen while
+the buy box already showed it. `pageBounds` clamped, so nothing threw — the
+surface just disagreed with itself. Adjusted during render rather than in an
+effect, so there is no frame showing the wrong page and no second effect to
+fight the first. The test for it was vacuous on the first attempt (the
+replacement set was small enough that the clamp rescued it); it now uses a set
+where page two still exists, and removing the fix fails it.
+
+**The stack's trigger is named.** Closed, its content is two entire cards, so
+the control announced both card descriptions end to end — every price, badge and
+battery figure — as the name of a button whose whole job is "open this".
+
+**Both hand-rolled disclosures are now `Accordion`.** The drawer's category list
+was a `Button` wearing `h-auto p-0` plus `useState` plus a framer-motion height
+animation; the footer's mobile columns were a native `<details>`. Both rules
+that flagged them — `no-button-as-container`, `no-native-disclosure` — are
+clean.
+
+**The footer stayed a server component.** `FooterGroup` is its own client
+component, so importing `Accordion` does not drag four static link lists, the
+brand plate and the payment marks across the boundary to hydrate for one
+chevron. Each column keeps its own root: `<details>` let a shopper open Help and
+Shop at once, and a shared root would close one to open the other.
+
+**Verified in a browser where the data allows.** Footer: columns open
+independently on mobile, all four triggers hidden on desktop where the lists are
+already printed. The drawer's disclosure branch is unreachable on eph — one
+category, no children — so it is pinned in `mobile-drawer.test.tsx`, which was
+also a missing-test entry in the guard baseline. Baseline went 185 → 184.
+
+Two stale paragraphs excised from the spec: the card naming "only the
+DIFFERENCE" (it prints the box verbatim) and "segmented by destination" (a stack
+in price order has no seams; the origin is a badge per card).
+
 ## [2026-08-04] reversal | the sibling stack navigates, it does not shop
 
 **Supersedes the entry below in full.** That entry made sibling cards checkboxes

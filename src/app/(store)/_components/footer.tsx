@@ -5,10 +5,10 @@ import {
   IconBrandWhatsapp,
   IconBrandX,
   IconBrandYoutube,
-  IconChevronDown,
 } from "@tabler/icons-react"
 import { URLS } from "@/config"
 import { BrandPlate, MpesaMark, PaypalMark } from "@components/ui/brand-logos"
+import { FooterGroup } from "./footer-group"
 import { FooterNewsletter } from "./footer-newsletter"
 
 export const FOOTER_LINKS = [
@@ -88,25 +88,9 @@ export function Footer() {
                 </ul>
               </div>
 
-              {/* Mobile Accordion */}
-              <details className='group border-b border-border/50 py-4 md:hidden'>
-                <summary className='flex cursor-pointer items-center justify-between text-sm font-bold text-foreground list-none [&::-webkit-details-marker]:hidden'>
-                  {group.title}
-                  <IconChevronDown className='h-5 w-5 text-muted-foreground transition-transform duration-300 group-open:rotate-180' />
-                </summary>
-                <ul className='mt-4 flex flex-col gap-3 pl-2 text-sm text-muted-foreground'>
-                  {group.links.map(link => (
-                    <li key={link.href}>
-                      <Link
-                        href={link.href}
-                        className='block py-1 transition-colors hover:text-foreground'
-                      >
-                        {link.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </details>
+              {/* The one interactive piece of the footer, and the only piece
+                  that crosses to the client. */}
+              <FooterGroup title={group.title} links={group.links} />
             </div>
           ))}
         </div>

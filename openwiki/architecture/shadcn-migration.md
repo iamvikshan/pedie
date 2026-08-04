@@ -219,15 +219,13 @@ storage chips and colour swatches stay: they move between configurations, which
 is a different question from choosing among identical ones.
 
 **What separates siblings is price and the reason for it**, so the card leads
-with the price and then names only the DIFFERENCE — the items this unit includes
-that its siblings do not. Both units of the real example carry a Cable; one adds
-a Brick, and that is the whole of the KES 4,900 gap. Listing the common items on
-every card would bury the one line that answers the question.
+with the price and then prints what justifies it.
 
-**Segmented by destination**, because the other reason for a gap is that the
-cheaper twin is a preorder. Four of the ten sibling groups in the catalogue span
-offer types. Each card names its own destination and what it costs in time, and
-the indicator seams at the boundary.
+**Every card names where its unit comes from**, because one common reason for a
+gap is that the cheaper twin is a preorder — four of the ten sibling groups in
+the catalogue span offer types. The origin is a badge on each card rather than a
+segment boundary: a stack in price order has no seams to draw, and grouping by
+destination would fight the ordering that lets a shopper scan for the cheapest.
 
 **The card answers one question: is this the same thing, dearer?** It leads with
 the absolute price and the deposit on one line, then prints the box VERBATIM —
@@ -445,10 +443,28 @@ Its own test pins only the contract callers depend on: `aria-expanded` on the
 trigger, the panel absent until opened, the panel labelled by its trigger, one
 item open at a time, and a disabled trigger staying shut.
 
-Adding it also makes the hand-rolled disclosures cheap to retire in one pass:
-`mobile-drawer`'s `CategoryAccordionItem` and the footer's mobile section are
-both `Button` + `useState`, and both trip `pedie/no-button-as-container`. Not
-done in this slice — the primitive landed here, the migration is its own.
+**Every hand-rolled disclosure now uses it.** Two went in the same pass:
+
+- `mobile-drawer`'s category list was a `Button` wearing `h-auto p-0` with
+  `useState` and a framer-motion height animation. It is now an `Accordion`, so
+  the motion and tokens come from the primitive and the drawer's "one category
+  open at a time" is expressed as the controlled `value` rather than
+  bookkeeping.
+- The footer's mobile columns were a native `<details>`. **Only the disclosure
+  moved to the client**: `FooterGroup` is its own client component so
+  `footer.tsx` stays a server component — importing `Accordion` there would push
+  four static link lists, the brand plate and the payment marks across the
+  boundary to hydrate for one chevron. Each column is its own `Accordion` root,
+  because `<details>` let a shopper open Help and Shop together and a shared
+  root would close one to open the other.
+
+`pedie/no-button-as-container` and `pedie/no-native-disclosure` are the two
+rules that were flagging these; both files are now clean.
+
+The eph dataset has one category and no children, so the drawer's disclosure
+branch cannot be reached in a browser there. Its behaviour is pinned in
+`mobile-drawer.test.tsx` instead — which is also the file the guard baseline was
+missing, so the debt went down rather than sideways.
 
 ### Autoplay is hero-only
 

@@ -122,6 +122,23 @@ export function OfferStack({
     pageOfIndex(ordered.length, selectedIndex),
   )
 
+  /**
+   * AND FOLLOWS THE SELECTION WHEN THE SET CHANGES UNDER IT. Picking a
+   * different condition or colour chip replaces `siblings` wholesale; with the
+   * list open on page two the new offer is usually index 0, so no row read as
+   * chosen while the buy box already showed it. `pageBounds` clamps, so nothing
+   * broke — it just quietly disagreed with itself.
+   *
+   * Adjusted during render rather than in an effect: React re-runs this
+   * component before touching the DOM, so there is no frame showing the wrong
+   * page, and no second effect to fight the first over who moved last.
+   */
+  const [lastSku, setLastSku] = useState(selectedOffer?.sku)
+  if (selectedOffer?.sku !== lastSku) {
+    setLastSku(selectedOffer?.sku)
+    setPage(pageOfIndex(ordered.length, selectedIndex))
+  }
+
   // Controlled, because the trigger renders differently open than closed and
   // has to know which it is.
   const [open, setOpen] = useState<string[]>([])
@@ -151,7 +168,19 @@ export function OfferStack({
               Once open it stands down to a single line: the cards are all in
               the list below, and showing the focused one twice made the same
               price appear in two places on one screen. */}
-          <AccordionTrigger className='w-full cursor-pointer py-0 hover:no-underline'>
+          {/* NAMED, because the closed trigger's content is two whole cards.
+              Without this the control announces both card descriptions end to
+              end as its own name — every price, badge and battery figure — for
+              a button whose entire job is "open this". The rows announce
+              themselves individually once it is open. */}
+          <AccordionTrigger
+            aria-label={
+              isOpen
+                ? "Show fewer offers"
+                : `Show all ${ordered.length.toString()} similar offers`
+            }
+            className='w-full cursor-pointer py-0 hover:no-underline'
+          >
             {isOpen ? (
               <span className='py-2 text-sm font-semibold text-muted-foreground'>
                 Showing all {ordered.length}

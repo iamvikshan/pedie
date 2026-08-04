@@ -246,6 +246,61 @@ describe("OfferStack", () => {
     expect(screen.getAllByRole("radio")).toHaveLength(3)
   })
 
+  /**
+   * Picking a different condition or colour chip swaps the whole sibling set.
+   * Open on page two, the new offer is usually index 0 — so the list showed a
+   * page with nothing chosen on it while the buy box already displayed the new
+   * unit. Nothing threw; the surface just disagreed with itself.
+   */
+  test("the page follows the selection when the set changes underneath", () => {
+    // Also seven, so page two still EXISTS after the swap — otherwise the
+    // clamp in `pageBounds` would rescue the test and prove nothing.
+    const other = Array.from({ length: 7 }, (_, i) =>
+      offer({ sku: `x${i.toString()}`, price: 60000 + i * 1000 }),
+    )
+    const { rerender } = renderStack({
+      siblings: seven,
+      selectedOffer: inStock,
+    })
+    expand()
+
+    fireEvent.click(screen.getByRole("button", { name: /page 2/i }))
+    expect(screen.getAllByRole("radio")).toHaveLength(3)
+
+    rerender(
+      <OfferStack
+        siblings={other}
+        selectedOffer={other[0]}
+        onSelectOffer={noop}
+      />,
+    )
+
+    // Back on page one, which is where the chosen unit is, and it reads chosen.
+    const rows = screen.getAllByRole("radio")
+    expect(rows).toHaveLength(4)
+    expect(
+      rows.filter(r => r.getAttribute("aria-checked") === "true"),
+    ).toHaveLength(1)
+  })
+
+  /**
+   * The closed trigger's content is two entire cards. Left unnamed, the control
+   * announces both card descriptions end to end — every price, badge and
+   * battery figure — as the name of a button whose whole job is "open this".
+   */
+  test("the trigger announces itself in one line", () => {
+    renderStack({ siblings: seven })
+    const trigger = screen.getByRole("button", { expanded: false })
+    expect(trigger).toHaveAttribute("aria-label", "Show all 7 similar offers")
+
+    fireEvent.click(trigger)
+
+    expect(screen.getByRole("button", { expanded: true })).toHaveAttribute(
+      "aria-label",
+      "Show fewer offers",
+    )
+  })
+
   test("a set that fits on one page gets no pager", () => {
     renderStack({ siblings: [inStock, preorder] })
     expand()

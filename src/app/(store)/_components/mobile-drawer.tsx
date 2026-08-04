@@ -1,13 +1,17 @@
 "use client"
 
 import { ThemeToggle } from "@components/ui/theme-toggle"
-import { AnimatePresence, motion } from "motion/react"
+import {
+  Accordion,
+  AccordionItem,
+  AccordionPanel,
+  AccordionTrigger,
+} from "@components/ui/accordion"
 import Image from "next/image"
 import Link from "next/link"
-import { Button } from "@/components/ui/button"
 import { buttonVariants } from "@components/ui/button-variants"
 import { cn } from "@utils/cn"
-import { useState, useCallback } from "react"
+import { useState, useCallback, useMemo } from "react"
 import {
   IconChevronDown,
   IconFlame,
@@ -18,7 +22,6 @@ import {
 import { Logo } from "@components/ui/logo"
 import { DrawerShell } from "@components/particles/drawer-shell"
 import { UserEntryLink } from "@/app/(store)/_components/user-entry-link"
-import { accordionTransition, accordionVariants } from "@lib/motion"
 import { PublicCategoriesRow, PublicBrandsRow } from "@schemas/supazod"
 
 type MobileDrawerProps = {
@@ -172,44 +175,72 @@ function CategoryAccordionItem({
   )
   const hasChildren = children.length > 0
 
-  const handleToggleExpand = useCallback(() => {
-    if (hasChildren) {
-      setExpandedCategory(isExpanded ? null : cat.id)
-    }
-  }, [hasChildren, isExpanded, cat.id, setExpandedCategory])
+  // Stable identity, so the accordion is not handed a fresh array every render.
+  const openValue = useMemo(
+    () => (isExpanded ? [cat.id] : []),
+    [isExpanded, cat.id],
+  )
+
+  // The open category is owned by the drawer, so opening one closes the last.
+  // The accordion reports an array; empty means this one just closed.
+  const handleOpenChange = useCallback(
+    (value: unknown) => {
+      if (!Array.isArray(value)) return
+      setExpandedCategory(value.length > 0 ? cat.id : null)
+    },
+    [cat.id, setExpandedCategory],
+  )
 
   // Leaves navigate, parents expand — the element must match the role.
   // A Link inside a Button is invalid HTML (nested interactive elements) and
   // breaks keyboard activation and assistive-tech semantics for the link.
+  //
+  // A parent is a DISCLOSURE, so it is an `Accordion` rather than a `Button`
+  // wearing `h-auto p-0`: stripping a Button of its own shape dismantles the
+  // primitive, and its base `whitespace-nowrap` and centring then fight every
+  // long category name. `pedie/no-button-as-container` is what catches that.
   return (
     <div className='flex flex-col'>
       {hasChildren ? (
-        <Button
-          variant='ghost'
-          onClick={handleToggleExpand}
-          className='flex w-full items-center justify-between text-left group h-auto p-0 hover:bg-transparent'
-        >
-          <span
-            className={`text-2xl font-bold transition-colors ${
-              isExpanded
-                ? "text-primary"
-                : "text-foreground group-hover:text-muted-foreground"
-            }`}
-          >
-            {cat.name}
-          </span>
-          <div
-            className={`flex size-8 items-center justify-center rounded-full transition-colors ${
-              isExpanded ? "bg-primary/10" : "bg-muted"
-            }`}
-          >
-            <IconChevronDown
-              className={`size-5 transition-transform duration-300 ${
-                isExpanded ? "rotate-180 text-primary" : "text-foreground"
-              }`}
-            />
-          </div>
-        </Button>
+        <Accordion value={openValue} onValueChange={handleOpenChange}>
+          <AccordionItem value={cat.id} className='border-b-0'>
+            {/* The vendor's own chevron is hidden in favour of the pill this
+                drawer has always used; the pill still turns off the primitive's
+                open state, so there is no second source of truth. */}
+            <AccordionTrigger className='py-0 text-2xl font-bold text-foreground data-panel-open:text-primary [&>[data-slot=accordion-indicator]]:hidden'>
+              {cat.name}
+              <span className='flex size-8 shrink-0 items-center justify-center rounded-full bg-muted transition-colors group-data-panel-open:bg-primary/10'>
+                <IconChevronDown
+                  className='size-5 text-foreground transition-transform duration-300 group-data-panel-open:rotate-180 group-data-panel-open:text-primary'
+                  aria-hidden='true'
+                />
+              </span>
+            </AccordionTrigger>
+
+            <AccordionPanel className='pt-0 pb-0'>
+              <div className='mt-5 flex flex-col gap-5 pl-5 border-l-2 border-border'>
+                <Link
+                  href={`/shop/${cat.slug}`}
+                  onClick={onClose}
+                  className='text-lg font-bold text-primary'
+                >
+                  View All {cat.name}
+                </Link>
+
+                {children.map((child: PublicCategoriesRow) => (
+                  <Link
+                    key={child.id}
+                    href={`/shop/${child.slug}`}
+                    onClick={onClose}
+                    className='text-lg font-semibold text-muted-foreground active:text-primary'
+                  >
+                    {child.name}
+                  </Link>
+                ))}
+              </div>
+            </AccordionPanel>
+          </AccordionItem>
+        </Accordion>
       ) : (
         <Link
           href={`/shop/${cat.slug}`}
@@ -219,40 +250,6 @@ function CategoryAccordionItem({
           {cat.name}
         </Link>
       )}
-
-      <AnimatePresence>
-        {isExpanded && hasChildren && (
-          <motion.div
-            variants={accordionVariants}
-            initial='hidden'
-            animate='visible'
-            exit='exit'
-            transition={accordionTransition}
-            className='overflow-hidden'
-          >
-            <div className='mt-5 flex flex-col gap-5 pl-5 border-l-2 border-border'>
-              <Link
-                href={`/shop/${cat.slug}`}
-                onClick={onClose}
-                className='text-lg font-bold text-primary'
-              >
-                View All {cat.name}
-              </Link>
-
-              {children.map((child: PublicCategoriesRow) => (
-                <Link
-                  key={child.id}
-                  href={`/shop/${child.slug}`}
-                  onClick={onClose}
-                  className='text-lg font-semibold text-muted-foreground active:text-primary'
-                >
-                  {child.name}
-                </Link>
-              ))}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   )
 }
