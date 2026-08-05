@@ -119,13 +119,37 @@ end $$;
 
 do $$
 declare
-  n_offers    integer;
-  n_cards     integer;
-  n_grid      integer;
-  n_facets    integer;
+  n_eligible   integer;
+  n_offers     integer;
+  n_cards      integer;
+  n_grid       integer;
+  n_facets     integer;
   n_collection integer;
-  bad_col     integer;
+  bad_col      integer;
 begin
+  -- Schema invariant first, because it must hold even when there is no data:
+  -- nothing anywhere may still publish the old name.
+  select count(*) into bad_col
+  from information_schema.columns
+  where table_schema = 'public' and column_name = 'price';
+
+  if bad_col <> 0 then
+    raise exception '% relation(s) still expose a column named price', bad_col;
+  end if;
+
+  -- The data proof only means something when there is a catalogue to lose. A
+  -- fresh database (this PR's preview branch, a first deploy) has none, and an
+  -- empty storefront there is the honest starting state rather than a symptom
+  -- of the rename. Listability is judged by the one shared definition.
+  select count(*) into n_eligible
+  from public.offers o
+  where public.offer_is_listable(o.status, o.quantity, o.offer_type);
+
+  if n_eligible = 0 then
+    raise notice 'rename verified: no listable offers, data checks skipped';
+    return;
+  end if;
+
   select count(*) into n_offers from public.vw_plp_base;
   select count(*) into n_cards  from public.vw_offer_cards;
   select count(*) into n_grid   from public.get_filtered_products();
@@ -161,15 +185,6 @@ begin
   perform count(*) from public.vw_product_seo_jsonld;
   perform count(*) from public.vw_collection_seo_jsonld;
   perform count(*) from public.vw_homepage_collections;
-
-  -- Nothing anywhere may still publish the old name.
-  select count(*) into bad_col
-  from information_schema.columns
-  where table_schema = 'public' and column_name = 'price';
-
-  if bad_col <> 0 then
-    raise exception '% relation(s) still expose a column named price', bad_col;
-  end if;
 
   raise notice 'rename verified: % offers, % cards, % grid, % in hot-deals',
     n_offers, n_cards, n_grid, n_collection;

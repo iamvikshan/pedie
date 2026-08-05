@@ -493,12 +493,46 @@ grant all on function public.get_filtered_products(
 
 do $$
 declare
+  n_eligible   integer;
   n_grid       integer;
   n_facets     integer;
   n_collection integer;
   n_rail       integer;
   offenders    text;
 begin
+  -- Schema checks first, because they must hold even when there is no data.
+  -- compare_at must be gone everywhere, not just from the card.
+  select string_agg(table_name, ', ') into offenders
+  from information_schema.columns
+  where table_schema = 'public' and column_name in ('compare_at', 'price');
+  if offenders is not null then
+    raise exception 'stale column still published by: %', offenders;
+  end if;
+
+  -- And no consumer may recompute what vw_plp_base already derives. This is the
+  -- assertion the previous attempt lacked, which is why its claim went unchecked.
+  select string_agg(c.relname, ', ') into offenders
+  from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  where n.nspname = 'public' and c.relkind = 'v'
+    and c.relname in ('vw_collection_members', 'vw_offer_cards')
+    and pg_get_viewdef(c.oid, true) ~ 'round\(';
+  if offenders is not null then
+    raise exception 'view(s) still recompute a derived rule: %', offenders;
+  end if;
+
+  -- The data proof only means something when there is a catalogue to lose. A
+  -- fresh database (this PR's preview branch, a first deploy) has none: an
+  -- empty grid there is the honest starting state, not a symptom. Listability
+  -- is judged by the one shared definition.
+  select count(*) into n_eligible
+  from public.offers o
+  where public.offer_is_listable(o.status, o.quantity, o.offer_type);
+
+  if n_eligible = 0 then
+    raise notice 'verified: catalogue empty, data checks skipped';
+    return;
+  end if;
+
   select count(*) into n_grid from public.get_filtered_products();
   select (public.get_facet_counts()->>'total')::integer into n_facets;
   select count(*) into n_collection
@@ -519,25 +553,6 @@ begin
   -- A rail and its "See all" page must show the same offers.
   if n_collection <> n_rail then
     raise exception 'collection page % disagrees with rail %', n_collection, n_rail;
-  end if;
-
-  -- compare_at must be gone everywhere, not just from the card.
-  select string_agg(table_name, ', ') into offenders
-  from information_schema.columns
-  where table_schema = 'public' and column_name in ('compare_at', 'price');
-  if offenders is not null then
-    raise exception 'stale column still published by: %', offenders;
-  end if;
-
-  -- And no consumer may recompute what vw_plp_base already derives. This is the
-  -- assertion the previous attempt lacked, which is why its claim went unchecked.
-  select string_agg(c.relname, ', ') into offenders
-  from pg_class c join pg_namespace n on n.oid = c.relnamespace
-  where n.nspname = 'public' and c.relkind = 'v'
-    and c.relname in ('vw_collection_members', 'vw_offer_cards')
-    and pg_get_viewdef(c.oid, true) ~ 'round\(';
-  if offenders is not null then
-    raise exception 'view(s) still recompute a derived rule: %', offenders;
   end if;
 
   raise notice 'verified: grid %, facets %, hot-deals page % = rail %',
