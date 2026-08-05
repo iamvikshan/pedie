@@ -178,6 +178,124 @@ Neither rule exists to be written, either: there is no "arrived recently" or
   percentage; the collection only holds `"SALE"`. So the badge is a composition
   of collection + offer, not a stored string.
 
+### The closed-enum seam: what the database owns, what the client owns
+
+The badge raises the same objection the CTA did — is this the database doing
+presentation? — and it resolves the same way, but the reason is worth stating as
+a rule, because it decides every future case.
+
+> **The database owns facts and open-ended content. The client owns the mapping
+> from CLOSED ENUMS to appearance. Neither crosses.**
+
+A client may never branch on open-ended content, or adding a row becomes a
+deploy. A database may never emit appearance, or the design system loses control
+of its own palette. So anything that varies per collection and is unbounded is
+**content**, and anything the client must style is a **small closed enum**.
+
+The mock already has exactly this shape, and it is the right one:
+
+```ts
+type CollectionBadge = {
+  kind: "hot" | "new" | "sale" // CLOSED. The client maps kind → glass tint.
+  label: string //               OPEN.   The client prints it verbatim.
+}
+```
+
+Add "Back to School" database-side: it picks an existing `kind` and sets its own
+`label`. **Zero client code.** That is the whole requirement, met — and it is
+why `kind` must stay a handful of visual roles rather than growing one value per
+collection. The moment `kind` has as many values as there are collections, it
+has become the slug and the seam is gone.
+
+`-10% flash sale` is then simply a label the view composes — content, so the
+database may build it:
+
+```sql
+case when kind = 'sale'
+     then '-' || discount_pct || '% ' || c.badge_text  -- badge_text = 'flash sale'
+     else c.badge_text
+end
+```
+
+The same enum drives the rail's own header chip, so a collection and the cards
+inside it cannot disagree about what colour it is.
+
+### One shell, N collections
+
+The two mocked variants are **not two components.** They are one
+`CollectionRail` under two prop combinations — `withPromo` + counter for a
+curated rail, `endsAt` + `tone="hot"` for a timed one. That is what makes a
+collection a row rather than a release, so the shell's props ARE the database
+contract:
+
+| Rail prop   | Source                       | Note                                                  |
+| ----------- | ---------------------------- | ----------------------------------------------------- |
+| `id`        | `slug`                       |                                                       |
+| `title`     | `title`                      |                                                       |
+| `subtitle`  | `description`                | column already exists                                 |
+| `offers`    | the joined offer cards       |                                                       |
+| counter     | `shown_count`, `total_count` | **numbers, not a sentence** — grammar is the client's |
+| `endsAt`    | `ends_at` (absolute)         | see the countdown note below                          |
+| `withPromo` | `show_promo`                 |                                                       |
+| `tone`      | `badge_kind`                 | shared with the card badge                            |
+
+### Schema changes this implies
+
+**Drop `auto_rules`.** A jsonb rules column is what produced the short-circuit
+bug, and it cannot express either rule actually wanted. Replace it with the
+`type` enum carrying one view branch each: `manual | newest | most_wishlisted`.
+A new **collection** is then a row; a new **rule** is a migration — which is
+correct, because a new rule is new logic, and pretending otherwise is exactly
+the mistake `auto_rules` made.
+
+**Drop `show_timer`.** A stored boolean that can disagree with `ends_at` is the
+same defect as `in_stock` being unconditionally true. The timer shows iff
+`ends_at is not null and ends_at > now()`. Derive it.
+
+**Add `collection_offers (collection_id, offer_id, position)` — OFFER-level and
+literal.** This is the join table the views should be built on, and it replaces
+product-level `collection_items`.
+
+There is no product/offer duality to model. The "clear all iPhone 15 Pros" case
+looks like product-level membership but isn't: **it is a pricing action on
+offers**, and membership follows from the discount rather than causing it. Bulk
+authoring stays an admin gesture that expands product → offers at WRITE time, so
+stored membership is always literal and the view stays a plain join. The one
+honest cost: a new offer added to an already-collected product does not join
+itself. That is arguably correct — inclusion should be deliberate — but it is a
+real behaviour to accept, not an oversight.
+
+### The three collections, honestly
+
+- **Hot Deals** — `manual`, seeded, with a real `ends_at`. The countdown
+  collection. Curated beats generated here: a flash sale is a decision, and
+  `has_discount: true` was a rule standing in for one.
+- **New Arrivals** — `newest`, ordered by **offer** `created_at desc`. For a
+  reseller a fresh offer on an old product genuinely IS new inventory arriving,
+  so no dedup and no product-level detour. The alternative — product recency —
+  reads better as a claim but forces "which offer represents it", which is the
+  product-level thinking the card exists to remove.
+- **Customer Favorites** — `most_wishlisted`, and therefore **not shipped until
+  wishlists are.** It has no data source today. A rail that silently means "the
+  cheapest five" is worse than an absent rail, so it stays `is_active = false`
+  rather than being kept alive by a rule that lies.
+
+### Defects in the mock itself
+
+- **`Countdown` takes a `seconds` snapshot at mount.** On a server-rendered,
+  cached page that restarts from a stale number on every hit. It must take the
+  absolute `endsAt` and compute against `Date.now()`, which also survives tab
+  sleep, where a `setInterval` decrement silently drifts.
+- **The countdown rewrites its `aria-label` every second**, so a screen reader
+  announces it continuously. The accessible name should be coarse (minutes) with
+  the per-second digits hidden.
+- **`See all` points at `#${id}}`** — a placeholder anchor standing in for a
+  real collection route.
+- **`scrollBy(452)`** is a magic number tied to a card width it does not read.
+  Scroll-snap, or measure the item.
+- **`tabIndex={0}` on a `role="group"` scroller** adds a tab stop that announces
+  nothing actionable.
+
 ## The database work this needs
 
 `vw_storefront_plp` cannot back any of the above. Measured 2026-08-05.
