@@ -124,7 +124,59 @@ the action row above it in z-order: one big target, valid markup, real buttons.
 The collection rails replace the current `collection-section` PoC, and the
 **`PromoCard` replaces `PromiseCard`** — it sits inside the grid as a cell
 rather than as a separate band, so a merchandising slot costs no extra vertical
-space. A rail carries a countdown where the collection has an end date.
+space. Two rail variants were mocked: one seeding a `PromoCard` into the rail,
+one carrying a countdown.
+
+### The collections machinery is broken, and it is not subtle
+
+Measured on eph 2026-08-05. Three collections exist; **two of them are the same
+list under different names.**
+
+| Collection         | type         | `auto_rules`             | Members returned              |
+| ------------------ | ------------ | ------------------------ | ----------------------------- |
+| Hot Deals          | `flash_sale` | `{"has_discount": true}` | 1 — iPhone 15 Pro Max         |
+| Customer Favorites | `automatic`  | **null**                 | 5 — every product             |
+| New Arrivals       | `automatic`  | **null**                 | 5 — every product, same order |
+
+The cause is an `OR` chain in `vw_homepage_collections`:
+
+```sql
+col.auto_rules IS NULL
+  OR ((col.auto_rules ->> 'has_discount')::boolean) IS DISTINCT FROM true
+  OR plp.discount_badge IS NOT NULL
+```
+
+A null `auto_rules` short-circuits the whole predicate to true, so the
+collection matches **every row in the PLP**, ordered by price and capped at
+`max_items`. "New Arrivals" is not new arrivals — it is the cheapest N products.
+"Customer Favorites" has never seen a favourite. The homepage renders the same
+five products twice.
+
+Neither rule exists to be written, either: there is no "arrived recently" or
+"most ordered" predicate anywhere. `auto_rules` supports exactly one key,
+`has_discount`.
+
+**Other findings in the same pass:**
+
+- **`Hot Deals` sets `show_timer = true` with `starts_at` and `ends_at` both
+  null.** The countdown variant has nothing to count down to. Either the timer
+  is driven by a window the collection must carry, or `show_timer` is a lie.
+- **The membership join is `ci.product_id = plp.product_id`.** Once the PLP is
+  keyed `(product_id, offer_type)`, `product_id` stops being unique and this
+  join fans out — one collection entry yielding a row per offer type. It must
+  become an offer-level join or explicitly collapse.
+- **`collection_items` is product-level**, so a manual collection cannot pick a
+  particular offer. Badge inheritance is therefore per-product for manual
+  collections and per-offer for rule-based ones — the same product/offer
+  mismatch the card exists to fix, one layer down.
+- **`vw_homepage_collections` re-embeds the PLP card** as a hand-built
+  `jsonb_build_object` listing every PLP column twice over. Change the PLP's
+  shape and this view keeps silently emitting the old one. Two definitions of "a
+  card" is one too many.
+- **`badge_text` alone cannot render the badge the concept asks for.**
+  `-10% flash sale` composes the collection's identity with a PER-OFFER discount
+  percentage; the collection only holds `"SALE"`. So the badge is a composition
+  of collection + offer, not a stored string.
 
 ## The database work this needs
 
