@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test"
-import { globSync, readFileSync } from "node:fs"
 import { collectTopLevelDml, renderCarry } from "./carry"
+
+// Bun APIs, not `node:fs` — AGENTS.md bans the node core modules outright, and
+// the existing violations in `scripts/` are debt rather than precedent.
+const read = (path: string) => Bun.file(path).text()
+const migrations = () =>
+  [...new Bun.Glob("*.sql").scanSync("supabase/migrations")].sort()
 
 describe("collectTopLevelDml", () => {
   test("collects a plain top-level insert", () => {
@@ -85,11 +90,8 @@ $body$; delete from u where id = 1;`
    * after — a silent zero here is a broken permission system, so this is the
    * test that must never regress.
    */
-  test("finds exactly the two carried inserts in the real admin_rbac migration", () => {
-    const sql = readFileSync(
-      "supabase/migrations/20260725170000_admin_rbac.sql",
-      "utf8",
-    )
+  test("finds exactly the two carried inserts in the real admin_rbac migration", async () => {
+    const sql = await read("supabase/migrations/20260725170000_admin_rbac.sql")
     const { statements, kinds } = collectTopLevelDml(sql)
     expect(kinds).toEqual(["insert", "insert"])
     expect(statements.some(s => s.includes("role_permissions"))).toBe(true)
@@ -103,11 +105,12 @@ $body$; delete from u where id = 1;`
    * top-level DML is admin_rbac's two inserts plus the one in
    * order_item_snapshot. A future migration adding uncarried DML trips this.
    */
-  test("the whole migration chain carries only the known top-level DML", () => {
-    const files = globSync("supabase/migrations/*.sql").sort()
+  test("the whole migration chain carries only the known top-level DML", async () => {
     let total = 0
-    for (const f of files)
-      total += collectTopLevelDml(readFileSync(f, "utf8")).kinds.length
+    for (const f of migrations()) {
+      const sql = await read(`supabase/migrations/${f}`)
+      total += collectTopLevelDml(sql).kinds.length
+    }
     // 2 in admin_rbac + 1 in order_item_snapshot_and_resend_cap.
     expect(total).toBe(3)
   })

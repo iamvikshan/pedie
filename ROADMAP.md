@@ -99,11 +99,11 @@ the data boundary; **co-located tests**.
       inline badges and alerts.
 
       Baselined separately in `scripts/guards.baseline.json`: missing colocated
-          tests, unwrapped `.rpc()` fetchers, and 34 unlogged `RAISE EXCEPTION`s (4
-          of which are real, in the two kept bag migrations, and need a forward
-          migration rather than an edit to history). Guards fail only on **new**
-          debt, and the baseline currently lists more entries than a run reports —
-          deleted files and newly-tested ones — so it wants a prune.
+              tests, unwrapped `.rpc()` fetchers, and 34 unlogged `RAISE EXCEPTION`s (4
+              of which are real, in the two kept bag migrations, and need a forward
+              migration rather than an edit to history). Guards fail only on **new**
+              debt, and the baseline currently lists more entries than a run reports —
+              deleted files and newly-tested ones — so it wants a prune.
 
 - [ ] **Units** — intake · IMEI/GSMA + quarantine · grading · inspection + wipe
       attestation · photography · per-unit ledger.
@@ -115,6 +115,25 @@ the data boundary; **co-located tests**.
       cookie-clear) so the staff sign-in/out/revoke loop is fully testable.
 - [ ] Prod owner seed at go-live (done on the eph dev DB; prod has no staff yet,
       so `/elpida` 404s for all on prod — safe).
+- [~] **`bun db` — migration snapshot and ledger repair** (PR #167). Replaces
+  the 206-line `scripts/supabase.sh`. Two problems: a 20-file migration chain
+  nobody can read at a glance, and MCP-applied migrations drifting eph's ledger
+  from the repo (measured: 11 ledger versions absent from the repo, 6 the other
+  way) — which is what fails `db push` on merge. prod is untouched by this; it
+  only ever sees merges to `main`. **Supabase's own `migration squash` was
+  rejected**: it replays local files into a Docker shadow DB rather than reading
+  the live one, strips every SQL comment, drops top-level DML and mishandles
+  grants. The snapshot is `pg_dump` via `supabase db dump --keep-comments` plus
+  an authored preamble for the extensions a public-only dump drops. Detail and
+  the current repair plan live in `openwiki/operations/database-cli.md`.
+  - [x] **DML carry-forward** — dollar-quote-depth scanner so a schema dump's
+        lost `INSERT`s are re-emitted (PR #167).
+  - [x] **Repair planner** — repo↔ledger diff, MCP twins paired by name, orphans
+        refused rather than guessed; validated against live eph (PR #167).
+  - [ ] **Executors** — `snapshot.ts`, the repair runner and `context.ts`. Need
+        Docker and the Postgres wire protocol, so they are written and first run
+        in the Codespace, not the agent sandbox.
+  - [ ] Retire `scripts/supabase.sh`; grep CI, docs and `.devcontainer`.
 
 **Then:** Phase B (eTIMS — hard gate — deliveries, RMA, WhatsApp/SMS, discounts,
 CMS) → Phase C (premium UX, trade-in, repairs) → Phase D (deferred / YAGNI).

@@ -129,7 +129,42 @@ pooler without Docker.
 are in the repo with **no ledger row at all** — not renamed, absent. Marking
 them `applied` blind would lie if their DDL never landed. The planner prints
 these separately as **unresolved** and refuses to include them until a human
-confirms whether the objects exist.
+confirms. (Checked on eph 2026-08-05: `vw_bag_totals.total` exists, `offers.sku`
+exists and `offers.listing_sku` is gone — so both DID land. The planner still
+does not decide it; the check is the human's, and it is cheap.)
+
+They also matter less than they look. The snapshot dumps the LIVE database, not
+a replay of these files, so drift cannot corrupt it — and the end state is one
+baseline file and one ledger row, which dissolves the question entirely. This
+planner is the "unblock `db push` without snapshotting yet" path.
+
+### The plan, as it stands today
+
+Produced by `planRepair` against the live eph ledger on 2026-08-05 — 14 matched,
+4 twins paired, 11 reverted, 2 unresolved:
+
+```txt
+supabase migration repair --status reverted \
+  20260729171139 20260803091106 20260803092604 20260803094640 20260803094650 \
+  20260803095732 20260803102340 20260803105114 20260803111836 20260804052038 \
+  20260804052157
+
+supabase migration repair --status applied \
+  20260729155328 20260803090000 20260803100000 20260804051935
+```
+
+| Repo version     | Ledger twin      | Name                                     |
+| ---------------- | ---------------- | ---------------------------------------- |
+| `20260729155328` | `20260729171139` | `fix_get_or_create_bag_status_ambiguity` |
+| `20260803090000` | `20260803091106` | `offer_siblings`                         |
+| `20260803100000` | `20260803092604` | `bag_siblings`                           |
+| `20260804051935` | `20260804052038` | `sibling_group_cap`                      |
+
+The seven remaining reverts are intermediate MCP fixes with no repo file —
+`offer_siblings_logged`, `bag_siblings_logged`, `bag_siblings_payment_due`,
+`offer_siblings_live_bag`, `offer_siblings_document_duality`,
+`offer_siblings_bag_type_scope`, `sibling_group_cap_order_item_id` — each
+already folded into the repo file that supersedes it.
 
 **Post-snapshot — collapse the ledger to the baseline.** After the baseline file
 replaces the chain, the ledger must hold exactly one row. `migration repair`
