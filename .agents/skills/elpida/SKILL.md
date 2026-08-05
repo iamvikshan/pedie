@@ -71,7 +71,7 @@ absolutely.
 - **Never** write `z.string()`, `z.optional()`, `z.number()`, or any Zod
   primitive when a supazod schema already provides the type.
 - **Never** re-coerce types that supazod already coerced (the money coercion
-  checkmate in `scripts/supabase.sh` handles `numeric(12,2)` →
+  checkmate in `scripts/db/supabase.sh` handles `numeric(12,2)` →
   `z.coerce.number()`).
 - **Never** write `z.object({...})` from scratch when you can `.pick()`,
   `.omit()`, or `.extend()` from a supazod base schema.

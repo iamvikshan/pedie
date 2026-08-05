@@ -583,17 +583,17 @@ stays with RLS and the SECURITY DEFINER RPCs.
 ## [2026-08-01] ingest | database CLI designed; suppressions must name their error
 
 **`openwiki/operations/database-cli.md` added.** Designs the replacement for
-`scripts/supabase.sh` and records two facts verified against the installed CLI
-rather than assumed. First, `migration squash`, `db dump` and `migration repair`
-all accept `--db-url`, so milestone consolidation needs no Docker stack and no
-link-and-unlink dance between eph and prod; context becomes per-invocation.
-Second, what squash actually drops is **top-level DML**, measured at exactly 2
-statements across the current 16 migrations, both in `admin_rbac`, being the
-`role_permissions` matrix and the `role_landing` map. Losing them yields a
-database where every staff permission check returns false. The 23 other DML
-statements sit inside `CREATE FUNCTION` bodies and survive, because they are
-part of the definition. Regex idempotency injection, the earlier proposal, was
-solving a different problem.
+`scripts/db/supabase.sh` and records two facts verified against the installed
+CLI rather than assumed. First, `migration squash`, `db dump` and
+`migration repair` all accept `--db-url`, so milestone consolidation needs no
+Docker stack and no link-and-unlink dance between eph and prod; context becomes
+per-invocation. Second, what squash actually drops is **top-level DML**,
+measured at exactly 2 statements across the current 16 migrations, both in
+`admin_rbac`, being the `role_permissions` matrix and the `role_landing` map.
+Losing them yields a database where every staff permission check returns false.
+The 23 other DML statements sit inside `CREATE FUNCTION` bodies and survive,
+because they are part of the definition. Regex idempotency injection, the
+earlier proposal, was solving a different problem.
 
 **Suppressions now name what they suppress**
 (`pedie/require-scoped-suppression`, AGENTS.md §Strict Anti-Patterns). AGENTS.md

@@ -102,8 +102,8 @@ Page) follows these guidelines:
 PostgreSQL returns numeric types as strings (to prevent precision loss). To
 avoid manual type casting:
 
-- The script `scripts/supabase.sh` runs a regular expression (`moneyRe`) against
-  database type files.
+- The script `scripts/db/supabase.sh` runs a regular expression (`moneyRe`)
+  against database type files.
 - Fields containing `price` or `amount` are rewritten in the Zod parser to use:
   `z.coerce.number().nonnegative()`.
 - This cast ensures all currency operations are treated as numeric

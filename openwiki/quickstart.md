@@ -76,8 +76,8 @@ The following documentation and migration tasks remain open:
 
 - **Admin Console Documentation** (Source: `/src/app/(elpida)/`): Complete; see
   `openwiki/architecture/admin.md`.
-- **Local Sandbox Setup Details** (Source: `/scripts/supabase.sh`): Deferred as
-  the containerized orchestration is handled automatically by dev-check
+- **Local Sandbox Setup Details** (Source: `/scripts/db/supabase.sh`): Deferred
+  as the containerized orchestration is handled automatically by dev-check
   environments and does not need custom override documentation.
 - **Google Merchant Center API Feed** (Source: `/api/feed/google-merchant`):
   Deferred until Phase 6 and the admin dashboard implementation are fully

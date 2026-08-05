@@ -1,0 +1,256 @@
+import { describe, expect, test } from "bun:test"
+import {
+  composeBaseline,
+  composePreamble,
+  findBaselineVersion,
+  generateCarriedInserts,
+  planLedgerCollapse,
+  versionFromFilename,
+} from "./snapshot"
+
+describe("composePreamble", () => {
+  test("includes the session SET block", () => {
+    const p = composePreamble()
+    expect(p).toContain("SET statement_timeout = 0;")
+    expect(p).toContain("SET client_encoding = 'UTF8';")
+  })
+
+  test("creates both required extensions in the extensions schema", () => {
+    const p = composePreamble()
+    expect(p).toContain(
+      'CREATE EXTENSION IF NOT EXISTS "vector" WITH SCHEMA "extensions"',
+    )
+    expect(p).toContain(
+      'CREATE EXTENSION IF NOT EXISTS "pg_trgm" WITH SCHEMA "extensions"',
+    )
+  })
+})
+
+describe("generateCarriedInserts", () => {
+  test("generates idempotent INSERTs from row data", () => {
+    const result = generateCarriedInserts([
+      {
+        table: "role_permissions",
+        rows: [
+          { role: "viewer", permission: "orders.read" },
+          { role: "viewer", permission: "units.read" },
+        ],
+      },
+    ])
+    expect(result).toContain("INSERT INTO public.role_permissions")
+    expect(result).toContain("ON CONFLICT DO NOTHING")
+    expect(result).toContain("('viewer', 'orders.read')")
+    expect(result).toContain("('viewer', 'units.read')")
+  })
+
+  test("handles the carried DML banner", () => {
+    const result = generateCarriedInserts([
+      { table: "role_landing", rows: [{ role: "owner", path: "/elpida" }] },
+    ])
+    expect(result).toContain("Carried DML")
+    expect(result).toContain("schema-only dump drops")
+  })
+
+  test("handles an empty table gracefully", () => {
+    const result = generateCarriedInserts([
+      { table: "role_permissions", rows: [] },
+    ])
+    expect(result).toContain("role_permissions: no rows")
+    expect(result).not.toContain("INSERT INTO")
+  })
+
+  test("escapes single quotes in values", () => {
+    const result = generateCarriedInserts([
+      { table: "t", rows: [{ name: "it's a test" }] },
+    ])
+    expect(result).toContain("'it''s a test'")
+  })
+
+  test("handles NULL values", () => {
+    const result = generateCarriedInserts([
+      { table: "t", rows: [{ a: null, b: "x" }] },
+    ])
+    expect(result).toContain("(NULL, 'x')")
+  })
+
+  /**
+   * Ground truth: the two RBAC tables have known shapes. This tests that the
+   * generator produces valid SQL structure for both simultaneously.
+   */
+  test("generates both RBAC tables in one call", () => {
+    const result = generateCarriedInserts([
+      {
+        table: "role_permissions",
+        rows: [
+          { role: "viewer", permission: "orders.read" },
+          { role: "ops", permission: "orders.write" },
+        ],
+      },
+      {
+        table: "role_landing",
+        rows: [
+          { role: "owner", path: "/elpida" },
+          { role: "ops", path: "/elpida/orders" },
+        ],
+      },
+    ])
+    expect(result).toContain("INSERT INTO public.role_permissions")
+    expect(result).toContain("INSERT INTO public.role_landing")
+    // Two separate ON CONFLICT clauses, one per table.
+    const conflicts = result.match(/ON CONFLICT DO NOTHING/g)
+    expect(conflicts).toHaveLength(2)
+  })
+})
+
+describe("composeBaseline", () => {
+  test("concatenates preamble, DDL, and carried DML in order", () => {
+    const baseline = composeBaseline(
+      "-- preamble\n",
+      "CREATE TABLE t (id int);\n",
+      "INSERT INTO t VALUES (1);",
+    )
+    const preambleIdx = baseline.indexOf("-- preamble")
+    const ddlIdx = baseline.indexOf("CREATE TABLE")
+    const dmlIdx = baseline.indexOf("INSERT INTO")
+    expect(preambleIdx).toBeLessThan(ddlIdx)
+    expect(ddlIdx).toBeLessThan(dmlIdx)
+  })
+
+  test("trims trailing whitespace from the DDL body", () => {
+    const baseline = composeBaseline("-- p\n", "  DDL  \n\n", "-- dml")
+    expect(baseline).not.toContain("DDL  \n\n\n")
+  })
+})
+
+describe("versionFromFilename", () => {
+  test("extracts a 14-digit version", () => {
+    expect(versionFromFilename("20260805045000_baseline_schema.sql")).toBe(
+      "20260805045000",
+    )
+  })
+
+  test("throws on a malformed filename", () => {
+    expect(() => versionFromFilename("bad.sql")).toThrow()
+  })
+})
+
+describe("findBaselineVersion", () => {
+  test("finds the baseline version from local migration files", async () => {
+    const { filename, version } = await findBaselineVersion()
+    expect(filename).toContain(".sql")
+    expect(version).toMatch(/^\d{14}$/)
+  })
+})
+
+describe("planLedgerCollapse", () => {
+  test("reverts all remote versions except the baseline", () => {
+    const ledger = [
+      { local: "20260724120000", remote: "20260724120000", time: "" },
+      { local: "20260725170000", remote: "20260725170000", time: "" },
+      { local: "", remote: "20260803091106", time: "" },
+    ]
+    const plan = planLedgerCollapse(ledger, "20260805050000")
+    expect(plan.revert.sort()).toEqual([
+      "20260724120000",
+      "20260725170000",
+      "20260803091106",
+    ])
+    expect(plan.apply).toEqual(["20260805050000"])
+    expect(plan.commands).toHaveLength(2)
+  })
+
+  test("skips apply when the baseline is already in the ledger", () => {
+    const ledger = [
+      { local: "20260724120000", remote: "20260724120000", time: "" },
+      { local: "20260805050000", remote: "20260805050000", time: "" },
+    ]
+    const plan = planLedgerCollapse(ledger, "20260805050000")
+    expect(plan.revert).toEqual(["20260724120000"])
+    expect(plan.apply).toEqual([])
+    // Only one command: the revert.
+    expect(plan.commands).toHaveLength(1)
+    expect(plan.commands[0]).toContain("reverted")
+  })
+
+  test("handles an empty ledger", () => {
+    const plan = planLedgerCollapse([], "20260805050000")
+    expect(plan.revert).toEqual([])
+    expect(plan.apply).toEqual(["20260805050000"])
+    expect(plan.commands).toHaveLength(1)
+    expect(plan.commands[0]).toContain("applied")
+  })
+
+  test("does nothing when the ledger already holds only the baseline", () => {
+    const ledger = [
+      { local: "20260805050000", remote: "20260805050000", time: "" },
+    ]
+    const plan = planLedgerCollapse(ledger, "20260805050000")
+    expect(plan.revert).toEqual([])
+    expect(plan.apply).toEqual([])
+    expect(plan.commands).toEqual([])
+  })
+
+  test("ignores entries with empty remote (local-only files)", () => {
+    const ledger = [
+      { local: "20260724120000", remote: "20260724120000", time: "" },
+      { local: "20260801040000", remote: "", time: "" },
+    ]
+    const plan = planLedgerCollapse(ledger, "20260805050000")
+    // Only the version with a non-empty remote gets reverted.
+    expect(plan.revert).toEqual(["20260724120000"])
+    expect(plan.apply).toEqual(["20260805050000"])
+  })
+
+  /**
+   * The real eph ledger as observed on 2026-08-05: 25 entries from
+   * `migration list --linked`. Every remote version that is not the baseline
+   * must be reverted; the baseline (which did not exist yet) must be applied.
+   */
+  test("collapses the real eph ledger", () => {
+    const ledger = [
+      { local: "20260724120000", remote: "20260724120000", time: "" },
+      { local: "20260724130000", remote: "20260724130000", time: "" },
+      { local: "20260724170000", remote: "20260724170000", time: "" },
+      { local: "20260724180000", remote: "20260724180000", time: "" },
+      { local: "20260724200000", remote: "20260724200000", time: "" },
+      { local: "20260725170000", remote: "20260725170000", time: "" },
+      { local: "20260725180000", remote: "20260725180000", time: "" },
+      { local: "20260725190000", remote: "20260725190000", time: "" },
+      { local: "20260725200000", remote: "20260725200000", time: "" },
+      { local: "20260726010000", remote: "20260726010000", time: "" },
+      { local: "20260726020000", remote: "20260726020000", time: "" },
+      { local: "20260726040000", remote: "20260726040000", time: "" },
+      { local: "20260726050000", remote: "20260726050000", time: "" },
+      { local: "20260728035737", remote: "20260728035737", time: "" },
+      { local: "20260729155328", remote: "", time: "" },
+      { local: "", remote: "20260729171139", time: "" },
+      { local: "20260801040000", remote: "", time: "" },
+      { local: "20260801050000", remote: "", time: "" },
+      { local: "20260803090000", remote: "", time: "" },
+      { local: "", remote: "20260803091106", time: "" },
+      { local: "", remote: "20260803092604", time: "" },
+      { local: "", remote: "20260803094640", time: "" },
+      { local: "", remote: "20260803094650", time: "" },
+      { local: "", remote: "20260803095732", time: "" },
+      { local: "20260803100000", remote: "", time: "" },
+      { local: "", remote: "20260803102340", time: "" },
+      { local: "", remote: "20260803105114", time: "" },
+      { local: "", remote: "20260803111836", time: "" },
+      { local: "20260804051935", remote: "", time: "" },
+      { local: "", remote: "20260804052038", time: "" },
+      { local: "", remote: "20260804052157", time: "" },
+    ]
+    const baselineVersion = "20260805055000"
+    const plan = planLedgerCollapse(ledger, baselineVersion)
+
+    // 25 non-empty remote entries, all reverted.
+    expect(plan.revert).toHaveLength(25)
+    expect(plan.apply).toEqual([baselineVersion])
+    // Revert command + apply command.
+    expect(plan.commands).toHaveLength(2)
+    // Every command targets --linked.
+    for (const cmd of plan.commands) {
+      expect(cmd).toContain("--linked")
+    }
+  })
+})

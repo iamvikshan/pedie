@@ -1,7 +1,7 @@
 /**
  * Generate `src/schemas/supazod.ts` (Zod schemas) from a Supabase types file.
  *
- * Ported out of `scripts/supabase.sh` so a regen can run WITHOUT the Supabase
+ * Ported out of `scripts/db/supabase.sh` so a regen can run WITHOUT the Supabase
  * CLI or an access token: produce `types/supabase.ts` any way you like (e.g. the
  * Supabase MCP `generate_typescript_types`, or the CLI), then:
  *
