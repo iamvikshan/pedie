@@ -199,11 +199,24 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
           size='lg'
           className={cn(
             "rounded-full border border-border bg-card/80 backdrop-blur-xl transition-all duration-300",
-            // The collapse is a MOBILE affordance. `lg:max-w-lg` is applied in
-            // BOTH states so the desktop field cannot grow on focus: drop the
-            // cap from the expanded state and it jumps to the full column.
-            "lg:w-full lg:max-w-lg",
-            isExpanded ? "w-full" : "w-10",
+            /**
+             * `w-full` IS ALWAYS PRESENT, and the mobile collapse is expressed
+             * as a max-width instead.
+             *
+             * The wrapping group sizes itself with `not-has-[>*.w-full]:w-fit`
+             * (autocomplete.tsx) — a `:has()` matching the literal CLASS STRING
+             * on its child, not the child's computed width. Swapping `w-full`
+             * out for `w-10` to collapse on mobile therefore also made the
+             * group shrink-to-fit on DESKTOP, where the field sat at 246px idle
+             * and snapped to 512px on focus inside a form that was always 512.
+             * `lg:w-full` cannot rescue it: the selector never sees responsive
+             * variants, only the literal token.
+             *
+             * Capping keeps the literal `w-full` on the child in both states,
+             * so the group stays full width and only the painted width changes.
+             */
+            "w-full",
+            isExpanded ? "max-w-lg" : "max-w-10 lg:max-w-lg",
           )}
           onClick={handleCollapsedClick}
         />
