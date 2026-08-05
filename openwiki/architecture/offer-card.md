@@ -360,41 +360,107 @@ Shipping it against `#slug` would be a knowingly dead link, which is the same
 class of defect as the mock's promo button. So the collection route must exist
 before the rails ship, even if the page behind it is still the current PoC.
 
-## The database work this needs
+## What shipped in the database
 
-`vw_storefront_plp` cannot back any of the above. Measured 2026-08-05.
+Applied to eph 2026-08-05 as three migrations. `vw_storefront_plp` could back
+none of the above, and fixing it needed a layer that did not exist.
 
-**Blocking:**
+### Four views, because two surfaces need different rows
 
-1. **Regroup to `(product_id, offer_type)`.** Today it is `GROUP BY product`.
-2. **Emit `offer_id`** — the express Add has nothing to add without it.
-3. **Emit `offer_type`** — the client cannot pick a button without it.
-4. **Emit the off-platform destination** (`source_url`, WhatsApp deep link) for
-   the two types that leave.
-5. **Emit the collection badge**, inherited, so the card and the PDP agree.
-6. **Emit the condition grade** for the card's own offer.
-7. **Fix the stock filter.** `WHERE o.quantity > 0` currently hides two whole
-   products (Galaxy A17 4G and 5G, 11 offers between them) and makes a
-   preorder-only product visible only by luck. The rule the sibling functions
-   already use is right: `quantity > 0 OR offer_type <> 'standard'`. A sold-out
-   standard offer drops its card entirely — that unit belongs to someone else.
+```
+vw_plp_base           one row per eligible OFFER. Facts only.
+vw_collection_members (collection_id, offer_id, position). Membership only.
+vw_offer_cards        vw_plp_base + badge. Everything a card renders, per offer.
+vw_storefront_plp     vw_offer_cards where is_representative. The grid.
+```
 
-**Boy-scout, same pass:**
+The base layer exists to break a cycle: a card needs its collection badge, so it
+needs membership, and the `newest` rule needs the eligible-offer set. It also
+gives membership **one** definition — it previously had two,
+`vw_homepage_collections` and `collection_product_ids()`, carrying the same
+broken `OR` chain in both.
 
-8. `representative_price` duplicates `price_min` exactly — zero rows differ.
-9. `in_stock` is unconditionally true; the `WHERE` already guarantees it.
-10. `product_images` is `ARRAY[…]` of always exactly one URL.
-11. `conditions[]` sorts alphabetically (`ORDER BY o2.condition::text`), not by
-    the quality ladder the PDP uses.
-12. **Rename the `new` condition grade to `brand new`** (see §Badges).
+`vw_offer_cards` is separate from the grid because **the grid and a rail need
+different rows.** The grid shows one card per `(product, offer_type)` — the
+cheapest, so a product does not appear four times. A rail shows the offers its
+collection actually holds. Collapsing these was a real bug, caught in
+verification: New Arrivals came back **empty** and Save with Pedie showed 2 of
+49, because every collected offer that was not its group's cheapest was silently
+dropped. It matters editorially too — hand-picking the 256GB excellent unit for
+a flash sale should put _that_ offer in the rail.
 
-**Consequences to accept:**
+### Pricing semantics, established by measurement not assumption
 
-- Pagination counts become cards, not products — `count: "exact"` over 13 rows
-  where the shopper sees 7 things.
+| Column       | Meaning                | Evidence                                      |
+| ------------ | ---------------------- | --------------------------------------------- |
+| `price`      | what the shopper pays  | `SET unit_price = off.price` on order build   |
+| `list_price` | the former Pedie price | `price > list_price` on **zero** of 88 offers |
+| `msrp`       | market price           | `get_pdp_data` already saves against `price`  |
+
+So **discount = `list_price - price`** and **market saving = `msrp - price`**,
+each shown only when the reference exceeds what is charged. Getting the operands
+the other way round would render an inverted strike-through, which is a pricing
+misstatement rather than a cosmetic bug — hence the evidence column.
+
+`msrp` is deliberately **never** the struck compare-at: it exceeds price on 49
+of 88 offers, so striking it would invent a discount on more than half the
+catalogue. It earns its keep as the `market_savings` collection rule instead,
+where the rail's own title supplies the framing the number needs.
+
+### What the old view got wrong, beyond the grouping
+
+- **`discount_badge` was inverted from the prices beside it.** It read the
+  `discounts` campaign table, whose single active row sits on a preorder whose
+  `list_price` equals its `price` — a "10% OFF" badge on an undiscounted card —
+  while the three offers with a real markdown had no row and so showed nothing.
+  The new view derives the pill and the strike from **one** pair, so they cannot
+  disagree.
+- **`discounts` is not used by the browse path at all any more.** It conflated
+  coupons with promotions, and promotions turned out to be collections wearing a
+  different coat. Coupons remain a real concept; they are just not this one. The
+  table still backs `apply_bag_coupon`, `checkout_bag`, `vw_bag_totals`,
+  `get_facet_counts` and `get_filtered_products`, so retiring it is a checkout
+  slice and awaits the admin area.
+- **The stock filter, stated correctly.** `quantity > 0` applied to every type,
+  which wrongly hid **three zero-quantity preorder offers** — stock is
+  meaningless for a preorder. It is now
+  `quantity > 0 OR offer_type <> 'standard'`. **Correction to an earlier draft
+  of this file:** the Galaxy A17 4G/5G exclusion was described as part of the
+  same defect. It is not. All 11 of their offers are `standard` with
+  `quantity = 0`, so they are genuinely sold out and staying hidden is right.
+  The eligible set went from 88 active offers to 69.
+
+### Columns deleted, each a small untruth
+
+- `representative_price` duplicated `price_min` exactly, zero rows differing
+- `in_stock` was unconditionally true; the `WHERE` already guaranteed it
+- `product_images` was an `ARRAY[]` that always held exactly one URL
+- `conditions[]` sorted alphabetically rather than by the quality ladder, and is
+  meaningless now that a card is one offer with one grade
+- `discount_badge`, above
+
+### No rating columns
+
+The card spec gives the card a rating slot, and the DB deliberately does not
+fill it. `reviews` holds zero rows, is keyed per product rather than per offer,
+and has no link to an order item — so "verified purchase" could not be
+structural. It is scheduled for removal (YAGNI, and it awaits the admin area),
+and wiring the card to a table already being torn out would be building on sand.
+The slot stays empty until reviews are respecified in `account-area.md`.
+
+### Consequences to accept
+
+- Pagination counts become cards, not products — 11 rows where the shopper sees
+  5 products.
 - `getRelatedStorefrontProducts` does `.neq(product_slug).limit(4)`, which with
   per-type rows can return four cards of two products. Needs
   `DISTINCT ON (product_id)`.
+- Both rule-driven collections cap at **one offer per product**. Ranking raw
+  offer recency was tried first and produced a rail of eight cards for the same
+  iPhone 15 Pro, because a reseller intakes stock in batches and a batch shares
+  a timestamp. This reverses the "no dedup" position taken earlier in this file:
+  it was right that offer recency is truthful and wrong that a rail could use it
+  raw.
 
 ## Deferred, specced separately
 
