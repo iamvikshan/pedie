@@ -1,0 +1,131 @@
+import { describe, expect, test } from "bun:test"
+import { globSync, readFileSync } from "node:fs"
+import { collectTopLevelDml, renderCarry } from "./carry"
+
+describe("collectTopLevelDml", () => {
+  test("collects a plain top-level insert", () => {
+    const { statements, kinds } = collectTopLevelDml(
+      `insert into t (a) values (1);`,
+    )
+    expect(statements).toHaveLength(1)
+    expect(kinds).toEqual(["insert"])
+  })
+
+  test("ignores DDL", () => {
+    const { statements } = collectTopLevelDml(
+      `create table t (a int); alter table t enable row level security;`,
+    )
+    expect(statements).toHaveLength(0)
+  })
+
+  /**
+   * THE WHOLE REASON THIS IS A SCANNER. A SELECT inside a function body is part
+   * of a definition the schema dump already reproduces — collecting it would
+   * double it. This is the exact shape from admin_rbac's post_auth_landing.
+   */
+  test("does not reach into a dollar-quoted body", () => {
+    const sql = `
+      insert into role_landing (role, path) values ('owner', '/x') on conflict do nothing;
+      create or replace function f() returns text language sql as $$
+        select rl.path from role_landing rl where false;
+      $$;
+    `
+    const { statements, kinds } = collectTopLevelDml(sql)
+    expect(kinds).toEqual(["insert"])
+    expect(statements[0]).toContain("role_landing")
+    expect(statements[0]).not.toContain("select rl.path")
+  })
+
+  /**
+   * An INSERT can appear at column zero INSIDE a `$$` body (a seeding function).
+   * Depth, not column, is the rule — this must NOT be collected.
+   */
+  test("ignores DML nested inside a function body", () => {
+    const sql = `create function seed() returns void language plpgsql as $$
+begin
+insert into t (a) values (1);
+end;
+$$;`
+    expect(collectTopLevelDml(sql).statements).toHaveLength(0)
+  })
+
+  /** A semicolon inside a string is not a statement boundary. */
+  test("a semicolon inside a string does not split", () => {
+    const { statements } = collectTopLevelDml(
+      `insert into t (a) values ('a;b') on conflict do nothing;`,
+    )
+    expect(statements).toHaveLength(1)
+    expect(statements[0]).toContain("'a;b'")
+  })
+
+  /** `$1` is a positional parameter, not a dollar-quote tag. */
+  test("a positional parameter is not mistaken for a dollar quote", () => {
+    const sql = `update t set a = $1 where id = $2; insert into u (a) values (1);`
+    // The UPDATE uses params but is still top-level DML; the INSERT follows it.
+    const { kinds } = collectTopLevelDml(sql)
+    expect(kinds).toEqual(["update", "insert"])
+  })
+
+  test("named dollar tags are matched exactly", () => {
+    const sql = `create function f() returns void language plpgsql as $body$
+begin insert into t values (1); end;
+$body$; delete from u where id = 1;`
+    const { kinds } = collectTopLevelDml(sql)
+    expect(kinds).toEqual(["delete"])
+  })
+
+  test("a leading comment does not hide the keyword", () => {
+    const sql = `-- seed the matrix\ninsert into t (a) values (1) on conflict do nothing;`
+    expect(collectTopLevelDml(sql).kinds).toEqual(["insert"])
+  })
+
+  /**
+   * Ground truth: the real admin_rbac migration. It has exactly two top-level
+   * inserts (role_permissions, role_landing) and a SELECT-bodied function right
+   * after — a silent zero here is a broken permission system, so this is the
+   * test that must never regress.
+   */
+  test("finds exactly the two carried inserts in the real admin_rbac migration", () => {
+    const sql = readFileSync(
+      "supabase/migrations/20260725170000_admin_rbac.sql",
+      "utf8",
+    )
+    const { statements, kinds } = collectTopLevelDml(sql)
+    expect(kinds).toEqual(["insert", "insert"])
+    expect(statements.some(s => s.includes("role_permissions"))).toBe(true)
+    expect(statements.some(s => s.includes("role_landing"))).toBe(true)
+    // The function body's SELECT must not have leaked in.
+    expect(statements.some(s => /post_auth_landing/.test(s))).toBe(false)
+  })
+
+  /**
+   * The safety net the spec demands: across the WHOLE chain, the only
+   * top-level DML is admin_rbac's two inserts plus the one in
+   * order_item_snapshot. A future migration adding uncarried DML trips this.
+   */
+  test("the whole migration chain carries only the known top-level DML", () => {
+    const files = globSync("supabase/migrations/*.sql").sort()
+    let total = 0
+    for (const f of files)
+      total += collectTopLevelDml(readFileSync(f, "utf8")).kinds.length
+    // 2 in admin_rbac + 1 in order_item_snapshot_and_resend_cap.
+    expect(total).toBe(3)
+  })
+})
+
+describe("renderCarry", () => {
+  test("leaves an ON CONFLICT statement alone", () => {
+    const { block, needsReview } = renderCarry([
+      "insert into t (a) values (1) on conflict do nothing",
+    ])
+    expect(needsReview).toHaveLength(0)
+    expect(block).toContain("on conflict do nothing;")
+  })
+
+  /** A statement with no conflict clause is flagged, never silently rewritten. */
+  test("flags a replay-unsafe statement instead of guessing a conflict target", () => {
+    const { block, needsReview } = renderCarry(["insert into t (a) values (1)"])
+    expect(needsReview).toHaveLength(1)
+    expect(block).toContain("REVIEW")
+  })
+})
