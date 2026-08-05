@@ -280,6 +280,47 @@ real behaviour to accept, not an oversight.
   cheapest five" is worse than an absent rail, so it stays `is_active = false`
   rather than being kept alive by a rule that lies.
 
+### The promo card is a shell too, and its content is a jsonb payload
+
+`PromoCard` takes no props and hardcodes an eyebrow, a title, a CTA label and an
+image. So by the rule above it is the same finding as the rails: **one shell, N
+promos, driven by data** — it just has not been given its data yet. Its purpose
+is broader than merchandising a collection: breaking grid monotony, trust and
+promise copy, and possibly ad slots. It replaces the `promise-card` PoC.
+
+The payload lives in an **optional jsonb column on `collections`**, not a
+separate table. It is 0:1 with a collection and has no independent lifecycle, so
+a table would buy a join and nothing else.
+
+**This is not the `auto_rules` mistake, and the difference is the whole point:**
+
+> jsonb is fine for a payload **nothing branches on**. It is poison for a
+> **predicate**.
+
+`auto_rules` failed because SQL had to interpret it —
+`auto_rules ->> 'has_discount'` inside a `WHERE`, which is exactly where the
+null short-circuit came from. A promo payload is passed through to the client
+verbatim; no query reads inside it, so no query can misread it.
+
+Two constraints keep it honest:
+
+- **`promo_kind` is a real enum column, not a jsonb key.** Which promo shell to
+  render is closed and the client styles it, so it obeys the same closed-enum
+  seam as `badge_kind`. Only the words and the image go in the payload.
+- **The payload needs an explicit Zod schema at the boundary.** `supazod` types
+  jsonb as `Json`, i.e. unvalidated, so a mistyped key would render a blank card
+  with no error. This is the one cost of jsonb over columns and it is paid in a
+  schema, not in hope.
+
+Two smaller notes: the mock's promo image is `alt=""`, which is right only while
+the image is decorative — an ad or a product shot needs authorable alt text. And
+its CTA is a `<button>` with no handler, the same dead end as `See all`.
+
+**Ad slots do not share this shell.** A third-party ad is script injection with
+its own consent and CSP story; letting one component render both would give the
+trust card an ad's attack surface. And promo content is rendered as TEXT — never
+as HTML from the database.
+
 ### Defects in the mock itself
 
 - **`Countdown` takes a `seconds` snapshot at mount.** On a server-rendered,
@@ -295,6 +336,29 @@ real behaviour to accept, not an oversight.
   Scroll-snap, or measure the item.
 - **`tabIndex={0}` on a `role="group"` scroller** adds a tab stop that announces
   nothing actionable.
+
+## Deferred: the `shop/*` shell — but one piece of it is not
+
+The `shop/*` pages are a functional mess awaiting redesign, and redesigning them
+here would be scope creep. Deferred deliberately. What is worth writing down now
+is the observation, because it is the same one that produced this whole slice:
+
+**`shop/collections/hot-deals` and `shop/search?q=` are one page under different
+data**, exactly as the two rails turned out to be one component and the four
+cards one primitive. The shell takes a dataset descriptor — a title, a
+breadcrumb trail, a facet list and a row source — rather than existing once per
+entry point.
+
+That also dissolves the filter question rather than answering it. "Popout for
+deals, sidebar for shopping" would re-introduce two pages through the back door.
+Instead: **the available facets are data** (a deals collection simply offers
+fewer), and **the presentation is viewport** (sidebar at `lg`, sheet below). Not
+a per-page-type decision at all.
+
+**The one non-deferrable piece:** the rail's `See all` needs a real destination.
+Shipping it against `#slug` would be a knowingly dead link, which is the same
+class of defect as the mock's promo button. So the collection route must exist
+before the rails ship, even if the page behind it is still the current PoC.
 
 ## The database work this needs
 
