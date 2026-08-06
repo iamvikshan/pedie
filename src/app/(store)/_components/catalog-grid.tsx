@@ -6,7 +6,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@components/ui/empty"
-import { CatalogCard } from "@/app/(store)/_components/catalog-card"
+import { OfferCard } from "@/app/(store)/_components/offer-card"
 import { PromiseCard } from "@/app/(store)/_components/promise-card"
 import { promises } from "@/config/promises"
 import { IconSearch } from "@tabler/icons-react"
@@ -100,7 +100,10 @@ function getRenderedItemsWithPromises(
     if (item) {
       renderedItems.push({
         type: "item",
-        key: `item-${item.product_id}`,
+        // Keyed by OFFER. A product contributes one card per offer type now, so
+        // `product_id` repeats within the grid and React would reconcile two
+        // different cards as the same node.
+        key: `item-${item.offer_id}`,
         data: item,
       })
     }
@@ -142,7 +145,10 @@ export function CatalogGrid({
       ? getRenderedItemsWithPromises(rows, promises)
       : rows.map(item => ({
           type: "item",
-          key: `item-${item.product_id}`,
+          // Keyed by OFFER. A product contributes one card per offer type now, so
+          // `product_id` repeats within the grid and React would reconcile two
+          // different cards as the same node.
+          key: `item-${item.offer_id}`,
           data: item,
         }))
 
@@ -157,7 +163,7 @@ export function CatalogGrid({
           )
         }
         return (
-          <CatalogCard key={entry.key} row={entry.data} priority={index < 4} />
+          <OfferCard key={entry.key} offer={entry.data} priority={index < 4} />
         )
       })}
     </div>
