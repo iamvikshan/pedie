@@ -34,7 +34,11 @@ begin
     alter table public.offers rename column price to sale_price;
   end if;
 
-  if exists (select 1 from pg_constraint where conname = 'offers_price_check') then
+  if exists (
+    select 1 from pg_constraint
+    where conname = 'offers_price_check'
+      and conrelid = 'public.offers'::regclass
+  ) then
     alter table public.offers
       rename constraint offers_price_check to offers_sale_price_check;
   end if;

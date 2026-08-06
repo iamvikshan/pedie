@@ -289,7 +289,7 @@ select
   -- `to_jsonb(plp)` rather than a hand-built object: the old view restated every
   -- PLP column inside a jsonb_build_object, so the card had TWO definitions and
   -- changing the view silently left this one emitting the old shape. Now the card
-  -- shape follows vw_storefront_plp by construction.
+  -- shape follows vw_offer_cards by construction.
   coalesce(m.items, '[]'::jsonb) as items
 from public.collections col
   left join lateral (

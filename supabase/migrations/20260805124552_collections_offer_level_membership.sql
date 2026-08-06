@@ -191,6 +191,31 @@ alter table public.collections
   drop column if exists auto_rules,
   drop column if exists show_timer;
 
+-- CARRY THE MEMBERSHIP FORWARD BEFORE DROPPING THE TABLE THAT HOLDS IT.
+--
+-- The first version of this migration dropped `collection_items` outright. On
+-- eph that was harmless — the table held zero rows, which is how every
+-- collection ended up riding the broken automatic branch in the first place —
+-- but "harmless on the database I happened to look at" is not the same as
+-- correct. Any environment with curated collections would have lost them
+-- silently, and the drop is irreversible.
+--
+-- Membership was keyed by PRODUCT and is now keyed by OFFER, so each row fans
+-- out to that product's listable offers. This is the same product-to-offer
+-- expansion the admin area will perform when someone curates by product; doing
+-- it at write time is what keeps stored membership literal.
+insert into public.collection_offers (collection_id, offer_id, position)
+select
+  ci.collection_id,
+  o.id,
+  ci.display_order
+from public.collection_items ci
+  join public.product_variants pv on pv.product_id = ci.product_id
+  join public.offers o            on o.variant_id  = pv.id
+where o.status = 'active'::public.offer_status
+  and (o.quantity > 0 or o.offer_type <> 'standard'::public.offer_type)
+on conflict (collection_id, offer_id) do nothing;
+
 drop table if exists public.collection_items;
 
 -- ─────────────────────────────────────────────────────────────────────────────
@@ -198,14 +223,57 @@ drop table if exists public.collection_items;
 -- ─────────────────────────────────────────────────────────────────────────────
 
 -- Hot Deals: curated, badged as a sale, and given a real window so the countdown
--- has something to count to. Membership is seeded separately — the offers that
--- are ACTUALLY discounted, which is not the set the old rule found.
+-- has something to count to.
 update public.collections
 set badge_kind = 'sale',
     badge_text = 'flash sale',
     ends_at    = now() + interval '7 days',
     max_items  = 12
 where slug = 'hot-deals';
+
+-- ITS MEMBERS HAVE TO BE MATERIALISED HERE, not "seeded separately".
+--
+-- Hot Deals was `flash_sale` with `auto_rules {"has_discount": true}`, so its
+-- membership was COMPUTED at read time. Turning it manual without writing those
+-- members down leaves the rail, the /shop/collection/hot-deals page and its E2E
+-- rendering nothing — and the proof in a later migration would have passed
+-- vacuously, comparing an empty page against an empty rail.
+--
+-- The set is the offers that are ACTUALLY discounted, which is NOT what the old
+-- rule found. That rule keyed off `discount_badge`, built from the campaign
+-- table, whose single active row sits on an offer whose list_price equals its
+-- price — so the old Hot Deals contained the one offer that was not discounted
+-- and excluded the three that were. This uses the price pair directly, which is
+-- also what renders the strike-through, so the badge and the price agree.
+--
+-- THIS IS A DERIVATION, NOT A SEED, and the difference is why it is safe to let
+-- it reach prod. It contains no literal ids, prices or product names: it selects
+-- whatever the TARGET database already says is discounted. On eph it reproduces
+-- eph's eight; on prod it will find prod's own markdowns and nothing else. No
+-- test data crosses over, which is the risk a `seed.sql` in the migration chain
+-- would carry.
+--
+-- One consequence to accept, because it IS a merchandising change on prod: the
+-- old rule selected on `discount_badge`, computed from the campaign table, and
+-- this selects on the price pair. Those are different sets. The campaign table
+-- is the known imposter — its single active row sits on an offer whose
+-- list_price equals its price — so the price pair is the truthful definition and
+-- the one the strike-through already renders. Prod's Hot Deals will therefore be
+-- recomputed from actual markdowns rather than inherited from campaign rows.
+--
+-- `price` here, not `sale_price`: the rename lands in a later migration.
+insert into public.collection_offers (collection_id, offer_id, position)
+select
+  c.id,
+  o.id,
+  row_number() over (order by (o.list_price - o.price) desc, o.id)
+from public.collections c
+  cross join public.offers o
+where c.slug = 'hot-deals'
+  and o.status = 'active'::public.offer_status
+  and o.list_price > o.price
+  and (o.quantity > 0 or o.offer_type <> 'standard'::public.offer_type)
+on conflict (collection_id, offer_id) do nothing;
 
 -- New Arrivals: ordered by offer recency, which it never was.
 update public.collections
