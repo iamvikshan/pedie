@@ -10,9 +10,10 @@ tags: [ui, plp, offer-card, collections, badges, cta, database, coss]
 
 # The offer card, the PLP grid and collection rails
 
-**Status:** designed (Magic Patterns concept settled 2026-08-05), database work
-not started. This supersedes `ProductCard` + `CardShell` + `catalog-grid` +
-`collection-section` + `promise-card`, all of which are the PoC.
+**Status:** database work SHIPPED and applied to eph (2026-08-06); the client is
+knowingly broken behind it and is rebuilt on a branch nested off that work. This
+supersedes `ProductCard` + `CardShell` + `catalog-grid` + `collection-section` +
+`promise-card`, all of which are the PoC.
 
 ## One card per OFFER, never per product
 
@@ -27,9 +28,15 @@ grade, because a product-level card spans several grades at once, and stacking
 every grade badge on one card was the confusion the concept set out to kill.
 
 So the grid is keyed **`(product_id, offer_type)`**. For the current catalogue
-that is 13 cards from 7 products; `iPhone 15 Pro` becomes four, priced 77,599 /
-79,099 / 78,199 / 78,999 — and note the preorder is DEARER than the in-stock
-unit, which today's single "from 77,599" hides completely.
+that is **11 cards from 5 products**; `iPhone 15 Pro` becomes four, and its
+preorder is DEARER than the in-stock unit — something today's single "from
+77,599" hides completely.
+
+An earlier draft of this line said "13 cards from 7 products", counted before
+the eligibility rule was settled. The two missing products are Galaxy A17 4G and
+5G, whose eleven offers are all `standard` with `quantity = 0`: genuinely sold
+out, so their absence is correct rather than a gap. Applying eligibility takes
+the catalogue from 88 active offers to 69, and those 69 collapse to 11 cards.
 
 **Nothing else disambiguates them.** No "type" badge: the CTA already says it,
 in colour, icon and words. A badge repeating the button is chrome.
