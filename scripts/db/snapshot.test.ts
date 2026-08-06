@@ -4,7 +4,9 @@ import {
   composePreamble,
   findBaselineVersion,
   generateCarriedInserts,
+  carryFromMigrations,
   planLedgerCollapse,
+  tablesFromDdl,
   unclassifiedTables,
   versionFromFilename,
 } from "./snapshot"
@@ -288,5 +290,50 @@ describe("unclassifiedTables", () => {
 
   test("an unknown new table is surfaced by the real lists", () => {
     expect(unclassifiedTables(["wishlists"])).toEqual(["wishlists"])
+  })
+})
+
+describe("tablesFromDdl", () => {
+  test("reads public tables out of a dump, quoted or not", () => {
+    const ddl = `
+      CREATE TABLE "public"."offers" ("id" uuid);
+      CREATE TABLE IF NOT EXISTS public.collection_offers (collection_id uuid);
+      CREATE TABLE "public"."orders" ("id" uuid);
+      CREATE INDEX ON public.offers (id);
+    `
+    expect(tablesFromDdl(ddl)).toEqual([
+      "collection_offers",
+      "offers",
+      "orders",
+    ])
+  })
+
+  /** The whole point: a table nobody classified must reach unclassifiedTables. */
+  test("a newly added table surfaces as unclassified", () => {
+    const ddl = `CREATE TABLE "public"."wishlists" ("id" uuid);`
+    expect(unclassifiedTables(tablesFromDdl(ddl))).toEqual(["wishlists"])
+  })
+})
+
+describe("carryFromMigrations", () => {
+  test("carries DML and DO blocks across several migrations", () => {
+    const out = carryFromMigrations([
+      {
+        name: "a.sql",
+        sql: "insert into t (a) values (1) on conflict do nothing;",
+      },
+      { name: "b.sql", sql: "do $$ begin raise notice 'ok'; end $$;" },
+    ])
+    expect(out.count).toBe(2)
+    expect(out.block).toContain("raise notice")
+    expect(out.needsReview).toEqual([])
+  })
+
+  test("says so plainly when there is nothing to carry", () => {
+    const out = carryFromMigrations([
+      { name: "a.sql", sql: "create view v as select 1;" },
+    ])
+    expect(out.count).toBe(0)
+    expect(out.block).toContain("No top-level DML")
   })
 })

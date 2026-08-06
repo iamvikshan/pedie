@@ -17,7 +17,17 @@
  * and is not used.
  */
 
-const DML = /^(insert|update|delete)\b/i
+/**
+ * What a schema-only dump loses and the baseline has to keep.
+ *
+ * `do` is here because a proof block is not decoration. The migrations in this
+ * repo end with `DO $$ ... raise exception ...$$` blocks that assert the
+ * invariants they just established, and a snapshot that drops them produces a
+ * baseline nobody checks. Collecting only INSERT/UPDATE/DELETE also silently
+ * lost any DATA MIGRATION written procedurally, which is a correctness bug
+ * rather than a missing nicety.
+ */
+const CARRIED = /^(insert|update|delete|do)\b/i
 
 type Scan = {
   /** The statements found at depth zero, trimmed, without the semicolon. */
@@ -141,7 +151,7 @@ function matchDollarTag(sql: string, i: number): string | null {
 function pushIfDml(raw: string, statements: string[], kinds: string[]): void {
   const trimmed = stripLeadingNoise(raw).trim()
   if (trimmed.length === 0) return
-  const m = DML.exec(trimmed)
+  const m = CARRIED.exec(trimmed)
   if (!m) return
   statements.push(trimmed)
   kinds.push((m[1] as string).toLowerCase())
@@ -182,6 +192,10 @@ export function renderCarry(statements: string[]): {
   const needsReview: string[] = []
   const body = statements
     .map(s => {
+      // A DO block is procedural and has no conflict target to name; replay
+      // safety is the block's own business. Demanding ON CONFLICT of one would
+      // flag every proof block in the repo as suspect.
+      if (/^do\b/i.test(s.trim())) return `${s};`
       if (/on\s+conflict/i.test(s)) return `${s};`
       needsReview.push(s)
       return `-- REVIEW: no ON CONFLICT — confirm this is safe to replay\n${s};`
