@@ -23,8 +23,66 @@ import { join } from "node:path"
 
 const MIGRATIONS_DIR = "supabase/migrations"
 
-/** Tables whose data a schema-only dump drops but the baseline must carry. */
-const CARRIED_TABLES = ["role_permissions", "role_landing"] as const
+/**
+ * Tables whose data a schema-only dump drops but the baseline must carry.
+ *
+ * `collection_offers` was added after a near miss: it holds curated collection
+ * membership, Hot Deals included, so snapshotting without it would produce a
+ * baseline whose collections are all empty. That is exactly the defect two
+ * reviewers blocked PR #168 over, and the squash would have reintroduced it
+ * silently on every fresh fork.
+ */
+const CARRIED_TABLES = [
+  "role_permissions",
+  "role_landing",
+  "collection_offers",
+] as const
+
+/**
+ * Tables whose data must NOT reach a baseline: records belonging to an
+ * environment rather than to the schema. Listed explicitly so each omission is
+ * a decision on the record rather than an oversight.
+ */
+const TRANSIENT_TABLES = [
+  "orders",
+  "order_items",
+  "reviews",
+  "profiles",
+  "notification_log",
+  "products",
+  "product_variants",
+  "offers",
+  "brands",
+  "categories",
+  "product_categories",
+  "collections",
+  "discounts",
+  "offer_discounts",
+  "attributes",
+  "attribute_options",
+  "product_attribute_values",
+  "color_dictionary",
+] as const
+
+/**
+ * Returns the exposed tables that are neither carried nor declared transient.
+ *
+ * A hardcoded carry-list is only safe while somebody remembers to extend it,
+ * and `collection_offers` is the proof that nobody does — it was missed for as
+ * long as it existed. The failure mode is the worst kind available: the
+ * snapshot succeeds, the schema is perfect, and the data is quietly gone.
+ * Forcing a decision on every table turns that silence into a build error.
+ *
+ * Pure, so the rule is testable without a database.
+ */
+export function unclassifiedTables(
+  allTables: readonly string[],
+  carried: readonly string[] = CARRIED_TABLES,
+  transient: readonly string[] = TRANSIENT_TABLES,
+): string[] {
+  const known = new Set<string>([...carried, ...transient])
+  return allTables.filter(t => !known.has(t)).sort()
+}
 
 // ── Preamble ─────────────────────────────────────────────────────────────────
 
@@ -67,7 +125,18 @@ type ConfigRow = Record<string, unknown>
  */
 function sqlLiteral(value: unknown): string {
   if (value === null || value === undefined) return "NULL"
-  const s = String(value)
+  // Narrowed per type rather than run through String(). A jsonb column arrives
+  // as an object, and String() renders that "[object Object]" — a literal that
+  // inserts cleanly and means nothing, which is the quietest way to corrupt a
+  // carried row.
+  const s =
+    typeof value === "string"
+      ? value
+      : typeof value === "number" ||
+          typeof value === "boolean" ||
+          typeof value === "bigint"
+        ? value.toString()
+        : JSON.stringify(value)
   return `'${s.replace(/'/g, "''")}'`
 }
 
@@ -361,47 +430,56 @@ export async function findBaselineVersion(): Promise<{
 
 // ── CLI orchestrator ─────────────────────────────────────────────────────────
 
+/**
+ * The `--repair-only` path: reconcile the remote ledger with the baseline that
+ * already exists, without dumping anything.
+ *
+ * Extracted from main() because main was carrying two whole workflows and had
+ * tipped past the complexity ceiling. They share nothing but the dry-run flag.
+ */
+async function runRepairOnly(dryRun: boolean): Promise<void> {
+  console.log("Snapshot: repairing remote ledger to match existing baseline.\n")
+  const { filename, version: baselineVersion } = await findBaselineVersion()
+  console.log(`Baseline file: ${filename} (version ${baselineVersion})`)
+
+  console.log("\nFetching current ledger from linked project...")
+  const ledger = await fetchRemoteLedger()
+  const remoteCount = ledger.filter(e => e.remote !== "").length
+  console.log(`  ${remoteCount} versions in remote ledger.`)
+
+  const plan = planLedgerCollapse(ledger, baselineVersion)
+  console.log(
+    `  Plan: revert ${plan.revert.length}, apply ${plan.apply.length}`,
+  )
+
+  if (plan.commands.length === 0) {
+    console.log("  Ledger already clean.")
+  } else if (dryRun) {
+    console.log("\n  Dry run — would execute:")
+    for (const cmd of plan.commands) {
+      console.log(`    bunx supabase ${cmd.join(" ")}`)
+    }
+  } else {
+    for (const cmd of plan.commands) {
+      console.log(`  Running: bunx supabase ${cmd.join(" ")}`)
+      await executeRepairCommand(cmd)
+    }
+    console.log("  Ledger repaired.")
+  }
+
+  console.log("\nLedger repair complete.")
+  if (dryRun) {
+    console.log("(Dry run — nothing was repaired.)")
+  }
+}
+
 async function main() {
   const dryRun = process.argv.includes("--dry-run")
   const repairOnly =
     process.argv.includes("--repair-only") || process.argv.includes("--apply")
 
   if (repairOnly) {
-    console.log(
-      "Snapshot: repairing remote ledger to match existing baseline.\n",
-    )
-    const { filename, version: baselineVersion } = await findBaselineVersion()
-    console.log(`Baseline file: ${filename} (version ${baselineVersion})`)
-
-    console.log("\nFetching current ledger from linked project...")
-    const ledger = await fetchRemoteLedger()
-    const remoteCount = ledger.filter(e => e.remote !== "").length
-    console.log(`  ${remoteCount} versions in remote ledger.`)
-
-    const plan = planLedgerCollapse(ledger, baselineVersion)
-    console.log(
-      `  Plan: revert ${plan.revert.length}, apply ${plan.apply.length}`,
-    )
-
-    if (plan.commands.length === 0) {
-      console.log("  Ledger already clean.")
-    } else if (dryRun) {
-      console.log("\n  Dry run — would execute:")
-      for (const cmd of plan.commands) {
-        console.log(`    bunx supabase ${cmd.join(" ")}`)
-      }
-    } else {
-      for (const cmd of plan.commands) {
-        console.log(`  Running: bunx supabase ${cmd.join(" ")}`)
-        await executeRepairCommand(cmd)
-      }
-      console.log("  Ledger repaired.")
-    }
-
-    console.log("\nLedger repair complete.")
-    if (dryRun) {
-      console.log("(Dry run — nothing was repaired.)")
-    }
+    await runRepairOnly(dryRun)
     return
   }
 
@@ -490,7 +568,7 @@ async function main() {
 
 // Run when executed directly.
 if (import.meta.main) {
-  main().catch(err => {
+  main().catch((err: unknown) => {
     console.error("Snapshot failed:", err)
     process.exit(1)
   })
