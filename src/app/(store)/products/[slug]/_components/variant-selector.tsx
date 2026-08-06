@@ -174,7 +174,7 @@ function useVariantSelection({
     if (!selectedOffer) return []
     return variantOffers
       .filter(o => o.condition === selectedOffer.condition)
-      .sort((a, b) => a.price - b.price)
+      .sort((a, b) => a.sale_price - b.sale_price)
   }, [variantOffers, selectedOffer])
 
   const handleConditionValueChange = useCallback(
@@ -409,7 +409,7 @@ function ConditionButton({ offer, disabled }: ConditionButtonProps) {
         {offer.condition.replace(/_/g, " ")}
       </span>
       <span className='mt-0.5 font-mono text-[11px] leading-none tracking-tight text-muted-foreground'>
-        from {formatPrice(offer.price)}
+        from {formatPrice(offer.sale_price)}
       </span>
     </Label>
   )

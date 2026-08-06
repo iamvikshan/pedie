@@ -41,13 +41,18 @@ export async function generateMetadata({
 
   if (!collection) return { title: "Collection Not Found | Pedie" }
 
+  // A view cannot promise non-null, because Postgres cannot prove it through
+  // one — every column of vw_storefront_collections is typed nullable. The slug
+  // is the honest fallback: it is what the URL already says.
+  const title = collection.title ?? collection.slug ?? "Collection"
+
   const description = collection.description?.trim()
     ? collection.description
-    : `Curated ${collection.title.toLowerCase()} at Pedie — refurbished electronics with warranty.`
+    : `Curated ${title.toLowerCase()} at Pedie — refurbished electronics with warranty.`
   const canonical = `/shop/collection/${collection.slug}`
 
   return {
-    title: collection.title,
+    title,
     description,
     alternates: { canonical },
     openGraph: {
@@ -97,7 +102,10 @@ export default async function CollectionPage({
       )}
 
       <Breadcrumbs
-        segments={createBreadcrumbSegments(collection.title, collection.slug)}
+        segments={createBreadcrumbSegments(
+          collection.title ?? collection.slug ?? "Collection",
+          collection.slug ?? slug,
+        )}
       />
 
       <div className='mb-8 mt-4'>

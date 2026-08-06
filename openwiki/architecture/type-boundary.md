@@ -137,10 +137,60 @@ One correctness note for whoever writes it: type the schema parameter as
 `ReturnType<S["parse"]>` infers `unknown` at every call site, which erases the
 typing the abstraction exists to provide.
 
+## Stage 2 decisions (settled 2026-08-06)
+
+The regen left 29 type errors. Three of them were the compiler surfacing a
+product question nobody had answered, so they were decided rather than typed
+around. Recorded here because "make the error go away" would have invented
+different answers silently.
+
+### `fetchStorefrontProducts` is deleted; the grid goes through the RPC
+
+It selected `vw_storefront_plp` directly and re-implemented filtering that
+`get_filtered_products` already does — but without the pagination clamps, the
+collection publication window, or offer-level membership. Two filter
+implementations drifting apart is precisely how `collection_product_ids` ended
+up carrying a duplicate copy of a broken `OR` chain.
+
+One consequence to carry: the RPC clamps `p_limit` to 100. Any caller wanting
+more must page, which is the correct answer anyway.
+
+### `getAllStorefrontProductSlugs` needs a view, not client dedupe
+
+The sitemap wants one URL per product; the card view now yields one row per
+`(product, offer_type)`, so it emitted 11 rows for 5 products. Deduplicating in
+the client would put a `DISTINCT` in TypeScript, and PostgREST cannot express
+one.
+
+A small `vw_sitemap_products` — products having at least one LISTABLE offer —
+solves both that and a second bug: a product whose every offer is sold out
+(Galaxy A17 4G/5G today) is currently sitemapped to a PDP with nothing to buy.
+
+### `getRelatedStorefrontProducts`: one card per product, cheapest offer
+
+The engine behind "related" does not exist yet — it is
+`same category, not this product, limit 4`, and it stays that way. The only real
+constraint is that per- offer cards must not turn it into four cards of two
+products, and that fixing that must not become a query per product.
+
+`DISTINCT ON (product_id)` over `vw_offer_cards` ordered by `sale_price` gives
+one card per product in a single query. Cheapest of any type, because with no
+ranking signal the lowest price is the only defensible ordering — not because it
+is right, but because it is honest about being arbitrary.
+
+### The rename finishes here
+
+`get_pdp_data`'s jsonb `price` key and `get_offer_siblings`' output column are
+the last of the old vocabulary. They were deferred because renaming an output
+contract without its consumers breaks them instantly — and this pass touches
+every consumer, so the reason to defer has expired. Half-renamed vocabulary is
+what caused the original confusion; leaving two survivors would reproduce it.
+
 ## Stages
 
 1. **Numeric coercion by shape, not by name.** ← shipped with this document
 2. Regenerate types and schemas; work the errors outward from `lib/data/`.
+   Codegen done; the four decisions above are the remaining work.
 3. `validatedRpcEffect` on ONE fetcher as a reviewed template, then migrate.
 4. Codify in `AGENTS.md` and enforce with an oxlint rule: a schema in
    `src/schemas/` must be generated or registered as a declared exception.

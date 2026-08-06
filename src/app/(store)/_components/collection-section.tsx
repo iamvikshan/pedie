@@ -4,7 +4,7 @@ import { useState, useMemo, useCallback } from "react"
 import { CatalogCard } from "@/app/(store)/_components/catalog-card"
 import { CountdownTimer } from "@/app/(store)/_components/countdown-timer"
 import type { PublicVwHomepageCollectionsRow } from "@schemas/supazod"
-import { publicVwStorefrontPlpRowSchema } from "@schemas/supazod"
+import { publicVwOfferCardsRowSchema } from "@schemas/supazod"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { buttonVariants } from "@components/ui/button-variants"
@@ -36,7 +36,7 @@ export function CollectionSection({
   const items = useMemo(() => {
     if (!collection.items) return []
     try {
-      return publicVwStorefrontPlpRowSchema.array().parse(collection.items)
+      return publicVwOfferCardsRowSchema.array().parse(collection.items)
     } catch (err) {
       console.error(
         `Error parsing items in CollectionSection for ${collection.title}:`,
@@ -89,7 +89,9 @@ export function CollectionSection({
                 {collection.badge_text}
               </Badge>
             )}
-            {collection.show_timer && collection.ends_at && (
+            {/* Derived from ends_at, so it cannot claim a countdown with no
+                date to count to — which is what the stored boolean did. */}
+            {collection.has_timer && collection.ends_at && (
               <CountdownTimer endsAt={collection.ends_at} />
             )}
           </div>
@@ -106,10 +108,11 @@ export function CollectionSection({
           </Link>
         </div>
 
-        {/* Description */}
-        {collection.description && (
+        {/* The rail contract calls this `subtitle`; it is the line under the
+            collection title, not the collection's own description field. */}
+        {collection.subtitle && (
           <p className='text-sm text-muted-foreground -mt-3 max-w-2xl'>
-            {collection.description}
+            {collection.subtitle}
           </p>
         )}
 

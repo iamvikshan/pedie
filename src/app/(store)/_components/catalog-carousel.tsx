@@ -5,10 +5,10 @@ import { LayoutScroller } from "@/app/(store)/_components/layout-scroller"
 import { CatalogCard } from "@/app/(store)/_components/catalog-card"
 import { motion } from "motion/react"
 import { fadeInUp } from "@lib/motion"
-import type { PublicVwStorefrontPlpRow } from "@schemas/supazod"
+import type { PublicVwOfferCardsRow } from "@schemas/supazod"
 
 export type CatalogCarouselProps = {
-  rows: PublicVwStorefrontPlpRow[]
+  rows: PublicVwOfferCardsRow[]
 } & HTMLAttributes<HTMLDivElement>
 
 export const CatalogCarousel = forwardRef<HTMLDivElement, CatalogCarouselProps>(

@@ -46,7 +46,7 @@ export function OrderSummary({ order, items, totals }: OrderSummaryProps) {
           const productName = item.product_variant_name ?? "Refurbished Device"
           const imageUrl = item.offer_images?.[0]
           const qty = item.quantity ?? 1
-          const unitPrice = item.price ?? 0
+          const unitPrice = item.sale_price ?? 0
           const lineTotal = qty * unitPrice
 
           return (

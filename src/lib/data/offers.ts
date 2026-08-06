@@ -2,12 +2,17 @@ import type { Database } from "@app-types/supabase"
 import { CATALOG_PAGE_SIZE } from "@data/filters"
 import { availableFiltersSchema } from "@schemas/filters"
 import { createClient } from "@lib/supabase/server"
+import { rpcEffect, runSafe } from "@lib/effect"
 import { getPdpDataRpcResponseSchema } from "@schemas/offers"
-import type { PublicVwStorefrontPlpRow } from "@schemas/supazod"
-import { publicVwStorefrontPlpRowSchema, z } from "@schemas/supazod"
+import type { PublicVwOfferCardsRow } from "@schemas/supazod"
+import {
+  publicVwOfferCardsRowSchema,
+  publicVwSitemapProductsRowSchema,
+  z,
+} from "@schemas/supazod"
 
 type StorefrontProductsResult = {
-  data: PublicVwStorefrontPlpRow[]
+  data: PublicVwOfferCardsRow[]
   count: number
 }
 
@@ -21,7 +26,7 @@ function parseStorefrontProducts(
 ): StorefrontProductsResult | null {
   try {
     return {
-      data: publicVwStorefrontPlpRowSchema.array().parse(data),
+      data: publicVwOfferCardsRowSchema.array().parse(data),
       count: count ?? 0,
     }
   } catch (err) {
@@ -30,19 +35,56 @@ function parseStorefrontProducts(
   }
 }
 
+/**
+ * Every RPC in this module goes through here.
+ *
+ * The house rule is that a raw Supabase RPC call must not escape into a bare
+ * promise chain: failures have to become tagged errors with structured context
+ * instead of an unhandled rejection. Writing that wrap out six times would
+ * invite the seventh to be forgotten, so it is written once.
+ *
+ * NOTE: this still returns `null` on failure and each caller still falls back.
+ * Making a parse failure LOUD — an incident rather than an empty list — is the
+ * separate `validatedRpcEffect` step in openwiki/architecture/type-boundary.md;
+ * this change only stops the error from being untagged.
+ */
+async function callRpc<Fn extends keyof Database["public"]["Functions"]>(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  name: Fn,
+  args: Database["public"]["Functions"][Fn]["Args"],
+  context?: Record<string, unknown>,
+): Promise<Database["public"]["Functions"][Fn]["Returns"] | null> {
+  const result = await runSafe(
+    rpcEffect(
+      async () => {
+        const { data, error } = await supabase.rpc(name, args)
+        if (error) throw error
+        return data
+      },
+      name,
+      context,
+    ),
+  )
+
+  if (!result.ok) {
+    console.error({
+      fn: `data/offers.${name}`,
+      error: { code: result.error.code, message: result.error.message },
+    })
+    return null
+  }
+  return result.data
+}
+
 export async function getFilteredProducts(
   args: Database["public"]["Functions"]["get_filtered_products"]["Args"],
-): Promise<z.infer<typeof publicVwStorefrontPlpRowSchema>[]> {
+): Promise<z.infer<typeof publicVwOfferCardsRowSchema>[]> {
   const supabase = await createClient()
-  const { data, error } = await supabase.rpc("get_filtered_products", args)
-
-  if (error) {
-    console.error("Error in getFilteredProducts:", error)
-    return []
-  }
+  const data = await callRpc(supabase, "get_filtered_products", args)
+  if (data === null) return []
 
   try {
-    return publicVwStorefrontPlpRowSchema.array().parse(data)
+    return publicVwOfferCardsRowSchema.array().parse(data)
   } catch (err) {
     console.error("Parse error in getFilteredProducts:", err)
     return []
@@ -65,12 +107,8 @@ export async function getFacetCounts(
   args: Database["public"]["Functions"]["get_facet_counts"]["Args"],
 ): Promise<z.infer<typeof availableFiltersSchema>> {
   const supabase = await createClient()
-  const { data, error } = await supabase.rpc("get_facet_counts", args)
-
-  if (error) {
-    console.error("Error in getFacetCounts:", error)
-    return emptyFacetCounts()
-  }
+  const data = await callRpc(supabase, "get_facet_counts", args)
+  if (data === null) return emptyFacetCounts()
 
   try {
     return availableFiltersSchema.parse(data)
@@ -82,13 +120,16 @@ export async function getFacetCounts(
 
 export async function getStorefrontPDP(slug: string) {
   const supabase = await createClient()
-  const { data, error } = await supabase.rpc("get_pdp_data", {
-    p_slug: slug,
-  })
+  const data = await callRpc(
+    supabase,
+    "get_pdp_data",
+    { p_slug: slug },
+    {
+      slug,
+    },
+  )
 
-  if (error || !data) {
-    if (error)
-      console.error(`Error in getStorefrontPDP for slug ${slug}:`, error)
+  if (!data) {
     return null
   }
 
@@ -144,87 +185,120 @@ export async function getStorefrontPDP(slug: string) {
 }
 
 export async function getRelatedStorefrontProducts(
-  category_slug: NonNullable<PublicVwStorefrontPlpRow["category_slug"]>,
+  category_slug: NonNullable<PublicVwOfferCardsRow["category_slug"]>,
   currentProductSlug: string,
   limit = 4,
-): Promise<z.infer<typeof publicVwStorefrontPlpRowSchema>[]> {
+): Promise<z.infer<typeof publicVwOfferCardsRowSchema>[]> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from("vw_storefront_plp")
-    .select("*")
-    .eq("category_slug", category_slug)
-    .neq("product_slug", currentProductSlug)
-    .limit(limit)
-
-  if (error) {
-    console.error("Error in getRelatedStorefrontProducts:", error)
-    return []
-  }
+  // The DISTINCT ON lives in SQL. A product now has up to four cards, one per
+  // offer type, so a plain category filter could return four cards of two
+  // products — and deduplicating here would either be a DISTINCT in TypeScript
+  // or a query per product.
+  const data = await callRpc(supabase, "get_related_offer_cards", {
+    p_category_slug: category_slug,
+    p_exclude_slug: currentProductSlug,
+    p_limit: limit,
+  })
+  if (data === null) return []
 
   try {
-    return publicVwStorefrontPlpRowSchema.array().parse(data)
+    return publicVwOfferCardsRowSchema.array().parse(data)
   } catch (err) {
     console.error("Parse error in getRelatedStorefrontProducts:", err)
     return []
   }
 }
 
-async function fetchStorefrontProducts(params?: {
-  category_slug?: PublicVwStorefrontPlpRow["category_slug"]
-  brand_slug?: PublicVwStorefrontPlpRow["brand_slug"]
+type FilterArgs =
+  Database["public"]["Functions"]["get_filtered_products"]["Args"]
+
+/**
+ * Builds the RPC filter arguments, OMITTING keys rather than setting them to
+ * undefined.
+ *
+ * `exactOptionalPropertyTypes` is on, so `{ p_category_slug: undefined }` is not
+ * the same type as `{}` — and the RPC reads a missing argument as "no filter"
+ * while an explicit undefined is a type error.
+ */
+function buildFilterArgs(params?: {
+  category_slug?: PublicVwOfferCardsRow["category_slug"]
+  brand_slug?: PublicVwOfferCardsRow["brand_slug"]
   hasDiscount?: boolean
-  page?: number
-  limit?: number
-}): Promise<StorefrontProductsResult | null> {
-  const supabase = await createClient()
-  let query = supabase.from("vw_storefront_plp").select("*", { count: "exact" })
-
+}): FilterArgs {
+  const filters: FilterArgs = {}
   if (params?.category_slug != null) {
-    query = query.eq("category_slug", params.category_slug)
+    filters.p_category_slug = params.category_slug
   }
-  if (params?.brand_slug != null) {
-    query = query.eq("brand_slug", params.brand_slug)
-  }
-  if (params?.hasDiscount === true) {
-    query = query.not("discount_badge", "is", null)
-  } else if (params?.hasDiscount === false) {
-    query = query.is("discount_badge", null)
-  }
-
-  const page = params?.page ?? 1
-  const limit = params?.limit ?? CATALOG_PAGE_SIZE
-  const from = (page - 1) * limit
-  const to = page * limit - 1
-  query = query.range(from, to)
-
-  const { data, count, error } = await query
-
-  if (error) {
-    console.error("Error in getStorefrontProducts:", error)
-    return null
-  }
-
-  return parseStorefrontProducts(data, count)
+  if (params?.brand_slug != null) filters.p_filter_brands = [params.brand_slug]
+  if (params?.hasDiscount != null) filters.p_has_discount = params.hasDiscount
+  return filters
 }
 
+/**
+ * A category or brand listing, and the paginated shop grid.
+ *
+ * Routes through `get_filtered_products` rather than selecting the card view.
+ * Selecting it directly meant a second filter implementation — one without the
+ * pagination clamps, the collection publication window or offer-level
+ * membership — and two implementations of the same rule drift apart.
+ *
+ * `count` is the TOTAL only when a page is requested, because that is the only
+ * caller that reads it. `get_facet_counts` is a heavy aggregate and the two
+ * carousels here want eight cards, not a census.
+ */
 export async function getStorefrontProducts(params?: {
-  category_slug?: PublicVwStorefrontPlpRow["category_slug"]
-  brand_slug?: PublicVwStorefrontPlpRow["brand_slug"]
+  category_slug?: PublicVwOfferCardsRow["category_slug"]
+  brand_slug?: PublicVwOfferCardsRow["brand_slug"]
   hasDiscount?: boolean
   page?: number
   limit?: number
 }): Promise<StorefrontProductsResult> {
-  return (
-    (await fetchStorefrontProducts(params)) ?? createEmptyStorefrontProducts()
-  )
+  const supabase = await createClient()
+  const limit = params?.limit ?? CATALOG_PAGE_SIZE
+  const paginated = params?.page != null
+  const page = params?.page ?? 1
+
+  const filters = buildFilterArgs(params)
+
+  const [rows, total] = await Promise.all([
+    callRpc(supabase, "get_filtered_products", {
+      ...filters,
+      p_limit: limit,
+      p_offset: (page - 1) * limit,
+    }),
+    paginated ? callRpc(supabase, "get_facet_counts", filters) : null,
+  ])
+
+  if (rows === null) return createEmptyStorefrontProducts()
+
+  const parsed = parseStorefrontProducts(rows, null)
+  if (parsed === null) return createEmptyStorefrontProducts()
+
+  if (!paginated || total === null) {
+    return { data: parsed.data, count: parsed.data.length }
+  }
+
+  return {
+    data: parsed.data,
+    count: availableFiltersSchema.parse(total).total,
+  }
 }
 
+/**
+ * Every product URL the sitemap should publish.
+ *
+ * Reads `vw_sitemap_products`, not the card view. A card is one offer, so
+ * selecting slugs from the grid yields one row per (product, offer_type) and
+ * repeats the same <loc>. The view is one row per product, scoped to products
+ * carrying at least one LISTABLE offer — a page nobody can buy from does not
+ * belong in a sitemap.
+ */
 export async function getAllStorefrontProductSlugs(
   client?: Awaited<ReturnType<typeof createClient>>,
-): Promise<Pick<PublicVwStorefrontPlpRow, "product_slug">[]> {
+): Promise<{ product_slug: string }[]> {
   const supabase = client ?? (await createClient())
   const { data, error } = await supabase
-    .from("vw_storefront_plp")
+    .from("vw_sitemap_products")
     .select("product_slug")
 
   if (error) {
@@ -232,5 +306,10 @@ export async function getAllStorefrontProductSlugs(
     return []
   }
 
-  return data
+  return publicVwSitemapProductsRowSchema
+    .array()
+    .parse(data)
+    .flatMap(r =>
+      r.product_slug === null ? [] : [{ product_slug: r.product_slug }],
+    )
 }
