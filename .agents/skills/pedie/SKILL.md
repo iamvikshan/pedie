@@ -105,8 +105,8 @@ elpida-forward.
   so joins run under the staff caller's RLS. Resolve **critical display columns
   from immutable, staff-readable data**, never live catalog/profile RLS:
   `vw_order_items` COALESCEs the order-item snapshot
-  (`order_items.product_name`/`sku`) before the live catalog, so name +
-  SKU resolve even for delisted offers; `vw_order_receipts` COALESCEs customer
+  (`order_items.product_name`/`sku`) before the live catalog, so name + SKU
+  resolve even for delisted offers; `vw_order_receipts` COALESCEs customer
   contact from the order's own columns before `profiles`. Only cosmetic
   join-only extras (`offer_images`, `customer_avatar_url`) may be null for staff
   — by design; do NOT grant broad catalog/profile RLS to resolve a thumbnail.
@@ -289,6 +289,78 @@ fully-qualify, `RAISE LOG` before each raise, grant EXECUTE to the intended
 role + revoke public/anon. Staff write = RPC, not table policy. eph applies via
 `execute_sql` (no migration-history rows → deleting a not-yet-merged migration
 file is safe).
+
+### Changing a column: what Postgres protects and what it does not
+
+**Views are safe; functions are not.** A view holds a PARSED tree keyed on
+column NUMBER, so it survives a rename by itself and blocks a drop it depends
+on. A `LANGUAGE sql/plpgsql` body is stored as TEXT and re-parsed on call, so
+Postgres lets you drop a column out from under one and the failure surfaces at
+the first call — possibly a customer's checkout. After any drop or rename:
+**call every function that touched it.** Cost of learning this:
+`get_filtered_products` and `get_facet_counts` broken for hours behind a comment
+saying they'd be checked.
+
+Renaming does NOT move a view's own output column name (`select o.price` stored
+`price` at creation). Rename those too or the schema half-speaks the old
+vocabulary. Drive it off `pg_attribute` so none is missed.
+
+`create view` does not inherit reloptions — **drop + recreate silently loses
+`security_invoker = true`**, which makes the view read past RLS. Re-add it
+explicitly in the same statement.
+
+### Applying to eph without the CLI, with a truthful ledger
+
+Wire protocol is severed in the sandbox (TCP connects, TLS to a non-HTTP
+endpoint dies), so `supabase db push` cannot run. Apply via `execute_sql` AND
+append the ledger row yourself, keyed to the filename, so repo and ledger agree
+and no MCP-stamped version drifts:
+
+```sql
+insert into supabase_migrations.schema_migrations (version, name, statements)
+values ('<14-digit>', '<name>', array[$mig$<the file>$mig$])
+on conflict (version) do nothing;
+```
+
+Re-applying a corrected file: `delete from ...schema_migrations where version=`
+first. Build the payload with a script + `paramsFile`; never inline large SQL.
+
+### Measure as the client, not as the definer
+
+MCP `execute_sql` runs as `postgres` and sees past RLS. The storefront runs as
+`anon`. A row-count taken through the MCP can be right while the site is wrong —
+that is how a policy enforcing `quantity > 0` on every offer type hid affiliate
+and offsite offers from the entire storefront, invisible to every check made so
+far. Verify with `curl $NEXT_PUBLIC_SUPABASE_URL/rest/v1/<view>` + the
+publishable key.
+
+### Proof discipline (all learned the hard way, in one branch)
+
+- **A proof that exercises a subset is not a proof.** A verification block
+  passed while `get_offer_siblings` was broken because it only called the grid.
+- **`a = b` passes at `0 = 0`.** Assert non-emptiness first, then compare by
+  IDENTITY (`not exists (...)`) rather than by count.
+- **Never compare a capped number to an uncapped one.** `page = rail` aborts the
+  day a collection exceeds `max_items` — a proof that fails on success.
+- **Read the original before "restoring" or dismissing.** Pagination clamps and
+  empty-array normalisation were dropped in a rewrite and then argued to have
+  never existed; they were in the baseline all along.
+- **Mutation-test every new test**: break the thing, watch it fail, restore.
+- Migration proof blocks are `DO $$ ... raise exception`. Guard them for the
+  empty-catalogue case or a fresh `db reset` aborts (seed runs AFTER
+  migrations).
+
+### POSIX regex is not PCRE
+
+Word boundary is `\m` / `\M` / `\y`, **not `\b`** (which is backspace, and
+matches nothing — producing a query that reports "no problems found" and is
+simply vacuous). Bit me on a `reviews` dependency scan.
+
+### git commit needs the allocator preload too
+
+The pre-commit hook runs `oxlint`, which panics in `oxc_allocator` without it.
+Export `LD_PRELOAD=/tmp/shimalloc.so` before `git commit`, not just before
+`bun lint`. Never reach for `--no-verify`.
 
 ## Git / PR / release
 
