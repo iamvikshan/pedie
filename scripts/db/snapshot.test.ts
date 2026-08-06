@@ -5,6 +5,7 @@ import {
   findBaselineVersion,
   generateCarriedInserts,
   planLedgerCollapse,
+  unclassifiedTables,
   versionFromFilename,
 } from "./snapshot"
 
@@ -252,5 +253,40 @@ describe("planLedgerCollapse", () => {
     for (const cmd of plan.commands) {
       expect(cmd).toContain("--linked")
     }
+  })
+})
+
+describe("unclassifiedTables", () => {
+  /**
+   * The regression this exists for. `collection_offers` holds curated
+   * collection membership and was absent from the carry-list, so a snapshot
+   * would have produced a baseline with every collection empty — schema
+   * perfect, data silently gone.
+   */
+  test("flags a data table that is neither carried nor transient", () => {
+    expect(
+      unclassifiedTables(
+        ["role_permissions", "collection_offers", "offers"],
+        ["role_permissions"],
+        ["offers"],
+      ),
+    ).toEqual(["collection_offers"])
+  })
+
+  test("a fully classified schema yields nothing", () => {
+    expect(unclassifiedTables(["a", "b"], ["a"], ["b"])).toEqual([])
+  })
+
+  /**
+   * Mutation guard: with the real lists, `collection_offers` must be KNOWN.
+   * Drop it from CARRIED_TABLES and this fails, which is the point — the
+   * previous version of the carry-list passed every test it had.
+   */
+  test("collection_offers is classified by the real lists", () => {
+    expect(unclassifiedTables(["collection_offers"])).toEqual([])
+  })
+
+  test("an unknown new table is surfaced by the real lists", () => {
+    expect(unclassifiedTables(["wishlists"])).toEqual(["wishlists"])
   })
 })
