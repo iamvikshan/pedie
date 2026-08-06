@@ -51,7 +51,7 @@ function buildPricingData(
 ): DbPricingFields | undefined {
   if (row) {
     const res: DbPricingFields = {
-      price: row.price,
+      sale_price: row.sale_price,
     }
     if (row.list_price !== undefined) res.list_price = row.list_price
     if (row.msrp !== undefined) res.msrp = row.msrp

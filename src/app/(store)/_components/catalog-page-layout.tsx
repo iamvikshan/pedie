@@ -5,13 +5,13 @@ import { IconFilter, IconLoader2 } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { DrawerShell } from "@components/particles/drawer-shell"
 import { CatalogGrid } from "@/app/(store)/_components/catalog-grid"
-import { PublicVwStorefrontPlpRow, PublicCategoriesRow } from "@schemas/supazod"
+import { PublicVwOfferCardsRow, PublicCategoriesRow } from "@schemas/supazod"
 import { useFilterStore } from "@/store/filterStore"
 import type { CatalogFilters } from "@schemas/offers"
 
-function dedupeRows(rows: PublicVwStorefrontPlpRow[]) {
+function dedupeRows(rows: PublicVwOfferCardsRow[]) {
   const seen = new Set<string>()
-  const uniqueRows: PublicVwStorefrontPlpRow[] = []
+  const uniqueRows: PublicVwOfferCardsRow[] = []
 
   for (const row of rows) {
     if (!row.product_id) continue
@@ -27,7 +27,7 @@ type CatalogPageLayoutProps = {
   category_slug?: PublicCategoriesRow["slug"]
   currentFilters: CatalogFilters
   currentSort: string
-  initialOffers: PublicVwStorefrontPlpRow[]
+  initialOffers: PublicVwOfferCardsRow[]
   resultsCount: number
   sidebar: React.ReactNode
   activeFilters: React.ReactNode
@@ -56,7 +56,7 @@ export function CatalogPageLayout({
   const isFiltering = useFilterStore(s => s.isFiltering)
   const [prevInitialOffers, setPrevInitialOffers] = useState(initialOffers)
 
-  const [offers, setOffers] = useState<PublicVwStorefrontPlpRow[]>(() =>
+  const [offers, setOffers] = useState<PublicVwOfferCardsRow[]>(() =>
     dedupeRows(initialOffers),
   )
 

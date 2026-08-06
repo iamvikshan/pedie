@@ -12,10 +12,7 @@ import {
   safeJsonLd,
 } from "@lib/seo/structuredData"
 import { activeOfferSchema, siblingVariantSchema } from "@schemas/offers"
-import type {
-  PublicReviewsRow,
-  PublicVwStorefrontPlpRow,
-} from "@schemas/supazod"
+import type { PublicReviewsRow, PublicVwOfferCardsRow } from "@schemas/supazod"
 import Script from "next/script"
 import { useMemo } from "react"
 import type { z } from "@schemas/supazod"
@@ -24,7 +21,7 @@ type ProductPageLayoutProps = {
   product: NonNullable<Awaited<ReturnType<typeof getStorefrontPDP>>>
   siblings: z.infer<typeof siblingVariantSchema>[]
   offers: z.infer<typeof activeOfferSchema>[]
-  related: PublicVwStorefrontPlpRow[]
+  related: PublicVwOfferCardsRow[]
   reviews: PublicReviewsRow[]
   seoJsonLd: Record<string, unknown> | null
 }

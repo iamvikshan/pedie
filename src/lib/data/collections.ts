@@ -1,11 +1,11 @@
 import { Effect, queryEffect, ValidationError } from "@/lib/effect"
 import { createClient } from "@lib/supabase/server"
 import {
-  publicCollectionsRowSchema,
+  publicVwStorefrontCollectionsRowSchema,
   publicVwHomepageCollectionsRowSchema,
 } from "@schemas/supazod"
 import type {
-  PublicCollectionsRow,
+  PublicVwStorefrontCollectionsRow,
   PublicVwHomepageCollectionsRow,
 } from "@schemas/supazod"
 
@@ -52,7 +52,7 @@ export async function getHomepageCollections(): Promise<
  */
 export async function getStorefrontCollections(
   client?: Awaited<ReturnType<typeof createClient>>,
-): Promise<PublicCollectionsRow[]> {
+): Promise<PublicVwStorefrontCollectionsRow[]> {
   const supabase = client ?? (await createClient())
   return Effect.runPromise(
     queryEffect(
@@ -64,7 +64,7 @@ export async function getStorefrontCollections(
     ).pipe(
       Effect.flatMap(rows =>
         Effect.try({
-          try: () => publicCollectionsRowSchema.array().parse(rows),
+          try: () => publicVwStorefrontCollectionsRowSchema.array().parse(rows),
           catch: e =>
             new ValidationError({
               schema: "vw_storefront_collections",
@@ -78,14 +78,14 @@ export async function getStorefrontCollections(
           Effect.annotateLogs({ error }),
         ),
       ),
-      Effect.orElseSucceed((): PublicCollectionsRow[] => []),
+      Effect.orElseSucceed((): PublicVwStorefrontCollectionsRow[] => []),
     ),
   )
 }
 
 export async function getStorefrontCollectionBySlug(
   slug: string,
-): Promise<PublicCollectionsRow | null> {
+): Promise<PublicVwStorefrontCollectionsRow | null> {
   const supabase = await createClient()
   return Effect.runPromise(
     queryEffect(
@@ -98,7 +98,7 @@ export async function getStorefrontCollectionBySlug(
     ).pipe(
       Effect.flatMap(row =>
         Effect.try({
-          try: () => publicCollectionsRowSchema.parse(row),
+          try: () => publicVwStorefrontCollectionsRowSchema.parse(row),
           catch: e =>
             new ValidationError({
               schema: "vw_storefront_collections",
@@ -114,7 +114,7 @@ export async function getStorefrontCollectionBySlug(
           Effect.annotateLogs({ slug, error }),
         ),
       ),
-      Effect.orElseSucceed((): PublicCollectionsRow | null => null),
+      Effect.orElseSucceed((): PublicVwStorefrontCollectionsRow | null => null),
     ),
   )
 }
