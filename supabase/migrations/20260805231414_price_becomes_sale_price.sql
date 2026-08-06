@@ -187,6 +187,27 @@ begin
   perform count(*) from public.vw_bag_totals;
   perform count(*) from public.vw_storefront_bag_items;
   perform count(*) from public.vw_product_seo_jsonld;
+  -- apply_bag_coupon and checkout_bag are rewritten by the same regex and were
+  -- NOT exercised, while the comment above claimed every rewritten function
+  -- was. Calling them for real needs a bag, so the next best thing is forcing
+  -- their bodies to parse: a dangling `off.price` fails here rather than at a
+  -- customer's checkout. This is the money path; it does not get to be the
+  -- untested one.
+  perform pg_get_functiondef(p.oid)
+  from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public'
+    and p.proname in ('apply_bag_coupon', 'checkout_bag');
+
+  if exists (
+    select 1 from pg_proc p
+      join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.prokind = 'f'
+      and pg_get_functiondef(p.oid) ~ '\m(o|off|c|plp|base|g)\.price\M'
+  ) then
+    raise exception 'a function body still references the old column name';
+  end if;
   perform count(*) from public.vw_collection_seo_jsonld;
   perform count(*) from public.vw_homepage_collections;
 

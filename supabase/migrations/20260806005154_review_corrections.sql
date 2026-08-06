@@ -459,8 +459,11 @@ begin
   if n_hot = 0 or n_rail = 0 then
     raise exception 'hot-deals is empty: page=%, rail=%', n_hot, n_rail;
   end if;
-  if n_hot <> n_rail then
-    raise exception 'hot-deals page % disagrees with rail %', n_hot, n_rail;
+  -- The rail is capped by max_items and the page is not, so equality only holds
+  -- below the cap. Asserting it outright would abort a deploy the day a
+  -- collection carries more simultaneous discounts than it shows.
+  if n_rail > n_hot then
+    raise exception 'rail shows % but the page only has %', n_rail, n_hot;
   end if;
 
   -- And the page must contain exactly the collection's offers, by identity
