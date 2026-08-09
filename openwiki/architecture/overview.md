@@ -97,13 +97,14 @@ Page) follows these guidelines:
 
 ---
 
-## Type Coercion in `supabase.sh`
+## Type Coercion in the Zod Generator
 
 PostgreSQL returns numeric types as strings (to prevent precision loss). To
 avoid manual type casting:
 
-- The script `scripts/db/supabase.sh` runs a regular expression (`moneyRe`)
-  against database type files.
+- The standalone generator `scripts/db/supazod.ts` (ported out of
+  `scripts/db/supabase.sh`, which delegates to it) runs a regular expression
+  (`moneyRe`) against the database type file.
 - Fields containing `price` or `amount` are rewritten in the Zod parser to use:
   `z.coerce.number().nonnegative()`.
 - This cast ensures all currency operations are treated as numeric

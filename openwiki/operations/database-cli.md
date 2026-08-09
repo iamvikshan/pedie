@@ -12,10 +12,19 @@ tags:
 
 # Database CLI and Migration Consolidation
 
-**Status:** designed, not built. Developer experience rather than product, so it
-is off the critical path — but the snapshot workflow below is what currently
-costs real time at every milestone, and the MCP drift it repairs is what breaks
-`db push` on merge.
+**Status:** partially built. The snapshot workflow (`scripts/db/snapshot.ts`),
+the DML carry scanner (`scripts/db/carry.ts`), the ledger repair planner
+(`scripts/db/repair.ts`), and the standalone Zod generator
+(`scripts/db/supazod.ts`) are implemented, tested, and have been run: the prior
+20-file migration chain is collapsed into the single baseline
+`supabase/migrations/20260805055626_baseline_schema.sql`. The unified `bun db`
+dispatcher (`scripts/db.ts` with `context.ts`, `inventory.ts`, `seed.ts`,
+`stack.ts`, the `gen-schemas.ts` rename, and the deletion of
+`scripts/db/supabase.sh`) is **not yet built** — `bun db` still maps to
+`bash scripts/db/supabase.sh`, which exposes only `start`, `pull`, `link`,
+`types`, and `dev-check`, and delegates Zod generation to
+`bun scripts/db/supazod.ts`. The command table and sequencing below remain the
+design intent for the unbuilt remainder.
 
 ## Why
 
@@ -26,9 +35,11 @@ intentions are worth keeping; the shell is not.
 
 Two problems sit on top of it, and the second is the expensive one.
 
-1. **The chain is 20 migrations and growing**, most of them small function
-   revisions from this UI cycle. A shopper-facing schema change should not mean
-   reading twenty files to know the current shape.
+1. **The chain was 20 migrations**, most of them small function revisions from
+   the UI cycle. It has since been collapsed into a single baseline
+   (`20260805055626_baseline_schema.sql`) by the snapshot workflow described
+   below. A shopper-facing schema change should not mean reading twenty files to
+   know the current shape — and now it does not.
 2. **The MCP drifts the ledger.** Applying a migration through the Supabase MCP
    stamps its own version/name, so `supabase_migrations.schema_migrations` on
    eph diverges from `supabase/migrations/`. Measured 2026-08-05: **11 ledger
