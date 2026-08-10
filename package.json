@@ -28,7 +28,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
-    "@marsidev/react-turnstile": "^1.5.4",
+    "@marsidev/react-turnstile": "^1.5.5",
     "@refinedev/core": "^5.0.12",
     "@refinedev/nextjs-router": "^7.0.5",
     "@refinedev/react-hook-form": "^5.0.4",
