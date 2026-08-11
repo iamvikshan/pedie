@@ -87,7 +87,7 @@
     "postgres": "^3.4.9",
     "react-email": "^6.9.2",
     "shadcn": "^4.16.2",
-    "supabase": "^2.111.0",
+    "supabase": "^2.113.0",
     "supazod": "^4.5.0",
     "tailwindcss": "^4.3.3"
   },
