@@ -50,7 +50,7 @@
     "effect": "^3.22.1",
     "lucide-react": "^1.31.0",
     "motion": "^12.43.0",
-    "next": "16.3.0",
+    "next": "16.3.1",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "react-hook-form": "^7.85.0",
@@ -64,7 +64,7 @@
     "typescript": "^7.1.0-dev.20260813.1",
     "use-debounce": "^10.1.1",
     "zod": "^4.4.3",
-    "zustand": "^5.0.14"
+    "zustand": "^5.0.15"
   },
   "devDependencies": {
     "@e18e/eslint-plugin": "^0.8.0",
