@@ -1,6 +1,8 @@
 {
-  "updatedAt": "2026-07-27T18:04:25.332Z",
+  "updatedAt": "2026-08-09T09:07:05.343Z",
   "command": "update",
-  "gitHead": "c6bd74a746a511c066b411808e51791f678b2544",
-  "model": "agy/gemini-3.1-flash-lite"
+  "gitHead": "ada1485a424c22028605ed033c61fad256185bd9",
+  "model": "z-ai/glm-5.2",
+  "status": "complete",
+  "language": "en"
 }
