@@ -34,7 +34,7 @@
     "@refinedev/react-hook-form": "^5.0.4",
     "@refinedev/react-table": "^6.0.1",
     "@refinedev/supabase": "^6.0.2",
-    "@supabase/ssr": "^0.12.6",
+    "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.115.0",
     "@tabler/icons-react": "^3.46.0",
     "@tanstack/react-query": "^5.102.8",
