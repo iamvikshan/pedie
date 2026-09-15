@@ -63,7 +63,7 @@
     "tw-animate-css": "^1.4.0",
     "typescript": "^7.1.0-dev.20260911.1",
     "use-debounce": "^10.1.1",
-    "zod": "^4.5.4",
+    "zod": "^4.6.2",
     "zustand": "^5.0.15"
   },
   "devDependencies": {
