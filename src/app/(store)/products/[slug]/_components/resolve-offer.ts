@@ -27,7 +27,7 @@
  * come in WILL move the grade, because the alternative is the dead chip this
  * replaces. The chips visibly move, so the trade is legible rather than silent.
  *
- * THE OTHER CLIENTS MUST MATCH. The Flutter app and the WhatsApp flow read the
+ * THE OTHER CLIENTS MUST MATCH. The KMP app and the WhatsApp flow read the
  * same catalogue, so this rule is a shared contract, not a web detail. It lives
  * in the client rather than in Postgres only because it needs to know which
  * control was tapped, which is a fact about a gesture, not about the goods.

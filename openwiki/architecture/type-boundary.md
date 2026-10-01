@@ -13,7 +13,7 @@ tags: [types, schemas, supazod, zod, effect, rpc, boundary, database]
 **Status:** blueprint agreed 2026-08-06, executed in stages. Stage 1 (numeric
 coercion) shipped with this document.
 
-Pedie has three clients — Next.js, Flutter, WhatsApp — reading one database. The
+Pedie has three clients — Next.js, KMP, WhatsApp — reading one database. The
 database is the only place a fact is allowed to live, so the interesting
 question is not "what type is this in TypeScript" but **"at what point does a
 row stop being unknown bytes and start being a fact the client may trust."**
