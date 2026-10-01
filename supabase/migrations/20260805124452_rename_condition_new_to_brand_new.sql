@@ -7,7 +7,7 @@
 -- promoting this", the other says "this device is unused". Mapping them apart at
 -- display time would put the distinction in the client, and a client that
 -- translates a value is a client that can disagree with another client. Pedie
--- has three (web, Flutter, WhatsApp), so the rename happens once, here.
+-- has three (web, KMP, WhatsApp), so the rename happens once, here.
 --
 -- Enum labels keep their OID across a rename, so stored view definitions — which
 -- hold parsed Const nodes referencing that OID, not the text — keep working

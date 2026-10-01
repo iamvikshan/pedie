@@ -83,7 +83,7 @@ grade anywhere in the product, so the SELECTED chip read `from KES 77,599` while
 the unit selected cost `KES 84,499`.
 
 The tapped axis now wins and the others yield colour → storage → condition.
-Reasoning and the shared-contract note for the Flutter and WhatsApp clients in
+Reasoning and the shared-contract note for the KMP and WhatsApp clients in
 `shadcn-migration.md` §No configurator chip is ever inert.
 
 **Review caught two claims that nothing held up.** The yield-order test could

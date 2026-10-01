@@ -27,8 +27,8 @@ tags:
 
 The Pedie admin is the internal tool the team runs the business from — a
 premium, fast, keyboard-driven back office for a refurbished-electronics
-retailer in Kenya (M-Pesa-first + PayPal, KES; web now, Flutter + WhatsApp
-later). It ships as **`v0.0.0-alpha.3`** and is built **ground-up** — the old
+retailer in Kenya (M-Pesa-first + PayPal, KES; web now, KMP + WhatsApp later).
+It ships as **`v0.0.0-alpha.3`** and is built **ground-up** — the old
 `src/app/_admin` PoC is replaced, not extended.
 
 This spec was designed clean-sheet (deliberately not constrained by the PoC or
@@ -66,8 +66,8 @@ at the end is a candidate shelf only — it changed no decisions.
    through Refine — see the boundary in §Amendments.
 5. **Supabase-first data access:** PostgREST + RPCs + Edge Functions; Next.js
    API routes are a last resort. Shared payment/webhook logic (M-Pesa/PayPal)
-   migrates to Edge Functions (or Hono + Cloudflare) so web/Flutter/WhatsApp
-   share one brain.
+   migrates to Edge Functions (or Hono + Cloudflare) so web/KMP/WhatsApp share
+   one brain.
 6. **Admin objects live in `public`** (schema fold — supersedes the earlier
    dedicated-`admin`-schema plan; see §Amendments). A separate schema would have
    to be PostgREST-exposed for Refine/supabase-js anyway (killing its only
@@ -368,7 +368,7 @@ easter egg — and `/account` isn't compiled today, so it 404s regardless. The
 
 - Data access is Supabase-first (PostgREST + RPCs + Edge Functions). Shared
   payment/webhook logic migrates to Edge Functions (or Hono + Cloudflare) so
-  web/Flutter/WhatsApp reuse it (<5% bespoke Next API).
+  web/KMP/WhatsApp reuse it (<5% bespoke Next API).
 - Supabase Realtime: Postgres Changes for order/payment/unit status; Broadcast
   for dispatch/notification feeds. Scoped private channels; clean up on unmount.
 

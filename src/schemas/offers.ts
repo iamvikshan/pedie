@@ -9,8 +9,8 @@ import {
   publicOrderItemsRowSchema,
   publicProductsRowSchema,
   publicProductVariantsRowSchema,
-  publicVwProductReviewsStatsRowSchema,
   publicVwOfferCardsRowSchema,
+  publicVwProductReviewsStatsRowSchema,
   z,
 } from "@schemas/supazod"
 
@@ -140,7 +140,7 @@ export const offerSiblingsResponseSchema = z.array(offerSiblingSchema)
  * seen and its CTA reads Add rather than Remove. Null exactly when nothing was
  * left out, so a caller renders the pointer on its presence alone.
  *
- * `more` is an IDENTITY, not a URL: the storefront, the Flutter app and the
+ * `more` is an IDENTITY, not a URL: the storefront, the KMP app and the
  * WhatsApp flow route differently, so each maps `product_slug` + `sku` to its
  * own navigation.
  */
