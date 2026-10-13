@@ -57,7 +57,7 @@ jobs:
         run: doppler run -- bun scripts/ci-report.ts --out ci-report.md || true
 
       - name: Upload report
-        uses: actions/upload-artifact@v7.0.1
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: code-health-report
           path: ci-report.md
