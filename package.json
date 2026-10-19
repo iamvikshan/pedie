@@ -69,7 +69,7 @@
   "devDependencies": {
     "@e18e/eslint-plugin": "^0.8.1",
     "@happy-dom/global-registrator": "^20.14.6",
-    "@playwright/test": "^1.64.0",
+    "@playwright/test": "^1.64.1",
     "@tailwindcss/postcss": "^4.3.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^7.0.1",
@@ -86,7 +86,7 @@
     "oxlint-tsgolint": "^7.0.2004",
     "postgres": "^3.4.9",
     "react-email": "^6.11.2",
-    "shadcn": "^4.21.4",
+    "shadcn": "^4.21.5",
     "supabase": "^2.120.0",
     "supazod": "^4.5.0",
     "tailwindcss": "^4.3.3"
