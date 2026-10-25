@@ -96,7 +96,7 @@
     "zod-validation-error": "4.0.2"
   },
   "engines": {
-    "bun": ">=1.4.3",
+    "bun": ">=1.4.4",
     "node": ">=24.22.0"
   },
   "trustedDependencies": [
