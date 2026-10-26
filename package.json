@@ -97,7 +97,7 @@
   },
   "engines": {
     "bun": ">=1.4.4",
-    "node": ">=24.22.0"
+    "node": ">=24.22.1"
   },
   "trustedDependencies": [
     "sharp",
