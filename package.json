@@ -41,7 +41,7 @@
     "@tanstack/react-table": "^8.21.3",
     "@teispace/next-themes": "^2.0.4",
     "@upstash/ratelimit": "^2.2.0",
-    "@upstash/redis": "^1.39.0",
+    "@upstash/redis": "^1.40.0",
     "@vercel/speed-insights": "^2.0.0",
     "aws4fetch": "^1.0.20",
     "class-variance-authority": "^0.7.1",
