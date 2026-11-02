@@ -84,7 +84,7 @@
     "oxfmt": "^0.75.0",
     "oxlint": "^1.90.0",
     "oxlint-tsgolint": "^7.0.2005",
-    "postgres": "^3.4.9",
+    "postgres": "^4.0.0",
     "react-email": "^6.11.6",
     "shadcn": "^4.22.2",
     "supabase": "^2.121.0",
