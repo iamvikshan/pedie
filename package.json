@@ -83,7 +83,7 @@
     "lint-staged": "^17.6.0",
     "oxfmt": "^0.75.0",
     "oxlint": "^1.90.0",
-    "oxlint-tsgolint": "^7.0.2004",
+    "oxlint-tsgolint": "^7.0.2005",
     "postgres": "^3.4.9",
     "react-email": "^6.11.6",
     "shadcn": "^4.22.1",
