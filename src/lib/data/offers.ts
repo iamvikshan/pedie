@@ -280,7 +280,19 @@ export async function getStorefrontProducts(params?: {
 
   return {
     data: parsed.data,
-    count: availableFiltersSchema.parse(total).total,
+    count: (() => {
+      const result = availableFiltersSchema.safeParse(total)
+      if (result.success) return result.data.total
+      console.error({
+        error: result.error.message,
+        context: {
+          function: "getStorefrontProducts",
+          input_summary: params,
+          condition: "invalid facet count",
+        },
+      })
+      return parsed.data.length
+    })(),
   }
 }
 
@@ -307,6 +319,7 @@ export async function getAllStorefrontProductSlugs(
   }
 
   return publicVwSitemapProductsRowSchema
+    .pick({ product_slug: true })
     .array()
     .parse(data)
     .flatMap(r =>

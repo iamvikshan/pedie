@@ -42,9 +42,12 @@ export default async function Home() {
       </ErrorBoundary>
 
       {/* 3 & 4. Dynamic Collections from Database */}
-      {collections.map(collection => (
+      {collections.map((collection, index) => (
         <ErrorBoundary key={collection.collection_id}>
-          <CollectionRailSection collection={collection} />
+          <CollectionRailSection
+            collection={collection}
+            priority={index === 0}
+          />
         </ErrorBoundary>
       ))}
 

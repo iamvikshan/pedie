@@ -64,7 +64,9 @@ export function Card({
       <div className='relative aspect-square overflow-hidden border-b border-border bg-muted'>
         {media}
         {badge !== undefined && (
-          <div className='absolute left-2 top-2 z-20'>{badge}</div>
+          <div className='pointer-events-none absolute left-2 top-2 z-20'>
+            {badge}
+          </div>
         )}
       </div>
 

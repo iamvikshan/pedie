@@ -4,6 +4,7 @@ import { publicVwOfferCardsRowSchema } from "@schemas/supazod"
 import type { PublicVwHomepageCollectionsRow } from "@schemas/supazod"
 
 export type CollectionRailSectionProps = {
+  priority?: boolean
   collection: PublicVwHomepageCollectionsRow
 }
 
@@ -22,16 +23,20 @@ export type CollectionRailSectionProps = {
  */
 export function CollectionRailSection({
   collection,
+  priority = false,
 }: CollectionRailSectionProps) {
   const parsedItems = publicVwOfferCardsRowSchema
+    .omit({ is_representative: true })
     .array()
     .safeParse(collection.items)
 
   if (!parsedItems.success) {
     console.error({
-      fn: "CollectionRailSection",
-      slug: collection.slug,
-      schema: "publicVwOfferCardsRowSchema[]",
+      context: {
+        function: "CollectionRailSection",
+        input_summary: { slug: collection.slug },
+        condition: "invalid collection items",
+      },
       error: parsedItems.error.message,
     })
     return null
@@ -46,15 +51,18 @@ export function CollectionRailSection({
 
   if (parsedPromo !== null && !parsedPromo.success) {
     console.error({
-      fn: "CollectionRailSection",
-      slug: collection.slug,
-      schema: "promoPayloadSchema",
+      context: {
+        function: "CollectionRailSection",
+        input_summary: { slug: collection.slug },
+        condition: "invalid promo",
+      },
       error: parsedPromo.error.message,
     })
   }
 
   return (
     <CollectionRail
+      priority={priority}
       slug={collection.slug ?? ""}
       title={collection.title ?? ""}
       subtitle={collection.subtitle}

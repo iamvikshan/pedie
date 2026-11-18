@@ -12,10 +12,11 @@ import type { PublicVwOfferCardsRow } from "@schemas/supazod"
 import { cn } from "@utils/cn"
 
 export type CollectionRailProps = {
+  priority?: boolean
   slug: string
   title: string
   subtitle?: string | null
-  offers: PublicVwOfferCardsRow[]
+  offers: Omit<PublicVwOfferCardsRow, "is_representative">[]
   /** How many the rail shows, and how many exist. Formatted here, not in SQL. */
   shownCount: number
   totalCount: number
@@ -38,6 +39,7 @@ export type CollectionRailProps = {
  */
 export function CollectionRail({
   slug,
+  priority = false,
   title,
   subtitle,
   offers,
@@ -116,12 +118,12 @@ export function CollectionRail({
             <PromoCard promo={promo} kind={promoKind ?? null} />
           </div>
         )}
-        {offers.map(offer => (
+        {offers.map((offer, index) => (
           <div
             key={offer.offer_id}
             className='flex w-[240px] shrink-0 snap-start md:w-[280px]'
           >
-            <OfferCard offer={offer} />
+            <OfferCard offer={offer} priority={priority && index < 4} />
           </div>
         ))}
       </LayoutScroller>

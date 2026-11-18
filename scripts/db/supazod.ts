@@ -45,7 +45,7 @@ export function coerceNumerics(input: string): { src: string; count: number } {
   // `id` fields are excluded from the money constraint only; a bigint id still
   // gets plain coercion below like any other number.
   const moneyName =
-    /^(\s+)(?!\w*id\w*)(\w*(?:price|amount|msrp|cost|fee|margin|subtotal|value)\w*)\s*:\s*z\.(?:coerce\.)?(?:string|number)\(\)(.*)$/gim
+    /^(\s+)(?!\w*id\w*)(\w*(?:price|amount|msrp|cost|fee|margin|subtotal|value)\w*)\s*:\s*z\.(?:coerce\.)?number\(\)(.*)$/gim
 
   let src = input.replace(
     moneyName,
