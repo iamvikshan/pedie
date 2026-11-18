@@ -1,7 +1,7 @@
 import Image from "next/image"
 import Link from "next/link"
 import { IconArrowRight } from "@tabler/icons-react"
-import { buttonVariants } from "@components/ui/button-variants"
+import { Button } from "@components/ui/button"
 import { z } from "@schemas/supazod"
 import { cn } from "@utils/cn"
 
@@ -84,19 +84,17 @@ export function PromoCard({ promo, kind }: PromoCardProps) {
         <h3 className='text-base font-semibold leading-snug text-foreground'>
           {promo.title}
         </h3>
-        <Link
-          href={promo.cta_href}
-          className={cn(
-            buttonVariants({ size: "sm" }),
-            "group mt-auto w-fit gap-1",
-          )}
+        <Button
+          render={<Link href={promo.cta_href} />}
+          size='sm'
+          className='group mt-auto w-fit gap-1'
         >
           {promo.cta_label}
           <IconArrowRight
             className='size-4 transition-transform group-hover:translate-x-0.5'
             aria-hidden='true'
           />
-        </Link>
+        </Button>
       </div>
 
       {promo.image_url !== undefined && (

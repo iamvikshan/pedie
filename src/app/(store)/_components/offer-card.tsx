@@ -14,7 +14,8 @@ import { Card } from "@components/particles/card"
 import { addOrderItem } from "@lib/actions/orders"
 import { formatPrice } from "@lib/format"
 import type { PublicVwOfferCardsRow } from "@schemas/supazod"
-import { cn } from "@utils/cn"
+import { Badge } from "@components/ui/badge"
+import { useBagContentsStore } from "@/store/bagContentsStore"
 
 export type OfferCardProps = {
   offer: Omit<PublicVwOfferCardsRow, "is_representative">
@@ -31,7 +32,7 @@ export type OfferCardProps = {
  */
 export function OfferCard({ offer, priority }: OfferCardProps) {
   const name = offer.product_name ?? ""
-  const href = `/products/${offer.product_slug}`
+  const href = `/products/${offer.product_slug}${offer.sku ? `?${new URLSearchParams({ sku: offer.sku })}` : ""}`
 
   const meta = [offer.brand_name, offer.storage, offer.color]
     .filter(Boolean)
@@ -82,34 +83,21 @@ export function OfferCard({ offer, priority }: OfferCardProps) {
  */
 function OfferBadge({ offer }: Pick<OfferCardProps, "offer">) {
   if (offer.badge_label !== null && offer.badge_kind !== null) {
-    // Glassmorphic: these sit over photography, where a solid pill reads as a
-    // sticker someone stuck on the picture.
-    const tint = {
-      hot: "bg-destructive/80 text-destructive-foreground",
-      new: "bg-primary/80 text-primary-foreground",
-      sale: "bg-destructive/80 text-destructive-foreground",
-    }[offer.badge_kind]
-
     return (
-      <span
-        className={cn(
-          "rounded-full px-2 py-0.5 text-[11px] font-medium backdrop-blur-md",
-          tint,
-        )}
+      <Badge
+        size='sm'
+        variant={offer.badge_kind === "new" ? "default" : "destructive"}
       >
         {offer.badge_label}
-      </span>
+      </Badge>
     )
   }
 
   if (offer.condition_grade === null) return null
-
-  // The fallback is a plain, quiet chip — it states a fact rather than
-  // advertising one.
   return (
-    <span className='rounded-full bg-background/80 px-2 py-0.5 text-[11px] text-muted-foreground backdrop-blur-md'>
+    <Badge size='sm' variant='secondary'>
       {offer.condition_grade}
-    </span>
+    </Badge>
   )
 }
 
@@ -172,7 +160,9 @@ function availabilityOf(
 function OfferAction({ offer }: Pick<OfferCardProps, "offer">) {
   const router = useRouter()
   const [pending, setPending] = useState(false)
-  const [added, setAdded] = useState(false)
+  const added = useBagContentsStore(
+    s => offer.offer_id !== null && s.offerToItem[offer.offer_id] !== undefined,
+  )
 
   // Stable across renders so the button never receives a fresh function, which
   // would defeat memoisation on every card in the grid at once.
@@ -183,7 +173,6 @@ function OfferAction({ offer }: Pick<OfferCardProps, "offer">) {
     void addOrderItem(offerId, 1)
       .then(result => {
         if (result.success) {
-          setAdded(true)
           router.refresh()
         } else
           console.error({

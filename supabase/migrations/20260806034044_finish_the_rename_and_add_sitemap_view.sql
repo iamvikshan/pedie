@@ -35,17 +35,8 @@ begin
   end loop;
 end $$;
 
--- ─── The sitemap needs products, not cards ───────────────────────────────────
---
--- `getAllStorefrontProductSlugs` selected the card view and got one row per
--- (product, offer_type) — 11 rows for 5 products, which would have published
--- duplicate <loc> entries. Deduplicating in the client would put a DISTINCT in
--- TypeScript, and PostgREST cannot express one anyway.
---
--- It also fixes a second bug the duplicate hid: a product whose every offer is
--- sold out was still sitemapped, pointing crawlers at a PDP with nothing to buy.
--- Galaxy A17 4G and 5G are in exactly that state today. Eligibility is judged by
--- the one shared definition, so this view cannot drift from the storefront.
+-- One row per product with at least one listable offer, using the shared
+-- storefront eligibility definition in vw_plp_base.
 
 create or replace view public.vw_sitemap_products
 with (security_invoker = true) as
@@ -73,7 +64,7 @@ begin
   select count(distinct product_id) into n_products from public.vw_plp_base;
   select count(*) into n_cards from public.vw_offer_cards where is_representative;
 
-  -- One row per product, not per card. This is the duplicate-URL bug.
+  -- The sitemap contains exactly one row per eligible product.
   if n_sitemap <> n_products then
     raise exception 'sitemap view is not one row per product: % vs %',
       n_sitemap, n_products;
@@ -104,20 +95,9 @@ begin
   raise notice 'verified: sitemap % products, grid % cards', n_sitemap, n_cards;
 end $$;
 
--- ─── Related products, in one query ──────────────────────────────────────────
---
--- The PDP's "related" rail is a PoC rule — same category, not this product,
--- first few — and it stays one. What changed is that a product now has up to
--- four cards, one per offer type, so the old
--- `.eq(category).neq(slug).limit(4)` could return four cards of two products.
---
--- The fix is DISTINCT ON, which PostgREST cannot express, so it belongs in SQL
--- rather than as a dedupe in TypeScript or a query per product. Returning
--- SETOF vw_offer_cards means codegen types it with no hand-written schema.
---
--- Cheapest offer of any type represents each product: with no ranking signal
--- there is nothing better available, and price at least is not arbitrary in the
--- way picking a type would be.
+-- Related products share the category and exclude the current product.
+-- DISTINCT ON selects the cheapest eligible offer for each product.
+-- SETOF vw_offer_cards preserves the generated return schema.
 create or replace function public.get_related_offer_cards(
   p_category_slug  text,
   p_exclude_slug   text default null,

@@ -4,7 +4,10 @@ import { availableFiltersSchema } from "@schemas/filters"
 import { createClient } from "@lib/supabase/server"
 import { rpcEffect, runSafe } from "@lib/effect"
 import { getPdpDataRpcResponseSchema } from "@schemas/offers"
-import type { PublicVwOfferCardsRow } from "@schemas/supazod"
+import type {
+  PublicVwSitemapProductsRow,
+  PublicVwOfferCardsRow,
+} from "@schemas/supazod"
 import {
   publicVwOfferCardsRowSchema,
   publicVwSitemapProductsRowSchema,
@@ -305,10 +308,19 @@ export async function getStorefrontProducts(params?: {
  * carrying at least one LISTABLE offer — a page nobody can buy from does not
  * belong in a sitemap.
  */
+type SitemapClient = {
+  from: (table: "vw_sitemap_products") => {
+    select: (columns: "product_slug") => PromiseLike<{
+      data: Pick<PublicVwSitemapProductsRow, "product_slug">[] | null
+      error: { message: string } | null
+    }>
+  }
+}
+
 export async function getAllStorefrontProductSlugs(
-  client?: Awaited<ReturnType<typeof createClient>>,
+  client?: SitemapClient,
 ): Promise<{ product_slug: string }[]> {
-  const supabase = client ?? (await createClient())
+  const supabase: SitemapClient = client ?? (await createClient())
   const { data, error } = await supabase
     .from("vw_sitemap_products")
     .select("product_slug")
