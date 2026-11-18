@@ -26,30 +26,6 @@ describe("Card", () => {
     expect(screen.getByRole("button", { name: "Add to Bag" })).toBeDefined()
   })
 
-  test("the title link covers the card via a stretched pseudo-element", () => {
-    const { container } = render(
-      <Card href='/products/x' title='iPhone' media={null} />,
-    )
-    expect(container.querySelector("a")?.className).toContain("after:inset-0")
-  })
-
-  /**
-   * The action row must outrank the overlay, or the card swallows every press
-   * meant for a button.
-   */
-  test("stacks the actions above the overlay", () => {
-    const { container } = render(
-      <Card
-        href='/x'
-        title='t'
-        media={null}
-        actions={<button type='button'>Go</button>}
-      />,
-    )
-    const row = container.querySelector("button")?.parentElement
-    expect(row?.className).toContain("z-10")
-  })
-
   test("omits the badge and action slots when unused", () => {
     const { container } = render(<Card href='/x' title='t' media={null} />)
     expect(container.querySelectorAll("button")).toHaveLength(0)

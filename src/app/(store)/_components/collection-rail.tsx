@@ -7,9 +7,8 @@ import {
   PromoCard,
   type PromoPayload,
 } from "@/app/(store)/_components/promo-card"
-import { buttonVariants } from "@components/ui/button-variants"
+import { Button } from "@components/ui/button"
 import type { PublicVwOfferCardsRow } from "@schemas/supazod"
-import { cn } from "@utils/cn"
 
 export type CollectionRailProps = {
   priority?: boolean
@@ -92,19 +91,18 @@ export function CollectionRail({
           {endsAt != null && endsAt !== "" && (
             <CountdownTimer endsAt={endsAt} />
           )}
-          <Link
-            href={href}
-            className={cn(
-              buttonVariants({ variant: "ghost", size: "sm" }),
-              "group gap-1 text-primary hover:text-primary",
-            )}
+          <Button
+            render={<Link href={href} />}
+            variant='ghost'
+            size='sm'
+            className='group gap-1'
           >
             See all
             <IconArrowRight
               className='size-4 transition-transform group-hover:translate-x-0.5'
               aria-hidden='true'
             />
-          </Link>
+          </Button>
         </div>
       </header>
 

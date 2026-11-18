@@ -10,9 +10,7 @@ describe("sitemap product projection", () => {
       }),
     )
     const client = { from: mock(() => ({ select })) }
-    const result = await getAllStorefrontProductSlugs(
-      client as unknown as Parameters<typeof getAllStorefrontProductSlugs>[0],
-    )
+    const result = await getAllStorefrontProductSlugs(client)
     expect(result).toEqual([{ product_slug: "phone" }])
     expect(select).toHaveBeenCalledWith("product_slug")
   })

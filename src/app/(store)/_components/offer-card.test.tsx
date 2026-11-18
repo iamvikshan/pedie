@@ -1,6 +1,6 @@
 import type { PublicVwHomepageCollectionsRow } from "@schemas/supazod"
-import { beforeAll, describe, expect, mock, test } from "bun:test"
-import { render, screen, fireEvent, waitFor } from "@testing-library/react"
+import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test"
+import { render, screen, fireEvent, waitFor, act } from "@testing-library/react"
 import type { PublicVwOfferCardsRow } from "@schemas/supazod"
 
 /**
@@ -17,6 +17,10 @@ beforeAll(async () => {
   }))
 })
 
+const { useBagContentsStore } = await import("@/store/bagContentsStore")
+beforeEach(() => {
+  useBagContentsStore.getState().setContents({})
+})
 const refresh = mock(() => {})
 const add = mock(() =>
   Promise.resolve({ success: true, error: undefined as string | undefined }),
@@ -356,7 +360,18 @@ describe("bag mutation", () => {
     await waitFor(() => {
       expect(refresh).toHaveBeenCalledTimes(1)
     })
+    act(() => {
+      useBagContentsStore
+        .getState()
+        .setContents({ "22222222-2222-4222-8222-222222222222": "item-1" })
+    })
     expect(screen.getByRole("button", { name: /in your bag/i })).toBeDisabled()
+    act(() => {
+      useBagContentsStore.getState().setContents({})
+    })
+    expect(
+      screen.getByRole("button", { name: /add to bag/i }),
+    ).not.toBeDisabled()
   })
   test("keeps the bag unchanged after a failed add", async () => {
     refresh.mockClear()
@@ -399,4 +414,28 @@ test("a collection keeps two offer types of the same product", () => {
   expect(screen.getAllByRole("article")).toHaveLength(2)
   expect(screen.getByRole("button", { name: /add to bag/i })).toBeDefined()
   expect(screen.getByRole("button", { name: /preorder/i })).toBeDefined()
+})
+
+test.each(["standard", "preorder"] as const)(
+  "%s membership follows removal from the bag",
+  offer_type => {
+    const offer = card({ offer_type })
+    const offerId = offer.offer_id
+    if (!offerId) throw new Error("Fixture requires an offer ID")
+    act(() => {
+      useBagContentsStore.getState().setContents({ [offerId]: "item-1" })
+    })
+    render(<OfferCard offer={offer} />)
+    expect(screen.getByRole("button")).toBeDisabled()
+    act(() => {
+      useBagContentsStore.getState().setContents({})
+    })
+    expect(screen.getByRole("button")).not.toBeDisabled()
+  },
+)
+test("card links preserve the exact encoded SKU", () => {
+  render(<OfferCard offer={card({ sku: "preorder 256&blue" })} />)
+  expect(
+    screen.getByRole("link", { name: /view iphone/i }).getAttribute("href"),
+  ).toBe("/products/iphone-15-pro?sku=preorder+256%26blue")
 })
