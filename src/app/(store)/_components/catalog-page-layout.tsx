@@ -14,9 +14,9 @@ function dedupeRows(rows: PublicVwOfferCardsRow[]) {
   const uniqueRows: PublicVwOfferCardsRow[] = []
 
   for (const row of rows) {
-    if (!row.product_id) continue
-    if (seen.has(row.product_id)) continue
-    seen.add(row.product_id)
+    if (!row.offer_id) continue
+    if (seen.has(row.offer_id)) continue
+    seen.add(row.offer_id)
     uniqueRows.push(row)
   }
 

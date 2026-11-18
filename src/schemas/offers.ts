@@ -70,6 +70,7 @@ export const pdpActiveOfferSchema = z.object({
   // The collection badge the database composed, already carrying its discount
   // percentage where one applies. The client prints it and never parses it.
   badge_label: publicVwOfferCardsRowSchema.shape.badge_label.optional(),
+  discount_badge: publicVwOfferCardsRowSchema.shape.badge_label.optional(),
 })
 
 export const pdpSiblingVariantSchema = z.object({

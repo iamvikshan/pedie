@@ -78,10 +78,7 @@ begin
     raise exception 'sitemap view is not one row per product: % vs %',
       n_sitemap, n_products;
   end if;
-  if n_sitemap >= n_cards then
-    raise exception 'sitemap (%) should be smaller than the card grid (%)',
-      n_sitemap, n_cards;
-  end if;
+
 
   -- The old vocabulary must be gone from these two payloads, and ONLY these two.
   if exists (

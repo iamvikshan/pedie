@@ -62,3 +62,31 @@ describe("coerceNumerics", () => {
     expect(out.count).toBe(2)
   })
 })
+
+test("preserves value-suffixed text fields and wrappers", () => {
+  const source =
+    "  option_value: z.string(),\n  text_value: z.string().optional().nullable(),"
+  expect(coerceNumerics(source).src).toBe(source)
+})
+
+test("generated attribute schemas preserve text on Row, Insert and Update", async () => {
+  const schemas = await import("../../src/schemas/supazod")
+  for (const schema of [
+    schemas.publicAttributeOptionsRowSchema,
+    schemas.publicAttributeOptionsInsertSchema,
+    schemas.publicAttributeOptionsUpdateSchema,
+  ]) {
+    expect(
+      schema.pick({ option_value: true }).parse({ option_value: "128 GB" }),
+    ).toEqual({ option_value: "128 GB" })
+  }
+  for (const schema of [
+    schemas.publicProductAttributeValuesRowSchema,
+    schemas.publicProductAttributeValuesInsertSchema,
+    schemas.publicProductAttributeValuesUpdateSchema,
+  ]) {
+    expect(
+      schema.pick({ text_value: true }).parse({ text_value: "Midnight" }),
+    ).toEqual({ text_value: "Midnight" })
+  }
+})

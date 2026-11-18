@@ -56,7 +56,7 @@ export async function generateMetadata({
     description,
     alternates: { canonical },
     openGraph: {
-      title: `${collection.title} | Pedie`,
+      title: `${title} | Pedie`,
       description,
       url: canonical,
     },
@@ -110,7 +110,7 @@ export default async function CollectionPage({
 
       <div className='mb-8 mt-4'>
         <h1 className='text-3xl md:text-4xl font-bold text-foreground mb-2'>
-          {collection.title}
+          {collection.title ?? collection.slug ?? "Collection"}
         </h1>
         {collection.description && (
           <p className='text-muted-foreground'>{collection.description}</p>

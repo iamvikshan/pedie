@@ -117,7 +117,7 @@ export const publicAttributeOptionsRowSchema = z.object({
   attribute_id: z.string(),
   created_at: z.string(),
   id: z.string(),
-  option_value: z.coerce.number().nonnegative(),
+  option_value: z.string(),
   updated_at: z.string(),
 });
 
@@ -125,7 +125,7 @@ export const publicAttributeOptionsInsertSchema = z.object({
   attribute_id: z.string(),
   created_at: z.string().optional(),
   id: z.string().optional(),
-  option_value: z.coerce.number().nonnegative(),
+  option_value: z.string(),
   updated_at: z.string().optional(),
 });
 
@@ -133,7 +133,7 @@ export const publicAttributeOptionsUpdateSchema = z.object({
   attribute_id: z.string().optional(),
   created_at: z.string().optional(),
   id: z.string().optional(),
-  option_value: z.coerce.number().nonnegative().optional(),
+  option_value: z.string().optional(),
   updated_at: z.string().optional(),
 });
 
@@ -984,7 +984,7 @@ export const publicProductAttributeValuesRowSchema = z.object({
   id: z.string(),
   option_id: z.string().nullable(),
   product_id: z.string(),
-  text_value: z.coerce.number().nonnegative().nullable(),
+  text_value: z.string().nullable(),
   updated_at: z.string(),
 });
 
@@ -994,7 +994,7 @@ export const publicProductAttributeValuesInsertSchema = z.object({
   id: z.string().optional(),
   option_id: z.string().optional().nullable(),
   product_id: z.string(),
-  text_value: z.coerce.number().nonnegative().optional().nullable(),
+  text_value: z.string().optional().nullable(),
   updated_at: z.string().optional(),
 });
 
@@ -1004,7 +1004,7 @@ export const publicProductAttributeValuesUpdateSchema = z.object({
   id: z.string().optional(),
   option_id: z.string().optional().nullable(),
   product_id: z.string().optional(),
-  text_value: z.coerce.number().nonnegative().optional().nullable(),
+  text_value: z.string().optional().nullable(),
   updated_at: z.string().optional(),
 });
 
@@ -1501,21 +1501,21 @@ export const publicStoreConfigRowSchema = z.object({
   description: z.string().nullable(),
   key: z.string(),
   updated_at: z.string(),
-  value: z.coerce.number().nonnegative(),
+  value: z.string(),
 });
 
 export const publicStoreConfigInsertSchema = z.object({
   description: z.string().optional().nullable(),
   key: z.string(),
   updated_at: z.string().optional(),
-  value: z.coerce.number().nonnegative(),
+  value: z.string(),
 });
 
 export const publicStoreConfigUpdateSchema = z.object({
   description: z.string().optional().nullable(),
   key: z.string().optional(),
   updated_at: z.string().optional(),
-  value: z.coerce.number().nonnegative().optional(),
+  value: z.string().optional(),
 });
 
 export const publicVwBagTotalsRowSchema = z.object({

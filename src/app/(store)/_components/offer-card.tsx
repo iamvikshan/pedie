@@ -1,11 +1,11 @@
 "use client"
 
 import Image from "next/image"
+import { useRouter } from "next/navigation"
 import { useCallback, useState } from "react"
 import {
   IconClock,
   IconExternalLink,
-  IconHeart,
   IconShoppingBag,
   IconBrandWhatsapp,
 } from "@tabler/icons-react"
@@ -17,7 +17,7 @@ import type { PublicVwOfferCardsRow } from "@schemas/supazod"
 import { cn } from "@utils/cn"
 
 export type OfferCardProps = {
-  offer: PublicVwOfferCardsRow
+  offer: Omit<PublicVwOfferCardsRow, "is_representative">
   priority?: boolean
 }
 
@@ -49,7 +49,6 @@ export function OfferCard({ offer, priority }: OfferCardProps) {
       actions={
         <>
           <OfferAction offer={offer} />
-          <WishlistButton name={name} />
         </>
       }
       media={
@@ -81,7 +80,7 @@ export function OfferCard({ offer, priority }: OfferCardProps) {
  * — and the client reads only `badge_kind`, a closed enum, to pick the tint. So
  * a new collection is a row in the database, not a deploy here.
  */
-function OfferBadge({ offer }: { offer: PublicVwOfferCardsRow }) {
+function OfferBadge({ offer }: Pick<OfferCardProps, "offer">) {
   if (offer.badge_label !== null && offer.badge_kind !== null) {
     // Glassmorphic: these sit over photography, where a solid pill reads as a
     // sticker someone stuck on the picture.
@@ -121,7 +120,7 @@ function OfferBadge({ offer }: { offer: PublicVwOfferCardsRow }) {
  * price is above the selling price, so no comparison happens here. When demand
  * pushes the selling price ABOVE list, both simply do not render.
  */
-function PriceRow({ offer }: { offer: PublicVwOfferCardsRow }) {
+function PriceRow({ offer }: Pick<OfferCardProps, "offer">) {
   return (
     <div className='flex flex-wrap items-baseline gap-1.5'>
       <span className='font-mono text-sm font-semibold text-foreground'>
@@ -151,7 +150,9 @@ function PriceRow({ offer }: { offer: PublicVwOfferCardsRow }) {
  * badge repeating its own CTA. Nothing is not a gap here; the action row is
  * `mt-auto`, so the card's foot stays aligned either way.
  */
-function availabilityOf(offer: PublicVwOfferCardsRow): string | null {
+function availabilityOf(
+  offer: Omit<PublicVwOfferCardsRow, "is_representative">,
+): string | null {
   if (offer.offer_type !== "standard") return null
   return offer.quantity === null || offer.quantity <= 0
     ? "sold out"
@@ -168,7 +169,8 @@ function availabilityOf(offer: PublicVwOfferCardsRow): string | null {
  * strongest signal on the page — and deliberately not WhatsApp brand green,
  * which collides with our primary.
  */
-function OfferAction({ offer }: { offer: PublicVwOfferCardsRow }) {
+function OfferAction({ offer }: Pick<OfferCardProps, "offer">) {
+  const router = useRouter()
   const [pending, setPending] = useState(false)
   const [added, setAdded] = useState(false)
 
@@ -180,24 +182,45 @@ function OfferAction({ offer }: { offer: PublicVwOfferCardsRow }) {
     setPending(true)
     void addOrderItem(offerId, 1)
       .then(result => {
-        if (result.success) setAdded(true)
-        else
-          console.error({ fn: "OfferCard.add", offerId, error: result.error })
+        if (result.success) {
+          setAdded(true)
+          router.refresh()
+        } else
+          console.error({
+            error: result.error,
+            context: {
+              function: "OfferCard.add",
+              input_summary: { offerId },
+              condition: "mutation failed",
+            },
+          })
         return result
+      })
+      .catch((error: unknown) => {
+        console.error({
+          error,
+          context: {
+            function: "OfferCard.add",
+            input_summary: { offerId },
+            condition: "mutation rejected",
+          },
+        })
       })
       .finally(() => {
         setPending(false)
       })
-  }, [offer.offer_id])
+  }, [offer.offer_id, router])
 
   switch (offer.offer_type) {
     case "standard":
       return (
         <Button
           size='sm'
-          className='flex-1 gap-1.5'
+          className='gap-1.5'
           loading={pending}
-          disabled={added || offer.quantity === 0}
+          disabled={
+            added || pending || offer.quantity == null || offer.quantity <= 0
+          }
           onClick={handleAdd}
         >
           <IconShoppingBag className='size-4' aria-hidden='true' />
@@ -212,9 +235,9 @@ function OfferAction({ offer }: { offer: PublicVwOfferCardsRow }) {
           variant='outline'
           // Same hue as the primary action, lower commitment. The design system
           // has no `accent` variant yet, so the tint is applied here.
-          className='flex-1 gap-1.5 border-primary/40 text-primary hover:bg-primary/10'
+          className='gap-1.5 border-primary/40 text-primary hover:bg-primary/10'
           loading={pending}
-          disabled={added}
+          disabled={added || pending}
           onClick={handleAdd}
         >
           <IconClock className='size-4' aria-hidden='true' />
@@ -227,10 +250,10 @@ function OfferAction({ offer }: { offer: PublicVwOfferCardsRow }) {
         <Button
           size='sm'
           variant='secondary'
-          className='flex-1 gap-1.5'
-          disabled={offer.source_url === null}
+          className='gap-1.5'
+          disabled={!offer.source_url}
           render={
-            offer.source_url === null ? undefined : (
+            !offer.source_url ? undefined : (
               <a
                 href={offer.source_url}
                 target='_blank'
@@ -240,21 +263,26 @@ function OfferAction({ offer }: { offer: PublicVwOfferCardsRow }) {
           }
         >
           <IconExternalLink className='size-4' aria-hidden='true' />
-          {offer.source === null ? "View listing" : `Get it on ${offer.source}`}
+          {offer.source === null ? "View offer" : `Get it on ${offer.source}`}
         </Button>
       )
 
     case "offsite":
-      // The deep link is assembled by the database from the product, variant and
-      // sku, and the card view does not carry it. Routing to the product page —
-      // which does — beats fabricating a wa.me URL here, where a wrong one would
-      // open a chat about the wrong unit.
       return (
         <Button
           size='sm'
           variant='secondary'
-          className='flex-1 gap-1.5'
-          render={<a href={`/products/${offer.product_slug}`} />}
+          className='gap-1.5'
+          disabled={!offer.source_url}
+          render={
+            offer.source_url ? (
+              <a
+                href={offer.source_url}
+                target='_blank'
+                rel='noopener noreferrer'
+              />
+            ) : undefined
+          }
         >
           <IconBrandWhatsapp className='size-4' aria-hidden='true' />
           Order on WhatsApp
@@ -264,24 +292,4 @@ function OfferAction({ offer }: { offer: PublicVwOfferCardsRow }) {
     default:
       return null
   }
-}
-
-/**
- * Rendered but inert, and deliberately so: the heart has no wishlist behind it
- * yet. Shipping it disabled keeps the action row's geometry honest, so adding
- * the behaviour later does not move every card on the page.
- */
-function WishlistButton({ name }: { name: string }) {
-  return (
-    <Button
-      size='icon'
-      variant='ghost'
-      disabled
-      className='shrink-0 opacity-40'
-      aria-label={`Add ${name} to wishlist`}
-      title='Wishlist coming soon'
-    >
-      <IconHeart className='size-4' aria-hidden='true' />
-    </Button>
-  )
 }
