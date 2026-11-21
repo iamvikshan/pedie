@@ -82,7 +82,7 @@ jobs:
 
       - name: Open a pull request with the fixes and the report
         if: github.event_name != 'pull_request'
-        uses: peter-evans/create-pull-request@v8.1.2
+        uses: peter-evans/create-pull-request@v8.1.3
         with:
           token: ${{ secrets.GH_TOKEN }}
           branch: chore/code-health
