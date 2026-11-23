@@ -92,7 +92,7 @@
     "tailwindcss": "^4.3.5"
   },
   "resolutions": {
-    "@babel/traverse": "^7.29.13",
+    "@babel/traverse": "^7.29.15",
     "zod-validation-error": "4.0.2"
   },
   "engines": {
