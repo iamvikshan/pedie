@@ -99,7 +99,6 @@ const NEXT_SPECIAL =
 
 /** Paths that are dead or generated, and owe nothing. */
 const TEST_EXEMPT_PATHS = [
-  "src/app/_account/", // tombstoned duplicate, pending deletion
   "src/schemas/supazod.ts", // generated
 ]
 
@@ -146,11 +145,7 @@ function guardColocatedTests(): Finding[] {
  * the client factories, and the auth/access tier that must stay dependency-free
  * to avoid a cycle with the wrapper.
  */
-const EFFECT_EXEMPT = [
-  "src/lib/effect.ts",
-  "src/lib/supabase/",
-  "src/app/_account/",
-]
+const EFFECT_EXEMPT = ["src/lib/effect.ts", "src/lib/supabase/"]
 
 /**
  * Flags `.rpc(` calls that are not lexically inside an `rpcEffect`/`queryEffect`
