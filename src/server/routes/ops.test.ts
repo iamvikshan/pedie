@@ -27,7 +27,8 @@ describe("ops routes", () => {
       })
       expect(res.status).toBe(401)
     } finally {
-      if (prev === undefined) process.env.REVALIDATION_SECRET = ""
+      if (prev === undefined)
+        Reflect.deleteProperty(process.env, "REVALIDATION_SECRET")
       else process.env.REVALIDATION_SECRET = prev
     }
   })

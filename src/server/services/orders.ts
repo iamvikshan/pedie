@@ -222,7 +222,7 @@ export function updateDraftContactEffect(
   orderId: string,
   contactEmail: string,
   contactPhone: string,
-): Effect.Effect<{ success: true }, SupabaseQueryError> {
+): Effect.Effect<{ success: true }, NotFoundError | SupabaseQueryError> {
   return Effect.gen(function* () {
     const supabase = yield* getServerClientEffect()
     const result = yield* Effect.tryPromise({
@@ -234,7 +234,8 @@ export function updateDraftContactEffect(
             contact_phone: contactPhone,
           })
           .eq("id", orderId)
-          .eq("status", "bag"),
+          .eq("status", "bag")
+          .select("id"),
       catch: err =>
         new SupabaseQueryError({
           table: "orders",
@@ -251,6 +252,11 @@ export function updateDraftContactEffect(
         }),
       )
     }
+    if (result.data.length === 0) {
+      return yield* Effect.fail(
+        new NotFoundError({ resource: "Order", identifier: orderId }),
+      )
+    }
     return { success: true as const }
   })
 }
@@ -258,7 +264,7 @@ export function updateDraftContactEffect(
 export function updateDraftShippingEffect(
   orderId: string,
   shippingAddress: z.infer<typeof postalAddressSchema>,
-): Effect.Effect<{ success: true }, SupabaseQueryError> {
+): Effect.Effect<{ success: true }, NotFoundError | SupabaseQueryError> {
   return Effect.gen(function* () {
     const supabase = yield* getServerClientEffect()
     const result = yield* Effect.tryPromise({
@@ -267,7 +273,8 @@ export function updateDraftShippingEffect(
           .from("orders")
           .update({ shipping_address: shippingAddress })
           .eq("id", orderId)
-          .eq("status", "bag"),
+          .eq("status", "bag")
+          .select("id"),
       catch: err =>
         new SupabaseQueryError({
           table: "orders",
@@ -282,6 +289,11 @@ export function updateDraftShippingEffect(
           code: result.error.code,
           message: result.error.message,
         }),
+      )
+    }
+    if (result.data.length === 0) {
+      return yield* Effect.fail(
+        new NotFoundError({ resource: "Order", identifier: orderId }),
       )
     }
     return { success: true as const }
@@ -370,8 +382,17 @@ export function submitOrderEffect(
     })
 
     if (fetchError) {
+      if (fetchError.code === "PGRST116") {
+        return yield* Effect.fail(
+          new NotFoundError({ resource: "Order", identifier: orderId }),
+        )
+      }
       return yield* Effect.fail(
-        new NotFoundError({ resource: "Order", identifier: orderId }),
+        new SupabaseQueryError({
+          table: "orders",
+          code: fetchError.code,
+          message: fetchError.message,
+        }),
       )
     }
     if (order.status === "payment_due") {
@@ -424,7 +445,7 @@ export function submitOrderEffect(
 
 export function cancelOrderEffect(
   orderId: string,
-): Effect.Effect<{ success: true }, SupabaseQueryError> {
+): Effect.Effect<{ success: true }, NotFoundError | SupabaseQueryError> {
   return Effect.gen(function* () {
     const supabase = yield* getServerClientEffect()
     const result = yield* Effect.tryPromise({
@@ -433,7 +454,8 @@ export function cancelOrderEffect(
           .from("orders")
           .update({ status: "cancelled" })
           .eq("id", orderId)
-          .eq("status", "payment_due"),
+          .eq("status", "payment_due")
+          .select("id"),
       catch: err =>
         new SupabaseQueryError({
           table: "orders",
@@ -448,6 +470,11 @@ export function cancelOrderEffect(
           code: result.error.code,
           message: result.error.message,
         }),
+      )
+    }
+    if (result.data.length === 0) {
+      return yield* Effect.fail(
+        new NotFoundError({ resource: "Order", identifier: orderId }),
       )
     }
     return { success: true as const }

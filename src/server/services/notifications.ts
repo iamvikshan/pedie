@@ -102,6 +102,10 @@ export function resendPaymentReceiptEffect(
         return yield* Effect.fail(
           new RateLimitError({
             message: "We just sent that — give it a moment before resending.",
+            retryAfterSeconds: Math.max(
+              1,
+              Math.ceil(RESEND_COOLDOWN_SECONDS - elapsed),
+            ),
           }),
         )
       }

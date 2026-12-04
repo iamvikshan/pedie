@@ -49,8 +49,14 @@ export async function runEffectOrThrow<T>(
         },
       })
     }
+    const payload: Record<string, unknown> = { error: mapped.message }
+    const headers: Record<string, string> = {}
+    if (err._tag === "RateLimitError" && err.retryAfterSeconds !== undefined) {
+      payload.retryAfterSeconds = err.retryAfterSeconds
+      headers["Retry-After"] = String(err.retryAfterSeconds)
+    }
     throw new HTTPException(mapped.status, {
-      res: Response.json({ error: mapped.message }, { status: mapped.status }),
+      res: Response.json(payload, { status: mapped.status, headers }),
     })
   }
 

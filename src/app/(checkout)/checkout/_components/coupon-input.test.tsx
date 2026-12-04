@@ -10,6 +10,10 @@ const mockApplyCoupon = mock((orderId: string, code: string | null) => {
   return Promise.resolve({ success: true })
 })
 
+void mock.module("next/navigation", () => ({
+  useRouter: () => ({ refresh: mock(() => {}) }),
+}))
+
 void mock.module("@lib/api/orders", () => ({
   applyCoupon: mockApplyCoupon,
 }))

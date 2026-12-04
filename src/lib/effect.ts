@@ -50,6 +50,7 @@ export class ConflictError extends Data.TaggedError("ConflictError")<{
 
 export class RateLimitError extends Data.TaggedError("RateLimitError")<{
   readonly message: string
+  readonly retryAfterSeconds?: number
 }> {}
 
 export class GatewayError extends Data.TaggedError("GatewayError")<{

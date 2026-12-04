@@ -1,8 +1,7 @@
-import { join } from "node:path"
 import { expect, test } from "bun:test"
 import postgres from "postgres"
 
-const migrationsDir = join(import.meta.dir, "../supabase/migrations")
+const migrationsDir = `${import.meta.dir}/../supabase/migrations`
 const databaseUrl = process.env.PEDIE_TEST_DATABASE_URL
 
 test.skipIf(!databaseUrl)(
@@ -38,10 +37,7 @@ test.skipIf(!databaseUrl)(
       `)
         await tx.unsafe(
           await Bun.file(
-            join(
-              migrationsDir,
-              "20260806034044_finish_the_rename_and_add_sitemap_view.sql",
-            ),
+            `${migrationsDir}/20260806034044_finish_the_rename_and_add_sitemap_view.sql`,
           ).text(),
         )
         await tx.unsafe(`
@@ -56,7 +52,9 @@ test.skipIf(!databaseUrl)(
           ),
         ]
         for (const migration of migrations)
-          await tx.unsafe(await Bun.file(join(migrationsDir, migration)).text())
+          await tx.unsafe(
+            await Bun.file(`${migrationsDir}/${migration}`).text(),
+          )
         for (const role of ["anon", "authenticated"]) {
           await tx.unsafe(`SET LOCAL ROLE ${role}`)
           const counts = await tx.unsafe(`SELECT

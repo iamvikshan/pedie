@@ -1,6 +1,7 @@
 import { contactSchema, postalAddressSchema } from "@schemas/checkout"
 import {
   publicOrderItemsInsertSchema,
+  publicOrderItemsRowSchema,
   publicOrdersRowSchema,
   z,
 } from "@schemas/supazod"
@@ -53,7 +54,7 @@ export const healthResponseSchema = z.object({
 })
 
 export const newsletterRequestSchema = z.object({
-  email: z.email().trim().toLowerCase().max(254),
+  email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
 })
 
 export const newsletterResponseSchema = z.object({
@@ -81,16 +82,19 @@ export const searchSuggestionsQuerySchema = z.object({
 })
 
 export const orderIdParamSchema = z.object({
-  id: z.uuid(),
+  id: publicOrdersRowSchema.shape.id,
 })
 
 export const orderItemIdParamSchema = z.object({
-  id: z.uuid(),
+  id: publicOrderItemsRowSchema.shape.id,
 })
 
 export const addOrderItemRequestSchema = z.object({
-  offer_id: z.uuid(),
-  quantity: publicOrderItemsInsertSchema.shape.quantity.default(1),
+  offer_id: publicOrderItemsInsertSchema.shape.offer_id,
+  quantity: publicOrderItemsInsertSchema.shape.quantity
+    .int()
+    .positive()
+    .default(1),
 })
 
 export const applyCouponRequestSchema = z.object({

@@ -9,7 +9,9 @@ import {
   RateLimitError,
   ServiceUnavailableError,
   SupabaseQueryError,
+  SupabaseRPCError,
   UnauthorizedError,
+  ValidationError,
 } from "@lib/effect"
 import { createApp } from "./app"
 import { runEffectOrThrow } from "./effectHttp"
@@ -36,10 +38,26 @@ describe("runEffectOrThrow", () => {
         status: 503,
       },
       {
+        err: new ValidationError({
+          schema: "order",
+          message: "invalid field",
+          input: {},
+        }),
+        status: 400,
+      },
+      {
         err: new SupabaseQueryError({
           table: "orders",
           code: "500",
           message: "internal detail",
+        }),
+        status: 500,
+      },
+      {
+        err: new SupabaseRPCError({
+          rpc: "checkout_bag",
+          code: "500",
+          message: "rpc detail",
         }),
         status: 500,
       },

@@ -20,6 +20,7 @@ export type DbPricingFields = {
   msrp?: number | null
   primary_badge_type?: string | null
   primary_badge_pct?: number | null
+  discount_badge?: string | null | undefined
   // DB-computed savings vs new (msrp - sale_price), emitted by get_pdp_data. Rendered
   // verbatim — the client never derives these (Law 1: no client-side price math).
   savings_amount?: number | null
@@ -37,6 +38,7 @@ export function getDisplayPricing(dbData: DbPricingFields): PricingUI {
     msrp,
     primary_badge_type,
     primary_badge_pct,
+    discount_badge,
   } = dbData
 
   const displayPrice = sale_price
@@ -53,6 +55,8 @@ export function getDisplayPricing(dbData: DbPricingFields): PricingUI {
     badgeType = primary_badge_type === "flash_sale" ? "flash_sale" : "deal"
     if (primary_badge_pct && primary_badge_pct > 0) {
       badgeText = `-${primary_badge_pct}%`
+    } else if (discount_badge) {
+      badgeText = discount_badge
     }
   } else if (primary_badge_type === "savings") {
     strikethroughPrice = msrp ?? null
