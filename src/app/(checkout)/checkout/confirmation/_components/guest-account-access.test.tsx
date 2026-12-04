@@ -5,7 +5,7 @@ beforeAll(async () => {
   await mock.module("next/navigation", () => ({
     useRouter: mock(() => ({ refresh: mock() })),
   }))
-  await mock.module("@lib/actions/order-claim", () => ({
+  await mock.module("@lib/api/orders", () => ({
     claimGuestOrders: mock(() => Promise.resolve({ success: true })),
   }))
   await mock.module("@/config", () => ({

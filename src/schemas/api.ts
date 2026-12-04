@@ -1,4 +1,9 @@
-import { z } from "@schemas/supazod"
+import { contactSchema, postalAddressSchema } from "@schemas/checkout"
+import {
+  publicOrderItemsInsertSchema,
+  publicOrdersRowSchema,
+  z,
+} from "@schemas/supazod"
 
 export const apiErrorSchema = z.object({
   error: z.string(),
@@ -74,3 +79,36 @@ export const revalidateResponseSchema = z.object({
 export const searchSuggestionsQuerySchema = z.object({
   q: z.string().optional(),
 })
+
+export const orderIdParamSchema = z.object({
+  id: z.uuid(),
+})
+
+export const orderItemIdParamSchema = z.object({
+  id: z.uuid(),
+})
+
+export const addOrderItemRequestSchema = z.object({
+  offer_id: z.uuid(),
+  quantity: publicOrderItemsInsertSchema.shape.quantity.default(1),
+})
+
+export const applyCouponRequestSchema = z.object({
+  code: z.string().nullable(),
+})
+
+export const successResponseSchema = z.object({
+  success: z.boolean(),
+})
+
+export const submitOrderResponseSchema = z.object({
+  success: z.boolean(),
+  orderId: publicOrdersRowSchema.shape.id,
+})
+
+export const claimOrdersResponseSchema = z.object({
+  success: z.boolean(),
+  claimed: z.number().int().nonnegative(),
+})
+
+export { contactSchema, postalAddressSchema }

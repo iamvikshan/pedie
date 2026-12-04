@@ -1,7 +1,7 @@
 import type { AuthUser } from "@lib/auth"
 import { rpcEffect, runSafe } from "@lib/effect"
 import { sendWelcomeEmail } from "@lib/email/send"
-import { claimGuestOrdersForUser } from "@/lib/helpers/orderClaim"
+import { claimGuestOrdersForUser } from "@server/services/orders"
 import { clearSessionId, getSessionId } from "@lib/session"
 import { createClient } from "@lib/supabase/server"
 import { after, NextResponse } from "next/server"

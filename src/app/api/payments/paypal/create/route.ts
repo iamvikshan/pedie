@@ -4,7 +4,7 @@ import {
   getOrderCallerKey,
   ownsOrder,
   resolveOrderCaller,
-} from "@/lib/helpers/orderOwnership.server"
+} from "@server/services/orders"
 import { createPayPalOrder, getApprovalUrl } from "@lib/payments/paypal"
 import { createRateLimiter } from "@lib/security/rateLimit"
 import { createAdminClient } from "@lib/supabase/admin"

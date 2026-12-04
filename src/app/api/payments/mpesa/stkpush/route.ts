@@ -5,7 +5,7 @@ import {
   getOrderCallerKey,
   ownsOrder,
   resolveOrderCaller,
-} from "@/lib/helpers/orderOwnership.server"
+} from "@server/services/orders"
 import { createAdminClient } from "@lib/supabase/admin"
 import { mpesaStkRequestSchema } from "@schemas/payment"
 import { publicOrdersRowSchema } from "@schemas/supazod"

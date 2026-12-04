@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { KENYA_COUNTY_OPTIONS } from "@/config/counties"
-import { updateDraftShipping } from "@/lib/actions/orders"
+import { updateDraftShipping } from "@lib/api/orders"
 import type { CheckoutPrefillData } from "@/lib/data/orders"
 import {
   postalAddressSchema,

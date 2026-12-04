@@ -13,7 +13,7 @@ import { buttonVariants } from "@components/ui/button-variants"
 import Link from "next/link"
 import { cn } from "@utils/cn"
 import { IconLoader2 } from "@tabler/icons-react"
-import { removeOrderItem } from "@lib/actions/orders"
+import { removeOrderItem } from "@lib/api/orders"
 import { useRouter } from "next/navigation"
 import {
   useOptimistic,

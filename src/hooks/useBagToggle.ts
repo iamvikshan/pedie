@@ -2,7 +2,7 @@
 
 import { useCallback, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { addOrderItem, removeOrderItem } from "@lib/actions/orders"
+import { addOrderItem, removeOrderItem } from "@lib/api/orders"
 import { useBagContentsStore } from "@/store/bagContentsStore"
 import { useToastStore } from "@/store/toastStore"
 

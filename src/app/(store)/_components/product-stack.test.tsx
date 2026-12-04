@@ -20,7 +20,7 @@ const addOrderItem = mock((_offerId: string) =>
 )
 
 beforeAll(async () => {
-  await mock.module("@lib/actions/orders", () => ({ addOrderItem }))
+  await mock.module("@lib/api/orders", () => ({ addOrderItem }))
 })
 
 const { ProductStack } = await import("./product-stack")

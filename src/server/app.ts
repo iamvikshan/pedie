@@ -3,6 +3,7 @@ import { SITE_URL } from "@/config"
 import { healthResponseSchema } from "@schemas/api"
 import { createCatalogRoutes } from "./routes/catalog"
 import { createOpsRoutes } from "./routes/ops"
+import { createOrderRoutes } from "./routes/orders"
 
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"])
 const CSRF_EXEMPT_PREFIXES = ["/api/webhooks/", "/api/payments/mpesa/callback"]
@@ -76,6 +77,7 @@ export function createApp() {
     .openapi(healthRoute, c => c.json({ ok: true }, 200))
     .route("/", createOpsRoutes())
     .route("/", createCatalogRoutes())
+    .route("/", createOrderRoutes())
 
   routes.doc("/openapi.json", {
     openapi: "3.1.0",

@@ -7,7 +7,7 @@ import { formatPrice } from "@/lib/format"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@components/ui/spinner"
 import { formatPhoneForDaraja } from "@lib/payments/mpesa"
-import { submitOrder } from "@lib/actions/orders"
+import { submitOrder } from "@lib/api/orders"
 import type { z } from "@schemas/supazod"
 import {
   getPaymentError,

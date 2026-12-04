@@ -26,7 +26,7 @@ const add = mock(() =>
   Promise.resolve({ success: true, error: undefined as string | undefined }),
 )
 await mock.module("next/navigation", () => ({ useRouter: () => ({ refresh }) }))
-await mock.module("@lib/actions/orders", () => ({ addOrderItem: add }))
+await mock.module("@lib/api/orders", () => ({ addOrderItem: add }))
 const { OfferCard } = await import("./offer-card")
 
 function card(

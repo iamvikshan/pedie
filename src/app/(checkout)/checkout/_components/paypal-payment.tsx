@@ -1,6 +1,6 @@
 "use client"
 
-import { submitOrder } from "@lib/actions/orders"
+import { submitOrder } from "@lib/api/orders"
 import { PaypalMark } from "@components/ui/brand-logos"
 import { getPaymentError, paypalCreateResponseSchema } from "@schemas/payment"
 import { IconLoader2 } from "@tabler/icons-react"

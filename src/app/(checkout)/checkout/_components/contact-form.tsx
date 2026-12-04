@@ -3,7 +3,7 @@
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { updateDraftContact } from "@/lib/actions/orders"
+import { updateDraftContact } from "@lib/api/orders"
 import type { CheckoutPrefillData } from "@/lib/data/orders"
 import { contactSchema } from "@/schemas/checkout"
 import { useCallback, useEffect, useState } from "react"
