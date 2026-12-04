@@ -1,6 +1,8 @@
+import { join } from "node:path"
 import { expect, test } from "bun:test"
 import postgres from "postgres"
 
+const migrationsDir = join(import.meta.dir, "../supabase/migrations")
 const databaseUrl = process.env.PEDIE_TEST_DATABASE_URL
 
 type TxSql = postgres.TransactionSql<Record<string, unknown>>
@@ -234,7 +236,10 @@ test.skipIf(!databaseUrl)(
       `)
         await tx.unsafe(
           await Bun.file(
-            `${import.meta.dir}/20260806034044_finish_the_rename_and_add_sitemap_view.sql`,
+            join(
+              migrationsDir,
+              "20260806034044_finish_the_rename_and_add_sitemap_view.sql",
+            ),
           ).text(),
         )
         await tx.unsafe(`
@@ -245,13 +250,11 @@ test.skipIf(!databaseUrl)(
         `)
         const migrations = [
           ...new Bun.Glob("*_public_offer_destinations.sql").scanSync(
-            import.meta.dir,
+            migrationsDir,
           ),
         ]
         for (const migration of migrations) {
-          await tx.unsafe(
-            await Bun.file(`${import.meta.dir}/${migration}`).text(),
-          )
+          await tx.unsafe(await Bun.file(join(migrationsDir, migration)).text())
         }
         for (const role of ["anon", "authenticated"]) {
           await assertRoleContracts(tx, role)
