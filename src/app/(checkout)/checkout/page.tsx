@@ -46,7 +46,7 @@ async function resolveAndVerifyOrder(
     redirect("/")
   }
 
-  const { order, totals, items } = activeOrder
+  const { order, totals, items, latestAttempt } = activeOrder
 
   const owns =
     (user != null && order.user_id === user.id) ||
@@ -59,7 +59,7 @@ async function resolveAndVerifyOrder(
     redirect("/")
   }
 
-  return { order, totals, items, prefillData }
+  return { order, totals, items, prefillData, latestAttempt }
 }
 
 export default async function CheckoutPage({
@@ -71,11 +71,8 @@ export default async function CheckoutPage({
   const sessionId = await getSessionId()
   const { orderId } = await searchParams
 
-  const { order, totals, items, prefillData } = await resolveAndVerifyOrder(
-    orderId,
-    user,
-    sessionId,
-  )
+  const { order, totals, items, prefillData, latestAttempt } =
+    await resolveAndVerifyOrder(orderId, user, sessionId)
 
   const status = order.status
 
@@ -84,13 +81,13 @@ export default async function CheckoutPage({
       <div className='grid grid-cols-1 gap-10 lg:grid-cols-12'>
         {/* Checkout Flow Column */}
         <div className='lg:col-span-8 space-y-6'>
-          {status === "payment_due" && order.gateway_transaction_id && (
+          {status === "payment_due" && latestAttempt?.gateway_tx_id && (
             <PaymentRecovery
               orderId={order.id}
               orderNumber={order.order_number}
               totalAmount={order.total_amount}
               amountDueNow={order.amount_due_now}
-              paymentMethod={order.payment_method}
+              paymentMethod={latestAttempt.method}
               contactPhone={order.contact_phone}
             />
           )}

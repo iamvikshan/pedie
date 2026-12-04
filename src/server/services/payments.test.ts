@@ -1,12 +1,15 @@
 import { describe, expect, test } from "bun:test"
 import { Effect } from "@lib/effect"
-import type { PublicOrdersRow } from "@schemas/supazod"
+import type {
+  PublicOrdersRow,
+  PublicPaymentAttemptsRow,
+} from "@schemas/supazod"
 import {
   checkCaptureBinding,
   createPayPalCheckoutEffect,
   getMpesaStatusEffect,
   initiateMpesaStkEffect,
-  type PaymentStatePatch,
+  type PaymentAttemptInit,
 } from "./payments"
 
 const ORDER_ID = "11111111-1111-4111-8111-111111111111"
@@ -14,9 +17,15 @@ const USER_ID = "22222222-2222-4222-8222-222222222222"
 const OTHER_USER_ID = "33333333-3333-4333-8333-333333333333"
 const SID = "guest-session-123"
 
+type OrderWithPaymentSummary = PublicOrdersRow & {
+  items: []
+  payment_method: PublicPaymentAttemptsRow["method"] | null
+  gateway_transaction_id: string | null
+}
+
 function makeOrderRow(
-  overrides: Partial<PublicOrdersRow> = {},
-): PublicOrdersRow & { items: [] } {
+  overrides: Partial<OrderWithPaymentSummary> = {},
+): OrderWithPaymentSummary {
   return {
     amount_due_now: 4500,
     bag_type: "standard",
@@ -29,6 +38,7 @@ function makeOrderRow(
     discount_amount: 0,
     discount_code: null,
     discount_id: null,
+    expires_at: null,
     gateway_amount: 35,
     gateway_currency: "USD",
     gateway_transaction_id: null,
@@ -36,8 +46,8 @@ function makeOrderRow(
     items: [],
     kes_usd_rate: 130,
     order_number: "ORD-1001",
-    payment_metadata: null,
     payment_method: null,
+    settled_attempt_id: null,
     shipping_address: null,
     shipping_amount: 0,
     sid: SID,
@@ -119,9 +129,9 @@ describe("initiateMpesaStkEffect behavioral guarantees", () => {
             gatewayCalled = true
             return Promise.reject(new Error("should not call gateway"))
           },
-          updateOrderPaymentState: () => {
+          initPaymentAttempt: () => {
             updateCalled = true
-            return Promise.resolve({ error: null })
+            return Promise.resolve({ data: "att-1", error: null })
           },
         }),
       ),
@@ -134,7 +144,8 @@ describe("initiateMpesaStkEffect behavioral guarantees", () => {
 
   test("accepts a sid-owned guest order when the caller is also authenticated", async () => {
     let sentAmount = 0
-    const patches: PaymentStatePatch[] = []
+    const inits: PaymentAttemptInit[] = []
+    const completed: Array<{ attemptId: string; gatewayTxId: string }> = []
 
     const result = await Effect.runPromise(
       initiateMpesaStkEffect("254712345678", ORDER_ID, {
@@ -161,8 +172,12 @@ describe("initiateMpesaStkEffect behavioral guarantees", () => {
             CustomerMessage: "Success",
           })
         },
-        updateOrderPaymentState: (_id, patch) => {
-          patches.push(patch)
+        initPaymentAttempt: input => {
+          inits.push(input)
+          return Promise.resolve({ data: "att-guest-1", error: null })
+        },
+        completePaymentAttempt: (attemptId, gatewayTxId) => {
+          completed.push({ attemptId, gatewayTxId })
           return Promise.resolve({ error: null })
         },
       }),
@@ -170,8 +185,10 @@ describe("initiateMpesaStkEffect behavioral guarantees", () => {
 
     expect(result.CheckoutRequestID).toBe("ws_CO_123")
     expect(sentAmount).toBe(4500)
-    expect(patches).toHaveLength(1)
-    expect(Object.keys(patches[0] ?? {})).not.toContain("payment_metadata")
+    expect(inits).toHaveLength(1)
+    expect(completed).toEqual([
+      { attemptId: "att-guest-1", gatewayTxId: "ws_CO_123" },
+    ])
   })
 
   test("rejects when order is not in payment_due state", async () => {
@@ -193,9 +210,9 @@ describe("initiateMpesaStkEffect behavioral guarantees", () => {
             gatewayCalled = true
             return Promise.reject(new Error("should not call gateway"))
           },
-          updateOrderPaymentState: () => {
+          initPaymentAttempt: () => {
             updateCalled = true
-            return Promise.resolve({ error: null })
+            return Promise.resolve({ data: "att-1", error: null })
           },
         }),
       ),
@@ -208,7 +225,8 @@ describe("initiateMpesaStkEffect behavioral guarantees", () => {
 
   test("derives STK push amount strictly from order.amount_due_now and omits payment_metadata", async () => {
     let stkAmount = 0
-    const patches: PaymentStatePatch[] = []
+    const inits: PaymentAttemptInit[] = []
+    const completed: Array<{ attemptId: string; gatewayTxId: string }> = []
 
     await Effect.runPromise(
       initiateMpesaStkEffect("254712345678", ORDER_ID, {
@@ -236,19 +254,27 @@ describe("initiateMpesaStkEffect behavioral guarantees", () => {
             CustomerMessage: "Success",
           })
         },
-        updateOrderPaymentState: (_id, patch) => {
-          patches.push(patch)
+        initPaymentAttempt: input => {
+          inits.push(input)
+          return Promise.resolve({ data: "att-amt-1", error: null })
+        },
+        completePaymentAttempt: (attemptId, gatewayTxId) => {
+          completed.push({ attemptId, gatewayTxId })
           return Promise.resolve({ error: null })
         },
       }),
     )
 
     expect(stkAmount).toBe(2250)
-    expect(patches[0]).toMatchObject({
-      gateway_transaction_id: "ws_CO_456",
-      payment_method: "mpesa",
+    expect(inits[0]).toMatchObject({
+      orderId: ORDER_ID,
+      method: "mpesa",
+      amount: 2250,
     })
-    expect("payment_metadata" in (patches[0] ?? {})).toBe(false)
+    expect(completed[0]).toEqual({
+      attemptId: "att-amt-1",
+      gatewayTxId: "ws_CO_456",
+    })
   })
 })
 
@@ -281,7 +307,9 @@ describe("createPayPalCheckoutEffect ownership", () => {
               },
             ],
           }),
-        updateOrderPaymentState: () => Promise.resolve({ error: null }),
+        initPaymentAttempt: () =>
+          Promise.resolve({ data: "att-pp-1", error: null }),
+        completePaymentAttempt: () => Promise.resolve({ error: null }),
       }),
     )
 
@@ -315,9 +343,9 @@ describe("createPayPalCheckoutEffect ownership", () => {
             gatewayCalled = true
             return Promise.reject(new Error("should not call gateway"))
           },
-          updateOrderPaymentState: () => {
+          initPaymentAttempt: () => {
             updateCalled = true
-            return Promise.resolve({ error: null })
+            return Promise.resolve({ data: "att-pp-2", error: null })
           },
         }),
       ),
