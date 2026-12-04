@@ -21,7 +21,9 @@ export function createClient() {
               name: decodeURIComponent(rawName),
               value: decodeURIComponent(rawValue),
             }
-          } catch {
+          } catch (error) {
+            // INTENTIONAL: malformed cookie URI component falls back to raw string.
+            console.warn("Failed to decode cookie component", { error })
             return {
               name: rawName,
               value: rawValue,

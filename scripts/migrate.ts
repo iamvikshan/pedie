@@ -2,7 +2,6 @@ import { AwsClient } from "aws4fetch"
 
 const R2_BUCKET = "pedie-stuff"
 const TEMP_TAR_PATH = "/tmp/migration.tar.gz"
-const EVERSHOP_REPO = "https://github.com/evershopcommerce/evershop.git"
 
 function getR2Client(): AwsClient {
   const accountId = process.env.R2_ACCOUNT_ID

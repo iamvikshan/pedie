@@ -226,27 +226,3 @@ export function validatedRpcEffect<
     }),
   )
 }
-
-export async function runSafe<T, E = SupabaseRPCError>(
-  effect: Effect.Effect<T, E>,
-): Promise<{ ok: true; data: T } | { ok: false; error: E | SupabaseRPCError }> {
-  const exit = await Effect.runPromiseExit(effect)
-  if (exit._tag === "Success") {
-    return { ok: true, data: exit.value }
-  }
-  const cause = exit.cause
-  if (cause._tag === "Fail") {
-    return { ok: false, error: cause.error }
-  }
-  return {
-    ok: false,
-    error: new SupabaseRPCError({
-      rpc: "unknown",
-      code: "DEFECT",
-      message:
-        cause._tag === "Die"
-          ? String(cause.defect)
-          : `Effect failure: ${cause._tag}`,
-    }),
-  }
-}

@@ -1,5 +1,5 @@
 import type { AccessControlProvider } from "@refinedev/core"
-import { rpcEffect, runSafe } from "@lib/effect"
+import { Cause, Effect, Exit, rpcEffect } from "@lib/effect"
 import { createClient } from "@lib/supabase/client"
 
 // Which staff permission each Refine action requires. The role→permission matrix
@@ -27,7 +27,7 @@ export const accessControlProvider: AccessControlProvider = {
     if (!permissionSuffix) return { can: false }
     const permission = `${resource}.${permissionSuffix}`
     const supabase = createClient()
-    const result = await runSafe(
+    const exit = await Effect.runPromiseExit(
       rpcEffect(async () => {
         const { data, error } = await supabase.rpc("authorize", {
           p_permission: permission,
@@ -36,13 +36,13 @@ export const accessControlProvider: AccessControlProvider = {
         return data
       }, "authorize"),
     )
-    if (!result.ok) {
+    if (Exit.isFailure(exit)) {
       console.error("accessControlProvider: authorize failed", {
-        error: result.error,
+        error: Cause.pretty(exit.cause),
         context: { permission },
       })
       return { can: false }
     }
-    return { can: result.data }
+    return { can: exit.value }
   },
 }

@@ -21,7 +21,7 @@ import {
   ValidationError,
   queryEffect,
   rpcEffect,
-  runSafe,
+  Exit,
   validatedRpcEffect,
 } from "./effect"
 
@@ -123,17 +123,17 @@ describe("rpcEffect and validatedRpcEffect", () => {
     }
   })
 
-  test("runSafe returns ok: false on SupabaseRPCError", async () => {
-    const res = await runSafe(
+  test("rpcEffect fails with SupabaseRPCError on rejection", async () => {
+    const exit = await Effect.runPromiseExit(
       rpcEffect(
         () => Promise.reject({ code: "P0001", message: "Invalid state" }),
         "checkout_bag",
       ),
     )
-    expect(res.ok).toBe(false)
-    if (!res.ok) {
-      expect(res.error).toBeInstanceOf(SupabaseRPCError)
-      expect(res.error.message).toBe("Invalid state")
+    expect(Exit.isFailure(exit)).toBe(true)
+    if (exit._tag === "Failure" && exit.cause._tag === "Fail") {
+      expect(exit.cause.error).toBeInstanceOf(SupabaseRPCError)
+      expect(exit.cause.error.message).toBe("Invalid state")
     }
   })
 })

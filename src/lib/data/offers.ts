@@ -2,7 +2,7 @@ import type { Database } from "@app-types/supabase"
 import { CATALOG_PAGE_SIZE } from "@data/filters"
 import { availableFiltersSchema } from "@schemas/filters"
 import { createClient } from "@lib/supabase/server"
-import { rpcEffect, runSafe } from "@lib/effect"
+import { Cause, Effect, Exit, rpcEffect } from "@lib/effect"
 import { getPdpDataRpcResponseSchema } from "@schemas/offers"
 import type {
   PublicVwSitemapProductsRow,
@@ -57,7 +57,7 @@ async function callRpc<Fn extends keyof Database["public"]["Functions"]>(
   args: Database["public"]["Functions"][Fn]["Args"],
   context?: Record<string, unknown>,
 ): Promise<Database["public"]["Functions"][Fn]["Returns"] | null> {
-  const result = await runSafe(
+  const exit = await Effect.runPromiseExit(
     rpcEffect(
       async () => {
         const { data, error } = await supabase.rpc(name, args)
@@ -69,14 +69,18 @@ async function callRpc<Fn extends keyof Database["public"]["Functions"]>(
     ),
   )
 
-  if (!result.ok) {
+  if (Exit.isFailure(exit)) {
+    const failure = Cause.failureOption(exit.cause)
     console.error({
       fn: `data/offers.${name}`,
-      error: { code: result.error.code, message: result.error.message },
+      error:
+        failure._tag === "Some"
+          ? { code: failure.value.code, message: failure.value.message }
+          : Cause.pretty(exit.cause),
     })
     return null
   }
-  return result.data
+  return exit.value
 }
 
 export async function getFilteredProducts(
