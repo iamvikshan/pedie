@@ -37,15 +37,7 @@ export function createWebhookRoutes() {
     },
   }).openapi(paypalWebhookRoute, async c => {
     const payload = c.req.valid("json")
-    const rawPayload: unknown = await c.req.raw
-      .clone()
-      .json()
-      .catch((err: unknown) => {
-        console.warn("Failed to read raw PayPal webhook JSON; falling back", {
-          error: err,
-        })
-        return payload
-      })
+    const rawPayload: unknown = await c.req.json()
     return c.json(
       await runEffectOrThrow(
         handlePaypalWebhookEffect(payload, rawPayload),

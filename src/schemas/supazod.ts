@@ -2053,7 +2053,7 @@ export const publicCheckoutBagArgsSchema = z.object({
   p_session_id: z.string().optional(),
 });
 
-export const publicCheckoutBagReturnsSchema = z.string();
+export const publicCheckoutBagReturnsSchema = z.uuid();
 
 export const publicClaimGuestOrdersArgsSchema = z.object({
   p_session_id: z.string(),
@@ -2066,7 +2066,7 @@ export const publicCollectionProductIdsArgsSchema = z.object({
   p_collection_slug: z.string(),
 });
 
-export const publicCollectionProductIdsReturnsSchema = z.array(z.string());
+export const publicCollectionProductIdsReturnsSchema = z.array(z.uuid());
 
 export const publicComputeVariantSlugArgsSchema = z.object({
   p_color: z.string(),
@@ -2106,7 +2106,7 @@ export const publicExpireStalePaymentDueOrdersReturnsSchema = z.number();
 
 export const publicGenRandomUuidV7ArgsSchema = z.never();
 
-export const publicGenRandomUuidV7ReturnsSchema = z.string();
+export const publicGenRandomUuidV7ReturnsSchema = z.uuid();
 
 export const publicGetBagSiblingsArgsSchema = z.object({
   p_limit: z.coerce.number().optional(),

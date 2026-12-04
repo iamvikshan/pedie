@@ -29,7 +29,7 @@ inside the openwiki/ directory.
 
 ## Developer Quick Start
 
-Ensure Bun version 1.3.14 or greater is installed locally.
+Ensure Bun version 1.4.5 or greater is installed locally.
 
 ### Start the Development Server
 

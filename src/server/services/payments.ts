@@ -52,6 +52,34 @@ const mpesaRateLimiter = createRateLimiter("mpesa-stkpush", {
   window: "1 m",
 })
 
+export type PaymentStatePatch = {
+  gateway_transaction_id: string
+  payment_method: NonNullable<PublicOrdersRow["payment_method"]>
+  updated_at: string
+}
+
+export type PaymentServiceDeps = {
+  resolveOrderCaller?: typeof resolveOrderCaller
+  getOrderById?: typeof getOrderById
+  getOrderByPaymentRef?: typeof getOrderByPaymentRef
+  createPayPalOrder?: typeof createPayPalOrder
+  capturePayPalPayment?: typeof capturePayPalPayment
+  initiateSTKPush?: typeof initiateSTKPush
+  querySTKStatus?: typeof querySTKStatus
+  fetchOrderRow?: (orderId: string) => Promise<{
+    data: unknown
+    error: { code: string; message: string } | null
+  }>
+  updateOrderPaymentState?: (
+    orderId: string,
+    patch: PaymentStatePatch,
+    requireSingle?: boolean,
+  ) => Promise<{ error: { code: string; message: string } | null }>
+  rateLimiter?: { limit: (key: string) => Promise<{ success: boolean }> }
+  mpesaEnabled?: boolean
+  paypalEnabled?: boolean
+}
+
 const AMOUNT_TOLERANCE_USD = 0.5
 const TERMINAL_STATES = new Set(["processing", "delivered", "cancelled"])
 const SAFARICOM_IP_RANGES = ["196.201.214.", "196.201.212.", "196.201.213."]
@@ -206,14 +234,15 @@ async function processCapture(
 }
 
 function resolveAuthorizedCallerEffect(
-  limiter: ReturnType<typeof createRateLimiter>,
+  limiter: { limit: (key: string) => Promise<{ success: boolean }> },
+  resolveCaller: typeof resolveOrderCaller = resolveOrderCaller,
 ): Effect.Effect<
   OrderCaller,
   UnauthorizedError | RateLimitError | SupabaseQueryError
 > {
   return Effect.gen(function* () {
     const caller = yield* Effect.tryPromise({
-      try: () => resolveOrderCaller(),
+      try: () => resolveCaller(),
       catch: err =>
         new SupabaseQueryError({
           table: "session",
@@ -245,6 +274,7 @@ function resolveAuthorizedCallerEffect(
 
 export function createPayPalCheckoutEffect(
   orderId: string,
+  deps: PaymentServiceDeps = {},
 ): Effect.Effect<
   { paypal_order_id: string; approval_url: string; status: string },
   | BadRequestError
@@ -254,7 +284,7 @@ export function createPayPalCheckoutEffect(
   | SupabaseQueryError
   | UnauthorizedError
 > {
-  if (!PAYPAL_ENABLED) {
+  if (!(deps.paypalEnabled ?? PAYPAL_ENABLED)) {
     return Effect.fail(
       new ServiceUnavailableError({
         message: "PayPal payments are temporarily unavailable.",
@@ -263,10 +293,19 @@ export function createPayPalCheckoutEffect(
   }
 
   return Effect.gen(function* () {
-    const caller = yield* resolveAuthorizedCallerEffect(paypalRateLimiter)
+    const caller = yield* resolveAuthorizedCallerEffect(
+      deps.rateLimiter ?? paypalRateLimiter,
+      deps.resolveOrderCaller ?? resolveOrderCaller,
+    )
+    const fetchOrderById = deps.getOrderById ?? getOrderById
+    const createGatewayOrder = deps.createPayPalOrder ?? createPayPalOrder
+    const updatePaymentState =
+      deps.updateOrderPaymentState ??
+      (async (id: string, patch: PaymentStatePatch) =>
+        createAdminClient().from("orders").update(patch).eq("id", id))
 
     const order = yield* Effect.tryPromise({
-      try: () => getOrderById(orderId),
+      try: () => fetchOrderById(orderId),
       catch: err =>
         new SupabaseQueryError({
           table: "orders",
@@ -296,7 +335,7 @@ export function createPayPalCheckoutEffect(
     }
 
     const paypalOrder = yield* Effect.tryPromise({
-      try: () => createPayPalOrder({ gatewayAmount, orderId }),
+      try: () => createGatewayOrder({ gatewayAmount, orderId }),
       catch: err =>
         new GatewayError({
           gateway: "paypal",
@@ -317,17 +356,13 @@ export function createPayPalCheckoutEffect(
       )
     }
 
-    const supabase = createAdminClient()
     const { error: persistenceError } = yield* Effect.tryPromise({
       try: () =>
-        supabase
-          .from("orders")
-          .update({
-            gateway_transaction_id: paypalOrder.id,
-            payment_method: "paypal",
-            updated_at: new Date().toISOString(),
-          })
-          .eq("id", orderId),
+        updatePaymentState(orderId, {
+          gateway_transaction_id: paypalOrder.id,
+          payment_method: "paypal",
+          updated_at: new Date().toISOString(),
+        }),
       catch: err =>
         new SupabaseQueryError({
           table: "orders",
@@ -456,6 +491,7 @@ export function capturePayPalApiEffect(
 export function initiateMpesaStkEffect(
   phone: string,
   orderId: string,
+  deps: PaymentServiceDeps = {},
 ): Effect.Effect<
   {
     MerchantRequestID: string
@@ -475,7 +511,7 @@ export function initiateMpesaStkEffect(
   | SupabaseQueryError
   | UnauthorizedError
 > {
-  if (!MPESA_ENABLED) {
+  if (!(deps.mpesaEnabled ?? MPESA_ENABLED)) {
     return Effect.fail(
       new ServiceUnavailableError({
         message:
@@ -485,11 +521,27 @@ export function initiateMpesaStkEffect(
   }
 
   return Effect.gen(function* () {
-    const caller = yield* resolveAuthorizedCallerEffect(mpesaRateLimiter)
-    const supabase = createAdminClient()
+    const caller = yield* resolveAuthorizedCallerEffect(
+      deps.rateLimiter ?? mpesaRateLimiter,
+      deps.resolveOrderCaller ?? resolveOrderCaller,
+    )
+    const fetchRow =
+      deps.fetchOrderRow ??
+      (async (id: string) =>
+        createAdminClient().from("orders").select("*").eq("id", id).single())
+    const updatePaymentState =
+      deps.updateOrderPaymentState ??
+      (async (id: string, patch: PaymentStatePatch) =>
+        createAdminClient()
+          .from("orders")
+          .update(patch)
+          .eq("id", id)
+          .select("id")
+          .single())
+    const sendStkPush = deps.initiateSTKPush ?? initiateSTKPush
 
     const { data: row, error: fetchError } = yield* Effect.tryPromise({
-      try: () => supabase.from("orders").select("*").eq("id", orderId).single(),
+      try: () => fetchRow(orderId),
       catch: err =>
         new SupabaseQueryError({
           table: "orders",
@@ -527,7 +579,7 @@ export function initiateMpesaStkEffect(
     }
 
     const result = yield* Effect.tryPromise({
-      try: () => initiateSTKPush({ phone, amount: amount_due_now, orderId }),
+      try: () => sendStkPush({ phone, amount: amount_due_now, orderId }),
       catch: err =>
         new GatewayError({
           gateway: "mpesa",
@@ -550,16 +602,15 @@ export function initiateMpesaStkEffect(
 
     const { error: persistError } = yield* Effect.tryPromise({
       try: () =>
-        supabase
-          .from("orders")
-          .update({
+        updatePaymentState(
+          orderId,
+          {
             gateway_transaction_id: result.CheckoutRequestID,
             payment_method: "mpesa",
             updated_at: new Date().toISOString(),
-          })
-          .eq("id", orderId)
-          .select("id")
-          .single(),
+          },
+          true,
+        ),
       catch: err =>
         new SupabaseQueryError({
           table: "orders",
@@ -584,8 +635,12 @@ export function initiateMpesaStkEffect(
   })
 }
 
-async function findOrderByCheckoutRequestId(checkoutRequestId: string) {
-  const order = await getOrderByPaymentRef(checkoutRequestId)
+async function findOrderByCheckoutRequestId(
+  checkoutRequestId: string,
+  deps: Pick<PaymentServiceDeps, "getOrderByPaymentRef"> = {},
+) {
+  const fetchByPaymentRef = deps.getOrderByPaymentRef ?? getOrderByPaymentRef
+  const order = await fetchByPaymentRef(checkoutRequestId)
   if (order) return order
 
   const supabase = createAdminClient()
@@ -602,7 +657,10 @@ async function findOrderByCheckoutRequestId(checkoutRequestId: string) {
   }
 }
 
-export function getMpesaStatusEffect(checkoutRequestId: string): Effect.Effect<
+export function getMpesaStatusEffect(
+  checkoutRequestId: string,
+  deps: PaymentServiceDeps = {},
+): Effect.Effect<
   {
     ResultCode: string
     ResultDesc: string
@@ -611,11 +669,13 @@ export function getMpesaStatusEffect(checkoutRequestId: string): Effect.Effect<
   GatewayError | NotFoundError | SupabaseQueryError
 > {
   return Effect.gen(function* () {
+    const resolveCaller = deps.resolveOrderCaller ?? resolveOrderCaller
+    const queryStatus = deps.querySTKStatus ?? querySTKStatus
     const [caller, order] = yield* Effect.tryPromise({
       try: () =>
         Promise.all([
-          resolveOrderCaller(),
-          findOrderByCheckoutRequestId(checkoutRequestId),
+          resolveCaller(),
+          findOrderByCheckoutRequestId(checkoutRequestId, deps),
         ]),
       catch: err =>
         new SupabaseQueryError({
@@ -632,7 +692,7 @@ export function getMpesaStatusEffect(checkoutRequestId: string): Effect.Effect<
     }
 
     const result = yield* Effect.tryPromise({
-      try: () => querySTKStatus(checkoutRequestId),
+      try: () => queryStatus(checkoutRequestId),
       catch: err =>
         new GatewayError({
           gateway: "mpesa",

@@ -78,11 +78,32 @@ export function coerceUuids(input: string): { src: string; count: number } {
   const uuidField =
     /^(\s+)(?!gateway_transaction_id\b|provider_message_id\b|p_session_id\b|session_id\b)(id|[a-z0-9_]+_id)\s*:\s*z\.string\(\)(.*)$/gm
 
-  const src = input.replace(
+  let src = input.replace(
     uuidField,
     (_m, sp: string, field: string, rest: string) => {
       count++
       return `${sp}${field}: z.uuid()${rest}`
+    },
+  )
+
+  // Tighten UUID-valued scalar and array RPC return schemas.
+  const uuidScalarRpcReturns =
+    /^(export const public(?:CheckoutBag|GenRandomUuidV7)ReturnsSchema = )z\.string\(\)(;)$/gm
+  src = src.replace(
+    uuidScalarRpcReturns,
+    (_m, prefix: string, suffix: string) => {
+      count++
+      return `${prefix}z.uuid()${suffix}`
+    },
+  )
+
+  const uuidArrayRpcReturns =
+    /^(export const publicCollectionProductIdsReturnsSchema = )z\.array\(z\.string\(\)\)(;)$/gm
+  src = src.replace(
+    uuidArrayRpcReturns,
+    (_m, prefix: string, suffix: string) => {
+      count++
+      return `${prefix}z.array(z.uuid())${suffix}`
     },
   )
 
