@@ -26,6 +26,7 @@ import {
   createPayPalOrder,
   getApprovalUrl,
   getPayPalAccessToken,
+  verifyPayPalWebhookSignature,
 } from "@lib/payments/paypal"
 import { createRateLimiter } from "@lib/security/rateLimit"
 import { createAdminClient } from "@lib/supabase/admin"
@@ -83,6 +84,17 @@ export type PaymentServiceDeps = {
   failPaymentAttempt?: (
     attemptId: string,
   ) => Promise<{ error: { code: string; message: string } | null }>
+  verifyWebhookSignature?: typeof verifyPayPalWebhookSignature
+  fetchPayPalOrderReference?: (
+    paypalOrderId: string,
+  ) => Promise<string | undefined>
+  settlePaymentAttempt?: (input: {
+    gatewayTxId: string
+    method: PublicPaymentAttemptsRow["method"]
+    receiptNumber: string
+    rawPayload: Json
+    orderId: string
+  }) => Promise<{ code: string; message: string } | null>
   rateLimiter?: { limit: (key: string) => Promise<{ success: boolean }> }
   mpesaEnabled?: boolean
   paypalEnabled?: boolean
@@ -956,9 +968,12 @@ async function fetchPayPalOrderReference(
 
 async function resolvePaypalWebhookRefs(
   payload: z.infer<typeof paypalWebhookSchema>,
+  fetchReference: (
+    paypalOrderId: string,
+  ) => Promise<string | undefined> = fetchPayPalOrderReference,
 ): Promise<{
   paypalOrderId: string | undefined
-  orderNumber: string | undefined
+  orderId: string | undefined
 }> {
   const { event_type: eventType, resource } = payload
   const isCapture = eventType === "PAYMENT.CAPTURE.COMPLETED"
@@ -966,45 +981,95 @@ async function resolvePaypalWebhookRefs(
     (isCapture
       ? resource.supplementary_data?.related_ids?.order_id
       : resource.id) ?? resource.id
-  const directOrderNumber = isCapture
+  const directOrderId = isCapture
     ? (resource.custom_id ?? resource.purchase_units?.[0]?.reference_id)
     : resource.purchase_units?.[0]?.reference_id
-  const orderNumber =
-    directOrderNumber ??
-    (paypalOrderId ? await fetchPayPalOrderReference(paypalOrderId) : undefined)
+  const orderId =
+    directOrderId ??
+    (paypalOrderId ? await fetchReference(paypalOrderId) : undefined)
 
-  return { paypalOrderId, orderNumber }
+  return { paypalOrderId, orderId }
 }
 
-export function handlePaypalWebhookEffect(
-  payload: z.infer<typeof paypalWebhookSchema>,
-  rawPayload: unknown,
-): Effect.Effect<{ received: true }, BadRequestError | SupabaseQueryError> {
+function verifyWebhookSignatureEffect(
+  headers: Headers,
+  webhookEvent: unknown,
+  verifySig: typeof verifyPayPalWebhookSignature,
+): Effect.Effect<void, GatewayError | UnauthorizedError> {
+  return Effect.tryPromise({
+    try: () => verifySig(headers, webhookEvent),
+    catch: err =>
+      new GatewayError({
+        gateway: "paypal",
+        message:
+          err instanceof Error
+            ? err.message
+            : "Failed to verify PayPal webhook signature",
+      }),
+  }).pipe(
+    Effect.flatMap(verified =>
+      verified
+        ? Effect.void
+        : Effect.fail(
+            new UnauthorizedError({
+              message: "Invalid PayPal webhook signature",
+            }),
+          ),
+    ),
+  )
+}
+
+function resolveWebhookOrderEffect(
+  orderId: string | undefined,
+  gatewayTxId: string | undefined,
+  deps: Pick<PaymentServiceDeps, "getOrderById" | "getOrderByPaymentRef">,
+) {
+  const fetchOrderById = deps.getOrderById ?? getOrderById
+  const fetchByPaymentRef = deps.getOrderByPaymentRef ?? getOrderByPaymentRef
+  const validOrderId = orderId
+    ? publicOrdersRowSchema.shape.id.safeParse(orderId)
+    : null
+
   return Effect.gen(function* () {
-    const { paypalOrderId, orderNumber } = yield* Effect.tryPromise({
-      try: () => resolvePaypalWebhookRefs(payload),
+    const byId = validOrderId?.success
+      ? yield* Effect.tryPromise({
+          try: () => fetchOrderById(validOrderId.data),
+          catch: err =>
+            new SupabaseQueryError({
+              table: "orders",
+              code: "UNKNOWN",
+              message: String(err),
+            }),
+        })
+      : null
+
+    if (byId || !gatewayTxId) return byId
+
+    return yield* Effect.tryPromise({
+      try: () => fetchByPaymentRef(gatewayTxId),
       catch: err =>
-        new BadRequestError({
-          message: err instanceof Error ? err.message : "Invalid webhook",
+        new SupabaseQueryError({
+          table: "payment_attempts",
+          code: "UNKNOWN",
+          message: String(err),
         }),
     })
+  })
+}
 
-    if (!orderNumber) {
-      return yield* Effect.fail(
-        new BadRequestError({
-          message: "Order reference number not found.",
-        }),
-      )
-    }
-
-    const supabaseAdmin = createAdminClient()
-    const { data: existing } = yield* Effect.tryPromise({
-      try: () =>
-        supabaseAdmin
-          .from("orders")
-          .select("id, status")
-          .or(`id.eq.${orderNumber},order_number.eq.${orderNumber}`)
-          .maybeSingle(),
+function settleWebhookOrderEffect(
+  settleInput: {
+    gatewayTxId: string
+    method: PublicPaymentAttemptsRow["method"]
+    receiptNumber: string
+    rawPayload: Json
+    orderId: string
+  },
+  customSettle: PaymentServiceDeps["settlePaymentAttempt"],
+) {
+  if (customSettle) {
+    return Effect.tryPromise({
+      try: () => customSettle(settleInput),
       catch: err =>
         new SupabaseQueryError({
           table: "orders",
@@ -1012,33 +1077,83 @@ export function handlePaypalWebhookEffect(
           message: String(err),
         }),
     })
+  }
 
-    if (!existing) {
-      return { received: true as const }
-    }
+  return rpcEffect(
+    () =>
+      unwrapRpc(
+        createAdminClient().rpc("settle_payment_attempt", {
+          p_gateway_tx_id: settleInput.gatewayTxId,
+          p_method: settleInput.method,
+          p_receipt_number: settleInput.receiptNumber,
+          p_raw_payload: settleInput.rawPayload,
+          p_order_id: settleInput.orderId,
+        }),
+      ),
+    "settle_payment_attempt",
+  ).pipe(
+    Effect.as(null as { code: string; message: string } | null),
+    Effect.catchTag("SupabaseRPCError", e =>
+      Effect.succeed({ code: e.code, message: e.message }),
+    ),
+  )
+}
+
+export function handlePaypalWebhookEffect(
+  headers: Headers,
+  payload: z.infer<typeof paypalWebhookSchema>,
+  rawPayload: unknown,
+  deps: PaymentServiceDeps = {},
+): Effect.Effect<
+  { received: true },
+  BadRequestError | GatewayError | SupabaseQueryError | UnauthorizedError
+> {
+  return Effect.gen(function* () {
+    yield* verifyWebhookSignatureEffect(
+      headers,
+      rawPayload ?? payload,
+      deps.verifyWebhookSignature ?? verifyPayPalWebhookSignature,
+    )
+
+    const { paypalOrderId, orderId } = yield* Effect.tryPromise({
+      try: () =>
+        resolvePaypalWebhookRefs(
+          payload,
+          deps.fetchPayPalOrderReference ?? fetchPayPalOrderReference,
+        ),
+      catch: err =>
+        new BadRequestError({
+          message: err instanceof Error ? err.message : "Invalid webhook",
+        }),
+    })
 
     const gatewayTxId = paypalOrderId ?? payload.resource.id
-    if (!gatewayTxId) {
+    if (!orderId && !gatewayTxId) {
+      return yield* Effect.fail(
+        new BadRequestError({
+          message: "Order reference not found.",
+        }),
+      )
+    }
+
+    const existing = yield* resolveWebhookOrderEffect(
+      orderId,
+      gatewayTxId,
+      deps,
+    )
+    if (!existing || !gatewayTxId) {
       return { received: true as const }
     }
 
-    const updateError = yield* rpcEffect(
-      () =>
-        unwrapRpc(
-          supabaseAdmin.rpc("settle_payment_attempt", {
-            p_gateway_tx_id: gatewayTxId,
-            p_method: "paypal",
-            p_receipt_number: payload.resource.id ?? gatewayTxId,
-            p_raw_payload: (rawPayload ?? payload) as Json,
-            p_order_id: existing.id,
-          }),
-        ),
-      "settle_payment_attempt",
-    ).pipe(
-      Effect.as(null as { code: string; message: string } | null),
-      Effect.catchTag("SupabaseRPCError", e =>
-        Effect.succeed({ code: e.code, message: e.message }),
-      ),
+    const updateError = yield* settleWebhookOrderEffect(
+      {
+        gatewayTxId,
+        method: "paypal",
+        receiptNumber: payload.resource.id ?? gatewayTxId,
+        rawPayload: (rawPayload ?? payload) as Json,
+        orderId: existing.id,
+      },
+      deps.settlePaymentAttempt,
     )
 
     if (updateError) {

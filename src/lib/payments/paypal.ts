@@ -156,3 +156,65 @@ export function getApprovalUrl(order: PayPalOrder): string | null {
   )
   return approveLink?.href ?? null
 }
+
+/** Verify a PayPal webhook signature via PayPal's verify-webhook-signature API */
+export async function verifyPayPalWebhookSignature(
+  headers: Headers,
+  webhookEvent: unknown,
+): Promise<boolean> {
+  const webhookId = process.env.PAYPAL_WEBHOOK_ID
+  if (!webhookId) {
+    console.error("[SECURITY] PAYPAL_WEBHOOK_ID not configured")
+    return false
+  }
+
+  const transmissionSig = headers.get("paypal-transmission-sig")
+  const transmissionId = headers.get("paypal-transmission-id")
+  const transmissionTime = headers.get("paypal-transmission-time")
+  const certUrl = headers.get("paypal-cert-url")
+  const authAlgo = headers.get("paypal-auth-algo")
+
+  if (
+    !transmissionSig ||
+    !transmissionId ||
+    !transmissionTime ||
+    !certUrl ||
+    !authAlgo
+  ) {
+    console.warn("[SECURITY] Missing PayPal webhook signature headers")
+    return false
+  }
+
+  const token = await getPayPalAccessToken()
+  const res = await fetch(
+    `${PAYPAL_BASE}/v1/notifications/verify-webhook-signature`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        auth_algo: authAlgo,
+        cert_url: certUrl,
+        transmission_id: transmissionId,
+        transmission_sig: transmissionSig,
+        transmission_time: transmissionTime,
+        webhook_id: webhookId,
+        webhook_event: webhookEvent,
+      }),
+    },
+  )
+
+  if (!res.ok) {
+    const error = await res.text()
+    console.error("PayPal webhook signature verification failed:", {
+      status: res.status,
+      error,
+    })
+    return false
+  }
+
+  const data = (await res.json()) as { verification_status?: string }
+  return data.verification_status === "SUCCESS"
+}

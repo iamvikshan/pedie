@@ -1,5 +1,31 @@
-import { describe, expect, test } from "bun:test"
-import { getApprovalUrl, type PayPalOrder } from "./paypal"
+import { afterEach, describe, expect, test } from "bun:test"
+import {
+  getApprovalUrl,
+  verifyPayPalWebhookSignature,
+  type PayPalOrder,
+} from "./paypal"
+
+const originalFetch = globalThis.fetch
+const originalWebhookId = process.env.PAYPAL_WEBHOOK_ID
+const originalClientSecret = process.env.PAYPAL_CLIENT_SECRET
+
+afterEach(() => {
+  globalThis.fetch = originalFetch
+  process.env.PAYPAL_WEBHOOK_ID = originalWebhookId ?? ""
+  process.env.PAYPAL_CLIENT_SECRET = originalClientSecret ?? ""
+})
+
+function getRequestUrl(input: string | URL | Request): string {
+  if (typeof input === "string") return input
+  if (input instanceof URL) return input.href
+  return input.url
+}
+
+function mockFetch(
+  fn: (input: string | URL | Request, init?: RequestInit) => Promise<Response>,
+): typeof fetch {
+  return Object.assign(fn, { preconnect: originalFetch.preconnect })
+}
 
 describe("getApprovalUrl", () => {
   test("extracts link with rel 'payer-action' from modern experience_context response", () => {
@@ -48,5 +74,115 @@ describe("getApprovalUrl", () => {
       links: [],
     }
     expect(getApprovalUrl(mockOrder)).toBeNull()
+  })
+})
+
+describe("verifyPayPalWebhookSignature", () => {
+  const validHeaders = new Headers({
+    "paypal-transmission-sig": "sig-123",
+    "paypal-transmission-id": "tx-123",
+    "paypal-transmission-time": "2026-12-04T00:00:00Z",
+    "paypal-cert-url": "https://api.sandbox.paypal.com/v1/certs/CERT-1",
+    "paypal-auth-algo": "SHA256withRSA",
+  })
+
+  test("returns false when PAYPAL_WEBHOOK_ID is not configured", async () => {
+    process.env.PAYPAL_WEBHOOK_ID = ""
+    let called = false
+    globalThis.fetch = mockFetch(() => {
+      called = true
+      return Promise.resolve(new Response("{}"))
+    })
+
+    const result = await verifyPayPalWebhookSignature(validHeaders, {
+      id: "WH-1",
+    })
+    expect(result).toBe(false)
+    expect(called).toBe(false)
+  })
+
+  test("returns false when any required PayPal signature header is missing", async () => {
+    process.env.PAYPAL_WEBHOOK_ID = "WH-ID-1"
+    const partialHeaders = new Headers({
+      "paypal-transmission-sig": "sig-123",
+    })
+    let called = false
+    globalThis.fetch = mockFetch(() => {
+      called = true
+      return Promise.resolve(new Response("{}"))
+    })
+
+    const result = await verifyPayPalWebhookSignature(partialHeaders, {
+      id: "WH-1",
+    })
+    expect(result).toBe(false)
+    expect(called).toBe(false)
+  })
+
+  test("posts verification payload and returns true on SUCCESS", async () => {
+    process.env.PAYPAL_WEBHOOK_ID = "WH-ID-1"
+    process.env.PAYPAL_CLIENT_SECRET = "secret-123"
+    const calls: { url: string; body: string | undefined }[] = []
+
+    globalThis.fetch = mockFetch((input, init) => {
+      const url = getRequestUrl(input)
+      const body = typeof init?.body === "string" ? init.body : undefined
+      calls.push({ url, body })
+      if (url.endsWith("/v1/oauth2/token")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ access_token: "tok-abc" }), {
+            status: 200,
+          }),
+        )
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify({ verification_status: "SUCCESS" }), {
+          status: 200,
+        }),
+      )
+    })
+
+    const event = { id: "WH-1", event_type: "PAYMENT.CAPTURE.COMPLETED" }
+    const result = await verifyPayPalWebhookSignature(validHeaders, event)
+    expect(result).toBe(true)
+    expect(calls).toHaveLength(2)
+    expect(calls[1]?.url).toContain(
+      "/v1/notifications/verify-webhook-signature",
+    )
+    expect(JSON.parse(calls[1]?.body ?? "{}")).toEqual({
+      auth_algo: "SHA256withRSA",
+      cert_url: "https://api.sandbox.paypal.com/v1/certs/CERT-1",
+      transmission_id: "tx-123",
+      transmission_sig: "sig-123",
+      transmission_time: "2026-12-04T00:00:00Z",
+      webhook_id: "WH-ID-1",
+      webhook_event: event,
+    })
+  })
+
+  test("returns false when PayPal returns FAILURE", async () => {
+    process.env.PAYPAL_WEBHOOK_ID = "WH-ID-1"
+    process.env.PAYPAL_CLIENT_SECRET = "secret-123"
+
+    globalThis.fetch = mockFetch(input => {
+      const url = getRequestUrl(input)
+      if (url.endsWith("/v1/oauth2/token")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ access_token: "tok-abc" }), {
+            status: 200,
+          }),
+        )
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify({ verification_status: "FAILURE" }), {
+          status: 200,
+        }),
+      )
+    })
+
+    const result = await verifyPayPalWebhookSignature(validHeaders, {
+      id: "WH-1",
+    })
+    expect(result).toBe(false)
   })
 })

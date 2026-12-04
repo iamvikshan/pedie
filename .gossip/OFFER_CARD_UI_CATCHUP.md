@@ -196,10 +196,10 @@ PR.
 
 ## Spec Files on Disk
 
-- [`openwiki/architecture/offer-card.md`](file:///workspaces/pedie/openwiki/architecture/offer-card.md)
-  -- the offer card spec (says UI is unbuilt, needs closing update)
-- [`openwiki/architecture/type-boundary.md`](file:///workspaces/pedie/openwiki/architecture/type-boundary.md)
-  -- the type boundary spec (stops at Stage 2, needs closing update)
+- [`openwiki/architecture/offer-card.md`](file:///workspaces/pedie/openwiki/architecture/offer-card.md) --
+  the offer card spec (says UI is unbuilt, needs closing update)
+- [`openwiki/architecture/type-boundary.md`](file:///workspaces/pedie/openwiki/architecture/type-boundary.md) --
+  the type boundary spec (stops at Stage 2, needs closing update)
 
 ---
 
