@@ -3,7 +3,8 @@
 **Last Updated:** 2026-12-04  
 **Version line:** `v0.0.0-alpha.x` → `v0.0.1-beta.0` → `v0.0.1` (no `v1.0.0`
 planned) · **Shipped:** alpha.1, alpha.2 · **Active Priority 0:**
-**`v0.0.0-alpha.3` — Admin Back Office & Offer-Card Stack (#168, #169).**
+**`v0.0.0-alpha.3` — Admin Back Office, Offer-Card Stack (#168, #169) & Hono
+API.**
 
 > Living, priority-0 reference — **this doc leads.** `openwiki/architecture/*`
 > is background context and may lag; when they disagree, trust the code and this
@@ -15,9 +16,9 @@ marks (**alpha.2**, #132). The **Admin Back Office** foundation landed on `main`
 (#136, **release uncut**), and the offer-card DB/UI stack (**#168**
 `feat/offer-card-db` and **#169** `feat/offer-card-ui`) aligns
 PLP/PDP/collections around per-offer cards and shape-based SupaZod numeric
-coercion. Next in the stack is unifying the backend on **Hono +
-`@hono/zod-openapi` + Effect Layers** so Next.js, Kotlin (KMP), WhatsApp Flows,
-and future Mina concierge share one typed API surface.
+coercion. Stacked on `#169`, `feat/hono-effect-api` unifies the backend on
+**Hono + `@hono/zod-openapi` + Effect-TS**, retires `src/lib/actions/*`,
+`runSafe`, and duplicate helpers, and brings `bun lint` errors to **0**.
 
 ---
 
@@ -57,12 +58,13 @@ and future Mina concierge share one typed API surface.
   (`vw_order_receipts` + `vw_order_items`) + status-transition write via
   `set_order_status` RPC. IMEI-bound fulfilment deferred to Units.
 - [~] **UI migration to coss ui — A–D shipped, E–H open.** Remaining: **E**
-  imposter sweep, **F** first-party particles, **G** routes, **H** final.
+  imposter sweep (70 `pedie/*` warnings), **F** first-party particles, **G**
+  routes, **H** final.
 - [x] **Convention enforcement — SHIPPED** (`scripts/oxlint-plugin-pedie.ts` +
       `scripts/guards.ts` + `scripts/guards.baseline.json`).
-- [ ] **Pay down the surfaced debt** — 87 lint findings (30 errors concentrated
-      in `api/` route handlers as `no-unsafe-*`, 57 warnings for inline
-      imposters) plus baselined `guards.baseline.json` entries.
+- [x] **Zero `bun lint` errors** — all 31 errors resolved (70 Group E warnings
+      and 163 baselined `guards.baseline.json` entries tracked in
+      `.gossip/TECH_DEBT_LEDGER.md`).
 - [ ] **Units** — intake · IMEI/GSMA + quarantine · grading · inspection + wipe
       attestation · photography · per-unit ledger.
 - [ ] Products · Collections (catalog).
@@ -80,24 +82,27 @@ and future Mina concierge share one typed API surface.
 
 ## Priority 1 — Multi-Client Hono API, Effect Services & Payment Hardening
 
-Detailed blueprint: `.gossip/HONO_EFFECT_API_BLUEPRINT.md`. Delivered as a clean
-stacked sequence on top of `#169`:
+Blueprints & debt tracking: `.gossip/HONO_EFFECT_API_BLUEPRINT.md` and
+`.gossip/TECH_DEBT_LEDGER.md`.
 
-- [ ] **Hono + Effect Core & Duplicate Cleanup (`feat/hono-effect-api`)**
-  - Expand `src/lib/effect.ts` with domain `Data.TaggedError`s, `Context.Tag`
-    dependency injection (`SupabaseAdmin`, `OrderCaller`, `RateLimiter`),
-    `validatedRpcEffect`, and a centralized HTTP exit mapper.
-  - Mount embedded `OpenAPIHono` at `src/app/api/[[...route]]/route.ts`
-    (`hono/vercel`) with `/api/openapi.json` auto-generated from
-    `@schemas/supazod`.
-  - Migrate all `src/app/api/*` routes and `src/lib/actions/*` mutations into
-    `src/server/services/*` + `src/server/routes/*`, switch web client calls to
-    `hc<AppType>`, and delete `src/lib/actions/*` and `src/lib/api/handler.ts`.
-  - Remove flagged duplicates and dead code: merge `src/lib/format/price.ts`
-    into `src/lib/format.ts`, consolidate `src/lib/helpers/order*`, move
-    `resolve-offer.ts` out of `_components/`, relocate
-    `supabase/migrations/offerCards.test.ts`, and delete `src/app/_account/` and
-    `types/banned/`.
+- [x] **Hono + Effect Core & Duplicate Cleanup (`feat/hono-effect-api`)**
+  - Expanded `src/lib/effect.ts` with domain `Data.TaggedError`s, `Context.Tag`
+    dependency injection (`SupabaseAdmin`, `OrderCallerService`,
+    `RateLimiterService`), and `validatedRpcEffect`; retired `runSafe` across
+    the entire repository.
+  - Mounted embedded `OpenAPIHono` at `src/app/api/[[...route]]/route.ts` with
+    `/api/openapi.json` and centralized `HTTPException` Effect mapper
+    (`src/server/effectHttp.ts`).
+  - Migrated all `src/app/api/*` routes and `src/lib/actions/*` mutations into
+    `src/server/services/*` + `src/server/routes/*`, switched web client callers
+    (`useNewsletter`, `search-bar`, `orders`, `mpesa-payment`, `paypal-payment`)
+    to `hc<AppType>`, and deleted `src/lib/actions/*`, `src/lib/helpers/order*`,
+    and `src/lib/api/handler.ts`.
+  - Removed flagged duplicates and dead code: merged `src/lib/format/price.ts`
+    into `src/lib/format.ts`, moved `resolve-offer.ts` to
+    `src/lib/catalog/resolveOffer.ts`, relocated
+    `supabase/migrations/offerCards.test.ts` to `tests/offerCards.test.ts`, and
+    deleted `src/app/_account/` and `types/banned/`.
 - [ ] **Checkout & Payment Hardening (`feat/payment-hardening`)**
   - Add PayPal webhook signature verification (`PAYPAL-TRANSMISSION-SIG`) and
     fix `order.id` (`reference_id`) lookup.
@@ -135,14 +140,10 @@ YAGNI).
 
 - `OrderDetailItem` / `OrderItem` and the newsletter insert type are
   hand-written / banned-stub typed; the fix is supazod-deriving them.
-  `(store)/orders/[id]` is legit guest order-tracking; `_account/` gets deleted
-  in `feat/hono-effect-api`.
+  `(store)/orders/[id]` is legit guest order-tracking.
 - **The bag caps only the AVAILABLE tail.** A shopper holding twenty units of
   one product still pages twenty times, because owned units are never cut and
   nothing yet collapses them.
-- **`revalidatePath("/", "layout")` survives in `cancelOrder`**, while
-  `addOrderItem` and `removeOrderItem` rely on `router.refresh()`. Moving
-  mutations to `/api/*` eliminates `revalidatePath` from order actions.
 - **`get_offer_siblings` has no colocated SQL test.**
 
 ---
