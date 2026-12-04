@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { checkCaptureBinding } from "./route"
+import { checkCaptureBinding } from "./payments"
 
 describe("PayPal capture transaction binding", () => {
   test("rejects capture when reference_id does not match order id", () => {

@@ -1,0 +1,187 @@
+import { OpenAPIHono, createRoute } from "@hono/zod-openapi"
+import type { STKCallback } from "@lib/payments/mpesa"
+import { apiErrorResponses } from "@schemas/api"
+import {
+  mpesaAckResponseSchema,
+  mpesaStatusQuerySchema,
+  mpesaStkRequestSchema,
+  paypalCaptureRequestSchema,
+  paypalCaptureResponseSchema,
+  paypalCreateRequestSchema,
+  paypalCreateResponseSchema,
+  stkPushResponseSchema,
+  stkStatusResponseSchema,
+} from "@schemas/payment"
+import { runEffectOrThrow } from "../effectHttp"
+import {
+  capturePayPalApiEffect,
+  capturePayPalRedirectUrl,
+  createPayPalCheckoutEffect,
+  getMpesaStatusEffect,
+  handleMpesaCallback,
+  initiateMpesaStkEffect,
+} from "../services/payments"
+
+const paypalCreateRoute = createRoute({
+  method: "post",
+  path: "/payments/paypal/create",
+  request: {
+    body: {
+      content: { "application/json": { schema: paypalCreateRequestSchema } },
+      required: true,
+    },
+  },
+  responses: {
+    200: {
+      description: "Created PayPal checkout order",
+      content: { "application/json": { schema: paypalCreateResponseSchema } },
+    },
+    ...apiErrorResponses,
+  },
+})
+
+const paypalCaptureRoute = createRoute({
+  method: "post",
+  path: "/payments/paypal/capture",
+  request: {
+    body: {
+      content: { "application/json": { schema: paypalCaptureRequestSchema } },
+      required: true,
+    },
+  },
+  responses: {
+    200: {
+      description: "Captured PayPal payment",
+      content: { "application/json": { schema: paypalCaptureResponseSchema } },
+    },
+    ...apiErrorResponses,
+  },
+})
+
+const mpesaStkPushRoute = createRoute({
+  method: "post",
+  path: "/payments/mpesa/stkpush",
+  request: {
+    body: {
+      content: { "application/json": { schema: mpesaStkRequestSchema } },
+      required: true,
+    },
+  },
+  responses: {
+    200: {
+      description: "Initiated M-Pesa STK push",
+      content: { "application/json": { schema: stkPushResponseSchema } },
+    },
+    ...apiErrorResponses,
+  },
+})
+
+const mpesaStatusRoute = createRoute({
+  method: "get",
+  path: "/payments/mpesa/status",
+  request: {
+    query: mpesaStatusQuerySchema,
+  },
+  responses: {
+    200: {
+      description: "Queried M-Pesa STK push status",
+      content: { "application/json": { schema: stkStatusResponseSchema } },
+    },
+    ...apiErrorResponses,
+  },
+})
+
+export function createPaymentRoutes() {
+  const router = new OpenAPIHono({
+    defaultHook: (result, c) => {
+      if (!result.success) {
+        return c.json(
+          {
+            error:
+              result.error.issues[0]?.message ?? "Invalid request payload.",
+          },
+          400,
+        )
+      }
+      return undefined
+    },
+  })
+
+  // PayPal redirect return URLs (GET and POST with query params)
+  router.get("/payments/paypal/capture", async c => {
+    const token = c.req.query("token")
+    const orderId = c.req.query("order_id")
+    if (!token || !orderId) {
+      return c.redirect(
+        new URL("/checkout?error=missing_params", c.req.url).toString(),
+      )
+    }
+    const target = await capturePayPalRedirectUrl(c.req.url, token, orderId)
+    return c.redirect(target)
+  })
+
+  router.post("/payments/paypal/capture", async (c, next) => {
+    const token = c.req.query("token")
+    const orderId = c.req.query("order_id")
+    if (token && orderId) {
+      const target = await capturePayPalRedirectUrl(c.req.url, token, orderId)
+      return c.redirect(target)
+    }
+    await next()
+    return undefined
+  })
+
+  // Safaricom Daraja callback (raw Daraja payload, always acks 200)
+  router.post("/payments/mpesa/callback", async c => {
+    try {
+      const body = (await c.req.json()) as STKCallback
+      const ack = await handleMpesaCallback(c.req.raw.headers, body)
+      return c.json(mpesaAckResponseSchema.parse(ack), 200)
+    } catch (error) {
+      console.error("Callback error:", error)
+      return c.json({ ResultCode: 0, ResultDesc: "Accepted" }, 200)
+    }
+  })
+
+  return router
+    .openapi(paypalCreateRoute, async c => {
+      const { order_id } = c.req.valid("json")
+      return c.json(
+        await runEffectOrThrow(
+          createPayPalCheckoutEffect(order_id),
+          c.req.path,
+        ),
+        200,
+      )
+    })
+    .openapi(paypalCaptureRoute, async c => {
+      const { paypal_order_id, order_id } = c.req.valid("json")
+      return c.json(
+        await runEffectOrThrow(
+          capturePayPalApiEffect(paypal_order_id, order_id),
+          c.req.path,
+        ),
+        200,
+      )
+    })
+    .openapi(mpesaStkPushRoute, async c => {
+      const { phone, order_id } = c.req.valid("json")
+      return c.json(
+        await runEffectOrThrow(
+          initiateMpesaStkEffect(phone, order_id),
+          c.req.path,
+        ),
+        200,
+      )
+    })
+    .openapi(mpesaStatusRoute, async c => {
+      const { checkoutRequestId } = c.req.valid("query")
+      return c.json(
+        await runEffectOrThrow(
+          getMpesaStatusEffect(checkoutRequestId),
+          c.req.path,
+        ),
+        200,
+      )
+    })
+}

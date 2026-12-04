@@ -22,6 +22,9 @@ describe("Hono OpenAPI shell", () => {
     expect(doc.paths["/api/newsletter"]).toBeDefined()
     expect(doc.paths["/api/revalidate"]).toBeDefined()
     expect(doc.paths["/api/search/suggestions"]).toBeDefined()
+    expect(doc.paths["/api/payments/paypal/create"]).toBeDefined()
+    expect(doc.paths["/api/payments/mpesa/stkpush"]).toBeDefined()
+    expect(doc.paths["/api/webhooks/paypal"]).toBeDefined()
   })
 
   test("blocks cross-origin mutating requests without Bearer token", async () => {
