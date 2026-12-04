@@ -1,15 +1,15 @@
 import { describe, expect, test } from "bun:test"
-import { formatKes, getDisplayPricing } from "./price"
+import { formatPrice, getDisplayPricing } from "./format"
 
-describe("formatKes", () => {
+describe("formatPrice", () => {
   test("formats amount with KES prefix", () => {
-    const result = formatKes(50000)
+    const result = formatPrice(50000)
     expect(result).toStartWith("KES ")
     expect(result).toContain("50")
   })
 
   test("formats zero", () => {
-    expect(formatKes(0)).toBe("KES 0")
+    expect(formatPrice(0)).toBe("KES 0")
   })
 })
 

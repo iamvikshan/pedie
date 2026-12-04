@@ -124,7 +124,6 @@
     "src/lib/email/client.ts",
     "src/lib/email/payment-confirmation.ts",
     "src/lib/email/send.ts",
-    "src/lib/format.ts",
     "src/lib/helpers/orderClaim.ts",
     "src/lib/helpers/orderOwnership.server.ts",
     "src/lib/security/rateLimit.ts",

@@ -1,7 +1,7 @@
 "use client"
 
 import { ConditionBadge } from "@/app/(store)/_components/condition-badge"
-import { getDisplayPricing } from "@/lib/format/price"
+import { getDisplayPricing } from "@/lib/format"
 import { formatPrice } from "@/lib/format"
 import type { BagItemRow } from "./bag-drawer"
 import { Button } from "@/components/ui/button"

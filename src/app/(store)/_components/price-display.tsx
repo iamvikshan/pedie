@@ -1,7 +1,7 @@
-import { getDisplayPricing } from "@/lib/format/price"
+import { getDisplayPricing } from "@/lib/format"
 import { formatPrice } from "@/lib/format"
 import { IconFlame } from "@tabler/icons-react"
-import type { DbPricingFields } from "@/lib/format/price"
+import type { DbPricingFields } from "@/lib/format"
 import { Badge } from "@components/ui/badge"
 
 export type PriceDisplayProps = {
