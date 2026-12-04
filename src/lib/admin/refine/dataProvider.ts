@@ -19,4 +19,6 @@ import { createClient } from "@lib/supabase/client"
 // Refine's SupabaseClient<any, ...> parameter
 // INTENTIONAL: Refine ships no typed Supabase client and upstream's own docs
 // carry this suppression; see the note above for why the reported code drifts.
-export const dataProvider = supabaseDataProvider(createClient())
+export const dataProvider = supabaseDataProvider(
+  createClient() as unknown as Parameters<typeof supabaseDataProvider>[0],
+)

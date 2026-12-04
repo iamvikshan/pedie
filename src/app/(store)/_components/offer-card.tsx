@@ -60,7 +60,7 @@ export function OfferCard({ offer, priority }: OfferCardProps) {
             fill
             sizes='(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw'
             className='object-cover'
-            {...(priority === undefined ? {} : { priority })}
+            {...(priority === undefined ? {} : { preload: priority })}
           />
         )
       }

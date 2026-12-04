@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { BadRequestError, Effect } from "@lib/effect"
+import { BadRequestError, Cause, Effect } from "@lib/effect"
 import {
   addOrderItemEffect,
   getOrderCallerKey,
@@ -105,8 +105,12 @@ describe("addOrderItemEffect", () => {
   test("fails with BadRequestError when quantity <= 0", async () => {
     const exit = await Effect.runPromiseExit(addOrderItemEffect(USER_ID, 0))
     expect(exit._tag).toBe("Failure")
-    if (exit._tag === "Failure" && exit.cause._tag === "Fail") {
-      expect(exit.cause.error).toBeInstanceOf(BadRequestError)
+    if (exit._tag === "Failure") {
+      const failure = Cause.findErrorOption(exit.cause)
+      expect(failure._tag).toBe("Some")
+      if (failure._tag === "Some") {
+        expect(failure.value).toBeInstanceOf(BadRequestError)
+      }
     }
   })
 })

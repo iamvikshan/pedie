@@ -70,7 +70,7 @@ async function callRpc<Fn extends keyof Database["public"]["Functions"]>(
   )
 
   if (Exit.isFailure(exit)) {
-    const failure = Cause.failureOption(exit.cause)
+    const failure = Cause.findErrorOption(exit.cause)
     console.error({
       fn: `data/offers.${name}`,
       error:

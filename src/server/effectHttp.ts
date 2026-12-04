@@ -35,7 +35,7 @@ export async function runEffectOrThrow<T>(
     return exit.value
   }
 
-  const failure = Cause.failureOption(exit.cause)
+  const failure = Cause.findErrorOption(exit.cause)
   if (failure._tag === "Some") {
     const err = failure.value
     const mapped = errorToHttp(err)

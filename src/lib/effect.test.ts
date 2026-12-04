@@ -5,6 +5,7 @@ import {
 } from "@schemas/supazod"
 import {
   BadRequestError,
+  Cause,
   ConflictError,
   Effect,
   ForbiddenError,
@@ -71,8 +72,12 @@ describe("queryEffect", () => {
       queryEffect("orders", Promise.resolve({ data: null, error: null })),
     )
     expect(exit._tag).toBe("Failure")
-    if (exit._tag === "Failure" && exit.cause._tag === "Fail") {
-      expect(exit.cause.error).toBeInstanceOf(NotFoundError)
+    if (Exit.isFailure(exit)) {
+      const failure = Cause.findErrorOption(exit.cause)
+      expect(failure._tag).toBe("Some")
+      if (failure._tag === "Some") {
+        expect(failure.value).toBeInstanceOf(NotFoundError)
+      }
     }
   })
 
@@ -87,8 +92,12 @@ describe("queryEffect", () => {
       ),
     )
     expect(exit._tag).toBe("Failure")
-    if (exit._tag === "Failure" && exit.cause._tag === "Fail") {
-      expect(exit.cause.error).toBeInstanceOf(SupabaseQueryError)
+    if (Exit.isFailure(exit)) {
+      const failure = Cause.findErrorOption(exit.cause)
+      expect(failure._tag).toBe("Some")
+      if (failure._tag === "Some") {
+        expect(failure.value).toBeInstanceOf(SupabaseQueryError)
+      }
     }
   })
 })
@@ -118,8 +127,12 @@ describe("rpcEffect and validatedRpcEffect", () => {
       ),
     )
     expect(exit._tag).toBe("Failure")
-    if (exit._tag === "Failure" && exit.cause._tag === "Fail") {
-      expect(exit.cause.error).toBeInstanceOf(ValidationError)
+    if (Exit.isFailure(exit)) {
+      const failure = Cause.findErrorOption(exit.cause)
+      expect(failure._tag).toBe("Some")
+      if (failure._tag === "Some") {
+        expect(failure.value).toBeInstanceOf(ValidationError)
+      }
     }
   })
 
@@ -131,9 +144,13 @@ describe("rpcEffect and validatedRpcEffect", () => {
       ),
     )
     expect(Exit.isFailure(exit)).toBe(true)
-    if (exit._tag === "Failure" && exit.cause._tag === "Fail") {
-      expect(exit.cause.error).toBeInstanceOf(SupabaseRPCError)
-      expect(exit.cause.error.message).toBe("Invalid state")
+    if (Exit.isFailure(exit)) {
+      const failure = Cause.findErrorOption(exit.cause)
+      expect(failure._tag).toBe("Some")
+      if (failure._tag === "Some") {
+        expect(failure.value).toBeInstanceOf(SupabaseRPCError)
+        expect(failure.value.message).toBe("Invalid state")
+      }
     }
   })
 })
