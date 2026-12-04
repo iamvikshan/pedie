@@ -4,6 +4,73 @@ export const apiErrorSchema = z.object({
   error: z.string(),
 })
 
+export const apiErrorResponses = {
+  400: {
+    description: "Bad request or validation error",
+    content: { "application/json": { schema: apiErrorSchema } },
+  },
+  401: {
+    description: "Unauthorized",
+    content: { "application/json": { schema: apiErrorSchema } },
+  },
+  403: {
+    description: "Forbidden",
+    content: { "application/json": { schema: apiErrorSchema } },
+  },
+  404: {
+    description: "Resource not found",
+    content: { "application/json": { schema: apiErrorSchema } },
+  },
+  409: {
+    description: "Conflict",
+    content: { "application/json": { schema: apiErrorSchema } },
+  },
+  429: {
+    description: "Rate limit exceeded",
+    content: { "application/json": { schema: apiErrorSchema } },
+  },
+  500: {
+    description: "Internal server error",
+    content: { "application/json": { schema: apiErrorSchema } },
+  },
+  502: {
+    description: "Upstream gateway error",
+    content: { "application/json": { schema: apiErrorSchema } },
+  },
+  503: {
+    description: "Service unavailable",
+    content: { "application/json": { schema: apiErrorSchema } },
+  },
+} as const
+
 export const healthResponseSchema = z.object({
   ok: z.boolean(),
+})
+
+export const newsletterRequestSchema = z.object({
+  email: z.email().trim().toLowerCase().max(254),
+})
+
+export const newsletterResponseSchema = z.object({
+  success: z.boolean(),
+})
+
+export const revalidateRequestSchema = z
+  .object({
+    path: z.string().min(1).optional(),
+    tag: z.string().min(1).optional(),
+    type: z.enum(["page", "layout"]).optional(),
+  })
+  .refine(data => Boolean(data.path ?? data.tag), {
+    message: "Provide path or tag",
+  })
+
+export const revalidateResponseSchema = z.object({
+  revalidated: z.boolean(),
+  tag: z.string().optional(),
+  path: z.string().optional(),
+})
+
+export const searchSuggestionsQuerySchema = z.object({
+  q: z.string().optional(),
 })

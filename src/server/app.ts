@@ -1,9 +1,8 @@
 import { OpenAPIHono, createRoute } from "@hono/zod-openapi"
-import type { Context } from "hono"
-import type { ContentfulStatusCode } from "hono/utils/http-status"
 import { SITE_URL } from "@/config"
-import { Cause, Effect, Exit, type AppError } from "@lib/effect"
 import { healthResponseSchema } from "@schemas/api"
+import { createCatalogRoutes } from "./routes/catalog"
+import { createOpsRoutes } from "./routes/ops"
 
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"])
 const CSRF_EXEMPT_PREFIXES = ["/api/webhooks/", "/api/payments/mpesa/callback"]
@@ -22,72 +21,6 @@ function isAllowedOrigin(request: Request): boolean {
   }
   const fetchSite = request.headers.get("sec-fetch-site")
   return !fetchSite || fetchSite === "same-origin" || fetchSite === "none"
-}
-
-function errorToHttp(err: AppError): {
-  status: ContentfulStatusCode
-  message: string
-} {
-  switch (err._tag) {
-    case "BadRequestError":
-    case "ValidationError":
-      return { status: 400, message: err.message }
-    case "UnauthorizedError":
-      return { status: 401, message: err.message }
-    case "ForbiddenError":
-      return { status: 403, message: err.message }
-    case "NotFoundError":
-      return { status: 404, message: `${err.resource} not found` }
-    case "ConflictError":
-      return { status: 409, message: err.message }
-    case "RateLimitError":
-      return { status: 429, message: err.message }
-    case "GatewayError":
-      return { status: 502, message: err.message }
-    case "ServiceUnavailableError":
-      return { status: 503, message: err.message }
-    case "SupabaseQueryError":
-    case "SupabaseRPCError":
-      return { status: 500, message: "Internal server error" }
-  }
-}
-
-export async function runEffectToResponse<T>(
-  c: Context,
-  effect: Effect.Effect<T, AppError>,
-  successStatus: ContentfulStatusCode = 200,
-): Promise<Response> {
-  const exit = await Effect.runPromiseExit(effect)
-  if (Exit.isSuccess(exit)) {
-    return c.json(exit.value, successStatus)
-  }
-
-  const failure = Cause.failureOption(exit.cause)
-  if (failure._tag === "Some") {
-    const err = failure.value
-    const mapped = errorToHttp(err)
-    if (mapped.status >= 500) {
-      console.error({
-        error: err,
-        context: {
-          function: "runEffectToResponse",
-          path: c.req.path,
-          tag: err._tag,
-        },
-      })
-    }
-    return c.json({ error: mapped.message }, mapped.status)
-  }
-
-  console.error({
-    error: Cause.pretty(exit.cause),
-    context: {
-      function: "runEffectToResponse",
-      path: c.req.path,
-      tag: "Defect",
-    },
-  })
-  return c.json({ error: "Internal server error" }, 500)
 }
 
 const healthRoute = createRoute({
@@ -139,7 +72,10 @@ export function createApp() {
     return
   })
 
-  const routes = base.openapi(healthRoute, c => c.json({ ok: true }, 200))
+  const routes = base
+    .openapi(healthRoute, c => c.json({ ok: true }, 200))
+    .route("/", createOpsRoutes())
+    .route("/", createCatalogRoutes())
 
   routes.doc("/openapi.json", {
     openapi: "3.1.0",

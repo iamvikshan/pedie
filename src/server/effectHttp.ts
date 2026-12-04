@@ -1,0 +1,68 @@
+import { HTTPException } from "hono/http-exception"
+import { Cause, Effect, Exit, type AppError } from "@lib/effect"
+
+function errorToHttp(err: AppError) {
+  switch (err._tag) {
+    case "BadRequestError":
+    case "ValidationError":
+      return { status: 400 as const, message: err.message }
+    case "UnauthorizedError":
+      return { status: 401 as const, message: err.message }
+    case "ForbiddenError":
+      return { status: 403 as const, message: err.message }
+    case "NotFoundError":
+      return { status: 404 as const, message: `${err.resource} not found` }
+    case "ConflictError":
+      return { status: 409 as const, message: err.message }
+    case "RateLimitError":
+      return { status: 429 as const, message: err.message }
+    case "GatewayError":
+      return { status: 502 as const, message: err.message }
+    case "ServiceUnavailableError":
+      return { status: 503 as const, message: err.message }
+    case "SupabaseQueryError":
+    case "SupabaseRPCError":
+      return { status: 500 as const, message: "Internal server error" }
+  }
+}
+
+export async function runEffectOrThrow<T>(
+  effect: Effect.Effect<T, AppError>,
+  path = "unknown",
+): Promise<T> {
+  const exit = await Effect.runPromiseExit(effect)
+  if (Exit.isSuccess(exit)) {
+    return exit.value
+  }
+
+  const failure = Cause.failureOption(exit.cause)
+  if (failure._tag === "Some") {
+    const err = failure.value
+    const mapped = errorToHttp(err)
+    if (mapped.status >= 500) {
+      console.error({
+        error: err,
+        context: {
+          function: "runEffectOrThrow",
+          path,
+          tag: err._tag,
+        },
+      })
+    }
+    throw new HTTPException(mapped.status, {
+      res: Response.json({ error: mapped.message }, { status: mapped.status }),
+    })
+  }
+
+  console.error({
+    error: Cause.pretty(exit.cause),
+    context: {
+      function: "runEffectOrThrow",
+      path,
+      tag: "Defect",
+    },
+  })
+  throw new HTTPException(500, {
+    res: Response.json({ error: "Internal server error" }, { status: 500 }),
+  })
+}
