@@ -40,7 +40,7 @@ export function createWebhookRoutes() {
     const rawPayload: unknown = await c.req.json()
     return c.json(
       await runEffectOrThrow(
-        handlePaypalWebhookEffect(payload, rawPayload),
+        handlePaypalWebhookEffect(c.req.raw.headers, payload, rawPayload),
         c.req.path,
       ),
       200,

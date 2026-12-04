@@ -8,6 +8,7 @@ import {
   checkCaptureBinding,
   createPayPalCheckoutEffect,
   getMpesaStatusEffect,
+  handlePaypalWebhookEffect,
   initiateMpesaStkEffect,
   type PaymentAttemptInit,
 } from "./payments"
@@ -417,5 +418,156 @@ describe("getMpesaStatusEffect ownership", () => {
 
     expect(error._tag).toBe("NotFoundError")
     expect(gatewayCalled).toBe(false)
+  })
+})
+
+describe("handlePaypalWebhookEffect", () => {
+  const headers = new Headers({
+    "paypal-transmission-sig": "sig-1",
+    "paypal-transmission-id": "tx-1",
+    "paypal-transmission-time": "2026-12-04T00:00:00Z",
+    "paypal-cert-url": "https://api.sandbox.paypal.com/v1/certs/CERT-1",
+    "paypal-auth-algo": "SHA256withRSA",
+  })
+
+  test("rejects with UnauthorizedError before any DB lookup when signature verification returns false", async () => {
+    let dbCalled = false
+    let settleCalled = false
+
+    const error = await Effect.runPromise(
+      Effect.flip(
+        handlePaypalWebhookEffect(
+          headers,
+          {
+            event_type: "PAYMENT.CAPTURE.COMPLETED",
+            resource: {
+              id: "CAP-1",
+              purchase_units: [{ reference_id: ORDER_ID }],
+            },
+          },
+          {},
+          {
+            verifyWebhookSignature: () => Promise.resolve(false),
+            getOrderById: () => {
+              dbCalled = true
+              return Promise.resolve(null)
+            },
+            settlePaymentAttempt: () => {
+              settleCalled = true
+              return Promise.resolve(null)
+            },
+          },
+        ),
+      ),
+    )
+
+    expect(error._tag).toBe("UnauthorizedError")
+    expect(dbCalled).toBe(false)
+    expect(settleCalled).toBe(false)
+  })
+
+  test("resolves order by order.id (reference_id) and settles via settlePaymentAttempt", async () => {
+    const settledCalls: Array<{
+      gatewayTxId: string
+      receiptNumber: string
+      orderId: string
+    }> = []
+
+    const res = await Effect.runPromise(
+      handlePaypalWebhookEffect(
+        headers,
+        {
+          event_type: "PAYMENT.CAPTURE.COMPLETED",
+          resource: {
+            id: "CAP-123",
+            supplementary_data: {
+              related_ids: { order_id: "PP-ORDER-123" },
+            },
+            purchase_units: [{ reference_id: ORDER_ID }],
+          },
+        },
+        { id: "WH-1" },
+        {
+          verifyWebhookSignature: () => Promise.resolve(true),
+          getOrderById: id => {
+            expect(id).toBe(ORDER_ID)
+            return Promise.resolve(makeOrderRow({ id }))
+          },
+          settlePaymentAttempt: input => {
+            settledCalls.push({
+              gatewayTxId: input.gatewayTxId,
+              receiptNumber: input.receiptNumber,
+              orderId: input.orderId,
+            })
+            return Promise.resolve(null)
+          },
+        },
+      ),
+    )
+
+    expect(res).toEqual({ received: true })
+    expect(settledCalls).toEqual([
+      {
+        gatewayTxId: "PP-ORDER-123",
+        receiptNumber: "CAP-123",
+        orderId: ORDER_ID,
+      },
+    ])
+  })
+
+  test("falls back to getOrderByPaymentRef when reference_id is absent or non-UUID", async () => {
+    const settledCalls: string[] = []
+
+    const res = await Effect.runPromise(
+      handlePaypalWebhookEffect(
+        headers,
+        {
+          event_type: "PAYMENT.CAPTURE.COMPLETED",
+          resource: {
+            id: "CAP-999",
+            supplementary_data: {
+              related_ids: { order_id: "PP-ORDER-999" },
+            },
+          },
+        },
+        { id: "WH-2" },
+        {
+          verifyWebhookSignature: () => Promise.resolve(true),
+          fetchPayPalOrderReference: () => Promise.resolve(undefined),
+          getOrderById: () => Promise.resolve(null),
+          getOrderByPaymentRef: ref => {
+            expect(ref).toBe("PP-ORDER-999")
+            return Promise.resolve(makeOrderRow({ id: ORDER_ID }))
+          },
+          settlePaymentAttempt: input => {
+            settledCalls.push(input.orderId)
+            return Promise.resolve(null)
+          },
+        },
+      ),
+    )
+
+    expect(res).toEqual({ received: true })
+    expect(settledCalls).toEqual([ORDER_ID])
+  })
+
+  test("returns BadRequestError when neither orderId nor gatewayTxId can be resolved", async () => {
+    const error = await Effect.runPromise(
+      Effect.flip(
+        handlePaypalWebhookEffect(
+          headers,
+          {
+            event_type: "CHECKOUT.ORDER.APPROVED",
+            resource: {},
+          },
+          {},
+          {
+            verifyWebhookSignature: () => Promise.resolve(true),
+          },
+        ),
+      ),
+    )
+
+    expect(error._tag).toBe("BadRequestError")
   })
 })
