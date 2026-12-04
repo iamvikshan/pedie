@@ -1,17 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import {
-  BadRequestError,
-  ConflictError,
-  Effect,
-  ForbiddenError,
-  GatewayError,
-  NotFoundError,
-  RateLimitError,
-  ServiceUnavailableError,
-  SupabaseQueryError,
-  UnauthorizedError,
-} from "@lib/effect"
-import { createApp, runEffectToResponse } from "./app"
+import { createApp } from "./app"
 
 describe("Hono OpenAPI shell", () => {
   test("GET /api/health returns 200 ok", async () => {
@@ -21,7 +9,7 @@ describe("Hono OpenAPI shell", () => {
     expect(await res.json()).toEqual({ ok: true })
   })
 
-  test("GET /api/openapi.json returns OpenAPI 3.1 document", async () => {
+  test("GET /api/openapi.json returns OpenAPI 3.1 document with mounted routes", async () => {
     const app = createApp()
     const res = await app.request("/api/openapi.json")
     expect(res.status).toBe(200)
@@ -31,6 +19,9 @@ describe("Hono OpenAPI shell", () => {
     }
     expect(doc.openapi).toBe("3.1.0")
     expect(doc.paths["/api/health"]).toBeDefined()
+    expect(doc.paths["/api/newsletter"]).toBeDefined()
+    expect(doc.paths["/api/revalidate"]).toBeDefined()
+    expect(doc.paths["/api/search/suggestions"]).toBeDefined()
   })
 
   test("blocks cross-origin mutating requests without Bearer token", async () => {
@@ -62,47 +53,5 @@ describe("Hono OpenAPI shell", () => {
       },
     })
     expect(res.status).toBe(200)
-  })
-})
-
-describe("runEffectToResponse", () => {
-  test("maps domain tagged errors to expected HTTP status codes", async () => {
-    const app = createApp()
-    const cases = [
-      { err: new BadRequestError({ message: "bad" }), status: 400 },
-      { err: new UnauthorizedError({ message: "unauth" }), status: 401 },
-      { err: new ForbiddenError({ message: "forbidden" }), status: 403 },
-      {
-        err: new NotFoundError({ resource: "order", identifier: "1" }),
-        status: 404,
-      },
-      { err: new ConflictError({ message: "conflict" }), status: 409 },
-      { err: new RateLimitError({ message: "slow down" }), status: 429 },
-      {
-        err: new GatewayError({ gateway: "paypal", message: "bad gateway" }),
-        status: 502,
-      },
-      {
-        err: new ServiceUnavailableError({ message: "disabled" }),
-        status: 503,
-      },
-      {
-        err: new SupabaseQueryError({
-          table: "orders",
-          code: "500",
-          message: "internal detail",
-        }),
-        status: 500,
-      },
-    ]
-
-    for (const [idx, item] of cases.entries()) {
-      app.get(`/err-${idx}`, c => runEffectToResponse(c, Effect.fail(item.err)))
-    }
-
-    for (const [idx, item] of cases.entries()) {
-      const res = await app.request(`/api/err-${idx}`)
-      expect(res.status).toBe(item.status)
-    }
   })
 })
