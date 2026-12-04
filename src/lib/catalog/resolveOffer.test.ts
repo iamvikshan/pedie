@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { resolveOffer } from "./resolve-offer"
+import { resolveOffer } from "./resolveOffer"
 
 function offer(
   sku: string,
