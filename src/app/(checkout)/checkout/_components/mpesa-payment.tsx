@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { LipaNaMpesaMark } from "@components/ui/brand-logos"
 import { formatPrice } from "@/lib/format"
 import { Input } from "@/components/ui/input"
-import { Spinner } from "@/app/_account/account/_components/spinner"
+import { Spinner } from "@components/ui/spinner"
 import { formatPhoneForDaraja } from "@lib/payments/mpesa"
 import { submitOrder } from "@lib/actions/orders"
 import type { z } from "@schemas/supazod"
@@ -224,7 +224,7 @@ export function MpesaPayment({
         <Alert variant={messageVariant}>
           {status === "polling" && (
             <div className='flex items-center gap-2'>
-              <Spinner aria-hidden='true' size='sm' />
+              <Spinner aria-hidden='true' className='size-4' />
               {message}
             </div>
           )}
