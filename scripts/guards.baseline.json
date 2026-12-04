@@ -110,7 +110,6 @@
     "src/hooks/useGridSelection.ts",
     "src/hooks/useNewsletter.ts",
     "src/hooks/useScrollDirection.ts",
-    "src/lib/api/handler.ts",
     "src/lib/auth/index.ts",
     "src/lib/auth/staff.ts",
     "src/lib/data/filters.ts",

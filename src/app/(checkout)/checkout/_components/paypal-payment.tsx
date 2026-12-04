@@ -1,5 +1,6 @@
 "use client"
 
+import { api } from "@lib/api/client"
 import { submitOrder } from "@lib/api/orders"
 import { PaypalMark } from "@components/ui/brand-logos"
 import { getPaymentError, paypalCreateResponseSchema } from "@schemas/payment"
@@ -35,11 +36,10 @@ export function PaypalPayment({ order_id, onError }: PaypalPaymentProps) {
       }
 
       setMessage("Creating PayPal order...")
-      const res = await fetch("/api/payments/paypal/create", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ order_id }),
-      })
+      const res: Pick<Response, "ok" | "status" | "json"> =
+        await api.api.payments.paypal.create.$post({
+          json: { order_id },
+        })
 
       const rawData: unknown = await res.json()
       if (!res.ok) {
