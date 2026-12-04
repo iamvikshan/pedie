@@ -1,8 +1,5 @@
 import { getOrderByPaymentRef } from "@/lib/data/orders"
-import {
-  ownsOrder,
-  resolveOrderCaller,
-} from "@/lib/helpers/orderOwnership.server"
+import { ownsOrder, resolveOrderCaller } from "@server/services/orders"
 import { querySTKStatus } from "@lib/payments/mpesa"
 import { createAdminClient } from "@lib/supabase/admin"
 import { NextResponse } from "next/server"

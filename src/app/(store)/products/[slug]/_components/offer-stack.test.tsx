@@ -15,7 +15,7 @@ const addOrderItem = mock(() => Promise.resolve({ success: true as const }))
 const removeOrderItem = mock(() => Promise.resolve({ success: true as const }))
 
 beforeAll(async () => {
-  await mock.module("@lib/actions/orders", () => ({
+  await mock.module("@lib/api/orders", () => ({
     addOrderItem,
     removeOrderItem,
   }))

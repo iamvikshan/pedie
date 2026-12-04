@@ -15,7 +15,7 @@ const submitOrder = mock(() =>
 const onError = mock()
 
 beforeAll(async () => {
-  await mock.module("@lib/actions/orders", () => ({ submitOrder }))
+  await mock.module("@lib/api/orders", () => ({ submitOrder }))
   await mock.module("@lib/payments/mpesa", () => ({
     formatPhoneForDaraja: mock((phone: string) => phone),
   }))

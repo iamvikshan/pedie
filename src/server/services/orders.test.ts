@@ -1,17 +1,19 @@
 import { describe, expect, test } from "bun:test"
+import { BadRequestError, Effect } from "@lib/effect"
 import {
+  addOrderItemEffect,
   getOrderCallerKey,
   getOrderOwnerFilter,
   ownsOrder,
   type OrderCaller,
-} from "./orderOwnership"
+} from "./orders"
 
 const USER_ID = "11111111-1111-4111-8111-111111111111"
 const OTHER_USER_ID = "22222222-2222-4222-8222-222222222222"
 const SESSION_ID = "33333333-3333-4333-8333-333333333333"
 const OTHER_SESSION_ID = "44444444-4444-4444-8444-444444444444"
 const ordersSource = await Bun.file(
-  `${import.meta.dir}/../data/orders.ts`,
+  `${import.meta.dir}/../../lib/data/orders.ts`,
 ).text()
 
 function caller(userId: string | null, sessionId: string | null): OrderCaller {
@@ -96,5 +98,15 @@ describe("getOrderOwnerFilter", () => {
   test("drives the active-bag query through a combined owner filter", () => {
     expect(ordersSource).toContain(".or(ownerFilter)")
     expect(ordersSource).not.toContain("query = userId")
+  })
+})
+
+describe("addOrderItemEffect", () => {
+  test("fails with BadRequestError when quantity <= 0", async () => {
+    const exit = await Effect.runPromiseExit(addOrderItemEffect(USER_ID, 0))
+    expect(exit._tag).toBe("Failure")
+    if (exit._tag === "Failure" && exit.cause._tag === "Fail") {
+      expect(exit.cause.error).toBeInstanceOf(BadRequestError)
+    }
   })
 })

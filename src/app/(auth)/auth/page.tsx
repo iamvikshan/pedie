@@ -1,6 +1,6 @@
 import { AuthPortal } from "@/app/(auth)/auth/_components/auth-portal"
 import { getUser } from "@lib/auth"
-import { claimGuestOrdersForUser } from "@/lib/helpers/orderClaim"
+import { claimGuestOrdersForUser } from "@server/services/orders"
 import { clearSessionId, getSessionId } from "@lib/session"
 import { createClient } from "@lib/supabase/server"
 import type { Metadata } from "next"

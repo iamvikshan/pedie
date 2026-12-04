@@ -2,10 +2,7 @@ import { OrderItemsList } from "@components/orders/order-items"
 import { OrderStatusTimeline } from "@components/orders/status-timeline"
 import { getOrderById } from "@/lib/data/orders"
 import { formatPrice } from "@/lib/format"
-import {
-  ownsOrder,
-  resolveOrderCaller,
-} from "@/lib/helpers/orderOwnership.server"
+import { ownsOrder, resolveOrderCaller } from "@server/services/orders"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { postalAddressSchema } from "@schemas/checkout"

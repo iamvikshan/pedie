@@ -3,7 +3,7 @@
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { applyCoupon } from "@/lib/actions/orders"
+import { applyCoupon } from "@lib/api/orders"
 import { useCallback, useEffect, useState, useTransition } from "react"
 import { IconTicket, IconTrash } from "@tabler/icons-react"
 

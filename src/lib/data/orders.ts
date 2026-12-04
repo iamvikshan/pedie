@@ -5,7 +5,7 @@ import {
   runSafe,
   ValidationError,
 } from "@/lib/effect"
-import { getOrderOwnerFilter } from "@helpers/orderOwnership"
+import { getOrderOwnerFilter } from "@server/services/orders"
 import { createAdminClient } from "@lib/supabase/admin"
 import { createClient } from "@lib/supabase/server"
 

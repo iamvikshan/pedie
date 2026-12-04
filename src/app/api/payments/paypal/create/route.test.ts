@@ -3,7 +3,7 @@ import {
   getOrderCallerKey,
   ownsOrder,
   type OrderCaller,
-} from "@helpers/orderOwnership"
+} from "@server/services/orders"
 
 const USER_ID = "22222222-2222-4222-8222-222222222222"
 const ORDER_ID = "11111111-1111-4111-8111-111111111111"
@@ -24,7 +24,7 @@ beforeAll(async () => {
   await mock.module("@/lib/data/orders", () => ({
     getOrderById: mock(() => Promise.resolve(order)),
   }))
-  await mock.module("@helpers/orderOwnership.server", () => ({
+  await mock.module("@server/services/orders", () => ({
     getOrderCallerKey,
     ownsOrder,
     resolveOrderCaller: mock(() => Promise.resolve(activeCaller)),

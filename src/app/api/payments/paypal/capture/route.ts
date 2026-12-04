@@ -4,7 +4,7 @@ import {
   ownsOrder,
   resolveOrderCaller,
   type OrderCaller,
-} from "@/lib/helpers/orderOwnership.server"
+} from "@server/services/orders"
 import { capturePayPalPayment } from "@lib/payments/paypal"
 import { createAdminClient } from "@lib/supabase/admin"
 import type { Json } from "@app-types/supabase"
