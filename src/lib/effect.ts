@@ -1,7 +1,11 @@
 import type { Database } from "@app-types/supabase"
-import { Effect, Data, pipe, flow } from "effect"
+import type { createAdminClient } from "@lib/supabase/admin"
+import type { z } from "@schemas/supazod"
+import { Cause, Context, Data, Effect, Exit, Layer, flow, pipe } from "effect"
 
-export { Effect, Data, pipe, flow }
+export { Cause, Context, Data, Effect, Exit, Layer, flow, pipe }
+
+// ── Tagged Domain & Infrastructure Errors ────────────────────────────────────
 
 export class SupabaseQueryError extends Data.TaggedError("SupabaseQueryError")<{
   readonly table: string
@@ -27,6 +31,86 @@ export class NotFoundError extends Data.TaggedError("NotFoundError")<{
   readonly resource: string
   readonly identifier: string
 }> {}
+
+export class UnauthorizedError extends Data.TaggedError("UnauthorizedError")<{
+  readonly message: string
+}> {}
+
+export class ForbiddenError extends Data.TaggedError("ForbiddenError")<{
+  readonly message: string
+}> {}
+
+export class BadRequestError extends Data.TaggedError("BadRequestError")<{
+  readonly message: string
+}> {}
+
+export class ConflictError extends Data.TaggedError("ConflictError")<{
+  readonly message: string
+}> {}
+
+export class RateLimitError extends Data.TaggedError("RateLimitError")<{
+  readonly message: string
+}> {}
+
+export class GatewayError extends Data.TaggedError("GatewayError")<{
+  readonly gateway: "mpesa" | "paypal" | "resend"
+  readonly message: string
+  readonly status?: number
+}> {}
+
+export class ServiceUnavailableError extends Data.TaggedError(
+  "ServiceUnavailableError",
+)<{
+  readonly message: string
+}> {}
+
+export type AppError =
+  | SupabaseQueryError
+  | SupabaseRPCError
+  | ValidationError
+  | NotFoundError
+  | UnauthorizedError
+  | ForbiddenError
+  | BadRequestError
+  | ConflictError
+  | RateLimitError
+  | GatewayError
+  | ServiceUnavailableError
+
+// ── Service Tags (Dependency Injection) ──────────────────────────────────────
+
+export type AdminSupabaseClient = ReturnType<typeof createAdminClient>
+
+export class SupabaseAdmin extends Context.Tag("SupabaseAdmin")<
+  SupabaseAdmin,
+  AdminSupabaseClient
+>() {}
+
+export type RateLimitWindow = `${number} s` | `${number} m` | `${number} h`
+
+export class RateLimiterService extends Context.Tag("RateLimiterService")<
+  RateLimiterService,
+  {
+    readonly limit: (
+      prefix: string,
+      key: string,
+      requests: number,
+      window: RateLimitWindow,
+    ) => Effect.Effect<void, RateLimitError>
+  }
+>() {}
+
+export type OrderCallerIdentity = Readonly<{
+  userId: string | null
+  sessionId: string | null
+}>
+
+export class OrderCallerService extends Context.Tag("OrderCallerService")<
+  OrderCallerService,
+  OrderCallerIdentity
+>() {}
+
+// ── Data-Boundary Effects ────────────────────────────────────────────────────
 
 export function queryEffect<T>(
   table: string,
@@ -107,9 +191,45 @@ export function rpcEffect<FnName extends keyof Database["public"]["Functions"]>(
   })
 }
 
-export async function runSafe<T>(
-  effect: Effect.Effect<T, SupabaseRPCError>,
-): Promise<{ ok: true; data: T } | { ok: false; error: SupabaseRPCError }> {
+export function validatedRpcEffect<
+  FnName extends keyof Database["public"]["Functions"],
+  S extends z.ZodType,
+>(
+  call: () => Promise<Database["public"]["Functions"][FnName]["Returns"]>,
+  rpcName: FnName,
+  schema: S,
+  schemaName: string,
+  context?: Record<string, unknown>,
+): Effect.Effect<z.infer<S>, SupabaseRPCError | ValidationError> {
+  return rpcEffect(call, rpcName, context).pipe(
+    Effect.flatMap(data => {
+      const parsed = schema.safeParse(data)
+      if (!parsed.success) {
+        return Effect.logError("RPC payload validation failed").pipe(
+          Effect.annotateLogs({
+            rpc: rpcName,
+            schema: schemaName,
+            issues: parsed.error.issues.map(i => i.message).join("; "),
+          }),
+          Effect.flatMap(() =>
+            Effect.fail(
+              new ValidationError({
+                schema: schemaName,
+                message: parsed.error.issues[0]?.message ?? "Validation failed",
+                input: data,
+              }),
+            ),
+          ),
+        )
+      }
+      return Effect.succeed(parsed.data as z.infer<S>)
+    }),
+  )
+}
+
+export async function runSafe<T, E = SupabaseRPCError>(
+  effect: Effect.Effect<T, E>,
+): Promise<{ ok: true; data: T } | { ok: false; error: E | SupabaseRPCError }> {
   const exit = await Effect.runPromiseExit(effect)
   if (exit._tag === "Success") {
     return { ok: true, data: exit.value }
