@@ -176,8 +176,10 @@ function guardEffectBoundary(): Finding[] {
       // function. A wrapper on a nearby preceding line means this call is
       // already inside its callback.
       const before = lines.slice(Math.max(0, index - 12), index).join("\n")
-      if (/\b(?:rpcEffect|queryEffect)\s*\(/.test(before)) continue
-      if (/\b(?:rpcEffect|queryEffect)\s*\(/.test(line)) continue
+      if (/\b(?:rpcEffect|validatedRpcEffect|queryEffect)\s*\(/.test(before))
+        continue
+      if (/\b(?:rpcEffect|validatedRpcEffect|queryEffect)\s*\(/.test(line))
+        continue
 
       findings.push({
         file,

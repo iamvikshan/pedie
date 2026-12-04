@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@components/ui/select"
-import { rpcEffect, runSafe } from "@lib/effect"
+import { Effect, Exit, rpcEffect } from "@lib/effect"
 import { createClient } from "@lib/supabase/client"
 import type { PublicOrdersRow } from "@schemas/supazod"
 import {
@@ -130,7 +130,7 @@ export function OrderStatusForm({
     async ({ status }: { status: WritableStatus }) => {
       setError(null)
       const supabase = createClient()
-      const result = await runSafe(
+      const exit = await Effect.runPromiseExit(
         rpcEffect(async () => {
           const { data, error: rpcError } = await supabase.rpc(
             "set_order_status",
@@ -140,7 +140,7 @@ export function OrderStatusForm({
           return data
         }, "set_order_status"),
       )
-      if (!result.ok) {
+      if (Exit.isFailure(exit)) {
         setError("Could not update the status. Please try again.")
         return
       }
@@ -155,7 +155,9 @@ export function OrderStatusForm({
   )
 
   const handleSubmitEvent = useCallback(
-    (e: SyntheticEvent<HTMLFormElement>) => void handleSubmit(onSubmit)(e),
+    (e: SyntheticEvent<HTMLFormElement>) => {
+      void handleSubmit(onSubmit)(e)
+    },
     [handleSubmit, onSubmit],
   )
 
