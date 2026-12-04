@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { coerceNumerics } from "./supazod"
+import { coerceNumerics, coerceUuids } from "./supazod"
 
 describe("coerceNumerics", () => {
   /**
@@ -161,5 +161,27 @@ describe("generated pgNumber and pgNonnegativeNumber runtime validation", () => 
     expect(slice.safeParse({ sale_price: 100, quantity: true }).success).toBe(
       false,
     )
+  })
+})
+
+describe("coerceUuids", () => {
+  test("tightens primary and foreign *_id fields to z.uuid() while sparing opaque string IDs", () => {
+    const input = [
+      "export const exampleSchema = z.object({",
+      "  id: z.string(),",
+      "  order_id: z.string().nullable(),",
+      "  gateway_transaction_id: z.string().nullable(),",
+      "  provider_message_id: z.string().nullable(),",
+      "  p_session_id: z.string(),",
+      "})",
+    ].join("\n")
+
+    const { src, count } = coerceUuids(input)
+    expect(count).toBe(2)
+    expect(src).toContain("id: z.uuid(),")
+    expect(src).toContain("order_id: z.uuid().nullable(),")
+    expect(src).toContain("gateway_transaction_id: z.string().nullable(),")
+    expect(src).toContain("provider_message_id: z.string().nullable(),")
+    expect(src).toContain("p_session_id: z.string(),")
   })
 })

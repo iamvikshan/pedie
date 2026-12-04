@@ -51,11 +51,19 @@ describe("payment routes", () => {
 
   test("POST /api/payments/mpesa/callback is CSRF-exempt and returns 200", async () => {
     const app = createApp()
-    const res = await app.request("/api/payments/mpesa/callback", {
+    const req = new Request("https://pedie.ke/api/payments/mpesa/callback", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ invalid: true }),
     })
+    req.headers.get = (name: string) => {
+      const key = name.toLowerCase()
+      if (key === "origin") return "https://evil.example"
+      if (key === "host") return "pedie.ke"
+      if (key === "content-type") return "application/json"
+      return null
+    }
+    const res = await app.fetch(req)
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ ResultCode: 0, ResultDesc: "Accepted" })
   })

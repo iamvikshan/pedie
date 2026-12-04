@@ -62,6 +62,22 @@ describe("getDisplayPricing", () => {
     })
   })
 
+  test("preserves discount_badge when primary_badge_type is sale and primary_badge_pct is null", () => {
+    const result = getDisplayPricing({
+      sale_price: 85000,
+      list_price: 95000,
+      primary_badge_type: "sale",
+      primary_badge_pct: null,
+      discount_badge: "11% OFF",
+    })
+    expect(result).toEqual({
+      displayPrice: 85000,
+      strikethroughPrice: 95000,
+      badgeText: "11% OFF",
+      badgeType: "deal",
+    })
+  })
+
   test("returns standard discount when primary_badge_type is deal", () => {
     const result = getDisplayPricing({
       sale_price: 75000,

@@ -48,13 +48,32 @@ describe("Hono OpenAPI shell", () => {
   test("allows same-origin mutating requests", async () => {
     const app = createApp()
     app.post("/test-csrf", c => c.json({ ok: true }))
-    const res = await app.request("https://pedie.ke/api/test-csrf", {
+    const req = new Request("https://pedie.ke/api/test-csrf", {
       method: "POST",
-      headers: {
-        origin: "https://pedie.ke",
-        host: "pedie.ke",
-      },
     })
+    req.headers.get = (name: string) => {
+      const key = name.toLowerCase()
+      if (key === "origin") return "https://pedie.ke"
+      if (key === "host") return "pedie.ke"
+      return null
+    }
+    const res = await app.fetch(req)
     expect(res.status).toBe(200)
+  })
+
+  test("rejects cookie-authenticated mutating requests missing origin and sec-fetch-site", async () => {
+    const app = createApp()
+    app.post("/test-csrf-cookie", c => c.json({ ok: true }))
+    const req = new Request("https://pedie.ke/api/test-csrf-cookie", {
+      method: "POST",
+    })
+    req.headers.get = (name: string) => {
+      const key = name.toLowerCase()
+      if (key === "cookie") return "sb-session=abc"
+      if (key === "host") return "pedie.ke"
+      return null
+    }
+    const res = await app.fetch(req)
+    expect(res.status).toBe(403)
   })
 })

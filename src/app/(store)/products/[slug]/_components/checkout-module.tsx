@@ -33,6 +33,7 @@ export function CheckoutModule({
       msrp: activeOffer.msrp,
       primary_badge_type: activeOffer.discount_badge ? "sale" : null,
       primary_badge_pct: null,
+      discount_badge: activeOffer.discount_badge,
       savings_amount: activeOffer.savings_amount ?? null,
       savings_pct: activeOffer.savings_pct ?? null,
     }),

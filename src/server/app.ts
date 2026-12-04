@@ -23,7 +23,20 @@ function isAllowedOrigin(request: Request): boolean {
     return false
   }
   const fetchSite = request.headers.get("sec-fetch-site")
-  return !fetchSite || fetchSite === "same-origin" || fetchSite === "none"
+  if (fetchSite) {
+    return fetchSite === "same-origin" || fetchSite === "none"
+  }
+  const referer = request.headers.get("referer")
+  if (referer && URL.canParse(referer)) {
+    const refererHost = new URL(referer).host
+    const requestHost = request.headers.get("host") ?? new URL(request.url).host
+    if (refererHost === requestHost) return true
+    if (SITE_URL && URL.canParse(SITE_URL)) {
+      return new URL(SITE_URL).host === refererHost
+    }
+    return false
+  }
+  return !request.headers.get("cookie")
 }
 
 const healthRoute = createRoute({
@@ -61,6 +74,14 @@ export function createApp() {
     }
     const path = c.req.path
     if (CSRF_EXEMPT_PREFIXES.some(prefix => path.startsWith(prefix))) {
+      await next()
+      return
+    }
+    if (
+      path === "/api/payments/paypal/capture" &&
+      c.req.query("token") &&
+      c.req.query("order_id")
+    ) {
       await next()
       return
     }

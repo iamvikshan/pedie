@@ -73,6 +73,27 @@ export function coerceNumerics(input: string): { src: string; count: number } {
   return { src, count }
 }
 
+/**
+ * Tightens Supabase UUID columns (`id` and `*_id`, excluding external/session
+ * string IDs) from `z.string()` to `z.uuid()`, so API params and SupaZod
+ * consumers share strict UUID validation from the generated schema.
+ */
+export function coerceUuids(input: string): { src: string; count: number } {
+  let count = 0
+  const uuidField =
+    /^(\s+)(?!gateway_transaction_id\b|provider_message_id\b|p_session_id\b|session_id\b)(id|[a-z0-9_]+_id)\s*:\s*z\.string\(\)(.*)$/gm
+
+  const src = input.replace(
+    uuidField,
+    (_m, sp: string, field: string, rest: string) => {
+      count++
+      return `${sp}${field}: z.uuid()${rest}`
+    },
+  )
+
+  return { src, count }
+}
+
 // ── CLI ──────────────────────────────────────────────────────────────────────
 //
 // Guarded so importing this module regenerates nothing. `coerceNumerics` is
@@ -141,7 +162,8 @@ if (import.meta.main) {
   // 3. Coerce money fields and prepend the canonical header (with re-exported z).
   let src = await Bun.file(output).text()
   const coerced = coerceNumerics(src)
-  src = coerced.src
+  const uuids = coerceUuids(coerced.src)
+  src = uuids.src
   const coercedCount = coerced.count
 
   // Strip the original zod import so we can place it cleanly under our header.

@@ -2,7 +2,9 @@ import type { z } from "@schemas/supazod"
 import type { postalAddressSchema } from "@schemas/checkout"
 import { api } from "./client"
 
-type ApiActionResponse = { success: true } | { success: false; error: string }
+type ApiActionResponse =
+  | { success: true }
+  | { success: false; error: string; retryAfterSeconds?: number }
 type HttpResponseLike = Pick<Response, "ok" | "status" | "json">
 
 async function parseActionResult(
@@ -12,8 +14,17 @@ async function parseActionResult(
   try {
     const res = await call
     if (res.ok) return { success: true }
-    const body = (await res.json()) as { error?: string } | null
-    return { success: false, error: body?.error ?? fallbackError }
+    const body = (await res.json()) as {
+      error?: string
+      retryAfterSeconds?: number
+    } | null
+    return {
+      success: false,
+      error: body?.error ?? fallbackError,
+      ...(typeof body?.retryAfterSeconds === "number"
+        ? { retryAfterSeconds: body.retryAfterSeconds }
+        : {}),
+    }
   } catch (error) {
     console.error({
       error,
