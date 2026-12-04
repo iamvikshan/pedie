@@ -1,9 +1,9 @@
 # Pedie — Master Execution Roadmap
 
-**Last Updated:** 2026-08-04  
+**Last Updated:** 2026-12-04  
 **Version line:** `v0.0.0-alpha.x` → `v0.0.1-beta.0` → `v0.0.1` (no `v1.0.0`
 planned) · **Shipped:** alpha.1, alpha.2 · **Active Priority 0:**
-**`v0.0.0-alpha.3` — Admin Back Office.**
+**`v0.0.0-alpha.3` — Admin Back Office & Offer-Card Stack (#168, #169).**
 
 > Living, priority-0 reference — **this doc leads.** `openwiki/architecture/*`
 > is background context and may lag; when they disagree, trust the code and this
@@ -11,16 +11,17 @@ planned) · **Shipped:** alpha.1, alpha.2 · **Active Priority 0:**
 
 **TL;DR:** The e2e guest storefront shipped (**alpha.1**) and was hardened
 through payment identity, durable branded receipts, and official M-Pesa/PayPal
-marks (**alpha.2**, #132). Priority now is the **Admin Back Office**
-(**alpha.3**) — a ground-up admin at `/elpida` in the single Next app, on
-shadcn/ui + TanStack + Supabase. The **foundation has landed on `main`** (#136,
-squash-merged, **release uncut**); the alpha.3 release is cut only once the
-admin is **functional**. A functional Admin Alpha gates `v0.0.1-beta.0` (it
-unblocks IMEI verification, per-device photos, and commerce feeds).
+marks (**alpha.2**, #132). The **Admin Back Office** foundation landed on `main`
+(#136, **release uncut**), and the offer-card DB/UI stack (**#168**
+`feat/offer-card-db` and **#169** `feat/offer-card-ui`) aligns
+PLP/PDP/collections around per-offer cards and shape-based SupaZod numeric
+coercion. Next in the stack is unifying the backend on **Hono +
+`@hono/zod-openapi` + Effect Layers** so Next.js, Kotlin (KMP), WhatsApp Flows,
+and future Mina concierge share one typed API surface.
 
 ---
 
-## Priority 0 — Admin Back Office (`v0.0.0-alpha.3`)
+## Priority 0 — Admin Back Office (`v0.0.0-alpha.3`) & Offer-Card Stack
 
 ### Foundation — SHIPPED (#136, on `main`, release uncut)
 
@@ -40,103 +41,81 @@ unblocks IMEI verification, per-device photos, and commerce feeds).
       `api/email` ghosts removed; pgvector fix (fresh applies); three-layer
       import-map compliance; supazod regen.
 
-### Remaining — the alpha.3 definition of done (functional admin)
+### Offer-Card Stack — IN REVIEW (#168 `feat/offer-card-db`, #169 `feat/offer-card-ui`)
 
-Each module is a focused PR off `main`. **Refine is adopted per-module** (not up
-front) on the react-query foundation; **supazod-direct** types + **Effect** at
-the data boundary; **co-located tests**.
+- [x] Per-offer PLP views (`vw_plp_base`, `vw_collection_members`,
+      `vw_offer_cards`), `price` → `sale_price` rename,
+      `security_invoker = true` views, and `vw_sitemap_products`.
+- [x] Shape-based numeric coercion in `scripts/db/supazod.ts`, `offer-card.tsx`,
+      `collection-rail.tsx`, and `resolve-offer.ts` configurator resolver.
+- [~] Resolve remaining #169 review threads (see
+  `.gossip/OFFER_CARD_UI_CATCHUP.md`) and merge #168 → #169.
 
-- [~] **Orders** — first CRUD module (PR #137, in review → merge): list +
-  read-only detail (`vw_order_receipts` + `vw_order_items`) + status-transition
-  write via the `set_order_status` RPC; **landed Refine** (core + supabase +
-  nextjs-router + react-table + react-hook-form; `@ferdiunal/refine-shadcn`
-  rejected, shadcn hand-written). IMEI-bound fulfilment deferred to Units.
-- [~] **UI migration to coss ui — A–D shipped, E–H open.** Groups **A** tokens,
-  **B** icons, **C** primitives, **D** particles are merged (`c3aadaa`);
-  remaining are **E** imposter sweep, **F** first-party particles, **G** routes,
-  **H** final. The first attempt was reverted (`f4aa202`) for one repeated
-  failure — a primitive used as something it is not, then fought with
-  `className` — which is now machine-checked rather than remembered. Detail,
-  token decisions and the particle-to-surface map live in
-  `openwiki/architecture/shadcn-migration.md`; the token contract in
-  `DESIGN.md`.
-  - [x] **Carousel architecture** — one scroll-snap track, two control
-        arrangements, `ControlIsland` for the hero (PR #158).
-  - [x] **Bag sibling picker** — one segmented track, owned then available,
-        capped at five with a pointer to the PDP past that (PR #159).
-  - [x] **PDP sibling stack** — deliberately not a carousel: a stack opening
-        into a paginated accordion, navigation only, never touching the bag (PR
-        #159).
-  - [x] **Configurator resolver** — the tapped axis wins and the others yield
-        colour → storage → condition, so no chip is ever inert (PR #159).
-  - [x] **`Accordion` adopted**, and every hand-rolled disclosure migrated onto
-        it: bag sections, mobile drawer categories, footer columns (PR #159).
-- [x] **Convention enforcement — SHIPPED** (branch `feat/elpida-shadcn`). The
-      `AGENTS.md` laws are machine-checked rather than review-checked. Native
-      oxlint carries the three-layer import map, the lucide ban, `banned-*`
-      flagging, inline primitives (`react/forbid-elements`), type escapes
-      (`ban-ts-comment`, `no-abusive-eslint-disable`), `no-console` and filename
-      casing. A local plugin (`scripts/oxlint-plugin-pedie.ts`, no new
-      dependency) adds the seven AST-shaped laws oxlint has no rule for: supazod
-      re-coercion, inline motion, raw hex and legacy `ink`/`surface` tokens,
-      emoji, silent catches, DB-shaped UI enums, client-side money math.
-      `scripts/guards.ts` covers the three needing more than one file: colocated
-      tests, `.rpc()` outside Effect, and `RAISE LOG` before `RAISE EXCEPTION`
-      in `SECURITY DEFINER` bodies. Pre-existing violations are frozen in
-      `scripts/guards.baseline.json`; guards fail only on **new** debt. The Code
-      Health workflow runs every gate, annotates findings on the offending line,
-      and posts one self-updating PR comment; `release.yml` calls it so a
-      release runs the same gates a PR does. **Two config bugs fixed on the
-      way:** oxlint matches `overrides` globs against absolute paths (a
-      repo-relative glob needs a leading `**/`), and `(`/`)` are glob
-      metacharacters, so every route-group override in `.oxlintrc.jsonc` had
-      been silently matching nothing.
-- [ ] **Pay down the surfaced debt** — the lint report IS the Group E worklist.
-      **87 findings today: 30 errors, 57 warnings** (was 159 when first
-      surfaced). The errors are concentrated in `api/` route handlers as
-      `no-unsafe-*` on untyped Supabase responses; the warnings are the inline
-      imposters the new rules catch — stretched Buttons, hand-rolled skeletons,
-      inline badges and alerts.
+### Remaining Admin & UI Debt
 
-      Baselined separately in `scripts/guards.baseline.json`: missing colocated
-                  tests, unwrapped `.rpc()` fetchers, and 34 unlogged `RAISE EXCEPTION`s (4
-                  of which are real, in the two kept bag migrations, and need a forward
-                  migration rather than an edit to history). Guards fail only on **new**
-                  debt, and the baseline currently lists more entries than a run reports —
-                  deleted files and newly-tested ones — so it wants a prune.
-
+- [~] **Orders** — first CRUD module (PR #137): list + read-only detail
+  (`vw_order_receipts` + `vw_order_items`) + status-transition write via
+  `set_order_status` RPC. IMEI-bound fulfilment deferred to Units.
+- [~] **UI migration to coss ui — A–D shipped, E–H open.** Remaining: **E**
+  imposter sweep, **F** first-party particles, **G** routes, **H** final.
+- [x] **Convention enforcement — SHIPPED** (`scripts/oxlint-plugin-pedie.ts` +
+      `scripts/guards.ts` + `scripts/guards.baseline.json`).
+- [ ] **Pay down the surfaced debt** — 87 lint findings (30 errors concentrated
+      in `api/` route handlers as `no-unsafe-*`, 57 warnings for inline
+      imposters) plus baselined `guards.baseline.json` entries.
 - [ ] **Units** — intake · IMEI/GSMA + quarantine · grading · inspection + wipe
       attestation · photography · per-unit ledger.
 - [ ] Products · Collections (catalog).
 - [ ] **Payments core** — M-Pesa monitor, C2B unmatched queue, reconciliation,
       reversals, B2C payouts + per-unit COGS/margin.
 - [ ] Customers · Settings · Staff management · core analytics · audit log.
-- [ ] Auth cycle completion — a proper logout endpoint (currently only
-      cookie-clear) so the staff sign-in/out/revoke loop is fully testable.
-- [ ] Prod owner seed at go-live (done on the eph dev DB; prod has no staff yet,
-      so `/elpida` 404s for all on prod — safe).
-- [~] **`bun db` — migration snapshot and ledger repair** (PR #167). Replaces
-  the 206-line `scripts/db/supabase.sh`. Two problems: a 20-file migration chain
-  nobody can read at a glance, and MCP-applied migrations drifting eph's ledger
-  from the repo (measured: 11 ledger versions absent from the repo, 6 the other
-  way) — which is what fails `db push` on merge. prod is untouched by this; it
-  only ever sees merges to `main`. **Supabase's own `migration squash` was
-  rejected**: it replays local files into a Docker shadow DB rather than reading
-  the live one, strips every SQL comment, drops top-level DML and mishandles
-  grants. The snapshot is `pg_dump` via `supabase db dump --keep-comments` plus
-  an authored preamble for the extensions a public-only dump drops. Detail and
-  the current repair plan live in `openwiki/operations/database-cli.md`.
-  - [x] **DML carry-forward** — dollar-quote-depth scanner so a schema dump's
-        lost `INSERT`s are re-emitted (PR #167).
-  - [x] **Repair planner** — repo↔ledger diff, MCP twins paired by name, orphans
-        refused rather than guessed; validated against live eph (PR #167).
-  - [ ] **Executors** — `snapshot.ts`, the repair runner and `context.ts`. Need
-        Docker and the Postgres wire protocol, so they are written and first run
-        in the Codespace, not the agent sandbox.
-  - [ ] Retire `scripts/db/supabase.sh`; grep CI, docs and `.devcontainer`.
+- [ ] Auth cycle completion — proper logout endpoint so staff sign-in/out/revoke
+      is fully testable.
+- [ ] Prod owner seed at go-live.
+- [~] **`bun db` — migration snapshot and ledger repair** (PR #167): `carry.ts`
+  and `repair.ts` landed; remaining: `snapshot.ts`, repair runner, and retiring
+  `scripts/db/supabase.sh`.
+
+---
+
+## Priority 1 — Multi-Client Hono API, Effect Services & Payment Hardening
+
+Detailed blueprint: `.gossip/HONO_EFFECT_API_BLUEPRINT.md`. Delivered as a clean
+stacked sequence on top of `#169`:
+
+- [ ] **Hono + Effect Core & Duplicate Cleanup (`feat/hono-effect-api`)**
+  - Expand `src/lib/effect.ts` with domain `Data.TaggedError`s, `Context.Tag`
+    dependency injection (`SupabaseAdmin`, `OrderCaller`, `RateLimiter`),
+    `validatedRpcEffect`, and a centralized HTTP exit mapper.
+  - Mount embedded `OpenAPIHono` at `src/app/api/[[...route]]/route.ts`
+    (`hono/vercel`) with `/api/openapi.json` auto-generated from
+    `@schemas/supazod`.
+  - Migrate all `src/app/api/*` routes and `src/lib/actions/*` mutations into
+    `src/server/services/*` + `src/server/routes/*`, switch web client calls to
+    `hc<AppType>`, and delete `src/lib/actions/*` and `src/lib/api/handler.ts`.
+  - Remove flagged duplicates and dead code: merge `src/lib/format/price.ts`
+    into `src/lib/format.ts`, consolidate `src/lib/helpers/order*`, move
+    `resolve-offer.ts` out of `_components/`, relocate
+    `supabase/migrations/offerCards.test.ts`, and delete `src/app/_account/` and
+    `types/banned/`.
+- [ ] **Checkout & Payment Hardening (`feat/payment-hardening`)**
+  - Add PayPal webhook signature verification (`PAYPAL-TRANSMISSION-SIG`) and
+    fix `order.id` (`reference_id`) lookup.
+  - Introduce `payment_attempts` ledger and atomic two-phase Postgres RPCs
+    (`init` / `complete` / `settle`) to eliminate 1-of-1 inventory TOCTOU races
+    and quarantine late post-expiry callbacks into `paid_refund_required`.
+  - Replace `after()` receipt dispatch with a Postgres transactional outbox
+    drained via `pg_cron` + `pg_net`.
+- [ ] **CI Gates & Multi-Client Codegen (`chore/ci-contract-gates`)**
+  - Enforce `supabase db lint --level error`, `supabase test db` (pgTAP),
+    `security_invoker = true` on views, and `git diff --exit-code` on
+    `types/supabase.ts`, `src/schemas/supazod.ts`, and `/api/openapi.json`.
+  - Generate verbatim Kotlin DTOs and Ktor clients from `/api/openapi.json`.
 
 **Then:** Phase B (eTIMS — hard gate — deliveries, RMA, WhatsApp/SMS, discounts,
-CMS) → Phase C (premium UX, trade-in, repairs) → Phase D (deferred / YAGNI).
+CMS, **Mina shopper concierge** via `pedie-concierge` CF AI Gateway + search UI
+integration) → Phase C (premium UX, trade-in, repairs) → Phase D (deferred /
+YAGNI).
 
 ---
 
@@ -152,52 +131,19 @@ CMS) → Phase C (premium UX, trade-in, repairs) → Phase D (deferred / YAGNI).
 
 ---
 
-## `/elpida` Orders — in review (PR #137, `feat/elpida-orders`)
-
-The first functional module and Refine's landing spot:
-
-- **Refine landed** per-module: core + `@refinedev/supabase` +
-  `@refinedev/nextjs-router` + `@refinedev/react-table` +
-  `@refinedev/react-hook-form`. `@ferdiunal/refine-shadcn` **rejected** (Refine
-  v4 pin + lucide + next-themes); shadcn hand-written.
-- **List** over `public.orders` (supazod row types), `orders_staff_read` RLS,
-  `authorize('orders.read')`.
-- **Detail** — `useShow` on `vw_order_receipts` + `useList` on `vw_order_items`
-  (one bounded read each, no per-row); `order_items_staff_read` RLS.
-- **Status write** — `set_order_status` RPC (`SECURITY DEFINER`, column-scoped
-  to status, `authorize('orders.write')`, and **source-state validated** so an
-  unpaid `bag`/`payment_due` order can never be marked fulfilled — the DB, not
-  the UI, enforces it); the blanket `orders_staff_write` policy was dropped
-  (rogue-staff hardening). UI-gated by `useCan`.
-- Co-located tests; supazod-direct types; Effect at the data boundary.
-
-**Deferred** (full list + unlocks in `openwiki/architecture/admin.md`
-§Deferments): IMEI/units capture (→ Units), `orders.refund` (finance), status
-side-effects (the from→to guard itself now lives in the RPC), storefront
-supazod-derivation, `offer_images` snapshot, logout endpoint, shell colocation.
-
----
-
 ## Known storefront debt (non-blocking, ~85% → 100% when addressed)
 
 - `OrderDetailItem` / `OrderItem` and the newsletter insert type are
-  hand-written / banned-stub typed; the fix is supazod-deriving them (fold into
-  the storefront rebuild). `(store)/orders/[id]` is legit guest order-tracking;
-  the `_account/orders` duplicate is dead and gets cleaned with `_account`.
+  hand-written / banned-stub typed; the fix is supazod-deriving them.
+  `(store)/orders/[id]` is legit guest order-tracking; `_account/` gets deleted
+  in `feat/hono-effect-api`.
 - **The bag caps only the AVAILABLE tail.** A shopper holding twenty units of
   one product still pages twenty times, because owned units are never cut and
-  nothing yet collapses them. Deliberate — hiding what someone is paying for is
-  worse than paging — but it is the next thing that surface will need.
-- **`revalidatePath("/", "layout")` survives in the checkout actions.** It was
-  removed from add/remove because it purged the whole catalogue for one bag
-  mutation; the same call still sits in `submitOrder` and friends, where it has
-  not been reviewed.
-- **`get_offer_siblings` has no colocated SQL test.** Its cap, its
-  owned-never-cut rule and its `more` pointer were verified by hand against eph;
-  nothing re-checks them on change.
-- **Change-history narrative still embedded in `shadcn-migration.md`** at
-  §Findings that cost real debugging and a few inline "an earlier pass…"
-  paragraphs. They belong in `log.md`. Audited and listed; not yet moved.
+  nothing yet collapses them.
+- **`revalidatePath("/", "layout")` survives in `cancelOrder`**, while
+  `addOrderItem` and `removeOrderItem` rely on `router.refresh()`. Moving
+  mutations to `/api/*` eliminates `revalidatePath` from order actions.
+- **`get_offer_siblings` has no colocated SQL test.**
 
 ---
 
@@ -216,10 +162,9 @@ aggregations, transactions, cross-service fan-out → **native
 Supabase-in-Effect**; N+1 beaten in the DB first (views/RPCs), then embeds /
 `useMany` batching, never per-row hooks in a list. **Staff writes go through
 column-scoped `SECURITY DEFINER` RPCs**, not blanket UPDATE policies.
-**Primitives:** **Base UI LOCKED** as elpida's single headless system (retire
-the lone `@radix-ui/react-separator`); elpida uses themed shadcn Base UI in
-`components/ui` (standard tokens themed to our palette); legacy storefront
-primitives are renamed `banned-*` and never used in new code; the
-no-inline-primitive rule holds. **Docs:** `admin.md` + `ROADMAP.md` are
-hand-authored living docs (edited inline); `openwiki/log.md` is append-only;
-other `openwiki/*` are pipeline-generated (not hand-edited).
+**Primitives:** **Base UI LOCKED** as elpida's single headless system; elpida
+uses themed shadcn Base UI in `components/ui`; legacy storefront primitives are
+renamed `banned-*` and never used in new code; the no-inline-primitive rule
+holds. **Docs:** `admin.md` + `ROADMAP.md` are hand-authored living docs (edited
+inline); `openwiki/log.md` is append-only; other `openwiki/*` are
+pipeline-generated (not hand-edited).
