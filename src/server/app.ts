@@ -1,3 +1,4 @@
+import { validationDefaultHook } from "./effectHttp"
 import { OpenAPIHono, createRoute } from "@hono/zod-openapi"
 import { SITE_URL } from "@/config"
 import { healthResponseSchema } from "@schemas/api"
@@ -52,18 +53,7 @@ const healthRoute = createRoute({
 
 export function createApp() {
   const base = new OpenAPIHono({
-    defaultHook: (result, c) => {
-      if (!result.success) {
-        return c.json(
-          {
-            error:
-              result.error.issues[0]?.message ?? "Invalid request payload.",
-          },
-          400,
-        )
-      }
-      return undefined
-    },
+    defaultHook: validationDefaultHook,
   }).basePath("/api")
 
   // CSRF/Origin guard for cookie-authenticated mutations; exempts webhooks and bearer clients.

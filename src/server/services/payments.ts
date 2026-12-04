@@ -53,9 +53,9 @@ const mpesaRateLimiter = createRateLimiter("mpesa-stkpush", {
 })
 
 export type PaymentStatePatch = {
-  gateway_transaction_id: string
-  payment_method: NonNullable<PublicOrdersRow["payment_method"]>
-  updated_at: string
+  [
+    K in "gateway_transaction_id" | "payment_method" | "updated_at"
+  ]: NonNullable<PublicOrdersRow[K]>
 }
 
 export type PaymentServiceDeps = {
@@ -63,7 +63,6 @@ export type PaymentServiceDeps = {
   getOrderById?: typeof getOrderById
   getOrderByPaymentRef?: typeof getOrderByPaymentRef
   createPayPalOrder?: typeof createPayPalOrder
-  capturePayPalPayment?: typeof capturePayPalPayment
   initiateSTKPush?: typeof initiateSTKPush
   querySTKStatus?: typeof querySTKStatus
   fetchOrderRow?: (orderId: string) => Promise<{

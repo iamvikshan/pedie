@@ -120,7 +120,7 @@ describe("rpcEffect and validatedRpcEffect", () => {
     const schema = publicOrdersRowSchema.pick({ id: true })
     const exit = await Effect.runPromiseExit(
       validatedRpcEffect(
-        () => Promise.resolve("not-an-object" as unknown as number),
+        () => Promise.resolve(3),
         "claim_guest_orders",
         schema,
         "claim_object",

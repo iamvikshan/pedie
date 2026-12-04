@@ -48,6 +48,7 @@ const RULES = {
   "pedie/no-hover-reveal": "error",
   "pedie/no-archaeology": "error",
   "pedie/no-sr-only-control": "error",
+  "pedie/no-double-assertion": "error",
 } as const
 
 /** Lints `source` with only the pedie rules on, returning the raw diagnostics. */
@@ -622,6 +623,25 @@ describe("pedie/no-sr-only-control", () => {
   it("leaves sr-only on ordinary elements alone", async () => {
     const out = await lint(
       `export const C = () => <span className='sr-only'>Slide 1 of 3</span>`,
+    )
+    expect(hits(out, RULE)).toHaveLength(0)
+  })
+})
+
+describe("pedie/no-double-assertion", () => {
+  const RULE = "no-double-assertion"
+
+  it("flags an unexplained as unknown as cast", async () => {
+    const out = await lint(`const x = 1 as unknown as string`)
+    expect(hits(out, RULE)).toHaveLength(1)
+  })
+
+  it("allows as unknown as when accompanied by an INTENTIONAL explainer", async () => {
+    const out = await lint(
+      [
+        "// INTENTIONAL: third-party SDK omits this generated table",
+        "const x = 1 as unknown as string",
+      ].join("\n"),
     )
     expect(hits(out, RULE)).toHaveLength(0)
   })

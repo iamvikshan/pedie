@@ -1021,11 +1021,55 @@ const noSrOnlyControl = {
   },
 }
 
+/**
+ * Double assertions (`x as unknown as Y`) bypass TypeScript's structural
+ * checks just like `any`. They are occasionally unavoidable when bridging an
+ * incompatible third-party contract, so they are allowed ONLY when accompanied
+ * by an `INTENTIONAL: <reason>` comment on the line or immediately above it.
+ */
+type TsAsExpressionNode = Node & {
+  expression?: TsAsExpressionNode
+  typeAnnotation?: { type?: string }
+  loc?: { start?: { line?: number } }
+}
+
+const noDoubleAssertion = {
+  meta: {
+    docs: {
+      description:
+        "Double assertions (`as unknown as`) require an `INTENTIONAL: <reason>` comment.",
+    },
+  },
+  create(context: Context) {
+    return {
+      TSAsExpression(node: TsAsExpressionNode) {
+        const inner = node.expression
+        if (inner?.type !== "TSAsExpression") return
+        if (inner.typeAnnotation?.type !== "TSUnknownKeyword") return
+        const line = node.loc?.start?.line ?? 0
+        const byLine = indexCommentLines(
+          context.sourceCode?.getAllComments?.() ?? [],
+        )
+        const sameLine = byLine.get(line)?.trim() ?? ""
+        if (INTENTIONAL.test(sameLine) || blockHasExplainer(byLine, line)) {
+          return
+        }
+        context.report({
+          message:
+            "Double assertion (`as unknown as`) bypasses TypeScript's structural check. Fix the underlying type or narrow via a Zod schema; if bridging a third-party contract is unavoidable, document why with `// INTENTIONAL: <reason>`. See AGENTS.md.",
+          node,
+        })
+      },
+    }
+  },
+}
+
 export default {
   meta: { name: "pedie" },
   rules: {
     "no-archaeology": noArchaeology,
     "no-sr-only-control": noSrOnlyControl,
+    "no-double-assertion": noDoubleAssertion,
     "require-scoped-suppression": requireScopedSuppression,
     "no-hover-reveal": noHoverReveal,
     "no-inline-motion": noInlineMotion,

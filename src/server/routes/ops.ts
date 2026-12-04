@@ -16,7 +16,7 @@ import {
   revalidateRequestSchema,
   revalidateResponseSchema,
 } from "@schemas/api"
-import { runEffectOrThrow } from "../effectHttp"
+import { runEffectOrThrow, validationDefaultHook } from "../effectHttp"
 
 const newsletterRateLimiter = createRateLimiter("newsletter", {
   requests: 10,
@@ -70,18 +70,7 @@ const revalidateRoute = createRoute({
 
 export function createOpsRoutes() {
   return new OpenAPIHono({
-    defaultHook: (result, c) => {
-      if (!result.success) {
-        return c.json(
-          {
-            error:
-              result.error.issues[0]?.message ?? "Invalid request payload.",
-          },
-          400,
-        )
-      }
-      return undefined
-    },
+    defaultHook: validationDefaultHook,
   })
     .openapi(newsletterRoute, async c => {
       const { email } = c.req.valid("json")
@@ -104,6 +93,7 @@ export function createOpsRoutes() {
           )
         }
 
+        // INTENTIONAL: newsletter_subscribers is not in generated types/supabase.ts yet
         const supabase = createAdminClient() as unknown as NewsletterTableClient
         const result = yield* Effect.tryPromise({
           try: () =>

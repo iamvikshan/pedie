@@ -12,7 +12,7 @@ import {
   stkPushResponseSchema,
   stkStatusResponseSchema,
 } from "@schemas/payment"
-import { runEffectOrThrow } from "../effectHttp"
+import { runEffectOrThrow, validationDefaultHook } from "../effectHttp"
 import {
   capturePayPalApiEffect,
   capturePayPalRedirectUrl,
@@ -93,18 +93,7 @@ const mpesaStatusRoute = createRoute({
 
 export function createPaymentRoutes() {
   const router = new OpenAPIHono({
-    defaultHook: (result, c) => {
-      if (!result.success) {
-        return c.json(
-          {
-            error:
-              result.error.issues[0]?.message ?? "Invalid request payload.",
-          },
-          400,
-        )
-      }
-      return undefined
-    },
+    defaultHook: validationDefaultHook,
   })
 
   // PayPal redirect return URLs (GET and POST with query params)
