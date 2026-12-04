@@ -88,7 +88,7 @@ All task-level planning, auditing, and execution reporting take place inside
 
 | Layer     | Technology                                                                                 |
 | --------- | ------------------------------------------------------------------------------------------ |
-| Runtime   | Bun ≥ 1.3.14                                                                               |
+| Runtime   | Bun ≥ 1.4.5                                                                                |
 | Framework | Next.js 16 (App Router), React 19                                                          |
 | Database  | Supabase (PostgreSQL) with generated TypeScript defs                                       |
 | Errors    | Effect-TS at the data boundary                                                             |

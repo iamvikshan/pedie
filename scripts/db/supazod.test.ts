@@ -184,4 +184,27 @@ describe("coerceUuids", () => {
     expect(src).toContain("provider_message_id: z.string().nullable(),")
     expect(src).toContain("p_session_id: z.string(),")
   })
+
+  test("tightens UUID-valued RPC return schemas to z.uuid() and z.array(z.uuid())", () => {
+    const sample = [
+      "export const publicCheckoutBagReturnsSchema = z.string();",
+      "export const publicCollectionProductIdsReturnsSchema = z.array(z.string());",
+      "export const publicGenRandomUuidV7ReturnsSchema = z.string();",
+      "export const publicAssetUrlReturnsSchema = z.string();",
+    ].join("\n")
+    const { src, count } = coerceUuids(sample)
+    expect(count).toBe(3)
+    expect(src).toContain(
+      "export const publicCheckoutBagReturnsSchema = z.uuid();",
+    )
+    expect(src).toContain(
+      "export const publicCollectionProductIdsReturnsSchema = z.array(z.uuid());",
+    )
+    expect(src).toContain(
+      "export const publicGenRandomUuidV7ReturnsSchema = z.uuid();",
+    )
+    expect(src).toContain(
+      "export const publicAssetUrlReturnsSchema = z.string();",
+    )
+  })
 })

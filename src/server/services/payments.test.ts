@@ -1,5 +1,56 @@
 import { describe, expect, test } from "bun:test"
-import { checkCaptureBinding } from "./payments"
+import { Effect } from "@lib/effect"
+import type { PublicOrdersRow } from "@schemas/supazod"
+import {
+  checkCaptureBinding,
+  createPayPalCheckoutEffect,
+  getMpesaStatusEffect,
+  initiateMpesaStkEffect,
+  type PaymentStatePatch,
+} from "./payments"
+
+const ORDER_ID = "11111111-1111-4111-8111-111111111111"
+const USER_ID = "22222222-2222-4222-8222-222222222222"
+const OTHER_USER_ID = "33333333-3333-4333-8333-333333333333"
+const SID = "guest-session-123"
+
+function makeOrderRow(
+  overrides: Partial<PublicOrdersRow> = {},
+): PublicOrdersRow & { items: [] } {
+  return {
+    amount_due_now: 4500,
+    bag_type: "standard",
+    balance_due: 0,
+    billing_address: null,
+    contact_email: "buyer@example.com",
+    contact_phone: "254712345678",
+    created_at: "2026-01-01T00:00:00.000Z",
+    currency: "KES",
+    discount_amount: 0,
+    discount_code: null,
+    discount_id: null,
+    gateway_amount: 35,
+    gateway_currency: "USD",
+    gateway_transaction_id: null,
+    id: ORDER_ID,
+    items: [],
+    kes_usd_rate: 130,
+    order_number: "ORD-1001",
+    payment_metadata: null,
+    payment_method: null,
+    shipping_address: null,
+    shipping_amount: 0,
+    sid: SID,
+    status: "payment_due",
+    subtotal_amount: 4500,
+    total_amount: 4500,
+    updated_at: "2026-01-01T00:00:00.000Z",
+    user_id: null,
+    ...overrides,
+  }
+}
+
+const allowRateLimit = { limit: () => Promise.resolve({ success: true }) }
 
 describe("PayPal capture transaction binding", () => {
   test("rejects capture when reference_id does not match order id", () => {
@@ -42,5 +93,259 @@ describe("PayPal capture transaction binding", () => {
     }
     const check = checkCaptureBinding(order, result, "PAYPAL-ORDER-123")
     expect(check).toBeNull()
+  })
+})
+
+describe("initiateMpesaStkEffect behavioral guarantees", () => {
+  test("rejects an order owned by another caller (ownership bypass prevention)", async () => {
+    const error = await Effect.runPromise(
+      Effect.flip(
+        initiateMpesaStkEffect("254712345678", ORDER_ID, {
+          mpesaEnabled: true,
+          rateLimiter: allowRateLimit,
+          resolveOrderCaller: () =>
+            Promise.resolve({
+              userId: OTHER_USER_ID,
+              sessionId: "other-session",
+            }),
+          fetchOrderRow: () =>
+            Promise.resolve({
+              data: makeOrderRow({ user_id: USER_ID, sid: SID }),
+              error: null,
+            }),
+        }),
+      ),
+    )
+
+    expect(error._tag).toBe("ForbiddenError")
+  })
+
+  test("accepts a sid-owned guest order when the caller is also authenticated", async () => {
+    let sentAmount = 0
+    const patches: PaymentStatePatch[] = []
+
+    const result = await Effect.runPromise(
+      initiateMpesaStkEffect("254712345678", ORDER_ID, {
+        mpesaEnabled: true,
+        rateLimiter: allowRateLimit,
+        resolveOrderCaller: () =>
+          Promise.resolve({ userId: USER_ID, sessionId: SID }),
+        fetchOrderRow: () =>
+          Promise.resolve({
+            data: makeOrderRow({
+              user_id: null,
+              sid: SID,
+              amount_due_now: 4500,
+            }),
+            error: null,
+          }),
+        initiateSTKPush: ({ amount }) => {
+          sentAmount = amount
+          return Promise.resolve({
+            MerchantRequestID: "MR-1",
+            CheckoutRequestID: "ws_CO_123",
+            ResponseCode: "0",
+            ResponseDescription: "Success",
+            CustomerMessage: "Success",
+          })
+        },
+        updateOrderPaymentState: (_id, patch) => {
+          patches.push(patch)
+          return Promise.resolve({ error: null })
+        },
+      }),
+    )
+
+    expect(result.CheckoutRequestID).toBe("ws_CO_123")
+    expect(sentAmount).toBe(4500)
+    expect(patches).toHaveLength(1)
+    expect(Object.keys(patches[0] ?? {})).not.toContain("payment_metadata")
+  })
+
+  test("rejects when order is not in payment_due state", async () => {
+    const error = await Effect.runPromise(
+      Effect.flip(
+        initiateMpesaStkEffect("254712345678", ORDER_ID, {
+          mpesaEnabled: true,
+          rateLimiter: allowRateLimit,
+          resolveOrderCaller: () =>
+            Promise.resolve({ userId: USER_ID, sessionId: SID }),
+          fetchOrderRow: () =>
+            Promise.resolve({
+              data: makeOrderRow({ status: "processing" }),
+              error: null,
+            }),
+        }),
+      ),
+    )
+
+    expect(error._tag).toBe("ConflictError")
+  })
+
+  test("derives STK push amount strictly from order.amount_due_now and omits payment_metadata", async () => {
+    let stkAmount = 0
+    const patches: PaymentStatePatch[] = []
+
+    await Effect.runPromise(
+      initiateMpesaStkEffect("254712345678", ORDER_ID, {
+        mpesaEnabled: true,
+        rateLimiter: allowRateLimit,
+        resolveOrderCaller: () =>
+          Promise.resolve({ userId: USER_ID, sessionId: null }),
+        fetchOrderRow: () =>
+          Promise.resolve({
+            data: makeOrderRow({
+              user_id: USER_ID,
+              sid: null,
+              amount_due_now: 2250,
+              total_amount: 9000,
+            }),
+            error: null,
+          }),
+        initiateSTKPush: ({ amount }) => {
+          stkAmount = amount
+          return Promise.resolve({
+            MerchantRequestID: "MR-2",
+            CheckoutRequestID: "ws_CO_456",
+            ResponseCode: "0",
+            ResponseDescription: "Success",
+            CustomerMessage: "Success",
+          })
+        },
+        updateOrderPaymentState: (_id, patch) => {
+          patches.push(patch)
+          return Promise.resolve({ error: null })
+        },
+      }),
+    )
+
+    expect(stkAmount).toBe(2250)
+    expect(patches[0]).toMatchObject({
+      gateway_transaction_id: "ws_CO_456",
+      payment_method: "mpesa",
+    })
+    expect("payment_metadata" in (patches[0] ?? {})).toBe(false)
+  })
+})
+
+describe("createPayPalCheckoutEffect ownership", () => {
+  test("accepts a sid-owned order when the caller is also authenticated", async () => {
+    const res = await Effect.runPromise(
+      createPayPalCheckoutEffect(ORDER_ID, {
+        paypalEnabled: true,
+        rateLimiter: allowRateLimit,
+        resolveOrderCaller: () =>
+          Promise.resolve({ userId: USER_ID, sessionId: SID }),
+        getOrderById: () =>
+          Promise.resolve(
+            makeOrderRow({
+              user_id: null,
+              sid: SID,
+              gateway_amount: 35,
+              status: "payment_due",
+            }),
+          ),
+        createPayPalOrder: () =>
+          Promise.resolve({
+            id: "PAYPAL-ORDER-1",
+            status: "CREATED",
+            links: [
+              {
+                rel: "payer-action",
+                href: "https://paypal.example/approve",
+                method: "GET",
+              },
+            ],
+          }),
+        updateOrderPaymentState: () => Promise.resolve({ error: null }),
+      }),
+    )
+
+    expect(res.paypal_order_id).toBe("PAYPAL-ORDER-1")
+    expect(res.approval_url).toBe("https://paypal.example/approve")
+  })
+
+  test("rejects a caller whose user and sid both differ", async () => {
+    const error = await Effect.runPromise(
+      Effect.flip(
+        createPayPalCheckoutEffect(ORDER_ID, {
+          paypalEnabled: true,
+          rateLimiter: allowRateLimit,
+          resolveOrderCaller: () =>
+            Promise.resolve({
+              userId: OTHER_USER_ID,
+              sessionId: "other-sid",
+            }),
+          getOrderById: () =>
+            Promise.resolve(
+              makeOrderRow({
+                user_id: USER_ID,
+                sid: SID,
+                gateway_amount: 35,
+                status: "payment_due",
+              }),
+            ),
+        }),
+      ),
+    )
+
+    expect(error._tag).toBe("BadRequestError")
+  })
+})
+
+describe("getMpesaStatusEffect ownership", () => {
+  test("accepts a sid-owned order when the caller is also authenticated", async () => {
+    const res = await Effect.runPromise(
+      getMpesaStatusEffect("ws_CO_123", {
+        resolveOrderCaller: () =>
+          Promise.resolve({ userId: USER_ID, sessionId: SID }),
+        getOrderByPaymentRef: () =>
+          Promise.resolve(
+            makeOrderRow({
+              user_id: null,
+              sid: SID,
+              gateway_transaction_id: "MPESA-RCPT-1",
+              status: "processing",
+            }),
+          ),
+        querySTKStatus: () =>
+          Promise.resolve({
+            ResponseCode: "0",
+            ResponseDescription: "Success",
+            MerchantRequestID: "MR-1",
+            CheckoutRequestID: "ws_CO_123",
+            ResultCode: "0",
+            ResultDesc: "The service request is processed successfully.",
+          }),
+      }),
+    )
+
+    expect(res.ResultCode).toBe("0")
+    expect(res.MpesaReceiptNumber).toBe("MPESA-RCPT-1")
+  })
+
+  test("rejects status checks for a different owner", async () => {
+    const error = await Effect.runPromise(
+      Effect.flip(
+        getMpesaStatusEffect("ws_CO_123", {
+          resolveOrderCaller: () =>
+            Promise.resolve({
+              userId: OTHER_USER_ID,
+              sessionId: "other-sid",
+            }),
+          getOrderByPaymentRef: () =>
+            Promise.resolve(
+              makeOrderRow({
+                user_id: USER_ID,
+                sid: SID,
+                gateway_transaction_id: null,
+                status: "payment_due",
+              }),
+            ),
+        }),
+      ),
+    )
+
+    expect(error._tag).toBe("NotFoundError")
   })
 })
