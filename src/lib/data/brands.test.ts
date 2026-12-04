@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test"
 
 // ── Mocks ──────────────────────────────────────────────────────────────────
-const mockFrom = mock((_table?: string): Record<string, unknown> => ({}))
+const mockFrom = mock((_table?: string): unknown => ({}))
 const mockRpc = mock(
   (_fn?: string, _args?: unknown): Promise<{ data: unknown; error: unknown }> =>
     Promise.resolve({
@@ -18,16 +18,13 @@ beforeAll(async () => {
 
 const { getBrands, getTopHeaderBrands } = await import("@data/brands")
 
-function builder(result: {
-  data: unknown
-  error: unknown
-}): Record<string, unknown> {
+function builder(result: { data: unknown; error: unknown }) {
   const p = Promise.resolve(result)
   return Object.assign(p, {
     select: mock(() => p),
     eq: mock(() => p),
     order: mock(() => p),
-  }) as unknown as Record<string, unknown>
+  })
 }
 
 const BRAND = {

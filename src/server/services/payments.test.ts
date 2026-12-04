@@ -98,6 +98,8 @@ describe("PayPal capture transaction binding", () => {
 
 describe("initiateMpesaStkEffect behavioral guarantees", () => {
   test("rejects an order owned by another caller (ownership bypass prevention)", async () => {
+    let gatewayCalled = false
+    let updateCalled = false
     const error = await Effect.runPromise(
       Effect.flip(
         initiateMpesaStkEffect("254712345678", ORDER_ID, {
@@ -113,11 +115,21 @@ describe("initiateMpesaStkEffect behavioral guarantees", () => {
               data: makeOrderRow({ user_id: USER_ID, sid: SID }),
               error: null,
             }),
+          initiateSTKPush: () => {
+            gatewayCalled = true
+            return Promise.reject(new Error("should not call gateway"))
+          },
+          updateOrderPaymentState: () => {
+            updateCalled = true
+            return Promise.resolve({ error: null })
+          },
         }),
       ),
     )
 
     expect(error._tag).toBe("ForbiddenError")
+    expect(gatewayCalled).toBe(false)
+    expect(updateCalled).toBe(false)
   })
 
   test("accepts a sid-owned guest order when the caller is also authenticated", async () => {
@@ -163,6 +175,8 @@ describe("initiateMpesaStkEffect behavioral guarantees", () => {
   })
 
   test("rejects when order is not in payment_due state", async () => {
+    let gatewayCalled = false
+    let updateCalled = false
     const error = await Effect.runPromise(
       Effect.flip(
         initiateMpesaStkEffect("254712345678", ORDER_ID, {
@@ -175,11 +189,21 @@ describe("initiateMpesaStkEffect behavioral guarantees", () => {
               data: makeOrderRow({ status: "processing" }),
               error: null,
             }),
+          initiateSTKPush: () => {
+            gatewayCalled = true
+            return Promise.reject(new Error("should not call gateway"))
+          },
+          updateOrderPaymentState: () => {
+            updateCalled = true
+            return Promise.resolve({ error: null })
+          },
         }),
       ),
     )
 
     expect(error._tag).toBe("ConflictError")
+    expect(gatewayCalled).toBe(false)
+    expect(updateCalled).toBe(false)
   })
 
   test("derives STK push amount strictly from order.amount_due_now and omits payment_metadata", async () => {
@@ -266,6 +290,8 @@ describe("createPayPalCheckoutEffect ownership", () => {
   })
 
   test("rejects a caller whose user and sid both differ", async () => {
+    let gatewayCalled = false
+    let updateCalled = false
     const error = await Effect.runPromise(
       Effect.flip(
         createPayPalCheckoutEffect(ORDER_ID, {
@@ -285,11 +311,21 @@ describe("createPayPalCheckoutEffect ownership", () => {
                 status: "payment_due",
               }),
             ),
+          createPayPalOrder: () => {
+            gatewayCalled = true
+            return Promise.reject(new Error("should not call gateway"))
+          },
+          updateOrderPaymentState: () => {
+            updateCalled = true
+            return Promise.resolve({ error: null })
+          },
         }),
       ),
     )
 
     expect(error._tag).toBe("BadRequestError")
+    expect(gatewayCalled).toBe(false)
+    expect(updateCalled).toBe(false)
   })
 })
 
@@ -325,6 +361,7 @@ describe("getMpesaStatusEffect ownership", () => {
   })
 
   test("rejects status checks for a different owner", async () => {
+    let gatewayCalled = false
     const error = await Effect.runPromise(
       Effect.flip(
         getMpesaStatusEffect("ws_CO_123", {
@@ -342,10 +379,15 @@ describe("getMpesaStatusEffect ownership", () => {
                 status: "payment_due",
               }),
             ),
+          querySTKStatus: () => {
+            gatewayCalled = true
+            return Promise.reject(new Error("should not call gateway"))
+          },
         }),
       ),
     )
 
     expect(error._tag).toBe("NotFoundError")
+    expect(gatewayCalled).toBe(false)
   })
 })

@@ -1,5 +1,23 @@
+import type { Context } from "hono"
 import { HTTPException } from "hono/http-exception"
 import { Cause, Effect, Exit, type AppError } from "@lib/effect"
+
+export function validationDefaultHook(
+  result:
+    | { success: true; data: unknown }
+    | { success: false; error: { issues: { message?: string }[] } },
+  c: Context,
+) {
+  if (!result.success) {
+    return c.json(
+      {
+        error: result.error.issues[0]?.message ?? "Invalid request payload.",
+      },
+      400,
+    )
+  }
+  return undefined
+}
 
 function errorToHttp(err: AppError) {
   switch (err._tag) {

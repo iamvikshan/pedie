@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test"
 
 // ── Mocks ──────────────────────────────────────────────────────────────────
-const mockFrom = mock((_table?: string): Record<string, unknown> => ({}))
+const mockFrom = mock((_table?: string): unknown => ({}))
 
 beforeAll(async () => {
   await mock.module("@lib/supabase/server", () => ({
@@ -12,17 +12,14 @@ beforeAll(async () => {
 const { getStorefrontCollections, getStorefrontCollectionBySlug } =
   await import("@data/collections")
 
-function builder(result: {
-  data: unknown
-  error: unknown
-}): Record<string, unknown> {
+function builder(result: { data: unknown; error: unknown }) {
   const p = Promise.resolve(result)
   return Object.assign(p, {
     select: mock(() => p),
     eq: mock(() => p),
     order: mock(() => p),
     maybeSingle: mock(() => Promise.resolve(result)),
-  }) as unknown as Record<string, unknown>
+  })
 }
 
 // A row of vw_storefront_collections, NOT of the collections table. The view

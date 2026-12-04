@@ -11,7 +11,7 @@ import {
   submitOrderResponseSchema,
   successResponseSchema,
 } from "@schemas/api"
-import { runEffectOrThrow } from "../effectHttp"
+import { runEffectOrThrow, validationDefaultHook } from "../effectHttp"
 import { resendPaymentReceiptEffect } from "../services/notifications"
 import {
   addOrderItemEffect,
@@ -165,18 +165,7 @@ const resendReceiptRoute = createRoute({
 
 export function createOrderRoutes() {
   return new OpenAPIHono({
-    defaultHook: (result, c) => {
-      if (!result.success) {
-        return c.json(
-          {
-            error:
-              result.error.issues[0]?.message ?? "Invalid request payload.",
-          },
-          400,
-        )
-      }
-      return undefined
-    },
+    defaultHook: validationDefaultHook,
   })
     .openapi(addOrderItemRoute, async c => {
       const { offer_id, quantity } = c.req.valid("json")
