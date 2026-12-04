@@ -645,4 +645,14 @@ describe("pedie/no-double-assertion", () => {
     )
     expect(hits(out, RULE)).toHaveLength(0)
   })
+
+  it("does not exempt an as unknown as cast from an INTENTIONAL comment below it", async () => {
+    const out = await lint(
+      [
+        "const x = 1 as unknown as string",
+        "// INTENTIONAL: comment below must not exempt the cast above",
+      ].join("\n"),
+    )
+    expect(hits(out, RULE)).toHaveLength(1)
+  })
 })

@@ -1033,6 +1033,14 @@ type TsAsExpressionNode = Node & {
   loc?: { start?: { line?: number } }
 }
 
+function hasDoubleAssertionExplainer(context: Context, line: number): boolean {
+  const comments = context.sourceCode?.getAllComments?.() ?? []
+  const byLine = indexCommentLines(comments)
+  const sameLine = (byLine.get(line) ?? "").trim()
+  const prevLine = (byLine.get(line - 1) ?? "").trim()
+  return INTENTIONAL.test(sameLine) || INTENTIONAL_LINE.test(prevLine)
+}
+
 const noDoubleAssertion = {
   meta: {
     docs: {
@@ -1044,14 +1052,13 @@ const noDoubleAssertion = {
     return {
       TSAsExpression(node: TsAsExpressionNode) {
         const inner = node.expression
-        if (inner?.type !== "TSAsExpression") return
-        if (inner.typeAnnotation?.type !== "TSUnknownKeyword") return
-        const line = node.loc?.start?.line ?? 0
-        const byLine = indexCommentLines(
-          context.sourceCode?.getAllComments?.() ?? [],
-        )
-        const sameLine = byLine.get(line)?.trim() ?? ""
-        if (INTENTIONAL.test(sameLine) || blockHasExplainer(byLine, line)) {
+        if (
+          inner?.type !== "TSAsExpression" ||
+          inner.typeAnnotation?.type !== "TSUnknownKeyword"
+        ) {
+          return
+        }
+        if (hasDoubleAssertionExplainer(context, node.loc?.start?.line ?? 0)) {
           return
         }
         context.report({
