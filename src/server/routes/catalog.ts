@@ -43,7 +43,7 @@ export function createCatalogRoutes() {
         })
         return [] as const
       },
-    }).pipe(Effect.catchAll(() => Effect.succeed([])))
+    }).pipe(Effect.catch(() => Effect.succeed([])))
 
     return c.json(await runEffectOrThrow(program, c.req.path), 200)
   })

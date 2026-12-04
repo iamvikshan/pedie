@@ -34,7 +34,7 @@ export async function getSearchSuggestions(
   )
 
   if (Exit.isFailure(exit)) {
-    const failure = Cause.failureOption(exit.cause)
+    const failure = Cause.findErrorOption(exit.cause)
     console.error({
       error: failure._tag === "Some" ? failure.value : Cause.pretty(exit.cause),
       context: {

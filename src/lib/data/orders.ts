@@ -472,7 +472,7 @@ export async function getOrCreateActiveOrder(
   )
 
   if (Exit.isFailure(exit)) {
-    const failure = Cause.failureOption(exit.cause)
+    const failure = Cause.findErrorOption(exit.cause)
     console.error({
       context: { function: "getOrCreateActiveOrder", rpc: "get_or_create_bag" },
       error: failure._tag === "Some" ? failure.value : Cause.pretty(exit.cause),

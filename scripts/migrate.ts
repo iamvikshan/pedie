@@ -63,9 +63,12 @@ async function r2List(prefix?: string): Promise<R2Asset[]> {
       if (asset) results.push(asset)
     }
     if (!xml.includes("<IsTruncated>true</IsTruncated>")) break
-    token = (xml.match(
-      /<NextContinuationToken>(.*?)<\/NextContinuationToken>/,
-    ) ?? ["", null])[1]
+    token = (
+      xml.match(/<NextContinuationToken>(.*?)<\/NextContinuationToken>/) ?? [
+        "",
+        null,
+      ]
+    )[1]
     if (!token) break
   }
   return results

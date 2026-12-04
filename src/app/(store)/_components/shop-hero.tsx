@@ -40,7 +40,7 @@ export function ShopHero({ category, searchQuery }: ShopHeroProps) {
               src={imageUrl}
               alt={category?.name ?? "Category image"}
               fill
-              priority
+              preload
               className='object-cover md:object-right object-center opacity-80 dark:opacity-60 mix-blend-multiply dark:mix-blend-screen'
             />
           </div>

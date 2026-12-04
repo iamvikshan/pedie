@@ -81,14 +81,14 @@ export type AppError =
 
 export type AdminSupabaseClient = ReturnType<typeof createAdminClient>
 
-export class SupabaseAdmin extends Context.Tag("SupabaseAdmin")<
+export class SupabaseAdmin extends Context.Service<
   SupabaseAdmin,
   AdminSupabaseClient
->() {}
+>()("SupabaseAdmin") {}
 
 export type RateLimitWindow = `${number} s` | `${number} m` | `${number} h`
 
-export class RateLimiterService extends Context.Tag("RateLimiterService")<
+export class RateLimiterService extends Context.Service<
   RateLimiterService,
   {
     readonly limit: (
@@ -98,17 +98,17 @@ export class RateLimiterService extends Context.Tag("RateLimiterService")<
       window: RateLimitWindow,
     ) => Effect.Effect<void, RateLimitError>
   }
->() {}
+>()("RateLimiterService") {}
 
 export type OrderCallerIdentity = Readonly<{
   userId: string | null
   sessionId: string | null
 }>
 
-export class OrderCallerService extends Context.Tag("OrderCallerService")<
+export class OrderCallerService extends Context.Service<
   OrderCallerService,
   OrderCallerIdentity
->() {}
+>()("OrderCallerService") {}
 
 // ── Data-Boundary Effects ────────────────────────────────────────────────────
 
