@@ -3,7 +3,7 @@
 import { PriceDisplay } from "@/app/(store)/_components/price-display"
 import { AddToBag } from "@/app/(store)/products/[slug]/_components/add-to-bag"
 import { formatPrice } from "@/lib/format"
-import { getDisplayPricing } from "@/lib/format/price"
+import { getDisplayPricing } from "@/lib/format"
 import type { getStorefrontPDP } from "@data/offers"
 import { activeOfferSchema } from "@schemas/offers"
 import Image from "next/image"
