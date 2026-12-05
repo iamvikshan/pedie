@@ -116,7 +116,6 @@
     "src/lib/data/offers.ts",
     "src/lib/data/reviews.ts",
     "src/lib/data/search.ts",
-    "src/lib/effect.ts",
     "src/lib/email/client.ts",
     "src/lib/email/payment-confirmation.ts",
     "src/lib/email/send.ts",
@@ -142,8 +141,7 @@
     "src/lib/data/offers.ts:37",
     "src/lib/data/offers.ts:68",
     "src/lib/data/offers.ts:85",
-    "src/lib/data/search.ts:19",
-    "src/lib/email/payment-confirmation.ts:28"
+    "src/lib/data/search.ts:19"
   ],
   "sql": [
     "supabase/migrations/20260805055626_baseline_schema.sql:1109",

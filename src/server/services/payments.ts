@@ -2,6 +2,7 @@ import { MPESA_ENABLED, PAYPAL_API_URL, PAYPAL_ENABLED } from "@/config"
 import { getOrderById, getOrderByPaymentRef } from "@/lib/data/orders"
 import type { Json } from "@app-types/supabase"
 import {
+  type AdminSupabaseClient,
   BadRequestError,
   ConflictError,
   Effect,
@@ -9,8 +10,11 @@ import {
   GatewayError,
   NotFoundError,
   RateLimitError,
+  RateLimiterService,
+  type RateLimitWindow,
   rpcEffect,
   ServiceUnavailableError,
+  SupabaseAdmin,
   SupabaseQueryError,
   UnauthorizedError,
 } from "@lib/effect"
@@ -261,8 +265,68 @@ async function processCapture(
   return { ok: true, captureId, status: result.status }
 }
 
+function getAdminClientEffect(): Effect.Effect<AdminSupabaseClient> {
+  return Effect.serviceOption(SupabaseAdmin).pipe(
+    Effect.map(opt => (opt._tag === "Some" ? opt.value : createAdminClient())),
+  )
+}
+
+function checkRateLimitEffect(
+  prefix: string,
+  key: string,
+  requests: number,
+  window: RateLimitWindow,
+  fallbackLimiter: { limit: (k: string) => Promise<{ success: boolean }> },
+  hasCustomLimiter: boolean,
+): Effect.Effect<void, RateLimitError> {
+  if (hasCustomLimiter) {
+    return Effect.tryPromise({
+      try: () => fallbackLimiter.limit(key),
+      catch: err =>
+        new RateLimitError({
+          message: err instanceof Error ? err.message : "Rate limit error",
+        }),
+    }).pipe(
+      Effect.flatMap(({ success }) =>
+        success
+          ? Effect.void
+          : Effect.fail(new RateLimitError({ message: "Too many requests" })),
+      ),
+    )
+  }
+
+  return Effect.serviceOption(RateLimiterService).pipe(
+    Effect.flatMap(opt =>
+      opt._tag === "Some"
+        ? opt.value.limit(prefix, key, requests, window)
+        : Effect.tryPromise({
+            try: () => fallbackLimiter.limit(key),
+            catch: err =>
+              new RateLimitError({
+                message:
+                  err instanceof Error ? err.message : "Rate limit error",
+              }),
+          }).pipe(
+            Effect.flatMap(({ success }) =>
+              success
+                ? Effect.void
+                : Effect.fail(
+                    new RateLimitError({ message: "Too many requests" }),
+                  ),
+            ),
+          ),
+    ),
+  )
+}
+
 function resolveAuthorizedCallerEffect(
-  limiter: { limit: (key: string) => Promise<{ success: boolean }> },
+  rateLimitConfig: {
+    prefix: string
+    requests: number
+    window: RateLimitWindow
+    fallback: { limit: (key: string) => Promise<{ success: boolean }> }
+    custom?: { limit: (key: string) => Promise<{ success: boolean }> }
+  },
   resolveCaller: typeof resolveOrderCaller = resolveOrderCaller,
 ): Effect.Effect<
   OrderCaller,
@@ -284,18 +348,14 @@ function resolveAuthorizedCallerEffect(
         new UnauthorizedError({ message: "Unauthorized" }),
       )
     }
-    const { success } = yield* Effect.tryPromise({
-      try: () => limiter.limit(rateLimitKey),
-      catch: err =>
-        new RateLimitError({
-          message: err instanceof Error ? err.message : "Rate limit error",
-        }),
-    })
-    if (!success) {
-      return yield* Effect.fail(
-        new RateLimitError({ message: "Too many requests" }),
-      )
-    }
+    yield* checkRateLimitEffect(
+      rateLimitConfig.prefix,
+      rateLimitKey,
+      rateLimitConfig.requests,
+      rateLimitConfig.window,
+      rateLimitConfig.custom ?? rateLimitConfig.fallback,
+      Boolean(rateLimitConfig.custom),
+    )
     return caller
   })
 }
@@ -315,83 +375,90 @@ function initAttemptEffect(
   deps: Pick<PaymentServiceDeps, "initPaymentAttempt">,
   input: PaymentAttemptInit,
 ) {
-  const initAttempt =
-    deps.initPaymentAttempt ??
-    ((params: PaymentAttemptInit) =>
-      Effect.runPromise(
-        rpcEffect(
-          () =>
-            unwrapRpc(
-              createAdminClient().rpc("init_payment_attempt", {
-                p_order_id: params.orderId,
-                p_method: params.method,
-                p_amount: params.amount,
-                p_currency: params.currency,
+  return Effect.gen(function* () {
+    const adminClient = yield* getAdminClientEffect()
+    const initAttempt =
+      deps.initPaymentAttempt ??
+      ((params: PaymentAttemptInit) =>
+        Effect.runPromise(
+          rpcEffect(
+            () =>
+              unwrapRpc(
+                adminClient.rpc("init_payment_attempt", {
+                  p_order_id: params.orderId,
+                  p_method: params.method,
+                  p_amount: params.amount,
+                  p_currency: params.currency,
+                }),
+              ),
+            "init_payment_attempt",
+          ).pipe(
+            Effect.map(data => ({ data, error: null })),
+            Effect.catchTag("SupabaseRPCError", e =>
+              Effect.succeed({
+                data: null,
+                error: { code: e.code, message: e.message },
               }),
             ),
-          "init_payment_attempt",
-        ).pipe(
-          Effect.map(data => ({ data, error: null })),
-          Effect.catchTag("SupabaseRPCError", e =>
-            Effect.succeed({
-              data: null,
-              error: { code: e.code, message: e.message },
-            }),
           ),
-        ),
-      ))
+        ))
 
-  return Effect.tryPromise({
-    try: () => initAttempt(input),
-    catch: err =>
-      new SupabaseQueryError({
-        table: "payment_attempts",
-        code: "UNKNOWN",
-        message: String(err),
-      }),
-  }).pipe(
-    Effect.flatMap(({ data: attemptId, error }) =>
-      error || !attemptId
-        ? Effect.fail(
-            new SupabaseQueryError({
-              table: "payment_attempts",
-              code: error?.code ?? "INIT_FAILED",
-              message: error?.message ?? "Failed to initialize payment attempt",
-            }),
-          )
-        : Effect.succeed(attemptId),
-    ),
-  )
+    return yield* Effect.tryPromise({
+      try: () => initAttempt(input),
+      catch: err =>
+        new SupabaseQueryError({
+          table: "payment_attempts",
+          code: "UNKNOWN",
+          message: String(err),
+        }),
+    }).pipe(
+      Effect.flatMap(({ data: attemptId, error }) =>
+        error || !attemptId
+          ? Effect.fail(
+              new SupabaseQueryError({
+                table: "payment_attempts",
+                code: error?.code ?? "INIT_FAILED",
+                message:
+                  error?.message ?? "Failed to initialize payment attempt",
+              }),
+            )
+          : Effect.succeed(attemptId),
+      ),
+    )
+  })
 }
 
 function failAttemptSilently(
   deps: Pick<PaymentServiceDeps, "failPaymentAttempt">,
   attemptId: string,
 ) {
-  const failAttempt =
-    deps.failPaymentAttempt ??
-    ((id: string) =>
-      Effect.runPromise(
-        rpcEffect(
-          () =>
-            unwrapRpc(
-              createAdminClient().rpc("fail_payment_attempt", {
-                p_attempt_id: id,
-              }),
+  return Effect.gen(function* () {
+    const adminClient = yield* getAdminClientEffect()
+    const failAttempt =
+      deps.failPaymentAttempt ??
+      ((id: string) =>
+        Effect.runPromise(
+          rpcEffect(
+            () =>
+              unwrapRpc(
+                adminClient.rpc("fail_payment_attempt", {
+                  p_attempt_id: id,
+                }),
+              ),
+            "fail_payment_attempt",
+          ).pipe(
+            Effect.as({ error: null }),
+            Effect.catchTag("SupabaseRPCError", e =>
+              Effect.succeed({ error: { code: e.code, message: e.message } }),
             ),
-          "fail_payment_attempt",
-        ).pipe(
-          Effect.as({ error: null }),
-          Effect.catchTag("SupabaseRPCError", e =>
-            Effect.succeed({ error: { code: e.code, message: e.message } }),
           ),
-        ),
-      ))
+        ))
 
-  return Effect.tryPromise({
-    try: () => failAttempt(attemptId),
-    catch: () => new BadRequestError({ message: "failAttempt failed" }),
-  }).pipe(Effect.ignore)
+    return yield* Effect.tryPromise({
+      try: () => failAttempt(attemptId),
+      catch: () => new BadRequestError({ message: "failAttempt failed" }),
+    }).pipe(Effect.ignore)
+  })
 }
 
 function completeAttemptEffect(
@@ -399,35 +466,38 @@ function completeAttemptEffect(
   attemptId: string,
   gatewayTxId: string,
 ) {
-  const completeAttempt =
-    deps.completePaymentAttempt ??
-    ((id: string, txId: string) =>
-      Effect.runPromise(
-        rpcEffect(
-          () =>
-            unwrapRpc(
-              createAdminClient().rpc("complete_payment_attempt", {
-                p_attempt_id: id,
-                p_gateway_tx_id: txId,
-              }),
+  return Effect.gen(function* () {
+    const adminClient = yield* getAdminClientEffect()
+    const completeAttempt =
+      deps.completePaymentAttempt ??
+      ((id: string, txId: string) =>
+        Effect.runPromise(
+          rpcEffect(
+            () =>
+              unwrapRpc(
+                adminClient.rpc("complete_payment_attempt", {
+                  p_attempt_id: id,
+                  p_gateway_tx_id: txId,
+                }),
+              ),
+            "complete_payment_attempt",
+          ).pipe(
+            Effect.as({ error: null }),
+            Effect.catchTag("SupabaseRPCError", e =>
+              Effect.succeed({ error: { code: e.code, message: e.message } }),
             ),
-          "complete_payment_attempt",
-        ).pipe(
-          Effect.as({ error: null }),
-          Effect.catchTag("SupabaseRPCError", e =>
-            Effect.succeed({ error: { code: e.code, message: e.message } }),
           ),
-        ),
-      ))
+        ))
 
-  return Effect.tryPromise({
-    try: () => completeAttempt(attemptId, gatewayTxId),
-    catch: err =>
-      new SupabaseQueryError({
-        table: "payment_attempts",
-        code: "UNKNOWN",
-        message: String(err),
-      }),
+    return yield* Effect.tryPromise({
+      try: () => completeAttempt(attemptId, gatewayTxId),
+      catch: err =>
+        new SupabaseQueryError({
+          table: "payment_attempts",
+          code: "UNKNOWN",
+          message: String(err),
+        }),
+    })
   })
 }
 
@@ -453,7 +523,13 @@ export function createPayPalCheckoutEffect(
 
   return Effect.gen(function* () {
     const caller = yield* resolveAuthorizedCallerEffect(
-      deps.rateLimiter ?? paypalRateLimiter,
+      {
+        prefix: "paypal-create",
+        requests: 5,
+        window: "1 m",
+        fallback: paypalRateLimiter,
+        ...(deps.rateLimiter ? { custom: deps.rateLimiter } : {}),
+      },
       deps.resolveOrderCaller ?? resolveOrderCaller,
     )
     const fetchOrderById = deps.getOrderById ?? getOrderById
@@ -675,13 +751,20 @@ export function initiateMpesaStkEffect(
 
   return Effect.gen(function* () {
     const caller = yield* resolveAuthorizedCallerEffect(
-      deps.rateLimiter ?? mpesaRateLimiter,
+      {
+        prefix: "mpesa-stkpush",
+        requests: 3,
+        window: "1 m",
+        fallback: mpesaRateLimiter,
+        ...(deps.rateLimiter ? { custom: deps.rateLimiter } : {}),
+      },
       deps.resolveOrderCaller ?? resolveOrderCaller,
     )
+    const adminClient = yield* getAdminClientEffect()
     const fetchRow =
       deps.fetchOrderRow ??
       (async (id: string) =>
-        createAdminClient().from("orders").select("*").eq("id", id).single())
+        adminClient.from("orders").select("*").eq("id", id).single())
     const sendStkPush = deps.initiateSTKPush ?? initiateSTKPush
 
     const { data: row, error: fetchError } = yield* Effect.tryPromise({
@@ -1063,24 +1146,30 @@ function settleWebhookOrderEffect(
     })
   }
 
-  return rpcEffect(
-    () =>
-      unwrapRpc(
-        createAdminClient().rpc("settle_payment_attempt", {
-          p_gateway_tx_id: settleInput.gatewayTxId,
-          p_method: settleInput.method,
-          p_receipt_number: settleInput.receiptNumber,
-          p_raw_payload: settleInput.rawPayload,
-          p_order_id: settleInput.orderId,
-        }),
+  return getAdminClientEffect()
+    .pipe(
+      Effect.flatMap(adminClient =>
+        rpcEffect(
+          () =>
+            unwrapRpc(
+              adminClient.rpc("settle_payment_attempt", {
+                p_gateway_tx_id: settleInput.gatewayTxId,
+                p_method: settleInput.method,
+                p_receipt_number: settleInput.receiptNumber,
+                p_raw_payload: settleInput.rawPayload,
+                p_order_id: settleInput.orderId,
+              }),
+            ),
+          "settle_payment_attempt",
+        ),
       ),
-    "settle_payment_attempt",
-  ).pipe(
-    Effect.as(null as { code: string; message: string } | null),
-    Effect.catchTag("SupabaseRPCError", e =>
-      Effect.succeed({ code: e.code, message: e.message }),
-    ),
-  )
+    )
+    .pipe(
+      Effect.as(null as { code: string; message: string } | null),
+      Effect.catchTag("SupabaseRPCError", e =>
+        Effect.succeed({ code: e.code, message: e.message }),
+      ),
+    )
 }
 
 export function handlePaypalWebhookEffect(
