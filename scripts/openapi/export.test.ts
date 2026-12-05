@@ -1,0 +1,26 @@
+import { describe, expect, test } from "bun:test"
+import { generateOpenApiJson, sortKeysDeep } from "./export"
+
+describe("sortKeysDeep", () => {
+  test("sorts nested object keys while preserving array order", () => {
+    const input = { z: 1, a: [{ d: 4, b: 2 }, 3] }
+    expect(JSON.stringify(sortKeysDeep(input))).toBe(
+      JSON.stringify({ a: [{ b: 2, d: 4 }, 3], z: 1 }),
+    )
+  })
+})
+
+describe("generateOpenApiJson", () => {
+  test("produces deterministic OpenAPI 3.1 JSON across consecutive runs", async () => {
+    const first = await generateOpenApiJson()
+    const second = await generateOpenApiJson()
+    expect(first).toBe(second)
+
+    const parsed = JSON.parse(first) as {
+      openapi: string
+      paths: Record<string, unknown>
+    }
+    expect(parsed.openapi).toBe("3.1.0")
+    expect(Object.keys(parsed.paths).length).toBeGreaterThanOrEqual(15)
+  })
+})

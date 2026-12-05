@@ -1,0 +1,344 @@
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { join } from "node:path"
+
+type JsonSchema = {
+  type?: string | string[]
+  properties?: Record<string, JsonSchema>
+  required?: string[]
+  items?: JsonSchema
+  enum?: unknown[]
+  anyOf?: JsonSchema[]
+  oneOf?: JsonSchema[]
+  additionalProperties?: boolean | JsonSchema
+}
+
+type OpenApiParam = {
+  name: string
+  in: "path" | "query" | "header" | "cookie"
+  required?: boolean
+  schema?: JsonSchema
+}
+
+type OpenApiOp = {
+  parameters?: OpenApiParam[]
+  requestBody?: {
+    content?: {
+      "application/json"?: { schema?: JsonSchema }
+    }
+  }
+  responses?: Record<
+    string,
+    {
+      content?: {
+        "application/json"?: { schema?: JsonSchema }
+      }
+    }
+  >
+}
+
+export type OpenApiDoc = {
+  paths: Record<string, Record<string, OpenApiOp>>
+}
+
+const KOTLIN_KEYWORDS = new Set([
+  "as",
+  "break",
+  "class",
+  "continue",
+  "do",
+  "else",
+  "false",
+  "for",
+  "fun",
+  "if",
+  "in",
+  "interface",
+  "is",
+  "null",
+  "object",
+  "package",
+  "return",
+  "super",
+  "this",
+  "throw",
+  "true",
+  "try",
+  "typealias",
+  "typeof",
+  "val",
+  "var",
+  "when",
+  "while",
+])
+
+const PRIMITIVE_KOTLIN_TYPES: Record<string, string> = {
+  string: "String",
+  integer: "Int",
+  number: "Double",
+  boolean: "Boolean",
+}
+
+export function toPascalCase(input: string): string {
+  const parts = input
+    .replaceAll(/\{([^}]+)\}/g, "_$1_")
+    .split(/[^a-zA-Z0-9]+/)
+    .filter(Boolean)
+  return parts.map(p => p.charAt(0).toUpperCase() + p.slice(1)).join("")
+}
+
+export function toCamelCase(input: string): string {
+  const pascal = toPascalCase(input)
+  if (!pascal) return "value"
+  const camel = pascal.charAt(0).toLowerCase() + pascal.slice(1)
+  return KOTLIN_KEYWORDS.has(camel) ? `\`${camel}\`` : camel
+}
+
+export function buildOperationName(method: string, path: string): string {
+  const cleanPath = path.replace(/^\/api\//, "")
+  return toCamelCase(`${method}_${cleanPath}`)
+}
+
+function resolveUnionType(
+  union: JsonSchema[],
+  hintName: string,
+  emittedClasses: Map<string, string>,
+): { kotlinType: string; nullable: boolean } {
+  const nonNull = union.filter(s => s.type !== "null")
+  const hasNull = union.some(s => s.type === "null")
+  if (nonNull.length === 1) {
+    const inner = resolveSchemaType(nonNull[0], hintName, emittedClasses)
+    return { kotlinType: inner.kotlinType, nullable: hasNull || inner.nullable }
+  }
+  return { kotlinType: "JsonElement", nullable: hasNull }
+}
+
+function resolveSchemaType(
+  schema: JsonSchema | undefined,
+  hintName: string,
+  emittedClasses: Map<string, string>,
+): { kotlinType: string; nullable: boolean } {
+  if (!schema) return { kotlinType: "JsonElement", nullable: false }
+
+  const union = schema.anyOf ?? schema.oneOf
+  if (union && union.length > 0) {
+    return resolveUnionType(union, hintName, emittedClasses)
+  }
+
+  const rawType = Array.isArray(schema.type) ? schema.type : [schema.type]
+  const nullable = rawType.includes("null")
+  const primaryType = rawType.find(t => t !== "null")
+
+  if (primaryType && PRIMITIVE_KOTLIN_TYPES[primaryType]) {
+    return { kotlinType: PRIMITIVE_KOTLIN_TYPES[primaryType], nullable }
+  }
+
+  if (primaryType === "array") {
+    const item = resolveSchemaType(
+      schema.items,
+      `${hintName}Item`,
+      emittedClasses,
+    )
+    const itemSuffix = item.nullable ? "?" : ""
+    return { kotlinType: `List<${item.kotlinType}${itemSuffix}>`, nullable }
+  }
+
+  if (
+    primaryType === "object" &&
+    schema.properties &&
+    Object.keys(schema.properties).length > 0
+  ) {
+    const className = toPascalCase(hintName)
+    emitDataClass(className, schema, emittedClasses)
+    return { kotlinType: className, nullable }
+  }
+
+  if (primaryType === "object") {
+    return { kotlinType: "JsonObject", nullable }
+  }
+
+  return { kotlinType: "JsonElement", nullable }
+}
+
+function emitDataClass(
+  className: string,
+  schema: JsonSchema,
+  emittedClasses: Map<string, string>,
+): void {
+  if (emittedClasses.has(className)) return
+  // Reserve key before recursing to avoid infinite cycles.
+  emittedClasses.set(className, "")
+
+  const requiredSet = new Set(schema.required ?? [])
+  const props = schema.properties ?? {}
+  const fields: string[] = []
+
+  for (const propName of Object.keys(props).sort()) {
+    const resolved = resolveSchemaType(
+      props[propName],
+      `${className}_${propName}`,
+      emittedClasses,
+    )
+    const isOptional = !requiredSet.has(propName) || resolved.nullable
+    const ktField = toCamelCase(propName)
+    const serialAnnotation =
+      ktField !== propName ? `  @SerialName("${propName}")\n` : ""
+    const typeDecl = isOptional
+      ? `${resolved.kotlinType}? = null`
+      : resolved.kotlinType
+    fields.push(`${serialAnnotation}  val ${ktField}: ${typeDecl},`)
+  }
+
+  const body =
+    fields.length > 0
+      ? `@Serializable\ndata class ${className}(\n${fields.join("\n")}\n)`
+      : `@Serializable\nclass ${className}`
+  emittedClasses.set(className, body)
+}
+
+function getSuccessResponseSchema(op: OpenApiOp): JsonSchema | undefined {
+  const responses = op.responses ?? {}
+  const okCode = ["200", "201"].find(code => responses[code] !== undefined)
+  return okCode
+    ? responses[okCode]?.content?.["application/json"]?.schema
+    : undefined
+}
+
+function buildClientMethod(
+  method: string,
+  path: string,
+  op: OpenApiOp,
+  emittedClasses: Map<string, string>,
+): string {
+  const opName = buildOperationName(method, path)
+  const opPascal = toPascalCase(opName)
+  const params = op.parameters ?? []
+
+  const fnArgs = params.map(param => {
+    const pType = resolveSchemaType(
+      param.schema,
+      `${opPascal}_${param.name}`,
+      emittedClasses,
+    )
+    const opt = param.required === false ? "? = null" : ""
+    return `${toCamelCase(param.name)}: ${pType.kotlinType}${opt}`
+  })
+
+  const reqSchema = op.requestBody?.content?.["application/json"]?.schema
+  const hasBody = reqSchema !== undefined
+  if (reqSchema) {
+    const reqType = resolveSchemaType(
+      reqSchema,
+      `${opPascal}Request`,
+      emittedClasses,
+    )
+    fnArgs.push(`body: ${reqType.kotlinType}`)
+  }
+
+  const resSchema = getSuccessResponseSchema(op)
+  const returnType = resSchema
+    ? resolveSchemaType(resSchema, `${opPascal}Response`, emittedClasses)
+        .kotlinType
+    : "Unit"
+
+  const ktPath = path.replaceAll(/\{([^}]+)\}/g, (_, p: string) => {
+    return `\${${toCamelCase(p)}}`
+  })
+
+  const blockLines = params
+    .filter(p => p.in === "query")
+    .map(qp => {
+      const varName = toCamelCase(qp.name)
+      return qp.required === false
+        ? `      if (${varName} != null) parameter("${qp.name}", ${varName})`
+        : `      parameter("${qp.name}", ${varName})`
+    })
+
+  if (hasBody) {
+    blockLines.push("      contentType(ContentType.Application.Json)")
+    blockLines.push("      setBody(body)")
+  }
+
+  const httpCall = `client.${method}("$baseUrl${ktPath}")`
+  const requestBlock =
+    blockLines.length > 0
+      ? `${httpCall} {\n${blockLines.join("\n")}\n    }`
+      : httpCall
+  const bodyExpr =
+    returnType === "Unit"
+      ? `    ${requestBlock}`
+      : `    return ${requestBlock}.body()`
+
+  return `  suspend fun ${opName}(${fnArgs.join(", ")}): ${returnType} {\n${bodyExpr}\n  }`
+}
+
+export function generateKotlinArtifacts(doc: OpenApiDoc): {
+  dtoSource: string
+  clientSource: string
+} {
+  const emittedClasses = new Map<string, string>()
+  const clientMethods: string[] = []
+
+  for (const path of Object.keys(doc.paths).sort()) {
+    const methods = doc.paths[path] ?? {}
+    for (const method of Object.keys(methods).sort()) {
+      const op = methods[method]
+      if (op) {
+        clientMethods.push(buildClientMethod(method, path, op, emittedClasses))
+      }
+    }
+  }
+
+  const dtoHeader = [
+    "// auto-generated by scripts/openapi/kotlinCodegen.ts -- do not edit manually",
+    "package ke.co.pedie.api.dto",
+    "",
+    "import kotlinx.serialization.SerialName",
+    "import kotlinx.serialization.Serializable",
+    "import kotlinx.serialization.json.JsonElement",
+    "import kotlinx.serialization.json.JsonObject",
+    "",
+  ].join("\n")
+
+  const dtoBodies = [...emittedClasses.values()].filter(Boolean).join("\n\n")
+  const dtoSource = `${dtoHeader}${dtoBodies}\n`
+
+  const clientHeader = [
+    "// auto-generated by scripts/openapi/kotlinCodegen.ts -- do not edit manually",
+    "package ke.co.pedie.api.client",
+    "",
+    "import io.ktor.client.HttpClient",
+    "import io.ktor.client.call.body",
+    "import io.ktor.client.request.*",
+    "import io.ktor.http.ContentType",
+    "import io.ktor.http.contentType",
+    "import ke.co.pedie.api.dto.*",
+    "import kotlinx.serialization.json.JsonElement",
+    "import kotlinx.serialization.json.JsonObject",
+    "",
+    "class PedieApiClient(",
+    "  private val client: HttpClient,",
+    '  private val baseUrl: String = "",',
+    ") {",
+  ].join("\n")
+
+  const clientSource = `${clientHeader}\n${clientMethods.join("\n\n")}\n}\n`
+  return { dtoSource, clientSource }
+}
+
+function main() {
+  const specPath =
+    process.argv[2] ?? join(process.cwd(), "contracts", "openapi.json")
+  const outDir = process.argv[3] ?? join(process.cwd(), "contracts", "kotlin")
+
+  const doc = JSON.parse(readFileSync(specPath, "utf8")) as OpenApiDoc
+  const { dtoSource, clientSource } = generateKotlinArtifacts(doc)
+
+  mkdirSync(outDir, { recursive: true })
+  writeFileSync(join(outDir, "PedieDto.kt"), dtoSource, "utf8")
+  writeFileSync(join(outDir, "PedieApiClient.kt"), clientSource, "utf8")
+  console.info(`Generated Kotlin DTOs & Ktor client → ${outDir}`)
+}
+
+if (import.meta.main) {
+  main()
+}
