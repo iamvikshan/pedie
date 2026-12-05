@@ -466,6 +466,15 @@ DECLARE
     v_amount_valid boolean;
     v_unmatched record;
 BEGIN
+    IF p_gateway_tx_id IS NULL OR trim(p_gateway_tx_id) = '' THEN
+        RAISE LOG 'complete_payment_attempt failed: attempt=%, reason=empty_gateway_tx_id', p_attempt_id;
+        RAISE EXCEPTION 'Gateway transaction ID is required' USING ERRCODE = '22023';
+    END IF;
+
+    PERFORM pg_catalog.pg_advisory_xact_lock(
+        pg_catalog.hashtext('mpesa_cb:' || p_gateway_tx_id)
+    );
+
     SELECT pa.order_id
     INTO v_order_id
     FROM public.payment_attempts pa
@@ -487,11 +496,6 @@ BEGIN
     FROM public.payment_attempts pa
     WHERE pa.id = p_attempt_id
     FOR UPDATE;
-
-    IF p_gateway_tx_id IS NULL OR trim(p_gateway_tx_id) = '' THEN
-        RAISE LOG 'complete_payment_attempt failed: attempt=%, reason=empty_gateway_tx_id', p_attempt_id;
-        RAISE EXCEPTION 'Gateway transaction ID is required' USING ERRCODE = '22023';
-    END IF;
 
     IF v_status = 'succeeded'::public.payment_attempt_status THEN
         RAISE LOG 'complete_payment_attempt noop: attempt=%, status=%, stored_gateway_tx_id=%, incoming_gateway_tx_id=%', p_attempt_id, v_status, v_gateway_tx_id, p_gateway_tx_id;
@@ -858,10 +862,48 @@ CREATE OR REPLACE FUNCTION "public"."record_unmatched_mpesa_callback"(
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
+DECLARE
+    v_order_id uuid;
+    v_amount_due_now numeric;
+    v_amount_valid boolean;
 BEGIN
     IF p_checkout_request_id IS NULL OR trim(p_checkout_request_id) = '' THEN
         RAISE LOG 'record_unmatched_mpesa_callback failed: reason=empty_checkout_request_id';
         RAISE EXCEPTION 'CheckoutRequestID is required' USING ERRCODE = '22023';
+    END IF;
+
+    PERFORM pg_catalog.pg_advisory_xact_lock(
+        pg_catalog.hashtext('mpesa_cb:' || p_checkout_request_id)
+    );
+
+    SELECT pa.order_id, o.amount_due_now
+    INTO v_order_id, v_amount_due_now
+    FROM public.payment_attempts pa
+    JOIN public.orders o ON o.id = pa.order_id
+    WHERE pa.gateway_tx_id = p_checkout_request_id
+    LIMIT 1;
+
+    IF FOUND THEN
+        v_amount_valid := (
+            p_amount IS NOT NULL
+            AND v_amount_due_now IS NOT NULL
+            AND p_amount = ceil(v_amount_due_now)
+        );
+        IF NOT v_amount_valid THEN
+            RAISE LOG '[SECURITY] Late M-Pesa callback amount mismatch on record_unmatched_mpesa_callback: order=%, expected=%, received=%',
+                v_order_id, ceil(v_amount_due_now), p_amount;
+        END IF;
+
+        PERFORM public.settle_payment_attempt(
+            p_checkout_request_id,
+            'mpesa'::public.payment_method,
+            COALESCE(p_receipt_number, p_checkout_request_id),
+            COALESCE(p_raw_payload, jsonb_build_object('checkout_request_id', p_checkout_request_id)),
+            v_order_id,
+            false,
+            NOT v_amount_valid
+        );
+        RETURN;
     END IF;
 
     INSERT INTO public.unmatched_mpesa_callbacks (
