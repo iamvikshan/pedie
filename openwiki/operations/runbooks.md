@@ -197,7 +197,7 @@ bun run f
 Validate typing definitions:
 
 ```bash
-bun run check
+bun run gates
 ```
 
 This runs `oxlint` constraints and executes type diagnostics.
