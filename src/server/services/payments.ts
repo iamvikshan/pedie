@@ -945,19 +945,32 @@ export function getMpesaStatusEffect(
   })
 }
 
+function getCallbackClientIp(headers: Headers): string {
+  const direct =
+    headers.get("x-real-ip")?.trim() ??
+    headers.get("x-vercel-forwarded-for")?.trim()
+  if (direct) return direct
+  const forwarded = headers.get("x-forwarded-for")
+  if (!forwarded) return ""
+  const parts = forwarded.split(",")
+  return parts[parts.length - 1]?.trim() ?? ""
+}
+
+async function lookupMpesaOrderForCallback(
+  checkoutRequestId: string,
+  isSuccess: boolean,
+) {
+  const order = await getOrderByPaymentRef(checkoutRequestId)
+  if (order || !isSuccess) return order
+  await new Promise(resolve => setTimeout(resolve, 250))
+  return getOrderByPaymentRef(checkoutRequestId)
+}
+
 export async function handleMpesaCallback(
   headers: Headers,
   body: STKCallback,
 ): Promise<{ ResultCode: number; ResultDesc: string }> {
-  const clientIp =
-    headers.get("x-real-ip")?.trim() ??
-    headers.get("x-vercel-forwarded-for")?.trim() ??
-    (() => {
-      const forwarded = headers.get("x-forwarded-for")
-      if (!forwarded) return ""
-      const parts = forwarded.split(",")
-      return parts[parts.length - 1]?.trim() ?? ""
-    })()
+  const clientIp = getCallbackClientIp(headers)
 
   if (process.env.DARAJA_ENV === "production") {
     const isAllowed = SAFARICOM_IP_RANGES.some(prefix =>
@@ -979,10 +992,15 @@ export async function handleMpesaCallback(
     const result = parseCallback(body)
     const supabase = createAdminClient()
 
-    const order = await getOrderByPaymentRef(result.checkoutRequestId)
+    const order = await lookupMpesaOrderForCallback(
+      result.checkoutRequestId,
+      result.success,
+    )
     if (!order) {
       console.warn(
-        "M-Pesa callback: no order found for CheckoutRequestID",
+        result.success
+          ? "[SECURITY][MPESA] Successful callback arrived before CheckoutRequestID was recorded"
+          : "M-Pesa callback: no order found for CheckoutRequestID",
         result.checkoutRequestId,
       )
       return { ResultCode: 0, ResultDesc: "Accepted" }

@@ -8,10 +8,15 @@ const mockRpc = mock(
 
 /** Rows the three bag queries resolve to, keyed by relation. */
 const tableData: Record<string, unknown> = {}
+const recordedQueries: Array<{
+  relation: string
+  calls: Array<{ method: string; args: unknown[] }>
+}> = []
 
 /** A thenable query builder: every chained filter returns itself. */
 function builderFor(relation: string) {
-  const result = { data: tableData[relation] ?? null, error: null }
+  const calls: Array<{ method: string; args: unknown[] }> = []
+  recordedQueries.push({ relation, calls })
   const builder: Record<string, unknown> = {}
   for (const m of [
     "select",
@@ -22,12 +27,24 @@ function builderFor(relation: string) {
     "maybeSingle",
     "limit",
   ]) {
-    builder[m] = mock(() => builder)
+    builder[m] = mock((...args: unknown[]) => {
+      calls.push({ method: m, args })
+      return builder
+    })
   }
   // INTENTIONAL: supabase-js query builders are awaited directly, so the
   // double must be thenable for `queryEffect` to resolve it at all.
   // oxlint-disable-next-line unicorn/no-thenable
-  builder.then = (resolve: (v: unknown) => unknown) => resolve(result)
+  builder.then = (resolve: (v: unknown) => unknown) => {
+    const raw = tableData[relation]
+    const data =
+      typeof raw === "function"
+        ? (raw as (q: Array<{ method: string; args: unknown[] }>) => unknown)(
+            calls,
+          )
+        : (raw ?? null)
+    return resolve({ data, error: null })
+  }
   return builder
 }
 
@@ -161,6 +178,7 @@ describe("getActiveOrder", () => {
 
   beforeEach(() => {
     mockRpc.mockReset()
+    recordedQueries.length = 0
     tableData.payment_attempts = null
     tableData.orders = ORDER
     tableData.vw_storefront_bag_items = []
@@ -181,17 +199,57 @@ describe("getActiveOrder", () => {
     }
   })
 
-  test("reads a settled order with an opaque gateway reference", async () => {
+  test("reads a settled order by settled_attempt_id and an unsettled order by newest attempt", async () => {
+    const settledAttemptId = "019fb7ce-7621-761a-8614-0142bc56607f"
+    tableData.vw_order_items = []
+    tableData.payment_attempts = (
+      calls: Array<{ method: string; args: unknown[] }>,
+    ) => {
+      const idFilter = calls.find(c => c.method === "eq" && c.args[0] === "id")
+      if (idFilter?.args[1] === settledAttemptId) {
+        return { method: "mpesa", gateway_tx_id: "ws_CO_SETTLED" }
+      }
+      return { method: "paypal", gateway_tx_id: "PP_NEWEST" }
+    }
+
     tableData.orders = {
       ...ORDER,
       status: "processing",
-      settled_attempt_id: ORDER_ID,
+      settled_attempt_id: settledAttemptId,
     }
-    tableData.vw_order_items = []
-    tableData.payment_attempts = { method: "mpesa", gateway_tx_id: "ws_CO_123" }
-    expect((await getOrderById(ORDER_ID))?.gateway_transaction_id).toBe(
-      "ws_CO_123",
-    )
+    const settledOrder = await getOrderById(ORDER_ID)
+    expect(settledOrder?.gateway_transaction_id).toBe("ws_CO_SETTLED")
+    const settledAttemptQuery = recordedQueries
+      .filter(q => q.relation === "payment_attempts")
+      .at(-1)
+    expect(settledAttemptQuery?.calls).toContainEqual({
+      method: "eq",
+      args: ["id", settledAttemptId],
+    })
+
+    recordedQueries.length = 0
+    tableData.orders = {
+      ...ORDER,
+      status: "payment_due",
+      settled_attempt_id: null,
+    }
+    const unpaidOrder = await getOrderById(ORDER_ID)
+    expect(unpaidOrder?.gateway_transaction_id).toBe("PP_NEWEST")
+    const unpaidAttemptQuery = recordedQueries
+      .filter(q => q.relation === "payment_attempts")
+      .at(-1)
+    expect(unpaidAttemptQuery?.calls).toContainEqual({
+      method: "eq",
+      args: ["order_id", ORDER_ID],
+    })
+    expect(unpaidAttemptQuery?.calls).toContainEqual({
+      method: "order",
+      args: ["created_at", { ascending: false }],
+    })
+    expect(unpaidAttemptQuery?.calls).toContainEqual({
+      method: "limit",
+      args: [1],
+    })
   })
 
   test("a bag still loads when its sibling groups cannot be read", async () => {

@@ -287,7 +287,7 @@ async function processOutboxRow(
       "fetchOrder" | "sendConfirmation" | "markSent" | "markRetryOrFailed"
     >
   >,
-): Promise<boolean> {
+): Promise<{ ok: boolean; persistenceError?: string }> {
   try {
     if (row.event_type === "payment_receipt") {
       const order = await deps.fetchOrder(row.order_id)
@@ -297,7 +297,7 @@ async function processOutboxRow(
       const { method, receiptNumber } = readReceiptPayload(row.payload)
       await deps.sendConfirmation(order, { method, receiptNumber })
       await deps.markSent(row.id, row.attempts)
-      return true
+      return { ok: true }
     }
 
     if (row.event_type === "late_payment_refund_required") {
@@ -308,7 +308,7 @@ async function processOutboxRow(
         eventType: row.event_type,
       })
       await deps.markSent(row.id, row.attempts)
-      return true
+      return { ok: true }
     }
 
     throw new Error(`Unsupported outbox event_type: ${row.event_type}`)
@@ -322,6 +322,7 @@ async function processOutboxRow(
     const nextAttemptAt = new Date(
       Date.now() + backoffSeconds * 1000,
     ).toISOString()
+    let persistenceError: string | undefined
     try {
       await deps.markRetryOrFailed(
         row.id,
@@ -331,6 +332,8 @@ async function processOutboxRow(
         row.attempts,
       )
     } catch (markErr) {
+      persistenceError =
+        markErr instanceof Error ? markErr.message : String(markErr)
       console.error("[OUTBOX] Failed to record outbox retry/failure", {
         error: markErr,
         context: {
@@ -348,7 +351,7 @@ async function processOutboxRow(
       nextStatus: status,
       error: message,
     })
-    return false
+    return persistenceError ? { ok: false, persistenceError } : { ok: false }
   }
 }
 
@@ -372,10 +375,19 @@ export function drainPaymentOutboxEffect(
       const rows = await claim(limit)
       let sent = 0
       let failed = 0
+      const persistenceErrors: string[] = []
       for (const row of rows) {
-        const ok = await processOutboxRow(row, resolvedDeps)
-        if (ok) sent += 1
+        const result = await processOutboxRow(row, resolvedDeps)
+        if (result.ok) sent += 1
         else failed += 1
+        if (result.persistenceError) {
+          persistenceErrors.push(result.persistenceError)
+        }
+      }
+      if (persistenceErrors.length > 0) {
+        throw new Error(
+          `Outbox retry/failure persistence failed: ${persistenceErrors.join("; ")}`,
+        )
       }
       return { claimed: rows.length, sent, failed }
     },
