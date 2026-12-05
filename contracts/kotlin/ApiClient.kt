@@ -90,7 +90,7 @@ class ApiClient(
   }
 
   suspend fun deleteOrdersItemsId(id: String): DeleteOrdersItemsIdResponse {
-    val response = client.delete("$baseUrl/api/orders/items/${id.encodeURLPathPart()}") {
+    val response = client.delete("$baseUrl/api/orders/items/${id.toString().encodeURLPathPart()}") {
       expectSuccess = false
     }
     if (!response.status.isSuccess()) {
@@ -100,7 +100,7 @@ class ApiClient(
   }
 
   suspend fun postOrdersIdCancel(id: String): PostOrdersIdCancelResponse {
-    val response = client.post("$baseUrl/api/orders/${id.encodeURLPathPart()}/cancel") {
+    val response = client.post("$baseUrl/api/orders/${id.toString().encodeURLPathPart()}/cancel") {
       expectSuccess = false
     }
     if (!response.status.isSuccess()) {
@@ -110,7 +110,7 @@ class ApiClient(
   }
 
   suspend fun patchOrdersIdContact(id: String, body: PatchOrdersIdContactRequest): PatchOrdersIdContactResponse {
-    val response = client.patch("$baseUrl/api/orders/${id.encodeURLPathPart()}/contact") {
+    val response = client.patch("$baseUrl/api/orders/${id.toString().encodeURLPathPart()}/contact") {
       expectSuccess = false
       contentType(ContentType.Application.Json)
       setBody(body)
@@ -122,7 +122,7 @@ class ApiClient(
   }
 
   suspend fun postOrdersIdCoupon(id: String, body: PostOrdersIdCouponRequest): PostOrdersIdCouponResponse {
-    val response = client.post("$baseUrl/api/orders/${id.encodeURLPathPart()}/coupon") {
+    val response = client.post("$baseUrl/api/orders/${id.toString().encodeURLPathPart()}/coupon") {
       expectSuccess = false
       contentType(ContentType.Application.Json)
       setBody(body)
@@ -134,7 +134,7 @@ class ApiClient(
   }
 
   suspend fun postOrdersIdReceiptResend(id: String): PostOrdersIdReceiptResendResponse {
-    val response = client.post("$baseUrl/api/orders/${id.encodeURLPathPart()}/receipt/resend") {
+    val response = client.post("$baseUrl/api/orders/${id.toString().encodeURLPathPart()}/receipt/resend") {
       expectSuccess = false
     }
     if (!response.status.isSuccess()) {
@@ -144,7 +144,7 @@ class ApiClient(
   }
 
   suspend fun patchOrdersIdShipping(id: String, body: PatchOrdersIdShippingRequest): PatchOrdersIdShippingResponse {
-    val response = client.patch("$baseUrl/api/orders/${id.encodeURLPathPart()}/shipping") {
+    val response = client.patch("$baseUrl/api/orders/${id.toString().encodeURLPathPart()}/shipping") {
       expectSuccess = false
       contentType(ContentType.Application.Json)
       setBody(body)
@@ -156,7 +156,7 @@ class ApiClient(
   }
 
   suspend fun postOrdersIdSubmit(id: String): PostOrdersIdSubmitResponse {
-    val response = client.post("$baseUrl/api/orders/${id.encodeURLPathPart()}/submit") {
+    val response = client.post("$baseUrl/api/orders/${id.toString().encodeURLPathPart()}/submit") {
       expectSuccess = false
     }
     if (!response.status.isSuccess()) {
