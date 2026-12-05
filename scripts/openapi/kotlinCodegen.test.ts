@@ -1,6 +1,4 @@
 import { describe, expect, test } from "bun:test"
-import { readFileSync } from "node:fs"
-import { join } from "node:path"
 import {
   buildOperationName,
   generateKotlinArtifacts,
@@ -20,10 +18,10 @@ describe("buildOperationName", () => {
 })
 
 describe("generateKotlinArtifacts", () => {
-  test("generates deterministic @Serializable DTOs and Ktor client from contracts/openapi.json", () => {
-    const doc = JSON.parse(
-      readFileSync(join(process.cwd(), "contracts", "openapi.json"), "utf8"),
-    ) as OpenApiDoc
+  test("generates deterministic @Serializable DTOs and Ktor client from contracts/openapi.json", async () => {
+    const doc = (await Bun.file(
+      `${import.meta.dir}/../../contracts/openapi.json`,
+    ).json()) as OpenApiDoc
 
     const first = generateKotlinArtifacts(doc)
     const second = generateKotlinArtifacts(doc)
@@ -37,6 +35,7 @@ describe("generateKotlinArtifacts", () => {
     )
     expect(first.clientSource).toContain("suspend fun postOrdersIdCancel(")
   })
+
   test("guards all responses and keeps required nullable DTO fields explicit", () => {
     const { dtoSource, clientSource } = generateKotlinArtifacts({
       paths: {
