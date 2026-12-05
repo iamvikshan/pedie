@@ -1,8 +1,6 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
-import { join } from "node:path"
-
 type JsonSchema = {
   type?: string | string[]
+  nullable?: boolean
   properties?: Record<string, JsonSchema>
   required?: string[]
   items?: JsonSchema
@@ -22,6 +20,7 @@ type OpenApiParam = {
 type OpenApiOp = {
   parameters?: OpenApiParam[]
   requestBody?: {
+    required?: boolean
     content?: {
       "application/json"?: { schema?: JsonSchema }
     }
@@ -125,7 +124,7 @@ function resolveSchemaType(
   }
 
   const rawType = Array.isArray(schema.type) ? schema.type : [schema.type]
-  const nullable = rawType.includes("null")
+  const nullable = rawType.includes("null") || schema.nullable === true
   const primaryType = rawType.find(t => t !== "null")
 
   if (primaryType && PRIMITIVE_KOTLIN_TYPES[primaryType]) {
@@ -203,6 +202,21 @@ function getSuccessResponseSchema(op: OpenApiOp): JsonSchema | undefined {
     : undefined
 }
 
+function appendRequestBodyBlock(
+  blockLines: string[],
+  isRequired: boolean,
+): void {
+  if (isRequired) {
+    blockLines.push("      contentType(ContentType.Application.Json)")
+    blockLines.push("      setBody(body)")
+    return
+  }
+  blockLines.push("      if (body != null) {")
+  blockLines.push("        contentType(ContentType.Application.Json)")
+  blockLines.push("        setBody(body)")
+  blockLines.push("      }")
+}
+
 function buildClientMethod(
   method: string,
   path: string,
@@ -224,14 +238,18 @@ function buildClientMethod(
   })
 
   const reqSchema = op.requestBody?.content?.["application/json"]?.schema
-  const hasBody = reqSchema !== undefined
+  const bodyRequired = op.requestBody?.required === true
   if (reqSchema) {
     const reqType = resolveSchemaType(
       reqSchema,
       `${opPascal}Request`,
       emittedClasses,
     )
-    fnArgs.push(`body: ${reqType.kotlinType}`)
+    fnArgs.push(
+      bodyRequired
+        ? `body: ${reqType.kotlinType}`
+        : `body: ${reqType.kotlinType}? = null`,
+    )
   }
 
   const resSchema = getSuccessResponseSchema(op)
@@ -241,7 +259,7 @@ function buildClientMethod(
     : "Unit"
 
   const ktPath = path.replaceAll(/\{([^}]+)\}/g, (_, p: string) => {
-    return `\${${toCamelCase(p)}}`
+    return `\${${toCamelCase(p)}.encodeURLPathPart()}`
   })
 
   const blockLines = params
@@ -253,9 +271,8 @@ function buildClientMethod(
         : `      parameter("${qp.name}", ${varName})`
     })
 
-  if (hasBody) {
-    blockLines.push("      contentType(ContentType.Application.Json)")
-    blockLines.push("      setBody(body)")
+  if (reqSchema) {
+    appendRequestBodyBlock(blockLines, bodyRequired)
   }
 
   const httpCall = `client.${method}("$baseUrl${ktPath}")`
@@ -267,7 +284,7 @@ function buildClientMethod(
 ${blockLines.join("\n")}
     }
     if (!response.status.isSuccess()) {
-      throw ResponseException(response, response.bodyAsText())
+      throwForStatus(response, response.bodyAsText())
     }${returnBody}
   }`
 }
@@ -309,12 +326,17 @@ export function generateKotlinArtifacts(doc: OpenApiDoc): {
     "",
     "import io.ktor.client.HttpClient",
     "import io.ktor.client.call.body",
+    "import io.ktor.client.plugins.ClientRequestException",
+    "import io.ktor.client.plugins.RedirectResponseException",
     "import io.ktor.client.plugins.ResponseException",
+    "import io.ktor.client.plugins.ServerResponseException",
     "import io.ktor.client.plugins.expectSuccess",
     "import io.ktor.client.request.*",
+    "import io.ktor.client.statement.HttpResponse",
     "import io.ktor.client.statement.bodyAsText",
     "import io.ktor.http.ContentType",
     "import io.ktor.http.contentType",
+    "import io.ktor.http.encodeURLPathPart",
     "import io.ktor.http.isSuccess",
     "import ke.co.pedie.api.dto.*",
     "import kotlinx.serialization.json.JsonElement",
@@ -324,26 +346,32 @@ export function generateKotlinArtifacts(doc: OpenApiDoc): {
     "  private val client: HttpClient,",
     '  private val baseUrl: String = "",',
     ") {",
+    "  private fun throwForStatus(response: HttpResponse, bodyText: String): Nothing =",
+    "    when (response.status.value) {",
+    "      in 300..399 -> throw RedirectResponseException(response, bodyText)",
+    "      in 400..499 -> throw ClientRequestException(response, bodyText)",
+    "      in 500..599 -> throw ServerResponseException(response, bodyText)",
+    "      else -> throw ResponseException(response, bodyText)",
+    "    }",
+    "",
   ].join("\n")
 
   const clientSource = `${clientHeader}\n${clientMethods.join("\n\n")}\n}\n`
   return { dtoSource, clientSource }
 }
 
-function main() {
-  const specPath =
-    process.argv[2] ?? join(process.cwd(), "contracts", "openapi.json")
-  const outDir = process.argv[3] ?? join(process.cwd(), "contracts", "kotlin")
+async function main() {
+  const specPath = process.argv[2] ?? `${process.cwd()}/contracts/openapi.json`
+  const outDir = process.argv[3] ?? `${process.cwd()}/contracts/kotlin`
 
-  const doc = JSON.parse(readFileSync(specPath, "utf8")) as OpenApiDoc
+  const doc = (await Bun.file(specPath).json()) as OpenApiDoc
   const { dtoSource, clientSource } = generateKotlinArtifacts(doc)
 
-  mkdirSync(outDir, { recursive: true })
-  writeFileSync(join(outDir, "PedieDto.kt"), dtoSource, "utf8")
-  writeFileSync(join(outDir, "PedieApiClient.kt"), clientSource, "utf8")
+  await Bun.write(`${outDir}/PedieDto.kt`, dtoSource)
+  await Bun.write(`${outDir}/PedieApiClient.kt`, clientSource)
   console.info(`Generated Kotlin DTOs & Ktor client → ${outDir}`)
 }
 
 if (import.meta.main) {
-  main()
+  await main()
 }

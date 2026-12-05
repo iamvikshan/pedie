@@ -3,12 +3,17 @@ package ke.co.pedie.api.client
 
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.plugins.ClientRequestException
+import io.ktor.client.plugins.RedirectResponseException
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.ServerResponseException
 import io.ktor.client.plugins.expectSuccess
 import io.ktor.client.request.*
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import io.ktor.http.encodeURLPathPart
 import io.ktor.http.isSuccess
 import ke.co.pedie.api.dto.*
 import kotlinx.serialization.json.JsonElement
@@ -18,12 +23,20 @@ class PedieApiClient(
   private val client: HttpClient,
   private val baseUrl: String = "",
 ) {
+  private fun throwForStatus(response: HttpResponse, bodyText: String): Nothing =
+    when (response.status.value) {
+      in 300..399 -> throw RedirectResponseException(response, bodyText)
+      in 400..499 -> throw ClientRequestException(response, bodyText)
+      in 500..599 -> throw ServerResponseException(response, bodyText)
+      else -> throw ResponseException(response, bodyText)
+    }
+
   suspend fun getHealth(): GetHealthResponse {
     val response = client.get("$baseUrl/api/health") {
       expectSuccess = false
     }
     if (!response.status.isSuccess()) {
-      throw ResponseException(response, response.bodyAsText())
+      throwForStatus(response, response.bodyAsText())
     }
     return response.body()
   }
@@ -35,19 +48,21 @@ class PedieApiClient(
       setBody(body)
     }
     if (!response.status.isSuccess()) {
-      throw ResponseException(response, response.bodyAsText())
+      throwForStatus(response, response.bodyAsText())
     }
     return response.body()
   }
 
-  suspend fun postOpsOutboxDrain(body: PostOpsOutboxDrainRequest): PostOpsOutboxDrainResponse {
+  suspend fun postOpsOutboxDrain(body: PostOpsOutboxDrainRequest? = null): PostOpsOutboxDrainResponse {
     val response = client.post("$baseUrl/api/ops/outbox/drain") {
       expectSuccess = false
-      contentType(ContentType.Application.Json)
-      setBody(body)
+      if (body != null) {
+        contentType(ContentType.Application.Json)
+        setBody(body)
+      }
     }
     if (!response.status.isSuccess()) {
-      throw ResponseException(response, response.bodyAsText())
+      throwForStatus(response, response.bodyAsText())
     }
     return response.body()
   }
@@ -57,7 +72,7 @@ class PedieApiClient(
       expectSuccess = false
     }
     if (!response.status.isSuccess()) {
-      throw ResponseException(response, response.bodyAsText())
+      throwForStatus(response, response.bodyAsText())
     }
     return response.body()
   }
@@ -69,83 +84,83 @@ class PedieApiClient(
       setBody(body)
     }
     if (!response.status.isSuccess()) {
-      throw ResponseException(response, response.bodyAsText())
+      throwForStatus(response, response.bodyAsText())
     }
     return response.body()
   }
 
   suspend fun deleteOrdersItemsId(id: String): DeleteOrdersItemsIdResponse {
-    val response = client.delete("$baseUrl/api/orders/items/${id}") {
+    val response = client.delete("$baseUrl/api/orders/items/${id.encodeURLPathPart()}") {
       expectSuccess = false
     }
     if (!response.status.isSuccess()) {
-      throw ResponseException(response, response.bodyAsText())
+      throwForStatus(response, response.bodyAsText())
     }
     return response.body()
   }
 
   suspend fun postOrdersIdCancel(id: String): PostOrdersIdCancelResponse {
-    val response = client.post("$baseUrl/api/orders/${id}/cancel") {
+    val response = client.post("$baseUrl/api/orders/${id.encodeURLPathPart()}/cancel") {
       expectSuccess = false
     }
     if (!response.status.isSuccess()) {
-      throw ResponseException(response, response.bodyAsText())
+      throwForStatus(response, response.bodyAsText())
     }
     return response.body()
   }
 
   suspend fun patchOrdersIdContact(id: String, body: PatchOrdersIdContactRequest): PatchOrdersIdContactResponse {
-    val response = client.patch("$baseUrl/api/orders/${id}/contact") {
+    val response = client.patch("$baseUrl/api/orders/${id.encodeURLPathPart()}/contact") {
       expectSuccess = false
       contentType(ContentType.Application.Json)
       setBody(body)
     }
     if (!response.status.isSuccess()) {
-      throw ResponseException(response, response.bodyAsText())
+      throwForStatus(response, response.bodyAsText())
     }
     return response.body()
   }
 
   suspend fun postOrdersIdCoupon(id: String, body: PostOrdersIdCouponRequest): PostOrdersIdCouponResponse {
-    val response = client.post("$baseUrl/api/orders/${id}/coupon") {
+    val response = client.post("$baseUrl/api/orders/${id.encodeURLPathPart()}/coupon") {
       expectSuccess = false
       contentType(ContentType.Application.Json)
       setBody(body)
     }
     if (!response.status.isSuccess()) {
-      throw ResponseException(response, response.bodyAsText())
+      throwForStatus(response, response.bodyAsText())
     }
     return response.body()
   }
 
   suspend fun postOrdersIdReceiptResend(id: String): PostOrdersIdReceiptResendResponse {
-    val response = client.post("$baseUrl/api/orders/${id}/receipt/resend") {
+    val response = client.post("$baseUrl/api/orders/${id.encodeURLPathPart()}/receipt/resend") {
       expectSuccess = false
     }
     if (!response.status.isSuccess()) {
-      throw ResponseException(response, response.bodyAsText())
+      throwForStatus(response, response.bodyAsText())
     }
     return response.body()
   }
 
   suspend fun patchOrdersIdShipping(id: String, body: PatchOrdersIdShippingRequest): PatchOrdersIdShippingResponse {
-    val response = client.patch("$baseUrl/api/orders/${id}/shipping") {
+    val response = client.patch("$baseUrl/api/orders/${id.encodeURLPathPart()}/shipping") {
       expectSuccess = false
       contentType(ContentType.Application.Json)
       setBody(body)
     }
     if (!response.status.isSuccess()) {
-      throw ResponseException(response, response.bodyAsText())
+      throwForStatus(response, response.bodyAsText())
     }
     return response.body()
   }
 
   suspend fun postOrdersIdSubmit(id: String): PostOrdersIdSubmitResponse {
-    val response = client.post("$baseUrl/api/orders/${id}/submit") {
+    val response = client.post("$baseUrl/api/orders/${id.encodeURLPathPart()}/submit") {
       expectSuccess = false
     }
     if (!response.status.isSuccess()) {
-      throw ResponseException(response, response.bodyAsText())
+      throwForStatus(response, response.bodyAsText())
     }
     return response.body()
   }
@@ -156,7 +171,7 @@ class PedieApiClient(
       parameter("checkoutRequestId", checkoutRequestId)
     }
     if (!response.status.isSuccess()) {
-      throw ResponseException(response, response.bodyAsText())
+      throwForStatus(response, response.bodyAsText())
     }
     return response.body()
   }
@@ -168,7 +183,7 @@ class PedieApiClient(
       setBody(body)
     }
     if (!response.status.isSuccess()) {
-      throw ResponseException(response, response.bodyAsText())
+      throwForStatus(response, response.bodyAsText())
     }
     return response.body()
   }
@@ -180,7 +195,7 @@ class PedieApiClient(
       setBody(body)
     }
     if (!response.status.isSuccess()) {
-      throw ResponseException(response, response.bodyAsText())
+      throwForStatus(response, response.bodyAsText())
     }
     return response.body()
   }
@@ -192,7 +207,7 @@ class PedieApiClient(
       setBody(body)
     }
     if (!response.status.isSuccess()) {
-      throw ResponseException(response, response.bodyAsText())
+      throwForStatus(response, response.bodyAsText())
     }
     return response.body()
   }
@@ -204,7 +219,7 @@ class PedieApiClient(
       setBody(body)
     }
     if (!response.status.isSuccess()) {
-      throw ResponseException(response, response.bodyAsText())
+      throwForStatus(response, response.bodyAsText())
     }
     return response.body()
   }
@@ -215,7 +230,7 @@ class PedieApiClient(
       if (q != null) parameter("q", q)
     }
     if (!response.status.isSuccess()) {
-      throw ResponseException(response, response.bodyAsText())
+      throwForStatus(response, response.bodyAsText())
     }
     return response.body()
   }
@@ -227,7 +242,7 @@ class PedieApiClient(
       setBody(body)
     }
     if (!response.status.isSuccess()) {
-      throw ResponseException(response, response.bodyAsText())
+      throwForStatus(response, response.bodyAsText())
     }
     return response.body()
   }

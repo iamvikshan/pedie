@@ -33,21 +33,29 @@ describe("generateKotlinArtifacts", () => {
     expect(first.clientSource).toContain(
       "suspend fun getHealth(): GetHealthResponse",
     )
-    expect(first.clientSource).toContain("suspend fun postOrdersIdCancel(")
+    expect(first.clientSource).toContain(
+      "suspend fun postOrdersIdCancel(id: String)",
+    )
+    expect(first.clientSource).toContain("${id.encodeURLPathPart()}")
+    expect(first.clientSource).toContain(
+      "suspend fun postOpsOutboxDrain(body: PostOpsOutboxDrainRequest? = null)",
+    )
   })
 
-  test("guards all responses and keeps required nullable DTO fields explicit", () => {
+  test("guards all responses, handles nullable: true, and keeps required nullable DTO fields explicit", () => {
     const { dtoSource, clientSource } = generateKotlinArtifacts({
       paths: {
-        "/typed": {
+        "/typed/{itemId}": {
           post: {
+            parameters: [{ name: "itemId", in: "path", required: true }],
             requestBody: {
+              required: true,
               content: {
                 "application/json": {
                   schema: {
                     type: "object",
                     properties: {
-                      requiredCode: { type: ["string", "null"] },
+                      requiredCode: { type: "string", nullable: true },
                       optionalCode: { type: "string" },
                     },
                     required: ["requiredCode"],
@@ -67,13 +75,17 @@ describe("generateKotlinArtifacts", () => {
     })
     expect(dtoSource).toContain("val requiredCode: String?,")
     expect(dtoSource).toContain("val optionalCode: String? = null,")
+    expect(clientSource).toContain(
+      "in 400..499 -> throw ClientRequestException",
+    )
+    expect(clientSource).toContain("${itemId.encodeURLPathPart()}")
     const methods = clientSource.split("  suspend fun ").slice(1)
     expect(methods).toHaveLength(2)
     for (const method of methods) {
       expect(method).toContain("expectSuccess = false")
       expect(method).toContain("if (!response.status.isSuccess())")
       expect(method).toContain(
-        "throw ResponseException(response, response.bodyAsText())",
+        "throwForStatus(response, response.bodyAsText())",
       )
     }
     const [emptyMethod, typedMethod] = methods
@@ -81,7 +93,7 @@ describe("generateKotlinArtifacts", () => {
       throw new Error("Expected two generated methods")
     expect(emptyMethod).not.toContain("return response.body()")
     expect(typedMethod).toMatch(
-      /throw ResponseException[\s\S]*return response\.body\(\)/,
+      /throwForStatus\(response, response\.bodyAsText\(\)\)[\s\S]*return response\.body\(\)/,
     )
   })
 })
