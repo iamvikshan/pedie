@@ -1,8 +1,144 @@
 import { describe, expect, test } from "bun:test"
-import { resendPaymentReceiptEffect } from "./notifications"
+import { Effect } from "@lib/effect"
+import type { PublicPaymentOutboxRow } from "@schemas/supazod"
+import {
+  drainPaymentOutboxEffect,
+  resendPaymentReceiptEffect,
+} from "./notifications"
+
+function makeOutboxRow(
+  overrides: Partial<PublicPaymentOutboxRow> = {},
+): PublicPaymentOutboxRow {
+  return {
+    id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    order_id: "11111111-1111-4111-8111-111111111111",
+    attempt_id: "22222222-2222-4222-8222-222222222222",
+    event_type: "payment_receipt",
+    payload: {
+      method: "mpesa",
+      receipt_number: "MPESA-123",
+      gateway_tx_id: "ws_CO_123",
+    },
+    status: "processing",
+    attempts: 1,
+    next_attempt_at: "2026-12-04T00:00:00.000Z",
+    last_error: null,
+    created_at: "2026-12-04T00:00:00.000Z",
+    processed_at: null,
+    ...overrides,
+  }
+}
 
 describe("notifications service", () => {
   test("exports resendPaymentReceiptEffect", () => {
     expect(typeof resendPaymentReceiptEffect).toBe("function")
+  })
+})
+
+describe("drainPaymentOutboxEffect", () => {
+  test("dispatches payment_receipt confirmation and marks row sent", async () => {
+    const sentIds: string[] = []
+    const confirmed: Array<{
+      orderId: string
+      method: string
+      receiptNumber: string
+    }> = []
+
+    const res = await Effect.runPromise(
+      drainPaymentOutboxEffect(10, {
+        claimOutbox: () => Promise.resolve([makeOutboxRow()]),
+        fetchOrder: id =>
+          Promise.resolve({
+            id,
+            user_id: null,
+            contact_email: "buyer@example.com",
+            amount_due_now: 4500,
+          }),
+        sendConfirmation: (order, meta) => {
+          confirmed.push({
+            orderId: order.id,
+            method: meta.method,
+            receiptNumber: meta.receiptNumber,
+          })
+          return Promise.resolve()
+        },
+        markSent: id => {
+          sentIds.push(id)
+          return Promise.resolve()
+        },
+      }),
+    )
+
+    expect(res).toEqual({ claimed: 1, sent: 1, failed: 0 })
+    expect(confirmed).toEqual([
+      {
+        orderId: "11111111-1111-4111-8111-111111111111",
+        method: "mpesa",
+        receiptNumber: "MPESA-123",
+      },
+    ])
+    expect(sentIds).toEqual(["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"])
+  })
+
+  test("marks late_payment_refund_required as sent without sending customer receipt", async () => {
+    const sentIds: string[] = []
+    let emailCalled = false
+
+    const res = await Effect.runPromise(
+      drainPaymentOutboxEffect(10, {
+        claimOutbox: () =>
+          Promise.resolve([
+            makeOutboxRow({ event_type: "late_payment_refund_required" }),
+          ]),
+        sendConfirmation: () => {
+          emailCalled = true
+          return Promise.resolve()
+        },
+        markSent: id => {
+          sentIds.push(id)
+          return Promise.resolve()
+        },
+      }),
+    )
+
+    expect(res).toEqual({ claimed: 1, sent: 1, failed: 0 })
+    expect(emailCalled).toBe(false)
+    expect(sentIds).toEqual(["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"])
+  })
+
+  test("schedules exponential backoff retry on transient failure and marks failed at max attempts", async () => {
+    const retries: Array<{
+      id: string
+      status: "pending" | "failed"
+      lastError: string
+    }> = []
+
+    const res = await Effect.runPromise(
+      drainPaymentOutboxEffect(10, {
+        claimOutbox: () =>
+          Promise.resolve([
+            makeOutboxRow({ id: "row-retry", attempts: 2 }),
+            makeOutboxRow({ id: "row-dead", attempts: 5 }),
+          ]),
+        fetchOrder: id =>
+          Promise.resolve({
+            id,
+            user_id: null,
+            contact_email: "buyer@example.com",
+            amount_due_now: 4500,
+          }),
+        sendConfirmation: () => Promise.reject(new Error("Resend timeout")),
+        markRetryOrFailed: (id, status, _nextAttemptAt, lastError) => {
+          retries.push({ id, status, lastError })
+          return Promise.resolve()
+        },
+      }),
+    )
+
+    expect(res).toEqual({ claimed: 2, sent: 0, failed: 2 })
+    expect(retries).toEqual([
+      { id: "row-retry", status: "pending", lastError: "Resend timeout" },
+      { id: "row-dead", status: "failed", lastError: "Resend timeout" },
+    ])
   })
 })

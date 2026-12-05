@@ -4,15 +4,40 @@ import {
   GatewayError,
   NotFoundError,
   RateLimitError,
+  rpcEffect,
   SupabaseQueryError,
   UnauthorizedError,
 } from "@lib/effect"
 import { sendOrderPaymentConfirmation } from "@lib/email/payment-confirmation"
 import { createAdminClient } from "@lib/supabase/admin"
+import {
+  publicPaymentMethodSchema,
+  type PublicOrdersRow,
+  type PublicPaymentOutboxRow,
+} from "@schemas/supazod"
 import { ownsOrder, resolveOrderCaller } from "./orders"
 
 const RESEND_COOLDOWN_MS = 60_000
 const MAX_CUSTOMER_RESENDS = 3
+const MAX_OUTBOX_ATTEMPTS = 5
+
+type OutboxOrderSummary = Pick<
+  PublicOrdersRow,
+  "id" | "user_id" | "contact_email" | "amount_due_now"
+>
+
+export type DrainOutboxDeps = {
+  claimOutbox?: (limit: number) => Promise<PublicPaymentOutboxRow[]>
+  fetchOrder?: (orderId: string) => Promise<OutboxOrderSummary | null>
+  sendConfirmation?: typeof sendOrderPaymentConfirmation
+  markSent?: (id: string) => Promise<void>
+  markRetryOrFailed?: (
+    id: string,
+    status: "pending" | "failed",
+    nextAttemptAt: string,
+    lastError: string,
+  ) => Promise<void>
+}
 
 function fetchOrderForReceipt(orderId: string) {
   const admin = createAdminClient()
@@ -165,5 +190,167 @@ export function resendPaymentReceiptEffect(
     })
 
     return { success: true as const }
+  })
+}
+
+async function claimOutboxRows(
+  limit: number,
+): Promise<PublicPaymentOutboxRow[]> {
+  return Effect.runPromise(
+    rpcEffect(async () => {
+      const { data, error } = await createAdminClient().rpc(
+        "claim_payment_outbox",
+        { p_limit: limit },
+      )
+      if (error) throw error
+      return data
+    }, "claim_payment_outbox"),
+  )
+}
+
+async function fetchOutboxOrder(
+  orderId: string,
+): Promise<OutboxOrderSummary | null> {
+  const { data, error } = await createAdminClient()
+    .from("orders")
+    .select("id, user_id, contact_email, amount_due_now")
+    .eq("id", orderId)
+    .maybeSingle()
+  if (error) throw error
+  return data
+}
+
+async function markOutboxSent(id: string): Promise<void> {
+  const { error } = await createAdminClient()
+    .from("payment_outbox")
+    .update({
+      status: "sent",
+      processed_at: new Date().toISOString(),
+      last_error: null,
+    })
+    .eq("id", id)
+  if (error) throw error
+}
+
+async function markOutboxRetryOrFailed(
+  id: string,
+  status: "pending" | "failed",
+  nextAttemptAt: string,
+  lastError: string,
+): Promise<void> {
+  const { error } = await createAdminClient()
+    .from("payment_outbox")
+    .update({
+      status,
+      next_attempt_at: nextAttemptAt,
+      last_error: lastError,
+    })
+    .eq("id", id)
+  if (error) throw error
+}
+
+function readReceiptPayload(payload: PublicPaymentOutboxRow["payload"]) {
+  const record =
+    payload && typeof payload === "object" && !Array.isArray(payload)
+      ? payload
+      : {}
+  const parsedMethod = publicPaymentMethodSchema.safeParse(record.method)
+  const receiptRaw = record.receipt_number ?? record.gateway_tx_id
+  const receiptNumber =
+    typeof receiptRaw === "string" && receiptRaw.length > 0 ? receiptRaw : "N/A"
+  return {
+    method: parsedMethod.success ? parsedMethod.data : ("mpesa" as const),
+    receiptNumber,
+  }
+}
+
+async function processOutboxRow(
+  row: PublicPaymentOutboxRow,
+  deps: Required<
+    Pick<
+      DrainOutboxDeps,
+      "fetchOrder" | "sendConfirmation" | "markSent" | "markRetryOrFailed"
+    >
+  >,
+): Promise<boolean> {
+  try {
+    if (row.event_type === "payment_receipt") {
+      const order = await deps.fetchOrder(row.order_id)
+      if (!order) {
+        throw new Error(`Order ${row.order_id} not found for outbox receipt`)
+      }
+      const { method, receiptNumber } = readReceiptPayload(row.payload)
+      await deps.sendConfirmation(order, { method, receiptNumber })
+      await deps.markSent(row.id)
+      return true
+    }
+
+    if (row.event_type === "late_payment_refund_required") {
+      console.error("[SECURITY][OUTBOX] Late payment quarantined for refund", {
+        outboxId: row.id,
+        orderId: row.order_id,
+        attemptId: row.attempt_id,
+        payload: row.payload,
+      })
+      await deps.markSent(row.id)
+      return true
+    }
+
+    throw new Error(`Unsupported outbox event_type: ${row.event_type}`)
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    const status = row.attempts >= MAX_OUTBOX_ATTEMPTS ? "failed" : "pending"
+    const backoffSeconds = Math.min(
+      3600,
+      30 * 2 ** Math.max(0, row.attempts - 1),
+    )
+    const nextAttemptAt = new Date(
+      Date.now() + backoffSeconds * 1000,
+    ).toISOString()
+    await deps.markRetryOrFailed(row.id, status, nextAttemptAt, message)
+    console.error("[OUTBOX] Failed to process payment_outbox job", {
+      outboxId: row.id,
+      orderId: row.order_id,
+      attempts: row.attempts,
+      nextStatus: status,
+      error: message,
+    })
+    return false
+  }
+}
+
+export function drainPaymentOutboxEffect(
+  limit = 10,
+  deps: DrainOutboxDeps = {},
+): Effect.Effect<
+  { claimed: number; sent: number; failed: number },
+  SupabaseQueryError
+> {
+  const claim = deps.claimOutbox ?? claimOutboxRows
+  const resolvedDeps = {
+    fetchOrder: deps.fetchOrder ?? fetchOutboxOrder,
+    sendConfirmation: deps.sendConfirmation ?? sendOrderPaymentConfirmation,
+    markSent: deps.markSent ?? markOutboxSent,
+    markRetryOrFailed: deps.markRetryOrFailed ?? markOutboxRetryOrFailed,
+  }
+
+  return Effect.tryPromise({
+    try: async () => {
+      const rows = await claim(limit)
+      let sent = 0
+      let failed = 0
+      for (const row of rows) {
+        const ok = await processOutboxRow(row, resolvedDeps)
+        if (ok) sent += 1
+        else failed += 1
+      }
+      return { claimed: rows.length, sent, failed }
+    },
+    catch: err =>
+      new SupabaseQueryError({
+        table: "payment_outbox",
+        code: "OUTBOX_DRAIN",
+        message: err instanceof Error ? err.message : String(err),
+      }),
   })
 }

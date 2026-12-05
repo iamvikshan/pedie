@@ -14,10 +14,13 @@ import {
   newsletterMutationResultSchema,
   newsletterRequestSchema,
   newsletterResponseSchema,
+  outboxDrainRequestSchema,
+  outboxDrainResponseSchema,
   revalidateRequestSchema,
   revalidateResponseSchema,
 } from "@schemas/api"
 import { runEffectOrThrow, validationDefaultHook } from "../effectHttp"
+import { drainPaymentOutboxEffect } from "../services/notifications"
 
 const newsletterRateLimiter = createRateLimiter("newsletter", {
   requests: 10,
@@ -91,6 +94,24 @@ const revalidateRoute = createRoute({
     200: {
       description: "Cache revalidated",
       content: { "application/json": { schema: revalidateResponseSchema } },
+    },
+    ...apiErrorResponses,
+  },
+})
+
+const outboxDrainRoute = createRoute({
+  method: "post",
+  path: "/ops/outbox/drain",
+  request: {
+    body: {
+      content: { "application/json": { schema: outboxDrainRequestSchema } },
+      required: false,
+    },
+  },
+  responses: {
+    200: {
+      description: "Drained due payment outbox jobs",
+      content: { "application/json": { schema: outboxDrainResponseSchema } },
     },
     ...apiErrorResponses,
   },
@@ -176,6 +197,35 @@ export function createOpsRoutes() {
           return { revalidated: true, path }
         }
         return { revalidated: false }
+      })
+
+      return c.json(await runEffectOrThrow(program, c.req.path), 200)
+    })
+    .openapi(outboxDrainRoute, async c => {
+      const expected =
+        process.env.OUTBOX_DRAIN_SECRET ?? process.env.CRON_SECRET
+      const authHeader = c.req.header("authorization")
+      const bearer = authHeader?.startsWith("Bearer ")
+        ? authHeader.slice(7).trim()
+        : undefined
+      const provided = c.req.header("x-outbox-secret") ?? bearer
+      const parsedBody = c.req.valid("json")
+      const limit = parsedBody.limit ?? 10
+
+      const program = Effect.gen(function* () {
+        if (!expected) {
+          return yield* Effect.fail(
+            new ServiceUnavailableError({
+              message: "Outbox drain secret not configured",
+            }),
+          )
+        }
+        if (provided !== expected) {
+          return yield* Effect.fail(
+            new UnauthorizedError({ message: "Invalid secret" }),
+          )
+        }
+        return yield* drainPaymentOutboxEffect(limit)
       })
 
       return c.json(await runEffectOrThrow(program, c.req.path), 200)

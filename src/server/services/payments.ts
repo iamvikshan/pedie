@@ -14,7 +14,6 @@ import {
   SupabaseQueryError,
   UnauthorizedError,
 } from "@lib/effect"
-import { sendOrderPaymentConfirmation } from "@lib/email/payment-confirmation"
 import {
   initiateSTKPush,
   parseCallback,
@@ -37,7 +36,6 @@ import {
   type PublicPaymentAttemptsRow,
   type z,
 } from "@schemas/supazod"
-import { after } from "next/server"
 import {
   getOrderCallerKey,
   ownsOrder,
@@ -259,13 +257,6 @@ async function processCapture(
     })
     return { ok: false, error: "capture_persistence_failed" }
   }
-
-  after(() =>
-    sendOrderPaymentConfirmation(order, {
-      method: "paypal",
-      receiptNumber: captureId ?? "N/A",
-    }),
-  )
 
   return { ok: true, captureId, status: result.status }
 }
@@ -928,13 +919,6 @@ export async function handleMpesaCallback(
         })
         return { ResultCode: 0, ResultDesc: "Accepted" }
       }
-
-      after(() =>
-        sendOrderPaymentConfirmation(order, {
-          method: "mpesa",
-          receiptNumber: result.mpesaReceiptNumber ?? "N/A",
-        }),
-      )
     } else {
       console.warn("M-Pesa payment failed:", result.resultDesc)
     }
