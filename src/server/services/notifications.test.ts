@@ -160,4 +160,47 @@ describe("drainPaymentOutboxEffect", () => {
       Date.now = originalNow
     }
   })
+
+  test("preserves batch isolation and surfaces SupabaseQueryError when markRetryOrFailed throws", async () => {
+    const sentIds: string[] = []
+
+    const error = await Effect.runPromise(
+      Effect.flip(
+        drainPaymentOutboxEffect(10, {
+          claimOutbox: () =>
+            Promise.resolve([
+              makeOutboxRow({ id: "row-fail-mark", attempts: 1 }),
+              makeOutboxRow({ id: "row-ok-after", attempts: 1 }),
+            ]),
+          fetchOrder: id =>
+            Promise.resolve({
+              id,
+              user_id: null,
+              contact_email: "buyer@example.com",
+              amount_due_now: 4500,
+            }),
+          sendConfirmation: (() => {
+            let count = 0
+            return () => {
+              count += 1
+              if (count === 1) {
+                return Promise.reject(new Error("Resend down"))
+              }
+              return Promise.resolve()
+            }
+          })(),
+          markRetryOrFailed: () =>
+            Promise.reject(new Error("outbox update failed")),
+          markSent: id => {
+            sentIds.push(id)
+            return Promise.resolve()
+          },
+        }),
+      ),
+    )
+
+    expect(error._tag).toBe("SupabaseQueryError")
+    expect(error.message).toContain("outbox update failed")
+    expect(sentIds).toEqual(["row-ok-after"])
+  })
 })

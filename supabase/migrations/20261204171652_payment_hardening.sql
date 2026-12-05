@@ -364,7 +364,7 @@ BEGIN
         RAISE EXCEPTION 'Order % is not in payment_due state', p_order_id USING ERRCODE = '22023';
     END IF;
 
-    IF v_expires_at IS NOT NULL AND v_expires_at <= now() THEN
+    IF v_expires_at IS NOT NULL AND v_expires_at <= clock_timestamp() THEN
         RAISE LOG 'init_payment_attempt rejected: order=%, expires_at=%, reason=order_expired', p_order_id, v_expires_at;
         RAISE EXCEPTION 'Order % payment window has expired', p_order_id USING ERRCODE = '22023';
     END IF;
@@ -574,7 +574,7 @@ BEGIN
 
     IF v_order.status = 'payment_due'::public.order_status
        AND v_order.settled_attempt_id IS NULL
-       AND (v_order.expires_at IS NULL OR v_order.expires_at > now())
+       AND (v_order.expires_at IS NULL OR v_order.expires_at > clock_timestamp())
        AND v_items_available THEN
         UPDATE public.payment_attempts
         SET status = 'succeeded'::public.payment_attempt_status,
