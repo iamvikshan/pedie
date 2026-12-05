@@ -31,6 +31,10 @@ function builderFor(relation: string) {
   return builder
 }
 
+let adminMock: { from: (relation: string) => unknown } = {
+  from: (relation: string) => builderFor(relation),
+}
+
 beforeAll(async () => {
   await mock.module("@lib/supabase/server", () => ({
     createClient: mock(() =>
@@ -40,10 +44,17 @@ beforeAll(async () => {
       }),
     ),
   }))
+  await mock.module("@lib/supabase/admin", () => ({
+    createAdminClient: mock(() => adminMock),
+  }))
 })
 
-const { getActiveOrder, getOrderById, getOrCreateActiveOrder } =
-  await import("@data/orders")
+const {
+  getActiveOrder,
+  getOrderById,
+  getOrderByPaymentRef,
+  getOrCreateActiveOrder,
+} = await import("@data/orders")
 
 const ORDER_ID = "019fb7ce-7621-761a-8614-0142bc56607e"
 
@@ -222,5 +233,69 @@ describe("getActiveOrder", () => {
       p_order_id: ORDER_ID,
       p_session_id: "a-session-id",
     })
+  })
+})
+
+describe("getOrderByPaymentRef", () => {
+  test("maps settled.receipt_number onto settled_receipt_number", async () => {
+    const orderId = "019fb7ce-7621-761a-8614-0142bc56607e"
+    const settledAttemptId = "019fb7ce-7621-761a-8614-0142bc56607f"
+    let queriedSelect = ""
+    adminMock = {
+      from: () => ({
+        select: (cols: string) => {
+          queriedSelect = cols
+          return {
+            eq: () => ({
+              maybeSingle: () =>
+                Promise.resolve({
+                  data: {
+                    method: "mpesa",
+                    gateway_tx_id: "ws_CO_123",
+                    order: {
+                      id: orderId,
+                      user_id: null,
+                      sid: "sid-1",
+                      order_number: "PED-001",
+                      contact_email: "buyer@example.com",
+                      contact_phone: "+254712345678",
+                      status: "processing",
+                      bag_type: "standard",
+                      currency: "KES",
+                      subtotal_amount: 1000,
+                      discount_amount: 0,
+                      discount_code: null,
+                      discount_id: null,
+                      shipping_amount: 0,
+                      total_amount: 1000,
+                      amount_due_now: 1000,
+                      balance_due: 0,
+                      kes_usd_rate: null,
+                      gateway_amount: null,
+                      gateway_currency: null,
+                      shipping_address: null,
+                      billing_address: null,
+                      settled_attempt_id: settledAttemptId,
+                      expires_at: null,
+                      created_at: "2026-12-04T00:00:00Z",
+                      updated_at: "2026-12-04T00:00:00Z",
+                      settled: {
+                        gateway_tx_id: "ws_CO_123",
+                        receipt_number: "UBK123456",
+                      },
+                    },
+                  },
+                  error: null,
+                }),
+            }),
+          }
+        },
+      }),
+    }
+
+    const res = await getOrderByPaymentRef("ws_CO_123")
+    expect(queriedSelect).toContain("receipt_number")
+    expect(res?.settled_gateway_tx_id).toBe("ws_CO_123")
+    expect(res?.settled_receipt_number).toBe("UBK123456")
   })
 })

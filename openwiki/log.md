@@ -15,10 +15,10 @@ to the bottom. Post-task validation output (test counts, gate runs) belongs in
 
 - Branched `feat/payment-hardening` on top of `feat/hono-effect-api` (PR #454).
 - Replaced `.gossip/HONO_EFFECT_API_BLUEPRINT.md` with
-  `.gossip/PAYMENT_HARDENING_BLUEPRINT.md` (4-chunk plan: DB `payment_attempts`
-  - two-phase RPCs + `payment_outbox`, PayPal webhook signature verification +
-    `order.id` lookup, outbox drain worker, and scoped Effect `Layer` DI +
-    `guards.baseline.json` debt paydown).
+  `.gossip/PAYMENT_HARDENING_BLUEPRINT.md` (4-chunk plan: DB `payment_attempts`,
+  two-phase RPCs + `payment_outbox`, PayPal webhook signature verification +
+  `order.id` lookup, outbox drain worker, and scoped Effect `Layer` DI +
+  `guards.baseline.json` debt paydown).
 - Aligned `ROADMAP.md` and `.gossip/TECH_DEBT_LEDGER.md` to mark
   `feat/payment-hardening` active and reference the new blueprint.
 

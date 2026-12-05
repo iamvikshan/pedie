@@ -86,7 +86,7 @@ describe("verifyPayPalWebhookSignature", () => {
     "paypal-auth-algo": "SHA256withRSA",
   })
 
-  test("returns false when PAYPAL_WEBHOOK_ID is not configured", async () => {
+  test("throws when PAYPAL_WEBHOOK_ID is not configured", async () => {
     process.env.PAYPAL_WEBHOOK_ID = ""
     let called = false
     globalThis.fetch = mockFetch(() => {
@@ -94,10 +94,14 @@ describe("verifyPayPalWebhookSignature", () => {
       return Promise.resolve(new Response("{}"))
     })
 
-    const result = await verifyPayPalWebhookSignature(validHeaders, {
+    const thrown = await verifyPayPalWebhookSignature(validHeaders, {
       id: "WH-1",
-    })
-    expect(result).toBe(false)
+    }).then(
+      () => null,
+      (err: unknown) => err,
+    )
+    expect(thrown).toBeInstanceOf(Error)
+    expect((thrown as Error).message).toBe("PAYPAL_WEBHOOK_ID not configured")
     expect(called).toBe(false)
   })
 

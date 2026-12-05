@@ -159,6 +159,10 @@ lands.
     atomically by `settle_payment_attempt`.
 - **Outbox Drain Endpoint & Worker (`src/server/services/notifications.ts`,
   `src/server/routes/ops.ts`):**
+  - Deployment requirement: schedule recurring authorized
+    `POST /api/ops/outbox/drain` calls (e.g. every 1-2 minutes via Supabase
+    `pg_cron` + `pg_net` or external scheduler with
+    `x-outbox-secret: $OUTBOX_DRAIN_SECRET`).
   - Add `drainPaymentOutboxEffect` to claim due `payment_outbox` rows
     (`SKIP LOCKED` via RPC, with a lease so rows stranded in `processing` by a
     crash are reclaimable), dispatch `sendOrderPaymentConfirmation` (and mark

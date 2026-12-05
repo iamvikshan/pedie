@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS "public"."payment_attempts" (
     "receipt_number" "text",
     "amount" numeric(12,2) NOT NULL CHECK ("amount" >= 0),
     "currency" "text" NOT NULL,
-    "raw_payload" "jsonb",
+    "raw_payload" "jsonb" CHECK ("raw_payload" IS NULL OR "jsonb_typeof"("raw_payload") = 'object'),
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
@@ -71,7 +71,7 @@ CREATE TABLE IF NOT EXISTS "public"."payment_outbox" (
     "order_id" "uuid" NOT NULL REFERENCES "public"."orders"("id") ON DELETE CASCADE,
     "attempt_id" "uuid" REFERENCES "public"."payment_attempts"("id") ON DELETE SET NULL,
     "event_type" "text" NOT NULL,
-    "payload" "jsonb" DEFAULT '{}'::"jsonb",
+    "payload" "jsonb" DEFAULT '{}'::"jsonb" CHECK ("payload" IS NULL OR "jsonb_typeof"("payload") = 'object'),
     "status" "public"."outbox_status" DEFAULT 'pending'::"public"."outbox_status" NOT NULL,
     "attempts" integer DEFAULT 0 NOT NULL CHECK ("attempts" >= 0),
     "next_attempt_at" timestamp with time zone DEFAULT "now"() NOT NULL,
@@ -568,7 +568,6 @@ BEGIN
         LEFT JOIN public.offers off
           ON oi.offer_id = off.id
          AND off.status = 'active'::public.offer_status
-         AND (off.quantity > 0 OR off.offer_type <> 'standard'::public.offer_type)
         WHERE oi.order_id = v_order.id
           AND off.id IS NULL
     ) INTO v_items_available;
@@ -610,6 +609,11 @@ BEGIN
 
         RETURN QUERY SELECT v_order.id, v_attempt.id, 'settled'::text, 'processing'::public.order_status;
         RETURN;
+    END IF;
+
+    IF v_order.status = 'payment_due'::public.order_status THEN
+        RAISE LOG 'settle_payment_attempt quarantining: order=%, attempt=%, expires_at=%, items_available=%',
+            v_order.id, v_attempt.id, v_order.expires_at, v_items_available;
     END IF;
 
     -- Late callback after expiry, cancellation, or refund: quarantine instead of dropping

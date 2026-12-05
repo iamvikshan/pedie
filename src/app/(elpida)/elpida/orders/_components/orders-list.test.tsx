@@ -6,7 +6,9 @@ import type { PublicOrdersRow } from "@schemas/supazod"
 
 // A full order row so the fixture stays honest against the supazod schema — if a
 // column is renamed/removed at the DB, this stops compiling.
-function makeOrder(over: Partial<PublicOrdersRow>): PublicOrdersRow {
+type OrderListRow = PublicOrdersRow & { payment_method?: string | null }
+
+function makeOrder(over: Partial<OrderListRow>): OrderListRow {
   return {
     amount_due_now: 0,
     bag_type: "standard",
@@ -25,6 +27,7 @@ function makeOrder(over: Partial<PublicOrdersRow>): PublicOrdersRow {
     id: "order-1",
     kes_usd_rate: null,
     order_number: "PED-0001",
+    payment_method: "mpesa",
     settled_attempt_id: null,
     shipping_address: null,
     shipping_amount: 0,

@@ -271,14 +271,19 @@ function checkRateLimitEffect(
   window: RateLimitWindow,
   fallbackLimiter: { limit: (k: string) => Promise<{ success: boolean }> },
   hasCustomLimiter: boolean,
-): Effect.Effect<void, RateLimitError> {
-  if (hasCustomLimiter) {
-    return Effect.tryPromise({
+): Effect.Effect<void, RateLimitError | ServiceUnavailableError> {
+  const runFallback = () =>
+    Effect.tryPromise({
       try: () => fallbackLimiter.limit(key),
-      catch: err =>
-        new RateLimitError({
-          message: err instanceof Error ? err.message : "Rate limit error",
-        }),
+      catch: err => {
+        console.error("Rate limiter infrastructure failure", {
+          error: err,
+          context: { function: "checkRateLimitEffect", prefix },
+        })
+        return new ServiceUnavailableError({
+          message: "Rate limiting temporarily unavailable",
+        })
+      },
     }).pipe(
       Effect.flatMap(({ success }) =>
         success
@@ -286,28 +291,16 @@ function checkRateLimitEffect(
           : Effect.fail(new RateLimitError({ message: "Too many requests" })),
       ),
     )
+
+  if (hasCustomLimiter) {
+    return runFallback()
   }
 
   return Effect.serviceOption(RateLimiterService).pipe(
     Effect.flatMap(opt =>
       opt._tag === "Some"
         ? opt.value.limit(prefix, key, requests, window)
-        : Effect.tryPromise({
-            try: () => fallbackLimiter.limit(key),
-            catch: err =>
-              new RateLimitError({
-                message:
-                  err instanceof Error ? err.message : "Rate limit error",
-              }),
-          }).pipe(
-            Effect.flatMap(({ success }) =>
-              success
-                ? Effect.void
-                : Effect.fail(
-                    new RateLimitError({ message: "Too many requests" }),
-                  ),
-            ),
-          ),
+        : runFallback(),
     ),
   )
 }
@@ -323,7 +316,10 @@ function resolveAuthorizedCallerEffect(
   resolveCaller: typeof resolveOrderCaller = resolveOrderCaller,
 ): Effect.Effect<
   OrderCaller,
-  UnauthorizedError | RateLimitError | SupabaseQueryError
+  | UnauthorizedError
+  | RateLimitError
+  | ServiceUnavailableError
+  | SupabaseQueryError
 > {
   return Effect.gen(function* () {
     const caller = yield* Effect.tryPromise({
@@ -449,8 +445,19 @@ function failAttemptSilently(
 
     return yield* Effect.tryPromise({
       try: () => failAttempt(attemptId),
-      catch: () => new BadRequestError({ message: "failAttempt failed" }),
-    }).pipe(Effect.ignore)
+      catch: err => new BadRequestError({ message: String(err) }),
+    }).pipe(
+      Effect.tapError(error =>
+        Effect.sync(() => {
+          // INTENTIONAL: gateway failure takes precedence over attempt cleanup
+          console.warn("Failed to mark payment attempt failed", {
+            attemptId,
+            error,
+          })
+        }),
+      ),
+      Effect.ignore,
+    )
   })
 }
 
@@ -670,25 +677,8 @@ export function capturePayPalApiEffect(
         }),
     })
 
-    let order: OrderCaptureInfo | null = fetchedOrder
+    const order = fetchedOrder
     if (!order || !ownsOrder(order, caller)) {
-      const refOrder = yield* Effect.tryPromise({
-        try: () => getOrderByPaymentRef(paypalOrderId),
-        catch: err =>
-          new SupabaseQueryError({
-            table: "payment_attempts",
-            code: "UNKNOWN",
-            message: String(err),
-          }),
-      })
-      if (refOrder?.id === orderId) {
-        order = refOrder
-      } else {
-        order = null
-      }
-    }
-
-    if (!order) {
       return yield* Effect.fail(
         new NotFoundError({ resource: "Order", identifier: orderId }),
       )

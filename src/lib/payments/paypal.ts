@@ -165,7 +165,7 @@ export async function verifyPayPalWebhookSignature(
   const webhookId = process.env.PAYPAL_WEBHOOK_ID
   if (!webhookId) {
     console.error("[SECURITY] PAYPAL_WEBHOOK_ID not configured")
-    return false
+    throw new Error("PAYPAL_WEBHOOK_ID not configured")
   }
 
   const transmissionSig = headers.get("paypal-transmission-sig")
