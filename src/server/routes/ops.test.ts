@@ -45,4 +45,44 @@ describe("ops routes", () => {
     })
     expect(res.status).toBe(400)
   })
+
+  test("POST /api/ops/outbox/drain returns 503 when outbox secret is not configured", async () => {
+    const prevOutbox = process.env.OUTBOX_DRAIN_SECRET
+    const prevCron = process.env.CRON_SECRET
+    Reflect.deleteProperty(process.env, "OUTBOX_DRAIN_SECRET")
+    Reflect.deleteProperty(process.env, "CRON_SECRET")
+    try {
+      const app = createApp()
+      const res = await app.request("/api/ops/outbox/drain", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ limit: 5 }),
+      })
+      expect(res.status).toBe(503)
+    } finally {
+      if (prevOutbox !== undefined) process.env.OUTBOX_DRAIN_SECRET = prevOutbox
+      if (prevCron !== undefined) process.env.CRON_SECRET = prevCron
+    }
+  })
+
+  test("POST /api/ops/outbox/drain rejects invalid secret with 401", async () => {
+    const prev = process.env.OUTBOX_DRAIN_SECRET
+    process.env.OUTBOX_DRAIN_SECRET = "expected-outbox-secret"
+    try {
+      const app = createApp()
+      const res = await app.request("/api/ops/outbox/drain", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-outbox-secret": "wrong-secret",
+        },
+        body: JSON.stringify({ limit: 5 }),
+      })
+      expect(res.status).toBe(401)
+    } finally {
+      if (prev === undefined)
+        Reflect.deleteProperty(process.env, "OUTBOX_DRAIN_SECRET")
+      else process.env.OUTBOX_DRAIN_SECRET = prev
+    }
+  })
 })
