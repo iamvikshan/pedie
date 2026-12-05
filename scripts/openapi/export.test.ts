@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import type { AppType } from "../../src/server/app"
+import type { AppType } from "@/server/app"
 import { generateOpenApiJson, sortKeysDeep } from "./export"
 
 describe("sortKeysDeep", () => {
@@ -22,9 +22,20 @@ describe("generateOpenApiJson", () => {
     >
     expect(parsed.openapi).toBe("3.1.0")
     expect(Object.keys(parsed.paths ?? {}).length).toBeGreaterThanOrEqual(15)
+    expect(first).toContain('"exclusiveMinimum": 0')
+    expect(first).not.toContain('"nullable":')
+  })
+
+  test("preserves operation-level security and OpenAPI 3.1 nullable coupon schema", async () => {
+    const first = await generateOpenApiJson()
+    const parsed = JSON.parse(first) as ReturnType<
+      AppType["getOpenAPI31Document"]
+    >
 
     expect(parsed.security).toBeUndefined()
-    expect(parsed.paths?.["/api/health"]?.get?.security).toBeUndefined()
+    const healthGet = parsed.paths?.["/api/health"]?.get
+    expect(healthGet).toBeDefined()
+    expect(healthGet?.security).toBeUndefined()
     expect(parsed.paths?.["/api/revalidate"]?.post?.security).toEqual([
       { revalidationSecret: [] },
     ])
@@ -43,7 +54,5 @@ describe("generateOpenApiJson", () => {
         },
       },
     })
-    expect(first).toContain('"exclusiveMinimum": 0')
-    expect(first).not.toContain('"nullable":')
   })
 })

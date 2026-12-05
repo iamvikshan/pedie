@@ -1,8 +1,6 @@
-import { mkdirSync, writeFileSync } from "node:fs"
-import { dirname, join } from "node:path"
-import { createApp } from "../../src/server/app"
+import { createApp } from "@/server/app"
 
-export const OPENAPI_OUT_PATH = join(process.cwd(), "contracts", "openapi.json")
+export const OPENAPI_OUT_PATH = `${process.cwd()}/contracts/openapi.json`
 
 /** Recursively sort object keys so JSON output is 100% deterministic. */
 export function sortKeysDeep(value: unknown): unknown {
@@ -33,12 +31,14 @@ export async function generateOpenApiJson(): Promise<string> {
 async function main() {
   const outPath = process.argv[2] ?? OPENAPI_OUT_PATH
   const content = await generateOpenApiJson()
-  mkdirSync(dirname(outPath), { recursive: true })
-  writeFileSync(outPath, content, "utf8")
-  Bun.spawnSync(["oxfmt", "--write", outPath], {
+  await Bun.write(outPath, content)
+  const format = Bun.spawnSync(["oxfmt", "--write", outPath], {
     stdout: "ignore",
     stderr: "inherit",
   })
+  if (format.exitCode !== 0) {
+    throw new Error(`Failed to format ${outPath}: ${format.exitCode}`)
+  }
   console.info(`Exported deterministic OpenAPI spec → ${outPath}`)
 }
 
