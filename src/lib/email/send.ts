@@ -190,7 +190,7 @@ async function sendProjectEmail({
   }
 }
 
-async function claimPendingSlot(
+export async function claimPendingSlot(
   admin: ReturnType<typeof createAdminClient>,
   args: {
     dedupeKey: string
@@ -229,7 +229,7 @@ async function claimPendingSlot(
   return data
 }
 
-async function recordOutcome(
+export async function recordOutcome(
   admin: ReturnType<typeof createAdminClient>,
   args: {
     dedupeKey: string
