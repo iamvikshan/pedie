@@ -153,6 +153,7 @@ async function sendProjectEmail({
     orderId,
     to,
     force,
+    resendReserved,
   })
 
   // Idempotency: an already-sent notification is never auto-sent again.
@@ -197,6 +198,7 @@ async function claimPendingSlot(
     orderId: string | null
     to: string
     force: boolean
+    resendReserved: boolean
   },
 ): Promise<NotificationLogRow> {
   const { data } = await admin
@@ -217,7 +219,8 @@ async function claimPendingSlot(
       order_id: args.orderId,
       recipient: args.to,
       status: "pending",
-      last_attempt_at: claimedAt,
+      // Preserve the reservation token stored in last_attempt_at by reserve_receipt_resend.
+      ...(args.resendReserved ? {} : { last_attempt_at: claimedAt }),
       updated_at: claimedAt,
     },
     { onConflict: "dedupe_key" },
