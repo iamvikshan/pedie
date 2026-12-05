@@ -1,6 +1,7 @@
 import { OpenAPIHono, createRoute } from "@hono/zod-openapi"
 import { revalidatePath, revalidateTag } from "next/cache"
 import {
+  BadRequestError,
   Effect,
   RateLimitError,
   ServiceUnavailableError,
@@ -25,6 +26,19 @@ const newsletterRateLimiter = createRateLimiter("newsletter", {
   requests: 10,
   window: "1 m",
 })
+
+function timingSafeEqualString(a: string | undefined, b: string): boolean {
+  if (!a) return false
+  const encoder = new TextEncoder()
+  const bufA = encoder.encode(a)
+  const bufB = encoder.encode(b)
+  const len = Math.max(bufA.length, bufB.length)
+  let diff = bufA.length ^ bufB.length
+  for (let i = 0; i < len; i += 1) {
+    diff |= (bufA[i] ?? 0) ^ (bufB[i] ?? 0)
+  }
+  return diff === 0
+}
 
 type NewsletterTableClient = {
   from: (table: "newsletter_subscribers") => {
@@ -158,7 +172,7 @@ export function createOpsRoutes() {
             }),
           )
         }
-        if (provided !== expected) {
+        if (!timingSafeEqualString(provided, expected)) {
           return yield* Effect.fail(
             new UnauthorizedError({ message: "Invalid secret" }),
           )
@@ -184,10 +198,34 @@ export function createOpsRoutes() {
         ? authHeader.slice(7).trim()
         : undefined
       const provided = c.req.header("x-outbox-secret") ?? bearer
-      const parsedBody = c.req.valid("json")
-      const limit = parsedBody.limit ?? 10
+      const rawText = await c.req.text()
 
       const program = Effect.gen(function* () {
+        let limit = 10
+        if (rawText.trim()) {
+          let parsedJson: unknown
+          try {
+            parsedJson = JSON.parse(rawText)
+          } catch (error) {
+            console.error({
+              error,
+              context: {
+                function: "outboxDrainRoute",
+                condition: "invalid JSON body",
+              },
+            })
+            return yield* Effect.fail(
+              new BadRequestError({ message: "Invalid request payload." }),
+            )
+          }
+          const validated = outboxDrainRequestSchema.safeParse(parsedJson)
+          if (!validated.success) {
+            return yield* Effect.fail(
+              new BadRequestError({ message: "Invalid request payload." }),
+            )
+          }
+          limit = validated.data.limit ?? 10
+        }
         if (!expected) {
           return yield* Effect.fail(
             new ServiceUnavailableError({
@@ -195,7 +233,7 @@ export function createOpsRoutes() {
             }),
           )
         }
-        if (provided !== expected) {
+        if (!timingSafeEqualString(provided, expected)) {
           return yield* Effect.fail(
             new UnauthorizedError({ message: "Invalid secret" }),
           )

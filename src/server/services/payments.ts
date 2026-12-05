@@ -653,10 +653,14 @@ export function capturePayPalApiEffect(
   orderId: string,
 ): Effect.Effect<
   { success: true; captureId?: string; status: string },
-  BadRequestError | GatewayError | NotFoundError | SupabaseQueryError
+  | BadRequestError
+  | ConflictError
+  | GatewayError
+  | NotFoundError
+  | SupabaseQueryError
 > {
   return Effect.gen(function* () {
-    const [caller, order] = yield* Effect.tryPromise({
+    const [caller, fetchedOrder] = yield* Effect.tryPromise({
       try: () => Promise.all([resolveOrderCaller(), getOrderById(orderId)]),
       catch: err =>
         new SupabaseQueryError({
@@ -666,7 +670,25 @@ export function capturePayPalApiEffect(
         }),
     })
 
+    let order: OrderCaptureInfo | null = fetchedOrder
     if (!order || !ownsOrder(order, caller)) {
+      const refOrder = yield* Effect.tryPromise({
+        try: () => getOrderByPaymentRef(paypalOrderId),
+        catch: err =>
+          new SupabaseQueryError({
+            table: "payment_attempts",
+            code: "UNKNOWN",
+            message: String(err),
+          }),
+      })
+      if (refOrder?.id === orderId) {
+        order = refOrder
+      } else {
+        order = null
+      }
+    }
+
+    if (!order) {
       return yield* Effect.fail(
         new NotFoundError({ resource: "Order", identifier: orderId }),
       )
@@ -699,6 +721,9 @@ export function capturePayPalApiEffect(
         orderId,
         error: outcome.error,
       })
+      if (outcome.error === "refund_required") {
+        return yield* Effect.fail(new ConflictError({ message: outcome.error }))
+      }
       return yield* Effect.fail(new BadRequestError({ message: outcome.error }))
     }
 
@@ -907,7 +932,9 @@ export function getMpesaStatusEffect(
     })
 
     const receiptNumber =
-      order.status === "processing" ? order.settled_gateway_tx_id : null
+      order.status === "processing"
+        ? (order.settled_receipt_number ?? order.settled_gateway_tx_id)
+        : null
 
     return {
       ResultCode: result.ResultCode,
