@@ -71,10 +71,10 @@ class ApiClient(
     return response.body()
   }
 
-  suspend fun postOrdersClaim(origin: String? = null, sessionCookie: String): PostOrdersClaimResponse {
+  suspend fun postOrdersClaim(origin: String, sessionCookie: String): PostOrdersClaimResponse {
     val response = client.post("$baseUrl/api/orders/claim") {
       expectSuccess = false
-      if (origin != null) header("Origin", origin)
+      header("Origin", origin)
       header("Cookie", sessionCookie)
     }
     if (!response.status.isSuccess()) {

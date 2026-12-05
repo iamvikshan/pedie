@@ -148,7 +148,7 @@ const claimOrdersRoute = createRoute({
     {
       in: "header",
       name: "Origin",
-      required: false,
+      required: true,
       schema: { type: "string" },
       description: "Origin evidence for clients that set it explicitly.",
     },
