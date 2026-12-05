@@ -141,6 +141,18 @@ const cancelOrderRoute = createRoute({
 const claimOrdersRoute = createRoute({
   method: "post",
   path: "/orders/claim",
+  description:
+    "Requires a signed-in Supabase session cookie. For cookie-authenticated requests, send origin evidence accepted by the origin guard: an allowed Origin, Sec-Fetch-Site of same-origin or none, or an allowed Referer, in that order.",
+  security: [{ sessionCookie: [] }],
+  parameters: [
+    {
+      in: "header",
+      name: "Origin",
+      required: false,
+      schema: { type: "string" },
+      description: "Origin evidence for clients that set it explicitly.",
+    },
+  ],
   responses: {
     200: {
       description: "Claimed guest orders for signed-in user",

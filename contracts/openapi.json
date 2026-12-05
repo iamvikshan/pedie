@@ -16,6 +16,12 @@
         "in": "header",
         "name": "x-revalidation-secret",
         "type": "apiKey"
+      },
+      "sessionCookie": {
+        "description": "Full Cookie header containing the signed-in Supabase session (sb-<project-ref>-auth-token or its numbered chunks). Include store_session to identify the guest orders to claim.",
+        "in": "header",
+        "name": "Cookie",
+        "type": "apiKey"
       }
     }
   },
@@ -55,6 +61,7 @@
               "schema": {
                 "properties": {
                   "email": {
+                    "format": "email",
                     "maxLength": 254,
                     "type": "string"
                   }
@@ -432,6 +439,18 @@
     },
     "/api/orders/claim": {
       "post": {
+        "description": "Requires a signed-in Supabase session cookie. For cookie-authenticated requests, send origin evidence accepted by the origin guard: an allowed Origin, Sec-Fetch-Site of same-origin or none, or an allowed Referer, in that order.",
+        "parameters": [
+          {
+            "description": "Origin evidence for clients that set it explicitly.",
+            "in": "header",
+            "name": "Origin",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -597,7 +616,12 @@
             },
             "description": "Service unavailable"
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       }
     },
     "/api/orders/items": {
@@ -3290,6 +3314,48 @@
     },
     "/api/webhooks/paypal": {
       "post": {
+        "parameters": [
+          {
+            "in": "header",
+            "name": "paypal-auth-algo",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "paypal-cert-url",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "paypal-transmission-id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "paypal-transmission-sig",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "paypal-transmission-time",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {

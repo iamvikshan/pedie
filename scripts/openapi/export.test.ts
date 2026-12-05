@@ -55,4 +55,43 @@ describe("generateOpenApiJson", () => {
       },
     })
   })
+
+  test("exports the newsletter format, claim session and PayPal signature headers", async () => {
+    const parsed = JSON.parse(await generateOpenApiJson()) as ReturnType<
+      AppType["getOpenAPI31Document"]
+    >
+    expect(parsed.paths?.["/api/newsletter"]?.post?.requestBody).toMatchObject({
+      content: {
+        "application/json": {
+          schema: {
+            properties: {
+              email: { type: "string", format: "email", maxLength: 254 },
+            },
+          },
+        },
+      },
+    })
+    expect(parsed.paths?.["/api/orders/claim"]?.post?.security).toEqual([
+      { sessionCookie: [] },
+    ])
+    expect(parsed.components?.securitySchemes?.sessionCookie).toMatchObject({
+      type: "apiKey",
+      in: "header",
+      name: "Cookie",
+    })
+    expect(parsed.paths?.["/api/webhooks/paypal"]?.post?.parameters).toEqual(
+      [
+        "paypal-auth-algo",
+        "paypal-cert-url",
+        "paypal-transmission-id",
+        "paypal-transmission-sig",
+        "paypal-transmission-time",
+      ].map(name => ({
+        in: "header",
+        name,
+        required: true,
+        schema: { type: "string" },
+      })),
+    )
+  })
 })

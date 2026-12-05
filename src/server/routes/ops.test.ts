@@ -85,4 +85,36 @@ describe("ops routes", () => {
       else process.env.OUTBOX_DRAIN_SECRET = prev
     }
   })
+
+  test("POST /api/ops/outbox/drain accepts a valid bearer with a stale custom header", async () => {
+    const prev = process.env.OUTBOX_DRAIN_SECRET
+    const originalFetch = globalThis.fetch
+    process.env.OUTBOX_DRAIN_SECRET = "expected-outbox-secret"
+    try {
+      globalThis.fetch = Object.assign(
+        (input: string | URL | Request) => {
+          const url = input instanceof Request ? input.url : String(input)
+          expect(new URL(url).pathname).toBe(
+            "/rest/v1/rpc/claim_payment_outbox",
+          )
+          return Promise.resolve(Response.json([]))
+        },
+        { preconnect: originalFetch.preconnect },
+      )
+      const res = await createApp().request("/api/ops/outbox/drain", {
+        method: "POST",
+        headers: {
+          "x-outbox-secret": "stale-secret",
+          authorization: "Bearer expected-outbox-secret",
+        },
+      })
+      expect(res.status).toBe(200)
+      expect(await res.json()).toEqual({ claimed: 0, sent: 0, failed: 0 })
+    } finally {
+      globalThis.fetch = originalFetch
+      if (prev === undefined)
+        Reflect.deleteProperty(process.env, "OUTBOX_DRAIN_SECRET")
+      else process.env.OUTBOX_DRAIN_SECRET = prev
+    }
+  })
 })

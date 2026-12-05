@@ -17,7 +17,15 @@ type OpenApiParam = {
   schema?: JsonSchema
 }
 
+type SecurityScheme = {
+  type: string
+  in?: string
+  name?: string
+  scheme?: string
+}
+
 type OpenApiOp = {
+  security?: Record<string, string[]>[]
   parameters?: OpenApiParam[]
   requestBody?: {
     required?: boolean
@@ -37,6 +45,7 @@ type OpenApiOp = {
 
 export type OpenApiDoc = {
   paths: Record<string, Record<string, OpenApiOp>>
+  components?: { securitySchemes?: Record<string, SecurityScheme> }
 }
 
 const KOTLIN_KEYWORDS = new Set([
@@ -184,7 +193,17 @@ function emitDataClass(
     const typeDecl = isOptional
       ? `${resolved.kotlinType}? = null`
       : `${resolved.kotlinType}${resolved.nullable ? "?" : ""}`
-    fields.push(`${serialAnnotation}  val ${ktField}: ${typeDecl},`)
+    const wireAnnotation =
+      isOptional && !resolved.nullable
+        ? "  @EncodeDefault(EncodeDefault.Mode.NEVER)\n"
+        : ""
+    const wireDoc =
+      !isOptional && resolved.nullable
+        ? "  /** Requires Json { explicitNulls = true } so null is sent explicitly. */\n"
+        : ""
+    fields.push(
+      `${wireDoc}${serialAnnotation}${wireAnnotation}  val ${ktField}: ${typeDecl},`,
+    )
   }
 
   const body =
@@ -217,10 +236,43 @@ function appendRequestBodyBlock(
   blockLines.push("      }")
 }
 
+function appendSecurity(
+  fnArgs: string[],
+  blockLines: string[],
+  requirements: NonNullable<OpenApiOp["security"]>,
+  schemes: Record<string, SecurityScheme>,
+): string {
+  const alternatives = requirements.map(requirement => Object.keys(requirement))
+  const credentials = new Set(alternatives.flat())
+  for (const key of credentials) {
+    const scheme = schemes[key]
+    const arg = toCamelCase(key)
+    const required = alternatives.every(alternative =>
+      alternative.includes(key),
+    )
+    fnArgs.push(`${arg}: String${required ? "" : "? = null"}`)
+    const guard = required ? "" : `if (${arg} != null) `
+    if (scheme?.type === "apiKey" && scheme.in === "header" && scheme.name) {
+      blockLines.push(`      ${guard}header("${scheme.name}", ${arg})`)
+    } else if (scheme?.type === "http" && scheme.scheme === "bearer") {
+      blockLines.push(`      ${guard}bearerAuth(${arg})`)
+    } else {
+      throw new Error(`Unsupported Kotlin security scheme: ${key}`)
+    }
+  }
+  if (alternatives.length < 2 || alternatives.some(a => a.length === 0))
+    return ""
+  const test = alternatives
+    .map(a => a.map(key => `${toCamelCase(key)} != null`).join(" && "))
+    .join(" || ")
+  return `\n    require(${test}) { "Provide a supported credential" }`
+}
+
 function buildClientMethod(
   method: string,
   path: string,
   op: OpenApiOp,
+  schemes: Record<string, SecurityScheme>,
   emittedClasses: Map<string, string>,
 ): string {
   const opName = buildOperationName(method, path)
@@ -233,7 +285,7 @@ function buildClientMethod(
       `${opPascal}_${param.name}`,
       emittedClasses,
     )
-    const opt = param.required === false ? "? = null" : ""
+    const opt = param.required === true ? "" : "? = null"
     return `${toCamelCase(param.name)}: ${pType.kotlinType}${opt}`
   })
 
@@ -263,13 +315,19 @@ function buildClientMethod(
   })
 
   const blockLines = params
-    .filter(p => p.in === "query")
-    .map(qp => {
-      const varName = toCamelCase(qp.name)
-      return qp.required === false
-        ? `      if (${varName} != null) parameter("${qp.name}", ${varName})`
-        : `      parameter("${qp.name}", ${varName})`
+    .filter(p => p.in === "query" || p.in === "header")
+    .map(param => {
+      const varName = toCamelCase(param.name)
+      const setter = param.in === "header" ? "header" : "parameter"
+      const guard = param.required ? "" : `if (${varName} != null) `
+      return `      ${guard}${setter}("${param.name}", ${varName})`
     })
+  const securityCheck = appendSecurity(
+    fnArgs,
+    blockLines,
+    op.security ?? [],
+    schemes,
+  )
 
   if (reqSchema) {
     appendRequestBodyBlock(blockLines, bodyRequired)
@@ -279,7 +337,7 @@ function buildClientMethod(
   blockLines.unshift("      expectSuccess = false")
   const returnBody = returnType === "Unit" ? "" : "\n    return response.body()"
 
-  return `  suspend fun ${opName}(${fnArgs.join(", ")}): ${returnType} {
+  return `  suspend fun ${opName}(${fnArgs.join(", ")}): ${returnType} {${securityCheck}
     val response = ${httpCall} {
 ${blockLines.join("\n")}
     }
@@ -301,15 +359,25 @@ export function generateKotlinArtifacts(doc: OpenApiDoc): {
     for (const method of Object.keys(methods).sort()) {
       const op = methods[method]
       if (op) {
-        clientMethods.push(buildClientMethod(method, path, op, emittedClasses))
+        clientMethods.push(
+          buildClientMethod(
+            method,
+            path,
+            op,
+            doc.components?.securitySchemes ?? {},
+            emittedClasses,
+          ),
+        )
       }
     }
   }
 
   const dtoHeader = [
     "// auto-generated by scripts/openapi/kotlinCodegen.ts -- do not edit manually",
+    "@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)",
     "package ke.co.pedie.api.dto",
     "",
+    "import kotlinx.serialization.EncodeDefault",
     "import kotlinx.serialization.SerialName",
     "import kotlinx.serialization.Serializable",
     "import kotlinx.serialization.json.JsonElement",
@@ -342,6 +410,7 @@ export function generateKotlinArtifacts(doc: OpenApiDoc): {
     "import kotlinx.serialization.json.JsonElement",
     "import kotlinx.serialization.json.JsonObject",
     "",
+    "/** Configure the supplied HttpClient's JSON serializer with explicitNulls = true. */",
     "class ApiClient(",
     "  private val client: HttpClient,",
     '  private val baseUrl: String = "",',

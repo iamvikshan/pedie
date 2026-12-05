@@ -54,7 +54,13 @@ export const healthResponseSchema = z.object({
 })
 
 export const newsletterRequestSchema = z.object({
-  email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(254)
+    .pipe(z.email())
+    .openapi({ format: "email" }),
 })
 
 export const newsletterResponseSchema = z.object({
