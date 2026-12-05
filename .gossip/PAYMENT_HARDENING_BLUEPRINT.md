@@ -106,7 +106,9 @@ lands.
        HTTP call.
     2. `complete_payment_attempt(p_attempt_id uuid, p_gateway_tx_id text)`:
        attaches `CheckoutRequestID` / PayPal order ID to `payment_attempts`
-       (`pending_gateway`) without touching `orders`.
+       (`pending_gateway`) without touching `orders`; no-ops when a callback has
+       already settled the attempt, since settlement records the authoritative
+       gateway reference.
     3. `settle_payment_attempt(p_gateway_tx_id text, p_method public.payment_method, p_receipt_number text, p_raw_payload jsonb)`:
        locks the matching `payment_attempts` + `orders` + `offers` rows;
        idempotently returns if already settled; transitions `payment_due` →
@@ -158,7 +160,8 @@ lands.
 - **Outbox Drain Endpoint & Worker (`src/server/services/notifications.ts`,
   `src/server/routes/ops.ts`):**
   - Add `drainPaymentOutboxEffect` to claim due `payment_outbox` rows
-    (`SKIP LOCKED` via RPC), dispatch `sendOrderPaymentConfirmation` (and mark
+    (`SKIP LOCKED` via RPC, with a lease so rows stranded in `processing` by a
+    crash are reclaimable), dispatch `sendOrderPaymentConfirmation` (and mark
     `sent` or schedule exponential backoff / `failed`), and expose an internal
     `POST /api/ops/outbox/drain` route guarded by secret header for `pg_cron` +
     `pg_net`.
