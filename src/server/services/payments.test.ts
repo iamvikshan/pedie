@@ -14,8 +14,11 @@ import type {
 import {
   checkCaptureBinding,
   createPayPalCheckoutEffect,
+  getCallbackClientIp,
   getMpesaStatusEffect,
+  handleMpesaCallback,
   handlePaypalWebhookEffect,
+  lookupMpesaOrderForCallback,
   initiateMpesaStkEffect,
   type PaymentAttemptInit,
 } from "./payments"
@@ -685,5 +688,104 @@ describe("Effect Layer DI for payments service", () => {
       "init_payment_attempt",
       "complete_payment_attempt",
     ])
+  })
+})
+
+describe("M-Pesa callback IP extraction and order lookup retries", () => {
+  const successBody = {
+    Body: {
+      stkCallback: {
+        MerchantRequestID: "MR-1",
+        CheckoutRequestID: "ws_CO_RETRY_1",
+        ResultCode: 0,
+        ResultDesc: "The service request is processed successfully.",
+        CallbackMetadata: {
+          Item: [
+            { Name: "Amount", Value: 4500 },
+            { Name: "MpesaReceiptNumber", Value: "MPESA_RCPT_99" },
+            { Name: "TransactionDate", Value: 20261205083000 },
+            { Name: "PhoneNumber", Value: 254712345678 },
+          ],
+        },
+      },
+    },
+  }
+
+  test("getCallbackClientIp skips empty preferred headers and falls back to x-forwarded-for", () => {
+    const emptyPreferred = new Headers({
+      "x-real-ip": "   ",
+      "x-vercel-forwarded-for": "",
+      "x-forwarded-for": "10.0.0.1, 196.201.214.200",
+    })
+    expect(getCallbackClientIp(emptyPreferred)).toBe("196.201.214.200")
+
+    const withRealIp = new Headers({
+      "x-real-ip": "196.201.214.201",
+      "x-forwarded-for": "10.0.0.1",
+    })
+    expect(getCallbackClientIp(withRealIp)).toBe("196.201.214.201")
+  })
+
+  test("handleMpesaCallback settles when CheckoutRequestID appears on a retry lookup", async () => {
+    let attempts = 0
+    const settled: Array<{
+      gatewayTxId: string
+      receiptNumber: string
+      orderId: string
+    }> = []
+    const delays: number[] = []
+
+    const ack = await handleMpesaCallback(new Headers(), successBody, {
+      getOrderByPaymentRef: () => {
+        attempts += 1
+        if (attempts === 1) return Promise.resolve(null)
+        return Promise.resolve(makeOrderRow({ id: ORDER_ID }))
+      },
+      sleep: ms => {
+        delays.push(ms)
+        return Promise.resolve()
+      },
+      settlePaymentAttempt: input => {
+        settled.push({
+          gatewayTxId: input.gatewayTxId,
+          receiptNumber: input.receiptNumber,
+          orderId: input.orderId,
+        })
+        return Promise.resolve(null)
+      },
+    })
+
+    expect(ack).toEqual({ ResultCode: 0, ResultDesc: "Accepted" })
+    expect(attempts).toBe(2)
+    expect(delays).toEqual([250])
+    expect(settled).toEqual([
+      {
+        gatewayTxId: "ws_CO_RETRY_1",
+        receiptNumber: "MPESA_RCPT_99",
+        orderId: ORDER_ID,
+      },
+    ])
+  })
+
+  test("lookupMpesaOrderForCallback exhausts backoff retries and returns null when order never appears", async () => {
+    let attempts = 0
+    const delays: number[] = []
+
+    const order = await lookupMpesaOrderForCallback(
+      "ws_CO_MISSING",
+      true,
+      () => {
+        attempts += 1
+        return Promise.resolve(null)
+      },
+      ms => {
+        delays.push(ms)
+        return Promise.resolve()
+      },
+    )
+
+    expect(order).toBeNull()
+    expect(attempts).toBe(4)
+    expect(delays).toEqual([250, 500, 1000])
   })
 })

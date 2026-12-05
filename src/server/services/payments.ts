@@ -945,30 +945,80 @@ export function getMpesaStatusEffect(
   })
 }
 
-function getCallbackClientIp(headers: Headers): string {
-  const direct =
-    headers.get("x-real-ip")?.trim() ??
-    headers.get("x-vercel-forwarded-for")?.trim()
-  if (direct) return direct
+export function getCallbackClientIp(headers: Headers): string {
+  const realIp = headers.get("x-real-ip")?.trim()
+  if (realIp) return realIp
+  const vercelIp = headers.get("x-vercel-forwarded-for")?.trim()
+  if (vercelIp) return vercelIp
   const forwarded = headers.get("x-forwarded-for")
   if (!forwarded) return ""
   const parts = forwarded.split(",")
   return parts[parts.length - 1]?.trim() ?? ""
 }
 
-async function lookupMpesaOrderForCallback(
+const MPESA_LOOKUP_BACKOFF_MS = [250, 500, 1000]
+
+export async function lookupMpesaOrderForCallback(
   checkoutRequestId: string,
   isSuccess: boolean,
+  fetchByRef: typeof getOrderByPaymentRef = getOrderByPaymentRef,
+  sleep: (ms: number) => Promise<void> = ms =>
+    new Promise(resolve => setTimeout(resolve, ms)),
 ) {
-  const order = await getOrderByPaymentRef(checkoutRequestId)
-  if (order || !isSuccess) return order
-  await new Promise(resolve => setTimeout(resolve, 250))
-  return getOrderByPaymentRef(checkoutRequestId)
+  const first = await fetchByRef(checkoutRequestId)
+  if (first || !isSuccess) return first
+  for (const delayMs of MPESA_LOOKUP_BACKOFF_MS) {
+    await sleep(delayMs)
+    const retry = await fetchByRef(checkoutRequestId)
+    if (retry) return retry
+  }
+  return null
+}
+
+async function settleMpesaCallbackOrder(
+  settleInput: {
+    gatewayTxId: string
+    method: PublicPaymentAttemptsRow["method"]
+    receiptNumber: string
+    rawPayload: Json
+    orderId: string
+  },
+  customSettle: PaymentServiceDeps["settlePaymentAttempt"],
+) {
+  if (customSettle) {
+    return customSettle(settleInput)
+  }
+  return Effect.runPromise(
+    rpcEffect(
+      () =>
+        unwrapRpc(
+          createAdminClient().rpc("settle_payment_attempt", {
+            p_gateway_tx_id: settleInput.gatewayTxId,
+            p_method: settleInput.method,
+            p_receipt_number: settleInput.receiptNumber,
+            p_raw_payload: settleInput.rawPayload,
+            p_order_id: settleInput.orderId,
+          }),
+        ),
+      "settle_payment_attempt",
+    ).pipe(
+      Effect.as(null as { code: string; message: string } | null),
+      Effect.catchTag("SupabaseRPCError", e =>
+        Effect.succeed({ code: e.code, message: e.message }),
+      ),
+    ),
+  )
 }
 
 export async function handleMpesaCallback(
   headers: Headers,
   body: STKCallback,
+  deps: Pick<
+    PaymentServiceDeps,
+    "getOrderByPaymentRef" | "settlePaymentAttempt"
+  > & {
+    sleep?: (ms: number) => Promise<void>
+  } = {},
 ): Promise<{ ResultCode: number; ResultDesc: string }> {
   const clientIp = getCallbackClientIp(headers)
 
@@ -990,11 +1040,12 @@ export async function handleMpesaCallback(
 
   try {
     const result = parseCallback(body)
-    const supabase = createAdminClient()
 
     const order = await lookupMpesaOrderForCallback(
       result.checkoutRequestId,
       result.success,
+      deps.getOrderByPaymentRef ?? getOrderByPaymentRef,
+      deps.sleep,
     )
     if (!order) {
       console.warn(
@@ -1011,29 +1062,18 @@ export async function handleMpesaCallback(
     }
 
     if (result.success) {
-      const updateError = await Effect.runPromise(
-        rpcEffect(
-          () =>
-            unwrapRpc(
-              supabase.rpc("settle_payment_attempt", {
-                p_gateway_tx_id: result.checkoutRequestId,
-                p_method: "mpesa",
-                p_receipt_number:
-                  result.mpesaReceiptNumber ?? result.checkoutRequestId,
-                p_raw_payload: {
-                  checkout_request_id: result.checkoutRequestId,
-                  ...body,
-                } as Json,
-                p_order_id: order.id,
-              }),
-            ),
-          "settle_payment_attempt",
-        ).pipe(
-          Effect.as(null as { code: string; message: string } | null),
-          Effect.catchTag("SupabaseRPCError", e =>
-            Effect.succeed({ code: e.code, message: e.message }),
-          ),
-        ),
+      const updateError = await settleMpesaCallbackOrder(
+        {
+          gatewayTxId: result.checkoutRequestId,
+          method: "mpesa",
+          receiptNumber: result.mpesaReceiptNumber ?? result.checkoutRequestId,
+          rawPayload: {
+            checkout_request_id: result.checkoutRequestId,
+            ...body,
+          } as Json,
+          orderId: order.id,
+        },
+        deps.settlePaymentAttempt,
       )
 
       if (updateError) {
