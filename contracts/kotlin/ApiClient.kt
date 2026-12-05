@@ -19,7 +19,7 @@ import ke.co.pedie.api.dto.*
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
-class PedieApiClient(
+class ApiClient(
   private val client: HttpClient,
   private val baseUrl: String = "",
 ) {
