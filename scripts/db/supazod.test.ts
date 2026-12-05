@@ -208,3 +208,27 @@ describe("coerceUuids", () => {
     )
   })
 })
+
+describe("publicReserveReceiptResendReturnsSchema", () => {
+  test("accepts null reservation_token and retry_after_seconds on denied reservations", async () => {
+    const { publicReserveReceiptResendReturnsSchema } =
+      await import("../../src/schemas/supazod")
+    expect(
+      publicReserveReceiptResendReturnsSchema.parse([
+        {
+          allowed: false,
+          reason: "max_resends",
+          reservation_token: null,
+          retry_after_seconds: null,
+        },
+      ]),
+    ).toEqual([
+      {
+        allowed: false,
+        reason: "max_resends",
+        reservation_token: null,
+        retry_after_seconds: null,
+      },
+    ])
+  })
+})

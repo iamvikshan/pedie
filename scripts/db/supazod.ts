@@ -112,6 +112,14 @@ export function coerceUuids(input: string): { src: string; count: number } {
     },
   )
 
+  src = src.replace(
+    /(export const publicReserveReceiptResendReturnsSchema = z\.array\([\s\S]*?reservation_token: z\.string\()\)(,[\s\S]*?retry_after_seconds: z\.coerce\.number\()\)(,[\s\S]*?\);)/,
+    (_m, a: string, b: string, c: string) => {
+      count += 2
+      return `${a}).nullable()${b}).nullable()${c}`
+    },
+  )
+
   return { src, count }
 }
 

@@ -2588,8 +2588,8 @@ export const publicReserveReceiptResendReturnsSchema = z.array(
   z.object({
     allowed: z.boolean(),
     reason: z.string(),
-    reservation_token: z.string(),
-    retry_after_seconds: z.coerce.number(),
+    reservation_token: z.string().nullable(),
+    retry_after_seconds: z.coerce.number().nullable(),
   }),
 );
 
