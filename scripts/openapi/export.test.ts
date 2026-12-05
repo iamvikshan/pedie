@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import type { AppType } from "../../src/server/app"
 import { generateOpenApiJson, sortKeysDeep } from "./export"
 
 describe("sortKeysDeep", () => {
@@ -16,11 +17,33 @@ describe("generateOpenApiJson", () => {
     const second = await generateOpenApiJson()
     expect(first).toBe(second)
 
-    const parsed = JSON.parse(first) as {
-      openapi: string
-      paths: Record<string, unknown>
-    }
+    const parsed = JSON.parse(first) as ReturnType<
+      AppType["getOpenAPI31Document"]
+    >
     expect(parsed.openapi).toBe("3.1.0")
-    expect(Object.keys(parsed.paths).length).toBeGreaterThanOrEqual(15)
+    expect(Object.keys(parsed.paths ?? {}).length).toBeGreaterThanOrEqual(15)
+
+    expect(parsed.security).toBeUndefined()
+    expect(parsed.paths?.["/api/health"]?.get?.security).toBeUndefined()
+    expect(parsed.paths?.["/api/revalidate"]?.post?.security).toEqual([
+      { revalidationSecret: [] },
+    ])
+    expect(parsed.paths?.["/api/ops/outbox/drain"]?.post?.security).toEqual([
+      { outboxSecret: [] },
+      { outboxBearer: [] },
+    ])
+    const coupon = parsed.paths?.["/api/orders/{id}/coupon"]?.post
+    expect(coupon?.requestBody).toMatchObject({
+      content: {
+        "application/json": {
+          schema: {
+            required: ["code"],
+            properties: { code: { type: ["string", "null"] } },
+          },
+        },
+      },
+    })
+    expect(first).toContain('"exclusiveMinimum": 0')
+    expect(first).not.toContain('"nullable":')
   })
 })

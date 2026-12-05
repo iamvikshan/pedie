@@ -24,7 +24,7 @@
     "db": "bash scripts/db/supabase.sh",
     "db:reset": "bunx supabase db reset && bun db types",
     "db:mg": "bunx supabase migration new",
-    "db:lint": "bunx supabase db lint --level error && bun scripts/db/securityCheck.ts",
+    "db:lint": "bunx supabase db lint --level error --fail-on error && bun scripts/db/securityCheck.ts",
     "db:test": "bunx supabase test db",
     "openapi:export": "bun scripts/openapi/export.ts",
     "codegen:kotlin": "bun scripts/openapi/kotlinCodegen.ts",

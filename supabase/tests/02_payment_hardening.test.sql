@@ -2,14 +2,13 @@ BEGIN;
 
 SELECT plan(15);
 
--- product_variants.color defaults to 'N/A', but the dictionary is populated by
--- the production seed dump, not by the migrations.
-INSERT INTO public.color_dictionary (name, hex_code, family)
-VALUES ('N/A', '#000000', 'unknown')
-ON CONFLICT (name) DO NOTHING;
-
 -- Fixture setup inside rolled-back transaction
-WITH brand AS (
+WITH color AS (
+  INSERT INTO public.color_dictionary (name, hex_code, family)
+  VALUES ('pgtap-color-' || gen_random_uuid(), '#000000', 'unknown')
+  RETURNING name
+),
+brand AS (
   INSERT INTO public.brands (name, slug)
   VALUES ('pgTAP Brand', 'pgtap-brand-' || gen_random_uuid())
   RETURNING id
@@ -20,8 +19,9 @@ prod AS (
   RETURNING id
 ),
 var AS (
-  INSERT INTO public.product_variants (product_id, name, slug)
-  SELECT id, 'pgTAP Variant', 'pgtap-variant-' || gen_random_uuid() FROM prod
+  INSERT INTO public.product_variants (product_id, name, slug, color)
+  SELECT prod.id, 'pgTAP Variant', 'pgtap-variant-' || gen_random_uuid(), color.name
+  FROM prod CROSS JOIN color
   RETURNING id
 ),
 off AS (
@@ -210,16 +210,17 @@ SELECT is(
 );
 
 -- 11. reserve_receipt_resend allows first reservation and returns token
+CREATE TEMP TABLE _pgtap_receipt_reservation AS
+SELECT allowed, reservation_token
+FROM public.reserve_receipt_resend(
+  (SELECT order1_id FROM _pgtap_ctx),
+  'pgtap@example.com',
+  60,
+  3
+);
+
 SELECT ok(
-  (
-    SELECT allowed AND reservation_token IS NOT NULL
-    FROM public.reserve_receipt_resend(
-      (SELECT order1_id FROM _pgtap_ctx),
-      'pgtap@example.com',
-      60,
-      3
-    )
-  ),
+  (SELECT allowed AND reservation_token IS NOT NULL FROM _pgtap_receipt_reservation),
   'reserve_receipt_resend grants first reservation with token'
 );
 
@@ -241,14 +242,10 @@ SELECT is(
 -- 13. release_receipt_resend clears reservation for that token
 SELECT lives_ok(
   $sql$
-  DO $$
-  DECLARE v_token timestamptz;
-  BEGIN
-    SELECT last_attempt_at INTO v_token
-    FROM public.notification_log
-    WHERE dedupe_key = 'payment_confirmation:' || (SELECT order1_id FROM _pgtap_ctx)::text;
-    PERFORM public.release_receipt_resend((SELECT order1_id FROM _pgtap_ctx), v_token);
-  END $$;
+  SELECT public.release_receipt_resend(
+    (SELECT order1_id FROM _pgtap_ctx),
+    (SELECT reservation_token FROM _pgtap_receipt_reservation)
+  );
   $sql$,
   'release_receipt_resend executes cleanly with matching token'
 );

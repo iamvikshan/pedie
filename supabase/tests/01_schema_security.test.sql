@@ -9,7 +9,11 @@ SELECT is(
     JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = 'public'
       AND c.relkind = 'v'
-      AND NOT COALESCE('security_invoker=true' = ANY(c.reloptions), false)
+      AND NOT EXISTS (
+        SELECT 1
+        FROM pg_options_to_table(c.reloptions)
+        WHERE option_name = 'security_invoker' AND option_value::boolean
+      )
   ),
   0,
   'All public views must set security_invoker = true'

@@ -1,7 +1,7 @@
 /**
  * Contract & schema drift gate:
  * Re-runs deterministic generators (SupaZod, OpenAPI snapshot, Kotlin DTO/Ktor
- * codegen, and optionally `supabase gen types typescript --local`) and fails
+ * codegen, and optionally local database types) and fails
  * with `git diff --exit-code` if any tracked artifact is out of date.
  */
 
@@ -15,10 +15,11 @@ export const TRACKED_CONTRACT_PATHS = [
 
 export function buildDriftSteps(withDbTypes: boolean): string[][] {
   const steps: string[][] = []
-  if (withDbTypes) {
-    steps.push(["bun", "run", "db", "types"])
-  }
-  steps.push(["bun", "scripts/db/supazod.ts"])
+  steps.push(
+    withDbTypes
+      ? ["bun", "run", "db", "types"]
+      : ["bun", "scripts/db/supazod.ts"],
+  )
   steps.push(["bun", "scripts/openapi/export.ts"])
   steps.push(["bun", "scripts/openapi/kotlinCodegen.ts"])
   return steps
@@ -35,6 +36,13 @@ function runChecked(cmd: string[]): void {
 }
 
 function main() {
+  runChecked([
+    "git",
+    "ls-files",
+    "--error-unmatch",
+    "--",
+    ...TRACKED_CONTRACT_PATHS,
+  ])
   const withDbTypes = process.argv.includes("--with-db-types")
   for (const step of buildDriftSteps(withDbTypes)) {
     runChecked(step)

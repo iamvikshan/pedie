@@ -3,9 +3,13 @@ package ke.co.pedie.api.client
 
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.expectSuccess
 import io.ktor.client.request.*
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import io.ktor.http.isSuccess
 import ke.co.pedie.api.dto.*
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -15,115 +19,216 @@ class PedieApiClient(
   private val baseUrl: String = "",
 ) {
   suspend fun getHealth(): GetHealthResponse {
-    return client.get("$baseUrl/api/health").body()
+    val response = client.get("$baseUrl/api/health") {
+      expectSuccess = false
+    }
+    if (!response.status.isSuccess()) {
+      throw ResponseException(response, response.bodyAsText())
+    }
+    return response.body()
   }
 
   suspend fun postNewsletter(body: PostNewsletterRequest): PostNewsletterResponse {
-    return client.post("$baseUrl/api/newsletter") {
+    val response = client.post("$baseUrl/api/newsletter") {
+      expectSuccess = false
       contentType(ContentType.Application.Json)
       setBody(body)
-    }.body()
+    }
+    if (!response.status.isSuccess()) {
+      throw ResponseException(response, response.bodyAsText())
+    }
+    return response.body()
   }
 
   suspend fun postOpsOutboxDrain(body: PostOpsOutboxDrainRequest): PostOpsOutboxDrainResponse {
-    return client.post("$baseUrl/api/ops/outbox/drain") {
+    val response = client.post("$baseUrl/api/ops/outbox/drain") {
+      expectSuccess = false
       contentType(ContentType.Application.Json)
       setBody(body)
-    }.body()
+    }
+    if (!response.status.isSuccess()) {
+      throw ResponseException(response, response.bodyAsText())
+    }
+    return response.body()
   }
 
   suspend fun postOrdersClaim(): PostOrdersClaimResponse {
-    return client.post("$baseUrl/api/orders/claim").body()
+    val response = client.post("$baseUrl/api/orders/claim") {
+      expectSuccess = false
+    }
+    if (!response.status.isSuccess()) {
+      throw ResponseException(response, response.bodyAsText())
+    }
+    return response.body()
   }
 
   suspend fun postOrdersItems(body: PostOrdersItemsRequest): PostOrdersItemsResponse {
-    return client.post("$baseUrl/api/orders/items") {
+    val response = client.post("$baseUrl/api/orders/items") {
+      expectSuccess = false
       contentType(ContentType.Application.Json)
       setBody(body)
-    }.body()
+    }
+    if (!response.status.isSuccess()) {
+      throw ResponseException(response, response.bodyAsText())
+    }
+    return response.body()
   }
 
   suspend fun deleteOrdersItemsId(id: String): DeleteOrdersItemsIdResponse {
-    return client.delete("$baseUrl/api/orders/items/${id}").body()
+    val response = client.delete("$baseUrl/api/orders/items/${id}") {
+      expectSuccess = false
+    }
+    if (!response.status.isSuccess()) {
+      throw ResponseException(response, response.bodyAsText())
+    }
+    return response.body()
   }
 
   suspend fun postOrdersIdCancel(id: String): PostOrdersIdCancelResponse {
-    return client.post("$baseUrl/api/orders/${id}/cancel").body()
+    val response = client.post("$baseUrl/api/orders/${id}/cancel") {
+      expectSuccess = false
+    }
+    if (!response.status.isSuccess()) {
+      throw ResponseException(response, response.bodyAsText())
+    }
+    return response.body()
   }
 
   suspend fun patchOrdersIdContact(id: String, body: PatchOrdersIdContactRequest): PatchOrdersIdContactResponse {
-    return client.patch("$baseUrl/api/orders/${id}/contact") {
+    val response = client.patch("$baseUrl/api/orders/${id}/contact") {
+      expectSuccess = false
       contentType(ContentType.Application.Json)
       setBody(body)
-    }.body()
+    }
+    if (!response.status.isSuccess()) {
+      throw ResponseException(response, response.bodyAsText())
+    }
+    return response.body()
   }
 
   suspend fun postOrdersIdCoupon(id: String, body: PostOrdersIdCouponRequest): PostOrdersIdCouponResponse {
-    return client.post("$baseUrl/api/orders/${id}/coupon") {
+    val response = client.post("$baseUrl/api/orders/${id}/coupon") {
+      expectSuccess = false
       contentType(ContentType.Application.Json)
       setBody(body)
-    }.body()
+    }
+    if (!response.status.isSuccess()) {
+      throw ResponseException(response, response.bodyAsText())
+    }
+    return response.body()
   }
 
   suspend fun postOrdersIdReceiptResend(id: String): PostOrdersIdReceiptResendResponse {
-    return client.post("$baseUrl/api/orders/${id}/receipt/resend").body()
+    val response = client.post("$baseUrl/api/orders/${id}/receipt/resend") {
+      expectSuccess = false
+    }
+    if (!response.status.isSuccess()) {
+      throw ResponseException(response, response.bodyAsText())
+    }
+    return response.body()
   }
 
   suspend fun patchOrdersIdShipping(id: String, body: PatchOrdersIdShippingRequest): PatchOrdersIdShippingResponse {
-    return client.patch("$baseUrl/api/orders/${id}/shipping") {
+    val response = client.patch("$baseUrl/api/orders/${id}/shipping") {
+      expectSuccess = false
       contentType(ContentType.Application.Json)
       setBody(body)
-    }.body()
+    }
+    if (!response.status.isSuccess()) {
+      throw ResponseException(response, response.bodyAsText())
+    }
+    return response.body()
   }
 
   suspend fun postOrdersIdSubmit(id: String): PostOrdersIdSubmitResponse {
-    return client.post("$baseUrl/api/orders/${id}/submit").body()
+    val response = client.post("$baseUrl/api/orders/${id}/submit") {
+      expectSuccess = false
+    }
+    if (!response.status.isSuccess()) {
+      throw ResponseException(response, response.bodyAsText())
+    }
+    return response.body()
   }
 
   suspend fun getPaymentsMpesaStatus(checkoutRequestId: String): GetPaymentsMpesaStatusResponse {
-    return client.get("$baseUrl/api/payments/mpesa/status") {
+    val response = client.get("$baseUrl/api/payments/mpesa/status") {
+      expectSuccess = false
       parameter("checkoutRequestId", checkoutRequestId)
-    }.body()
+    }
+    if (!response.status.isSuccess()) {
+      throw ResponseException(response, response.bodyAsText())
+    }
+    return response.body()
   }
 
   suspend fun postPaymentsMpesaStkpush(body: PostPaymentsMpesaStkpushRequest): PostPaymentsMpesaStkpushResponse {
-    return client.post("$baseUrl/api/payments/mpesa/stkpush") {
+    val response = client.post("$baseUrl/api/payments/mpesa/stkpush") {
+      expectSuccess = false
       contentType(ContentType.Application.Json)
       setBody(body)
-    }.body()
+    }
+    if (!response.status.isSuccess()) {
+      throw ResponseException(response, response.bodyAsText())
+    }
+    return response.body()
   }
 
   suspend fun postPaymentsPaypalCapture(body: PostPaymentsPaypalCaptureRequest): PostPaymentsPaypalCaptureResponse {
-    return client.post("$baseUrl/api/payments/paypal/capture") {
+    val response = client.post("$baseUrl/api/payments/paypal/capture") {
+      expectSuccess = false
       contentType(ContentType.Application.Json)
       setBody(body)
-    }.body()
+    }
+    if (!response.status.isSuccess()) {
+      throw ResponseException(response, response.bodyAsText())
+    }
+    return response.body()
   }
 
   suspend fun postPaymentsPaypalCreate(body: PostPaymentsPaypalCreateRequest): PostPaymentsPaypalCreateResponse {
-    return client.post("$baseUrl/api/payments/paypal/create") {
+    val response = client.post("$baseUrl/api/payments/paypal/create") {
+      expectSuccess = false
       contentType(ContentType.Application.Json)
       setBody(body)
-    }.body()
+    }
+    if (!response.status.isSuccess()) {
+      throw ResponseException(response, response.bodyAsText())
+    }
+    return response.body()
   }
 
   suspend fun postRevalidate(body: PostRevalidateRequest): PostRevalidateResponse {
-    return client.post("$baseUrl/api/revalidate") {
+    val response = client.post("$baseUrl/api/revalidate") {
+      expectSuccess = false
       contentType(ContentType.Application.Json)
       setBody(body)
-    }.body()
+    }
+    if (!response.status.isSuccess()) {
+      throw ResponseException(response, response.bodyAsText())
+    }
+    return response.body()
   }
 
   suspend fun getSearchSuggestions(q: String? = null): List<GetSearchSuggestionsResponseItem> {
-    return client.get("$baseUrl/api/search/suggestions") {
+    val response = client.get("$baseUrl/api/search/suggestions") {
+      expectSuccess = false
       if (q != null) parameter("q", q)
-    }.body()
+    }
+    if (!response.status.isSuccess()) {
+      throw ResponseException(response, response.bodyAsText())
+    }
+    return response.body()
   }
 
   suspend fun postWebhooksPaypal(body: PostWebhooksPaypalRequest): PostWebhooksPaypalResponse {
-    return client.post("$baseUrl/api/webhooks/paypal") {
+    val response = client.post("$baseUrl/api/webhooks/paypal") {
+      expectSuccess = false
       contentType(ContentType.Application.Json)
       setBody(body)
-    }.body()
+    }
+    if (!response.status.isSuccess()) {
+      throw ResponseException(response, response.bodyAsText())
+    }
+    return response.body()
   }
 }
