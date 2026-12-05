@@ -1,6 +1,6 @@
 import { MPESA_ENABLED, PAYPAL_API_URL, PAYPAL_ENABLED } from "@/config"
 import { getOrderById, getOrderByPaymentRef } from "@/lib/data/orders"
-import type { Json } from "@app-types/supabase"
+import type { Database, Json } from "@app-types/supabase"
 import {
   type AdminSupabaseClient,
   BadRequestError,
@@ -67,12 +67,8 @@ export type SettlePaymentAttemptInput = {
   forceQuarantine?: boolean
 }
 
-export type PaymentAttemptInit = {
-  orderId: string
-  method: PublicPaymentAttemptsRow["method"]
-  amount: number
-  currency: string
-}
+export type PaymentAttemptInit =
+  Database["public"]["Functions"]["init_payment_attempt"]["Args"]
 
 export type PaymentServiceDeps = {
   resolveOrderCaller?: typeof resolveOrderCaller
@@ -384,15 +380,7 @@ function initAttemptEffect(
       ((params: PaymentAttemptInit) =>
         Effect.runPromise(
           rpcEffect(
-            () =>
-              unwrapRpc(
-                adminClient.rpc("init_payment_attempt", {
-                  p_order_id: params.orderId,
-                  p_method: params.method,
-                  p_amount: params.amount,
-                  p_currency: params.currency,
-                }),
-              ),
+            () => unwrapRpc(adminClient.rpc("init_payment_attempt", params)),
             "init_payment_attempt",
           ).pipe(
             Effect.map(data => ({ data, error: null })),
@@ -589,10 +577,10 @@ export function createPayPalCheckoutEffect(
     }
 
     const attemptId = yield* initAttemptEffect(deps, {
-      orderId,
-      method: "paypal",
-      amount: gatewayAmount,
-      currency: order.gateway_currency ?? "USD",
+      p_order_id: orderId,
+      p_method: "paypal",
+      p_amount: gatewayAmount,
+      p_currency: order.gateway_currency ?? "USD",
     })
 
     const paypalOrder = yield* Effect.tryPromise({
@@ -840,10 +828,10 @@ export function initiateMpesaStkEffect(
     }
 
     const attemptId = yield* initAttemptEffect(deps, {
-      orderId,
-      method: "mpesa",
-      amount: amount_due_now,
-      currency: parsed.data.currency,
+      p_order_id: orderId,
+      p_method: "mpesa",
+      p_amount: amount_due_now,
+      p_currency: parsed.data.currency,
     })
 
     const result = yield* Effect.tryPromise({
