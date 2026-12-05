@@ -152,6 +152,14 @@ export function createApp() {
     scheme: "bearer",
   })
 
+  routes.openAPIRegistry.registerComponent("securitySchemes", "sessionCookie", {
+    type: "apiKey",
+    in: "header",
+    name: "Cookie",
+    description:
+      "Full Cookie header containing the signed-in Supabase session (sb-<project-ref>-auth-token or its numbered chunks). Include store_session to identify the guest orders to claim.",
+  })
+
   routes.doc31("/openapi.json", {
     openapi: "3.1.0",
     info: {

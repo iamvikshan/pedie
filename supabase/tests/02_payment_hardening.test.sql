@@ -1,6 +1,9 @@
 BEGIN;
 
-SELECT plan(15);
+SELECT plan(19);
+
+-- Isolate the oldest-first outbox claims; this is rolled back with the fixtures.
+TRUNCATE public.payment_outbox;
 
 -- Fixture setup inside rolled-back transaction
 WITH color AS (
@@ -69,7 +72,20 @@ SELECT lives_ok(
     PERFORM public.checkout_bag((SELECT order2_id FROM _pgtap_ctx), 'pgtap-sess-2');
   END $$;
   $sql$,
-  'checkout_bag converts both active bags to payment_due'
+  'checkout_bag completes for both active bags'
+);
+
+SELECT is(
+  (SELECT count(*) FROM public.orders, _pgtap_ctx
+   WHERE id IN (order1_id, order2_id) AND status = 'payment_due'),
+  2::bigint,
+  'checkout_bag moves both orders to payment_due'
+);
+
+SELECT is(
+  (SELECT quantity FROM public.offers WHERE id = (SELECT offer_id FROM _pgtap_ctx)),
+  0,
+  'checkout_bag reserves both units'
 );
 
 -- 2. init_payment_attempt creates an open attempt
@@ -177,7 +193,12 @@ SELECT is(
   'settle_payment_attempt quarantines order to paid_refund_required when requested'
 );
 
--- 8. Quarantine restored order2 stock (0 -> 1), and cancelling order1 restores its stock (1 -> 2)
+-- 8. Quarantine restores order2 stock; cancellation restores order1 stock.
+SELECT is(
+  (SELECT quantity FROM public.offers WHERE id = (SELECT offer_id FROM _pgtap_ctx)),
+  1,
+  'quarantine restores one unit before cancellation'
+);
 UPDATE public.orders
 SET status = 'cancelled'::public.order_status
 WHERE id = (SELECT order1_id FROM _pgtap_ctx);
@@ -186,6 +207,15 @@ SELECT is(
   (SELECT quantity FROM public.offers WHERE id = (SELECT offer_id FROM _pgtap_ctx)),
   2,
   'quarantine and order cancellation restore offer quantity once per order'
+);
+
+SELECT ok(
+  EXISTS (
+    SELECT 1 FROM public.payment_outbox
+    WHERE order_id = (SELECT order1_id FROM _pgtap_ctx)
+      AND event_type = 'payment_receipt' AND status = 'pending'
+  ),
+  'settlement queues a pending payment receipt for order1'
 );
 
 -- 9. claim_payment_outbox claims pending rows and advances attempts

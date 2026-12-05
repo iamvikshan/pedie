@@ -14,9 +14,9 @@ cd "$(dirname "$0")/../.."
 
 # Load configuration from .env once at the root
 if [ -f .env ]; then
-    SUPABASE_ACCESS_TOKEN=$(grep -E "^SUPABASE_ACCESS_TOKEN=" .env | cut -d'=' -f2- | tr -d '"' | tr -d "'" | tr -d '\r')
-    SUPABASE_DB_PASSWORD=$(grep -E "^SUPABASE_DB_PASSWORD=" .env | cut -d'=' -f2- | tr -d '"' | tr -d "'" | tr -d '\r')
-    NEXT_PUBLIC_SUPABASE_URL=$(grep -E "^NEXT_PUBLIC_SUPABASE_URL=" .env | cut -d'=' -f2- | tr -d '"' | tr -d "'" | tr -d '\r')
+    SUPABASE_ACCESS_TOKEN=$(sed -n 's/^SUPABASE_ACCESS_TOKEN=//p' .env | tr -d '"' | tr -d "'" | tr -d '\r')
+    SUPABASE_DB_PASSWORD=$(sed -n 's/^SUPABASE_DB_PASSWORD=//p' .env | tr -d '"' | tr -d "'" | tr -d '\r')
+    NEXT_PUBLIC_SUPABASE_URL=$(sed -n 's/^NEXT_PUBLIC_SUPABASE_URL=//p' .env | tr -d '"' | tr -d "'" | tr -d '\r')
     PROJECT_REF=$(echo "$NEXT_PUBLIC_SUPABASE_URL" | sed -E 's|https://([^.]+)\.supabase\..*|\1|' | tr -d '\r\n[:space:]')
 fi
 

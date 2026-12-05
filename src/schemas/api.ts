@@ -68,7 +68,8 @@ export const newsletterRequestSchema = z.object({
     .trim()
     .toLowerCase()
     .max(254)
-    .pipe(z.email({ pattern: z.regexes.html5Email })),
+    .pipe(z.email({ pattern: z.regexes.html5Email }))
+    .openapi({ format: "email" }),
 })
 
 export const newsletterResponseSchema = z.object({

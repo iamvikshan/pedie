@@ -19,6 +19,7 @@ import ke.co.pedie.api.dto.*
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
+/** Configure the supplied HttpClient's JSON serializer with explicitNulls = true. */
 class ApiClient(
   private val client: HttpClient,
   private val baseUrl: String = "",
@@ -53,9 +54,12 @@ class ApiClient(
     return response.body()
   }
 
-  suspend fun postOpsOutboxDrain(body: PostOpsOutboxDrainRequest? = null): PostOpsOutboxDrainResponse {
+  suspend fun postOpsOutboxDrain(body: PostOpsOutboxDrainRequest? = null, outboxSecret: String? = null, outboxBearer: String? = null): PostOpsOutboxDrainResponse {
+    require(outboxSecret != null || outboxBearer != null) { "Provide a supported credential" }
     val response = client.post("$baseUrl/api/ops/outbox/drain") {
       expectSuccess = false
+      if (outboxSecret != null) header("x-outbox-secret", outboxSecret)
+      if (outboxBearer != null) bearerAuth(outboxBearer)
       if (body != null) {
         contentType(ContentType.Application.Json)
         setBody(body)
@@ -67,9 +71,11 @@ class ApiClient(
     return response.body()
   }
 
-  suspend fun postOrdersClaim(): PostOrdersClaimResponse {
+  suspend fun postOrdersClaim(origin: String? = null, sessionCookie: String): PostOrdersClaimResponse {
     val response = client.post("$baseUrl/api/orders/claim") {
       expectSuccess = false
+      if (origin != null) header("Origin", origin)
+      header("Cookie", sessionCookie)
     }
     if (!response.status.isSuccess()) {
       throwForStatus(response, response.bodyAsText())
@@ -212,9 +218,10 @@ class ApiClient(
     return response.body()
   }
 
-  suspend fun postRevalidate(body: PostRevalidateRequest): PostRevalidateResponse {
+  suspend fun postRevalidate(body: PostRevalidateRequest, revalidationSecret: String): PostRevalidateResponse {
     val response = client.post("$baseUrl/api/revalidate") {
       expectSuccess = false
+      header("x-revalidation-secret", revalidationSecret)
       contentType(ContentType.Application.Json)
       setBody(body)
     }
@@ -235,9 +242,14 @@ class ApiClient(
     return response.body()
   }
 
-  suspend fun postWebhooksPaypal(body: PostWebhooksPaypalRequest): PostWebhooksPaypalResponse {
+  suspend fun postWebhooksPaypal(paypalAuthAlgo: String, paypalCertUrl: String, paypalTransmissionId: String, paypalTransmissionSig: String, paypalTransmissionTime: String, body: PostWebhooksPaypalRequest): PostWebhooksPaypalResponse {
     val response = client.post("$baseUrl/api/webhooks/paypal") {
       expectSuccess = false
+      header("paypal-auth-algo", paypalAuthAlgo)
+      header("paypal-cert-url", paypalCertUrl)
+      header("paypal-transmission-id", paypalTransmissionId)
+      header("paypal-transmission-sig", paypalTransmissionSig)
+      header("paypal-transmission-time", paypalTransmissionTime)
       contentType(ContentType.Application.Json)
       setBody(body)
     }

@@ -37,8 +37,29 @@ describe("generateKotlinArtifacts", () => {
       "suspend fun postOrdersIdCancel(id: String)",
     )
     expect(first.clientSource).toContain("${id.toString().encodeURLPathPart()}")
-    expect(first.clientSource).toContain(
-      "suspend fun postOpsOutboxDrain(body: PostOpsOutboxDrainRequest? = null)",
+    const method = (name: string) =>
+      first.clientSource
+        .split(`  suspend fun ${name}(`)[1]
+        ?.split("  suspend fun ")[0]
+    expect(method("getHealth")).not.toMatch(/header\(|bearerAuth\(/)
+    expect(method("postRevalidate")).toContain(
+      'header("x-revalidation-secret", revalidationSecret)',
+    )
+    const outbox = method("postOpsOutboxDrain")
+    expect(outbox).toContain(
+      "require(outboxSecret != null || outboxBearer != null)",
+    )
+    expect(outbox).toContain(
+      'if (outboxSecret != null) header("x-outbox-secret", outboxSecret)',
+    )
+    expect(outbox).toContain(
+      "if (outboxBearer != null) bearerAuth(outboxBearer)",
+    )
+    expect(method("postOrdersClaim")).toContain(
+      'header("Cookie", sessionCookie)',
+    )
+    expect(method("postWebhooksPaypal")).toContain(
+      'header("paypal-transmission-sig", paypalTransmissionSig)',
     )
   })
 
@@ -81,7 +102,10 @@ describe("generateKotlinArtifacts", () => {
       },
     })
     expect(dtoSource).toContain("val requiredCode: String?,")
-    expect(dtoSource).toContain("val optionalCode: String? = null,")
+    expect(dtoSource).toContain("Requires Json { explicitNulls = true }")
+    expect(dtoSource).toContain(
+      "@EncodeDefault(EncodeDefault.Mode.NEVER)\n  val optionalCode: String? = null,",
+    )
     expect(clientSource).toContain(
       "in 400..499 -> throw ClientRequestException",
     )
