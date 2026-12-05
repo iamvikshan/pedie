@@ -1010,6 +1010,47 @@ async function settleMpesaCallbackOrder(
   )
 }
 
+function isValidMpesaAmount(
+  orderId: string,
+  amountDueNow: number,
+  receivedAmount: number | undefined,
+): boolean {
+  const expectedAmount = Math.ceil(amountDueNow)
+  if (
+    receivedAmount != null &&
+    Number.isFinite(receivedAmount) &&
+    receivedAmount >= expectedAmount
+  ) {
+    return true
+  }
+  console.error("[SECURITY] M-Pesa callback amount mismatch", {
+    orderId,
+    expectedAmount,
+    receivedAmount,
+  })
+  return false
+}
+
+function isAuthorizedMpesaCallback(headers: Headers): boolean {
+  const clientIp = getCallbackClientIp(headers)
+  if (process.env.DARAJA_ENV === "production") {
+    const isAllowed = SAFARICOM_IP_RANGES.some(prefix =>
+      clientIp.startsWith(prefix),
+    )
+    if (!isAllowed) {
+      console.warn(`M-Pesa callback: rejected IP ${clientIp}`)
+      return false
+    }
+  }
+
+  const expectedSecret = process.env.MPESA_CALLBACK_SECRET
+  if (expectedSecret && headers.get("x-callback-secret") !== expectedSecret) {
+    console.warn("M-Pesa callback: invalid or missing secret")
+    return false
+  }
+  return true
+}
+
 export async function handleMpesaCallback(
   headers: Headers,
   body: STKCallback,
@@ -1020,21 +1061,7 @@ export async function handleMpesaCallback(
     sleep?: (ms: number) => Promise<void>
   } = {},
 ): Promise<{ ResultCode: number; ResultDesc: string }> {
-  const clientIp = getCallbackClientIp(headers)
-
-  if (process.env.DARAJA_ENV === "production") {
-    const isAllowed = SAFARICOM_IP_RANGES.some(prefix =>
-      clientIp.startsWith(prefix),
-    )
-    if (!isAllowed) {
-      console.warn(`M-Pesa callback: rejected IP ${clientIp}`)
-      return { ResultCode: 0, ResultDesc: "Accepted" }
-    }
-  }
-
-  const expectedSecret = process.env.MPESA_CALLBACK_SECRET
-  if (expectedSecret && headers.get("x-callback-secret") !== expectedSecret) {
-    console.warn("M-Pesa callback: invalid or missing secret")
+  if (!isAuthorizedMpesaCallback(headers)) {
     return { ResultCode: 0, ResultDesc: "Accepted" }
   }
 
@@ -1062,6 +1089,10 @@ export async function handleMpesaCallback(
     }
 
     if (result.success) {
+      if (!isValidMpesaAmount(order.id, order.amount_due_now, result.amount)) {
+        return { ResultCode: 0, ResultDesc: "Accepted" }
+      }
+
       const updateError = await settleMpesaCallbackOrder(
         {
           gatewayTxId: result.checkoutRequestId,

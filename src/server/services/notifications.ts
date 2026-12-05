@@ -87,12 +87,15 @@ function fetchOrderForReceipt(orderId: string) {
 function enforceResendRateLimitEffect(orderId: string) {
   const admin = createAdminClient()
   return Effect.tryPromise({
-    try: () =>
-      admin
+    try: async () => {
+      const res = await admin
         .from("notification_log")
         .select("last_attempt_at, resend_count")
         .eq("dedupe_key", `payment_confirmation:${orderId}`)
-        .maybeSingle(),
+        .maybeSingle()
+      if (res.error) throw res.error
+      return res.data
+    },
     catch: err =>
       new SupabaseQueryError({
         table: "notification_log",
@@ -100,7 +103,7 @@ function enforceResendRateLimitEffect(orderId: string) {
         message: String(err),
       }),
   }).pipe(
-    Effect.flatMap(({ data: last }) => {
+    Effect.flatMap(last => {
       if ((last?.resend_count ?? 0) >= MAX_CUSTOMER_RESENDS) {
         return Effect.fail(
           new RateLimitError({
