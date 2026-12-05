@@ -22,9 +22,7 @@ describe("TRACKED_CONTRACT_PATHS", () => {
     expect(TRACKED_CONTRACT_PATHS).toContain("types/supabase.ts")
     expect(TRACKED_CONTRACT_PATHS).toContain("src/schemas/supazod.ts")
     expect(TRACKED_CONTRACT_PATHS).toContain("contracts/openapi.json")
-    expect(TRACKED_CONTRACT_PATHS).toContain("contracts/kotlin/PedieDto.kt")
-    expect(TRACKED_CONTRACT_PATHS).toContain(
-      "contracts/kotlin/PedieApiClient.kt",
-    )
+    expect(TRACKED_CONTRACT_PATHS).toContain("contracts/kotlin/Dto.kt")
+    expect(TRACKED_CONTRACT_PATHS).toContain("contracts/kotlin/ApiClient.kt")
   })
 })

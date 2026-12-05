@@ -9,8 +9,8 @@ export const TRACKED_CONTRACT_PATHS = [
   "types/supabase.ts",
   "src/schemas/supazod.ts",
   "contracts/openapi.json",
-  "contracts/kotlin/PedieDto.kt",
-  "contracts/kotlin/PedieApiClient.kt",
+  "contracts/kotlin/Dto.kt",
+  "contracts/kotlin/ApiClient.kt",
 ] as const
 
 export function buildDriftSteps(withDbTypes: boolean): string[][] {

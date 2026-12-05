@@ -342,7 +342,7 @@ export function generateKotlinArtifacts(doc: OpenApiDoc): {
     "import kotlinx.serialization.json.JsonElement",
     "import kotlinx.serialization.json.JsonObject",
     "",
-    "class PedieApiClient(",
+    "class ApiClient(",
     "  private val client: HttpClient,",
     '  private val baseUrl: String = "",',
     ") {",
@@ -367,8 +367,8 @@ async function main() {
   const doc = (await Bun.file(specPath).json()) as OpenApiDoc
   const { dtoSource, clientSource } = generateKotlinArtifacts(doc)
 
-  await Bun.write(`${outDir}/PedieDto.kt`, dtoSource)
-  await Bun.write(`${outDir}/PedieApiClient.kt`, clientSource)
+  await Bun.write(`${outDir}/Dto.kt`, dtoSource)
+  await Bun.write(`${outDir}/ApiClient.kt`, clientSource)
   console.info(`Generated Kotlin DTOs & Ktor client → ${outDir}`)
 }
 

@@ -29,7 +29,7 @@ describe("generateKotlinArtifacts", () => {
 
     expect(first.dtoSource).toContain("@Serializable")
     expect(first.dtoSource).toContain("data class GetHealthResponse")
-    expect(first.clientSource).toContain("class PedieApiClient(")
+    expect(first.clientSource).toContain("class ApiClient(")
     expect(first.clientSource).toContain(
       "suspend fun getHealth(): GetHealthResponse",
     )
