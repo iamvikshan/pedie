@@ -76,7 +76,7 @@
     "sharp",
   ],
   "overrides": {
-    "@babel/traverse": "^7.29.8",
+    "@babel/traverse": "^7.29.15",
     "zod-validation-error": "4.0.2",
   },
   "packages": {
