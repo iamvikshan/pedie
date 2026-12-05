@@ -20,7 +20,7 @@ export function BagItem({ item, onRemove }: BagItemProps) {
   const imageUrl = item.offer_images?.[0]
 
   const ui = getDisplayPricing({
-    price: item.price ?? 0,
+    sale_price: item.sale_price ?? 0,
     list_price: item.list_price,
     msrp: item.msrp,
     primary_badge_type: null,

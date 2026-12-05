@@ -16,7 +16,7 @@ describe("formatKes", () => {
 describe("getDisplayPricing", () => {
   test("returns standard pricing when there is no sale or market savings", () => {
     const result = getDisplayPricing({
-      price: 80000,
+      sale_price: 80000,
       list_price: 80000,
       msrp: 82000,
       primary_badge_type: null,
@@ -32,7 +32,7 @@ describe("getDisplayPricing", () => {
 
   test("returns Flash Sale when primary_badge_type is flash_sale", () => {
     const result = getDisplayPricing({
-      price: 75000,
+      sale_price: 75000,
       list_price: 80000,
       msrp: null,
       primary_badge_type: "flash_sale",
@@ -48,7 +48,7 @@ describe("getDisplayPricing", () => {
 
   test("returns savings when primary_badge_type is savings", () => {
     const result = getDisplayPricing({
-      price: 80000,
+      sale_price: 80000,
       list_price: 80000,
       msrp: 100000,
       primary_badge_type: "savings",
@@ -64,7 +64,7 @@ describe("getDisplayPricing", () => {
 
   test("returns standard discount when primary_badge_type is deal", () => {
     const result = getDisplayPricing({
-      price: 75000,
+      sale_price: 75000,
       list_price: 80000,
       msrp: null,
       primary_badge_type: "deal",

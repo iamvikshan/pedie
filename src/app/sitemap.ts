@@ -55,11 +55,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }))
 
-  // 3. Active Collection Slugs (flash_sale collections change often)
+  // 3. Active collection slugs. A TIMED collection changes often, so it gets a
+  //    daily cadence. Timing is a live `ends_at` window rather than a type: a
+  //    flash sale is a curated set with an end date, not a membership rule.
   const collectionRoutes: MetadataRoute.Sitemap = collections.map(col => ({
     url: `${SITE_URL}/shop/collection/${col.slug}`,
     lastModified: col.updated_at ? new Date(col.updated_at) : new Date(),
-    changeFrequency: col.type === "flash_sale" ? "daily" : "weekly",
+    changeFrequency: col.has_timer ? "daily" : "weekly",
     priority: 0.7,
   }))
 

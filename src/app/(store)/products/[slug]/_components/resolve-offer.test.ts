@@ -6,9 +6,9 @@ function offer(
   condition: string,
   storage: string,
   color: string,
-  price: number,
+  sale_price: number,
 ) {
-  return { sku, condition, storage, color, price }
+  return { sku, condition, storage, color, sale_price }
 }
 
 /**
@@ -16,8 +16,8 @@ function offer(
  * and one 128GB grade. That shape is what produced five dead chips.
  */
 const CATALOGUE = [
-  offer("a", "new", "256GB", "Blue", 89999),
-  offer("b", "new", "256GB", "Black", 91000),
+  offer("a", "brand new", "256GB", "Blue", 89999),
+  offer("b", "brand new", "256GB", "Black", 91000),
   offer("c", "excellent", "256GB", "Blue", 84599),
   offer("d", "good", "256GB", "Black", 78999),
   offer("e", "acceptable", "512GB", "Blue", 77599),
@@ -34,7 +34,7 @@ describe("resolveOffer", () => {
   test("takes the exact combination when it exists", () => {
     const found = resolveOffer(
       CATALOGUE,
-      { condition: "new", storage: "256GB", color: "Blue" },
+      { condition: "brand new", storage: "256GB", color: "Blue" },
       "condition",
     )
     expect(found?.sku).toBe("a")
@@ -43,7 +43,7 @@ describe("resolveOffer", () => {
   test("takes the cheapest when several match", () => {
     const found = resolveOffer(
       CATALOGUE,
-      { condition: "new", storage: "256GB" },
+      { condition: "brand new", storage: "256GB" },
       "condition",
     )
     expect(found?.sku).toBe("a")
@@ -57,10 +57,10 @@ describe("resolveOffer", () => {
   test("a grade this storage does not carry still lands", () => {
     const found = resolveOffer(
       CATALOGUE,
-      { condition: "new", storage: "512GB", color: "Blue" },
+      { condition: "brand new", storage: "512GB", color: "Blue" },
       "condition",
     )
-    expect(found?.condition).toBe("new")
+    expect(found?.condition).toBe("brand new")
     expect(found?.sku).toBe("a")
   })
 
@@ -157,7 +157,7 @@ describe("resolveOffer", () => {
     // Typed, because an untyped `[]` infers the element as `never` and the
     // return collapses to something the linter reads as a void expression.
     const empty: typeof CATALOGUE = []
-    const found = resolveOffer(empty, { condition: "new" }, "condition")
+    const found = resolveOffer(empty, { condition: "brand new" }, "condition")
     expect(found).toBeUndefined()
   })
 })

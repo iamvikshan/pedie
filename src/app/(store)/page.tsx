@@ -8,7 +8,7 @@ import { ErrorBoundary } from "@components/particles/error-boundary"
 import { PediePromise } from "@/app/(store)/_components/pedie-promise"
 import { HeroBannerSkeleton } from "@/app/(store)/_components/hero-banner-skeleton"
 import { getHomepageCollections } from "@data/collections"
-import { CollectionSection } from "@/app/(store)/_components/collection-section"
+import { CollectionRailSection } from "@/app/(store)/_components/collection-rail-section"
 import { GradingExplainer } from "@/app/(store)/_components/grading-explainer"
 import { SocialProof } from "@/app/(store)/_components/social-proof"
 import { SocialProofSkeleton } from "@/app/(store)/_components/social-proof-skeleton"
@@ -42,11 +42,11 @@ export default async function Home() {
       </ErrorBoundary>
 
       {/* 3 & 4. Dynamic Collections from Database */}
-      {collections.map((collection, i) => (
+      {collections.map((collection, index) => (
         <ErrorBoundary key={collection.collection_id}>
-          <CollectionSection
+          <CollectionRailSection
             collection={collection}
-            isFirstCollection={i === 0}
+            priority={index === 0}
           />
         </ErrorBoundary>
       ))}

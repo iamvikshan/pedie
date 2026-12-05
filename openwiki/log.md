@@ -83,7 +83,7 @@ grade anywhere in the product, so the SELECTED chip read `from KES 77,599` while
 the unit selected cost `KES 84,499`.
 
 The tapped axis now wins and the others yield colour → storage → condition.
-Reasoning and the shared-contract note for the Flutter and WhatsApp clients in
+Reasoning and the shared-contract note for the KMP and WhatsApp clients in
 `shadcn-migration.md` §No configurator chip is ever inert.
 
 **Review caught two claims that nothing held up.** The yield-order test could
@@ -1401,3 +1401,17 @@ Assimilated fragmented legacy documentation into the new structured root-level
 - Deprecated and removed all files under the legacy `docs/` directory and root
   `REPORT.md`.
 - Configured Husky hook to auto-generate project tree under `wiki/tree.md`.
+
+<!-- coderabbit-ai-generated:v1 -->
+
+## 2026-11-18 — Offer card review follow-up
+
+Card navigation retains the displayed SKU, and bag membership follows the shared
+server-synchronized store. Offer badges and collection/promo actions reuse Badge
+and Button. Browser regressions replace particle class-list assertions. The
+sitemap test injects only its typed query operations.
+
+Migration 20260806034044 comments now state the one-row-per-eligible-product
+sitemap rule and cheapest-offer-per-related-product rule. The earlier query
+returned multiple offer-type rows per product; DISTINCT enforces the sitemap
+rule and DISTINCT ON chooses related products. SQL behavior is unchanged.

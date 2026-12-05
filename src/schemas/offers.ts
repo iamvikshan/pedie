@@ -9,8 +9,8 @@ import {
   publicOrderItemsRowSchema,
   publicProductsRowSchema,
   publicProductVariantsRowSchema,
+  publicVwOfferCardsRowSchema,
   publicVwProductReviewsStatsRowSchema,
-  publicVwStorefrontPlpRowSchema,
   z,
 } from "@schemas/supazod"
 
@@ -53,11 +53,11 @@ export const pdpActiveOfferSchema = z.object({
   condition: publicOffersRowSchema.shape.condition,
   battery_health: publicOffersRowSchema.shape.battery_health,
   list_price: publicOffersRowSchema.shape.list_price,
-  price: publicOffersRowSchema.shape.price,
+  sale_price: publicOffersRowSchema.shape.sale_price,
   msrp: publicOffersRowSchema.shape.msrp,
   // DB-computed savings vs new (msrp - price). get_pdp_data always emits these;
   // optional because sibling offers (get_offer_siblings) don't. No client math.
-  savings_amount: publicOffersRowSchema.shape.price.optional(),
+  savings_amount: publicOffersRowSchema.shape.sale_price.optional(),
   savings_pct: z.number().optional(),
   inventory_level: publicOffersRowSchema.shape.quantity,
   images: publicOffersRowSchema.shape.images,
@@ -65,10 +65,12 @@ export const pdpActiveOfferSchema = z.object({
   includes: publicOffersRowSchema.shape.includes,
   offer_type: publicOffersRowSchema.shape.offer_type,
   // Preorder deposit, DB-computed (null for non-preorder). No client math.
-  deposit: publicOffersRowSchema.shape.price.nullable(),
+  deposit: publicOffersRowSchema.shape.sale_price.nullable(),
   cta: pdpOfferCtaSchema,
-  discount_badge:
-    publicVwStorefrontPlpRowSchema.shape.discount_badge.optional(),
+  // The collection badge the database composed, already carrying its discount
+  // percentage where one applies. The client prints it and never parses it.
+  badge_label: publicVwOfferCardsRowSchema.shape.badge_label.optional(),
+  discount_badge: publicVwOfferCardsRowSchema.shape.badge_label.optional(),
 })
 
 export const pdpSiblingVariantSchema = z.object({
@@ -139,7 +141,7 @@ export const offerSiblingsResponseSchema = z.array(offerSiblingSchema)
  * seen and its CTA reads Add rather than Remove. Null exactly when nothing was
  * left out, so a caller renders the pointer on its presence alone.
  *
- * `more` is an IDENTITY, not a URL: the storefront, the Flutter app and the
+ * `more` is an IDENTITY, not a URL: the storefront, the KMP app and the
  * WhatsApp flow route differently, so each maps `product_slug` + `sku` to its
  * own navigation.
  */

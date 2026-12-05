@@ -404,10 +404,10 @@ the tap uses, so the number and the tap cannot disagree. It stays a "from"
 price: the grade may have dearer units in that same configuration, and the
 sibling stack is where those show up.
 
-**THIS IS A SHARED CONTRACT, NOT A WEB DETAIL.** The Flutter app and the
-WhatsApp flow read the same catalogue and must resolve identically. It lives in
-the client rather than in Postgres only because it needs to know which control
-was tapped — a fact about a gesture, not about the goods.
+**THIS IS A SHARED CONTRACT, NOT A WEB DETAIL.** The KMP app and the WhatsApp
+flow read the same catalogue and must resolve identically. It lives in the
+client rather than in Postgres only because it needs to know which control was
+tapped — a fact about a gesture, not about the goods.
 
 ### `sr-only` cannot hide a control that sizes itself
 
@@ -492,7 +492,7 @@ eph: six owned against a cap of five returns six units, zero available, and the
 pointer.
 
 **`more` is an identity, not a URL** — `product_slug` and `sku`. The storefront
-has a path, the Flutter app a route, the WhatsApp flow a link; emitting
+has a path, the KMP app a route, the WhatsApp flow a link; emitting
 `/products/...` would bake one client's routing into the catalogue.
 
 It points at **the first unit the cap dropped**: something they have not seen,

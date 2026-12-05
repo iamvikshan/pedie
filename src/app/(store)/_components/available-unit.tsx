@@ -78,7 +78,7 @@ export function AvailableUnit({
         {/* An asking price, so it does not read as a line total already in the
             bag: lighter weight than the owned row's, and tinted. */}
         <span className='font-mono text-sm font-bold leading-none text-primary'>
-          {formatPrice(unit.price)}
+          {formatPrice(unit.sale_price)}
         </span>
 
         <Button
@@ -88,7 +88,7 @@ export function AvailableUnit({
           onClick={handleAdd}
           disabled={isAdding}
           loading={isAdding}
-          aria-label={`Add this ${productName} to your bag for ${formatPrice(unit.price)}`}
+          aria-label={`Add this ${productName} to your bag for ${formatPrice(unit.sale_price)}`}
           className='h-7 gap-1 rounded-full border-primary/50 px-2.5 text-xs text-primary'
         >
           <IconPlus className='size-3.5' aria-hidden='true' />

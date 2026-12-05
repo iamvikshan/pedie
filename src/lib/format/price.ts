@@ -13,12 +13,12 @@ export function formatKes(amount: number): string {
 }
 
 export type DbPricingFields = {
-  price: number
+  sale_price: number
   list_price?: number | null
   msrp?: number | null
   primary_badge_type?: string | null
   primary_badge_pct?: number | null
-  // DB-computed savings vs new (msrp - price), emitted by get_pdp_data. Rendered
+  // DB-computed savings vs new (msrp - sale_price), emitted by get_pdp_data. Rendered
   // verbatim — the client never derives these (Law 1: no client-side price math).
   savings_amount?: number | null
   savings_pct?: number | null
@@ -29,10 +29,15 @@ export type DbPricingFields = {
  * maps them to strict UI presentation strings and flags.
  */
 export function getDisplayPricing(dbData: DbPricingFields): PricingUI {
-  const { price, list_price, msrp, primary_badge_type, primary_badge_pct } =
-    dbData
+  const {
+    sale_price,
+    list_price,
+    msrp,
+    primary_badge_type,
+    primary_badge_pct,
+  } = dbData
 
-  const displayPrice = price
+  const displayPrice = sale_price
   let strikethroughPrice: number | null = null
   let badgeText: string | null = null
   let badgeType: "flash_sale" | "deal" | "savings" | null = null

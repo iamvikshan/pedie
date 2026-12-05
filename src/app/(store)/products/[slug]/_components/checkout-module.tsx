@@ -28,7 +28,7 @@ export function CheckoutModule({
 }: CheckoutModuleProps) {
   const pricingData = useMemo(
     () => ({
-      price: activeOffer.price,
+      sale_price: activeOffer.sale_price,
       list_price: activeOffer.list_price,
       msrp: activeOffer.msrp,
       primary_badge_type: activeOffer.discount_badge ? "sale" : null,
@@ -37,7 +37,7 @@ export function CheckoutModule({
       savings_pct: activeOffer.savings_pct ?? null,
     }),
     [
-      activeOffer.price,
+      activeOffer.sale_price,
       activeOffer.list_price,
       activeOffer.msrp,
       activeOffer.discount_badge,

@@ -38,7 +38,7 @@ const samplePdp = {
           condition: "excellent",
           battery_health: 90,
           list_price: 75000,
-          price: 65000,
+          sale_price: 65000,
           msrp: null,
           inventory_level: 3,
           images: ["products/offer1.webp"],

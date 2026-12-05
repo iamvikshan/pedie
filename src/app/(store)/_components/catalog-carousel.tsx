@@ -2,13 +2,13 @@
 
 import { forwardRef, type HTMLAttributes } from "react"
 import { LayoutScroller } from "@/app/(store)/_components/layout-scroller"
-import { CatalogCard } from "@/app/(store)/_components/catalog-card"
+import { OfferCard } from "@/app/(store)/_components/offer-card"
 import { motion } from "motion/react"
 import { fadeInUp } from "@lib/motion"
-import type { PublicVwStorefrontPlpRow } from "@schemas/supazod"
+import type { PublicVwOfferCardsRow } from "@schemas/supazod"
 
 export type CatalogCarouselProps = {
-  rows: PublicVwStorefrontPlpRow[]
+  rows: PublicVwOfferCardsRow[]
 } & HTMLAttributes<HTMLDivElement>
 
 export const CatalogCarousel = forwardRef<HTMLDivElement, CatalogCarouselProps>(
@@ -20,11 +20,14 @@ export const CatalogCarousel = forwardRef<HTMLDivElement, CatalogCarouselProps>(
         {rows.map(row => {
           return (
             <motion.div
-              key={row.product_id}
+              // Keyed by OFFER. A product now contributes one card per offer
+              // type, so `product_id` repeats and React would reconcile two
+              // different cards as one.
+              key={row.offer_id}
               className='flex w-[240px] shrink-0 snap-start md:w-[280px]'
               variants={fadeInUp}
             >
-              <CatalogCard row={row} />
+              <OfferCard offer={row} />
             </motion.div>
           )
         })}

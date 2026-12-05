@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 
 const snapshot = await Bun.file(
-  `${import.meta.dir}/../supabase/migrations/20260724120000_idempotent_schema_snapshot.sql`,
+  `${import.meta.dir}/../supabase/migrations/20260805055626_baseline_schema.sql`,
 ).text()
 
 describe("payment identity and guest claims schema snapshot", () => {
