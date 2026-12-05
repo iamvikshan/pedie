@@ -81,16 +81,19 @@ export default async function CheckoutPage({
       <div className='grid grid-cols-1 gap-10 lg:grid-cols-12'>
         {/* Checkout Flow Column */}
         <div className='lg:col-span-8 space-y-6'>
-          {status === "payment_due" && latestAttempt?.gateway_tx_id && (
-            <PaymentRecovery
-              orderId={order.id}
-              orderNumber={order.order_number}
-              totalAmount={order.total_amount}
-              amountDueNow={order.amount_due_now}
-              paymentMethod={latestAttempt.method}
-              contactPhone={order.contact_phone}
-            />
-          )}
+          {status === "payment_due" &&
+            latestAttempt &&
+            (Boolean(latestAttempt.gateway_tx_id) ||
+              latestAttempt.status === "failed") && (
+              <PaymentRecovery
+                orderId={order.id}
+                orderNumber={order.order_number}
+                totalAmount={order.total_amount}
+                amountDueNow={order.amount_due_now}
+                paymentMethod={latestAttempt.method}
+                contactPhone={order.contact_phone}
+              />
+            )}
 
           <CheckoutFlow
             order={order}

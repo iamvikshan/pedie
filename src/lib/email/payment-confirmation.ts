@@ -77,10 +77,12 @@ export async function sendOrderPaymentConfirmation(
       error: receiptRes.error,
       context: { function: "sendOrderPaymentConfirmation", orderId: order.id },
     })
-    return
+    throw receiptRes.error ?? new Error("Receipt not found")
   }
+  if (itemsRes.error || !itemsRes.data.length)
+    throw itemsRes.error ?? new Error("Receipt items missing")
 
-  const items = (itemsRes.data ?? []).map(item => ({
+  const items = itemsRes.data.map(item => ({
     name: item.product_name ?? "",
     quantity: item.order_quantity ?? 1,
     total: item.total_price ?? 0,
@@ -127,7 +129,7 @@ async function sendAuthenticatedPayment(
         userId,
       },
     })
-    return
+    throw error ?? new Error("Receipt recipient unavailable")
   }
 
   const metadata = data.user.user_metadata
@@ -157,7 +159,7 @@ async function sendGuestPayment(
     console.error("Guest payment confirmation has no recipient", {
       context: { function: "sendOrderPaymentConfirmation", orderId: order.id },
     })
-    return
+    throw new Error("Receipt recipient unavailable")
   }
 
   const accountAction = AUTH_DISABLED

@@ -77,7 +77,7 @@ type OrderByPaymentRef = Pick<
   | "gateway_amount"
   | "gateway_currency"
 > &
-  OrderPaymentSummary
+  OrderPaymentSummary & { settled_gateway_tx_id: string | null }
 
 export type ActiveOrderTotals = z.infer<typeof publicVwBagTotalsRowSchema>
 
@@ -155,28 +155,24 @@ export async function getActiveOrder(
         ),
         Effect.orElseSucceed((): BagSiblings => ({})),
       ),
-      latestAttempt: Effect.tryPromise({
-        try: async () => {
-          const { data } = await supabase
-            .from("payment_attempts")
-            .select("method, gateway_tx_id")
-            .eq("order_id", orderId)
-            .order("created_at", { ascending: false })
-            .limit(1)
-            .maybeSingle()
-          return data
-            ? publicPaymentAttemptsRowSchema
-                .pick({ method: true, gateway_tx_id: true })
-                .parse(data)
-            : null
-        },
-        catch: () =>
-          new ValidationError({
-            schema: "payment_attempts",
-            message: "failed",
-            input: orderId,
-          }),
-      }).pipe(Effect.orElseSucceed(() => null)),
+      latestAttempt: queryEffect<NonNullable<ActiveBag["latestAttempt"]>>(
+        "payment_attempts",
+        supabase
+          .from("payment_attempts")
+          .select("method, gateway_tx_id, status")
+          .eq("order_id", orderId)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+      ).pipe(
+        Effect.catchTag("NotFoundError", () => Effect.succeed(null)),
+        Effect.tapError(error =>
+          Effect.logWarning("bag payment attempt unavailable").pipe(
+            Effect.annotateLogs({ orderId, error }),
+          ),
+        ),
+        Effect.orElseSucceed(() => null),
+      ),
     }).pipe(
       Effect.flatMap(({ order, items, totals, siblings, latestAttempt }) =>
         Effect.try({
@@ -187,7 +183,11 @@ export async function getActiveOrder(
             // Already validated in its own channel above, which is what keeps
             // this try unable to fail on its account.
             siblings,
-            latestAttempt,
+            latestAttempt: latestAttempt
+              ? publicPaymentAttemptsRowSchema
+                  .pick({ method: true, status: true, gateway_tx_id: true })
+                  .parse(latestAttempt)
+              : null,
           }),
           catch: e =>
             new ValidationError({
@@ -216,6 +216,7 @@ export type ActiveBag = {
   /** Every unit of each product in the bag, keyed by `product_id`. */
   siblings: BagSiblings
   latestAttempt?: {
+    status: z.infer<typeof publicPaymentAttemptsRowSchema>["status"]
     method: z.infer<typeof publicPaymentMethodSchema>
     gateway_tx_id: string | null
   } | null
@@ -266,7 +267,7 @@ export async function getOrderById(
 ): Promise<OrderDetail | null> {
   const supabase = await createClient()
   return Effect.runPromise(
-    queryEffect(
+    queryEffect<PublicOrdersRow>(
       "orders",
       supabase.from("orders").select("*").eq("id", orderId).maybeSingle(),
     ).pipe(
@@ -276,24 +277,24 @@ export async function getOrderById(
             "vw_order_items",
             supabase.from("vw_order_items").select("*").eq("order_id", orderId),
           ),
-          attempt: Effect.tryPromise({
-            try: async () => {
-              const { data } = await supabase
-                .from("payment_attempts")
-                .select("method, gateway_tx_id")
-                .eq("order_id", orderId)
-                .order("created_at", { ascending: false })
-                .limit(1)
-                .maybeSingle()
-              return data
-            },
-            catch: () =>
-              new ValidationError({
-                schema: "payment_attempts",
-                message: "Failed to load latest payment attempt",
-                input: { orderId },
-              }),
-          }),
+          attempt: (() => {
+            const query = supabase
+              .from("payment_attempts")
+              .select("method, gateway_tx_id")
+              .eq("order_id", orderId)
+            return queryEffect<
+              Pick<
+                NonNullable<ActiveBag["latestAttempt"]>,
+                "method" | "gateway_tx_id"
+              >
+            >(
+              "payment_attempts",
+              (order.settled_attempt_id
+                ? query.eq("id", order.settled_attempt_id)
+                : query.order("created_at", { ascending: false }).limit(1)
+              ).maybeSingle(),
+            ).pipe(Effect.catchTag("NotFoundError", () => Effect.succeed(null)))
+          })(),
         }).pipe(
           Effect.flatMap(({ items, attempt }) =>
             Effect.try({
@@ -360,41 +361,56 @@ export async function getOrderById(
 export async function getOrdersByUser(userId: string) {
   const supabase = await createClient()
 
-  const { data: orders, error } = await supabase
-    .from("orders")
-    .select("id, status, total_amount, created_at, settled_attempt_id")
-    .eq("user_id", userId)
-    .neq("status", "bag")
-    .order("created_at", { ascending: false })
+  return Effect.runPromise(
+    Effect.gen(function* () {
+      const orders = yield* queryEffect(
+        "orders",
+        supabase
+          .from("orders")
+          .select("id, status, total_amount, created_at, settled_attempt_id")
+          .eq("user_id", userId)
+          .neq("status", "bag")
+          .order("created_at", { ascending: false }),
+      )
 
-  if (error) return []
+      const attemptIds = orders
+        .map(o => o.settled_attempt_id)
+        .filter((id): id is string => id !== null)
+      const methodByAttempt = new Map<
+        string,
+        z.infer<typeof publicPaymentMethodSchema>
+      >()
+      if (attemptIds.length > 0) {
+        const attempts = yield* queryEffect(
+          "payment_attempts",
+          supabase
+            .from("payment_attempts")
+            .select("id, method")
+            .in("id", attemptIds),
+        )
+        for (const att of attempts) {
+          methodByAttempt.set(att.id, att.method)
+        }
+      }
 
-  const attemptIds = orders
-    .map(o => o.settled_attempt_id)
-    .filter((id): id is string => id !== null)
-  const methodByAttempt = new Map<
-    string,
-    z.infer<typeof publicPaymentMethodSchema>
-  >()
-  if (attemptIds.length > 0) {
-    const { data: attempts } = await supabase
-      .from("payment_attempts")
-      .select("id, method")
-      .in("id", attemptIds)
-    for (const att of attempts ?? []) {
-      methodByAttempt.set(att.id, att.method)
-    }
-  }
-
-  return orders.map(order => ({
-    id: order.id,
-    status: order.status,
-    payment_method: order.settled_attempt_id
-      ? (methodByAttempt.get(order.settled_attempt_id) ?? null)
-      : null,
-    total_amount: order.total_amount,
-    created_at: order.created_at,
-  }))
+      return orders.map(order => ({
+        id: order.id,
+        status: order.status,
+        payment_method: order.settled_attempt_id
+          ? (methodByAttempt.get(order.settled_attempt_id) ?? null)
+          : null,
+        total_amount: order.total_amount,
+        created_at: order.created_at,
+      }))
+    }).pipe(
+      Effect.tapError(error =>
+        Effect.logError("getOrdersByUser failed").pipe(
+          Effect.annotateLogs({ userId, error }),
+        ),
+      ),
+      Effect.orElseSucceed(() => []),
+    ),
+  )
 }
 
 /** Find order by gateway checkout or transaction reference */
@@ -407,7 +423,9 @@ export async function getOrderByPaymentRef(
       "payment_attempts",
       supabase
         .from("payment_attempts")
-        .select("method, gateway_tx_id, order:orders(*)")
+        .select(
+          "method, gateway_tx_id, order:orders!payment_attempts_order_id_fkey(*,settled:payment_attempts!orders_settled_attempt_id_fkey(gateway_tx_id))",
+        )
         .eq("gateway_tx_id", paymentRef)
         .maybeSingle(),
     ).pipe(
@@ -416,7 +434,13 @@ export async function getOrderByPaymentRef(
           try: (): OrderByPaymentRef => {
             const row = publicPaymentAttemptsRowSchema
               .pick({ method: true, gateway_tx_id: true })
-              .extend({ order: publicOrdersRowSchema })
+              .extend({
+                order: publicOrdersRowSchema.extend({
+                  settled: publicPaymentAttemptsRowSchema
+                    .pick({ gateway_tx_id: true })
+                    .nullable(),
+                }),
+              })
               .parse(attempt)
             const o = row.order
             return {
@@ -436,6 +460,7 @@ export async function getOrderByPaymentRef(
                 .nullable()
                 .parse(o.shipping_address),
               gateway_transaction_id: row.gateway_tx_id,
+              settled_gateway_tx_id: o.settled?.gateway_tx_id ?? null,
               gateway_amount: o.gateway_amount,
               gateway_currency: o.gateway_currency,
             }

@@ -139,6 +139,8 @@ async function sendProjectEmail({
     console.warn(
       `Email not configured. Skipping "${subject}" (dedupe_key=${dedupeKey}).`,
     )
+    if (kind === "payment_confirmation")
+      throw new Error("Receipt email is not configured")
     return
   }
 
@@ -179,6 +181,7 @@ async function sendProjectEmail({
       error: lastError,
       context: { subject, kind, dedupeKey, orderId, attempts: attemptsUsed },
     })
+    if (kind === "payment_confirmation") throw new Error(lastError)
   }
 }
 

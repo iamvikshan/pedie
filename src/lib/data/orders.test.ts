@@ -13,7 +13,15 @@ const tableData: Record<string, unknown> = {}
 function builderFor(relation: string) {
   const result = { data: tableData[relation] ?? null, error: null }
   const builder: Record<string, unknown> = {}
-  for (const m of ["select", "eq", "in", "or", "order", "maybeSingle"]) {
+  for (const m of [
+    "select",
+    "eq",
+    "in",
+    "or",
+    "order",
+    "maybeSingle",
+    "limit",
+  ]) {
     builder[m] = mock(() => builder)
   }
   // INTENTIONAL: supabase-js query builders are awaited directly, so the
@@ -34,7 +42,8 @@ beforeAll(async () => {
   }))
 })
 
-const { getActiveOrder, getOrCreateActiveOrder } = await import("@data/orders")
+const { getActiveOrder, getOrderById, getOrCreateActiveOrder } =
+  await import("@data/orders")
 
 const ORDER_ID = "019fb7ce-7621-761a-8614-0142bc56607e"
 
@@ -141,6 +150,7 @@ describe("getActiveOrder", () => {
 
   beforeEach(() => {
     mockRpc.mockReset()
+    tableData.payment_attempts = null
     tableData.orders = ORDER
     tableData.vw_storefront_bag_items = []
     tableData.vw_bag_totals = {
@@ -158,6 +168,19 @@ describe("getActiveOrder", () => {
       total: 100,
       user_id: null,
     }
+  })
+
+  test("reads a settled order with an opaque gateway reference", async () => {
+    tableData.orders = {
+      ...ORDER,
+      status: "processing",
+      settled_attempt_id: ORDER_ID,
+    }
+    tableData.vw_order_items = []
+    tableData.payment_attempts = { method: "mpesa", gateway_tx_id: "ws_CO_123" }
+    expect((await getOrderById(ORDER_ID))?.gateway_transaction_id).toBe(
+      "ws_CO_123",
+    )
   })
 
   test("a bag still loads when its sibling groups cannot be read", async () => {

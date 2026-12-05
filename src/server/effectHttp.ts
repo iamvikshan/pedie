@@ -30,9 +30,7 @@ function getOrCreateLimiter(
   return limiter
 }
 
-export const SupabaseAdminLive = Layer.sync(SupabaseAdmin, () =>
-  createAdminClient(),
-)
+export const SupabaseAdminLive = Layer.succeed(SupabaseAdmin, createAdminClient)
 
 export const RateLimiterServiceLive = Layer.succeed(RateLimiterService, {
   limit: (prefix, key, requests, window) =>
