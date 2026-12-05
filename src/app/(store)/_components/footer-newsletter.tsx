@@ -4,8 +4,12 @@ import { useCallback } from "react"
 import type { SyntheticEvent } from "react"
 import { IconArrowRight } from "@tabler/icons-react"
 import { useNewsletter } from "@/hooks/useNewsletter"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group"
 
 export function FooterNewsletter() {
   const { email, setEmail, status, subscribe } = useNewsletter()
@@ -38,34 +42,48 @@ export function FooterNewsletter() {
         </p>
       </div>
 
-      <form
-        onSubmit={handleSubmit}
-        className='group relative flex w-full max-w-md items-center overflow-hidden rounded-full border border-border bg-card shadow-xs transition-all hover:border-border/80 focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/20'
-      >
+      {/*
+        A field with a button inside it is `InputGroup`, which has been sitting
+        in `components/ui` unused while this form hand-rolled the same thing:
+        `pr-32` reserving space for a button positioned absolutely over it,
+        `!px-0` fighting the button's own padding back off, and a focus ring
+        faked on the FORM with `focus-within:` because the real input's ring had
+        been switched off. Three workarounds holding up a fourth.
+
+        The primitive owns all of it — the addon reserves its own space, so no
+        magic number goes stale when the label changes length, and the ring is
+        driven by `has-[[data-slot=input-group-control]:focus-visible]`, i.e.
+        keyboard focus rather than any focus, which is what `focus-within` got
+        wrong: clicking the field also lit the ring.
+      */}
+      <form onSubmit={handleSubmit} className='w-full max-w-md'>
         <label htmlFor='footer-newsletter-email' className='sr-only'>
           Email address
         </label>
-        <Input
-          id='footer-newsletter-email'
-          type='email'
-          value={email}
-          onChange={handleEmailChange}
-          placeholder='Enter your email address'
-          className='h-12 flex-1 border-none bg-transparent pl-5 pr-32 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-0'
-          required
-          disabled={status === "loading" || status === "success"}
-        />
-
-        <div className='absolute bottom-1.5 right-1.5 top-1.5'>
-          <Button
-            type='submit'
-            loading={status === "loading"}
-            className='h-full w-28 !px-0 gap-1'
-          >
-            {status === "success" ? "Done" : "Sign up"}
-            <IconArrowRight className='size-4 transition-transform group-hover:translate-x-0.5' />
-          </Button>
-        </div>
+        <InputGroup className='h-12 rounded-full'>
+          <InputGroupInput
+            id='footer-newsletter-email'
+            type='email'
+            value={email}
+            onChange={handleEmailChange}
+            placeholder='Enter your email address'
+            className='pl-5'
+            required
+            disabled={status === "loading" || status === "success"}
+          />
+          <InputGroupAddon align='inline-end'>
+            <InputGroupButton
+              type='submit'
+              variant='default'
+              size='sm'
+              loading={status === "loading"}
+              className='gap-1 rounded-full px-4'
+            >
+              {status === "success" ? "Done" : "Sign up"}
+              <IconArrowRight className='size-4' aria-hidden='true' />
+            </InputGroupButton>
+          </InputGroupAddon>
+        </InputGroup>
       </form>
     </div>
   )

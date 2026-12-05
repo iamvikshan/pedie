@@ -143,3 +143,49 @@ describe("renderCarry", () => {
     expect(block).toContain("REVIEW")
   })
 })
+
+describe("DO blocks are carried", () => {
+  /**
+   * The migrations end with `DO $$ ... raise exception ... $$` proof blocks.
+   * Collecting only INSERT/UPDATE/DELETE dropped every one of them, so a
+   * squashed baseline kept the schema and lost the checks on it.
+   */
+  test("collects a top-level DO block", () => {
+    const sql = `
+      insert into t (a) values (1) on conflict do nothing;
+      do $$ begin
+        if (select count(*) from t) = 0 then raise exception 'empty'; end if;
+      end $$;
+    `
+    const { statements, kinds } = collectTopLevelDml(sql)
+    expect(kinds).toEqual(["insert", "do"])
+    expect(statements[1]).toContain("raise exception")
+  })
+
+  /** A DO block has no conflict target, so it must not be flagged for review. */
+  test("does not demand ON CONFLICT of a DO block", () => {
+    const { block, needsReview } = renderCarry([
+      "do $$ begin perform 1; end $$",
+    ])
+    expect(needsReview).toEqual([])
+    expect(block).not.toContain("REVIEW")
+  })
+
+  /** An INSERT without ON CONFLICT is still flagged — the guard still works. */
+  test("still flags an unguarded insert", () => {
+    const { needsReview } = renderCarry(["insert into t (a) values (1)"])
+    expect(needsReview).toHaveLength(1)
+  })
+
+  /** A DO block inside a function body is a definition, not a statement. */
+  test("ignores a DO-like body nested in a function", () => {
+    const sql = `
+      create function f() returns void language plpgsql as $fn$
+      begin
+        insert into audit (x) values (1);
+      end
+      $fn$;
+    `
+    expect(collectTopLevelDml(sql).statements).toEqual([])
+  })
+})
