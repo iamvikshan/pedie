@@ -36,7 +36,7 @@ describe("generateKotlinArtifacts", () => {
     expect(first.clientSource).toContain(
       "suspend fun postOrdersIdCancel(id: String)",
     )
-    expect(first.clientSource).toContain("${id.encodeURLPathPart()}")
+    expect(first.clientSource).toContain("${id.toString().encodeURLPathPart()}")
     expect(first.clientSource).toContain(
       "suspend fun postOpsOutboxDrain(body: PostOpsOutboxDrainRequest? = null)",
     )
@@ -47,7 +47,14 @@ describe("generateKotlinArtifacts", () => {
       paths: {
         "/typed/{itemId}": {
           post: {
-            parameters: [{ name: "itemId", in: "path", required: true }],
+            parameters: [
+              {
+                name: "itemId",
+                in: "path",
+                required: true,
+                schema: { type: "integer" },
+              },
+            ],
             requestBody: {
               required: true,
               content: {
@@ -78,7 +85,7 @@ describe("generateKotlinArtifacts", () => {
     expect(clientSource).toContain(
       "in 400..499 -> throw ClientRequestException",
     )
-    expect(clientSource).toContain("${itemId.encodeURLPathPart()}")
+    expect(clientSource).toContain("${itemId.toString().encodeURLPathPart()}")
     const methods = clientSource.split("  suspend fun ").slice(1)
     expect(methods).toHaveLength(2)
     for (const method of methods) {

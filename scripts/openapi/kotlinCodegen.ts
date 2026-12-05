@@ -259,7 +259,7 @@ function buildClientMethod(
     : "Unit"
 
   const ktPath = path.replaceAll(/\{([^}]+)\}/g, (_, p: string) => {
-    return `\${${toCamelCase(p)}.encodeURLPathPart()}`
+    return `\${${toCamelCase(p)}.toString().encodeURLPathPart()}`
   })
 
   const blockLines = params
