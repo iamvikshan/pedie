@@ -120,6 +120,28 @@ function resolveUnionType(
   return { kotlinType: "JsonElement", nullable: hasNull }
 }
 
+function requiredAlternatives(schema: JsonSchema): string[][] | undefined {
+  if (schema.type !== "object" || !schema.anyOf?.length) return undefined
+  const canCheckPresence = schema.anyOf.every(
+    branch =>
+      Object.keys(branch).length === 1 &&
+      branch.required?.length &&
+      branch.required.every(field => {
+        const property = schema.properties?.[field]
+        return property?.type === "string" && property.nullable !== true
+      }),
+  )
+  return canCheckPresence
+    ? schema.anyOf.map(branch => branch.required ?? [])
+    : undefined
+}
+
+function schemaUnion(schema: JsonSchema): JsonSchema[] | undefined {
+  return requiredAlternatives(schema)
+    ? undefined
+    : (schema.anyOf ?? schema.oneOf)
+}
+
 function resolveSchemaType(
   schema: JsonSchema | undefined,
   hintName: string,
@@ -127,7 +149,7 @@ function resolveSchemaType(
 ): { kotlinType: string; nullable: boolean } {
   if (!schema) return { kotlinType: "JsonElement", nullable: false }
 
-  const union = schema.anyOf ?? schema.oneOf
+  const union = schemaUnion(schema)
   if (union && union.length > 0) {
     return resolveUnionType(union, hintName, emittedClasses)
   }
@@ -210,7 +232,18 @@ function emitDataClass(
     fields.length > 0
       ? `@Serializable\ndata class ${className}(\n${fields.join("\n")}\n)`
       : `@Serializable\nclass ${className}`
-  emittedClasses.set(className, body)
+  const alternatives = requiredAlternatives(schema)
+  const presenceCheck = alternatives
+    ?.map(fields =>
+      fields.map(field => `${toCamelCase(field)} != null`).join(" && "),
+    )
+    .join(" || ")
+  emittedClasses.set(
+    className,
+    presenceCheck
+      ? `${body} {\n  init {\n    require(${presenceCheck}) { "Provide the required request fields" }\n  }\n}`
+      : body,
+  )
 }
 
 function getSuccessResponseSchema(op: OpenApiOp): JsonSchema | undefined {
@@ -224,7 +257,14 @@ function getSuccessResponseSchema(op: OpenApiOp): JsonSchema | undefined {
 function appendRequestBodyBlock(
   blockLines: string[],
   isRequired: boolean,
+  rawJson: boolean,
 ): void {
+  if (rawJson) {
+    blockLines.push(
+      "      setBody(TextContent(body, ContentType.Application.Json))",
+    )
+    return
+  }
   if (isRequired) {
     blockLines.push("      contentType(ContentType.Application.Json)")
     blockLines.push("      setBody(body)")
@@ -268,6 +308,28 @@ function appendSecurity(
   return `\n    require(${test}) { "Provide a supported credential" }`
 }
 
+function getRequestBody(
+  method: string,
+  path: string,
+  op: OpenApiOp,
+  opPascal: string,
+  emittedClasses: Map<string, string>,
+) {
+  const reqSchema = op.requestBody?.content?.["application/json"]?.schema
+  // PayPal verifies the complete event, so forward its JSON text unchanged.
+  const rawJson = method === "post" && path === "/api/webhooks/paypal"
+  const bodyRequired = rawJson || op.requestBody?.required === true
+  if (!reqSchema) return undefined
+  const kotlinType = rawJson
+    ? "String"
+    : resolveSchemaType(reqSchema, `${opPascal}Request`, emittedClasses)
+        .kotlinType
+  const argument = bodyRequired
+    ? `body: ${kotlinType}`
+    : `body: ${kotlinType}? = null`
+  return { argument, bodyRequired, rawJson }
+}
+
 function buildClientMethod(
   method: string,
   path: string,
@@ -289,20 +351,8 @@ function buildClientMethod(
     return `${toCamelCase(param.name)}: ${pType.kotlinType}${opt}`
   })
 
-  const reqSchema = op.requestBody?.content?.["application/json"]?.schema
-  const bodyRequired = op.requestBody?.required === true
-  if (reqSchema) {
-    const reqType = resolveSchemaType(
-      reqSchema,
-      `${opPascal}Request`,
-      emittedClasses,
-    )
-    fnArgs.push(
-      bodyRequired
-        ? `body: ${reqType.kotlinType}`
-        : `body: ${reqType.kotlinType}? = null`,
-    )
-  }
+  const request = getRequestBody(method, path, op, opPascal, emittedClasses)
+  if (request) fnArgs.push(request.argument)
 
   const resSchema = getSuccessResponseSchema(op)
   const returnType = resSchema
@@ -329,15 +379,23 @@ function buildClientMethod(
     schemes,
   )
 
-  if (reqSchema) {
-    appendRequestBodyBlock(blockLines, bodyRequired)
+  if (request) {
+    appendRequestBodyBlock(blockLines, request.bodyRequired, request.rawJson)
   }
+
+  // Keep positional calls stable when an optional header is added.
+  fnArgs.sort(
+    (a, b) => Number(a.endsWith(" = null")) - Number(b.endsWith(" = null")),
+  )
 
   const httpCall = `client.${method}("$baseUrl${ktPath}")`
   blockLines.unshift("      expectSuccess = false")
   const returnBody = returnType === "Unit" ? "" : "\n    return response.body()"
 
-  return `  suspend fun ${opName}(${fnArgs.join(", ")}): ${returnType} {${securityCheck}
+  const bodyDoc = request?.rawJson
+    ? "  /** Pass the original, unmodified PayPal event JSON. */\n"
+    : ""
+  return `${bodyDoc}  suspend fun ${opName}(${fnArgs.join(", ")}): ${returnType} {${securityCheck}
     val response = ${httpCall} {
 ${blockLines.join("\n")}
     }
@@ -406,6 +464,7 @@ export function generateKotlinArtifacts(doc: OpenApiDoc): {
     "import io.ktor.http.contentType",
     "import io.ktor.http.encodeURLPathPart",
     "import io.ktor.http.isSuccess",
+    "import io.ktor.http.content.TextContent",
     "import ke.co.pedie.api.dto.*",
     "import kotlinx.serialization.json.JsonElement",
     "import kotlinx.serialization.json.JsonObject",

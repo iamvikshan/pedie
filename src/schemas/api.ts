@@ -67,6 +67,15 @@ export const newsletterResponseSchema = z.object({
   success: z.boolean(),
 })
 
+export const cookieMutationOriginParameter = {
+  in: "header",
+  name: "Origin",
+  required: false,
+  schema: { type: "string" },
+  description:
+    "Send an allowed Origin with session cookies unless the request already supplies accepted Sec-Fetch-Site or Referer evidence.",
+} as const
+
 export const revalidateRequestSchema = z
   .object({
     path: z.string().min(1).optional(),
@@ -76,6 +85,7 @@ export const revalidateRequestSchema = z
   .refine(data => Boolean(data.path ?? data.tag), {
     message: "Provide path or tag",
   })
+  .openapi({ anyOf: [{ required: ["path"] }, { required: ["tag"] }] })
 
 export const revalidateResponseSchema = z.object({
   revalidated: z.boolean(),

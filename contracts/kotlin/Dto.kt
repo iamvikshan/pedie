@@ -201,7 +201,11 @@ data class PostRevalidateRequest(
   val tag: String? = null,
   @EncodeDefault(EncodeDefault.Mode.NEVER)
   val type: String? = null,
-)
+) {
+  init {
+    require(path != null || tag != null) { "Provide the required request fields" }
+  }
+}
 
 @Serializable
 data class PostRevalidateResponse(
@@ -218,51 +222,6 @@ data class GetSearchSuggestionsResponseItem(
   val image: String,
   val name: String,
   val slug: String,
-)
-
-@Serializable
-data class PostWebhooksPaypalRequest(
-  @SerialName("event_type")
-  val eventType: String,
-  val resource: PostWebhooksPaypalRequestResource,
-)
-
-@Serializable
-data class PostWebhooksPaypalRequestResource(
-  @SerialName("custom_id")
-  @EncodeDefault(EncodeDefault.Mode.NEVER)
-  val customId: String? = null,
-  @EncodeDefault(EncodeDefault.Mode.NEVER)
-  val id: String? = null,
-  @SerialName("purchase_units")
-  @EncodeDefault(EncodeDefault.Mode.NEVER)
-  val purchaseUnits: List<PostWebhooksPaypalRequestResourcePurchaseUnitsItem>? = null,
-  @EncodeDefault(EncodeDefault.Mode.NEVER)
-  val status: String? = null,
-  @SerialName("supplementary_data")
-  @EncodeDefault(EncodeDefault.Mode.NEVER)
-  val supplementaryData: PostWebhooksPaypalRequestResourceSupplementaryData? = null,
-)
-
-@Serializable
-data class PostWebhooksPaypalRequestResourcePurchaseUnitsItem(
-  @SerialName("reference_id")
-  @EncodeDefault(EncodeDefault.Mode.NEVER)
-  val referenceId: String? = null,
-)
-
-@Serializable
-data class PostWebhooksPaypalRequestResourceSupplementaryData(
-  @SerialName("related_ids")
-  @EncodeDefault(EncodeDefault.Mode.NEVER)
-  val relatedIds: PostWebhooksPaypalRequestResourceSupplementaryDataRelatedIds? = null,
-)
-
-@Serializable
-data class PostWebhooksPaypalRequestResourceSupplementaryDataRelatedIds(
-  @SerialName("order_id")
-  @EncodeDefault(EncodeDefault.Mode.NEVER)
-  val orderId: String? = null,
 )
 
 @Serializable
