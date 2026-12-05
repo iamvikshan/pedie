@@ -16,7 +16,7 @@ const removeOrderItem = mock((_orderItemId: string) =>
 const refresh = mock(() => {})
 
 beforeAll(async () => {
-  await mock.module("@lib/actions/orders", () => ({
+  await mock.module("@lib/api/orders", () => ({
     addOrderItem,
     removeOrderItem,
   }))

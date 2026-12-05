@@ -5,9 +5,10 @@ import { Button } from "@/components/ui/button"
 import { LipaNaMpesaMark } from "@components/ui/brand-logos"
 import { formatPrice } from "@/lib/format"
 import { Input } from "@/components/ui/input"
-import { Spinner } from "@/app/_account/account/_components/spinner"
+import { Spinner } from "@components/ui/spinner"
 import { formatPhoneForDaraja } from "@lib/payments/mpesa"
-import { submitOrder } from "@lib/actions/orders"
+import { api } from "@lib/api/client"
+import { submitOrder } from "@lib/api/orders"
 import type { z } from "@schemas/supazod"
 import {
   getPaymentError,
@@ -111,14 +112,13 @@ export function MpesaPayment({
       }
 
       setMessage("Sending STK Push to your phone...")
-      const res = await fetch("/api/payments/mpesa/stkpush", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          phone: formatPhoneForDaraja(phone),
-          order_id,
-        }),
-      })
+      const res: Pick<Response, "ok" | "status" | "json"> =
+        await api.api.payments.mpesa.stkpush.$post({
+          json: {
+            phone: formatPhoneForDaraja(phone),
+            order_id,
+          },
+        })
 
       const rawData: unknown = await res.json()
       if (!res.ok) {
@@ -146,9 +146,10 @@ export function MpesaPayment({
           }
 
           try {
-            const statusRes = await fetch(
-              `/api/payments/mpesa/status?checkoutRequestId=${checkoutIdRef.current}`,
-            )
+            const statusRes: Pick<Response, "ok" | "status" | "json"> =
+              await api.api.payments.mpesa.status.$get({
+                query: { checkoutRequestId: checkoutIdRef.current },
+              })
             const rawStatusData: unknown = await statusRes.json()
             if (!statusRes.ok) {
               throw new Error(
@@ -224,7 +225,7 @@ export function MpesaPayment({
         <Alert variant={messageVariant}>
           {status === "polling" && (
             <div className='flex items-center gap-2'>
-              <Spinner aria-hidden='true' size='sm' />
+              <Spinner aria-hidden='true' className='size-4' />
               {message}
             </div>
           )}

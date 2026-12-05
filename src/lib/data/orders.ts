@@ -2,10 +2,12 @@ import {
   Effect,
   queryEffect,
   rpcEffect,
-  runSafe,
+  Cause,
+  Exit,
+  validatedRpcEffect,
   ValidationError,
 } from "@/lib/effect"
-import { getOrderOwnerFilter } from "@helpers/orderOwnership"
+import { getOrderOwnerFilter } from "@server/services/orders"
 import { createAdminClient } from "@lib/supabase/admin"
 import { createClient } from "@lib/supabase/server"
 
@@ -456,36 +458,28 @@ export async function getOrCreateActiveOrder(
   if (userId) rpcArgs.p_user_id = userId
   if (sessionId) rpcArgs.p_session_id = sessionId
 
-  const result = await runSafe(
-    rpcEffect(async () => {
-      const { data, error } = await supabase.rpc("get_or_create_bag", rpcArgs)
-      if (error) throw error
-      return data
-    }, "get_or_create_bag"),
+  const exit = await Effect.runPromiseExit(
+    validatedRpcEffect(
+      async () => {
+        const { data, error } = await supabase.rpc("get_or_create_bag", rpcArgs)
+        if (error) throw error
+        return data
+      },
+      "get_or_create_bag",
+      publicGetOrCreateBagReturnsSchema,
+      "publicGetOrCreateBagReturnsSchema",
+    ),
   )
 
-  if (!result.ok) {
+  if (Exit.isFailure(exit)) {
+    const failure = Cause.findErrorOption(exit.cause)
     console.error({
       context: { function: "getOrCreateActiveOrder", rpc: "get_or_create_bag" },
-      error: { code: result.error.code, message: result.error.message },
+      error: failure._tag === "Some" ? failure.value : Cause.pretty(exit.cause),
     })
     return null
   }
-  const data = result.data
-
-  // RETURNS TABLE: parse the array, then take the row. Parsing the element
-  // schema against the array failed for every caller, so this returned null
-  // unconditionally and bounced /checkout to the home page.
-  const parsed = publicGetOrCreateBagReturnsSchema.safeParse(data)
-  if (!parsed.success) {
-    console.error(
-      "Schema validation error on get_or_create_active_order return:",
-      parsed.error,
-    )
-    return null
-  }
-
-  const [bag] = parsed.data
+  const [bag] = exit.value
   if (!bag) {
     console.error("get_or_create_bag returned no rows", {
       context: { function: "getOrCreateActiveOrder" },

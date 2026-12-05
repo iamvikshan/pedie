@@ -40,6 +40,7 @@
       // registry item has resolved the `lib` alias yet.
       "@lib": ["./src/lib"],
       "@lib/*": ["./src/lib/*"],
+      "@server/*": ["./src/server/*"],
       "@helpers/*": ["./src/lib/helpers/*"],
       "@utils/*": ["./src/utils/*"],
       "@hooks": ["./src/hooks"],

@@ -7,7 +7,11 @@ const mockUpdateDraftContact = mock(() => Promise.resolve({ success: true }))
 
 const mockUpdateDraftShipping = mock(() => Promise.resolve({ success: true }))
 
-void mock.module("@lib/actions/orders", () => ({
+void mock.module("next/navigation", () => ({
+  useRouter: () => ({ refresh: mock(() => {}) }),
+}))
+
+void mock.module("@lib/api/orders", () => ({
   updateDraftContact: mockUpdateDraftContact,
   updateDraftShipping: mockUpdateDraftShipping,
 }))

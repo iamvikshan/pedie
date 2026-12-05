@@ -9,8 +9,22 @@ export const mpesaStkRequestSchema = z.object({
   order_id: publicOrdersRowSchema.shape.id,
 })
 
+export const mpesaStatusQuerySchema = z.object({
+  checkoutRequestId: z.string().min(1),
+})
+
+export const mpesaAckResponseSchema = z.object({
+  ResultCode: z.number(),
+  ResultDesc: z.string(),
+})
+
 export const stkPushResponseSchema = z.object({
+  MerchantRequestID: z.string().optional(),
   CheckoutRequestID: z.string(),
+  ResponseCode: z.string().optional(),
+  ResponseDescription: z.string().optional(),
+  CustomerMessage: z.string().optional(),
+  _warning: z.string().optional(),
 })
 
 export const stkStatusResponseSchema = z.object({
@@ -19,9 +33,14 @@ export const stkStatusResponseSchema = z.object({
   ResultDesc: z.string().nullable().optional(),
 })
 
+export const paypalCreateRequestSchema = z.object({
+  order_id: publicOrdersRowSchema.shape.id,
+})
+
 export const paypalCreateResponseSchema = z.object({
   approval_url: z.string(),
   paypal_order_id: z.string(),
+  status: z.string().optional(),
 })
 
 export const paypalStatusResponseSchema = z.object({
@@ -29,6 +48,8 @@ export const paypalStatusResponseSchema = z.object({
 })
 
 export const paypalCaptureResponseSchema = z.object({
+  success: z.boolean().optional(),
+  captureId: z.string().optional(),
   status: z.string(),
 })
 
@@ -60,6 +81,10 @@ export const paypalWebhookSchema = z.object({
       })
       .optional(),
   }),
+})
+
+export const paypalWebhookResponseSchema = z.object({
+  received: z.boolean(),
 })
 
 export function getPaymentError(payload: unknown, fallback: string): string {

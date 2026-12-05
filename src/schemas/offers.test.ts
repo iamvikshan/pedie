@@ -9,7 +9,7 @@ import {
 import { describe, expect, it } from "bun:test"
 
 const samplePdp = {
-  product_id: "pg-1",
+  product_id: "11111111-1111-4111-8111-111111111111",
   product_name: "iPhone 13",
   product_slug: "iphone-13",
   description: "Refurbished iPhone 13",
@@ -24,7 +24,7 @@ const samplePdp = {
   reviews: { average_rating: 4.5, total_reviews: 12 },
   variants: [
     {
-      product_id: "p-1",
+      product_id: "22222222-2222-4222-8222-222222222222",
       storage: "128GB",
       color: "Midnight",
       color_hex: "#000000",
@@ -33,7 +33,7 @@ const samplePdp = {
       slug: "iphone-13-midnight-128gb",
       offers: [
         {
-          offer_id: "o-1",
+          offer_id: "33333333-3333-4333-8333-333333333333",
           sku: "SKU-1",
           condition: "excellent",
           battery_health: 90,
@@ -68,7 +68,9 @@ describe("getPdpDataRpcResponseSchema", () => {
     const result = getPdpDataRpcResponseSchema.safeParse(samplePdp)
     expect(result.success).toBe(true)
     if (result.success) {
-      expect(result.data.product_id).toBe("pg-1")
+      expect(result.data.product_id).toBe(
+        "11111111-1111-4111-8111-111111111111",
+      )
       expect(result.data.brand.name).toBe("Apple")
       expect(result.data.variants[0]?.offers[0]?.offer_type).toBe("standard")
       // CTA descriptor is DB-resolved and required; source_url never surfaces.

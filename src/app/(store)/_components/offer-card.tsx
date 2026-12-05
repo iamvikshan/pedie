@@ -11,7 +11,7 @@ import {
 } from "@tabler/icons-react"
 import { Button } from "@components/ui/button"
 import { Card } from "@components/particles/card"
-import { addOrderItem } from "@lib/actions/orders"
+import { addOrderItem } from "@lib/api/orders"
 import { formatPrice } from "@lib/format"
 import type { PublicVwOfferCardsRow } from "@schemas/supazod"
 import { Badge } from "@components/ui/badge"
@@ -60,7 +60,7 @@ export function OfferCard({ offer, priority }: OfferCardProps) {
             fill
             sizes='(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw'
             className='object-cover'
-            {...(priority === undefined ? {} : { priority })}
+            {...(priority === undefined ? {} : { preload: priority })}
           />
         )
       }

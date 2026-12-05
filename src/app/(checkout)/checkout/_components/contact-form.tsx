@@ -3,9 +3,10 @@
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { updateDraftContact } from "@/lib/actions/orders"
+import { updateDraftContact } from "@lib/api/orders"
 import type { CheckoutPrefillData } from "@/lib/data/orders"
 import { contactSchema } from "@/schemas/checkout"
+import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useState } from "react"
 
 type ContactFormProps = {
@@ -23,6 +24,7 @@ export function ContactForm({
   prefillData,
   onSuccess,
 }: ContactFormProps) {
+  const router = useRouter()
   const [email, setEmail] = useState("")
   const [phone, setPhone] = useState("")
   const [emailError, setEmailError] = useState<string | null>(null)
@@ -85,6 +87,7 @@ export function ContactForm({
       const res = await updateDraftContact(orderId, email, normalizedPhone)
       if (res.success) {
         setSaveStatus("success")
+        router.refresh()
       } else {
         setSaveStatus("error")
         setErrorMessage(res.error)
@@ -101,7 +104,7 @@ export function ContactForm({
       setSaveStatus("error")
       setErrorMessage("An unexpected error occurred while saving.")
     }
-  }, [orderId, email, phone])
+  }, [orderId, email, phone, router])
 
   const handleBlurEmail = useCallback(() => {
     if (!validateEmail(email)) return
@@ -149,6 +152,7 @@ export function ContactForm({
       try {
         const res = await updateDraftContact(orderId, email, normalizedPhone)
         if (res.success) {
+          router.refresh()
           onSuccess?.()
         } else {
           setErrorMessage(res.error)
@@ -167,7 +171,7 @@ export function ContactForm({
         setIsSaving(false)
       }
     },
-    [orderId, email, phone, validateEmail, validatePhone, onSuccess],
+    [orderId, email, phone, validateEmail, validatePhone, onSuccess, router],
   )
 
   const handleSubmitEvent = useCallback(

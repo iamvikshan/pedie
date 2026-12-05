@@ -2,7 +2,6 @@ import { AwsClient } from "aws4fetch"
 
 const R2_BUCKET = "pedie-stuff"
 const TEMP_TAR_PATH = "/tmp/migration.tar.gz"
-const EVERSHOP_REPO = "https://github.com/evershopcommerce/evershop.git"
 
 function getR2Client(): AwsClient {
   const accountId = process.env.R2_ACCOUNT_ID
@@ -64,9 +63,12 @@ async function r2List(prefix?: string): Promise<R2Asset[]> {
       if (asset) results.push(asset)
     }
     if (!xml.includes("<IsTruncated>true</IsTruncated>")) break
-    token = (xml.match(
-      /<NextContinuationToken>(.*?)<\/NextContinuationToken>/,
-    ) ?? ["", null])[1]
+    token = (
+      xml.match(/<NextContinuationToken>(.*?)<\/NextContinuationToken>/) ?? [
+        "",
+        null,
+      ]
+    )[1]
     if (!token) break
   }
   return results

@@ -1,5 +1,6 @@
 "use client"
 
+import { api } from "@lib/api/client"
 import { useState, useRef, useEffect } from "react"
 
 export function useNewsletter() {
@@ -29,11 +30,8 @@ export function useNewsletter() {
 
     setStatus("loading")
     try {
-      const res = await fetch("/api/newsletter", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      })
+      const res: Pick<Response, "ok" | "status" | "json"> =
+        await api.api.newsletter.$post({ json: { email } })
 
       if (!res.ok) throw new Error("Failed to subscribe")
 

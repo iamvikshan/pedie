@@ -11,7 +11,7 @@ import {
   useCarousel,
 } from "@components/particles/carousel"
 import { CarouselIndicator } from "@components/particles/carousel-indicator"
-import { addOrderItem } from "@lib/actions/orders"
+import { addOrderItem } from "@lib/api/orders"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { IconArrowRight } from "@tabler/icons-react"

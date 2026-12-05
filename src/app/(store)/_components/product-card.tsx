@@ -55,7 +55,7 @@ export function ProductCard({
               alt={imageAlt ?? title}
               fill
               unoptimized={image.toLowerCase().endsWith(".svg")}
-              {...(priority !== undefined ? { priority } : {})}
+              {...(priority !== undefined ? { preload: priority } : {})}
               // Covers rather than contains — see particles/media-frame.tsx. Under
               // `contain` a non-square supplier photo letterboxed and the plate
               // behind it showed, which is why this was `bg-white`.

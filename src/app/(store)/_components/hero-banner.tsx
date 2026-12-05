@@ -141,7 +141,7 @@ function HeroSlide({ slide, priority }: HeroSlideProps) {
           alt={slide.title}
           fill
           className='object-cover pointer-events-none'
-          priority={priority}
+          preload={priority}
           onError={handleImageError}
         />
       )}

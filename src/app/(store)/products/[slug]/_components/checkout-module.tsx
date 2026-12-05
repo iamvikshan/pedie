@@ -3,7 +3,7 @@
 import { PriceDisplay } from "@/app/(store)/_components/price-display"
 import { AddToBag } from "@/app/(store)/products/[slug]/_components/add-to-bag"
 import { formatPrice } from "@/lib/format"
-import { getDisplayPricing } from "@/lib/format/price"
+import { getDisplayPricing } from "@/lib/format"
 import type { getStorefrontPDP } from "@data/offers"
 import { activeOfferSchema } from "@schemas/offers"
 import Image from "next/image"
@@ -33,6 +33,7 @@ export function CheckoutModule({
       msrp: activeOffer.msrp,
       primary_badge_type: activeOffer.discount_badge ? "sale" : null,
       primary_badge_pct: null,
+      discount_badge: activeOffer.discount_badge,
       savings_amount: activeOffer.savings_amount ?? null,
       savings_pct: activeOffer.savings_pct ?? null,
     }),

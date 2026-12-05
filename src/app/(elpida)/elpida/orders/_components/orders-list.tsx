@@ -1,8 +1,12 @@
 "use client"
 
-import { useTable } from "@refinedev/react-table"
-import type { ColumnDef } from "@tanstack/react-table"
-import { flexRender } from "@tanstack/react-table"
+import { useTable as useRefineTable } from "@refinedev/core"
+import {
+  type ColumnDef,
+  flexRender,
+  tableFeatures,
+  useTable,
+} from "@tanstack/react-table"
 import {
   Table,
   TableBody,
@@ -68,7 +72,9 @@ const STATUS_TABS = [
   { label: "Cancelled", value: "cancelled" },
 ] as const
 
-const columns: ColumnDef<PublicOrdersRow>[] = [
+const features = tableFeatures({})
+
+const columns: ColumnDef<typeof features, PublicOrdersRow>[] = [
   {
     accessorKey: "order_number",
     header: "Order",
@@ -178,15 +184,6 @@ function LoadingRows({ rows, cols }: { rows: number; cols: number }) {
 }
 
 export function OrdersList() {
-  const { reactTable, refineCore } = useTable<PublicOrdersRow>({
-    columns,
-    refineCoreProps: {
-      resource: "orders",
-      sorters: { initial: [{ field: "created_at", order: "desc" }] },
-      pagination: { pageSize: 20 },
-    },
-  })
-
   const {
     setSorters,
     sorters,
@@ -197,7 +194,17 @@ export function OrdersList() {
     pageCount,
     result,
     tableQuery,
-  } = refineCore
+  } = useRefineTable<PublicOrdersRow>({
+    resource: "orders",
+    sorters: { initial: [{ field: "created_at", order: "desc" }] },
+    pagination: { pageSize: 20 },
+  })
+
+  const reactTable = useTable<typeof features, PublicOrdersRow>({
+    features,
+    data: result.data,
+    columns,
+  })
 
   const rows = reactTable.getRowModel().rows
   const isLoading = tableQuery.isLoading
@@ -327,7 +334,7 @@ export function OrdersList() {
             ) : (
               rows.map(row => (
                 <TableRow key={row.id}>
-                  {row.getVisibleCells().map(cell => (
+                  {row.getAllCells().map(cell => (
                     <TableCell key={cell.id}>
                       {flexRender(
                         cell.column.columnDef.cell,

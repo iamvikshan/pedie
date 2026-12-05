@@ -147,7 +147,7 @@ export function AuthPortal({
                 src='/images/hero/smartphones.jpg'
                 alt='Premium phone curves'
                 fill
-                priority
+                preload
                 sizes='50vw'
                 className='object-cover object-center'
               />
@@ -166,7 +166,7 @@ export function AuthPortal({
                 src='/images/hero/laptops.jpg'
                 alt='Premium flagship tech'
                 fill
-                priority
+                preload
                 sizes='50vw'
                 className='object-cover object-center'
               />

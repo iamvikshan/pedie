@@ -1,0 +1,92 @@
+import type { Context } from "hono"
+import { HTTPException } from "hono/http-exception"
+import { Cause, Effect, Exit, type AppError } from "@lib/effect"
+
+export function validationDefaultHook(
+  result:
+    | { success: true; data: unknown }
+    | { success: false; error: { issues: { message?: string }[] } },
+  c: Context,
+) {
+  if (!result.success) {
+    return c.json(
+      {
+        error: result.error.issues[0]?.message ?? "Invalid request payload.",
+      },
+      400,
+    )
+  }
+  return undefined
+}
+
+function errorToHttp(err: AppError) {
+  switch (err._tag) {
+    case "BadRequestError":
+    case "ValidationError":
+      return { status: 400 as const, message: err.message }
+    case "UnauthorizedError":
+      return { status: 401 as const, message: err.message }
+    case "ForbiddenError":
+      return { status: 403 as const, message: err.message }
+    case "NotFoundError":
+      return { status: 404 as const, message: `${err.resource} not found` }
+    case "ConflictError":
+      return { status: 409 as const, message: err.message }
+    case "RateLimitError":
+      return { status: 429 as const, message: err.message }
+    case "GatewayError":
+      return { status: 502 as const, message: err.message }
+    case "ServiceUnavailableError":
+      return { status: 503 as const, message: err.message }
+    case "SupabaseQueryError":
+    case "SupabaseRPCError":
+      return { status: 500 as const, message: "Internal server error" }
+  }
+}
+
+export async function runEffectOrThrow<T>(
+  effect: Effect.Effect<T, AppError>,
+  path = "unknown",
+): Promise<T> {
+  const exit = await Effect.runPromiseExit(effect)
+  if (Exit.isSuccess(exit)) {
+    return exit.value
+  }
+
+  const failure = Cause.findErrorOption(exit.cause)
+  if (failure._tag === "Some") {
+    const err = failure.value
+    const mapped = errorToHttp(err)
+    if (mapped.status >= 500) {
+      console.error({
+        error: err,
+        context: {
+          function: "runEffectOrThrow",
+          path,
+          tag: err._tag,
+        },
+      })
+    }
+    const payload: Record<string, unknown> = { error: mapped.message }
+    const headers: Record<string, string> = {}
+    if (err._tag === "RateLimitError" && err.retryAfterSeconds !== undefined) {
+      payload.retryAfterSeconds = err.retryAfterSeconds
+      headers["Retry-After"] = String(err.retryAfterSeconds)
+    }
+    throw new HTTPException(mapped.status, {
+      res: Response.json(payload, { status: mapped.status, headers }),
+    })
+  }
+
+  console.error({
+    error: Cause.pretty(exit.cause),
+    context: {
+      function: "runEffectOrThrow",
+      path,
+      tag: "Defect",
+    },
+  })
+  throw new HTTPException(500, {
+    res: Response.json({ error: "Internal server error" }, { status: 500 }),
+  })
+}

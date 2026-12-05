@@ -6,6 +6,8 @@ export type ActiveOrderOverlayStore = {
 }
 
 // Toast Zustand Store
+// INTENTIONAL: UI toast severity variant, not a database domain enum.
+// oxlint-disable-next-line pedie/no-ui-enums
 export type ToastType = "success" | "error" | "info" | "warning"
 
 export type Toast = {

@@ -3,7 +3,8 @@
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { applyCoupon } from "@/lib/actions/orders"
+import { applyCoupon } from "@lib/api/orders"
+import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useState, useTransition } from "react"
 import { IconTicket, IconTrash } from "@tabler/icons-react"
 
@@ -13,6 +14,7 @@ type CouponInputProps = {
 }
 
 export function CouponInput({ orderId, activeCoupon }: CouponInputProps) {
+  const router = useRouter()
   const [code, setCode] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
@@ -37,12 +39,14 @@ export function CouponInput({ orderId, activeCoupon }: CouponInputProps) {
       setError(null)
       startTransition(async () => {
         const res = await applyCoupon(orderId, code.trim())
-        if (!res.success) {
+        if (res.success) {
+          router.refresh()
+        } else {
           setError(res.error)
         }
       })
     },
-    [orderId, code],
+    [orderId, code, router],
   )
 
   const handleRemove = useCallback(() => {
@@ -51,11 +55,12 @@ export function CouponInput({ orderId, activeCoupon }: CouponInputProps) {
       const res = await applyCoupon(orderId, null)
       if (res.success) {
         setCode("")
+        router.refresh()
       } else {
         setError(res.error)
       }
     })
-  }, [orderId])
+  }, [orderId, router])
 
   return (
     <div className='flex flex-col gap-3'>

@@ -23,7 +23,7 @@ export function PaypalMark({ height = 20 }: { height?: number }) {
       width={Math.round(height * PAYPAL_ASPECT)}
       height={height}
       unoptimized
-      priority
+      preload
     />
   )
 }
@@ -36,7 +36,7 @@ export function MpesaMark({ height = 22 }: { height?: number }) {
       width={Math.round(height * MPESA_ASPECT)}
       height={height}
       unoptimized
-      priority
+      preload
     />
   )
 }
@@ -56,7 +56,7 @@ export function LipaNaMpesaMark({ height = 24 }: { height?: number }) {
       width={Math.round(height * LIPA_MPESA_ASPECT)}
       height={height}
       unoptimized
-      priority
+      preload
     />
   )
 }

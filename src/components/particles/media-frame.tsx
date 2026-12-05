@@ -63,7 +63,7 @@ export function MediaFrame({
         // optimiser rasterises them and they come back soft.
         unoptimized={src.toLowerCase().endsWith(".svg")}
         sizes={sizes ?? "(max-width: 768px) 100vw, 50vw"}
-        priority={priority ?? false}
+        preload={priority ?? false}
         className='object-cover'
       />
     </div>

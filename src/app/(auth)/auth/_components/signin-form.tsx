@@ -3,7 +3,7 @@
 import { GoogleIcon } from "@/app/(auth)/auth/_components/google-icon"
 import { Input } from "@/components/ui/input"
 import { config, getSiteUrl } from "@/config"
-import { claimGuestOrders } from "@lib/actions/order-claim"
+import { claimGuestOrders } from "@lib/api/orders"
 import { Alert } from "@components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { createClient } from "@lib/supabase/client"
