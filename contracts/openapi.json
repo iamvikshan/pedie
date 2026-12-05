@@ -18,7 +18,7 @@
         "type": "apiKey"
       },
       "sessionCookie": {
-        "description": "Full Cookie header containing the signed-in Supabase session (sb-<project-ref>-auth-token or its numbered chunks). Include store_session to identify the guest orders to claim.",
+        "description": "Full Cookie header containing the signed-in Supabase session (sb-<project-ref>-auth-token or its numbered chunks), the guest store_session cookie, or both, as required by the operation.",
         "in": "header",
         "name": "Cookie",
         "type": "apiKey"
@@ -439,7 +439,7 @@
     },
     "/api/orders/claim": {
       "post": {
-        "description": "Requires a signed-in Supabase session cookie. For cookie-authenticated requests, send origin evidence accepted by the origin guard: an allowed Origin, Sec-Fetch-Site of same-origin or none, or an allowed Referer, in that order.",
+        "description": "Requires a signed-in Supabase session cookie. Include store_session to identify the guest orders to claim. For cookie-authenticated requests, send origin evidence accepted by the origin guard: an allowed Origin, Sec-Fetch-Site of same-origin or none, or an allowed Referer, in that order.",
         "parameters": [
           {
             "description": "Origin evidence for clients that set it explicitly.",
@@ -626,6 +626,17 @@
     },
     "/api/orders/items": {
       "post": {
+        "parameters": [
+          {
+            "description": "Send an allowed Origin with session cookies unless the request already supplies accepted Sec-Fetch-Site or Referer evidence.",
+            "in": "header",
+            "name": "Origin",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -816,6 +827,15 @@
       "delete": {
         "parameters": [
           {
+            "description": "Send an allowed Origin with session cookies unless the request already supplies accepted Sec-Fetch-Site or Referer evidence.",
+            "in": "header",
+            "name": "Origin",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "in": "path",
             "name": "id",
             "required": true,
@@ -993,6 +1013,15 @@
       "post": {
         "parameters": [
           {
+            "description": "Send an allowed Origin with session cookies unless the request already supplies accepted Sec-Fetch-Site or Referer evidence.",
+            "in": "header",
+            "name": "Origin",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "in": "path",
             "name": "id",
             "required": true,
@@ -1169,6 +1198,15 @@
     "/api/orders/{id}/contact": {
       "patch": {
         "parameters": [
+          {
+            "description": "Send an allowed Origin with session cookies unless the request already supplies accepted Sec-Fetch-Site or Referer evidence.",
+            "in": "header",
+            "name": "Origin",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "in": "path",
             "name": "id",
@@ -1368,6 +1406,15 @@
       "post": {
         "parameters": [
           {
+            "description": "Send an allowed Origin with session cookies unless the request already supplies accepted Sec-Fetch-Site or Referer evidence.",
+            "in": "header",
+            "name": "Origin",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "in": "path",
             "name": "id",
             "required": true,
@@ -1561,6 +1608,15 @@
       "post": {
         "parameters": [
           {
+            "description": "Send an allowed Origin with session cookies unless the request already supplies accepted Sec-Fetch-Site or Referer evidence.",
+            "in": "header",
+            "name": "Origin",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "in": "path",
             "name": "id",
             "required": true,
@@ -1737,6 +1793,15 @@
     "/api/orders/{id}/shipping": {
       "patch": {
         "parameters": [
+          {
+            "description": "Send an allowed Origin with session cookies unless the request already supplies accepted Sec-Fetch-Site or Referer evidence.",
+            "in": "header",
+            "name": "Origin",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "in": "path",
             "name": "id",
@@ -1969,6 +2034,15 @@
       "post": {
         "parameters": [
           {
+            "description": "Send an allowed Origin with session cookies unless the request already supplies accepted Sec-Fetch-Site or Referer evidence.",
+            "in": "header",
+            "name": "Origin",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "in": "path",
             "name": "id",
             "required": true,
@@ -2148,6 +2222,7 @@
     },
     "/api/payments/mpesa/status": {
       "get": {
+        "description": "Provide the matching guest session cookie or the owning user's signed-in Supabase session cookie to identify the order owner.",
         "parameters": [
           {
             "in": "query",
@@ -2335,11 +2410,27 @@
             },
             "description": "Service unavailable"
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       }
     },
     "/api/payments/mpesa/stkpush": {
       "post": {
+        "parameters": [
+          {
+            "description": "Send an allowed Origin with session cookies unless the request already supplies accepted Sec-Fetch-Site or Referer evidence.",
+            "in": "header",
+            "name": "Origin",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -2542,6 +2633,17 @@
     },
     "/api/payments/paypal/capture": {
       "post": {
+        "parameters": [
+          {
+            "description": "Send an allowed Origin with session cookies unless the request already supplies accepted Sec-Fetch-Site or Referer evidence.",
+            "in": "header",
+            "name": "Origin",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -2735,6 +2837,17 @@
     },
     "/api/payments/paypal/create": {
       "post": {
+        "parameters": [
+          {
+            "description": "Send an allowed Origin with session cookies unless the request already supplies accepted Sec-Fetch-Site or Referer evidence.",
+            "in": "header",
+            "name": "Origin",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -2928,6 +3041,14 @@
           "content": {
             "application/json": {
               "schema": {
+                "anyOf": [
+                  {
+                    "required": ["path"]
+                  },
+                  {
+                    "required": ["tag"]
+                  }
+                ],
                 "properties": {
                   "path": {
                     "minLength": 1,

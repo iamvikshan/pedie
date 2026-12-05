@@ -36,9 +36,22 @@ describe("generateOpenApiJson", () => {
     const healthGet = parsed.paths?.["/api/health"]?.get
     expect(healthGet).toBeDefined()
     expect(healthGet?.security).toBeUndefined()
-    expect(parsed.paths?.["/api/revalidate"]?.post?.security).toEqual([
-      { revalidationSecret: [] },
-    ])
+    const revalidate = parsed.paths?.["/api/revalidate"]?.post
+    expect(revalidate?.requestBody).toMatchObject({
+      content: {
+        "application/json": {
+          schema: {
+            anyOf: [{ required: ["path"] }, { required: ["tag"] }],
+            properties: {
+              path: { type: "string", minLength: 1 },
+              tag: { type: "string", minLength: 1 },
+              type: { enum: ["page", "layout"] },
+            },
+          },
+        },
+      },
+    })
+    expect(revalidate?.security).toEqual([{ revalidationSecret: [] }])
     expect(parsed.paths?.["/api/ops/outbox/drain"]?.post?.security).toEqual([
       { outboxSecret: [] },
       { outboxBearer: [] },
@@ -54,6 +67,17 @@ describe("generateOpenApiJson", () => {
         },
       },
     })
+  })
+
+  test("exports the M-Pesa status session and required query input", async () => {
+    const parsed = JSON.parse(await generateOpenApiJson()) as ReturnType<
+      AppType["getOpenAPI31Document"]
+    >
+    const mpesaStatus = parsed.paths?.["/api/payments/mpesa/status"]?.get
+    expect(mpesaStatus?.security).toEqual([{ sessionCookie: [] }])
+    expect(mpesaStatus?.parameters).toMatchObject([
+      { in: "query", name: "checkoutRequestId", required: true },
+    ])
   })
 
   test("exports the newsletter format, claim session and PayPal signature headers", async () => {

@@ -15,6 +15,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLPathPart
 import io.ktor.http.isSuccess
+import io.ktor.http.content.TextContent
 import ke.co.pedie.api.dto.*
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -83,9 +84,10 @@ class ApiClient(
     return response.body()
   }
 
-  suspend fun postOrdersItems(body: PostOrdersItemsRequest): PostOrdersItemsResponse {
+  suspend fun postOrdersItems(body: PostOrdersItemsRequest, origin: String? = null): PostOrdersItemsResponse {
     val response = client.post("$baseUrl/api/orders/items") {
       expectSuccess = false
+      if (origin != null) header("Origin", origin)
       contentType(ContentType.Application.Json)
       setBody(body)
     }
@@ -95,9 +97,10 @@ class ApiClient(
     return response.body()
   }
 
-  suspend fun deleteOrdersItemsId(id: String): DeleteOrdersItemsIdResponse {
+  suspend fun deleteOrdersItemsId(id: String, origin: String? = null): DeleteOrdersItemsIdResponse {
     val response = client.delete("$baseUrl/api/orders/items/${id.toString().encodeURLPathPart()}") {
       expectSuccess = false
+      if (origin != null) header("Origin", origin)
     }
     if (!response.status.isSuccess()) {
       throwForStatus(response, response.bodyAsText())
@@ -105,9 +108,10 @@ class ApiClient(
     return response.body()
   }
 
-  suspend fun postOrdersIdCancel(id: String): PostOrdersIdCancelResponse {
+  suspend fun postOrdersIdCancel(id: String, origin: String? = null): PostOrdersIdCancelResponse {
     val response = client.post("$baseUrl/api/orders/${id.toString().encodeURLPathPart()}/cancel") {
       expectSuccess = false
+      if (origin != null) header("Origin", origin)
     }
     if (!response.status.isSuccess()) {
       throwForStatus(response, response.bodyAsText())
@@ -115,9 +119,10 @@ class ApiClient(
     return response.body()
   }
 
-  suspend fun patchOrdersIdContact(id: String, body: PatchOrdersIdContactRequest): PatchOrdersIdContactResponse {
+  suspend fun patchOrdersIdContact(id: String, body: PatchOrdersIdContactRequest, origin: String? = null): PatchOrdersIdContactResponse {
     val response = client.patch("$baseUrl/api/orders/${id.toString().encodeURLPathPart()}/contact") {
       expectSuccess = false
+      if (origin != null) header("Origin", origin)
       contentType(ContentType.Application.Json)
       setBody(body)
     }
@@ -127,9 +132,10 @@ class ApiClient(
     return response.body()
   }
 
-  suspend fun postOrdersIdCoupon(id: String, body: PostOrdersIdCouponRequest): PostOrdersIdCouponResponse {
+  suspend fun postOrdersIdCoupon(id: String, body: PostOrdersIdCouponRequest, origin: String? = null): PostOrdersIdCouponResponse {
     val response = client.post("$baseUrl/api/orders/${id.toString().encodeURLPathPart()}/coupon") {
       expectSuccess = false
+      if (origin != null) header("Origin", origin)
       contentType(ContentType.Application.Json)
       setBody(body)
     }
@@ -139,9 +145,10 @@ class ApiClient(
     return response.body()
   }
 
-  suspend fun postOrdersIdReceiptResend(id: String): PostOrdersIdReceiptResendResponse {
+  suspend fun postOrdersIdReceiptResend(id: String, origin: String? = null): PostOrdersIdReceiptResendResponse {
     val response = client.post("$baseUrl/api/orders/${id.toString().encodeURLPathPart()}/receipt/resend") {
       expectSuccess = false
+      if (origin != null) header("Origin", origin)
     }
     if (!response.status.isSuccess()) {
       throwForStatus(response, response.bodyAsText())
@@ -149,9 +156,10 @@ class ApiClient(
     return response.body()
   }
 
-  suspend fun patchOrdersIdShipping(id: String, body: PatchOrdersIdShippingRequest): PatchOrdersIdShippingResponse {
+  suspend fun patchOrdersIdShipping(id: String, body: PatchOrdersIdShippingRequest, origin: String? = null): PatchOrdersIdShippingResponse {
     val response = client.patch("$baseUrl/api/orders/${id.toString().encodeURLPathPart()}/shipping") {
       expectSuccess = false
+      if (origin != null) header("Origin", origin)
       contentType(ContentType.Application.Json)
       setBody(body)
     }
@@ -161,9 +169,10 @@ class ApiClient(
     return response.body()
   }
 
-  suspend fun postOrdersIdSubmit(id: String): PostOrdersIdSubmitResponse {
+  suspend fun postOrdersIdSubmit(id: String, origin: String? = null): PostOrdersIdSubmitResponse {
     val response = client.post("$baseUrl/api/orders/${id.toString().encodeURLPathPart()}/submit") {
       expectSuccess = false
+      if (origin != null) header("Origin", origin)
     }
     if (!response.status.isSuccess()) {
       throwForStatus(response, response.bodyAsText())
@@ -171,10 +180,11 @@ class ApiClient(
     return response.body()
   }
 
-  suspend fun getPaymentsMpesaStatus(checkoutRequestId: String): GetPaymentsMpesaStatusResponse {
+  suspend fun getPaymentsMpesaStatus(checkoutRequestId: String, sessionCookie: String): GetPaymentsMpesaStatusResponse {
     val response = client.get("$baseUrl/api/payments/mpesa/status") {
       expectSuccess = false
       parameter("checkoutRequestId", checkoutRequestId)
+      header("Cookie", sessionCookie)
     }
     if (!response.status.isSuccess()) {
       throwForStatus(response, response.bodyAsText())
@@ -182,9 +192,10 @@ class ApiClient(
     return response.body()
   }
 
-  suspend fun postPaymentsMpesaStkpush(body: PostPaymentsMpesaStkpushRequest): PostPaymentsMpesaStkpushResponse {
+  suspend fun postPaymentsMpesaStkpush(body: PostPaymentsMpesaStkpushRequest, origin: String? = null): PostPaymentsMpesaStkpushResponse {
     val response = client.post("$baseUrl/api/payments/mpesa/stkpush") {
       expectSuccess = false
+      if (origin != null) header("Origin", origin)
       contentType(ContentType.Application.Json)
       setBody(body)
     }
@@ -194,9 +205,10 @@ class ApiClient(
     return response.body()
   }
 
-  suspend fun postPaymentsPaypalCapture(body: PostPaymentsPaypalCaptureRequest): PostPaymentsPaypalCaptureResponse {
+  suspend fun postPaymentsPaypalCapture(body: PostPaymentsPaypalCaptureRequest, origin: String? = null): PostPaymentsPaypalCaptureResponse {
     val response = client.post("$baseUrl/api/payments/paypal/capture") {
       expectSuccess = false
+      if (origin != null) header("Origin", origin)
       contentType(ContentType.Application.Json)
       setBody(body)
     }
@@ -206,9 +218,10 @@ class ApiClient(
     return response.body()
   }
 
-  suspend fun postPaymentsPaypalCreate(body: PostPaymentsPaypalCreateRequest): PostPaymentsPaypalCreateResponse {
+  suspend fun postPaymentsPaypalCreate(body: PostPaymentsPaypalCreateRequest, origin: String? = null): PostPaymentsPaypalCreateResponse {
     val response = client.post("$baseUrl/api/payments/paypal/create") {
       expectSuccess = false
+      if (origin != null) header("Origin", origin)
       contentType(ContentType.Application.Json)
       setBody(body)
     }
@@ -242,7 +255,8 @@ class ApiClient(
     return response.body()
   }
 
-  suspend fun postWebhooksPaypal(paypalAuthAlgo: String, paypalCertUrl: String, paypalTransmissionId: String, paypalTransmissionSig: String, paypalTransmissionTime: String, body: PostWebhooksPaypalRequest): PostWebhooksPaypalResponse {
+  /** Pass the original, unmodified PayPal event JSON. */
+  suspend fun postWebhooksPaypal(paypalAuthAlgo: String, paypalCertUrl: String, paypalTransmissionId: String, paypalTransmissionSig: String, paypalTransmissionTime: String, body: String): PostWebhooksPaypalResponse {
     val response = client.post("$baseUrl/api/webhooks/paypal") {
       expectSuccess = false
       header("paypal-auth-algo", paypalAuthAlgo)
@@ -250,8 +264,7 @@ class ApiClient(
       header("paypal-transmission-id", paypalTransmissionId)
       header("paypal-transmission-sig", paypalTransmissionSig)
       header("paypal-transmission-time", paypalTransmissionTime)
-      contentType(ContentType.Application.Json)
-      setBody(body)
+      setBody(TextContent(body, ContentType.Application.Json))
     }
     if (!response.status.isSuccess()) {
       throwForStatus(response, response.bodyAsText())

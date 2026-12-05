@@ -157,7 +157,7 @@ export function createApp() {
     in: "header",
     name: "Cookie",
     description:
-      "Full Cookie header containing the signed-in Supabase session (sb-<project-ref>-auth-token or its numbered chunks). Include store_session to identify the guest orders to claim.",
+      "Full Cookie header containing the signed-in Supabase session (sb-<project-ref>-auth-token or its numbered chunks), the guest store_session cookie, or both, as required by the operation.",
   })
 
   routes.doc31("/openapi.json", {

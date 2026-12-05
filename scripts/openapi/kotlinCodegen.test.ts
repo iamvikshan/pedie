@@ -34,7 +34,7 @@ describe("generateKotlinArtifacts", () => {
       "suspend fun getHealth(): GetHealthResponse",
     )
     expect(first.clientSource).toContain(
-      "suspend fun postOrdersIdCancel(id: String)",
+      "suspend fun postOrdersIdCancel(id: String, origin: String? = null)",
     )
     expect(first.clientSource).toContain("${id.toString().encodeURLPathPart()}")
     const method = (name: string) =>
@@ -63,6 +63,38 @@ describe("generateKotlinArtifacts", () => {
     )
     expect(method("postOrdersClaim")).toContain(
       'header("Cookie", sessionCookie)',
+    )
+    for (const name of [
+      "postOrdersItems",
+      "deleteOrdersItemsId",
+      "patchOrdersIdContact",
+      "patchOrdersIdShipping",
+      "postOrdersIdCoupon",
+      "postOrdersIdSubmit",
+      "postOrdersIdCancel",
+      "postOrdersIdReceiptResend",
+      "postPaymentsMpesaStkpush",
+      "postPaymentsPaypalCreate",
+      "postPaymentsPaypalCapture",
+    ]) {
+      expect(method(name)).toContain(
+        'if (origin != null) header("Origin", origin)',
+      )
+    }
+    expect(method("postOrdersClaim")).toContain(
+      '      header("Origin", origin)',
+    )
+    expect(method("getPaymentsMpesaStatus")).toContain(
+      'header("Cookie", sessionCookie)',
+    )
+    expect(first.clientSource).toContain(
+      "getPaymentsMpesaStatus(checkoutRequestId: String, sessionCookie: String)",
+    )
+    expect(first.dtoSource).toContain("require(path != null || tag != null)")
+    expect(first.dtoSource).not.toContain("PostWebhooksPaypalRequest")
+    expect(method("postWebhooksPaypal")).toContain("body: String")
+    expect(method("postWebhooksPaypal")).toContain(
+      "setBody(TextContent(body, ContentType.Application.Json))",
     )
     expect(method("postWebhooksPaypal")).toContain(
       'header("paypal-transmission-sig", paypalTransmissionSig)',
