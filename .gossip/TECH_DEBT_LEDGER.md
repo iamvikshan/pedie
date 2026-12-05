@@ -52,7 +52,8 @@
 
 ## Next Stacked PRs
 
-1. **`feat/payment-hardening`** (PR 2):
+1. **`feat/payment-hardening`** (active — see
+   `.gossip/PAYMENT_HARDENING_BLUEPRINT.md`):
    - Add PayPal webhook signature verification (`PAYPAL-TRANSMISSION-SIG`) and
      resolve orders by `order.id` (`reference_id`) instead of `order_number`.
    - Introduce `payment_attempts` ledger and atomic two-phase Postgres RPCs
@@ -60,6 +61,10 @@
      1-of-1 inventory TOCTOU races and `gateway_transaction_id` overwrites.
    - Replace `after()` receipt dispatch in `src/server/services/payments.ts`
      with a Postgres transactional outbox drained via `pg_cron` + `pg_net`.
+   - **Debt paid down in scope:** wire `SupabaseAdmin` / `RateLimiterService`
+     Effect `Layer` DI in `src/server/services/payments.ts`, keep new/modified
+     SQL functions compliant with `RAISE LOG`, and trim resolved
+     `scripts/guards.baseline.json` entries on touched payment files.
 2. **`chore/ci-contract-gates`** (PR 3):
    - Enforce `supabase db lint --level error`, `supabase test db` (pgTAP),
      `security_invoker = true` on views, and `git diff --exit-code` on

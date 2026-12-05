@@ -64,7 +64,7 @@ export type RefundConfirmationData = {
 }
 
 /** Extra dispatch controls (resend forces re-delivery past the idempotency skip). */
-export type SendOptions = { force?: boolean }
+export type SendOptions = { force?: boolean; resendReserved?: boolean }
 
 export const RESEND_SENDER_EMAIL = config.resendSenderEmail
 
@@ -78,6 +78,7 @@ type SendArgs = {
   dedupeKey: string
   orderId?: string | null
   force?: boolean
+  resendReserved?: boolean
 }
 
 /**
@@ -134,11 +135,14 @@ async function sendProjectEmail({
   dedupeKey,
   orderId = null,
   force = false,
+  resendReserved = false,
 }: SendArgs): Promise<void> {
   if (!isEmailConfigured() || !RESEND_SENDER_EMAIL) {
     console.warn(
       `Email not configured. Skipping "${subject}" (dedupe_key=${dedupeKey}).`,
     )
+    if (kind === "payment_confirmation")
+      throw new Error("Receipt email is not configured")
     return
   }
 
@@ -148,6 +152,8 @@ async function sendProjectEmail({
     kind,
     orderId,
     to,
+    force,
+    resendReserved,
   })
 
   // Idempotency: an already-sent notification is never auto-sent again.
@@ -172,6 +178,7 @@ async function sendProjectEmail({
     attemptsUsed,
     existing,
     force,
+    resendReserved,
   })
 
   if (!succeeded) {
@@ -179,16 +186,19 @@ async function sendProjectEmail({
       error: lastError,
       context: { subject, kind, dedupeKey, orderId, attempts: attemptsUsed },
     })
+    if (kind === "payment_confirmation") throw new Error(lastError)
   }
 }
 
-async function claimPendingSlot(
+export async function claimPendingSlot(
   admin: ReturnType<typeof createAdminClient>,
   args: {
     dedupeKey: string
     kind: NotificationKind
     orderId: string | null
     to: string
+    force: boolean
+    resendReserved: boolean
   },
 ): Promise<NotificationLogRow> {
   const { data } = await admin
@@ -196,6 +206,10 @@ async function claimPendingSlot(
     .select("id, status, resend_count")
     .eq("dedupe_key", args.dedupeKey)
     .maybeSingle()
+
+  if (data?.status === "sent" && !args.force) {
+    return data
+  }
 
   const claimedAt = new Date().toISOString()
   await admin.from("notification_log").upsert(
@@ -205,7 +219,8 @@ async function claimPendingSlot(
       order_id: args.orderId,
       recipient: args.to,
       status: "pending",
-      last_attempt_at: claimedAt,
+      // Preserve the reservation token stored in last_attempt_at by reserve_receipt_resend.
+      ...(args.resendReserved ? {} : { last_attempt_at: claimedAt }),
       updated_at: claimedAt,
     },
     { onConflict: "dedupe_key" },
@@ -214,7 +229,7 @@ async function claimPendingSlot(
   return data
 }
 
-async function recordOutcome(
+export async function recordOutcome(
   admin: ReturnType<typeof createAdminClient>,
   args: {
     dedupeKey: string
@@ -225,6 +240,7 @@ async function recordOutcome(
     attemptsUsed: number
     existing: NotificationLogRow
     force: boolean
+    resendReserved: boolean
   },
 ) {
   await admin
@@ -232,9 +248,9 @@ async function recordOutcome(
     .update({
       status: args.succeeded ? "sent" : "failed",
       attempts: args.attemptsUsed,
-      resend_count: args.force
-        ? (args.existing?.resend_count ?? 0) + 1
-        : (args.existing?.resend_count ?? 0),
+      ...(args.resendReserved || !args.force
+        ? {}
+        : { resend_count: (args.existing?.resend_count ?? 0) + 1 }),
       provider_message_id: args.messageId,
       last_error: args.lastError,
       sent_at: args.succeeded ? args.finishedAt : null,
@@ -293,6 +309,7 @@ export async function sendPaymentConfirmation(
     dedupeKey: `payment_confirmation:${data.orderId}`,
     orderId: data.orderId,
     ...(opts.force ? { force: true } : {}),
+    ...(opts.resendReserved ? { resendReserved: true } : {}),
   })
 }
 

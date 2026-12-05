@@ -115,4 +115,14 @@ export const claimOrdersResponseSchema = z.object({
   claimed: z.number().int().nonnegative(),
 })
 
+export const outboxDrainRequestSchema = z.object({
+  limit: z.number().int().min(1).max(100).optional(),
+})
+
+export const outboxDrainResponseSchema = z.object({
+  claimed: z.number().int().nonnegative(),
+  sent: z.number().int().nonnegative(),
+  failed: z.number().int().nonnegative(),
+})
+
 export { contactSchema, postalAddressSchema }

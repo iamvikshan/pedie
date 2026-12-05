@@ -247,8 +247,9 @@ touches exactly one file. Dependency violations are visible at review —
     primitives are forbidden when a supazod schema provides the type. If supazod
     is missing a field, the generation pipeline is fixed — hand-patching is not
     done.
-  - **The Intentional JSONB Exception:** Two columns are authorized `jsonb` with
-    dynamic shapes: `offers.metadata` and `orders.payment_metadata`. These
+  - **The Intentional JSONB Exception:** Four columns are authorized `jsonb`
+    with dynamic shapes: `offers.metadata`, `payment_attempts.raw_payload`,
+    `payment_outbox.payload`, and `unmatched_mpesa_callbacks.raw_payload`. These
     require runtime Zod validation. All other `jsonb` columns are corrected to
     known structure at the SQL level — `any`, `unknown`, and ad-hoc Zod schemas
     in TypeScript are forbidden.
@@ -460,9 +461,10 @@ existing patterns. No bulk rewrites.
   generated schemas are trusted absolutely. If supazod is wrong, the generation
   pipeline is fixed — hand-patching is banned.
 - **JSON `any`/ `unknown` Abuse:** Treating known-structure data as `jsonb` to
-  avoid proper typing is forbidden. Only `offers.metadata` and
-  `orders.payment_metadata` are authorized JSONB columns. All other JSONB is
-  corrected at the SQL level.
+  avoid proper typing is forbidden. Only `offers.metadata`,
+  `payment_attempts.raw_payload`, `payment_outbox.payload`, and
+  `unmatched_mpesa_callbacks.raw_payload` are authorized JSONB columns. All
+  other JSONB is corrected at the SQL level.
 - **`src/components/ui/` is reserved for primitives.** It is the **only** place
   allowed to build chrome from scratch — raw elements, tinted status surfaces,
   pills, pulse placeholders. That reservation is what makes the rule below

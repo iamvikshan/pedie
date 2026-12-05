@@ -6,6 +6,7 @@ import {
   type SendOptions,
   sendPaymentConfirmation,
 } from "@lib/email/send"
+import { Effect, rpcEffect } from "@lib/effect"
 import { createAdminClient } from "@lib/supabase/admin"
 import { formatUserName } from "@utils/user"
 import type { PublicOrdersRow } from "@schemas/supazod"
@@ -25,19 +26,28 @@ async function getGuestAccountAction(
   orderId: string,
 ): Promise<PaymentAccountAction | undefined> {
   const supabase = createAdminClient()
-  const { data: hasAccount, error } = await supabase.rpc("email_has_account", {
-    p_email: email,
-  })
-
-  if (error) {
-    console.error("Failed to resolve guest account state", {
-      error: { code: error.code, message: error.message },
-      context: { function: "getGuestAccountAction", orderId },
-    })
-    return undefined
-  }
-
-  return buildGuestAccountAction(SITE_URL, hasAccount, email, orderId)
+  return Effect.runPromise(
+    rpcEffect(async () => {
+      const { data, error } = await supabase.rpc("email_has_account", {
+        p_email: email,
+      })
+      if (error) throw error
+      return data
+    }, "email_has_account").pipe(
+      Effect.map(hasAccount =>
+        buildGuestAccountAction(SITE_URL, hasAccount, email, orderId),
+      ),
+      Effect.tapError(err =>
+        Effect.sync(() => {
+          console.error("Failed to resolve guest account state", {
+            error: { code: err.code, message: err.message },
+            context: { function: "getGuestAccountAction", orderId },
+          })
+        }),
+      ),
+      Effect.orElseSucceed(() => undefined),
+    ),
+  )
 }
 
 /**
@@ -67,10 +77,12 @@ export async function sendOrderPaymentConfirmation(
       error: receiptRes.error,
       context: { function: "sendOrderPaymentConfirmation", orderId: order.id },
     })
-    return
+    throw receiptRes.error ?? new Error("Receipt not found")
   }
+  if (itemsRes.error || !itemsRes.data.length)
+    throw itemsRes.error ?? new Error("Receipt items missing")
 
-  const items = (itemsRes.data ?? []).map(item => ({
+  const items = itemsRes.data.map(item => ({
     name: item.product_name ?? "",
     quantity: item.order_quantity ?? 1,
     total: item.total_price ?? 0,
@@ -117,7 +129,7 @@ async function sendAuthenticatedPayment(
         userId,
       },
     })
-    return
+    throw error ?? new Error("Receipt recipient unavailable")
   }
 
   const metadata = data.user.user_metadata
@@ -147,7 +159,7 @@ async function sendGuestPayment(
     console.error("Guest payment confirmation has no recipient", {
       context: { function: "sendOrderPaymentConfirmation", orderId: order.id },
     })
-    return
+    throw new Error("Receipt recipient unavailable")
   }
 
   const accountAction = AUTH_DISABLED

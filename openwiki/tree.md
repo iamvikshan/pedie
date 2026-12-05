@@ -190,7 +190,9 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |   |-- page.test.tsx
 |   |   |   |   |   `-- page.tsx
 |   |   |   |   |-- page.spec.ts
-|   |   |   |   `-- page.tsx
+|   |   |   |   |-- page.tsx
+|   |   |   |   `-- refund-required
+|   |   |   |       `-- page.tsx
 |   |   |   `-- layout.tsx
 |   |   |-- (elpida)
 |   |   |   |-- elpida
@@ -642,13 +644,18 @@ Below is the directory tree of tracked files in this repository:
 |       |-- 20260806005154_review_corrections.sql
 |       |-- 20260806013834_facets_describe_the_displayed_card.sql
 |       |-- 20260806034044_finish_the_rename_and_add_sitemap_view.sql
-|       `-- 20261118145857_public_offer_destinations.sql
+|       |-- 20261118145857_public_offer_destinations.sql
+|       |-- 20261204171650_add_paid_refund_required_status.sql
+|       |-- 20261204171652_payment_hardening.sql
+|       `-- 20261204171652_payment_hardening.test.ts
 |-- tests
 |   |-- e2eUtils.ts
 |   |-- globalSetup.ts
 |   |-- offerCards.test.ts
 |   |-- payment_identity_and_guest_claims.test.ts
 |   |-- setup.ts
+|   |-- sql
+|   |   `-- payment_settlement.sql
 |   `-- utils.tsx
 |-- tsconfig.json
 `-- types
@@ -660,5 +667,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-95 directories, 554 files
+97 directories, 559 files
 ```

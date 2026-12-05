@@ -11,6 +11,17 @@ tags: [log, audit, ingestion, maintenance]
 to the bottom. Post-task validation output (test counts, gate runs) belongs in
 `.gossip/*_REPORT.md`, not here. This log records decisions and edits.
 
+## [2026-12-04] ingest | feat/payment-hardening blueprint & roadmap alignment
+
+- Branched `feat/payment-hardening` on top of `feat/hono-effect-api` (PR #454).
+- Replaced `.gossip/HONO_EFFECT_API_BLUEPRINT.md` with
+  `.gossip/PAYMENT_HARDENING_BLUEPRINT.md` (4-chunk plan: DB `payment_attempts`,
+  two-phase RPCs + `payment_outbox`, PayPal webhook signature verification +
+  `order.id` lookup, outbox drain worker, and scoped Effect `Layer` DI +
+  `guards.baseline.json` debt paydown).
+- Aligned `ROADMAP.md` and `.gossip/TECH_DEBT_LEDGER.md` to mark
+  `feat/payment-hardening` active and reference the new blueprint.
+
 ## [2026-08-04] docs | the spec stopped being a spec, and the log stopped being a log
 
 The complaint that prompted this: the docs had become "essays of changed

@@ -76,7 +76,7 @@ export function coerceNumerics(input: string): { src: string; count: number } {
 export function coerceUuids(input: string): { src: string; count: number } {
   let count = 0
   const uuidField =
-    /^(\s+)(?!gateway_transaction_id\b|provider_message_id\b|p_session_id\b|session_id\b)(id|[a-z0-9_]+_id)\s*:\s*z\.string\(\)(.*)$/gm
+    /^(\s+)(?!(?:p_)?gateway_tx_id\b|gateway_transaction_id\b|provider_message_id\b|(?:p_)?checkout_request_id\b|p_session_id\b|session_id\b)(id|[a-z0-9_]+_id)\s*:\s*z\.string\(\)(.*)$/gm
 
   let src = input.replace(
     uuidField,
@@ -104,6 +104,14 @@ export function coerceUuids(input: string): { src: string; count: number } {
     (_m, prefix: string, suffix: string) => {
       count++
       return `${prefix}z.array(z.uuid())${suffix}`
+    },
+  )
+
+  src = src.replace(
+    /(export const publicReserveReceiptResendReturnsSchema = z\.array\([\s\S]*?reservation_token: z\.string\()\)(,[\s\S]*?retry_after_seconds: z\.coerce\.number\()\)(,[\s\S]*?\);)/,
+    (_m, a: string, b: string, c: string) => {
+      count += 2
+      return `${a}).nullable()${b}).nullable()${c}`
     },
   )
 

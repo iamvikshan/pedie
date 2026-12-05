@@ -8,19 +8,48 @@ const mockRpc = mock(
 
 /** Rows the three bag queries resolve to, keyed by relation. */
 const tableData: Record<string, unknown> = {}
+const recordedQueries: Array<{
+  relation: string
+  calls: Array<{ method: string; args: unknown[] }>
+}> = []
 
 /** A thenable query builder: every chained filter returns itself. */
 function builderFor(relation: string) {
-  const result = { data: tableData[relation] ?? null, error: null }
+  const calls: Array<{ method: string; args: unknown[] }> = []
+  recordedQueries.push({ relation, calls })
   const builder: Record<string, unknown> = {}
-  for (const m of ["select", "eq", "in", "or", "order", "maybeSingle"]) {
-    builder[m] = mock(() => builder)
+  for (const m of [
+    "select",
+    "eq",
+    "in",
+    "or",
+    "order",
+    "maybeSingle",
+    "limit",
+  ]) {
+    builder[m] = mock((...args: unknown[]) => {
+      calls.push({ method: m, args })
+      return builder
+    })
   }
   // INTENTIONAL: supabase-js query builders are awaited directly, so the
   // double must be thenable for `queryEffect` to resolve it at all.
   // oxlint-disable-next-line unicorn/no-thenable
-  builder.then = (resolve: (v: unknown) => unknown) => resolve(result)
+  builder.then = (resolve: (v: unknown) => unknown) => {
+    const raw = tableData[relation]
+    const data =
+      typeof raw === "function"
+        ? (raw as (q: Array<{ method: string; args: unknown[] }>) => unknown)(
+            calls,
+          )
+        : (raw ?? null)
+    return resolve({ data, error: null })
+  }
   return builder
+}
+
+let adminMock: { from: (relation: string) => unknown } = {
+  from: (relation: string) => builderFor(relation),
 }
 
 beforeAll(async () => {
@@ -32,9 +61,17 @@ beforeAll(async () => {
       }),
     ),
   }))
+  await mock.module("@lib/supabase/admin", () => ({
+    createAdminClient: mock(() => adminMock),
+  }))
 })
 
-const { getActiveOrder, getOrCreateActiveOrder } = await import("@data/orders")
+const {
+  getActiveOrder,
+  getOrderById,
+  getOrderByPaymentRef,
+  getOrCreateActiveOrder,
+} = await import("@data/orders")
 
 const ORDER_ID = "019fb7ce-7621-761a-8614-0142bc56607e"
 
@@ -132,9 +169,9 @@ describe("getActiveOrder", () => {
     shipping_address: null,
     discount_id: null,
     discount_code: null,
-    payment_method: null,
-    gateway_transaction_id: null,
-    payment_metadata: null,
+    settled_attempt_id: null,
+    expires_at: null,
+    stock_restored_at: null,
     kes_usd_rate: 130,
     gateway_currency: "USD",
     gateway_amount: null,
@@ -142,6 +179,8 @@ describe("getActiveOrder", () => {
 
   beforeEach(() => {
     mockRpc.mockReset()
+    recordedQueries.length = 0
+    tableData.payment_attempts = null
     tableData.orders = ORDER
     tableData.vw_storefront_bag_items = []
     tableData.vw_bag_totals = {
@@ -159,6 +198,59 @@ describe("getActiveOrder", () => {
       total: 100,
       user_id: null,
     }
+  })
+
+  test("reads a settled order by settled_attempt_id and an unsettled order by newest attempt", async () => {
+    const settledAttemptId = "019fb7ce-7621-761a-8614-0142bc56607f"
+    tableData.vw_order_items = []
+    tableData.payment_attempts = (
+      calls: Array<{ method: string; args: unknown[] }>,
+    ) => {
+      const idFilter = calls.find(c => c.method === "eq" && c.args[0] === "id")
+      if (idFilter?.args[1] === settledAttemptId) {
+        return { method: "mpesa", gateway_tx_id: "ws_CO_SETTLED" }
+      }
+      return { method: "paypal", gateway_tx_id: "PP_NEWEST" }
+    }
+
+    tableData.orders = {
+      ...ORDER,
+      status: "processing",
+      settled_attempt_id: settledAttemptId,
+    }
+    const settledOrder = await getOrderById(ORDER_ID)
+    expect(settledOrder?.gateway_transaction_id).toBe("ws_CO_SETTLED")
+    const settledAttemptQuery = recordedQueries
+      .filter(q => q.relation === "payment_attempts")
+      .at(-1)
+    expect(settledAttemptQuery?.calls).toContainEqual({
+      method: "eq",
+      args: ["id", settledAttemptId],
+    })
+
+    recordedQueries.length = 0
+    tableData.orders = {
+      ...ORDER,
+      status: "payment_due",
+      settled_attempt_id: null,
+    }
+    const unpaidOrder = await getOrderById(ORDER_ID)
+    expect(unpaidOrder?.gateway_transaction_id).toBe("PP_NEWEST")
+    const unpaidAttemptQuery = recordedQueries
+      .filter(q => q.relation === "payment_attempts")
+      .at(-1)
+    expect(unpaidAttemptQuery?.calls).toContainEqual({
+      method: "eq",
+      args: ["order_id", ORDER_ID],
+    })
+    expect(unpaidAttemptQuery?.calls).toContainEqual({
+      method: "order",
+      args: ["created_at", { ascending: false }],
+    })
+    expect(unpaidAttemptQuery?.calls).toContainEqual({
+      method: "limit",
+      args: [1],
+    })
   })
 
   test("a bag still loads when its sibling groups cannot be read", async () => {
@@ -200,5 +292,70 @@ describe("getActiveOrder", () => {
       p_order_id: ORDER_ID,
       p_session_id: "a-session-id",
     })
+  })
+})
+
+describe("getOrderByPaymentRef", () => {
+  test("maps settled.receipt_number onto settled_receipt_number", async () => {
+    const orderId = "019fb7ce-7621-761a-8614-0142bc56607e"
+    const settledAttemptId = "019fb7ce-7621-761a-8614-0142bc56607f"
+    let queriedSelect = ""
+    adminMock = {
+      from: () => ({
+        select: (cols: string) => {
+          queriedSelect = cols
+          return {
+            eq: () => ({
+              maybeSingle: () =>
+                Promise.resolve({
+                  data: {
+                    method: "mpesa",
+                    gateway_tx_id: "ws_CO_123",
+                    order: {
+                      id: orderId,
+                      user_id: null,
+                      sid: "sid-1",
+                      order_number: "PED-001",
+                      contact_email: "buyer@example.com",
+                      contact_phone: "+254712345678",
+                      status: "processing",
+                      bag_type: "standard",
+                      currency: "KES",
+                      subtotal_amount: 1000,
+                      discount_amount: 0,
+                      discount_code: null,
+                      discount_id: null,
+                      shipping_amount: 0,
+                      total_amount: 1000,
+                      amount_due_now: 1000,
+                      balance_due: 0,
+                      kes_usd_rate: null,
+                      gateway_amount: null,
+                      gateway_currency: null,
+                      shipping_address: null,
+                      billing_address: null,
+                      settled_attempt_id: settledAttemptId,
+                      expires_at: null,
+                      stock_restored_at: null,
+                      created_at: "2026-12-04T00:00:00Z",
+                      updated_at: "2026-12-04T00:00:00Z",
+                      settled: {
+                        gateway_tx_id: "ws_CO_123",
+                        receipt_number: "UBK123456",
+                      },
+                    },
+                  },
+                  error: null,
+                }),
+            }),
+          }
+        },
+      }),
+    }
+
+    const res = await getOrderByPaymentRef("ws_CO_123")
+    expect(queriedSelect).toContain("receipt_number")
+    expect(res?.settled_gateway_tx_id).toBe("ws_CO_123")
+    expect(res?.settled_receipt_number).toBe("UBK123456")
   })
 })

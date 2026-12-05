@@ -158,16 +158,35 @@ export function parseCallback(body: STKCallback): ParsedSTKCallback {
     }
   }
 
+  const rawAmount = metadata.Amount
+  const parsedAmount =
+    typeof rawAmount === "number"
+      ? rawAmount
+      : typeof rawAmount === "string" && rawAmount.trim() !== ""
+        ? Number(rawAmount)
+        : undefined
+
   return {
     success,
     merchantRequestId: cb.MerchantRequestID,
     checkoutRequestId: cb.CheckoutRequestID,
     resultCode: cb.ResultCode,
     resultDesc: cb.ResultDesc,
-    amount: metadata.Amount as number | undefined,
-    mpesaReceiptNumber: metadata.MpesaReceiptNumber as string | undefined,
-    transactionDate: metadata.TransactionDate as string | undefined,
-    phoneNumber: metadata.PhoneNumber as string | undefined,
+    amount:
+      parsedAmount !== undefined && Number.isFinite(parsedAmount)
+        ? parsedAmount
+        : undefined,
+    mpesaReceiptNumber:
+      metadata.MpesaReceiptNumber != null &&
+      String(metadata.MpesaReceiptNumber).trim() !== ""
+        ? String(metadata.MpesaReceiptNumber).trim()
+        : undefined,
+    transactionDate:
+      metadata.TransactionDate != null
+        ? String(metadata.TransactionDate)
+        : undefined,
+    phoneNumber:
+      metadata.PhoneNumber != null ? String(metadata.PhoneNumber) : undefined,
   }
 }
 

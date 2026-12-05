@@ -22,6 +22,7 @@ export type Database = {
           option_value: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attribute_id: string
           created_at?: string
@@ -55,6 +56,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -85,6 +87,7 @@ export type Database = {
           updated_at: string
           website: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -123,6 +126,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string
@@ -180,6 +184,7 @@ export type Database = {
           offer_id: string
           position: number
         }
+        ComputedFields: never
         Insert: {
           collection_id: string
           created_at?: string
@@ -273,6 +278,7 @@ export type Database = {
           type: Database["public"]["Enums"]["collection_type"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           badge_kind?:
             | Database["public"]["Enums"]["collection_badge_kind"]
@@ -324,6 +330,7 @@ export type Database = {
           is_light: boolean
           name: string
         }
+        ComputedFields: never
         Insert: {
           family: string
           hex_code: string
@@ -355,6 +362,7 @@ export type Database = {
           valid_from: string
           valid_through: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           current_uses?: number | null
@@ -406,6 +414,7 @@ export type Database = {
           status: Database["public"]["Enums"]["notification_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           created_at?: string
@@ -467,6 +476,7 @@ export type Database = {
           discount_id: string
           offer_id: string
         }
+        ComputedFields: never
         Insert: {
           discount_id: string
           offer_id: string
@@ -535,6 +545,7 @@ export type Database = {
           updated_at: string
           variant_id: string
         }
+        ComputedFields: never
         Insert: {
           battery_health?: number | null
           condition?: Database["public"]["Enums"]["condition_grade"]
@@ -607,6 +618,7 @@ export type Database = {
           unit_price: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -615,7 +627,7 @@ export type Database = {
           product_name?: string | null
           quantity: number
           sku?: string | null
-          total_price?: number | null
+          total_price?: never
           unit_price?: number
           updated_at?: string
         }
@@ -627,7 +639,7 @@ export type Database = {
           product_name?: string | null
           quantity?: number
           sku?: string | null
-          total_price?: number | null
+          total_price?: never
           unit_price?: number
           updated_at?: string
         }
@@ -696,23 +708,24 @@ export type Database = {
           discount_amount: number
           discount_code: string | null
           discount_id: string | null
+          expires_at: string | null
           gateway_amount: number | null
           gateway_currency: string | null
-          gateway_transaction_id: string | null
           id: string
           kes_usd_rate: number | null
           order_number: string | null
-          payment_metadata: Json | null
-          payment_method: Database["public"]["Enums"]["payment_method"] | null
+          settled_attempt_id: string | null
           shipping_address: Json | null
           shipping_amount: number
           sid: string | null
           status: Database["public"]["Enums"]["order_status"]
+          stock_restored_at: string | null
           subtotal_amount: number
           total_amount: number
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount_due_now?: number
           bag_type?: Database["public"]["Enums"]["bag_type"]
@@ -725,18 +738,18 @@ export type Database = {
           discount_amount?: number
           discount_code?: string | null
           discount_id?: string | null
-          gateway_amount?: number | null
+          expires_at?: string | null
+          gateway_amount?: never
           gateway_currency?: string | null
-          gateway_transaction_id?: string | null
           id?: string
           kes_usd_rate?: number | null
           order_number?: string | null
-          payment_metadata?: Json | null
-          payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          settled_attempt_id?: string | null
           shipping_address?: Json | null
           shipping_amount?: number
           sid?: string | null
           status?: Database["public"]["Enums"]["order_status"]
+          stock_restored_at?: string | null
           subtotal_amount?: number
           total_amount?: number
           updated_at?: string
@@ -754,18 +767,18 @@ export type Database = {
           discount_amount?: number
           discount_code?: string | null
           discount_id?: string | null
-          gateway_amount?: number | null
+          expires_at?: string | null
+          gateway_amount?: never
           gateway_currency?: string | null
-          gateway_transaction_id?: string | null
           id?: string
           kes_usd_rate?: number | null
           order_number?: string | null
-          payment_metadata?: Json | null
-          payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          settled_attempt_id?: string | null
           shipping_address?: Json | null
           shipping_amount?: number
           sid?: string | null
           status?: Database["public"]["Enums"]["order_status"]
+          stock_restored_at?: string | null
           subtotal_amount?: number
           total_amount?: number
           updated_at?: string
@@ -777,6 +790,13 @@ export type Database = {
             columns: ["discount_id"]
             isOneToOne: false
             referencedRelation: "discounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_settled_attempt_id_fkey"
+            columns: ["settled_attempt_id"]
+            isOneToOne: false
+            referencedRelation: "payment_attempts"
             referencedColumns: ["id"]
           },
           {
@@ -792,6 +812,143 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "vw_order_receipts"
             referencedColumns: ["customer_id"]
+          },
+        ]
+      }
+      payment_attempts: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          gateway_tx_id: string | null
+          id: string
+          method: Database["public"]["Enums"]["payment_method"]
+          order_id: string
+          raw_payload: Json | null
+          receipt_number: string | null
+          status: Database["public"]["Enums"]["payment_attempt_status"]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          currency: string
+          gateway_tx_id?: string | null
+          id?: string
+          method: Database["public"]["Enums"]["payment_method"]
+          order_id: string
+          raw_payload?: Json | null
+          receipt_number?: string | null
+          status?: Database["public"]["Enums"]["payment_attempt_status"]
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          gateway_tx_id?: string | null
+          id?: string
+          method?: Database["public"]["Enums"]["payment_method"]
+          order_id?: string
+          raw_payload?: Json | null
+          receipt_number?: string | null
+          status?: Database["public"]["Enums"]["payment_attempt_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_attempts_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_attempts_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "vw_order_receipts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_attempts_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "vw_order_seo_jsonld"
+            referencedColumns: ["order_id"]
+          },
+        ]
+      }
+      payment_outbox: {
+        Row: {
+          attempt_id: string | null
+          attempts: number
+          created_at: string
+          event_type: string
+          id: string
+          last_error: string | null
+          next_attempt_at: string
+          order_id: string
+          payload: Json | null
+          processed_at: string | null
+          status: Database["public"]["Enums"]["outbox_status"]
+        }
+        ComputedFields: never
+        Insert: {
+          attempt_id?: string | null
+          attempts?: number
+          created_at?: string
+          event_type: string
+          id?: string
+          last_error?: string | null
+          next_attempt_at?: string
+          order_id: string
+          payload?: Json | null
+          processed_at?: string | null
+          status?: Database["public"]["Enums"]["outbox_status"]
+        }
+        Update: {
+          attempt_id?: string | null
+          attempts?: number
+          created_at?: string
+          event_type?: string
+          id?: string
+          last_error?: string | null
+          next_attempt_at?: string
+          order_id?: string
+          payload?: Json | null
+          processed_at?: string | null
+          status?: Database["public"]["Enums"]["outbox_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_outbox_attempt_id_fkey"
+            columns: ["attempt_id"]
+            isOneToOne: false
+            referencedRelation: "payment_attempts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_outbox_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_outbox_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "vw_order_receipts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_outbox_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "vw_order_seo_jsonld"
+            referencedColumns: ["order_id"]
           },
         ]
       }
@@ -814,6 +971,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           address_type?: string
           alternative_phone?: string
@@ -877,6 +1035,7 @@ export type Database = {
           text_value: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attribute_id: string
           created_at?: string
@@ -960,6 +1119,7 @@ export type Database = {
           is_primary: boolean
           product_id: string
         }
+        ComputedFields: never
         Insert: {
           category_id: string
           is_primary?: boolean
@@ -1051,6 +1211,7 @@ export type Database = {
           storage: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           color?: string
           created_at?: string
@@ -1147,13 +1308,14 @@ export type Database = {
           slug: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           average_rating?: number
           brand_id: string
           created_at?: string
           description?: string
           embedding?: string | null
-          fts?: unknown
+          fts?: never
           id?: string
           image?: string
           is_active?: boolean
@@ -1168,7 +1330,7 @@ export type Database = {
           created_at?: string
           description?: string
           embedding?: string | null
-          fts?: unknown
+          fts?: never
           id?: string
           image?: string
           is_active?: boolean
@@ -1200,6 +1362,7 @@ export type Database = {
           phone: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string
           created_at?: string
@@ -1238,6 +1401,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -1324,6 +1488,7 @@ export type Database = {
           path: string
           role: Database["public"]["Enums"]["staff_role"]
         }
+        ComputedFields: never
         Insert: {
           path: string
           role: Database["public"]["Enums"]["staff_role"]
@@ -1339,6 +1504,7 @@ export type Database = {
           permission: string
           role: Database["public"]["Enums"]["staff_role"]
         }
+        ComputedFields: never
         Insert: {
           permission: string
           role: Database["public"]["Enums"]["staff_role"]
@@ -1358,6 +1524,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -1383,6 +1550,7 @@ export type Database = {
           updated_at: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           description?: string | null
           key: string
@@ -1394,6 +1562,34 @@ export type Database = {
           key?: string
           updated_at?: string
           value?: string
+        }
+        Relationships: []
+      }
+      unmatched_mpesa_callbacks: {
+        Row: {
+          amount: number | null
+          checkout_request_id: string
+          created_at: string
+          raw_payload: Json | null
+          receipt_number: string | null
+          resolved_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number | null
+          checkout_request_id: string
+          created_at?: string
+          raw_payload?: Json | null
+          receipt_number?: string | null
+          resolved_at?: string | null
+        }
+        Update: {
+          amount?: number | null
+          checkout_request_id?: string
+          created_at?: string
+          raw_payload?: Json | null
+          receipt_number?: string | null
+          resolved_at?: string | null
         }
         Relationships: []
       }
@@ -1415,6 +1611,7 @@ export type Database = {
           total: number | null
           user_id: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       vw_category_seo_jsonld: {
@@ -1423,6 +1620,7 @@ export type Database = {
           category_slug: string | null
           jsonld: Json | null
         }
+        ComputedFields: never
         Relationships: []
       }
       vw_collection_members: {
@@ -1431,6 +1629,7 @@ export type Database = {
           offer_id: string | null
           position: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       vw_collection_seo_jsonld: {
@@ -1439,12 +1638,14 @@ export type Database = {
           collection_slug: string | null
           jsonld: Json | null
         }
+        ComputedFields: never
         Relationships: []
       }
       vw_global_seo_jsonld: {
         Row: {
           jsonld: Json | null
         }
+        ComputedFields: never
         Relationships: []
       }
       vw_homepage_collections: {
@@ -1466,6 +1667,7 @@ export type Database = {
           title: string | null
           total_count: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       vw_offer_cards: {
@@ -1502,6 +1704,7 @@ export type Database = {
           source_url: string | null
           storage: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "product_variants_color_fkey"
@@ -1524,6 +1727,7 @@ export type Database = {
           total_price: number | null
           unit_price: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "order_items_offer_id_fkey"
@@ -1591,9 +1795,11 @@ export type Database = {
           customer_phone: string | null
           discount_code: string | null
           discount_value: number | null
+          gateway_tx_id: string | null
           id: string | null
           order_number: string | null
           payment_method: Database["public"]["Enums"]["payment_method"] | null
+          receipt_number: string | null
           shipping_address: Json | null
           shipping_cost: number | null
           status: Database["public"]["Enums"]["order_status"] | null
@@ -1601,6 +1807,7 @@ export type Database = {
           total_due: number | null
           updated_at: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       vw_order_seo_jsonld: {
@@ -1608,14 +1815,7 @@ export type Database = {
           jsonld: Json | null
           order_id: string | null
         }
-        Insert: {
-          jsonld?: never
-          order_id?: string | null
-        }
-        Update: {
-          jsonld?: never
-          order_id?: string | null
-        }
+        ComputedFields: never
         Relationships: []
       }
       vw_plp_base: {
@@ -1644,6 +1844,7 @@ export type Database = {
           source_url: string | null
           storage: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "product_variants_color_fkey"
@@ -1660,6 +1861,7 @@ export type Database = {
           product_id: string | null
           total_reviews: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "reviews_product_id_fkey"
@@ -1711,6 +1913,7 @@ export type Database = {
           product_id: string | null
           product_slug: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       vw_sitemap_products: {
@@ -1718,6 +1921,7 @@ export type Database = {
           product_id: string | null
           product_slug: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       vw_storefront_bag_items: {
@@ -1747,6 +1951,7 @@ export type Database = {
           sku: string | null
           storage: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "order_items_order_id_fkey"
@@ -1792,6 +1997,7 @@ export type Database = {
           sort_order: number | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           description?: string | null
@@ -1865,6 +2071,7 @@ export type Database = {
           type: Database["public"]["Enums"]["collection_type"] | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           badge_kind?:
             | Database["public"]["Enums"]["collection_badge_kind"]
@@ -1946,9 +2153,35 @@ export type Database = {
         Args: { p_session_id: string; p_user_id: string }
         Returns: number
       }
+      claim_payment_outbox: {
+        Args: { p_limit?: number }
+        Returns: {
+          attempt_id: string | null
+          attempts: number
+          created_at: string
+          event_type: string
+          id: string
+          last_error: string | null
+          next_attempt_at: string
+          order_id: string
+          payload: Json | null
+          processed_at: string | null
+          status: Database["public"]["Enums"]["outbox_status"]
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "payment_outbox"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       collection_product_ids: {
         Args: { p_collection_slug: string }
         Returns: string[]
+      }
+      complete_payment_attempt: {
+        Args: { p_attempt_id: string; p_gateway_tx_id: string }
+        Returns: undefined
       }
       compute_variant_slug: {
         Args: { p_color: string; p_parent_slug: string; p_storage: string }
@@ -1959,7 +2192,7 @@ export type Database = {
         Returns: number
       }
       current_staff_role: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["staff_role"]
       }
       custom_access_token_hook: { Args: { event: Json }; Returns: Json }
@@ -1968,7 +2201,11 @@ export type Database = {
         Args: { p_interval_minutes?: number }
         Returns: number
       }
-      gen_random_uuid_v7: { Args: never; Returns: string }
+      fail_payment_attempt: {
+        Args: { p_attempt_id: string; p_raw_payload?: Json }
+        Returns: undefined
+      }
+      gen_random_uuid_v7: { Args: Record<PropertyKey, never>; Returns: string }
       get_bag_siblings: {
         Args: { p_limit?: number; p_order_id: string; p_session_id?: string }
         Returns: Json
@@ -2142,6 +2379,15 @@ export type Database = {
           website: string
         }[]
       }
+      init_payment_attempt: {
+        Args: {
+          p_amount: number
+          p_currency: string
+          p_method: Database["public"]["Enums"]["payment_method"]
+          p_order_id: string
+        }
+        Returns: string
+      }
       offer_image_urls: {
         Args: {
           p_offer_images: string[]
@@ -2158,18 +2404,62 @@ export type Database = {
         }
         Returns: boolean
       }
-      post_auth_landing: { Args: never; Returns: string }
+      post_auth_landing: { Args: Record<PropertyKey, never>; Returns: string }
+      record_unmatched_mpesa_callback: {
+        Args: {
+          p_amount?: number
+          p_checkout_request_id: string
+          p_raw_payload?: Json
+          p_receipt_number?: string
+        }
+        Returns: undefined
+      }
+      release_receipt_resend: {
+        Args: { p_order_id: string; p_reservation_token: string }
+        Returns: undefined
+      }
       remove_bag_item: {
         Args: { p_order_item_id: string; p_session_id?: string }
         Returns: Json
       }
-      session_id: { Args: never; Returns: string }
+      reserve_receipt_resend: {
+        Args: {
+          p_cooldown_seconds?: number
+          p_max_resends?: number
+          p_order_id: string
+          p_recipient: string
+        }
+        Returns: {
+          allowed: boolean
+          reason: string
+          reservation_token: string
+          retry_after_seconds: number
+        }[]
+      }
+      session_id: { Args: Record<PropertyKey, never>; Returns: string }
       set_order_status: {
         Args: {
           p_order_id: string
           p_status: Database["public"]["Enums"]["order_status"]
         }
         Returns: undefined
+      }
+      settle_payment_attempt: {
+        Args: {
+          p_force_quarantine?: boolean
+          p_gateway_tx_id: string
+          p_method: Database["public"]["Enums"]["payment_method"]
+          p_order_id?: string
+          p_raw_payload?: Json
+          p_receipt_number?: string
+          p_verified_order_binding?: boolean
+        }
+        Returns: {
+          order_status: Database["public"]["Enums"]["order_status"]
+          outcome: string
+          settled_attempt_id: string
+          settled_order_id: string
+        }[]
       }
       url_encode: { Args: { p_input: string }; Returns: string }
       whatsapp_offer_url: {
@@ -2222,6 +2512,15 @@ export type Database = {
         | "fulfilled"
         | "cancelled"
         | "refunded"
+        | "paid_refund_required"
+      outbox_status: "pending" | "processing" | "sent" | "failed"
+      payment_attempt_status:
+        | "initiated"
+        | "pending_gateway"
+        | "succeeded"
+        | "failed"
+        | "superseded"
+        | "expired"
       payment_method: "mpesa" | "paypal"
       promo_kind: "collection" | "promise" | "deal"
       staff_role:
@@ -2247,12 +2546,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2276,11 +2575,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2301,11 +2600,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2326,11 +2625,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2343,11 +2642,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2402,6 +2701,16 @@ export const Constants = {
         "fulfilled",
         "cancelled",
         "refunded",
+        "paid_refund_required",
+      ],
+      outbox_status: ["pending", "processing", "sent", "failed"],
+      payment_attempt_status: [
+        "initiated",
+        "pending_gateway",
+        "succeeded",
+        "failed",
+        "superseded",
+        "expired",
       ],
       payment_method: ["mpesa", "paypal"],
       promo_kind: ["collection", "promise", "deal"],
