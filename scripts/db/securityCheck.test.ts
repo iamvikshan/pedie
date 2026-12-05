@@ -5,11 +5,13 @@ import {
 } from "./securityCheck"
 
 describe("findInsecureViews", () => {
-  test("passes when all views set security_invoker=true", () => {
+  test("accepts PostgreSQL true values for security_invoker", () => {
     expect(
       findInsecureViews([
         { view_name: "vw_offer_cards", reloptions: ["security_invoker=true"] },
-        { view_name: "vw_bag_totals", reloptions: ["security_invoker=true"] },
+        { view_name: "vw_bag_totals", reloptions: ["security_invoker=ON"] },
+        { view_name: "vw_prefix", reloptions: ["security_invoker=ye"] },
+        { view_name: "vw_numeric", reloptions: ["security_invoker=1"] },
       ]),
     ).toEqual([])
   })
@@ -20,8 +22,9 @@ describe("findInsecureViews", () => {
         { view_name: "vw_ok", reloptions: ["security_invoker=true"] },
         { view_name: "vw_null", reloptions: null },
         { view_name: "vw_false", reloptions: ["security_invoker=false"] },
+        { view_name: "vw_missing", reloptions: ["check_option=local"] },
       ]),
-    ).toEqual(["vw_null", "vw_false"])
+    ).toEqual(["vw_null", "vw_false", "vw_missing"])
   })
 })
 

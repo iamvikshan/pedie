@@ -36,7 +36,17 @@ export const DEFINER_FUNCS_SQL = `
 
 export function findInsecureViews(views: ViewRow[]): string[] {
   return views
-    .filter(v => !(v.reloptions ?? []).includes("security_invoker=true"))
+    .filter(
+      v =>
+        !v.reloptions?.some(opt => {
+          const [key, value] = opt.split("=")
+          // PostgreSQL accepts unique prefixes of true, yes, and on.
+          return (
+            key === "security_invoker" &&
+            /^(t(r(u(e)?)?)?|y(e(s)?)?|on|1)$/i.test(value?.trim() ?? "")
+          )
+        }),
+    )
     .map(v => v.view_name)
 }
 

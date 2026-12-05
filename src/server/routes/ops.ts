@@ -70,6 +70,7 @@ const newsletterRoute = createRoute({
 const revalidateRoute = createRoute({
   method: "post",
   path: "/revalidate",
+  security: [{ revalidationSecret: [] }],
   request: {
     body: {
       content: { "application/json": { schema: revalidateRequestSchema } },
@@ -88,6 +89,7 @@ const revalidateRoute = createRoute({
 const outboxDrainRoute = createRoute({
   method: "post",
   path: "/ops/outbox/drain",
+  security: [{ outboxSecret: [] }, { outboxBearer: [] }],
   request: {
     body: {
       content: { "application/json": { schema: outboxDrainRequestSchema } },

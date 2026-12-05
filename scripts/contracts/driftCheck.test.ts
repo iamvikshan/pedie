@@ -10,10 +10,10 @@ describe("buildDriftSteps", () => {
     ])
   })
 
-  test("prepends local DB type generation when --with-db-types is enabled", () => {
+  test("uses local DB type and SupaZod generation when --with-db-types is enabled", () => {
     const steps = buildDriftSteps(true)
     expect(steps[0]).toEqual(["bun", "run", "db", "types"])
-    expect(steps).toHaveLength(4)
+    expect(steps.slice(1)).toEqual(buildDriftSteps(false).slice(1))
   })
 })
 

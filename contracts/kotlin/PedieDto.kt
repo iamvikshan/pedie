@@ -75,7 +75,7 @@ data class PatchOrdersIdContactResponse(
 
 @Serializable
 data class PostOrdersIdCouponRequest(
-  val code: String,
+  val code: String?,
 )
 
 @Serializable

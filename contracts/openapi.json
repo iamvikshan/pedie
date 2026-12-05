@@ -1,7 +1,23 @@
 {
   "components": {
     "parameters": {},
-    "schemas": {}
+    "schemas": {},
+    "securitySchemes": {
+      "outboxBearer": {
+        "scheme": "bearer",
+        "type": "http"
+      },
+      "outboxSecret": {
+        "in": "header",
+        "name": "x-outbox-secret",
+        "type": "apiKey"
+      },
+      "revalidationSecret": {
+        "in": "header",
+        "name": "x-revalidation-secret",
+        "type": "apiKey"
+      }
+    }
   },
   "info": {
     "title": "Pedie API",
@@ -403,7 +419,15 @@
             },
             "description": "Service unavailable"
           }
-        }
+        },
+        "security": [
+          {
+            "outboxSecret": []
+          },
+          {
+            "outboxBearer": []
+          }
+        ]
       }
     },
     "/api/orders/claim": {
@@ -589,8 +613,7 @@
                   },
                   "quantity": {
                     "default": 1,
-                    "exclusiveMinimum": true,
-                    "minimum": 0,
+                    "exclusiveMinimum": 0,
                     "type": "integer"
                   }
                 },
@@ -1336,8 +1359,7 @@
               "schema": {
                 "properties": {
                   "code": {
-                    "nullable": true,
-                    "type": "string"
+                    "type": ["string", "null"]
                   }
                 },
                 "required": ["code"],
@@ -2120,8 +2142,7 @@
                 "schema": {
                   "properties": {
                     "MpesaReceiptNumber": {
-                      "nullable": true,
-                      "type": "string"
+                      "type": ["string", "null"]
                     },
                     "ResultCode": {
                       "anyOf": [
@@ -2132,13 +2153,12 @@
                           "type": "number"
                         },
                         {
-                          "nullable": true
+                          "type": "null"
                         }
                       ]
                     },
                     "ResultDesc": {
-                      "nullable": true,
-                      "type": "string"
+                      "type": ["string", "null"]
                     }
                   },
                   "type": "object"
@@ -3071,7 +3091,12 @@
             },
             "description": "Service unavailable"
           }
-        }
+        },
+        "security": [
+          {
+            "revalidationSecret": []
+          }
+        ]
       }
     },
     "/api/search/suggestions": {
@@ -3483,5 +3508,6 @@
         }
       }
     }
-  }
+  },
+  "webhooks": {}
 }

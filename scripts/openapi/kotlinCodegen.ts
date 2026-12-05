@@ -178,13 +178,13 @@ function emitDataClass(
       `${className}_${propName}`,
       emittedClasses,
     )
-    const isOptional = !requiredSet.has(propName) || resolved.nullable
+    const isOptional = !requiredSet.has(propName)
     const ktField = toCamelCase(propName)
     const serialAnnotation =
       ktField !== propName ? `  @SerialName("${propName}")\n` : ""
     const typeDecl = isOptional
       ? `${resolved.kotlinType}? = null`
-      : resolved.kotlinType
+      : `${resolved.kotlinType}${resolved.nullable ? "?" : ""}`
     fields.push(`${serialAnnotation}  val ${ktField}: ${typeDecl},`)
   }
 
@@ -259,16 +259,17 @@ function buildClientMethod(
   }
 
   const httpCall = `client.${method}("$baseUrl${ktPath}")`
-  const requestBlock =
-    blockLines.length > 0
-      ? `${httpCall} {\n${blockLines.join("\n")}\n    }`
-      : httpCall
-  const bodyExpr =
-    returnType === "Unit"
-      ? `    ${requestBlock}`
-      : `    return ${requestBlock}.body()`
+  blockLines.unshift("      expectSuccess = false")
+  const returnBody = returnType === "Unit" ? "" : "\n    return response.body()"
 
-  return `  suspend fun ${opName}(${fnArgs.join(", ")}): ${returnType} {\n${bodyExpr}\n  }`
+  return `  suspend fun ${opName}(${fnArgs.join(", ")}): ${returnType} {
+    val response = ${httpCall} {
+${blockLines.join("\n")}
+    }
+    if (!response.status.isSuccess()) {
+      throw ResponseException(response, response.bodyAsText())
+    }${returnBody}
+  }`
 }
 
 export function generateKotlinArtifacts(doc: OpenApiDoc): {
@@ -308,9 +309,13 @@ export function generateKotlinArtifacts(doc: OpenApiDoc): {
     "",
     "import io.ktor.client.HttpClient",
     "import io.ktor.client.call.body",
+    "import io.ktor.client.plugins.ResponseException",
+    "import io.ktor.client.plugins.expectSuccess",
     "import io.ktor.client.request.*",
+    "import io.ktor.client.statement.bodyAsText",
     "import io.ktor.http.ContentType",
     "import io.ktor.http.contentType",
+    "import io.ktor.http.isSuccess",
     "import ke.co.pedie.api.dto.*",
     "import kotlinx.serialization.json.JsonElement",
     "import kotlinx.serialization.json.JsonObject",
