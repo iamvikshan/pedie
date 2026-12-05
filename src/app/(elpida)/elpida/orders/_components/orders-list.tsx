@@ -39,7 +39,7 @@ import { Button } from "@components/ui/button"
 import Link from "next/link"
 import { buttonVariants } from "@components/ui/button-variants"
 import { formatPrice } from "@lib/format"
-import type { PublicOrdersRow } from "@schemas/supazod"
+import { publicVwOrderReceiptsRowSchema } from "@schemas/supazod"
 import { OrderStatusBadge } from "./order-status-badge"
 import {
   IconChevronDown,
@@ -52,7 +52,7 @@ import {
 import React, { useCallback } from "react"
 
 /** Columns the operator can reorder the list by. */
-const SORTABLE = new Set(["order_number", "total_amount", "created_at"])
+const SORTABLE = new Set(["order_number", "total_due", "created_at"])
 
 /**
  * Operational buckets. `bag` and `abandoned` are pre-order states, so they stay
@@ -72,9 +72,14 @@ const STATUS_TABS = [
   { label: "Cancelled", value: "cancelled" },
 ] as const
 
+const orderListRowSchema = publicVwOrderReceiptsRowSchema.extend({
+  id: publicVwOrderReceiptsRowSchema.shape.id.unwrap(),
+})
+type OrderListRow = ReturnType<typeof orderListRowSchema.parse>
+
 const features = tableFeatures({})
 
-const columns: ColumnDef<typeof features, PublicOrdersRow>[] = [
+const columns: ColumnDef<typeof features, OrderListRow>[] = [
   {
     accessorKey: "order_number",
     header: "Order",
@@ -96,19 +101,21 @@ const columns: ColumnDef<typeof features, PublicOrdersRow>[] = [
     accessorKey: "status",
     header: "Status",
     cell: ({ getValue }) => (
-      <OrderStatusBadge status={getValue<PublicOrdersRow["status"]>()} />
+      <OrderStatusBadge status={getValue<OrderListRow["status"]>()} />
     ),
   },
   {
-    accessorKey: "contact_email",
+    accessorKey: "customer_email",
     header: "Customer",
     cell: ({ getValue }) => getValue<string | null>() ?? "—",
   },
   {
-    accessorKey: "total_amount",
+    accessorKey: "total_due",
     header: "Total",
     cell: ({ getValue }) => (
-      <span className='font-mono'>{formatPrice(getValue<number>())}</span>
+      <span className='font-mono'>
+        {formatPrice(getValue<number | null>() ?? 0)}
+      </span>
     ),
   },
   {
@@ -122,7 +129,10 @@ const columns: ColumnDef<typeof features, PublicOrdersRow>[] = [
     accessorKey: "created_at",
     header: "Placed",
     cell: ({ getValue }) =>
-      new Date(getValue<string>()).toLocaleDateString("en-KE"),
+      (() => {
+        const placed = getValue<string | null>()
+        return placed ? new Date(placed).toLocaleDateString("en-KE") : "—"
+      })(),
   },
 ]
 
@@ -194,13 +204,13 @@ export function OrdersList() {
     pageCount,
     result,
     tableQuery,
-  } = useRefineTable<PublicOrdersRow>({
-    resource: "orders",
+  } = useRefineTable<OrderListRow>({
+    resource: "vw_order_receipts",
     sorters: { initial: [{ field: "created_at", order: "desc" }] },
     pagination: { pageSize: 20 },
   })
 
-  const reactTable = useTable<typeof features, PublicOrdersRow>({
+  const reactTable = useTable<typeof features, OrderListRow>({
     features,
     data: result.data,
     columns,

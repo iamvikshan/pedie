@@ -2,11 +2,12 @@ import { beforeAll, describe, expect, mock, test } from "bun:test"
 import React from "react"
 import { fireEvent, render, screen } from "@testing-library/react"
 import { formatPrice } from "@lib/format"
-import type { PublicOrdersRow } from "@schemas/supazod"
+import { publicVwOrderReceiptsRowSchema } from "@schemas/supazod"
 
-// A full order row so the fixture stays honest against the supazod schema — if a
-// column is renamed/removed at the DB, this stops compiling.
-type OrderListRow = PublicOrdersRow & { payment_method?: string | null }
+const orderListRowSchema = publicVwOrderReceiptsRowSchema.extend({
+  id: publicVwOrderReceiptsRowSchema.shape.id.unwrap(),
+})
+type OrderListRow = ReturnType<typeof orderListRowSchema.parse>
 
 function makeOrder(over: Partial<OrderListRow>): OrderListRow {
   return {
@@ -14,35 +15,31 @@ function makeOrder(over: Partial<OrderListRow>): OrderListRow {
     bag_type: "standard",
     balance_due: 0,
     billing_address: null,
-    contact_email: "buyer@example.com",
-    contact_phone: null,
     created_at: "2026-07-26T00:00:00Z",
-    currency: "KES",
-    discount_amount: 0,
+    customer_avatar_url: null,
+    customer_email: "buyer@example.com",
+    customer_first_name: "Buyer",
+    customer_id: null,
+    customer_last_name: "",
+    customer_phone: null,
     discount_code: null,
-    discount_id: null,
-    expires_at: null,
-    stock_restored_at: null,
-    gateway_amount: null,
-    gateway_currency: null,
+    discount_value: 0,
+    gateway_tx_id: null,
     id: "order-1",
-    kes_usd_rate: null,
     order_number: "PED-0001",
     payment_method: "mpesa",
-    settled_attempt_id: null,
+    receipt_number: null,
     shipping_address: null,
-    shipping_amount: 0,
-    sid: null,
+    shipping_cost: 0,
     status: "fulfilled",
-    subtotal_amount: 0,
-    total_amount: 12500,
+    subtotal: 0,
+    total_due: 12500,
     updated_at: "2026-07-26T00:00:00Z",
-    user_id: null,
     ...over,
   }
 }
 
-let rows: PublicOrdersRow[] = []
+let rows: OrderListRow[] = []
 let isLoading = false
 /** Calls the component makes back into refine, so the test can assert wiring. */
 const calls = {
@@ -85,7 +82,13 @@ beforeAll(async () => {
 
 describe("OrdersList", () => {
   test("renders order rows with formatted total and status", async () => {
-    rows = [makeOrder({ order_number: "PED-0001", total_amount: 12500 })]
+    rows = [
+      makeOrder({
+        order_number: "PED-0001",
+        total_due: 12500,
+        payment_method: "mpesa",
+      }),
+    ]
     const { OrdersList } = await import("./orders-list")
     render(<OrdersList />)
 
@@ -93,6 +96,7 @@ describe("OrdersList", () => {
     expect(screen.getByText("Total")).toBeDefined()
     expect(screen.getByText(formatPrice(12500))).toBeDefined()
     expect(screen.getByText("fulfilled")).toBeDefined()
+    expect(screen.getByText("mpesa")).toBeDefined()
     // The order number links into the detail route (greptile: detail was
     // otherwise unreachable from the list).
     const orderLink = screen.getByText("PED-0001").closest("a")
@@ -138,8 +142,8 @@ describe("OrdersList", () => {
 
     // Only one page of rows is in memory, so sorting client-side would silently
     // reorder just the current page. It has to go back to the server.
-    fireEvent.click(screen.getByLabelText("Sort by total amount"))
-    expect(calls.sorters).toEqual([[{ field: "total_amount", order: "asc" }]])
+    fireEvent.click(screen.getByLabelText("Sort by total due"))
+    expect(calls.sorters).toEqual([[{ field: "total_due", order: "asc" }]])
     // ...and return to page 1, or the operator lands mid-way through a new order.
     expect(calls.page).toEqual([1])
   })
