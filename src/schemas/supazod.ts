@@ -830,6 +830,7 @@ export const publicOrdersRowSchema = z.object({
   shipping_amount: z.coerce.number().nonnegative(),
   sid: z.string().nullable(),
   status: publicOrderStatusSchema,
+  stock_restored_at: z.string().nullable(),
   subtotal_amount: z.coerce.number().nonnegative(),
   total_amount: z.coerce.number().nonnegative(),
   updated_at: z.string(),
@@ -859,6 +860,7 @@ export const publicOrdersInsertSchema = z.object({
   shipping_amount: z.coerce.number().nonnegative().optional(),
   sid: z.string().optional().nullable(),
   status: publicOrderStatusSchema.optional(),
+  stock_restored_at: z.string().optional().nullable(),
   subtotal_amount: z.coerce.number().nonnegative().optional(),
   total_amount: z.coerce.number().nonnegative().optional(),
   updated_at: z.string().optional(),
@@ -888,6 +890,7 @@ export const publicOrdersUpdateSchema = z.object({
   shipping_amount: z.coerce.number().nonnegative().optional(),
   sid: z.string().optional().nullable(),
   status: publicOrderStatusSchema.optional(),
+  stock_restored_at: z.string().optional().nullable(),
   subtotal_amount: z.coerce.number().nonnegative().optional(),
   total_amount: z.coerce.number().nonnegative().optional(),
   updated_at: z.string().optional(),
@@ -1676,6 +1679,33 @@ export const publicStoreConfigUpdateSchema = z.object({
   key: z.string().optional(),
   updated_at: z.string().optional(),
   value: z.string().optional(),
+});
+
+export const publicUnmatchedMpesaCallbacksRowSchema = z.object({
+  amount: z.coerce.number().nonnegative().nullable(),
+  checkout_request_id: z.uuid(),
+  created_at: z.string(),
+  raw_payload: jsonSchema.nullable(),
+  receipt_number: z.string().nullable(),
+  resolved_at: z.string().nullable(),
+});
+
+export const publicUnmatchedMpesaCallbacksInsertSchema = z.object({
+  amount: z.coerce.number().nonnegative().optional().nullable(),
+  checkout_request_id: z.uuid(),
+  created_at: z.string().optional(),
+  raw_payload: jsonSchema.optional().nullable(),
+  receipt_number: z.string().optional().nullable(),
+  resolved_at: z.string().optional().nullable(),
+});
+
+export const publicUnmatchedMpesaCallbacksUpdateSchema = z.object({
+  amount: z.coerce.number().nonnegative().optional().nullable(),
+  checkout_request_id: z.uuid().optional(),
+  created_at: z.string().optional(),
+  raw_payload: jsonSchema.optional().nullable(),
+  receipt_number: z.string().optional().nullable(),
+  resolved_at: z.string().optional().nullable(),
 });
 
 export const publicVwBagTotalsRowSchema = z.object({
@@ -2516,12 +2546,36 @@ export const publicPostAuthLandingArgsSchema = z.object({});
 
 export const publicPostAuthLandingReturnsSchema = z.string();
 
+export const publicRecordUnmatchedMpesaCallbackArgsSchema = z.object({
+  p_amount: z.coerce.number().nonnegative().optional(),
+  p_checkout_request_id: z.uuid(),
+  p_raw_payload: jsonSchema.optional(),
+  p_receipt_number: z.string().optional(),
+});
+
+export const publicRecordUnmatchedMpesaCallbackReturnsSchema = z.undefined();
+
 export const publicRemoveBagItemArgsSchema = z.object({
   p_order_item_id: z.uuid(),
   p_session_id: z.string().optional(),
 });
 
 export const publicRemoveBagItemReturnsSchema = jsonSchema;
+
+export const publicReserveReceiptResendArgsSchema = z.object({
+  p_cooldown_seconds: z.coerce.number().optional(),
+  p_max_resends: z.coerce.number().optional(),
+  p_order_id: z.uuid(),
+  p_recipient: z.string(),
+});
+
+export const publicReserveReceiptResendReturnsSchema = z.array(
+  z.object({
+    allowed: z.boolean(),
+    reason: z.string(),
+    retry_after_seconds: z.coerce.number(),
+  }),
+);
 
 export const publicSessionIdArgsSchema = z.object({});
 
@@ -2535,11 +2589,13 @@ export const publicSetOrderStatusArgsSchema = z.object({
 export const publicSetOrderStatusReturnsSchema = z.undefined();
 
 export const publicSettlePaymentAttemptArgsSchema = z.object({
+  p_force_quarantine: z.boolean().optional(),
   p_gateway_tx_id: z.string(),
   p_method: publicPaymentMethodSchema,
   p_order_id: z.uuid().optional(),
   p_raw_payload: jsonSchema.optional(),
   p_receipt_number: z.string().optional(),
+  p_verified_order_binding: z.boolean().optional(),
 });
 
 export const publicSettlePaymentAttemptReturnsSchema = z.array(
@@ -2815,6 +2871,15 @@ export type PublicStoreConfigInsert = z.infer<
 export type PublicStoreConfigUpdate = z.infer<
   typeof publicStoreConfigUpdateSchema
 >;
+export type PublicUnmatchedMpesaCallbacksRow = z.infer<
+  typeof publicUnmatchedMpesaCallbacksRowSchema
+>;
+export type PublicUnmatchedMpesaCallbacksInsert = z.infer<
+  typeof publicUnmatchedMpesaCallbacksInsertSchema
+>;
+export type PublicUnmatchedMpesaCallbacksUpdate = z.infer<
+  typeof publicUnmatchedMpesaCallbacksUpdateSchema
+>;
 export type PublicVwBagTotalsRow = z.infer<typeof publicVwBagTotalsRowSchema>;
 export type PublicVwCategorySeoJsonldRow = z.infer<
   typeof publicVwCategorySeoJsonldRowSchema
@@ -3076,11 +3141,23 @@ export type PublicPostAuthLandingArgs = z.infer<
 export type PublicPostAuthLandingReturns = z.infer<
   typeof publicPostAuthLandingReturnsSchema
 >;
+export type PublicRecordUnmatchedMpesaCallbackArgs = z.infer<
+  typeof publicRecordUnmatchedMpesaCallbackArgsSchema
+>;
+export type PublicRecordUnmatchedMpesaCallbackReturns = z.infer<
+  typeof publicRecordUnmatchedMpesaCallbackReturnsSchema
+>;
 export type PublicRemoveBagItemArgs = z.infer<
   typeof publicRemoveBagItemArgsSchema
 >;
 export type PublicRemoveBagItemReturns = z.infer<
   typeof publicRemoveBagItemReturnsSchema
+>;
+export type PublicReserveReceiptResendArgs = z.infer<
+  typeof publicReserveReceiptResendArgsSchema
+>;
+export type PublicReserveReceiptResendReturns = z.infer<
+  typeof publicReserveReceiptResendReturnsSchema
 >;
 export type PublicSessionIdArgs = z.infer<typeof publicSessionIdArgsSchema>;
 export type PublicSessionIdReturns = z.infer<

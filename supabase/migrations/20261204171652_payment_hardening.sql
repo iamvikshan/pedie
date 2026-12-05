@@ -96,10 +96,22 @@ CREATE POLICY "payment_outbox_staff_read"
     TO "authenticated"
     USING ((SELECT "public"."authorize"('orders.read'::"text")));
 
+CREATE TABLE IF NOT EXISTS "public"."unmatched_mpesa_callbacks" (
+    "checkout_request_id" "text" NOT NULL PRIMARY KEY,
+    "receipt_number" "text",
+    "amount" numeric(12,2),
+    "raw_payload" "jsonb" DEFAULT '{}'::"jsonb",
+    "resolved_at" timestamp with time zone,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
+);
+
+ALTER TABLE "public"."unmatched_mpesa_callbacks" ENABLE ROW LEVEL SECURITY;
+
 -- Add normalized link & reservation TTL to orders
 ALTER TABLE "public"."orders"
     ADD COLUMN IF NOT EXISTS "settled_attempt_id" "uuid" REFERENCES "public"."payment_attempts"("id") ON DELETE SET NULL,
-    ADD COLUMN IF NOT EXISTS "expires_at" timestamp with time zone;
+    ADD COLUMN IF NOT EXISTS "expires_at" timestamp with time zone,
+    ADD COLUMN IF NOT EXISTS "stock_restored_at" timestamp with time zone;
 
 -- Re-point vw_order_receipts to payment_attempts before dropping orders payment columns
 CREATE OR REPLACE VIEW "public"."vw_order_receipts" WITH ("security_invoker"='true') AS
@@ -205,18 +217,22 @@ CREATE OR REPLACE VIEW "public"."vw_order_seo_jsonld" WITH ("security_invoker"='
 DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM public.orders WHERE payment_method IS NULL
-               AND (gateway_transaction_id IS NOT NULL OR payment_metadata IS NOT NULL
-                    OR status IN ('processing','fulfilled','refunded','paid_refund_required'))) THEN
+               AND (gateway_transaction_id IS NOT NULL OR payment_metadata IS NOT NULL)) THEN
         RAISE EXCEPTION 'Cannot migrate historical payments with unknown payment method';
     END IF;
 END;
 $$;
+
+UPDATE public.orders
+SET stock_restored_at = COALESCE(stock_restored_at, updated_at, now())
+WHERE status IN ('cancelled'::public.order_status, 'refunded'::public.order_status);
 
 WITH migrated AS (
     INSERT INTO public.payment_attempts
         (order_id, method, status, gateway_tx_id, receipt_number, amount, currency, raw_payload, created_at)
     SELECT o.id, o.payment_method,
            CASE WHEN o.status IN ('processing','fulfilled','refunded','paid_refund_required')
+                     OR (o.status = 'cancelled' AND (o.gateway_transaction_id IS NOT NULL OR o.payment_metadata IS NOT NULL))
                 THEN 'succeeded'
                 WHEN o.status = 'payment_due' THEN 'pending_gateway'
                 ELSE 'expired' END::public.payment_attempt_status,
@@ -399,6 +415,40 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION "public"."restore_stock_on_order_cancel"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+    v_item record;
+    v_offer_type public.offer_type;
+BEGIN
+    IF OLD.stock_restored_at IS NOT NULL
+       OR OLD.status IN ('cancelled'::public.order_status, 'refunded'::public.order_status) THEN
+        RETURN NEW;
+    END IF;
+
+    IF NEW.status IN ('cancelled'::public.order_status, 'refunded'::public.order_status) THEN
+        FOR v_item IN
+            SELECT offer_id, quantity
+            FROM public.order_items
+            WHERE order_id = NEW.id
+            FOR UPDATE
+        LOOP
+            SELECT offer_type INTO v_offer_type FROM public.offers WHERE id = v_item.offer_id;
+            IF v_offer_type = 'standard'::public.offer_type THEN
+                UPDATE public.offers
+                SET quantity = quantity + v_item.quantity, updated_at = now()
+                WHERE id = v_item.offer_id;
+            END IF;
+        END LOOP;
+        NEW.stock_restored_at := now();
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
 -- Phase 2: attach gateway transaction reference after Daraja/PayPal initiation
 CREATE OR REPLACE FUNCTION "public"."complete_payment_attempt"(
     "p_attempt_id" "uuid",
@@ -410,12 +460,16 @@ CREATE OR REPLACE FUNCTION "public"."complete_payment_attempt"(
 DECLARE
     v_status public.payment_attempt_status;
     v_gateway_tx_id text;
+    v_order_id uuid;
+    v_settled_attempt_id uuid;
+    v_unmatched record;
 BEGIN
-    SELECT pa.status, pa.gateway_tx_id
-    INTO v_status, v_gateway_tx_id
+    SELECT pa.status, pa.gateway_tx_id, pa.order_id, o.settled_attempt_id
+    INTO v_status, v_gateway_tx_id, v_order_id, v_settled_attempt_id
     FROM public.payment_attempts pa
+    JOIN public.orders o ON o.id = pa.order_id
     WHERE pa.id = p_attempt_id
-    FOR UPDATE;
+    FOR UPDATE OF pa, o;
 
     IF NOT FOUND THEN
         RAISE LOG 'complete_payment_attempt failed: attempt=%, reason=not_found', p_attempt_id;
@@ -432,12 +486,29 @@ BEGIN
         RETURN;
     END IF;
 
-    IF v_status = 'superseded' THEN
-        UPDATE public.payment_attempts SET gateway_tx_id = p_gateway_tx_id
+    -- If settlement already created/settled a sibling attempt with this gateway_tx_id, supersede cleanly instead of 23505
+    IF EXISTS (
+        SELECT 1 FROM public.payment_attempts pa2
+        WHERE pa2.gateway_tx_id = p_gateway_tx_id
+          AND pa2.id <> p_attempt_id
+          AND pa2.order_id = v_order_id
+    ) THEN
+        UPDATE public.payment_attempts
+        SET status = 'superseded'::public.payment_attempt_status,
+            updated_at = now()
+        WHERE id = p_attempt_id
+          AND status IN ('initiated'::public.payment_attempt_status, 'pending_gateway'::public.payment_attempt_status);
+        RETURN;
+    END IF;
+
+    IF v_status = 'superseded'::public.payment_attempt_status THEN
+        UPDATE public.payment_attempts
+        SET gateway_tx_id = p_gateway_tx_id,
+            updated_at = now()
         WHERE id = p_attempt_id AND (gateway_tx_id IS NULL OR gateway_tx_id = p_gateway_tx_id);
         IF NOT FOUND THEN
             RAISE LOG 'complete_payment_attempt rejected: attempt=%, reason=conflicting_reference', p_attempt_id;
-            RAISE EXCEPTION 'Conflicting gateway reference';
+            RAISE EXCEPTION 'Conflicting gateway reference' USING ERRCODE = '22023';
         END IF;
         RETURN;
     END IF;
@@ -447,11 +518,42 @@ BEGIN
         RAISE EXCEPTION 'Payment attempt % is in state %', p_attempt_id, v_status USING ERRCODE = '22023';
     END IF;
 
+    IF v_gateway_tx_id IS NOT NULL THEN
+        IF v_gateway_tx_id = p_gateway_tx_id THEN
+            RETURN;
+        END IF;
+        RAISE LOG 'complete_payment_attempt rejected: attempt=%, stored_gateway_tx_id=%, incoming_gateway_tx_id=%, reason=conflicting_reference', p_attempt_id, v_gateway_tx_id, p_gateway_tx_id;
+        RAISE EXCEPTION 'Conflicting gateway reference' USING ERRCODE = '22023';
+    END IF;
+
     UPDATE public.payment_attempts
     SET status = 'pending_gateway'::public.payment_attempt_status,
         gateway_tx_id = p_gateway_tx_id,
         updated_at = now()
     WHERE id = p_attempt_id;
+
+    SELECT umc.checkout_request_id, umc.receipt_number, umc.amount, umc.raw_payload
+    INTO v_unmatched
+    FROM public.unmatched_mpesa_callbacks umc
+    WHERE umc.checkout_request_id = p_gateway_tx_id
+      AND umc.resolved_at IS NULL
+    FOR UPDATE;
+
+    IF FOUND THEN
+        UPDATE public.unmatched_mpesa_callbacks
+        SET resolved_at = now()
+        WHERE checkout_request_id = p_gateway_tx_id;
+
+        PERFORM public.settle_payment_attempt(
+            p_gateway_tx_id,
+            'mpesa'::public.payment_method,
+            v_unmatched.receipt_number,
+            v_unmatched.raw_payload,
+            v_order_id,
+            false,
+            false
+        );
+    END IF;
 END;
 $$;
 
@@ -478,7 +580,9 @@ CREATE OR REPLACE FUNCTION "public"."settle_payment_attempt"(
     "p_method" "public"."payment_method",
     "p_receipt_number" "text" DEFAULT NULL::"text",
     "p_raw_payload" "jsonb" DEFAULT NULL::"jsonb",
-    "p_order_id" "uuid" DEFAULT NULL::"uuid"
+    "p_order_id" "uuid" DEFAULT NULL::"uuid",
+    "p_verified_order_binding" boolean DEFAULT false,
+    "p_force_quarantine" boolean DEFAULT false
 ) RETURNS TABLE(
     "settled_order_id" "uuid",
     "settled_attempt_id" "uuid",
@@ -492,6 +596,8 @@ DECLARE
     v_attempt public.payment_attempts%ROWTYPE;
     v_order public.orders%ROWTYPE;
     v_items_available boolean;
+    v_item record;
+    v_offer_type public.offer_type;
 BEGIN
     IF p_gateway_tx_id IS NULL OR trim(p_gateway_tx_id) = '' THEN
         RAISE LOG 'settle_payment_attempt failed: order=%, reason=empty_gateway_tx_id', p_order_id;
@@ -523,7 +629,10 @@ BEGIN
              AND p_raw_payload #>> '{purchase_units,0,reference_id}' = v_order.id::text)
             OR (p_raw_payload->>'event_type' = 'PAYMENT.CAPTURE.COMPLETED'
                 AND p_raw_payload #>> '{resource,supplementary_data,related_ids,order_id}' = p_gateway_tx_id
-                AND COALESCE(p_raw_payload #>> '{resource,custom_id}',p_raw_payload #>> '{resource,purchase_units,0,reference_id}') = v_order.id::text)
+                AND (
+                    COALESCE(p_raw_payload #>> '{resource,custom_id}',p_raw_payload #>> '{resource,purchase_units,0,reference_id}') = v_order.id::text
+                    OR (p_verified_order_binding IS TRUE AND p_order_id = v_order.id)
+                ))
         ), false) THEN
             RAISE LOG 'settle_payment_attempt rejected: order=%, reason=unresolved_attempt', p_order_id;
             RAISE EXCEPTION 'Unresolved payment attempt' USING ERRCODE = 'P0002';
@@ -572,7 +681,8 @@ BEGIN
           AND off.id IS NULL
     ) INTO v_items_available;
 
-    IF v_order.status = 'payment_due'::public.order_status
+    IF NOT p_force_quarantine
+       AND v_order.status = 'payment_due'::public.order_status
        AND v_order.settled_attempt_id IS NULL
        AND (v_order.expires_at IS NULL OR v_order.expires_at > clock_timestamp())
        AND v_items_available THEN
@@ -625,9 +735,31 @@ BEGIN
         updated_at = now()
     WHERE id = v_attempt.id;
 
+    IF v_order.settled_attempt_id IS NULL
+       AND v_order.status = 'payment_due'::public.order_status
+       AND v_order.stock_restored_at IS NULL THEN
+        FOR v_item IN
+            SELECT offer_id, quantity
+            FROM public.order_items
+            WHERE order_id = v_order.id
+        LOOP
+            SELECT offer_type INTO v_offer_type FROM public.offers WHERE id = v_item.offer_id;
+            IF v_offer_type = 'standard'::public.offer_type THEN
+                UPDATE public.offers
+                SET quantity = quantity + v_item.quantity, updated_at = now()
+                WHERE id = v_item.offer_id;
+            END IF;
+        END LOOP;
+    END IF;
+
     UPDATE public.orders
     SET status = 'paid_refund_required'::public.order_status,
         settled_attempt_id = COALESCE(v_order.settled_attempt_id, v_attempt.id),
+        stock_restored_at = CASE
+            WHEN v_order.status IN ('payment_due'::public.order_status, 'cancelled'::public.order_status)
+                THEN COALESCE(stock_restored_at, now())
+            ELSE stock_restored_at
+        END,
         updated_at = now()
     WHERE id = v_order.id AND v_order.settled_attempt_id IS NULL
       AND v_order.status NOT IN ('processing','fulfilled','refunded');
@@ -696,8 +828,113 @@ GRANT EXECUTE ON FUNCTION "public"."complete_payment_attempt"("uuid", "text") TO
 REVOKE ALL ON FUNCTION "public"."fail_payment_attempt"("uuid", "jsonb") FROM PUBLIC, "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."fail_payment_attempt"("uuid", "jsonb") TO "service_role";
 
-REVOKE ALL ON FUNCTION "public"."settle_payment_attempt"("text", "public"."payment_method", "text", "jsonb", "uuid") FROM PUBLIC, "anon", "authenticated";
-GRANT EXECUTE ON FUNCTION "public"."settle_payment_attempt"("text", "public"."payment_method", "text", "jsonb", "uuid") TO "service_role";
+CREATE OR REPLACE FUNCTION "public"."record_unmatched_mpesa_callback"(
+    "p_checkout_request_id" "text",
+    "p_receipt_number" "text" DEFAULT NULL::"text",
+    "p_amount" numeric DEFAULT NULL::numeric,
+    "p_raw_payload" "jsonb" DEFAULT '{}'::"jsonb"
+) RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+    IF p_checkout_request_id IS NULL OR trim(p_checkout_request_id) = '' THEN
+        RAISE LOG 'record_unmatched_mpesa_callback failed: reason=empty_checkout_request_id';
+        RAISE EXCEPTION 'CheckoutRequestID is required' USING ERRCODE = '22023';
+    END IF;
+
+    INSERT INTO public.unmatched_mpesa_callbacks (
+        checkout_request_id,
+        receipt_number,
+        amount,
+        raw_payload
+    ) VALUES (
+        p_checkout_request_id,
+        p_receipt_number,
+        p_amount,
+        COALESCE(p_raw_payload, '{}'::jsonb)
+    )
+    ON CONFLICT (checkout_request_id) DO NOTHING;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION "public"."reserve_receipt_resend"(
+    "p_order_id" "uuid",
+    "p_recipient" "text",
+    "p_cooldown_seconds" integer DEFAULT 60,
+    "p_max_resends" integer DEFAULT 3
+) RETURNS TABLE(
+    "allowed" boolean,
+    "retry_after_seconds" integer,
+    "reason" "text"
+)
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+    v_dedupe_key text := 'payment_confirmation:' || p_order_id::text;
+    v_resend_count integer;
+    v_last_attempt_at timestamptz;
+    v_remaining integer;
+BEGIN
+    INSERT INTO public.notification_log (
+        dedupe_key,
+        kind,
+        order_id,
+        recipient,
+        status,
+        resend_count,
+        last_attempt_at
+    ) VALUES (
+        v_dedupe_key,
+        'payment_confirmation',
+        p_order_id,
+        COALESCE(p_recipient, ''),
+        'pending',
+        0,
+        NULL
+    )
+    ON CONFLICT (dedupe_key) DO NOTHING;
+
+    SELECT nl.resend_count, nl.last_attempt_at
+    INTO v_resend_count, v_last_attempt_at
+    FROM public.notification_log nl
+    WHERE nl.dedupe_key = v_dedupe_key
+    FOR UPDATE;
+
+    IF COALESCE(v_resend_count, 0) >= p_max_resends THEN
+        RETURN QUERY SELECT false, NULL::integer, 'max_resends'::text;
+        RETURN;
+    END IF;
+
+    IF v_last_attempt_at IS NOT NULL
+       AND v_last_attempt_at + make_interval(secs => p_cooldown_seconds) > clock_timestamp() THEN
+        v_remaining := GREATEST(
+            1,
+            ceil(extract(epoch from (v_last_attempt_at + make_interval(secs => p_cooldown_seconds) - clock_timestamp())))::integer
+        );
+        RETURN QUERY SELECT false, v_remaining, 'cooldown'::text;
+        RETURN;
+    END IF;
+
+    UPDATE public.notification_log
+    SET resend_count = COALESCE(resend_count, 0) + 1,
+        last_attempt_at = now(),
+        updated_at = now()
+    WHERE dedupe_key = v_dedupe_key;
+
+    RETURN QUERY SELECT true, 0, 'reserved'::text;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION "public"."settle_payment_attempt"("text", "public"."payment_method", "text", "jsonb", "uuid", boolean, boolean) FROM PUBLIC, "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."settle_payment_attempt"("text", "public"."payment_method", "text", "jsonb", "uuid", boolean, boolean) TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."claim_payment_outbox"(integer) FROM PUBLIC, "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."claim_payment_outbox"(integer) TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."record_unmatched_mpesa_callback"("text", "text", numeric, "jsonb") FROM PUBLIC, "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."record_unmatched_mpesa_callback"("text", "text", numeric, "jsonb") TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."reserve_receipt_resend"("uuid", "text", integer, integer) FROM PUBLIC, "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."reserve_receipt_resend"("uuid", "text", integer, integer) TO "service_role";
