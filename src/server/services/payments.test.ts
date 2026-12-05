@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { parseCallback, type STKCallback } from "@lib/payments/mpesa"
 import {
   type AdminSupabaseClient,
   Effect,
@@ -51,6 +52,7 @@ function makeOrderRow(
     discount_code: null,
     discount_id: null,
     expires_at: null,
+    stock_restored_at: null,
     gateway_amount: 35,
     gateway_currency: "USD",
     settled_gateway_tx_id: null,
@@ -711,11 +713,11 @@ describe("M-Pesa callback IP extraction and order lookup retries", () => {
     },
   }
 
-  test("getCallbackClientIp skips empty preferred headers and falls back to x-forwarded-for", () => {
+  test("getCallbackClientIp skips empty preferred headers and uses leftmost x-forwarded-for IP", () => {
     const emptyPreferred = new Headers({
       "x-real-ip": "   ",
       "x-vercel-forwarded-for": "",
-      "x-forwarded-for": "10.0.0.1, 196.201.214.200",
+      "x-forwarded-for": "196.201.214.200, 10.0.0.1",
     })
     expect(getCallbackClientIp(emptyPreferred)).toBe("196.201.214.200")
 
@@ -727,44 +729,122 @@ describe("M-Pesa callback IP extraction and order lookup retries", () => {
   })
 
   test("handleMpesaCallback settles when CheckoutRequestID appears on a retry lookup", async () => {
+    const prevDarajaEnv = process.env.DARAJA_ENV
+    const prevCallbackSecret = process.env.MPESA_CALLBACK_SECRET
+    Reflect.deleteProperty(process.env, "DARAJA_ENV")
+    Reflect.deleteProperty(process.env, "MPESA_CALLBACK_SECRET")
+
     let attempts = 0
     const settled: Array<{
       gatewayTxId: string
       receiptNumber: string
       orderId: string
+      forceQuarantine: boolean | undefined
     }> = []
     const delays: number[] = []
 
-    const ack = await handleMpesaCallback(new Headers(), successBody, {
-      getOrderByPaymentRef: () => {
-        attempts += 1
-        if (attempts === 1) return Promise.resolve(null)
-        return Promise.resolve(makeOrderRow({ id: ORDER_ID }))
-      },
-      sleep: ms => {
-        delays.push(ms)
-        return Promise.resolve()
-      },
-      settlePaymentAttempt: input => {
-        settled.push({
-          gatewayTxId: input.gatewayTxId,
-          receiptNumber: input.receiptNumber,
-          orderId: input.orderId,
-        })
-        return Promise.resolve(null)
-      },
-    })
+    try {
+      const ack = await handleMpesaCallback(new Headers(), successBody, {
+        getOrderByPaymentRef: ref => {
+          expect(ref).toBe("ws_CO_RETRY_1")
+          attempts += 1
+          if (attempts === 1) return Promise.resolve(null)
+          return Promise.resolve(makeOrderRow({ id: ORDER_ID }))
+        },
+        sleep: ms => {
+          delays.push(ms)
+          return Promise.resolve()
+        },
+        settlePaymentAttempt: input => {
+          settled.push({
+            gatewayTxId: input.gatewayTxId,
+            receiptNumber: input.receiptNumber,
+            orderId: input.orderId,
+            forceQuarantine: input.forceQuarantine,
+          })
+          return Promise.resolve(null)
+        },
+      })
 
-    expect(ack).toEqual({ ResultCode: 0, ResultDesc: "Accepted" })
-    expect(attempts).toBe(2)
-    expect(delays).toEqual([250])
-    expect(settled).toEqual([
-      {
-        gatewayTxId: "ws_CO_RETRY_1",
-        receiptNumber: "MPESA_RCPT_99",
-        orderId: ORDER_ID,
-      },
-    ])
+      expect(ack).toEqual({ ResultCode: 0, ResultDesc: "Accepted" })
+      expect(attempts).toBe(2)
+      expect(delays).toEqual([250])
+      expect(settled).toEqual([
+        {
+          gatewayTxId: "ws_CO_RETRY_1",
+          receiptNumber: "MPESA_RCPT_99",
+          orderId: ORDER_ID,
+          forceQuarantine: false,
+        },
+      ])
+    } finally {
+      if (prevDarajaEnv === undefined)
+        Reflect.deleteProperty(process.env, "DARAJA_ENV")
+      else process.env.DARAJA_ENV = prevDarajaEnv
+      if (prevCallbackSecret === undefined) {
+        Reflect.deleteProperty(process.env, "MPESA_CALLBACK_SECRET")
+      } else {
+        process.env.MPESA_CALLBACK_SECRET = prevCallbackSecret
+      }
+    }
+  })
+
+  test("parseCallback coerces string Amount and handleMpesaCallback quarantines overpayments and persists unmatched callbacks", async () => {
+    const prevDarajaEnv = process.env.DARAJA_ENV
+    const prevCallbackSecret = process.env.MPESA_CALLBACK_SECRET
+    Reflect.deleteProperty(process.env, "DARAJA_ENV")
+    Reflect.deleteProperty(process.env, "MPESA_CALLBACK_SECRET")
+
+    try {
+      const stringAmountBody: STKCallback = {
+        Body: {
+          stkCallback: {
+            MerchantRequestID: "mr-str-1",
+            CheckoutRequestID: "ws_CO_STR_1",
+            ResultCode: 0,
+            ResultDesc: "Success",
+            CallbackMetadata: {
+              Item: [
+                { Name: "Amount", Value: "5000" },
+                { Name: "MpesaReceiptNumber", Value: "MPESA_RCPT_STR" },
+              ],
+            },
+          },
+        },
+      }
+      expect(parseCallback(stringAmountBody).amount).toBe(5000)
+
+      const quarantined: Array<boolean | undefined> = []
+      await handleMpesaCallback(new Headers(), stringAmountBody, {
+        getOrderByPaymentRef: () =>
+          Promise.resolve(makeOrderRow({ id: ORDER_ID, amount_due_now: 4500 })),
+        settlePaymentAttempt: input => {
+          quarantined.push(input.forceQuarantine)
+          return Promise.resolve(null)
+        },
+      })
+      expect(quarantined).toEqual([true])
+
+      const unmatched: string[] = []
+      await handleMpesaCallback(new Headers(), stringAmountBody, {
+        getOrderByPaymentRef: () => Promise.resolve(null),
+        sleep: () => Promise.resolve(),
+        recordUnmatchedCallback: input => {
+          unmatched.push(input.checkoutRequestId)
+          return Promise.resolve()
+        },
+      })
+      expect(unmatched).toEqual(["ws_CO_STR_1"])
+    } finally {
+      if (prevDarajaEnv === undefined)
+        Reflect.deleteProperty(process.env, "DARAJA_ENV")
+      else process.env.DARAJA_ENV = prevDarajaEnv
+      if (prevCallbackSecret === undefined) {
+        Reflect.deleteProperty(process.env, "MPESA_CALLBACK_SECRET")
+      } else {
+        process.env.MPESA_CALLBACK_SECRET = prevCallbackSecret
+      }
+    }
   })
 
   test("lookupMpesaOrderForCallback exhausts backoff retries and returns null when order never appears", async () => {

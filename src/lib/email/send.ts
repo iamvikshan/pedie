@@ -64,7 +64,7 @@ export type RefundConfirmationData = {
 }
 
 /** Extra dispatch controls (resend forces re-delivery past the idempotency skip). */
-export type SendOptions = { force?: boolean }
+export type SendOptions = { force?: boolean; resendReserved?: boolean }
 
 export const RESEND_SENDER_EMAIL = config.resendSenderEmail
 
@@ -78,6 +78,7 @@ type SendArgs = {
   dedupeKey: string
   orderId?: string | null
   force?: boolean
+  resendReserved?: boolean
 }
 
 /**
@@ -134,6 +135,7 @@ async function sendProjectEmail({
   dedupeKey,
   orderId = null,
   force = false,
+  resendReserved = false,
 }: SendArgs): Promise<void> {
   if (!isEmailConfigured() || !RESEND_SENDER_EMAIL) {
     console.warn(
@@ -150,6 +152,7 @@ async function sendProjectEmail({
     kind,
     orderId,
     to,
+    force,
   })
 
   // Idempotency: an already-sent notification is never auto-sent again.
@@ -174,6 +177,7 @@ async function sendProjectEmail({
     attemptsUsed,
     existing,
     force,
+    resendReserved,
   })
 
   if (!succeeded) {
@@ -192,6 +196,7 @@ async function claimPendingSlot(
     kind: NotificationKind
     orderId: string | null
     to: string
+    force: boolean
   },
 ): Promise<NotificationLogRow> {
   const { data } = await admin
@@ -199,6 +204,10 @@ async function claimPendingSlot(
     .select("id, status, resend_count")
     .eq("dedupe_key", args.dedupeKey)
     .maybeSingle()
+
+  if (data?.status === "sent" && !args.force) {
+    return data
+  }
 
   const claimedAt = new Date().toISOString()
   await admin.from("notification_log").upsert(
@@ -228,6 +237,7 @@ async function recordOutcome(
     attemptsUsed: number
     existing: NotificationLogRow
     force: boolean
+    resendReserved: boolean
   },
 ) {
   await admin
@@ -235,9 +245,10 @@ async function recordOutcome(
     .update({
       status: args.succeeded ? "sent" : "failed",
       attempts: args.attemptsUsed,
-      resend_count: args.force
-        ? (args.existing?.resend_count ?? 0) + 1
-        : (args.existing?.resend_count ?? 0),
+      resend_count:
+        args.force && !args.resendReserved
+          ? (args.existing?.resend_count ?? 0) + 1
+          : (args.existing?.resend_count ?? 0),
       provider_message_id: args.messageId,
       last_error: args.lastError,
       sent_at: args.succeeded ? args.finishedAt : null,
@@ -296,6 +307,7 @@ export async function sendPaymentConfirmation(
     dedupeKey: `payment_confirmation:${data.orderId}`,
     orderId: data.orderId,
     ...(opts.force ? { force: true } : {}),
+    ...(opts.resendReserved ? { resendReserved: true } : {}),
   })
 }
 

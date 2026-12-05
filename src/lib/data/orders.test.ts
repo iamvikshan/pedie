@@ -171,6 +171,7 @@ describe("getActiveOrder", () => {
     discount_code: null,
     settled_attempt_id: null,
     expires_at: null,
+    stock_restored_at: null,
     kes_usd_rate: 130,
     gateway_currency: "USD",
     gateway_amount: null,
@@ -335,6 +336,7 @@ describe("getOrderByPaymentRef", () => {
                       billing_address: null,
                       settled_attempt_id: settledAttemptId,
                       expires_at: null,
+                      stock_restored_at: null,
                       created_at: "2026-12-04T00:00:00Z",
                       updated_at: "2026-12-04T00:00:00Z",
                       settled: {

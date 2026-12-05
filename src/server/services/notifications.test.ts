@@ -64,7 +64,7 @@ describe("drainPaymentOutboxEffect", () => {
         },
         markSent: id => {
           sentIds.push(id)
-          return Promise.resolve()
+          return Promise.resolve(true)
         },
       }),
     )
@@ -96,7 +96,7 @@ describe("drainPaymentOutboxEffect", () => {
         },
         markSent: id => {
           sentIds.push(id)
-          return Promise.resolve()
+          return Promise.resolve(true)
         },
       }),
     )
@@ -193,7 +193,7 @@ describe("drainPaymentOutboxEffect", () => {
             Promise.reject(new Error("outbox update failed")),
           markSent: id => {
             sentIds.push(id)
-            return Promise.resolve()
+            return Promise.resolve(true)
           },
         }),
       ),
@@ -202,5 +202,24 @@ describe("drainPaymentOutboxEffect", () => {
     expect(error._tag).toBe("SupabaseQueryError")
     expect(error.message).toContain("outbox update failed")
     expect(sentIds).toEqual(["row-ok-after"])
+  })
+
+  test("does not count outbox row as sent when lease claim was lost", async () => {
+    const res = await Effect.runPromise(
+      drainPaymentOutboxEffect(10, {
+        claimOutbox: () => Promise.resolve([makeOutboxRow()]),
+        fetchOrder: id =>
+          Promise.resolve({
+            id,
+            user_id: null,
+            contact_email: "buyer@example.com",
+            amount_due_now: 4500,
+          }),
+        sendConfirmation: () => Promise.resolve(),
+        markSent: () => Promise.resolve(false),
+      }),
+    )
+
+    expect(res).toEqual({ claimed: 1, sent: 0, failed: 0 })
   })
 })

@@ -22,6 +22,7 @@ function makeOrder(over: Partial<OrderListRow>): OrderListRow {
     discount_code: null,
     discount_id: null,
     expires_at: null,
+    stock_restored_at: null,
     gateway_amount: null,
     gateway_currency: null,
     id: "order-1",

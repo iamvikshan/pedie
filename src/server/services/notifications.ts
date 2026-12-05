@@ -18,7 +18,7 @@ import {
 } from "@schemas/supazod"
 import { ownsOrder, resolveOrderCaller } from "./orders"
 
-const RESEND_COOLDOWN_MS = 60_000
+const RESEND_COOLDOWN_SECONDS = 60
 const MAX_CUSTOMER_RESENDS = 3
 const MAX_OUTBOX_ATTEMPTS = 5
 
@@ -31,7 +31,7 @@ export type DrainOutboxDeps = {
   claimOutbox?: (limit: number) => Promise<PublicPaymentOutboxRow[]>
   fetchOrder?: (orderId: string) => Promise<OutboxOrderSummary | null>
   sendConfirmation?: typeof sendOrderPaymentConfirmation
-  markSent?: (id: string, claim: number) => Promise<void>
+  markSent?: (id: string, claim: number) => Promise<boolean>
   markRetryOrFailed?: (
     id: string,
     status: "pending" | "failed",
@@ -48,7 +48,7 @@ function fetchOrderForReceipt(orderId: string) {
       const { data: order, error } = await admin
         .from("orders")
         .select(
-          "id, user_id, sid, contact_email, amount_due_now, settled_attempt_id",
+          "id, user_id, sid, status, contact_email, amount_due_now, settled_attempt_id",
         )
         .eq("id", orderId)
         .maybeSingle()
@@ -84,27 +84,32 @@ function fetchOrderForReceipt(orderId: string) {
   })
 }
 
-function enforceResendRateLimitEffect(orderId: string) {
+function reserveResendSlotEffect(orderId: string, recipient: string) {
   const admin = createAdminClient()
-  return Effect.tryPromise({
-    try: async () => {
-      const res = await admin
-        .from("notification_log")
-        .select("last_attempt_at, resend_count")
-        .eq("dedupe_key", `payment_confirmation:${orderId}`)
-        .maybeSingle()
-      if (res.error) throw res.error
-      return res.data
-    },
-    catch: err =>
-      new SupabaseQueryError({
-        table: "notification_log",
-        code: "UNKNOWN",
-        message: String(err),
-      }),
-  }).pipe(
-    Effect.flatMap(last => {
-      if ((last?.resend_count ?? 0) >= MAX_CUSTOMER_RESENDS) {
+  return rpcEffect(async () => {
+    const { data, error } = await admin.rpc("reserve_receipt_resend", {
+      p_order_id: orderId,
+      p_recipient: recipient,
+      p_cooldown_seconds: RESEND_COOLDOWN_SECONDS,
+      p_max_resends: MAX_CUSTOMER_RESENDS,
+    })
+    if (error) throw error
+    return data
+  }, "reserve_receipt_resend").pipe(
+    Effect.mapError(
+      err =>
+        new SupabaseQueryError({
+          table: "notification_log",
+          code: err.code,
+          message: err.message,
+        }),
+    ),
+    Effect.flatMap(rows => {
+      const reservation = rows[0]
+      if (!reservation || reservation.allowed) {
+        return Effect.void
+      }
+      if (reservation.reason === "max_resends") {
         return Effect.fail(
           new RateLimitError({
             message:
@@ -112,21 +117,13 @@ function enforceResendRateLimitEffect(orderId: string) {
           }),
         )
       }
-      if (last?.last_attempt_at) {
-        const elapsed = Date.now() - new Date(last.last_attempt_at).getTime()
-        if (elapsed < RESEND_COOLDOWN_MS) {
-          const retryAfterSeconds = Math.ceil(
-            (RESEND_COOLDOWN_MS - elapsed) / 1000,
-          )
-          return Effect.fail(
-            new RateLimitError({
-              message: `Please wait ${retryAfterSeconds}s before requesting another receipt.`,
-              retryAfterSeconds,
-            }),
-          )
-        }
-      }
-      return Effect.void
+      const retryAfterSeconds = Math.max(1, reservation.retry_after_seconds)
+      return Effect.fail(
+        new RateLimitError({
+          message: `Please wait ${retryAfterSeconds}s before requesting another receipt.`,
+          retryAfterSeconds,
+        }),
+      )
     }),
   )
 }
@@ -167,6 +164,14 @@ export function resendPaymentReceiptEffect(
     }
 
     const { order, attempt } = record
+    if (order.status !== "processing" && order.status !== "fulfilled") {
+      return yield* Effect.fail(
+        new BadRequestError({
+          message: "No receipt is available for this order status.",
+        }),
+      )
+    }
+
     const paymentMethod = attempt?.method
     const receiptNumber = attempt?.receipt_number ?? attempt?.gateway_tx_id
     if (!paymentMethod || !receiptNumber) {
@@ -177,7 +182,7 @@ export function resendPaymentReceiptEffect(
       )
     }
 
-    yield* enforceResendRateLimitEffect(order.id)
+    yield* reserveResendSlotEffect(order.id, order.contact_email ?? "")
 
     yield* Effect.tryPromise({
       try: () =>
@@ -192,7 +197,7 @@ export function resendPaymentReceiptEffect(
             method: paymentMethod,
             receiptNumber,
           },
-          { force: true },
+          { force: true, resendReserved: true },
         ),
       catch: err =>
         new GatewayError({
@@ -233,8 +238,8 @@ async function fetchOutboxOrder(
   return data
 }
 
-async function markOutboxSent(id: string, claim: number): Promise<void> {
-  const { error } = await createAdminClient()
+async function markOutboxSent(id: string, claim: number): Promise<boolean> {
+  const { data, error } = await createAdminClient()
     .from("payment_outbox")
     .update({
       status: "sent",
@@ -244,7 +249,9 @@ async function markOutboxSent(id: string, claim: number): Promise<void> {
     .eq("id", id)
     .eq("status", "processing")
     .eq("attempts", claim)
+    .select("id")
   if (error) throw error
+  return data.length > 0
 }
 
 async function markOutboxRetryOrFailed(
@@ -290,7 +297,7 @@ async function processOutboxRow(
       "fetchOrder" | "sendConfirmation" | "markSent" | "markRetryOrFailed"
     >
   >,
-): Promise<{ ok: boolean; persistenceError?: string }> {
+): Promise<{ ok: boolean; marked?: boolean; persistenceError?: string }> {
   try {
     if (row.event_type === "payment_receipt") {
       const order = await deps.fetchOrder(row.order_id)
@@ -299,8 +306,8 @@ async function processOutboxRow(
       }
       const { method, receiptNumber } = readReceiptPayload(row.payload)
       await deps.sendConfirmation(order, { method, receiptNumber })
-      await deps.markSent(row.id, row.attempts)
-      return { ok: true }
+      const marked = await deps.markSent(row.id, row.attempts)
+      return { ok: true, marked }
     }
 
     if (row.event_type === "late_payment_refund_required") {
@@ -310,8 +317,8 @@ async function processOutboxRow(
         attemptId: row.attempt_id,
         eventType: row.event_type,
       })
-      await deps.markSent(row.id, row.attempts)
-      return { ok: true }
+      const marked = await deps.markSent(row.id, row.attempts)
+      return { ok: true, marked }
     }
 
     throw new Error(`Unsupported outbox event_type: ${row.event_type}`)
@@ -381,8 +388,11 @@ export function drainPaymentOutboxEffect(
       const persistenceErrors: string[] = []
       for (const row of rows) {
         const result = await processOutboxRow(row, resolvedDeps)
-        if (result.ok) sent += 1
-        else failed += 1
+        if (result.ok) {
+          if (result.marked) sent += 1
+        } else {
+          failed += 1
+        }
         if (result.persistenceError) {
           persistenceErrors.push(result.persistenceError)
         }
