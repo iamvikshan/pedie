@@ -177,8 +177,9 @@ export function parseCallback(body: STKCallback): ParsedSTKCallback {
         ? parsedAmount
         : undefined,
     mpesaReceiptNumber:
-      metadata.MpesaReceiptNumber != null
-        ? String(metadata.MpesaReceiptNumber)
+      metadata.MpesaReceiptNumber != null &&
+      String(metadata.MpesaReceiptNumber).trim() !== ""
+        ? String(metadata.MpesaReceiptNumber).trim()
         : undefined,
     transactionDate:
       metadata.TransactionDate != null

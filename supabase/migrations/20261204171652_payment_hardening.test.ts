@@ -18,4 +18,28 @@ describe("payment hardening migration", () => {
     )
     expect(migration).toContain("next_attempt_at = now() + v_lease")
   })
+
+  test("reserve_receipt_resend locks notification_log and enforces cooldown and max resends", () => {
+    expect(migration).toContain(
+      'CREATE OR REPLACE FUNCTION "public"."reserve_receipt_resend"',
+    )
+    expect(migration).toContain("FOR UPDATE;")
+    expect(migration).toContain(
+      "IF COALESCE(v_resend_count, 0) >= p_max_resends THEN",
+    )
+    expect(migration).toContain(
+      "RETURN QUERY SELECT false, NULL::integer, 'max_resends'::text;",
+    )
+    expect(migration).toContain(
+      "RETURN QUERY SELECT false, v_remaining, 'cooldown'::text;",
+    )
+    expect(migration).toContain(
+      "RETURN QUERY SELECT true, 0, 'reserved'::text;",
+    )
+  })
+
+  test("complete_payment_attempt validates unmatched callback amount before settling", () => {
+    expect(migration).toContain("v_unmatched.amount = ceil(v_amount_due_now)")
+    expect(migration).toContain("NOT v_amount_valid")
+  })
 })

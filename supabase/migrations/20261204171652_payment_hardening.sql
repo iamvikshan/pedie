@@ -100,7 +100,7 @@ CREATE TABLE IF NOT EXISTS "public"."unmatched_mpesa_callbacks" (
     "checkout_request_id" "text" NOT NULL PRIMARY KEY,
     "receipt_number" "text",
     "amount" numeric(12,2),
-    "raw_payload" "jsonb" DEFAULT '{}'::"jsonb",
+    "raw_payload" "jsonb" DEFAULT '{}'::"jsonb" CHECK ("raw_payload" IS NULL OR ("jsonb_typeof"("raw_payload") = 'object' AND "raw_payload" ? 'checkout_request_id')),
     "resolved_at" timestamp with time zone,
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
@@ -462,10 +462,12 @@ DECLARE
     v_gateway_tx_id text;
     v_order_id uuid;
     v_settled_attempt_id uuid;
+    v_amount_due_now numeric;
+    v_amount_valid boolean;
     v_unmatched record;
 BEGIN
-    SELECT pa.status, pa.gateway_tx_id, pa.order_id, o.settled_attempt_id
-    INTO v_status, v_gateway_tx_id, v_order_id, v_settled_attempt_id
+    SELECT pa.status, pa.gateway_tx_id, pa.order_id, o.settled_attempt_id, o.amount_due_now
+    INTO v_status, v_gateway_tx_id, v_order_id, v_settled_attempt_id, v_amount_due_now
     FROM public.payment_attempts pa
     JOIN public.orders o ON o.id = pa.order_id
     WHERE pa.id = p_attempt_id
@@ -544,6 +546,16 @@ BEGIN
         SET resolved_at = now()
         WHERE checkout_request_id = p_gateway_tx_id;
 
+        v_amount_valid := (
+            v_unmatched.amount IS NOT NULL
+            AND v_amount_due_now IS NOT NULL
+            AND v_unmatched.amount = ceil(v_amount_due_now)
+        );
+        IF NOT v_amount_valid THEN
+            RAISE LOG '[SECURITY] Early M-Pesa callback amount mismatch on complete_payment_attempt: order=%, expected=%, received=%',
+                v_order_id, ceil(v_amount_due_now), v_unmatched.amount;
+        END IF;
+
         PERFORM public.settle_payment_attempt(
             p_gateway_tx_id,
             'mpesa'::public.payment_method,
@@ -551,7 +563,7 @@ BEGIN
             v_unmatched.raw_payload,
             v_order_id,
             false,
-            false
+            NOT v_amount_valid
         );
     END IF;
 END;
@@ -938,3 +950,21 @@ GRANT EXECUTE ON FUNCTION "public"."record_unmatched_mpesa_callback"("text", "te
 
 REVOKE ALL ON FUNCTION "public"."reserve_receipt_resend"("uuid", "text", integer, integer) FROM PUBLIC, "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."reserve_receipt_resend"("uuid", "text", integer, integer) TO "service_role";
+
+CREATE OR REPLACE FUNCTION "public"."release_receipt_resend"(
+    "p_order_id" "uuid"
+) RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+    UPDATE public.notification_log
+    SET resend_count = GREATEST(0, COALESCE(resend_count, 0) - 1),
+        last_attempt_at = NULL,
+        updated_at = now()
+    WHERE dedupe_key = 'payment_confirmation:' || p_order_id::text;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION "public"."release_receipt_resend"("uuid") FROM PUBLIC, "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."release_receipt_resend"("uuid") TO "service_role";

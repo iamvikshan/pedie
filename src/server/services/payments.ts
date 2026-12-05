@@ -1130,15 +1130,26 @@ export async function handleMpesaCallback(
           "[SECURITY][MPESA] Successful callback arrived before CheckoutRequestID was recorded; persisting for reconciliation",
           result.checkoutRequestId,
         )
-        await persistUnmatchedMpesaCallback(
-          {
-            checkoutRequestId: result.checkoutRequestId,
-            receiptNumber,
-            amount: result.amount,
-            rawPayload,
-          },
-          deps.recordUnmatchedCallback,
-        )
+        try {
+          await persistUnmatchedMpesaCallback(
+            {
+              checkoutRequestId: result.checkoutRequestId,
+              receiptNumber,
+              amount: result.amount,
+              rawPayload,
+            },
+            deps.recordUnmatchedCallback,
+          )
+        } catch (persistErr) {
+          console.error(
+            "[SECURITY][MPESA] Failed to persist unmatched callback",
+            {
+              error: persistErr,
+              checkoutRequestId: result.checkoutRequestId,
+              receiptNumber,
+            },
+          )
+        }
       } else {
         console.warn(
           "M-Pesa callback: no order found for CheckoutRequestID",

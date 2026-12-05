@@ -2414,6 +2414,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      release_receipt_resend: {
+        Args: { p_order_id: string }
+        Returns: undefined
+      }
       remove_bag_item: {
         Args: { p_order_item_id: string; p_session_id?: string }
         Returns: Json
