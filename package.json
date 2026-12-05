@@ -26,6 +26,9 @@
     "db:mg": "bunx supabase migration new",
     "db:lint": "bunx supabase db lint --level error && bun scripts/db/securityCheck.ts",
     "db:test": "bunx supabase test db",
+    "openapi:export": "bun scripts/openapi/export.ts",
+    "codegen:kotlin": "bun scripts/openapi/kotlinCodegen.ts",
+    "contracts:check": "bun scripts/contracts/driftCheck.ts",
     "mock:mpesa": "bun run scripts/mock-mpesa-callback.ts"
   },
   "dependencies": {
