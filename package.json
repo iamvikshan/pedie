@@ -24,6 +24,8 @@
     "db": "bash scripts/db/supabase.sh",
     "db:reset": "bunx supabase db reset && bun db types",
     "db:mg": "bunx supabase migration new",
+    "db:lint": "bunx supabase db lint --level error && bun scripts/db/securityCheck.ts",
+    "db:test": "bunx supabase test db",
     "mock:mpesa": "bun run scripts/mock-mpesa-callback.ts"
   },
   "dependencies": {
