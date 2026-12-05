@@ -247,11 +247,12 @@ touches exactly one file. Dependency violations are visible at review —
     primitives are forbidden when a supazod schema provides the type. If supazod
     is missing a field, the generation pipeline is fixed — hand-patching is not
     done.
-  - **The Intentional JSONB Exception:** Three columns are authorized `jsonb`
-    with dynamic shapes: `offers.metadata`, `payment_attempts.raw_payload`, and
-    `payment_outbox.payload`. These require runtime Zod validation. All other
-    `jsonb` columns are corrected to known structure at the SQL level — `any`,
-    `unknown`, and ad-hoc Zod schemas in TypeScript are forbidden.
+  - **The Intentional JSONB Exception:** Four columns are authorized `jsonb`
+    with dynamic shapes: `offers.metadata`, `payment_attempts.raw_payload`,
+    `payment_outbox.payload`, and `unmatched_mpesa_callbacks.raw_payload`. These
+    require runtime Zod validation. All other `jsonb` columns are corrected to
+    known structure at the SQL level — `any`, `unknown`, and ad-hoc Zod schemas
+    in TypeScript are forbidden.
 - **Money Architecture:** Prices stored as `numeric(12,2)`. SupaZod coerces to
   `z.coerce.number()`. Storefront surfaces KES via `formatPrice()` in
   `src/lib/format.ts`. No currency parameter. No USD surfacing. Draft orders
@@ -461,8 +462,9 @@ existing patterns. No bulk rewrites.
   pipeline is fixed — hand-patching is banned.
 - **JSON `any`/ `unknown` Abuse:** Treating known-structure data as `jsonb` to
   avoid proper typing is forbidden. Only `offers.metadata`,
-  `payment_attempts.raw_payload`, and `payment_outbox.payload` are authorized
-  JSONB columns. All other JSONB is corrected at the SQL level.
+  `payment_attempts.raw_payload`, `payment_outbox.payload`, and
+  `unmatched_mpesa_callbacks.raw_payload` are authorized JSONB columns. All
+  other JSONB is corrected at the SQL level.
 - **`src/components/ui/` is reserved for primitives.** It is the **only** place
   allowed to build chrome from scratch — raw elements, tinted status surfaces,
   pills, pulse placeholders. That reservation is what makes the rule below

@@ -56,7 +56,7 @@ describe("notifications service", () => {
             }),
           reserveResendSlot: () => {
             reserved = true
-            return Effect.void
+            return Effect.succeed(null)
           },
         }),
       ),
@@ -90,9 +90,9 @@ describe("notifications service", () => {
                 gateway_tx_id: "ws_CO_123",
               },
             }),
-          reserveResendSlot: () => Effect.void,
-          releaseResendSlot: id => {
-            released.push(id)
+          reserveResendSlot: () => Effect.succeed("2026-12-05T08:00:00.000Z"),
+          releaseResendSlot: (id, token) => {
+            released.push(`${id}:${token}`)
             return Promise.resolve()
           },
           sendConfirmation: () => Promise.reject(new Error("Resend down")),
@@ -101,7 +101,9 @@ describe("notifications service", () => {
     )
 
     expect(sendErr._tag).toBe("GatewayError")
-    expect(released).toEqual(["11111111-1111-4111-8111-111111111111"])
+    expect(released).toEqual([
+      "11111111-1111-4111-8111-111111111111:2026-12-05T08:00:00.000Z",
+    ])
 
     const cooldownErr = await Effect.runPromise(
       Effect.flip(

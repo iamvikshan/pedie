@@ -100,7 +100,7 @@ CREATE TABLE IF NOT EXISTS "public"."unmatched_mpesa_callbacks" (
     "checkout_request_id" "text" NOT NULL PRIMARY KEY,
     "receipt_number" "text",
     "amount" numeric(12,2),
-    "raw_payload" "jsonb" DEFAULT '{}'::"jsonb" CHECK ("raw_payload" IS NULL OR ("jsonb_typeof"("raw_payload") = 'object' AND "raw_payload" ? 'checkout_request_id')),
+    "raw_payload" "jsonb" CHECK ("raw_payload" IS NULL OR ("jsonb_typeof"("raw_payload") = 'object' AND "raw_payload" ? 'checkout_request_id')),
     "resolved_at" timestamp with time zone,
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
@@ -466,17 +466,27 @@ DECLARE
     v_amount_valid boolean;
     v_unmatched record;
 BEGIN
-    SELECT pa.status, pa.gateway_tx_id, pa.order_id, o.settled_attempt_id, o.amount_due_now
-    INTO v_status, v_gateway_tx_id, v_order_id, v_settled_attempt_id, v_amount_due_now
+    SELECT pa.order_id
+    INTO v_order_id
     FROM public.payment_attempts pa
-    JOIN public.orders o ON o.id = pa.order_id
-    WHERE pa.id = p_attempt_id
-    FOR UPDATE OF pa, o;
+    WHERE pa.id = p_attempt_id;
 
     IF NOT FOUND THEN
         RAISE LOG 'complete_payment_attempt failed: attempt=%, reason=not_found', p_attempt_id;
         RAISE EXCEPTION 'Payment attempt % not found', p_attempt_id USING ERRCODE = 'P0002';
     END IF;
+
+    SELECT o.settled_attempt_id, o.amount_due_now
+    INTO v_settled_attempt_id, v_amount_due_now
+    FROM public.orders o
+    WHERE o.id = v_order_id
+    FOR UPDATE;
+
+    SELECT pa.status, pa.gateway_tx_id
+    INTO v_status, v_gateway_tx_id
+    FROM public.payment_attempts pa
+    WHERE pa.id = p_attempt_id
+    FOR UPDATE;
 
     IF p_gateway_tx_id IS NULL OR trim(p_gateway_tx_id) = '' THEN
         RAISE LOG 'complete_payment_attempt failed: attempt=%, reason=empty_gateway_tx_id', p_attempt_id;
@@ -512,27 +522,26 @@ BEGIN
             RAISE LOG 'complete_payment_attempt rejected: attempt=%, reason=conflicting_reference', p_attempt_id;
             RAISE EXCEPTION 'Conflicting gateway reference' USING ERRCODE = '22023';
         END IF;
-        RETURN;
-    END IF;
-
-    IF v_status NOT IN ('initiated'::public.payment_attempt_status, 'pending_gateway'::public.payment_attempt_status) THEN
-        RAISE LOG 'complete_payment_attempt rejected: attempt=%, status=%, reason=invalid_state', p_attempt_id, v_status;
-        RAISE EXCEPTION 'Payment attempt % is in state %', p_attempt_id, v_status USING ERRCODE = '22023';
-    END IF;
-
-    IF v_gateway_tx_id IS NOT NULL THEN
-        IF v_gateway_tx_id = p_gateway_tx_id THEN
-            RETURN;
+    ELSE
+        IF v_status NOT IN ('initiated'::public.payment_attempt_status, 'pending_gateway'::public.payment_attempt_status) THEN
+            RAISE LOG 'complete_payment_attempt rejected: attempt=%, status=%, reason=invalid_state', p_attempt_id, v_status;
+            RAISE EXCEPTION 'Payment attempt % is in state %', p_attempt_id, v_status USING ERRCODE = '22023';
         END IF;
-        RAISE LOG 'complete_payment_attempt rejected: attempt=%, stored_gateway_tx_id=%, incoming_gateway_tx_id=%, reason=conflicting_reference', p_attempt_id, v_gateway_tx_id, p_gateway_tx_id;
-        RAISE EXCEPTION 'Conflicting gateway reference' USING ERRCODE = '22023';
-    END IF;
 
-    UPDATE public.payment_attempts
-    SET status = 'pending_gateway'::public.payment_attempt_status,
-        gateway_tx_id = p_gateway_tx_id,
-        updated_at = now()
-    WHERE id = p_attempt_id;
+        IF v_gateway_tx_id IS NOT NULL THEN
+            IF v_gateway_tx_id = p_gateway_tx_id THEN
+                RETURN;
+            END IF;
+            RAISE LOG 'complete_payment_attempt rejected: attempt=%, stored_gateway_tx_id=%, incoming_gateway_tx_id=%, reason=conflicting_reference', p_attempt_id, v_gateway_tx_id, p_gateway_tx_id;
+            RAISE EXCEPTION 'Conflicting gateway reference' USING ERRCODE = '22023';
+        END IF;
+
+        UPDATE public.payment_attempts
+        SET status = 'pending_gateway'::public.payment_attempt_status,
+            gateway_tx_id = p_gateway_tx_id,
+            updated_at = now()
+        WHERE id = p_attempt_id;
+    END IF;
 
     SELECT umc.checkout_request_id, umc.receipt_number, umc.amount, umc.raw_payload
     INTO v_unmatched
@@ -844,7 +853,7 @@ CREATE OR REPLACE FUNCTION "public"."record_unmatched_mpesa_callback"(
     "p_checkout_request_id" "text",
     "p_receipt_number" "text" DEFAULT NULL::"text",
     "p_amount" numeric DEFAULT NULL::numeric,
-    "p_raw_payload" "jsonb" DEFAULT '{}'::"jsonb"
+    "p_raw_payload" "jsonb" DEFAULT NULL::"jsonb"
 ) RETURNS "void"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
@@ -864,7 +873,7 @@ BEGIN
         p_checkout_request_id,
         p_receipt_number,
         p_amount,
-        COALESCE(p_raw_payload, '{}'::jsonb)
+        COALESCE(p_raw_payload, jsonb_build_object('checkout_request_id', p_checkout_request_id))
     )
     ON CONFLICT (checkout_request_id) DO NOTHING;
 END;
@@ -878,7 +887,8 @@ CREATE OR REPLACE FUNCTION "public"."reserve_receipt_resend"(
 ) RETURNS TABLE(
     "allowed" boolean,
     "retry_after_seconds" integer,
-    "reason" "text"
+    "reason" "text",
+    "reservation_token" timestamp with time zone
 )
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
@@ -888,6 +898,7 @@ DECLARE
     v_resend_count integer;
     v_last_attempt_at timestamptz;
     v_remaining integer;
+    v_reserved_at timestamptz;
 BEGIN
     INSERT INTO public.notification_log (
         dedupe_key,
@@ -915,7 +926,7 @@ BEGIN
     FOR UPDATE;
 
     IF COALESCE(v_resend_count, 0) >= p_max_resends THEN
-        RETURN QUERY SELECT false, NULL::integer, 'max_resends'::text;
+        RETURN QUERY SELECT false, NULL::integer, 'max_resends'::text, NULL::timestamptz;
         RETURN;
     END IF;
 
@@ -925,17 +936,18 @@ BEGIN
             1,
             ceil(extract(epoch from (v_last_attempt_at + make_interval(secs => p_cooldown_seconds) - clock_timestamp())))::integer
         );
-        RETURN QUERY SELECT false, v_remaining, 'cooldown'::text;
+        RETURN QUERY SELECT false, v_remaining, 'cooldown'::text, NULL::timestamptz;
         RETURN;
     END IF;
 
+    v_reserved_at := clock_timestamp();
     UPDATE public.notification_log
     SET resend_count = COALESCE(resend_count, 0) + 1,
-        last_attempt_at = now(),
-        updated_at = now()
+        last_attempt_at = v_reserved_at,
+        updated_at = v_reserved_at
     WHERE dedupe_key = v_dedupe_key;
 
-    RETURN QUERY SELECT true, 0, 'reserved'::text;
+    RETURN QUERY SELECT true, 0, 'reserved'::text, v_reserved_at;
 END;
 $$;
 
@@ -952,19 +964,25 @@ REVOKE ALL ON FUNCTION "public"."reserve_receipt_resend"("uuid", "text", integer
 GRANT EXECUTE ON FUNCTION "public"."reserve_receipt_resend"("uuid", "text", integer, integer) TO "service_role";
 
 CREATE OR REPLACE FUNCTION "public"."release_receipt_resend"(
-    "p_order_id" "uuid"
+    "p_order_id" "uuid",
+    "p_reservation_token" timestamp with time zone
 ) RETURNS "void"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
 BEGIN
+    IF p_reservation_token IS NULL THEN
+        RETURN;
+    END IF;
+
     UPDATE public.notification_log
     SET resend_count = GREATEST(0, COALESCE(resend_count, 0) - 1),
         last_attempt_at = NULL,
         updated_at = now()
-    WHERE dedupe_key = 'payment_confirmation:' || p_order_id::text;
+    WHERE dedupe_key = 'payment_confirmation:' || p_order_id::text
+      AND last_attempt_at = p_reservation_token;
 END;
 $$;
 
-REVOKE ALL ON FUNCTION "public"."release_receipt_resend"("uuid") FROM PUBLIC, "anon", "authenticated";
-GRANT EXECUTE ON FUNCTION "public"."release_receipt_resend"("uuid") TO "service_role";
+REVOKE ALL ON FUNCTION "public"."release_receipt_resend"("uuid", timestamp with time zone) FROM PUBLIC, "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."release_receipt_resend"("uuid", timestamp with time zone) TO "service_role";

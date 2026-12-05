@@ -28,13 +28,13 @@ describe("payment hardening migration", () => {
       "IF COALESCE(v_resend_count, 0) >= p_max_resends THEN",
     )
     expect(migration).toContain(
-      "RETURN QUERY SELECT false, NULL::integer, 'max_resends'::text;",
+      "RETURN QUERY SELECT false, NULL::integer, 'max_resends'::text, NULL::timestamptz;",
     )
     expect(migration).toContain(
-      "RETURN QUERY SELECT false, v_remaining, 'cooldown'::text;",
+      "RETURN QUERY SELECT false, v_remaining, 'cooldown'::text, NULL::timestamptz;",
     )
     expect(migration).toContain(
-      "RETURN QUERY SELECT true, 0, 'reserved'::text;",
+      "RETURN QUERY SELECT true, 0, 'reserved'::text, v_reserved_at;",
     )
   })
 
