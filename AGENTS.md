@@ -61,7 +61,7 @@ All task-level planning, auditing, and execution reporting take place inside
      scans).
 2. **Execution Phase (Write/Validate)**:
    - Post-task validation: `.gossip/[TASK_NAME]_REPORT.md` (containing empirical
-     test logs from `bun run check` and `bun test`, code review self-audits, and
+     test logs from `bun run gates` and `bun test`, code review self-audits, and
      milestone assessment entries for `ROADMAP.md`).
 3. **Trivial Bypass**: PLAN, AUDIT, and BLUEPRINT generation is skipped for
    trivial fixes unless explicitly instructed.
@@ -152,7 +152,7 @@ Bun is the required runtime and package manager. `npm`, `npx`, `yarn`, and
 | Command         | Purpose                                                              |
 | --------------- | -------------------------------------------------------------------- |
 | `bun run f`     | Code formatting via `oxfmt --write .`                                |
-| `bun run check` | Lint + type check                                                    |
+| `bun run gates` | Lint + type check                                                    |
 | `bun test`      | Testing via happy-dom + React Testing Library + Playwright           |
 | `bun run build` | Production build validation (`next build`), must pass post-milestone |
 | `bun db types`  | Sync database types and Zod schemas via local supabase commands      |
