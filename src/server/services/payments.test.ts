@@ -1,5 +1,12 @@
 import { describe, expect, test } from "bun:test"
-import { Effect } from "@lib/effect"
+import {
+  type AdminSupabaseClient,
+  Effect,
+  Layer,
+  RateLimitError,
+  RateLimiterService,
+  SupabaseAdmin,
+} from "@lib/effect"
 import type {
   PublicOrdersRow,
   PublicPaymentAttemptsRow,
@@ -569,5 +576,87 @@ describe("handlePaypalWebhookEffect", () => {
     )
 
     expect(error._tag).toBe("BadRequestError")
+  })
+})
+
+describe("Effect Layer DI for payments service", () => {
+  test("RateLimiterService layer blocks excess requests before touching SupabaseAdmin or PayPal", async () => {
+    let gatewayCalled = false
+    const failingLimiter = Layer.succeed(RateLimiterService, {
+      limit: () =>
+        Effect.fail(new RateLimitError({ message: "Too many requests" })),
+    })
+
+    const error = await Effect.runPromise(
+      Effect.flip(
+        createPayPalCheckoutEffect(ORDER_ID, {
+          paypalEnabled: true,
+          resolveOrderCaller: () =>
+            Promise.resolve({ userId: USER_ID, sessionId: null }),
+          createPayPalOrder: () => {
+            gatewayCalled = true
+            return Promise.reject(new Error("should not call PayPal"))
+          },
+        }).pipe(Effect.provide(failingLimiter)),
+      ),
+    )
+
+    expect(error._tag).toBe("RateLimitError")
+    expect(gatewayCalled).toBe(false)
+  })
+
+  test("SupabaseAdmin layer handles init_payment_attempt and complete_payment_attempt without deps overrides", async () => {
+    const rpcCalls: Array<{ fn: string; args: unknown }> = []
+    // INTENTIONAL: minimal SupabaseAdmin stub for Effect Layer DI test
+    const fakeAdmin = {
+      rpc: (fn: string, args: unknown) => {
+        rpcCalls.push({ fn, args })
+        if (fn === "init_payment_attempt") {
+          return Promise.resolve({ data: "att-layer-1", error: null })
+        }
+        return Promise.resolve({ data: null, error: null })
+      },
+    } as unknown as AdminSupabaseClient
+
+    const testLayers = Layer.mergeAll(
+      Layer.succeed(SupabaseAdmin, fakeAdmin),
+      Layer.succeed(RateLimiterService, {
+        limit: () => Effect.void,
+      }),
+    )
+
+    const res = await Effect.runPromise(
+      createPayPalCheckoutEffect(ORDER_ID, {
+        paypalEnabled: true,
+        resolveOrderCaller: () =>
+          Promise.resolve({ userId: USER_ID, sessionId: null }),
+        getOrderById: () =>
+          Promise.resolve(
+            makeOrderRow({
+              user_id: USER_ID,
+              sid: null,
+              gateway_amount: 35,
+            }),
+          ),
+        createPayPalOrder: () =>
+          Promise.resolve({
+            id: "PP-LAYER-1",
+            status: "PAYER_ACTION_REQUIRED",
+            links: [
+              {
+                href: "https://www.sandbox.paypal.com/checkoutnow?token=PP-LAYER-1",
+                rel: "payer-action",
+                method: "GET",
+              },
+            ],
+          }),
+      }).pipe(Effect.provide(testLayers)),
+    )
+
+    expect(res.paypal_order_id).toBe("PP-LAYER-1")
+    expect(rpcCalls.map(c => c.fn)).toEqual([
+      "init_payment_attempt",
+      "complete_payment_attempt",
+    ])
   })
 })

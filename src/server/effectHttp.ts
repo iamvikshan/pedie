@@ -1,6 +1,60 @@
 import type { Context } from "hono"
 import { HTTPException } from "hono/http-exception"
-import { Cause, Effect, Exit, type AppError } from "@lib/effect"
+import {
+  Cause,
+  Effect,
+  Exit,
+  Layer,
+  RateLimitError,
+  RateLimiterService,
+  SupabaseAdmin,
+  type AppError,
+  type RateLimitWindow,
+} from "@lib/effect"
+import { createRateLimiter } from "@lib/security/rateLimit"
+import { createAdminClient } from "@lib/supabase/admin"
+
+const rateLimiters = new Map<string, ReturnType<typeof createRateLimiter>>()
+
+function getOrCreateLimiter(
+  prefix: string,
+  requests: number,
+  window: RateLimitWindow,
+) {
+  const cacheKey = `${prefix}:${requests}:${window}`
+  let limiter = rateLimiters.get(cacheKey)
+  if (!limiter) {
+    limiter = createRateLimiter(prefix, { requests, window })
+    rateLimiters.set(cacheKey, limiter)
+  }
+  return limiter
+}
+
+export const SupabaseAdminLive = Layer.sync(SupabaseAdmin, () =>
+  createAdminClient(),
+)
+
+export const RateLimiterServiceLive = Layer.succeed(RateLimiterService, {
+  limit: (prefix, key, requests, window) =>
+    Effect.tryPromise({
+      try: () => getOrCreateLimiter(prefix, requests, window).limit(key),
+      catch: err =>
+        new RateLimitError({
+          message: err instanceof Error ? err.message : "Rate limit error",
+        }),
+    }).pipe(
+      Effect.flatMap(({ success }) =>
+        success
+          ? Effect.void
+          : Effect.fail(new RateLimitError({ message: "Too many requests" })),
+      ),
+    ),
+})
+
+export const AppServicesLive = Layer.mergeAll(
+  SupabaseAdminLive,
+  RateLimiterServiceLive,
+)
 
 export function validationDefaultHook(
   result:
@@ -45,10 +99,12 @@ function errorToHttp(err: AppError) {
 }
 
 export async function runEffectOrThrow<T>(
-  effect: Effect.Effect<T, AppError>,
+  effect: Effect.Effect<T, AppError, SupabaseAdmin | RateLimiterService>,
   path = "unknown",
 ): Promise<T> {
-  const exit = await Effect.runPromiseExit(effect)
+  const exit = await Effect.runPromiseExit(
+    effect.pipe(Effect.provide(AppServicesLive)),
+  )
   if (Exit.isSuccess(exit)) {
     return exit.value
   }
