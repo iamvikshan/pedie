@@ -26,7 +26,8 @@ main
 - **`package.json`:** Rename `"check": "bun lint && bun check && bun guards"` to
   `"gates": "bun lint && bun check && bun guards"` so native `bun check` remains
   available unshadowed in development.
-- **Docs & Hooks Audit:** Update `AGENTS.md` (and `CLAUDE.md` symlink)
+- **Docs & Hooks Audit:** Update `AGENTS.md` (and `CLAUDE.md` symlink),
+  `README.md`, `openwiki/quickstart.md`, and `openwiki/operations/runbooks.md`
   references from `bun run check` to `bun run gates`, and verify `.husky/*`,
   `.github/workflows/*`, and `scripts/*` have no stale `bun run check` /
   `bun check` invocations.
