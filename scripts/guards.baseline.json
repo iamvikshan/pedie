@@ -118,7 +118,6 @@
     "src/lib/data/search.ts",
     "src/lib/email/client.ts",
     "src/lib/email/payment-confirmation.ts",
-    "src/lib/email/send.ts",
     "src/lib/security/rateLimit.ts",
     "src/lib/seo/metadata.ts",
     "src/lib/seo/structuredData.ts",
