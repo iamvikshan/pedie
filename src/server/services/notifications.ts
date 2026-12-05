@@ -11,6 +11,7 @@ import {
 import { sendOrderPaymentConfirmation } from "@lib/email/payment-confirmation"
 import { createAdminClient } from "@lib/supabase/admin"
 import {
+  publicPaymentAttemptsRowSchema,
   publicPaymentMethodSchema,
   type PublicOrdersRow,
   type PublicPaymentOutboxRow,
@@ -54,11 +55,12 @@ function fetchOrderForReceipt(orderId: string) {
 
       if (error || !order) return null
 
-      let attempt: {
-        method: "mpesa" | "paypal"
-        receipt_number: string | null
-        gateway_tx_id: string | null
-      } | null = null
+      const attemptSchema = publicPaymentAttemptsRowSchema.pick({
+        method: true,
+        receipt_number: true,
+        gateway_tx_id: true,
+      })
+      let attempt: ReturnType<typeof attemptSchema.parse> | null = null
       if (order.settled_attempt_id) {
         const attemptRes = await admin
           .from("payment_attempts")
@@ -68,7 +70,7 @@ function fetchOrderForReceipt(orderId: string) {
         if (attemptRes.error) {
           throw attemptRes.error
         }
-        attempt = attemptRes.data
+        attempt = attemptRes.data ? attemptSchema.parse(attemptRes.data) : null
       }
 
       return { order, attempt }
@@ -320,13 +322,25 @@ async function processOutboxRow(
     const nextAttemptAt = new Date(
       Date.now() + backoffSeconds * 1000,
     ).toISOString()
-    await deps.markRetryOrFailed(
-      row.id,
-      status,
-      nextAttemptAt,
-      message,
-      row.attempts,
-    )
+    try {
+      await deps.markRetryOrFailed(
+        row.id,
+        status,
+        nextAttemptAt,
+        message,
+        row.attempts,
+      )
+    } catch (markErr) {
+      console.error("[OUTBOX] Failed to record outbox retry/failure", {
+        error: markErr,
+        context: {
+          function: "processOutboxRow",
+          outboxId: row.id,
+          orderId: row.order_id,
+          status,
+        },
+      })
+    }
     console.error("[OUTBOX] Failed to process payment_outbox job", {
       outboxId: row.id,
       orderId: row.order_id,

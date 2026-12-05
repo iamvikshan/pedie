@@ -447,6 +447,17 @@ function failAttemptSilently(
       try: () => failAttempt(attemptId),
       catch: err => new BadRequestError({ message: String(err) }),
     }).pipe(
+      Effect.tap(res =>
+        res.error
+          ? Effect.sync(() => {
+              // INTENTIONAL: gateway failure takes precedence over attempt cleanup
+              console.warn("Failed to mark payment attempt failed", {
+                attemptId,
+                error: res.error,
+              })
+            })
+          : Effect.void,
+      ),
       Effect.tapError(error =>
         Effect.sync(() => {
           // INTENTIONAL: gateway failure takes precedence over attempt cleanup
