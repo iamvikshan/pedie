@@ -17,7 +17,7 @@
     "types": "tsc --noEmit",
     "guards": "bun scripts/guards.ts",
     "guards:accept": "bun scripts/guards.ts --update-baseline",
-    "check": "bun lint && bun types && bun guards",
+    "gates": "bun lint && bun check && bun guards",
     "bs": "mkdir -p scripts && curl -sL https://raw.githubusercontent.com/iamvikshan/.github/main/scripts/bootstrap.sh > scripts/bootstrap.sh && chmod +x scripts/bootstrap.sh && scripts/bootstrap.sh",
     "upd": "sudo apt update && sudo apt upgrade -y && bun upgrade && bun update && bun f && chmod +x scripts/agents.sh",
     "mg": "bun scripts/migrate.ts",
