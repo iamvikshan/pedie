@@ -282,9 +282,9 @@ describe("initiateMpesaStkEffect behavioral guarantees", () => {
 
     expect(stkAmount).toBe(2250)
     expect(inits[0]).toMatchObject({
-      orderId: ORDER_ID,
-      method: "mpesa",
-      amount: 2250,
+      p_order_id: ORDER_ID,
+      p_method: "mpesa",
+      p_amount: 2250,
     })
     expect(completed[0]).toEqual({
       attemptId: "att-amt-1",

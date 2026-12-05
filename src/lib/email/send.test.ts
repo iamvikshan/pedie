@@ -1,0 +1,128 @@
+import { describe, expect, test } from "bun:test"
+import { claimPendingSlot, recordOutcome } from "./send"
+
+function makeFakeAdmin(
+  existingRow: {
+    id: string
+    status: string
+    resend_count: number
+  } | null,
+) {
+  const upserts: unknown[] = []
+  const updates: unknown[] = []
+
+  const admin = {
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: () =>
+            Promise.resolve({ data: existingRow, error: null }),
+        }),
+      }),
+      upsert: (values: unknown) => {
+        upserts.push(values)
+        return Promise.resolve({ error: null })
+      },
+      update: (values: unknown) => {
+        updates.push(values)
+        return {
+          eq: () => Promise.resolve({ error: null }),
+        }
+      },
+    }),
+  }
+
+  return {
+    // INTENTIONAL: test double implements only the notification_log query chain used by claimPendingSlot and recordOutcome
+    admin: admin as unknown as Parameters<typeof claimPendingSlot>[0],
+    upserts,
+    updates,
+  }
+}
+
+describe("send.ts resendReserved handling", () => {
+  test("claimPendingSlot preserves last_attempt_at when resendReserved is true", async () => {
+    const { admin, upserts } = makeFakeAdmin({
+      id: "log-1",
+      status: "pending",
+      resend_count: 1,
+    })
+
+    await claimPendingSlot(admin, {
+      dedupeKey: "payment_confirmation:ord-1",
+      kind: "payment_confirmation",
+      orderId: "ord-1",
+      to: "buyer@example.com",
+      force: true,
+      resendReserved: true,
+    })
+
+    expect(upserts).toHaveLength(1)
+    expect(upserts[0]).not.toHaveProperty("last_attempt_at")
+  })
+
+  test("claimPendingSlot stamps last_attempt_at when resendReserved is false", async () => {
+    const { admin, upserts } = makeFakeAdmin({
+      id: "log-1",
+      status: "sent",
+      resend_count: 1,
+    })
+
+    await claimPendingSlot(admin, {
+      dedupeKey: "payment_confirmation:ord-1",
+      kind: "payment_confirmation",
+      orderId: "ord-1",
+      to: "buyer@example.com",
+      force: true,
+      resendReserved: false,
+    })
+
+    expect(upserts).toHaveLength(1)
+    expect(upserts[0]).toHaveProperty("last_attempt_at")
+  })
+
+  test("recordOutcome skips resend_count increment when resendReserved is true", async () => {
+    const { admin, updates } = makeFakeAdmin(null)
+
+    await recordOutcome(admin, {
+      dedupeKey: "payment_confirmation:ord-1",
+      succeeded: false,
+      finishedAt: "2026-12-05T12:00:00.000Z",
+      messageId: null,
+      lastError: "Resend down",
+      attemptsUsed: 3,
+      existing: { id: "log-1", status: "pending", resend_count: 1 },
+      force: true,
+      resendReserved: true,
+    })
+
+    expect(updates).toHaveLength(1)
+    expect(updates[0]).not.toHaveProperty("resend_count")
+    expect(updates[0]).toMatchObject({
+      status: "failed",
+      last_error: "Resend down",
+    })
+  })
+
+  test("recordOutcome increments resend_count when force is true and resendReserved is false", async () => {
+    const { admin, updates } = makeFakeAdmin(null)
+
+    await recordOutcome(admin, {
+      dedupeKey: "payment_confirmation:ord-1",
+      succeeded: true,
+      finishedAt: "2026-12-05T12:00:00.000Z",
+      messageId: "msg-1",
+      lastError: null,
+      attemptsUsed: 1,
+      existing: { id: "log-1", status: "sent", resend_count: 1 },
+      force: true,
+      resendReserved: false,
+    })
+
+    expect(updates).toHaveLength(1)
+    expect(updates[0]).toMatchObject({
+      status: "sent",
+      resend_count: 2,
+    })
+  })
+})
