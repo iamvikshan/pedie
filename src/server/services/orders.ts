@@ -7,6 +7,7 @@ import {
   SupabaseQueryError,
   SupabaseRPCError,
   UnauthorizedError,
+  type OrderCaller,
   rpcEffect,
 } from "@lib/effect"
 import {
@@ -21,10 +22,7 @@ import type { postalAddressSchema } from "@schemas/checkout"
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>
 
-export type OrderCaller = Readonly<{
-  userId: string | null
-  sessionId: string | null
-}>
+export type { OrderCaller }
 
 type OrderOwner = Pick<PublicOrdersRow, "user_id" | "sid">
 

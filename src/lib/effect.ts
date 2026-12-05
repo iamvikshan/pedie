@@ -101,14 +101,14 @@ export class RateLimiterService extends Context.Service<
   }
 >()("RateLimiterService") {}
 
-export type OrderCallerIdentity = Readonly<{
+export type OrderCaller = Readonly<{
   userId: string | null
   sessionId: string | null
 }>
 
 export class OrderCallerService extends Context.Service<
   OrderCallerService,
-  OrderCallerIdentity
+  OrderCaller
 >()("OrderCallerService") {}
 
 // ── Data-Boundary Effects ────────────────────────────────────────────────────
