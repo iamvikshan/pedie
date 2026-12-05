@@ -296,7 +296,7 @@ async function processOutboxRow(
         outboxId: row.id,
         orderId: row.order_id,
         attemptId: row.attempt_id,
-        payload: row.payload,
+        eventType: row.event_type,
       })
       await deps.markSent(row.id, row.attempts)
       return true

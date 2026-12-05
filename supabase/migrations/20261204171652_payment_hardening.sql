@@ -201,8 +201,7 @@ CREATE OR REPLACE VIEW "public"."vw_order_seo_jsonld" WITH ("security_invoker"='
    FROM ("public"."orders" "o"
      LEFT JOIN "public"."payment_attempts" "pa" ON (("o"."settled_attempt_id" = "pa"."id")));
 
--- Legacy Daraja settlement replaced gateway_transaction_id with the receipt,
--- retaining the callback lookup key in payment_metadata.checkout_request_id.
+-- Backfill payment_attempts from orders payment columns before dropping them.
 DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM public.orders WHERE payment_method IS NULL
@@ -234,7 +233,7 @@ WITH migrated AS (
 UPDATE public.orders o SET settled_attempt_id = m.id
 FROM migrated m WHERE m.order_id = o.id AND m.status = 'succeeded';
 
--- Retire implicit payment_metadata state transition trigger and duplicated columns
+-- Drop payment columns and state-transition trigger from orders
 DROP TRIGGER IF EXISTS "trg_handle_order_payment_state_transition" ON "public"."orders";
 DROP FUNCTION IF EXISTS "public"."handle_order_payment_state_transition"();
 
@@ -346,10 +345,11 @@ CREATE OR REPLACE FUNCTION "public"."init_payment_attempt"(
     AS $$
 DECLARE
     v_order_status public.order_status;
+    v_expires_at timestamptz;
     v_attempt_id uuid;
 BEGIN
-    SELECT o.status
-    INTO v_order_status
+    SELECT o.status, o.expires_at
+    INTO v_order_status, v_expires_at
     FROM public.orders o
     WHERE o.id = p_order_id
     FOR UPDATE;
@@ -362,6 +362,11 @@ BEGIN
     IF v_order_status IS DISTINCT FROM 'payment_due'::public.order_status THEN
         RAISE LOG 'init_payment_attempt rejected: order=%, status=%, reason=not_payment_due', p_order_id, v_order_status;
         RAISE EXCEPTION 'Order % is not in payment_due state', p_order_id USING ERRCODE = '22023';
+    END IF;
+
+    IF v_expires_at IS NOT NULL AND v_expires_at <= now() THEN
+        RAISE LOG 'init_payment_attempt rejected: order=%, expires_at=%, reason=order_expired', p_order_id, v_expires_at;
+        RAISE EXCEPTION 'Order % payment window has expired', p_order_id USING ERRCODE = '22023';
     END IF;
 
     IF p_amount IS NULL OR p_amount < 0 THEN
@@ -486,6 +491,7 @@ CREATE OR REPLACE FUNCTION "public"."settle_payment_attempt"(
 DECLARE
     v_attempt public.payment_attempts%ROWTYPE;
     v_order public.orders%ROWTYPE;
+    v_items_available boolean;
 BEGIN
     IF p_gateway_tx_id IS NULL OR trim(p_gateway_tx_id) = '' THEN
         RAISE LOG 'settle_payment_attempt failed: order=%, reason=empty_gateway_tx_id', p_order_id;
@@ -550,7 +556,27 @@ BEGIN
         RETURN;
     END IF;
 
-    IF v_order.status = 'payment_due'::public.order_status AND v_order.settled_attempt_id IS NULL THEN
+    PERFORM off.id
+    FROM public.offers off
+    JOIN public.order_items oi ON oi.offer_id = off.id
+    WHERE oi.order_id = v_order.id
+    FOR UPDATE OF off;
+
+    SELECT NOT EXISTS (
+        SELECT 1
+        FROM public.order_items oi
+        LEFT JOIN public.offers off
+          ON oi.offer_id = off.id
+         AND off.status = 'active'::public.offer_status
+         AND (off.quantity > 0 OR off.offer_type <> 'standard'::public.offer_type)
+        WHERE oi.order_id = v_order.id
+          AND off.id IS NULL
+    ) INTO v_items_available;
+
+    IF v_order.status = 'payment_due'::public.order_status
+       AND v_order.settled_attempt_id IS NULL
+       AND (v_order.expires_at IS NULL OR v_order.expires_at > now())
+       AND v_items_available THEN
         UPDATE public.payment_attempts
         SET status = 'succeeded'::public.payment_attempt_status,
             gateway_tx_id = COALESCE(gateway_tx_id, p_gateway_tx_id),
