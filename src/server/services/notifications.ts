@@ -84,12 +84,16 @@ function fetchOrderForReceipt(orderId: string) {
   })
 }
 
-function releaseResendSlot(orderId: string): Promise<void> {
+function releaseResendSlot(
+  orderId: string,
+  reservationToken: string | null,
+): Promise<void> {
+  if (!reservationToken) return Promise.resolve()
   return Effect.runPromise(
     rpcEffect(async () => {
       const { error } = await createAdminClient().rpc(
         "release_receipt_resend",
-        { p_order_id: orderId },
+        { p_order_id: orderId, p_reservation_token: reservationToken },
       )
       if (error) throw error
       return undefined
@@ -190,7 +194,7 @@ function reserveResendSlotEffect(orderId: string, recipient: string) {
     Effect.flatMap(rows => {
       const reservation = rows[0]
       if (!reservation || reservation.allowed) {
-        return Effect.void
+        return Effect.succeed(reservation?.reservation_token ?? null)
       }
       if (reservation.reason === "max_resends") {
         return Effect.fail(
@@ -234,7 +238,10 @@ export function resendPaymentReceiptEffect(
     const { order, paymentMethod, receiptNumber } =
       yield* loadValidResendOrderEffect(orderId, resolveCaller, loadOrder)
 
-    yield* reserveSlot(order.id, order.contact_email ?? "")
+    const reservationToken = yield* reserveSlot(
+      order.id,
+      order.contact_email ?? "",
+    )
 
     yield* Effect.tryPromise({
       try: () =>
@@ -259,7 +266,9 @@ export function resendPaymentReceiptEffect(
         }),
     }).pipe(
       Effect.tapError(() =>
-        Effect.promise(() => releaseSlot(order.id)).pipe(Effect.ignore),
+        Effect.promise(() => releaseSlot(order.id, reservationToken)).pipe(
+          Effect.ignore,
+        ),
       ),
     )
 

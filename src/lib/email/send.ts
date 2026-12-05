@@ -245,13 +245,9 @@ async function recordOutcome(
     .update({
       status: args.succeeded ? "sent" : "failed",
       attempts: args.attemptsUsed,
-      ...(args.resendReserved
+      ...(args.resendReserved || !args.force
         ? {}
-        : {
-            resend_count: args.force
-              ? (args.existing?.resend_count ?? 0) + 1
-              : (args.existing?.resend_count ?? 0),
-          }),
+        : { resend_count: (args.existing?.resend_count ?? 0) + 1 }),
       provider_message_id: args.messageId,
       last_error: args.lastError,
       sent_at: args.succeeded ? args.finishedAt : null,

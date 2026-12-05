@@ -2565,6 +2565,7 @@ export const publicRecordUnmatchedMpesaCallbackReturnsSchema = z.undefined();
 
 export const publicReleaseReceiptResendArgsSchema = z.object({
   p_order_id: z.uuid(),
+  p_reservation_token: z.string(),
 });
 
 export const publicReleaseReceiptResendReturnsSchema = z.undefined();
@@ -2587,6 +2588,7 @@ export const publicReserveReceiptResendReturnsSchema = z.array(
   z.object({
     allowed: z.boolean(),
     reason: z.string(),
+    reservation_token: z.string(),
     retry_after_seconds: z.coerce.number(),
   }),
 );

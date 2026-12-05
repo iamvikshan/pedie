@@ -2423,7 +2423,7 @@ export type Database = {
         Returns: undefined
       }
       release_receipt_resend: {
-        Args: { p_order_id: string }
+        Args: { p_order_id: string; p_reservation_token: string }
         Returns: undefined
       }
       remove_bag_item: {
@@ -2440,6 +2440,7 @@ export type Database = {
         Returns: {
           allowed: boolean
           reason: string
+          reservation_token: string
           retry_after_seconds: number
         }[]
       }
