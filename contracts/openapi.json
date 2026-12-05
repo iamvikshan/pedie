@@ -445,7 +445,7 @@
             "description": "Origin evidence for clients that set it explicitly.",
             "in": "header",
             "name": "Origin",
-            "required": false,
+            "required": true,
             "schema": {
               "type": "string"
             }
