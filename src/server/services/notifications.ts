@@ -84,6 +84,89 @@ function fetchOrderForReceipt(orderId: string) {
   })
 }
 
+function releaseResendSlot(orderId: string): Promise<void> {
+  return Effect.runPromise(
+    rpcEffect(async () => {
+      const { error } = await createAdminClient().rpc(
+        "release_receipt_resend",
+        { p_order_id: orderId },
+      )
+      if (error) throw error
+      return undefined
+    }, "release_receipt_resend").pipe(
+      Effect.asVoid,
+      Effect.catchTag("SupabaseRPCError", error =>
+        Effect.sync(() => {
+          console.warn("[NOTIFICATIONS] Failed to release resend slot", {
+            orderId,
+            error: { code: error.code, message: error.message },
+          })
+        }),
+      ),
+    ),
+  )
+}
+
+function loadValidResendOrderEffect(
+  orderId: string,
+  resolveCaller: typeof resolveOrderCaller,
+  loadOrder: typeof fetchOrderForReceipt,
+) {
+  return Effect.gen(function* () {
+    const caller = yield* Effect.tryPromise({
+      try: () => resolveCaller(),
+      catch: err =>
+        new SupabaseQueryError({
+          table: "session",
+          code: "CALLER_ERROR",
+          message: String(err),
+        }),
+    })
+
+    if (!caller.userId && !caller.sessionId) {
+      return yield* Effect.fail(
+        new UnauthorizedError({ message: "Unauthorized" }),
+      )
+    }
+
+    const record = yield* loadOrder(orderId)
+    if (!record || !ownsOrder(record.order, caller)) {
+      return yield* Effect.fail(
+        new NotFoundError({ resource: "Order", identifier: orderId }),
+      )
+    }
+
+    const { order, attempt } = record
+    if (order.status !== "processing" && order.status !== "fulfilled") {
+      return yield* Effect.fail(
+        new BadRequestError({
+          message: "No receipt is available for this order status.",
+        }),
+      )
+    }
+
+    const paymentMethod = attempt?.method
+    const receiptNumber = attempt?.receipt_number ?? attempt?.gateway_tx_id
+    if (!paymentMethod || !receiptNumber) {
+      return yield* Effect.fail(
+        new BadRequestError({
+          message: "No receipt is available for this order yet.",
+        }),
+      )
+    }
+
+    return { order, paymentMethod, receiptNumber }
+  })
+}
+
+export type ResendReceiptDeps = {
+  resolveCaller?: typeof resolveOrderCaller
+  fetchOrderForReceipt?: typeof fetchOrderForReceipt
+  reserveResendSlot?: typeof reserveResendSlotEffect
+  releaseResendSlot?: typeof releaseResendSlot
+  sendConfirmation?: typeof sendOrderPaymentConfirmation
+}
+
 function reserveResendSlotEffect(orderId: string, recipient: string) {
   const admin = createAdminClient()
   return rpcEffect(async () => {
@@ -130,6 +213,7 @@ function reserveResendSlotEffect(orderId: string, recipient: string) {
 
 export function resendPaymentReceiptEffect(
   orderId: string,
+  deps: ResendReceiptDeps = {},
 ): Effect.Effect<
   { success: true },
   | BadRequestError
@@ -140,53 +224,21 @@ export function resendPaymentReceiptEffect(
   | UnauthorizedError
 > {
   return Effect.gen(function* () {
-    const caller = yield* Effect.tryPromise({
-      try: () => resolveOrderCaller(),
-      catch: err =>
-        new SupabaseQueryError({
-          table: "session",
-          code: "CALLER_ERROR",
-          message: String(err),
-        }),
-    })
+    const resolveCaller = deps.resolveCaller ?? resolveOrderCaller
+    const loadOrder = deps.fetchOrderForReceipt ?? fetchOrderForReceipt
+    const reserveSlot = deps.reserveResendSlot ?? reserveResendSlotEffect
+    const releaseSlot = deps.releaseResendSlot ?? releaseResendSlot
+    const dispatchReceipt =
+      deps.sendConfirmation ?? sendOrderPaymentConfirmation
 
-    if (!caller.userId && !caller.sessionId) {
-      return yield* Effect.fail(
-        new UnauthorizedError({ message: "Unauthorized" }),
-      )
-    }
+    const { order, paymentMethod, receiptNumber } =
+      yield* loadValidResendOrderEffect(orderId, resolveCaller, loadOrder)
 
-    const record = yield* fetchOrderForReceipt(orderId)
-    if (!record || !ownsOrder(record.order, caller)) {
-      return yield* Effect.fail(
-        new NotFoundError({ resource: "Order", identifier: orderId }),
-      )
-    }
-
-    const { order, attempt } = record
-    if (order.status !== "processing" && order.status !== "fulfilled") {
-      return yield* Effect.fail(
-        new BadRequestError({
-          message: "No receipt is available for this order status.",
-        }),
-      )
-    }
-
-    const paymentMethod = attempt?.method
-    const receiptNumber = attempt?.receipt_number ?? attempt?.gateway_tx_id
-    if (!paymentMethod || !receiptNumber) {
-      return yield* Effect.fail(
-        new BadRequestError({
-          message: "No receipt is available for this order yet.",
-        }),
-      )
-    }
-
-    yield* reserveResendSlotEffect(order.id, order.contact_email ?? "")
+    yield* reserveSlot(order.id, order.contact_email ?? "")
 
     yield* Effect.tryPromise({
       try: () =>
-        sendOrderPaymentConfirmation(
+        dispatchReceipt(
           {
             id: order.id,
             user_id: order.user_id,
@@ -205,7 +257,11 @@ export function resendPaymentReceiptEffect(
           message:
             err instanceof Error ? err.message : "Failed to resend receipt",
         }),
-    })
+    }).pipe(
+      Effect.tapError(() =>
+        Effect.promise(() => releaseSlot(order.id)).pipe(Effect.ignore),
+      ),
+    )
 
     return { success: true as const }
   })
@@ -390,6 +446,14 @@ export function drainPaymentOutboxEffect(
         const result = await processOutboxRow(row, resolvedDeps)
         if (result.ok) {
           if (result.marked) sent += 1
+          else
+            console.warn(
+              "[OUTBOX] markSent matched no row; outbox claim lost",
+              {
+                outboxId: row.id,
+                orderId: row.order_id,
+              },
+            )
         } else {
           failed += 1
         }

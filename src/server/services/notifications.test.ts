@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { Effect } from "@lib/effect"
+import { Effect, RateLimitError } from "@lib/effect"
 import type { PublicPaymentOutboxRow } from "@schemas/supazod"
 import {
   drainPaymentOutboxEffect,
@@ -30,8 +30,116 @@ function makeOutboxRow(
 }
 
 describe("notifications service", () => {
-  test("exports resendPaymentReceiptEffect", () => {
-    expect(typeof resendPaymentReceiptEffect).toBe("function")
+  test("rejects paid_refund_required orders before reserving a resend slot", async () => {
+    let reserved = false
+    const err = await Effect.runPromise(
+      Effect.flip(
+        resendPaymentReceiptEffect("11111111-1111-4111-8111-111111111111", {
+          resolveCaller: () =>
+            Promise.resolve({ userId: "user-1", sessionId: null }),
+          fetchOrderForReceipt: id =>
+            Effect.succeed({
+              order: {
+                id,
+                user_id: "user-1",
+                sid: null,
+                status: "paid_refund_required" as const,
+                contact_email: "buyer@example.com",
+                amount_due_now: 4500,
+                settled_attempt_id: "22222222-2222-4222-8222-222222222222",
+              },
+              attempt: {
+                method: "mpesa" as const,
+                receipt_number: "MPESA-123",
+                gateway_tx_id: "ws_CO_123",
+              },
+            }),
+          reserveResendSlot: () => {
+            reserved = true
+            return Effect.void
+          },
+        }),
+      ),
+    )
+
+    expect(err._tag).toBe("BadRequestError")
+    expect(reserved).toBe(false)
+  })
+
+  test("releases resend reservation when email dispatch fails and surfaces cooldown", async () => {
+    const released: string[] = []
+    const sendErr = await Effect.runPromise(
+      Effect.flip(
+        resendPaymentReceiptEffect("11111111-1111-4111-8111-111111111111", {
+          resolveCaller: () =>
+            Promise.resolve({ userId: "user-1", sessionId: null }),
+          fetchOrderForReceipt: id =>
+            Effect.succeed({
+              order: {
+                id,
+                user_id: "user-1",
+                sid: null,
+                status: "processing" as const,
+                contact_email: "buyer@example.com",
+                amount_due_now: 4500,
+                settled_attempt_id: "22222222-2222-4222-8222-222222222222",
+              },
+              attempt: {
+                method: "mpesa" as const,
+                receipt_number: "MPESA-123",
+                gateway_tx_id: "ws_CO_123",
+              },
+            }),
+          reserveResendSlot: () => Effect.void,
+          releaseResendSlot: id => {
+            released.push(id)
+            return Promise.resolve()
+          },
+          sendConfirmation: () => Promise.reject(new Error("Resend down")),
+        }),
+      ),
+    )
+
+    expect(sendErr._tag).toBe("GatewayError")
+    expect(released).toEqual(["11111111-1111-4111-8111-111111111111"])
+
+    const cooldownErr = await Effect.runPromise(
+      Effect.flip(
+        resendPaymentReceiptEffect("11111111-1111-4111-8111-111111111111", {
+          resolveCaller: () =>
+            Promise.resolve({ userId: "user-1", sessionId: null }),
+          fetchOrderForReceipt: id =>
+            Effect.succeed({
+              order: {
+                id,
+                user_id: "user-1",
+                sid: null,
+                status: "processing" as const,
+                contact_email: "buyer@example.com",
+                amount_due_now: 4500,
+                settled_attempt_id: "22222222-2222-4222-8222-222222222222",
+              },
+              attempt: {
+                method: "mpesa" as const,
+                receipt_number: "MPESA-123",
+                gateway_tx_id: "ws_CO_123",
+              },
+            }),
+          reserveResendSlot: () =>
+            Effect.fail(
+              new RateLimitError({
+                message: "Please wait 42s before requesting another receipt.",
+                retryAfterSeconds: 42,
+              }),
+            ),
+        }),
+      ),
+    )
+
+    expect(cooldownErr._tag).toBe("RateLimitError")
+    if (cooldownErr._tag === "RateLimitError") {
+      expect(cooldownErr.retryAfterSeconds).toBe(42)
+    }
   })
 })
 

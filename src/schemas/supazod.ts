@@ -1683,7 +1683,7 @@ export const publicStoreConfigUpdateSchema = z.object({
 
 export const publicUnmatchedMpesaCallbacksRowSchema = z.object({
   amount: z.coerce.number().nonnegative().nullable(),
-  checkout_request_id: z.uuid(),
+  checkout_request_id: z.string(),
   created_at: z.string(),
   raw_payload: jsonSchema.nullable(),
   receipt_number: z.string().nullable(),
@@ -1692,7 +1692,7 @@ export const publicUnmatchedMpesaCallbacksRowSchema = z.object({
 
 export const publicUnmatchedMpesaCallbacksInsertSchema = z.object({
   amount: z.coerce.number().nonnegative().optional().nullable(),
-  checkout_request_id: z.uuid(),
+  checkout_request_id: z.string(),
   created_at: z.string().optional(),
   raw_payload: jsonSchema.optional().nullable(),
   receipt_number: z.string().optional().nullable(),
@@ -1701,7 +1701,7 @@ export const publicUnmatchedMpesaCallbacksInsertSchema = z.object({
 
 export const publicUnmatchedMpesaCallbacksUpdateSchema = z.object({
   amount: z.coerce.number().nonnegative().optional().nullable(),
-  checkout_request_id: z.uuid().optional(),
+  checkout_request_id: z.string().optional(),
   created_at: z.string().optional(),
   raw_payload: jsonSchema.optional().nullable(),
   receipt_number: z.string().optional().nullable(),
@@ -2556,12 +2556,18 @@ export const publicPostAuthLandingReturnsSchema = z.string();
 
 export const publicRecordUnmatchedMpesaCallbackArgsSchema = z.object({
   p_amount: z.coerce.number().nonnegative().optional(),
-  p_checkout_request_id: z.uuid(),
+  p_checkout_request_id: z.string(),
   p_raw_payload: jsonSchema.optional(),
   p_receipt_number: z.string().optional(),
 });
 
 export const publicRecordUnmatchedMpesaCallbackReturnsSchema = z.undefined();
+
+export const publicReleaseReceiptResendArgsSchema = z.object({
+  p_order_id: z.uuid(),
+});
+
+export const publicReleaseReceiptResendReturnsSchema = z.undefined();
 
 export const publicRemoveBagItemArgsSchema = z.object({
   p_order_item_id: z.uuid(),
@@ -3154,6 +3160,12 @@ export type PublicRecordUnmatchedMpesaCallbackArgs = z.infer<
 >;
 export type PublicRecordUnmatchedMpesaCallbackReturns = z.infer<
   typeof publicRecordUnmatchedMpesaCallbackReturnsSchema
+>;
+export type PublicReleaseReceiptResendArgs = z.infer<
+  typeof publicReleaseReceiptResendArgsSchema
+>;
+export type PublicReleaseReceiptResendReturns = z.infer<
+  typeof publicReleaseReceiptResendReturnsSchema
 >;
 export type PublicRemoveBagItemArgs = z.infer<
   typeof publicRemoveBagItemArgsSchema
