@@ -97,7 +97,7 @@ export class RateLimiterService extends Context.Service<
       key: string,
       requests: number,
       window: RateLimitWindow,
-    ) => Effect.Effect<void, RateLimitError>
+    ) => Effect.Effect<void, RateLimitError | ServiceUnavailableError>
   }
 >()("RateLimiterService") {}
 

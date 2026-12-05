@@ -107,38 +107,57 @@ describe("drainPaymentOutboxEffect", () => {
   })
 
   test("schedules exponential backoff retry on transient failure and marks failed at max attempts", async () => {
+    const originalNow = Date.now
+    const fixedNow = Date.parse("2026-12-05T00:00:00.000Z")
+    Date.now = () => fixedNow
+
     const retries: Array<{
       id: string
       status: "pending" | "failed"
+      nextAttemptAt: string
       lastError: string
     }> = []
 
-    const res = await Effect.runPromise(
-      drainPaymentOutboxEffect(10, {
-        claimOutbox: () =>
-          Promise.resolve([
-            makeOutboxRow({ id: "row-retry", attempts: 2 }),
-            makeOutboxRow({ id: "row-dead", attempts: 5 }),
-          ]),
-        fetchOrder: id =>
-          Promise.resolve({
-            id,
-            user_id: null,
-            contact_email: "buyer@example.com",
-            amount_due_now: 4500,
-          }),
-        sendConfirmation: () => Promise.reject(new Error("Resend timeout")),
-        markRetryOrFailed: (id, status, _nextAttemptAt, lastError) => {
-          retries.push({ id, status, lastError })
-          return Promise.resolve()
-        },
-      }),
-    )
+    try {
+      const res = await Effect.runPromise(
+        drainPaymentOutboxEffect(10, {
+          claimOutbox: () =>
+            Promise.resolve([
+              makeOutboxRow({ id: "row-retry", attempts: 2 }),
+              makeOutboxRow({ id: "row-dead", attempts: 5 }),
+            ]),
+          fetchOrder: id =>
+            Promise.resolve({
+              id,
+              user_id: null,
+              contact_email: "buyer@example.com",
+              amount_due_now: 4500,
+            }),
+          sendConfirmation: () => Promise.reject(new Error("Resend timeout")),
+          markRetryOrFailed: (id, status, nextAttemptAt, lastError) => {
+            retries.push({ id, status, nextAttemptAt, lastError })
+            return Promise.resolve()
+          },
+        }),
+      )
 
-    expect(res).toEqual({ claimed: 2, sent: 0, failed: 2 })
-    expect(retries).toEqual([
-      { id: "row-retry", status: "pending", lastError: "Resend timeout" },
-      { id: "row-dead", status: "failed", lastError: "Resend timeout" },
-    ])
+      expect(res).toEqual({ claimed: 2, sent: 0, failed: 2 })
+      expect(retries).toEqual([
+        {
+          id: "row-retry",
+          status: "pending",
+          nextAttemptAt: new Date(fixedNow + 60_000).toISOString(),
+          lastError: "Resend timeout",
+        },
+        {
+          id: "row-dead",
+          status: "failed",
+          nextAttemptAt: new Date(fixedNow + 480_000).toISOString(),
+          lastError: "Resend timeout",
+        },
+      ])
+    } finally {
+      Date.now = originalNow
+    }
   })
 })

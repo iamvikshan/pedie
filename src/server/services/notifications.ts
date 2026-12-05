@@ -54,15 +54,22 @@ function fetchOrderForReceipt(orderId: string) {
 
       if (error || !order) return null
 
-      const attempt = order.settled_attempt_id
-        ? (
-            await admin
-              .from("payment_attempts")
-              .select("method, receipt_number, gateway_tx_id")
-              .eq("id", order.settled_attempt_id)
-              .maybeSingle()
-          ).data
-        : null
+      let attempt: {
+        method: "mpesa" | "paypal"
+        receipt_number: string | null
+        gateway_tx_id: string | null
+      } | null = null
+      if (order.settled_attempt_id) {
+        const attemptRes = await admin
+          .from("payment_attempts")
+          .select("method, receipt_number, gateway_tx_id")
+          .eq("id", order.settled_attempt_id)
+          .maybeSingle()
+        if (attemptRes.error) {
+          throw attemptRes.error
+        }
+        attempt = attemptRes.data
+      }
 
       return { order, attempt }
     },
