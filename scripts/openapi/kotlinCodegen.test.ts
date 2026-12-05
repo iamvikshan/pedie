@@ -45,6 +45,12 @@ describe("generateKotlinArtifacts", () => {
     expect(method("postRevalidate")).toContain(
       'header("x-revalidation-secret", revalidationSecret)',
     )
+    expect(first.clientSource).toContain(
+      "suspend fun postOpsOutboxDrain(body: PostOpsOutboxDrainRequest? = null, outboxSecret: String? = null, outboxBearer: String? = null)",
+    )
+    expect(first.clientSource).toContain(
+      "suspend fun postOrdersClaim(origin: String, sessionCookie: String)",
+    )
     const outbox = method("postOpsOutboxDrain")
     expect(outbox).toContain(
       "require(outboxSecret != null || outboxBearer != null)",
