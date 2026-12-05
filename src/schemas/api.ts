@@ -54,12 +54,27 @@ export const healthResponseSchema = z.object({
 })
 
 export const newsletterRequestSchema = z.object({
-  email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(254)
+    .pipe(z.email())
+    .openapi({ format: "email" }),
 })
 
 export const newsletterResponseSchema = z.object({
   success: z.boolean(),
 })
+
+export const cookieMutationOriginParameter = {
+  in: "header",
+  name: "Origin",
+  required: false,
+  schema: { type: "string" },
+  description:
+    "Send an allowed Origin with session cookies. Without an Origin header, Sec-Fetch-Site or Referer evidence is accepted instead.",
+} as const
 
 export const revalidateRequestSchema = z
   .object({
@@ -70,6 +85,7 @@ export const revalidateRequestSchema = z
   .refine(data => Boolean(data.path ?? data.tag), {
     message: "Provide path or tag",
   })
+  .openapi({ anyOf: [{ required: ["path"] }, { required: ["tag"] }] })
 
 export const revalidateResponseSchema = z.object({
   revalidated: z.boolean(),

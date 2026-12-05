@@ -63,7 +63,7 @@ following decisions:
 ## Quick-Reference Development Commands
 
 - Run code formatter: `bun run f` (runs oxfmt)
-- Lint and type check: `bun run check`
+- Lint and type check: `bun run gates`
 - Run local unit and integration tests: `bun test`
 - Build verification: `bun run build`
 - Sync local database types and schemas: `bun db types`

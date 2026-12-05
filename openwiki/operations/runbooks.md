@@ -145,10 +145,10 @@ bun run f
 Validate typing definitions:
 
 ```bash
-bun run check
+bun run gates
 ```
 
-This runs `oxlint` constraints and executes type diagnostics.
+This runs `oxlint` constraints, `bun check` type diagnostics, and `bun guards`.
 
 ### 3. Unit and Integration Tests
 

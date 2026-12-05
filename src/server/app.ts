@@ -94,7 +94,34 @@ export function createApp() {
     .route("/", createPaymentRoutes())
     .route("/", createWebhookRoutes())
 
-  routes.doc("/openapi.json", {
+  routes.openAPIRegistry.registerComponent(
+    "securitySchemes",
+    "revalidationSecret",
+    {
+      type: "apiKey",
+      in: "header",
+      name: "x-revalidation-secret",
+    },
+  )
+  routes.openAPIRegistry.registerComponent("securitySchemes", "outboxSecret", {
+    type: "apiKey",
+    in: "header",
+    name: "x-outbox-secret",
+  })
+  routes.openAPIRegistry.registerComponent("securitySchemes", "outboxBearer", {
+    type: "http",
+    scheme: "bearer",
+  })
+
+  routes.openAPIRegistry.registerComponent("securitySchemes", "sessionCookie", {
+    type: "apiKey",
+    in: "header",
+    name: "Cookie",
+    description:
+      "Full Cookie header containing the signed-in Supabase session (sb-<project-ref>-auth-token or its numbered chunks), the guest store_session cookie, or both, as required by the operation.",
+  })
+
+  routes.doc31("/openapi.json", {
     openapi: "3.1.0",
     info: {
       title: "Pedie API",
