@@ -404,9 +404,10 @@ CREATE OR REPLACE FUNCTION "public"."complete_payment_attempt"(
     AS $$
 DECLARE
     v_status public.payment_attempt_status;
+    v_gateway_tx_id text;
 BEGIN
-    SELECT pa.status
-    INTO v_status
+    SELECT pa.status, pa.gateway_tx_id
+    INTO v_status, v_gateway_tx_id
     FROM public.payment_attempts pa
     WHERE pa.id = p_attempt_id
     FOR UPDATE;
@@ -419,6 +420,11 @@ BEGIN
     IF p_gateway_tx_id IS NULL OR trim(p_gateway_tx_id) = '' THEN
         RAISE LOG 'complete_payment_attempt failed: attempt=%, reason=empty_gateway_tx_id', p_attempt_id;
         RAISE EXCEPTION 'Gateway transaction ID is required' USING ERRCODE = '22023';
+    END IF;
+
+    IF v_status = 'succeeded'::public.payment_attempt_status THEN
+        RAISE LOG 'complete_payment_attempt noop: attempt=%, status=%, stored_gateway_tx_id=%, incoming_gateway_tx_id=%', p_attempt_id, v_status, v_gateway_tx_id, p_gateway_tx_id;
+        RETURN;
     END IF;
 
     IF v_status = 'superseded' THEN
@@ -619,19 +625,22 @@ BEGIN
 END;
 $$;
 
--- Outbox claim helper for worker drain
+-- Outbox claim helper: due pending rows plus processing rows whose lease
+-- expired, so a crash after claim cannot strand a job.
 CREATE OR REPLACE FUNCTION "public"."claim_payment_outbox"(
     "p_limit" integer DEFAULT 10
 ) RETURNS SETOF "public"."payment_outbox"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
+DECLARE
+    v_lease CONSTANT interval := interval '5 minutes';
 BEGIN
     RETURN QUERY
     WITH due AS (
         SELECT po.id
         FROM public.payment_outbox po
-        WHERE po.status IN ('pending','processing')
+        WHERE po.status IN ('pending'::public.outbox_status, 'processing'::public.outbox_status)
           AND po.next_attempt_at <= now()
         ORDER BY po.created_at ASC
         LIMIT GREATEST(1, LEAST(p_limit, 100))
@@ -640,7 +649,7 @@ BEGIN
     UPDATE public.payment_outbox po
     SET status = 'processing'::public.outbox_status,
         attempts = po.attempts + 1,
-        next_attempt_at = now() + interval '5 minutes'
+        next_attempt_at = now() + v_lease
     FROM due
     WHERE po.id = due.id
     RETURNING po.*;
