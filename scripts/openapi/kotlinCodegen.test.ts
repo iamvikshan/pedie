@@ -87,6 +87,13 @@ describe("generateKotlinArtifacts", () => {
     expect(method("getPaymentsMpesaStatus")).toContain(
       'header("Cookie", sessionCookie)',
     )
+    for (const name of [
+      "postPaymentsMpesaStkpush",
+      "postPaymentsPaypalCreate",
+      "postPaymentsPaypalCapture",
+    ]) {
+      expect(method(name)).toContain('header("Cookie", sessionCookie)')
+    }
     expect(first.clientSource).toContain(
       "getPaymentsMpesaStatus(checkoutRequestId: String, sessionCookie: String)",
     )

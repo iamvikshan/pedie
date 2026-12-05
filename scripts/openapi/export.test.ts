@@ -78,6 +78,14 @@ describe("generateOpenApiJson", () => {
     expect(mpesaStatus?.parameters).toMatchObject([
       { in: "query", name: "checkoutRequestId", required: true },
     ])
+    for (const path of [
+      "/api/payments/mpesa/stkpush",
+      "/api/payments/paypal/create",
+      "/api/payments/paypal/capture",
+    ] as const) {
+      const op = parsed.paths?.[path]?.post
+      expect(op?.security).toEqual([{ sessionCookie: [] }])
+    }
   })
 
   test("exports the newsletter format, claim session and PayPal signature headers", async () => {

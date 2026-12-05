@@ -628,7 +628,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Send an allowed Origin with session cookies unless the request already supplies accepted Sec-Fetch-Site or Referer evidence.",
+            "description": "Send an allowed Origin with session cookies. Without an Origin header, Sec-Fetch-Site or Referer evidence is accepted instead.",
             "in": "header",
             "name": "Origin",
             "required": false,
@@ -827,7 +827,7 @@
       "delete": {
         "parameters": [
           {
-            "description": "Send an allowed Origin with session cookies unless the request already supplies accepted Sec-Fetch-Site or Referer evidence.",
+            "description": "Send an allowed Origin with session cookies. Without an Origin header, Sec-Fetch-Site or Referer evidence is accepted instead.",
             "in": "header",
             "name": "Origin",
             "required": false,
@@ -1013,7 +1013,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Send an allowed Origin with session cookies unless the request already supplies accepted Sec-Fetch-Site or Referer evidence.",
+            "description": "Send an allowed Origin with session cookies. Without an Origin header, Sec-Fetch-Site or Referer evidence is accepted instead.",
             "in": "header",
             "name": "Origin",
             "required": false,
@@ -1199,7 +1199,7 @@
       "patch": {
         "parameters": [
           {
-            "description": "Send an allowed Origin with session cookies unless the request already supplies accepted Sec-Fetch-Site or Referer evidence.",
+            "description": "Send an allowed Origin with session cookies. Without an Origin header, Sec-Fetch-Site or Referer evidence is accepted instead.",
             "in": "header",
             "name": "Origin",
             "required": false,
@@ -1406,7 +1406,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Send an allowed Origin with session cookies unless the request already supplies accepted Sec-Fetch-Site or Referer evidence.",
+            "description": "Send an allowed Origin with session cookies. Without an Origin header, Sec-Fetch-Site or Referer evidence is accepted instead.",
             "in": "header",
             "name": "Origin",
             "required": false,
@@ -1608,7 +1608,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Send an allowed Origin with session cookies unless the request already supplies accepted Sec-Fetch-Site or Referer evidence.",
+            "description": "Send an allowed Origin with session cookies. Without an Origin header, Sec-Fetch-Site or Referer evidence is accepted instead.",
             "in": "header",
             "name": "Origin",
             "required": false,
@@ -1794,7 +1794,7 @@
       "patch": {
         "parameters": [
           {
-            "description": "Send an allowed Origin with session cookies unless the request already supplies accepted Sec-Fetch-Site or Referer evidence.",
+            "description": "Send an allowed Origin with session cookies. Without an Origin header, Sec-Fetch-Site or Referer evidence is accepted instead.",
             "in": "header",
             "name": "Origin",
             "required": false,
@@ -2034,7 +2034,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Send an allowed Origin with session cookies unless the request already supplies accepted Sec-Fetch-Site or Referer evidence.",
+            "description": "Send an allowed Origin with session cookies. Without an Origin header, Sec-Fetch-Site or Referer evidence is accepted instead.",
             "in": "header",
             "name": "Origin",
             "required": false,
@@ -2422,7 +2422,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Send an allowed Origin with session cookies unless the request already supplies accepted Sec-Fetch-Site or Referer evidence.",
+            "description": "Send an allowed Origin with session cookies. Without an Origin header, Sec-Fetch-Site or Referer evidence is accepted instead.",
             "in": "header",
             "name": "Origin",
             "required": false,
@@ -2628,14 +2628,19 @@
             },
             "description": "Service unavailable"
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       }
     },
     "/api/payments/paypal/capture": {
       "post": {
         "parameters": [
           {
-            "description": "Send an allowed Origin with session cookies unless the request already supplies accepted Sec-Fetch-Site or Referer evidence.",
+            "description": "Send an allowed Origin with session cookies. Without an Origin header, Sec-Fetch-Site or Referer evidence is accepted instead.",
             "in": "header",
             "name": "Origin",
             "required": false,
@@ -2832,14 +2837,19 @@
             },
             "description": "Service unavailable"
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       }
     },
     "/api/payments/paypal/create": {
       "post": {
         "parameters": [
           {
-            "description": "Send an allowed Origin with session cookies unless the request already supplies accepted Sec-Fetch-Site or Referer evidence.",
+            "description": "Send an allowed Origin with session cookies. Without an Origin header, Sec-Fetch-Site or Referer evidence is accepted instead.",
             "in": "header",
             "name": "Origin",
             "required": false,
@@ -3032,7 +3042,12 @@
             },
             "description": "Service unavailable"
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       }
     },
     "/api/revalidate": {

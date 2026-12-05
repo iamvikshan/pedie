@@ -25,6 +25,7 @@ import {
 const paypalCreateRoute = createRoute({
   method: "post",
   path: "/payments/paypal/create",
+  security: [{ sessionCookie: [] }],
   parameters: [cookieMutationOriginParameter],
   request: {
     body: {
@@ -44,6 +45,7 @@ const paypalCreateRoute = createRoute({
 const paypalCaptureRoute = createRoute({
   method: "post",
   path: "/payments/paypal/capture",
+  security: [{ sessionCookie: [] }],
   parameters: [cookieMutationOriginParameter],
   request: {
     body: {
@@ -63,6 +65,7 @@ const paypalCaptureRoute = createRoute({
 const mpesaStkPushRoute = createRoute({
   method: "post",
   path: "/payments/mpesa/stkpush",
+  security: [{ sessionCookie: [] }],
   parameters: [cookieMutationOriginParameter],
   request: {
     body: {
