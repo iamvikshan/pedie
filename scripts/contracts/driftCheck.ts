@@ -48,8 +48,12 @@ function main() {
     runChecked(step)
   }
 
+  const checkedPaths = withDbTypes
+    ? [...TRACKED_CONTRACT_PATHS]
+    : TRACKED_CONTRACT_PATHS.filter(p => p !== "types/supabase.ts")
+
   const diff = Bun.spawnSync(
-    ["git", "diff", "--exit-code", "--", ...TRACKED_CONTRACT_PATHS],
+    ["git", "diff", "--exit-code", "--", ...checkedPaths],
     {
       stdout: "inherit",
       stderr: "inherit",
@@ -64,7 +68,9 @@ function main() {
   }
 
   console.info(
-    `Contract drift check passed (${TRACKED_CONTRACT_PATHS.length} tracked artifacts up to date).`,
+    withDbTypes
+      ? `Contract drift check passed (${checkedPaths.length} regenerated artifacts up to date).`
+      : `Contract drift check passed (${checkedPaths.length} regenerated artifacts up to date; types/supabase.ts skipped without --with-db-types).`,
   )
 }
 

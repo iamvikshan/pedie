@@ -169,7 +169,9 @@ generate_types() (
     else
         echo -e "${COLOR_INFO}Fetching types from local database container stack...${COLOR_RESET}"
         # Match the committed PostgREST 14.5 snapshot, including view nullability.
-        docker run --rm --network supabase_network_pedie \
+        local PROJECT_ID
+        PROJECT_ID=$(sed -nE 's/^project_id = "(.*)"/\1/p' supabase/config.toml)
+        docker run --rm --network "supabase_network_${PROJECT_ID}" \
             -e PG_META_DB_URL=postgresql://postgres:postgres@db:5432/postgres \
             -e PG_META_GENERATE_TYPES=typescript \
             -e PG_META_GENERATE_TYPES_INCLUDED_SCHEMAS=public \

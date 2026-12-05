@@ -22,7 +22,7 @@ export const VIEWS_SQL = `
   SELECT c.relname AS view_name, c.reloptions
   FROM pg_class c
   JOIN pg_namespace n ON n.oid = c.relnamespace
-  WHERE n.nspname = 'public' AND c.relkind = 'v'
+  WHERE n.nspname = 'public' AND c.relkind IN ('v', 'm')
   ORDER BY c.relname;
 `.trim()
 
