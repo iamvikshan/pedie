@@ -218,7 +218,17 @@ SELECT ok(
   'settlement queues a pending payment receipt for order1'
 );
 
--- 9. claim_payment_outbox claims pending rows and advances attempts
+-- 9. Defer unrelated backlog inside this rolled-back transaction so claim_payment_outbox(10) deterministically reaches fixture rows
+UPDATE public.payment_outbox
+SET next_attempt_at = now() + interval '1 day'
+WHERE order_id NOT IN (
+  SELECT order1_id FROM _pgtap_ctx
+  UNION ALL
+  SELECT order2_id FROM _pgtap_ctx
+)
+  AND status IN ('pending', 'processing');
+
+-- claim_payment_outbox claims pending rows and advances attempts
 SELECT ok(
   (
     SELECT count(*) >= 1
