@@ -1,6 +1,12 @@
 BEGIN;
 
-SELECT plan(14);
+SELECT plan(15);
+
+-- product_variants.color defaults to 'N/A', but the dictionary is populated by
+-- the production seed dump, not by the migrations.
+INSERT INTO public.color_dictionary (name, hex_code, family)
+VALUES ('N/A', '#000000', 'unknown')
+ON CONFLICT (name) DO NOTHING;
 
 -- Fixture setup inside rolled-back transaction
 WITH brand AS (
@@ -238,9 +244,9 @@ SELECT lives_ok(
   DO $$
   DECLARE v_token timestamptz;
   BEGIN
-    SELECT last_receipt_sent_at INTO v_token
-    FROM public.orders
-    WHERE id = (SELECT order1_id FROM _pgtap_ctx);
+    SELECT last_attempt_at INTO v_token
+    FROM public.notification_log
+    WHERE dedupe_key = 'payment_confirmation:' || (SELECT order1_id FROM _pgtap_ctx)::text;
     PERFORM public.release_receipt_resend((SELECT order1_id FROM _pgtap_ctx), v_token);
   END $$;
   $sql$,

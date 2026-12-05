@@ -12,7 +12,7 @@ rm -rf tree.txt
 bunx lint-staged || exit 1
 
 # Run type-checking on the whole project
-bun types || exit 1
+bun check || exit 1
 
 if command -v tree >/dev/null 2>&1; then
   echo "generating openwiki/tree.md"
