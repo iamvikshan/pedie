@@ -17,6 +17,18 @@ import { createApp } from "./app"
 import { runEffectOrThrow } from "./effectHttp"
 
 describe("runEffectOrThrow", () => {
+  test("runs programs without an admin client when the secret is absent", async () => {
+    const secret = process.env.SUPABASE_SECRET_KEY
+    // INTENTIONAL: Absence matters: assigning undefined can create the string "undefined".
+    // oxlint-disable-next-line e18e/no-delete-property
+    delete process.env.SUPABASE_SECRET_KEY
+    try {
+      expect(await runEffectOrThrow(Effect.succeed("ok"))).toBe("ok")
+    } finally {
+      if (secret !== undefined) process.env.SUPABASE_SECRET_KEY = secret
+    }
+  })
+
   test("maps domain tagged errors to expected HTTP status codes", async () => {
     const app = createApp()
     const cases = [

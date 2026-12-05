@@ -28,6 +28,7 @@ const SID = "guest-session-123"
 type OrderWithPaymentSummary = PublicOrdersRow & {
   items: []
   payment_method: PublicPaymentAttemptsRow["method"] | null
+  settled_gateway_tx_id: string | null
   gateway_transaction_id: string | null
 }
 
@@ -49,6 +50,7 @@ function makeOrderRow(
     expires_at: null,
     gateway_amount: 35,
     gateway_currency: "USD",
+    settled_gateway_tx_id: null,
     gateway_transaction_id: null,
     id: ORDER_ID,
     items: [],
@@ -376,7 +378,8 @@ describe("getMpesaStatusEffect ownership", () => {
             makeOrderRow({
               user_id: null,
               sid: SID,
-              gateway_transaction_id: "MPESA-RCPT-1",
+              gateway_transaction_id: "other-attempt",
+              settled_gateway_tx_id: "MPESA-RCPT-1",
               status: "processing",
             }),
           ),
@@ -558,24 +561,48 @@ describe("handlePaypalWebhookEffect", () => {
     expect(settledCalls).toEqual([ORDER_ID])
   })
 
-  test("returns BadRequestError when neither orderId nor gatewayTxId can be resolved", async () => {
+  test("requests a retry for a verified capture without a matching order", async () => {
     const error = await Effect.runPromise(
       Effect.flip(
         handlePaypalWebhookEffect(
           headers,
           {
-            event_type: "CHECKOUT.ORDER.APPROVED",
-            resource: {},
+            event_type: "PAYMENT.CAPTURE.COMPLETED",
+            resource: {
+              id: "CAP-123",
+              supplementary_data: { related_ids: { order_id: "PP-123" } },
+            },
           },
           {},
           {
             verifyWebhookSignature: () => Promise.resolve(true),
+            fetchPayPalOrderReference: () => Promise.resolve(undefined),
+            getOrderByPaymentRef: () => Promise.resolve(null),
           },
         ),
       ),
     )
+    expect(error._tag).toBe("GatewayError")
+  })
 
-    expect(error._tag).toBe("BadRequestError")
+  test("acknowledges a verified approval without resolving payment references", async () => {
+    expect(
+      await Effect.runPromise(
+        handlePaypalWebhookEffect(
+          headers,
+          {
+            event_type: "CHECKOUT.ORDER.APPROVED",
+            resource: { id: "approved" },
+          },
+          {},
+          {
+            verifyWebhookSignature: () => Promise.resolve(true),
+            fetchPayPalOrderReference: () =>
+              Promise.reject(new Error("unexpected lookup")),
+          },
+        ),
+      ),
+    ).toEqual({ received: true })
   })
 })
 
@@ -619,7 +646,7 @@ describe("Effect Layer DI for payments service", () => {
     } as unknown as AdminSupabaseClient
 
     const testLayers = Layer.mergeAll(
-      Layer.succeed(SupabaseAdmin, fakeAdmin),
+      Layer.succeed(SupabaseAdmin, () => fakeAdmin),
       Layer.succeed(RateLimiterService, {
         limit: () => Effect.void,
       }),

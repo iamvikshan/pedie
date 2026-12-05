@@ -201,6 +201,39 @@ CREATE OR REPLACE VIEW "public"."vw_order_seo_jsonld" WITH ("security_invoker"='
    FROM ("public"."orders" "o"
      LEFT JOIN "public"."payment_attempts" "pa" ON (("o"."settled_attempt_id" = "pa"."id")));
 
+-- Legacy Daraja settlement replaced gateway_transaction_id with the receipt,
+-- retaining the callback lookup key in payment_metadata.checkout_request_id.
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM public.orders WHERE payment_method IS NULL
+               AND (gateway_transaction_id IS NOT NULL OR payment_metadata IS NOT NULL
+                    OR status IN ('processing','fulfilled','refunded','paid_refund_required'))) THEN
+        RAISE EXCEPTION 'Cannot migrate historical payments with unknown payment method';
+    END IF;
+END;
+$$;
+
+WITH migrated AS (
+    INSERT INTO public.payment_attempts
+        (order_id, method, status, gateway_tx_id, receipt_number, amount, currency, raw_payload, created_at)
+    SELECT o.id, o.payment_method,
+           CASE WHEN o.status IN ('processing','fulfilled','refunded','paid_refund_required')
+                THEN 'succeeded'
+                WHEN o.status = 'payment_due' THEN 'pending_gateway'
+                ELSE 'expired' END::public.payment_attempt_status,
+           COALESCE(CASE WHEN o.payment_method = 'mpesa' THEN o.payment_metadata->>'checkout_request_id' END,
+                    o.gateway_transaction_id),
+           CASE WHEN o.payment_metadata IS NOT NULL THEN o.gateway_transaction_id END,
+           CASE WHEN o.payment_method = 'mpesa' THEN o.amount_due_now ELSE COALESCE(o.gateway_amount,o.amount_due_now) END,
+           CASE WHEN o.payment_method = 'mpesa' THEN o.currency::text ELSE COALESCE(o.gateway_currency,o.currency::text) END,
+           o.payment_metadata, o.updated_at
+    FROM public.orders o
+    WHERE o.payment_method IS NOT NULL
+    RETURNING id, order_id, status
+)
+UPDATE public.orders o SET settled_attempt_id = m.id
+FROM migrated m WHERE m.order_id = o.id AND m.status = 'succeeded';
+
 -- Retire implicit payment_metadata state transition trigger and duplicated columns
 DROP TRIGGER IF EXISTS "trg_handle_order_payment_state_transition" ON "public"."orders";
 DROP FUNCTION IF EXISTS "public"."handle_order_payment_state_transition"();
@@ -263,7 +296,7 @@ BEGIN
     END IF;
 
     UPDATE public.order_items oi
-    SET unit_price = off.price, updated_at = now()
+    SET unit_price = off.sale_price, updated_at = now()
     FROM public.offers off
     WHERE oi.offer_id = off.id AND oi.order_id = p_order_id;
 
@@ -384,13 +417,18 @@ BEGIN
     END IF;
 
     IF p_gateway_tx_id IS NULL OR trim(p_gateway_tx_id) = '' THEN
-        UPDATE public.payment_attempts
-        SET status = 'failed'::public.payment_attempt_status,
-            updated_at = now()
-        WHERE id = p_attempt_id;
-
         RAISE LOG 'complete_payment_attempt failed: attempt=%, reason=empty_gateway_tx_id', p_attempt_id;
         RAISE EXCEPTION 'Gateway transaction ID is required' USING ERRCODE = '22023';
+    END IF;
+
+    IF v_status = 'superseded' THEN
+        UPDATE public.payment_attempts SET gateway_tx_id = p_gateway_tx_id
+        WHERE id = p_attempt_id AND (gateway_tx_id IS NULL OR gateway_tx_id = p_gateway_tx_id);
+        IF NOT FOUND THEN
+            RAISE LOG 'complete_payment_attempt rejected: attempt=%, reason=conflicting_reference', p_attempt_id;
+            RAISE EXCEPTION 'Conflicting gateway reference';
+        END IF;
+        RETURN;
     END IF;
 
     IF v_status NOT IN ('initiated'::public.payment_attempt_status, 'pending_gateway'::public.payment_attempt_status) THEN
@@ -448,39 +486,35 @@ BEGIN
         RAISE EXCEPTION 'Gateway transaction ID is required' USING ERRCODE = '22023';
     END IF;
 
-    SELECT *
-    INTO v_attempt
-    FROM public.payment_attempts pa
-    WHERE pa.gateway_tx_id = p_gateway_tx_id
-    FOR UPDATE;
+    SELECT pa.order_id INTO v_order.id FROM public.payment_attempts pa
+    WHERE pa.gateway_tx_id = p_gateway_tx_id;
 
-    IF NOT FOUND AND p_order_id IS NOT NULL THEN
-        SELECT *
-        INTO v_attempt
-        FROM public.payment_attempts pa
-        WHERE pa.order_id = p_order_id
-          AND pa.method = p_method
-          AND pa.status IN ('initiated'::public.payment_attempt_status, 'pending_gateway'::public.payment_attempt_status)
-        ORDER BY pa.created_at DESC
-        LIMIT 1
-        FOR UPDATE;
+    SELECT o.* INTO v_order FROM public.orders o
+    WHERE o.id = COALESCE(v_order.id, p_order_id) FOR UPDATE;
+    IF NOT FOUND OR (p_order_id IS NOT NULL AND p_order_id <> v_order.id) THEN
+        RAISE LOG 'settle_payment_attempt rejected: order=%, reason=order_mismatch_or_missing', p_order_id;
+        RAISE EXCEPTION 'Payment order mismatch or missing' USING ERRCODE = 'P0002';
     END IF;
 
-    IF NOT FOUND THEN
-        IF p_order_id IS NULL THEN
-            RAISE LOG 'settle_payment_attempt failed: gateway_tx_id=%, reason=attempt_not_found', p_gateway_tx_id;
-            RAISE EXCEPTION 'Payment attempt not found for %', p_gateway_tx_id USING ERRCODE = 'P0002';
+    SELECT pa.* INTO v_attempt FROM public.payment_attempts pa
+    WHERE pa.gateway_tx_id = p_gateway_tx_id AND pa.order_id = v_order.id FOR UPDATE;
+    IF FOUND THEN
+        IF v_attempt.method <> p_method THEN
+            RAISE LOG 'settle_payment_attempt rejected: attempt=%, reason=method_mismatch', v_attempt.id;
+            RAISE EXCEPTION 'Payment method mismatch';
         END IF;
-
-        SELECT *
-        INTO v_order
-        FROM public.orders o
-        WHERE o.id = p_order_id
-        FOR UPDATE;
-
-        IF NOT FOUND THEN
-            RAISE LOG 'settle_payment_attempt failed: order=%, gateway_tx_id=%, reason=order_not_found', p_order_id, p_gateway_tx_id;
-            RAISE EXCEPTION 'Order % not found', p_order_id USING ERRCODE = 'P0002';
+    ELSE
+        -- Only a completed provider response binding both identifiers can
+        -- introduce a new ledger entry. Never guess which open attempt it was.
+        IF NOT COALESCE(p_method = 'paypal' AND (
+            (p_raw_payload->>'status' = 'COMPLETED' AND p_raw_payload->>'id' = p_gateway_tx_id
+             AND p_raw_payload #>> '{purchase_units,0,reference_id}' = v_order.id::text)
+            OR (p_raw_payload->>'event_type' = 'PAYMENT.CAPTURE.COMPLETED'
+                AND p_raw_payload #>> '{resource,supplementary_data,related_ids,order_id}' = p_gateway_tx_id
+                AND COALESCE(p_raw_payload #>> '{resource,custom_id}',p_raw_payload #>> '{resource,purchase_units,0,reference_id}') = v_order.id::text)
+        ), false) THEN
+            RAISE LOG 'settle_payment_attempt rejected: order=%, reason=unresolved_attempt', p_order_id;
+            RAISE EXCEPTION 'Unresolved payment attempt' USING ERRCODE = 'P0002';
         END IF;
 
         INSERT INTO public.payment_attempts (
@@ -495,7 +529,7 @@ BEGIN
         ) VALUES (
             v_order.id,
             p_method,
-            'pending_gateway'::public.payment_attempt_status,
+            'succeeded'::public.payment_attempt_status,
             p_gateway_tx_id,
             p_receipt_number,
             COALESCE(v_order.gateway_amount, v_order.amount_due_now),
@@ -503,21 +537,14 @@ BEGIN
             p_raw_payload
         )
         RETURNING * INTO v_attempt;
-    ELSE
-        SELECT *
-        INTO v_order
-        FROM public.orders o
-        WHERE o.id = v_attempt.order_id
-        FOR UPDATE;
     END IF;
 
-    IF v_attempt.status = 'succeeded'::public.payment_attempt_status
-       OR v_order.status IN ('processing'::public.order_status, 'fulfilled'::public.order_status) THEN
+    IF v_attempt.status = 'succeeded' AND v_order.settled_attempt_id = v_attempt.id THEN
         RETURN QUERY SELECT v_order.id, v_attempt.id, 'already_settled'::text, v_order.status;
         RETURN;
     END IF;
 
-    IF v_order.status = 'payment_due'::public.order_status THEN
+    IF v_order.status = 'payment_due'::public.order_status AND v_order.settled_attempt_id IS NULL THEN
         UPDATE public.payment_attempts
         SET status = 'succeeded'::public.payment_attempt_status,
             gateway_tx_id = COALESCE(gateway_tx_id, p_gateway_tx_id),
@@ -566,7 +593,8 @@ BEGIN
     SET status = 'paid_refund_required'::public.order_status,
         settled_attempt_id = COALESCE(v_order.settled_attempt_id, v_attempt.id),
         updated_at = now()
-    WHERE id = v_order.id;
+    WHERE id = v_order.id AND v_order.settled_attempt_id IS NULL
+      AND v_order.status NOT IN ('processing','fulfilled','refunded');
 
     INSERT INTO public.payment_outbox (
         order_id,
@@ -586,7 +614,8 @@ BEGIN
     )
     ON CONFLICT (attempt_id, event_type) WHERE (attempt_id IS NOT NULL) DO NOTHING;
 
-    RETURN QUERY SELECT v_order.id, v_attempt.id, 'quarantined_refund_required'::text, 'paid_refund_required'::public.order_status;
+    RETURN QUERY SELECT v_order.id, v_attempt.id, 'quarantined_refund_required'::text, o.status
+        FROM public.orders o WHERE o.id = v_order.id;
 END;
 $$;
 
@@ -602,7 +631,7 @@ BEGIN
     WITH due AS (
         SELECT po.id
         FROM public.payment_outbox po
-        WHERE po.status = 'pending'::public.outbox_status
+        WHERE po.status IN ('pending','processing')
           AND po.next_attempt_at <= now()
         ORDER BY po.created_at ASC
         LIMIT GREATEST(1, LEAST(p_limit, 100))
@@ -610,7 +639,8 @@ BEGIN
     )
     UPDATE public.payment_outbox po
     SET status = 'processing'::public.outbox_status,
-        attempts = po.attempts + 1
+        attempts = po.attempts + 1,
+        next_attempt_at = now() + interval '5 minutes'
     FROM due
     WHERE po.id = due.id
     RETURNING po.*;

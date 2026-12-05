@@ -84,7 +84,7 @@ export type AdminSupabaseClient = ReturnType<typeof createAdminClient>
 
 export class SupabaseAdmin extends Context.Service<
   SupabaseAdmin,
-  AdminSupabaseClient
+  () => AdminSupabaseClient
 >()("SupabaseAdmin") {}
 
 export type RateLimitWindow = `${number} s` | `${number} m` | `${number} h`

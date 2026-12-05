@@ -30,12 +30,13 @@ export type DrainOutboxDeps = {
   claimOutbox?: (limit: number) => Promise<PublicPaymentOutboxRow[]>
   fetchOrder?: (orderId: string) => Promise<OutboxOrderSummary | null>
   sendConfirmation?: typeof sendOrderPaymentConfirmation
-  markSent?: (id: string) => Promise<void>
+  markSent?: (id: string, claim: number) => Promise<void>
   markRetryOrFailed?: (
     id: string,
     status: "pending" | "failed",
     nextAttemptAt: string,
     lastError: string,
+    claim: number,
   ) => Promise<void>
 }
 
@@ -220,7 +221,7 @@ async function fetchOutboxOrder(
   return data
 }
 
-async function markOutboxSent(id: string): Promise<void> {
+async function markOutboxSent(id: string, claim: number): Promise<void> {
   const { error } = await createAdminClient()
     .from("payment_outbox")
     .update({
@@ -229,6 +230,8 @@ async function markOutboxSent(id: string): Promise<void> {
       last_error: null,
     })
     .eq("id", id)
+    .eq("status", "processing")
+    .eq("attempts", claim)
   if (error) throw error
 }
 
@@ -237,6 +240,7 @@ async function markOutboxRetryOrFailed(
   status: "pending" | "failed",
   nextAttemptAt: string,
   lastError: string,
+  claim: number,
 ): Promise<void> {
   const { error } = await createAdminClient()
     .from("payment_outbox")
@@ -246,6 +250,8 @@ async function markOutboxRetryOrFailed(
       last_error: lastError,
     })
     .eq("id", id)
+    .eq("status", "processing")
+    .eq("attempts", claim)
   if (error) throw error
 }
 
@@ -281,7 +287,7 @@ async function processOutboxRow(
       }
       const { method, receiptNumber } = readReceiptPayload(row.payload)
       await deps.sendConfirmation(order, { method, receiptNumber })
-      await deps.markSent(row.id)
+      await deps.markSent(row.id, row.attempts)
       return true
     }
 
@@ -292,7 +298,7 @@ async function processOutboxRow(
         attemptId: row.attempt_id,
         payload: row.payload,
       })
-      await deps.markSent(row.id)
+      await deps.markSent(row.id, row.attempts)
       return true
     }
 
@@ -307,7 +313,13 @@ async function processOutboxRow(
     const nextAttemptAt = new Date(
       Date.now() + backoffSeconds * 1000,
     ).toISOString()
-    await deps.markRetryOrFailed(row.id, status, nextAttemptAt, message)
+    await deps.markRetryOrFailed(
+      row.id,
+      status,
+      nextAttemptAt,
+      message,
+      row.attempts,
+    )
     console.error("[OUTBOX] Failed to process payment_outbox job", {
       outboxId: row.id,
       orderId: row.order_id,

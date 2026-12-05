@@ -929,7 +929,7 @@ export const publicPaymentAttemptsRowSchema = z.object({
   amount: z.coerce.number().nonnegative(),
   created_at: z.string(),
   currency: z.string(),
-  gateway_tx_id: z.uuid().nullable(),
+  gateway_tx_id: z.string().nullable(),
   id: z.uuid(),
   method: publicPaymentMethodSchema,
   order_id: z.uuid(),
@@ -943,7 +943,7 @@ export const publicPaymentAttemptsInsertSchema = z.object({
   amount: z.coerce.number().nonnegative(),
   created_at: z.string().optional(),
   currency: z.string(),
-  gateway_tx_id: z.uuid().optional().nullable(),
+  gateway_tx_id: z.string().optional().nullable(),
   id: z.uuid().optional(),
   method: publicPaymentMethodSchema,
   order_id: z.uuid(),
@@ -957,7 +957,7 @@ export const publicPaymentAttemptsUpdateSchema = z.object({
   amount: z.coerce.number().nonnegative().optional(),
   created_at: z.string().optional(),
   currency: z.string().optional(),
-  gateway_tx_id: z.uuid().optional().nullable(),
+  gateway_tx_id: z.string().optional().nullable(),
   id: z.uuid().optional(),
   method: publicPaymentMethodSchema.optional(),
   order_id: z.uuid().optional(),
@@ -1855,7 +1855,7 @@ export const publicVwOrderReceiptsRowSchema = z.object({
   customer_phone: z.string().nullable(),
   discount_code: z.string().nullable(),
   discount_value: z.coerce.number().nonnegative().nullable(),
-  gateway_tx_id: z.uuid().nullable(),
+  gateway_tx_id: z.string().nullable(),
   id: z.uuid().nullable(),
   order_number: z.string().nullable(),
   payment_method: publicPaymentMethodSchema.nullable(),
@@ -2246,7 +2246,7 @@ export const publicCollectionProductIdsReturnsSchema = z.array(z.uuid());
 
 export const publicCompletePaymentAttemptArgsSchema = z.object({
   p_attempt_id: z.uuid(),
-  p_gateway_tx_id: z.uuid(),
+  p_gateway_tx_id: z.string(),
 });
 
 export const publicCompletePaymentAttemptReturnsSchema = z.undefined();
@@ -2543,7 +2543,7 @@ export const publicSetOrderStatusArgsSchema = z.object({
 export const publicSetOrderStatusReturnsSchema = z.undefined();
 
 export const publicSettlePaymentAttemptArgsSchema = z.object({
-  p_gateway_tx_id: z.uuid(),
+  p_gateway_tx_id: z.string(),
   p_method: publicPaymentMethodSchema,
   p_order_id: z.uuid().optional(),
   p_raw_payload: jsonSchema.optional(),

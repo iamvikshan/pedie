@@ -192,19 +192,6 @@ function checkCaptureAmount(
   return null
 }
 
-function checkPreCaptureState(order: OrderCaptureInfo): CaptureOutcome | null {
-  if (order.status === "payment_due") return null
-  if (order.status !== "processing") {
-    console.error("[SECURITY] Capture attempt on non-capturable order", {
-      orderId: order.id,
-      status: order.status,
-    })
-  }
-  return order.status === "processing"
-    ? { ok: true, captureId: undefined, status: "COMPLETED" }
-    : { ok: false, error: "order_not_capturable" }
-}
-
 async function processCapture(
   order: OrderCaptureInfo,
   result: {
@@ -223,9 +210,6 @@ async function processCapture(
     return { ok: false, error: "payment_not_completed" }
   }
 
-  const preCaptureCheck = checkPreCaptureState(order)
-  if (preCaptureCheck) return preCaptureCheck
-
   const { captureId, captureValue } = extractCaptureDetails(result)
   const expectedUsd = order.gateway_amount ?? 0
   const amountCheck = checkCaptureAmount(expectedUsd, captureValue, order.id)
@@ -233,7 +217,7 @@ async function processCapture(
 
   const supabase = createAdminClient()
 
-  const updateError = await Effect.runPromise(
+  const settlement = await Effect.runPromise(
     rpcEffect(
       () =>
         unwrapRpc(
@@ -247,27 +231,36 @@ async function processCapture(
         ),
       "settle_payment_attempt",
     ).pipe(
-      Effect.as(null as { code: string; message: string } | null),
+      Effect.map(rows => rows[0]),
       Effect.catchTag("SupabaseRPCError", e =>
         Effect.succeed({ code: e.code, message: e.message }),
       ),
     ),
   )
 
-  if (updateError) {
+  if (!settlement || !("outcome" in settlement)) {
     console.error("PayPal capture state persistence failed", {
-      error: { code: updateError.code, message: updateError.message },
+      error: settlement,
       context: { function: "processCapture", orderId: order.id },
     })
     return { ok: false, error: "capture_persistence_failed" }
   }
 
+  if (
+    settlement.outcome === "quarantined_refund_required" ||
+    settlement.order_status === "paid_refund_required"
+  )
+    return { ok: false, error: "refund_required" }
+  if (!["settled", "already_settled"].includes(settlement.outcome))
+    return { ok: false, error: "capture_persistence_failed" }
   return { ok: true, captureId, status: result.status }
 }
 
 function getAdminClientEffect(): Effect.Effect<AdminSupabaseClient> {
   return Effect.serviceOption(SupabaseAdmin).pipe(
-    Effect.map(opt => (opt._tag === "Some" ? opt.value : createAdminClient())),
+    Effect.map(opt =>
+      opt._tag === "Some" ? opt.value() : createAdminClient(),
+    ),
   )
 }
 
@@ -583,13 +576,13 @@ export function createPayPalCheckoutEffect(
         }),
     }).pipe(Effect.tapError(() => failAttemptSilently(deps, attemptId)))
 
-    const approvalUrl = getApprovalUrl(paypalOrder)
-    if (!approvalUrl) {
+    const approvalUrl = paypalOrder.id ? getApprovalUrl(paypalOrder) : null
+    if (!approvalUrl || !paypalOrder.id.trim()) {
       yield* failAttemptSilently(deps, attemptId)
       return yield* Effect.fail(
         new GatewayError({
           gateway: "paypal",
-          message: "Failed to get PayPal approval URL",
+          message: "Missing PayPal order ID or approval URL",
         }),
       )
     }
@@ -638,6 +631,8 @@ export async function capturePayPalRedirectUrl(
     const result = await capturePayPalPayment(token)
     const outcome = await processCapture(order, result, token)
     if (!outcome.ok) {
+      if (outcome.error === "refund_required")
+        return new URL("/checkout/refund-required", requestUrl).toString()
       return new URL(`/checkout?error=${outcome.error}`, requestUrl).toString()
     }
     return new URL(
@@ -912,7 +907,7 @@ export function getMpesaStatusEffect(
     })
 
     const receiptNumber =
-      order.status === "processing" ? order.gateway_transaction_id : null
+      order.status === "processing" ? order.settled_gateway_tx_id : null
 
     return {
       ResultCode: result.ResultCode,
@@ -965,7 +960,7 @@ export async function handleMpesaCallback(
       return { ResultCode: 0, ResultDesc: "Accepted" }
     }
 
-    if (TERMINAL_STATES.has(order.status)) {
+    if (!result.success && TERMINAL_STATES.has(order.status)) {
       return { ResultCode: 0, ResultDesc: "Accepted" }
     }
 
@@ -1042,15 +1037,10 @@ async function resolvePaypalWebhookRefs(
   paypalOrderId: string | undefined
   orderId: string | undefined
 }> {
-  const { event_type: eventType, resource } = payload
-  const isCapture = eventType === "PAYMENT.CAPTURE.COMPLETED"
-  const paypalOrderId =
-    (isCapture
-      ? resource.supplementary_data?.related_ids?.order_id
-      : resource.id) ?? resource.id
-  const directOrderId = isCapture
-    ? (resource.custom_id ?? resource.purchase_units?.[0]?.reference_id)
-    : resource.purchase_units?.[0]?.reference_id
+  const { resource } = payload
+  const paypalOrderId = resource.supplementary_data?.related_ids?.order_id
+  const directOrderId =
+    resource.custom_id ?? resource.purchase_units?.[0]?.reference_id
   const orderId =
     directOrderId ??
     (paypalOrderId ? await fetchReference(paypalOrderId) : undefined)
@@ -1089,29 +1079,16 @@ function verifyWebhookSignatureEffect(
 function resolveWebhookOrderEffect(
   orderId: string | undefined,
   gatewayTxId: string | undefined,
-  deps: Pick<PaymentServiceDeps, "getOrderById" | "getOrderByPaymentRef">,
+  deps: Pick<PaymentServiceDeps, "getOrderByPaymentRef">,
 ) {
-  const fetchOrderById = deps.getOrderById ?? getOrderById
   const fetchByPaymentRef = deps.getOrderByPaymentRef ?? getOrderByPaymentRef
   const validOrderId = orderId
     ? publicOrdersRowSchema.shape.id.safeParse(orderId)
     : null
 
   return Effect.gen(function* () {
-    const byId = validOrderId?.success
-      ? yield* Effect.tryPromise({
-          try: () => fetchOrderById(validOrderId.data),
-          catch: err =>
-            new SupabaseQueryError({
-              table: "orders",
-              code: "UNKNOWN",
-              message: String(err),
-            }),
-        })
-      : null
-
-    if (byId || !gatewayTxId) return byId
-
+    if (validOrderId?.success) return { id: validOrderId.data }
+    if (!gatewayTxId) return null
     return yield* Effect.tryPromise({
       try: () => fetchByPaymentRef(gatewayTxId),
       catch: err =>
@@ -1188,6 +1165,8 @@ export function handlePaypalWebhookEffect(
       deps.verifyWebhookSignature ?? verifyPayPalWebhookSignature,
     )
 
+    if (payload.event_type !== "PAYMENT.CAPTURE.COMPLETED")
+      return { received: true as const }
     const { paypalOrderId, orderId } = yield* Effect.tryPromise({
       try: () =>
         resolvePaypalWebhookRefs(
@@ -1195,34 +1174,35 @@ export function handlePaypalWebhookEffect(
           deps.fetchPayPalOrderReference ?? fetchPayPalOrderReference,
         ),
       catch: err =>
-        new BadRequestError({
-          message: err instanceof Error ? err.message : "Invalid webhook",
+        new GatewayError({
+          gateway: "paypal",
+          message:
+            err instanceof Error
+              ? err.message
+              : "Webhook reference lookup failed",
         }),
     })
 
-    const gatewayTxId = paypalOrderId ?? payload.resource.id
-    if (!orderId && !gatewayTxId) {
-      return yield* Effect.fail(
-        new BadRequestError({
-          message: "Order reference not found.",
-        }),
-      )
-    }
-
+    const gatewayTxId = paypalOrderId
     const existing = yield* resolveWebhookOrderEffect(
       orderId,
       gatewayTxId,
       deps,
     )
-    if (!existing || !gatewayTxId) {
-      return { received: true as const }
+    if (!existing || !gatewayTxId || !payload.resource.id) {
+      return yield* Effect.fail(
+        new GatewayError({
+          gateway: "paypal",
+          message: "Completed capture references unresolved",
+        }),
+      )
     }
 
     const updateError = yield* settleWebhookOrderEffect(
       {
         gatewayTxId,
         method: "paypal",
-        receiptNumber: payload.resource.id ?? gatewayTxId,
+        receiptNumber: payload.resource.id,
         rawPayload: (rawPayload ?? payload) as Json,
         orderId: existing.id,
       },
