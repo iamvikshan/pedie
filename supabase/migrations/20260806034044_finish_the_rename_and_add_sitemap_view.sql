@@ -118,7 +118,7 @@ as $function$
       ORDER BY card.product_id, card.sale_price, card.offer_id
     ) one_per_product
     ORDER BY one_per_product.sale_price
-    LIMIT LEAST(GREATEST(p_limit, 1), 24);
+    LIMIT LEAST(GREATEST(COALESCE(p_limit, 4), 1), 24);
 $function$;
 
 grant all on function public.get_related_offer_cards(text, text, integer)
