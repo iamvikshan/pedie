@@ -16,6 +16,7 @@ import { formatPrice } from "@lib/format"
 import type { PublicVwOfferCardsRow } from "@schemas/supazod"
 import { Badge } from "@components/ui/badge"
 import { useBagContentsStore } from "@/store/bagContentsStore"
+import { useToastStore } from "@/store/toastStore"
 
 export type OfferCardProps = {
   offer: Omit<PublicVwOfferCardsRow, "is_representative">
@@ -60,7 +61,7 @@ export function OfferCard({ offer, priority }: OfferCardProps) {
             fill
             sizes='(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw'
             className='object-cover'
-            {...(priority === undefined ? {} : { priority })}
+            {...(priority === undefined ? {} : { preload: priority })}
           />
         )
       }
@@ -160,6 +161,7 @@ function availabilityOf(
 function OfferAction({ offer }: Pick<OfferCardProps, "offer">) {
   const router = useRouter()
   const [pending, setPending] = useState(false)
+  const addToast = useToastStore(s => s.addToast)
   const added = useBagContentsStore(
     s => offer.offer_id !== null && s.offerToItem[offer.offer_id] !== undefined,
   )
@@ -174,7 +176,7 @@ function OfferAction({ offer }: Pick<OfferCardProps, "offer">) {
       .then(result => {
         if (result.success) {
           router.refresh()
-        } else
+        } else {
           console.error({
             error: result.error,
             context: {
@@ -183,6 +185,12 @@ function OfferAction({ offer }: Pick<OfferCardProps, "offer">) {
               condition: "mutation failed",
             },
           })
+          addToast({
+            title: "Failed to add",
+            description: result.error || "An unexpected error occurred.",
+            type: "error",
+          })
+        }
         return result
       })
       .catch((error: unknown) => {
@@ -194,11 +202,19 @@ function OfferAction({ offer }: Pick<OfferCardProps, "offer">) {
             condition: "mutation rejected",
           },
         })
+        addToast({
+          title: "Failed to add",
+          description:
+            error instanceof Error
+              ? error.message
+              : "An unexpected error occurred.",
+          type: "error",
+        })
       })
       .finally(() => {
         setPending(false)
       })
-  }, [offer.offer_id, router])
+  }, [offer.offer_id, addToast, router])
 
   switch (offer.offer_type) {
     case "standard":

@@ -154,9 +154,7 @@ describe("availability", () => {
 
   /**
    * The line is omitted where the action already says it. A paragraph reading
-   * "order on WhatsApp" above a button reading "Order on WhatsApp" is chrome —
-   * and writing this test is what surfaced that the first version had exactly
-   * that duplication.
+   * "order on WhatsApp" above a button reading "Order on WhatsApp" is chrome.
    */
   test("says nothing where the action already says it", () => {
     render(<OfferCard offer={card({ offer_type: "offsite" })} />)
