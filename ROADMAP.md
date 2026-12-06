@@ -1,10 +1,10 @@
 # Pedie — Master Execution Roadmap
 
-**Last Updated:** 2026-12-04  
+**Last Updated:** 2026-12-06  
 **Version line:** `v0.0.0-alpha.x` → `v0.0.1-beta.0` → `v0.0.1` (no `v1.0.0`
 planned) · **Shipped:** alpha.1, alpha.2 · **Active Priority 0:**
-**`v0.0.0-alpha.3` — Admin Back Office, Offer-Card Stack (#168, #169) & Hono
-API.**
+**`v0.0.0-alpha.3` — Admin Back Office, Offer-Card Stack (#168–#456) &
+Post-Stack Hardening.**
 
 > Living, priority-0 reference — **this doc leads.** `openwiki/architecture/*`
 > is background context and may lag; when they disagree, trust the code and this
@@ -13,12 +13,13 @@ API.**
 **TL;DR:** The e2e guest storefront shipped (**alpha.1**) and was hardened
 through payment identity, durable branded receipts, and official M-Pesa/PayPal
 marks (**alpha.2**, #132). The **Admin Back Office** foundation landed on `main`
-(#136, **release uncut**), and the offer-card DB/UI stack (**#168**
-`feat/offer-card-db` and **#169** `feat/offer-card-ui`) aligns
-PLP/PDP/collections around per-offer cards and shape-based SupaZod numeric
-coercion. Stacked on `#169`, `feat/hono-effect-api` unifies the backend on
-**Hono + `@hono/zod-openapi` + Effect-TS**, retires `src/lib/actions/*`,
-`runSafe`, and duplicate helpers, and brings `bun lint` errors to **0**.
+(#136, **release uncut**), and Stack **#258** (`#168` `feat/offer-card-db` →
+`#169` `feat/offer-card-ui` → `#454` `feat/hono-effect-api` → `#455`
+`feat/payment-hardening` → `#456` `chore/ci-contract-gates`) brings per-offer
+cards, shape-based SupaZod numeric coercion, **Hono + `@hono/zod-openapi` +
+Effect-TS**, transactional payment hardening + outbox, and CI contract/Kotlin
+codegen gates. Stack #258 is intended to land with `[skip release]` followed by
+a dedicated hardening PR (`.gossip/POST_STACK_HARDENING_BLUEPRINT.md`).
 
 ---
 
@@ -47,10 +48,13 @@ coercion. Stacked on `#169`, `feat/hono-effect-api` unifies the backend on
 - [x] Per-offer PLP views (`vw_plp_base`, `vw_collection_members`,
       `vw_offer_cards`), `price` → `sale_price` rename,
       `security_invoker = true` views, and `vw_sitemap_products`.
+- [x] Migration proof blocks, `collections_promo_shape`, and badge-pairing
+      remediation hardened on `#168`.
 - [x] Shape-based numeric coercion in `scripts/db/supazod.ts`, `offer-card.tsx`,
       `collection-rail.tsx`, and `resolve-offer.ts` configurator resolver.
-- [~] Resolve remaining #169 review threads (see
-  `.gossip/OFFER_CARD_UI_CATCHUP.md`) and merge #168 → #169.
+- [~] Defer remaining `snapshot.ts` and storefront polish items (`promise-card`
+  retirement, `source`/`source_url` scoping, `footer-newsletter.tsx` cleanup) to
+  `.gossip/POST_STACK_HARDENING_BLUEPRINT.md` after Stack #258 lands.
 
 ### Remaining Admin & UI Debt
 
@@ -75,15 +79,16 @@ coercion. Stacked on `#169`, `feat/hono-effect-api` unifies the backend on
       is fully testable.
 - [ ] Prod owner seed at go-live.
 - [~] **`bun db` — migration snapshot and ledger repair** (PR #167): `carry.ts`
-  and `repair.ts` landed; remaining: `snapshot.ts`, repair runner, and retiring
+  and `repair.ts` landed; remaining: `snapshot.ts` fixes
+  (`.gossip/POST_STACK_HARDENING_BLUEPRINT.md`), repair runner, and retiring
   `scripts/db/supabase.sh`.
 
 ---
 
 ## Priority 1 — Multi-Client Hono API, Effect Services & Payment Hardening
 
-Blueprints & debt tracking: `.gossip/PAYMENT_HARDENING_BLUEPRINT.md` and
-`.gossip/TECH_DEBT_LEDGER.md`.
+Blueprints & debt tracking: `.gossip/PAYMENT_HARDENING_BLUEPRINT.md`,
+`.gossip/POST_STACK_HARDENING_BLUEPRINT.md`, and `.gossip/TECH_DEBT_LEDGER.md`.
 
 - [x] **Hono + Effect Core & Duplicate Cleanup (`feat/hono-effect-api`, PR
       #454)**
@@ -104,19 +109,29 @@ Blueprints & debt tracking: `.gossip/PAYMENT_HARDENING_BLUEPRINT.md` and
     `src/lib/catalog/resolveOffer.ts`, relocated
     `supabase/migrations/offerCards.test.ts` to `tests/offerCards.test.ts`, and
     deleted `src/app/_account/` and `types/banned/`.
-- [~] **Checkout & Payment Hardening (`feat/payment-hardening`)**
-  - Add PayPal webhook signature verification (`PAYPAL-TRANSMISSION-SIG`) and
-    fix `order.id` (`reference_id`) lookup.
-  - Introduce `payment_attempts` ledger and atomic two-phase Postgres RPCs
+- [x] **Checkout & Payment Hardening (`feat/payment-hardening`, PR #455)**
+  - Added PayPal webhook signature verification (`PAYPAL-TRANSMISSION-SIG`) and
+    resolved orders by `order.id` (`reference_id`).
+  - Introduced `payment_attempts` ledger and atomic two-phase Postgres RPCs
     (`init` / `complete` / `settle`) to eliminate 1-of-1 inventory TOCTOU races
     and quarantine late post-expiry callbacks into `paid_refund_required`.
-  - Replace `after()` receipt dispatch with a Postgres transactional outbox
+  - Replaced `after()` receipt dispatch with a Postgres transactional outbox
     drained via `pg_cron` + `pg_net`.
-- [ ] **CI Gates & Multi-Client Codegen (`chore/ci-contract-gates`)**
-  - Enforce `supabase db lint --level error`, `supabase test db` (pgTAP),
+- [x] **CI Gates & Multi-Client Codegen (`chore/ci-contract-gates`, PR #456)**
+  - Enforced `supabase db lint --level error`, `supabase test db` (pgTAP),
     `security_invoker = true` on views, and `git diff --exit-code` on
     `types/supabase.ts`, `src/schemas/supazod.ts`, and `/api/openapi.json`.
-  - Generate verbatim Kotlin DTOs and Ktor clients from `/api/openapi.json`.
+  - Generated verbatim Kotlin DTOs and Ktor clients from `/api/openapi.json`.
+- [ ] **Post-Stack Hardening (fresh PR off `main` after `[skip release]` merge —
+      `.gossip/POST_STACK_HARDENING_BLUEPRINT.md`)**
+  - Migrate rate limiting (`RateLimiterServiceLive` and `createRateLimiter`)
+    from Upstash Redis to Supabase Postgres (`public.rate_limits` +
+    `public.check_rate_limit` RPC, fail-open on transport errors).
+  - Fix `scripts/db/snapshot.ts` table classification (`postal_addresses`,
+    `staff_members`, `store_config`) and stale `carryFromMigrations` DML.
+  - Complete remaining `#168` / `#169` storefront polish (`promise-card.tsx`
+    retirement, `source`/`source_url` scoping + shared CTA handler,
+    `footer-newsletter.tsx` cleanup).
 
 **Then:** Phase B (eTIMS — hard gate — deliveries, RMA, WhatsApp/SMS, discounts,
 CMS, **Mina shopper concierge** via `pedie-concierge` CF AI Gateway + search UI
