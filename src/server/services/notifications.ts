@@ -412,6 +412,12 @@ async function processOutboxRow(
         outboxId: row.id,
         orderId: row.order_id,
         attemptId: row.attempt_id,
+        gatewayTxId:
+          row.payload &&
+          typeof row.payload === "object" &&
+          !Array.isArray(row.payload)
+            ? row.payload.gateway_tx_id
+            : null,
         eventType: row.event_type,
       })
       const marked = await deps.markSent(row.id, row.attempts)

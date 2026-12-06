@@ -410,6 +410,7 @@ export type Database = {
           provider_message_id: string | null
           recipient: string
           resend_count: number
+          resend_reserved_at: string | null
           sent_at: string | null
           status: Database["public"]["Enums"]["notification_status"]
           updated_at: string
@@ -427,6 +428,7 @@ export type Database = {
           provider_message_id?: string | null
           recipient: string
           resend_count?: number
+          resend_reserved_at?: string | null
           sent_at?: string | null
           status?: Database["public"]["Enums"]["notification_status"]
           updated_at?: string
@@ -443,6 +445,7 @@ export type Database = {
           provider_message_id?: string | null
           recipient?: string
           resend_count?: number
+          resend_reserved_at?: string | null
           sent_at?: string | null
           status?: Database["public"]["Enums"]["notification_status"]
           updated_at?: string
@@ -818,6 +821,7 @@ export type Database = {
       payment_attempts: {
         Row: {
           amount: number
+          collected_amount: number | null
           created_at: string
           currency: string
           gateway_tx_id: string | null
@@ -826,12 +830,14 @@ export type Database = {
           order_id: string
           raw_payload: Json | null
           receipt_number: string | null
+          refund_required_at: string | null
           status: Database["public"]["Enums"]["payment_attempt_status"]
           updated_at: string
         }
         ComputedFields: never
         Insert: {
           amount: number
+          collected_amount?: number | null
           created_at?: string
           currency: string
           gateway_tx_id?: string | null
@@ -840,11 +846,13 @@ export type Database = {
           order_id: string
           raw_payload?: Json | null
           receipt_number?: string | null
+          refund_required_at?: string | null
           status?: Database["public"]["Enums"]["payment_attempt_status"]
           updated_at?: string
         }
         Update: {
           amount?: number
+          collected_amount?: number | null
           created_at?: string
           currency?: string
           gateway_tx_id?: string | null
@@ -853,6 +861,7 @@ export type Database = {
           order_id?: string
           raw_payload?: Json | null
           receipt_number?: string | null
+          refund_required_at?: string | null
           status?: Database["public"]["Enums"]["payment_attempt_status"]
           updated_at?: string
         }
@@ -2454,6 +2463,7 @@ export type Database = {
       }
       settle_payment_attempt: {
         Args: {
+          p_collected_amount?: number
           p_force_quarantine?: boolean
           p_gateway_tx_id: string
           p_method: Database["public"]["Enums"]["payment_method"]

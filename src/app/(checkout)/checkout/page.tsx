@@ -82,25 +82,27 @@ export default async function CheckoutPage({
         {/* Checkout Flow Column */}
         <div className='lg:col-span-8 space-y-6'>
           {status === "payment_due" &&
-            latestAttempt &&
-            (Boolean(latestAttempt.gateway_tx_id) ||
-              latestAttempt.status === "failed") && (
-              <PaymentRecovery
-                orderId={order.id}
-                orderNumber={order.order_number}
-                totalAmount={order.total_amount}
-                amountDueNow={order.amount_due_now}
-                paymentMethod={latestAttempt.method}
-                contactPhone={order.contact_phone}
-              />
-            )}
-
-          <CheckoutFlow
-            order={order}
-            prefillData={prefillData}
-            amountDueNow={totals.amount_due_now ?? 0}
-            isAuthenticated={Boolean(user)}
-          />
+          latestAttempt &&
+          (Boolean(latestAttempt.gateway_tx_id) ||
+            latestAttempt.status === "failed") ? (
+            <PaymentRecovery
+              orderId={order.id}
+              orderNumber={order.order_number}
+              totalAmount={order.total_amount}
+              amountDueNow={order.amount_due_now}
+              paymentMethod={latestAttempt.method}
+              contactPhone={order.contact_phone}
+            />
+          ) : status === "bag" || status === "payment_due" ? (
+            <CheckoutFlow
+              order={order}
+              prefillData={prefillData}
+              amountDueNow={totals.amount_due_now ?? 0}
+              isAuthenticated={Boolean(user)}
+            />
+          ) : (
+            <p>This order is no longer payable.</p>
+          )}
 
           {/* Trust strip lives at the FOOTER of the checkout column so it
               reassures without obstructing the form or the order summary. */}

@@ -93,7 +93,30 @@ The simulation will:
 
 ---
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:d73a5c419751d6bfdd2c393eba53c5ae01d53a559b919c6cd76ce6fe2080ad80 -->
+
+### Finding charges that require a refund
+
+Staff with order read access can find each quarantined charge in the payment
+ledger, including a second charge on an order that is already processing. Use
+the attempt's gateway reference when reconciling the refund with the provider.
+
+```sql
+SELECT order_id, id AS attempt_id, method, gateway_tx_id, receipt_number,
+       amount AS requested_amount, collected_amount, currency, refund_required_at
+FROM public.payment_attempts
+WHERE refund_required_at IS NOT NULL
+ORDER BY refund_required_at;
+```
+
+`collected_amount` records the amount reported by M-Pesa. A null value means no
+collected amount was recorded.
+
 ### PayPal Payment Validation & Mismatches
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 PayPal requires capturing payments on the server to prevent front-end tampering.
 

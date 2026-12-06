@@ -42,6 +42,7 @@ export async function getPayPalAccessToken(): Promise<string> {
 }
 
 export type CreateOrderRequest = {
+  attemptId: string
   gatewayAmount: number
   orderId: string
   description?: string
@@ -71,6 +72,8 @@ export async function createPayPalOrder(
       purchase_units: [
         {
           reference_id: req.orderId,
+          custom_id: req.orderId,
+          invoice_id: req.attemptId,
           description: req.description ?? `Pedie Tech Order ${req.orderId}`,
           amount: {
             currency_code: "USD",

@@ -71,12 +71,27 @@ describe("payment routes", () => {
   test("POST /api/payments/mpesa/callback acknowledges malformed nested stkCallback shapes with 200", async () => {
     const app = createApp()
     for (const payload of [
+      ...[undefined, 47, "  "].map(CheckoutRequestID => ({
+        Body: { stkCallback: { ResultCode: 0, CheckoutRequestID } },
+      })),
       { Body: { stkCallback: null } },
       { Body: { stkCallback: { CheckoutRequestID: "ws_1" } } },
-      { Body: { stkCallback: { ResultCode: 0, CallbackMetadata: "bad" } } },
       {
         Body: {
-          stkCallback: { ResultCode: 0, CallbackMetadata: { Item: [null] } },
+          stkCallback: {
+            ResultCode: 0,
+            CheckoutRequestID: "ws_1",
+            CallbackMetadata: "bad",
+          },
+        },
+      },
+      {
+        Body: {
+          stkCallback: {
+            ResultCode: 0,
+            CheckoutRequestID: "ws_1",
+            CallbackMetadata: { Item: [null] },
+          },
         },
       },
     ]) {

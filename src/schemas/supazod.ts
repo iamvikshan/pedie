@@ -517,6 +517,7 @@ export const publicNotificationLogRowSchema = z.object({
   provider_message_id: z.string().nullable(),
   recipient: z.string(),
   resend_count: z.coerce.number(),
+  resend_reserved_at: z.string().nullable(),
   sent_at: z.string().nullable(),
   status: publicNotificationStatusSchema,
   updated_at: z.string(),
@@ -534,6 +535,7 @@ export const publicNotificationLogInsertSchema = z.object({
   provider_message_id: z.string().optional().nullable(),
   recipient: z.string(),
   resend_count: z.coerce.number().optional(),
+  resend_reserved_at: z.string().optional().nullable(),
   sent_at: z.string().optional().nullable(),
   status: publicNotificationStatusSchema.optional(),
   updated_at: z.string().optional(),
@@ -551,6 +553,7 @@ export const publicNotificationLogUpdateSchema = z.object({
   provider_message_id: z.string().optional().nullable(),
   recipient: z.string().optional(),
   resend_count: z.coerce.number().optional(),
+  resend_reserved_at: z.string().optional().nullable(),
   sent_at: z.string().optional().nullable(),
   status: publicNotificationStatusSchema.optional(),
   updated_at: z.string().optional(),
@@ -930,6 +933,7 @@ export const publicOrdersRelationshipsSchema = z.tuple([
 
 export const publicPaymentAttemptsRowSchema = z.object({
   amount: z.coerce.number().nonnegative(),
+  collected_amount: z.coerce.number().nonnegative().nullable(),
   created_at: z.string(),
   currency: z.string(),
   gateway_tx_id: z.string().nullable(),
@@ -938,12 +942,14 @@ export const publicPaymentAttemptsRowSchema = z.object({
   order_id: z.uuid(),
   raw_payload: jsonSchema.nullable(),
   receipt_number: z.string().nullable(),
+  refund_required_at: z.string().nullable(),
   status: publicPaymentAttemptStatusSchema,
   updated_at: z.string(),
 });
 
 export const publicPaymentAttemptsInsertSchema = z.object({
   amount: z.coerce.number().nonnegative(),
+  collected_amount: z.coerce.number().nonnegative().optional().nullable(),
   created_at: z.string().optional(),
   currency: z.string(),
   gateway_tx_id: z.string().optional().nullable(),
@@ -952,12 +958,14 @@ export const publicPaymentAttemptsInsertSchema = z.object({
   order_id: z.uuid(),
   raw_payload: jsonSchema.optional().nullable(),
   receipt_number: z.string().optional().nullable(),
+  refund_required_at: z.string().optional().nullable(),
   status: publicPaymentAttemptStatusSchema.optional(),
   updated_at: z.string().optional(),
 });
 
 export const publicPaymentAttemptsUpdateSchema = z.object({
   amount: z.coerce.number().nonnegative().optional(),
+  collected_amount: z.coerce.number().nonnegative().optional().nullable(),
   created_at: z.string().optional(),
   currency: z.string().optional(),
   gateway_tx_id: z.string().optional().nullable(),
@@ -966,6 +974,7 @@ export const publicPaymentAttemptsUpdateSchema = z.object({
   order_id: z.uuid().optional(),
   raw_payload: jsonSchema.optional().nullable(),
   receipt_number: z.string().optional().nullable(),
+  refund_required_at: z.string().optional().nullable(),
   status: publicPaymentAttemptStatusSchema.optional(),
   updated_at: z.string().optional(),
 });
@@ -2605,6 +2614,7 @@ export const publicSetOrderStatusArgsSchema = z.object({
 export const publicSetOrderStatusReturnsSchema = z.undefined();
 
 export const publicSettlePaymentAttemptArgsSchema = z.object({
+  p_collected_amount: z.coerce.number().nonnegative().optional(),
   p_force_quarantine: z.boolean().optional(),
   p_gateway_tx_id: z.string(),
   p_method: publicPaymentMethodSchema,

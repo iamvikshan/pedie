@@ -75,7 +75,7 @@ describe("payment hardening migration", () => {
       'CREATE OR REPLACE FUNCTION "public"."expire_stale_payment_due_orders"',
     )
     expect(migration).toContain(
-      "(expires_at IS NOT NULL AND expires_at <= clock_timestamp())",
+      "COALESCE(expires_at, created_at + interval '30 minutes') <= clock_timestamp()",
     )
   })
 

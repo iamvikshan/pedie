@@ -29,6 +29,8 @@ CREATE TABLE IF NOT EXISTS "public"."payment_attempts" (
     "status" "public"."payment_attempt_status" DEFAULT 'initiated'::"public"."payment_attempt_status" NOT NULL,
     "gateway_tx_id" "text" UNIQUE,
     "receipt_number" "text",
+    "collected_amount" numeric,
+    "refund_required_at" timestamptz,
     "amount" numeric(12,2) NOT NULL CHECK ("amount" >= 0),
     "currency" "text" NOT NULL,
     "raw_payload" "jsonb" CHECK ("raw_payload" IS NULL OR "jsonb_typeof"("raw_payload") = 'object'),
@@ -300,9 +302,10 @@ BEGIN
         RAISE EXCEPTION 'Cannot checkout an empty order';
     END IF;
 
-    PERFORM id, quantity FROM public.offers
-    WHERE id IN (SELECT offer_id FROM public.order_items WHERE order_id = p_order_id)
-    FOR UPDATE;
+    PERFORM off.id FROM public.offers off
+    WHERE off.id IN (SELECT offer_id FROM public.order_items WHERE order_id = p_order_id)
+    ORDER BY off.id
+    FOR UPDATE OF off;
 
     IF EXISTS (
         SELECT 1 FROM public.order_items oi
@@ -367,7 +370,7 @@ DECLARE
     v_expires_at timestamptz;
     v_attempt_id uuid;
 BEGIN
-    SELECT o.status, o.expires_at
+    SELECT o.status, COALESCE(o.expires_at, o.created_at + interval '30 minutes')
     INTO v_order_status, v_expires_at
     FROM public.orders o
     WHERE o.id = p_order_id
@@ -383,7 +386,7 @@ BEGIN
         RAISE EXCEPTION 'Order % is not in payment_due state', p_order_id USING ERRCODE = '22023';
     END IF;
 
-    IF v_expires_at IS NOT NULL AND v_expires_at <= clock_timestamp() THEN
+    IF v_expires_at <= clock_timestamp() THEN
         RAISE LOG 'init_payment_attempt rejected: order=%, expires_at=%, reason=order_expired', p_order_id, v_expires_at;
         RAISE EXCEPTION 'Order % payment window has expired', p_order_id USING ERRCODE = '22023';
     END IF;
@@ -579,7 +582,8 @@ BEGIN
             v_unmatched.raw_payload,
             v_order_id,
             false,
-            NOT v_amount_valid
+            NOT v_amount_valid,
+            v_unmatched.amount
         );
     END IF;
 END;
@@ -610,7 +614,8 @@ CREATE OR REPLACE FUNCTION "public"."settle_payment_attempt"(
     "p_raw_payload" "jsonb" DEFAULT NULL::"jsonb",
     "p_order_id" "uuid" DEFAULT NULL::"uuid",
     "p_verified_order_binding" boolean DEFAULT false,
-    "p_force_quarantine" boolean DEFAULT false
+    "p_force_quarantine" boolean DEFAULT false,
+    "p_collected_amount" numeric DEFAULT NULL
 ) RETURNS TABLE(
     "settled_order_id" "uuid",
     "settled_attempt_id" "uuid",
@@ -651,7 +656,7 @@ BEGIN
         END IF;
     ELSE
         -- Only a completed provider response binding both identifiers can
-        -- introduce a new ledger entry. Never guess which open attempt it was.
+        -- bind an unreferenced local attempt. Never guess which attempt it was.
         IF NOT COALESCE(p_method = 'paypal' AND (
             (p_raw_payload->>'status' = 'COMPLETED' AND p_raw_payload->>'id' = p_gateway_tx_id
              AND p_raw_payload #>> '{purchase_units,0,reference_id}' = v_order.id::text)
@@ -666,26 +671,22 @@ BEGIN
             RAISE EXCEPTION 'Unresolved payment attempt' USING ERRCODE = 'P0002';
         END IF;
 
-        INSERT INTO public.payment_attempts (
-            order_id,
-            method,
-            status,
-            gateway_tx_id,
-            receipt_number,
-            amount,
-            currency,
-            raw_payload
-        ) VALUES (
-            v_order.id,
-            p_method,
-            'succeeded'::public.payment_attempt_status,
-            p_gateway_tx_id,
-            p_receipt_number,
-            COALESCE(v_order.gateway_amount, v_order.amount_due_now),
-            COALESCE(v_order.gateway_currency, v_order.currency::text),
-            p_raw_payload
-        )
-        RETURNING * INTO v_attempt;
+        -- PayPal echoes the attempt UUID supplied as invoice_id at creation.
+        SELECT pa.* INTO v_attempt FROM public.payment_attempts pa
+        WHERE pa.order_id = v_order.id AND pa.method = p_method
+          AND pa.gateway_tx_id IS NULL
+          AND pa.id::text = COALESCE(p_raw_payload #>> '{resource,invoice_id}',
+                                     p_raw_payload #>> '{purchase_units,0,invoice_id}')
+        FOR UPDATE;
+        IF NOT FOUND THEN
+            RAISE LOG 'settle_payment_attempt rejected: order=%, reason=unresolved_paypal_attempt', v_order.id;
+            RAISE EXCEPTION 'Unresolved PayPal payment attempt' USING ERRCODE = 'P0002';
+        END IF;
+    END IF;
+
+    IF v_attempt.refund_required_at IS NOT NULL THEN
+        RETURN QUERY SELECT v_order.id, v_attempt.id, 'quarantined_refund_required'::text, v_order.status;
+        RETURN;
     END IF;
 
     IF v_attempt.status = 'succeeded' AND v_order.settled_attempt_id = v_attempt.id THEN
@@ -697,6 +698,7 @@ BEGIN
     FROM public.offers off
     JOIN public.order_items oi ON oi.offer_id = off.id
     WHERE oi.order_id = v_order.id
+    ORDER BY off.id
     FOR UPDATE OF off;
 
     SELECT NOT EXISTS (
@@ -713,10 +715,11 @@ BEGIN
        AND v_attempt.status IS DISTINCT FROM 'superseded'::public.payment_attempt_status
        AND v_order.status = 'payment_due'::public.order_status
        AND v_order.settled_attempt_id IS NULL
-       AND (v_order.expires_at IS NULL OR v_order.expires_at > clock_timestamp())
+       AND COALESCE(v_order.expires_at, v_order.created_at + interval '30 minutes') > clock_timestamp()
        AND v_items_available THEN
         UPDATE public.payment_attempts
         SET status = 'succeeded'::public.payment_attempt_status,
+            collected_amount = p_collected_amount,
             gateway_tx_id = COALESCE(gateway_tx_id, p_gateway_tx_id),
             receipt_number = COALESCE(p_receipt_number, receipt_number),
             raw_payload = COALESCE(p_raw_payload, raw_payload),
@@ -758,6 +761,8 @@ BEGIN
     -- Late callback after expiry, cancellation, or refund: quarantine instead of dropping
     UPDATE public.payment_attempts
     SET status = 'succeeded'::public.payment_attempt_status,
+        collected_amount = p_collected_amount,
+        refund_required_at = clock_timestamp(),
         gateway_tx_id = COALESCE(gateway_tx_id, p_gateway_tx_id),
         receipt_number = COALESCE(p_receipt_number, receipt_number),
         raw_payload = COALESCE(p_raw_payload, raw_payload),
@@ -805,6 +810,8 @@ BEGIN
         jsonb_build_object(
             'method', p_method::text,
             'previous_status', v_order.status::text,
+            'requested_amount', v_attempt.amount,
+            'collected_amount', p_collected_amount,
             'receipt_number', COALESCE(p_receipt_number, p_gateway_tx_id),
             'gateway_tx_id', p_gateway_tx_id
         )
@@ -905,7 +912,8 @@ BEGIN
             COALESCE(p_raw_payload, jsonb_build_object('checkout_request_id', p_checkout_request_id)),
             v_order_id,
             false,
-            NOT v_amount_valid
+            NOT v_amount_valid,
+            p_amount
         );
         RETURN;
     END IF;
@@ -924,6 +932,8 @@ BEGIN
     ON CONFLICT (checkout_request_id) DO NOTHING;
 END;
 $$;
+
+ALTER TABLE public.notification_log ADD COLUMN resend_reserved_at timestamptz;
 
 CREATE OR REPLACE FUNCTION "public"."reserve_receipt_resend"(
     "p_order_id" "uuid",
@@ -989,6 +999,7 @@ BEGIN
     v_reserved_at := clock_timestamp();
     UPDATE public.notification_log
     SET resend_count = COALESCE(resend_count, 0) + 1,
+        resend_reserved_at = v_reserved_at,
         last_attempt_at = v_reserved_at,
         updated_at = v_reserved_at
     WHERE dedupe_key = v_dedupe_key;
@@ -997,8 +1008,8 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION "public"."settle_payment_attempt"("text", "public"."payment_method", "text", "jsonb", "uuid", boolean, boolean) FROM PUBLIC, "anon", "authenticated";
-GRANT EXECUTE ON FUNCTION "public"."settle_payment_attempt"("text", "public"."payment_method", "text", "jsonb", "uuid", boolean, boolean) TO "service_role";
+REVOKE ALL ON FUNCTION "public"."settle_payment_attempt"("text", "public"."payment_method", "text", "jsonb", "uuid", boolean, boolean, numeric) FROM PUBLIC, "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."settle_payment_attempt"("text", "public"."payment_method", "text", "jsonb", "uuid", boolean, boolean, numeric) TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."claim_payment_outbox"(integer) FROM PUBLIC, "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."claim_payment_outbox"(integer) TO "service_role";
@@ -1023,10 +1034,11 @@ BEGIN
 
     UPDATE public.notification_log
     SET resend_count = GREATEST(0, COALESCE(resend_count, 0) - 1),
-        last_attempt_at = NULL,
+        resend_reserved_at = NULL,
+        last_attempt_at = NULLIF(last_attempt_at, p_reservation_token),
         updated_at = now()
     WHERE dedupe_key = 'payment_confirmation:' || p_order_id::text
-      AND last_attempt_at = p_reservation_token;
+      AND resend_reserved_at = p_reservation_token;
 END;
 $$;
 
@@ -1040,14 +1052,15 @@ CREATE OR REPLACE FUNCTION "public"."expire_stale_payment_due_orders"("p_interva
 DECLARE
     v_count int;
 BEGIN
+    IF p_interval_minutes IS DISTINCT FROM 30 THEN
+        RAISE LOG 'expire_stale_payment_due_orders rejected: interval=%, reason=nonstandard_deadline', p_interval_minutes;
+        RAISE EXCEPTION 'Payment deadline is fixed at 30 minutes' USING ERRCODE = '22023';
+    END IF;
     UPDATE public.orders
     SET status = 'cancelled'::public.order_status,
         updated_at = clock_timestamp()
     WHERE status = 'payment_due'::public.order_status
-      AND (
-        (expires_at IS NOT NULL AND expires_at <= clock_timestamp())
-        OR (expires_at IS NULL AND created_at < clock_timestamp() - make_interval(mins => p_interval_minutes))
-      );
+      AND COALESCE(expires_at, created_at + interval '30 minutes') <= clock_timestamp();
 
     GET DIAGNOSTICS v_count = ROW_COUNT;
     IF v_count > 0 THEN

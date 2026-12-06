@@ -1,0 +1,61 @@
+BEGIN;
+CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
+SET LOCAL search_path = public, extensions;
+SELECT plan(12);
+
+INSERT INTO orders (id, sid, status, amount_due_now)
+VALUES ('00000000-0000-4000-8000-000000000001', 'receipt-test', 'payment_due', 100),
+       ('00000000-0000-4000-8000-000000000002', 'paypal-test', 'payment_due', 100);
+
+CREATE TEMP TABLE reservation AS
+SELECT reservation_token FROM reserve_receipt_resend('00000000-0000-4000-8000-000000000001','test@example.org',3,60);
+-- An automatic claim advances dispatch time before the reserved resend fails.
+UPDATE notification_log SET status = 'pending', last_attempt_at = clock_timestamp() + interval '1 second'
+WHERE order_id = '00000000-0000-4000-8000-000000000001';
+UPDATE notification_log SET status = 'failed' WHERE order_id = '00000000-0000-4000-8000-000000000001';
+SELECT release_receipt_resend('00000000-0000-4000-8000-000000000001', reservation_token) FROM reservation;
+SELECT ok(resend_count = 0 AND resend_reserved_at IS NULL AND last_attempt_at > reservation_token,
+          'release consumes the reservation and preserves the automatic claim timestamp')
+FROM notification_log, reservation WHERE order_id = '00000000-0000-4000-8000-000000000001';
+
+CREATE TEMP TABLE attempts (label text, id uuid);
+INSERT INTO attempts VALUES ('old',init_payment_attempt('00000000-0000-4000-8000-000000000002','paypal',1,'USD'));
+INSERT INTO attempts VALUES ('current',init_payment_attempt('00000000-0000-4000-8000-000000000002','paypal',1,'USD'));
+CREATE FUNCTION pg_temp.capture(label text) RETURNS text LANGUAGE sql AS $$
+    SELECT outcome FROM settle_payment_attempt(label, 'paypal', 'receipt-' || label,
+      jsonb_build_object('status','COMPLETED','id',label,'purchase_units',jsonb_build_array(
+        jsonb_build_object('reference_id','00000000-0000-4000-8000-000000000002','invoice_id',
+          (SELECT a.id FROM attempts a WHERE a.label = $1)))),
+      '00000000-0000-4000-8000-000000000002')
+$$;
+SELECT is(pg_temp.capture('current'),'settled','active PayPal capture binds before complete');
+SELECT is(pg_temp.capture('old'),'quarantined_refund_required','older capture is quarantined');
+SELECT ok(p.refund_required_at IS NOT NULL AND p.gateway_tx_id = 'old' AND o.settled_attempt_id <> p.id,
+          'second charge is operator-visible on its original attempt without replacing settlement')
+FROM attempts a JOIN payment_attempts p USING (id) JOIN orders o ON o.id = p.order_id WHERE a.label = 'old';
+SELECT is(pg_temp.capture('old'),'quarantined_refund_required','quarantined replay remains quarantined');
+
+INSERT INTO attempts VALUES ('mpesa',init_payment_attempt('00000000-0000-4000-8000-000000000001','mpesa',100,'KES'));
+SELECT record_unmatched_mpesa_callback('mpesa-ref','mpesa-receipt',101.25,NULL);
+SELECT complete_payment_attempt(id,'mpesa-ref') FROM attempts WHERE label = 'mpesa';
+SELECT ok(amount = 100 AND collected_amount = 101.25 AND refund_required_at IS NOT NULL,
+          'reconciliation preserves requested and collected amounts') FROM payment_attempts WHERE gateway_tx_id='mpesa-ref';
+SELECT is((payload->>'collected_amount')::numeric,101.25,'refund event carries actual collection')
+FROM payment_outbox WHERE attempt_id=(SELECT id FROM attempts WHERE label='mpesa');
+SELECT is((SELECT count(*) FROM payment_attempts WHERE order_id='00000000-0000-4000-8000-000000000002'),2::bigint,'no synthetic PayPal attempt');
+INSERT INTO orders (id, sid, status, created_at, amount_due_now)
+VALUES ('00000000-0000-4000-8000-000000000003','expired','payment_due',now() - interval '31 minutes',100),
+       ('00000000-0000-4000-8000-000000000004','sweep','payment_due',now() - interval '31 minutes',100);
+SELECT throws_ok($q$SELECT init_payment_attempt('00000000-0000-4000-8000-000000000003','mpesa',100,'KES')$q$,
+                 '22023',NULL,'legacy initiation rejects the expired order');
+INSERT INTO payment_attempts (order_id,method,amount,currency,gateway_tx_id)
+VALUES ('00000000-0000-4000-8000-000000000003','mpesa',100,'KES','expired-ref');
+SELECT is(outcome,'quarantined_refund_required','legacy settlement uses the same deadline')
+FROM settle_payment_attempt('expired-ref','mpesa',p_collected_amount => 100);
+SELECT is(collected_amount,100::numeric,'immediate callback records collection')
+FROM payment_attempts WHERE gateway_tx_id='expired-ref';
+SELECT expire_stale_payment_due_orders();
+SELECT is(status::text,'cancelled','sweep applies the same legacy cutoff') FROM orders
+WHERE id='00000000-0000-4000-8000-000000000004';
+SELECT * FROM finish();
+ROLLBACK;

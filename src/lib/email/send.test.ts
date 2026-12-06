@@ -87,7 +87,7 @@ describe("send.ts resendReserved handling", () => {
     expect(upserts[0]).toHaveProperty("last_attempt_at")
   })
 
-  test("claimPendingSlot preserves existing pending last_attempt_at when resendReserved is false", async () => {
+  test("claimPendingSlot updates existing pending last_attempt_at when resendReserved is false", async () => {
     const { admin, upserts } = makeFakeAdmin({
       id: "log-1",
       status: "pending",
@@ -105,7 +105,7 @@ describe("send.ts resendReserved handling", () => {
     })
 
     expect(upserts).toHaveLength(1)
-    expect(upserts[0]).not.toHaveProperty("last_attempt_at")
+    expect(upserts[0]).toHaveProperty("last_attempt_at")
   })
 
   test("recordOutcome skips resend_count increment when resendReserved is true", async () => {

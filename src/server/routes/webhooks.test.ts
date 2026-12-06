@@ -106,6 +106,12 @@ describe("webhook routes", () => {
           )
         }
         if (url.endsWith("/v1/notifications/verify-webhook-signature")) {
+          const verification: unknown = JSON.parse(
+            typeof init?.body === "string" ? init.body : "{}",
+          )
+          expect(
+            (verification as { webhook_event: unknown }).webhook_event,
+          ).toEqual(webhookBody)
           return Promise.resolve(
             new Response(JSON.stringify({ verification_status: "SUCCESS" }), {
               status: 200,

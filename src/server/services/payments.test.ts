@@ -310,8 +310,12 @@ describe("createPayPalCheckoutEffect ownership", () => {
               status: "payment_due",
             }),
           ),
-        createPayPalOrder: () =>
-          Promise.resolve({
+        createPayPalOrder: request => {
+          expect(request).toMatchObject({
+            orderId: ORDER_ID,
+            attemptId: "att-pp-1",
+          })
+          return Promise.resolve({
             id: "PAYPAL-ORDER-1",
             status: "CREATED",
             links: [
@@ -321,7 +325,8 @@ describe("createPayPalCheckoutEffect ownership", () => {
                 method: "GET",
               },
             ],
-          }),
+          })
+        },
         initPaymentAttempt: () =>
           Promise.resolve({ data: "att-pp-1", error: null }),
         completePaymentAttempt: () => Promise.resolve({ error: null }),
@@ -373,37 +378,43 @@ describe("createPayPalCheckoutEffect ownership", () => {
 })
 
 describe("getMpesaStatusEffect ownership", () => {
-  test("accepts a sid-owned order when the caller is also authenticated", async () => {
-    const res = await Effect.runPromise(
-      getMpesaStatusEffect("ws_CO_123", {
-        resolveOrderCaller: () =>
-          Promise.resolve({ userId: USER_ID, sessionId: SID }),
-        getOrderByPaymentRef: () =>
-          Promise.resolve(
-            makeOrderRow({
-              user_id: null,
-              sid: SID,
-              gateway_transaction_id: "other-attempt",
-              settled_gateway_tx_id: "MPESA-RCPT-1",
-              status: "processing",
+  test.each([
+    ["other-attempt", null],
+    ["ws_CO_123", "ws_CO_123"],
+  ])(
+    "returns only the matching receipt for a sid-owned order (settled %s)",
+    async (settledId, expected) => {
+      const res = await Effect.runPromise(
+        getMpesaStatusEffect("ws_CO_123", {
+          resolveOrderCaller: () =>
+            Promise.resolve({ userId: USER_ID, sessionId: SID }),
+          getOrderByPaymentRef: () =>
+            Promise.resolve(
+              makeOrderRow({
+                user_id: null,
+                sid: SID,
+                gateway_transaction_id: "other-attempt",
+                settled_gateway_tx_id: settledId,
+                status: "processing",
+              }),
+            ),
+          querySTKStatus: () =>
+            Promise.resolve({
+              ResponseCode: "0",
+              ResponseDescription: "Success",
+              MerchantRequestID: "MR-1",
+              CheckoutRequestID: "ws_CO_123",
+              ResultCode: "0",
+              ResultDesc: "The service request is processed successfully.",
             }),
-          ),
-        querySTKStatus: () =>
-          Promise.resolve({
-            ResponseCode: "0",
-            ResponseDescription: "Success",
-            MerchantRequestID: "MR-1",
-            CheckoutRequestID: "ws_CO_123",
-            ResultCode: "0",
-            ResultDesc: "The service request is processed successfully.",
-          }),
-      }),
-    )
+        }),
+      )
 
-    expect(res.ResultCode).toBe("0")
-    expect(res.MpesaReceiptNumber).toBe("MPESA-RCPT-1")
-    expect(res.order_status).toBe("processing")
-  })
+      expect(res.ResultCode).toBe("0")
+      expect(res.MpesaReceiptNumber).toBe(expected)
+      expect(res.order_status).toBe("processing")
+    },
+  )
 
   test("returns paid_refund_required order_status with null receipt when late payment was quarantined", async () => {
     const res = await Effect.runPromise(
@@ -551,6 +562,7 @@ describe("handlePaypalWebhookEffect", () => {
       gatewayTxId: string
       receiptNumber: string
       orderId: string
+      forceQuarantine: boolean | undefined
     }> = []
 
     const res = await Effect.runPromise(
@@ -579,6 +591,7 @@ describe("handlePaypalWebhookEffect", () => {
               gatewayTxId: input.gatewayTxId,
               receiptNumber: input.receiptNumber,
               orderId: input.orderId,
+              forceQuarantine: input.forceQuarantine,
             })
             return Promise.resolve(null)
           },
@@ -591,6 +604,7 @@ describe("handlePaypalWebhookEffect", () => {
       {
         gatewayTxId: "PP-ORDER-123",
         receiptNumber: "CAP-123",
+        forceQuarantine: false,
         orderId: ORDER_ID,
       },
     ])
@@ -886,6 +900,15 @@ describe("M-Pesa callback IP extraction and order lookup retries", () => {
     expect(getCallbackClientIp(withRealIp)).toBe("196.201.214.201")
   })
 
+  test("does not acknowledge a failed callback settlement", async () => {
+    const result = await handleMpesaCallback(new Headers(), successBody, {
+      getOrderByPaymentRef: () => Promise.resolve(makeOrderRow()),
+      settlePaymentAttempt: () =>
+        Promise.resolve({ code: "40001", message: "settlement failed" }),
+    }).catch((error: unknown) => error)
+    expect(result).toEqual(new Error("settlement failed"))
+  })
+
   test("handleMpesaCallback settles when CheckoutRequestID appears on a retry lookup", async () => {
     const prevDarajaEnv = process.env.DARAJA_ENV
     const prevCallbackSecret = process.env.MPESA_CALLBACK_SECRET
@@ -897,6 +920,7 @@ describe("M-Pesa callback IP extraction and order lookup retries", () => {
       gatewayTxId: string
       receiptNumber: string
       orderId: string
+      collectedAmount: number | undefined
       forceQuarantine: boolean | undefined
     }> = []
     const delays: number[] = []
@@ -918,6 +942,7 @@ describe("M-Pesa callback IP extraction and order lookup retries", () => {
             gatewayTxId: input.gatewayTxId,
             receiptNumber: input.receiptNumber,
             orderId: input.orderId,
+            collectedAmount: input.collectedAmount,
             forceQuarantine: input.forceQuarantine,
           })
           return Promise.resolve(null)
@@ -932,6 +957,7 @@ describe("M-Pesa callback IP extraction and order lookup retries", () => {
           gatewayTxId: "ws_CO_RETRY_1",
           receiptNumber: "MPESA_RCPT_99",
           orderId: ORDER_ID,
+          collectedAmount: 4500,
           forceQuarantine: false,
         },
       ])

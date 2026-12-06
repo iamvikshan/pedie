@@ -257,9 +257,6 @@ export async function claimPendingSlot(
   }
 
   const claimedAt = new Date().toISOString()
-  const preserveReservationToken =
-    args.resendReserved ||
-    (data?.status === "pending" && Boolean(data.last_attempt_at))
   await admin.from("notification_log").upsert(
     {
       dedupe_key: args.dedupeKey,
@@ -267,8 +264,7 @@ export async function claimPendingSlot(
       order_id: args.orderId,
       recipient: args.to,
       status: "pending",
-      // Preserve the reservation token stored in last_attempt_at by reserve_receipt_resend.
-      ...(preserveReservationToken ? {} : { last_attempt_at: claimedAt }),
+      ...(args.resendReserved ? {} : { last_attempt_at: claimedAt }),
       updated_at: claimedAt,
     },
     { onConflict: "dedupe_key" },

@@ -24,12 +24,14 @@ export type MpesaCheckoutPhase =
   | "polling"
   | "success"
   | "failed"
+  | "terminal"
 
 export type MpesaPaymentProps = {
   amount: number
   order_id: string
   phone?: string | null
   onSuccess: (receipt_number: string) => void
+  onTerminal?: ((message: string) => void) | undefined
   onError?: ((error: string) => void) | undefined
 }
 
@@ -37,12 +39,13 @@ type MpesaCallbacks = {
   setStatus: (s: MpesaCheckoutPhase) => void
   setMessage: (m: string) => void
   onSuccess: (receiptNumber: string) => void
+  onTerminal?: ((message: string) => void) | undefined
   onError?: ((error: string) => void) | undefined
 }
 
 function variantForStatus(status: MpesaCheckoutPhase) {
   if (status === "success") return "success" as const
-  if (status === "failed") return "error" as const
+  if (status === "failed" || status === "terminal") return "error" as const
   return "info" as const
 }
 
@@ -58,11 +61,13 @@ function failMpesaPolling(
   pollRef: React.RefObject<ReturnType<typeof setInterval> | null>,
   callbacks: MpesaCallbacks,
   msg: string,
+  terminal = false,
 ): void {
   stopMpesaPolling(pollRef)
-  callbacks.setStatus("failed")
+  callbacks.setStatus(terminal ? "terminal" : "failed")
   callbacks.setMessage(msg)
-  callbacks.onError?.(msg)
+  if (terminal) callbacks.onTerminal?.(msg)
+  else callbacks.onError?.(msg)
 }
 
 export function handleMpesaPollResult(
@@ -76,14 +81,21 @@ export function handleMpesaPollResult(
       pollRef,
       callbacks,
       "Your payment was received but the order can no longer be completed. Our team will review it for a refund.",
+      true,
     )
     return
   }
   if (
     statusData.order_status === "cancelled" ||
-    statusData.order_status === "refunded"
+    statusData.order_status === "refunded" ||
+    (statusData.order_status === "processing" && !statusData.MpesaReceiptNumber)
   ) {
-    failMpesaPolling(pollRef, callbacks, "This order is no longer payable.")
+    failMpesaPolling(
+      pollRef,
+      callbacks,
+      "This order is no longer payable.",
+      true,
+    )
     return
   }
   if (statusData.ResultCode === "0" || statusData.ResultCode === 0) {
@@ -107,6 +119,7 @@ export function MpesaPayment({
   order_id,
   phone: initialPhone,
   onSuccess,
+  onTerminal,
   onError,
 }: MpesaPaymentProps) {
   const [phone, setPhone] = useState(initialPhone ?? "")
@@ -185,10 +198,16 @@ export function MpesaPayment({
               )
             }
             const statusData = stkStatusResponseSchema.parse(rawStatusData)
+            if (
+              !pollRef.current ||
+              checkoutIdRef.current !== data.CheckoutRequestID
+            )
+              return
             handleMpesaPollResult(statusData, checkoutIdRef.current, pollRef, {
               setStatus,
               setMessage,
               onSuccess,
+              onTerminal,
               onError,
             })
           } catch (error) {
@@ -215,7 +234,7 @@ export function MpesaPayment({
       setMessage(error instanceof Error ? error.message : "Payment failed")
       onError?.(error instanceof Error ? error.message : "Payment failed")
     }
-  }, [phone, order_id, onSuccess, onError])
+  }, [phone, order_id, onSuccess, onError, onTerminal])
 
   const handlePhoneChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -265,9 +284,7 @@ export function MpesaPayment({
         type='button'
         onClick={handlePayClick}
         loading={status === "sending"}
-        disabled={
-          status === "sending" || status === "polling" || status === "success"
-        }
+        disabled={status !== "idle" && status !== "failed"}
         aria-label={
           status === "idle" || status === "failed"
             ? `Pay ${formatPrice(amount)} with M-Pesa`
@@ -281,6 +298,8 @@ export function MpesaPayment({
           "Waiting for payment…"
         ) : status === "success" ? (
           "Paid"
+        ) : status === "terminal" ? (
+          "Payment closed"
         ) : status === "failed" ? (
           "Retry payment"
         ) : (

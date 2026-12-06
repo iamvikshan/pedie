@@ -30,6 +30,7 @@ function PaymentRetryForm({
   paymentMethod,
   contactPhone,
   onMpesaSuccess,
+  onTerminal,
   onError,
 }: {
   orderId: string
@@ -37,6 +38,7 @@ function PaymentRetryForm({
   paymentMethod: string | null
   contactPhone: string | null
   onMpesaSuccess: (receiptNumber: string) => void
+  onTerminal: (message: string) => void
   onError: (err: string) => void
 }) {
   if (paymentMethod === "mpesa" && MPESA_ENABLED) {
@@ -46,6 +48,7 @@ function PaymentRetryForm({
         order_id={orderId}
         phone={contactPhone}
         onSuccess={onMpesaSuccess}
+        onTerminal={onTerminal}
         onError={onError}
       />
     )
@@ -82,6 +85,7 @@ export function PaymentRecovery({
 
   const router = useRouter()
   const [isCancelling, setIsCancelling] = useState(false)
+  const [terminalMessage, setTerminalMessage] = useState("")
   const [showRetry, setShowRetry] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -128,6 +132,8 @@ export function PaymentRecovery({
   const handleCancelClick = useCallback(() => {
     void handleCancel()
   }, [handleCancel])
+
+  if (terminalMessage) return <p role='alert'>{terminalMessage}</p>
 
   const formattedTotal = formatPrice(order.total_amount)
   const formattedDeposit = formatPrice(order.amount_due_now)
@@ -222,6 +228,7 @@ export function PaymentRecovery({
             paymentMethod={paymentMethod}
             contactPhone={contactPhone}
             onMpesaSuccess={handleMpesaSuccess}
+            onTerminal={setTerminalMessage}
             onError={handlePaymentError}
           />
         </div>

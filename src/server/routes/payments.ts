@@ -115,7 +115,12 @@ function isValidMpesaCallbackPayload(rawBody: unknown): rawBody is STKCallback {
   if (!stk || typeof stk !== "object" || !("ResultCode" in stk)) {
     return false
   }
-  return isValidCallbackMetadata(stk)
+  return (
+    "CheckoutRequestID" in stk &&
+    typeof stk.CheckoutRequestID === "string" &&
+    stk.CheckoutRequestID.trim().length > 0 &&
+    isValidCallbackMetadata(stk)
+  )
 }
 
 export function createPaymentRoutes() {

@@ -68,6 +68,7 @@ export type SettlePaymentAttemptInput = {
   rawPayload: Json
   orderId: string
   verifiedOrderBinding?: boolean
+  collectedAmount?: number | undefined
   forceQuarantine?: boolean
 }
 
@@ -588,7 +589,7 @@ export function createPayPalCheckoutEffect(
     })
 
     const paypalOrder = yield* Effect.tryPromise({
-      try: () => createGatewayOrder({ gatewayAmount, orderId }),
+      try: () => createGatewayOrder({ gatewayAmount, orderId, attemptId }),
       catch: err =>
         new GatewayError({
           gateway: "paypal",
@@ -950,7 +951,8 @@ export function getMpesaStatusEffect(
     const currentOrder = latestOrder ?? order
 
     const receiptNumber =
-      currentOrder.status === "processing"
+      currentOrder.status === "processing" &&
+      currentOrder.settled_gateway_tx_id === checkoutRequestId
         ? (currentOrder.settled_receipt_number ??
           currentOrder.settled_gateway_tx_id)
         : null
@@ -1009,6 +1011,9 @@ async function runSettlePaymentAttemptRpc(
             p_raw_payload: settleInput.rawPayload,
             p_order_id: settleInput.orderId,
             p_verified_order_binding: settleInput.verifiedOrderBinding ?? false,
+            ...(settleInput.collectedAmount != null
+              ? { p_collected_amount: settleInput.collectedAmount }
+              : {}),
             p_force_quarantine: settleInput.forceQuarantine ?? false,
           }),
         ),
@@ -1188,6 +1193,7 @@ export async function handleMpesaCallback(
           receiptNumber,
           rawPayload,
           orderId: order.id,
+          collectedAmount: result.amount,
           forceQuarantine: !amountValid,
         },
         deps.settlePaymentAttempt,
@@ -1198,7 +1204,7 @@ export async function handleMpesaCallback(
           error: { code: updateError.code, message: updateError.message },
           context: { function: "handleMpesaCallback", orderId: order.id },
         })
-        return { ResultCode: 0, ResultDesc: "Accepted" }
+        throw new Error(updateError.message)
       }
     } else {
       console.warn("M-Pesa payment failed:", result.resultDesc)

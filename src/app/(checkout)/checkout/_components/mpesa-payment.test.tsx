@@ -9,6 +9,10 @@ import {
 } from "bun:test"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 
+import { mockNextImage } from "@tests/utils"
+
+mockNextImage()
+
 const submitOrder = mock(() =>
   Promise.resolve({ success: true as const, orderId: "order-1" }),
 )
@@ -58,6 +62,7 @@ describe("MpesaPayment", () => {
     const setStatus = mock()
     const setMessage = mock()
     const onSuccess = mock()
+    const onTerminal = mock()
     const pollRef = { current: null }
 
     handleMpesaPollResult(
@@ -69,12 +74,13 @@ describe("MpesaPayment", () => {
       },
       "ws_CO_LATE",
       pollRef,
-      { setStatus, setMessage, onSuccess, onError },
+      { setStatus, setMessage, onSuccess, onError, onTerminal },
     )
 
     expect(onSuccess).not.toHaveBeenCalled()
-    expect(setStatus).toHaveBeenCalledWith("failed")
-    expect(onError).toHaveBeenCalledWith(
+    expect(setStatus).toHaveBeenCalledWith("terminal")
+    expect(onError).not.toHaveBeenCalled()
+    expect(onTerminal).toHaveBeenCalledWith(
       "Your payment was received but the order can no longer be completed. Our team will review it for a refund.",
     )
   })
@@ -84,6 +90,7 @@ describe("MpesaPayment", () => {
     const setStatus = mock()
     const setMessage = mock()
     const onSuccess = mock()
+    const onTerminal = mock()
     const pollRef = { current: null }
 
     handleMpesaPollResult(
@@ -95,11 +102,12 @@ describe("MpesaPayment", () => {
       },
       "ws_CO_REFUNDED",
       pollRef,
-      { setStatus, setMessage, onSuccess, onError },
+      { setStatus, setMessage, onSuccess, onError, onTerminal },
     )
 
     expect(onSuccess).not.toHaveBeenCalled()
-    expect(setStatus).toHaveBeenCalledWith("failed")
-    expect(onError).toHaveBeenCalledWith("This order is no longer payable.")
+    expect(setStatus).toHaveBeenCalledWith("terminal")
+    expect(onError).not.toHaveBeenCalled()
+    expect(onTerminal).toHaveBeenCalledWith("This order is no longer payable.")
   })
 })
