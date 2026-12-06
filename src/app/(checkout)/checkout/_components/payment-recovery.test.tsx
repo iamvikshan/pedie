@@ -290,7 +290,26 @@ describe("PaymentRecovery Component", () => {
     })
   })
 
-  test("keeps Back and PayPal switch disabled on reload when an M-Pesa attempt is already pending_gateway", () => {
+  test("locks Back and PayPal switch while pendingMpesaExpiresAt is active, unlocks on expiry, and does not re-lock on PayPal switch", async () => {
+    let setPhase: ((phase: MpesaCheckoutPhase) => void) | undefined
+    function ResumableStub({
+      initialCheckoutRequestId,
+      onStatusChange,
+    }: MpesaPaymentProps) {
+      const [phase, updatePhase] = React.useState<MpesaCheckoutPhase>(
+        initialCheckoutRequestId ? "polling" : "idle",
+      )
+      setPhase = updatePhase
+      useEffect(() => {
+        onStatusChange?.(phase)
+      }, [phase, onStatusChange])
+      return (
+        <span data-testid='resume-id'>
+          {initialCheckoutRequestId ?? "none"}
+        </span>
+      )
+    }
+
     render(
       <PaymentRecovery
         orderId={dummyOrder.id}
@@ -299,7 +318,45 @@ describe("PaymentRecovery Component", () => {
         amountDueNow={dummyOrder.deposit_amount}
         paymentMethod='mpesa'
         contactPhone={dummyOrder.contact_phone}
-        hasPendingMpesaAttempt
+        pendingMpesaExpiresAt={Date.now() + 5000}
+        pendingMpesaGatewayTxId='ws_CO_RELOAD_1'
+        MpesaComponent={ResumableStub}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: /retry payment/i }))
+    expect(screen.getByTestId("resume-id")).toHaveTextContent("ws_CO_RELOAD_1")
+    const switchBtn = screen.getByRole("button", {
+      name: /pay with paypal instead/i,
+    })
+    const backBtn = screen.getByRole("button", { name: /^back$/i })
+    expect(switchBtn).toBeDisabled()
+    expect(backBtn).toBeDisabled()
+
+    setPhase?.("failed")
+    await waitFor(() => {
+      expect(switchBtn).not.toBeDisabled()
+      expect(backBtn).not.toBeDisabled()
+    })
+
+    // Switching to PayPal resets mpesaStatus to idle, which must NOT restore the lock
+    fireEvent.click(switchBtn)
+    expect(screen.getByRole("button", { name: /^back$/i })).not.toBeDisabled()
+    expect(
+      screen.getByRole("button", { name: /pay with m-pesa instead/i }),
+    ).not.toBeDisabled()
+  })
+
+  test("unlocks reload controls automatically once pendingMpesaExpiresAt elapses", async () => {
+    render(
+      <PaymentRecovery
+        orderId={dummyOrder.id}
+        orderNumber={dummyOrder.order_number}
+        totalAmount={dummyOrder.total_amount}
+        amountDueNow={dummyOrder.deposit_amount}
+        paymentMethod='mpesa'
+        contactPhone={dummyOrder.contact_phone}
+        pendingMpesaExpiresAt={Date.now() + 40}
       />,
     )
 
@@ -307,6 +364,12 @@ describe("PaymentRecovery Component", () => {
     expect(
       screen.getByRole("button", { name: /pay with paypal instead/i }),
     ).toBeDisabled()
-    expect(screen.getByRole("button", { name: /^back$/i })).toBeDisabled()
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /pay with paypal instead/i }),
+      ).not.toBeDisabled()
+      expect(screen.getByRole("button", { name: /^back$/i })).not.toBeDisabled()
+    })
   })
 })

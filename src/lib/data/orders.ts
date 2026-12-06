@@ -162,7 +162,7 @@ export async function getActiveOrder(
         "payment_attempts",
         supabase
           .from("payment_attempts")
-          .select("method, gateway_tx_id, status")
+          .select("method, gateway_tx_id, status, updated_at")
           .eq("order_id", orderId)
           .order("created_at", { ascending: false })
           .limit(1)
@@ -188,7 +188,12 @@ export async function getActiveOrder(
             siblings,
             latestAttempt: latestAttempt
               ? publicPaymentAttemptsRowSchema
-                  .pick({ method: true, status: true, gateway_tx_id: true })
+                  .pick({
+                    method: true,
+                    status: true,
+                    gateway_tx_id: true,
+                    updated_at: true,
+                  })
                   .parse(latestAttempt)
               : null,
           }),
@@ -222,6 +227,7 @@ export type ActiveBag = {
     status: z.infer<typeof publicPaymentAttemptsRowSchema>["status"]
     method: z.infer<typeof publicPaymentMethodSchema>
     gateway_tx_id: string | null
+    updated_at: z.infer<typeof publicPaymentAttemptsRowSchema>["updated_at"]
   } | null
 }
 

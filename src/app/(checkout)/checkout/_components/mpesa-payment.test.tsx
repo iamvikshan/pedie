@@ -169,4 +169,26 @@ describe("MpesaPayment", () => {
     })
     unmount()
   })
+
+  test("resumes polling on mount when initialCheckoutRequestId is provided", async () => {
+    const { MpesaPayment } = await import("./mpesa-payment")
+    const onStatusChange = mock()
+
+    const { unmount } = render(
+      <MpesaPayment
+        amount={2500}
+        order_id='11111111-1111-4111-8111-111111111111'
+        phone='254712345678'
+        initialCheckoutRequestId='ws_CO_RESUME_1'
+        onSuccess={mock()}
+        onError={onError}
+        onStatusChange={onStatusChange}
+      />,
+    )
+
+    await waitFor(() => {
+      expect(onStatusChange).toHaveBeenCalledWith("polling")
+    })
+    unmount()
+  })
 })

@@ -3,6 +3,7 @@ import {
   getCheckoutPrefillData,
   getOrCreateActiveOrder,
 } from "@data/orders"
+import { MPESA_ENABLED } from "@/config"
 import { getUser } from "@lib/auth"
 import { getSessionId } from "@lib/session"
 import { redirect } from "next/navigation"
@@ -62,6 +63,28 @@ async function resolveAndVerifyOrder(
   return { order, totals, items, prefillData, latestAttempt }
 }
 
+const MPESA_LOCK_WINDOW_MS = 2 * 60 * 1000
+
+function getPendingMpesaRecovery(
+  latestAttempt: Awaited<
+    ReturnType<typeof resolveAndVerifyOrder>
+  >["latestAttempt"],
+): { expiresAt: number | null; gatewayTxId: string | null } {
+  if (
+    !MPESA_ENABLED ||
+    latestAttempt?.method !== "mpesa" ||
+    (latestAttempt.status !== "pending_gateway" &&
+      latestAttempt.status !== "initiated")
+  ) {
+    return { expiresAt: null, gatewayTxId: null }
+  }
+  const deadline = Date.parse(latestAttempt.updated_at) + MPESA_LOCK_WINDOW_MS
+  if (!Number.isFinite(deadline) || deadline <= Date.now()) {
+    return { expiresAt: null, gatewayTxId: null }
+  }
+  return { expiresAt: deadline, gatewayTxId: latestAttempt.gateway_tx_id }
+}
+
 export default async function CheckoutPage({
   searchParams,
 }: {
@@ -75,6 +98,7 @@ export default async function CheckoutPage({
     await resolveAndVerifyOrder(orderId, user, sessionId)
 
   const status = order.status
+  const pendingMpesa = getPendingMpesaRecovery(latestAttempt)
 
   return (
     <div className='mx-auto max-w-5xl'>
@@ -92,10 +116,8 @@ export default async function CheckoutPage({
               amountDueNow={order.amount_due_now}
               paymentMethod={latestAttempt.method}
               contactPhone={order.contact_phone}
-              hasPendingMpesaAttempt={
-                latestAttempt.method === "mpesa" &&
-                latestAttempt.status === "pending_gateway"
-              }
+              pendingMpesaExpiresAt={pendingMpesa.expiresAt}
+              pendingMpesaGatewayTxId={pendingMpesa.gatewayTxId}
             />
           ) : status === "bag" || status === "payment_due" ? (
             <CheckoutFlow

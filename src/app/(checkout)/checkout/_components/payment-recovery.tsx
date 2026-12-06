@@ -5,7 +5,7 @@ import { MPESA_ENABLED, PAYPAL_ENABLED } from "@/config"
 import { formatPrice } from "@/lib/format"
 import { cancelOrder } from "@lib/api/orders"
 import { useRouter } from "next/navigation"
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import {
   IconAlertTriangle,
   IconCreditCard,
@@ -30,7 +30,8 @@ type PaymentRecoveryProps = {
   amountDueNow: number
   paymentMethod: string | null
   contactPhone: string | null
-  hasPendingMpesaAttempt?: boolean
+  pendingMpesaExpiresAt?: number | null
+  pendingMpesaGatewayTxId?: string | null
   MpesaComponent?: React.ComponentType<MpesaPaymentProps>
   PaypalComponent?: React.ComponentType<PaypalPaymentProps>
 }
@@ -43,6 +44,7 @@ function PaymentRetryForm({
   onMpesaSuccess,
   onTerminal,
   onError,
+  pendingMpesaGatewayTxId,
   onMpesaStatusChange,
   onPaypalStatusChange,
   MpesaComponent = MpesaPayment,
@@ -55,6 +57,7 @@ function PaymentRetryForm({
   onMpesaSuccess: (receiptNumber: string) => void
   onTerminal: (message: string) => void
   onError: (err: string) => void
+  pendingMpesaGatewayTxId?: string | null
   onMpesaStatusChange: (status: MpesaCheckoutPhase) => void
   onPaypalStatusChange: (status: PaypalCheckoutPhase) => void
   MpesaComponent?: React.ComponentType<MpesaPaymentProps>
@@ -66,6 +69,7 @@ function PaymentRetryForm({
         amount={amountDueNow}
         order_id={orderId}
         phone={contactPhone}
+        initialCheckoutRequestId={pendingMpesaGatewayTxId ?? null}
         onSuccess={onMpesaSuccess}
         onTerminal={onTerminal}
         onError={onError}
@@ -96,17 +100,17 @@ function isRecoveryBusy({
   selectedMethod,
   mpesaStatus,
   paypalStatus,
-  hasPendingMpesaAttempt,
+  initialAttemptActive,
 }: {
   selectedMethod: string | null
   mpesaStatus: MpesaCheckoutPhase
   paypalStatus: PaypalCheckoutPhase
-  hasPendingMpesaAttempt: boolean
+  initialAttemptActive: boolean
 }): boolean {
   const isMpesaBusy =
     (selectedMethod === "mpesa" &&
       (mpesaStatus === "sending" || mpesaStatus === "polling")) ||
-    (hasPendingMpesaAttempt && mpesaStatus !== "failed")
+    initialAttemptActive
   const isPaypalBusy =
     selectedMethod === "paypal" &&
     (paypalStatus === "creating" || paypalStatus === "redirecting")
@@ -166,7 +170,8 @@ export function PaymentRecovery({
   amountDueNow,
   paymentMethod,
   contactPhone,
-  hasPendingMpesaAttempt = false,
+  pendingMpesaExpiresAt = null,
+  pendingMpesaGatewayTxId = null,
   MpesaComponent = MpesaPayment,
   PaypalComponent = PaypalPayment,
 }: PaymentRecoveryProps) {
@@ -186,6 +191,35 @@ export function PaymentRecovery({
   const [selectedMethod, setSelectedMethod] = useState(paymentMethod)
   const [mpesaStatus, setMpesaStatus] = useState<MpesaCheckoutPhase>("idle")
   const [paypalStatus, setPaypalStatus] = useState<PaypalCheckoutPhase>("idle")
+  const [initialAttemptActive, setInitialAttemptActive] = useState(() =>
+    Boolean(pendingMpesaExpiresAt && pendingMpesaExpiresAt > Date.now()),
+  )
+
+  useEffect(() => {
+    if (!pendingMpesaExpiresAt) {
+      setInitialAttemptActive(false)
+      return
+    }
+    const remaining = pendingMpesaExpiresAt - Date.now()
+    if (remaining <= 0) {
+      setInitialAttemptActive(false)
+      return
+    }
+    setInitialAttemptActive(true)
+    const timer = setTimeout(() => {
+      setInitialAttemptActive(false)
+    }, remaining)
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [pendingMpesaExpiresAt])
+
+  const handleMpesaStatusChange = useCallback((status: MpesaCheckoutPhase) => {
+    setMpesaStatus(status)
+    if (status === "failed" || status === "terminal" || status === "success") {
+      setInitialAttemptActive(false)
+    }
+  }, [])
   const [error, setError] = useState<string | null>(null)
 
   const handleCancel = useCallback(async () => {
@@ -246,7 +280,7 @@ export function PaymentRecovery({
     selectedMethod,
     mpesaStatus,
     paypalStatus,
-    hasPendingMpesaAttempt,
+    initialAttemptActive,
   })
 
   const handleShowRetryFalse = useCallback(() => {
@@ -346,10 +380,13 @@ export function PaymentRecovery({
             amountDueNow={amountDueNow}
             paymentMethod={selectedMethod}
             contactPhone={contactPhone}
+            pendingMpesaGatewayTxId={
+              initialAttemptActive ? pendingMpesaGatewayTxId : null
+            }
             onMpesaSuccess={handleMpesaSuccess}
             onTerminal={setTerminalMessage}
             onError={handlePaymentError}
-            onMpesaStatusChange={setMpesaStatus}
+            onMpesaStatusChange={handleMpesaStatusChange}
             onPaypalStatusChange={setPaypalStatus}
             MpesaComponent={MpesaComponent}
             PaypalComponent={PaypalComponent}

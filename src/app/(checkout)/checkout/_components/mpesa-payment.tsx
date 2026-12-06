@@ -30,6 +30,7 @@ export type MpesaPaymentProps = {
   amount: number
   order_id: string
   phone?: string | null
+  initialCheckoutRequestId?: string | null
   onSuccess: (receipt_number: string) => void
   onTerminal?: ((message: string) => void) | undefined
   onError?: ((error: string) => void) | undefined
@@ -119,6 +120,7 @@ export function MpesaPayment({
   amount,
   order_id,
   phone: initialPhone,
+  initialCheckoutRequestId,
   onSuccess,
   onTerminal,
   onError,
@@ -134,11 +136,69 @@ export function MpesaPayment({
     onStatusChange?.(status)
   }, [status, onStatusChange])
 
+  const startPolling = useCallback(
+    (checkoutRequestId: string) => {
+      stopMpesaPolling(pollRef)
+      checkoutIdRef.current = checkoutRequestId
+      setStatus("polling")
+      setMessage("Check your phone and enter your M-Pesa PIN...")
+
+      let attempts = 0
+      pollRef.current = setInterval(() => {
+        void (async () => {
+          attempts++
+          if (attempts > 12) {
+            stopMpesaPolling(pollRef)
+            setStatus("failed")
+            setMessage("Payment timed out. Please try again.")
+            onError?.("Payment timed out")
+            return
+          }
+
+          try {
+            const statusRes: Pick<Response, "ok" | "status" | "json"> =
+              await api.api.payments.mpesa.status.$get({
+                query: { checkoutRequestId: checkoutIdRef.current },
+              })
+            const rawStatusData: unknown = await statusRes.json()
+            if (!statusRes.ok) {
+              throw new Error(
+                getPaymentError(rawStatusData, "Payment status unavailable"),
+              )
+            }
+            const statusData = stkStatusResponseSchema.parse(rawStatusData)
+            if (!pollRef.current || checkoutIdRef.current !== checkoutRequestId)
+              return
+            handleMpesaPollResult(statusData, checkoutIdRef.current, pollRef, {
+              setStatus,
+              setMessage,
+              onSuccess,
+              onTerminal,
+              onError,
+            })
+          } catch (error) {
+            console.warn("M-Pesa status poll failed", {
+              error,
+              context: {
+                function: "MpesaPayment.startPolling",
+                checkoutRequestId: checkoutIdRef.current,
+              },
+            })
+          }
+        })()
+      }, 5000)
+    },
+    [onSuccess, onTerminal, onError],
+  )
+
   useEffect(() => {
+    if (initialCheckoutRequestId) {
+      startPolling(initialCheckoutRequestId)
+    }
     return () => {
       stopMpesaPolling(pollRef)
     }
-  }, [])
+  }, [initialCheckoutRequestId, startPolling])
 
   const handlePay = useCallback(async () => {
     if (!phone.trim()) {
@@ -173,60 +233,7 @@ export function MpesaPayment({
       }
       const data = stkPushResponseSchema.parse(rawData)
 
-      checkoutIdRef.current = data.CheckoutRequestID
-      setStatus("polling")
-      setMessage("Check your phone and enter your M-Pesa PIN...")
-
-      let attempts = 0
-      pollRef.current = setInterval(() => {
-        void (async () => {
-          attempts++
-          if (attempts > 12) {
-            if (pollRef.current) {
-              clearInterval(pollRef.current)
-              pollRef.current = null
-            }
-            setStatus("failed")
-            setMessage("Payment timed out. Please try again.")
-            onError?.("Payment timed out")
-            return
-          }
-
-          try {
-            const statusRes: Pick<Response, "ok" | "status" | "json"> =
-              await api.api.payments.mpesa.status.$get({
-                query: { checkoutRequestId: checkoutIdRef.current },
-              })
-            const rawStatusData: unknown = await statusRes.json()
-            if (!statusRes.ok) {
-              throw new Error(
-                getPaymentError(rawStatusData, "Payment status unavailable"),
-              )
-            }
-            const statusData = stkStatusResponseSchema.parse(rawStatusData)
-            if (
-              !pollRef.current ||
-              checkoutIdRef.current !== data.CheckoutRequestID
-            )
-              return
-            handleMpesaPollResult(statusData, checkoutIdRef.current, pollRef, {
-              setStatus,
-              setMessage,
-              onSuccess,
-              onTerminal,
-              onError,
-            })
-          } catch (error) {
-            console.warn("M-Pesa status poll failed", {
-              error,
-              context: {
-                function: "MpesaPayment.handlePay",
-                checkoutRequestId: checkoutIdRef.current,
-              },
-            })
-          }
-        })()
-      }, 5000)
+      startPolling(data.CheckoutRequestID)
     } catch (error) {
       console.error({
         error,
@@ -240,7 +247,7 @@ export function MpesaPayment({
       setMessage(error instanceof Error ? error.message : "Payment failed")
       onError?.(error instanceof Error ? error.message : "Payment failed")
     }
-  }, [phone, order_id, onSuccess, onError, onTerminal])
+  }, [phone, order_id, onError, startPolling])
 
   const handlePhoneChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
