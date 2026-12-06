@@ -33,7 +33,7 @@ export const promoPayloadSchema = z.object({
   cta_label: promoText,
   cta_href: promoText,
   eyebrow: promoText.optional(),
-  image_url: promoText.optional(),
+  image_url: promoText.min(1).optional(),
   // Empty means decorative. Absent means nobody decided, which is not the same
   // thing — so it stays optional rather than defaulting to "".
   image_alt: promoText.optional(),
@@ -104,7 +104,7 @@ export function PromoCard({ promo, kind }: PromoCardProps) {
             // Empty alt marks it decorative; that is only honest when the words
             // above already carry the message, which is why the author supplies
             // it rather than this component assuming.
-            alt={promo.image_alt ?? ""}
+            alt={promo.image_alt ?? promo.title}
             fill
             sizes='280px'
             className='object-cover'

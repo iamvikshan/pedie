@@ -26,8 +26,24 @@ describe("Card", () => {
     expect(screen.getByRole("button", { name: "Add to Bag" })).toBeDefined()
   })
 
-  test("omits the badge and action slots when unused", () => {
-    const { container } = render(<Card href='/x' title='t' media={null} />)
+  test("renders badge and link action slots when provided and omits them when unused", () => {
+    const { rerender, container } = render(
+      <Card
+        href='/x'
+        title='t'
+        media={null}
+        badge={<span>Hot</span>}
+        actions={<a href='https://example.com'>View offer</a>}
+      />,
+    )
+    expect(screen.getByText("Hot")).toBeDefined()
+    expect(
+      screen.getByRole("link", { name: "View offer" }).getAttribute("href"),
+    ).toBe("https://example.com")
+
+    rerender(<Card href='/x' title='t' media={null} />)
+    expect(screen.queryByText("Hot")).toBeNull()
     expect(container.querySelectorAll("button")).toHaveLength(0)
+    expect(container.querySelectorAll("a")).toHaveLength(1)
   })
 })

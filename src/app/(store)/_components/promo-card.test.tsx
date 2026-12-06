@@ -29,10 +29,10 @@ describe("promoPayloadSchema", () => {
   })
 
   /**
-   * The database CHECK uses `?`, which asserts only that a KEY exists — so
-   * `{"title": 42}` satisfies it. This is the net that catches the type.
+   * Read-time guard for legacy or bypassed payloads before the current
+   * collections_promo_shape constraint was applied.
    */
-  test("rejects a non-string title that the CHECK would admit", () => {
+  test("rejects a non-string title at read time", () => {
     expect(promoPayloadSchema.safeParse({ ...valid, title: 42 }).success).toBe(
       false,
     )

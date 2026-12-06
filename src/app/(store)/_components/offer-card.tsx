@@ -262,7 +262,7 @@ function OfferAction({ offer }: Pick<OfferCardProps, "offer">) {
               <a
                 href={offer.source_url}
                 target='_blank'
-                rel='noopener noreferrer'
+                rel='noopener noreferrer nofollow'
               />
             )
           }
