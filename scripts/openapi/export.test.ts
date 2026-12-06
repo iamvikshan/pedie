@@ -69,7 +69,7 @@ describe("generateOpenApiJson", () => {
     })
   })
 
-  test("exports the M-Pesa status session and required query input", async () => {
+  test("exports payment session requirements and optional mutation Origin", async () => {
     const parsed = JSON.parse(await generateOpenApiJson()) as ReturnType<
       AppType["getOpenAPI31Document"]
     >
@@ -86,7 +86,13 @@ describe("generateOpenApiJson", () => {
       const op = parsed.paths?.[path]?.post
       expect(op?.security).toEqual([{ sessionCookie: [] }])
       expect(op?.parameters).toMatchObject([
-        { in: "header", name: "Origin", required: true },
+        {
+          in: "header",
+          name: "Origin",
+          required: false,
+          description:
+            "Send an allowed Origin with session cookies. Without an Origin header, Sec-Fetch-Site or Referer evidence is accepted instead.",
+        },
       ])
     }
   })

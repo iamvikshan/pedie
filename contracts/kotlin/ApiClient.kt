@@ -192,10 +192,10 @@ class ApiClient(
     return response.body()
   }
 
-  suspend fun postPaymentsMpesaStkpush(origin: String, body: PostPaymentsMpesaStkpushRequest, sessionCookie: String): PostPaymentsMpesaStkpushResponse {
+  suspend fun postPaymentsMpesaStkpush(body: PostPaymentsMpesaStkpushRequest, sessionCookie: String, origin: String? = null): PostPaymentsMpesaStkpushResponse {
     val response = client.post("$baseUrl/api/payments/mpesa/stkpush") {
       expectSuccess = false
-      header("Origin", origin)
+      if (origin != null) header("Origin", origin)
       header("Cookie", sessionCookie)
       contentType(ContentType.Application.Json)
       setBody(body)
@@ -206,10 +206,10 @@ class ApiClient(
     return response.body()
   }
 
-  suspend fun postPaymentsPaypalCapture(origin: String, body: PostPaymentsPaypalCaptureRequest, sessionCookie: String): PostPaymentsPaypalCaptureResponse {
+  suspend fun postPaymentsPaypalCapture(body: PostPaymentsPaypalCaptureRequest, sessionCookie: String, origin: String? = null): PostPaymentsPaypalCaptureResponse {
     val response = client.post("$baseUrl/api/payments/paypal/capture") {
       expectSuccess = false
-      header("Origin", origin)
+      if (origin != null) header("Origin", origin)
       header("Cookie", sessionCookie)
       contentType(ContentType.Application.Json)
       setBody(body)
@@ -220,10 +220,10 @@ class ApiClient(
     return response.body()
   }
 
-  suspend fun postPaymentsPaypalCreate(origin: String, body: PostPaymentsPaypalCreateRequest, sessionCookie: String): PostPaymentsPaypalCreateResponse {
+  suspend fun postPaymentsPaypalCreate(body: PostPaymentsPaypalCreateRequest, sessionCookie: String, origin: String? = null): PostPaymentsPaypalCreateResponse {
     val response = client.post("$baseUrl/api/payments/paypal/create") {
       expectSuccess = false
-      header("Origin", origin)
+      if (origin != null) header("Origin", origin)
       header("Cookie", sessionCookie)
       contentType(ContentType.Application.Json)
       setBody(body)

@@ -2425,7 +2425,7 @@
             "description": "Send an allowed Origin with session cookies. Without an Origin header, Sec-Fetch-Site or Referer evidence is accepted instead.",
             "in": "header",
             "name": "Origin",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -2643,7 +2643,7 @@
             "description": "Send an allowed Origin with session cookies. Without an Origin header, Sec-Fetch-Site or Referer evidence is accepted instead.",
             "in": "header",
             "name": "Origin",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -2852,7 +2852,7 @@
             "description": "Send an allowed Origin with session cookies. Without an Origin header, Sec-Fetch-Site or Referer evidence is accepted instead.",
             "in": "header",
             "name": "Origin",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
