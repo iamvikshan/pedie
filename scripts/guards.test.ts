@@ -136,6 +136,49 @@ export async function get(supabase: Client) {
     })
     expect(newCount(run.stdout, "effect")).toBe(0)
   })
+
+  it("flags a raw .from() query outside Effect", async () => {
+    const run = await runGuards({
+      "src/lib/data/thing.ts": `export async function get(supabase: Client) {
+  const { data } = await supabase.from("orders").select("*")
+  return data
+}
+`,
+      "src/lib/data/thing.test.ts": "export {}\n",
+    })
+    expect(newCount(run.stdout, "effect")).toBe(1)
+    expect(run.stdout).toContain("Raw .from() outside Effect")
+  })
+
+  it("passes when .from() is inside queryEffect or validatedQueryEffect", async () => {
+    const run = await runGuards({
+      "src/lib/data/thing.ts": `import { queryEffect, validatedQueryEffect, runSafe } from "@lib/effect"
+
+export async function get(supabase: Client) {
+  return await runSafe(
+    validatedQueryEffect(
+      () => supabase.from("orders").select("*"),
+      schema,
+      "get",
+    ),
+  )
+}
+`,
+      "src/lib/data/thing.test.ts": "export {}\n",
+    })
+    expect(newCount(run.stdout, "effect")).toBe(0)
+  })
+
+  it("ignores Array.from and Buffer.from", async () => {
+    const run = await runGuards({
+      "src/lib/data/thing.ts": `export function decode() {
+  return Buffer.from("abc", "base64")
+}
+`,
+      "src/lib/data/thing.test.ts": "export {}\n",
+    })
+    expect(newCount(run.stdout, "effect")).toBe(0)
+  })
 })
 
 describe("guard: structured logging in SQL", () => {

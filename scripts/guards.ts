@@ -148,44 +148,51 @@ function guardColocatedTests(): Finding[] {
 const EFFECT_EXEMPT = ["src/lib/effect.ts", "src/lib/supabase/"]
 
 /**
- * Flags `.rpc(` calls that are not lexically inside an `rpcEffect`/`queryEffect`
- * callback. Effect is the data boundary: an RPC that bypasses it loses the
- * tagged-error handling and the structured log annotation.
+ * Flags `.rpc(` and Supabase `.from(` calls that are not lexically inside an
+ * `rpcEffect`/`validatedRpcEffect`/`queryEffect`/`validatedQueryEffect`
+ * callback. Effect is the data boundary: a query or RPC that bypasses it loses
+ * the tagged-error handling and the structured log annotation.
  *
  * Deliberately lexical, not type-aware: it looks for a wrapper call opening
- * before the `.rpc(` within the same function body. That is enough to separate
- * "wrapped" from "raw" without a type checker, and it is what a reviewer scans
- * for anyway.
+ * before the `.rpc(`/`.from(` within the same function body. That is enough to
+ * separate "wrapped" from "raw" without a type checker, and it is what a
+ * reviewer scans for anyway.
  */
 function guardEffectBoundary(): Finding[] {
   const files = trackedFiles("src").filter(
     f => IS_SOURCE.test(f) && !IS_TEST.test(f),
   )
   const findings: Finding[] = []
+  const wrapperPattern =
+    /\b(?:rpcEffect|validatedRpcEffect|queryEffect|validatedQueryEffect)\s*\(/
+  const fromLiteralPattern = /\.from\(\s*['"`]/
+  const nonSupabaseFromPattern = /\b(?:Array|Buffer)\.from\(/
 
   for (const file of files) {
     if (EFFECT_EXEMPT.some(p => file.startsWith(p))) continue
     const source = readFileSync(file, "utf8")
-    if (!source.includes(".rpc(")) continue
+    if (!source.includes(".rpc(") && !fromLiteralPattern.test(source)) continue
 
     const lines = source.split("\n")
     for (const [index, line] of lines.entries()) {
-      if (!line.includes(".rpc(")) continue
+      const isRpc = line.includes(".rpc(")
+      const isFrom =
+        fromLiteralPattern.test(line) && !nonSupabaseFromPattern.test(line)
+      if (!isRpc && !isFrom) continue
 
       // Look back for an Effect wrapper opening in the enclosing statement or
       // function. A wrapper on a nearby preceding line means this call is
       // already inside its callback.
       const before = lines.slice(Math.max(0, index - 12), index).join("\n")
-      if (/\b(?:rpcEffect|validatedRpcEffect|queryEffect)\s*\(/.test(before))
-        continue
-      if (/\b(?:rpcEffect|validatedRpcEffect|queryEffect)\s*\(/.test(line))
-        continue
+      if (wrapperPattern.test(before)) continue
+      if (wrapperPattern.test(line)) continue
 
       findings.push({
         file,
         line: index + 1,
-        message:
-          "Raw .rpc() outside Effect: wrap the call in rpcEffect (or queryEffect) from @lib/effect and bridge with runSafe, so failures become tagged errors with structured context instead of an unhandled rejection. See AGENTS.md, Error Handling with Effect-TS.",
+        message: isRpc
+          ? "Raw .rpc() outside Effect: wrap the call in rpcEffect (or queryEffect) from @lib/effect and bridge with runSafe, so failures become tagged errors with structured context instead of an unhandled rejection. See AGENTS.md, Error Handling with Effect-TS."
+          : "Raw .from() outside Effect: wrap the query in queryEffect or validatedQueryEffect from @lib/effect and bridge with runSafe, so failures become tagged errors with structured context instead of an unhandled rejection. See AGENTS.md, Error Handling with Effect-TS.",
       })
     }
   }
