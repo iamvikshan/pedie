@@ -53,7 +53,10 @@ export function CollectionRail({
   const href = `/shop/collection/${slug}`
 
   return (
-    <section aria-labelledby={`${slug}-title`} className='flex flex-col gap-4'>
+    <section
+      aria-labelledby={`${slug}-title`}
+      className='flex w-full pedie-container flex-col gap-4'
+    >
       <header className='flex flex-wrap items-end justify-between gap-3'>
         <div className='flex flex-col gap-1'>
           <div className='flex flex-wrap items-center gap-2'>

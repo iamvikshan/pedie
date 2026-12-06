@@ -53,7 +53,7 @@ export function Card({
   return (
     <article
       className={cn(
-        "group relative isolate flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card",
+        "group relative isolate flex h-full w-full flex-col overflow-hidden rounded-2xl border border-border bg-card",
         // `isolate` keeps the stretched overlay inside this card: without a
         // stacking context, a sibling card's overlay can cover this one's
         // actions and swallow the press.
@@ -72,10 +72,10 @@ export function Card({
 
       <div className='flex flex-1 flex-col gap-2 p-3'>
         {meta !== undefined && (
-          <p className='text-xs text-muted-foreground'>{meta}</p>
+          <p className='truncate text-xs text-muted-foreground'>{meta}</p>
         )}
 
-        <h3 className='text-sm font-medium text-foreground'>
+        <h3 className='line-clamp-2 text-sm font-medium text-foreground'>
           <Link
             href={href}
             aria-label={ariaLabel}

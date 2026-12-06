@@ -71,7 +71,7 @@ export function PromoCard({ promo, kind }: PromoCardProps) {
   return (
     <article
       className={cn(
-        "relative flex h-full flex-col overflow-hidden rounded-2xl border",
+        "relative flex h-full w-full flex-col overflow-hidden rounded-2xl border",
         tone,
       )}
     >

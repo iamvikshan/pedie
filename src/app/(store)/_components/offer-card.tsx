@@ -46,7 +46,7 @@ export function OfferCard({ offer, priority }: OfferCardProps) {
       href={href}
       ariaLabel={`View ${name}`}
       title={name}
-      meta={meta}
+      meta={meta || undefined}
       badge={<OfferBadge offer={offer} />}
       actions={
         <>
