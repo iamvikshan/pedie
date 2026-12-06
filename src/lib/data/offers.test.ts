@@ -36,11 +36,11 @@ const card: PublicVwOfferCardsRow = {
   msrp: null,
   offer_count: 1,
   offer_created_at: null,
-  offer_id: "offer",
+  offer_id: "00000000-0000-4000-8000-000000000001",
   offer_type: "standard",
   price_max: null,
   price_min: null,
-  product_id: "product",
+  product_id: "00000000-0000-4000-8000-000000000002",
   product_name: "Phone",
   product_slug: "phone",
   quantity: 1,
@@ -79,7 +79,7 @@ describe("getStorefrontProducts pagination", () => {
 
   test.each([
     { limit: 150, p_limit: 100, p_offset: 200 },
-    { limit: 0, p_limit: 1, p_offset: 2 },
+    { limit: 0, p_limit: 2, p_offset: 2 },
   ])(
     "clamps the RPC limit and offset for $limit rows",
     async ({ limit, p_limit, p_offset }) => {
@@ -121,6 +121,19 @@ describe("getStorefrontProducts pagination", () => {
         data: [card],
         count: 5,
       })
+      // Exact full last page (1 row for limit=1) must not advertise a phantom page 2.
+      expect(await getStorefrontProducts({ page: 1, limit: 1 })).toEqual({
+        data: [card],
+        count: 1,
+      })
+      // Returning limit + 1 rows proves another page exists while slicing data to limit.
+      rpc.mockImplementationOnce(name =>
+        Promise.resolve(
+          name === "get_filtered_products"
+            ? { data: [card, card], error: null }
+            : facetResponse,
+        ),
+      )
       expect(await getStorefrontProducts({ page: 1, limit: 1 })).toEqual({
         data: [card],
         count: 2,

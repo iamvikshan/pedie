@@ -253,6 +253,25 @@ function buildFilterArgs(params?: {
  * caller that reads it. `get_facet_counts` is a heavy aggregate and the two
  * carousels here want eight cards, not a census.
  */
+function resolveFacetTotal(
+  total: unknown,
+  fallbackCount: number,
+  params: unknown,
+): number {
+  if (total === null) return fallbackCount
+  const result = availableFiltersSchema.safeParse(total)
+  if (result.success) return result.data.total
+  console.error({
+    error: result.error.message,
+    context: {
+      function: "getStorefrontProducts",
+      input_summary: params,
+      condition: "invalid facet count",
+    },
+  })
+  return fallbackCount
+}
+
 export async function getStorefrontProducts(params?: {
   category_slug?: PublicVwOfferCardsRow["category_slug"]
   brand_slug?: PublicVwOfferCardsRow["brand_slug"]
@@ -268,10 +287,11 @@ export async function getStorefrontProducts(params?: {
 
   const filters = buildFilterArgs(params)
 
+  const fetchLimit = paginated && limit < 100 ? limit + 1 : limit
   const [rows, total] = await Promise.all([
     callRpc(supabase, "get_filtered_products", {
       ...filters,
-      p_limit: limit,
+      p_limit: fetchLimit,
       p_offset: offset,
     }),
     paginated ? callRpc(supabase, "get_facet_counts", filters) : null,
@@ -282,31 +302,13 @@ export async function getStorefrontProducts(params?: {
   const parsed = parseStorefrontProducts(rows, null)
   if (parsed === null) return createEmptyStorefrontProducts()
 
+  const hasMore = paginated && parsed.data.length > limit
+  const data = hasMore ? parsed.data.slice(0, limit) : parsed.data
   const fallbackCount =
-    parsed.data.length === 0
-      ? 0
-      : parsed.data.length === limit
-        ? offset + parsed.data.length + 1
-        : offset + parsed.data.length
-  if (total === null) {
-    return { data: parsed.data, count: fallbackCount }
-  }
-
+    data.length === 0 ? 0 : offset + data.length + (hasMore ? 1 : 0)
   return {
-    data: parsed.data,
-    count: (() => {
-      const result = availableFiltersSchema.safeParse(total)
-      if (result.success) return result.data.total
-      console.error({
-        error: result.error.message,
-        context: {
-          function: "getStorefrontProducts",
-          input_summary: params,
-          condition: "invalid facet count",
-        },
-      })
-      return fallbackCount
-    })(),
+    data,
+    count: resolveFacetTotal(total, fallbackCount, params),
   }
 }
 
