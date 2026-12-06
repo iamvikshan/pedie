@@ -895,6 +895,7 @@ export function getMpesaStatusEffect(
     ResultCode: string
     ResultDesc: string
     MpesaReceiptNumber: string | null
+    order_status: Database["public"]["Enums"]["order_status"]
   },
   GatewayError | NotFoundError | SupabaseQueryError
 > {
@@ -942,6 +943,7 @@ export function getMpesaStatusEffect(
       ResultCode: result.ResultCode,
       ResultDesc: result.ResultDesc,
       MpesaReceiptNumber: receiptNumber,
+      order_status: order.status,
     }
   })
 }

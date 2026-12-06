@@ -46,31 +46,56 @@ function variantForStatus(status: MpesaCheckoutPhase) {
   return "info" as const
 }
 
-function handleMpesaPollResult(
+function stopMpesaPolling(
+  pollRef: React.RefObject<ReturnType<typeof setInterval> | null>,
+): void {
+  if (!pollRef.current) return
+  clearInterval(pollRef.current)
+  pollRef.current = null
+}
+
+function failMpesaPolling(
+  pollRef: React.RefObject<ReturnType<typeof setInterval> | null>,
+  callbacks: MpesaCallbacks,
+  msg: string,
+): void {
+  stopMpesaPolling(pollRef)
+  callbacks.setStatus("failed")
+  callbacks.setMessage(msg)
+  callbacks.onError?.(msg)
+}
+
+export function handleMpesaPollResult(
   statusData: z.infer<typeof stkStatusResponseSchema>,
   checkoutRequestId: string,
   pollRef: React.RefObject<ReturnType<typeof setInterval> | null>,
   callbacks: MpesaCallbacks,
 ): void {
+  if (statusData.order_status === "paid_refund_required") {
+    failMpesaPolling(
+      pollRef,
+      callbacks,
+      "Your reservation expired before payment arrived. A refund has been queued.",
+    )
+    return
+  }
+  if (statusData.order_status === "cancelled") {
+    failMpesaPolling(pollRef, callbacks, "This order has been cancelled.")
+    return
+  }
   if (statusData.ResultCode === "0" || statusData.ResultCode === 0) {
-    if (pollRef.current) {
-      clearInterval(pollRef.current)
-      pollRef.current = null
-    }
+    stopMpesaPolling(pollRef)
     callbacks.setStatus("success")
     callbacks.setMessage("Payment successful!")
     callbacks.onSuccess(statusData.MpesaReceiptNumber ?? checkoutRequestId)
-  } else if (
-    statusData.ResultCode != null &&
-    Number(statusData.ResultCode) !== 0
-  ) {
-    if (pollRef.current) {
-      clearInterval(pollRef.current)
-      pollRef.current = null
-    }
-    callbacks.setStatus("failed")
-    callbacks.setMessage(statusData.ResultDesc ?? "Payment failed")
-    callbacks.onError?.(statusData.ResultDesc ?? "Payment failed")
+    return
+  }
+  if (statusData.ResultCode != null && Number(statusData.ResultCode) !== 0) {
+    failMpesaPolling(
+      pollRef,
+      callbacks,
+      statusData.ResultDesc ?? "Payment failed",
+    )
   }
 }
 

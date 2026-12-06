@@ -31,6 +31,7 @@ export const stkStatusResponseSchema = z.object({
   ResultCode: z.union([z.string(), z.number()]).nullable().optional(),
   MpesaReceiptNumber: z.string().nullable().optional(),
   ResultDesc: z.string().nullable().optional(),
+  order_status: publicOrdersRowSchema.shape.status.optional(),
 })
 
 export const paypalCreateRequestSchema = z.object({

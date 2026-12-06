@@ -52,4 +52,30 @@ describe("MpesaPayment", () => {
     expect(onError).toHaveBeenCalledWith("Order not found")
     expect(document.body.textContent).not.toContain("CheckoutRequestID")
   })
+
+  test("routes paid_refund_required away from confirmation even when Daraja ResultCode is 0", async () => {
+    const { handleMpesaPollResult } = await import("./mpesa-payment")
+    const setStatus = mock()
+    const setMessage = mock()
+    const onSuccess = mock()
+    const pollRef = { current: null }
+
+    handleMpesaPollResult(
+      {
+        ResultCode: "0",
+        ResultDesc: "The service request is processed successfully.",
+        MpesaReceiptNumber: null,
+        order_status: "paid_refund_required",
+      },
+      "ws_CO_LATE",
+      pollRef,
+      { setStatus, setMessage, onSuccess, onError },
+    )
+
+    expect(onSuccess).not.toHaveBeenCalled()
+    expect(setStatus).toHaveBeenCalledWith("failed")
+    expect(onError).toHaveBeenCalledWith(
+      "Your reservation expired before payment arrived. A refund has been queued.",
+    )
+  })
 })

@@ -402,6 +402,38 @@ describe("getMpesaStatusEffect ownership", () => {
 
     expect(res.ResultCode).toBe("0")
     expect(res.MpesaReceiptNumber).toBe("MPESA-RCPT-1")
+    expect(res.order_status).toBe("processing")
+  })
+
+  test("returns paid_refund_required order_status with null receipt when late payment was quarantined", async () => {
+    const res = await Effect.runPromise(
+      getMpesaStatusEffect("ws_CO_123", {
+        resolveOrderCaller: () =>
+          Promise.resolve({ userId: USER_ID, sessionId: SID }),
+        getOrderByPaymentRef: () =>
+          Promise.resolve(
+            makeOrderRow({
+              user_id: USER_ID,
+              sid: SID,
+              settled_gateway_tx_id: "MPESA-RCPT-LATE",
+              status: "paid_refund_required",
+            }),
+          ),
+        querySTKStatus: () =>
+          Promise.resolve({
+            ResponseCode: "0",
+            ResponseDescription: "Success",
+            MerchantRequestID: "MR-1",
+            CheckoutRequestID: "ws_CO_123",
+            ResultCode: "0",
+            ResultDesc: "The service request is processed successfully.",
+          }),
+      }),
+    )
+
+    expect(res.ResultCode).toBe("0")
+    expect(res.MpesaReceiptNumber).toBeNull()
+    expect(res.order_status).toBe("paid_refund_required")
   })
 
   test("rejects status checks for a different owner", async () => {

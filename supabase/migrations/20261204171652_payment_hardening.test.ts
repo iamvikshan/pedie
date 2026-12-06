@@ -42,4 +42,10 @@ describe("payment hardening migration", () => {
     expect(migration).toContain("v_unmatched.amount = ceil(v_amount_due_now)")
     expect(migration).toContain("NOT v_amount_valid")
   })
+
+  test("backfill keeps cancelled orders out of succeeded attempts so late callbacks trigger refund alerts", () => {
+    expect(migration).not.toContain(
+      "o.status = 'cancelled' AND (o.gateway_transaction_id IS NOT NULL",
+    )
+  })
 })
