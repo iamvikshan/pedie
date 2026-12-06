@@ -150,16 +150,15 @@ export async function get(supabase: Client) {
     expect(run.stdout).toContain("Raw .from() outside Effect")
   })
 
-  it("passes when .from() is inside queryEffect or validatedQueryEffect", async () => {
+  it("passes when .from() is inside queryEffect", async () => {
     const run = await runGuards({
-      "src/lib/data/thing.ts": `import { queryEffect, validatedQueryEffect, runSafe } from "@lib/effect"
+      "src/lib/data/thing.ts": `import { queryEffect, runSafe } from "@lib/effect"
 
 export async function get(supabase: Client) {
   return await runSafe(
-    validatedQueryEffect(
-      () => supabase.from("orders").select("*"),
-      schema,
-      "get",
+    queryEffect(
+      "orders",
+      supabase.from("orders").select("*"),
     ),
   )
 }

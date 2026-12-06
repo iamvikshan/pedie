@@ -156,7 +156,6 @@ const EFFECT_WRAPPERS = new Set([
   "rpcEffect",
   "validatedRpcEffect",
   "queryEffect",
-  "validatedQueryEffect",
 ])
 
 /** Flags raw .rpc() and .from() calls using syntax, without type checking. */
@@ -225,7 +224,7 @@ function guardEffectBoundary(): Finding[] {
         message:
           method === "rpc"
             ? "Raw .rpc() outside Effect: wrap the call in rpcEffect (or queryEffect) from @lib/effect and bridge with runSafe, so failures become tagged errors with structured context instead of an unhandled rejection. See AGENTS.md, Error Handling with Effect-TS."
-            : "Raw .from() outside Effect: wrap the query in queryEffect or validatedQueryEffect from @lib/effect and bridge with runSafe, so failures become tagged errors with structured context instead of an unhandled rejection. See AGENTS.md, Error Handling with Effect-TS.",
+            : "Raw .from() outside Effect: wrap the query in queryEffect from @lib/effect and bridge with runSafe, so failures become tagged errors with structured context instead of an unhandled rejection. See AGENTS.md, Error Handling with Effect-TS.",
       })
     })
   }
