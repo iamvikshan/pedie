@@ -199,6 +199,9 @@ Paid down directly within this branch's scope (from
   store consolidation.
 - `chore/ci-contract-gates` (`supabase db lint`, pgTAP CI runner, Kotlin DTO /
   Ktor client codegen).
+- Dedicated staff-facing refund-queue endpoint/view for inspecting quarantined
+  `public.payment_attempts` rows (`refund_required_at IS NOT NULL`) without raw
+  SQL.
 
 ## Verification Gates
 
