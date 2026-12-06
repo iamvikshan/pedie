@@ -999,12 +999,26 @@ describe("M-Pesa callback IP extraction and order lookup retries", () => {
   })
 
   test("does not acknowledge a failed callback settlement", async () => {
-    const result = await handleMpesaCallback(new Headers(), successBody, {
-      getOrderByPaymentRef: () => Promise.resolve(makeOrderRow()),
-      settlePaymentAttempt: () =>
-        Promise.resolve({ code: "40001", message: "settlement failed" }),
-    }).catch((error: unknown) => error)
-    expect(result).toEqual(new Error("settlement failed"))
+    const prevDarajaEnv = process.env.DARAJA_ENV
+    const prevCallbackSecret = process.env.MPESA_CALLBACK_SECRET
+    Reflect.deleteProperty(process.env, "DARAJA_ENV")
+    Reflect.deleteProperty(process.env, "MPESA_CALLBACK_SECRET")
+
+    try {
+      const result = await handleMpesaCallback(new Headers(), successBody, {
+        getOrderByPaymentRef: () => Promise.resolve(makeOrderRow()),
+        settlePaymentAttempt: () =>
+          Promise.resolve({ code: "40001", message: "settlement failed" }),
+      }).catch((error: unknown) => error)
+      expect(result).toEqual(new Error("settlement failed"))
+    } finally {
+      if (prevDarajaEnv === undefined)
+        Reflect.deleteProperty(process.env, "DARAJA_ENV")
+      else process.env.DARAJA_ENV = prevDarajaEnv
+      if (prevCallbackSecret === undefined)
+        Reflect.deleteProperty(process.env, "MPESA_CALLBACK_SECRET")
+      else process.env.MPESA_CALLBACK_SECRET = prevCallbackSecret
+    }
   })
 
   test("handleMpesaCallback settles when CheckoutRequestID appears on a retry lookup", async () => {
