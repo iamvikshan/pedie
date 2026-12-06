@@ -17,6 +17,7 @@ import {
   SupabaseAdmin,
   SupabaseQueryError,
   UnauthorizedError,
+  validatedRpcEffect,
 } from "@lib/effect"
 import {
   initiateSTKPush,
@@ -36,6 +37,7 @@ import { createAdminClient } from "@lib/supabase/admin"
 import type { paypalWebhookSchema } from "@schemas/payment"
 import {
   publicOrdersRowSchema,
+  publicSettlePaymentAttemptReturnsSchema,
   type PublicOrdersRow,
   type PublicPaymentAttemptsRow,
   type z,
@@ -934,16 +936,28 @@ export function getMpesaStatusEffect(
         }),
     })
 
+    const latestOrder = yield* Effect.tryPromise({
+      try: () => findOrderByCheckoutRequestId(checkoutRequestId, deps),
+      catch: err =>
+        new SupabaseQueryError({
+          table: "orders",
+          code: "UNKNOWN",
+          message: String(err),
+        }),
+    })
+    const currentOrder = latestOrder ?? order
+
     const receiptNumber =
-      order.status === "processing"
-        ? (order.settled_receipt_number ?? order.settled_gateway_tx_id)
+      currentOrder.status === "processing"
+        ? (currentOrder.settled_receipt_number ??
+          currentOrder.settled_gateway_tx_id)
         : null
 
     return {
       ResultCode: result.ResultCode,
       ResultDesc: result.ResultDesc,
       MpesaReceiptNumber: receiptNumber,
-      order_status: order.status,
+      order_status: currentOrder.status,
     }
   })
 }
@@ -983,7 +997,7 @@ async function runSettlePaymentAttemptRpc(
   settleInput: SettlePaymentAttemptInput,
 ): Promise<{ code: string; message: string } | null> {
   return Effect.runPromise(
-    rpcEffect(
+    validatedRpcEffect(
       () =>
         unwrapRpc(
           adminClient.rpc("settle_payment_attempt", {
@@ -997,11 +1011,16 @@ async function runSettlePaymentAttemptRpc(
           }),
         ),
       "settle_payment_attempt",
+      publicSettlePaymentAttemptReturnsSchema,
+      "settle_payment_attempt",
     ).pipe(
       Effect.as(null as { code: string; message: string } | null),
-      Effect.catchTag("SupabaseRPCError", e =>
-        Effect.succeed({ code: e.code, message: e.message }),
-      ),
+      Effect.catchTags({
+        SupabaseRPCError: e =>
+          Effect.succeed({ code: e.code, message: e.message }),
+        ValidationError: e =>
+          Effect.succeed({ code: "VALIDATION_ERROR", message: e.message }),
+      }),
     ),
   )
 }
@@ -1139,6 +1158,7 @@ export async function handleMpesaCallback(
               receiptNumber,
             },
           )
+          throw persistErr
         }
       } else {
         console.warn(
@@ -1185,7 +1205,7 @@ export async function handleMpesaCallback(
     return { ResultCode: 0, ResultDesc: "Accepted" }
   } catch (error) {
     console.error("Callback error:", error)
-    return { ResultCode: 0, ResultDesc: "Accepted" }
+    throw error
   }
 }
 

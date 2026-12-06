@@ -78,4 +78,28 @@ describe("MpesaPayment", () => {
       "Your reservation expired before payment arrived. A refund has been queued.",
     )
   })
+
+  test("routes refunded orders away from confirmation even when Daraja ResultCode is 0", async () => {
+    const { handleMpesaPollResult } = await import("./mpesa-payment")
+    const setStatus = mock()
+    const setMessage = mock()
+    const onSuccess = mock()
+    const pollRef = { current: null }
+
+    handleMpesaPollResult(
+      {
+        ResultCode: "0",
+        ResultDesc: "The service request is processed successfully.",
+        MpesaReceiptNumber: null,
+        order_status: "refunded",
+      },
+      "ws_CO_REFUNDED",
+      pollRef,
+      { setStatus, setMessage, onSuccess, onError },
+    )
+
+    expect(onSuccess).not.toHaveBeenCalled()
+    expect(setStatus).toHaveBeenCalledWith("failed")
+    expect(onError).toHaveBeenCalledWith("This order is no longer payable.")
+  })
 })

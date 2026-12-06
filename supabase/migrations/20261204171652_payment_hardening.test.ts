@@ -43,9 +43,10 @@ describe("payment hardening migration", () => {
     expect(migration).toContain("NOT v_amount_valid")
   })
 
-  test("backfill keeps cancelled orders out of succeeded attempts so late callbacks trigger refund alerts", () => {
-    expect(migration).not.toContain(
-      "o.status = 'cancelled' AND (o.gateway_transaction_id IS NOT NULL",
+  test("backfill only marks cancelled orders succeeded when payment_metadata confirms payment", () => {
+    expect(migration).toContain(
+      "CASE WHEN o.status IN ('processing','fulfilled','refunded','paid_refund_required')\n                     OR (o.status = 'cancelled' AND o.payment_metadata IS NOT NULL)\n                THEN 'succeeded'",
     )
+    expect(migration).not.toContain("o.gateway_transaction_id IS NOT NULL")
   })
 })

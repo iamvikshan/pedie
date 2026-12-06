@@ -7,12 +7,15 @@ import {
   rpcEffect,
   SupabaseQueryError,
   UnauthorizedError,
+  validatedRpcEffect,
 } from "@lib/effect"
 import { sendOrderPaymentConfirmation } from "@lib/email/payment-confirmation"
 import { createAdminClient } from "@lib/supabase/admin"
 import {
+  publicClaimPaymentOutboxReturnsSchema,
   publicPaymentAttemptsRowSchema,
   publicPaymentMethodSchema,
+  publicReserveReceiptResendReturnsSchema,
   type PublicOrdersRow,
   type PublicPaymentOutboxRow,
 } from "@schemas/supazod"
@@ -171,47 +174,71 @@ export type ResendReceiptDeps = {
   sendConfirmation?: typeof sendOrderPaymentConfirmation
 }
 
-function reserveResendSlotEffect(orderId: string, recipient: string) {
+function reserveResendSlotEffect(
+  orderId: string,
+  recipient: string,
+): Effect.Effect<string | null, RateLimitError | SupabaseQueryError> {
   const admin = createAdminClient()
-  return rpcEffect(async () => {
-    const { data, error } = await admin.rpc("reserve_receipt_resend", {
-      p_order_id: orderId,
-      p_recipient: recipient,
-      p_cooldown_seconds: RESEND_COOLDOWN_SECONDS,
-      p_max_resends: MAX_CUSTOMER_RESENDS,
-    })
-    if (error) throw error
-    return data
-  }, "reserve_receipt_resend").pipe(
+  return validatedRpcEffect(
+    async () => {
+      const { data, error } = await admin.rpc("reserve_receipt_resend", {
+        p_order_id: orderId,
+        p_recipient: recipient,
+        p_cooldown_seconds: RESEND_COOLDOWN_SECONDS,
+        p_max_resends: MAX_CUSTOMER_RESENDS,
+      })
+      if (error) throw error
+      return data
+    },
+    "reserve_receipt_resend",
+    publicReserveReceiptResendReturnsSchema,
+    "reserve_receipt_resend",
+  ).pipe(
     Effect.mapError(
       err =>
         new SupabaseQueryError({
           table: "notification_log",
-          code: err.code,
+          code: err._tag === "ValidationError" ? "RESEND_VALIDATION" : err.code,
           message: err.message,
         }),
     ),
-    Effect.flatMap(rows => {
-      const reservation = rows[0]
-      if (!reservation || reservation.allowed) {
-        return Effect.succeed(reservation?.reservation_token ?? null)
-      }
-      if (reservation.reason === "max_resends") {
+    Effect.flatMap(
+      (
+        rows,
+      ): Effect.Effect<string | null, RateLimitError | SupabaseQueryError> => {
+        const reservation = rows[0]
+        if (!reservation) {
+          return Effect.fail(
+            new SupabaseQueryError({
+              table: "notification_log",
+              code: "RESEND_RESERVATION_MISSING",
+              message: "Receipt resend reservation returned no row.",
+            }),
+          )
+        }
+        if (reservation.allowed) {
+          return Effect.succeed(reservation.reservation_token ?? null)
+        }
+        if (reservation.reason === "max_resends") {
+          return Effect.fail(
+            new RateLimitError({
+              message:
+                "Maximum receipt resends reached. Please contact support if you still haven't received it.",
+            }),
+          )
+        }
+        const retryAfterSeconds = Math.max(
+          1,
+          reservation.retry_after_seconds ?? 1,
+        )
         return Effect.fail(
           new RateLimitError({
-            message:
-              "Maximum receipt resends reached. Please contact support if you still haven't received it.",
+            message: `Please wait ${retryAfterSeconds}s before requesting another receipt.`,
+            retryAfterSeconds,
           }),
         )
-      }
-      const retryAfterSeconds = Math.max(1, reservation.retry_after_seconds)
-      return Effect.fail(
-        new RateLimitError({
-          message: `Please wait ${retryAfterSeconds}s before requesting another receipt.`,
-          retryAfterSeconds,
-        }),
-      )
-    }),
+      },
+    ),
   )
 }
 
@@ -280,14 +307,19 @@ async function claimOutboxRows(
   limit: number,
 ): Promise<PublicPaymentOutboxRow[]> {
   return Effect.runPromise(
-    rpcEffect(async () => {
-      const { data, error } = await createAdminClient().rpc(
-        "claim_payment_outbox",
-        { p_limit: limit },
-      )
-      if (error) throw error
-      return data
-    }, "claim_payment_outbox"),
+    validatedRpcEffect(
+      async () => {
+        const { data, error } = await createAdminClient().rpc(
+          "claim_payment_outbox",
+          { p_limit: limit },
+        )
+        if (error) throw error
+        return data
+      },
+      "claim_payment_outbox",
+      publicClaimPaymentOutboxReturnsSchema,
+      "claim_payment_outbox",
+    ),
   )
 }
 

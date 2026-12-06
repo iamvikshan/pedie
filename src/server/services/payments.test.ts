@@ -436,6 +436,39 @@ describe("getMpesaStatusEffect ownership", () => {
     expect(res.order_status).toBe("paid_refund_required")
   })
 
+  test("re-reads order_status after Daraja status query so concurrent late callbacks are not missed", async () => {
+    let calls = 0
+    const res = await Effect.runPromise(
+      getMpesaStatusEffect("ws_CO_123", {
+        resolveOrderCaller: () =>
+          Promise.resolve({ userId: USER_ID, sessionId: SID }),
+        getOrderByPaymentRef: () => {
+          calls += 1
+          return Promise.resolve(
+            makeOrderRow({
+              user_id: USER_ID,
+              sid: SID,
+              status: calls === 1 ? "payment_due" : "paid_refund_required",
+            }),
+          )
+        },
+        querySTKStatus: () =>
+          Promise.resolve({
+            ResponseCode: "0",
+            ResponseDescription: "Success",
+            MerchantRequestID: "MR-1",
+            CheckoutRequestID: "ws_CO_123",
+            ResultCode: "0",
+            ResultDesc: "The service request is processed successfully.",
+          }),
+      }),
+    )
+
+    expect(calls).toBe(2)
+    expect(res.order_status).toBe("paid_refund_required")
+    expect(res.MpesaReceiptNumber).toBeNull()
+  })
+
   test("rejects status checks for a different owner", async () => {
     let gatewayCalled = false
     const error = await Effect.runPromise(
@@ -867,6 +900,22 @@ describe("M-Pesa callback IP extraction and order lookup retries", () => {
         },
       })
       expect(unmatched).toEqual(["ws_CO_STR_1"])
+
+      const caught = await handleMpesaCallback(
+        new Headers(),
+        stringAmountBody,
+        {
+          getOrderByPaymentRef: () => Promise.resolve(null),
+          sleep: () => Promise.resolve(),
+          recordUnmatchedCallback: () =>
+            Promise.reject(new Error("unmatched insert failed")),
+        },
+      ).then(
+        () => null,
+        (err: unknown) => err,
+      )
+      expect(caught).toBeInstanceOf(Error)
+      expect((caught as Error).message).toBe("unmatched insert failed")
     } finally {
       if (prevDarajaEnv === undefined)
         Reflect.deleteProperty(process.env, "DARAJA_ENV")

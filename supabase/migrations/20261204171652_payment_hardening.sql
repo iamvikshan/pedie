@@ -232,6 +232,7 @@ WITH migrated AS (
         (order_id, method, status, gateway_tx_id, receipt_number, amount, currency, raw_payload, created_at)
     SELECT o.id, o.payment_method,
            CASE WHEN o.status IN ('processing','fulfilled','refunded','paid_refund_required')
+                     OR (o.status = 'cancelled' AND o.payment_metadata IS NOT NULL)
                 THEN 'succeeded'
                 WHEN o.status = 'payment_due' THEN 'pending_gateway'
                 ELSE 'expired' END::public.payment_attempt_status,

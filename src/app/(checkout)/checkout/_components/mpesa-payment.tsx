@@ -79,8 +79,11 @@ export function handleMpesaPollResult(
     )
     return
   }
-  if (statusData.order_status === "cancelled") {
-    failMpesaPolling(pollRef, callbacks, "This order has been cancelled.")
+  if (
+    statusData.order_status === "cancelled" ||
+    statusData.order_status === "refunded"
+  ) {
+    failMpesaPolling(pollRef, callbacks, "This order is no longer payable.")
     return
   }
   if (statusData.ResultCode === "0" || statusData.ResultCode === 0) {

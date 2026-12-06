@@ -122,14 +122,31 @@ export function createPaymentRoutes() {
 
   // Safaricom Daraja callback (raw Daraja payload, always acks 200)
   router.post("/payments/mpesa/callback", async c => {
+    let rawBody: unknown
     try {
-      const body = (await c.req.json()) as STKCallback
-      const ack = await handleMpesaCallback(c.req.raw.headers, body)
-      return c.json(mpesaAckResponseSchema.parse(ack), 200)
+      rawBody = await c.req.json()
     } catch (error) {
-      console.error("Callback error:", error)
+      console.error("Invalid M-Pesa callback JSON:", error)
       return c.json({ ResultCode: 0, ResultDesc: "Accepted" }, 200)
     }
+
+    if (
+      !rawBody ||
+      typeof rawBody !== "object" ||
+      !("Body" in rawBody) ||
+      !rawBody.Body ||
+      typeof rawBody.Body !== "object" ||
+      !("stkCallback" in rawBody.Body)
+    ) {
+      console.error("Malformed M-Pesa callback payload")
+      return c.json({ ResultCode: 0, ResultDesc: "Accepted" }, 200)
+    }
+
+    const ack = await handleMpesaCallback(
+      c.req.raw.headers,
+      rawBody as STKCallback,
+    )
+    return c.json(mpesaAckResponseSchema.parse(ack), 200)
   })
 
   return router
