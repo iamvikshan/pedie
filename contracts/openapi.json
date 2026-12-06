@@ -3538,6 +3538,17 @@
                   },
                   "resource": {
                     "properties": {
+                      "amount": {
+                        "properties": {
+                          "currency_code": {
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
                       "custom_id": {
                         "type": "string"
                       },
