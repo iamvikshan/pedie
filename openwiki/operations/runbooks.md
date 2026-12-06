@@ -95,9 +95,13 @@ The simulation will:
 
 ### Finding charges that require a refund
 
-Staff with order read access can find each quarantined charge in the payment
-ledger, including a second charge on an order that is already processing. Use
-the attempt's gateway reference when reconciling the refund with the provider.
+Quarantined charges—including a second charge on an order that is already
+processing—are recorded in `public.payment_attempts` with `refund_required_at`
+set. Use the attempt's `gateway_tx_id` when reconciling the refund with the
+provider.
+
+For **local/preview debugging**, the read-only schema reference below shows the
+fields to inspect:
 
 ```sql
 SELECT order_id, id AS attempt_id, method, gateway_tx_id, receipt_number,
@@ -110,10 +114,11 @@ ORDER BY refund_required_at;
 `collected_amount` records the amount reported by M-Pesa. A null value means no
 collected amount was recorded.
 
-> **Note:** Treat the SQL above as a read-only schema reference for
-> local/preview debugging—never run raw SQL directly against production (see
-> `AGENTS.md`). A dedicated staff-facing refund-queue endpoint/view is tracked
-> in `.gossip/POST_STACK_HARDENING_BLUEPRINT.md`.
+> **Note:** Never run raw SQL directly against production (see `AGENTS.md`).
+> Until the dedicated staff-facing refund-queue endpoint/view tracked in
+> `.gossip/PAYMENT_HARDENING_BLUEPRINT.md` ships, inspect quarantined production
+> charges via a `service_role` admin query or read-only Supabase Dashboard
+> inspection.
 
 ### PayPal Payment Validation & Mismatches
 
