@@ -71,6 +71,11 @@
     (`PRRT_kwDORITWM86W00bx`).
   - Remove the historical/archaeological comment above the form
     (`PRRT_kwDORITWM86W00bz`, `PRRT_kwDORITWM87ACc00`).
+- **Kotlin codegen compile & Ktor request harness (`PRRT_kwDORITWM87ATZRQ`):**
+  - Add a pinned Gradle/Kotlin JVM verification job that compiles
+    `contracts/kotlin/Dto.kt` and `contracts/kotlin/ApiClient.kt` and exercises
+    mock-engine Ktor requests (omitted optional fields, explicit `null` coupon,
+    and authenticated calls).
 - **Node vs Bun for `oxlint` plugin tests (`.devcontainer/devcontainer.json`):**
   - Re-evaluate whether `node` is needed in the devcontainer once `oxlint`
     supports Bun natively for JS plugins (`PRRT_kwDORITWM87AOrvi`).

@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(19);
+SELECT plan(21);
 
 -- Isolate the oldest-first outbox claims; this is rolled back with the fixtures.
 TRUNCATE public.payment_outbox;
@@ -247,6 +247,32 @@ SELECT is(
   ),
   0,
   'claim_payment_outbox does not re-claim active lease'
+);
+
+-- 10b. claim_payment_outbox reclaims expired processing leases and advances attempts/lease
+UPDATE public.payment_outbox
+SET next_attempt_at = now() - interval '1 second'
+WHERE order_id = (SELECT order1_id FROM _pgtap_ctx)
+  AND status = 'processing';
+
+CREATE TEMP TABLE _pgtap_reclaimed_outbox AS
+SELECT id, attempts, next_attempt_at
+FROM public.claim_payment_outbox(10)
+WHERE order_id = (SELECT order1_id FROM _pgtap_ctx);
+
+SELECT is(
+  (SELECT count(*)::integer FROM _pgtap_reclaimed_outbox),
+  1,
+  'claim_payment_outbox reclaims expired processing lease'
+);
+
+SELECT ok(
+  (
+    SELECT attempts >= 2 AND next_attempt_at > now()
+    FROM _pgtap_reclaimed_outbox
+    LIMIT 1
+  ),
+  'claim_payment_outbox increments attempts and advances lease on reclaim'
 );
 
 -- 11. reserve_receipt_resend allows first reservation and returns token
