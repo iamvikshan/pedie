@@ -671,6 +671,15 @@ describe("pedie/no-handwritten-db-type", () => {
     expect(hits(out, RULE)).toHaveLength(1)
   })
 
+  it("flags nested inline object type literals in array, union, and generic wrappers", async () => {
+    const out = await lint(`
+      const a = queryEffect<{ id: string }[]>("orders", q)
+      const b = queryEffect<{ id: string } | null>("orders", q)
+      const c = queryEffect<Partial<{ id: string }>>("orders", q)
+    `)
+    expect(hits(out, RULE)).toHaveLength(3)
+  })
+
   it("allows generated row types and inferred queryEffect calls", async () => {
     const out = await lint(`
       const a = queryEffect<PublicOrdersRow>("orders", q)

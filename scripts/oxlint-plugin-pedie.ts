@@ -1077,6 +1077,26 @@ type EffectCallNode = Node & {
   typeParameters?: { params?: Node[] }
 }
 
+function containsTsTypeLiteral(node: unknown): boolean {
+  if (!node || typeof node !== "object") return false
+  if (Array.isArray(node)) return node.some(containsTsTypeLiteral)
+  const record = node as Record<string, unknown>
+  if (record.type === "TSTypeLiteral") return true
+  for (const [key, value] of Object.entries(record)) {
+    if (
+      key === "parent" ||
+      key === "loc" ||
+      key === "range" ||
+      key === "tokens" ||
+      key === "comments"
+    ) {
+      continue
+    }
+    if (containsTsTypeLiteral(value)) return true
+  }
+  return false
+}
+
 const noHandwrittenDbType = {
   meta: {
     docs: {
@@ -1096,7 +1116,7 @@ const noHandwrittenDbType = {
         }
         const typeParams =
           node.typeArguments?.params ?? node.typeParameters?.params
-        if (!typeParams?.some(p => p.type === "TSTypeLiteral")) {
+        if (!typeParams?.some(containsTsTypeLiteral)) {
           return
         }
         context.report({
