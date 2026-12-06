@@ -17,7 +17,11 @@ import {
   type MpesaCheckoutPhase,
   type MpesaPaymentProps,
 } from "./mpesa-payment"
-import { PaypalPayment } from "./paypal-payment"
+import {
+  PaypalPayment,
+  type PaypalCheckoutPhase,
+  type PaypalPaymentProps,
+} from "./paypal-payment"
 
 type PaymentRecoveryProps = {
   orderId: string
@@ -27,6 +31,7 @@ type PaymentRecoveryProps = {
   paymentMethod: string | null
   contactPhone: string | null
   MpesaComponent?: React.ComponentType<MpesaPaymentProps>
+  PaypalComponent?: React.ComponentType<PaypalPaymentProps>
 }
 
 function PaymentRetryForm({
@@ -38,7 +43,9 @@ function PaymentRetryForm({
   onTerminal,
   onError,
   onMpesaStatusChange,
+  onPaypalStatusChange,
   MpesaComponent = MpesaPayment,
+  PaypalComponent = PaypalPayment,
 }: {
   orderId: string
   amountDueNow: number
@@ -48,7 +55,9 @@ function PaymentRetryForm({
   onTerminal: (message: string) => void
   onError: (err: string) => void
   onMpesaStatusChange: (status: MpesaCheckoutPhase) => void
+  onPaypalStatusChange: (status: PaypalCheckoutPhase) => void
   MpesaComponent?: React.ComponentType<MpesaPaymentProps>
+  PaypalComponent?: React.ComponentType<PaypalPaymentProps>
 }) {
   if (paymentMethod === "mpesa" && MPESA_ENABLED) {
     return (
@@ -65,7 +74,13 @@ function PaymentRetryForm({
   }
 
   if (paymentMethod === "paypal" && PAYPAL_ENABLED) {
-    return <PaypalPayment order_id={orderId} onError={onError} />
+    return (
+      <PaypalComponent
+        order_id={orderId}
+        onError={onError}
+        onStatusChange={onPaypalStatusChange}
+      />
+    )
   }
 
   return (
@@ -130,6 +145,7 @@ export function PaymentRecovery({
   paymentMethod,
   contactPhone,
   MpesaComponent = MpesaPayment,
+  PaypalComponent = PaypalPayment,
 }: PaymentRecoveryProps) {
   const order = {
     id: orderId,
@@ -146,6 +162,7 @@ export function PaymentRecovery({
   const [showRetry, setShowRetry] = useState(false)
   const [selectedMethod, setSelectedMethod] = useState(paymentMethod)
   const [mpesaStatus, setMpesaStatus] = useState<MpesaCheckoutPhase>("idle")
+  const [paypalStatus, setPaypalStatus] = useState<PaypalCheckoutPhase>("idle")
   const [error, setError] = useState<string | null>(null)
 
   const handleCancel = useCallback(async () => {
@@ -184,20 +201,17 @@ export function PaymentRecovery({
     setShowRetry(true)
   }, [])
 
-  const handleShowRetryFalse = useCallback(() => {
-    setShowRetry(false)
-    setMpesaStatus("idle")
-  }, [])
-
   const handleSwitchToMpesa = useCallback(() => {
     setSelectedMethod("mpesa")
     setMpesaStatus("idle")
+    setPaypalStatus("idle")
     setError(null)
   }, [])
 
   const handleSwitchToPaypal = useCallback(() => {
     setSelectedMethod("paypal")
     setMpesaStatus("idle")
+    setPaypalStatus("idle")
     setError(null)
   }, [])
 
@@ -205,14 +219,27 @@ export function PaymentRecovery({
     void handleCancel()
   }, [handleCancel])
 
+  const isMpesaBusy =
+    selectedMethod === "mpesa" &&
+    (mpesaStatus === "sending" || mpesaStatus === "polling")
+
+  const isPaypalBusy =
+    selectedMethod === "paypal" &&
+    (paypalStatus === "creating" || paypalStatus === "redirecting")
+
+  const isBusy = isMpesaBusy || isPaypalBusy
+
+  const handleShowRetryFalse = useCallback(() => {
+    if (isBusy) return
+    setShowRetry(false)
+    setMpesaStatus("idle")
+    setPaypalStatus("idle")
+  }, [isBusy])
+
   if (terminalMessage) return <p role='alert'>{terminalMessage}</p>
 
   const formattedTotal = formatPrice(order.total_amount)
   const formattedDeposit = formatPrice(order.amount_due_now)
-
-  const isMpesaBusy =
-    selectedMethod === "mpesa" &&
-    (mpesaStatus === "sending" || mpesaStatus === "polling")
 
   const paymentMethodLabel = labelForPaymentMethod(selectedMethod)
 
@@ -288,6 +315,7 @@ export function PaymentRecovery({
               size='sm'
               className='text-muted-foreground hover:text-foreground'
               onClick={handleShowRetryFalse}
+              disabled={isBusy}
             >
               Back
             </Button>
@@ -302,12 +330,14 @@ export function PaymentRecovery({
             onTerminal={setTerminalMessage}
             onError={handlePaymentError}
             onMpesaStatusChange={setMpesaStatus}
+            onPaypalStatusChange={setPaypalStatus}
             MpesaComponent={MpesaComponent}
+            PaypalComponent={PaypalComponent}
           />
 
           <PaymentMethodSwitchButtons
             selectedMethod={selectedMethod}
-            disabled={isMpesaBusy}
+            disabled={isBusy}
             onSwitchToMpesa={handleSwitchToMpesa}
             onSwitchToPaypal={handleSwitchToPaypal}
           />

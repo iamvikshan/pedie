@@ -110,4 +110,63 @@ describe("MpesaPayment", () => {
     expect(onError).not.toHaveBeenCalled()
     expect(onTerminal).toHaveBeenCalledWith("This order is no longer payable.")
   })
+
+  test("emits idle, sending, and polling via onStatusChange during real STK push", async () => {
+    const { MpesaPayment } = await import("./mpesa-payment")
+    const onStatusChange = mock()
+    spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      Response.json({ CheckoutRequestID: "ws_CO_STATUS_1" }, { status: 200 }),
+    )
+
+    const { unmount } = render(
+      <MpesaPayment
+        amount={2500}
+        order_id='11111111-1111-4111-8111-111111111111'
+        phone='254712345678'
+        onSuccess={mock()}
+        onError={onError}
+        onStatusChange={onStatusChange}
+      />,
+    )
+
+    await waitFor(() => {
+      expect(onStatusChange).toHaveBeenCalledWith("idle")
+    })
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /pay kes 2,500 with m-pesa/i }),
+    )
+
+    await waitFor(() => {
+      expect(onStatusChange).toHaveBeenCalledWith("sending")
+      expect(onStatusChange).toHaveBeenCalledWith("polling")
+    })
+    unmount()
+  })
+
+  test("emits failed via onStatusChange when STK push fails", async () => {
+    const { MpesaPayment } = await import("./mpesa-payment")
+    const onStatusChange = mock()
+
+    const { unmount } = render(
+      <MpesaPayment
+        amount={2500}
+        order_id='11111111-1111-4111-8111-111111111111'
+        phone='254712345678'
+        onSuccess={mock()}
+        onError={onError}
+        onStatusChange={onStatusChange}
+      />,
+    )
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /pay kes 2,500 with m-pesa/i }),
+    )
+
+    await waitFor(() => {
+      expect(onStatusChange).toHaveBeenCalledWith("sending")
+      expect(onStatusChange).toHaveBeenCalledWith("failed")
+    })
+    unmount()
+  })
 })

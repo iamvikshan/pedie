@@ -3,6 +3,7 @@ import React, { useEffect } from "react"
 import { mockNextImage, render, screen, fireEvent, waitFor } from "@tests/utils"
 import { PaymentRecovery } from "./payment-recovery"
 import type { MpesaCheckoutPhase, MpesaPaymentProps } from "./mpesa-payment"
+import type { PaypalCheckoutPhase, PaypalPaymentProps } from "./paypal-payment"
 
 // The M-Pesa retry button renders the Lipa na M-Pesa mark (next/image).
 mockNextImage()
@@ -52,6 +53,7 @@ describe("PaymentRecovery Component", () => {
   const renderPaymentRecovery = (
     order: typeof dummyOrder,
     MpesaComponent?: React.ComponentType<MpesaPaymentProps>,
+    PaypalComponent?: React.ComponentType<PaypalPaymentProps>,
   ) => {
     return render(
       <PaymentRecovery
@@ -62,6 +64,7 @@ describe("PaymentRecovery Component", () => {
         paymentMethod={order.payment_method}
         contactPhone={order.contact_phone}
         {...(MpesaComponent ? { MpesaComponent } : {})}
+        {...(PaypalComponent ? { PaypalComponent } : {})}
       />,
     )
   }
@@ -185,18 +188,63 @@ describe("PaymentRecovery Component", () => {
     const switchBtn = screen.getByRole("button", {
       name: /pay with paypal instead/i,
     })
+    const backBtn = screen.getByRole("button", { name: /^back$/i })
     await waitFor(() => {
       expect(switchBtn).toBeDisabled()
+      expect(backBtn).toBeDisabled()
     })
 
     setPhase?.("polling")
     await waitFor(() => {
       expect(switchBtn).toBeDisabled()
+      expect(backBtn).toBeDisabled()
     })
 
     setPhase?.("failed")
     await waitFor(() => {
       expect(switchBtn).not.toBeDisabled()
+      expect(backBtn).not.toBeDisabled()
+    })
+  })
+
+  test("disables Back and switching to M-Pesa while PayPal is creating or redirecting and re-enables on failure", async () => {
+    let setPhase: ((phase: PaypalCheckoutPhase) => void) | undefined
+    function PaypalBusyStub({ onStatusChange }: PaypalPaymentProps) {
+      const [phase, updatePhase] =
+        React.useState<PaypalCheckoutPhase>("creating")
+      setPhase = updatePhase
+      useEffect(() => {
+        onStatusChange?.(phase)
+      }, [phase, onStatusChange])
+      return null
+    }
+
+    renderPaymentRecovery(
+      { ...dummyOrder, payment_method: "paypal" },
+      undefined,
+      PaypalBusyStub,
+    )
+    fireEvent.click(screen.getByRole("button", { name: /retry payment/i }))
+
+    const switchBtn = screen.getByRole("button", {
+      name: /pay with m-pesa instead/i,
+    })
+    const backBtn = screen.getByRole("button", { name: /^back$/i })
+    await waitFor(() => {
+      expect(switchBtn).toBeDisabled()
+      expect(backBtn).toBeDisabled()
+    })
+
+    setPhase?.("redirecting")
+    await waitFor(() => {
+      expect(switchBtn).toBeDisabled()
+      expect(backBtn).toBeDisabled()
+    })
+
+    setPhase?.("failed")
+    await waitFor(() => {
+      expect(switchBtn).not.toBeDisabled()
+      expect(backBtn).not.toBeDisabled()
     })
   })
 })
