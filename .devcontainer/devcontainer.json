@@ -1,6 +1,6 @@
 {
   "name": "Ubuntu + Bun",
-  "image": "ghcr.io/iamvikshan/devcontainer/ubun-tu:latest",
+  "image": "ghcr.io/iamvikshan/devcontainer/ubun-tu-node:latest",
   "features": {
     "ghcr.io/devcontainers/features/sshd:1.1.0": {
       "version": "latest"

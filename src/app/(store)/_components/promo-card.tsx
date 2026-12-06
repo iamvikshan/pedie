@@ -1,5 +1,7 @@
 import Image from "next/image"
 import Link from "next/link"
+import { hasRemoteMatch } from "next/dist/shared/lib/match-remote-pattern"
+import { IMAGE_REMOTE_PATTERNS } from "@/config"
 import { IconArrowRight } from "@tabler/icons-react"
 import { Button } from "@components/ui/button"
 import { z } from "@schemas/supazod"
@@ -30,10 +32,25 @@ const promoText = z.string()
 // oxlint-disable-next-line pedie/no-ad-hoc-zod
 export const promoPayloadSchema = z.object({
   title: promoText,
-  cta_label: promoText,
+  cta_label: promoText.refine(label => label.trim().length > 0),
   cta_href: promoText,
   eyebrow: promoText.optional(),
-  image_url: promoText.min(1).optional(),
+  image_url: promoText
+    .refine(src => {
+      if (src.startsWith("/")) {
+        return !src.startsWith("//") && !/[\\\t\r\n]/.test(src)
+      }
+
+      const url = URL.parse(src)
+      return (
+        /^https?:\/\/[^/\\]/i.test(src) &&
+        url !== null &&
+        !url.username &&
+        !url.password &&
+        hasRemoteMatch([], IMAGE_REMOTE_PATTERNS, url)
+      )
+    }, "Expected a root-relative path or a configured remote image URL")
+    .optional(),
   // Empty means decorative. Absent means nobody decided, which is not the same
   // thing — so it stays optional rather than defaulting to "".
   image_alt: promoText.optional(),

@@ -80,7 +80,7 @@ export function Card({
             href={href}
             aria-label={ariaLabel}
             // The overlay. `z-0` keeps it under the action row below.
-            className='after:absolute after:inset-0 after:z-0 after:content-[""] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring'
+            className='after:absolute after:inset-0 after:z-0 after:content-[""] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset'
           >
             {title}
           </Link>

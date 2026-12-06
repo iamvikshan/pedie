@@ -258,9 +258,10 @@ export async function getStorefrontProducts(params?: {
   limit?: number
 }): Promise<StorefrontProductsResult> {
   const supabase = await createClient()
-  const limit = params?.limit ?? CATALOG_PAGE_SIZE
+  const limit = Math.min(100, Math.max(1, params?.limit ?? CATALOG_PAGE_SIZE))
   const paginated = params?.page != null
   const page = params?.page ?? 1
+  const offset = Math.max(0, (page - 1) * limit)
 
   const filters = buildFilterArgs(params)
 
@@ -268,7 +269,7 @@ export async function getStorefrontProducts(params?: {
     callRpc(supabase, "get_filtered_products", {
       ...filters,
       p_limit: limit,
-      p_offset: (page - 1) * limit,
+      p_offset: offset,
     }),
     paginated ? callRpc(supabase, "get_facet_counts", filters) : null,
   ])
@@ -278,8 +279,9 @@ export async function getStorefrontProducts(params?: {
   const parsed = parseStorefrontProducts(rows, null)
   if (parsed === null) return createEmptyStorefrontProducts()
 
-  if (!paginated || total === null) {
-    return { data: parsed.data, count: parsed.data.length }
+  const fallbackCount = offset + parsed.data.length
+  if (total === null) {
+    return { data: parsed.data, count: fallbackCount }
   }
 
   return {
@@ -295,7 +297,7 @@ export async function getStorefrontProducts(params?: {
           condition: "invalid facet count",
         },
       })
-      return parsed.data.length
+      return fallbackCount
     })(),
   }
 }
