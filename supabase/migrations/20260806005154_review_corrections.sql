@@ -418,10 +418,10 @@ alter table public.collections
     promo is null
     or (
       jsonb_typeof(promo) = 'object'
-      and jsonb_typeof(promo -> 'title')     = 'string'
-      and jsonb_typeof(promo -> 'cta_label') = 'string'
-      and jsonb_typeof(promo -> 'cta_href')  = 'string'
-    )
+      and jsonb_typeof(promo -> 'title')     = 'string' and btrim(promo ->> 'title')     <> ''
+      and jsonb_typeof(promo -> 'cta_label') = 'string' and btrim(promo ->> 'cta_label') <> ''
+      and jsonb_typeof(promo -> 'cta_href')  = 'string' and btrim(promo ->> 'cta_href')  <> ''
+    ) is true
   );
 
 do $$

@@ -166,16 +166,23 @@ begin
       n_offers, n_cards, n_grid;
   end if;
 
-  -- The facet header must describe the grid beneath it.
-  if n_facets <> n_grid then
-    raise exception 'facet total % disagrees with grid %', n_facets, n_grid;
+  -- The facet header must describe the uncapped representative grid.
+  if n_facets <> (select count(*) from public.vw_offer_cards where is_representative) then
+    raise exception 'facet total % disagrees with representative cards', n_facets;
   end if;
 
-  -- A collection page must show the collection's offers, not every offer of
-  -- every product in it.
-  if n_collection >= n_grid then
-    raise exception 'collection filter is not offer-level: % vs grid %',
-      n_collection, n_grid;
+  -- Every offer returned for a collection slug must belong to that collection.
+  if exists (
+    select 1
+    from public.get_filtered_products(p_collection_slug => 'hot-deals') g
+    where not exists (
+      select 1
+      from public.vw_collection_members m
+      join public.collections c on c.id = m.collection_id
+      where c.slug = 'hot-deals' and m.offer_id = g.offer_id
+    )
+  ) then
+    raise exception 'collection filter returned an offer outside hot-deals';
   end if;
 
   -- Every rewritten function, actually called. A parse error or a dangling

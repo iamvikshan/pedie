@@ -312,6 +312,10 @@ on conflict (slug) do nothing;
 -- so adding this alongside the column would have failed on the very data the
 -- migration exists to fix. A badge is both halves or neither — a kind with no
 -- words renders an empty pill, and words with no kind have no tint to wear.
+update public.collections
+set badge_text = null
+where badge_kind is null and badge_text is not null;
+
 alter table public.collections
   drop constraint if exists collections_badge_paired;
 alter table public.collections

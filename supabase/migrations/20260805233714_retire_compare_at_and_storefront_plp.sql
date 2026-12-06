@@ -547,12 +547,12 @@ begin
   perform count(*) from public.vw_collection_seo_jsonld;
 
   if n_grid = 0 then raise exception 'grid is empty'; end if;
-  if n_facets <> n_grid then
-    raise exception 'facet total % disagrees with grid %', n_facets, n_grid;
+  if n_facets <> (select count(*) from public.vw_offer_cards where is_representative) then
+    raise exception 'facet total % disagrees with representative cards', n_facets;
   end if;
-  -- A rail and its "See all" page must show the same offers.
-  if n_collection <> n_rail then
-    raise exception 'collection page % disagrees with rail %', n_collection, n_rail;
+  -- A rail is capped by max_items and must never exceed its collection page.
+  if n_rail > n_collection then
+    raise exception 'collection rail % exceeds page %', n_rail, n_collection;
   end if;
 
   raise notice 'verified: grid %, facets %, hot-deals page % = rail %',

@@ -413,7 +413,7 @@ begin
   end if;
 
   -- And the facet summary still describes the page it rides on.
-  if (select count(*) from public.get_filtered_products())
+  if (select count(*) from public.vw_offer_cards where is_representative)
      <> (select (public.get_facet_counts()->>'total')::integer) then
     raise exception 'facet total disagrees with the grid';
   end if;
