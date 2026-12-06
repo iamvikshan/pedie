@@ -151,7 +151,8 @@ describe("send.ts resendReserved handling", () => {
           resend_reserved_at: null,
         })
       } else {
-        expect(filters).toHaveLength(1)
+        expect(filters).toHaveLength(2)
+        expect(filters[1]).toEqual(["resend_reserved_at", token])
         expect(updates[0]).not.toHaveProperty("resend_reserved_at")
         expect(updates[0]).toMatchObject({
           status: "failed",
@@ -186,5 +187,32 @@ describe("send.ts resendReserved handling", () => {
       status: "sent",
       resend_count: 2,
     })
+  })
+
+  test("claimPendingSlot scopes update by resend_reserved_at when reservationToken is provided", async () => {
+    const { admin, upserts, updates, filters } = makeFakeAdmin({
+      id: "log-1",
+      status: "pending",
+      resend_count: 1,
+      last_attempt_at: "2026-12-05T11:59:00.000Z",
+    })
+    const token = "2026-12-05T11:59:00.123456+00:00"
+
+    await claimPendingSlot(admin, {
+      dedupeKey: "payment_confirmation:ord-1",
+      kind: "payment_confirmation",
+      orderId: "ord-1",
+      to: "buyer@example.com",
+      force: true,
+      resendReserved: true,
+      reservationToken: token,
+    })
+
+    expect(upserts).toHaveLength(0)
+    expect(updates).toHaveLength(1)
+    expect(filters).toEqual([
+      ["dedupe_key", "payment_confirmation:ord-1"],
+      ["resend_reserved_at", token],
+    ])
   })
 })

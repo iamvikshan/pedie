@@ -186,6 +186,7 @@ async function sendProjectEmail({
     to,
     force,
     resendReserved: reservationToken !== null,
+    reservationToken,
   })
 
   // Idempotency: an already-sent notification is never auto-sent again.
@@ -246,6 +247,7 @@ export async function claimPendingSlot(
     to: string
     force: boolean
     resendReserved: boolean
+    reservationToken?: string | null
   },
 ): Promise<NotificationLogRow> {
   const { data } = await admin
@@ -259,6 +261,17 @@ export async function claimPendingSlot(
   }
 
   const claimedAt = new Date().toISOString()
+  if (args.reservationToken) {
+    await admin
+      .from("notification_log")
+      .update({
+        status: "pending",
+        updated_at: claimedAt,
+      })
+      .eq("dedupe_key", args.dedupeKey)
+      .eq("resend_reserved_at", args.reservationToken)
+    return data
+  }
   await admin.from("notification_log").upsert(
     {
       dedupe_key: args.dedupeKey,
@@ -306,7 +319,7 @@ export async function recordOutcome(
       updated_at: args.finishedAt,
     })
     .eq("dedupe_key", args.dedupeKey)
-  const { error } = await (completeReservation
+  const { error } = await (reservationToken !== null
     ? outcome.eq("resend_reserved_at", reservationToken)
     : outcome)
   if (error) {

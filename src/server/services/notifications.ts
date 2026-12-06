@@ -3,6 +3,7 @@ import {
   Effect,
   GatewayError,
   NotFoundError,
+  queryEffect,
   RateLimitError,
   rpcEffect,
   SupabaseQueryError,
@@ -13,6 +14,7 @@ import { sendOrderPaymentConfirmation } from "@lib/email/payment-confirmation"
 import { createAdminClient } from "@lib/supabase/admin"
 import {
   publicClaimPaymentOutboxReturnsSchema,
+  publicOrdersRowSchema,
   publicPaymentAttemptsRowSchema,
   publicPaymentMethodSchema,
   publicReserveReceiptResendReturnsSchema,
@@ -48,7 +50,7 @@ function fetchOrderForReceipt(orderId: string) {
   const admin = createAdminClient()
   return Effect.tryPromise({
     try: async () => {
-      const { data: order, error } = await admin
+      const { data: rawOrder, error } = await admin
         .from("orders")
         .select(
           "id, user_id, sid, status, contact_email, amount_due_now, settled_attempt_id",
@@ -56,7 +58,19 @@ function fetchOrderForReceipt(orderId: string) {
         .eq("id", orderId)
         .maybeSingle()
 
-      if (error || !order) return null
+      if (error || !rawOrder) return null
+
+      const order = publicOrdersRowSchema
+        .pick({
+          id: true,
+          user_id: true,
+          sid: true,
+          status: true,
+          contact_email: true,
+          amount_due_now: true,
+          settled_attempt_id: true,
+        })
+        .parse(rawOrder)
 
       const attemptSchema = publicPaymentAttemptsRowSchema.pick({
         method: true,
@@ -323,16 +337,29 @@ async function claimOutboxRows(
   )
 }
 
+const outboxOrderSummarySchema = publicOrdersRowSchema.pick({
+  id: true,
+  user_id: true,
+  contact_email: true,
+  amount_due_now: true,
+})
+
 async function fetchOutboxOrder(
   orderId: string,
 ): Promise<OutboxOrderSummary | null> {
-  const { data, error } = await createAdminClient()
-    .from("orders")
-    .select("id, user_id, contact_email, amount_due_now")
-    .eq("id", orderId)
-    .maybeSingle()
-  if (error) throw error
-  return data
+  return await Effect.runPromise(
+    queryEffect(
+      "orders",
+      createAdminClient()
+        .from("orders")
+        .select("id, user_id, contact_email, amount_due_now")
+        .eq("id", orderId)
+        .maybeSingle(),
+    ).pipe(
+      Effect.map(data => outboxOrderSummarySchema.parse(data)),
+      Effect.catchTag("NotFoundError", () => Effect.succeed(null)),
+    ),
+  )
 }
 
 async function markOutboxSent(id: string, claim: number): Promise<boolean> {
