@@ -6,7 +6,6 @@
     "src/app/(checkout)/checkout/_components/checkout-trust.tsx",
     "src/app/(checkout)/checkout/_components/contact-form.tsx",
     "src/app/(checkout)/checkout/_components/order-summary.tsx",
-    "src/app/(checkout)/checkout/_components/paypal-payment.tsx",
     "src/app/(checkout)/checkout/_components/shipping-form.tsx",
     "src/app/(checkout)/checkout/confirmation/_components/resend-receipt-button.tsx",
     "src/app/(elpida)/elpida/orders/[id]/_components/order-status-form.tsx",

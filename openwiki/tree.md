@@ -179,6 +179,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |   |-- payment-methods.tsx
 |   |   |   |   |   |-- payment-recovery.test.tsx
 |   |   |   |   |   |-- payment-recovery.tsx
+|   |   |   |   |   |-- paypal-payment.test.tsx
 |   |   |   |   |   |-- paypal-payment.tsx
 |   |   |   |   |   `-- shipping-form.tsx
 |   |   |   |   |-- confirmation
@@ -671,5 +672,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-98 directories, 562 files
+98 directories, 563 files
 ```
