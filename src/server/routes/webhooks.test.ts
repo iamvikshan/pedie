@@ -181,6 +181,7 @@ describe("webhook routes", () => {
       extra_field: "preserved-raw-payload",
       resource: {
         id: "CAP-VALID-1",
+        amount: { currency_code: "USD", value: "10.00" },
         supplementary_data: {
           related_ids: { order_id: "PP-ORDER-VALID-1" },
         },

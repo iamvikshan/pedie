@@ -91,6 +91,33 @@ const mpesaStatusRoute = createRoute({
   },
 })
 
+function isValidCallbackMetadata(stk: object): boolean {
+  if (!("CallbackMetadata" in stk)) return true
+  const { CallbackMetadata: metadata } = stk
+  if (metadata === undefined || metadata === null) return true
+  if (typeof metadata !== "object") return false
+  if (!("Item" in metadata) || metadata.Item === undefined) return true
+  return (
+    Array.isArray(metadata.Item) &&
+    metadata.Item.every(item => Boolean(item) && typeof item === "object")
+  )
+}
+
+function isValidMpesaCallbackPayload(rawBody: unknown): rawBody is STKCallback {
+  if (!rawBody || typeof rawBody !== "object" || !("Body" in rawBody)) {
+    return false
+  }
+  const { Body: body } = rawBody
+  if (!body || typeof body !== "object" || !("stkCallback" in body)) {
+    return false
+  }
+  const { stkCallback: stk } = body
+  if (!stk || typeof stk !== "object" || !("ResultCode" in stk)) {
+    return false
+  }
+  return isValidCallbackMetadata(stk)
+}
+
 export function createPaymentRoutes() {
   const router = new OpenAPIHono({
     defaultHook: validationDefaultHook,
@@ -130,14 +157,7 @@ export function createPaymentRoutes() {
       return c.json({ ResultCode: 0, ResultDesc: "Accepted" }, 200)
     }
 
-    if (
-      !rawBody ||
-      typeof rawBody !== "object" ||
-      !("Body" in rawBody) ||
-      !rawBody.Body ||
-      typeof rawBody.Body !== "object" ||
-      !("stkCallback" in rawBody.Body)
-    ) {
+    if (!isValidMpesaCallbackPayload(rawBody)) {
       console.error("Malformed M-Pesa callback payload")
       return c.json({ ResultCode: 0, ResultDesc: "Accepted" }, 200)
     }

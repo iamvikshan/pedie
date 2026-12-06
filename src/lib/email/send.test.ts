@@ -1,17 +1,22 @@
 import { describe, expect, test } from "bun:test"
-import { claimPendingSlot, recordOutcome } from "./send"
+import {
+  claimPendingSlot,
+  recordOutcome,
+  type NotificationLogAdminClient,
+} from "./send"
 
 function makeFakeAdmin(
   existingRow: {
     id: string
     status: string
     resend_count: number
+    last_attempt_at: string | null
   } | null,
 ) {
   const upserts: unknown[] = []
   const updates: unknown[] = []
 
-  const admin = {
+  const admin: NotificationLogAdminClient = {
     from: () => ({
       select: () => ({
         eq: () => ({
@@ -19,11 +24,11 @@ function makeFakeAdmin(
             Promise.resolve({ data: existingRow, error: null }),
         }),
       }),
-      upsert: (values: unknown) => {
+      upsert: values => {
         upserts.push(values)
         return Promise.resolve({ error: null })
       },
-      update: (values: unknown) => {
+      update: values => {
         updates.push(values)
         return {
           eq: () => Promise.resolve({ error: null }),
@@ -33,8 +38,7 @@ function makeFakeAdmin(
   }
 
   return {
-    // INTENTIONAL: test double implements only the notification_log query chain used by claimPendingSlot and recordOutcome
-    admin: admin as unknown as Parameters<typeof claimPendingSlot>[0],
+    admin,
     upserts,
     updates,
   }
@@ -46,6 +50,7 @@ describe("send.ts resendReserved handling", () => {
       id: "log-1",
       status: "pending",
       resend_count: 1,
+      last_attempt_at: "2026-12-05T11:59:00.000Z",
     })
 
     await claimPendingSlot(admin, {
@@ -66,6 +71,7 @@ describe("send.ts resendReserved handling", () => {
       id: "log-1",
       status: "sent",
       resend_count: 1,
+      last_attempt_at: "2026-12-05T11:59:00.000Z",
     })
 
     await claimPendingSlot(admin, {
@@ -81,6 +87,27 @@ describe("send.ts resendReserved handling", () => {
     expect(upserts[0]).toHaveProperty("last_attempt_at")
   })
 
+  test("claimPendingSlot preserves existing pending last_attempt_at when resendReserved is false", async () => {
+    const { admin, upserts } = makeFakeAdmin({
+      id: "log-1",
+      status: "pending",
+      resend_count: 1,
+      last_attempt_at: "2026-12-05T11:59:00.000Z",
+    })
+
+    await claimPendingSlot(admin, {
+      dedupeKey: "payment_confirmation:ord-1",
+      kind: "payment_confirmation",
+      orderId: "ord-1",
+      to: "buyer@example.com",
+      force: false,
+      resendReserved: false,
+    })
+
+    expect(upserts).toHaveLength(1)
+    expect(upserts[0]).not.toHaveProperty("last_attempt_at")
+  })
+
   test("recordOutcome skips resend_count increment when resendReserved is true", async () => {
     const { admin, updates } = makeFakeAdmin(null)
 
@@ -91,7 +118,12 @@ describe("send.ts resendReserved handling", () => {
       messageId: null,
       lastError: "Resend down",
       attemptsUsed: 3,
-      existing: { id: "log-1", status: "pending", resend_count: 1 },
+      existing: {
+        id: "log-1",
+        status: "pending",
+        resend_count: 1,
+        last_attempt_at: "2026-12-05T11:59:00.000Z",
+      },
       force: true,
       resendReserved: true,
     })
@@ -114,7 +146,12 @@ describe("send.ts resendReserved handling", () => {
       messageId: "msg-1",
       lastError: null,
       attemptsUsed: 1,
-      existing: { id: "log-1", status: "sent", resend_count: 1 },
+      existing: {
+        id: "log-1",
+        status: "sent",
+        resend_count: 1,
+        last_attempt_at: "2026-12-05T11:59:00.000Z",
+      },
       force: true,
       resendReserved: false,
     })

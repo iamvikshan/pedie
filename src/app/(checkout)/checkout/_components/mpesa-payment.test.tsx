@@ -75,7 +75,7 @@ describe("MpesaPayment", () => {
     expect(onSuccess).not.toHaveBeenCalled()
     expect(setStatus).toHaveBeenCalledWith("failed")
     expect(onError).toHaveBeenCalledWith(
-      "Your reservation expired before payment arrived. A refund has been queued.",
+      "Your payment was received but the order can no longer be completed. Our team will review it for a refund.",
     )
   })
 

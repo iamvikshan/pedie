@@ -16,7 +16,36 @@ type NotificationLogRow = {
   id: string
   status: string
   resend_count: number
+  last_attempt_at: string | null
 } | null
+
+export type NotificationLogAdminClient = {
+  from: (table: "notification_log") => {
+    select: (columns: "id, status, resend_count, last_attempt_at") => {
+      eq: (
+        column: "dedupe_key",
+        value: string,
+      ) => {
+        maybeSingle: () => PromiseLike<{
+          data: NotificationLogRow
+          error: unknown
+        }>
+      }
+    }
+    upsert: (
+      values: Database["public"]["Tables"]["notification_log"]["Insert"],
+      options?: { onConflict?: string },
+    ) => PromiseLike<{ error: unknown }>
+    update: (
+      values: Database["public"]["Tables"]["notification_log"]["Update"],
+    ) => {
+      eq: (
+        column: "dedupe_key",
+        value: string,
+      ) => PromiseLike<{ error: unknown }>
+    }
+  }
+}
 
 export type PaymentAccountAction = {
   url: string
@@ -147,7 +176,8 @@ async function sendProjectEmail({
   }
 
   const admin = createAdminClient()
-  const existing = await claimPendingSlot(admin, {
+  const logAdmin = toNotificationLogAdminClient(admin)
+  const existing = await claimPendingSlot(logAdmin, {
     dedupeKey,
     kind,
     orderId,
@@ -169,7 +199,7 @@ async function sendProjectEmail({
 
   const succeeded = lastError === null
   const finishedAt = new Date().toISOString()
-  await recordOutcome(admin, {
+  await recordOutcome(logAdmin, {
     dedupeKey,
     succeeded,
     finishedAt,
@@ -190,8 +220,23 @@ async function sendProjectEmail({
   }
 }
 
-export async function claimPendingSlot(
+function toNotificationLogAdminClient(
   admin: ReturnType<typeof createAdminClient>,
+): NotificationLogAdminClient {
+  return {
+    from: table => {
+      const q = admin.from(table)
+      return {
+        select: cols => q.select(cols),
+        upsert: (values, opts) => q.upsert(values, opts),
+        update: values => q.update(values),
+      }
+    },
+  }
+}
+
+export async function claimPendingSlot(
+  admin: NotificationLogAdminClient,
   args: {
     dedupeKey: string
     kind: NotificationKind
@@ -203,7 +248,7 @@ export async function claimPendingSlot(
 ): Promise<NotificationLogRow> {
   const { data } = await admin
     .from("notification_log")
-    .select("id, status, resend_count")
+    .select("id, status, resend_count, last_attempt_at")
     .eq("dedupe_key", args.dedupeKey)
     .maybeSingle()
 
@@ -212,6 +257,9 @@ export async function claimPendingSlot(
   }
 
   const claimedAt = new Date().toISOString()
+  const preserveReservationToken =
+    args.resendReserved ||
+    (data?.status === "pending" && Boolean(data.last_attempt_at))
   await admin.from("notification_log").upsert(
     {
       dedupe_key: args.dedupeKey,
@@ -220,7 +268,7 @@ export async function claimPendingSlot(
       recipient: args.to,
       status: "pending",
       // Preserve the reservation token stored in last_attempt_at by reserve_receipt_resend.
-      ...(args.resendReserved ? {} : { last_attempt_at: claimedAt }),
+      ...(preserveReservationToken ? {} : { last_attempt_at: claimedAt }),
       updated_at: claimedAt,
     },
     { onConflict: "dedupe_key" },
@@ -230,7 +278,7 @@ export async function claimPendingSlot(
 }
 
 export async function recordOutcome(
-  admin: ReturnType<typeof createAdminClient>,
+  admin: NotificationLogAdminClient,
   args: {
     dedupeKey: string
     succeeded: boolean

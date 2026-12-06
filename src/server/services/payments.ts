@@ -9,6 +9,7 @@ import {
   ForbiddenError,
   GatewayError,
   NotFoundError,
+  queryEffect,
   RateLimitError,
   RateLimiterService,
   type RateLimitWindow,
@@ -1277,10 +1278,44 @@ function verifyWebhookSignatureEffect(
   )
 }
 
+function isValidPaypalWebhookAmount(
+  order: {
+    id: string
+    gateway_amount: number | null
+    gateway_currency: string | null
+  },
+  amount:
+    | { currency_code?: string | undefined; value?: string | undefined }
+    | undefined,
+): boolean {
+  const receivedValue = amount?.value != null ? Number(amount.value) : NaN
+  const receivedCurrency = amount?.currency_code?.toUpperCase()
+  const expectedAmount = order.gateway_amount
+  const expectedCurrency = (order.gateway_currency ?? "USD").toUpperCase()
+
+  if (
+    expectedAmount == null ||
+    !Number.isFinite(receivedValue) ||
+    Math.abs(receivedValue - expectedAmount) > AMOUNT_TOLERANCE_USD ||
+    !receivedCurrency ||
+    receivedCurrency !== expectedCurrency
+  ) {
+    console.error("[SECURITY] PayPal webhook amount/currency mismatch", {
+      orderId: order.id,
+      expectedAmount,
+      expectedCurrency,
+      receivedValue: amount?.value,
+      receivedCurrency: amount?.currency_code,
+    })
+    return false
+  }
+  return true
+}
+
 function resolveWebhookOrderEffect(
   orderId: string | undefined,
   gatewayTxId: string | undefined,
-  deps: Pick<PaymentServiceDeps, "getOrderByPaymentRef">,
+  deps: Pick<PaymentServiceDeps, "getOrderById" | "getOrderByPaymentRef">,
 ) {
   const fetchByPaymentRef = deps.getOrderByPaymentRef ?? getOrderByPaymentRef
   const validOrderId = orderId
@@ -1288,7 +1323,32 @@ function resolveWebhookOrderEffect(
     : null
 
   return Effect.gen(function* () {
-    if (validOrderId?.success) return { id: validOrderId.data }
+    if (validOrderId?.success) {
+      const customGetOrderById = deps.getOrderById
+      const byId = customGetOrderById
+        ? yield* Effect.tryPromise({
+            try: () => customGetOrderById(validOrderId.data),
+            catch: err =>
+              new SupabaseQueryError({
+                table: "orders",
+                code: "UNKNOWN",
+                message: String(err),
+              }),
+          })
+        : yield* queryEffect<{
+            id: string
+            gateway_amount: number | null
+            gateway_currency: string | null
+          }>(
+            "orders",
+            createAdminClient()
+              .from("orders")
+              .select("id, gateway_amount, gateway_currency")
+              .eq("id", validOrderId.data)
+              .maybeSingle(),
+          ).pipe(Effect.catchTag("NotFoundError", () => Effect.succeed(null)))
+      if (byId) return byId
+    }
     if (!gatewayTxId) return null
     return yield* Effect.tryPromise({
       try: () => fetchByPaymentRef(gatewayTxId),
@@ -1382,6 +1442,11 @@ export function handlePaypalWebhookEffect(
       )
     }
 
+    const amountValid = isValidPaypalWebhookAmount(
+      existing,
+      payload.resource.amount,
+    )
+
     const updateError = yield* settleWebhookOrderEffect(
       {
         gatewayTxId,
@@ -1390,6 +1455,7 @@ export function handlePaypalWebhookEffect(
         rawPayload: (rawPayload ?? payload) as Json,
         orderId: existing.id,
         verifiedOrderBinding: Boolean(orderId && paypalOrderId),
+        forceQuarantine: !amountValid,
       },
       deps.settlePaymentAttempt,
     )

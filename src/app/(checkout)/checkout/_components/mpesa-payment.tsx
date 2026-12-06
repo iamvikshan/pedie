@@ -75,7 +75,7 @@ export function handleMpesaPollResult(
     failMpesaPolling(
       pollRef,
       callbacks,
-      "Your reservation expired before payment arrived. A refund has been queued.",
+      "Your payment was received but the order can no longer be completed. Our team will review it for a refund.",
     )
     return
   }

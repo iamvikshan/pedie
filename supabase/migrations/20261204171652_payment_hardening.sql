@@ -99,7 +99,7 @@ CREATE POLICY "payment_outbox_staff_read"
 CREATE TABLE IF NOT EXISTS "public"."unmatched_mpesa_callbacks" (
     "checkout_request_id" "text" NOT NULL PRIMARY KEY,
     "receipt_number" "text",
-    "amount" numeric(12,2),
+    "amount" numeric,
     "raw_payload" "jsonb" CHECK ("raw_payload" IS NULL OR ("jsonb_typeof"("raw_payload") = 'object' AND "raw_payload" ? 'checkout_request_id')),
     "resolved_at" timestamp with time zone,
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
@@ -112,6 +112,9 @@ ALTER TABLE "public"."orders"
     ADD COLUMN IF NOT EXISTS "settled_attempt_id" "uuid" REFERENCES "public"."payment_attempts"("id") ON DELETE SET NULL,
     ADD COLUMN IF NOT EXISTS "expires_at" timestamp with time zone,
     ADD COLUMN IF NOT EXISTS "stock_restored_at" timestamp with time zone;
+
+REVOKE UPDATE ON "public"."orders" FROM PUBLIC, "anon", "authenticated";
+GRANT UPDATE ("contact_email", "contact_phone", "shipping_address", "status") ON "public"."orders" TO "anon", "authenticated";
 
 -- Re-point vw_order_receipts to payment_attempts before dropping orders payment columns
 CREATE OR REPLACE VIEW "public"."vw_order_receipts" WITH ("security_invoker"='true') AS
@@ -341,7 +344,7 @@ BEGIN
         total_amount = (v_sub - v_disc + v_ship),
         kes_usd_rate = v_rate,
         gateway_currency = v_gateway_currency,
-        expires_at = now() + interval '30 minutes',
+        expires_at = clock_timestamp() + interval '30 minutes',
         updated_at = now()
     WHERE id = p_order_id;
 
@@ -707,6 +710,7 @@ BEGIN
     ) INTO v_items_available;
 
     IF NOT p_force_quarantine
+       AND v_attempt.status IS DISTINCT FROM 'superseded'::public.payment_attempt_status
        AND v_order.status = 'payment_due'::public.order_status
        AND v_order.settled_attempt_id IS NULL
        AND (v_order.expires_at IS NULL OR v_order.expires_at > clock_timestamp())
@@ -1028,3 +1032,27 @@ $$;
 
 REVOKE ALL ON FUNCTION "public"."release_receipt_resend"("uuid", timestamp with time zone) FROM PUBLIC, "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."release_receipt_resend"("uuid", timestamp with time zone) TO "service_role";
+
+CREATE OR REPLACE FUNCTION "public"."expire_stale_payment_due_orders"("p_interval_minutes" integer DEFAULT 30) RETURNS integer
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+    v_count int;
+BEGIN
+    UPDATE public.orders
+    SET status = 'cancelled'::public.order_status,
+        updated_at = clock_timestamp()
+    WHERE status = 'payment_due'::public.order_status
+      AND (
+        (expires_at IS NOT NULL AND expires_at <= clock_timestamp())
+        OR (expires_at IS NULL AND created_at < clock_timestamp() - make_interval(mins => p_interval_minutes))
+      );
+
+    GET DIAGNOSTICS v_count = ROW_COUNT;
+    IF v_count > 0 THEN
+        RAISE LOG 'expire_stale_payment_due_orders: expired=%', v_count;
+    END IF;
+    RETURN v_count;
+END;
+$$;

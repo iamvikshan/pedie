@@ -49,4 +49,39 @@ describe("payment hardening migration", () => {
     )
     expect(migration).not.toContain("o.gateway_transaction_id IS NOT NULL")
   })
+
+  test("restricts orders UPDATE grants to customer-editable columns", () => {
+    expect(migration).toContain(
+      'REVOKE UPDATE ON "public"."orders" FROM PUBLIC, "anon", "authenticated";',
+    )
+    expect(migration).toContain(
+      'GRANT UPDATE ("contact_email", "contact_phone", "shipping_address", "status") ON "public"."orders" TO "anon", "authenticated";',
+    )
+  })
+
+  test("unmatched_mpesa_callbacks stores unconstrained numeric amounts", () => {
+    const start = migration.indexOf('"unmatched_mpesa_callbacks"')
+    const end = migration.indexOf(");", start)
+    const tableDdl = migration.slice(start, end)
+    expect(tableDdl).toContain('"amount" numeric,')
+    expect(tableDdl).not.toContain('"amount" numeric(12,2)')
+  })
+
+  test("checkout_bag and expire_stale_payment_due_orders enforce clock_timestamp expires_at", () => {
+    expect(migration).toContain(
+      "expires_at = clock_timestamp() + interval '30 minutes',",
+    )
+    expect(migration).toContain(
+      'CREATE OR REPLACE FUNCTION "public"."expire_stale_payment_due_orders"',
+    )
+    expect(migration).toContain(
+      "(expires_at IS NOT NULL AND expires_at <= clock_timestamp())",
+    )
+  })
+
+  test("settle_payment_attempt excludes superseded attempts from normal settlement", () => {
+    expect(migration).toContain(
+      "AND v_attempt.status IS DISTINCT FROM 'superseded'::public.payment_attempt_status",
+    )
+  })
 })

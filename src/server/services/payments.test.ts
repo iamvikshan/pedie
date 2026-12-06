@@ -1,7 +1,7 @@
-import { describe, expect, test } from "bun:test"
+import { describe, expect, spyOn, test } from "bun:test"
 import { parseCallback, type STKCallback } from "@lib/payments/mpesa"
+import { createAdminClient } from "@lib/supabase/admin"
 import {
-  type AdminSupabaseClient,
   Effect,
   Layer,
   RateLimitError,
@@ -560,6 +560,7 @@ describe("handlePaypalWebhookEffect", () => {
           event_type: "PAYMENT.CAPTURE.COMPLETED",
           resource: {
             id: "CAP-123",
+            amount: { currency_code: "USD", value: "35.00" },
             supplementary_data: {
               related_ids: { order_id: "PP-ORDER-123" },
             },
@@ -605,6 +606,7 @@ describe("handlePaypalWebhookEffect", () => {
           event_type: "PAYMENT.CAPTURE.COMPLETED",
           resource: {
             id: "CAP-999",
+            amount: { currency_code: "USD", value: "35.00" },
             supplementary_data: {
               related_ids: { order_id: "PP-ORDER-999" },
             },
@@ -629,6 +631,70 @@ describe("handlePaypalWebhookEffect", () => {
 
     expect(res).toEqual({ received: true })
     expect(settledCalls).toEqual([ORDER_ID])
+  })
+
+  test("quarantines PayPal webhook capture when amount or currency mismatches", async () => {
+    const quarantined: Array<boolean | undefined> = []
+
+    await Effect.runPromise(
+      handlePaypalWebhookEffect(
+        headers,
+        {
+          event_type: "PAYMENT.CAPTURE.COMPLETED",
+          resource: {
+            id: "CAP-BAD-AMT",
+            amount: { currency_code: "USD", value: "10.00" },
+            supplementary_data: {
+              related_ids: { order_id: "PP-ORDER-BAD-1" },
+            },
+            purchase_units: [{ reference_id: ORDER_ID }],
+          },
+        },
+        {},
+        {
+          verifyWebhookSignature: () => Promise.resolve(true),
+          getOrderById: id =>
+            Promise.resolve(
+              makeOrderRow({ id, gateway_amount: 35, gateway_currency: "USD" }),
+            ),
+          settlePaymentAttempt: input => {
+            quarantined.push(input.forceQuarantine)
+            return Promise.resolve(null)
+          },
+        },
+      ),
+    )
+
+    await Effect.runPromise(
+      handlePaypalWebhookEffect(
+        headers,
+        {
+          event_type: "PAYMENT.CAPTURE.COMPLETED",
+          resource: {
+            id: "CAP-BAD-CUR",
+            amount: { currency_code: "EUR", value: "35.00" },
+            supplementary_data: {
+              related_ids: { order_id: "PP-ORDER-BAD-2" },
+            },
+            purchase_units: [{ reference_id: ORDER_ID }],
+          },
+        },
+        {},
+        {
+          verifyWebhookSignature: () => Promise.resolve(true),
+          getOrderById: id =>
+            Promise.resolve(
+              makeOrderRow({ id, gateway_amount: 35, gateway_currency: "USD" }),
+            ),
+          settlePaymentAttempt: input => {
+            quarantined.push(input.forceQuarantine)
+            return Promise.resolve(null)
+          },
+        },
+      ),
+    )
+
+    expect(quarantined).toEqual([true, true])
   })
 
   test("requests a retry for a verified capture without a matching order", async () => {
@@ -704,16 +770,33 @@ describe("Effect Layer DI for payments service", () => {
 
   test("SupabaseAdmin layer handles init_payment_attempt and complete_payment_attempt without deps overrides", async () => {
     const rpcCalls: Array<{ fn: string; args: unknown }> = []
-    // INTENTIONAL: minimal SupabaseAdmin stub for Effect Layer DI test
-    const fakeAdmin = {
-      rpc: (fn: string, args: unknown) => {
-        rpcCalls.push({ fn, args })
-        if (fn === "init_payment_attempt") {
-          return Promise.resolve({ data: "att-layer-1", error: null })
-        }
-        return Promise.resolve({ data: null, error: null })
-      },
-    } as unknown as AdminSupabaseClient
+    const prevUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const prevKey = process.env.SUPABASE_SECRET_KEY
+    process.env.NEXT_PUBLIC_SUPABASE_URL ??= "http://127.0.0.1:54321"
+    process.env.SUPABASE_SECRET_KEY ??= "test-key"
+
+    const fakeAdmin = createAdminClient()
+    const fetchSpy = spyOn(globalThis, "fetch").mockImplementation(
+      Object.assign(
+        (input: string | URL | Request, init?: RequestInit) => {
+          const url =
+            typeof input === "string"
+              ? input
+              : input instanceof URL
+                ? input.href
+                : input.url
+          const fn = url.split("/rpc/").pop()?.split("?")[0] ?? ""
+          const args: unknown =
+            typeof init?.body === "string" ? JSON.parse(init.body) : null
+          rpcCalls.push({ fn, args })
+          if (fn === "init_payment_attempt") {
+            return Promise.resolve(Response.json("att-layer-1"))
+          }
+          return Promise.resolve(Response.json(null))
+        },
+        { preconnect: () => {} },
+      ),
+    )
 
     const testLayers = Layer.mergeAll(
       Layer.succeed(SupabaseAdmin, () => fakeAdmin),
@@ -722,35 +805,45 @@ describe("Effect Layer DI for payments service", () => {
       }),
     )
 
-    const res = await Effect.runPromise(
-      createPayPalCheckoutEffect(ORDER_ID, {
-        paypalEnabled: true,
-        resolveOrderCaller: () =>
-          Promise.resolve({ userId: USER_ID, sessionId: null }),
-        getOrderById: () =>
-          Promise.resolve(
-            makeOrderRow({
-              user_id: USER_ID,
-              sid: null,
-              gateway_amount: 35,
+    try {
+      const res = await Effect.runPromise(
+        createPayPalCheckoutEffect(ORDER_ID, {
+          paypalEnabled: true,
+          resolveOrderCaller: () =>
+            Promise.resolve({ userId: USER_ID, sessionId: null }),
+          getOrderById: () =>
+            Promise.resolve(
+              makeOrderRow({
+                user_id: USER_ID,
+                sid: null,
+                gateway_amount: 35,
+              }),
+            ),
+          createPayPalOrder: () =>
+            Promise.resolve({
+              id: "PP-LAYER-1",
+              status: "PAYER_ACTION_REQUIRED",
+              links: [
+                {
+                  href: "https://www.sandbox.paypal.com/checkoutnow?token=PP-LAYER-1",
+                  rel: "payer-action",
+                  method: "GET",
+                },
+              ],
             }),
-          ),
-        createPayPalOrder: () =>
-          Promise.resolve({
-            id: "PP-LAYER-1",
-            status: "PAYER_ACTION_REQUIRED",
-            links: [
-              {
-                href: "https://www.sandbox.paypal.com/checkoutnow?token=PP-LAYER-1",
-                rel: "payer-action",
-                method: "GET",
-              },
-            ],
-          }),
-      }).pipe(Effect.provide(testLayers)),
-    )
+        }).pipe(Effect.provide(testLayers)),
+      )
 
-    expect(res.paypal_order_id).toBe("PP-LAYER-1")
+      expect(res.paypal_order_id).toBe("PP-LAYER-1")
+    } finally {
+      fetchSpy.mockRestore()
+      if (prevUrl === undefined)
+        Reflect.deleteProperty(process.env, "NEXT_PUBLIC_SUPABASE_URL")
+      else process.env.NEXT_PUBLIC_SUPABASE_URL = prevUrl
+      if (prevKey === undefined)
+        Reflect.deleteProperty(process.env, "SUPABASE_SECRET_KEY")
+      else process.env.SUPABASE_SECRET_KEY = prevKey
+    }
     expect(rpcCalls.map(c => c.fn)).toEqual([
       "init_payment_attempt",
       "complete_payment_attempt",

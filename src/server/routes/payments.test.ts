@@ -67,4 +67,29 @@ describe("payment routes", () => {
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ ResultCode: 0, ResultDesc: "Accepted" })
   })
+
+  test("POST /api/payments/mpesa/callback acknowledges malformed nested stkCallback shapes with 200", async () => {
+    const app = createApp()
+    for (const payload of [
+      { Body: { stkCallback: null } },
+      { Body: { stkCallback: { CheckoutRequestID: "ws_1" } } },
+      { Body: { stkCallback: { ResultCode: 0, CallbackMetadata: "bad" } } },
+      {
+        Body: {
+          stkCallback: { ResultCode: 0, CallbackMetadata: { Item: [null] } },
+        },
+      },
+    ]) {
+      const res = await app.request("/api/payments/mpesa/callback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      })
+      expect(res.status).toBe(200)
+      expect(await res.json()).toEqual({
+        ResultCode: 0,
+        ResultDesc: "Accepted",
+      })
+    }
+  })
 })

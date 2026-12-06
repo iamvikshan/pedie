@@ -9,7 +9,7 @@ import {
 import { Effect, rpcEffect } from "@lib/effect"
 import { createAdminClient } from "@lib/supabase/admin"
 import { formatUserName } from "@utils/user"
-import type { PublicOrdersRow } from "@schemas/supazod"
+import type { PublicOrdersRow, PublicVwOrderItemsRow } from "@schemas/supazod"
 
 type PaymentEmailOrder = Pick<
   PublicOrdersRow,
@@ -173,11 +173,12 @@ async function sendGuestPayment(
 function mapReceiptItems(
   orderId: string,
   itemsRes: {
-    data: Array<{
-      product_name: string | null
-      order_quantity: number | null
-      total_price: number | null
-    }> | null
+    data: Array<
+      Pick<
+        PublicVwOrderItemsRow,
+        "product_name" | "order_quantity" | "total_price"
+      >
+    > | null
     error: unknown
   },
 ) {

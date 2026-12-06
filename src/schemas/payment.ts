@@ -64,6 +64,12 @@ export const paypalWebhookSchema = z.object({
   resource: z.object({
     id: z.string().optional(),
     status: z.string().optional(),
+    amount: z
+      .object({
+        currency_code: z.string().optional(),
+        value: z.string().optional(),
+      })
+      .optional(),
     custom_id: z.string().optional(),
     purchase_units: z
       .array(
