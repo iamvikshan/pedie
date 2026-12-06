@@ -204,10 +204,10 @@ export async function get(supabase: Client) {
     expect(run.stdout).toContain("src/boundary.tsx:20")
   })
 
-  it("ignores Array.from and Buffer.from", async () => {
+  it("ignores Array.from, Buffer.from, and typed-array .from()", async () => {
     const run = await runGuards({
-      "src/lib/data/thing.ts": `export function decode() {
-  return Buffer.from("abc", "base64")
+      "src/lib/data/thing.ts": `export function decode(bytes: Uint8Array) {
+  return [Array.from("abc"), Buffer.from("abc", "base64"), Uint8Array.from(bytes)]
 }
 `,
       "src/lib/data/thing.test.ts": "export {}\n",

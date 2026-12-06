@@ -150,7 +150,22 @@ function guardColocatedTests(): Finding[] {
 const EFFECT_EXEMPT = ["src/lib/effect.ts", "src/lib/supabase/"]
 
 const QUERY_METHODS = new Set(["from", "rpc"])
-const NON_SUPABASE_FROM = new Set(["Array", "Buffer"])
+const NON_SUPABASE_FROM = new Set([
+  "Array",
+  "Buffer",
+  "Uint8Array",
+  "Uint8ClampedArray",
+  "Int8Array",
+  "Uint16Array",
+  "Int16Array",
+  "Uint32Array",
+  "Int32Array",
+  "Float32Array",
+  "Float64Array",
+  "BigInt64Array",
+  "BigUint64Array",
+  "Float16Array",
+])
 
 const EFFECT_WRAPPERS = new Set([
   "rpcEffect",
