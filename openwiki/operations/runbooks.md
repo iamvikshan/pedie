@@ -110,6 +110,11 @@ ORDER BY refund_required_at;
 `collected_amount` records the amount reported by M-Pesa. A null value means no
 collected amount was recorded.
 
+> **Note:** Treat the SQL above as a read-only schema reference for
+> local/preview debugging—never run raw SQL directly against production (see
+> `AGENTS.md`). A dedicated staff-facing refund-queue endpoint/view is tracked
+> in `.gossip/POST_STACK_HARDENING_BLUEPRINT.md`.
+
 ### PayPal Payment Validation & Mismatches
 
 PayPal requires capturing payments on the server to prevent front-end tampering.

@@ -80,6 +80,22 @@ export type PaymentServiceDeps = {
   getOrderById?: typeof getOrderById
   getOrderByPaymentRef?: typeof getOrderByPaymentRef
   createPayPalOrder?: typeof createPayPalOrder
+  capturePayPalPayment?: typeof capturePayPalPayment
+  fetchPayPalAttempts?: (
+    orderId: string,
+  ) => Promise<
+    readonly Pick<PublicPaymentAttemptsRow, "id" | "gateway_tx_id">[]
+  >
+  settlePayPalCapture?: (
+    input: SettlePaymentAttemptInput,
+  ) => Promise<
+    | Pick<
+        Database["public"]["Functions"]["settle_payment_attempt"]["Returns"][number],
+        "outcome" | "order_status"
+      >
+    | { code: string; message: string }
+    | null
+  >
   initiateSTKPush?: typeof initiateSTKPush
   querySTKStatus?: typeof querySTKStatus
   fetchOrderRow?: (orderId: string) => Promise<{
@@ -143,8 +159,11 @@ type CaptureOutcome =
 
 export function checkCaptureBinding(
   order: { id: string; gateway_transaction_id: string | null },
-  result: { purchase_units?: { reference_id?: string }[] },
+  result: {
+    purchase_units?: { reference_id?: string; invoice_id?: string }[]
+  },
   gatewayTxId: string,
+  attempts?: readonly Pick<PublicPaymentAttemptsRow, "id" | "gateway_tx_id">[],
 ): CaptureOutcome | null {
   const referenceId = result.purchase_units?.[0]?.reference_id
   if (referenceId && referenceId !== order.id) {
@@ -153,6 +172,26 @@ export function checkCaptureBinding(
       paypalReferenceId: referenceId,
     })
     return { ok: false, error: "reference_mismatch" }
+  }
+
+  if (attempts) {
+    const invoiceId = result.purchase_units?.[0]?.invoice_id
+    const matchesAttempt = attempts.some(
+      attempt =>
+        attempt.gateway_tx_id === gatewayTxId ||
+        (invoiceId !== undefined &&
+          attempt.gateway_tx_id === null &&
+          attempt.id === invoiceId),
+    )
+    if (!matchesAttempt) {
+      console.error("[SECURITY] PayPal capture transaction ID mismatch", {
+        orderId: order.id,
+        expectedTxId: order.gateway_transaction_id,
+        receivedTxId: gatewayTxId,
+      })
+      return { ok: false, error: "transaction_mismatch" }
+    }
+    return null
   }
 
   if (
@@ -211,13 +250,24 @@ async function processCapture(
   result: {
     purchase_units?: {
       reference_id?: string
+      invoice_id?: string
       payments?: { captures?: { id?: string; amount?: { value?: string } }[] }
     }[]
     status: string
   },
   gatewayTxId: string,
+  deps: PaymentServiceDeps = {},
 ): Promise<CaptureOutcome> {
-  const bindingCheck = checkCaptureBinding(order, result, gatewayTxId)
+  const attempts = deps.fetchPayPalAttempts
+    ? await deps.fetchPayPalAttempts(order.id)
+    : await createAdminClient()
+        .from("payment_attempts")
+        .select("id, gateway_tx_id")
+        .eq("order_id", order.id)
+        .eq("method", "paypal")
+        .then(({ data }) => (data && data.length > 0 ? data : undefined))
+
+  const bindingCheck = checkCaptureBinding(order, result, gatewayTxId, attempts)
   if (bindingCheck) return bindingCheck
 
   if (result.status !== "COMPLETED") {
@@ -229,28 +279,34 @@ async function processCapture(
   const amountCheck = checkCaptureAmount(expectedUsd, captureValue, order.id)
   if (amountCheck) return amountCheck
 
-  const supabase = createAdminClient()
-
-  const settlement = await Effect.runPromise(
-    rpcEffect(
-      () =>
-        unwrapRpc(
-          supabase.rpc("settle_payment_attempt", {
-            p_gateway_tx_id: gatewayTxId,
-            p_method: "paypal",
-            p_receipt_number: captureId ?? gatewayTxId,
-            p_raw_payload: result as Json,
-            p_order_id: order.id,
-          }),
+  const settlement = deps.settlePayPalCapture
+    ? await deps.settlePayPalCapture({
+        gatewayTxId,
+        method: "paypal",
+        receiptNumber: captureId ?? gatewayTxId,
+        rawPayload: result as Json,
+        orderId: order.id,
+      })
+    : await Effect.runPromise(
+        rpcEffect(
+          () =>
+            unwrapRpc(
+              createAdminClient().rpc("settle_payment_attempt", {
+                p_gateway_tx_id: gatewayTxId,
+                p_method: "paypal",
+                p_receipt_number: captureId ?? gatewayTxId,
+                p_raw_payload: result as Json,
+                p_order_id: order.id,
+              }),
+            ),
+          "settle_payment_attempt",
+        ).pipe(
+          Effect.map(rows => rows[0]),
+          Effect.catchTag("SupabaseRPCError", e =>
+            Effect.succeed({ code: e.code, message: e.message }),
+          ),
         ),
-      "settle_payment_attempt",
-    ).pipe(
-      Effect.map(rows => rows[0]),
-      Effect.catchTag("SupabaseRPCError", e =>
-        Effect.succeed({ code: e.code, message: e.message }),
-      ),
-    ),
-  )
+      )
 
   if (!settlement || !("outcome" in settlement)) {
     console.error("PayPal capture state persistence failed", {
@@ -639,12 +695,17 @@ export async function capturePayPalRedirectUrl(
   requestUrl: string,
   token: string,
   orderId: string,
+  deps: PaymentServiceDeps = {},
 ): Promise<string> {
   try {
-    const caller = await resolveOrderCaller()
-    let order: OrderCaptureInfo | null = await getOrderById(orderId)
+    const resolveCaller = deps.resolveOrderCaller ?? resolveOrderCaller
+    const fetchOrder = deps.getOrderById ?? getOrderById
+    const fetchOrderByRef = deps.getOrderByPaymentRef ?? getOrderByPaymentRef
+    const captureGateway = deps.capturePayPalPayment ?? capturePayPalPayment
+    const caller = await resolveCaller()
+    let order: OrderCaptureInfo | null = await fetchOrder(orderId)
     if (!order || !ownsOrder(order, caller)) {
-      const refOrder = await getOrderByPaymentRef(token)
+      const refOrder = await fetchOrderByRef(token)
       if (refOrder?.id === orderId) {
         order = refOrder
       }
@@ -652,8 +713,8 @@ export async function capturePayPalRedirectUrl(
     if (!order) {
       return new URL("/checkout?error=order_not_found", requestUrl).toString()
     }
-    const result = await capturePayPalPayment(token)
-    const outcome = await processCapture(order, result, token)
+    const result = await captureGateway(token)
+    const outcome = await processCapture(order, result, token, deps)
     if (!outcome.ok) {
       if (outcome.error === "refund_required")
         return new URL("/checkout/refund-required", requestUrl).toString()
@@ -675,6 +736,7 @@ export async function capturePayPalRedirectUrl(
 export function capturePayPalApiEffect(
   paypalOrderId: string,
   orderId: string,
+  deps: PaymentServiceDeps = {},
 ): Effect.Effect<
   { success: true; captureId?: string; status: string },
   | BadRequestError
@@ -683,9 +745,12 @@ export function capturePayPalApiEffect(
   | NotFoundError
   | SupabaseQueryError
 > {
+  const resolveCaller = deps.resolveOrderCaller ?? resolveOrderCaller
+  const fetchOrder = deps.getOrderById ?? getOrderById
+  const captureGateway = deps.capturePayPalPayment ?? capturePayPalPayment
   return Effect.gen(function* () {
     const [caller, fetchedOrder] = yield* Effect.tryPromise({
-      try: () => Promise.all([resolveOrderCaller(), getOrderById(orderId)]),
+      try: () => Promise.all([resolveCaller(), fetchOrder(orderId)]),
       catch: err =>
         new SupabaseQueryError({
           table: "orders",
@@ -702,7 +767,7 @@ export function capturePayPalApiEffect(
     }
 
     const result = yield* Effect.tryPromise({
-      try: () => capturePayPalPayment(paypalOrderId),
+      try: () => captureGateway(paypalOrderId),
       catch: err =>
         new GatewayError({
           gateway: "paypal",
@@ -714,7 +779,7 @@ export function capturePayPalApiEffect(
     })
 
     const outcome = yield* Effect.tryPromise({
-      try: () => processCapture(order, result, paypalOrderId),
+      try: () => processCapture(order, result, paypalOrderId, deps),
       catch: err =>
         new SupabaseQueryError({
           table: "orders",

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test"
 import {
+  capturePayPalPayment,
   createPayPalOrder,
   getApprovalUrl,
   verifyPayPalWebhookSignature,
@@ -233,5 +234,57 @@ describe("createPayPalOrder", () => {
     expect(body.purchase_units?.[0]?.reference_id).toBe("ord-123")
     expect(body.purchase_units?.[0]?.custom_id).toBe("ord-123")
     expect(body.purchase_units?.[0]?.invoice_id).toBe("att-456")
+  })
+})
+
+describe("capturePayPalPayment", () => {
+  test("requests Prefer: return=representation and returns capture details", async () => {
+    process.env.PAYPAL_CLIENT_SECRET = "secret-123"
+    const calls: { url: string; headers: HeadersInit | undefined }[] = []
+
+    globalThis.fetch = mockFetch((input, init) => {
+      const url = getRequestUrl(input)
+      calls.push({ url, headers: init?.headers })
+      if (url.endsWith("/v1/oauth2/token")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ access_token: "tok-abc" }), {
+            status: 200,
+          }),
+        )
+      }
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            id: "PP-ORDER-1",
+            status: "COMPLETED",
+            purchase_units: [
+              {
+                reference_id: "ord-123",
+                invoice_id: "att-456",
+                payments: {
+                  captures: [
+                    {
+                      id: "CAP-1",
+                      status: "COMPLETED",
+                      amount: { currency_code: "USD", value: "35.00" },
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      )
+    })
+
+    const result = await capturePayPalPayment("PP-ORDER-1")
+    expect(calls).toHaveLength(2)
+    const captureHeaders = new Headers(calls[1]?.headers)
+    expect(captureHeaders.get("Prefer")).toBe("return=representation")
+    expect(result.purchase_units[0]?.invoice_id).toBe("att-456")
+    expect(result.purchase_units[0]?.payments.captures[0]?.amount.value).toBe(
+      "35.00",
+    )
   })
 })

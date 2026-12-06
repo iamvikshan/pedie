@@ -12,7 +12,11 @@ import {
   IconRefresh,
   IconX,
 } from "@tabler/icons-react"
-import { MpesaPayment, type MpesaPaymentProps } from "./mpesa-payment"
+import {
+  MpesaPayment,
+  type MpesaCheckoutPhase,
+  type MpesaPaymentProps,
+} from "./mpesa-payment"
 import { PaypalPayment } from "./paypal-payment"
 
 type PaymentRecoveryProps = {
@@ -33,6 +37,7 @@ function PaymentRetryForm({
   onMpesaSuccess,
   onTerminal,
   onError,
+  onMpesaStatusChange,
   MpesaComponent = MpesaPayment,
 }: {
   orderId: string
@@ -42,6 +47,7 @@ function PaymentRetryForm({
   onMpesaSuccess: (receiptNumber: string) => void
   onTerminal: (message: string) => void
   onError: (err: string) => void
+  onMpesaStatusChange: (status: MpesaCheckoutPhase) => void
   MpesaComponent?: React.ComponentType<MpesaPaymentProps>
 }) {
   if (paymentMethod === "mpesa" && MPESA_ENABLED) {
@@ -53,6 +59,7 @@ function PaymentRetryForm({
         onSuccess={onMpesaSuccess}
         onTerminal={onTerminal}
         onError={onError}
+        onStatusChange={onMpesaStatusChange}
       />
     )
   }
@@ -65,6 +72,52 @@ function PaymentRetryForm({
     <div className='rounded-xl bg-destructive/15 text-destructive p-4 text-sm font-medium border border-destructive/20'>
       This payment method is currently unavailable. Please contact support or
       cancel the order.
+    </div>
+  )
+}
+
+function labelForPaymentMethod(method: string | null): string {
+  if (method === "mpesa") return "M-Pesa"
+  if (method === "paypal") return "PayPal"
+  return "Unknown"
+}
+
+function PaymentMethodSwitchButtons({
+  selectedMethod,
+  disabled,
+  onSwitchToMpesa,
+  onSwitchToPaypal,
+}: {
+  selectedMethod: string | null
+  disabled: boolean
+  onSwitchToMpesa: () => void
+  onSwitchToPaypal: () => void
+}) {
+  if (!MPESA_ENABLED && !PAYPAL_ENABLED) return null
+  return (
+    <div className='flex flex-wrap gap-2'>
+      {MPESA_ENABLED && selectedMethod !== "mpesa" && (
+        <Button
+          type='button'
+          variant='outline'
+          size='sm'
+          disabled={disabled}
+          onClick={onSwitchToMpesa}
+        >
+          Pay with M-Pesa instead
+        </Button>
+      )}
+      {PAYPAL_ENABLED && selectedMethod !== "paypal" && (
+        <Button
+          type='button'
+          variant='outline'
+          size='sm'
+          disabled={disabled}
+          onClick={onSwitchToPaypal}
+        >
+          Pay with PayPal instead
+        </Button>
+      )}
     </div>
   )
 }
@@ -92,6 +145,7 @@ export function PaymentRecovery({
   const [terminalMessage, setTerminalMessage] = useState("")
   const [showRetry, setShowRetry] = useState(false)
   const [selectedMethod, setSelectedMethod] = useState(paymentMethod)
+  const [mpesaStatus, setMpesaStatus] = useState<MpesaCheckoutPhase>("idle")
   const [error, setError] = useState<string | null>(null)
 
   const handleCancel = useCallback(async () => {
@@ -132,15 +186,18 @@ export function PaymentRecovery({
 
   const handleShowRetryFalse = useCallback(() => {
     setShowRetry(false)
+    setMpesaStatus("idle")
   }, [])
 
   const handleSwitchToMpesa = useCallback(() => {
     setSelectedMethod("mpesa")
+    setMpesaStatus("idle")
     setError(null)
   }, [])
 
   const handleSwitchToPaypal = useCallback(() => {
     setSelectedMethod("paypal")
+    setMpesaStatus("idle")
     setError(null)
   }, [])
 
@@ -153,12 +210,11 @@ export function PaymentRecovery({
   const formattedTotal = formatPrice(order.total_amount)
   const formattedDeposit = formatPrice(order.amount_due_now)
 
-  const paymentMethodLabel =
-    selectedMethod === "mpesa"
-      ? "M-Pesa"
-      : selectedMethod === "paypal"
-        ? "PayPal"
-        : "Unknown"
+  const isMpesaBusy =
+    selectedMethod === "mpesa" &&
+    (mpesaStatus === "sending" || mpesaStatus === "polling")
+
+  const paymentMethodLabel = labelForPaymentMethod(selectedMethod)
 
   return (
     <div className='rounded-3xl border border-warning/30 bg-card p-6 shadow-md transition-all duration-300 animate-fadeIn flex flex-col gap-6'>
@@ -245,33 +301,16 @@ export function PaymentRecovery({
             onMpesaSuccess={handleMpesaSuccess}
             onTerminal={setTerminalMessage}
             onError={handlePaymentError}
+            onMpesaStatusChange={setMpesaStatus}
             MpesaComponent={MpesaComponent}
           />
 
-          {(MPESA_ENABLED || PAYPAL_ENABLED) && (
-            <div className='flex flex-wrap gap-2'>
-              {MPESA_ENABLED && selectedMethod !== "mpesa" && (
-                <Button
-                  type='button'
-                  variant='outline'
-                  size='sm'
-                  onClick={handleSwitchToMpesa}
-                >
-                  Pay with M-Pesa instead
-                </Button>
-              )}
-              {PAYPAL_ENABLED && selectedMethod !== "paypal" && (
-                <Button
-                  type='button'
-                  variant='outline'
-                  size='sm'
-                  onClick={handleSwitchToPaypal}
-                >
-                  Pay with PayPal instead
-                </Button>
-              )}
-            </div>
-          )}
+          <PaymentMethodSwitchButtons
+            selectedMethod={selectedMethod}
+            disabled={isMpesaBusy}
+            onSwitchToMpesa={handleSwitchToMpesa}
+            onSwitchToPaypal={handleSwitchToPaypal}
+          />
         </div>
       ) : (
         <div className='flex flex-wrap gap-3 pt-2 border-t border-border/10'>

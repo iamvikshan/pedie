@@ -108,6 +108,7 @@ export type CaptureResult = {
   status: string
   purchase_units: {
     reference_id: string
+    invoice_id?: string
     payments: {
       captures: {
         id: string
@@ -135,6 +136,7 @@ export async function capturePayPalPayment(
       headers: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
+        Prefer: "return=representation",
       },
     },
   )

@@ -2,7 +2,7 @@ import { describe, expect, test, mock, beforeEach } from "bun:test"
 import React, { useEffect } from "react"
 import { mockNextImage, render, screen, fireEvent, waitFor } from "@tests/utils"
 import { PaymentRecovery } from "./payment-recovery"
-import type { MpesaPaymentProps } from "./mpesa-payment"
+import type { MpesaCheckoutPhase, MpesaPaymentProps } from "./mpesa-payment"
 
 // The M-Pesa retry button renders the Lipa na M-Pesa mark (next/image).
 mockNextImage()
@@ -166,5 +166,37 @@ describe("PaymentRecovery Component", () => {
     expect(
       screen.queryByRole("button", { name: /cancel order/i }),
     ).not.toBeInTheDocument()
+  })
+
+  test("disables switching to PayPal while M-Pesa is sending or polling and re-enables on failure", async () => {
+    let setPhase: ((phase: MpesaCheckoutPhase) => void) | undefined
+    function BusyStub({ onStatusChange }: MpesaPaymentProps) {
+      const [phase, updatePhase] = React.useState<MpesaCheckoutPhase>("sending")
+      setPhase = updatePhase
+      useEffect(() => {
+        onStatusChange?.(phase)
+      }, [phase, onStatusChange])
+      return null
+    }
+
+    renderPaymentRecovery(dummyOrder, BusyStub)
+    fireEvent.click(screen.getByRole("button", { name: /retry payment/i }))
+
+    const switchBtn = screen.getByRole("button", {
+      name: /pay with paypal instead/i,
+    })
+    await waitFor(() => {
+      expect(switchBtn).toBeDisabled()
+    })
+
+    setPhase?.("polling")
+    await waitFor(() => {
+      expect(switchBtn).toBeDisabled()
+    })
+
+    setPhase?.("failed")
+    await waitFor(() => {
+      expect(switchBtn).not.toBeDisabled()
+    })
   })
 })

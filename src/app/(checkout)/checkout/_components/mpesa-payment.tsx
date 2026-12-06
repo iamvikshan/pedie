@@ -33,6 +33,7 @@ export type MpesaPaymentProps = {
   onSuccess: (receipt_number: string) => void
   onTerminal?: ((message: string) => void) | undefined
   onError?: ((error: string) => void) | undefined
+  onStatusChange?: ((status: MpesaCheckoutPhase) => void) | undefined
 }
 
 type MpesaCallbacks = {
@@ -121,12 +122,17 @@ export function MpesaPayment({
   onSuccess,
   onTerminal,
   onError,
+  onStatusChange,
 }: MpesaPaymentProps) {
   const [phone, setPhone] = useState(initialPhone ?? "")
   const [status, setStatus] = useState<MpesaCheckoutPhase>("idle")
   const [message, setMessage] = useState("")
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const checkoutIdRef = useRef<string>("")
+
+  useEffect(() => {
+    onStatusChange?.(status)
+  }, [status, onStatusChange])
 
   useEffect(() => {
     return () => {

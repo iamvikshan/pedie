@@ -5,6 +5,7 @@ DECLARE
     o uuid;
     first_attempt uuid;
     active_attempt uuid;
+    settled_paypal_attempt uuid;
     result record;
     claim public.payment_outbox;
 BEGIN
@@ -21,11 +22,11 @@ BEGIN
     EXCEPTION WHEN no_data_found THEN NULL;
     END;
 
-    first_attempt := public.init_payment_attempt(o, 'paypal', 1, 'USD');
+    settled_paypal_attempt := public.init_payment_attempt(o, 'paypal', 1, 'USD');
     SELECT * INTO result FROM public.settle_payment_attempt('PP-OTHER','paypal','CAP-1',
-        jsonb_build_object('id','PP-OTHER','status','COMPLETED','purchase_units',jsonb_build_array(jsonb_build_object('reference_id',o,'invoice_id',first_attempt))),o);
+        jsonb_build_object('id','PP-OTHER','status','COMPLETED','purchase_units',jsonb_build_array(jsonb_build_object('reference_id',o,'invoice_id',settled_paypal_attempt))),o);
     ASSERT result.outcome = 'settled';
-    ASSERT result.settled_attempt_id = first_attempt;
+    ASSERT result.settled_attempt_id = settled_paypal_attempt;
     ASSERT (SELECT gateway_tx_id = 'PP-ACTIVE' FROM public.payment_attempts WHERE id = active_attempt);
     SELECT * INTO result FROM public.settle_payment_attempt('PP-OTHER','paypal');
     ASSERT result.outcome = 'already_settled';

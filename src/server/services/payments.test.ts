@@ -13,6 +13,7 @@ import type {
   PublicPaymentAttemptsRow,
 } from "@schemas/supazod"
 import {
+  capturePayPalApiEffect,
   checkCaptureBinding,
   createPayPalCheckoutEffect,
   getCallbackClientIp,
@@ -119,6 +120,101 @@ describe("PayPal capture transaction binding", () => {
     }
     const check = checkCaptureBinding(order, result, "PAYPAL-ORDER-123")
     expect(check).toBeNull()
+  })
+
+  test("accepts superseded attempt A by attempt gateway_tx_id or invoice_id when order.gateway_transaction_id points to attempt B", () => {
+    const order = {
+      id: "ord_123",
+      gateway_transaction_id: "PAYPAL-ORDER-B",
+    }
+    const attempts = [
+      { id: "att-a", gateway_tx_id: "PAYPAL-ORDER-A" },
+      { id: "att-b", gateway_tx_id: "PAYPAL-ORDER-B" },
+    ]
+    expect(
+      checkCaptureBinding(
+        order,
+        { purchase_units: [{ reference_id: "ord_123" }] },
+        "PAYPAL-ORDER-A",
+        attempts,
+      ),
+    ).toBeNull()
+
+    const unreferencedAttempts = [
+      { id: "att-a", gateway_tx_id: null },
+      { id: "att-b", gateway_tx_id: "PAYPAL-ORDER-B" },
+    ]
+    expect(
+      checkCaptureBinding(
+        order,
+        {
+          purchase_units: [{ reference_id: "ord_123", invoice_id: "att-a" }],
+        },
+        "PAYPAL-ORDER-A",
+        unreferencedAttempts,
+      ),
+    ).toBeNull()
+  })
+
+  test("captures superseded attempt A via capturePayPalApiEffect before attempt B settles", async () => {
+    const settledInputs: Array<{ gatewayTxId: string; orderId: string }> = []
+    const err = await Effect.runPromise(
+      Effect.flip(
+        capturePayPalApiEffect("PAYPAL-ORDER-A", ORDER_ID, {
+          resolveOrderCaller: () =>
+            Promise.resolve({ userId: USER_ID, sessionId: SID }),
+          getOrderById: () =>
+            Promise.resolve(
+              makeOrderRow({
+                user_id: USER_ID,
+                gateway_amount: 35,
+                gateway_transaction_id: "PAYPAL-ORDER-B",
+              }),
+            ),
+          capturePayPalPayment: () =>
+            Promise.resolve({
+              id: "PAYPAL-ORDER-A",
+              status: "COMPLETED",
+              purchase_units: [
+                {
+                  reference_id: ORDER_ID,
+                  invoice_id: "att-a",
+                  payments: {
+                    captures: [
+                      {
+                        id: "CAP-A",
+                        status: "COMPLETED",
+                        amount: { currency_code: "USD", value: "35.00" },
+                      },
+                    ],
+                  },
+                },
+              ],
+            }),
+          fetchPayPalAttempts: () =>
+            Promise.resolve([
+              { id: "att-a", gateway_tx_id: null },
+              { id: "att-b", gateway_tx_id: "PAYPAL-ORDER-B" },
+            ]),
+          settlePayPalCapture: input => {
+            settledInputs.push({
+              gatewayTxId: input.gatewayTxId,
+              orderId: input.orderId,
+            })
+            return Promise.resolve({
+              outcome: "quarantined_refund_required",
+              order_status: "payment_due",
+            })
+          },
+        }),
+      ),
+    )
+
+    expect(settledInputs).toEqual([
+      { gatewayTxId: "PAYPAL-ORDER-A", orderId: ORDER_ID },
+    ])
+    expect(err._tag).toBe("ConflictError")
+    expect(err.message).toBe("refund_required")
   })
 })
 
