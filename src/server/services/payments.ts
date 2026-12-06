@@ -19,6 +19,7 @@ import {
   SupabaseQueryError,
   UnauthorizedError,
   validatedRpcEffect,
+  ValidationError,
 } from "@lib/effect"
 import {
   initiateSTKPush,
@@ -1278,12 +1279,14 @@ function verifyWebhookSignatureEffect(
   )
 }
 
+const webhookOrderSchema = publicOrdersRowSchema.pick({
+  id: true,
+  gateway_amount: true,
+  gateway_currency: true,
+})
+
 function isValidPaypalWebhookAmount(
-  order: {
-    id: string
-    gateway_amount: number | null
-    gateway_currency: string | null
-  },
+  order: Pick<PublicOrdersRow, "id" | "gateway_amount" | "gateway_currency">,
   amount:
     | { currency_code?: string | undefined; value?: string | undefined }
     | undefined,
@@ -1335,18 +1338,41 @@ function resolveWebhookOrderEffect(
                 message: String(err),
               }),
           })
-        : yield* queryEffect<{
-            id: string
-            gateway_amount: number | null
-            gateway_currency: string | null
-          }>(
+        : yield* queryEffect(
             "orders",
             createAdminClient()
               .from("orders")
               .select("id, gateway_amount, gateway_currency")
               .eq("id", validOrderId.data)
               .maybeSingle(),
-          ).pipe(Effect.catchTag("NotFoundError", () => Effect.succeed(null)))
+          ).pipe(
+            Effect.flatMap(row => {
+              const parsed = webhookOrderSchema.safeParse(row)
+              if (!parsed.success) {
+                return Effect.logError(
+                  "Webhook order payload validation failed",
+                ).pipe(
+                  Effect.annotateLogs({
+                    orderId: validOrderId.data,
+                    issues: parsed.error.issues.map(i => i.message).join("; "),
+                  }),
+                  Effect.flatMap(() =>
+                    Effect.fail(
+                      new ValidationError({
+                        schema: "webhook_order",
+                        message:
+                          parsed.error.issues[0]?.message ??
+                          "Invalid order row",
+                        input: row,
+                      }),
+                    ),
+                  ),
+                )
+              }
+              return Effect.succeed(parsed.data)
+            }),
+            Effect.catchTag("NotFoundError", () => Effect.succeed(null)),
+          )
       if (byId) return byId
     }
     if (!gatewayTxId) return null
@@ -1400,7 +1426,11 @@ export function handlePaypalWebhookEffect(
   deps: PaymentServiceDeps = {},
 ): Effect.Effect<
   { received: true },
-  BadRequestError | GatewayError | SupabaseQueryError | UnauthorizedError
+  | BadRequestError
+  | GatewayError
+  | SupabaseQueryError
+  | UnauthorizedError
+  | ValidationError
 > {
   return Effect.gen(function* () {
     yield* verifyWebhookSignatureEffect(
