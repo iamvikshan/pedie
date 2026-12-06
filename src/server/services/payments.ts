@@ -42,6 +42,7 @@ import {
   publicSettlePaymentAttemptReturnsSchema,
   type PublicOrdersRow,
   type PublicPaymentAttemptsRow,
+  publicPaymentAttemptsRowSchema,
   type z,
 } from "@schemas/supazod"
 import {
@@ -245,6 +246,77 @@ function checkCaptureAmount(
   return null
 }
 
+async function fetchPaypalAttemptBindings(
+  orderId: string,
+  customFetcher?: PaymentServiceDeps["fetchPayPalAttempts"],
+): Promise<
+  | {
+      ok: true
+      attempts:
+        | readonly Pick<PublicPaymentAttemptsRow, "id" | "gateway_tx_id">[]
+        | undefined
+    }
+  | { ok: false }
+> {
+  if (customFetcher) {
+    return { ok: true, attempts: await customFetcher(orderId) }
+  }
+  const attemptQuery = await Effect.runPromise(
+    queryEffect(
+      "payment_attempts",
+      createAdminClient()
+        .from("payment_attempts")
+        .select("id, gateway_tx_id")
+        .eq("order_id", orderId)
+        .eq("method", "paypal"),
+    ).pipe(
+      Effect.flatMap(rows => {
+        const parsed = paypalAttemptBindingSchema.safeParse(rows)
+        if (!parsed.success) {
+          return Effect.logError(
+            "PayPal attempt lookup payload validation failed",
+          ).pipe(
+            Effect.annotateLogs({
+              orderId,
+              issues: parsed.error.issues.map(i => i.message).join("; "),
+            }),
+            Effect.flatMap(() =>
+              Effect.fail(
+                new ValidationError({
+                  schema: "paypal_attempt_binding",
+                  message:
+                    parsed.error.issues[0]?.message ?? "Invalid attempt rows",
+                  input: rows,
+                }),
+              ),
+            ),
+          )
+        }
+        return Effect.succeed({
+          ok: true as const,
+          attempts: parsed.data.length > 0 ? parsed.data : undefined,
+        })
+      }),
+      Effect.catchTag("NotFoundError", () =>
+        Effect.succeed({ ok: true as const, attempts: undefined }),
+      ),
+      Effect.catchTags({
+        SupabaseQueryError: e =>
+          Effect.succeed({ ok: false as const, error: e }),
+        ValidationError: e => Effect.succeed({ ok: false as const, error: e }),
+      }),
+    ),
+  )
+  if (!attemptQuery.ok) {
+    console.error("Failed to load PayPal payment attempts", {
+      error: attemptQuery.error,
+      context: { function: "processCapture", orderId },
+    })
+    return { ok: false }
+  }
+  return { ok: true, attempts: attemptQuery.attempts }
+}
+
 async function processCapture(
   order: OrderCaptureInfo,
   result: {
@@ -258,14 +330,14 @@ async function processCapture(
   gatewayTxId: string,
   deps: PaymentServiceDeps = {},
 ): Promise<CaptureOutcome> {
-  const attempts = deps.fetchPayPalAttempts
-    ? await deps.fetchPayPalAttempts(order.id)
-    : await createAdminClient()
-        .from("payment_attempts")
-        .select("id, gateway_tx_id")
-        .eq("order_id", order.id)
-        .eq("method", "paypal")
-        .then(({ data }) => (data && data.length > 0 ? data : undefined))
+  const attemptResult = await fetchPaypalAttemptBindings(
+    order.id,
+    deps.fetchPayPalAttempts,
+  )
+  if (!attemptResult.ok) {
+    return { ok: false, error: "capture_persistence_failed" }
+  }
+  const attempts = attemptResult.attempts
 
   const bindingCheck = checkCaptureBinding(order, result, gatewayTxId, attempts)
   if (bindingCheck) return bindingCheck
@@ -288,23 +360,20 @@ async function processCapture(
         orderId: order.id,
       })
     : await Effect.runPromise(
-        rpcEffect(
-          () =>
-            unwrapRpc(
-              createAdminClient().rpc("settle_payment_attempt", {
-                p_gateway_tx_id: gatewayTxId,
-                p_method: "paypal",
-                p_receipt_number: captureId ?? gatewayTxId,
-                p_raw_payload: result as Json,
-                p_order_id: order.id,
-              }),
-            ),
-          "settle_payment_attempt",
-        ).pipe(
+        settlePaymentAttemptEffect(createAdminClient(), {
+          gatewayTxId,
+          method: "paypal",
+          receiptNumber: captureId ?? gatewayTxId,
+          rawPayload: result as Json,
+          orderId: order.id,
+        }).pipe(
           Effect.map(rows => rows[0]),
-          Effect.catchTag("SupabaseRPCError", e =>
-            Effect.succeed({ code: e.code, message: e.message }),
-          ),
+          Effect.catchTags({
+            SupabaseRPCError: e =>
+              Effect.succeed({ code: e.code, message: e.message }),
+            ValidationError: e =>
+              Effect.succeed({ code: "VALIDATION_ERROR", message: e.message }),
+          }),
         ),
       )
 
@@ -1061,31 +1130,38 @@ export async function lookupMpesaOrderForCallback(
   return null
 }
 
+function settlePaymentAttemptEffect(
+  adminClient: ReturnType<typeof createAdminClient>,
+  settleInput: SettlePaymentAttemptInput,
+) {
+  return validatedRpcEffect(
+    () =>
+      unwrapRpc(
+        adminClient.rpc("settle_payment_attempt", {
+          p_gateway_tx_id: settleInput.gatewayTxId,
+          p_method: settleInput.method,
+          p_receipt_number: settleInput.receiptNumber,
+          p_raw_payload: settleInput.rawPayload,
+          p_order_id: settleInput.orderId,
+          p_verified_order_binding: settleInput.verifiedOrderBinding ?? false,
+          ...(settleInput.collectedAmount != null
+            ? { p_collected_amount: settleInput.collectedAmount }
+            : {}),
+          p_force_quarantine: settleInput.forceQuarantine ?? false,
+        }),
+      ),
+    "settle_payment_attempt",
+    publicSettlePaymentAttemptReturnsSchema,
+    "settle_payment_attempt",
+  )
+}
+
 async function runSettlePaymentAttemptRpc(
   adminClient: ReturnType<typeof createAdminClient>,
   settleInput: SettlePaymentAttemptInput,
 ): Promise<{ code: string; message: string } | null> {
   return Effect.runPromise(
-    validatedRpcEffect(
-      () =>
-        unwrapRpc(
-          adminClient.rpc("settle_payment_attempt", {
-            p_gateway_tx_id: settleInput.gatewayTxId,
-            p_method: settleInput.method,
-            p_receipt_number: settleInput.receiptNumber,
-            p_raw_payload: settleInput.rawPayload,
-            p_order_id: settleInput.orderId,
-            p_verified_order_binding: settleInput.verifiedOrderBinding ?? false,
-            ...(settleInput.collectedAmount != null
-              ? { p_collected_amount: settleInput.collectedAmount }
-              : {}),
-            p_force_quarantine: settleInput.forceQuarantine ?? false,
-          }),
-        ),
-      "settle_payment_attempt",
-      publicSettlePaymentAttemptReturnsSchema,
-      "settle_payment_attempt",
-    ).pipe(
+    settlePaymentAttemptEffect(adminClient, settleInput).pipe(
       Effect.as(null as { code: string; message: string } | null),
       Effect.catchTags({
         SupabaseRPCError: e =>
@@ -1350,6 +1426,13 @@ function verifyWebhookSignatureEffect(
   )
 }
 
+const paypalAttemptBindingSchema = publicPaymentAttemptsRowSchema
+  .pick({
+    id: true,
+    gateway_tx_id: true,
+  })
+  .array()
+
 const webhookOrderSchema = publicOrdersRowSchema.pick({
   id: true,
   gateway_amount: true,
@@ -1548,6 +1631,15 @@ export function handlePaypalWebhookEffect(
       payload.resource.amount,
     )
 
+    const rawCollected =
+      payload.resource.amount?.value != null
+        ? Number(payload.resource.amount.value)
+        : undefined
+    const collectedAmount =
+      rawCollected !== undefined && Number.isFinite(rawCollected)
+        ? rawCollected
+        : undefined
+
     const updateError = yield* settleWebhookOrderEffect(
       {
         gatewayTxId,
@@ -1555,6 +1647,7 @@ export function handlePaypalWebhookEffect(
         receiptNumber: payload.resource.id,
         rawPayload: (rawPayload ?? payload) as Json,
         orderId: existing.id,
+        ...(collectedAmount !== undefined ? { collectedAmount } : {}),
         verifiedOrderBinding: Boolean(orderId && paypalOrderId),
         forceQuarantine: !amountValid,
       },

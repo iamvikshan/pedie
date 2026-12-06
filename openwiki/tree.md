@@ -190,7 +190,10 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |   |-- page.test.tsx
 |   |   |   |   |   `-- page.tsx
 |   |   |   |   |-- page.spec.ts
-|   |   |   |   `-- page.tsx
+|   |   |   |   |-- page.tsx
+|   |   |   |   `-- refund-required
+|   |   |   |       |-- page.test.tsx
+|   |   |   |       `-- page.tsx
 |   |   |   `-- layout.tsx
 |   |   |-- (elpida)
 |   |   |   |-- elpida
@@ -551,6 +554,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |-- account-action.ts
 |   |   |   |-- client.ts
 |   |   |   |-- payment-confirmation.ts
+|   |   |   |-- send.test.ts
 |   |   |   `-- send.ts
 |   |   |-- format.test.ts
 |   |   |-- format.ts
@@ -629,20 +633,25 @@ Below is the directory tree of tracked files in this repository:
 |       `-- user.ts
 |-- supabase
 |   |-- config.toml
-|   `-- migrations
-|       |-- 20260805055626_baseline_schema.sql
-|       |-- 20260805124452_rename_condition_new_to_brand_new.sql
-|       |-- 20260805124552_collections_offer_level_membership.sql
-|       |-- 20260805124652_plp_per_offer_type.sql
-|       |-- 20260805191029_views_security_invoker.sql
-|       |-- 20260805191129_offer_listability_one_definition.sql
-|       |-- 20260805195559_plp_functions_follow_the_card.sql
-|       |-- 20260805231414_price_becomes_sale_price.sql
-|       |-- 20260805233714_retire_compare_at_and_storefront_plp.sql
-|       |-- 20260806005154_review_corrections.sql
-|       |-- 20260806013834_facets_describe_the_displayed_card.sql
-|       |-- 20260806034044_finish_the_rename_and_add_sitemap_view.sql
-|       `-- 20261118145857_public_offer_destinations.sql
+|   |-- migrations
+|   |   |-- 20260805055626_baseline_schema.sql
+|   |   |-- 20260805124452_rename_condition_new_to_brand_new.sql
+|   |   |-- 20260805124552_collections_offer_level_membership.sql
+|   |   |-- 20260805124652_plp_per_offer_type.sql
+|   |   |-- 20260805191029_views_security_invoker.sql
+|   |   |-- 20260805191129_offer_listability_one_definition.sql
+|   |   |-- 20260805195559_plp_functions_follow_the_card.sql
+|   |   |-- 20260805231414_price_becomes_sale_price.sql
+|   |   |-- 20260805233714_retire_compare_at_and_storefront_plp.sql
+|   |   |-- 20260806005154_review_corrections.sql
+|   |   |-- 20260806013834_facets_describe_the_displayed_card.sql
+|   |   |-- 20260806034044_finish_the_rename_and_add_sitemap_view.sql
+|   |   |-- 20261118145857_public_offer_destinations.sql
+|   |   |-- 20261204171650_add_paid_refund_required_status.sql
+|   |   |-- 20261204171652_payment_hardening.sql
+|   |   `-- 20261204171652_payment_hardening.test.ts
+|   `-- tests
+|       `-- payment_settlement.sql
 |-- tests
 |   |-- e2eUtils.ts
 |   |-- globalSetup.ts
@@ -650,7 +659,7 @@ Below is the directory tree of tracked files in this repository:
 |   |-- payment_identity_and_guest_claims.test.ts
 |   |-- setup.ts
 |   |-- sql
-|   |   `-- offer_cards.sql
+|   |   `-- payment_settlement.sql
 |   `-- utils.tsx
 |-- tsconfig.json
 `-- types
@@ -662,5 +671,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-96 directories, 555 files
+98 directories, 562 files
 ```
