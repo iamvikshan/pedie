@@ -371,7 +371,9 @@ describe("bag mutation", () => {
       screen.getByRole("button", { name: /add to bag/i }),
     ).not.toBeDisabled()
   })
-  test("keeps the bag unchanged after a failed add", async () => {
+  test("keeps the bag unchanged and shows an error toast after a failed add", async () => {
+    const { useToastStore } = await import("@/store/toastStore")
+    useToastStore.setState({ toasts: [] })
     refresh.mockClear()
     add.mockResolvedValueOnce({ success: false, error: "Out of stock" })
     render(<OfferCard offer={card()} />)
@@ -382,6 +384,26 @@ describe("bag mutation", () => {
       ).not.toBeDisabled(),
     )
     expect(refresh).not.toHaveBeenCalled()
+    expect(useToastStore.getState().toasts).toHaveLength(1)
+    expect(useToastStore.getState().toasts[0]?.type).toBe("error")
+    expect(useToastStore.getState().toasts[0]?.description).toBe("Out of stock")
+  })
+  test("shows an error toast when addOrderItem rejects", async () => {
+    const { useToastStore } = await import("@/store/toastStore")
+    useToastStore.setState({ toasts: [] })
+    refresh.mockClear()
+    add.mockRejectedValueOnce(new Error("Network down"))
+    render(<OfferCard offer={card()} />)
+    fireEvent.click(screen.getByRole("button", { name: /add to bag/i }))
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: /add to bag/i }),
+      ).not.toBeDisabled(),
+    )
+    expect(refresh).not.toHaveBeenCalled()
+    expect(useToastStore.getState().toasts).toHaveLength(1)
+    expect(useToastStore.getState().toasts[0]?.type).toBe("error")
+    expect(useToastStore.getState().toasts[0]?.description).toBe("Network down")
   })
   test.each([null, 0, -1])("disables standard stock %s", quantity => {
     render(<OfferCard offer={card({ quantity })} />)
