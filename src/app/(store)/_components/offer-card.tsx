@@ -246,7 +246,7 @@ function OfferAction({ offer }: Pick<OfferCardProps, "offer">) {
           onClick={handleAdd}
         >
           <IconClock className='size-4' aria-hidden='true' />
-          {added ? "Preordered" : "Preorder"}
+          {added ? "In your bag" : "Preorder"}
         </Button>
       )
 
