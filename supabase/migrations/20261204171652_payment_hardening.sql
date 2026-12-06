@@ -958,6 +958,7 @@ DECLARE
     v_dedupe_key text := 'payment_confirmation:' || p_order_id::text;
     v_resend_count integer;
     v_last_attempt_at timestamptz;
+    v_resend_reserved_at timestamptz;
     v_remaining integer;
     v_reserved_at timestamptz;
 BEGIN
@@ -980,14 +981,19 @@ BEGIN
     )
     ON CONFLICT (dedupe_key) DO NOTHING;
 
-    SELECT nl.resend_count, nl.last_attempt_at
-    INTO v_resend_count, v_last_attempt_at
+    SELECT nl.resend_count, nl.last_attempt_at, nl.resend_reserved_at
+    INTO v_resend_count, v_last_attempt_at, v_resend_reserved_at
     FROM public.notification_log nl
     WHERE nl.dedupe_key = v_dedupe_key
     FOR UPDATE;
 
     IF COALESCE(v_resend_count, 0) >= p_max_resends THEN
         RETURN QUERY SELECT false, NULL::integer, 'max_resends'::text, NULL::timestamptz;
+        RETURN;
+    END IF;
+
+    IF v_resend_reserved_at IS NOT NULL THEN
+        RETURN QUERY SELECT false, GREATEST(1, p_cooldown_seconds), 'cooldown'::text, NULL::timestamptz;
         RETURN;
     END IF;
 
