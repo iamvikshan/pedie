@@ -85,6 +85,9 @@ describe("generateOpenApiJson", () => {
     ] as const) {
       const op = parsed.paths?.[path]?.post
       expect(op?.security).toEqual([{ sessionCookie: [] }])
+      expect(op?.parameters).toMatchObject([
+        { in: "header", name: "Origin", required: true },
+      ])
     }
   })
 

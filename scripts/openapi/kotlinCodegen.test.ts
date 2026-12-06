@@ -73,17 +73,19 @@ describe("generateKotlinArtifacts", () => {
       "postOrdersIdSubmit",
       "postOrdersIdCancel",
       "postOrdersIdReceiptResend",
-      "postPaymentsMpesaStkpush",
-      "postPaymentsPaypalCreate",
-      "postPaymentsPaypalCapture",
     ]) {
       expect(method(name)).toContain(
         'if (origin != null) header("Origin", origin)',
       )
     }
-    expect(method("postOrdersClaim")).toContain(
-      '      header("Origin", origin)',
-    )
+    for (const name of [
+      "postOrdersClaim",
+      "postPaymentsMpesaStkpush",
+      "postPaymentsPaypalCreate",
+      "postPaymentsPaypalCapture",
+    ]) {
+      expect(method(name)).toContain('      header("Origin", origin)')
+    }
     expect(method("getPaymentsMpesaStatus")).toContain(
       'header("Cookie", sessionCookie)',
     )
@@ -93,6 +95,9 @@ describe("generateKotlinArtifacts", () => {
       "postPaymentsPaypalCapture",
     ]) {
       expect(method(name)).toContain('header("Cookie", sessionCookie)')
+      expect(method(name)).toMatch(
+        /^origin: String, body: PostPayments\w+Request, sessionCookie: String\)/,
+      )
     }
     expect(first.clientSource).toContain(
       "getPaymentsMpesaStatus(checkoutRequestId: String, sessionCookie: String)",

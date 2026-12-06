@@ -1,6 +1,9 @@
 import { OpenAPIHono, createRoute } from "@hono/zod-openapi"
 import type { STKCallback } from "@lib/payments/mpesa"
-import { apiErrorResponses, cookieMutationOriginParameter } from "@schemas/api"
+import {
+  apiErrorResponses,
+  requiredCookieMutationOriginParameter,
+} from "@schemas/api"
 import {
   mpesaAckResponseSchema,
   mpesaStatusQuerySchema,
@@ -26,7 +29,7 @@ const paypalCreateRoute = createRoute({
   method: "post",
   path: "/payments/paypal/create",
   security: [{ sessionCookie: [] }],
-  parameters: [cookieMutationOriginParameter],
+  parameters: [requiredCookieMutationOriginParameter],
   request: {
     body: {
       content: { "application/json": { schema: paypalCreateRequestSchema } },
@@ -46,7 +49,7 @@ const paypalCaptureRoute = createRoute({
   method: "post",
   path: "/payments/paypal/capture",
   security: [{ sessionCookie: [] }],
-  parameters: [cookieMutationOriginParameter],
+  parameters: [requiredCookieMutationOriginParameter],
   request: {
     body: {
       content: { "application/json": { schema: paypalCaptureRequestSchema } },
@@ -66,7 +69,7 @@ const mpesaStkPushRoute = createRoute({
   method: "post",
   path: "/payments/mpesa/stkpush",
   security: [{ sessionCookie: [] }],
-  parameters: [cookieMutationOriginParameter],
+  parameters: [requiredCookieMutationOriginParameter],
   request: {
     body: {
       content: { "application/json": { schema: mpesaStkRequestSchema } },

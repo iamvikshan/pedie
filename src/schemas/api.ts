@@ -94,6 +94,11 @@ export const cookieMutationOriginParameter = {
     "Send an allowed Origin with session cookies. Without an Origin header, Sec-Fetch-Site or Referer evidence is accepted instead.",
 } as const
 
+export const requiredCookieMutationOriginParameter = {
+  ...cookieMutationOriginParameter,
+  required: true,
+} as const
+
 export const revalidateRequestSchema = z
   .object({
     path: z.string().min(1).optional(),
