@@ -1,15 +1,5 @@
 name: Sync to GitLab
 on:
-  push:
-    branches: [main, api, dash]
-  pull_request:
-    types: [opened, closed, reopened]
-  issues:
-    types: [opened, closed, reopened]
-  release:
-    types: [published]
-  schedule:
-    - cron: "0 */12 * * *"
   workflow_dispatch:
 
 concurrency:
