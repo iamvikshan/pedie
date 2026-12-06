@@ -53,6 +53,11 @@ describe("coerceNumerics", () => {
     const once = coerceNumerics("  quantity: z.number(),").src
     const twice = coerceNumerics(once).src
     expect(twice).toBe(once)
+
+    const moneyOnce = coerceNumerics("  sale_price: z.number().nullable(),")
+    const moneyTwice = coerceNumerics(moneyOnce.src)
+    expect(moneyTwice.src).toBe(moneyOnce.src)
+    expect(moneyTwice.count).toBe(0)
   })
 
   test("counts what it changed", () => {
@@ -70,7 +75,7 @@ test("preserves value-suffixed text fields and wrappers", () => {
 })
 
 test("generated attribute schemas preserve text on Row, Insert and Update", async () => {
-  const schemas = await import("../../src/schemas/supazod")
+  const schemas = await import("@schemas/supazod")
   for (const schema of [
     schemas.publicAttributeOptionsRowSchema,
     schemas.publicAttributeOptionsInsertSchema,
