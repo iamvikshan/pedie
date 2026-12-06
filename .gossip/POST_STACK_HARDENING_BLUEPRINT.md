@@ -47,6 +47,13 @@
     through `20260806013834`) into clean, individually valid steps if desired,
     and expand proof coverage to invoke `apply_bag_coupon` and `checkout_bag`
     directly against a test bag (`PRRT_kwDORITWM86W0z5K`).
+- **PLP filter / column-security follow-ups:**
+  - Evaluate dynamic post-filter representative selection (`row_number` over the
+    filtered set instead of pre-computed `is_representative`,
+    `PRRT_kwDORITWM87ASv5R`) and extract the shared `get_filtered_products` /
+    `get_facet_counts` predicate (`PRRT_kwDORITWM87ASv5b`).
+  - Revoke `anon` column access to `offers.landed_cost` or move cost columns out
+    of the anon-readable table (`PRRT_kwDORITWM87ASv6B`).
 
 ---
 
