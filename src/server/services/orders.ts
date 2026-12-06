@@ -61,22 +61,34 @@ export type ClaimGuestOrdersResult =
   | { success: true; claimed: number }
   | { success: false; error: string }
 
-export async function claimGuestOrdersForUser(
+function claimGuestOrdersRpcEffect(
   supabase: ServerClient,
   userId: string,
   sessionId: string | null,
-): Promise<ClaimGuestOrdersResult> {
-  if (!sessionId) return { success: true, claimed: 0 }
+): Effect.Effect<number, SupabaseRPCError> {
+  if (!sessionId) return Effect.succeed(0)
 
-  const exit = await Effect.runPromiseExit(
-    rpcEffect(async () => {
+  return rpcEffect(
+    async () => {
       const { data, error } = await supabase.rpc("claim_guest_orders", {
         p_user_id: userId,
         p_session_id: sessionId,
       })
       if (error) throw error
       return data
-    }, "claim_guest_orders"),
+    },
+    "claim_guest_orders",
+    { userId },
+  )
+}
+
+export async function claimGuestOrdersForUser(
+  supabase: ServerClient,
+  userId: string,
+  sessionId: string | null,
+): Promise<ClaimGuestOrdersResult> {
+  const exit = await Effect.runPromiseExit(
+    claimGuestOrdersRpcEffect(supabase, userId, sessionId),
   )
 
   if (exit._tag === "Failure") {
@@ -506,17 +518,10 @@ export function claimGuestOrdersEffect(): Effect.Effect<
       return { success: true as const, claimed: 0 }
     }
 
-    const claimed = yield* rpcEffect(
-      async () => {
-        const { data, error } = await supabase.rpc("claim_guest_orders", {
-          p_user_id: user.id,
-          p_session_id: sessionId,
-        })
-        if (error) throw error
-        return data
-      },
-      "claim_guest_orders",
-      { userId: user.id },
+    const claimed = yield* claimGuestOrdersRpcEffect(
+      supabase,
+      user.id,
+      sessionId,
     )
 
     yield* Effect.tryPromise({
