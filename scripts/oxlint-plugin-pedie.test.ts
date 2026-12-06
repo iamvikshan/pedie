@@ -49,6 +49,7 @@ const RULES = {
   "pedie/no-archaeology": "error",
   "pedie/no-sr-only-control": "error",
   "pedie/no-double-assertion": "error",
+  "pedie/no-handwritten-db-type": "error",
 } as const
 
 /** Lints `source` with only the pedie rules on, returning the raw diagnostics. */
@@ -654,5 +655,27 @@ describe("pedie/no-double-assertion", () => {
       ].join("\n"),
     )
     expect(hits(out, RULE)).toHaveLength(1)
+  })
+})
+
+describe("pedie/no-handwritten-db-type", () => {
+  const RULE = "no-handwritten-db-type"
+
+  it("flags an inline object type literal on queryEffect", async () => {
+    const out = await lint(`
+      const x = queryEffect<{ id: string; gateway_amount: number | null }>(
+        "orders",
+        q,
+      )
+    `)
+    expect(hits(out, RULE)).toHaveLength(1)
+  })
+
+  it("allows generated row types and inferred queryEffect calls", async () => {
+    const out = await lint(`
+      const a = queryEffect<PublicOrdersRow>("orders", q)
+      const b = queryEffect("orders", q)
+    `)
+    expect(hits(out, RULE)).toHaveLength(0)
   })
 })

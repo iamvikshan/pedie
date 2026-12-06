@@ -1071,12 +1071,51 @@ const noDoubleAssertion = {
   },
 }
 
+type EffectCallNode = Node & {
+  callee?: { type?: string; name?: string }
+  typeArguments?: { params?: Node[] }
+  typeParameters?: { params?: Node[] }
+}
+
+const noHandwrittenDbType = {
+  meta: {
+    docs: {
+      description:
+        "Disallow inline object type literals on queryEffect/rpcEffect; use SupaZod schemas or generated row types instead.",
+    },
+  },
+  create(context: Context) {
+    return {
+      CallExpression(node: EffectCallNode) {
+        if (
+          node.callee?.type !== "Identifier" ||
+          (node.callee.name !== "queryEffect" &&
+            node.callee.name !== "rpcEffect")
+        ) {
+          return
+        }
+        const typeParams =
+          node.typeArguments?.params ?? node.typeParameters?.params
+        if (!typeParams?.some(p => p.type === "TSTypeLiteral")) {
+          return
+        }
+        context.report({
+          message:
+            "Do not pass an inline object type to `queryEffect` or `rpcEffect`. Let Supabase infer the row type or compose/validate with a SupaZod schema from @schemas/supazod.",
+          node,
+        })
+      },
+    }
+  },
+}
+
 export default {
   meta: { name: "pedie" },
   rules: {
     "no-archaeology": noArchaeology,
     "no-sr-only-control": noSrOnlyControl,
     "no-double-assertion": noDoubleAssertion,
+    "no-handwritten-db-type": noHandwrittenDbType,
     "require-scoped-suppression": requireScopedSuppression,
     "no-hover-reveal": noHoverReveal,
     "no-inline-motion": noInlineMotion,
