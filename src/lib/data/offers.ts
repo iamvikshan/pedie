@@ -71,9 +71,12 @@ async function callRpc<Fn extends keyof Database["public"]["Functions"]>(
 
   if (!result.ok) {
     console.error({
-      fn: `data/offers.${name}`,
-      context: context ?? args,
       error: { code: result.error.code, message: result.error.message },
+      context: {
+        function: `data/offers.${name}`,
+        input_summary: context ?? args,
+        condition: "rpc failed",
+      },
     })
     return null
   }
@@ -194,10 +197,8 @@ export async function getRelatedStorefrontProducts(
   limit = 4,
 ): Promise<z.infer<typeof publicVwOfferCardsRowSchema>[]> {
   const supabase = await createClient()
-  // The DISTINCT ON lives in SQL. A product now has up to four cards, one per
-  // offer type, so a plain category filter could return four cards of two
-  // products — and deduplicating here would either be a DISTINCT in TypeScript
-  // or a query per product.
+  // `get_related_offer_cards` returns one card per distinct product in the
+  // category via SQL DISTINCT ON.
   const data = await callRpc(supabase, "get_related_offer_cards", {
     p_category_slug: category_slug,
     p_exclude_slug: currentProductSlug,
@@ -241,10 +242,8 @@ function buildFilterArgs(params?: {
 /**
  * A category or brand listing, and the paginated shop grid.
  *
- * Routes through `get_filtered_products` rather than selecting the card view.
- * Selecting it directly meant a second filter implementation — one without the
- * pagination clamps, the collection publication window or offer-level
- * membership — and two implementations of the same rule drift apart.
+ * Routes through `get_filtered_products`, which owns the pagination clamps,
+ * collection publication window, and offer-level membership rules.
  *
  * `count` is the TOTAL only when a page is requested, because that is the only
  * caller that reads it. `get_facet_counts` is a heavy aggregate and the two
