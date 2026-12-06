@@ -194,6 +194,12 @@ export function PaymentRecovery({
   const [initialAttemptActive, setInitialAttemptActive] = useState(() =>
     Boolean(pendingMpesaExpiresAt && pendingMpesaExpiresAt > Date.now()),
   )
+  const [latchedGatewayTxId, setLatchedGatewayTxId] = useState<string | null>(
+    () =>
+      pendingMpesaExpiresAt && pendingMpesaExpiresAt > Date.now()
+        ? pendingMpesaGatewayTxId
+        : null,
+  )
 
   useEffect(() => {
     if (!pendingMpesaExpiresAt) {
@@ -218,6 +224,7 @@ export function PaymentRecovery({
     setMpesaStatus(status)
     if (status === "failed" || status === "terminal" || status === "success") {
       setInitialAttemptActive(false)
+      setLatchedGatewayTxId(null)
     }
   }, [])
   const [error, setError] = useState<string | null>(null)
@@ -380,9 +387,7 @@ export function PaymentRecovery({
             amountDueNow={amountDueNow}
             paymentMethod={selectedMethod}
             contactPhone={contactPhone}
-            pendingMpesaGatewayTxId={
-              initialAttemptActive ? pendingMpesaGatewayTxId : null
-            }
+            pendingMpesaGatewayTxId={latchedGatewayTxId}
             onMpesaSuccess={handleMpesaSuccess}
             onTerminal={setTerminalMessage}
             onError={handlePaymentError}

@@ -173,22 +173,67 @@ describe("MpesaPayment", () => {
   test("resumes polling on mount when initialCheckoutRequestId is provided", async () => {
     const { MpesaPayment } = await import("./mpesa-payment")
     const onStatusChange = mock()
-
-    const { unmount } = render(
-      <MpesaPayment
-        amount={2500}
-        order_id='11111111-1111-4111-8111-111111111111'
-        phone='254712345678'
-        initialCheckoutRequestId='ws_CO_RESUME_1'
-        onSuccess={mock()}
-        onError={onError}
-        onStatusChange={onStatusChange}
-      />,
+    const onSuccess = mock()
+    let scheduledPoll: (() => void) | undefined
+    const origSetInterval = globalThis.setInterval
+    const intervalSpy = spyOn(globalThis, "setInterval").mockImplementation(((
+      fn: () => void,
+      ms?: number,
+    ) => {
+      if (ms === 5000) {
+        scheduledPoll = fn
+        return origSetInterval(() => undefined, 60_000)
+      }
+      return origSetInterval(fn, ms)
+    }) as typeof setInterval)
+    const fetchSpy = spyOn(globalThis, "fetch")
+    fetchSpy.mockClear()
+    fetchSpy.mockResolvedValueOnce(
+      Response.json(
+        {
+          ResultCode: "0",
+          MpesaReceiptNumber: "RCPT_RESUME_1",
+          order_status: "processing",
+        },
+        { status: 200 },
+      ),
     )
 
-    await waitFor(() => {
-      expect(onStatusChange).toHaveBeenCalledWith("polling")
-    })
-    unmount()
+    try {
+      const { unmount } = render(
+        <MpesaPayment
+          amount={2500}
+          order_id='11111111-1111-4111-8111-111111111111'
+          phone='254712345678'
+          initialCheckoutRequestId='ws_CO_RESUME_1'
+          onSuccess={onSuccess}
+          onError={onError}
+          onStatusChange={onStatusChange}
+        />,
+      )
+
+      await waitFor(() => {
+        expect(onStatusChange).toHaveBeenCalledWith("polling")
+        expect(scheduledPoll).toBeDefined()
+      })
+
+      scheduledPoll?.()
+
+      await waitFor(() => {
+        expect(fetchSpy).toHaveBeenCalled()
+        expect(onSuccess).toHaveBeenCalledWith("RCPT_RESUME_1")
+      })
+      const firstArg = fetchSpy.mock.calls[0]?.[0]
+      const firstUrl =
+        typeof firstArg === "string"
+          ? firstArg
+          : firstArg instanceof URL
+            ? firstArg.href
+            : (firstArg?.url ?? "")
+      expect(firstUrl).toContain("ws_CO_RESUME_1")
+      unmount()
+    } finally {
+      intervalSpy.mockRestore()
+    }
   })
 })

@@ -356,7 +356,7 @@ describe("PaymentRecovery Component", () => {
         amountDueNow={dummyOrder.deposit_amount}
         paymentMethod='mpesa'
         contactPhone={dummyOrder.contact_phone}
-        pendingMpesaExpiresAt={Date.now() + 40}
+        pendingMpesaExpiresAt={Date.now() + 250}
       />,
     )
 
