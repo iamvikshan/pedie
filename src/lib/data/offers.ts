@@ -279,7 +279,8 @@ export async function getStorefrontProducts(params?: {
   const parsed = parseStorefrontProducts(rows, null)
   if (parsed === null) return createEmptyStorefrontProducts()
 
-  const fallbackCount = offset + parsed.data.length
+  const fallbackCount =
+    parsed.data.length === 0 ? 0 : offset + parsed.data.length
   if (total === null) {
     return { data: parsed.data, count: fallbackCount }
   }

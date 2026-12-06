@@ -136,4 +136,23 @@ describe("getStorefrontProducts pagination", () => {
       })
     },
   )
+
+  test("returns count 0 on an empty page when the facet total is unavailable", async () => {
+    rpc.mockReset()
+    rpc.mockImplementation(name =>
+      Promise.resolve(
+        name === "get_filtered_products"
+          ? { data: [], error: null }
+          : {
+              data: null,
+              error: { code: "TEST", message: "Facet RPC unavailable" },
+            },
+      ),
+    )
+
+    expect(await getStorefrontProducts({ page: 5, limit: 25 })).toEqual({
+      data: [],
+      count: 0,
+    })
+  })
 })
