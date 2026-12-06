@@ -11,6 +11,18 @@ tags: [log, audit, ingestion, maintenance]
 to the bottom. Post-task validation output (test counts, gate runs) belongs in
 `.gossip/*_REPORT.md`, not here. This log records decisions and edits.
 
+## [2026-11-18] fix | offer card review follow-up
+
+Card navigation retains the displayed SKU, and bag membership follows the shared
+server-synchronized store. Offer badges and collection/promo actions reuse Badge
+and Button. Browser regressions replace particle class-list assertions. The
+sitemap test injects only its typed query operations.
+
+Migration 20260806034044 comments now state the one-row-per-eligible-product
+sitemap rule and cheapest-offer-per-related-product rule. The earlier query
+returned multiple offer-type rows per product; DISTINCT enforces the sitemap
+rule and DISTINCT ON chooses related products. SQL behavior is unchanged.
+
 ## [2026-08-04] docs | the spec stopped being a spec, and the log stopped being a log
 
 The complaint that prompted this: the docs had become "essays of changed
@@ -1401,17 +1413,3 @@ Assimilated fragmented legacy documentation into the new structured root-level
 - Deprecated and removed all files under the legacy `docs/` directory and root
   `REPORT.md`.
 - Configured Husky hook to auto-generate project tree under `wiki/tree.md`.
-
-<!-- coderabbit-ai-generated:v1 -->
-
-## 2026-11-18 — Offer card review follow-up
-
-Card navigation retains the displayed SKU, and bag membership follows the shared
-server-synchronized store. Offer badges and collection/promo actions reuse Badge
-and Button. Browser regressions replace particle class-list assertions. The
-sitemap test injects only its typed query operations.
-
-Migration 20260806034044 comments now state the one-row-per-eligible-product
-sitemap rule and cheapest-offer-per-related-product rule. The earlier query
-returned multiple offer-type rows per product; DISTINCT enforces the sitemap
-rule and DISTINCT ON chooses related products. SQL behavior is unchanged.

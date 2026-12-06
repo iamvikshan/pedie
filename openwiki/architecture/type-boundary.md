@@ -109,6 +109,8 @@ is **not tabular**:
 - **`get_pdp_data`** is a tree: product → variants → offers. `SETOF` would
   flatten it and push reassembly into the client, which is the client-side logic
   this architecture exists to prevent.
+- **`get_offer_siblings`** (`offerSiblingSchema` in `src/schemas/offers.ts`) is
+  a nested variant-with-offers `jsonb` payload for the same reason.
 
 Every such schema must compose from generated pieces
 (`publicOffersRowSchema.shape.x`) rather than restating primitives, and must be
