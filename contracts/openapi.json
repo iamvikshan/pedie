@@ -2258,6 +2258,42 @@
                     },
                     "ResultDesc": {
                       "type": ["string", "null"]
+                    },
+                    "order_status": {
+                      "anyOf": [
+                        {
+                          "enum": ["bag"],
+                          "type": "string"
+                        },
+                        {
+                          "enum": ["abandoned"],
+                          "type": "string"
+                        },
+                        {
+                          "enum": ["payment_due"],
+                          "type": "string"
+                        },
+                        {
+                          "enum": ["processing"],
+                          "type": "string"
+                        },
+                        {
+                          "enum": ["fulfilled"],
+                          "type": "string"
+                        },
+                        {
+                          "enum": ["cancelled"],
+                          "type": "string"
+                        },
+                        {
+                          "enum": ["refunded"],
+                          "type": "string"
+                        },
+                        {
+                          "enum": ["paid_refund_required"],
+                          "type": "string"
+                        }
+                      ]
                     }
                   },
                   "type": "object"

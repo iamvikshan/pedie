@@ -130,6 +130,9 @@ data class GetPaymentsMpesaStatusResponse(
   val resultCode: JsonElement? = null,
   @SerialName("ResultDesc")
   val resultDesc: String? = null,
+  @SerialName("order_status")
+  @EncodeDefault(EncodeDefault.Mode.NEVER)
+  val orderStatus: JsonElement? = null,
 )
 
 @Serializable
