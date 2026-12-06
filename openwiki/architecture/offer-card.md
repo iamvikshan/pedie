@@ -10,10 +10,12 @@ tags: [ui, plp, offer-card, collections, badges, cta, database, coss]
 
 # The offer card, the PLP grid and collection rails
 
-**Status:** database work SHIPPED and applied to eph (2026-08-06); the client is
-knowingly broken behind it and is rebuilt on a branch nested off that work. This
-supersedes `ProductCard` + `CardShell` + `catalog-grid` + `collection-section` +
-`promise-card`, all of which are the PoC.
+**Status:** database work (#168) and storefront UI (#169) shipped on Stack #258
+(applied to eph); remaining follow-ups (`promise-card.tsx` retirement,
+`source`/`source_url` scoping, and shared PDP/card CTA handler) are tracked in
+`.gossip/POST_STACK_HARDENING_BLUEPRINT.md`. This supersedes `ProductCard` +
+`CardShell` + `catalog-grid` + `collection-section` + `promise-card`, all of
+which are the PoC.
 
 ## One card per OFFER, never per product
 
