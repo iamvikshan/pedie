@@ -38,11 +38,12 @@ TypeScript is not what makes the data safe — the generated types describe what
 the database _claims_. The **parse** is what makes it true, which is why a
 schema that is subtly wrong is more dangerous than no schema at all.
 
-## Numerics may arrive as numbers or strings, and the fix is not a word list
+## Numerics across the JSON boundary, and why the fix is not a word list
 
-PostgREST serialises `numeric(12,2)` as a JSON number by default, while `jsonb`
-projections or `bigint` / high-precision numerics can still arrive as strings
-(e.g. `"80499.00"`).
+PostgREST 14.5 uses PostgreSQL JSON aggregation for ordinary responses, emitting
+`numeric` values as **JSON numbers** rather than precision-preserving strings.
+However, `numeric` fields can still arrive as strings from custom JSON payloads
+or RPC shapes.
 
 The generator used to fix this with a name heuristic — any field matching
 `price` or `amount` became `z.coerce.number()`. That is guessing, and it failed:
@@ -64,6 +65,8 @@ offer card had just promoted it to a card-facing column.
   `"   "`, and `false` into `0` and `true` into `1`, `pgNumber()` rejects
   blanks, booleans, `NaN`, and `"1e309"` (`Infinity`);
 - coercing a number that is already a number is a no-op;
+- coercing a string when a payload or RPC sends one provides boundary tolerance
+  without claiming precision preservation;
 - `.nullable()` and `.optional()` wrap `pgNumber()` / `pgNonnegativeNumber()`,
   so `null` and `undefined` still short-circuit;
 - the regex transform targets indented `field: z.number()` lines regardless of
@@ -94,11 +97,11 @@ the view's row type is real to Postgres and therefore real to codegen.
 
 Both make an RPC return typed, and views win on every axis that matters:
 
-|                 | view                      | composite type                                                         |
-| --------------- | ------------------------- | ---------------------------------------------------------------------- |
-| Add a column    | `CREATE OR REPLACE`       | `ALTER TYPE ... ADD ATTRIBUTE` (or drop/recreate if changing/removing) |
-| RLS             | `security_invoker = true` | none                                                                   |
-| Column exposure | enumerated explicitly     | a rowtype is a wildcard                                                |
+|                 | view                      | composite type                                 |
+| --------------- | ------------------------- | ---------------------------------------------- |
+| Add a column    | `CREATE OR REPLACE`       | drop the type **and every dependent function** |
+| RLS             | `security_invoker = true` | none                                           |
+| Column exposure | enumerated explicitly     | a rowtype is a wildcard                        |
 
 <!-- coderabbit-ai-generated:v1 -->
 
@@ -219,9 +222,8 @@ what caused the original confusion; leaving two survivors would reproduce it.
 ## Stages
 
 1. **Numeric coercion by shape, not by name.** ← shipped with this document
-2. Regenerate types and schemas; work the errors outward from `lib/data/`. ←
-   shipped (sitemap view, `get_related_offer_cards`, fetcher replacement, and
-   `sale_price` rename complete).
+2. Regenerate types and schemas; work the errors outward from `lib/data/`.
+   Codegen done; the four decisions above are the remaining work.
 3. `validatedRpcEffect` on ONE fetcher as a reviewed template, then migrate.
 4. Codify in `AGENTS.md` and enforce with an oxlint rule: a schema in
    `src/schemas/` must be generated or registered as a declared exception.
