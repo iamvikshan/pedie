@@ -17,15 +17,16 @@ import { dirname, join } from "node:path"
  * Makes every generated number field survive PostgREST, and marks the money ones
  * non-negative.
  *
- * PostgREST serialises `numeric` as a STRING to avoid the precision loss of an
- * IEEE double, so `numeric(12,2)` arrives as `"80499.00"`. A plain `z.number()`
- * rejects that, `.parse()` throws, the fetcher's catch returns `[]`, and the
- * page renders empty with nothing but a console line. It looks exactly like a
- * broken view.
+ * PostgREST 14.5 uses PostgreSQL JSON aggregation for ordinary responses,
+ * emitting `numeric` values as JSON numbers rather than precision-preserving
+ * strings, while custom JSON payloads or RPC shapes can still send numeric
+ * strings. A plain `z.number()` rejects string inputs, `.parse()` throws, the
+ * fetcher's catch returns `[]`, and the page renders empty with nothing but a
+ * console line.
  *
  * COERCION DOES NOT ASK WHAT A COLUMN IS CALLED. A name list cannot know which
  * columns are numeric — `msrp` is money and matches no money-ish word — and the
- * cost of a miss is silence, not an error. Every top-level `field: z.number()`
+ * cost of a miss is silence, not an error. Every indented `field: z.number()`
  * line becomes `pgNumber()` (or `pgNonnegativeNumber()` for money-named fields):
  *   - `coerceNumericString` only converts non-empty trimmed strings via `Number(v)`,
  *     so `""`, `"   "`, booleans, `NaN`, and `"1e309"` (`Infinity`) are rejected
