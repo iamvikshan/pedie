@@ -38,10 +38,11 @@ TypeScript is not what makes the data safe — the generated types describe what
 the database _claims_. The **parse** is what makes it true, which is why a
 schema that is subtly wrong is more dangerous than no schema at all.
 
-## Numerics arrive as strings, and the fix is not a word list
+## Numerics may arrive as numbers or strings, and the fix is not a word list
 
-PostgREST serialises `numeric` as a **string**, to avoid the precision loss of
-an IEEE double. `numeric(12,2)` reaches the client as `"80499.00"`.
+PostgREST serialises `numeric(12,2)` as a JSON number by default, while `jsonb`
+projections or `bigint` / high-precision numerics can still arrive as strings
+(e.g. `"80499.00"`).
 
 The generator used to fix this with a name heuristic — any field matching
 `price` or `amount` became `z.coerce.number()`. That is guessing, and it failed:
@@ -84,11 +85,11 @@ the view's row type is real to Postgres and therefore real to codegen.
 
 Both make an RPC return typed, and views win on every axis that matters:
 
-|                 | view                      | composite type                                 |
-| --------------- | ------------------------- | ---------------------------------------------- |
-| Add a column    | `CREATE OR REPLACE`       | drop the type **and every dependent function** |
-| RLS             | `security_invoker = true` | none                                           |
-| Column exposure | enumerated explicitly     | a rowtype is a wildcard                        |
+|                 | view                      | composite type                                                         |
+| --------------- | ------------------------- | ---------------------------------------------------------------------- |
+| Add a column    | `CREATE OR REPLACE`       | `ALTER TYPE ... ADD ATTRIBUTE` (or drop/recreate if changing/removing) |
+| RLS             | `security_invoker = true` | none                                                                   |
+| Column exposure | enumerated explicitly     | a rowtype is a wildcard                                                |
 
 <!-- coderabbit-ai-generated:v1 -->
 
@@ -116,8 +117,10 @@ is **not tabular**:
 - **`get_pdp_data`** is a tree: product → variants → offers. `SETOF` would
   flatten it and push reassembly into the client, which is the client-side logic
   this architecture exists to prevent.
-- **`get_offer_siblings`** (`offerSiblingSchema` in `src/schemas/offers.ts`) is
-  a nested variant-with-offers `jsonb` payload for the same reason.
+- **`get_offer_siblings`** (`offerSiblingSchema` in `src/schemas/offers.ts`)
+  returns an object (`{ units, remaining, more }`) where each unit is a flat
+  offer enriched with variant fields (`color`, `storage`, `specs`) rather than a
+  tabular `SETOF <view>`.
 
 Every such schema must compose from generated pieces
 (`publicOffersRowSchema.shape.x`) rather than restating primitives, and must be
@@ -198,8 +201,9 @@ what caused the original confusion; leaving two survivors would reproduce it.
 ## Stages
 
 1. **Numeric coercion by shape, not by name.** ← shipped with this document
-2. Regenerate types and schemas; work the errors outward from `lib/data/`.
-   Codegen done; the four decisions above are the remaining work.
+2. Regenerate types and schemas; work the errors outward from `lib/data/`. ←
+   shipped (sitemap view, `get_related_offer_cards`, fetcher replacement, and
+   `sale_price` rename complete).
 3. `validatedRpcEffect` on ONE fetcher as a reviewed template, then migrate.
 4. Codify in `AGENTS.md` and enforce with an oxlint rule: a schema in
    `src/schemas/` must be generated or registered as a declared exception.
