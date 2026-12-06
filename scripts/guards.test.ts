@@ -169,6 +169,42 @@ export async function get(supabase: Client) {
     expect(newCount(run.stdout, "effect")).toBe(0)
   })
 
+  it("reports variable arguments and matches each receiver on a shared line", async () => {
+    const run = await runGuards(
+      {
+        "src/raw.ts": "supabase.from(table)\n",
+        "src/mixed.ts":
+          'Array.from(items); Buffer.from("bytes"); supabase.from(table)\n',
+      },
+      ["effect"],
+    )
+    expect(newCount(run.stdout, "effect")).toBe(2)
+    expect(run.stdout).toContain("src/raw.ts:1")
+    expect(run.stdout).toContain("src/mixed.ts:1")
+  })
+
+  it("accepts generic wrappers and reports calls outside the callback", async () => {
+    const comments = Array(14).fill("// callback comment").join("\n")
+    const run = await runGuards(
+      {
+        "src/boundary.tsx": [
+          "queryEffect<Promise<Array<Order>>>(() => {",
+          comments,
+          '  return supabase.from(table).select("*")',
+          '}, supabase.from("orders"))',
+          'supabase.from("orders")',
+          'queryEffect<Order>("orders", supabase.from(table).single())',
+          'queryEffect(() => supabase.from(table)); supabase.rpc("raw")',
+        ].join("\n"),
+      },
+      ["effect"],
+    )
+    expect(newCount(run.stdout, "effect")).toBe(3)
+    expect(run.stdout).toContain("src/boundary.tsx:17")
+    expect(run.stdout).toContain("src/boundary.tsx:18")
+    expect(run.stdout).toContain("src/boundary.tsx:20")
+  })
+
   it("ignores Array.from and Buffer.from", async () => {
     const run = await runGuards({
       "src/lib/data/thing.ts": `export function decode() {

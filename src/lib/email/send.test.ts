@@ -15,6 +15,13 @@ function makeFakeAdmin(
 ) {
   const upserts: unknown[] = []
   const updates: unknown[] = []
+  const filters: [string, string][] = []
+  const update = Object.assign(Promise.resolve({ error: null }), {
+    eq(column: string, value: string) {
+      filters.push([column, value])
+      return update
+    },
+  })
 
   const admin: NotificationLogAdminClient = {
     from: () => ({
@@ -30,9 +37,7 @@ function makeFakeAdmin(
       },
       update: values => {
         updates.push(values)
-        return {
-          eq: () => Promise.resolve({ error: null }),
-        }
+        return update
       },
     }),
   }
@@ -41,6 +46,7 @@ function makeFakeAdmin(
     admin,
     upserts,
     updates,
+    filters,
   }
 }
 
@@ -111,33 +117,49 @@ describe("send.ts resendReserved handling", () => {
     })
   })
 
-  test("recordOutcome skips resend_count increment when resendReserved is true", async () => {
-    const { admin, updates } = makeFakeAdmin(null)
+  test.each([true, false])(
+    "recordOutcome completes only a successful reserved resend (succeeded=%s)",
+    async succeeded => {
+      const { admin, updates, filters } = makeFakeAdmin(null)
 
-    await recordOutcome(admin, {
-      dedupeKey: "payment_confirmation:ord-1",
-      succeeded: false,
-      finishedAt: "2026-12-05T12:00:00.000Z",
-      messageId: null,
-      lastError: "Resend down",
-      attemptsUsed: 3,
-      existing: {
-        id: "log-1",
-        status: "pending",
-        resend_count: 1,
-        last_attempt_at: "2026-12-05T11:59:00.000Z",
-      },
-      force: true,
-      resendReserved: true,
-    })
+      const token = "2026-12-05T11:59:00.123456+00:00"
+      await recordOutcome(admin, {
+        dedupeKey: "payment_confirmation:ord-1",
+        succeeded,
+        finishedAt: "2026-12-05T12:00:00.000Z",
+        messageId: succeeded ? "msg-1" : null,
+        lastError: succeeded ? null : "Resend down",
+        attemptsUsed: 3,
+        existing: {
+          id: "log-1",
+          status: "pending",
+          resend_count: 1,
+          last_attempt_at: "2026-12-05T11:59:00.000Z",
+        },
+        force: true,
+        reservationToken: token,
+      })
 
-    expect(updates).toHaveLength(1)
-    expect(updates[0]).not.toHaveProperty("resend_count")
-    expect(updates[0]).toMatchObject({
-      status: "failed",
-      last_error: "Resend down",
-    })
-  })
+      expect(updates).toHaveLength(1)
+      expect(updates[0]).not.toHaveProperty("resend_count")
+      expect(filters[0]).toEqual(["dedupe_key", "payment_confirmation:ord-1"])
+      if (succeeded) {
+        expect(filters).toHaveLength(2)
+        expect(filters[1]).toEqual(["resend_reserved_at", token])
+        expect(updates[0]).toMatchObject({
+          status: "sent",
+          resend_reserved_at: null,
+        })
+      } else {
+        expect(filters).toHaveLength(1)
+        expect(updates[0]).not.toHaveProperty("resend_reserved_at")
+        expect(updates[0]).toMatchObject({
+          status: "failed",
+          last_error: "Resend down",
+        })
+      }
+    },
+  )
 
   test("recordOutcome increments resend_count when force is true and resendReserved is false", async () => {
     const { admin, updates } = makeFakeAdmin(null)
@@ -156,7 +178,7 @@ describe("send.ts resendReserved handling", () => {
         last_attempt_at: "2026-12-05T11:59:00.000Z",
       },
       force: true,
-      resendReserved: false,
+      reservationToken: null,
     })
 
     expect(updates).toHaveLength(1)

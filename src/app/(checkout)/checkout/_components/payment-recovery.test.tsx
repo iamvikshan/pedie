@@ -1,4 +1,4 @@
-import { describe, expect, test, mock, beforeEach } from "bun:test"
+import { describe, expect, test, mock, beforeEach, spyOn } from "bun:test"
 import React, { useEffect } from "react"
 import { mockNextImage, render, screen, fireEvent, waitFor } from "@tests/utils"
 import { PaymentRecovery } from "./payment-recovery"
@@ -24,6 +24,7 @@ const mockCancelOrder = mock((orderId: string) => {
 
 void mock.module("@lib/api/orders", () => ({
   cancelOrder: mockCancelOrder,
+  submitOrder: () => Promise.resolve({ success: true }),
 }))
 
 const mockRefresh = mock(() => {
@@ -205,6 +206,47 @@ describe("PaymentRecovery Component", () => {
       expect(switchBtn).not.toBeDisabled()
       expect(backBtn).not.toBeDisabled()
     })
+  })
+
+  test("restores the PayPal button and recovery controls after a cached page show", async () => {
+    const fetch = spyOn(globalThis, "fetch").mockResolvedValue(
+      Response.json({
+        approval_url: "#paypal",
+        paypal_order_id: "test-paypal-order",
+      }),
+    )
+    try {
+      renderPaymentRecovery({ ...dummyOrder, payment_method: "paypal" })
+      fireEvent.click(screen.getByRole("button", { name: /retry payment/i }))
+      const pay = screen.getByRole("button", { name: /^pay with paypal$/i })
+      const back = screen.getByRole("button", { name: /^back$/i })
+      const switchMethod = screen.getByRole("button", {
+        name: /pay with m-pesa instead/i,
+      })
+
+      fireEvent.click(pay)
+      await screen.findByText("Opening PayPal…")
+      expect(back).toBeDisabled()
+      expect(switchMethod).toBeDisabled()
+
+      fireEvent(
+        window,
+        Object.assign(new Event("pageshow"), { persisted: false }),
+      )
+      expect(pay).toHaveTextContent("Opening PayPal…")
+      expect(back).toBeDisabled()
+
+      fireEvent(
+        window,
+        Object.assign(new Event("pageshow"), { persisted: true }),
+      )
+      expect(pay).toBeEnabled()
+      expect(pay).not.toHaveTextContent("Opening PayPal…")
+      expect(back).toBeEnabled()
+      expect(switchMethod).toBeEnabled()
+    } finally {
+      fetch.mockRestore()
+    }
   })
 
   test("disables Back and switching to M-Pesa while PayPal is creating or redirecting and re-enables on failure", async () => {

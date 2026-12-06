@@ -19,6 +19,13 @@ type NotificationLogRow = {
   last_attempt_at: string | null
 } | null
 
+type NotificationLogUpdate = PromiseLike<{ error: unknown }> & {
+  eq(
+    column: "dedupe_key" | "resend_reserved_at",
+    value: string,
+  ): NotificationLogUpdate
+}
+
 export type NotificationLogAdminClient = {
   from: (table: "notification_log") => {
     select: (columns: "id, status, resend_count, last_attempt_at") => {
@@ -38,12 +45,7 @@ export type NotificationLogAdminClient = {
     ) => PromiseLike<{ error: unknown }>
     update: (
       values: Database["public"]["Tables"]["notification_log"]["Update"],
-    ) => {
-      eq: (
-        column: "dedupe_key",
-        value: string,
-      ) => PromiseLike<{ error: unknown }>
-    }
+    ) => Pick<NotificationLogUpdate, "eq">
   }
 }
 
@@ -93,7 +95,7 @@ export type RefundConfirmationData = {
 }
 
 /** Extra dispatch controls (resend forces re-delivery past the idempotency skip). */
-export type SendOptions = { force?: boolean; resendReserved?: boolean }
+export type SendOptions = { force?: boolean; reservationToken?: string | null }
 
 export const RESEND_SENDER_EMAIL = config.resendSenderEmail
 
@@ -107,7 +109,7 @@ type SendArgs = {
   dedupeKey: string
   orderId?: string | null
   force?: boolean
-  resendReserved?: boolean
+  reservationToken?: string | null
 }
 
 /**
@@ -164,7 +166,7 @@ async function sendProjectEmail({
   dedupeKey,
   orderId = null,
   force = false,
-  resendReserved = false,
+  reservationToken = null,
 }: SendArgs): Promise<void> {
   if (!isEmailConfigured() || !RESEND_SENDER_EMAIL) {
     console.warn(
@@ -183,7 +185,7 @@ async function sendProjectEmail({
     orderId,
     to,
     force,
-    resendReserved,
+    resendReserved: reservationToken !== null,
   })
 
   // Idempotency: an already-sent notification is never auto-sent again.
@@ -208,7 +210,7 @@ async function sendProjectEmail({
     attemptsUsed,
     existing,
     force,
-    resendReserved,
+    reservationToken,
   })
 
   if (!succeeded) {
@@ -284,23 +286,35 @@ export async function recordOutcome(
     attemptsUsed: number
     existing: NotificationLogRow
     force: boolean
-    resendReserved: boolean
+    reservationToken: string | null
   },
 ) {
-  await admin
+  const reservationToken = args.reservationToken
+  const completeReservation = args.succeeded && reservationToken !== null
+  const outcome = admin
     .from("notification_log")
     .update({
       status: args.succeeded ? "sent" : "failed",
       attempts: args.attemptsUsed,
-      ...(args.resendReserved || !args.force
+      ...(reservationToken !== null || !args.force
         ? {}
         : { resend_count: (args.existing?.resend_count ?? 0) + 1 }),
+      ...(completeReservation ? { resend_reserved_at: null } : {}),
       provider_message_id: args.messageId,
       last_error: args.lastError,
       sent_at: args.succeeded ? args.finishedAt : null,
       updated_at: args.finishedAt,
     })
     .eq("dedupe_key", args.dedupeKey)
+  const { error } = await (completeReservation
+    ? outcome.eq("resend_reserved_at", reservationToken)
+    : outcome)
+  if (error) {
+    console.error("Failed to record email outcome", {
+      error,
+      context: { dedupeKey: args.dedupeKey, succeeded: args.succeeded },
+    })
+  }
 }
 
 /**
@@ -353,7 +367,7 @@ export async function sendPaymentConfirmation(
     dedupeKey: `payment_confirmation:${data.orderId}`,
     orderId: data.orderId,
     ...(opts.force ? { force: true } : {}),
-    ...(opts.resendReserved ? { resendReserved: true } : {}),
+    reservationToken: opts.reservationToken ?? null,
   })
 }
 

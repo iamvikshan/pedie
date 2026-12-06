@@ -283,7 +283,7 @@ export function resendPaymentReceiptEffect(
             method: paymentMethod,
             receiptNumber,
           },
-          { force: true, resendReserved: true },
+          { force: true, reservationToken },
         ),
       catch: err =>
         new GatewayError({

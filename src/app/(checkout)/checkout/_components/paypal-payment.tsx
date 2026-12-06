@@ -29,6 +29,18 @@ export function PaypalPayment({
     onStatusChange?.(status)
   }, [status, onStatusChange])
 
+  useEffect(() => {
+    const resetOnRestore = (event: PageTransitionEvent) => {
+      if (!event.persisted) return
+      setStatus("idle")
+      setMessage("")
+    }
+    window.addEventListener("pageshow", resetOnRestore)
+    return () => {
+      window.removeEventListener("pageshow", resetOnRestore)
+    }
+  }, [])
+
   const handlePay = useCallback(async () => {
     setStatus("creating")
     setMessage("Confirming your order...")

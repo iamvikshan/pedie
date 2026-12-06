@@ -280,24 +280,25 @@ export async function getOrderById(
             "vw_order_items",
             supabase.from("vw_order_items").select("*").eq("order_id", orderId),
           ),
-          attempt: (() => {
-            const query = supabase
-              .from("payment_attempts")
-              .select("method, gateway_tx_id")
-              .eq("order_id", orderId)
-            return queryEffect<
-              Pick<
-                NonNullable<ActiveBag["latestAttempt"]>,
-                "method" | "gateway_tx_id"
-              >
-            >(
-              "payment_attempts",
-              (order.settled_attempt_id
-                ? query.eq("id", order.settled_attempt_id)
-                : query.order("created_at", { ascending: false }).limit(1)
-              ).maybeSingle(),
-            ).pipe(Effect.catchTag("NotFoundError", () => Effect.succeed(null)))
-          })(),
+          attempt: queryEffect<
+            Pick<
+              NonNullable<ActiveBag["latestAttempt"]>,
+              "method" | "gateway_tx_id"
+            >
+          >(
+            "payment_attempts",
+            (() => {
+              const query = supabase
+                .from("payment_attempts")
+                .select("method, gateway_tx_id")
+                .eq("order_id", orderId)
+              return (
+                order.settled_attempt_id
+                  ? query.eq("id", order.settled_attempt_id)
+                  : query.order("created_at", { ascending: false }).limit(1)
+              ).maybeSingle()
+            })(),
+          ).pipe(Effect.catchTag("NotFoundError", () => Effect.succeed(null))),
         }).pipe(
           Effect.flatMap(({ items, attempt }) =>
             Effect.try({
