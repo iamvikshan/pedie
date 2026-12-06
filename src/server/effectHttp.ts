@@ -36,10 +36,15 @@ export const RateLimiterServiceLive = Layer.succeed(RateLimiterService, {
   limit: (prefix, key, requests, window) =>
     Effect.tryPromise({
       try: () => getOrCreateLimiter(prefix, requests, window).limit(key),
-      catch: err =>
-        new RateLimitError({
+      catch: err => {
+        console.error("Rate limiter request failed", {
+          error: err,
+          context: { function: "RateLimiterServiceLive.limit", prefix },
+        })
+        return new RateLimitError({
           message: err instanceof Error ? err.message : "Rate limit error",
-        }),
+        })
+      },
     }).pipe(
       Effect.flatMap(({ success }) =>
         success

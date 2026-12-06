@@ -79,14 +79,7 @@ export async function sendOrderPaymentConfirmation(
     })
     throw receiptRes.error ?? new Error("Receipt not found")
   }
-  if (itemsRes.error || !itemsRes.data.length)
-    throw itemsRes.error ?? new Error("Receipt items missing")
-
-  const items = itemsRes.data.map(item => ({
-    name: item.product_name ?? "",
-    quantity: item.order_quantity ?? 1,
-    total: item.total_price ?? 0,
-  }))
+  const items = mapReceiptItems(order.id, itemsRes)
 
   const receiptBase = {
     orderId: order.id,
@@ -175,4 +168,34 @@ async function sendGuestPayment(
     },
     opts,
   )
+}
+
+function mapReceiptItems(
+  orderId: string,
+  itemsRes: {
+    data: Array<{
+      product_name: string | null
+      order_quantity: number | null
+      total_price: number | null
+    }> | null
+    error: unknown
+  },
+) {
+  if (itemsRes.error || !itemsRes.data?.length) {
+    const err = itemsRes.error ?? new Error("Receipt items missing")
+    console.error("Failed to load receipt items for payment confirmation", {
+      error: err,
+      context: {
+        function: "sendOrderPaymentConfirmation",
+        orderId,
+        itemCount: itemsRes.data?.length ?? 0,
+      },
+    })
+    throw err
+  }
+  return itemsRes.data.map(item => ({
+    name: item.product_name ?? "",
+    quantity: item.order_quantity ?? 1,
+    total: item.total_price ?? 0,
+  }))
 }
