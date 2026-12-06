@@ -402,7 +402,7 @@ BEGIN
            FROM public.payment_attempts pa
            WHERE pa.order_id = p_order_id
              AND pa.method = 'mpesa'::public.payment_method
-             AND pa.status = 'pending_gateway'::public.payment_attempt_status
+             AND pa.status IN ('initiated'::public.payment_attempt_status, 'pending_gateway'::public.payment_attempt_status)
              AND pa.updated_at > clock_timestamp() - interval '2 minutes'
        ) THEN
         RAISE LOG 'init_payment_attempt rejected: order=%, method=%, reason=pending_mpesa_attempt', p_order_id, p_method;
