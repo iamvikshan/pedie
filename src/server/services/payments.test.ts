@@ -157,7 +157,11 @@ describe("PayPal capture transaction binding", () => {
   })
 
   test("captures superseded attempt A via capturePayPalApiEffect before attempt B settles", async () => {
-    const settledInputs: Array<{ gatewayTxId: string; orderId: string }> = []
+    const settledInputs: Array<{
+      gatewayTxId: string
+      orderId: string
+      collectedAmount: number | undefined
+    }> = []
     const err = await Effect.runPromise(
       Effect.flip(
         capturePayPalApiEffect("PAYPAL-ORDER-A", ORDER_ID, {
@@ -200,6 +204,7 @@ describe("PayPal capture transaction binding", () => {
             settledInputs.push({
               gatewayTxId: input.gatewayTxId,
               orderId: input.orderId,
+              collectedAmount: input.collectedAmount,
             })
             return Promise.resolve({
               outcome: "quarantined_refund_required",
@@ -211,7 +216,11 @@ describe("PayPal capture transaction binding", () => {
     )
 
     expect(settledInputs).toEqual([
-      { gatewayTxId: "PAYPAL-ORDER-A", orderId: ORDER_ID },
+      {
+        gatewayTxId: "PAYPAL-ORDER-A",
+        orderId: ORDER_ID,
+        collectedAmount: 35,
+      },
     ])
     expect(err._tag).toBe("ConflictError")
     expect(err.message).toBe("refund_required")

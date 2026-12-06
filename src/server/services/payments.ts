@@ -317,6 +317,44 @@ async function fetchPaypalAttemptBindings(
   return { ok: true, attempts: attemptQuery.attempts }
 }
 
+function parseFiniteCaptureAmount(captureValue: string): number | undefined {
+  const parsed = Number.parseFloat(captureValue)
+  return Number.isFinite(parsed) ? parsed : undefined
+}
+
+async function settlePaypalCaptureAttempt(
+  deps: PaymentServiceDeps,
+  input: {
+    gatewayTxId: string
+    receiptNumber: string
+    rawPayload: Json
+    orderId: string
+    captureValue: string
+  },
+) {
+  const collectedAmount = parseFiniteCaptureAmount(input.captureValue)
+  const payload = {
+    gatewayTxId: input.gatewayTxId,
+    method: "paypal" as const,
+    receiptNumber: input.receiptNumber,
+    rawPayload: input.rawPayload,
+    orderId: input.orderId,
+    ...(collectedAmount !== undefined ? { collectedAmount } : {}),
+  }
+  if (deps.settlePayPalCapture) return await deps.settlePayPalCapture(payload)
+  return await Effect.runPromise(
+    settlePaymentAttemptEffect(createAdminClient(), payload).pipe(
+      Effect.map(rows => rows[0]),
+      Effect.catchTags({
+        SupabaseRPCError: e =>
+          Effect.succeed({ code: e.code, message: e.message }),
+        ValidationError: e =>
+          Effect.succeed({ code: "VALIDATION_ERROR", message: e.message }),
+      }),
+    ),
+  )
+}
+
 async function processCapture(
   order: OrderCaptureInfo,
   result: {
@@ -351,31 +389,13 @@ async function processCapture(
   const amountCheck = checkCaptureAmount(expectedUsd, captureValue, order.id)
   if (amountCheck) return amountCheck
 
-  const settlement = deps.settlePayPalCapture
-    ? await deps.settlePayPalCapture({
-        gatewayTxId,
-        method: "paypal",
-        receiptNumber: captureId ?? gatewayTxId,
-        rawPayload: result as Json,
-        orderId: order.id,
-      })
-    : await Effect.runPromise(
-        settlePaymentAttemptEffect(createAdminClient(), {
-          gatewayTxId,
-          method: "paypal",
-          receiptNumber: captureId ?? gatewayTxId,
-          rawPayload: result as Json,
-          orderId: order.id,
-        }).pipe(
-          Effect.map(rows => rows[0]),
-          Effect.catchTags({
-            SupabaseRPCError: e =>
-              Effect.succeed({ code: e.code, message: e.message }),
-            ValidationError: e =>
-              Effect.succeed({ code: "VALIDATION_ERROR", message: e.message }),
-          }),
-        ),
-      )
+  const settlement = await settlePaypalCaptureAttempt(deps, {
+    gatewayTxId,
+    receiptNumber: captureId ?? gatewayTxId,
+    rawPayload: result as Json,
+    orderId: order.id,
+    captureValue,
+  })
 
   if (!settlement || !("outcome" in settlement)) {
     console.error("PayPal capture state persistence failed", {
@@ -922,27 +942,20 @@ export function initiateMpesaStkEffect(
       deps.resolveOrderCaller ?? resolveOrderCaller,
     )
     const adminClient = yield* getAdminClientEffect()
-    const fetchRow =
-      deps.fetchOrderRow ??
-      (async (id: string) =>
-        adminClient.from("orders").select("*").eq("id", id).single())
     const sendStkPush = deps.initiateSTKPush ?? initiateSTKPush
 
-    const { data: row, error: fetchError } = yield* Effect.tryPromise({
-      try: () => fetchRow(orderId),
-      catch: err =>
-        new SupabaseQueryError({
-          table: "orders",
-          code: "UNKNOWN",
-          message: String(err),
-        }),
-    })
-
-    if (fetchError) {
-      return yield* Effect.fail(
-        new NotFoundError({ resource: "Order", identifier: orderId }),
-      )
-    }
+    const row = yield* queryEffect(
+      "orders",
+      deps.fetchOrderRow
+        ? deps.fetchOrderRow(orderId)
+        : adminClient.from("orders").select("*").eq("id", orderId).single(),
+    ).pipe(
+      Effect.catchTag("SupabaseQueryError", () =>
+        Effect.fail(
+          new NotFoundError({ resource: "Order", identifier: orderId }),
+        ),
+      ),
+    )
 
     const parsed = publicOrdersRowSchema.safeParse(row)
     if (!parsed.success) {

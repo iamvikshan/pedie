@@ -289,4 +289,24 @@ describe("PaymentRecovery Component", () => {
       expect(backBtn).not.toBeDisabled()
     })
   })
+
+  test("keeps Back and PayPal switch disabled on reload when an M-Pesa attempt is already pending_gateway", () => {
+    render(
+      <PaymentRecovery
+        orderId={dummyOrder.id}
+        orderNumber={dummyOrder.order_number}
+        totalAmount={dummyOrder.total_amount}
+        amountDueNow={dummyOrder.deposit_amount}
+        paymentMethod='mpesa'
+        contactPhone={dummyOrder.contact_phone}
+        hasPendingMpesaAttempt
+      />,
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: /retry payment/i }))
+    expect(
+      screen.getByRole("button", { name: /pay with paypal instead/i }),
+    ).toBeDisabled()
+    expect(screen.getByRole("button", { name: /^back$/i })).toBeDisabled()
+  })
 })

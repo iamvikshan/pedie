@@ -92,6 +92,10 @@ export default async function CheckoutPage({
               amountDueNow={order.amount_due_now}
               paymentMethod={latestAttempt.method}
               contactPhone={order.contact_phone}
+              hasPendingMpesaAttempt={
+                latestAttempt.method === "mpesa" &&
+                latestAttempt.status === "pending_gateway"
+              }
             />
           ) : status === "bag" || status === "payment_due" ? (
             <CheckoutFlow

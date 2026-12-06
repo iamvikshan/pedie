@@ -30,6 +30,7 @@ type PaymentRecoveryProps = {
   amountDueNow: number
   paymentMethod: string | null
   contactPhone: string | null
+  hasPendingMpesaAttempt?: boolean
   MpesaComponent?: React.ComponentType<MpesaPaymentProps>
   PaypalComponent?: React.ComponentType<PaypalPaymentProps>
 }
@@ -91,6 +92,27 @@ function PaymentRetryForm({
   )
 }
 
+function isRecoveryBusy({
+  selectedMethod,
+  mpesaStatus,
+  paypalStatus,
+  hasPendingMpesaAttempt,
+}: {
+  selectedMethod: string | null
+  mpesaStatus: MpesaCheckoutPhase
+  paypalStatus: PaypalCheckoutPhase
+  hasPendingMpesaAttempt: boolean
+}): boolean {
+  const isMpesaBusy =
+    (selectedMethod === "mpesa" &&
+      (mpesaStatus === "sending" || mpesaStatus === "polling")) ||
+    (hasPendingMpesaAttempt && mpesaStatus !== "failed")
+  const isPaypalBusy =
+    selectedMethod === "paypal" &&
+    (paypalStatus === "creating" || paypalStatus === "redirecting")
+  return isMpesaBusy || isPaypalBusy
+}
+
 function labelForPaymentMethod(method: string | null): string {
   if (method === "mpesa") return "M-Pesa"
   if (method === "paypal") return "PayPal"
@@ -144,6 +166,7 @@ export function PaymentRecovery({
   amountDueNow,
   paymentMethod,
   contactPhone,
+  hasPendingMpesaAttempt = false,
   MpesaComponent = MpesaPayment,
   PaypalComponent = PaypalPayment,
 }: PaymentRecoveryProps) {
@@ -219,15 +242,12 @@ export function PaymentRecovery({
     void handleCancel()
   }, [handleCancel])
 
-  const isMpesaBusy =
-    selectedMethod === "mpesa" &&
-    (mpesaStatus === "sending" || mpesaStatus === "polling")
-
-  const isPaypalBusy =
-    selectedMethod === "paypal" &&
-    (paypalStatus === "creating" || paypalStatus === "redirecting")
-
-  const isBusy = isMpesaBusy || isPaypalBusy
+  const isBusy = isRecoveryBusy({
+    selectedMethod,
+    mpesaStatus,
+    paypalStatus,
+    hasPendingMpesaAttempt,
+  })
 
   const handleShowRetryFalse = useCallback(() => {
     if (isBusy) return
