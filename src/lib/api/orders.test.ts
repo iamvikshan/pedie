@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test"
-import {
+
+const ordersSpecifier = "./orders?isolated"
+const {
   addOrderItem,
   applyCoupon,
   cancelOrder,
@@ -9,7 +11,7 @@ import {
   submitOrder,
   updateDraftContact,
   updateDraftShipping,
-} from "./orders"
+} = (await import(ordersSpecifier)) as typeof import("./orders")
 
 const originalFetch = globalThis.fetch
 
