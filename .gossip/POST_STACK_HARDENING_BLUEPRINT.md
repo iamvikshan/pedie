@@ -79,3 +79,18 @@
 - **Node vs Bun for `oxlint` plugin tests (`.devcontainer/devcontainer.json`):**
   - Re-evaluate whether `node` is needed in the devcontainer once `oxlint`
     supports Bun natively for JS plugins (`PRRT_kwDORITWM87AOrvi`).
+---
+
+## 4. Staff-Facing Refund Queue Discovery (`#455` Deferred Finding)
+
+- **Context (`PRRT_kwDORITWM87AWBOT`):** Quarantined second charges stamp
+  `public.payment_attempts.refund_required_at`, and
+  `openwiki/operations/runbooks.md` documents the schema query for operators.
+  Because `AGENTS.md` forbids running raw SQL directly against production,
+  CodeRabbit suggested replacing the runbook SQL workflow with a permitted
+  staff-facing endpoint or admin view.
+- **Deferred Scope:** Evaluate whether a dedicated staff refund-queue API route
+  or admin UI table (listing `payment_attempts WHERE refund_required_at IS NOT NULL`
+  with `order_id`, `attempt_id`, `method`, `gateway_tx_id`, `receipt_number`,
+  `collected_amount`, and `refund_required_at`) is needed now or YAGNI until
+  staff refund volume warrants it.
