@@ -396,6 +396,19 @@ BEGIN
         RAISE EXCEPTION 'Invalid payment attempt amount' USING ERRCODE = '22023';
     END IF;
 
+    IF p_method = 'paypal'::public.payment_method
+       AND EXISTS (
+           SELECT 1
+           FROM public.payment_attempts pa
+           WHERE pa.order_id = p_order_id
+             AND pa.method = 'mpesa'::public.payment_method
+             AND pa.status = 'pending_gateway'::public.payment_attempt_status
+             AND pa.updated_at > clock_timestamp() - interval '2 minutes'
+       ) THEN
+        RAISE LOG 'init_payment_attempt rejected: order=%, method=%, reason=pending_mpesa_attempt', p_order_id, p_method;
+        RAISE EXCEPTION 'An M-Pesa payment is already in progress for order %', p_order_id USING ERRCODE = '22023';
+    END IF;
+
     UPDATE public.payment_attempts
     SET status = 'superseded'::public.payment_attempt_status,
         updated_at = now()
@@ -992,8 +1005,13 @@ BEGIN
         RETURN;
     END IF;
 
-    IF v_resend_reserved_at IS NOT NULL THEN
-        RETURN QUERY SELECT false, GREATEST(1, p_cooldown_seconds), 'cooldown'::text, NULL::timestamptz;
+    IF v_resend_reserved_at IS NOT NULL
+       AND v_resend_reserved_at + make_interval(secs => p_cooldown_seconds) > clock_timestamp() THEN
+        v_remaining := GREATEST(
+            1,
+            ceil(extract(epoch from (v_resend_reserved_at + make_interval(secs => p_cooldown_seconds) - clock_timestamp())))::integer
+        );
+        RETURN QUERY SELECT false, v_remaining, 'cooldown'::text, NULL::timestamptz;
         RETURN;
     END IF;
 
