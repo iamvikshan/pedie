@@ -72,6 +72,7 @@ async function callRpc<Fn extends keyof Database["public"]["Functions"]>(
   if (!result.ok) {
     console.error({
       fn: `data/offers.${name}`,
+      context: context ?? args,
       error: { code: result.error.code, message: result.error.message },
     })
     return null
