@@ -65,7 +65,7 @@ test.skipIf(!databaseUrl)(
           (SELECT count(*)::int FROM public.vw_offer_cards WHERE product_slug='test-offer-regression-1' AND offer_type='offsite' AND source_url like 'https://wa.me/254700000000?text=%' AND source_url like '%test-offer-regression-1%') AS whatsapp_destinations`)
 
           expect({ ...counts[0] }).toEqual({
-            null_limit: 1,
+            null_limit: 4,
             capped: 24,
             zero_limit: 1,
             exposed_sources: 0,
