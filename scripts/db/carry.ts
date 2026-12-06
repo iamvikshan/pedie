@@ -195,7 +195,8 @@ export function renderCarry(statements: string[]): {
       // A DO block is procedural and has no conflict target to name; replay
       // safety is the block's own business. Demanding ON CONFLICT of one would
       // flag every proof block in the repo as suspect.
-      if (/^do\b/i.test(s.trim())) return `${s};`
+      if (/^do\b/i.test(s.trim()) && !/\b(insert|update|delete)\b/i.test(s))
+        return `${s};`
       if (/on\s+conflict/i.test(s)) return `${s};`
       needsReview.push(s)
       return `-- REVIEW: no ON CONFLICT — confirm this is safe to replay\n${s};`

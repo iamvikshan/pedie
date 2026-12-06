@@ -27,7 +27,7 @@
 -- The return type changes, so this is a drop and create; CREATE OR REPLACE
 -- cannot alter a function's signature.
 --
--- It now returns `SETOF public.vw_storefront_plp` instead of restating the card's
+-- It now returns `SETOF public.vw_offer_cards` instead of restating the card's
 -- columns in a RETURNS TABLE. That list had drifted from the view it was built
 -- from — which is exactly how this broke — and a row type cannot drift from
 -- itself. One definition of a card, and the function inherits every future

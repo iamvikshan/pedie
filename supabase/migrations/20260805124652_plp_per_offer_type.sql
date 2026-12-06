@@ -79,7 +79,7 @@ from public.products p
   left join public.categories c   on c.id = pc.category_id
 where p.is_active
   and pv.is_active
-  and (b.id is null or b.is_active)
+  and (p.brand_id is null or (b.id is not null and b.is_active))
   and o.status = 'active'::public.offer_status
   -- THE STOCK FIX. The old view required `o.quantity > 0` for every type, which
   -- hid two entire products (Galaxy A17 4G and 5G, 11 offers between them) and

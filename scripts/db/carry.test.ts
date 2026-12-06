@@ -162,13 +162,21 @@ describe("DO blocks are carried", () => {
     expect(statements[1]).toContain("raise exception")
   })
 
-  /** A DO block has no conflict target, so it must not be flagged for review. */
-  test("does not demand ON CONFLICT of a DO block", () => {
+  /** A read-only DO block has no conflict target, so it is not flagged for review. */
+  test("does not demand ON CONFLICT of a read-only DO block", () => {
     const { block, needsReview } = renderCarry([
       "do $$ begin perform 1; end $$",
     ])
     expect(needsReview).toEqual([])
     expect(block).not.toContain("REVIEW")
+  })
+
+  /** A DO block containing DML is still flagged for replay review. */
+  test("flags a DO block containing DML for review", () => {
+    const { needsReview } = renderCarry([
+      "do $$ begin insert into t (a) values (1); end $$",
+    ])
+    expect(needsReview).toHaveLength(1)
   })
 
   /** An INSERT without ON CONFLICT is still flagged — the guard still works. */
@@ -182,7 +190,11 @@ describe("DO blocks are carried", () => {
     const sql = `
       create function f() returns void language plpgsql as $fn$
       begin
-        insert into audit (x) values (1);
+        do $inner$
+        begin
+          insert into audit (x) values (1);
+        end
+        $inner$;
       end
       $fn$;
     `

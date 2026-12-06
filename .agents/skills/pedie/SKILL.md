@@ -297,7 +297,7 @@ column NUMBER, so it survives a rename by itself and blocks a drop it depends
 on. A `LANGUAGE sql/plpgsql` body is stored as TEXT and re-parsed on call, so
 Postgres lets you drop a column out from under one and the failure surfaces at
 the first call — possibly a customer's checkout. After any drop or rename:
-**call every function that touched it.** Cost of learning this:
+**call every read-only function that touched it** (and inspect or parse-check side-effecting functions like `checkout_bag` and `apply_bag_coupon`). Cost of learning this:
 `get_filtered_products` and `get_facet_counts` broken for hours behind a comment
 saying they'd be checked.
 
@@ -313,13 +313,15 @@ explicitly in the same statement.
 
 Wire protocol is severed in the sandbox (TCP connects, TLS to a non-HTTP
 endpoint dies), so `supabase db push` cannot run. Apply via `execute_sql` AND
-append the ledger row yourself, keyed to the filename, so repo and ledger agree
+append the ledger row yourself, keyed to the filename, so repo and ledger agree (and delete that row if the file is ever removed)
 and no MCP-stamped version drifts:
 
 ```sql
 insert into supabase_migrations.schema_migrations (version, name, statements)
 values ('<14-digit>', '<name>', array[$mig$<the file>$mig$])
-on conflict (version) do nothing;
+on conflict (version) do update
+set name = excluded.name,
+    statements = excluded.statements;
 ```
 
 Re-applying a corrected file: `delete from ...schema_migrations where version=`

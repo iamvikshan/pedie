@@ -58,9 +58,11 @@ create policy offers_public_read on public.offers
       select 1
       from public.product_variants pv
         join public.products p on p.id = pv.product_id
+        left join public.brands b on b.id = p.brand_id
       where pv.id = offers.variant_id
         and pv.is_active = true
         and p.is_active  = true
+        and (p.brand_id is null or (b.id is not null and b.is_active))
     )
   );
 
@@ -123,5 +125,5 @@ from public.products p
   left join public.categories c   on c.id = pc.category_id
 where p.is_active
   and pv.is_active
-  and (b.id is null or b.is_active)
+  and (p.brand_id is null or (b.id is not null and b.is_active))
   and public.offer_is_listable(o.status, o.quantity, o.offer_type);

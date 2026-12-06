@@ -260,10 +260,8 @@ describe("planLedgerCollapse", () => {
 
 describe("unclassifiedTables", () => {
   /**
-   * The regression this exists for. `collection_offers` holds curated
-   * collection membership and was absent from the carry-list, so a snapshot
-   * would have produced a baseline with every collection empty — schema
-   * perfect, data silently gone.
+   * Ensures any new or unclassified data table is surfaced explicitly rather
+   * than silently omitted from baseline snapshots.
    */
   test("flags a data table that is neither carried nor transient", () => {
     expect(
@@ -281,8 +279,7 @@ describe("unclassifiedTables", () => {
 
   /**
    * Mutation guard: with the real lists, `collection_offers` must be KNOWN.
-   * Drop it from CARRIED_TABLES and this fails, which is the point — the
-   * previous version of the carry-list passed every test it had.
+   * Removing it from TRANSIENT_TABLES causes this test to fail.
    */
   test("collection_offers is classified by the real lists", () => {
     expect(unclassifiedTables(["collection_offers"])).toEqual([])

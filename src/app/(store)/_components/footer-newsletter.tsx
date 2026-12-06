@@ -77,7 +77,7 @@ export function FooterNewsletter() {
               variant='default'
               size='sm'
               loading={status === "loading"}
-              className='gap-1 rounded-full px-4'
+              className='h-8 gap-1 rounded-full px-4'
             >
               {status === "success" ? "Done" : "Sign up"}
               <IconArrowRight className='size-4' aria-hidden='true' />

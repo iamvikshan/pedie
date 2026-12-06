@@ -216,7 +216,7 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
              * so the group stays full width and only the painted width changes.
              */
             "w-full",
-            isExpanded ? "max-w-lg" : "max-w-10 lg:max-w-lg",
+            isExpanded ? "lg:max-w-lg" : "max-w-10 lg:max-w-lg",
           )}
           onClick={handleCollapsedClick}
         />

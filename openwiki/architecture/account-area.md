@@ -11,10 +11,10 @@ tags: [account, wishlist, reviews, guests, session, ownership, spec]
 
 # The account area — guests included
 
-**Status:** specced, not built. Written because the offer card has slots for
-both and building either inside that slice would scope-creep it. Nothing here is
-faked in the meantime: the wishlist heart renders disabled, and an offer with no
-reviews says it is unrated rather than showing zero stars.
+**Status:** specced, not built. Written because the offer card design reserves
+slots for both and building either inside that slice would scope-creep it.
+Nothing here is faked in the meantime (unbuilt wishlist/review slots stay
+omitted until this slice ships).
 
 ## The account exists for signed-out shoppers too
 
@@ -31,7 +31,9 @@ intact.
 
 **The bag already works this way**, and it is the model to copy rather than
 reinvent: `orders` carries both `user_id` and `sid`, and every ownership check
-reads `user_id = auth.uid() OR sid = p_session_id`. Wishlists and reviews take
+reads either `user_id = auth.uid() OR sid = p_session_id` (read/claim) or
+`user_id = auth.uid() OR (user_id IS NULL AND sid = p_session_id)` (scoped guest
+writes like `apply_bag_coupon` — the form wishlists and reviews should copy).
 the same shape. One consequence worth stating: a promotion step must exist and
 must be idempotent — sign-in has to adopt the session's rows without duplicating
 them if the user already had some.

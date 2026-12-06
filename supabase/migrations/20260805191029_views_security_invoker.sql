@@ -12,11 +12,9 @@
 -- `create view` does not inherit reloptions from the view it replaces, so the
 -- setting was silently lost. The three new views never had it.
 --
--- Nothing leaked: every table involved carries a permissive public-read policy,
--- so definer and invoker currently return the same rows. That is precisely why
--- it had to be caught by looking rather than by something breaking — the day a
--- restrictive policy is added to `offers` or `collections` is the day this
--- would have quietly served rows it should not.
+-- Nothing is exposed, but invoker reads are stricter: the `offers` read policy
+-- also requires quantity > 0, so zero-quantity offers the definer returned drop
+-- out until 20260805191129 aligns that policy with offer_is_listable().
 --
 -- `alter view … set` rewrites only the reloption, leaving the definition alone.
 

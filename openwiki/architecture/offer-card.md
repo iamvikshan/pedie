@@ -245,17 +245,17 @@ contract:
 | `offers`    | the joined offer cards       |                                                       |
 | counter     | `shown_count`, `total_count` | **numbers, not a sentence** — grammar is the client's |
 | `endsAt`    | `ends_at` (absolute)         | see the countdown note below                          |
-| `withPromo` | `show_promo`                 |                                                       |
+| `withPromo` | `promo`, `promo_kind`        | derived from paired promo payload & kind              |
 | `tone`      | `badge_kind`                 | shared with the card badge                            |
 
 ### Schema changes this implies
 
 **Drop `auto_rules`.** A jsonb rules column is what produced the short-circuit
 bug, and it cannot express either rule actually wanted. Replace it with the
-`type` enum carrying one view branch each: `manual | newest | most_wishlisted`.
-A new **collection** is then a row; a new **rule** is a migration — which is
-correct, because a new rule is new logic, and pretending otherwise is exactly
-the mistake `auto_rules` made.
+`type` enum carrying one view branch each:
+`manual | newest | most_wishlisted | market_savings`. A new **collection** is
+then a row; a new **rule** is a migration — which is correct, because a new rule
+is new logic, and pretending otherwise is exactly the mistake `auto_rules` made.
 
 **Drop `show_timer`.** A stored boolean that can disagree with `ends_at` is the
 same defect as `in_stock` being unconditionally true. The timer shows iff
@@ -279,11 +279,9 @@ real behaviour to accept, not an oversight.
 - **Hot Deals** — `manual`, seeded, with a real `ends_at`. The countdown
   collection. Curated beats generated here: a flash sale is a decision, and
   `has_discount: true` was a rule standing in for one.
-- **New Arrivals** — `newest`, ordered by **offer** `created_at desc`. For a
-  reseller a fresh offer on an old product genuinely IS new inventory arriving,
-  so no dedup and no product-level detour. The alternative — product recency —
-  reads better as a claim but forces "which offer represents it", which is the
-  product-level thinking the card exists to remove.
+- **New Arrivals** — `newest`, ordered by **offer** `created_at desc` with one
+  representative offer per product in `vw_collection_members` (so a product with
+  multiple new variants does not crowd the rail).
 - **Customer Favorites** — `most_wishlisted`, and therefore **not shipped until
   wishlists are.** It has no data source today. A rail that silently means "the
   cheapest five" is worse than an absent rail, so it stays `is_active = false`
@@ -371,8 +369,11 @@ before the rails ship, even if the page behind it is still the current PoC.
 
 ## What shipped in the database
 
-Applied to eph 2026-08-05 as three migrations. `vw_storefront_plp` could back
-none of the above, and fixing it needed a layer that did not exist.
+Applied to eph across the #168 migration chain (`20260805124452` through
+`20260806034044`, plus hardening fixes; intermediate PLP rebuilds are scheduled
+for a pre-release squash in `.gossip/POST_STACK_HARDENING_BLUEPRINT.md`).
+`vw_storefront_plp` could back none of the above, and fixing it needed a layer
+that did not exist.
 
 ### Four views, because two surfaces need different rows
 
@@ -400,16 +401,17 @@ a flash sale should put _that_ offer in the rail.
 
 ### Pricing semantics, established by measurement not assumption
 
-| Column       | Meaning                | Evidence                                      |
-| ------------ | ---------------------- | --------------------------------------------- |
-| `price`      | what the shopper pays  | `SET unit_price = off.price` on order build   |
-| `list_price` | the former Pedie price | `price > list_price` on **zero** of 88 offers |
-| `msrp`       | market price           | `get_pdp_data` already saves against `price`  |
+| Column       | Meaning                | Evidence                                           |
+| ------------ | ---------------------- | -------------------------------------------------- |
+| `sale_price` | what the shopper pays  | `SET unit_price = off.sale_price` on order build   |
+| `list_price` | the former Pedie price | `sale_price > list_price` on **zero** of 88 offers |
+| `msrp`       | market price           | `get_pdp_data` already saves against `sale_price`  |
 
-So **discount = `list_price - price`** and **market saving = `msrp - price`**,
-each shown only when the reference exceeds what is charged. Getting the operands
-the other way round would render an inverted strike-through, which is a pricing
-misstatement rather than a cosmetic bug — hence the evidence column.
+So **discount = `list_price - sale_price`** and **market saving =
+`msrp - sale_price`**, each shown only when the reference exceeds what is
+charged. Getting the operands the other way round would render an inverted
+strike-through, which is a pricing misstatement rather than a cosmetic bug —
+hence the evidence column.
 
 `msrp` is deliberately **never** the struck compare-at: it exceeds price on 49
 of 88 offers, so striking it would invent a discount on more than half the

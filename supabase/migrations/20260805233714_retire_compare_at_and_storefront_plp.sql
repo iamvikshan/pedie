@@ -99,7 +99,7 @@ from public.products p
   left join public.categories c   on c.id = pc.category_id
 where p.is_active
   and pv.is_active
-  and (b.id is null or b.is_active)
+  and (p.brand_id is null or (b.id is not null and b.is_active))
   and public.offer_is_listable(o.status, o.quantity, o.offer_type);
 
 comment on view public.vw_plp_base is
