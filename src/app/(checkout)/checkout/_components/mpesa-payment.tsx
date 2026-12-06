@@ -130,7 +130,7 @@ export function MpesaPayment({
 
   useEffect(() => {
     return () => {
-      if (pollRef.current) clearInterval(pollRef.current)
+      stopMpesaPolling(pollRef)
     }
   }, [])
 

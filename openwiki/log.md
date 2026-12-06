@@ -11,16 +11,10 @@ tags: [log, audit, ingestion, maintenance]
 to the bottom. Post-task validation output (test counts, gate runs) belongs in
 `.gossip/*_REPORT.md`, not here. This log records decisions and edits.
 
-<!-- coderabbit-ai-generated:v1 -->
-
-<!-- coderabbit-ai-generated-section:v1:548aaae4d0dc1845106b76fdfe63f351693bd2ae84453d83ea7a5859a8a90d6f -->
-
 ## [2026-12-06] fix | offer card review follow-up
 
 Corrected the type boundary description of public column access to
 `offers.landed_cost` against the grants and public read policy.
-
-<!-- /coderabbit-ai-generated:v1 -->
 
 ## [2026-12-04] ingest | feat/payment-hardening blueprint & roadmap alignment
 

@@ -103,18 +103,12 @@ Both make an RPC return typed, and views win on every axis that matters:
 | RLS             | `security_invoker = true` | none                                           |
 | Column exposure | enumerated explicitly     | a rowtype is a wildcard                        |
 
-<!-- coderabbit-ai-generated:v1 -->
-
-<!-- coderabbit-ai-generated-section:v1:943581ec798f4402219298ebdc20ff5563c3a86ddfe0cbbd7e287c23f2a3be91 -->
-
 A composite embedding `public.offers[]` includes every column of the table,
 including `landed_cost`. Public readers can already select `landed_cost`
 directly from `public.offers` on rows allowed by the public read policy.
 Row-level security filters rows, while column access is governed by grants. A
 view with an explicit column list avoids adding new table columns to its own
 output automatically.
-
-<!-- /coderabbit-ai-generated:v1 -->
 
 ### The exceptions, and why they are real
 

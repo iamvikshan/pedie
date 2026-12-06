@@ -12,7 +12,7 @@ import {
   IconRefresh,
   IconX,
 } from "@tabler/icons-react"
-import { MpesaPayment } from "./mpesa-payment"
+import { MpesaPayment, type MpesaPaymentProps } from "./mpesa-payment"
 import { PaypalPayment } from "./paypal-payment"
 
 type PaymentRecoveryProps = {
@@ -22,6 +22,7 @@ type PaymentRecoveryProps = {
   amountDueNow: number
   paymentMethod: string | null
   contactPhone: string | null
+  MpesaComponent?: React.ComponentType<MpesaPaymentProps>
 }
 
 function PaymentRetryForm({
@@ -32,6 +33,7 @@ function PaymentRetryForm({
   onMpesaSuccess,
   onTerminal,
   onError,
+  MpesaComponent = MpesaPayment,
 }: {
   orderId: string
   amountDueNow: number
@@ -40,10 +42,11 @@ function PaymentRetryForm({
   onMpesaSuccess: (receiptNumber: string) => void
   onTerminal: (message: string) => void
   onError: (err: string) => void
+  MpesaComponent?: React.ComponentType<MpesaPaymentProps>
 }) {
   if (paymentMethod === "mpesa" && MPESA_ENABLED) {
     return (
-      <MpesaPayment
+      <MpesaComponent
         amount={amountDueNow}
         order_id={orderId}
         phone={contactPhone}
@@ -73,6 +76,7 @@ export function PaymentRecovery({
   amountDueNow,
   paymentMethod,
   contactPhone,
+  MpesaComponent = MpesaPayment,
 }: PaymentRecoveryProps) {
   const order = {
     id: orderId,
@@ -87,6 +91,7 @@ export function PaymentRecovery({
   const [isCancelling, setIsCancelling] = useState(false)
   const [terminalMessage, setTerminalMessage] = useState("")
   const [showRetry, setShowRetry] = useState(false)
+  const [selectedMethod, setSelectedMethod] = useState(paymentMethod)
   const [error, setError] = useState<string | null>(null)
 
   const handleCancel = useCallback(async () => {
@@ -129,6 +134,16 @@ export function PaymentRecovery({
     setShowRetry(false)
   }, [])
 
+  const handleSwitchToMpesa = useCallback(() => {
+    setSelectedMethod("mpesa")
+    setError(null)
+  }, [])
+
+  const handleSwitchToPaypal = useCallback(() => {
+    setSelectedMethod("paypal")
+    setError(null)
+  }, [])
+
   const handleCancelClick = useCallback(() => {
     void handleCancel()
   }, [handleCancel])
@@ -139,9 +154,9 @@ export function PaymentRecovery({
   const formattedDeposit = formatPrice(order.amount_due_now)
 
   const paymentMethodLabel =
-    order.payment_method === "mpesa"
+    selectedMethod === "mpesa"
       ? "M-Pesa"
-      : order.payment_method === "paypal"
+      : selectedMethod === "paypal"
         ? "PayPal"
         : "Unknown"
 
@@ -225,12 +240,38 @@ export function PaymentRecovery({
           <PaymentRetryForm
             orderId={orderId}
             amountDueNow={amountDueNow}
-            paymentMethod={paymentMethod}
+            paymentMethod={selectedMethod}
             contactPhone={contactPhone}
             onMpesaSuccess={handleMpesaSuccess}
             onTerminal={setTerminalMessage}
             onError={handlePaymentError}
+            MpesaComponent={MpesaComponent}
           />
+
+          {(MPESA_ENABLED || PAYPAL_ENABLED) && (
+            <div className='flex flex-wrap gap-2'>
+              {MPESA_ENABLED && selectedMethod !== "mpesa" && (
+                <Button
+                  type='button'
+                  variant='outline'
+                  size='sm'
+                  onClick={handleSwitchToMpesa}
+                >
+                  Pay with M-Pesa instead
+                </Button>
+              )}
+              {PAYPAL_ENABLED && selectedMethod !== "paypal" && (
+                <Button
+                  type='button'
+                  variant='outline'
+                  size='sm'
+                  onClick={handleSwitchToPaypal}
+                >
+                  Pay with PayPal instead
+                </Button>
+              )}
+            </div>
+          )}
         </div>
       ) : (
         <div className='flex flex-wrap gap-3 pt-2 border-t border-border/10'>

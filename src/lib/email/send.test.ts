@@ -106,6 +106,9 @@ describe("send.ts resendReserved handling", () => {
 
     expect(upserts).toHaveLength(1)
     expect(upserts[0]).toHaveProperty("last_attempt_at")
+    expect(upserts[0]).not.toMatchObject({
+      last_attempt_at: "2026-12-05T11:59:00.000Z",
+    })
   })
 
   test("recordOutcome skips resend_count increment when resendReserved is true", async () => {

@@ -21,10 +21,11 @@ BEGIN
     EXCEPTION WHEN no_data_found THEN NULL;
     END;
 
+    first_attempt := public.init_payment_attempt(o, 'paypal', 1, 'USD');
     SELECT * INTO result FROM public.settle_payment_attempt('PP-OTHER','paypal','CAP-1',
-        jsonb_build_object('id','PP-OTHER','status','COMPLETED','purchase_units',jsonb_build_array(jsonb_build_object('reference_id',o))),o);
+        jsonb_build_object('id','PP-OTHER','status','COMPLETED','purchase_units',jsonb_build_array(jsonb_build_object('reference_id',o,'invoice_id',first_attempt))),o);
     ASSERT result.outcome = 'settled';
-    ASSERT result.settled_attempt_id <> active_attempt;
+    ASSERT result.settled_attempt_id = first_attempt;
     ASSERT (SELECT gateway_tx_id = 'PP-ACTIVE' FROM public.payment_attempts WHERE id = active_attempt);
     SELECT * INTO result FROM public.settle_payment_attempt('PP-OTHER','paypal');
     ASSERT result.outcome = 'already_settled';
@@ -42,12 +43,13 @@ BEGIN
     UPDATE public.payment_outbox SET next_attempt_at = now() WHERE id = claim.id;
     ASSERT EXISTS (SELECT FROM public.claim_payment_outbox(100) WHERE id = claim.id AND attempts = 2);
     INSERT INTO public.orders (sid, status) VALUES ('payment-other-method', 'payment_due') RETURNING id INTO o;
-    active_attempt := public.init_payment_attempt(o, 'mpesa', 100, 'KES');
+    first_attempt := public.init_payment_attempt(o, 'mpesa', 100, 'KES');
+    active_attempt := public.init_payment_attempt(o, 'paypal', 1, 'USD');
     SELECT * INTO result FROM public.settle_payment_attempt('PP-COMPLETED','paypal','CAP-2',
         jsonb_build_object('event_type','PAYMENT.CAPTURE.COMPLETED','resource',jsonb_build_object(
-            'id','CAP-2','custom_id',o,'supplementary_data',jsonb_build_object('related_ids',jsonb_build_object('order_id','PP-COMPLETED')))),o);
-    ASSERT result.outcome = 'settled' AND result.settled_attempt_id <> active_attempt;
-    ASSERT (SELECT method = 'mpesa' AND gateway_tx_id IS NULL FROM public.payment_attempts WHERE id = active_attempt);
+            'id','CAP-2','custom_id',o,'invoice_id',active_attempt,'supplementary_data',jsonb_build_object('related_ids',jsonb_build_object('order_id','PP-COMPLETED')))),o);
+    ASSERT result.outcome = 'settled' AND result.settled_attempt_id = active_attempt;
+    ASSERT (SELECT method = 'mpesa' AND gateway_tx_id IS NULL FROM public.payment_attempts WHERE id = first_attempt);
 END;
 $$;
 ROLLBACK;

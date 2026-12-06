@@ -33,6 +33,7 @@ type OrderWithPaymentSummary = PublicOrdersRow & {
   items: []
   payment_method: PublicPaymentAttemptsRow["method"] | null
   settled_gateway_tx_id: string | null
+  settled_receipt_number?: string | null
   gateway_transaction_id: string | null
 }
 
@@ -380,7 +381,7 @@ describe("createPayPalCheckoutEffect ownership", () => {
 describe("getMpesaStatusEffect ownership", () => {
   test.each([
     ["other-attempt", null],
-    ["ws_CO_123", "ws_CO_123"],
+    ["ws_CO_123", "MPESA-RCPT-1"],
   ])(
     "returns only the matching receipt for a sid-owned order (settled %s)",
     async (settledId, expected) => {
@@ -395,6 +396,7 @@ describe("getMpesaStatusEffect ownership", () => {
                 sid: SID,
                 gateway_transaction_id: "other-attempt",
                 settled_gateway_tx_id: settledId,
+                settled_receipt_number: "MPESA-RCPT-1",
                 status: "processing",
               }),
             ),

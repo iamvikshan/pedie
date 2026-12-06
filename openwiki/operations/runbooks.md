@@ -93,10 +93,6 @@ The simulation will:
 
 ---
 
-<!-- coderabbit-ai-generated:v1 -->
-
-<!-- coderabbit-ai-generated-section:v1:d73a5c419751d6bfdd2c393eba53c5ae01d53a559b919c6cd76ce6fe2080ad80 -->
-
 ### Finding charges that require a refund
 
 Staff with order read access can find each quarantined charge in the payment
@@ -115,8 +111,6 @@ ORDER BY refund_required_at;
 collected amount was recorded.
 
 ### PayPal Payment Validation & Mismatches
-
-<!-- /coderabbit-ai-generated:v1 -->
 
 PayPal requires capturing payments on the server to prevent front-end tampering.
 

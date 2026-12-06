@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test"
 import {
+  createPayPalOrder,
   getApprovalUrl,
   verifyPayPalWebhookSignature,
   type PayPalOrder,
@@ -188,5 +189,49 @@ describe("verifyPayPalWebhookSignature", () => {
       id: "WH-1",
     })
     expect(result).toBe(false)
+  })
+})
+
+describe("createPayPalOrder", () => {
+  test("sends reference_id, custom_id, and invoice_id on purchase_units[0]", async () => {
+    process.env.PAYPAL_CLIENT_SECRET = "secret-123"
+    const calls: { url: string; body: string | undefined }[] = []
+
+    globalThis.fetch = mockFetch((input, init) => {
+      const url = getRequestUrl(input)
+      const body = typeof init?.body === "string" ? init.body : undefined
+      calls.push({ url, body })
+      if (url.endsWith("/v1/oauth2/token")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ access_token: "tok-abc" }), {
+            status: 200,
+          }),
+        )
+      }
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({ id: "PP-ORDER-1", status: "CREATED", links: [] }),
+          { status: 200 },
+        ),
+      )
+    })
+
+    await createPayPalOrder({
+      orderId: "ord-123",
+      attemptId: "att-456",
+      gatewayAmount: 35,
+    })
+
+    expect(calls).toHaveLength(2)
+    const body = JSON.parse(calls[1]?.body ?? "{}") as {
+      purchase_units?: Array<{
+        reference_id?: string
+        custom_id?: string
+        invoice_id?: string
+      }>
+    }
+    expect(body.purchase_units?.[0]?.reference_id).toBe("ord-123")
+    expect(body.purchase_units?.[0]?.custom_id).toBe("ord-123")
+    expect(body.purchase_units?.[0]?.invoice_id).toBe("att-456")
   })
 })

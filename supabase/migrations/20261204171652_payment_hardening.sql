@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS "public"."payment_attempts" (
     "status" "public"."payment_attempt_status" DEFAULT 'initiated'::"public"."payment_attempt_status" NOT NULL,
     "gateway_tx_id" "text" UNIQUE,
     "receipt_number" "text",
-    "collected_amount" numeric,
+    "collected_amount" numeric CHECK ("collected_amount" IS NULL OR "collected_amount" >= 0),
     "refund_required_at" timestamptz,
     "amount" numeric(12,2) NOT NULL CHECK ("amount" >= 0),
     "currency" "text" NOT NULL,
@@ -635,6 +635,11 @@ BEGIN
     IF p_gateway_tx_id IS NULL OR trim(p_gateway_tx_id) = '' THEN
         RAISE LOG 'settle_payment_attempt failed: order=%, reason=empty_gateway_tx_id', p_order_id;
         RAISE EXCEPTION 'Gateway transaction ID is required' USING ERRCODE = '22023';
+    END IF;
+
+    IF p_collected_amount IS NOT NULL AND p_collected_amount < 0 THEN
+        RAISE LOG 'settle_payment_attempt failed: order=%, reason=negative_collected_amount', p_order_id;
+        RAISE EXCEPTION 'Collected amount cannot be negative' USING ERRCODE = '22023';
     END IF;
 
     SELECT pa.order_id INTO v_order.id FROM public.payment_attempts pa

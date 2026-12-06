@@ -1,7 +1,8 @@
 import { describe, expect, test, mock, beforeEach } from "bun:test"
-import React from "react"
+import React, { useEffect } from "react"
 import { mockNextImage, render, screen, fireEvent, waitFor } from "@tests/utils"
 import { PaymentRecovery } from "./payment-recovery"
+import type { MpesaPaymentProps } from "./mpesa-payment"
 
 // The M-Pesa retry button renders the Lipa na M-Pesa mark (next/image).
 mockNextImage()
@@ -48,7 +49,10 @@ describe("PaymentRecovery Component", () => {
     contact_phone: "0712345678",
   }
 
-  const renderPaymentRecovery = (order: typeof dummyOrder) => {
+  const renderPaymentRecovery = (
+    order: typeof dummyOrder,
+    MpesaComponent?: React.ComponentType<MpesaPaymentProps>,
+  ) => {
     return render(
       <PaymentRecovery
         orderId={order.id}
@@ -57,6 +61,7 @@ describe("PaymentRecovery Component", () => {
         amountDueNow={order.deposit_amount}
         paymentMethod={order.payment_method}
         contactPhone={order.contact_phone}
+        {...(MpesaComponent ? { MpesaComponent } : {})}
       />,
     )
   }
@@ -121,18 +126,45 @@ describe("PaymentRecovery Component", () => {
     expect(screen.getByPlaceholderText(/\+254 7XX/i)).toBeInTheDocument()
   })
 
-  test("displays disabled provider message when retry is attempted on disabled gateway", () => {
+  test("allows switching to another enabled payment method inside recovery", () => {
     const disabledOrder = {
       ...dummyOrder,
       payment_method: "unknown_provider",
     }
     renderPaymentRecovery(disabledOrder)
 
-    const retryBtn = screen.getByRole("button", { name: /retry payment/i })
-    fireEvent.click(retryBtn)
-
+    fireEvent.click(screen.getByRole("button", { name: /retry payment/i }))
     expect(
       screen.getByText(/payment method is currently unavailable/i),
     ).toBeInTheDocument()
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /pay with m-pesa instead/i }),
+    )
+    expect(screen.getByText("Complete Payment via M-Pesa")).toBeInTheDocument()
+    expect(screen.getByPlaceholderText(/\+254 7XX/i)).toBeInTheDocument()
+  })
+
+  test("replaces retry and cancel controls with terminal alert when onTerminal fires", async () => {
+    function TerminalStub({ onTerminal }: MpesaPaymentProps) {
+      useEffect(() => {
+        onTerminal?.("This order is no longer payable.")
+      }, [onTerminal])
+      return null
+    }
+
+    renderPaymentRecovery(dummyOrder, TerminalStub)
+    fireEvent.click(screen.getByRole("button", { name: /retry payment/i }))
+
+    await waitFor(() => {
+      const alert = screen.getByRole("alert")
+      expect(alert).toHaveTextContent("This order is no longer payable.")
+    })
+    expect(
+      screen.queryByRole("button", { name: /retry payment/i }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: /cancel order/i }),
+    ).not.toBeInTheDocument()
   })
 })
