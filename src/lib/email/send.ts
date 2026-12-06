@@ -24,6 +24,9 @@ type NotificationLogUpdate = PromiseLike<{ error: unknown }> & {
     column: "dedupe_key" | "resend_reserved_at",
     value: string,
   ): NotificationLogUpdate
+  select(
+    columns: "id",
+  ): PromiseLike<{ data: { id: string }[] | null; error: unknown }>
 }
 
 export type NotificationLogAdminClient = {
@@ -179,7 +182,7 @@ async function sendProjectEmail({
 
   const admin = createAdminClient()
   const logAdmin = toNotificationLogAdminClient(admin)
-  const existing = await claimPendingSlot(logAdmin, {
+  const { existing, claimed } = await claimPendingSlot(logAdmin, {
     dedupeKey,
     kind,
     orderId,
@@ -189,8 +192,8 @@ async function sendProjectEmail({
     reservationToken,
   })
 
-  // Idempotency: an already-sent notification is never auto-sent again.
-  if (existing?.status === "sent" && !force) return
+  // Idempotency / stale reservation: abort before sending.
+  if (!claimed || (existing?.status === "sent" && !force)) return
 
   const idempotencyKey = force ? `${dedupeKey}:${Date.now()}` : dedupeKey
   const { messageId, lastError, attemptsUsed } = await retrySend(
@@ -249,7 +252,7 @@ export async function claimPendingSlot(
     resendReserved: boolean
     reservationToken?: string | null
   },
-): Promise<NotificationLogRow> {
+): Promise<{ existing: NotificationLogRow; claimed: boolean }> {
   const { data } = await admin
     .from("notification_log")
     .select("id, status, resend_count, last_attempt_at")
@@ -257,12 +260,12 @@ export async function claimPendingSlot(
     .maybeSingle()
 
   if (data?.status === "sent" && !args.force) {
-    return data
+    return { existing: data, claimed: false }
   }
 
   const claimedAt = new Date().toISOString()
   if (args.reservationToken) {
-    await admin
+    const { data: claimedRows, error } = await admin
       .from("notification_log")
       .update({
         status: "pending",
@@ -270,7 +273,11 @@ export async function claimPendingSlot(
       })
       .eq("dedupe_key", args.dedupeKey)
       .eq("resend_reserved_at", args.reservationToken)
-    return data
+      .select("id")
+    if (error || !claimedRows || claimedRows.length === 0) {
+      return { existing: data, claimed: false }
+    }
+    return { existing: data, claimed: true }
   }
   await admin.from("notification_log").upsert(
     {
@@ -285,7 +292,7 @@ export async function claimPendingSlot(
     { onConflict: "dedupe_key" },
   )
 
-  return data
+  return { existing: data, claimed: true }
 }
 
 export async function recordOutcome(

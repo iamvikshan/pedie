@@ -12,6 +12,7 @@ function makeFakeAdmin(
     resend_count: number
     last_attempt_at: string | null
   } | null,
+  claimedRows: { id: string }[] = [{ id: "log-1" }],
 ) {
   const upserts: unknown[] = []
   const updates: unknown[] = []
@@ -20,6 +21,9 @@ function makeFakeAdmin(
     eq(column: string, value: string) {
       filters.push([column, value])
       return update
+    },
+    select() {
+      return Promise.resolve({ data: claimedRows, error: null })
     },
   })
 
@@ -214,5 +218,30 @@ describe("send.ts resendReserved handling", () => {
       ["dedupe_key", "payment_confirmation:ord-1"],
       ["resend_reserved_at", token],
     ])
+  })
+
+  test("claimPendingSlot returns claimed=false when token-scoped update matches no row", async () => {
+    const { admin } = makeFakeAdmin(
+      {
+        id: "log-1",
+        status: "sent",
+        resend_count: 2,
+        last_attempt_at: "2026-12-05T11:59:00.000Z",
+      },
+      [],
+    )
+    const token = "2026-12-05T11:59:00.123456+00:00"
+
+    const res = await claimPendingSlot(admin, {
+      dedupeKey: "payment_confirmation:ord-1",
+      kind: "payment_confirmation",
+      orderId: "ord-1",
+      to: "buyer@example.com",
+      force: true,
+      resendReserved: true,
+      reservationToken: token,
+    })
+
+    expect(res.claimed).toBe(false)
   })
 })
