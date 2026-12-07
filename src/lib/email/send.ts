@@ -274,7 +274,22 @@ export async function claimPendingSlot(
       .eq("dedupe_key", args.dedupeKey)
       .eq("resend_reserved_at", args.reservationToken)
       .select("id")
-    if (error || !claimedRows || claimedRows.length === 0) {
+    if (error) {
+      console.error("Failed to claim email slot", {
+        error,
+        context: { dedupeKey: args.dedupeKey, kind: args.kind },
+      })
+      const message =
+        error instanceof Error
+          ? error.message
+          : typeof error === "object" &&
+              "message" in error &&
+              typeof error.message === "string"
+            ? error.message
+            : "Unknown database error"
+      throw new Error(`Failed to claim email slot: ${message}`)
+    }
+    if (!claimedRows || claimedRows.length === 0) {
       return { existing: data, claimed: false }
     }
     return { existing: data, claimed: true }

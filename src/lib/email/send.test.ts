@@ -13,6 +13,7 @@ function makeFakeAdmin(
     last_attempt_at: string | null
   } | null,
   claimedRows: { id: string }[] = [{ id: "log-1" }],
+  claimError: unknown = null,
 ) {
   const upserts: unknown[] = []
   const updates: unknown[] = []
@@ -23,7 +24,7 @@ function makeFakeAdmin(
       return update
     },
     select() {
-      return Promise.resolve({ data: claimedRows, error: null })
+      return Promise.resolve({ data: claimedRows, error: claimError })
     },
   })
 
@@ -243,5 +244,32 @@ describe("send.ts resendReserved handling", () => {
     })
 
     expect(res.claimed).toBe(false)
+  })
+
+  test("claimPendingSlot throws when token-scoped update returns a database error", async () => {
+    const { admin } = makeFakeAdmin(
+      {
+        id: "log-1",
+        status: "pending",
+        resend_count: 1,
+        last_attempt_at: "2026-12-05T11:59:00.000Z",
+      },
+      [],
+      { message: "connection lost" },
+    )
+
+    const err = await claimPendingSlot(admin, {
+      dedupeKey: "payment_confirmation:ord-1",
+      kind: "payment_confirmation",
+      orderId: "ord-1",
+      to: "buyer@example.com",
+      force: true,
+      resendReserved: true,
+      reservationToken: "2026-12-05T11:59:00.123456+00:00",
+    }).catch((error: unknown) => error)
+
+    expect(err).toEqual(
+      new Error("Failed to claim email slot: connection lost"),
+    )
   })
 })
