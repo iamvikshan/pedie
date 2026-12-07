@@ -16,7 +16,9 @@ BEGIN
         RAISE EXCEPTION 'Live initiated M-Pesa attempt should block PayPal';
     EXCEPTION WHEN invalid_parameter_value THEN NULL;
     END;
+    ALTER TABLE public.payment_attempts DISABLE TRIGGER update_payment_attempts_updated_at;
     UPDATE public.payment_attempts SET updated_at = now() - interval '3 minutes' WHERE id = first_attempt;
+    ALTER TABLE public.payment_attempts ENABLE TRIGGER update_payment_attempts_updated_at;
     active_attempt := public.init_payment_attempt(o, 'paypal', 1, 'USD');
     PERFORM public.complete_payment_attempt(first_attempt, 'ws_CO_regression');
     ASSERT (SELECT status = 'superseded' FROM public.payment_attempts WHERE id = first_attempt);
@@ -51,7 +53,9 @@ BEGIN
     ASSERT EXISTS (SELECT FROM public.claim_payment_outbox(100) WHERE id = claim.id AND attempts = 2);
     INSERT INTO public.orders (sid, status) VALUES ('payment-other-method', 'payment_due') RETURNING id INTO o;
     first_attempt := public.init_payment_attempt(o, 'mpesa', 100, 'KES');
+    ALTER TABLE public.payment_attempts DISABLE TRIGGER update_payment_attempts_updated_at;
     UPDATE public.payment_attempts SET updated_at = now() - interval '3 minutes' WHERE id = first_attempt;
+    ALTER TABLE public.payment_attempts ENABLE TRIGGER update_payment_attempts_updated_at;
     active_attempt := public.init_payment_attempt(o, 'paypal', 1, 'USD');
     SELECT * INTO result FROM public.settle_payment_attempt('PP-COMPLETED','paypal','CAP-2',
         jsonb_build_object('event_type','PAYMENT.CAPTURE.COMPLETED','resource',jsonb_build_object(
