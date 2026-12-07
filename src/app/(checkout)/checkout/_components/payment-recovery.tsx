@@ -5,7 +5,7 @@ import { MPESA_ENABLED, PAYPAL_ENABLED } from "@/config"
 import { formatPrice } from "@/lib/format"
 import { cancelOrder } from "@lib/api/orders"
 import { useRouter } from "next/navigation"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import {
   IconAlertTriangle,
   IconCreditCard,
@@ -44,6 +44,7 @@ function PaymentRetryForm({
   onMpesaSuccess,
   onTerminal,
   onError,
+  onMpesaError,
   pendingMpesaGatewayTxId,
   onMpesaStatusChange,
   onPaypalStatusChange,
@@ -57,6 +58,7 @@ function PaymentRetryForm({
   onMpesaSuccess: (receiptNumber: string) => void
   onTerminal: (message: string) => void
   onError: (err: string) => void
+  onMpesaError: (err: string) => void
   pendingMpesaGatewayTxId?: string | null
   onMpesaStatusChange: (status: MpesaCheckoutPhase) => void
   onPaypalStatusChange: (status: PaypalCheckoutPhase) => void
@@ -72,7 +74,7 @@ function PaymentRetryForm({
         initialCheckoutRequestId={pendingMpesaGatewayTxId ?? null}
         onSuccess={onMpesaSuccess}
         onTerminal={onTerminal}
-        onError={onError}
+        onError={onMpesaError}
         onStatusChange={onMpesaStatusChange}
       />
     )
@@ -201,19 +203,27 @@ export function PaymentRecovery({
         : null,
   )
 
+  const showRetryRef = useRef(showRetry)
+  useEffect(() => {
+    showRetryRef.current = showRetry
+  }, [showRetry])
+
   useEffect(() => {
     if (!pendingMpesaExpiresAt) {
       setInitialAttemptActive(false)
+      setLatchedGatewayTxId(null)
       return
     }
     const remaining = pendingMpesaExpiresAt - Date.now()
     if (remaining <= 0) {
       setInitialAttemptActive(false)
+      if (!showRetryRef.current) setLatchedGatewayTxId(null)
       return
     }
     setInitialAttemptActive(true)
     const timer = setTimeout(() => {
       setInitialAttemptActive(false)
+      if (!showRetryRef.current) setLatchedGatewayTxId(null)
     }, remaining)
     return () => {
       clearTimeout(timer)
@@ -261,6 +271,16 @@ export function PaymentRecovery({
     setShowRetry(false)
   }, [])
 
+  const handleMpesaError = useCallback(
+    (err: string) => {
+      setInitialAttemptActive(false)
+      setLatchedGatewayTxId(null)
+      setMpesaStatus("failed")
+      handlePaymentError(err)
+    },
+    [handlePaymentError],
+  )
+
   const handleShowRetryTrue = useCallback(() => {
     setShowRetry(true)
   }, [])
@@ -269,6 +289,7 @@ export function PaymentRecovery({
     setSelectedMethod("mpesa")
     setMpesaStatus("idle")
     setPaypalStatus("idle")
+    setLatchedGatewayTxId(null)
     setError(null)
   }, [])
 
@@ -276,6 +297,7 @@ export function PaymentRecovery({
     setSelectedMethod("paypal")
     setMpesaStatus("idle")
     setPaypalStatus("idle")
+    setLatchedGatewayTxId(null)
     setError(null)
   }, [])
 
@@ -295,6 +317,7 @@ export function PaymentRecovery({
     setShowRetry(false)
     setMpesaStatus("idle")
     setPaypalStatus("idle")
+    setLatchedGatewayTxId(null)
   }, [isBusy])
 
   if (terminalMessage) return <p role='alert'>{terminalMessage}</p>
@@ -391,6 +414,7 @@ export function PaymentRecovery({
             onMpesaSuccess={handleMpesaSuccess}
             onTerminal={setTerminalMessage}
             onError={handlePaymentError}
+            onMpesaError={handleMpesaError}
             onMpesaStatusChange={handleMpesaStatusChange}
             onPaypalStatusChange={setPaypalStatus}
             MpesaComponent={MpesaComponent}

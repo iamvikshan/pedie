@@ -2,7 +2,11 @@ import { describe, expect, test, mock, beforeEach, spyOn } from "bun:test"
 import React, { useEffect } from "react"
 import { mockNextImage, render, screen, fireEvent, waitFor } from "@tests/utils"
 import { PaymentRecovery } from "./payment-recovery"
-import type { MpesaCheckoutPhase, MpesaPaymentProps } from "./mpesa-payment"
+import {
+  handleMpesaPollResult,
+  type MpesaCheckoutPhase,
+  type MpesaPaymentProps,
+} from "./mpesa-payment"
 import type { PaypalCheckoutPhase, PaypalPaymentProps } from "./paypal-payment"
 
 // The M-Pesa retry button renders the Lipa na M-Pesa mark (next/image).
@@ -371,5 +375,100 @@ describe("PaymentRecovery Component", () => {
       ).not.toBeDisabled()
       expect(screen.getByRole("button", { name: /^back$/i })).not.toBeDisabled()
     })
+  })
+
+  test("clears latchedGatewayTxId when failMpesaPolling triggers onError and unmounts MpesaPayment before status effect fires", async () => {
+    const seenIds: Array<string | null | undefined> = []
+    function FailOnMountStub({
+      initialCheckoutRequestId,
+      onSuccess,
+      onError,
+      onTerminal,
+    }: MpesaPaymentProps) {
+      seenIds.push(initialCheckoutRequestId)
+      const pollRef = React.useRef<ReturnType<typeof setInterval> | null>(null)
+      useEffect(() => {
+        if (!initialCheckoutRequestId) return
+        handleMpesaPollResult(
+          {
+            ResultCode: "1032",
+            ResultDesc: "Request cancelled by user",
+            MpesaReceiptNumber: null,
+            order_status: "payment_due",
+          },
+          initialCheckoutRequestId,
+          pollRef,
+          {
+            setStatus: () => undefined,
+            setMessage: () => undefined,
+            onSuccess,
+            onError,
+            onTerminal,
+          },
+        )
+      }, [initialCheckoutRequestId, onSuccess, onError, onTerminal])
+      return (
+        <span data-testid='latched-id'>
+          {initialCheckoutRequestId ?? "none"}
+        </span>
+      )
+    }
+
+    render(
+      <PaymentRecovery
+        orderId={dummyOrder.id}
+        orderNumber={dummyOrder.order_number}
+        totalAmount={dummyOrder.total_amount}
+        amountDueNow={dummyOrder.deposit_amount}
+        paymentMethod='mpesa'
+        contactPhone={dummyOrder.contact_phone}
+        pendingMpesaExpiresAt={Date.now() + 60_000}
+        pendingMpesaGatewayTxId='ws_CO_FAIL_1'
+        MpesaComponent={FailOnMountStub}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: /retry payment/i }))
+
+    await waitFor(() => {
+      expect(screen.getByText("Request cancelled by user")).toBeInTheDocument()
+    })
+
+    fireEvent.click(screen.getByRole("button", { name: /retry payment/i }))
+    expect(screen.getByTestId("latched-id")).toHaveTextContent("none")
+    expect(seenIds).toEqual(["ws_CO_FAIL_1", null])
+    expect(
+      screen.getByRole("button", { name: /pay with paypal instead/i }),
+    ).not.toBeDisabled()
+    expect(screen.getByRole("button", { name: /^back$/i })).not.toBeDisabled()
+  })
+
+  test("clears latchedGatewayTxId when pendingMpesaExpiresAt elapses while retry view is closed", async () => {
+    function CaptureIdStub({ initialCheckoutRequestId }: MpesaPaymentProps) {
+      return (
+        <span data-testid='expired-id'>
+          {initialCheckoutRequestId ?? "none"}
+        </span>
+      )
+    }
+
+    render(
+      <PaymentRecovery
+        orderId={dummyOrder.id}
+        orderNumber={dummyOrder.order_number}
+        totalAmount={dummyOrder.total_amount}
+        amountDueNow={dummyOrder.deposit_amount}
+        paymentMethod='mpesa'
+        contactPhone={dummyOrder.contact_phone}
+        pendingMpesaExpiresAt={Date.now() + 40}
+        pendingMpesaGatewayTxId='ws_CO_EXPIRED_1'
+        MpesaComponent={CaptureIdStub}
+      />,
+    )
+
+    await new Promise(resolve => setTimeout(resolve, 80))
+
+    fireEvent.click(screen.getByRole("button", { name: /retry payment/i }))
+    expect(screen.getByTestId("expired-id")).toHaveTextContent("none")
   })
 })
