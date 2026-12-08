@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test"
+import { readdirSync, readFileSync } from "node:fs"
+import { join } from "node:path"
 import {
   composeBaseline,
   composePreamble,
@@ -332,5 +334,55 @@ describe("carryFromMigrations", () => {
     ])
     expect(out.count).toBe(0)
     expect(out.block).toContain("No top-level DML")
+  })
+
+  test("excludes baseline files, carried tables, and retired object references", () => {
+    const out = carryFromMigrations([
+      {
+        name: "20260805055626_baseline_schema.sql",
+        sql: "insert into public.role_permissions values ('ops', 'legacy.perm');",
+      },
+      {
+        name: "20260805100000_rbac.sql",
+        sql: "insert into public.role_permissions values ('ops', 'old.perm');",
+      },
+      {
+        name: "20260805110000_old_col.sql",
+        sql: "insert into public.collection_items select * from offers;",
+      },
+      {
+        name: "20260805120000_old_price.sql",
+        sql: "update public.offers o set list_price = o.price;",
+      },
+    ])
+    expect(out.count).toBe(0)
+  })
+
+  test("classifies every table in the actual baseline schema and skips retired refs in real migrations", () => {
+    const migrationsDir = join(
+      import.meta.dir,
+      "..",
+      "..",
+      "supabase",
+      "migrations",
+    )
+    const baseline = readFileSync(
+      join(migrationsDir, "20260805055626_baseline_schema.sql"),
+      "utf8",
+    )
+    expect(unclassifiedTables(tablesFromDdl(baseline))).toEqual([])
+    expect(unclassifiedTables(["collection_items"])).toEqual([])
+
+    const files = readdirSync(migrationsDir)
+      .filter(f => f.endsWith(".sql"))
+      .sort()
+      .map(name => ({
+        name,
+        sql: readFileSync(join(migrationsDir, name), "utf8"),
+      }))
+    const carried = carryFromMigrations(files)
+    expect(carried.block).not.toContain("collection_items")
+    expect(carried.block).not.toContain("role_permissions")
+    expect(carried.block).not.toMatch(/\b(?:o|off|c|plp|base|g)\.price\b/)
   })
 })

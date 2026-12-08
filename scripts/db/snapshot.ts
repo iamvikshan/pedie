@@ -31,7 +31,13 @@ const MIGRATIONS_DIR = "supabase/migrations"
  * meaningful in every environment and referencing nothing environment-specific.
  * The RBAC matrix qualifies; a catalogue does not.
  */
-const CARRIED_TABLES = ["role_permissions", "role_landing"] as const
+// store_config holds key-value storefront configuration (e.g. kes_usd_rate)
+// with no foreign keys to transient tables, so it is carried across resets.
+const CARRIED_TABLES = [
+  "role_permissions",
+  "role_landing",
+  "store_config",
+] as const
 
 /**
  * Tables whose data must NOT reach a baseline: records belonging to an
@@ -39,18 +45,12 @@ const CARRIED_TABLES = ["role_permissions", "role_landing"] as const
  * a decision on the record rather than an oversight.
  */
 const TRANSIENT_TABLES = [
-  // collection_offers WAS briefly added to CARRIED_TABLES, and that was wrong.
-  // It holds curated membership, so carrying it looked right — but its rows are
-  // foreign keys into `collections` and `offers`, both transient. A baseline
-  // carrying membership into an empty catalogue fails on apply with an FK
-  // violation, so the "fix" would have broken every fresh fork outright rather
-  // than merely leaving Hot Deals empty.
-  //
-  // Membership survives a squash a different way: the DERIVATION that computes
-  // it is a top-level INSERT in the migration, and carry.ts collects those. The
-  // rule is carried, not the rows, so a fresh database recomputes membership
-  // from its own catalogue instead of importing somebody else's.
+  // collection_offers (and legacy collection_items) hold curated membership
+  // with foreign keys into transient `collections` and `offers`. Membership is
+  // re-derived on fresh databases from top-level migration DML rather than
+  // imported from another environment.
   "collection_offers",
+  "collection_items",
   "orders",
   "order_items",
   "reviews",
@@ -69,6 +69,8 @@ const TRANSIENT_TABLES = [
   "attribute_options",
   "product_attribute_values",
   "color_dictionary",
+  "postal_addresses",
+  "staff_members",
 ] as const
 
 /**
@@ -116,12 +118,31 @@ export function tablesFromDdl(ddl: string): string[] {
  * anybody's catalogue: the DERIVATION is a top-level INSERT, so it is re-emitted
  * and a fresh database recomputes membership from its own offers.
  */
+const RETIRED_SQL_REFS =
+  /\b(?:collection_items|compare_at)\b|\b(?:o|off|c|plp|base|g)\.price\b/i
+
+function targetsCarriedTable(stmt: string): boolean {
+  return CARRIED_TABLES.some(t =>
+    new RegExp(`\\b(?:into|from|update)\\s+(?:public\\.)?${t}\\b`, "i").test(
+      stmt,
+    ),
+  )
+}
+
 export function carryFromMigrations(
   files: ReadonlyArray<{ name: string; sql: string }>,
 ): { block: string; needsReview: string[]; count: number } {
   const statements: string[] = []
-  for (const f of files)
-    statements.push(...collectTopLevelDml(f.sql).statements)
+  for (const f of files) {
+    if (f.name.endsWith("_baseline_schema.sql")) continue
+    for (const stmt of collectTopLevelDml(f.sql).statements) {
+      // Live RBAC and store_config rows come from generateCarriedInserts, never
+      // historical migration DML (which would replay revoked grants).
+      if (targetsCarriedTable(stmt)) continue
+      if (RETIRED_SQL_REFS.test(stmt)) continue
+      statements.push(stmt)
+    }
+  }
   if (statements.length === 0) {
     return {
       block: "-- No top-level DML or DO blocks to carry.",
@@ -601,6 +622,8 @@ async function main() {
   } else {
     await Bun.write(filepath, baseline)
     console.log(`  Wrote ${baseline.length} bytes to ${filepath}`)
+    console.log("\n[3b/5] Verifying clean apply of generated baseline...")
+    await executeRepairCommand(["db", "reset"])
   }
 
   // 5. Delete old local migration files
