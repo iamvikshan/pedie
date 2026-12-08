@@ -175,37 +175,6 @@ filesystem/multi-file questions. It ratchets against
 `scripts/guards.baseline.json` — known violations pass, anything new fails. Pay
 debt down by deleting baseline entries, never by regenerating on a whim.
 
-### If and only if `bun lint` exits 134 (allocator preload)
-
-Cause, measured: the panic fires **only when `jsPlugins` is configured** (this
-repo configures them) because JS plugins use oxc's raw-transfer arena, which
-wants a **2 GiB block aligned to 4 GiB** (`BLOCK_SIZE=2147483632`,
-`BLOCK_ALIGN=4294967296`). Rust routes that alignment to glibc
-`aligned_alloc`/`posix_memalign`, which need **committed** memory and return
-`ENOMEM` on a small box; the same geometry via `mmap(..., MAP_NORESERVE)`
-succeeds. It is commit accounting, not a blocked syscall — so satisfy the
-allocation rather than hiding the crash:
-
-```bash
-sudo dnf install -y gcc   # or the local package manager
-gcc -shared -fPIC -O2 -o /tmp/shimalloc.so \
-  .agents/skills/pedie/shimalloc.c -ldl -lpthread
-LD_PRELOAD=/tmp/shimalloc.so bun lint
-```
-
-`shimalloc.c` sits next to this file. It interposes
-`aligned_alloc`/`memalign`/`posix_memalign`, routing alignment >= 2 GiB to
-`mmap(MAP_NORESERVE)`, and **tracks those pointers** so `free`/`realloc`
-`munmap` them — omit the tracking and glibc aborts with
-`double free or corruption`. Verify both directions: a known violation reports
-`file:line:col` and exits **1**; clean input exits **0**. Export `LD_PRELOAD`
-for the session so git hooks inherit it.
-
-Two traps: don't test the shim through Python `ctypes` (it binds libc directly
-and bypasses `LD_PRELOAD` interposition) — test the real `oxlint`. And when
-spawning oxlint from `bun test`, invoke **node** explicitly: under bun
-`process.execPath` is bun, which cannot host oxlint's native binding.
-
 ### Supabase (MCP) — prod is READ-ONLY, eph is the target
 
 Two accounts connected. **Never write prod** (`ufrjlhenaolisyyyiuwa`; produce a
@@ -359,12 +328,6 @@ publishable key.
 Word boundary is `\m` / `\M` / `\y`, **not `\b`** (which is backspace, and
 matches nothing — producing a query that reports "no problems found" and is
 simply vacuous). Bit me on a `reviews` dependency scan.
-
-### git commit needs the allocator preload too
-
-The pre-commit hook runs `oxlint`, which panics in `oxc_allocator` without it.
-Export `LD_PRELOAD=/tmp/shimalloc.so` before `git commit`, not just before
-`bun lint`. Never reach for `--no-verify`.
 
 ## Git / PR / release
 

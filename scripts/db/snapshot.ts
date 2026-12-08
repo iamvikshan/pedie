@@ -16,9 +16,6 @@
  * bottom runs when this file is executed directly.
  */
 
-import { cp, mkdir, mkdtemp, readdir, rm, unlink } from "node:fs/promises"
-import { tmpdir } from "node:os"
-import { join } from "node:path"
 import { collectTopLevelDml, renderCarry } from "./carry"
 
 // ── Constants ────────────────────────────────────────────────────────────────
@@ -510,9 +507,12 @@ export function versionFromFilename(filename: string): string {
   return m[1] as string
 }
 
-async function listMigrationFiles(): Promise<string[]> {
-  const entries = await readdir(MIGRATIONS_DIR)
-  return entries.filter(f => f.endsWith(".sql")).sort()
+function listSqlFiles(dir: string = MIGRATIONS_DIR): string[] {
+  return [...new Bun.Glob("*.sql").scanSync({ cwd: dir })].sort()
+}
+
+function listMigrationFiles(): Promise<string[]> {
+  return Promise.resolve(listSqlFiles(MIGRATIONS_DIR))
 }
 
 export async function findBaselineVersion(): Promise<{
@@ -577,41 +577,105 @@ async function runRepairOnly(dryRun: boolean): Promise<void> {
   }
 }
 
+async function resolveLocalProjectId(configPath: string): Promise<string> {
+  const envProjectId = process.env.SUPABASE_PROJECT_ID?.trim()
+  if (envProjectId) return envProjectId
+  const configFile = Bun.file(configPath)
+  if (await configFile.exists()) {
+    const text = await configFile.text()
+    const match = /^\s*project_id\s*=\s*"([^"]+)"/m.exec(text)
+    if (match?.[1]) return match[1]
+  }
+  return "pedie"
+}
+
+async function defaultCheckLocalStack(projectId: string): Promise<void> {
+  const containerName = `supabase_db_${projectId}`
+  const proc = Bun.spawn(
+    [
+      "docker",
+      "ps",
+      "--filter",
+      `name=^${containerName}$`,
+      "--format",
+      "{{.Names}}",
+    ],
+    { stdout: "pipe", stderr: "pipe" },
+  )
+  const [stdout, stderr] = await Promise.all([
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+  ])
+  const exitCode = await proc.exited
+  if (exitCode !== 0) {
+    throw new Error(
+      `Cannot verify local Supabase stack status (docker ps exited ${exitCode}): ${stderr.trim()}. Local data was not touched.`,
+    )
+  }
+  if (stdout.split(/\r?\n/).some(line => line.trim() === containerName)) {
+    throw new Error(
+      `Local Supabase database (${containerName}) is running. Run \`supabase stop\` first so verification cannot wipe local data; no files or data were touched.`,
+    )
+  }
+}
+
 export async function stageAndVerifyBaseline(options: {
   filename: string
   baseline: string
+  sourceFiles: ReadonlyArray<{ name: string; sql: string }>
   migrationsDir?: string
   configPath?: string
-  runReset?: (workdir: string) => Promise<void>
+  checkLocalStack?: (projectId: string) => Promise<void>
+  runReset?: () => Promise<void>
 }): Promise<{ filepath: string; deletedCount: number }> {
   const migrationsDir = options.migrationsDir ?? MIGRATIONS_DIR
   const configPath = options.configPath ?? "supabase/config.toml"
+  const checkLocalStack = options.checkLocalStack ?? defaultCheckLocalStack
   const runReset =
-    options.runReset ??
-    (workdir => executeRepairCommand(["db", "reset", "--workdir", workdir]))
+    options.runReset ?? (() => executeRepairCommand(["db", "reset"]))
 
-  const tempWorkdir = await mkdtemp(join(tmpdir(), "pedie-snapshot-verify-"))
-  try {
-    const tempMigrationsDir = join(tempWorkdir, "supabase", "migrations")
-    await mkdir(tempMigrationsDir, { recursive: true })
-    if (await Bun.file(configPath).exists()) {
-      await cp(configPath, join(tempWorkdir, "supabase", "config.toml"))
-    }
-    await Bun.write(join(tempMigrationsDir, options.filename), options.baseline)
-    await runReset(tempWorkdir)
-  } finally {
-    await rm(tempWorkdir, { recursive: true, force: true })
+  const projectId = await resolveLocalProjectId(configPath)
+  await checkLocalStack(projectId)
+
+  const expectedHashes = new Map(
+    options.sourceFiles.map(f => [f.name, Bun.hash(f.sql)]),
+  )
+
+  await runReset()
+
+  const diskFiles = listSqlFiles(migrationsDir)
+  const addedFiles = diskFiles.filter(
+    f => f !== options.filename && !expectedHashes.has(f),
+  )
+  if (addedFiles.length > 0) {
+    throw new Error(
+      `New migration file(s) appeared during verification (${addedFiles.join(", ")}); aborting without publishing or deleting.`,
+    )
   }
 
-  const existingFiles = (await readdir(migrationsDir))
-    .filter(f => f.endsWith(".sql"))
-    .sort()
-  const filepath = join(migrationsDir, options.filename)
+  for (const f of options.sourceFiles) {
+    const file = Bun.file(`${migrationsDir}/${f.name}`)
+    if (!(await file.exists())) {
+      throw new Error(
+        `Source migration disappeared during verification (${f.name}); aborting without publishing or deleting.`,
+      )
+    }
+    const currentHash = Bun.hash(await file.text())
+    if (currentHash !== expectedHashes.get(f.name)) {
+      throw new Error(
+        `Source migration changed during verification (${f.name}); aborting without publishing or deleting.`,
+      )
+    }
+  }
+
+  const filepath = `${migrationsDir}/${options.filename}`
   await Bun.write(filepath, options.baseline)
 
-  const toDelete = existingFiles.filter(f => f !== options.filename)
+  const toDelete = options.sourceFiles
+    .map(f => f.name)
+    .filter(f => f !== options.filename)
   for (const f of toDelete) {
-    await unlink(join(migrationsDir, f))
+    await Bun.file(`${migrationsDir}/${f}`).delete()
   }
   return { filepath, deletedCount: toDelete.length }
 }
@@ -669,7 +733,7 @@ async function main() {
   const migrationFiles = await Promise.all(
     (await listMigrationFiles()).map(async name => ({
       name,
-      sql: await Bun.file(join(MIGRATIONS_DIR, name)).text(),
+      sql: await Bun.file(`${MIGRATIONS_DIR}/${name}`).text(),
     })),
   )
   const migrationCarry = carryFromMigrations(migrationFiles)
@@ -688,14 +752,14 @@ async function main() {
   const baseline = composeBaseline(preamble, ddlBody, carriedDml)
   const filename = baselineFilename()
   const baselineVersion = versionFromFilename(filename)
-  const filepath = join(MIGRATIONS_DIR, filename)
+  const filepath = `${MIGRATIONS_DIR}/${filename}`
 
   const oldFiles = await listMigrationFiles()
   const toDelete = oldFiles.filter(f => f !== filename)
 
   if (dryRun) {
     console.log(`  Would write ${baseline.length} bytes to ${filepath}`)
-    console.log(`  Would verify clean apply in an isolated temp workdir`)
+    console.log(`  Would verify local stack is stopped and run clean apply`)
     console.log("\n[4/5] Cleaning local migrations...")
     console.log(`  Would delete ${toDelete.length} files, keeping ${filename}`)
   } else {
@@ -703,6 +767,7 @@ async function main() {
     const { deletedCount } = await stageAndVerifyBaseline({
       filename,
       baseline,
+      sourceFiles: migrationFiles,
       migrationsDir: MIGRATIONS_DIR,
     })
     console.log(`  Wrote ${baseline.length} bytes to ${filepath}`)

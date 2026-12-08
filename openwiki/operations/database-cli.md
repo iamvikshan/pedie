@@ -269,9 +269,9 @@ Each step leaves the repo working.
 4. `carry.ts` + `repair.ts` planner, both pure, both tested. Validate the repair
    plan against the live eph ledger.
 5. `inventory.ts` + the committed fixture.
-6. `snapshot.ts` (verifies candidate baseline in an isolated temp workdir and
-   preserves carried non-configuration SQL via explicit markers across
-   squashes), and the `repair` executor.
+6. `snapshot.ts` (aborts if the local DB container is running, hashes source
+   migrations before reset, and preserves carried non-configuration SQL via
+   explicit markers across squashes), and the `repair` executor.
 7. Delete `scripts/db/supabase.sh`; grep CI, docs, `.devcontainer`.
 8. Add the `db` alias to the devcontainer as one guarded line.
 
