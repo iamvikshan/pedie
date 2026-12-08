@@ -125,12 +125,9 @@ export const orderItemIdParamSchema = z.object({
 
 export const addOrderItemRequestSchema = z.object({
   offer_id: publicOrderItemsInsertSchema.shape.offer_id,
-  quantity: publicOrderItemsInsertSchema.shape.quantity
-    .refine(
-      n => Number.isInteger(n) && n > 0,
-      "Quantity must be a positive integer",
-    )
-    .default(1),
+  // INTENTIONAL: JSON request body quantity must be an integer > 0 for OpenAPI exclusiveMinimum.
+  // oxlint-disable-next-line pedie/no-ad-hoc-zod
+  quantity: z.number().int().positive().default(1),
 })
 
 export const applyCouponRequestSchema = z.object({

@@ -109,6 +109,11 @@ Below is the directory tree of tracked files in this repository:
 |-- bun.lock
 |-- bunfig.toml
 |-- components.json
+|-- contracts
+|   |-- kotlin
+|   |   |-- ApiClient.kt
+|   |   `-- Dto.kt
+|   `-- openapi.json
 |-- next.config.ts
 |-- package.json
 |-- playwright.config.ts
@@ -129,11 +134,16 @@ Below is the directory tree of tracked files in this repository:
 |   |-- agents.sh
 |   |-- ci-report.test.ts
 |   |-- ci-report.ts
+|   |-- contracts
+|   |   |-- driftCheck.test.ts
+|   |   `-- driftCheck.ts
 |   |-- db
 |   |   |-- carry.test.ts
 |   |   |-- carry.ts
 |   |   |-- repair.test.ts
 |   |   |-- repair.ts
+|   |   |-- securityCheck.test.ts
+|   |   |-- securityCheck.ts
 |   |   |-- snapshot.test.ts
 |   |   |-- snapshot.ts
 |   |   |-- supabase.sh
@@ -144,6 +154,11 @@ Below is the directory tree of tracked files in this repository:
 |   |-- guards.ts
 |   |-- migrate.ts
 |   |-- mock-mpesa-callback.ts
+|   |-- openapi
+|   |   |-- export.test.ts
+|   |   |-- export.ts
+|   |   |-- kotlinCodegen.test.ts
+|   |   `-- kotlinCodegen.ts
 |   |-- oxlint-plugin-pedie.test.ts
 |   |-- oxlint-plugin-pedie.ts
 |   `-- translate-profiles.ts
@@ -650,8 +665,11 @@ Below is the directory tree of tracked files in this repository:
 |   |   |-- 20261118145857_public_offer_destinations.sql
 |   |   |-- 20261204171650_add_paid_refund_required_status.sql
 |   |   |-- 20261204171652_payment_hardening.sql
-|   |   `-- 20261204171652_payment_hardening.test.ts
+|   |   |-- 20261204171652_payment_hardening.test.ts
+|   |   `-- 20261205164000_harden_definer_search_path.sql
 |   `-- tests
+|       |-- 01_schema_security.test.sql
+|       |-- 02_payment_hardening.test.sql
 |       `-- payment_settlement.sql
 |-- tests
 |   |-- e2eUtils.ts
@@ -673,5 +691,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-98 directories, 564 files
+102 directories, 578 files
 ```
