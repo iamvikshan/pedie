@@ -541,35 +541,71 @@ export async function findBaselineVersion(): Promise<{
  * Extracted from main() because main was carrying two whole workflows and had
  * tipped past the complexity ceiling. They share nothing but the dry-run flag.
  */
-async function runRepairOnly(dryRun: boolean): Promise<void> {
-  console.log("Snapshot: repairing remote ledger to match existing baseline.\n")
-  const { filename, version: baselineVersion } = await findBaselineVersion()
-  console.log(`Baseline file: ${filename} (version ${baselineVersion})`)
+export async function repairRemoteLedger(options: {
+  baselineVersion: string
+  dryRun: boolean
+  fetchLedger?: () => Promise<LedgerEntry[]>
+  execRepair?: (argv: string[]) => Promise<void>
+}): Promise<void> {
+  const fetchLedger = options.fetchLedger ?? fetchRemoteLedger
+  const execRepair = options.execRepair ?? executeRepairCommand
 
-  console.log("\nFetching current ledger from linked project...")
-  const ledger = await fetchRemoteLedger()
+  const ledger = await fetchLedger()
   const remoteCount = ledger.filter(e => e.remote !== "").length
   console.log(`  ${remoteCount} versions in remote ledger.`)
 
-  const plan = planLedgerCollapse(ledger, baselineVersion)
+  const plan = planLedgerCollapse(ledger, options.baselineVersion)
   console.log(
     `  Plan: revert ${plan.revert.length}, apply ${plan.apply.length}`,
   )
 
   if (plan.commands.length === 0) {
     console.log("  Ledger already clean.")
-  } else if (dryRun) {
+    return
+  }
+  if (options.dryRun) {
     console.log("\n  Dry run — would execute:")
     for (const cmd of plan.commands) {
       console.log(`    bunx supabase ${cmd.join(" ")}`)
     }
-  } else {
-    for (const cmd of plan.commands) {
-      console.log(`  Running: bunx supabase ${cmd.join(" ")}`)
-      await executeRepairCommand(cmd)
-    }
-    console.log("  Ledger repaired.")
+    return
   }
+  for (const cmd of plan.commands) {
+    console.log(`  Running: bunx supabase ${cmd.join(" ")}`)
+    await execRepair(cmd)
+  }
+  console.log("  Ledger repaired.")
+}
+
+export async function runRepairOnly(
+  dryRun: boolean,
+  deps?: {
+    loadEnvFn?: () => Env
+    verifyRefFn?: (url: string) => Promise<string>
+    findBaselineFn?: () => Promise<{ filename: string; version: string }>
+    fetchLedger?: () => Promise<LedgerEntry[]>
+    execRepair?: (argv: string[]) => Promise<void>
+  },
+): Promise<void> {
+  console.log("Snapshot: repairing remote ledger to match existing baseline.\n")
+  const env = (deps?.loadEnvFn ?? loadEnv)()
+  const projectRef = await (deps?.verifyRefFn ?? resolveVerifiedProjectRef)(
+    env.supabaseUrl,
+  )
+  console.log(`Target: ${env.supabaseUrl} (ref: ${projectRef})`)
+
+  const { filename, version: baselineVersion } = await (
+    deps?.findBaselineFn ?? findBaselineVersion
+  )()
+  console.log(`Baseline file: ${filename} (version ${baselineVersion})`)
+
+  console.log("\nFetching current ledger from linked project...")
+  await repairRemoteLedger({
+    baselineVersion,
+    dryRun,
+    fetchLedger: deps?.fetchLedger,
+    execRepair: deps?.execRepair,
+  })
 
   console.log("\nLedger repair complete.")
   if (dryRun) {
@@ -622,9 +658,131 @@ export async function resolveVerifiedProjectRef(
 
 export type DiffCommandResult = {
   exitCode: number
+  stdout: string
   stderr: string
-  diffExists: boolean
-  diffText: string
+}
+
+export type ShellCmdResult = {
+  exitCode: number
+  stdout: string
+  stderr: string
+}
+
+export type ShellRunner = (argv: string[]) => ShellCmdResult
+
+function defaultShellRunner(argv: string[]): ShellCmdResult {
+  const proc = Bun.spawnSync(argv)
+  return {
+    exitCode: proc.exitCode,
+    stdout: proc.stdout.toString(),
+    stderr: proc.stderr.toString(),
+  }
+}
+
+function stripAnsiAndControl(text: string): string {
+  // Strip CSI/OSC ANSI escape sequences and carriage returns from CLI spinners.
+  return text
+    .replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "")
+    .replace(/\x1b\][^\x07]*\x07/g, "")
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n")
+}
+
+export function assertCleanDbDiffResult(
+  result: DiffCommandResult,
+  projectRef: string,
+): void {
+  const cleanStdout = stripAnsiAndControl(result.stdout)
+  const cleanStderr = stripAnsiAndControl(result.stderr)
+
+  if (result.exitCode !== 0) {
+    const dockerHint = /docker/i.test(`${cleanStderr}\n${cleanStdout}`)
+      ? " (Docker is required for `supabase db diff`; pass `--skip-verify` in Dockerless sandboxes)"
+      : ""
+    throw new Error(
+      `supabase db diff exited ${result.exitCode}${dockerHint}: ${cleanStderr.trim() || cleanStdout.trim()}`,
+    )
+  }
+
+  const stderrErrorLine = cleanStderr
+    .split("\n")
+    .map(l => l.trim())
+    .find(l => /^(?:error:|fatal:)/i.test(l))
+  if (stderrErrorLine) {
+    throw new Error(
+      `supabase db diff reported an error on stderr: ${stderrErrorLine}`,
+    )
+  }
+
+  let sawNoChangesNotice = /^No schema changes found\.?$/m.test(cleanStderr)
+  let sawSql = false
+  const unexpectedLines: string[] = []
+
+  for (const rawLine of cleanStdout.split("\n")) {
+    const line = rawLine.trim()
+    if (line === "") continue
+    if (/^No schema changes found\.?$/.test(line)) {
+      sawNoChangesNotice = true
+      continue
+    }
+    if (!sawSql && /^Connecting to remote database\.{3}$/.test(line)) {
+      continue
+    }
+    if (!sawSql && /^WARN:\s/.test(line)) {
+      continue
+    }
+    sawSql = true
+    unexpectedLines.push(rawLine)
+  }
+
+  if (unexpectedLines.length > 0) {
+    const preview = unexpectedLines.join("\n").slice(0, 600)
+    throw new Error(
+      `Generated baseline has schema drift against ${projectRef} ` +
+        `(or the remote changed between dump and diff). Diff preview:\n${preview}`,
+    )
+  }
+
+  if (!sawNoChangesNotice) {
+    throw new Error(
+      `supabase db diff exited 0 without printing "No schema changes found." ` +
+        `Refusing to treat unconfirmed stdout/stderr as a clean match.`,
+    )
+  }
+}
+
+function createScratchDir(runShell: ShellRunner): string {
+  let mktemp: ShellCmdResult
+  try {
+    mktemp = runShell(["mktemp", "-d"])
+  } catch (err) {
+    throw new Error(
+      `Failed to create scratch directory for schema diff: ${err instanceof Error ? err.message : String(err)}`,
+    )
+  }
+  const tmpDir = mktemp.stdout.trim()
+  if (mktemp.exitCode !== 0 || !tmpDir.startsWith("/") || tmpDir === "/") {
+    throw new Error(
+      `Failed to create scratch directory for schema diff (exit ${mktemp.exitCode}): ${mktemp.stderr.trim()}`,
+    )
+  }
+  return tmpDir
+}
+
+function cleanupScratchDir(runShell: ShellRunner, tmpDir: string): void {
+  // INTENTIONAL: scratch cleanup failure must warn without masking verification errors.
+  try {
+    const rmRes = runShell(["rm", "-rf", tmpDir])
+    if (rmRes.exitCode !== 0) {
+      console.warn(
+        `Warning: failed to remove scratch directory ${tmpDir} (exit ${rmRes.exitCode}): ${rmRes.stderr.trim()}`,
+      )
+    }
+  } catch (cleanupErr) {
+    console.warn(
+      `Warning: failed to remove scratch directory ${tmpDir}: ${cleanupErr instanceof Error ? cleanupErr.message : String(cleanupErr)}`,
+    )
+  }
 }
 
 export async function verifyBaselineDiff(options: {
@@ -632,23 +790,25 @@ export async function verifyBaselineDiff(options: {
   baseline: string
   projectRef: string
   configPath?: string
+  runShell?: ShellRunner
   runDiff?: (args: {
     workdir: string
-    outputPath: string
     projectRef: string
   }) => Promise<DiffCommandResult>
 }): Promise<void> {
   const configPath = options.configPath ?? "supabase/config.toml"
-  const mktemp = Bun.spawnSync(["mktemp", "-d"])
-  if (mktemp.exitCode !== 0) {
-    throw new Error("Failed to create scratch directory for schema diff.")
-  }
-  const tmpDir = mktemp.stdout.toString().trim()
+  const runShell = options.runShell ?? defaultShellRunner
+  const tmpDir = createScratchDir(runShell)
   const scratchMigDir = `${tmpDir}/supabase/migrations`
-  const outputPath = `${tmpDir}/diff.sql`
 
   try {
-    Bun.spawnSync(["mkdir", "-p", scratchMigDir])
+    const mkdirRes = runShell(["mkdir", "-p", scratchMigDir])
+    if (mkdirRes.exitCode !== 0) {
+      throw new Error(
+        `Failed to create scratch migrations directory (${scratchMigDir}, exit ${mkdirRes.exitCode}): ${mkdirRes.stderr.trim()}`,
+      )
+    }
+
     const configFile = Bun.file(configPath)
     if (await configFile.exists()) {
       await Bun.write(`${tmpDir}/supabase/config.toml`, await configFile.text())
@@ -658,7 +818,6 @@ export async function verifyBaselineDiff(options: {
     const result: DiffCommandResult = options.runDiff
       ? await options.runDiff({
           workdir: tmpDir,
-          outputPath,
           projectRef: options.projectRef,
         })
       : await (async () => {
@@ -673,46 +832,20 @@ export async function verifyBaselineDiff(options: {
               `--remote=${options.projectRef}`,
               "--schema",
               "public",
-              "--output",
-              outputPath,
             ],
             { stdout: "pipe", stderr: "pipe" },
           )
-          const [, stderr] = await Promise.all([
+          const [stdout, stderr] = await Promise.all([
             new Response(proc.stdout).text(),
             new Response(proc.stderr).text(),
           ])
           const exitCode = await proc.exited
-          const diffFile = Bun.file(outputPath)
-          const diffExists = await diffFile.exists()
-          const diffText = diffExists ? await diffFile.text() : ""
-          return { exitCode, stderr, diffExists, diffText }
+          return { exitCode, stdout, stderr }
         })()
 
-    if (result.exitCode !== 0) {
-      const dockerHint = /docker/i.test(result.stderr)
-        ? " (Docker is required for `supabase db diff`; pass `--skip-verify` in Dockerless sandboxes)"
-        : ""
-      throw new Error(
-        `supabase db diff exited ${result.exitCode}${dockerHint}: ${result.stderr.trim()}`,
-      )
-    }
-
-    if (!result.diffExists) {
-      throw new Error(
-        `supabase db diff did not write expected output file (${outputPath}); refusing to publish unverified baseline.`,
-      )
-    }
-
-    const trimmedDiff = result.diffText.trim()
-    if (trimmedDiff.length > 0) {
-      throw new Error(
-        `Generated baseline has schema drift against ${options.projectRef} ` +
-          `(or the remote changed between dump and diff). Diff preview:\n${trimmedDiff.slice(0, 600)}`,
-      )
-    }
+    assertCleanDbDiffResult(result, options.projectRef)
   } finally {
-    Bun.spawnSync(["rm", "-rf", tmpDir])
+    cleanupScratchDir(runShell, tmpDir)
   }
 }
 
@@ -746,39 +879,106 @@ async function assertSourceFilesUnchanged(
   }
 }
 
+async function bestEffortDeleteTemp(
+  tmpPath: string,
+  deleteFile: (path: string) => Promise<void>,
+  context: string,
+): Promise<void> {
+  // INTENTIONAL: best-effort cleanup of temp file must warn without masking primary publish error.
+  try {
+    await deleteFile(tmpPath)
+  } catch (cleanupErr) {
+    console.warn(
+      `Warning: failed to remove temporary file ${tmpPath} after ${context}: ${cleanupErr instanceof Error ? cleanupErr.message : String(cleanupErr)}`,
+    )
+  }
+}
+
+async function atomicWriteFile(options: {
+  dir: string
+  filename: string
+  content: string
+  allowOverwrite?: boolean
+  runShell?: ShellRunner
+  writeFile?: (path: string, content: string) => Promise<number | void>
+  deleteFile?: (path: string) => Promise<void>
+}): Promise<string> {
+  const filepath = `${options.dir}/${options.filename}`
+  if (!options.allowOverwrite && (await Bun.file(filepath).exists())) {
+    throw new Error(`Refusing to overwrite existing file at ${filepath}.`)
+  }
+
+  const tmpPath = `${options.dir}/.${options.filename}.tmp`
+  const writeFile = options.writeFile ?? ((p, c) => Bun.write(p, c))
+  const deleteFile = options.deleteFile ?? (p => Bun.file(p).delete())
+  const runShell = options.runShell ?? defaultShellRunner
+
+  try {
+    await writeFile(tmpPath, options.content)
+  } catch (err) {
+    await bestEffortDeleteTemp(tmpPath, deleteFile, "write failure")
+    throw err
+  }
+
+  let mv: ShellCmdResult
+  try {
+    mv = runShell(["mv", "-f", tmpPath, filepath])
+  } catch (err) {
+    await bestEffortDeleteTemp(tmpPath, deleteFile, "mv failure")
+    throw new Error(
+      `Failed to atomically publish file to ${filepath}: ${err instanceof Error ? err.message : String(err)}`,
+    )
+  }
+
+  if (mv.exitCode !== 0) {
+    await bestEffortDeleteTemp(tmpPath, deleteFile, "mv failure")
+    throw new Error(
+      `Failed to atomically publish file to ${filepath} (mv exit ${mv.exitCode}): ${mv.stderr.trim()}`,
+    )
+  }
+  return filepath
+}
+
 async function publishAndCleanupBaseline(options: {
   migrationsDir: string
   filename: string
   content: string
   sourceFiles: ReadonlyArray<{ name: string; sql: string }>
-  deleteFile: (filepath: string) => Promise<void>
+  runShell?: ShellRunner
+  writeFile?: (path: string, content: string) => Promise<number | void>
+  deleteFile?: (filepath: string) => Promise<void>
 }): Promise<{ filepath: string; deletedCount: number }> {
-  const filepath = `${options.migrationsDir}/${options.filename}`
-  const tmpPublishPath = `${options.migrationsDir}/.${options.filename}.tmp`
-  await Bun.write(tmpPublishPath, options.content)
-  const mv = Bun.spawnSync(["mv", "-f", tmpPublishPath, filepath])
-  if (mv.exitCode !== 0) {
-    await Bun.file(tmpPublishPath)
-      .delete()
-      .catch(() => undefined)
-    throw new Error(
-      `Failed to atomically publish baseline to ${filepath}: ${mv.stderr.toString().trim()}`,
-    )
-  }
+  const filepath = await atomicWriteFile({
+    dir: options.migrationsDir,
+    filename: options.filename,
+    content: options.content,
+    allowOverwrite: false,
+    runShell: options.runShell,
+    writeFile: options.writeFile,
+    deleteFile: options.deleteFile,
+  })
 
   const toDelete = options.sourceFiles
     .map(f => f.name)
     .filter(f => f !== options.filename)
-  for (const f of toDelete) {
+  const deleteFile = options.deleteFile ?? (path => Bun.file(path).delete())
+  const deleted: string[] = []
+  for (let i = 0; i < toDelete.length; i++) {
+    const f = toDelete[i] as string
     try {
-      await options.deleteFile(`${options.migrationsDir}/${f}`)
+      await deleteFile(`${options.migrationsDir}/${f}`)
+      deleted.push(f)
     } catch (err) {
+      const remaining = toDelete.slice(i)
       throw new Error(
-        `Baseline was published to ${filepath}, but cleanup of source migrations failed at ${f}: ${err instanceof Error ? err.message : String(err)}`,
+        `Baseline was published to ${filepath}, but cleanup of source migrations failed at ${f}: ` +
+          `${err instanceof Error ? err.message : String(err)}. ` +
+          `Deleted (${deleted.length}): [${deleted.join(", ")}]. ` +
+          `Remaining (${remaining.length}): [${remaining.join(", ")}].`,
       )
     }
   }
-  return { filepath, deletedCount: toDelete.length }
+  return { filepath, deletedCount: deleted.length }
 }
 
 export async function stageAndVerifyBaseline(options: {
@@ -786,10 +986,13 @@ export async function stageAndVerifyBaseline(options: {
   baseline: string
   sourceFiles: ReadonlyArray<{ name: string; sql: string }>
   migrationsDir?: string
+  tempDir?: string
   configPath?: string
   projectRef?: string
   skipVerify?: boolean
   isCi?: boolean
+  runShell?: ShellRunner
+  writeFile?: (path: string, content: string) => Promise<number | void>
   verifyDiff?: (args: {
     filename: string
     baseline: string
@@ -799,9 +1002,11 @@ export async function stageAndVerifyBaseline(options: {
   deleteFile?: (filepath: string) => Promise<void>
 }): Promise<{ filepath: string; deletedCount: number; unverified: boolean }> {
   const migrationsDir = options.migrationsDir ?? MIGRATIONS_DIR
+  const tempDir = options.tempDir ?? "supabase/.temp"
   const configPath = options.configPath ?? "supabase/config.toml"
   const skipVerify = options.skipVerify ?? false
   const isCi = options.isCi ?? Boolean(process.env.CI)
+  const runShell = options.runShell ?? defaultShellRunner
 
   if (skipVerify && isCi) {
     throw new Error(
@@ -809,40 +1014,57 @@ export async function stageAndVerifyBaseline(options: {
     )
   }
 
-  const contentToPublish = skipVerify
-    ? `-- UNVERIFIED SNAPSHOT (--skip-verify): schema diff verification was skipped.\n${options.baseline}`
-    : options.baseline
-  const expectedBaselineHash = Bun.hash(contentToPublish)
+  if (skipVerify) {
+    console.warn(
+      "  ! UNVERIFIED SNAPSHOT (--skip-verify): schema diff verification skipped; " +
+        "supabase/migrations/ and remote ledger were not modified.",
+    )
+    const mkdirRes = runShell(["mkdir", "-p", tempDir])
+    if (mkdirRes.exitCode !== 0) {
+      throw new Error(
+        `Failed to create temp directory (${tempDir}, exit ${mkdirRes.exitCode}): ${mkdirRes.stderr.trim()}`,
+      )
+    }
+    const draftContent =
+      `-- UNVERIFIED SNAPSHOT (--skip-verify): schema diff verification was skipped.\n` +
+      options.baseline
+    const draftPath = await atomicWriteFile({
+      dir: tempDir,
+      filename: "unverified_baseline_schema.sql",
+      content: draftContent,
+      allowOverwrite: true,
+      runShell,
+      writeFile: options.writeFile,
+      deleteFile: options.deleteFile,
+    })
+    return { filepath: draftPath, deletedCount: 0, unverified: true }
+  }
+
+  if (!options.projectRef) {
+    throw new Error("Missing verified projectRef for schema diff verification.")
+  }
+
+  const expectedBaselineHash = Bun.hash(options.baseline)
   const expectedHashes = new Map(
     options.sourceFiles.map(f => [f.name, Bun.hash(f.sql)]),
   )
 
-  if (skipVerify) {
-    console.warn(
-      "  ! UNVERIFIED SNAPSHOT (--skip-verify): schema diff verification skipped.",
-    )
-  } else {
-    if (!options.projectRef) {
-      throw new Error(
-        "Missing verified projectRef for schema diff verification.",
-      )
-    }
-    const verifyDiff =
-      options.verifyDiff ??
-      (args =>
-        verifyBaselineDiff({
-          filename: args.filename,
-          baseline: args.baseline,
-          projectRef: args.projectRef,
-          configPath: args.configPath,
-        }))
-    await verifyDiff({
-      filename: options.filename,
-      baseline: contentToPublish,
-      projectRef: options.projectRef,
-      configPath,
-    })
-  }
+  const verifyDiff =
+    options.verifyDiff ??
+    (args =>
+      verifyBaselineDiff({
+        filename: args.filename,
+        baseline: args.baseline,
+        projectRef: args.projectRef,
+        configPath: args.configPath,
+        runShell,
+      }))
+  await verifyDiff({
+    filename: options.filename,
+    baseline: options.baseline,
+    projectRef: options.projectRef,
+    configPath,
+  })
 
   await assertSourceFilesUnchanged(
     migrationsDir,
@@ -850,18 +1072,20 @@ export async function stageAndVerifyBaseline(options: {
     options.sourceFiles,
     expectedHashes,
   )
-  if (Bun.hash(contentToPublish) !== expectedBaselineHash) {
+  if (Bun.hash(options.baseline) !== expectedBaselineHash) {
     throw new Error("Baseline bytes changed unexpectedly before publish.")
   }
 
   const { filepath, deletedCount } = await publishAndCleanupBaseline({
     migrationsDir,
     filename: options.filename,
-    content: contentToPublish,
+    content: options.baseline,
     sourceFiles: options.sourceFiles,
-    deleteFile: options.deleteFile ?? (path => Bun.file(path).delete()),
+    runShell,
+    writeFile: options.writeFile,
+    deleteFile: options.deleteFile,
   })
-  return { filepath, deletedCount, unverified: skipVerify }
+  return { filepath, deletedCount, unverified: false }
 }
 
 async function main() {
@@ -943,18 +1167,28 @@ async function main() {
   const oldFiles = await listMigrationFiles()
   const toDelete = oldFiles.filter(f => f !== filename)
 
+  let unverified = skipVerify
   if (dryRun) {
-    console.log(`  Would write ${baseline.length} bytes to ${filepath}`)
-    console.log(
-      skipVerify
-        ? "  Would skip schema diff verification (--skip-verify)"
-        : `  Would verify baseline via \`supabase db diff --remote=${projectRef} --schema public\` in isolated workdir`,
-    )
-    console.log("\n[4/5] Cleaning local migrations...")
-    console.log(`  Would delete ${toDelete.length} files, keeping ${filename}`)
+    if (skipVerify) {
+      console.log(
+        `  Would write unverified draft (${baseline.length} bytes) to supabase/.temp/unverified_baseline_schema.sql`,
+      )
+      console.log(
+        "  Would leave supabase/migrations/ and remote ledger untouched.",
+      )
+    } else {
+      console.log(`  Would write ${baseline.length} bytes to ${filepath}`)
+      console.log(
+        `  Would verify baseline via \`supabase db diff --remote=${projectRef} --schema public\` in isolated workdir`,
+      )
+      console.log("\n[4/5] Cleaning local migrations...")
+      console.log(
+        `  Would delete ${toDelete.length} files, keeping ${filename}`,
+      )
+    }
   } else {
     console.log("\n[3b/5] Verifying generated baseline schema parity...")
-    const { deletedCount, unverified } = await stageAndVerifyBaseline({
+    const staged = await stageAndVerifyBaseline({
       filename,
       baseline,
       sourceFiles: migrationFiles,
@@ -962,38 +1196,40 @@ async function main() {
       projectRef,
       skipVerify,
     })
-    console.log(
-      `  Wrote ${baseline.length} bytes to ${filepath}${unverified ? " (UNVERIFIED)" : ""}`,
-    )
-    console.log("\n[4/5] Cleaning local migrations...")
-    console.log(`  Deleted ${deletedCount} files. Kept: ${filename}`)
+    unverified = staged.unverified
+    if (unverified) {
+      console.log(
+        `  Wrote unverified draft (${baseline.length} bytes) to ${staged.filepath}`,
+      )
+      console.log(
+        "  supabase/migrations/ was NOT modified and this draft is not usable until verified.",
+      )
+    } else {
+      console.log(`  Wrote ${baseline.length} bytes to ${staged.filepath}`)
+      console.log("\n[4/5] Cleaning local migrations...")
+      console.log(`  Deleted ${staged.deletedCount} files. Kept: ${filename}`)
+    }
   }
 
   // 6. Repair the remote ledger so it holds exactly one row: the baseline.
-  console.log("\n[5/5] Repairing remote ledger...")
-  console.log("  Fetching current ledger from linked project...")
-  const ledger = await fetchRemoteLedger()
-  const remoteCount = ledger.filter(e => e.remote !== "").length
-  console.log(`  ${remoteCount} versions in remote ledger.`)
-
-  const plan = planLedgerCollapse(ledger, baselineVersion)
-  console.log(
-    `  Plan: revert ${plan.revert.length}, apply ${plan.apply.length}`,
-  )
-
-  if (plan.commands.length === 0) {
-    console.log("  Ledger already clean.")
-  } else if (dryRun) {
-    console.log("\n  Dry run — would execute:")
-    for (const cmd of plan.commands) {
-      console.log(`    bunx supabase ${cmd.join(" ")}`)
-    }
+  if (unverified) {
+    console.log(
+      "\n[5/5] Skipping remote ledger repair (--skip-verify): repo and remote remain in sync.",
+    )
   } else {
-    for (const cmd of plan.commands) {
-      console.log(`  Running: bunx supabase ${cmd.join(" ")}`)
-      await executeRepairCommand(cmd)
+    console.log("\n[5/5] Repairing remote ledger...")
+    console.log("  Fetching current ledger from linked project...")
+    try {
+      await repairRemoteLedger({ baselineVersion, dryRun })
+    } catch (err) {
+      if (dryRun) throw err
+      throw new Error(
+        `Baseline ${filename} was already published and source migrations were deleted, ` +
+          `but remote ledger repair failed (remote ledger may be partially updated): ` +
+          `${err instanceof Error ? err.message : String(err)}. ` +
+          `Verify target link and run \`bun scripts/db/snapshot.ts --repair-only\` to finish reconciling the ledger.`,
+      )
     }
-    console.log("  Ledger repaired.")
   }
 
   console.log("\nSnapshot complete.")

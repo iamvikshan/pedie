@@ -291,10 +291,12 @@ Each step leaves the repo working.
 Before writing the baseline into `supabase/migrations/` or deleting source
 migrations, `snapshot.ts` verifies that `supabase/.temp/project-ref` matches
 `NEXT_PUBLIC_SUPABASE_URL` and runs
-`supabase db diff --workdir <tmp> --remote=<ref> --schema public --output <tmp>/diff.sql`
-against a scratch directory containing only the candidate baseline. Any non-zero
-exit, missing output file, or non-empty SQL diff aborts without modifying
-`supabase/migrations/`. `--skip-verify` opts out in Dockerless sandboxes
-(marking the baseline unverified and forbidden when `CI=true`), while CI's
-`supabase start` + `supabase test db` remains the clean-apply gate for carried
-DML and proof blocks.
+`supabase db diff --workdir <tmp> --remote=<ref> --schema public` against a
+scratch directory containing only the candidate baseline. Any non-zero exit or
+unexpected SQL diff on `stdout` (without the `"No schema changes found."`
+notice) aborts without modifying `supabase/migrations/`. `--skip-verify` writes
+an unverified draft to `supabase/.temp/unverified_baseline_schema.sql` (leaving
+`supabase/migrations/` and the remote ledger untouched, and forbidden when
+`CI=true`); the CI clean apply and `supabase test db` gate lands upstack on
+`chore/ci-contract-gates` (`#456`). Concurrent migration edits while a snapshot
+runs are out of scope (single-operator workflow).

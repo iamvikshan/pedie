@@ -8,9 +8,12 @@ import {
   findBaselineVersion,
   generateCarriedInserts,
   carryFromMigrations,
+  assertCleanDbDiffResult,
   parseSupabaseProjectRef,
   planLedgerCollapse,
+  repairRemoteLedger,
   resolveVerifiedProjectRef,
+  runRepairOnly,
   stageAndVerifyBaseline,
   verifyBaselineDiff,
   tablesFromDdl,
@@ -475,16 +478,88 @@ describe("parseSupabaseProjectRef & resolveVerifiedProjectRef", () => {
       Bun.spawnSync(["rm", "-rf", tmp])
     }
   })
+
+  test("runRepairOnly enforces target-identity check before repairing", async () => {
+    const caught = await runRepairOnly(true, {
+      loadEnvFn: () => ({
+        supabaseUrl: "https://pckcmfvqsqwcgfybweos.supabase.co",
+        serviceRoleKey: "key",
+      }),
+      verifyRefFn: () =>
+        Promise.reject(new Error("Target mismatch: project-ref vs URL")),
+    }).catch((err: unknown) => err)
+    expect(caught).toBeInstanceOf(Error)
+    expect((caught as Error).message).toContain("Target mismatch")
+  })
 })
 
-describe("verifyBaselineDiff", () => {
-  test("passes on empty diff output and cleans up scratch dir", async () => {
+describe("assertCleanDbDiffResult & verifyBaselineDiff", () => {
+  test("passes on ANSI-wrapped No schema changes found notice and strips CR/LF", () => {
+    expect(() => {
+      assertCleanDbDiffResult(
+        {
+          exitCode: 0,
+          stdout:
+            "\x1b[32mConnecting to remote database...\x1b[0m\r\n" +
+            "WARN: auth.email.enable_signup is deprecated\n" +
+            "\x1b[1mNo schema changes found.\x1b[0m\r\n",
+          stderr: "",
+        },
+        "pckcmfvqsqwcgfybweos",
+      )
+    }).not.toThrow()
+  })
+
+  test("fails closed on empty stdout without notice, stderr error, SQL drift, WARN inside SQL, or non-zero exit", () => {
+    expect(() => {
+      assertCleanDbDiffResult(
+        { exitCode: 0, stdout: "   \n", stderr: "" },
+        "pckcmfvqsqwcgfybweos",
+      )
+    }).toThrow("No schema changes found")
+
+    expect(() => {
+      assertCleanDbDiffResult(
+        {
+          exitCode: 0,
+          stdout: "No schema changes found.",
+          stderr: "ERROR: bad",
+        },
+        "pckcmfvqsqwcgfybweos",
+      )
+    }).toThrow("error on stderr")
+
+    expect(() => {
+      assertCleanDbDiffResult(
+        {
+          exitCode: 0,
+          stdout:
+            "ALTER TABLE public.orders ADD COLUMN x text;\nWARN: trailing",
+          stderr: "",
+        },
+        "pckcmfvqsqwcgfybweos",
+      )
+    }).toThrow("schema drift")
+
+    expect(() => {
+      assertCleanDbDiffResult(
+        {
+          exitCode: 1,
+          stdout: "",
+          stderr: "Cannot connect to the Docker daemon",
+        },
+        "pckcmfvqsqwcgfybweos",
+      )
+    }).toThrow("--skip-verify")
+  })
+
+  test("passes on clean diff and cleans up scratch dir", async () => {
     let seenWorkdir = ""
     await verifyBaselineDiff({
       filename: "20260806000000_baseline_schema.sql",
       baseline: "CREATE TABLE a ();",
       projectRef: "pckcmfvqsqwcgfybweos",
-      runDiff: async ({ workdir, outputPath, projectRef }) => {
+      runDiff: async ({ workdir, projectRef }) => {
         seenWorkdir = workdir
         expect(projectRef).toBe("pckcmfvqsqwcgfybweos")
         expect(
@@ -492,58 +567,77 @@ describe("verifyBaselineDiff", () => {
             `${workdir}/supabase/migrations/20260806000000_baseline_schema.sql`,
           ).text(),
         ).toBe("CREATE TABLE a ();")
-        await Bun.write(outputPath, "   \n")
-        return { exitCode: 0, stderr: "", diffExists: true, diffText: "   \n" }
+        return {
+          exitCode: 0,
+          stdout: "No schema changes found.\n",
+          stderr: "",
+        }
       },
     })
     expect(seenWorkdir.length).toBeGreaterThan(0)
     expect(await Bun.file(seenWorkdir).exists()).toBe(false)
   })
 
-  test("fails closed on non-empty diff output, missing output file, or non-zero exit and cleans up", async () => {
-    for (const result of [
-      {
-        exitCode: 0,
-        stderr: "",
-        diffExists: true,
-        diffText: "ALTER TABLE public.orders ADD COLUMN x text;",
-        expected: "schema drift",
+  test("fails fast on mkdir failure and warns on rm -rf failure without masking primary error", async () => {
+    const mkdirCaught = await verifyBaselineDiff({
+      filename: "20260806000000_baseline_schema.sql",
+      baseline: "CREATE TABLE a ();",
+      projectRef: "pckcmfvqsqwcgfybweos",
+      runShell: argv => {
+        if (argv[0] === "mktemp") {
+          return { exitCode: 0, stdout: "/tmp/snap-test-1\n", stderr: "" }
+        }
+        if (argv[0] === "mkdir") {
+          return { exitCode: 1, stdout: "", stderr: "mkdir failed" }
+        }
+        return { exitCode: 0, stdout: "", stderr: "" }
       },
-      {
-        exitCode: 0,
-        stderr: "",
-        diffExists: false,
-        diffText: "",
-        expected: "did not write expected output file",
-      },
-      {
-        exitCode: 1,
-        stderr: "Cannot connect to the Docker daemon",
-        diffExists: false,
-        diffText: "",
-        expected: "--skip-verify",
-      },
-    ]) {
-      let seenWorkdir = ""
-      const caught = await verifyBaselineDiff({
+    }).catch((err: unknown) => err)
+    expect(mkdirCaught).toBeInstanceOf(Error)
+    expect((mkdirCaught as Error).message).toContain("mkdir failed")
+
+    const warns: string[] = []
+    const origWarn = console.warn
+    console.warn = (...args: unknown[]) => {
+      warns.push(args.map(String).join(" "))
+    }
+    try {
+      const tmp = Bun.spawnSync(["mktemp", "-d"]).stdout.toString().trim()
+      const rmCaught = await verifyBaselineDiff({
         filename: "20260806000000_baseline_schema.sql",
         baseline: "CREATE TABLE a ();",
         projectRef: "pckcmfvqsqwcgfybweos",
-        runDiff: ({ workdir }) => {
-          seenWorkdir = workdir
-          return Promise.resolve(result)
+        runShell: argv => {
+          if (argv[0] === "mktemp") {
+            return { exitCode: 0, stdout: `${tmp}\n`, stderr: "" }
+          }
+          if (argv[0] === "rm") {
+            return { exitCode: 1, stdout: "", stderr: "rm permission denied" }
+          }
+          const proc = Bun.spawnSync(argv)
+          return {
+            exitCode: proc.exitCode,
+            stdout: proc.stdout.toString(),
+            stderr: proc.stderr.toString(),
+          }
         },
+        runDiff: () => Promise.reject(new Error("primary diff error")),
       }).catch((err: unknown) => err)
 
-      expect(caught).toBeInstanceOf(Error)
-      expect((caught as Error).message).toContain(result.expected)
-      expect(await Bun.file(seenWorkdir).exists()).toBe(false)
+      expect(rmCaught).toBeInstanceOf(Error)
+      expect((rmCaught as Error).message).toContain("primary diff error")
+      expect(
+        warns.some(w => w.includes(tmp) && w.includes("rm permission denied")),
+      ).toBe(true)
+      Bun.spawnSync(["rm", "-rf", tmp])
+    } finally {
+      console.warn = origWarn
     }
   })
 })
 
 describe("stageAndVerifyBaseline", () => {
-  test("publishes baseline atomically and deletes source files when diff verification passes", async () => {
+  test("publishes baseline atomically, deletes sources, and refuses overwriting an existing baseline", async () => {
     const tmp = Bun.spawnSync(["mktemp", "-d"]).stdout.toString().trim()
     try {
       const migDir = `${tmp}/supabase/migrations`
@@ -571,12 +665,30 @@ describe("stageAndVerifyBaseline", () => {
       expect(
         [...new Bun.Glob("*.sql").scanSync({ cwd: migDir })].sort(),
       ).toEqual(["20260806000000_baseline_schema.sql"])
+
+      // Same-filename collision must refuse to overwrite.
+      const collisionCaught = await stageAndVerifyBaseline({
+        filename: "20260806000000_baseline_schema.sql",
+        baseline: "CREATE TABLE overwritten ();",
+        sourceFiles: [],
+        migrationsDir: migDir,
+        projectRef: "pckcmfvqsqwcgfybweos",
+        isCi: false,
+        verifyDiff: () => Promise.resolve(),
+      }).catch((err: unknown) => err)
+      expect(collisionCaught).toBeInstanceOf(Error)
+      expect((collisionCaught as Error).message).toContain(
+        "Refusing to overwrite",
+      )
+      expect(
+        await Bun.file(`${migDir}/20260806000000_baseline_schema.sql`).text(),
+      ).toBe("CREATE TABLE a (); CREATE TABLE b ();")
     } finally {
       Bun.spawnSync(["rm", "-rf", tmp])
     }
   })
 
-  test("leaves original migrations untouched when diff verification fails", async () => {
+  test("aborts without publishing or deleting on diff failure, new file, changed source, or disappeared source", async () => {
     const tmp = Bun.spawnSync(["mktemp", "-d"]).stdout.toString().trim()
     try {
       const migDir = `${tmp}/supabase/migrations`
@@ -584,37 +696,47 @@ describe("stageAndVerifyBaseline", () => {
       const f1 = "CREATE TABLE a ();"
       await Bun.write(`${migDir}/20260805000001_init.sql`, f1)
 
-      const caught = await stageAndVerifyBaseline({
+      // 1) changed source
+      const changedErr = await stageAndVerifyBaseline({
         filename: "20260806000000_baseline_schema.sql",
-        baseline: "CREATE TABLE a ();",
+        baseline: f1,
         sourceFiles: [{ name: "20260805000001_init.sql", sql: f1 }],
         migrationsDir: migDir,
         projectRef: "pckcmfvqsqwcgfybweos",
         isCi: false,
-        verifyDiff: () => Promise.reject(new Error("schema drift")),
+        verifyDiff: async () => {
+          await Bun.write(
+            `${migDir}/20260805000001_init.sql`,
+            "CREATE TABLE mutated ();",
+          )
+        },
       }).catch((err: unknown) => err)
+      expect((changedErr as Error).message).toContain(
+        "changed during verification",
+      )
 
-      expect(caught).toBeInstanceOf(Error)
-      expect((caught as Error).message).toContain("schema drift")
-      expect(
-        [...new Bun.Glob("*.sql").scanSync({ cwd: migDir })].sort(),
-      ).toEqual(["20260805000001_init.sql"])
-    } finally {
-      Bun.spawnSync(["rm", "-rf", tmp])
-    }
-  })
-
-  test("aborts without deleting when a new migration appears or source mutates during verification", async () => {
-    const tmp = Bun.spawnSync(["mktemp", "-d"]).stdout.toString().trim()
-    try {
-      const migDir = `${tmp}/supabase/migrations`
-      Bun.spawnSync(["mkdir", "-p", migDir])
-      const f1 = "CREATE TABLE a ();"
+      // 2) disappeared source
       await Bun.write(`${migDir}/20260805000001_init.sql`, f1)
-
-      const caught = await stageAndVerifyBaseline({
+      const goneErr = await stageAndVerifyBaseline({
         filename: "20260806000000_baseline_schema.sql",
-        baseline: "CREATE TABLE a ();",
+        baseline: f1,
+        sourceFiles: [{ name: "20260805000001_init.sql", sql: f1 }],
+        migrationsDir: migDir,
+        projectRef: "pckcmfvqsqwcgfybweos",
+        isCi: false,
+        verifyDiff: async () => {
+          await Bun.file(`${migDir}/20260805000001_init.sql`).delete()
+        },
+      }).catch((err: unknown) => err)
+      expect((goneErr as Error).message).toContain(
+        "disappeared during verification",
+      )
+
+      // 3) new file added
+      await Bun.write(`${migDir}/20260805000001_init.sql`, f1)
+      const addedErr = await stageAndVerifyBaseline({
+        filename: "20260806000000_baseline_schema.sql",
+        baseline: f1,
         sourceFiles: [{ name: "20260805000001_init.sql", sql: f1 }],
         migrationsDir: migDir,
         projectRef: "pckcmfvqsqwcgfybweos",
@@ -626,81 +748,172 @@ describe("stageAndVerifyBaseline", () => {
           )
         },
       }).catch((err: unknown) => err)
-
-      expect(caught).toBeInstanceOf(Error)
-      expect((caught as Error).message).toContain("20260806000001_late.sql")
+      expect((addedErr as Error).message).toContain("20260806000001_late.sql")
       expect(
-        [...new Bun.Glob("*.sql").scanSync({ cwd: migDir })].sort(),
-      ).toEqual(["20260805000001_init.sql", "20260806000001_late.sql"])
+        await Bun.file(`${migDir}/20260806000000_baseline_schema.sql`).exists(),
+      ).toBe(false)
     } finally {
       Bun.spawnSync(["rm", "-rf", tmp])
     }
   })
 
-  test("refuses --skip-verify in CI and marks unverified outside CI", async () => {
+  test("--skip-verify writes draft to .temp without touching migrations, and refuses CI=true", async () => {
     const tmp = Bun.spawnSync(["mktemp", "-d"]).stdout.toString().trim()
     try {
       const migDir = `${tmp}/supabase/migrations`
-      Bun.spawnSync(["mkdir", "-p", migDir])
+      const tempDir = `${tmp}/supabase/.temp`
+      Bun.spawnSync(["mkdir", "-p", migDir, tempDir])
       const f1 = "CREATE TABLE a ();"
       await Bun.write(`${migDir}/20260805000001_init.sql`, f1)
+      await Bun.write(`${tempDir}/project-ref`, "pckcmfvqsqwcgfybweos\n")
 
       const ciCaught = await stageAndVerifyBaseline({
         filename: "20260806000000_baseline_schema.sql",
-        baseline: "CREATE TABLE a ();",
+        baseline: f1,
         sourceFiles: [{ name: "20260805000001_init.sql", sql: f1 }],
         migrationsDir: migDir,
+        tempDir,
         skipVerify: true,
         isCi: true,
       }).catch((err: unknown) => err)
-      expect(ciCaught).toBeInstanceOf(Error)
       expect((ciCaught as Error).message).toContain("forbidden in CI")
 
       const res = await stageAndVerifyBaseline({
         filename: "20260806000000_baseline_schema.sql",
-        baseline: "CREATE TABLE a ();",
+        baseline: f1,
         sourceFiles: [{ name: "20260805000001_init.sql", sql: f1 }],
         migrationsDir: migDir,
+        tempDir,
         skipVerify: true,
         isCi: false,
       })
       expect(res.unverified).toBe(true)
-      const written = await Bun.file(res.filepath).text()
-      expect(written).toContain("UNVERIFIED SNAPSHOT (--skip-verify)")
+      expect(res.deletedCount).toBe(0)
+      expect(res.filepath).toBe(`${tempDir}/unverified_baseline_schema.sql`)
+      expect(await Bun.file(res.filepath).text()).toContain(
+        "UNVERIFIED SNAPSHOT (--skip-verify)",
+      )
+      expect(await Bun.file(`${tempDir}/project-ref`).text()).toBe(
+        "pckcmfvqsqwcgfybweos\n",
+      )
+      expect(
+        [...new Bun.Glob("*.sql").scanSync({ cwd: migDir })].sort(),
+      ).toEqual(["20260805000001_init.sql"])
     } finally {
       Bun.spawnSync(["rm", "-rf", tmp])
     }
   })
 
-  test("reports partial cleanup clearly if a source deletion fails after publish", async () => {
+  test("warns on temp cleanup failure after mv/write error and reports partial cleanup across 3 source files", async () => {
     const tmp = Bun.spawnSync(["mktemp", "-d"]).stdout.toString().trim()
+    const warns: string[] = []
+    const origWarn = console.warn
+    console.warn = (...args: unknown[]) => {
+      warns.push(args.map(String).join(" "))
+    }
     try {
       const migDir = `${tmp}/supabase/migrations`
       Bun.spawnSync(["mkdir", "-p", migDir])
       const f1 = "CREATE TABLE a ();"
-      await Bun.write(`${migDir}/20260805000001_init.sql`, f1)
+      const f2 = "CREATE TABLE b ();"
+      const f3 = "CREATE TABLE c ();"
+      await Bun.write(`${migDir}/20260805000001_one.sql`, f1)
+      await Bun.write(`${migDir}/20260805000002_two.sql`, f2)
+      await Bun.write(`${migDir}/20260805000003_three.sql`, f3)
 
-      const caught = await stageAndVerifyBaseline({
+      // 1) mv failure + tmp cleanup failure warns without masking mv error
+      const mvErr = await stageAndVerifyBaseline({
         filename: "20260806000000_baseline_schema.sql",
-        baseline: "CREATE TABLE a ();",
-        sourceFiles: [{ name: "20260805000001_init.sql", sql: f1 }],
+        baseline: "CREATE TABLE all ();",
+        sourceFiles: [
+          { name: "20260805000001_one.sql", sql: f1 },
+          { name: "20260805000002_two.sql", sql: f2 },
+          { name: "20260805000003_three.sql", sql: f3 },
+        ],
         migrationsDir: migDir,
         projectRef: "pckcmfvqsqwcgfybweos",
         isCi: false,
         verifyDiff: () => Promise.resolve(),
-        deleteFile: () => Promise.reject(new Error("permission denied")),
+        runShell: argv =>
+          argv[0] === "mv"
+            ? { exitCode: 1, stdout: "", stderr: "mv denied" }
+            : defaultShellOrOk(argv),
+        deleteFile: () => Promise.reject(new Error("unlink denied")),
+      }).catch((err: unknown) => err)
+      expect((mvErr as Error).message).toContain("mv exit 1")
+      expect(warns.some(w => w.includes("unlink denied"))).toBe(true)
+      await Bun.file(
+        `${migDir}/.20260806000000_baseline_schema.sql.tmp`,
+      ).delete()
+
+      // 2) 3-file partial cleanup: file 1 deleted, file 2 fails, file 3 remains
+      const partialErr = await stageAndVerifyBaseline({
+        filename: "20260806000000_baseline_schema.sql",
+        baseline: "CREATE TABLE all ();",
+        sourceFiles: [
+          { name: "20260805000001_one.sql", sql: f1 },
+          { name: "20260805000002_two.sql", sql: f2 },
+          { name: "20260805000003_three.sql", sql: f3 },
+        ],
+        migrationsDir: migDir,
+        projectRef: "pckcmfvqsqwcgfybweos",
+        isCi: false,
+        verifyDiff: () => Promise.resolve(),
+        deleteFile: async path => {
+          if (path.endsWith("20260805000002_two.sql")) {
+            throw new Error("permission denied")
+          }
+          await Bun.file(path).delete()
+        },
       }).catch((err: unknown) => err)
 
-      expect(caught).toBeInstanceOf(Error)
-      expect((caught as Error).message).toContain("Baseline was published")
-      expect((caught as Error).message).toContain(
-        "cleanup of source migrations failed",
+      const msg = (partialErr as Error).message
+      expect(msg).toContain("Baseline was published")
+      expect(msg).toContain("Deleted (1): [20260805000001_one.sql]")
+      expect(msg).toContain(
+        "Remaining (2): [20260805000002_two.sql, 20260805000003_three.sql]",
       )
       expect(
-        await Bun.file(`${migDir}/20260806000000_baseline_schema.sql`).exists(),
-      ).toBe(true)
+        [...new Bun.Glob("*.sql").scanSync({ cwd: migDir })].sort(),
+      ).toEqual([
+        "20260805000002_two.sql",
+        "20260805000003_three.sql",
+        "20260806000000_baseline_schema.sql",
+      ])
     } finally {
+      console.warn = origWarn
       Bun.spawnSync(["rm", "-rf", tmp])
     }
   })
+
+  test("repairRemoteLedger executes revert then apply and surfaces partial failure cleanly", async () => {
+    const calls: string[][] = []
+    const caught = await repairRemoteLedger({
+      baselineVersion: "20260806000000",
+      dryRun: false,
+      fetchLedger: () =>
+        Promise.resolve([{ local: "", remote: "20260805000001", time: "" }]),
+      execRepair: argv => {
+        calls.push(argv)
+        if (argv.includes("applied")) {
+          return Promise.reject(new Error("remote apply failed"))
+        }
+        return Promise.resolve()
+      },
+    }).catch((err: unknown) => err)
+
+    expect(calls).toHaveLength(2)
+    expect(calls[0]).toContain("reverted")
+    expect(calls[1]).toContain("applied")
+    expect((caught as Error).message).toContain("remote apply failed")
+  })
 })
+
+function defaultShellOrOk(argv: string[]) {
+  const proc = Bun.spawnSync(argv)
+  return {
+    exitCode: proc.exitCode,
+    stdout: proc.stdout.toString(),
+    stderr: proc.stderr.toString(),
+  }
+}
