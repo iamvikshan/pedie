@@ -496,7 +496,7 @@ language plpgsql
 stable
 security definer
 set search_path to 'public'
-as $function$
+as $$
 declare
     v_result jsonb;
 begin
@@ -597,12 +597,13 @@ begin
       and (p.brand_id is null or (b.id is not null and b.is_active = true));
 
     if v_result is null then
+        raise log 'get_pdp_data: product not found (p_slug=%)', p_slug;
         raise exception 'Product not found: %', p_slug using errcode = 'no_data_found';
     end if;
 
     return v_result;
 end;
-$function$;
+$$;
 
 -- ─── Proof ───────────────────────────────────────────────────────────────────
 
