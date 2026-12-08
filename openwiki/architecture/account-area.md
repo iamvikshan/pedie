@@ -57,10 +57,14 @@ area, and whether a wished offer that later sells out is removed or marked.
 
 ## Reviews
 
-**Verified, or not shown.** A review requires proof the reviewer bought the
-thing, and that proof is the same ownership check the bag uses — order ownership
-by `user_id` or `sid`. A guest who bought with a session can review; a visitor
-who did not buy cannot.
+**Verified, or not shown.** A review requires proof the reviewer paid for and
+received (or is processing) the thing: item ownership via the order's `user_id`
+or `sid`, **and** an order status of `processing` or `fulfilled` (excluding
+unpaid `bag`, `payment_due`, `cancelled`, and `refunded` orders). A guest who
+completed a purchase with a session can review; a visitor who only added to a
+bag or abandoned payment cannot. If an order is later `refunded`, existing
+reviews remain visible only when policy explicitly allows post-refund reviews
+(otherwise hide or unpublish them alongside the refund transition).
 
 That gives the review table a foreign key to the order item, not merely to the
 offer, so the claim "verified purchase" is structural rather than a flag someone

@@ -316,16 +316,18 @@ endpoint dies), so `supabase db push` cannot run. Apply via `execute_sql` AND
 append the ledger row yourself, keyed to the filename, so repo and ledger agree (and delete that row if the file is ever removed)
 and no MCP-stamped version drifts:
 
+Verify the expected live objects first (`information_schema.columns`, `pg_proc`, `pg_views`) before touching the ledger—never overwrite an existing ledger row blindly with `on conflict ... do update`, because `schema_migrations` tracks applied history in version order:
+
 ```sql
+-- 1. Confirm every DDL object from <14-digit>_<name>.sql is live first.
+-- 2. Only when re-applying a corrected file (or repairing a partial run),
+--    delete the stale ledger row and re-insert after verification:
+delete from supabase_migrations.schema_migrations where version = '<14-digit>';
 insert into supabase_migrations.schema_migrations (version, name, statements)
-values ('<14-digit>', '<name>', array[$mig$<the file>$mig$])
-on conflict (version) do update
-set name = excluded.name,
-    statements = excluded.statements;
+values ('<14-digit>', '<name>', array[$mig$<the file>$mig$]);
 ```
 
-Re-applying a corrected file: `delete from ...schema_migrations where version=`
-first. Build the payload with a script + `paramsFile`; never inline large SQL.
+If a manual or partial run left `schema_migrations` out of sync with the live schema, recover with `bunx supabase migration repair --status <applied|reverted> <version>` rather than guessing. Build the payload with a script + `paramsFile`; never inline large SQL.
 
 ### Measure as the client, not as the definer
 

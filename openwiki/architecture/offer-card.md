@@ -276,9 +276,11 @@ real behaviour to accept, not an oversight.
 
 ### The three collections, honestly
 
-- **Hot Deals** — `manual`, seeded, with a real `ends_at`. The countdown
-  collection. Curated beats generated here: a flash sale is a decision, and
-  `has_discount: true` was a rule standing in for one.
+- **Hot Deals** — `manual`, seeded with `ends_at = null` by default so the
+  collection does not expire silently after migration; merchandisers set an
+  explicit `ends_at` when running a timed countdown flash sale. Curated beats
+  generated here: a flash sale is a decision, and `has_discount: true` was a
+  rule standing in for one.
 - **New Arrivals** — `newest`, ordered by **offer** `created_at desc` with one
   representative offer per product in `vw_collection_members` (so a product with
   multiple new variants does not crowd the rail).
