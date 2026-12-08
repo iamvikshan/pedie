@@ -297,7 +297,7 @@ column NUMBER, so it survives a rename by itself and blocks a drop it depends
 on. A `LANGUAGE sql/plpgsql` body is stored as TEXT and re-parsed on call, so
 Postgres lets you drop a column out from under one and the failure surfaces at
 the first call — possibly a customer's checkout. After any drop or rename:
-**call every read-only function that touched it** (and inspect or parse-check side-effecting functions like `checkout_bag` and `apply_bag_coupon`). Cost of learning this:
+**call every read-only function that touched it** (and inspect or exercise side-effecting functions like `checkout_bag` and `apply_bag_coupon` in a rolled-back transaction—`pg_get_functiondef` only returns source text without parsing). Cost of learning this:
 `get_filtered_products` and `get_facet_counts` broken for hours behind a comment
 saying they'd be checked.
 
