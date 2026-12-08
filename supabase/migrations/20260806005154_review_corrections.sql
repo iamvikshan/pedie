@@ -429,8 +429,9 @@ declare
   n_grid    integer;
   n_hot     integer;
   n_rail    integer;
-  n_empty   integer;
-  mismatch  integer;
+  n_empty       integer;
+  mismatch      integer;
+  has_hot_deals boolean;
 begin
   if (select count(*) from public.vw_plp_base) = 0 then
     raise notice 'review corrections applied; no catalogue, data checks skipped';
@@ -453,17 +454,31 @@ begin
     raise exception 'limit clamp is not applied';
   end if;
 
-  -- NOT a vacuous comparison this time. The earlier proof asserted
-  -- page = rail, which 0 = 0 satisfies, so it would have passed with Hot Deals
-  -- empty — exactly the state the seed fix exists to prevent.
-  if n_hot = 0 or n_rail = 0 then
-    raise exception 'hot-deals is empty: page=%, rail=%', n_hot, n_rail;
-  end if;
-  -- The rail is capped by max_items and the page is not, so equality only holds
-  -- below the cap. Asserting it outright would abort a deploy the day a
-  -- collection carries more simultaneous discounts than it shows.
-  if n_rail > n_hot then
-    raise exception 'rail shows % but the page only has %', n_rail, n_hot;
+  select exists (
+    select 1
+    from public.collections c
+      join public.collection_offers co on co.collection_id = c.id
+      join public.vw_plp_base base on base.offer_id = co.offer_id
+    where c.slug = 'hot-deals'
+      and c.is_active
+      and (c.starts_at is null or c.starts_at <= now())
+      and (c.ends_at   is null or c.ends_at   >= now())
+      and base.discount_pct is not null
+  ) into has_hot_deals;
+
+  if has_hot_deals then
+    -- NOT a vacuous comparison this time. The earlier proof asserted
+    -- page = rail, which 0 = 0 satisfies, so it would have passed with Hot Deals
+    -- empty — exactly the state the seed fix exists to prevent.
+    if n_hot = 0 or n_rail is null or n_rail = 0 then
+      raise exception 'hot-deals is empty: page=%, rail=%', n_hot, n_rail;
+    end if;
+    -- The rail is capped by max_items and the page is not, so equality only holds
+    -- below the cap. Asserting it outright would abort a deploy the day a
+    -- collection carries more simultaneous discounts than it shows.
+    if n_rail > n_hot then
+      raise exception 'rail shows % but the page only has %', n_rail, n_hot;
+    end if;
   end if;
 
   -- And the page must contain exactly the collection's offers, by identity

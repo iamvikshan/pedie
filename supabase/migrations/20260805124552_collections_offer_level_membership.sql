@@ -65,9 +65,36 @@ create index if not exists collection_offers_offer_id_idx
 
 alter table public.collection_offers enable row level security;
 
+revoke insert, update, delete on table public.collection_offers from anon, authenticated;
+grant select on table public.collection_offers to anon, authenticated;
+grant all on table public.collection_offers to service_role;
+
 drop policy if exists collection_offers_public_read on public.collection_offers;
 create policy collection_offers_public_read
-  on public.collection_offers for select using (true);
+  on public.collection_offers for select
+  using (
+    exists (
+      select 1
+      from public.collections col
+      where col.id = collection_offers.collection_id
+        and col.is_active
+        and (col.starts_at is null or col.starts_at <= now())
+        and (col.ends_at   is null or col.ends_at   >= now())
+    )
+    and exists (
+      select 1
+      from public.offers o
+        join public.product_variants pv on pv.id = o.variant_id
+        join public.products p          on p.id  = pv.product_id
+        left join public.brands b       on b.id  = p.brand_id
+      where o.id = collection_offers.offer_id
+        and o.status = 'active'::public.offer_status
+        and (o.quantity > 0 or o.offer_type <> 'standard'::public.offer_type)
+        and pv.is_active = true
+        and p.is_active  = true
+        and (p.brand_id is null or (b.id is not null and b.is_active))
+    )
+  );
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- The badge: a closed enum the client styles, plus open text it prints
@@ -222,12 +249,13 @@ drop table if exists public.collection_items;
 -- The three collections, made honest
 -- ─────────────────────────────────────────────────────────────────────────────
 
--- Hot Deals: curated, badged as a sale, and given a real window so the countdown
--- has something to count to.
+-- Hot Deals: curated and badged as a sale. Keep ends_at null by default so
+-- the collection does not silently expire 7 days after migration; merchandisers
+-- set starts_at/ends_at explicitly when running a timed flash sale.
 update public.collections
 set badge_kind = 'sale',
     badge_text = 'flash sale',
-    ends_at    = now() + interval '7 days',
+    ends_at    = null,
     max_items  = 12
 where slug = 'hot-deals';
 

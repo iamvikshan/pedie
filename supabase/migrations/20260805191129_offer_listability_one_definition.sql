@@ -66,6 +66,56 @@ create policy offers_public_read on public.offers
     )
   );
 
+-- Keep wholesale landed_cost private: storefront roles only need public offer columns.
+revoke select, insert, update, delete on table public.offers from anon, authenticated;
+grant select (
+  id,
+  sku,
+  variant_id,
+  condition,
+  battery_health,
+  list_price,
+  price,
+  msrp,
+  images,
+  quantity,
+  offer_type,
+  metadata,
+  includes,
+  source,
+  source_url,
+  created_at,
+  updated_at,
+  status
+) on table public.offers to anon, authenticated;
+
+-- Reuse the single listability definition on collection_offers as well.
+drop policy if exists collection_offers_public_read on public.collection_offers;
+create policy collection_offers_public_read
+  on public.collection_offers for select
+  using (
+    exists (
+      select 1
+      from public.collections col
+      where col.id = collection_offers.collection_id
+        and col.is_active
+        and (col.starts_at is null or col.starts_at <= now())
+        and (col.ends_at   is null or col.ends_at   >= now())
+    )
+    and exists (
+      select 1
+      from public.offers o
+        join public.product_variants pv on pv.id = o.variant_id
+        join public.products p          on p.id  = pv.product_id
+        left join public.brands b       on b.id  = p.brand_id
+      where o.id = collection_offers.offer_id
+        and public.offer_is_listable(o.status, o.quantity, o.offer_type)
+        and pv.is_active = true
+        and p.is_active  = true
+        and (p.brand_id is null or (b.id is not null and b.is_active))
+    )
+  );
+
 -- And the view drops its hand-copied predicate for the same call.
 create or replace view public.vw_plp_base
 with (security_invoker = true) as

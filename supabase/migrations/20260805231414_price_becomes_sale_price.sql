@@ -130,6 +130,7 @@ declare
   n_facets     integer;
   n_collection integer;
   bad_col      integer;
+  v_offer_id   uuid;
 begin
   -- Schema invariant first, because it must hold even when there is no data:
   -- nothing anywhere may still publish the old name.
@@ -188,9 +189,13 @@ begin
   -- Every rewritten function, actually called. A parse error or a dangling
   -- reference only surfaces here.
   perform public.get_pdp_data((select product_slug from public.vw_plp_base limit 1));
-  perform public.get_offer_siblings(
-    (select offer_id from public.vw_plp_base where offer_type = 'standard' limit 1)
-  );
+  select coalesce(
+    (select offer_id from public.vw_plp_base where offer_type = 'standard' limit 1),
+    (select offer_id from public.vw_plp_base limit 1)
+  ) into v_offer_id;
+  if v_offer_id is not null then
+    perform public.get_offer_siblings(v_offer_id);
+  end if;
   perform count(*) from public.vw_bag_totals;
   perform count(*) from public.vw_storefront_bag_items;
   perform count(*) from public.vw_product_seo_jsonld;

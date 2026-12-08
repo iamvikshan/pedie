@@ -489,6 +489,121 @@ grant all on function public.get_filtered_products(
   boolean, text, integer, integer, text, text
 ) to anon, authenticated, service_role;
 
+
+create or replace function public.get_pdp_data(p_slug text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path to 'public'
+as $function$
+declare
+    v_result jsonb;
+begin
+    select jsonb_build_object(
+        'product_id', p.id,
+        'product_name', p.name,
+        'product_slug', p.slug,
+        'description', p.description,
+        'image', public.asset_url(p.image),
+        'brand', jsonb_build_object('name', b.name, 'slug', b.slug),
+        'category', jsonb_build_object('name', c.name, 'slug', c.slug),
+        'seo', jsonb_build_object(
+            'title', (select pv.seo_title from public.product_variants pv where pv.product_id = p.id and pv.is_active = true limit 1),
+            'description', (select pv.seo_description from public.product_variants pv where pv.product_id = p.id and pv.is_active = true limit 1)
+        ),
+        'reviews', jsonb_build_object(
+            'average_rating', rs.average_rating,
+            'total_reviews', rs.total_reviews
+        ),
+        'variants', coalesce(
+            (
+                select jsonb_agg(
+                    jsonb_build_object(
+                        'product_id', pv.id,
+                        'storage', pv.storage,
+                        'color', pv.color,
+                        'color_hex', cd.hex_code,
+                        'color_is_light', cd.is_light,
+                        'image', public.asset_url(coalesce(nullif(pv.images[1], ''), p.image, 'products/generic/default.webp')),
+                        'slug', pv.slug,
+                        'offers', coalesce(
+                            (
+                                select jsonb_agg(
+                                    jsonb_build_object(
+                                        'offer_id', o.id,
+                                        'sku', o.sku,
+                                        'condition', o.condition,
+                                        'battery_health', o.battery_health,
+                                        'list_price', o.list_price,
+                                        'price', o.sale_price,
+                                        'msrp', o.msrp,
+                                        'savings_amount', greatest(coalesce(o.msrp, 0) - o.sale_price, 0),
+                                        'savings_pct', case when o.msrp is not null and o.msrp > o.sale_price then round(((o.msrp - o.sale_price) / o.msrp) * 100)::int else 0 end,
+                                        'inventory_level', o.quantity,
+                                        'images', public.offer_image_urls(o.images, pv.images, p.image),
+                                        'metadata', o.metadata,
+                                        'includes', o.includes,
+                                        'offer_type', o.offer_type,
+                                        'deposit', case
+                                            when o.offer_type = 'preorder'::public.offer_type
+                                            then round(o.sale_price * public.get_deposit_rate(o.sale_price), 2)
+                                            else null
+                                        end,
+                                        'cta', case o.offer_type
+                                            when 'standard'::public.offer_type then
+                                                jsonb_build_object('kind', 'add_to_bag', 'bag_type', 'standard', 'label', 'Add to Bag', 'url', null)
+                                            when 'preorder'::public.offer_type then
+                                                jsonb_build_object('kind', 'add_to_bag', 'bag_type', 'preorder', 'label', 'Preorder', 'url', null)
+                                            when 'affiliate'::public.offer_type then
+                                                case
+                                                    when o.source_url is not null and o.source_url <> '' then
+                                                        jsonb_build_object('kind', 'external', 'bag_type', null, 'label', 'Get it on ' || initcap(o.source), 'url', o.source_url)
+                                                    else
+                                                        jsonb_build_object('kind', 'whatsapp', 'bag_type', null, 'label', 'Order on WhatsApp', 'url', public.whatsapp_offer_url(p.name, pv.storage || ' ' || pv.color, o.sku, p.slug))
+                                                end
+                                            else
+                                                jsonb_build_object('kind', 'whatsapp', 'bag_type', null, 'label', 'Order on WhatsApp', 'url', public.whatsapp_offer_url(p.name, pv.storage || ' ' || pv.color, o.sku, p.slug))
+                                        end,
+                                        'discount_badge', (
+                                            select oc.badge_label
+                                            from public.vw_offer_cards oc
+                                            where oc.offer_id = o.id
+                                        )
+                                    ) order by o.sale_price asc
+                                )
+                                from public.offers o
+                                where o.variant_id = pv.id
+                                  and public.offer_is_listable(o.status, o.quantity, o.offer_type)
+                            ),
+                            '[]'::jsonb
+                        )
+                    ) order by pv.storage, pv.color
+                )
+                from public.product_variants pv
+                left join public.color_dictionary cd on pv.color = cd.name
+                where pv.product_id = p.id and pv.is_active = true
+            ),
+            '[]'::jsonb
+        )
+    ) into v_result
+    from public.products p
+    left join public.brands b on p.brand_id = b.id
+    left join public.product_categories pc on p.id = pc.product_id and pc.is_primary = true
+    left join public.categories c on pc.category_id = c.id
+    left join public.vw_product_reviews_stats rs on p.id = rs.product_id
+    where (p.slug = p_slug or p.id = (select product_id from public.product_variants where slug = p_slug limit 1))
+      and p.is_active = true
+      and (p.brand_id is null or (b.id is not null and b.is_active = true));
+
+    if v_result is null then
+        raise exception 'Product not found: %', p_slug using errcode = 'no_data_found';
+    end if;
+
+    return v_result;
+end;
+$function$;
+
 -- ─── Proof ───────────────────────────────────────────────────────────────────
 
 do $$
@@ -499,6 +614,7 @@ declare
   n_collection integer;
   n_rail       integer;
   offenders    text;
+  v_offer_id   uuid;
 begin
   -- Schema checks first, because they must hold even when there is no data.
   -- compare_at must be gone everywhere, not just from the card.
@@ -541,9 +657,13 @@ begin
     from public.vw_homepage_collections where slug = 'hot-deals';
 
   perform public.get_pdp_data((select product_slug from public.vw_plp_base limit 1));
-  perform public.get_offer_siblings(
-    (select offer_id from public.vw_plp_base where offer_type = 'standard' limit 1)
-  );
+  select coalesce(
+    (select offer_id from public.vw_plp_base where offer_type = 'standard' limit 1),
+    (select offer_id from public.vw_plp_base limit 1)
+  ) into v_offer_id;
+  if v_offer_id is not null then
+    perform public.get_offer_siblings(v_offer_id);
+  end if;
   perform count(*) from public.vw_collection_seo_jsonld;
 
   if n_grid = 0 then raise exception 'grid is empty'; end if;

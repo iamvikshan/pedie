@@ -55,75 +55,93 @@ BEGIN
   p_limit  := LEAST(GREATEST(p_limit, 1), 100);
   p_offset := GREATEST(p_offset, 0);
   RETURN QUERY
-    SELECT plp.*
-    FROM public.vw_offer_cards plp
-    WHERE
-      -- The card's own price, not the group range it sits inside: a card
-      -- displaying 8k must not answer a "10k and up" filter just because a
-      -- sibling offer in the same (product, offer_type) group costs 12k.
-      (p_price_min IS NULL OR plp.sale_price >= p_price_min)
-      AND (p_price_max IS NULL OR plp.sale_price <= p_price_max)
-      -- A COLLECTION PAGE SHOWS THE COLLECTION'S OFFERS; the plain grid shows one
-      -- card per (product, offer_type). Filtering by collection tests the card's
-      -- own offer_id against the membership set, never the product.
-      AND (
-        CASE WHEN p_collection_slug IS NULL
-             THEN plp.is_representative
-             ELSE plp.offer_id IN (
-                    SELECT m.offer_id
-                    FROM public.vw_collection_members m
-                      JOIN public.collections c ON c.id = m.collection_id
-                    WHERE c.slug = p_collection_slug
-                      AND c.is_active
-                      AND (c.starts_at IS NULL OR c.starts_at <= now())
-                      AND (c.ends_at   IS NULL OR c.ends_at   >= now())
-                  )
-        END
-      )
-      AND (p_search_query IS NULL OR plp.product_id IN (
-          SELECT id FROM public.products
-          WHERE fts @@ websearch_to_tsquery('english', p_search_query)
-      ))
-      -- One card, one grade.
-      AND (p_conditions IS NULL OR plp.condition_grade::text = ANY(p_conditions))
-      -- Storage and colour judge the card's own variant, so the grid can never
-      -- show a 128GB card under a 256GB facet.
-      AND (p_storage IS NULL OR plp.storage = ANY(p_storage))
-      AND (p_filter_colors IS NULL OR EXISTS (
-          SELECT 1 FROM public.color_dictionary cd
-          WHERE cd.name = plp.color AND cd.family = ANY(p_filter_colors)
-      ))
-      AND (p_category_slug IS NULL OR plp.category_slug = p_category_slug)
-      AND (p_filter_categories IS NULL OR plp.category_slug = ANY(p_filter_categories))
-      AND (p_filter_brands IS NULL OR plp.brand_slug = ANY(p_filter_brands))
-      AND (
-          p_has_discount IS NULL
-          OR (p_has_discount = true  AND plp.discount_pct IS NOT NULL)
-          OR (p_has_discount = false AND plp.discount_pct IS NULL)
-      )
-      AND (
-          p_attributes IS NULL
-          OR p_attributes = '{}'::jsonb
-          OR NOT EXISTS (
-              SELECT 1
-              FROM jsonb_each(p_attributes) kv
-              LEFT JOIN public.attributes a ON a.code = kv.key
-              WHERE a.id IS NULL OR NOT EXISTS (
-                  SELECT 1
-                  FROM jsonb_array_elements_text(kv.value) val
-                  JOIN public.product_attribute_values pav
-                    ON pav.product_id = plp.product_id
-                   AND pav.attribute_id = a.id
-                  LEFT JOIN public.attribute_options ao ON pav.option_id = ao.id
-                  WHERE COALESCE(ao.option_value, pav.text_value) = val
-              )
+    WITH matched AS (
+      SELECT plp.*
+      FROM public.vw_offer_cards plp
+      WHERE
+        -- The card's own price, not the group range it sits inside: a card
+        -- displaying 8k must not answer a "10k and up" filter just because a
+        -- sibling offer in the same (product, offer_type) group costs 12k.
+        (p_price_min IS NULL OR plp.sale_price >= p_price_min)
+        AND (p_price_max IS NULL OR plp.sale_price <= p_price_max)
+        AND (
+          p_collection_slug IS NULL
+          OR plp.offer_id IN (
+            SELECT m.offer_id
+            FROM public.vw_collection_members m
+              JOIN public.collections c ON c.id = m.collection_id
+            WHERE c.slug = p_collection_slug
+              AND c.is_active
+              AND (c.starts_at IS NULL OR c.starts_at <= now())
+              AND (c.ends_at   IS NULL OR c.ends_at   >= now())
           )
-      )
+        )
+        AND (p_search_query IS NULL OR plp.product_id IN (
+            SELECT id FROM public.products
+            WHERE fts @@ websearch_to_tsquery('english', p_search_query)
+        ))
+        -- One card, one grade.
+        AND (p_conditions IS NULL OR plp.condition_grade::text = ANY(p_conditions))
+        -- Storage and colour judge the card's own variant, so the grid can never
+        -- show a 128GB card under a 256GB facet.
+        AND (p_storage IS NULL OR plp.storage = ANY(p_storage))
+        AND (p_filter_colors IS NULL OR EXISTS (
+            SELECT 1 FROM public.color_dictionary cd
+            WHERE cd.name = plp.color AND cd.family = ANY(p_filter_colors)
+        ))
+        AND (p_category_slug IS NULL OR plp.category_slug = p_category_slug)
+        AND (p_filter_categories IS NULL OR plp.category_slug = ANY(p_filter_categories))
+        AND (p_filter_brands IS NULL OR plp.brand_slug = ANY(p_filter_brands))
+        AND (
+            p_has_discount IS NULL
+            OR (p_has_discount = true  AND plp.discount_pct IS NOT NULL)
+            OR (p_has_discount = false AND plp.discount_pct IS NULL)
+        )
+        AND (
+            p_attributes IS NULL
+            OR p_attributes = '{}'::jsonb
+            OR NOT EXISTS (
+                SELECT 1
+                FROM jsonb_each(p_attributes) kv
+                LEFT JOIN public.attributes a ON a.code = kv.key
+                WHERE a.id IS NULL OR NOT EXISTS (
+                    SELECT 1
+                    FROM jsonb_array_elements_text(kv.value) val
+                    JOIN public.product_attribute_values pav
+                      ON pav.product_id = plp.product_id
+                     AND pav.attribute_id = a.id
+                    LEFT JOIN public.attribute_options ao ON pav.option_id = ao.id
+                    WHERE COALESCE(ao.option_value, pav.text_value) = val
+                )
+            )
+        )
+    ),
+    ranked AS (
+      -- Pick the representative (cheapest) card AFTER filtering so a matching
+      -- non-representative offer (e.g., Grade B when Grade A is cheaper) is not
+      -- hidden by the unfiltered is_representative flag.
+      SELECT
+        m.*,
+        row_number() OVER (
+          PARTITION BY m.product_id, m.offer_type
+          ORDER BY m.sale_price, m.offer_id
+        ) AS _match_rn
+      FROM matched m
+    )
+    SELECT
+      r.product_id, r.product_name, r.product_slug, r.brand_name, r.brand_slug,
+      r.category_name, r.category_slug, r.offer_type, r.offer_id, r.sku,
+      r.condition_grade, r.storage, r.color, r.image_url, r.sale_price,
+      r.list_price, r.discount_pct, r.msrp, r.market_saving_pct, r.quantity,
+      r.source, r.source_url, r.offer_created_at, r.offer_count, r.price_min,
+      r.price_max, r.is_representative, r.badge_kind, r.badge_label
+    FROM ranked r
+    WHERE (p_collection_slug IS NOT NULL OR r._match_rn = 1)
     ORDER BY
-        CASE WHEN p_sort = 'price-asc'  THEN plp.sale_price END ASC,
-        CASE WHEN p_sort = 'price-desc' THEN plp.sale_price END DESC,
-        CASE WHEN p_sort = 'newest'     THEN plp.offer_created_at END DESC,
-        plp.offer_id DESC
+        CASE WHEN p_sort = 'price-asc'  THEN r.sale_price END ASC,
+        CASE WHEN p_sort = 'price-desc' THEN r.sale_price END DESC,
+        CASE WHEN p_sort = 'newest'     THEN r.offer_created_at END DESC,
+        r.offer_id DESC
     LIMIT p_limit
     OFFSET p_offset;
 END;
@@ -165,28 +183,26 @@ BEGIN
   IF p_filter_brands     = '{}'::text[] THEN p_filter_brands     := NULL; END IF;
   RETURN (
     WITH
-    filtered AS (
+    matched AS (
         -- Must count exactly the set get_filtered_products returns, or the facet
-        -- numbers describe a different page than the one below them. The same
-        -- card-level price, storage and colour predicates as the filter.
+        -- numbers describe a different page than the one below them. Filter first,
+        -- then pick the representative card per (product_id, offer_type).
         SELECT plp.*
         FROM public.vw_offer_cards plp
         WHERE
           (p_price_min IS NULL OR plp.sale_price >= p_price_min)
           AND (p_price_max IS NULL OR plp.sale_price <= p_price_max)
           AND (
-            CASE WHEN p_collection_slug IS NULL
-                 THEN plp.is_representative
-                 ELSE plp.offer_id IN (
-                        SELECT m.offer_id
-                        FROM public.vw_collection_members m
-                          JOIN public.collections c ON c.id = m.collection_id
-                        WHERE c.slug = p_collection_slug
-                      AND c.is_active
-                      AND (c.starts_at IS NULL OR c.starts_at <= now())
-                      AND (c.ends_at   IS NULL OR c.ends_at   >= now())
-                      )
-            END
+            p_collection_slug IS NULL
+            OR plp.offer_id IN (
+              SELECT m.offer_id
+              FROM public.vw_collection_members m
+                JOIN public.collections c ON c.id = m.collection_id
+              WHERE c.slug = p_collection_slug
+                AND c.is_active
+                AND (c.starts_at IS NULL OR c.starts_at <= now())
+                AND (c.ends_at   IS NULL OR c.ends_at   >= now())
+            )
           )
           AND (p_search_query IS NULL OR plp.product_id IN (
               SELECT id FROM public.products
@@ -222,6 +238,20 @@ BEGIN
                   )
               )
           )
+    ),
+    ranked AS (
+        SELECT
+          m.*,
+          row_number() OVER (
+            PARTITION BY m.product_id, m.offer_type
+            ORDER BY m.sale_price, m.offer_id
+          ) AS _match_rn
+        FROM matched m
+    ),
+    filtered AS (
+        SELECT r.*
+        FROM ranked r
+        WHERE (p_collection_slug IS NOT NULL OR r._match_rn = 1)
     ),
     condition_counts AS (
         SELECT f.condition_grade::text AS val, count(*)::int AS cnt
