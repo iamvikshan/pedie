@@ -649,6 +649,8 @@ Below is the directory tree of tracked files in this repository:
 |   |-- offerCards.test.ts
 |   |-- payment_identity_and_guest_claims.test.ts
 |   |-- setup.ts
+|   |-- sql
+|   |   `-- offer_cards.sql
 |   `-- utils.tsx
 |-- tsconfig.json
 `-- types
@@ -660,5 +662,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-95 directories, 554 files
+96 directories, 555 files
 ```

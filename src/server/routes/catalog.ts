@@ -1,6 +1,6 @@
 import { OpenAPIHono, createRoute } from "@hono/zod-openapi"
-import { getSearchSuggestions } from "@data/search"
-import { Effect, SupabaseQueryError } from "@lib/effect"
+import { getSearchSuggestionsEffect } from "@data/search"
+import { Effect } from "@lib/effect"
 import { apiErrorResponses, searchSuggestionsQuerySchema } from "@schemas/api"
 import { publicGetSearchSuggestionsReturnsSchema } from "@schemas/supazod"
 import { runEffectOrThrow } from "../effectHttp"
@@ -31,15 +31,9 @@ export function createCatalogRoutes() {
       return c.json([], 200)
     }
 
-    const program = Effect.tryPromise({
-      try: () => getSearchSuggestions(q),
-      catch: err =>
-        new SupabaseQueryError({
-          table: "get_search_suggestions",
-          code: "UNKNOWN",
-          message: err instanceof Error ? err.message : String(err),
-        }),
-    })
+    const program = Effect.promise(() => getSearchSuggestionsEffect(q)).pipe(
+      Effect.flatten,
+    )
 
     return c.json(await runEffectOrThrow(program, c.req.path), 200)
   })

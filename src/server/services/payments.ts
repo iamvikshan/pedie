@@ -237,7 +237,10 @@ function resolveAuthorizedCallerEffect(
   resolveCaller: typeof resolveOrderCaller = resolveOrderCaller,
 ): Effect.Effect<
   OrderCaller,
-  UnauthorizedError | RateLimitError | SupabaseQueryError
+  | UnauthorizedError
+  | RateLimitError
+  | ServiceUnavailableError
+  | SupabaseQueryError
 > {
   return Effect.gen(function* () {
     const caller = yield* Effect.tryPromise({
@@ -257,10 +260,18 @@ function resolveAuthorizedCallerEffect(
     }
     const { success } = yield* Effect.tryPromise({
       try: () => limiter.limit(rateLimitKey),
-      catch: err =>
-        new RateLimitError({
-          message: err instanceof Error ? err.message : "Rate limit error",
-        }),
+      catch: err => {
+        console.error({
+          error: err,
+          context: {
+            function: "resolveAuthorizedCallerEffect",
+            condition: "rate limiter unavailable",
+          },
+        })
+        return new ServiceUnavailableError({
+          message: "Service temporarily unavailable.",
+        })
+      },
     })
     if (!success) {
       return yield* Effect.fail(
@@ -415,7 +426,7 @@ export async function capturePayPalRedirectUrl(
       requestUrl,
     ).toString()
   } catch (error) {
-    console.error("PayPal redirect capture failed:", {
+    console.error({
       error,
       context: { function: "capturePayPalRedirectUrl", orderId },
     })
@@ -587,9 +598,13 @@ export function initiateMpesaStkEffect(
     })
 
     if (!result.CheckoutRequestID) {
-      console.error("STK Push response missing CheckoutRequestID", {
-        orderId,
-        responseCode: result.ResponseCode,
+      console.error({
+        error: "STK Push response missing CheckoutRequestID",
+        context: {
+          function: "initiateMpesaStkEffect",
+          orderId,
+          responseCode: result.ResponseCode,
+        },
       })
       return yield* Effect.fail(
         new GatewayError({
@@ -619,15 +634,22 @@ export function initiateMpesaStkEffect(
     })
 
     if (persistError) {
-      console.error("Order state persistence failed", {
-        orderId,
-        checkoutRequestId: result.CheckoutRequestID,
+      console.error({
         error: persistError,
+        context: {
+          function: "initiateMpesaStkEffect",
+          orderId,
+          checkoutRequestId: result.CheckoutRequestID,
+          condition: "order state persistence failed",
+        },
       })
-      return {
-        ...result,
-        _warning: "Payment initiated but order state persistence failed",
-      }
+      return yield* Effect.fail(
+        new SupabaseQueryError({
+          table: "orders",
+          code: persistError.code,
+          message: persistError.message,
+        }),
+      )
     }
 
     return result
@@ -856,6 +878,14 @@ export function handlePaypalWebhookEffect(
     })
 
     if (!orderNumber) {
+      console.error({
+        error: "Order reference number not found",
+        context: {
+          function: "handlePaypalWebhookEffect",
+          eventType: payload.event_type,
+          paypalOrderId,
+        },
+      })
       return yield* Effect.fail(
         new BadRequestError({
           message: "Order reference number not found.",

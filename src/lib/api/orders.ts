@@ -7,6 +7,28 @@ type ApiActionResponse =
   | { success: false; error: string; retryAfterSeconds?: number }
 type HttpResponseLike = Pick<Response, "ok" | "status" | "json">
 
+let bagMutationQueue: Promise<unknown> = Promise.resolve()
+const draftPatchQueues = new Map<string, Promise<unknown>>()
+
+function enqueueBagMutation<T>(fn: () => Promise<T>): Promise<T> {
+  const next = bagMutationQueue.then(fn, fn)
+  bagMutationQueue = next.catch(() => undefined)
+  return next
+}
+
+function enqueueDraftPatch<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  const prev = draftPatchQueues.get(key) ?? Promise.resolve()
+  const next = prev.then(fn, fn)
+  const settled = next.catch(() => undefined)
+  draftPatchQueues.set(key, settled)
+  void settled.finally(() => {
+    if (draftPatchQueues.get(key) === settled) {
+      draftPatchQueues.delete(key)
+    }
+  })
+  return next
+}
+
 async function parseActionResult(
   call: Promise<HttpResponseLike>,
   fallbackError: string,
@@ -38,18 +60,22 @@ export function addOrderItem(
   offerId: string,
   quantity = 1,
 ): Promise<ApiActionResponse> {
-  return parseActionResult(
-    api.api.orders.items.$post({ json: { offer_id: offerId, quantity } }),
-    "Failed to add item to bag.",
+  return enqueueBagMutation(() =>
+    parseActionResult(
+      api.api.orders.items.$post({ json: { offer_id: offerId, quantity } }),
+      "Failed to add item to bag.",
+    ),
   )
 }
 
 export function removeOrderItem(
   orderItemId: string,
 ): Promise<ApiActionResponse> {
-  return parseActionResult(
-    api.api.orders.items[":id"].$delete({ param: { id: orderItemId } }),
-    "Failed to remove item from bag.",
+  return enqueueBagMutation(() =>
+    parseActionResult(
+      api.api.orders.items[":id"].$delete({ param: { id: orderItemId } }),
+      "Failed to remove item from bag.",
+    ),
   )
 }
 
@@ -58,12 +84,14 @@ export function updateDraftContact(
   contactEmail: string,
   contactPhone: string,
 ): Promise<ApiActionResponse> {
-  return parseActionResult(
-    api.api.orders[":id"].contact.$patch({
-      param: { id: orderId },
-      json: { contact_email: contactEmail, contact_phone: contactPhone },
-    }),
-    "Failed to update contact details.",
+  return enqueueDraftPatch(`contact:${orderId}`, () =>
+    parseActionResult(
+      api.api.orders[":id"].contact.$patch({
+        param: { id: orderId },
+        json: { contact_email: contactEmail, contact_phone: contactPhone },
+      }),
+      "Failed to update contact details.",
+    ),
   )
 }
 
@@ -71,12 +99,14 @@ export function updateDraftShipping(
   orderId: string,
   shippingAddress: z.infer<typeof postalAddressSchema>,
 ): Promise<ApiActionResponse> {
-  return parseActionResult(
-    api.api.orders[":id"].shipping.$patch({
-      param: { id: orderId },
-      json: shippingAddress,
-    }),
-    "Failed to update shipping address.",
+  return enqueueDraftPatch(`shipping:${orderId}`, () =>
+    parseActionResult(
+      api.api.orders[":id"].shipping.$patch({
+        param: { id: orderId },
+        json: shippingAddress,
+      }),
+      "Failed to update shipping address.",
+    ),
   )
 }
 

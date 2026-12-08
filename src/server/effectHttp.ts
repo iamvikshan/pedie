@@ -35,7 +35,10 @@ function errorToHttp(err: AppError) {
     case "RateLimitError":
       return { status: 429 as const, message: err.message }
     case "GatewayError":
-      return { status: 502 as const, message: err.message }
+      return {
+        status: 502 as const,
+        message: "Payment gateway error. Please try again.",
+      }
     case "ServiceUnavailableError":
       return { status: 503 as const, message: err.message }
     case "SupabaseQueryError":

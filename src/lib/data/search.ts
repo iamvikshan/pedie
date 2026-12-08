@@ -11,26 +11,34 @@ import { getFacetCounts, getFilteredProducts } from "./offers"
  * Fetch autocomplete search suggestions using get_search_suggestions RPC.
  * Adheres to the Output Boundary: return type parsed by the origin supazod schema.
  */
+export async function getSearchSuggestionsEffect(query: string) {
+  if (!query.trim()) {
+    return Effect.succeed([] as PublicGetSearchSuggestionsReturns)
+  }
+
+  const supabase = await createClient()
+  return validatedRpcEffect(
+    async () => {
+      const { data, error } = await supabase.rpc("get_search_suggestions", {
+        p_query: query,
+      })
+      if (error) throw error
+      return data
+    },
+    "get_search_suggestions",
+    publicGetSearchSuggestionsReturnsSchema,
+    "publicGetSearchSuggestionsReturnsSchema",
+    { query },
+  )
+}
+
 export async function getSearchSuggestions(
   query: string,
 ): Promise<PublicGetSearchSuggestionsReturns> {
   if (!query.trim()) return []
 
-  const supabase = await createClient()
   const exit = await Effect.runPromiseExit(
-    validatedRpcEffect(
-      async () => {
-        const { data, error } = await supabase.rpc("get_search_suggestions", {
-          p_query: query,
-        })
-        if (error) throw error
-        return data
-      },
-      "get_search_suggestions",
-      publicGetSearchSuggestionsReturnsSchema,
-      "publicGetSearchSuggestionsReturnsSchema",
-      { query },
-    ),
+    await getSearchSuggestionsEffect(query),
   )
 
   if (Exit.isFailure(exit)) {

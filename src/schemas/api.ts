@@ -33,7 +33,16 @@ export const apiErrorResponses = {
   },
   429: {
     description: "Rate limit exceeded",
-    content: { "application/json": { schema: apiErrorSchema } },
+    headers: z.object({
+      "Retry-After": z.string().optional(),
+    }),
+    content: {
+      "application/json": {
+        schema: apiErrorSchema.extend({
+          retryAfterSeconds: z.number().int().nonnegative().optional(),
+        }),
+      },
+    },
   },
   500: {
     description: "Internal server error",
@@ -92,8 +101,10 @@ export const orderItemIdParamSchema = z.object({
 export const addOrderItemRequestSchema = z.object({
   offer_id: publicOrderItemsInsertSchema.shape.offer_id,
   quantity: publicOrderItemsInsertSchema.shape.quantity
-    .int()
-    .positive()
+    .refine(
+      n => Number.isInteger(n) && n > 0,
+      "Quantity must be a positive integer",
+    )
     .default(1),
 })
 

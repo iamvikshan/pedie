@@ -11,17 +11,34 @@ import { createWebhookRoutes } from "./routes/webhooks"
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"])
 const CSRF_EXEMPT_PREFIXES = ["/api/webhooks/", "/api/payments/mpesa/callback"]
 
+function getRequestOrigin(request: Request): string {
+  const parsed = new URL(request.url)
+  const host = request.headers.get("host") ?? parsed.host
+  const forwardedProto = request.headers
+    .get("x-forwarded-proto")
+    ?.split(",")[0]
+    ?.trim()
+  const protocol = forwardedProto ? `${forwardedProto}:` : parsed.protocol
+  return `${protocol}//${host}`
+}
+
+function matchesAllowedOrigin(
+  candidateOrigin: string,
+  requestOrigin: string,
+): boolean {
+  if (candidateOrigin === requestOrigin) return true
+  if (SITE_URL && URL.canParse(SITE_URL)) {
+    return new URL(SITE_URL).origin === candidateOrigin
+  }
+  return false
+}
+
 function isAllowedOrigin(request: Request): boolean {
+  const requestOrigin = getRequestOrigin(request)
   const origin = request.headers.get("origin")
   if (origin) {
     if (!URL.canParse(origin)) return false
-    const originHost = new URL(origin).host
-    const requestHost = request.headers.get("host") ?? new URL(request.url).host
-    if (originHost === requestHost) return true
-    if (SITE_URL && URL.canParse(SITE_URL)) {
-      return new URL(SITE_URL).host === originHost
-    }
-    return false
+    return matchesAllowedOrigin(new URL(origin).origin, requestOrigin)
   }
   const fetchSite = request.headers.get("sec-fetch-site")
   if (fetchSite) {
@@ -29,13 +46,7 @@ function isAllowedOrigin(request: Request): boolean {
   }
   const referer = request.headers.get("referer")
   if (referer && URL.canParse(referer)) {
-    const refererHost = new URL(referer).host
-    const requestHost = request.headers.get("host") ?? new URL(request.url).host
-    if (refererHost === requestHost) return true
-    if (SITE_URL && URL.canParse(SITE_URL)) {
-      return new URL(SITE_URL).host === refererHost
-    }
-    return false
+    return matchesAllowedOrigin(new URL(referer).origin, requestOrigin)
   }
   return !request.headers.get("cookie")
 }
@@ -75,7 +86,10 @@ export function createApp() {
       await next()
       return
     }
-    if (c.req.header("authorization")?.startsWith("Bearer ")) {
+    if (
+      c.req.header("authorization")?.startsWith("Bearer ") &&
+      !c.req.header("cookie")
+    ) {
       await next()
       return
     }

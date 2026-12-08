@@ -82,10 +82,18 @@ export function createOpsRoutes() {
       const program = Effect.gen(function* () {
         const { success } = yield* Effect.tryPromise({
           try: () => newsletterRateLimiter.limit(ip),
-          catch: err =>
-            new RateLimitError({
-              message: err instanceof Error ? err.message : "Rate limit error",
-            }),
+          catch: err => {
+            console.error({
+              error: err,
+              context: {
+                function: "newsletterRoute",
+                condition: "rate limiter unavailable",
+              },
+            })
+            return new ServiceUnavailableError({
+              message: "Service temporarily unavailable.",
+            })
+          },
         })
         if (!success) {
           return yield* Effect.fail(
