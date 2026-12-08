@@ -70,6 +70,8 @@ export function CollectionRailSection({
       shownCount={collection.shown_count ?? parsedItems.data.length}
       totalCount={collection.total_count ?? parsedItems.data.length}
       endsAt={collection.has_timer === true ? collection.ends_at : null}
+      badgeKind={collection.badge_kind}
+      badgeText={collection.badge_text}
       promoKind={collection.promo_kind}
       promo={parsedPromo?.success === true ? parsedPromo.data : null}
     />

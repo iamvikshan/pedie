@@ -27,6 +27,7 @@ type VariantSelectorProps = {
 // good = sky, acceptable = amber, for_parts = slate). Grades not in this map
 // sort to the end so unknown enum values remain visible.
 const CONDITION_QUALITY_ORDER: Record<string, number> = {
+  "brand new": 0,
   brand_new: 0,
   new: 0,
   like_new: 1,

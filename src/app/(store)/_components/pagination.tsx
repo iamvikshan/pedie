@@ -70,8 +70,12 @@ export function Pagination({ currentPage, totalPages }: PaginationProps) {
   )
 
   const handlePrev = useCallback(() => {
-    handlePageChange(currentPage - 1)
-  }, [currentPage, handlePageChange])
+    const prevPage = Math.max(
+      1,
+      Math.min(currentPage - 1, Math.max(1, totalPages)),
+    )
+    handlePageChange(prevPage)
+  }, [currentPage, totalPages, handlePageChange])
 
   const handleNext = useCallback(() => {
     handlePageChange(currentPage + 1)

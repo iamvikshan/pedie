@@ -45,13 +45,13 @@ export function coerceNumerics(input: string): { src: string; count: number } {
   // `id` fields are excluded from the money constraint only; a bigint id still
   // gets plain coercion below like any other number.
   const moneyName =
-    /^(\s+)(?!\w*id\w*)(\w*(?:price|amount|msrp|cost|fee|margin|subtotal|value)\w*)\s*:\s*z\.(?:coerce\.)?number\(\)(?!\.nonnegative\(\))(.*)$/gim
+    /^(\s+)(?!\w*id\w*)(\w*(?:price|amount|msrp|cost|fee|margin|subtotal|value)\w*)\s*:\s*(?:z\.(?:coerce\.)?number\(\)|pgNumber\(\))(?!\.nonnegative\(\))(.*)$/gim
 
   let src = input.replace(
     moneyName,
     (_m, sp: string, field: string, rest: string) => {
       count++
-      return `${sp}${field}: z.coerce.number().nonnegative()${rest}`
+      return `${sp}${field}: pgNonnegativeNumber()${rest}`
     },
   )
 
@@ -61,7 +61,7 @@ export function coerceNumerics(input: string): { src: string; count: number } {
     /^(\s+)(\w+)\s*:\s*z\.number\(\)(.*)$/gim,
     (_m, sp: string, field: string, rest: string) => {
       count++
-      return `${sp}${field}: z.coerce.number()${rest}`
+      return `${sp}${field}: pgNumber()${rest}`
     },
   )
 
@@ -174,6 +174,9 @@ if (import.meta.main) {
     'import type { Json as SupabaseJson } from "@app-types/supabase";',
     "// Re-exported so app code imports z from @schemas/supazod (Three-Layer Import Map), never zod directly.",
     "export { z };",
+    "const coerceNumericString = (v: unknown) => typeof v === 'string' && v.trim() !== '' ? Number(v) : v;",
+    "const pgNumber = () => z.preprocess(coerceNumericString, z.number());",
+    "const pgNonnegativeNumber = () => z.preprocess(coerceNumericString, z.number().nonnegative());",
     "",
     "",
   ].join("\n")

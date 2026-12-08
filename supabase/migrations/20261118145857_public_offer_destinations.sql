@@ -1,4 +1,59 @@
 -- Public cards expose merchant destinations only for external offers.
+-- Keep source and source_url off direct anon/authenticated table SELECTs on
+-- public.offers; vw_plp_base resolves public destinations via a narrow helper.
+
+create or replace function public.public_offer_destination(p_offer_id uuid)
+returns table(source text, source_url text)
+language sql
+stable
+security definer
+set search_path to 'public'
+as $function$
+  select
+    case when o.offer_type = 'affiliate'::public.offer_type then o.source end as source,
+    case o.offer_type
+      when 'affiliate'::public.offer_type then coalesce(
+        nullif(o.source_url, ''),
+        public.whatsapp_offer_url(p.name, concat_ws(' ', pv.storage, pv.color), o.sku, p.slug)
+      )
+      when 'offsite'::public.offer_type then
+        public.whatsapp_offer_url(p.name, concat_ws(' ', pv.storage, pv.color), o.sku, p.slug)
+      else null
+    end as source_url
+  from public.offers o
+    join public.product_variants pv on pv.id = o.variant_id
+    join public.products p          on p.id  = pv.product_id
+    left join public.brands b       on b.id  = p.brand_id
+  where o.id = p_offer_id
+    and p.is_active
+    and pv.is_active
+    and (p.brand_id is null or (b.id is not null and b.is_active))
+    and public.offer_is_listable(o.status, o.quantity, o.offer_type);
+$function$;
+
+grant execute on function public.public_offer_destination(uuid)
+  to anon, authenticated, service_role;
+
+revoke select, insert, update, delete on table public.offers from anon, authenticated;
+grant select (
+  id,
+  sku,
+  variant_id,
+  condition,
+  battery_health,
+  list_price,
+  sale_price,
+  msrp,
+  images,
+  quantity,
+  offer_type,
+  metadata,
+  includes,
+  created_at,
+  updated_at,
+  status
+) on table public.offers to anon, authenticated;
+
 create or replace view public.vw_plp_base
 with (security_invoker = true) as
 select
@@ -17,12 +72,8 @@ select
   o.list_price,
   o.msrp,
   o.quantity,
-  case when o.offer_type = 'affiliate' then o.source end as source,
-  case o.offer_type
-    when 'affiliate' then nullif(o.source_url, '')
-    when 'offsite' then public.whatsapp_offer_url(p.name, concat_ws(' ', pv.storage, pv.color), o.sku, p.slug)
-    else null
-  end as source_url,
+  dest.source,
+  dest.source_url,
   o.created_at as offer_created_at,
   pv.storage,
   pv.color,
@@ -55,7 +106,8 @@ from public.products p
   left join public.brands b       on b.id = p.brand_id
   left join public.product_categories pc on pc.product_id = p.id and pc.is_primary = true
   left join public.categories c   on c.id = pc.category_id
+  left join lateral public.public_offer_destination(o.id) dest on true
 where p.is_active
   and pv.is_active
-  and (b.id is null or b.is_active)
+  and (p.brand_id is null or (b.id is not null and b.is_active))
   and public.offer_is_listable(o.status, o.quantity, o.offer_type);

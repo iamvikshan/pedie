@@ -9,13 +9,13 @@ describe("coerceNumerics", () => {
    */
   test("coerces msrp, which the name heuristic missed", () => {
     const out = coerceNumerics("  msrp: z.number().nullable(),")
-    expect(out.src).toContain("msrp: z.coerce.number()")
+    expect(out.src).toContain("msrp: pgNonnegativeNumber()")
     expect(out.src).toContain(".nullable()")
   })
 
   test("still constrains money fields as non-negative", () => {
     expect(coerceNumerics("  sale_price: z.number(),").src).toContain(
-      "sale_price: z.coerce.number().nonnegative(),",
+      "sale_price: pgNonnegativeNumber(),",
     )
   })
 
@@ -25,7 +25,7 @@ describe("coerceNumerics", () => {
    */
   test("coerces an ordinary number field too", () => {
     expect(coerceNumerics("  battery_health: z.number(),").src).toContain(
-      "battery_health: z.coerce.number(),",
+      "battery_health: pgNumber(),",
     )
   })
 
@@ -39,7 +39,7 @@ describe("coerceNumerics", () => {
       "  landed_cost: z.number().optional().nullable(),",
     )
     expect(out.src).toBe(
-      "  landed_cost: z.coerce.number().nonnegative().optional().nullable(),",
+      "  landed_cost: pgNonnegativeNumber().optional().nullable(),",
     )
   })
 

@@ -7,6 +7,7 @@ import {
   PromoCard,
   type PromoPayload,
 } from "@/app/(store)/_components/promo-card"
+import { Badge } from "@components/ui/badge"
 import { Button } from "@components/ui/button"
 import type { PublicVwOfferCardsRow } from "@schemas/supazod"
 
@@ -21,6 +22,8 @@ export type CollectionRailProps = {
   totalCount: number
   /** Absolute end of the collection's window. Present only while it is live. */
   endsAt?: string | null
+  badgeKind?: PublicVwOfferCardsRow["badge_kind"]
+  badgeText?: string | null
   promoKind?: string | null
   promo?: PromoPayload | null
 }
@@ -45,6 +48,8 @@ export function CollectionRail({
   shownCount,
   totalCount,
   endsAt,
+  badgeKind,
+  badgeText,
   promoKind,
   promo,
 }: CollectionRailProps) {
@@ -66,6 +71,14 @@ export function CollectionRail({
             >
               {title}
             </h2>
+            {badgeKind != null && badgeText != null && badgeText !== "" && (
+              <Badge
+                size='sm'
+                variant={badgeKind === "new" ? "default" : "destructive"}
+              >
+                {badgeText}
+              </Badge>
+            )}
             {/*
               THE COUNTER IS ASSEMBLED HERE, from two numbers. The view emits
               `shown_count` and `total_count` rather than a sentence, because a

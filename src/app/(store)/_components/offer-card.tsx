@@ -31,6 +31,14 @@ export type OfferCardProps = {
  * the action does that, in colour, icon and words. A badge saying "preorder"
  * next to a button saying "Preorder" is chrome.
  */
+function safeExternalUrl(raw: string | null | undefined): string | null {
+  if (raw == null || raw === "") return null
+  const url = URL.parse(raw)
+  if (url === null) return null
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null
+  return url.toString()
+}
+
 export function OfferCard({ offer, priority }: OfferCardProps) {
   const name = offer.product_name ?? ""
   const href = `/products/${offer.product_slug}${offer.sku ? `?${new URLSearchParams({ sku: offer.sku })}` : ""}`
@@ -251,50 +259,66 @@ function OfferAction({ offer }: Pick<OfferCardProps, "offer">) {
       )
 
     case "affiliate":
-      return (
-        <Button
-          size='sm'
-          variant='secondary'
-          className='gap-1.5'
-          disabled={!offer.source_url}
-          render={
-            !offer.source_url ? undefined : (
-              <a
-                href={offer.source_url}
-                target='_blank'
-                rel='noopener noreferrer nofollow'
-              />
-            )
-          }
-        >
-          <IconExternalLink className='size-4' aria-hidden='true' />
-          {offer.source === null ? "View offer" : `Get it on ${offer.source}`}
-        </Button>
-      )
+      return <AffiliateOfferButton offer={offer} />
 
     case "offsite":
-      return (
-        <Button
-          size='sm'
-          variant='secondary'
-          className='gap-1.5'
-          disabled={!offer.source_url}
-          render={
-            offer.source_url ? (
-              <a
-                href={offer.source_url}
-                target='_blank'
-                rel='noopener noreferrer'
-              />
-            ) : undefined
-          }
-        >
-          <IconBrandWhatsapp className='size-4' aria-hidden='true' />
-          Order on WhatsApp
-        </Button>
-      )
+      return <OffsiteOfferButton sourceUrl={offer.source_url} />
 
     default:
       return null
   }
+}
+
+function AffiliateOfferButton({ offer }: Pick<OfferCardProps, "offer">) {
+  const safeUrl = safeExternalUrl(offer.source_url)
+  const isWhatsappFallback = safeUrl?.startsWith("https://wa.me/") === true
+  const label = isWhatsappFallback
+    ? "Order on WhatsApp"
+    : offer.source === null
+      ? "View offer"
+      : `Get it on ${offer.source}`
+  return (
+    <Button
+      size='sm'
+      variant='secondary'
+      className='gap-1.5'
+      disabled={!safeUrl}
+      render={
+        safeUrl ? (
+          <a
+            href={safeUrl}
+            target='_blank'
+            rel='noopener noreferrer nofollow'
+          />
+        ) : undefined
+      }
+    >
+      {isWhatsappFallback ? (
+        <IconBrandWhatsapp className='size-4' aria-hidden='true' />
+      ) : (
+        <IconExternalLink className='size-4' aria-hidden='true' />
+      )}
+      {label}
+    </Button>
+  )
+}
+
+function OffsiteOfferButton({ sourceUrl }: { sourceUrl: string | null }) {
+  const safeUrl = safeExternalUrl(sourceUrl)
+  return (
+    <Button
+      size='sm'
+      variant='secondary'
+      className='gap-1.5'
+      disabled={!safeUrl}
+      render={
+        safeUrl ? (
+          <a href={safeUrl} target='_blank' rel='noopener noreferrer' />
+        ) : undefined
+      }
+    >
+      <IconBrandWhatsapp className='size-4' aria-hidden='true' />
+      Order on WhatsApp
+    </Button>
+  )
 }

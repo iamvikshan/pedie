@@ -33,7 +33,18 @@ const promoText = z.string()
 export const promoPayloadSchema = z.object({
   title: promoText,
   cta_label: promoText.refine(label => label.trim().length > 0),
-  cta_href: promoText,
+  cta_href: promoText.refine(href => {
+    if (href.startsWith("/")) {
+      return !href.startsWith("//") && !/[\\\t\r\n]/.test(href)
+    }
+    const url = URL.parse(href)
+    return (
+      url !== null &&
+      (url.protocol === "https:" || url.protocol === "http:") &&
+      !url.username &&
+      !url.password
+    )
+  }, "Expected a root-relative path or http(s) URL"),
   eyebrow: promoText.optional(),
   image_url: promoText
     .refine(src => {
